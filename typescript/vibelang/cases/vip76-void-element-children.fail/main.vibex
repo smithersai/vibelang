@@ -1,0 +1,6 @@
+// expect: TS2339
+import { type HtmlH, makeHtmlComponent } from "./ui.js"
+type Msg = "Go"
+export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
+  <input value="x">Illegal child</input>
+})
