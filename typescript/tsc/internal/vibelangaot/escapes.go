@@ -1,7 +1,6 @@
 package vibelangaot
 
 import (
-	"path"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -114,11 +113,10 @@ func isEffectConsumer(call *ast.Node) bool {
 func (p *Program) foreignEffectNames() map[string]bool {
 	names := map[string]bool{}
 	for _, f := range p.SourceFiles {
-		isTS := strings.HasSuffix(path.Ext(string(f.FileName())), "ts")
+		isTS := strings.HasSuffix(string(f.FileName()), ".ts")
 		for _, stmt := range f.Statements.Nodes {
 			if stmt.Kind == ast.KindImportDeclaration && IsEffectSpecifier(moduleSpecifierOf(stmt)) {
-				p.UsesEffectBridge = true
-				addImportNames(stmt, names)
+				p.UsesEffectBridge = addImportNames(stmt, names) || p.UsesEffectBridge
 			}
 			if isTS && stmt.Kind == ast.KindFunctionDeclaration && stmt.Name() != nil &&
 				strings.HasPrefix(CleanTypeText(f, stmt.Type()), "Effect") {
@@ -129,23 +127,27 @@ func (p *Program) foreignEffectNames() map[string]bool {
 	return names
 }
 
-func addImportNames(stmt *ast.Node, names map[string]bool) {
-	clause := stmt.AsImportDeclaration().ImportClause
-	if clause == nil {
-		return
+func addImportNames(stmt *ast.Node, names map[string]bool) bool {
+	clause := stmt.ImportClause()
+	if clause == nil || clause.IsTypeOnly() {
+		return clause == nil // side-effect import
 	}
-	if n := clause.Name(); n != nil {
-		names[n.Text()] = true
+	runtime := clause.Name() != nil
+	if runtime {
+		names[clause.Name().Text()] = true
 	}
-	clause.ForEachChild(func(ch *ast.Node) bool {
-		switch ch.Kind {
-		case ast.KindNamespaceImport:
-			names[ch.Name().Text()] = true
-		case ast.KindNamedImports:
-			for _, el := range ch.AsNamedImports().Elements.Nodes {
-				names[el.Name().Text()] = true
+	if bindings := clause.AsImportClause().NamedBindings; bindings != nil {
+		if bindings.Kind == ast.KindNamespaceImport {
+			names[bindings.Name().Text()] = true
+			return true
+		}
+		elements := bindings.AsNamedImports().Elements.Nodes
+		runtime = runtime || len(elements) == 0
+		for _, el := range elements {
+			if !el.IsTypeOnly() {
+				names[el.Name().Text()], runtime = true, true
 			}
 		}
-		return false
-	})
+	}
+	return runtime
 }

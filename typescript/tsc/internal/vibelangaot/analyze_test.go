@@ -114,3 +114,55 @@ func TestAnalyzeWholeProgramEffectTiers(t *testing.T) {
 		t.Errorf("unexpected stats: %+v", st)
 	}
 }
+
+func TestAnalyzePropagatesUnannotatedFailureAndSuspension(t *testing.T) {
+	p := analyzeSource(t, `
+error Boom
+effect function top() { return try mid() }
+effect function mid() { return try leaf() }
+effect function leaf() { throw new Boom() }
+effect function recovered() { return top() catch () => 1 }
+service Source { read(): number!! }
+const SourceLive = Layer.succeed(Source, { read() { return delayed() } })
+effect function consumer() {
+  const svc = try Source
+  return try svc.read()
+}
+effect function sourceCaller() { return try consumer() }
+effect function read() { throw new Boom() }
+effect function forceCold() {
+  const cold = delayed()
+  return try cold
+}
+effect function delayed() { try sleep(1); return 1 }
+`)
+	for _, name := range []string{"top", "mid", "leaf"} {
+		fn := p.EffectFnByName[name]
+		if !fn.CanFail || !fn.UsesRT || fn.Tier != TierSyncFail {
+			t.Errorf("%s has incorrect failure flow: %+v", name, fn)
+		}
+	}
+	if fn := p.EffectFnByName["recovered"]; fn.CanFail || !fn.UsesRT {
+		t.Errorf("caught failure flow = %+v", fn)
+	}
+	for _, name := range []string{"consumer", "sourceCaller", "forceCold"} {
+		if fn := p.EffectFnByName[name]; !fn.CanSuspend || fn.Tier != TierAsync || fn.CanFail {
+			t.Errorf("%s has incorrect suspension flow: %+v", name, fn)
+		}
+	}
+	if sig := FindMethodSig(p.ServiceByName["Source"], "read"); !sig.CanSuspend {
+		t.Errorf("service read has incorrect suspension flow: %+v", sig)
+	}
+}
+
+func TestAnalyzeCalleeIdentity(t *testing.T) {
+	file := parseModule("/calls.ts", `obj.succeed(1); Effect.succeed(2); succeed(3);`)
+	for i, stmt := range file.Statements.Nodes {
+		if got := IsNamedCall(stmt.Expression(), "succeed"); got != (i != 0) {
+			t.Errorf("call %d matched succeed = %v", i, got)
+		}
+	}
+	if name := CalleeBaseName(file.Statements.Nodes[0].Expression().Expression()); name != "" {
+		t.Errorf("member call exposed a direct function name %q", name)
+	}
+}

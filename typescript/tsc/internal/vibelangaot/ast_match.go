@@ -143,10 +143,12 @@ func IsNamedCall(node *ast.Node, name string) bool {
 	if node == nil || !ast.IsCallExpression(node) {
 		return false
 	}
-	return CalleeBaseName(node.Expression()) == name
+	callee := ast.SkipParentheses(node.Expression())
+	return CalleeBaseName(callee) == name || ast.IsPropertyAccessExpression(callee) &&
+		CalleeBaseName(callee.Expression()) == "Effect" && callee.Name().Text() == name
 }
 
-// CalleeBaseName extracts the unqualified name of a simple identifier or `Mod.name` call target.
+// CalleeBaseName returns the name of an unqualified call target.
 func CalleeBaseName(expr *ast.Node) string {
 	if expr == nil {
 		return ""
@@ -155,10 +157,27 @@ func CalleeBaseName(expr *ast.Node) string {
 	if expr.Kind == ast.KindIdentifier {
 		return expr.Text()
 	}
-	if ast.IsPropertyAccessExpression(expr) {
-		return expr.Name().Text()
-	}
 	return ""
+}
+
+// lexicalBinding looks up the nearest value binding in the binder's scope tables.
+func lexicalBinding(id *ast.Node) *ast.Node { return bindingNamed(id.Parent, id.Text()) }
+
+func bindingNamed(scope *ast.Node, name string) *ast.Node {
+	for ; scope != nil; scope = scope.Parent {
+		if sym := scope.Locals()[name]; sym != nil {
+			if sym.ExportSymbol() != nil {
+				sym = sym.ExportSymbol()
+			}
+			if decl := sym.ValueDeclaration(); decl != nil {
+				return decl
+			}
+			if sym.Flags()&ast.SymbolFlagsAlias != 0 {
+				return sym.Declarations()[0]
+			}
+		}
+	}
+	return nil
 }
 
 // QualifiedCallee returns "Obj.method" for a property access call or "fn" for an identifier.
@@ -246,24 +265,16 @@ func SourceSlice(file *ast.SourceFile, node *ast.Node) string {
 // arm and returns the matched Error class name if it tests `$is(ErrName, ...)`.
 func MatchErrorTarget(expr *ast.Node) string {
 	var found string
-	var walk func(n *ast.Node)
-	walk = func(n *ast.Node) {
-		if n == nil || found != "" {
-			return
-		}
+	var walk func(*ast.Node) bool
+	walk = func(n *ast.Node) bool {
 		if IsIntrinsicCall(n, "$is") && len(n.Arguments()) == 2 {
-			target := ast.SkipParentheses(n.Arguments()[0])
-			if target != nil && target.Kind == ast.KindIdentifier {
-				found = target.Text()
-				return
-			}
+			found = CalleeBaseName(n.Arguments()[0])
 		}
-		n.ForEachChild(func(child *ast.Node) bool {
-			walk(child)
-			return false
-		})
+		return found != "" || n.ForEachChild(walk)
 	}
-	walk(expr)
+	if expr != nil {
+		walk(expr)
+	}
 	return found
 }
 
@@ -332,50 +343,44 @@ func ExtractObjPropKV(file *ast.SourceFile, prop *ast.Node) (string, *ast.Node) 
 // InferReturnType inspects return statements in fn to infer a fallback
 // TypeScript return type when the source omits a return annotation.
 func InferReturnType(file *ast.SourceFile, fn *ast.Node) string {
-	if fn.Body() == nil {
-		return "void"
-	}
+	kind := "void"
 	hasReturn := false
-	retKind := ""
-	var walk func(n *ast.Node)
-	walk = func(n *ast.Node) {
-		if n == nil || (n != fn && ast.IsFunctionLike(n) && !IsEffectBlock(n)) {
-			return
+	var visit func(*ast.Node) bool
+	visit = func(n *ast.Node) bool {
+		if ast.IsFunctionLike(n) && !IsEffectBlock(n) {
+			return false
 		}
 		if n.Kind == ast.KindReturnStatement && n.Expression() != nil {
 			hasReturn = true
-			expr := ast.SkipParentheses(n.Expression())
-			switch expr.Kind {
+			switch ast.SkipParentheses(n.Expression()).Kind {
 			case ast.KindStringLiteral, ast.KindTemplateExpression, ast.KindNoSubstitutionTemplateLiteral:
-				retKind = "string"
-			case ast.KindNumericLiteral:
-				if retKind == "" {
-					retKind = "number"
-				}
+				kind = "string"
 			case ast.KindTrueKeyword, ast.KindFalseKeyword:
-				if retKind == "" {
-					retKind = "boolean"
+				if kind == "void" {
+					kind = "boolean"
+				}
+			case ast.KindNumericLiteral:
+				if kind == "void" {
+					kind = "number"
 				}
 			case ast.KindBinaryExpression:
-				op := expr.AsBinaryExpression().OperatorToken.Kind
-				if op == ast.KindAsteriskToken || op == ast.KindMinusToken || op == ast.KindSlashToken || op == ast.KindBarToken {
-					if retKind == "" {
-						retKind = "number"
+				expr := ast.SkipParentheses(n.Expression()).AsBinaryExpression()
+				switch expr.OperatorToken.Kind {
+				case ast.KindAsteriskToken, ast.KindMinusToken, ast.KindSlashToken, ast.KindBarToken:
+					if kind == "void" {
+						kind = "number"
 					}
 				}
 			}
 		}
-		n.ForEachChild(func(child *ast.Node) bool {
-			walk(child)
-			return false
-		})
+		n.ForEachChild(visit)
+		return false
 	}
-	walk(fn.Body())
-	if !hasReturn {
-		return "void"
+	if fn.Body() != nil {
+		visit(fn.Body())
 	}
-	if retKind != "" {
-		return retKind
+	if hasReturn && kind == "void" {
+		return "number"
 	}
-	return "number"
+	return kind
 }

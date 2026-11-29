@@ -17,16 +17,28 @@ function count(value: unknown, field: string): number {
   return value;
 }
 
-const effectPath = /(?:^effect(?:\/|$)|(?:^|\/)node_modules\/effect(?:\/|$))/;
-const effectSource = /["'\x60]effect(?:\/[^"'\x60\r\n]*)?["'\x60]|(?:^|[\\/])node_modules[\\/]effect(?:[\\/"'\x60]|$)/;
+const effectPath = /(?:^(?:effect(?:\/|$)|@effect\/)|(?:^|\/)node_modules\/(?:effect(?:\/|$)|@effect\/))/;
 
-function containsEffectModule(value: unknown): boolean {
-  if (typeof value === "string") return effectPath.test(value.replaceAll("\\", "/"));
-  if (Array.isArray(value)) return value.some(containsEffectModule);
-  const fields = record(value);
-  return fields !== undefined && Object.entries(fields).some(
-    ([key, field]) => containsEffectModule(key) || containsEffectModule(field),
-  );
+function isEffectPath(value: unknown): boolean {
+  return typeof value === "string" && effectPath.test(value.replaceAll("\\", "/"));
+}
+
+export function bundleImportsEffect(graph: unknown): boolean {
+  const metafile = record(graph);
+  const inputs = record(metafile?.inputs);
+  if (!inputs) throw new Error("Missing Bun bundle inputs");
+  const outputs = record(metafile?.outputs) ?? {};
+  for (const entries of [inputs, outputs]) {
+    for (const [path, entry] of Object.entries(entries)) {
+      if (isEffectPath(path)) return true;
+      const imports = record(entry)?.imports;
+      if (Array.isArray(imports) && imports.some(edge => {
+        const dependency = record(edge);
+        return isEffectPath(dependency?.path) || isEffectPath(dependency?.original);
+      })) return true;
+    }
+  }
+  return false;
 }
 
 export function parseExplain(output: string) {
@@ -57,7 +69,7 @@ export function parseExplain(output: string) {
     appTypedPercent: total === 0 ? 100 : 100 * (freeAccesses + testedAccesses) / total,
     freeAccessPercent: total === 0 ? 100 : 100 * freeAccesses / total,
     totalUntypedCauses: causes.filter(cause => cause?.inDependency === false).length,
-    effectImportFound: containsEffectModule(summary?.modules) || causes.some(cause => containsEffectModule(cause?.file)),
+    effectImportFound: (Array.isArray(summary?.modules) && summary.modules.some(isEffectPath)) || causes.some(cause => isEffectPath(cause?.file)),
   };
 }
 
@@ -146,7 +158,9 @@ export function evaluateGates(hello: ThresholdMetrics, bench: ThresholdMetrics, 
     if (result.appTypedPercent < 95) failures.push(`${name} app typed ${result.appTypedPercent}% < 95%`);
     if (result.effectImportFound) failures.push(`${name} includes the Effect runtime`);
     if (result.binaryBytes <= 0) failures.push(`${name} binary size ${result.binaryBytes} bytes must be positive`);
-    if (result.trimmedBytes !== null && result.trimmedBytes < minTrim) {
+    if (result.trimmedBytes === null) {
+      failures.push(`${name} missing Bun --trim telemetry`);
+    } else if (result.trimmedBytes < minTrim) {
       failures.push(`${name} trimmed ${result.trimmedBytes} bytes < ${minTrim} bytes`);
     }
   }
@@ -192,11 +206,7 @@ function compile(bun: string, source: string, binary: string): BuildMetrics {
   const output = `${result.stdout}\n${result.stderr}`;
   const explanation = parseExplain(output);
   const graph: unknown = JSON.parse(readFileSync(metafile, "utf8"));
-  const inputs = record(record(graph)?.inputs);
-  if (!inputs) throw new Error(`Missing Bun bundle inputs for ${source}`);
-  const effectImportFound = explanation.effectImportFound || containsEffectModule(graph)
-    || effectSource.test(readFileSync(source, "utf8"))
-    || Object.keys(inputs).some(path => effectSource.test(readFileSync(resolve(path), "utf8")));
+  const effectImportFound = bundleImportsEffect(graph) || explanation.effectImportFound;
   return { ...explanation, effectImportFound, binaryBytes: statSync(binary).size, trimmedBytes: parseTrimmedBytes(output) };
 }
 
