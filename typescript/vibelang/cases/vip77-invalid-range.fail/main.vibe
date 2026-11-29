@@ -1,0 +1,2 @@
+// expect: EK7702
+export schema BadPort = int where 10..5

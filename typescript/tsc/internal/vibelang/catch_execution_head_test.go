@@ -14,6 +14,7 @@ export effect function main() {
  try take("bad") catch () => 0;
  try p satisfies string catch () => 0;
  try do { const n: number = "bad"; Effect.succeed(n) } catch () => 0;
+ try p + 1 catch () => 0;
  return 0
 }`
 	program, file, _, _ := editorProgram(t, source)
@@ -56,11 +57,13 @@ func TestCatchExecutionForkDiagnosticPrecedence(t *testing.T) {
 	}
 }
 
-// VIP-5 checks source execution heads before their scalar/Fiber result types.
-// Pair every erased wrapper with a real source-parentheses barrier.
+// VIP-5 (2026-11-28): direct unparenthesized `try p` before `catch` is
+// idempotent (equivalent to `p catch`), whereas `fork`, `join`, `try.all`, and
+// compound binary/unary `try` heads still report EK0505 before scalar operand
+// typing. Pair every erased wrapper with a real source-parentheses barrier.
 func TestCatchExecutionScalarWrapperPrecedence(t *testing.T) {
 	for _, head := range []struct{ expression, result string }{
-		{"try p", "number"},
+		{"try p + 1", "number"},
 		{"fork p", "Fiber.Fiber<number, string>"},
 		{"join fiber", "number"},
 		{"try.all [p]", "number[]"},

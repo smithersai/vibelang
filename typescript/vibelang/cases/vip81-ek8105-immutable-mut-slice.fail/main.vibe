@@ -1,0 +1,7 @@
+// expect: EK8105
+export foreign "c" from "libxor" {
+  pure fn xor_inplace(buf: mut slice<u8>, key: u8): u64
+}
+export function badMut(ro: Readonly<Uint8Array>) {
+  return xor_inplace(ro, 0xaa)
+}

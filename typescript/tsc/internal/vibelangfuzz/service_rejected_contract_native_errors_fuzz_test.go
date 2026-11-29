@@ -73,7 +73,7 @@ func FuzzServiceRejectedContractNativeErrors(f *testing.F) {
 		{"definite-control", "value!: number", 0},
 		{"native-get", "abstract get value(): Missing", 2304},
 		{"native-set", "abstract set value(next: Missing)", 2304},
-		{"effect-bare-return", "effect read(): Missing", 2304},
+		{"effect-bare-return", "effect read(x: Missing): (number!!) | string", 2304},
 		{"private-header-scope", "#value: Missing", 2304},
 		{"async-method", "async read(): Missing!!", 2304},
 		{"async-promise", "async read(): Promise<Missing>", 2304},

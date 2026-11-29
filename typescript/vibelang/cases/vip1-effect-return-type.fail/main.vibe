@@ -1,11 +1,11 @@
 // expect: EK0106
-// VIP-1: an effect function returns an Effect, so a return type written on
-// it is an Effect type. number is not one; number!! is.
-export effect function f(): number { return 1 }
+// VIP-1 (amended 2026-11-28): bare non-Effect return annotations wrap to T!!,
+// while unions containing an Effect member remain EK0106.
+export effect function f(): (number!!) | (string!!) { return 1 }
 
-export effect function g(): number!! { return 1 }
+export effect function g(): number { return 1 }
 
-export const h = effect (n: number): string => `${n}`
+export const h = effect (n: number): (string!!) | (number!!) => `${n}`
 
 // Appendix B: EK0106 — spec-rule: docs/design/src/900-appendices.md#fa72230abce6eed2
 

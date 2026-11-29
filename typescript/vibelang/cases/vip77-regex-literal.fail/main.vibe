@@ -1,0 +1,3 @@
+// expect: EK7704
+export schema Email = brand string where /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+export const bad = Email.make("not-an-email")

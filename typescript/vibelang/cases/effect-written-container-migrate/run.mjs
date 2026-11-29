@@ -19,8 +19,8 @@ const source = [
   "let runs = 0",
   "export function count(): number { return runs }",
   'export const failure = new Error("bad")',
-  "export effect function f(): unknown { runs += 1; return runs }",
-  "export effect function g(): any { throw failure }",
+  "export effect function f(): (number!!) | (string!!) { runs += 1; return runs }",
+  "export effect function g(): (number!!) | (number!Error) { throw failure }",
   "",
 ].join("\n")
 fs.writeFileSync(path.join(work, "main.vibe"), source)

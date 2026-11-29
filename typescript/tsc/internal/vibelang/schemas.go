@@ -104,6 +104,10 @@ func checkSchemaFields(c *checker.Checker, file *ast.SourceFile, call *ast.Node,
 // checkSchemaValue checks value, the schema the parser wrote for one field
 // type or a part of one.
 func checkSchemaValue(c *checker.Checker, file *ast.SourceFile, value *ast.Node, declaration *ast.Node) {
+	if parser.IsSchemaRefinedPipe(value) {
+		checkSchemaValue(c, file, value.Expression().Expression(), declaration)
+		return
+	}
 	if replacement := schemaGenericReplacement(c, value); replacement != nil {
 		value = replacement
 	}

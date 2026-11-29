@@ -97,10 +97,12 @@ export default defineConfig({
   topNav: [
     { text: 'Welcome', link: '/001-onboarding' },
     { text: 'Guides', link: '/013-getting-started' },
+    { text: 'Vibe a Lang', link: '/vibelang-features/vibe-a-lang' },
     { text: 'Cheat sheet', link: '/vibelang-features/115-cheat-sheet' },
     { text: 'Playground', link: '/play' },
     { text: 'Specification', link: '/spec/' },
     { text: 'VIPs', link: '/vips/' },
+    { text: 'Business', link: '/business' },
     { text: 'GitHub', link: 'https://github.com/smithersai/vibelang', external: true },
   ],
 })

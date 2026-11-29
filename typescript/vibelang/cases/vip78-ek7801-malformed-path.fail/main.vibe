@@ -1,0 +1,4 @@
+// expect: EK7801
+export api BadPathApi {
+  GET "notes/:id" as get -> string
+}

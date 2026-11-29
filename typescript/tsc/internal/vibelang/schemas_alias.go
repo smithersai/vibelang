@@ -4,6 +4,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 )
 
@@ -43,6 +44,10 @@ func isSchemaAlias(node *ast.Node) bool {
 // checkSchemaAliasValue checks value, the schema the parser wrote for an
 // alias's type or a part of it, without descending into a struct.
 func checkSchemaAliasValue(c *checker.Checker, file *ast.SourceFile, value *ast.Node, declaration *ast.Node) {
+	if parser.IsSchemaRefinedPipe(value) {
+		checkSchemaAliasValue(c, file, value.Expression().Expression(), declaration)
+		return
+	}
 	switch {
 	case isUnsupportedSchema(value):
 		loc := core.NewTextRange(scanner.SkipTrivia(file.Text(), value.Pos()), value.End())

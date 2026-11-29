@@ -13,6 +13,9 @@ import (
 // file (plain.go). Every other call keeps its type.
 func callExpressionType(c *checker.Checker, call *ast.Node, t *checker.Type) *checker.Type {
 	t = providedCallType(c, call, t)
+	if isExitMarkerCall(call) && isDeferExitMarker(call) {
+		return deferExitType(c, t) // defer (exit) (defer.go)
+	}
 	if isTryCall(call) && inEffectCode(call) && (isIdempotentCatchTry(call) || isIdempotentTryOverCatch(c, call)) {
 		return c.GetTypeAtLocation(tryOperand(call))
 	}
@@ -72,10 +75,13 @@ func rejectedTry(a *analyzer, call *ast.Node) bool {
 // stands where a program is expected (D147, D262, D269), and TypeScript
 // infers from it as usual.
 func runningCallInferenceTarget(c *checker.Checker, call *ast.Node, contextual *checker.Type, target *checker.Type, candidate *checker.Signature) *checker.Type {
-	if !isInvocation(call) || !isVibeLangFile(ast.GetSourceFileOfNode(call)) || !analyzerFor(c).runs(call) || !isEffectType(c, target) {
+	if !isInvocation(call) || !isVibeLangFile(ast.GetSourceFileOfNode(call)) || !isEffectType(c, target) {
 		return target
 	}
 	a := analyzerFor(c)
+	if !isTryOverCatch(call) && !a.runs(call) {
+		return target
+	}
 	for _, part := range contextual.Distributed() {
 		if a.isExpectedEffect(part) {
 			return target

@@ -1,0 +1,48 @@
+// expect-result: {"a":10,"b":20,"c":30,"d":40,"e":50,"f":60,"g":70,"h":80,"i":90,"parsedOk":42,"parsedFallback":-1,"nestedParen":101,"nestedOuterTry":202,"runs":1}
+// VIP-5 (amended 2026-11-28): idempotent `try` directly heading `catch` and
+// `try (e catch h)` over a non-Effect catch result execute `e` once and keep
+// nested-Effect semantics intact.
+import * as Effect from "effect/Effect"
+
+error NotFound { readonly code: number }
+error InnerErr { readonly code: number }
+
+let countRuns = 0
+
+effect function failWith(code: number): number!NotFound {
+  throw new NotFound({ code })
+}
+
+effect function succeedOnce(): number!NotFound {
+  countRuns += 1
+  return 10
+}
+
+effect function loadNestedFailInner(): (number!InnerErr)!NotFound {
+  return Effect.fail(new InnerErr({ code: 101 }))
+}
+
+effect function loadNestedFailOuter(): (number!InnerErr)!NotFound {
+  throw new NotFound({ code: 202 })
+}
+
+export effect function main() {
+  const onceEff = succeedOnce()
+  const a = try onceEff catch () => 0
+  const b = try failWith(20) catch (err) => err.code
+  const c = try (failWith(30)) catch () => 30
+  const d = try failWith(40) catch effect (err) => err.code
+  const e = try failWith(50) catch { when NotFound and { code: let n }: n }
+  const f = try (failWith(60) catch (err) => err.code)
+  const g = try (failWith(70) catch effect (err) => err.code)
+  const h = try (failWith(80) catch { when NotFound and { code: let n }: n })
+  const i = try (failWith(90) as (number!NotFound)) catch (err) => err.code
+
+  const parsedOk: number = try (Effect.try(() => JSON.parse("42")) catch () => -1)
+  const parsedFallback: number = try (Effect.try(() => JSON.parse("{bad")) catch () => -1)
+
+  const nestedParen = (try loadNestedFailInner()) catch (err) => err.code
+  const nestedOuterTry = try (loadNestedFailOuter() catch (err) => Effect.succeed(err.code))
+
+  return { a, b, c, d, e, f, g, h, i, parsedOk, parsedFallback, nestedParen, nestedOuterTry, runs: countRuns }
+}

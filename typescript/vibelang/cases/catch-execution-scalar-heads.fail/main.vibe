@@ -5,11 +5,11 @@ import { Effect, Fiber } from "effect"
 declare const p: Effect.Effect<number, string>
 declare const fiber: Fiber.Fiber<number, string>
 export effect function main() {
-  try p catch () => 0;
-  try p as number catch () => 0;
-  <number>try p catch () => 0;
-  try p satisfies number catch () => 0;
-  try p! catch () => 0;
+  try p + 1 catch () => 0;
+  try p + 1 as number catch () => 0;
+  <number>try p + 1 catch () => 0;
+  try p + 1 satisfies number catch () => 0;
+  try p + 1! catch () => 0;
   fork p catch () => 0;
   fork p as Fiber.Fiber<number, string> catch () => 0;
   <Fiber.Fiber<number, string>>fork p catch () => 0;

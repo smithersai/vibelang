@@ -200,11 +200,11 @@ func populateFilePlan(c *checker.Checker, file *ast.SourceFile, p *plan) {
 			p.parameterWrites[node] = writesParameters(c, node)
 			p.planProducer(c, node)
 			forEachCallInBody(node, func(call *ast.Node) bool {
-				if isTryCall(call) || call.Flags&ast.NodeFlagsVibeLangTry != 0 {
-					p.sourceTryDelegation[node] = true
-				}
 				if a.runs(call) {
 					p.runs[call] = true
+					if isTryCall(call) || call.Flags&ast.NodeFlagsVibeLangTry != 0 {
+						p.sourceTryDelegation[node] = true
+					}
 				}
 				if ast.IsCallExpression(call) {
 					p.planServiceCall(c, call)
@@ -426,6 +426,9 @@ func (a *analyzer) runs(call *ast.Node) bool {
 		return inEffectCode(call) && !holdsProgram(a.checker, call) && a.resolvedRunsResult(call)
 	}
 	if !isTry(call) || !inEffectCode(call) {
+		return false
+	}
+	if isIdempotentCatchTry(call) || isIdempotentTryOverCatch(a.checker, call) {
 		return false
 	}
 	// try S.member(…) runs the service lookup (D41), which the call does

@@ -171,6 +171,17 @@ type Parser struct {
 	vibelangInKeepAlive    bool
 	vibelangTsrxScopes     []*tsrxStyleScope
 	vibelangTsrxStyleSeq   int
+
+	// VIP-77 schema brand and where refinement state (vibelang_schema_brand_where.go).
+	vibelangSchemaFieldMode   bool
+	vibelangSchemaDeclName    string
+	vibelangSchemaRefinements map[*ast.Node]*vibelangSchemaRefinement
+
+	// VIP-79 defer statements (vibelang_defer.go).
+	vibelangDefers map[*ast.Node]*DeferInfo
+
+	// VIP-81 Native FFI @repr("C") schema table (vibelang_ffi.go).
+	vibelangFfiSchemas map[string]vibeFfiSchemaInfo
 }
 
 func newParser() *Parser {
@@ -378,6 +389,11 @@ func (p *Parser) initializeState(opts ast.SourceFileParseOptions, sourceText str
 	p.vibelangDurableTasks = nil
 	p.vibelangDurableWorkflows = nil
 	p.vibelangPendingWorkflows = nil
+	p.vibelangDefers = nil
+	p.vibelangFfiSchemas = nil
+	p.vibelangSchemaFieldMode = false
+	p.vibelangSchemaDeclName = ""
+	p.vibelangSchemaRefinements = nil
 	p.languageVariant = getLanguageVariant(p.scriptKind)
 	switch p.scriptKind {
 	case core.ScriptKindJS, core.ScriptKindJSX:
@@ -588,6 +604,7 @@ func (p *Parser) parseSourceFileWorker() *ast.SourceFile {
 		p.attachVibeLangModules(result) // module declarations' bodies (vibelang_modules.go)
 		p.attachMatchMemberArms(result)
 		p.attachMatchKeyTypes(result)
+		p.attachVibeLangDefers(result)
 		p.finalizeDurableWorkflows()
 		p.checkVibeLangEffectChannels(result)
 	}
@@ -1293,6 +1310,10 @@ func (p *Parser) parseStatementWorker() *ast.Statement {
 		}
 		if p.isStartOfVibeLangProofBlock() {
 			return p.parseVibeLangProofBlock() // proof { ... } (VIP-43, vibelang_proofs.go)
+		}
+	case ast.KindDeferKeyword:
+		if p.isStartOfVibeLangDefer() {
+			return p.parseVibeLangDeferStatement() // defer ... (VIP-79, vibelang_defer.go)
 		}
 	}
 	return p.parseExpressionOrLabeledStatement()
@@ -2527,6 +2548,8 @@ func (p *Parser) parseTypeAliasDeclaration(pos int, jsdoc jsdocScannerInfo, modi
 	var typeNode *ast.TypeNode
 	if p.token == ast.KindIntrinsicKeyword && p.lookAhead((*Parser).nextIsNotDot) {
 		typeNode = p.parseKeywordTypeNode()
+	} else if p.isVibeLangFile() {
+		typeNode = p.parseVibeLangTypeAliasType()
 	} else {
 		typeNode = p.parseType()
 	}
@@ -4131,7 +4154,14 @@ func (p *Parser) parsePropertyOrMethodSignature(pos int, jsdoc jsdocScannerInfo,
 		returnType := p.parseReturnType(ast.KindColonToken /*isType*/, true)
 		result = p.factory.NewMethodSignatureDeclaration(modifiers, name, questionToken, typeParameters, parameters, returnType)
 	} else {
-		typeNode := p.parseTypeAnnotation()
+		var typeNode *ast.TypeNode
+		if p.vibelangSchemaFieldMode {
+			typeNode = p.parseVibeLangSchemaFieldTypeAnnotation(name)
+		} else if p.isVibeLangFile() {
+			typeNode = p.parseVibeLangNonSchemaFieldTypeAnnotation()
+		} else {
+			typeNode = p.parseTypeAnnotation()
+		}
 		// Although type literal properties cannot not have initializers, we attempt
 		// to parse an initializer so we can report in the checker that an interface
 		// property or type literal property cannot have an initializer.

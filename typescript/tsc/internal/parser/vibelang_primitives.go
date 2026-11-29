@@ -59,7 +59,14 @@ func (p *Parser) parseVibeLangMaskBlock() *ast.Node {
 	}
 	p.nextToken()
 	p.rejectVibeLangBlockDo(word)
-	callee := p.vibelangIntrinsic("$"+word+vibelangMaskBlockLabel, anchor)
+	canonicalWord := word
+	switch word {
+	case "unint":
+		canonicalWord = "uninterruptible"
+	case "intr":
+		canonicalWord = "interruptible"
+	}
+	callee := p.vibelangIntrinsic("$"+canonicalWord+vibelangMaskBlockLabel, anchor)
 	call := p.vibelangSynthesized(p.factory.NewCallExpression(callee, nil /*questionDotToken*/, nil /*typeArguments*/, p.newNodeList(anchor, nil), ast.NodeFlagsNone), anchor)
 	marker := p.vibelangSynthesized(p.factory.NewExpressionStatement(call), anchor)
 	statements := []*ast.Node{marker}

@@ -1,0 +1,3 @@
+// expect: EK8103
+import { add_i32 } from "./math.c" with { type: "ffi" }
+export const bad = add_i32("wrong", 2)

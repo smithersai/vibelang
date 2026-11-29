@@ -19,9 +19,9 @@ An agent that writes VibeLang loads the skill first: its forms, rules and idioms
 | --- | ---: |
 | The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,713 |
 | The skill and the [cheat sheet](115-cheat-sheet.md) | 17,078 |
-| The skill and the user guide (150 pages) | 540,000 |
-| The user guide alone | 540,000 |
-| The specification (11 chapters) | 290,000 |
+| The skill and the user guide (154 pages) | 550,000 |
+| The user guide alone | 550,000 |
+| The specification (11 chapters) | 310,000 |
 | The decision log, `docs/design/history/DECISIONS.md` | 140,000 |
 
 ## Effect TypeScript beside VibeLang
@@ -87,8 +87,8 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 
 | Page | Tokens |
 | --- | ---: |
-| **Start Here** | **5,600** |
-| [Welcome](../001-onboarding.md) | 2,200 |
+| **Start Here** | **6,700** |
+| [Welcome](../001-onboarding.md) | 3,300 |
 | [Why VibeLang?](../getting-started/002-why-effect.md) | 1,900 |
 | [A Real Provider, Before and After](../getting-started/real-provider-before-after.md) | 1,500 |
 | **Learning Path** | **11,000** |
@@ -103,7 +103,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Sequencing Effects](../getting-started/010-using-generators.md) | 1,200 |
 | [Building Pipelines](../getting-started/011-building-pipelines.md) | 1,500 |
 | [Devtools](../getting-started/012-devtools.md) | 9,100 |
-| **All 13 pages** | **31,000** |
+| **All 13 pages** | **33,000** |
 
 ### Setup
 
@@ -123,8 +123,8 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | **Format and lint** | **11,000** |
 | [Format with dprint](../setup/formatting.md) | 1,900 |
 | [Developer tools](../setup/developer-tools.md) | 8,600 |
-| **Frameworks** | **14,000** |
-| [Effect UI](../setup/effect-ui.md) | 3,600 |
+| **Frameworks** | **15,000** |
+| [Effect UI](../setup/effect-ui.md) | 3,900 |
 | [React](../setup/react.md) | 1,900 |
 | [React Native and Metro](../setup/react-native.md) | 530 |
 | [Vue](../setup/vue.md) | 2,700 |
@@ -276,10 +276,13 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [VibeLang for Effect users](114-vibelang-for-effect-users.md) | 4,700 |
 | [Cheat sheet](115-cheat-sheet.md) | 12,000 |
 | [Pattern matching with match and is](116-match-and-is.md) | 3,900 |
-| [Diagnostic code map](diagnostic-code-map.md) | 6,100 |
+| [Benchmarks: humans and agents](benchmarks.md) | 4,400 |
+| [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 3,000 |
+| [Human & machine syntax mode](machine-mode.md) | 1,700 |
+| [Diagnostic code map](diagnostic-code-map.md) | 6,200 |
 | [Imported lint diagnostics](imported-lint-diagnostics.md) | 13,000 |
 | [Experimental platform APIs](118-experimental-platform-apis.md) | 36,000 |
-| **All 9 pages** | **80,000** |
+| **All 12 pages** | **89,000** |
 
 ### Experimental
 
@@ -289,6 +292,13 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 2,300 |
 | [Spec functions and proofs](121-proofs.md) | 2,600 |
 | **All 3 pages** | **6,300** |
+
+### Business
+
+| Page | Tokens |
+| --- | ---: |
+| [Business enquiries & FDE](../business.md) | 1,300 |
+| **All 1 pages** | **1,300** |
 
 ### Specification
 
@@ -304,9 +314,9 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [6. Data](../../../design/src/006-data.md) | 9,900 |
 | [7. Configuration and tooling](../../../design/src/007-tooling.md) | 18,000 |
 | [8. Runtime guarantees](../../../design/src/008-runtime.md) | 8,000 |
-| **Appendices** | **150,000** |
-| [Grammar, diagnostics, and denied and open VIPs](../../../design/src/900-appendices.md) | 130,000 |
+| **Appendices** | **170,000** |
+| [Grammar, diagnostics, and denied and open VIPs](../../../design/src/900-appendices.md) | 150,000 |
 | [Module resolution matrix](../../../design/src/901-resolution-matrix.md) | 27,000 |
-| **All 11 pages** | **290,000** |
+| **All 11 pages** | **310,000** |
 
 <!-- token-counts: end -->

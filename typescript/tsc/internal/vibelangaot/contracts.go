@@ -13,17 +13,17 @@ const RuntimeABIVersion = 1
 // SABControlLayout defines the frozen Int32Array header word indices (0..15,
 // 64 bytes total) for the SharedArrayBuffer multi-core Worker pool.
 const (
-	SABWordGeneration     = 0 // monotonic batch counter; -1 signals worker shutdown
-	SABWordNextTask       = 1 // atomic work-stealing cursor
-	SABWordTotalTasks     = 2 // number of tasks in active batch
-	SABWordCancelFlag     = 3 // 1 = structured interruption requested
-	SABWordCompletedTasks = 4 // atomic completion counter
-	SABWordKernelID       = 5 // dispatched ParallelKernel.ID
-	SABWordReadyWorkers   = 6 // worker startup barrier counter
-	SABWordErrorFlag      = 7 // 1 = at least one worker recorded a typed failure
-	SABWordErrorTag       = 8 // winning error tag when SABWordErrorFlag == 1
-	SABWordPayloadBytes   = 9 // byte stride per encoded task payload
-	SABHeaderBytes        = 64
+	SABWordGeneration     = 0  // monotonic batch counter; -1 signals worker shutdown
+	SABWordNextTask       = 1  // atomic work-stealing cursor
+	SABWordTotalTasks     = 2  // number of tasks in active batch
+	SABWordCancelFlag     = 3  // 1 = structured interruption requested
+	SABWordCompletedTasks = 4  // atomic completion counter
+	SABWordKernelID       = 5  // dispatched ParallelKernel.ID
+	SABWordReadyWorkers   = 6  // worker startup barrier counter
+	SABWordErrorFlag      = 7  // 1 = at least one worker recorded a typed failure
+	SABWordErrorTag       = 8  // winning error tag when SABWordErrorFlag == 1
+	SABWordPayloadBytes   = 9  // byte stride per encoded task payload
+	SABHeaderBytes        = 64 // byte length of the shared control header
 )
 
 // MaxSyncRecursionDepth bounds synchronous direct-style effect recursion before
@@ -76,12 +76,12 @@ func (k SendabilityKind) IsSendable() bool {
 type WireFieldType uint8
 
 const (
-	WireInt32 WireFieldType = iota + 1
-	WireFloat64
-	WireBool
-	WireString
-	WireStruct
-	WireInt32Array
+	WireInt32      WireFieldType = iota + 1 // signed 32-bit integer
+	WireFloat64                             // double-precision number
+	WireBool                                // Boolean flag
+	WireString                              // string reference
+	WireStruct                              // embedded struct
+	WireInt32Array                          // reference to signed 32-bit integers
 )
 
 // WireField describes one field's byte offset in a SAB binary struct layout.

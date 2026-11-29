@@ -1,0 +1,5 @@
+// expect: EK8104
+error BadErr { readonly code: number }
+export foreign "c" from "libm" {
+  pure fn bad_call(x: i32): i32 ! BadErr
+}

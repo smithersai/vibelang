@@ -94,7 +94,7 @@ func inUnionEffectReturn(c *checker.Checker, reference *ast.Node) bool {
 		return false
 	}
 	written := c.GetTypeFromTypeNode(t)
-	return written.Flags()&checker.TypeFlagsUnion != 0 && isEffectType(c, written)
+	return isUnionContainingEffect(c, written)
 }
 
 // isBodyReturnAnnotation reports whether node is the return annotation of a

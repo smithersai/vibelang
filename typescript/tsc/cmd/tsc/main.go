@@ -59,6 +59,8 @@ func runMain() (status int) {
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 			return vibelangaotcli.Command(ctx, newSystem(), args[1:]) // Effect-aware AOT compiler (Bun + Native)
+		case "convert", "--convert":
+			return runConvert(args[1:]) // Lossless human <-> machine conversion (VIP-82, convert.go)
 		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -80,6 +82,13 @@ func runMain() (status int) {
 		fmt.Fprintln(os.Stderr, "vibelang:", err)
 		return 1
 	}
+	args, syntaxMode, err := vibelang.SyntaxModeArguments(args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "vibelang:", err)
+		return 2
+	}
+	vibelang.SetCLISyntaxMode(syntaxMode)
+	defer vibelang.SetCLISyntaxMode("")
 	compiler.SetLoaderRoot(loaderRoot)
 	compiler.SetProjectSidecarOptions(projectEmit)
 	result := execute.CommandLine(ctx, sys, args, nil)

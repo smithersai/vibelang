@@ -165,9 +165,15 @@ func (p *Parser) parseSchemaDataVariantPayload(name *ast.Node, variant *VibeSynt
 	switch p.token {
 	case ast.KindOpenBraceToken:
 		saved := p.vibelangImplicitReadonly
+		savedFieldMode := p.vibelangSchemaFieldMode
+		savedDeclName := p.vibelangSchemaDeclName
 		p.vibelangImplicitReadonly = true
+		p.vibelangSchemaFieldMode = true
+		p.vibelangSchemaDeclName = name.Text()
 		literal := p.parseVibeLangFields(schemaFieldSeparatorDiagnostic)
 		p.vibelangImplicitReadonly = saved
+		p.vibelangSchemaFieldMode = savedFieldMode
+		p.vibelangSchemaDeclName = savedDeclName
 		variant.Open, variant.Close = p.blockBraces(literal)
 		savedBody := p.vibelangSchemaBody
 		p.vibelangSchemaBody = true

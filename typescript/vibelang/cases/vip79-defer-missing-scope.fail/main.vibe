@@ -1,0 +1,14 @@
+// expect: TS2345
+
+function cleanup() {}
+
+effect function leaksScope() {
+  defer cleanup()
+  return 1
+}
+
+function requireClosed(eff: Effect.Effect<number, never, never>) {
+  return eff
+}
+
+export const bad = requireClosed(leaksScope())

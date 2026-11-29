@@ -68,12 +68,12 @@ func TestEffectTypeMemberReturnIndependentErrors(t *testing.T) {
 // contract, even when their modifier has a separate placement diagnostic.
 func TestEffectTypeMemberReturnCallableControls(t *testing.T) {
 	for _, source := range []string{
-		"export abstract class Home { abstract effect read(): number }",
-		"export declare class Home { effect read(): number }",
-		"export declare effect function read(): number",
-		"export effect function read(): number; export effect function read() { return 1 }",
-		"export class Home { effect read(): number; effect read() { return 1 } }",
-		"export const read = effect (): number => 1",
+		"export abstract class Home { abstract effect read(): (number!!) | (string!!) }",
+		"export declare class Home { effect read(): (number!!) | (string!!) }",
+		"export declare effect function read(): (number!!) | (string!!)",
+		"export effect function read(): (number!!) | (string!!); export effect function read() { return 1 }",
+		"export class Home { effect read(): (number!!) | (string!!); effect read() { return 1 } }",
+		"export const read = effect (): (number!!) | (string!!) => 1",
 	} {
 		t.Run(source, func(t *testing.T) {
 			program, file, _, _ := editorProgram(t, source)

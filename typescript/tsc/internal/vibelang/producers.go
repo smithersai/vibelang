@@ -275,7 +275,7 @@ func bodyPauses(c *checker.Checker, statement *ast.Node) bool {
 		switch {
 		case isFunctionBoundary(node):
 			return false
-		case node.Kind == ast.KindThrowStatement || node.Kind == ast.KindYieldExpression || node.Kind == ast.KindTryStatement:
+		case node.Kind == ast.KindThrowStatement || node.Kind == ast.KindYieldExpression || node.Kind == ast.KindTryStatement || isDeferBlock(node):
 			return true
 		case node.Kind == ast.KindForOfStatement && isStreamLoop(c, node):
 			return true

@@ -198,6 +198,9 @@ Code example count: one example per fenced code block in the source body, includ
 - [Cheat sheet](src/vibelang-features/115-cheat-sheet.md)
 - [Pattern matching with match and is](src/vibelang-features/116-match-and-is.md)
 - [Token counts](src/vibelang-features/117-token-counts.md)
+- [Benchmarks: humans and agents](src/vibelang-features/benchmarks.md)
+- [Vibe a Lang: ontology & domain DSLs](src/vibelang-features/vibe-a-lang.md)
+- [Human & machine syntax mode](src/vibelang-features/machine-mode.md)
 - [Diagnostic code map](src/vibelang-features/diagnostic-code-map.md)
 - [Imported lint diagnostics](src/vibelang-features/imported-lint-diagnostics.md)
 - [Experimental platform APIs](src/vibelang-features/118-experimental-platform-apis.md)
@@ -207,6 +210,10 @@ Code example count: one example per fenced code block in the source body, includ
 - [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md)
 - [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md)
 - [Spec functions and proofs](src/vibelang-features/121-proofs.md)
+
+### Business
+
+- [Business enquiries & FDE](src/business.md)
 
 ### Specification
 

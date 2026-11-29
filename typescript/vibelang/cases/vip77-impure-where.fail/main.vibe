@@ -1,0 +1,4 @@
+// expect: EK7705
+export schema Impure = string where (s: string) => {
+  throw new Error("no")
+}

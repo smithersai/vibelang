@@ -1,0 +1,9 @@
+// expect: EK3014
+// VIP-82: vibe.syntax "human" rejects machine-only forms ef, ef*, unint, intr.
+export ef greet(id: string) {
+  unint {
+    intr {
+      return id
+    }
+  }
+}
