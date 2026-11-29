@@ -42,7 +42,7 @@ func init() {
 	checker.RegisterAnnotatedReturnInferenceHook(inferredReturnInference)
 	checker.RegisterResolvingReturnTypeHook(selfCallType)
 	checker.RegisterInferTypeHook(inferChannel)
-	declarations.RegisterTypeAnnotationHook(hasInferredChannel)
+	declarations.RegisterTypeAnnotationHook(declaresReturnTypeFromChecker)
 	pseudochecker.RegisterReturnTypeInferenceHook(hasInferredReturn)
 	checker.RegisterNameResolutionHook(resolvePreludeName)
 	checker.RegisterSpellingCandidatesHook(preludeSpellingCandidates)
