@@ -1,0 +1,2 @@
+// expect: EK7701
+export type BadId = brand string
