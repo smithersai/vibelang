@@ -1,0 +1,112 @@
+// expect-result: {"insertedId":"n_1","matchedAuthor":"Ada","orphanAuthor":null,"orphanFallback":"anon","count":1,"sumScore":10,"foundOne":true,"missingOne":true,"updatedTitle":"Updated","cteCount":1,"deletedId":"n_2"}
+import * as Option from "effect/Option"
+import { makeInMemorySqliteLayer } from "./sqlite-driver.js"
+
+export schema NoteId = brand string
+export schema UserId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly authorId: UserId
+  readonly title: string
+  readonly body: string
+  readonly archived: boolean
+  readonly score: number
+}
+
+export schema User {
+  readonly id: UserId
+  readonly name: string
+}
+
+export schema database AppDb (dialect: "sqlite", naming: "snake_case") {
+  table notes: Note {
+    primary key (id)
+    foreign key (authorId) references users(id)
+  }
+  table users: User {
+    primary key (id)
+  }
+}
+
+export effect function runQueries() {
+  const u1 = UserId.make("u_1")
+  const uGhost = UserId.make("u_ghost")
+  const n1 = NoteId.make("n_1")
+  const n2 = NoteId.make("n_2")
+  const nMissing = NoteId.make("n_missing")
+
+  const created = try AppDb.sql.oneOrFail`
+    INSERT INTO notes (id, author_id, title, body, archived, score)
+    VALUES (${n1}, ${u1}, ${"Hello"}, ${"World"}, false, ${10})
+    RETURNING *
+  `
+
+  const orphan = try AppDb.sql.oneOrFail`
+    INSERT INTO notes (id, author_id, title, body, archived, score)
+    VALUES (${n2}, ${uGhost}, ${"Orphan"}, ${"Body"}, false, ${5})
+    RETURNING *
+  `
+
+  const joined = try AppDb.sql`
+    SELECT n.id, n.title, u.name AS authorName, COALESCE(u.name, 'anon') AS displayName
+    FROM notes n
+    LEFT JOIN users u ON u.id = n.author_id
+    WHERE n.archived = false
+    ORDER BY n.id ASC
+  `
+
+  const stats = try AppDb.sql.oneOrFail`
+    SELECT COUNT(*) AS total, SUM(n.score) AS sumScore
+    FROM notes n
+    WHERE n.author_id = ${u1}
+  `
+
+  const maybeFound = try AppDb.sql.one`
+    SELECT * FROM notes WHERE id = ${n1}
+  `
+  const maybeMissing = try AppDb.sql.one`
+    SELECT * FROM notes WHERE id = ${nMissing}
+  `
+
+  const updated = try AppDb.sql.oneOrFail`
+    UPDATE notes SET title = ${"Updated"} WHERE id = ${n1} RETURNING id, title
+  `
+
+  const cteRows = try AppDb.sql`
+    WITH active AS (
+      SELECT id, title FROM notes WHERE archived = false
+    )
+    SELECT a.id, a.title FROM active a WHERE a.id = ${n1}
+  `
+
+  const deleted = try AppDb.sql.oneOrFail`
+    DELETE FROM notes WHERE id = ${orphan.id} RETURNING id
+  `
+
+  const matchedAuthor: string | null = joined[0]!.authorName
+  const orphanAuthor: string | null = joined[1]!.authorName
+  const orphanFallback: string = joined[1]!.displayName
+  const count: number = stats.total
+  const sumScore: number | null = stats.sumScore
+
+  return {
+    insertedId: String(created.id),
+    matchedAuthor,
+    orphanAuthor,
+    orphanFallback,
+    count,
+    sumScore,
+    foundOne: Option.isSome(maybeFound),
+    missingOne: Option.isNone(maybeMissing),
+    updatedTitle: updated.title,
+    cteCount: cteRows.length,
+    deletedId: String(deleted.id),
+  }
+}
+
+export effect function main() {
+  provide makeInMemorySqliteLayer() {
+    return try runQueries()
+  }
+}
