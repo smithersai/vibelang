@@ -166,16 +166,17 @@ func (p *Program) extractProvideServices(block *ast.Node, outer map[string]bool)
 }
 
 func (p *Program) collectProviderExpr(expr *ast.Node, dst map[string]bool) {
-	expr = ast.SkipParentheses(expr)
 	if expr == nil {
 		return
 	}
+	expr = ast.SkipParentheses(expr)
 	switch {
 	case expr.Kind == ast.KindArrayLiteralExpression:
 		for _, el := range expr.AsArrayLiteralExpression().Elements.Nodes {
 			p.collectProviderExpr(el, dst)
 		}
-	case IsIntrinsicCall(expr, "$provideService") && len(expr.Arguments()) == 3:
+	case IsIntrinsicCall(expr, "$provideService") && len(expr.Arguments()) == 3 &&
+		ast.IsIdentifier(expr.Arguments()[0]):
 		svc := expr.Arguments()[0].Text()
 		dst[svc] = true
 		if _, exists := p.ServiceImpls[svc]; !exists {

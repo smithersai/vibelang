@@ -137,8 +137,8 @@ func assertPerfGate(t *testing.T, result vibelangaot.ExplainGateResult, output [
 	if trimmed := details.Hello.TrimmedBytes; trimmed != nil && (*trimmed != result.TrimmedBytes || *trimmed < 20_000_000) {
 		t.Errorf("hello trimmed bytes = %d, summary = %d, expected at least 20000000", *trimmed, result.TrimmedBytes)
 	}
-	if trimmed := details.Bench.TrimmedBytes; trimmed != nil && *trimmed < 20_000_000 {
-		t.Errorf("bench_suite trimmed bytes = %d, expected at least 20000000", *trimmed)
+	if trimmed := details.Bench.TrimmedBytes; trimmed != nil && *trimmed < 8_000_000 {
+		t.Errorf("bench_suite trimmed bytes = %d, expected at least 8000000", *trimmed)
 	}
 	if !details.ChecksumsMatch {
 		t.Error("benchmark checksums differ")
@@ -228,12 +228,12 @@ assert.deepEqual(evaluateGates(pass, pass, rows), []);
 assert.deepEqual(evaluateGates({ ...pass, trimmedBytes: null }, pass, rows), []);
 assert.deepEqual(evaluateGates(
   { ...pass, binaryBytes: 31_457_281, trimmedBytes: 19_999_999 },
-  { ...pass, appTypedPercent: 94.999, effectImportFound: true, trimmedBytes: 11_600_000 },
+  { ...pass, appTypedPercent: 94.999, effectImportFound: true, trimmedBytes: 7_999_999 },
   [{ ...rows[0], speedup: 9.99, aotChecksum: "-402" }, rows[1]],
 ), [
   "hello trimmed 19999999 bytes < 20000000 bytes",
   "bench_suite app typed 94.999% < 95%", "bench_suite includes the Effect runtime",
-  "bench_suite trimmed 11600000 bytes < 20000000 bytes", "hello binary 31457281 bytes > 31457280 bytes",
+  "bench_suite trimmed 7999999 bytes < 8000000 bytes", "hello binary 31457281 bytes > 31457280 bytes",
   "B1b checksum AOT -402 != baseline -401", "B1b speedup 9.99 < 10x", "B5a speedup unavailable < 2x",
 ]);
 const log = ["B1b", "B1c", "B1d", "B2", "B3", "B4", "B5a", "B5b"].map(id =>

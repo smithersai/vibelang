@@ -109,11 +109,11 @@ func extractTypeLiteralFields(file *ast.SourceFile, typeNode *ast.Node) []FieldD
 	}
 	var fields []FieldDecl
 	for _, m := range typeNode.AsTypeLiteralNode().Members.Nodes {
-		if m.Kind != ast.KindPropertySignature || m.Name() == nil {
+		if m.Kind != ast.KindPropertySignature {
 			continue
 		}
-		fname := m.Name().Text()
-		if fname == "_tag" {
+		fname, ok := staticPropertyName(m.Name())
+		if !ok || fname == "_tag" {
 			continue
 		}
 		fields = append(fields, FieldDecl{
@@ -132,10 +132,12 @@ func (p *Program) registerService(file *ast.SourceFile, node *ast.Node) {
 	for _, m := range node.Members() {
 		switch m.Kind {
 		case ast.KindMethodDeclaration, ast.KindMethodSignature:
-			svc.Methods = append(svc.Methods, extractMethodSig(file, m))
+			if name, ok := staticPropertyName(m.Name()); ok {
+				svc.Methods = append(svc.Methods, extractMethodSig(file, m, name))
+			}
 		case ast.KindPropertyDeclaration:
 			pd := m.AsPropertyDeclaration()
-			if pd.Name() != nil && pd.Name().Text() == "key" && pd.Initializer != nil {
+			if key, _ := staticPropertyName(pd.Name()); key == "key" && pd.Initializer != nil {
 				svc.Key = strings.Trim(SourceSlice(file, pd.Initializer), `"'`)
 			}
 		}
@@ -144,8 +146,8 @@ func (p *Program) registerService(file *ast.SourceFile, node *ast.Node) {
 	p.ServiceByName[name] = svc
 }
 
-func extractMethodSig(file *ast.SourceFile, m *ast.Node) MethodSig {
-	sig := MethodSig{Name: m.Name().Text()}
+func extractMethodSig(file *ast.SourceFile, m *ast.Node, name string) MethodSig {
+	sig := MethodSig{Name: name}
 	sig.Params = ExtractParams(file, m.Parameters())
 	if m.Type() != nil {
 		sig.ReturnText = CleanTypeText(file, m.Type())

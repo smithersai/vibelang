@@ -208,10 +208,13 @@ func (c *sendCheck) moduleBinding(name string, called bool, fail func(Sendabilit
 			}
 			list := stmt.AsVariableStatement().DeclarationList
 			for _, d := range list.AsVariableDeclarationList().Declarations.Nodes {
-				if d.Name() == nil || d.Name().Text() != name {
+				if id := d.Name(); id == nil || id.Kind != ast.KindIdentifier || id.Text() != name {
 					continue
 				}
-				init := ast.SkipParentheses(d.Initializer())
+				init := d.Initializer()
+				if init != nil {
+					init = ast.SkipParentheses(init)
+				}
 				switch {
 				case list.Flags&ast.NodeFlagsConst == 0:
 					return fail(NotSendableMutableCapture, "reads or writes mutable module binding `%s`")
@@ -290,10 +293,10 @@ func isConstantImpl(impl *ServiceImpl) bool {
 }
 
 func isLiteralValue(n *ast.Node) bool {
-	n = ast.SkipParentheses(n)
 	if n == nil {
 		return false
 	}
+	n = ast.SkipParentheses(n)
 	switch n.Kind {
 	case ast.KindNumericLiteral, ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral,
 		ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindBigIntLiteral:
