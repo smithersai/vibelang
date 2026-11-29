@@ -42,6 +42,8 @@ func (e *bunEmitter) emitEffectStmt(file *ast.SourceFile, st *ast.Node) {
 		e.emitForStmt(file, st)
 	case st.Kind == ast.KindForOfStatement:
 		e.emitForOfStmt(file, st)
+	case forConcurrentCall(st) != nil:
+		e.emitForConcurrent(file, forConcurrentCall(st))
 	case st.Kind == ast.KindBlock:
 		e.line("{")
 		e.indent++
@@ -146,7 +148,7 @@ func (e *bunEmitter) emitScopedBody(file *ast.SourceFile, arg *ast.Node) {
 		inline++
 	}
 	hasNode(blk.Body(), func(n *ast.Node) bool {
-		if vibelangaot.IsNamedCall(n, "acquireRelease") || vibelangaot.IsNamedCall(n, "ensuring") {
+		if vibelangaot.IsNamedCall(n, "acquireRelease") || vibelangaot.IsNamedCall(n, "ensuring") || vibelangaot.IsIntrinsicCall(n, "$forkScoped") {
 			total++
 		}
 		return false
@@ -288,28 +290,8 @@ func (e *bunEmitter) emitForOfStmt(file *ast.SourceFile, st *ast.Node) {
 }
 
 func (e *bunEmitter) emitExprStmt(file *ast.SourceFile, expr *ast.Node) {
-	if vibelangaot.IsIntrinsicCall(expr, "$forConcurrent") {
-		e.emitForConcurrentStmt(file, expr)
-		return
-	}
 	val := e.emitExpr(file, expr)
 	if val != "" {
 		e.line(val + ";")
 	}
-}
-
-func (e *bunEmitter) emitForConcurrentStmt(file *ast.SourceFile, call *ast.Node) {
-	if k := e.prog.KernelByCallNode[call]; k != nil && e.opts.Threads != 1 {
-		items := e.emitExpr(file, call.Arguments()[0])
-		tmpItems := e.fresh("items")
-		e.line(fmt.Sprintf("const %s = %s;", tmpItems, items))
-		e.line(fmt.Sprintf("for (let $i: int32 = 0; $i < %s.length; $i = ($i + 1) | 0) {", tmpItems))
-		e.line(fmt.Sprintf("  $POOL.taskArgsA[$i] = (%s[$i]!) | 0;", tmpItems))
-		e.line("}")
-		e.line(fmt.Sprintf("$POOL.runBatch(%d, %s.length | 0);", k.ID, tmpItems))
-		return
-	}
-	items := e.emitExpr(file, call.Arguments()[0])
-	bodyFn := call.Arguments()[2]
-	e.line(fmt.Sprintf("await Promise.all((%s).map(async %s));", items, e.text(file, bodyFn)))
 }
