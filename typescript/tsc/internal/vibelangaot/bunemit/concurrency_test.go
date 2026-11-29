@@ -127,7 +127,7 @@ await runPromise(main())
 `)
 	expectOutput(t, out, "scope:exit,detached:done")
 	compileTyped(t, Output{MainTS: ts})
-	for _, want := range []string{"new $Fiber(null, ", ".token.cancel($rt.fiberId));", "$rt.scopes.closeTo($rt, "} {
+	for _, want := range []string{"new $Fiber(null, ", ".close($rt.fiberId));", "$rt.scopes.closeTo($rt, "} {
 		if !strings.Contains(ts, want) {
 			t.Errorf("emitted TS missing %q", want)
 		}
@@ -164,7 +164,7 @@ func TestTryAnyAndAllSettled(t *testing.T) {
 	ts, out := runVibe(t, fiberPrelude+`
 effect function main(): void {
   const first = try.any [bad(1, 7), slow(10, 9), slow(400, 1)]
-  const none = try.any [bad(2, 3), bad(1, 4)] catch (e) => match (e) { when Boom: -e.code; }
+  const none = try.any [bad(30, 3), bad(1, 4)] catch (e) => match (e) { when Boom: -e.code; }
   const settled = try.allSettled [bad(1, 7), slow(5, 9)]
   const all = try.all [slow(5, 1), slow(1, 2)]
   const failFast = try.all [slow(400, 1), bad(1, 8)] catch (e) => match (e) { when Boom: [e.code]; }
@@ -172,7 +172,9 @@ effect function main(): void {
 }
 await runPromise(main())
 `)
-	expectOutput(t, out, `9 -3 [{"_tag":"Failure","error":{"_tag":"Boom","$tag":1,"code":7}},{"_tag":"Success","value":9}] 1+2 8`)
+	// try.any with no success fails with every failure in the order it occurred: catch
+	// receives bad(1, 4), the first to fail, not the first operand.
+	expectOutput(t, out, `9 -4 [{"_tag":"Failure","error":{"_tag":"Boom","$tag":1,"code":7},"cause":[{"_tag":"Fail","error":{"_tag":"Boom","$tag":1,"code":7}}]},{"_tag":"Success","value":9}] 1+2 8`)
 	compileTyped(t, Output{MainTS: ts})
 }
 
@@ -268,7 +270,7 @@ await runPromise(main())
 
 func TestSendableStructKernelRunsOnWorkerPool(t *testing.T) {
 	out := emitPool(t, structKernelSrc)
-	for _, want := range []string{"function $dec_Shape(at: number): Shape", "function $enc_Stat(at: number, v: Stat): void", "onmessage = (ev: MessageEvent<SharedArrayBuffer>) => $serve(ev.data);", "$f64[(at + 8) >> 3]!"} {
+	for _, want := range []string{"function $dec_Shape(at: number): Shape", "function $enc_Stat(at: number, v: Stat): void", "onmessage = (ev: MessageEvent<SharedArrayBuffer>) => {", "$f64[(at + 8) >> 3]!"} {
 		if !strings.Contains(out.WorkerTS, want) {
 			t.Fatalf("WorkerTS missing %q:\n%s", want, out.WorkerTS)
 		}
@@ -279,9 +281,10 @@ func TestSendableStructKernelRunsOnWorkerPool(t *testing.T) {
 	if n := strings.Count(out.MainTS, "$POOL.runBatch($rt, "); n != 2 {
 		t.Fatalf("expected the for concurrent and try.all sites on the pool, got %d runBatch call sites", n)
 	}
-	// The postlude proves real Workers ran: all 4 reported ready, and the last
-	// batch (the 2-task try.all) completed on the shared header.
-	got := runPool(t, out, "\nconsole.log(Atomics.load($POOL.ctrl, $SAB_READY), Atomics.load($POOL.ctrl, $SAB_DONE), Atomics.load($POOL.ctrl, $SAB_PAYLOAD));\n")
+	// The postlude proves real Workers ran: only a Worker advances the completion
+	// counter, and the last batch (the 2-task try.all) completed on the shared header.
+	// $SAB_READY counts parked Workers, which is in motion once the pool shuts down.
+	got := runPool(t, out, "\nconsole.log($POOL_THREADS, Atomics.load($POOL.ctrl, $SAB_DONE), Atomics.load($POOL.ctrl, $SAB_PAYLOAD));\n")
 	single, _ := runVibe(t, structKernelSrc)
 	if strings.Contains(single, "$POOL") {
 		t.Fatalf("Threads=1 must not emit the pool")
@@ -309,13 +312,14 @@ effect function main(): void {
   const items: number[] = []
   for (let i = 0; i < 200; i++) { items.push(i) }
   const seen: number[] = []
-  for concurrent (const x of items) { seen.push(try task(x)) }
+  for concurrent (const x of items) { const v = try task(x); seen.push(v) }
   console.log("unreachable", seen.length)
 }
-await runPromise(main())
+try { await runPromise(main()) } catch (err) { console.log("defect:", String(err).slice(0, 44), $causeOf(err)[0]._tag) }
 `)
-	got := runPool(t, out, "\nconsole.log($RT.failed, $RT.errTag, Atomics.load($POOL.ctrl, $SAB_CANCEL), Atomics.load($POOL.ctrl, $SAB_ERR_FLAG), Atomics.load($POOL.ctrl, $SAB_ERR_TAG), Atomics.load($POOL.ctrl, $SAB_DONE));\n")
-	expectOutput(t, got, "1 -1 1 1 -1 200")
+	got := runPool(t, out, "\nconsole.log(Atomics.load($POOL.ctrl, $SAB_CANCEL), Atomics.load($POOL.ctrl, $SAB_ERR_FLAG), Atomics.load($POOL.ctrl, $SAB_ERR_TAG), Atomics.load($POOL.ctrl, $SAB_DONE));\n")
+	// The root run rejects with the Worker's own defect message, and the batch drained after the cancel.
+	expectOutput(t, got, "defect: Error: TypeError: undefined is not an object Die", "1 1 -1 200")
 }
 
 func TestNonSendableClosureFallsBackToSingleThread(t *testing.T) {

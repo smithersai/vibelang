@@ -1,11 +1,13 @@
 package bunemit
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/bunemit/rtlib"
 )
 
 // Options configures Bun AOT TypeScript emission.
@@ -34,24 +36,46 @@ type bunEmitter struct {
 	gen            bool                                     // emitting the trampolined generator twin of curFn
 	masks          []string                                 // saved mask depths of the enclosing uninterruptible regions
 	implSvc        *vibelangaot.ServiceDecl                 // service whose Layer.effect implementation is being built
-	scopedLayer    bool                                     // a Layer.scoped was built for the current provide
 	layerInit      map[string]*ast.Node                     // top-level Layer const name -> initializer
 	cold           map[*ast.Node]vibelangaot.ColdEscapeSite // effect values that escape `try` position
 	variants       map[string]bool                          // data variant names
 	matchSubj      map[string]string                        // match temp -> the identifier it aliases
 	plan           *workerPlan                              // Worker-pool sites and kernels
 	fibers         bool                                     // the program needs the $Fiber runtime
-	subst          map[*ast.Node]string                     // expression -> its precomputed Worker-pool result
+	subst          map[*ast.Node]string                     // expression -> the temp that already holds its value
+	facts          *facts                                   // lowering facts shared by every emission pass
+	async          bool                                     // the code being written may `await`
+	plain          bool                                     // lowering non-effect code: only effect values change
+	coldFns        map[string]bool                          // effect functions that need a cold-thunk factory
+}
+
+// facts are whole-program facts that only lowering reveals. Emit repeats the
+// emission until a pass adds none, so every call site agrees with its callee.
+type facts struct {
+	rtFns      map[string]bool // effect functions whose lowered body uses $rt
+	envMethods map[string]bool // "Service.method" whose lowered body reads $env
+	syncFns    map[string]bool // async-tier effect functions whose lowered body never awaits
+	changed    bool
 }
 
 // Emit generates 100%-typed, Effect-runtime-free TypeScript (plus an
 // optional Worker file for multi-core parallel Effects) targeting `bun compile`.
 func Emit(prog *vibelangaot.Program, opts Options) Output {
+	f := &facts{rtFns: map[string]bool{}, envMethods: map[string]bool{}, syncFns: map[string]bool{}}
+	for {
+		f.changed = false
+		if out := newEmitter(prog, opts, f).run(); !f.changed {
+			return out
+		}
+	}
+}
+
+func newEmitter(prog *vibelangaot.Program, opts Options, f *facts) *bunEmitter {
 	workerBase := opts.WorkerBaseName
 	if workerBase == "" {
 		workerBase = "aot.worker.ts"
 	}
-	e := &bunEmitter{
+	return &bunEmitter{
 		prog:           prog,
 		opts:           opts,
 		workerBaseName: workerBase,
@@ -63,7 +87,13 @@ func Emit(prog *vibelangaot.Program, opts Options) Output {
 		variants:       map[string]bool{},
 		matchSubj:      map[string]string{},
 		subst:          map[*ast.Node]string{},
+		facts:          f,
+		coldFns:        map[string]bool{},
 	}
+}
+
+// run writes one complete emission pass.
+func (e *bunEmitter) run() Output {
 	e.indexProgram()
 	e.planPool()
 	e.fibers = e.usesFibers()
@@ -72,11 +102,29 @@ func Emit(prog *vibelangaot.Program, opts Options) Output {
 	e.emitTopLevelStatements()
 	e.emitPlainFunctions()
 	e.emitEffectFunctions()
+	e.emitColdFactories()
 	if len(e.plan.sites) == 0 {
 		return Output{MainTS: e.buf.String()}
 	}
 	e.line("$POOL.shutdown();")
 	return Output{MainTS: e.buf.String(), WorkerTS: e.emitBunWorker()}
+}
+
+// needsRT reports whether compiled effect function ef takes the $rt parameter.
+func (e *bunEmitter) needsRT(ef *vibelangaot.EffectFn) bool {
+	return ef.UsesRT || ef.Tier != vibelangaot.TierPure || e.facts.rtFns[ef.Name]
+}
+
+// suspends reports whether ef is emitted as an async function. The analyzer's
+// async tier is an upper bound: a body that lowers without one await, such as
+// a `try.all` the Worker pool runs, is emitted and called synchronously.
+func (e *bunEmitter) suspends(ef *vibelangaot.EffectFn) bool {
+	return ef.Tier == vibelangaot.TierAsync && !e.facts.syncFns[ef.Name]
+}
+
+// retType returns the success type ef is emitted with.
+func (e *bunEmitter) retType(ef *vibelangaot.EffectFn) string {
+	return cmp.Or(ef.SuccessTy, vibelangaot.InferReturnType(ast.GetSourceFileOfNode(ef.Node), ef.Node), "unknown")
 }
 
 func (e *bunEmitter) line(s string) {
@@ -136,7 +184,7 @@ func (e *bunEmitter) emitTypeAndHelperDecls() {
 
 func (e *bunEmitter) emitPlainFunctions() {
 	for _, pf := range e.prog.PlainFns {
-		e.line(e.text(ast.GetSourceFileOfNode(pf.Node), pf.Node))
+		e.line(e.plainText(ast.GetSourceFileOfNode(pf.Node), pf.Node))
 		e.line("")
 	}
 }
@@ -155,16 +203,31 @@ func (e *bunEmitter) emitServiceImplClass(svc *vibelangaot.ServiceDecl) {
 	} else {
 		for i := range svc.Methods {
 			m := &svc.Methods[i]
-			params := formatParamsWithTypes(m.Params, nil)
-			if m.CanFail {
-				params = strings.TrimSuffix("$rt: $EffectRT, "+params, ", ")
-			}
-			e.line(fmt.Sprintf("%s!: (%s) => %s;", m.Name, params, m.SuccessTy))
+			// A real method, not a field: a field would shadow the method a provide site defines.
+			e.line(fmt.Sprintf("%s(%s): %s { throw new Error(%q); }", m.Name, e.methodParams(svc, m, formatParamsWithTypes(m.Params, nil)), cmp.Or(m.SuccessTy, "unknown"), "service "+svc.Name+" is not provided"))
 		}
 	}
 	e.indent--
 	e.line("}")
 	e.line("")
+}
+
+// methodParams leads a service method's parameter list with the runtime
+// context a failing method takes and the environment a method that reads
+// services takes. The caller passes its active environment, so an overridden
+// service stays visible to whatever the method calls.
+func (e *bunEmitter) methodParams(svc *vibelangaot.ServiceDecl, sig *vibelangaot.MethodSig, params string) string {
+	var lead []string
+	if sig != nil && sig.CanFail {
+		lead = append(lead, "$rt: $EffectRT")
+	}
+	if sig != nil && e.facts.envMethods[svc.Name+"."+sig.Name] {
+		lead = append(lead, "$env: $AppEnv")
+	}
+	if params != "" {
+		lead = append(lead, params)
+	}
+	return strings.Join(lead, ", ")
 }
 
 func (e *bunEmitter) emitServiceProp(svc *vibelangaot.ServiceDecl, prop *ast.Node) {
@@ -173,41 +236,33 @@ func (e *bunEmitter) emitServiceProp(svc *vibelangaot.ServiceDecl, prop *ast.Nod
 	case ast.KindPropertyAssignment:
 		pa := prop.AsPropertyAssignment()
 		name := pa.Name().Text()
-		sig := vibelangaot.FindMethodSig(svc, name)
 		init := ast.SkipParentheses(pa.Initializer)
 		if init.Kind == ast.KindArrowFunction || init.Kind == ast.KindFunctionExpression {
-			e.emitServiceMethod(file, name, sig, init)
+			e.emitServiceMethod(file, svc, name, init)
 			return
 		}
 		e.line(fmt.Sprintf("%s = %s;", name, e.text(file, init)))
 	case ast.KindMethodDeclaration:
-		name := prop.Name().Text()
-		sig := vibelangaot.FindMethodSig(svc, name)
-		e.emitServiceMethod(file, name, sig, prop)
+		e.emitServiceMethod(file, svc, prop.Name().Text(), prop)
 	}
 }
 
-func (e *bunEmitter) emitServiceMethod(file *ast.SourceFile, name string, sig *vibelangaot.MethodSig, fn *ast.Node) {
+func (e *bunEmitter) emitServiceMethod(file *ast.SourceFile, svc *vibelangaot.ServiceDecl, name string, fn *ast.Node) {
+	sig := vibelangaot.FindMethodSig(svc, name)
 	canFail := sig != nil && sig.CanFail
 	retTy := "unknown"
 	if sig != nil && sig.SuccessTy != "" {
 		retTy = sig.SuccessTy
 	}
-	params := formatParamsWithTypes(vibelangaot.ExtractParams(file, fn.Parameters()), sig)
-	if canFail {
-		if params != "" {
-			params = "$rt: $EffectRT, " + params
-		} else {
-			params = "$rt: $EffectRT"
-		}
+	s := e.sub()
+	s.curZero, s.env = rtlib.ZeroValue(retTy), "$env"
+	s.emitServiceMethodBody(file, fn.Body(), canFail, retTy)
+	if key := svc.Name + "." + name; sig != nil && !e.facts.envMethods[key] && strings.Contains(s.buf.String(), "$env") {
+		e.facts.envMethods[key], e.facts.changed = true, true
 	}
+	params := e.methodParams(svc, sig, formatParamsWithTypes(vibelangaot.ExtractParams(file, fn.Parameters()), sig))
 	e.line(fmt.Sprintf("%s(%s): %s {", name, params, retTy))
-	e.indent++
-	savedZero := e.curZero
-	e.curZero = zeroValueForType(retTy)
-	e.emitServiceMethodBody(file, fn.Body(), canFail, retTy)
-	e.curZero = savedZero
-	e.indent--
+	e.buf.WriteString(s.buf.String())
 	e.line("}")
 }
 
@@ -237,6 +292,9 @@ func (e *bunEmitter) emitEffectReturnExpr(file *ast.SourceFile, expr *ast.Node, 
 		e.emitEffectReturnExpr(file, c.WhenFalse, canFail, retTy)
 		e.indent--
 		e.line("}")
+	case vibelangaot.IsEffectBlock(expr) && expr.Body().Kind == ast.KindBlock:
+		// The method runs the effect block it returns.
+		e.emitStmts(file, expr.Body())
 	case vibelangaot.IsNamedCall(expr, "fail") && len(expr.Arguments()) == 1:
 		e.emitZeroAllocFail(file, expr.Arguments()[0])
 		e.line(fmt.Sprintf("return %s;", e.curZero))
@@ -270,12 +328,9 @@ func (e *bunEmitter) emitEffectFunctions() {
 func (e *bunEmitter) emitEffectFn(fn *vibelangaot.EffectFn) {
 	file := ast.GetSourceFileOfNode(fn.Node)
 	e.curFn, e.serviceVars, e.env = fn, map[string]string{}, "$ENV"
-	retTy := fn.SuccessTy
-	if retTy == "" {
-		retTy = vibelangaot.InferReturnType(file, fn.Node)
-	}
-	e.curZero = zeroValueForType(retTy)
-	hasRT := fn.UsesRT || fn.Tier != vibelangaot.TierPure
+	retTy := e.retType(fn)
+	e.curZero = rtlib.ZeroValue(retTy)
+	hasRT := e.needsRT(fn)
 	var sig []string
 	if hasRT {
 		sig = append(sig, "$rt: $EffectRT")
@@ -284,28 +339,23 @@ func (e *bunEmitter) emitEffectFn(fn *vibelangaot.EffectFn) {
 		sig, e.env = append(sig, "$env: $AppEnv"), "$env"
 	}
 	for _, pr := range fn.Params {
-		pstr := pr.Name
-		if pr.Optional {
-			pstr += "?"
-		}
-		if pr.TypeText != "" {
-			pstr += ": " + pr.TypeText
-		}
-		sig = append(sig, pstr)
+		sig = append(sig, paramText(file, pr))
 	}
+	isAsync := e.suspends(fn)
 	head := fmt.Sprintf("function %s(%s): %s {", fn.Name, strings.Join(sig, ", "), retTy)
-	if fn.Tier == vibelangaot.TierAsync {
+	if isAsync {
 		head = fmt.Sprintf("async function %s(%s): Promise<%s> {", fn.Name, strings.Join(sig, ", "), retTy)
 	}
 	if fn.Exported {
 		head = "export " + head
 	}
-	recursive := fn.Tier != vibelangaot.TierAsync && e.reaches(fn.Name, fn.Name, map[string]bool{})
+	recursive := !isAsync && e.reaches(fn.Name, fn.Name, map[string]bool{})
 	e.line(fmt.Sprintf("// [vibelang-aot] tier=%s fail=%v env=%v scope=%v", fn.Tier, fn.CanFail, fn.NeedsEnv, fn.UsesScope))
 	for _, gen := range []bool{false, true} {
 		if e.gen = gen; gen && !recursive {
 			break
 		}
+		e.async = isAsync && !gen
 		s := e.sub()
 		if body := fn.Node.Body(); body != nil && body.Kind == ast.KindBlock {
 			s.emitStmts(file, body)
@@ -315,15 +365,38 @@ func (e *bunEmitter) emitEffectFn(fn *vibelangaot.EffectFn) {
 		if gen {
 			head = fmt.Sprintf("function* %s$t(%s): $Gen<%s> {", fn.Name, strings.Join(sig, ", "), retTy)
 		}
-		e.line(head)
+		// A body that turned out to use $rt gains the parameter in the next pass,
+		// and one that never awaits loses `async`.
 		if !hasRT && strings.Contains(s.buf.String(), "$rt") {
-			e.line("  const $rt = $RT;")
+			e.facts.rtFns[fn.Name], e.facts.changed = true, true
 		}
+		if isAsync && !strings.Contains(s.buf.String(), "await ") {
+			e.facts.syncFns[fn.Name], e.facts.changed = true, true
+		}
+		e.line(head)
 		e.buf.WriteString(s.buf.String())
 		e.line("}")
 	}
 	e.line("")
-	e.curFn, e.gen, e.env = nil, false, "$ENV"
+	e.curFn, e.gen, e.async, e.env = nil, false, false, "$ENV"
+}
+
+// paramText renders one declared parameter, keeping its default value.
+func paramText(file *ast.SourceFile, pr vibelangaot.ParamDecl) string {
+	out := pr.Name
+	if pr.Rest {
+		out = "..." + out
+	}
+	if pr.Optional && pr.Default == nil {
+		out += "?"
+	}
+	if pr.TypeText != "" {
+		out += ": " + pr.TypeText
+	}
+	if pr.Default != nil {
+		out += " = " + vibelangaot.SourceSlice(file, pr.Default)
+	}
+	return out
 }
 
 // reaches reports whether effect function from can call to, directly or
@@ -351,10 +424,14 @@ func (e *bunEmitter) emitTopLevelStatements() {
 		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration, ast.KindImportDeclaration:
 		case ast.KindExpressionStatement:
 			e.line(e.emitExpr(file, stmt.Expression()) + ";")
-		default:
-			if !e.declaredByForm(stmt) {
+		case ast.KindVariableStatement:
+			// A Layer constant has no runtime value: each provide site builds its services.
+			first := stmt.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
+			if !e.declaredByForm(stmt) && (first.Name().Kind != ast.KindIdentifier || e.layerInit[first.Name().Text()] == nil) {
 				e.line(e.rewriteTopExprText(file, stmt))
 			}
+		default:
+			e.line(e.plainText(file, stmt))
 		}
 	}
 }
@@ -372,7 +449,7 @@ func (e *bunEmitter) rewriteTopExprText(file *ast.SourceFile, node *ast.Node) st
 			return fmt.Sprintf("%s %s%s = %s;", declKeyword(declList), e.text(file, vd.Name()), tyPart, e.emitExpr(file, vd.Initializer))
 		}
 	}
-	return e.text(file, node)
+	return e.plainText(file, node)
 }
 
 // declKeyword returns the const, let or var keyword of a declaration list.
@@ -399,21 +476,4 @@ func formatParamsWithTypes(params []vibelangaot.ParamDecl, sig *vibelangaot.Meth
 		}
 	}
 	return strings.Join(parts, ", ")
-}
-
-func zeroValueForType(ty string) string {
-	switch strings.TrimSpace(ty) {
-	case "number", "int32":
-		return "0"
-	case "string":
-		return `""`
-	case "boolean":
-		return "false"
-	case "void":
-		return "undefined"
-	case "":
-		return "undefined as never"
-	default:
-		return fmt.Sprintf("null as unknown as %s", ty)
-	}
 }
