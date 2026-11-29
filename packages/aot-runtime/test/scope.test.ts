@@ -200,8 +200,8 @@ describe("Theorem 1: close never clobbers the outer error slot", () => {
       { _tag: "Die", defect: "registered last, runs first" },
       { _tag: "Fail", error: "registered first, runs last" },
     ]);
-    expect(rt.errTag).toBe(1);
-    expect(rt.errObj).toBe("body");
+    expect(rt.errTag).toBe($ERR_TAG_DIE);
+    expect(rt.errObj).toBe("registered last, runs first");
   });
 
   test("a failing finalizer turns a success into a failure, and later finalizers still run", () => {
@@ -280,7 +280,7 @@ describe("async finalizers", () => {
       { _tag: "Die", defect: "rejected" },
       { _tag: "Fail", error: "slot" },
     ]);
-    expect(rt.errTag).toBe(2);
+    expect(rt.errTag).toBe($ERR_TAG_DIE);
   });
 
   test("a token cancelled during an async finalizer is delivered after close", async () => {

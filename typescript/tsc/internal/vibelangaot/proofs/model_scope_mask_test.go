@@ -5,8 +5,11 @@ import (
 	"slices"
 )
 
-// Theorem 2 model: scope stack, uninterruptible mask and deferred interrupts,
-// with closeTo executed one finalizer at a time so interrupts interleave.
+// Theorem 2 model: scope stack, uninterruptible mask and deferred interrupts.
+// closeTo runs one transition at a time: a finalizer is invoked, may suspend
+// on a promise, and settles later (resolved or rejected), so interrupts and
+// failures interleave with every step. Masked regions leave through
+// restoreMask(prev), an absolute write of the captured depth.
 
 type scopeBug int
 
@@ -16,30 +19,48 @@ const (
 	scopeBugUnmaskedClose
 	scopeBugLeakMask
 	scopeBugLateDelivery
+	scopeBugOverlap
+	scopeBugAbortOnFailure
+	scopeBugUnmaskOnSuspend
+)
+
+// Finalizer outcomes: the three failure modes of scope.ts plus suspension.
+const (
+	finOK = iota
+	finSlotFail
+	finThrow
+	finAsync
 )
 
 type scopeState struct {
 	unint       int
-	userMask    int
-	interrupted bool
-	delivered   bool
+	pend        bool // pendingInterrupt
+	interrupted bool // an interrupt was requested (at most one per run)
+	delivered   int
 	scopes      []int
 	nextID      int
+	saved       []int // mask depths captured by enterUninterruptible
 
-	closing bool
-	mark    int
+	closing   bool
+	mark      int
+	suspended bool
+	running   []int // finalizers invoked and not yet settled
 	// Ghost values captured when closeTo starts.
-	preUnint  int
-	preScopes []int
-	invoked   []int
-	masks     []int
+	preUnint     int
+	preScopes    []int
+	preDelivered int
+	events       []int // 2*id = invoked, 2*id+1 = settled
+	fails        int
 }
 
 func scopeMaskModel(bug scopeBug) model[scopeState] {
 	var inits []scopeState
 	for n := 0; n <= 3; n++ {
 		for mask := 0; mask <= 1; mask++ {
-			s := scopeState{unint: mask, userMask: mask, nextID: n}
+			s := scopeState{unint: mask, nextID: n}
+			if mask == 1 {
+				s.saved = []int{0}
+			}
 			for id := 0; id < n; id++ {
 				s.scopes = append(s.scopes, id)
 			}
@@ -56,29 +77,39 @@ func scopeMaskModel(bug scopeBug) model[scopeState] {
 	}
 }
 
-// deliver is the runtime's interrupt check, run after every operation.
-func deliver(bug scopeBug, s scopeState, afterUnmask bool) scopeState {
-	if bug == scopeBugLateDelivery && afterUnmask {
-		return s // wrong: forgets to re-check when the mask returns to 0
-	}
-	if s.interrupted && s.unint == 0 {
-		s.delivered = true
+// checkInterrupt delivers a deferred interrupt once the mask is 0.
+func checkInterrupt(s scopeState) scopeState {
+	if s.unint == 0 && s.pend {
+		s.pend = false
+		s.delivered++
 	}
 	return s
 }
 
+// restoreMask writes the captured depth and polls when it is 0.
+func restoreMask(bug scopeBug, s scopeState, prev int) scopeState {
+	s.unint = prev
+	if prev != 0 || bug == scopeBugLateDelivery {
+		return s // the bug forgets to poll when the mask returns to 0
+	}
+	return checkInterrupt(s)
+}
+
 func scopeNext(bug scopeBug, s scopeState) []transition[scopeState] {
-	if s.delivered {
+	if s.delivered > 0 {
 		return nil // the fiber is being torn down
 	}
 	var out []transition[scopeState]
-	add := func(label string, n scopeState, afterUnmask bool) {
-		out = append(out, transition[scopeState]{label, deliver(bug, n, afterUnmask)})
-	}
+	add := func(label string, n scopeState) { out = append(out, transition[scopeState]{label, n}) }
 	if !s.interrupted {
 		n := s
 		n.interrupted = true
-		add("interrupt", n, false)
+		if n.unint > 0 {
+			n.pend = true
+		} else {
+			n.delivered++
+		}
+		add("interrupt", n)
 	}
 	if s.closing {
 		return append(out, closeNext(bug, s)...)
@@ -86,92 +117,157 @@ func scopeNext(bug scopeBug, s scopeState) []transition[scopeState] {
 	n := s
 	n.scopes = append(slices.Clone(s.scopes), s.nextID)
 	n.nextID++
-	add("push", n, false)
+	add("push", n)
 
 	n = s
+	n.saved = append(slices.Clone(s.saved), s.unint)
 	n.unint++
-	n.userMask++
-	add("mask", n, false)
-	if s.userMask > 0 {
+	add("mask", n)
+	if k := len(s.saved); k > 0 {
 		n = s
-		n.unint--
-		n.userMask--
-		add("unmask", n, true)
+		n.saved = s.saved[:k-1]
+		add("restoreMask", restoreMask(bug, n, s.saved[k-1]))
 	}
-	for mark := 0; mark <= len(s.scopes); mark++ {
+	for mark := 0; mark < len(s.scopes); mark++ {
 		n = s
 		n.closing, n.mark = true, mark
-		n.preUnint, n.preScopes = s.unint, slices.Clone(s.scopes)
-		n.invoked, n.masks = nil, nil
+		n.preUnint, n.preScopes, n.preDelivered = s.unint, slices.Clone(s.scopes), s.delivered
+		n.events, n.running, n.fails = nil, nil, 0
 		if bug != scopeBugUnmaskedClose {
 			n.unint++
 		}
-		add(fmt.Sprintf("closeTo(%d)", mark), n, false)
+		add(fmt.Sprintf("closeTo(%d)", mark), n)
 	}
 	return out
 }
 
-// closeNext is one iteration of the closeTo loop, or its exit.
+// closeNext is one transition of the closeTo/closeAsync loop.
 func closeNext(bug scopeBug, s scopeState) []transition[scopeState] {
-	n := s
-	if len(s.scopes) > s.mark {
-		pick := len(s.scopes) - 1
-		if bug == scopeBugFIFO {
-			pick = s.mark
+	var out []transition[scopeState]
+	if s.suspended {
+		for _, rejected := range []bool{false, true} {
+			out = append(out, transition[scopeState]{fmt.Sprintf("settle(rejected=%v)", rejected), settle(bug, s, rejected)})
 		}
-		n.invoked = append(slices.Clone(s.invoked), s.scopes[pick])
-		n.masks = append(slices.Clone(s.masks), s.unint)
-		n.scopes = slices.Delete(slices.Clone(s.scopes), pick, pick+1)
-		return []transition[scopeState]{{"run-finalizer", deliver(bug, n, false)}}
+		if bug != scopeBugOverlap {
+			return out
+		}
 	}
+	if len(s.scopes) > s.mark {
+		for outcome := finOK; outcome <= finAsync; outcome++ {
+			out = append(out, invoke(bug, s, outcome))
+		}
+		return out
+	}
+	if s.suspended {
+		return out
+	}
+	return append(out, transition[scopeState]{"close-return", closeReturn(bug, s)})
+}
+
+func invoke(bug scopeBug, s scopeState, outcome int) transition[scopeState] {
+	pick := len(s.scopes) - 1
+	if bug == scopeBugFIFO {
+		pick = s.mark
+	}
+	id := s.scopes[pick]
+	n := s
+	n.scopes = slices.Delete(slices.Clone(s.scopes), pick, pick+1)
+	n.events = append(slices.Clone(s.events), 2*id)
+	n.running = append(slices.Clone(s.running), id)
+	label := fmt.Sprintf("invoke(outcome=%d)", outcome)
+	if outcome == finAsync {
+		n.suspended = true
+		if bug == scopeBugUnmaskOnSuspend {
+			n = restoreMask(bug, n, n.unint-1)
+		}
+		return transition[scopeState]{label, n}
+	}
+	n = finish(n, id, outcome != finOK)
+	if outcome != finOK && bug == scopeBugAbortOnFailure {
+		return transition[scopeState]{"close-return", closeReturn(bug, n)}
+	}
+	return transition[scopeState]{label, n}
+}
+
+// finish is $settle: the finalizer's outcome is folded in and it leaves the
+// running set.
+func finish(n scopeState, id int, failed bool) scopeState {
+	n.events = append(slices.Clone(n.events), 2*id+1)
+	n.running = slices.DeleteFunc(slices.Clone(n.running), func(r int) bool { return r == id })
+	if failed {
+		n.fails++
+	}
+	return n
+}
+
+func settle(bug scopeBug, s scopeState, rejected bool) scopeState {
+	n := s
+	n.suspended = false
+	if bug == scopeBugUnmaskOnSuspend {
+		n.unint++
+	}
+	return finish(n, s.running[0], rejected)
+}
+
+func closeReturn(bug scopeBug, s scopeState) scopeState {
+	n := s
 	n.closing = false
-	if bug != scopeBugUnmaskedClose && bug != scopeBugLeakMask {
-		n.unint--
+	if bug == scopeBugLeakMask {
+		return n
 	}
-	return []transition[scopeState]{{"close-return", deliver(bug, n, true)}}
+	return restoreMask(bug, n, s.preUnint)
 }
 
 func scopeStep(prev scopeState, label string, cur scopeState) error {
-	if prev.interrupted && !cur.interrupted {
+	if prev.pend && !cur.pend && cur.delivered == prev.delivered {
 		return fmt.Errorf("pending interrupt was lost")
 	}
-	switch label {
-	case "interrupt":
+	switch {
+	case label == "interrupt":
 		// 2C: a request only records; it never changes the stack or the mask.
-		if !slices.Equal(cur.scopes, prev.scopes) || cur.unint != prev.unint || cur.closing != prev.closing {
+		if !slices.Equal(cur.scopes, prev.scopes) || cur.unint != prev.unint || cur.closing != prev.closing || cur.suspended != prev.suspended {
 			return fmt.Errorf("interrupt aborted work: %+v -> %+v", prev, cur)
 		}
-	case "run-finalizer":
+	case label == "close-return":
+		return closeReturnStep(prev, cur)
+	case len(label) > 6 && label[:6] == "invoke":
+		id := cur.events[len(prev.events)] / 2
 		// 2B: cleanup runs masked.
 		if prev.unint < 1 {
-			return fmt.Errorf("finalizer %d ran with uninterruptible=%d", cur.invoked[len(cur.invoked)-1], prev.unint)
+			return fmt.Errorf("finalizer %d ran with uninterruptible=%d", id, prev.unint)
 		}
-		// 2A: the finalizer invoked is the top of the stack.
-		if got, want := cur.invoked[len(cur.invoked)-1], prev.scopes[len(prev.scopes)-1]; got != want {
-			return fmt.Errorf("not LIFO: ran finalizer %d, top of stack is %d", got, want)
+		// 2A: the finalizer invoked is the top of the stack, and the previous
+		// one has settled.
+		if want := prev.scopes[len(prev.scopes)-1]; id != want {
+			return fmt.Errorf("not LIFO: ran finalizer %d, top of stack is %d", id, want)
 		}
-	case "close-return":
-		return closeReturnStep(prev, cur)
+		if len(prev.running) != 0 {
+			return fmt.Errorf("finalizer %d started before %d settled", id, prev.running[0])
+		}
+	case len(label) > 6 && label[:6] == "settle":
+		if prev.unint < 1 {
+			return fmt.Errorf("finalizer %d settled with uninterruptible=%d", prev.running[0], prev.unint)
+		}
 	}
 	return nil
 }
 
 func closeReturnStep(prev, cur scopeState) error {
-	want := slices.Clone(prev.preScopes[prev.mark:])
-	slices.Reverse(want)
-	if !slices.Equal(cur.invoked, want) {
-		return fmt.Errorf("not LIFO: invoked %v, want %v", cur.invoked, want)
+	var want []int
+	for i := len(prev.preScopes) - 1; i >= prev.mark; i-- {
+		want = append(want, 2*prev.preScopes[i], 2*prev.preScopes[i]+1)
 	}
 	if !slices.Equal(cur.scopes, prev.preScopes[:prev.mark]) {
 		return fmt.Errorf("scopes %v after closeTo(%d), want %v", cur.scopes, prev.mark, prev.preScopes[:prev.mark])
 	}
+	if !slices.Equal(cur.events, want) {
+		return fmt.Errorf("not LIFO: events %v, want %v", cur.events, want)
+	}
 	if cur.unint != prev.preUnint {
 		return fmt.Errorf("mask depth %d after closeTo, want %d", cur.unint, prev.preUnint)
 	}
-	for i, m := range cur.masks {
-		if m < 1 {
-			return fmt.Errorf("finalizer %d ran with uninterruptible=%d", cur.invoked[i], m)
-		}
+	if len(cur.running) != 0 {
+		return fmt.Errorf("closeTo returned with finalizers %v unsettled", cur.running)
 	}
 	return nil
 }
@@ -183,15 +279,15 @@ func scopeInvariant(s scopeState) error {
 	if s.closing && s.unint < 1 {
 		return fmt.Errorf("closeTo is running with uninterruptible=%d", s.unint)
 	}
-	if s.delivered && s.closing {
+	if s.closing && s.delivered != s.preDelivered {
 		return fmt.Errorf("interrupt delivered during cleanup: uninterruptible mask not held")
 	}
-	if s.delivered && (s.unint != 0 || !s.interrupted) {
-		return fmt.Errorf("delivered with uninterruptible=%d interrupted=%v", s.unint, s.interrupted)
-	}
 	// 2C: delivery is immediate once the mask is 0.
-	if s.interrupted && s.unint == 0 && !s.delivered {
+	if s.pend && s.unint == 0 {
 		return fmt.Errorf("interrupt pending at uninterruptible=0 but not delivered")
+	}
+	if s.interrupted && !s.pend && s.delivered != 1 {
+		return fmt.Errorf("interrupt neither pending nor delivered exactly once (delivered=%d)", s.delivered)
 	}
 	return nil
 }

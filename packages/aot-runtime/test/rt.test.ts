@@ -214,7 +214,7 @@ describe("Theorem 1A: nested catch preserves the outer failure", () => {
 });
 
 describe("Theorem 1B: chronological Cause merge", () => {
-  test("body Fail then finalizer Die keeps [r1, r2]", () => {
+  test("body Fail then finalizer Die keeps [r1, r2] and the Die becomes primary", () => {
     const rt = $makeRootRT();
     rt.fail(5, "body");
     const primary = rt.saveError();
@@ -225,11 +225,11 @@ describe("Theorem 1B: chronological Cause merge", () => {
       { _tag: "Fail", error: "body" },
       { _tag: "Die", defect: "finalizer" },
     ]);
-    expect(rt.errTag).toBe(5);
-    expect(rt.errObj).toBe("body");
+    expect(rt.errTag).toBe($ERR_TAG_DIE);
+    expect(rt.errObj).toBe("finalizer");
   });
 
-  test("body Die then finalizer Fail keeps order and dispatches on the Fail", () => {
+  test("body Die then finalizer Fail keeps order and a later Fail never outranks the Die", () => {
     const rt = $makeRootRT();
     rt.die("body");
     const primary = rt.saveError();
@@ -240,8 +240,8 @@ describe("Theorem 1B: chronological Cause merge", () => {
       { _tag: "Die", defect: "body" },
       { _tag: "Fail", error: "finalizer" },
     ]);
-    expect(rt.errTag).toBe(8);
-    expect(rt.errObj).toBe("finalizer");
+    expect(rt.errTag).toBe($ERR_TAG_DIE);
+    expect(rt.errObj).toBe("body");
   });
 
   test("two typed failures dispatch on the earlier one", () => {
@@ -315,8 +315,8 @@ describe("Theorem 1B: chronological Cause merge", () => {
       rt.mergeFailure(saved);
     }
     expect(rt.reasons()).toEqual(expected);
-    expect(rt.errTag).toBe(1);
-    expect(rt.errObj).toBe(0);
+    expect(rt.errTag).toBe($ERR_TAG_DIE);
+    expect(rt.errObj).toBe(1);
   });
 
   test("mergeFinalizerFailure(primary, secondary) orders primary first", () => {
@@ -362,7 +362,11 @@ describe("Theorem 1B: chronological Cause merge", () => {
       { _tag: "Fail", error: "b" },
       { _tag: "Die", defect: "c" },
     ]);
-    expect(rt.errTag).toBe(1);
+    expect([rt.errTag, rt.errObj]).toEqual([$ERR_TAG_DIE, "c"]);
+    const two = $makeRootRT();
+    two.fail(1, "a");
+    two.fail(2, "b");
+    expect([two.errTag, two.errObj]).toEqual([1, "a"]);
   });
 
   test("appendFailure puts the later failure last and keeps its numeric tag", () => {
@@ -378,7 +382,7 @@ describe("Theorem 1B: chronological Cause merge", () => {
       { _tag: "Interrupt", fiberId: 2 },
       { _tag: "Fail", error: "untagged later" },
     ]);
-    expect(failed.errTag).toBe(31);
+    expect(failed.errTag).toBe($ERR_TAG_INTERRUPT);
     failed.appendFailure($makeRootRT().saveError());
     expect(failed.reasons().length).toBe(2);
   });
@@ -387,8 +391,11 @@ describe("Theorem 1B: chronological Cause merge", () => {
     const rt = $makeRootRT();
     const err = { _tag: "NotFound", $tag: 42 };
     rt.failCause($causeOf([$dieReason("d"), $failReason(err), $interruptReason(9)]));
-    expect(rt.errTag).toBe(42);
-    expect(rt.errObj).toBe(err);
+    expect(rt.errTag).toBe($ERR_TAG_DIE);
+    expect(rt.errObj).toBe("d");
+    const typed = $makeRootRT();
+    typed.failCause($causeOf([$failReason(err), $failReason("later")]));
+    expect([typed.errTag, typed.errObj]).toEqual([42, err]);
     expect(rt.reasons().map((r) => r._tag)).toEqual(["Die", "Fail", "Interrupt"]);
     expect($tagOf("plain")).toBe($ERR_TAG_UNTAGGED);
     expect($tagOf(null)).toBe($ERR_TAG_UNTAGGED);
@@ -606,7 +613,7 @@ describe("Theorem 2C: masks and deferred interruption", () => {
       { _tag: "Fail", error: "work" },
       { _tag: "Interrupt", fiberId: 9 },
     ]);
-    expect(rt.errTag).toBe(6);
+    expect(rt.errTag).toBe($ERR_TAG_INTERRUPT);
   });
 
   test("exitUninterruptible never drives the depth below 0", () => {

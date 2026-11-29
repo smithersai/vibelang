@@ -1,76 +1,111 @@
 // Theorem 3 -- Sendability & Multi-Core Worker Isolation
 // (spec/proof-obligations.md).
 //
-// The same model is checked by Z3 in sendability.smt2 and explored in
-// model_check_test.go.
+// Three layers, each transcribed from the code: the reference scan of
+// sendability.go, the Int32 work cursor and byte layout of the pool, and the
+// batch protocol of bunemit/rtlib/pool.go and packages/aot-runtime/src/pool.ts
+// (generation bump, quiesce, header reset, publish as SEPARATE steps). The
+// same model is checked by Z3 in sendability.smt2 and explored exhaustively in
+// model_sendability_test.go.
 module Sendability {
-  type Binding = nat
+  // One reference inside a kernel body, by the branch of sendCheck.reference
+  // that handles it.
+  datatype Ref =
+    | Local
+    | SendableFn
+    | MutableOuter
+    | MutableModule
+    | ModuleConst
+    | PropertyWrite
+    | HostGlobal
+    | ServiceRef
+    | RuntimeObject
+    | Unanalyzed
 
   datatype Kind =
     | SendablePure
-    | SendableValue
     | NotSendableMutableCapture
     | NotSendableService
     | NotSendableForeignEffect
 
-  datatype Program = Program(mutable: set<Binding>,
-                             service: set<Binding>,
-                             sendableService: set<Binding>)
-
-  datatype Task = Task(captures: set<Binding>, foreign: bool)
-
-  predicate IsSendable(k: Kind) {
-    k == SendablePure || k == SendableValue
+  predicate IsMutable(r: Ref) {
+    r == MutableOuter || r == MutableModule || r == ModuleConst || r == PropertyWrite
   }
 
-  // The Sendability checker.
-  function Classify(p: Program, t: Task): Kind {
-    if t.captures * p.mutable != {} then NotSendableMutableCapture
-    else if (t.captures * p.service) - p.sendableService != {} then NotSendableService
-    else if t.foreign then NotSendableForeignEffect
-    else if t.captures == {} then SendablePure
-    else SendableValue
+  predicate IsService(r: Ref) {
+    r == HostGlobal || r == ServiceRef
   }
 
-  // Obligation 3A: an accepted task captures only sendable bindings.
-  lemma AcceptedCapturesAreSendable(p: Program, t: Task, b: Binding)
-    requires IsSendable(Classify(p, t))
-    requires b in t.captures
-    ensures b !in p.mutable
-    ensures b in p.service ==> b in p.sendableService
-    ensures !t.foreign
+  predicate IsForeign(r: Ref) {
+    r == RuntimeObject || r == Unanalyzed
+  }
+
+  // The checker's verdict for one reference.
+  function Verdict(r: Ref): Kind {
+    match r
+    case Local => SendablePure
+    case SendableFn => SendablePure
+    case MutableOuter => NotSendableMutableCapture
+    case MutableModule => NotSendableMutableCapture
+    case ModuleConst => NotSendableMutableCapture
+    case PropertyWrite => NotSendableMutableCapture
+    case HostGlobal => NotSendableService
+    case ServiceRef => NotSendableService
+    case RuntimeObject => NotSendableForeignEffect
+    case Unanalyzed => NotSendableForeignEffect
+  }
+
+  // The scan: the first rejected reference decides.
+  function Classify(refs: seq<Ref>): Kind
+    decreases |refs|
   {
-    if b in p.mutable {
-      assert b in t.captures * p.mutable;
-    }
-    if b in p.service && b !in p.sendableService {
-      assert b in (t.captures * p.service) - p.sendableService;
+    if |refs| == 0 then SendablePure
+    else if Verdict(refs[0]) != SendablePure then Verdict(refs[0])
+    else Classify(refs[1..])
+  }
+
+  // Obligation 3A: an accepted body holds only sendable references.
+  lemma AcceptedReferencesAreSendable(refs: seq<Ref>, j: nat)
+    requires Classify(refs) == SendablePure
+    requires j < |refs|
+    ensures !IsMutable(refs[j]) && !IsService(refs[j]) && !IsForeign(refs[j])
+    decreases |refs|
+  {
+    if j > 0 {
+      assert refs[1..][j - 1] == refs[j];
+      AcceptedReferencesAreSendable(refs[1..], j - 1);
     }
   }
 
   // Obligation 3A: two concurrent accepted tasks share no mutable cell.
-  lemma NoSharedMutableHeapReference(p: Program, t1: Task, t2: Task, b: Binding)
-    requires IsSendable(Classify(p, t1))
-    requires IsSendable(Classify(p, t2))
-    requires b in t1.captures && b in t2.captures
-    ensures b !in p.mutable
+  lemma NoSharedMutableHeapReference(t1: seq<Ref>, t2: seq<Ref>, j1: nat, j2: nat)
+    requires Classify(t1) == SendablePure && Classify(t2) == SendablePure
+    requires j1 < |t1| && j2 < |t2|
+    ensures !IsMutable(t1[j1]) && !IsMutable(t2[j2])
   {
-    AcceptedCapturesAreSendable(p, t1, b);
+    AcceptedReferencesAreSendable(t1, j1);
+    AcceptedReferencesAreSendable(t2, j2);
   }
 
-  // The checker is not vacuous: it rejects a mutable capture.
-  lemma MutableCaptureIsRejected(p: Program, t: Task, b: Binding)
-    requires b in t.captures && b in p.mutable
-    ensures !IsSendable(Classify(p, t))
+  // The checker is not vacuous: a mutable capture anywhere rejects the body.
+  lemma MutableCaptureIsRejected(refs: seq<Ref>, j: nat)
+    requires j < |refs|
+    requires IsMutable(refs[j])
+    ensures Classify(refs) != SendablePure
+    decreases |refs|
   {
-    assert b in t.captures * p.mutable;
+    if j > 0 && Verdict(refs[0]) == SendablePure {
+      assert refs[1..][j - 1] == refs[j];
+      MutableCaptureIsRejected(refs[1..], j - 1);
+    }
   }
 
   const HeaderBytes: nat := 64
+  const Int32Max: nat := 2147483647
 
-  // First byte of the output slice owned by task idx.
-  function SliceStart(outputOffset: nat, outputStride: nat, idx: nat): nat {
-    outputOffset + idx * outputStride
+  // First byte of the slice owned by task idx in a region starting at off.
+  function SliceStart(off: nat, stride: nat, idx: nat): nat {
+    off + idx * stride
   }
 
   lemma MulMono(a: nat, b: nat, c: nat)
@@ -84,7 +119,8 @@ module Sendability {
     }
   }
 
-  // Obligation 3A: distinct task indices never address the same byte.
+  // Obligation 3A: distinct task indices never address the same byte. It
+  // holds for the output slots and for the per-task string arenas alike.
   lemma OutputSlicesAreDisjoint(off: nat, stride: nat, i: nat, j: nat, bi: nat, bj: nat)
     requires stride > 0
     requires i < j
@@ -95,7 +131,7 @@ module Sendability {
     assert (i + 1) * stride == i * stride + stride;
   }
 
-  // Obligation 3A: output writes stay in bounds and off the control header.
+  // Obligation 3A: writes stay in their region and off the control header.
   lemma OutputSlicesMissHeader(off: nat, stride: nat, total: nat, i: nat, bi: nat)
     requires off >= HeaderBytes
     requires i < total
@@ -107,68 +143,144 @@ module Sendability {
     assert (i + 1) * stride == i * stride + stride;
   }
 
-  // Obligation 3A: the atomic cursor hands out distinct task indices.
-  lemma AtomicCursorClaimsAreUnique(cursor: nat, others: nat)
-    ensures cursor != cursor + 1 + others
+  // Atomics.add on an Int32 word: two's-complement wraparound.
+  function Wrap32(x: int): int {
+    (x + 2147483648) % 4294967296 - 2147483648
+  }
+
+  // Obligation 3A: the k-th fetch-and-add of a batch returns k. Inside a
+  // batch (at most total + threads claims) the Int32 cursor never wraps, so
+  // two claims never return the same index.
+  lemma Int32CursorClaimsAreUnique(k1: nat, k2: nat, total: nat, threads: nat)
+    requires total <= 1073741824 && threads <= 65536
+    requires k1 < k2 <= total + threads
+    ensures Wrap32(k1 + 1) == k1 + 1
+    ensures Wrap32(k2 + 1) == k2 + 1
+    ensures k1 != k2
+    ensures k1 >= total ==> k2 >= total
   {
   }
 
-  // The control header words that matter for cancellation.
-  datatype Header = Header(gen: int, cancel: int)
+  // The batch protocol. pcO is the owner's program counter:
+  //   0 idle, 1 quiescing (GEN odd), 2 resetting, 3 publishing, 4 waiting.
+  // claiming is the number of workers inside their claim loop; parked the
+  // number counted in SAB_READY.
+  datatype Sys = Sys(gen: nat, cancel: int, pcO: nat, parked: nat, claiming: nat, threads: nat)
 
-  // Every step available inside one batch generation.
-  datatype Step = RequestCancel | Poll | Work
-
-  function Apply(h: Header, s: Step): Header {
-    match s
-    case RequestCancel => h.(cancel := 1)
-    case Poll => h
-    case Work => h
+  function NextGen(g: nat): nat {
+    (g + 1) % 1073741824
   }
 
-  function RunSteps(h: Header, steps: seq<Step>): Header
-    decreases |steps|
+  predicate Inv(s: Sys) {
+    s.gen < 1073741824
+    && s.pcO <= 4
+    && s.parked + s.claiming <= s.threads
+    && (s.cancel == 0 || s.cancel == 1)
+    && (s.pcO == 0 || s.pcO == 4 ==> s.gen % 2 == 0)
+    && (1 <= s.pcO <= 3 ==> s.gen % 2 == 1)
+    && (s.pcO == 2 || s.pcO == 3 ==> s.claiming == 0)
+  }
+
+  datatype Step =
+    | OwnerBegin        // GEN := nextGen(GEN), odd
+    | OwnerParked       // observes READY == threads
+    | OwnerReset        // CANCEL := 0 and the rest of the header
+    | OwnerPublish      // GEN := nextGen(GEN), even
+    | OwnerFinish
+    | ParentCancel      // CANCEL := 1
+    | WorkerPark        // leaves the claim loop, READY += 1
+    | WorkerEnter       // READY -= 1, re-reads an even GEN, enters the loop
+    | WorkerFail        // a task failed: CANCEL := 1
+    | WorkerPoll
+
+  predicate Enabled(s: Sys, st: Step) {
+    match st
+    case OwnerBegin => s.pcO == 0
+    case OwnerParked => s.pcO == 1 && s.parked == s.threads
+    case OwnerReset => s.pcO == 2
+    case OwnerPublish => s.pcO == 3
+    case OwnerFinish => s.pcO == 4
+    case ParentCancel => s.pcO == 4
+    case WorkerPark => s.claiming > 0
+    case WorkerEnter => s.parked > 0 && s.gen % 2 == 0
+    case WorkerFail => s.claiming > 0
+    case WorkerPoll => s.claiming > 0
+  }
+
+  function Apply(s: Sys, st: Step): Sys
+    requires Enabled(s, st)
   {
-    if |steps| == 0 then h else RunSteps(Apply(h, steps[0]), steps[1..])
+    match st
+    case OwnerBegin => s.(gen := NextGen(s.gen), pcO := 1)
+    case OwnerParked => s.(pcO := 2)
+    case OwnerReset => s.(cancel := 0, pcO := 3)
+    case OwnerPublish => s.(gen := NextGen(s.gen), pcO := 4)
+    case OwnerFinish => s.(pcO := 0)
+    case ParentCancel => s.(cancel := 1)
+    case WorkerPark => s.(claiming := s.claiming - 1, parked := s.parked + 1)
+    case WorkerEnter => s.(claiming := s.claiming + 1, parked := s.parked - 1)
+    case WorkerFail => s.(cancel := 1)
+    case WorkerPoll => s
   }
 
-  // Obligation 3B: the flag is monotone within a generation.
-  lemma CancelFlagIsMonotone(h: Header, steps: seq<Step>)
-    requires h.cancel == 0 || h.cancel == 1
-    ensures RunSteps(h, steps).gen == h.gen
-    ensures RunSteps(h, steps).cancel >= h.cancel
-    ensures RunSteps(h, steps).cancel == 0 || RunSteps(h, steps).cancel == 1
-    decreases |steps|
+  // Obligation 3B: the generation step flips parity inside the finite word.
+  lemma NextGenFlipsParity(g: nat)
+    requires g < 1073741824
+    ensures NextGen(g) < 1073741824
+    ensures NextGen(g) % 2 != g % 2
+    ensures NextGen(g) != g
   {
-    if |steps| != 0 {
-      CancelFlagIsMonotone(Apply(h, steps[0]), steps[1..]);
-    }
   }
 
-  // Obligation 3B: once set, the flag stays set for the rest of the batch.
-  lemma CancelFlagStaysSet(h: Header, steps: seq<Step>)
-    requires h.cancel == 1
-    ensures RunSteps(h, steps).cancel == 1
+  // Obligation 3B: the fence invariant is inductive over every interleaving.
+  lemma FenceIsInductive(s: Sys, st: Step)
+    requires Inv(s)
+    requires Enabled(s, st)
+    ensures Inv(Apply(s, st))
   {
-    CancelFlagIsMonotone(h, steps);
+    NextGenFlipsParity(s.gen);
   }
 
-  // A poll is an atomic load of the one shared word.
-  function Observe(worker: nat, h: Header): int {
-    h.cancel
+  // Obligation 3B: the flag is monotone. The one step that clears it is the
+  // owner's reset, which runs under an odd generation with no worker in its
+  // claim loop and changes no generation word.
+  lemma CancelFlagIsMonotone(s: Sys, st: Step)
+    requires Inv(s)
+    requires Enabled(s, st)
+    ensures st != OwnerReset ==> Apply(s, st).cancel >= s.cancel
+    ensures st == OwnerReset ==> s.gen % 2 == 1 && s.claiming == 0 && Apply(s, st).gen == s.gen
+  {
   }
 
-  predicate RunsTask(worker: nat, h: Header) {
-    Observe(worker, h) == 0
+  // Obligation 3B: once set inside a published batch, the flag stays set
+  // for as long as the batch is live.
+  lemma CancelFlagStaysSet(s: Sys, st: Step)
+    requires Inv(s)
+    requires s.pcO == 4 && s.cancel == 1
+    requires Enabled(s, st)
+    ensures Apply(s, st).cancel == 1
+  {
+  }
+
+  // A poll is an atomic load of the one shared word, the same for everyone.
+  function Observe(worker: nat, s: Sys): int {
+    s.cancel
+  }
+
+  predicate RunsTask(worker: nat, s: Sys) {
+    Observe(worker, s) == 0
   }
 
   // Obligation 3B: every worker polling after the set observes it and skips.
-  lemma EveryPollingWorkerObservesCancel(h: Header, steps: seq<Step>, w1: nat, w2: nat)
-    requires h.cancel == 1
-    ensures Observe(w1, RunSteps(h, steps)) == 1
-    ensures Observe(w2, RunSteps(h, steps)) == 1
-    ensures !RunsTask(w1, RunSteps(h, steps)) && !RunsTask(w2, RunSteps(h, steps))
+  lemma EveryPollingWorkerObservesCancel(s: Sys, st: Step, w1: nat, w2: nat)
+    requires Inv(s)
+    requires s.pcO == 4 && s.cancel == 1
+    requires Enabled(s, st)
+    requires st != OwnerFinish
+    ensures Observe(w1, Apply(s, st)) == 1
+    ensures Observe(w2, Apply(s, st)) == 1
+    ensures !RunsTask(w1, Apply(s, st)) && !RunsTask(w2, Apply(s, st))
   {
-    CancelFlagStaysSet(h, steps);
+    CancelFlagStaysSet(s, st);
   }
 }

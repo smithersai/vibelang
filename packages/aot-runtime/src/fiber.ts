@@ -209,6 +209,15 @@ function $spawn<A>(parent: $EffectRT, body: $FiberBody<A>): $Fiber<A> {
   return new $Fiber(parent.token.child($allocFiberId()), body, null);
 }
 
+/**
+ * Never completes on its own. It resolves only when `rt` is interrupted, with
+ * the interrupt state set on `rt`. Inside an uninterruptible region it never
+ * resolves, exactly like every other masked wait.
+ */
+function $never(rt: $EffectRT): Promise<void> {
+  return $cancellable(rt, new Promise<void>(() => {}));
+}
+
 class $RaceState<A> {
   winner: $Fiber<A> | null;
   remaining: number;
@@ -233,7 +242,7 @@ async function $race<A>(
 ): Promise<A> {
   const n = bodies.length;
   if (n === 0) {
-    rt.die(new Error("race requires at least one effect"));
+    await $never(rt);
     return $absent<A>();
   }
   const fibers: $Fiber<A>[] = [];
@@ -274,6 +283,10 @@ async function $race<A>(
  * is cancelled in the same turn the winner is observed, and the call returns
  * after all of them have exited. When every body fails, the caller fails with
  * all their causes merged in completion order.
+ *
+ * With no bodies there is no first success, so the call never completes: it
+ * waits until the caller is interrupted, which is what the language specifies
+ * for an empty race. `raceAllFirst` and `anyAll` do the same.
  */
 export function raceAll<A>(rt: $EffectRT, bodies: readonly $FiberBody<A>[]): Promise<A> {
   return $race(rt, bodies, false, false);
@@ -323,30 +336,76 @@ class $ForEachState<A> {
   }
 }
 
+/** A `for concurrent` limit: a number, or `"unbounded"`. */
+export type $Concurrency = number | "unbounded";
+
 /**
- * Maps `fn` over `items` with at most `concurrency` fibers running at a time.
- * `concurrency <= 0` means unbounded. Results keep input order.
+ * Resolves a limit exactly as Effect's `forEach` does, with no added
+ * validation: `"unbounded"` is Infinity and a number `n` is `Math.max(1, n)`.
+ * So 0, -1, 0.5 and 1 all resolve to 1, and NaN stays NaN.
+ */
+export function $resolveConcurrency(concurrency: $Concurrency): number {
+  return concurrency === "unbounded" ? Number.POSITIVE_INFINITY : Math.max(1, concurrency);
+}
+
+/**
+ * The sequential branch: runs each item on the caller's own fiber and pulls
+ * the next item only after the previous body has finished, so the iterator
+ * observes that body's side effects. A failure stops the loop without calling
+ * the iterator's `return()`. The result holds the values produced so far.
+ */
+async function $forEachSequential<T, B>(
+  rt: $EffectRT,
+  items: Iterable<T>,
+  fn: (rt: $EffectRT, item: T, index: number) => B | Promise<B>,
+): Promise<B[]> {
+  const results: B[] = [];
+  const iterator = items[Symbol.iterator]();
+  for (let index = 0; ; index++) {
+    if (rt.failed !== 0 || rt.checkInterrupt()) return results;
+    const step = iterator.next();
+    if (step.done === true) return results;
+    const value = await fn(rt, step.value, index);
+    if (rt.failed !== 0) return results;
+    results.push(value);
+  }
+}
+
+/**
+ * Maps `fn` over `items`, following `for concurrent(limit)` and Effect's
+ * `forEach`. `$resolveConcurrency` turns `concurrency` into the limit.
  *
- * The first failure stops new work, cancels the running fibers and, once they
- * have exited, fails the caller. The caller's Cause holds the first failure
- * plus each later failure that is not a plain interruption.
+ * - Limit 1: the sequential branch. Bodies run on the caller's fiber with the
+ *   caller's `rt`, and the iterable is pulled one item at a time.
+ * - Every other limit: the parallel branch. An array is used by reference; every
+ *   other iterable is materialized before the first body starts. Each item
+ *   runs on its own fiber, at most `limit` at a time. A NaN limit runs one
+ *   fiber at a time.
+ *
+ * Results keep input order. In the parallel branch the first failure stops
+ * new work, cancels the running fibers and, once they have exited, fails the
+ * caller. The caller's Cause holds the first failure plus each later failure
+ * that is not a plain interruption.
  */
 export async function forEachConcurrent<T, B>(
   rt: $EffectRT,
-  items: readonly T[],
-  concurrency: number,
+  items: Iterable<T>,
+  concurrency: $Concurrency,
   fn: (rt: $EffectRT, item: T, index: number) => B | Promise<B>,
 ): Promise<B[]> {
-  const n = items.length;
+  const resolved = $resolveConcurrency(concurrency);
+  if (resolved === 1) return $forEachSequential(rt, items, fn);
+  const source: readonly T[] = Array.isArray(items) ? items : Array.from(items);
+  const n = source.length;
   const results: B[] = new Array<B>(n);
   if (n === 0) return results;
-  const limit = concurrency <= 0 || concurrency >= n ? n : Math.max(1, Math.floor(concurrency));
+  const limit = Number.isNaN(resolved) ? 1 : resolved;
   const state = new $ForEachState<B>();
   await new Promise<void>((resolve) => {
     const launch = (): void => {
       while (state.active < limit && state.next < n && !state.stopped) {
         const index = state.next++;
-        const item = items[index]!;
+        const item = source[index]!;
         state.active++;
         const fiber = $spawn(rt, (childRT) => fn(childRT, item, index));
         state.live.add(fiber);

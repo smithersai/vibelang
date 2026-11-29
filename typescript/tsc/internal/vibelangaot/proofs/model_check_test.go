@@ -85,6 +85,83 @@ func explore[S any](m model[S], depth int) (stats, error) {
 	return st, nil
 }
 
+// exhaust visits EVERY reachable state of a finite model once (breadth
+// first, deduplicated by key), checks the invariant on each state and the
+// step property on each transition, and returns the shortest counterexample.
+func exhaust[S any](m model[S]) (stats, error) {
+	type node struct {
+		state  S
+		parent int
+		label  string
+	}
+	var st stats
+	var nodes []node
+	seen := map[string]bool{}
+	path := func(i int) []string {
+		var p []string
+		for ; i >= 0; i = nodes[i].parent {
+			p = append([]string{nodes[i].label}, p...)
+		}
+		return p
+	}
+	for i, init := range m.inits {
+		if k := m.key(init); !seen[k] {
+			seen[k] = true
+			nodes = append(nodes, node{init, -1, fmt.Sprintf("init#%d", i)})
+		}
+	}
+	for at := 0; at < len(nodes); at++ {
+		cur := nodes[at].state
+		if err := m.invariant(cur); err != nil {
+			return st, &counterexample{path: path(at), err: err}
+		}
+		succ := m.next(cur)
+		if len(succ) == 0 {
+			st.deadlocks++
+		}
+		for _, tr := range succ {
+			st.transitions++
+			if err := m.step(cur, tr.label, tr.next); err != nil {
+				return st, &counterexample{path: append(path(at), tr.label), err: err}
+			}
+			if k := m.key(tr.next); !seen[k] {
+				seen[k] = true
+				nodes = append(nodes, node{tr.next, at, tr.label})
+			}
+		}
+	}
+	st.states = len(nodes)
+	return st, nil
+}
+
+// mustHoldExhaustive checks a correct finite model over its whole state space.
+func mustHoldExhaustive[S any](t *testing.T, m model[S]) stats {
+	t.Helper()
+	st, err := exhaust(m)
+	if err != nil {
+		t.Fatalf("%s: %v", m.name, err)
+	}
+	t.Logf("%s: exhaustive inits=%d reachable-states=%d transitions=%d terminal-states=%d counterexamples=0",
+		m.name, len(m.inits), st.states, st.transitions, st.deadlocks)
+	if st.states < 1000 {
+		t.Fatalf("%s: only %d reachable states, want thousands", m.name, st.states)
+	}
+	return st
+}
+
+// mustRefuteExhaustive is mustRefute over the whole state space.
+func mustRefuteExhaustive[S any](t *testing.T, m model[S], want string) {
+	t.Helper()
+	_, err := exhaust(m)
+	if err == nil {
+		t.Fatalf("%s: broken model passed; the properties do not detect the bug", m.name)
+	}
+	if !strings.Contains(err.Error(), want) {
+		t.Fatalf("%s: counterexample %q does not mention %q", m.name, err, want)
+	}
+	t.Logf("%s: refuted as expected: %v", m.name, err)
+}
+
 // mustHold explores a correct model and fails the test on any counterexample.
 func mustHold[S any](t *testing.T, m model[S]) stats {
 	t.Helper()
@@ -115,34 +192,35 @@ func mustRefute[S any](t *testing.T, m model[S], want string) {
 	t.Logf("%s: refuted as expected: %v", m.name, err)
 }
 
-func TestModelCheckTheorem1ErrorSlot(t *testing.T) {
-	mustHold(t, errorSlotModel(slotBugNone))
-	mustRefute(t, errorSlotModel(slotBugNoRestore), "restore did not reinstate")
-	mustRefute(t, errorSlotModel(slotBugMergeDropsLater), "merged log")
-	mustRefute(t, errorSlotModel(slotBugMergeReversed), "merged log")
-	mustRefute(t, errorSlotModel(slotBugSharedLog), "saved frame")
-}
-
 func TestModelCheckTheorem2ScopeMask(t *testing.T) {
 	mustHold(t, scopeMaskModel(scopeBugNone))
 	mustRefute(t, scopeMaskModel(scopeBugFIFO), "LIFO")
 	mustRefute(t, scopeMaskModel(scopeBugUnmaskedClose), "uninterruptible")
 	mustRefute(t, scopeMaskModel(scopeBugLeakMask), "mask depth")
 	mustRefute(t, scopeMaskModel(scopeBugLateDelivery), "not delivered")
+	mustRefute(t, scopeMaskModel(scopeBugOverlap), "started before")
+	mustRefute(t, scopeMaskModel(scopeBugAbortOnFailure), "after closeTo")
+	mustRefute(t, scopeMaskModel(scopeBugUnmaskOnSuspend), "uninterruptible")
 }
 
 func TestModelCheckTheorem3Sendability(t *testing.T) {
-	mustHold(t, workerPoolModel(poolBugNone))
-	mustRefute(t, workerPoolModel(poolBugRacyClaim), "data race")
-	mustRefute(t, workerPoolModel(poolBugOverlappingSlices), "data race")
-	mustRefute(t, workerPoolModel(poolBugCancelReset), "monotone")
-	mustRefute(t, workerPoolModel(poolBugIgnoreCancel), "observed cancellation")
+	mustHoldExhaustive(t, workerPoolModel(poolBugNone))
+	mustRefuteExhaustive(t, workerPoolModel(poolBugRacyClaim), "data race")
+	mustRefuteExhaustive(t, workerPoolModel(poolBugOverlappingSlices), "data race")
+	mustRefuteExhaustive(t, workerPoolModel(poolBugCancelReset), "monotone")
+	mustRefuteExhaustive(t, workerPoolModel(poolBugIgnoreCancel), "observed cancellation")
+	mustRefuteExhaustive(t, workerPoolModel(poolBugNoQuiesce), "header reset")
+	mustRefuteExhaustive(t, workerPoolModel(poolBugRereadBeforeUnpark), "header reset")
+	mustRefuteExhaustive(t, workerPoolModel(poolBugResetBeforeFence), "header reset")
 }
 
 func TestModelCheckTheorem4Trampoline(t *testing.T) {
 	for _, limit := range []int{1, 2, 3} {
-		mustHold(t, trampolineModel(limit, trampBugNone))
+		mustHoldExhaustive(t, trampolineModel(limit, trampBugNone))
 	}
-	mustRefute(t, trampolineModel(2, trampBugNoBounce), "native stack depth")
-	mustRefute(t, trampolineModel(2, trampBugBounceDropsFrame), "diverged")
+	mustRefuteExhaustive(t, trampolineModel(2, trampBugNoBounce), "native stack depth")
+	mustRefuteExhaustive(t, trampolineModel(2, trampBugBounceDropsFrame), "skipped a finally")
+	mustRefuteExhaustive(t, trampolineModel(2, trampBugThrowSkipsGenerators), "finally blocks ran")
+	mustRefuteExhaustive(t, trampolineModel(2, trampBugNoDepthRestore), "not restored")
+	mustRefuteExhaustive(t, trampolineModel(2, trampBugBounceEmptiesNative), "native ancestors must stay live")
 }
