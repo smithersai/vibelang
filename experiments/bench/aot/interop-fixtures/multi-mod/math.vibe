@@ -1,0 +1,15 @@
+import { NegativeInput } from "./errors.vibe"
+
+export service Arithmetic {
+  double(value: number): number!!
+}
+
+export const ArithmeticLive = Layer.succeed(Arithmetic, {
+  double: (value: number) => succeed(value * 2)
+})
+
+export effect function checkedDouble(value: number): number!NegativeInput!Arithmetic {
+  if (value < 0) throw new NegativeInput({ value })
+  const math = try Arithmetic
+  return try math.double(value)
+}
