@@ -1,11 +1,14 @@
 package bunemit
 
 import (
+	"cmp"
 	"fmt"
-	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"regexp"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 )
 
 // emitExpr lowers an expression inside Effect or top-level code, emitting any
@@ -19,186 +22,232 @@ func (e *bunEmitter) emitExpr(file *ast.SourceFile, expr *ast.Node) string {
 		return e.emitCatchExpr(file, left, handler)
 	}
 	if throwArg := vibelangaot.IsThrowExprIIFE(expr); throwArg != nil {
-		e.line(fmt.Sprintf("$rt.fail(%s);", e.emitExpr(file, throwArg)))
-		e.line(fmt.Sprintf("return %s;", e.curZero))
+		e.emitThrowStmt(file, throwArg)
 		return e.curZero
 	}
 	if op := vibelangaot.TryOpKind(expr); op != "" {
 		return e.emitTryOp(file, op, expr)
 	}
-	if vibelangaot.IsTryExpr(expr) {
-		return e.emitTryCallOrValue(file, vibelangaot.TryOperandOf(expr))
-	}
-	if vibelangaot.IsIntrinsicCall(expr, "$is") && len(expr.Arguments()) == 2 {
+	switch {
+	case vibelangaot.IsTryExpr(expr):
+		return e.emitRun(file, vibelangaot.TryOperandOf(expr), true)
+	case vibelangaot.IsEffectBlock(expr):
+		return e.emitCold(file, expr)
+	case vibelangaot.IsIntrinsicCall(expr, "$is") && len(expr.Arguments()) == 2:
 		return e.emitIsCheck(file, expr.Arguments()[0], expr.Arguments()[1])
-	}
-	if vibelangaot.IsIntrinsicCall(expr, "$noMatch") {
+	case vibelangaot.IsIntrinsicCall(expr, "$noMatch"):
 		return "(() => { throw new Error(\"non-exhaustive match\"); })()"
-	}
-	if vibelangaot.IsNamedCall(expr, "runSync") || vibelangaot.IsNamedCall(expr, "runPromise") {
+	case vibelangaot.IsNamedCall(expr, "runSync") || vibelangaot.IsNamedCall(expr, "runPromise"):
 		return e.emitRunEntry(file, expr)
-	}
-	if vibelangaot.IsNamedCall(expr, "succeed") && len(expr.Arguments()) == 1 {
+	case vibelangaot.IsNamedCall(expr, "succeed") && len(expr.Arguments()) == 1:
 		return e.emitExpr(file, expr.Arguments()[0])
-	}
-	if ast.IsCallExpression(expr) {
+	case ast.IsCallExpression(expr):
 		return e.emitOrdinaryCall(file, expr)
-	}
-	if expr.Kind == ast.KindAwaitExpression {
+	case expr.Kind == ast.KindAwaitExpression:
 		return "await " + e.emitExpr(file, expr.Expression())
-	}
-	if expr.Kind == ast.KindBinaryExpression {
+	case expr.Kind == ast.KindBinaryExpression:
 		be := expr.AsBinaryExpression()
-		return fmt.Sprintf("%s %s %s",
-			e.emitExpr(file, be.Left),
-			vibelangaot.SourceSlice(file, be.OperatorToken),
-			e.emitExpr(file, be.Right))
-	}
-	if expr.Kind == ast.KindParenthesizedExpression {
+		left := e.emitExpr(file, be.Left)
+		return fmt.Sprintf("%s %s %s", left, scanner.TokenToString(be.OperatorToken.Kind), e.emitExpr(file, be.Right))
+	case expr.Kind == ast.KindParenthesizedExpression:
 		return "(" + e.emitExpr(file, expr.Expression()) + ")"
-	}
-	if expr.Kind == ast.KindArrowFunction && expr.Body() != nil {
+	case expr.Kind == ast.KindArrowFunction && expr.Body() != nil:
 		return e.emitNestedArrow(file, expr)
+	case expr.Flags&ast.NodeFlagsReparsed == 0 && hasNode(expr, runsEffect):
+		return e.splice(file, expr)
 	}
-	return vibelangaot.SourceSlice(file, expr)
+	return e.text(file, expr)
 }
 
-func (e *bunEmitter) emitTryCallOrValue(file *ast.SourceFile, op *ast.Node) string {
+// emitRun lowers the effect op so that it executes in place and returns the
+// expression naming its value. With propagate, a failure returns from the
+// enclosing function. Without it, the caller inspects $rt.failed itself.
+func (e *bunEmitter) emitRun(file *ast.SourceFile, op *ast.Node, propagate bool) string {
 	if op == nil {
 		return "undefined"
 	}
 	op = ast.SkipParentheses(op)
-	if op.Kind == ast.KindIdentifier {
-		if _, isSvc := e.prog.ServiceByName[op.Text()]; isSvc {
-			return "$env." + op.Text()
-		}
-	}
-	if vibelangaot.IsNamedCall(op, "sleep") && len(op.Arguments()) == 1 {
-		e.line(fmt.Sprintf("await $sleepMs(%s);", e.emitExpr(file, op.Arguments()[0])))
-		return "undefined"
-	}
-	if vibelangaot.IsNamedCall(op, "sync") && len(op.Arguments()) == 1 {
-		return e.emitEffectArgInline(file, op)
-	}
-	if vibelangaot.IsNamedCall(op, "succeed") && len(op.Arguments()) == 1 {
-		return e.emitExpr(file, op.Arguments()[0])
-	}
-	if vibelangaot.IsNamedCall(op, "fail") && len(op.Arguments()) == 1 {
-		e.line(fmt.Sprintf("$rt.fail(%s);", e.emitExpr(file, op.Arguments()[0])))
-		e.line(fmt.Sprintf("return %s;", e.curZero))
-		return e.curZero
-	}
+	var args []*ast.Node
+	name, v := "", ""
 	if ast.IsCallExpression(op) {
-		return e.emitTriedCall(file, op, false)
+		args, name = op.Arguments(), vibelangaot.CalleeBaseName(op.Expression())
 	}
-	return e.emitExpr(file, op)
+	site, escaped := e.cold[op]
+	left, handler := vibelangaot.CatchExprParts(op)
+	ret := func(s *bunEmitter, arg *ast.Node) { s.line(fmt.Sprintf("return %s;", s.emitRun(file, arg, true))) }
+	switch {
+	case op.Kind == ast.KindIdentifier && e.prog.ServiceByName[op.Text()] != nil:
+		return e.env + "." + op.Text()
+	case vibelangaot.IsEffectBlock(op):
+		v = e.iife(func(s *bunEmitter) { s.emitStmts(file, op.Body()) })
+	case left != nil:
+		v = e.emitCatchExpr(file, left, handler)
+	case name == "sleep" && len(args) == 1:
+		e.line(fmt.Sprintf("await $sleepMs(%s);", e.emitExpr(file, args[0])))
+		return "undefined"
+	case (name == "sync" || name == "succeed") && len(args) == 1:
+		return e.emitEffectArgInline(file, op)
+	case name == "fail" && len(args) == 1:
+		e.emitZeroAllocFail(file, args[0])
+		v = e.curZero
+	case name == "scoped" && len(args) == 1:
+		v = e.iife(func(s *bunEmitter) { s.emitScopedBody(file, args[0]) })
+	case name == "acquireRelease" && len(args) == 2:
+		return e.emitAcquireRelease(file, args[0], args[1], propagate)
+	case name == "ensuring" && len(args) == 2:
+		v = e.iife(func(s *bunEmitter) {
+			s.emitScopeFrame(func() { s.emitFinalizer(file, args[1], "", ""); ret(s, args[0]) })
+		})
+	case name == "provide" && len(args) == 2:
+		eff, layer, saved := args[0], args[1], e.env
+		if q := vibelangaot.QualifiedCallee(eff); strings.HasPrefix(q, "Layer.") || e.layerInit[q] != nil {
+			eff, layer = layer, eff
+		}
+		e.env = e.emitEnvOverride(file, layer)
+		v = e.emitRun(file, eff, false)
+		e.env = saved
+	case (name == "uninterruptible" || name == "interruptible" || name == "restore") && len(args) == 1:
+		v = e.iife(func(s *bunEmitter) { s.emitMask(name, func() { ret(s, args[0]) }) })
+	case escaped && site.FnName != "effect" && e.prog.EffectFnByName[site.FnName] == nil:
+		v = e.fresh("fx")
+		run := "$bridgeSync"
+		if e.curFn != nil && e.curFn.Tier == vibelangaot.TierAsync {
+			run = "await $bridgeAsync"
+		}
+		raw := make([]string, 0, len(args))
+		for _, a := range args {
+			raw = append(raw, e.text(file, a))
+		}
+		e.line(fmt.Sprintf("const %s = %s($rt, %s(%s));", v, run, e.text(file, op.Expression()), strings.Join(raw, ", ")))
+	case ast.IsCallExpression(op):
+		return e.emitTriedCall(file, op, !propagate)
+	case op.Flags&ast.NodeFlagsVibeLangTry != 0:
+		return strings.TrimPrefix(e.text(file, op), "try ")
+	default:
+		v = e.fresh("v")
+		e.line(fmt.Sprintf("const %s = $force($rt, %s, %s);", v, e.env, e.emitExpr(file, op)))
+	}
+	if propagate {
+		e.line(fmt.Sprintf("if ($rt.failed !== 0) return %s;", e.curZero))
+	}
+	return v
+}
+
+// effectArgs renders the argument list of a call to compiled effect function
+// ef, led by the runtime context and environment it takes.
+func (e *bunEmitter) effectArgs(file *ast.SourceFile, ef *vibelangaot.EffectFn, rt, env string, nodes []*ast.Node) string {
+	var args []string
+	if ef.UsesRT || ef.Tier != vibelangaot.TierPure {
+		args = append(args, rt)
+	}
+	if ef.NeedsEnv && len(e.prog.Services) > 0 {
+		args = append(args, env)
+	}
+	for _, a := range nodes {
+		args = append(args, e.emitExpr(file, a))
+	}
+	return strings.Join(args, ", ")
 }
 
 func (e *bunEmitter) emitTriedCall(file *ast.SourceFile, call *ast.Node, insideCatch bool) string {
-	calleeName := vibelangaot.CalleeBaseName(call.Expression())
-	// Direct call to a compiled Effect function
-	if ef := e.prog.EffectFnByName[calleeName]; ef != nil {
-		var args []string
-		if ef.UsesRT || ef.Tier != vibelangaot.TierPure {
-			args = append(args, "$rt")
-		}
-		if ef.NeedsEnv && len(e.prog.Services) > 0 {
-			args = append(args, "$env")
-		}
-		for _, a := range call.Arguments() {
-			args = append(args, e.emitExpr(file, a))
-		}
-		callExpr := fmt.Sprintf("%s(%s)", ef.Name, strings.Join(args, ", "))
-		if ef.Tier == vibelangaot.TierAsync {
+	callExpr, canFail := "", false
+	if ef := e.prog.EffectFnByName[vibelangaot.CalleeBaseName(call.Expression())]; ef != nil {
+		// Direct call to a compiled Effect function.
+		args := e.effectArgs(file, ef, "$rt", e.env, call.Arguments())
+		callExpr, canFail = fmt.Sprintf("%s(%s)", ef.Name, args), ef.CanFail
+		cyclic := e.curFn != nil && e.reaches(ef.Name, e.curFn.Name, map[string]bool{})
+		switch {
+		case ef.Tier == vibelangaot.TierAsync:
 			callExpr = "await " + callExpr
+		case cyclic && e.gen:
+			callExpr = fmt.Sprintf("((yield %s$t(%s)) as %s)", ef.Name, args, cmp.Or(ef.SuccessTy, "never"))
+		case cyclic:
+			// Recurse natively below $MAX_SYNC_DEPTH, else bounce to the heap.
+			depth, tmp, bounce := e.fresh("d"), e.fresh("r"), "$Trampoline"
+			if zeroValueForType(ef.SuccessTy) == "0" {
+				bounce = "$TrampolineNum"
+			}
+			e.line(fmt.Sprintf("const %s = $rt.syncDepth;", depth))
+			e.line(fmt.Sprintf("const %s = %s >= $MAX_SYNC_DEPTH ? %s($rt, %s$t(%s)) : ($rt.syncDepth = (%s + 1) | 0, %s);", tmp, depth, bounce, ef.Name, args, depth, callExpr))
+			e.line(fmt.Sprintf("$rt.syncDepth = %s;", depth))
+			callExpr = tmp
 		}
-		if !ef.CanFail || insideCatch {
-			return callExpr
-		}
-		tmp := e.fresh("v")
-		e.line(fmt.Sprintf("const %s = %s;", tmp, callExpr))
-		e.line(fmt.Sprintf("if ($rt.failed !== 0) return %s;", e.curZero))
-		return tmp
-	}
-	// Service method call (e.g. `users.find(id)` or `audit.record(msg)`)
-	if ast.IsPropertyAccessExpression(call.Expression()) {
+	} else if ast.IsPropertyAccessExpression(call.Expression()) {
+		// Service method call (e.g. `users.find(id)` or `audit.record(msg)`).
 		recv := e.emitExpr(file, call.Expression().Expression())
 		method := call.Expression().Name().Text()
-		svcName := e.serviceVars[recv]
-		var sig *vibelangaot.MethodSig
-		if svc := e.prog.ServiceByName[svcName]; svc != nil {
-			sig = vibelangaot.FindMethodSig(svc, method)
-		}
+		sig := vibelangaot.FindMethodSig(e.prog.ServiceByName[e.serviceVars[recv]], method)
 		var args []string
-		if sig != nil && sig.CanFail {
+		if canFail = sig != nil && sig.CanFail; canFail {
 			args = append(args, "$rt")
 		}
 		for _, a := range call.Arguments() {
 			args = append(args, e.emitExpr(file, a))
 		}
-		callExpr := fmt.Sprintf("%s.%s(%s)", recv, method, strings.Join(args, ", "))
-		if sig == nil || !sig.CanFail || insideCatch {
-			return callExpr
-		}
-		tmp := e.fresh("v")
-		e.line(fmt.Sprintf("const %s = %s;", tmp, callExpr))
-		e.line(fmt.Sprintf("if ($rt.failed !== 0) return %s;", e.curZero))
-		return tmp
+		callExpr = fmt.Sprintf("%s.%s(%s)", recv, method, strings.Join(args, ", "))
+	} else {
+		return e.emitOrdinaryCall(file, call)
 	}
-	return e.emitOrdinaryCall(file, call)
+	if !canFail || insideCatch {
+		return callExpr
+	}
+	tmp := e.fresh("v")
+	e.line(fmt.Sprintf("const %s = %s;", tmp, callExpr))
+	e.line(fmt.Sprintf("if ($rt.failed !== 0) return %s;", e.curZero))
+	return tmp
 }
 
+// emitCatchExpr lowers `left catch handler`. The handler sees a boxed snapshot
+// of the failure, so nested failures cannot clobber it (Theorem 1A).
 func (e *bunEmitter) emitCatchExpr(file *ast.SourceFile, left *ast.Node, handler *ast.Node) string {
-	left = ast.SkipParentheses(left)
 	resVar := e.fresh("c")
-	var valExpr string
-	if ast.IsCallExpression(left) {
-		valExpr = e.emitTriedCall(file, left, true)
-	} else {
-		valExpr = e.emitExpr(file, left)
-	}
-	e.line(fmt.Sprintf("let %s = %s;", resVar, valExpr))
+	e.line(fmt.Sprintf("let %s = %s;", resVar, e.emitRun(file, left, false)))
 	e.line("if ($rt.failed !== 0) {")
 	e.indent++
 	e.line("const $errTag = $rt.errTag;")
+	s := e.sub()
+	s.indent = e.indent
+	errVar := s.emitCatchHandlerBody(file, handler, resVar)
+	if errVar != "" && regexp.MustCompile(`(^|[^\w$.])`+regexp.QuoteMeta(errVar)+`($|[^\w$])`).MatchString(s.buf.String()) {
+		e.line(fmt.Sprintf("const %s = $rt.error();", errVar))
+	}
 	e.line("$rt.clear();")
-	e.emitCatchHandlerBody(file, handler, resVar)
+	e.buf.WriteString(s.buf.String())
 	e.indent--
 	e.line("}")
 	return resVar
 }
 
-func (e *bunEmitter) emitCatchHandlerBody(file *ast.SourceFile, handler *ast.Node, resVar string) {
+// emitCatchHandlerBody lowers the handler into resVar and returns the name
+// the handler binds the error to.
+func (e *bunEmitter) emitCatchHandlerBody(file *ast.SourceFile, handler *ast.Node, resVar string) string {
 	if handler == nil || handler.Body() == nil {
-		return
+		return ""
 	}
-	errVar := "e"
+	errVar := ""
 	if len(handler.Parameters()) > 0 {
-		errVar = vibelangaot.SourceSlice(file, handler.Parameters()[0].AsParameterDeclaration().Name())
+		errVar = e.text(file, handler.Parameters()[0].Name())
 	}
 	body := ast.SkipParentheses(handler.Body())
 	if body.Kind == ast.KindBlock {
-		for _, st := range body.AsBlock().Statements.Nodes {
-			if st.Kind == ast.KindReturnStatement && st.Expression() != nil {
-				e.line(fmt.Sprintf("%s = %s;", resVar, e.emitExpr(file, st.Expression())))
-				continue
-			}
-			e.emitEffectStmt(file, st)
-		}
-		return
+		e.line(fmt.Sprintf("%s = %s;", resVar, e.iife(func(s *bunEmitter) { s.emitStmts(file, body) })))
+		e.line(fmt.Sprintf("if ($rt.failed !== 0) return %s;", e.curZero))
+		return errVar
 	}
 	// Direct match IIFE on the caught error -> inline flat `if ($errTag === $ERR_X)` chain
-	// for zero closure allocation, zero error object boxing, and 100% free field loads!
+	// for zero closure allocation, zero error object boxing, and free field loads.
 	if ast.IsCallExpression(body) && len(body.Arguments()) == 0 {
 		fn := ast.SkipParentheses(body.Expression())
-		if fn != nil && fn.Kind == ast.KindArrowFunction && fn.Body() != nil && fn.Body().Kind == ast.KindBlock {
-			if e.tryEmitInlineErrorMatch(file, fn.Body(), errVar, resVar) {
-				return
-			}
+		if fn.Kind == ast.KindArrowFunction && fn.Body() != nil && fn.Body().Kind == ast.KindBlock && e.tryEmitInlineErrorMatch(file, fn.Body(), errVar, resVar) {
+			return errVar
 		}
 	}
-	e.line(fmt.Sprintf("const %s = $rt.errObj;", errVar))
+	if e.prog.EffectFnByName[vibelangaot.CalleeBaseName(body)] != nil && ast.IsCallExpression(body) {
+		e.line(fmt.Sprintf("%s = %s;", resVar, e.emitRun(file, body, true)))
+		return errVar
+	}
 	e.line(fmt.Sprintf("%s = %s;", resVar, e.emitExpr(file, body)))
+	return errVar
 }
 
 func (e *bunEmitter) tryEmitInlineErrorMatch(file *ast.SourceFile, block *ast.Node, errVar, resVar string) bool {
@@ -207,7 +256,11 @@ func (e *bunEmitter) tryEmitInlineErrorMatch(file *ast.SourceFile, block *ast.No
 		valExpr *ast.Node
 	}
 	var arms []arm
+	blocks := 0
 	for _, st := range block.AsBlock().Statements.Nodes {
+		if st.Kind == ast.KindBlock {
+			blocks++
+		}
 		if st.Kind != ast.KindBlock || len(st.AsBlock().Statements.Nodes) == 0 {
 			continue
 		}
@@ -235,7 +288,9 @@ func (e *bunEmitter) tryEmitInlineErrorMatch(file *ast.SourceFile, block *ast.No
 			}
 		}
 	}
-	if len(arms) == 0 {
+	// Every arm must be a single-value error arm; a default or guarded arm
+	// takes the general lowering.
+	if len(arms) == 0 || len(arms) != blocks {
 		return false
 	}
 	for i, a := range arms {
@@ -302,19 +357,8 @@ func (e *bunEmitter) emitParallelAllDispatch(file *ast.SourceFile, k *vibelangao
 func (e *bunEmitter) emitConcurrentElem(file *ast.SourceFile, el *ast.Node) string {
 	el = ast.SkipParentheses(el)
 	if ast.IsCallExpression(el) {
-		name := vibelangaot.CalleeBaseName(el.Expression())
-		if ef := e.prog.EffectFnByName[name]; ef != nil {
-			var args []string
-			if ef.Tier != vibelangaot.TierPure {
-				args = append(args, "new $EffectRT()")
-			}
-			if ef.NeedsEnv && len(e.prog.Services) > 0 {
-				args = append(args, "$env")
-			}
-			for _, a := range el.Arguments() {
-				args = append(args, e.emitExpr(file, a))
-			}
-			return fmt.Sprintf("Promise.resolve(%s(%s))", ef.Name, strings.Join(args, ", "))
+		if ef := e.prog.EffectFnByName[vibelangaot.CalleeBaseName(el.Expression())]; ef != nil {
+			return fmt.Sprintf("Promise.resolve(%s(%s))", ef.Name, e.effectArgs(file, ef, "new $EffectRT()", e.env, el.Arguments()))
 		}
 	}
 	return fmt.Sprintf("Promise.resolve(%s)", e.emitExpr(file, el))
@@ -322,12 +366,14 @@ func (e *bunEmitter) emitConcurrentElem(file *ast.SourceFile, el *ast.Node) stri
 
 func (e *bunEmitter) emitIsCheck(file *ast.SourceFile, target, subject *ast.Node) string {
 	subj := e.emitExpr(file, subject)
-	if target.Kind == ast.KindIdentifier {
-		if ed := e.prog.ErrorByName[target.Text()]; ed != nil {
-			return fmt.Sprintf("(%s.$tag === $ERR_%s)", subj, ed.Name)
-		}
+	// Testing the aliased identifier narrows it for arms that read its fields.
+	if orig := e.matchSubj[subj]; orig != "" {
+		subj = orig
 	}
-	return fmt.Sprintf("(%s instanceof %s)", subj, vibelangaot.SourceSlice(file, target))
+	if target.Kind == ast.KindIdentifier && (e.prog.ErrorByName[target.Text()] != nil || e.variants[target.Text()]) {
+		return fmt.Sprintf("(%s._tag === %q)", subj, target.Text())
+	}
+	return fmt.Sprintf("$is(%s, %s)", e.text(file, target), subj)
 }
 
 func (e *bunEmitter) emitRunEntry(file *ast.SourceFile, call *ast.Node) string {
@@ -335,89 +381,48 @@ func (e *bunEmitter) emitRunEntry(file *ast.SourceFile, call *ast.Node) string {
 		return "undefined"
 	}
 	inner := ast.SkipParentheses(call.Arguments()[0])
+	callStr := fmt.Sprintf("$force($RT, $ENV, %s)", e.emitExpr(file, inner))
+	tier := vibelangaot.TierPure
 	if ast.IsCallExpression(inner) {
-		name := vibelangaot.CalleeBaseName(inner.Expression())
-		if ef := e.prog.EffectFnByName[name]; ef != nil {
-			var args []string
-			if ef.UsesRT || ef.Tier != vibelangaot.TierPure {
-				args = append(args, "$RT")
-			}
-			if ef.NeedsEnv && len(e.prog.Services) > 0 {
-				args = append(args, "$ENV")
-			}
-			for _, a := range inner.Arguments() {
-				args = append(args, e.emitExpr(file, a))
-			}
-			callStr := fmt.Sprintf("%s(%s)", ef.Name, strings.Join(args, ", "))
-			if vibelangaot.IsNamedCall(call, "runPromise") && ef.Tier != vibelangaot.TierAsync {
-				return fmt.Sprintf("Promise.resolve(%s)", callStr)
-			}
-			return callStr
+		if ef := e.prog.EffectFnByName[vibelangaot.CalleeBaseName(inner.Expression())]; ef != nil {
+			callStr, tier = fmt.Sprintf("%s(%s)", ef.Name, e.effectArgs(file, ef, "$RT", "$ENV", inner.Arguments())), ef.Tier
 		}
 	}
-	return e.emitExpr(file, inner)
+	if vibelangaot.IsNamedCall(call, "runPromise") && tier != vibelangaot.TierAsync {
+		return fmt.Sprintf("Promise.resolve(%s)", callStr)
+	}
+	return callStr
 }
 
 func (e *bunEmitter) emitOrdinaryCall(file *ast.SourceFile, call *ast.Node) string {
-	// Recognize match IIFE `(() => { ... })()` and rewrite `$is(...)` inside!
+	// A match IIFE `(() => { ... })()` lowers its `$is(...)` tests in place.
 	fn := ast.SkipParentheses(call.Expression())
-	if fn != nil && fn.Kind == ast.KindArrowFunction && len(call.Arguments()) == 0 && fn.Body() != nil && fn.Body().Kind == ast.KindBlock {
-		return e.emitInlineMatchIIFE(file, fn)
+	if fn.Kind == ast.KindArrowFunction && len(call.Arguments()) == 0 && fn.Body() != nil && fn.Body().Kind == ast.KindBlock {
+		return e.iife(func(s *bunEmitter) { s.emitStmts(file, fn.Body()) })
 	}
-	callee := e.emitExpr(file, call.Expression())
-	var args []string
+	// An effect function called outside `try` position stays cold.
+	if _, escaped := e.cold[call]; escaped && e.prog.EffectFnByName[vibelangaot.CalleeBaseName(fn)] != nil {
+		return e.emitCold(file, call)
+	}
+	args := make([]string, 0, len(call.Arguments()))
 	for _, a := range call.Arguments() {
 		args = append(args, e.emitExpr(file, a))
 	}
-	return fmt.Sprintf("%s(%s)", callee, strings.Join(args, ", "))
-}
-
-func (e *bunEmitter) emitInlineMatchIIFE(file *ast.SourceFile, fn *ast.Node) string {
-	var b strings.Builder
-	b.WriteString("(() => {\n")
-	sub := &bunEmitter{
-		prog:        e.prog,
-		opts:        e.opts,
-		indent:      e.indent + 1,
-		tmpSeq:      e.tmpSeq,
-		curFn:       e.curFn,
-		curZero:     e.curZero,
-		serviceVars: e.serviceVars,
-	}
-	for _, st := range fn.Body().AsBlock().Statements.Nodes {
-		sub.emitEffectStmt(file, st)
-	}
-	e.tmpSeq = sub.tmpSeq
-	b.WriteString(sub.buf.String())
-	for range e.indent {
-		b.WriteString("  ")
-	}
-	b.WriteString("})()")
-	return b.String()
+	return fmt.Sprintf("%s(%s)", e.emitExpr(file, call.Expression()), strings.Join(args, ", "))
 }
 
 func (e *bunEmitter) emitNestedArrow(file *ast.SourceFile, arrow *ast.Node) string {
-	ar := arrow.AsArrowFunction()
 	params := formatParamsWithTypes(vibelangaot.ExtractParams(file, arrow.Parameters()), nil)
 	asyncPrefix := ""
 	if ast.GetFunctionFlags(arrow)&ast.FunctionFlagsAsync != 0 {
 		asyncPrefix = "async "
 	}
-	if ar.Body.Kind != ast.KindBlock {
-		return fmt.Sprintf("%s(%s) => %s", asyncPrefix, params, e.emitExpr(file, ar.Body))
+	if arrow.Body().Kind != ast.KindBlock {
+		return fmt.Sprintf("%s(%s) => %s", asyncPrefix, params, e.emitExpr(file, arrow.Body()))
 	}
-	sub := &bunEmitter{
-		prog:        e.prog,
-		opts:        e.opts,
-		indent:      e.indent + 1,
-		tmpSeq:      e.tmpSeq,
-		curFn:       e.curFn,
-		curZero:     e.curZero,
-		serviceVars: e.serviceVars,
-	}
-	for _, st := range ar.Body.AsBlock().Statements.Nodes {
-		sub.emitEffectStmt(file, st)
-	}
-	e.tmpSeq = sub.tmpSeq
-	return fmt.Sprintf("%s(%s) => {\n%s}", asyncPrefix, params, sub.buf.String())
+	s := e.closure(func(s *bunEmitter) {
+		s.gen = false
+		s.emitStmts(file, arrow.Body())
+	})
+	return fmt.Sprintf("%s(%s) => {\n%s%s}", asyncPrefix, params, s.buf.String(), strings.Repeat("  ", e.indent))
 }

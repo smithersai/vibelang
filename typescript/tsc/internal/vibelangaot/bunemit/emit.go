@@ -2,10 +2,10 @@ package bunemit
 
 import (
 	"fmt"
-	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 )
 
 // Options configures Bun AOT TypeScript emission.
@@ -26,10 +26,19 @@ type bunEmitter struct {
 	workerBaseName string
 	buf            strings.Builder
 	indent         int
-	tmpSeq         int
+	tmpSeq         *int
 	curFn          *vibelangaot.EffectFn
 	curZero        string
-	serviceVars    map[string]string // local var name -> service name (from `const u = try Users`)
+	serviceVars    map[string]string                        // local var name -> service name (from `const u = try Users`)
+	env            string                                   // expression naming the $AppEnv in scope
+	gen            bool                                     // emitting the trampolined generator twin of curFn
+	masks          []string                                 // saved mask depths of the enclosing uninterruptible regions
+	implSvc        *vibelangaot.ServiceDecl                 // service whose Layer.effect implementation is being built
+	scopedLayer    bool                                     // a Layer.scoped was built for the current provide
+	layerInit      map[string]*ast.Node                     // top-level Layer const name -> initializer
+	cold           map[*ast.Node]vibelangaot.ColdEscapeSite // effect values that escape `try` position
+	variants       map[string]bool                          // data variant names
+	matchSubj      map[string]string                        // match temp -> the identifier it aliases
 }
 
 // Emit generates 100%-typed, Effect-runtime-free TypeScript (plus an
@@ -43,14 +52,20 @@ func Emit(prog *vibelangaot.Program, opts Options) Output {
 		prog:           prog,
 		opts:           opts,
 		workerBaseName: workerBase,
+		tmpSeq:         new(int),
 		serviceVars:    map[string]string{},
+		env:            "$ENV",
+		layerInit:      map[string]*ast.Node{},
+		cold:           map[*ast.Node]vibelangaot.ColdEscapeSite{},
+		variants:       map[string]bool{},
+		matchSubj:      map[string]string{},
 	}
+	e.indexProgram()
 	e.emitRuntimeHeader()
 	e.emitTypeAndHelperDecls()
-	e.emitTopLevelVars()
+	e.emitTopLevelStatements()
 	e.emitPlainFunctions()
 	e.emitEffectFunctions()
-	e.emitTopLevelStatements()
 	if prog.UsesParallelPool && opts.Threads != 1 {
 		e.line("$POOL.shutdown();")
 	}
@@ -74,49 +89,77 @@ func (e *bunEmitter) line(s string) {
 }
 
 func (e *bunEmitter) fresh(prefix string) string {
-	e.tmpSeq++
-	return fmt.Sprintf("$%s_%d", prefix, e.tmpSeq)
+	*e.tmpSeq++
+	return fmt.Sprintf("$%s_%d", prefix, *e.tmpSeq)
+}
+
+// indexProgram records top-level Layer initializers, cold escape sites and
+// data variant names for the lowering passes.
+func (e *bunEmitter) indexProgram() {
+	for _, site := range e.prog.ColdEscapes {
+		e.cold[site.Node] = site
+	}
+	for _, d := range e.prog.DataDecls {
+		for _, v := range d.Variants {
+			e.variants[v.Name] = true
+		}
+	}
+	for _, f := range e.prog.SourceFiles {
+		for _, stmt := range f.Statements.Nodes {
+			if stmt.Kind != ast.KindVariableStatement {
+				continue
+			}
+			for _, d := range stmt.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+				if init := d.Initializer(); init != nil && ast.IsCallExpression(init) && d.Name().Kind == ast.KindIdentifier &&
+					strings.HasPrefix(vibelangaot.QualifiedCallee(init.Expression()), "Layer.") {
+					e.layerInit[d.Name().Text()] = init
+				}
+			}
+		}
+	}
 }
 
 func (e *bunEmitter) emitTypeAndHelperDecls() {
 	for _, stmt := range e.prog.TopLevelStmts {
 		switch stmt.Kind {
 		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration:
-			file := ast.GetSourceFileOfNode(stmt)
-			e.line(vibelangaot.SourceSlice(file, stmt))
-			e.line("")
+			if !e.declaredByForm(stmt) {
+				e.line(e.text(ast.GetSourceFileOfNode(stmt), stmt))
+				e.line("")
+			}
 		}
 	}
-}
-
-func (e *bunEmitter) emitTopLevelVars() {
-	for _, stmt := range e.prog.TopLevelStmts {
-		if stmt.Kind == ast.KindVariableStatement {
-			file := ast.GetSourceFileOfNode(stmt)
-			e.line(e.rewriteTopExprText(file, stmt))
-		}
-	}
-	e.line("")
 }
 
 func (e *bunEmitter) emitPlainFunctions() {
 	for _, pf := range e.prog.PlainFns {
-		file := ast.GetSourceFileOfNode(pf.Node)
-		e.line(vibelangaot.SourceSlice(file, pf.Node))
+		e.line(e.text(ast.GetSourceFileOfNode(pf.Node), pf.Node))
 		e.line("")
 	}
 }
 
+// emitServiceImplClass writes the default implementation class of svc. A
+// service built by Layer.effect or Layer.scoped declares only method slots,
+// which the provide site fills.
 func (e *bunEmitter) emitServiceImplClass(svc *vibelangaot.ServiceDecl) {
 	impl := e.prog.ServiceImpls[svc.Name]
 	e.line(fmt.Sprintf("class $SvcImpl_%s {", svc.Name))
+	e.indent++
 	if impl != nil && impl.ImplExpr != nil && impl.ImplExpr.Kind == ast.KindObjectLiteralExpression {
-		e.indent++
 		for _, prop := range impl.ImplExpr.AsObjectLiteralExpression().Properties.Nodes {
 			e.emitServiceProp(svc, prop)
 		}
-		e.indent--
+	} else {
+		for i := range svc.Methods {
+			m := &svc.Methods[i]
+			params := formatParamsWithTypes(m.Params, nil)
+			if m.CanFail {
+				params = strings.TrimSuffix("$rt: $EffectRT, "+params, ", ")
+			}
+			e.line(fmt.Sprintf("%s!: (%s) => %s;", m.Name, params, m.SuccessTy))
+		}
 	}
+	e.indent--
 	e.line("}")
 	e.line("")
 }
@@ -133,7 +176,7 @@ func (e *bunEmitter) emitServiceProp(svc *vibelangaot.ServiceDecl, prop *ast.Nod
 			e.emitServiceMethod(file, name, sig, init)
 			return
 		}
-		e.line(fmt.Sprintf("%s = %s;", name, vibelangaot.SourceSlice(file, init)))
+		e.line(fmt.Sprintf("%s = %s;", name, e.text(file, init)))
 	case ast.KindMethodDeclaration:
 		name := prop.Name().Text()
 		sig := vibelangaot.FindMethodSig(svc, name)
@@ -170,9 +213,7 @@ func (e *bunEmitter) emitServiceMethodBody(file *ast.SourceFile, body *ast.Node,
 		return
 	}
 	if body.Kind == ast.KindBlock {
-		for _, st := range body.AsBlock().Statements.Nodes {
-			e.emitEffectStmt(file, st)
-		}
+		e.emitStmts(file, body)
 		return
 	}
 	// Concise arrow body returning an Effect expression (e.g. `id === 999 ? fail(...) : succeed(...)`)
@@ -202,9 +243,7 @@ func (e *bunEmitter) emitEffectReturnExpr(file *ast.SourceFile, expr *ast.Node, 
 		thunk := ast.SkipParentheses(expr.Arguments()[0])
 		if thunk.Kind == ast.KindArrowFunction && thunk.Body() != nil {
 			if thunk.Body().Kind == ast.KindBlock {
-				for _, st := range thunk.Body().AsBlock().Statements.Nodes {
-					e.line(vibelangaot.SourceSlice(file, st))
-				}
+				e.emitStmts(file, thunk.Body())
 				return
 			}
 			e.line(fmt.Sprintf("return %s;", e.emitExpr(file, thunk.Body())))
@@ -222,22 +261,24 @@ func (e *bunEmitter) emitEffectFunctions() {
 	}
 }
 
+// emitEffectFn writes fn as a direct-style function. A recursive function also
+// gets a generator twin, which a recursive call site hands to $Trampoline once
+// the native recursion depth reaches $MAX_SYNC_DEPTH (Theorem 4).
 func (e *bunEmitter) emitEffectFn(fn *vibelangaot.EffectFn) {
 	file := ast.GetSourceFileOfNode(fn.Node)
-	e.curFn = fn
-	e.serviceVars = map[string]string{}
+	e.curFn, e.serviceVars, e.env = fn, map[string]string{}, "$ENV"
 	retTy := fn.SuccessTy
 	if retTy == "" {
 		retTy = vibelangaot.InferReturnType(file, fn.Node)
 	}
 	e.curZero = zeroValueForType(retTy)
-
-	var sigParams []string
-	if fn.UsesRT || fn.Tier != vibelangaot.TierPure {
-		sigParams = append(sigParams, "$rt: $EffectRT")
+	hasRT := fn.UsesRT || fn.Tier != vibelangaot.TierPure
+	var sig []string
+	if hasRT {
+		sig = append(sig, "$rt: $EffectRT")
 	}
 	if fn.NeedsEnv && len(e.prog.Services) > 0 {
-		sigParams = append(sigParams, "$env: $AppEnv")
+		sig, e.env = append(sig, "$env: $AppEnv"), "$env"
 	}
 	for _, pr := range fn.Params {
 		pstr := pr.Name
@@ -247,87 +288,98 @@ func (e *bunEmitter) emitEffectFn(fn *vibelangaot.EffectFn) {
 		if pr.TypeText != "" {
 			pstr += ": " + pr.TypeText
 		}
-		sigParams = append(sigParams, pstr)
+		sig = append(sig, pstr)
 	}
-
-	prefix := ""
-	if fn.Exported {
-		prefix = "export "
-	}
-	asyncKw := ""
-	fullRet := retTy
+	head := fmt.Sprintf("function %s(%s): %s {", fn.Name, strings.Join(sig, ", "), retTy)
 	if fn.Tier == vibelangaot.TierAsync {
-		asyncKw = "async "
-		fullRet = fmt.Sprintf("Promise<%s>", retTy)
+		head = fmt.Sprintf("async function %s(%s): Promise<%s> {", fn.Name, strings.Join(sig, ", "), retTy)
 	}
-	e.line(fmt.Sprintf("// [vibelang-aot] tier=%s fail=%v env=%v scope=%v",
-		fn.Tier, fn.CanFail, fn.NeedsEnv, fn.UsesScope))
-	e.line(fmt.Sprintf("%s%sfunction %s(%s): %s {",
-		prefix, asyncKw, fn.Name, strings.Join(sigParams, ", "), fullRet))
-	e.indent++
-	body := fn.Node.Body()
-	if body != nil {
-		if body.Kind == ast.KindBlock {
-			for _, st := range body.AsBlock().Statements.Nodes {
-				e.emitEffectStmt(file, st)
-			}
-		} else {
-			v := e.emitExpr(file, body)
-			e.line(fmt.Sprintf("return %s;", v))
+	if fn.Exported {
+		head = "export " + head
+	}
+	recursive := fn.Tier != vibelangaot.TierAsync && e.reaches(fn.Name, fn.Name, map[string]bool{})
+	e.line(fmt.Sprintf("// [vibelang-aot] tier=%s fail=%v env=%v scope=%v", fn.Tier, fn.CanFail, fn.NeedsEnv, fn.UsesScope))
+	for _, gen := range []bool{false, true} {
+		if e.gen = gen; gen && !recursive {
+			break
 		}
+		s := e.sub()
+		if body := fn.Node.Body(); body != nil && body.Kind == ast.KindBlock {
+			s.emitStmts(file, body)
+		} else if body != nil {
+			s.line(fmt.Sprintf("return %s;", s.emitExpr(file, body)))
+		}
+		if gen {
+			head = fmt.Sprintf("function* %s$t(%s): $Gen<%s> {", fn.Name, strings.Join(sig, ", "), retTy)
+		}
+		e.line(head)
+		if !hasRT && strings.Contains(s.buf.String(), "$rt") {
+			e.line("  const $rt = $RT;")
+		}
+		e.buf.WriteString(s.buf.String())
+		e.line("}")
 	}
-	e.indent--
-	e.line("}")
 	e.line("")
-	e.curFn = nil
+	e.curFn, e.gen, e.env = nil, false, "$ENV"
 }
 
+// reaches reports whether effect function from can call to, directly or
+// through other effect functions.
+func (e *bunEmitter) reaches(from, to string, seen map[string]bool) bool {
+	ef := e.prog.EffectFnByName[from]
+	if ef == nil || seen[from] {
+		return false
+	}
+	seen[from] = true
+	for _, c := range ef.Callees {
+		if c == to || e.reaches(c, to, seen) {
+			return true
+		}
+	}
+	return false
+}
+
+// emitTopLevelStatements writes module-level statements in source order, ahead
+// of the functions that read module state. Function declarations hoist.
 func (e *bunEmitter) emitTopLevelStatements() {
 	for _, stmt := range e.prog.TopLevelStmts {
-		switch stmt.Kind {
-		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration, ast.KindVariableStatement:
-			continue
-		}
 		file := ast.GetSourceFileOfNode(stmt)
-		e.emitTopStmt(file, stmt)
-	}
-}
-
-func (e *bunEmitter) emitTopStmt(file *ast.SourceFile, stmt *ast.Node) {
-	if stmt.Kind == ast.KindVariableStatement {
-		e.line(e.rewriteTopExprText(file, stmt))
-		return
-	}
-	if stmt.Kind == ast.KindExpressionStatement {
-		e.line(e.emitExpr(file, stmt.Expression()) + ";")
-		return
-	}
-	e.line(e.rewriteTopExprText(file, stmt))
-}
-
-func (e *bunEmitter) rewriteTopExprText(file *ast.SourceFile, node *ast.Node) string {
-	raw := vibelangaot.SourceSlice(file, node)
-	// Rewrite runSync(fn(...)) and runPromise(fn(...)) top-level entry calls.
-	if node.Kind == ast.KindVariableStatement {
-		declList := node.AsVariableStatement().DeclarationList.AsVariableDeclarationList()
-		if len(declList.Declarations.Nodes) == 1 {
-			vd := declList.Declarations.Nodes[0].AsVariableDeclaration()
-			if vd.Initializer != nil {
-				kw := "const"
-				if declList.Flags&ast.NodeFlagsLet != 0 {
-					kw = "let"
-				} else if declList.Flags&ast.NodeFlagsConst == 0 {
-					kw = "var"
-				}
-				tyPart := ""
-				if vd.Type != nil {
-					tyPart = ": " + vibelangaot.SourceSlice(file, vd.Type)
-				}
-				return fmt.Sprintf("%s %s%s = %s;", kw, vibelangaot.SourceSlice(file, vd.Name()), tyPart, e.emitExpr(file, vd.Initializer))
+		switch stmt.Kind {
+		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration, ast.KindImportDeclaration:
+		case ast.KindExpressionStatement:
+			e.line(e.emitExpr(file, stmt.Expression()) + ";")
+		default:
+			if !e.declaredByForm(stmt) {
+				e.line(e.rewriteTopExprText(file, stmt))
 			}
 		}
 	}
-	return raw
+}
+
+// rewriteTopExprText lowers the initializer of a single top-level declaration,
+// such as runSync(fn(...)) and runPromise(fn(...)) entry calls.
+func (e *bunEmitter) rewriteTopExprText(file *ast.SourceFile, node *ast.Node) string {
+	if node.Kind == ast.KindVariableStatement {
+		declList := node.AsVariableStatement().DeclarationList.AsVariableDeclarationList()
+		if vd := declList.Declarations.Nodes[0].AsVariableDeclaration(); len(declList.Declarations.Nodes) == 1 && vd.Initializer != nil {
+			tyPart := ""
+			if vd.Type != nil {
+				tyPart = ": " + e.text(file, vd.Type)
+			}
+			return fmt.Sprintf("%s %s%s = %s;", declKeyword(declList), e.text(file, vd.Name()), tyPart, e.emitExpr(file, vd.Initializer))
+		}
+	}
+	return e.text(file, node)
+}
+
+// declKeyword returns the const, let or var keyword of a declaration list.
+func declKeyword(dl *ast.VariableDeclarationList) string {
+	if dl.Flags&ast.NodeFlagsLet != 0 {
+		return "let"
+	} else if dl.Flags&ast.NodeFlagsConst == 0 {
+		return "var"
+	}
+	return "const"
 }
 
 func formatParamsWithTypes(params []vibelangaot.ParamDecl, sig *vibelangaot.MethodSig) string {
@@ -354,8 +406,10 @@ func zeroValueForType(ty string) string {
 		return `""`
 	case "boolean":
 		return "false"
-	case "void", "":
-		return "undefined as any"
+	case "void":
+		return "undefined"
+	case "":
+		return "undefined as never"
 	default:
 		return fmt.Sprintf("null as unknown as %s", ty)
 	}
