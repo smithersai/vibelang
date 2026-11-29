@@ -10,10 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/execute/tsc"
-	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/bunemit"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/nativeemit"
@@ -139,18 +136,9 @@ func runAOT(ctx context.Context, stdout, stderr io.Writer, opts Options) error {
 	if err != nil {
 		return err
 	}
-	raw, err := os.ReadFile(absEntry)
-	if err != nil {
-		return fmt.Errorf("read %s: %w", absEntry, err)
-	}
-	sf, _ := parser.ParseVibeLangSyntax(ast.SourceFileParseOptions{
-		FileName: tspath.RootedFilePathFromAbsolute(absEntry),
-		PathKey:  tspath.PathKey(absEntry),
-	}, string(raw))
-	if sf == nil {
-		return fmt.Errorf("failed to parse %s", absEntry)
-	}
-	prog, err := vibelangaot.Analyze(sf, []*ast.SourceFile{sf})
+	// LoadAndAnalyze resolves local .vibe/.ts imports transitively and merges
+	// them into one whole-program analysis.
+	prog, err := vibelangaot.LoadAndAnalyze(absEntry, vibelangaot.AnalyzeOptions{})
 	if err != nil {
 		return err
 	}
