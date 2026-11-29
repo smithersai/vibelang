@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/bunemit/rtlib"
 )
 
 // emitRuntimeHeader writes the self-contained, typed, zero-Effect-fiber
@@ -25,266 +25,29 @@ func (e *bunEmitter) emitRuntimeHeader() {
 		}
 	}
 	e.line("")
-	e.emitErrorTagsAndClasses()
-	e.emitEffectRTClass()
+	e.buf.WriteString(rtlib.ErrorClasses(e.prog.Errors) + rtlib.Core)
+	members := ""
+	if e.fibers {
+		e.buf.WriteString(rtlib.FiberToken)
+		members = rtlib.FiberMembers
+	}
+	// No emitted code runs on $RT: every root entry owns a fresh runtime.
+	e.buf.WriteString(rtlib.EffectRT(e.prog.Errors, members) + "const $RT = new $EffectRT();\n\n")
 	e.emitServiceClassesAndEnv()
 	e.emitCombinatorHelpers()
-	e.emitDataAndSchemas()
+	e.buf.WriteString(rtlib.DataAndSchemas(e.prog))
 	if e.prog.UsesEffectBridge {
 		e.emitBridgeGlue()
 	}
 	if e.fibers {
-		e.buf.WriteString(fiberRuntime)
+		e.buf.WriteString(rtlib.Fibers)
+	} else {
+		e.buf.WriteString(rtlib.RootDonePlain)
 	}
+	e.buf.WriteString(rtlib.Runners)
 	if len(e.plan.sites) != 0 {
 		e.emitThreadPool()
 	}
-}
-
-func (e *bunEmitter) emitErrorTagsAndClasses() {
-	e.line("const $ERR_NONE = 0 as const;")
-	for _, ed := range e.prog.Errors {
-		e.line(fmt.Sprintf("const $ERR_%s = %d as const;", ed.Name, ed.TagID))
-	}
-	e.line("")
-	e.line("class $NoError { readonly _tag = \"$NoError\" as const; readonly $tag = 0 as const; }")
-	e.line("const $NO_ERROR = new $NoError();")
-	unionNames := []string{"$NoError", "$Defect"}
-	for _, ed := range e.prog.Errors {
-		e.emitTaggedClass(ed.Name, ed.Name, fmt.Sprintf("  readonly $tag = %d as const;", ed.TagID), ed.Fields)
-		unionNames = append(unionNames, ed.Name)
-	}
-	e.line(fmt.Sprintf("type $AnyError = %s;", strings.Join(unionNames, " | ")))
-	e.line("")
-}
-
-// fieldsType renders fields as a readonly TypeScript object type.
-func fieldsType(fields []vibelangaot.FieldDecl) string {
-	parts := make([]string, 0, len(fields))
-	for _, f := range fields {
-		ty := f.TypeText
-		if ty == "" {
-			ty = "unknown"
-		}
-		parts = append(parts, fmt.Sprintf("readonly %s: %s", f.Name, ty))
-	}
-	return "{ " + strings.Join(parts, "; ") + " }"
-}
-
-// emitTaggedClass writes one monomorphic tagged record class, shared by
-// `error` declarations and `data` variants.
-func (e *bunEmitter) emitTaggedClass(cls, tag, extra string, fields []vibelangaot.FieldDecl) {
-	e.line(fmt.Sprintf("class %s {", cls))
-	e.line(fmt.Sprintf("  readonly _tag = %q as const;", tag))
-	if extra != "" {
-		e.line(extra)
-	}
-	for _, f := range fields {
-		e.line(strings.TrimSuffix("  "+fieldsType([]vibelangaot.FieldDecl{f})[2:], " }") + ";")
-	}
-	if len(fields) == 0 {
-		e.line("  constructor() {}")
-	} else {
-		e.line(fmt.Sprintf("  constructor(args: %s) {", fieldsType(fields)))
-		for _, f := range fields {
-			e.line(fmt.Sprintf("    this.%s = args.%s;", f.Name, f.Name))
-		}
-		e.line("  }")
-	}
-	e.line("}")
-	e.line("")
-}
-
-// runtimeCore is the error-slot, scope and trampoline runtime shared by every
-// emitted program. It upholds proof-obligations.md Theorems 1, 2 and 4.
-const runtimeCore = `const $MAX_SYNC_DEPTH = 256 as const;
-const $ERR_TAG_DIE = -1 as const;
-const $ERR_TAG_INTERRUPT = -2 as const;
-const $ERR_TAG_UNTAGGED = 0x7fffffff as const;
-class $Defect {
-  readonly _tag = "$Defect" as const; readonly $tag: int32; readonly defect: unknown;
-  constructor($tag: int32, defect: unknown) { this.$tag = $tag; this.defect = defect; }
-}
-type $Reason = { readonly _tag: "Fail"; readonly error: $AnyError } | { readonly _tag: "Die"; readonly defect: unknown } | { readonly _tag: "Interrupt"; readonly fiberId: number };
-const $NO_REASONS: $Reason[] = [];
-class $SavedErrorState {
-  readonly failed: int32; readonly errTag: int32; readonly errObj: $AnyError; readonly defects: $Reason[];
-  constructor(failed: int32, errTag: int32, errObj: $AnyError, defects: $Reason[]) { this.failed = failed; this.errTag = errTag; this.errObj = errObj; this.defects = defects; }
-}
-const $NO_SAVED = new $SavedErrorState(0, 0, $NO_ERROR, $NO_REASONS);
-type $Finalizer = () => void;
-class $ScopeStack {
-  finalizers: $Finalizer[] = [];
-  mark(): int32 { return this.finalizers.length | 0; }
-  push(finalizer: $Finalizer): void { this.finalizers.push(finalizer); }
-  // Runs finalizers above mark in strict LIFO order, uninterruptibly, merging failures chronologically.
-  closeTo(rt: $EffectRT, mark: int32): void {
-    const finalizers = this.finalizers;
-    if (finalizers.length <= mark) return;
-    let acc = rt.saveError();
-    rt.enterUninterruptible();
-    while (finalizers.length > mark) {
-      const finalizer = finalizers.pop()!;
-      rt.clear();
-      try { finalizer(); } catch (defect) { rt.die(defect); }
-      if (rt.failed === 0) rt.restoreError(acc);
-      else { rt.mergeFailure(acc); acc = rt.saveError(); }
-    }
-    rt.exitUninterruptible();
-  }
-}
-type $Gen<A> = Generator<$Gen<unknown>, A, unknown>;
-// Heap bounce loop: runs suspended recursive calls without growing the native stack.
-function $Trampoline<A>(rt: $EffectRT, first: $Gen<A>): A {
-  const entry = rt.syncDepth;
-  const stack: $Gen<unknown>[] = [first];
-  let value: unknown = undefined;
-  try {
-    while (true) {
-      rt.syncDepth = 0;
-      const step = stack[stack.length - 1]!.next(value);
-      if (!step.done) { stack.push(step.value); value = undefined; continue; }
-      stack.pop();
-      value = step.value;
-      if (stack.length === 0) return value as A;
-    }
-  } finally {
-    rt.syncDepth = entry;
-  }
-}
-// The typeof test keeps a numeric result typed across the generic bounce.
-function $TrampolineNum(rt: $EffectRT, first: $Gen<number>): number { const v = $Trampoline(rt, first); return typeof v === "number" ? v : 0; }
-`
-
-// runtimeMethods are the $EffectRT members that do not depend on the
-// program's error declarations.
-const runtimeMethods = `  defects: $Reason[] = $NO_REASONS;
-  uninterruptible: int32 = 0;
-  interrupted: int32 = 0;
-  pendingInterrupt: boolean = false;
-  pendingInterruptor: int32 = 0;
-  syncDepth: int32 = 0;
-  readonly scopes: $ScopeStack = new $ScopeStack();
-  fail(err: $AnyError): void {
-    if (this.failed !== 0) {
-      this.defects = this.reasons().concat({ _tag: "Fail", error: err });
-      if (this.errTag > 0) return;
-    } else this.defects = $NO_REASONS;
-    this.failed = 1; this.errTag = err.$tag; this.errObj = err;
-    this.unbox(err);
-  }
-  die(defect: unknown): void {
-    const reason: $Reason = { _tag: "Die", defect };
-    if (this.failed === 0) this.defects = [reason];
-    else { this.defects = this.reasons().concat(reason); if (this.errTag !== $ERR_TAG_INTERRUPT) return; }
-    this.failed = 1; this.errTag = $ERR_TAG_DIE; this.errObj = new $Defect($ERR_TAG_DIE, defect);
-  }
-  raiseInterrupt(byFiberId: int32): void {
-    const reason: $Reason = { _tag: "Interrupt", fiberId: byFiberId };
-    if (this.failed !== 0) { this.defects = this.reasons().concat(reason); return; }
-    this.failed = 1; this.interrupted = 1; this.errTag = $ERR_TAG_INTERRUPT;
-    this.errObj = new $Defect($ERR_TAG_INTERRUPT, undefined); this.defects = [reason];
-  }
-  // Defers delivery while uninterruptible > 0 (Theorem 2C).
-  interrupt(byFiberId: int32): void {
-    if (this.uninterruptible > 0) {
-      if (!this.pendingInterrupt) { this.pendingInterrupt = true; this.pendingInterruptor = byFiberId; }
-      return;
-    }
-    this.pendingInterrupt = false;
-    this.raiseInterrupt(byFiberId);
-  }
-  checkInterrupt(): boolean {
-    if (this.uninterruptible !== 0 || !this.pendingInterrupt) return false;
-    this.pendingInterrupt = false;
-    this.raiseInterrupt(this.pendingInterruptor);
-    return true;
-  }
-  enterUninterruptible(): int32 { const prev = this.uninterruptible; this.uninterruptible = (prev + 1) | 0; return prev; }
-  exitUninterruptible(): boolean {
-    const next = (this.uninterruptible - 1) | 0;
-    this.uninterruptible = next < 0 ? 0 : next;
-    return next > 0 ? false : this.checkInterrupt();
-  }
-  restoreMask(prev: int32): boolean { this.uninterruptible = prev; return prev !== 0 ? false : this.checkInterrupt(); }
-  clear(): void { this.failed = 0; this.errTag = 0; }
-  // Boxed view of the failure. An inline register throw leaves errObj stale:
-  // error() then rebuilds it and drops the previous failure's reason log.
-  error(): $AnyError {
-    if (this.errObj.$tag !== this.errTag) { this.errObj = this.box(); this.defects = $NO_REASONS; }
-    return this.errObj;
-  }
-  reasons(): $Reason[] {
-    if (this.failed === 0) return $NO_REASONS;
-    const error = this.error();
-    return this.defects.length !== 0 ? this.defects : [{ _tag: "Fail", error }];
-  }
-  saveError(): $SavedErrorState {
-    if (this.failed === 0) return $NO_SAVED;
-    return new $SavedErrorState(this.failed, this.errTag, this.error(), this.defects);
-  }
-  restoreError(saved: $SavedErrorState): void {
-    this.failed = saved.failed; this.errTag = saved.errTag; this.errObj = saved.errObj; this.defects = saved.defects;
-    if (saved.failed !== 0) this.unbox(saved.errObj);
-  }
-  // Merges an earlier failure into the current one, earlier reasons first (Theorem 1B).
-  mergeFailure(earlier: $SavedErrorState): void {
-    if (earlier.failed === 0) return;
-    if (this.failed === 0) { this.restoreError(earlier); return; }
-    const first: $Reason[] = earlier.defects.length !== 0 ? earlier.defects : [{ _tag: "Fail", error: earlier.errObj }];
-    const merged = first.concat(this.reasons());
-    const tag = earlier.errTag;
-    if (tag > 0 || (this.errTag <= 0 && (tag === $ERR_TAG_DIE || this.errTag === $ERR_TAG_INTERRUPT))) {
-      this.errTag = tag; this.errObj = earlier.errObj; this.unbox(earlier.errObj);
-    }
-    this.defects = merged;
-  }
-`
-
-func (e *bunEmitter) emitEffectRTClass() {
-	e.buf.WriteString(runtimeCore)
-	if e.fibers {
-		e.buf.WriteString(fiberToken)
-	}
-	e.line("class $EffectRT {")
-	e.line("  failed: int32 = 0;")
-	e.line("  errTag: int32 = 0;")
-	e.line("  errObj: $AnyError = $NO_ERROR;")
-	// Unboxed inline error payload registers: no heap allocation on throw.
-	var box, unbox []string
-	for _, ed := range e.prog.Errors {
-		var args, stores []string
-		for _, f := range ed.Fields {
-			ty := f.TypeText
-			if ty == "" {
-				ty = "unknown"
-			}
-			e.line(fmt.Sprintf("  err_%s_%s: %s = %s;", ed.Name, f.Name, ty, zeroValueForType(ty)))
-			args = append(args, fmt.Sprintf("%s: this.err_%s_%s", f.Name, ed.Name, f.Name))
-			stores = append(stores, fmt.Sprintf("this.err_%s_%s = err.%s;", ed.Name, f.Name, f.Name))
-		}
-		arg := ""
-		if len(args) > 0 {
-			arg = "{ " + strings.Join(args, ", ") + " }"
-		}
-		box = append(box, fmt.Sprintf("    if (this.errTag === %d) return new %s(%s);", ed.TagID, ed.Name, arg))
-		if len(stores) > 0 {
-			unbox = append(unbox, fmt.Sprintf("    if (err instanceof %s) { %s return; }", ed.Name, strings.Join(stores, " ")))
-		}
-	}
-	e.buf.WriteString(runtimeMethods)
-	if e.fibers {
-		e.buf.WriteString(fiberMembers)
-	}
-	e.line("  box(): $AnyError {")
-	e.buf.WriteString(strings.Join(append(box, "    return this.errObj;\n"), "\n"))
-	e.line("  }")
-	e.line("  unbox(err: $AnyError): void {")
-	e.buf.WriteString(strings.Join(append(unbox, ""), "\n"))
-	e.line("  }")
-	e.line("}")
-	e.line("const $RT = new $EffectRT();")
-	e.line("")
 }
 
 func (e *bunEmitter) emitServiceClassesAndEnv() {
@@ -312,29 +75,42 @@ func (e *bunEmitter) emitServiceClassesAndEnv() {
 	e.line("")
 }
 
-// runtimeHelpers are the Exit, cold-effect and pattern-match helpers.
-const runtimeHelpers = `class $ExitSuccess<A> { readonly _tag = "Success" as const; readonly value: A; constructor(value: A) { this.value = value; } }
-class $ExitFailure { readonly _tag = "Failure" as const; readonly error: $AnyError; constructor(error: $AnyError) { this.error = error; } }
-// Cold effect thunk: nothing runs until run is called, and every run re-executes the body.
-class $ColdEffect<A> {
-  readonly _tag = "$ColdEffect" as const;
-  readonly run: (rt: $EffectRT, env: $Env) => A;
-  constructor(run: (rt: $EffectRT, env: $Env) => A) { this.run = run; }
-}
-function $is(target: unknown, subject: unknown): boolean { return typeof target === "function" && subject instanceof target; }
-function $noMatch(subject: unknown): never { throw new Error("non-exhaustive match: " + String(subject)); }
-function $matchCache() {
-  return { start: (): true => true, propertyHas: (s: object, k: PropertyKey): boolean => k in s, get: (s: object, k: PropertyKey): unknown => (s as Record<PropertyKey, unknown>)[k], threw: (_e: unknown): void => {}, finish: (): void => {} };
-}
-`
-
+// emitCombinatorHelpers writes the Exit, cold-effect and match helpers. The
+// Effect bridge, when present, defines its own $force pair.
 func (e *bunEmitter) emitCombinatorHelpers() {
-	e.buf.WriteString(runtimeHelpers)
+	e.buf.WriteString(rtlib.Helpers + rtlib.Match)
 	if !e.prog.UsesEffectBridge {
-		e.line("function $force<A>(rt: $EffectRT, env: $Env, v: A | $ColdEffect<A>): A { return v instanceof $ColdEffect ? v.run(rt, env) : v; }")
+		e.buf.WriteString(rtlib.Force + rtlib.ForceSync)
 	}
 	if e.prog.UsesAsync {
-		e.line("function $sleepMs(ms: number): Promise<void> { return new Promise((resolve) => setTimeout(resolve, ms)); }")
+		e.buf.WriteString(rtlib.SleepPlain)
 	}
 	e.line("")
+}
+
+// emitColdFactories writes, for each effect function used as a value, the
+// factory that captures its evaluated arguments once and defers only the call.
+func (e *bunEmitter) emitColdFactories() {
+	for _, fn := range e.prog.EffectFns {
+		if !e.coldFns[fn.Name] {
+			continue
+		}
+		params, args := make([]string, len(fn.Params)), make([]string, len(fn.Params))
+		for i, pr := range fn.Params {
+			name := fmt.Sprintf("$%d", i)
+			params[i], args[i] = name, name
+			if pr.Rest {
+				params[i], args[i] = "..."+name, "..."+name
+			} else if pr.Optional || pr.Default != nil {
+				params[i] += "?"
+			}
+			if pr.TypeText != "" {
+				params[i] += ": " + pr.TypeText
+			}
+		}
+		ret := e.retType(fn)
+		e.line(fmt.Sprintf("function %s$cold(%s): $ColdEffect<%s> {", fn.Name, strings.Join(params, ", "), ret))
+		e.line(fmt.Sprintf("  return new $ColdEffect<%s>(($rt: $EffectRT, $env: $Env) => %s(%s));", ret, fn.Name, e.effectArgs(fn, "$rt", "$env", args)))
+		e.line("}")
+	}
 }

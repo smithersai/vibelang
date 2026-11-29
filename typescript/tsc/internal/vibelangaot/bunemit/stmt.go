@@ -1,6 +1,7 @@
 package bunemit
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -40,6 +41,8 @@ func (e *bunEmitter) emitEffectStmt(file *ast.SourceFile, st *ast.Node) {
 		e.emitIfStmt(file, st)
 	case st.Kind == ast.KindForStatement:
 		e.emitForStmt(file, st)
+	case st.Kind == ast.KindWhileStatement:
+		e.emitLoop(file, "", st.AsWhileStatement().Expression, nil, st.AsWhileStatement().Statement)
 	case st.Kind == ast.KindForOfStatement:
 		e.emitForOfStmt(file, st)
 	case forConcurrentCall(st) != nil:
@@ -63,29 +66,72 @@ func (e *bunEmitter) emitThrowStmt(file *ast.SourceFile, expr *ast.Node) {
 }
 
 // emitZeroAllocFail writes a tagged error directly into $rt's unboxed inline
-// register fields when failing with `new KnownError({ ... })`, avoiding ANY
-// heap allocation on the throw path!
+// register fields when failing with `new KnownError({ ... })`, with no heap
+// allocation on the throw path. Every field value is computed before the
+// first register is written, and the failure is published last. Any other
+// argument shape evaluates the error once and fails with the boxed value.
 func (e *bunEmitter) emitZeroAllocFail(file *ast.SourceFile, expr *ast.Node) {
 	expr = ast.SkipParentheses(expr)
-	if expr != nil && expr.Kind == ast.KindNewExpression {
-		ne := expr.AsNewExpression()
-		errName := vibelangaot.CalleeBaseName(ne.Expression)
-		if ed := e.prog.ErrorByName[errName]; ed != nil {
-			e.line("$rt.failed = 1;")
-			e.line("$rt.errObj = $NO_ERROR;")
-			e.line(fmt.Sprintf("$rt.errTag = $ERR_%s;", ed.Name))
-			if ne.Arguments != nil && len(ne.Arguments.Nodes) == 1 && ne.Arguments.Nodes[0].Kind == ast.KindObjectLiteralExpression {
-				for _, prop := range ne.Arguments.Nodes[0].AsObjectLiteralExpression().Properties.Nodes {
-					k, v := vibelangaot.ExtractObjPropKV(file, prop)
-					if k != "" {
-						e.line(fmt.Sprintf("$rt.err_%s_%s = %s;", ed.Name, k, e.emitExpr(file, v)))
-					}
-				}
-			}
-			return
+	ed, props := e.unboxedFail(file, expr)
+	if ed == nil {
+		e.line(fmt.Sprintf("$rt.fail(%s);", e.emitExpr(file, expr)))
+		return
+	}
+	stores := make([]string, 0, len(props))
+	for _, prop := range props {
+		k, v := vibelangaot.ExtractObjPropKV(file, prop)
+		val := e.emitExpr(file, v)
+		// A value that calls out could itself fail and catch the same error type.
+		if hasNode(v, func(n *ast.Node) bool { return ast.IsCallExpression(n) || n.Kind == ast.KindNewExpression }) {
+			tmp := e.fresh("f")
+			e.line(fmt.Sprintf("const %s = %s;", tmp, val))
+			val = tmp
+		}
+		stores = append(stores, fmt.Sprintf("$rt.err_%s_%s = %s;", ed.Name, k, val))
+	}
+	for _, store := range stores {
+		e.line(store)
+	}
+	e.line("$rt.errObj = $NO_ERROR;")
+	e.line(fmt.Sprintf("$rt.errTag = $ERR_%s;", ed.Name))
+	e.line("$rt.failed = 1;")
+}
+
+// unboxedFail returns the declared error and the field initializers of
+// `new E({ field: value, ... })` when the literal names every field of E
+// exactly once. Any other argument, such as a variable, returns nil.
+func (e *bunEmitter) unboxedFail(file *ast.SourceFile, expr *ast.Node) (*vibelangaot.ErrorDecl, []*ast.Node) {
+	if expr == nil || expr.Kind != ast.KindNewExpression {
+		return nil, nil
+	}
+	ne := expr.AsNewExpression()
+	ed := e.prog.ErrorByName[vibelangaot.CalleeBaseName(ne.Expression)]
+	if ed == nil {
+		return nil, nil
+	}
+	var props []*ast.Node
+	if ne.Arguments != nil && len(ne.Arguments.Nodes) == 1 && ne.Arguments.Nodes[0].Kind == ast.KindObjectLiteralExpression {
+		props = ne.Arguments.Nodes[0].AsObjectLiteralExpression().Properties.Nodes
+	} else if ne.Arguments != nil && len(ne.Arguments.Nodes) != 0 {
+		return nil, nil
+	}
+	seen := map[string]bool{}
+	for _, prop := range props {
+		k, v := vibelangaot.ExtractObjPropKV(file, prop)
+		if k == "" || v == nil || seen[k] {
+			return nil, nil
+		}
+		seen[k] = true
+	}
+	for _, f := range ed.Fields {
+		if !seen[f.Name] {
+			return nil, nil
 		}
 	}
-	e.line(fmt.Sprintf("$rt.fail(%s);", e.emitExpr(file, expr)))
+	if len(seen) != len(ed.Fields) {
+		return nil, nil
+	}
+	return ed, props
 }
 
 func (e *bunEmitter) emitVarStmt(file *ast.SourceFile, st *ast.Node) {
@@ -123,6 +169,7 @@ func (e *bunEmitter) emitReturnStmt(file *ast.SourceFile, st *ast.Node) {
 	// `return try scoped(effect { ... })` inlines the scope into this function.
 	if op := vibelangaot.TryOperandOf(expr); vibelangaot.IsNamedCall(op, "scoped") && len(op.Arguments()) == 1 {
 		e.emitScopedBody(file, op.Arguments()[0])
+		e.line(fmt.Sprintf("return %s;", e.curZero))
 		return
 	}
 	if obj := ast.SkipParentheses(expr); e.implSvc != nil && obj.Kind == ast.KindObjectLiteralExpression {
@@ -132,60 +179,76 @@ func (e *bunEmitter) emitReturnStmt(file *ast.SourceFile, st *ast.Node) {
 	e.line(fmt.Sprintf("return %s;", e.emitExpr(file, expr)))
 }
 
-// emitScopedBody lowers the body of `scoped(effect { ... })`. Leading
-// `const r = try acquireRelease(sync(..), r => sync(..))` statements become a
-// native try/finally with no Scope allocation. Any other finalizer shape runs
-// through the $ScopeStack frame.
+// emitScopedBody lowers the body of `scoped(effect { ... })` inside a
+// $ScopeStack frame: each release is registered right after its acquire, so
+// a later acquire that fails still releases the earlier ones in LIFO order.
+// One shape skips the frame: see fastScope.
 func (e *bunEmitter) emitScopedBody(file *ast.SourceFile, arg *ast.Node) {
 	blk := ast.SkipParentheses(arg)
 	if !vibelangaot.IsEffectBlock(blk) || blk.Body().Kind != ast.KindBlock {
 		e.emitScopeFrame(func() { e.line(fmt.Sprintf("return %s;", e.emitRun(file, arg, true))) })
 		return
 	}
-	stmts := blk.Body().AsBlock().Statements.Nodes
-	inline, total := 0, 0
-	for inline < len(stmts) && inlineAcquireRelease(stmts[inline]) != nil {
-		inline++
-	}
-	hasNode(blk.Body(), func(n *ast.Node) bool {
-		if vibelangaot.IsNamedCall(n, "acquireRelease") || vibelangaot.IsNamedCall(n, "ensuring") || vibelangaot.IsIntrinsicCall(n, "$forkScoped") {
-			total++
-		}
-		return false
-	})
-	if total != inline {
+	if !e.fastScope(file, blk.Body().AsBlock().Statements.Nodes) {
 		e.emitScopeFrame(func() { e.emitStmts(file, blk.Body()) })
-		return
 	}
-	var releases []string
-	for _, st := range stmts[:inline] {
-		vd := st.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration()
-		op := inlineAcquireRelease(st)
-		varName := e.text(file, vd.Name())
-		e.line(fmt.Sprintf("const %s = %s;", varName, e.emitEffectArgInline(file, op.Arguments()[0])))
-		releases = append(releases, e.buildReleaseStmt(file, op.Arguments()[1], varName))
+}
+
+// fastScope lowers a scope to a native try/finally with no Scope allocation,
+// and reports whether it did. The shape it accepts is exactly one finalizer in
+// the whole body, registered by a leading
+// `const r = try acquireRelease(sync(..) | succeed(..), r => sync(..))`, and
+// a remaining body that runs no effect. Nothing else can then register a
+// finalizer, fail the acquire after a resource exists, or suspend, so the
+// finally block is equivalent to the frame on every exit.
+func (e *bunEmitter) fastScope(file *ast.SourceFile, stmts []*ast.Node) bool {
+	if len(stmts) == 0 || inlineAcquireRelease(stmts[0]) == nil {
+		return false
 	}
-	if inline > 0 {
-		e.line("try {")
-		e.indent++
+	for _, st := range stmts[1:] {
+		if hasNode(st, func(n *ast.Node) bool {
+			return runsEffect(n) || e.concForm(n, false) != "" || forConcurrentCall(n) != nil
+		}) {
+			return false
+		}
 	}
-	for _, st := range stmts[inline:] {
+	op := inlineAcquireRelease(stmts[0])
+	vd := stmts[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration()
+	rel := ast.SkipParentheses(op.Arguments()[1])
+	if vd.Name().Kind != ast.KindIdentifier || len(rel.Parameters()) > 1 {
+		return false
+	}
+	varName := e.text(file, vd.Name())
+	e.line(fmt.Sprintf("const %s = %s;", varName, e.emitEffectArgInline(file, op.Arguments()[0])))
+	e.line("try {")
+	e.indent++
+	for _, st := range stmts[1:] {
 		e.emitEffectStmt(file, st)
 	}
-	if inline > 0 {
-		e.indent--
-		e.line("} finally {")
-		// Reverse order finalization (Effect Scope LIFO guarantee).
-		for i := len(releases) - 1; i >= 0; i-- {
-			e.line("  " + releases[i])
-		}
-		e.line("}")
+	e.indent--
+	e.line("} finally {")
+	e.indent++
+	// The release parameter is bound lexically to the resource.
+	if ps := rel.Parameters(); len(ps) == 1 && e.text(file, ps[0].Name()) != varName {
+		e.line(fmt.Sprintf("const %s = %s;", e.text(file, ps[0].Name()), varName))
 	}
+	inner := ast.SkipParentheses(ast.SkipParentheses(rel.Body()).Arguments()[0])
+	switch {
+	case inner.Kind == ast.KindArrowFunction && inner.Body() != nil && inner.Body().Kind == ast.KindBlock:
+		e.line(e.text(file, inner.Body()))
+	case inner.Kind == ast.KindArrowFunction && inner.Body() != nil:
+		e.line(e.text(file, inner.Body()) + ";")
+	default:
+		e.line(fmt.Sprintf("(%s)();", e.text(file, inner)))
+	}
+	e.indent--
+	e.line("}")
+	return true
 }
 
 // inlineAcquireRelease returns the acquireRelease call of
 // `const r = try acquireRelease(sync(..) | succeed(..), r => sync(..))`, the
-// shape whose release cannot fail and so needs no scope frame, else nil.
+// shape whose acquire and release cannot fail with a typed error, else nil.
 func inlineAcquireRelease(st *ast.Node) *ast.Node {
 	if st.Kind != ast.KindVariableStatement {
 		return nil
@@ -199,10 +262,10 @@ func inlineAcquireRelease(st *ast.Node) *ast.Node {
 		return nil
 	}
 	acq, rel := ast.SkipParentheses(op.Arguments()[0]), ast.SkipParentheses(op.Arguments()[1])
-	if !vibelangaot.IsNamedCall(acq, "sync") && !vibelangaot.IsNamedCall(acq, "succeed") {
+	if !vibelangaot.IsNamedCall(acq, "sync") && !vibelangaot.IsNamedCall(acq, "succeed") || len(acq.Arguments()) != 1 {
 		return nil
 	}
-	if rel.Kind != ast.KindArrowFunction || !vibelangaot.IsNamedCall(ast.SkipParentheses(rel.Body()), "sync") {
+	if rel.Kind != ast.KindArrowFunction || !vibelangaot.IsNamedCall(ast.SkipParentheses(rel.Body()), "sync") || len(ast.SkipParentheses(rel.Body()).Arguments()) != 1 {
 		return nil
 	}
 	return op
@@ -223,26 +286,6 @@ func (e *bunEmitter) emitEffectArgInline(file *ast.SourceFile, arg *ast.Node) st
 	return e.emitExpr(file, arg)
 }
 
-func (e *bunEmitter) buildReleaseStmt(file *ast.SourceFile, relFn *ast.Node, varName string) string {
-	relFn = ast.SkipParentheses(relFn)
-	paramName := varName
-	if len(relFn.Parameters()) == 1 {
-		paramName = e.text(file, relFn.Parameters()[0].Name())
-	}
-	inner := ast.SkipParentheses(ast.SkipParentheses(relFn.Body()).Arguments()[0])
-	txt := fmt.Sprintf("(%s)();", e.text(file, inner))
-	if inner.Kind == ast.KindArrowFunction && inner.Body() != nil {
-		txt = e.text(file, inner.Body())
-		if inner.Body().Kind != ast.KindBlock {
-			txt += ";"
-		}
-	}
-	if paramName != varName {
-		txt = strings.ReplaceAll(txt, paramName+".", varName+".")
-	}
-	return txt
-}
-
 func (e *bunEmitter) emitIfStmt(file *ast.SourceFile, st *ast.Node) {
 	ifs := st.AsIfStatement()
 	cond := e.emitExpr(file, ifs.Expression)
@@ -261,21 +304,43 @@ func (e *bunEmitter) emitIfStmt(file *ast.SourceFile, st *ast.Node) {
 
 func (e *bunEmitter) emitForStmt(file *ast.SourceFile, st *ast.Node) {
 	fs := st.AsForStatement()
-	initStr := ""
-	if fs.Initializer != nil {
-		initStr = e.text(file, fs.Initializer)
+	e.emitLoop(file, "for ("+e.text(file, fs.Initializer)+"; ", fs.Condition, fs.Incrementor, fs.Statement)
+}
+
+// emitLoop writes a `for` loop, or a `while` loop when head is empty. A
+// condition or incrementor that needs prerequisite statements, such as the
+// failure check of a `try`, runs inside the loop on every iteration, never
+// once above it.
+func (e *bunEmitter) emitLoop(file *ast.SourceFile, head string, cond, inc, body *ast.Node) {
+	c, i := e.sub(), e.sub()
+	i.indent++
+	condStr, incStr := c.emitExpr(file, cond), i.emitExpr(file, inc)
+	switch {
+	case c.buf.Len() == 0 && i.buf.Len() == 0 && head == "":
+		e.line(fmt.Sprintf("while (%s) {", condStr))
+	case c.buf.Len() == 0 && i.buf.Len() == 0:
+		e.line(fmt.Sprintf("%s%s; %s) {", head, condStr, incStr))
+	case i.buf.Len() == 0:
+		e.line(strings.TrimSuffix(cmp.Or(head, "for (; ")+"; "+incStr, " ") + ") {")
+	default:
+		// The incrementor runs before every iteration but the first.
+		first := e.fresh("first")
+		e.line(fmt.Sprintf("let %s = true;", first))
+		e.line(cmp.Or(head, "for (; ") + ";) {")
+		e.line(fmt.Sprintf("  if (!%s) {", first))
+		e.buf.WriteString(i.buf.String())
+		e.line(fmt.Sprintf("    %s;", incStr))
+		e.line("  }")
+		e.line(fmt.Sprintf("  %s = false;", first))
 	}
-	condStr := ""
-	if fs.Condition != nil {
-		condStr = e.emitExpr(file, fs.Condition)
+	if c.buf.Len() != 0 || i.buf.Len() != 0 {
+		e.buf.WriteString(c.buf.String())
+		if cond != nil {
+			e.line(fmt.Sprintf("  if (!(%s)) break;", condStr))
+		}
 	}
-	incStr := ""
-	if fs.Incrementor != nil {
-		incStr = e.emitExpr(file, fs.Incrementor)
-	}
-	e.line(fmt.Sprintf("for (%s; %s; %s) {", initStr, condStr, incStr))
 	e.indent++
-	e.emitEffectStmt(file, fs.Statement)
+	e.emitEffectStmt(file, body)
 	e.indent--
 	e.line("}")
 }

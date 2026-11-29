@@ -8,22 +8,26 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/bunemit/rtlib"
 )
 
 // text returns TypeScript for n: its source slice when the parser read it
-// verbatim, else the printed AST of a parser-synthesized VibeLang form.
-func (e *bunEmitter) text(file *ast.SourceFile, n *ast.Node) (out string) {
-	if n == nil || !hasNode(n, func(c *ast.Node) bool { return c.Flags&ast.NodeFlagsReparsed != 0 }) {
+// verbatim, else the printed AST of a parser-synthesized VibeLang form. The
+// printer cannot print a node the parser built during error recovery, so a
+// subtree holding one keeps its source text.
+func (e *bunEmitter) text(file *ast.SourceFile, n *ast.Node) string {
+	if n == nil || !hasNode(n, func(c *ast.Node) bool { return c.Flags&ast.NodeFlagsReparsed != 0 }) || hasNode(n, unprintable) {
 		return vibelangaot.SourceSlice(file, n)
 	}
-	// The printer rejects a few recovery-only AST shapes: keep the source text.
-	defer func() {
-		if recover() != nil {
-			out = vibelangaot.SourceSlice(file, n)
-		}
-	}()
 	p := printer.NewPrinter(printer.PrinterOptions{RemoveComments: true, NewLine: core.NewLineKindLF}, printer.PrintHandlers{}, printer.NewEmitContext())
 	return strings.TrimSpace(p.Emit(n, file))
+}
+
+// unprintable reports whether n is a recovery-only node: a missing
+// declaration, or an identifier the parser invented for absent source text.
+func unprintable(n *ast.Node) bool {
+	return n.Kind == ast.KindMissingDeclaration || n.Kind == ast.KindUnknown ||
+		n.Kind == ast.KindIdentifier && n.Text() == "" && n.Flags&ast.NodeFlagsReparsed == 0
 }
 
 func hasNode(n *ast.Node, pred func(*ast.Node) bool) bool {
@@ -63,19 +67,34 @@ func (e *bunEmitter) sub() *bunEmitter {
 // from the closure instead of the enclosing function.
 func (e *bunEmitter) closure(body func(s *bunEmitter)) *bunEmitter {
 	s := e.sub()
-	s.curZero, s.implSvc = "undefined as never", nil
+	s.curZero, s.implSvc, s.plain = "undefined as never", nil, false
 	body(s)
 	return s
+}
+
+// autoClosure emits body as a closure that suspends only when it must. It
+// lowers the body as synchronous code first. A body that awaits, or that
+// forces an effect value inside code that may itself suspend, is lowered
+// again as an async closure.
+func (e *bunEmitter) autoClosure(body func(s *bunEmitter)) (s *bunEmitter, async bool) {
+	run := func(async bool) *bunEmitter {
+		return e.closure(func(s *bunEmitter) { s.async = async; body(s) })
+	}
+	s = run(false)
+	if text := s.buf.String(); !e.gen && (strings.Contains(text, "await ") || e.async && strings.Contains(text, "$forceSync(")) {
+		return run(true), true
+	}
+	return s, false
 }
 
 // iife runs body in an immediately invoked closure and returns the temp
 // holding its value. A trampolined function delegates with yield*.
 func (e *bunEmitter) iife(body func(s *bunEmitter)) string {
-	s := e.closure(body)
+	s, async := e.autoClosure(body)
 	open, end := "(() => {", "})();"
 	if e.gen {
 		open, end = "(yield* (function* () {", "})());"
-	} else if strings.Contains(s.buf.String(), "await ") {
+	} else if async {
 		open = "await (async () => {"
 	}
 	tmp := e.fresh("b")
@@ -85,64 +104,30 @@ func (e *bunEmitter) iife(body func(s *bunEmitter)) string {
 	return tmp
 }
 
-// emitCold wraps an escaped effect in a re-runnable $ColdEffect thunk.
+// emitCold returns the re-runnable $ColdEffect of an escaped effect. A call
+// to an effect function evaluates its arguments here, once, and defers only
+// the body, through the function's cold factory.
 func (e *bunEmitter) emitCold(file *ast.SourceFile, n *ast.Node) string {
-	s := e.closure(func(s *bunEmitter) {
-		s.gen, s.env = false, "$env"
-		if vibelangaot.IsEffectBlock(n) {
-			s.emitStmts(file, n.Body())
-		} else {
-			s.line(fmt.Sprintf("return %s;", s.emitTriedCall(file, n, true)))
-		}
+	if ef := e.effectFnCall(n); ef != nil {
+		e.coldFns[ef.Name] = true
+		return fmt.Sprintf("%s$cold(%s)", ef.Name, strings.Join(e.emitSeq(file, n.Arguments()), ", "))
+	}
+	saved := e.gen
+	e.gen = false
+	s, async := e.autoClosure(func(s *bunEmitter) {
+		s.env = "$env"
+		s.emitStmts(file, n.Body())
 	})
-	async := ""
-	if strings.Contains(s.buf.String(), "await ") {
-		async = "async "
+	e.gen = saved
+	prefix := ""
+	if async {
+		prefix = "async "
 	}
-	return fmt.Sprintf("new $ColdEffect(%s($rt: $EffectRT, $env: $Env) => {\n%s%s})", async, s.buf.String(), strings.Repeat("  ", e.indent))
-}
-
-// emitDataAndSchemas writes monomorphic variant classes with constructors for
-// `data` declarations and field validators for `schema` declarations.
-func (e *bunEmitter) emitDataAndSchemas() {
-	for _, d := range e.prog.DataDecls {
-		var names, ctors []string
-		for _, v := range d.Variants {
-			cls := d.Name + "_" + v.Name
-			e.emitTaggedClass(cls, v.Name, "", v.Fields)
-			names = append(names, cls)
-			param, arg := "", ""
-			if len(v.Fields) > 0 {
-				param, arg = "args: "+fieldsType(v.Fields), "args"
-			}
-			ctors = append(ctors, fmt.Sprintf("%s: (%s): %s => new %s(%s)", v.Name, param, d.Name, cls, arg))
-		}
-		e.line(fmt.Sprintf("type %s = %s;", d.Name, strings.Join(append(names, "never"), " | ")))
-		e.line(fmt.Sprintf("const %s = { %s };", d.Name, strings.Join(ctors, ", ")))
-	}
-	for _, s := range e.prog.SchemaDecls {
-		checks := []string{`typeof u === "object"`, "u !== null"}
-		for _, f := range s.Fields {
-			test := fmt.Sprintf("(u as { %s?: unknown }).%s", f.Name, f.Name)
-			if ty := map[string]string{"number": "number", "int32": "number", "string": "string", "boolean": "boolean"}[f.TypeText]; ty != "" {
-				test = fmt.Sprintf("typeof %s === %q", test, ty)
-			} else {
-				test += " !== undefined"
-			}
-			checks = append(checks, test)
-		}
-		ty := strings.ReplaceAll(fieldsType(s.Fields), "readonly ", "")
-		if len(s.Fields) == 0 {
-			ty, checks = "unknown", []string{"u !== undefined"}
-		}
-		e.line(fmt.Sprintf("type %s = %s;", s.Name, ty))
-		e.line(fmt.Sprintf("const %s = { is: (u: unknown): u is %s => %s };", s.Name, s.Name, strings.Join(checks, " && ")))
-	}
-	e.line("")
+	return fmt.Sprintf("new $ColdEffect(%s($rt: $EffectRT, $env: $Env) => {\n%s%s})", prefix, s.buf.String(), strings.Repeat("  ", e.indent))
 }
 
 // declaredByForm reports whether stmt is the Effect lowering the parser wrote
-// for a `data` or `schema` declaration, which emitDataAndSchemas replaces.
+// for a `data` or `schema` declaration, which rtlib.DataAndSchemas replaces.
 func (e *bunEmitter) declaredByForm(stmt *ast.Node) bool {
 	name := stmt
 	if stmt.Kind == ast.KindVariableStatement {
@@ -160,34 +145,11 @@ func (e *bunEmitter) declaredByForm(stmt *ast.Node) bool {
 // emitBridgeGlue writes the Effect 4 interop adapter. Emit calls it only when
 // the program uses a foreign Effect value.
 func (e *bunEmitter) emitBridgeGlue() {
-	e.line("function $adopt(e: unknown): $AnyError {")
-	e.line("  const tag = (e as { _tag?: unknown })._tag;")
+	e.buf.WriteString(rtlib.AdoptHead)
 	for _, ed := range e.prog.Errors {
-		e.line(fmt.Sprintf("  if (tag === %q) return new %s(e as %s);", ed.Name, ed.Name, fieldsType(ed.Fields)))
+		e.line(fmt.Sprintf("  if (tag === %q) return new %s(e as %s);", ed.Name, ed.Name, rtlib.FieldsType(ed.Fields)))
 	}
-	e.buf.WriteString(`  return new $Defect($ERR_TAG_UNTAGGED, e);
-}
-// Translates a foreign Exit into the direct-style error slot.
-function $bridgeExit<A>(rt: $EffectRT, exit: $FX.Exit.Exit<A, unknown>): A {
-  if ($FX.Exit.isSuccess(exit)) return exit.value;
-  for (const reason of exit.cause.reasons) {
-    if (reason._tag === "Fail") rt.fail($adopt(reason.error));
-    else if (reason._tag === "Die") rt.die(reason.defect);
-    else rt.raiseInterrupt(-1);
-  }
-  return undefined as never;
-}
-function $bridgeSync<A>(rt: $EffectRT, eff: $FX.Effect.Effect<A, unknown>): A {
-  return $bridgeExit(rt, $FX.Effect.runSyncExit(eff));
-}
-async function $bridgeAsync<A>(rt: $EffectRT, eff: $FX.Effect.Effect<A, unknown>): Promise<A> {
-  return $bridgeExit(rt, await $FX.Effect.runPromiseExit(eff));
-}
-function $force<A>(rt: $EffectRT, env: $Env, v: A | $ColdEffect<A> | $FX.Effect.Effect<A, unknown>): A {
-  if (v instanceof $ColdEffect) return v.run(rt, env);
-  return $FX.Effect.isEffect(v) ? $bridgeSync(rt, v) : v;
-}
-`)
+	e.buf.WriteString(rtlib.Bridge)
 }
 
 // layerImpls resolves a Layer expression to one implementation expression per
@@ -216,10 +178,17 @@ func (e *bunEmitter) layerImpls(file *ast.SourceFile, expr *ast.Node, top bool, 
 	case q == "Layer.succeed" && len(args) == 2:
 		out[args[0].Text()] = e.implObject(file, args[0].Text(), args[1], top)
 	case (q == "Layer.effect" || q == "Layer.scoped") && len(args) == 2:
+		// The effect builds the implementation object it returns, inside its own closure.
+		svc := e.prog.ServiceByName[args[0].Text()]
+		if blk := ast.SkipParentheses(args[1]); vibelangaot.IsEffectBlock(blk) && blk.Body().Kind == ast.KindBlock {
+			out[args[0].Text()] = e.iife(func(s *bunEmitter) { s.implSvc = svc; s.emitStmts(file, blk.Body()) })
+			e.failCheck()
+			return
+		}
 		saved := e.implSvc
-		e.implSvc = e.prog.ServiceByName[args[0].Text()]
+		e.implSvc = svc
 		out[args[0].Text()] = e.emitRun(file, args[1], true)
-		e.implSvc, e.scopedLayer = saved, e.scopedLayer || q == "Layer.scoped"
+		e.implSvc = saved
 	case strings.HasPrefix(q, "Layer."):
 		for _, a := range args {
 			e.layerImpls(file, a, top, out)
@@ -239,7 +208,7 @@ func (e *bunEmitter) implObject(file *ast.SourceFile, svcName string, obj *ast.N
 		return e.emitExpr(file, obj)
 	}
 	s := e.closure(func(s *bunEmitter) {
-		s.gen, s.env = false, "$ENV"
+		s.gen, s.async = false, false
 		for _, prop := range obj.AsObjectLiteralExpression().Properties.Nodes {
 			s.emitServiceProp(svc, prop)
 		}
@@ -271,33 +240,65 @@ func (e *bunEmitter) emitEnvOverride(file *ast.SourceFile, layer *ast.Node) stri
 	return name
 }
 
-func (e *bunEmitter) emitProvideBlock(file *ast.SourceFile, block *ast.Node) {
-	stmts := block.AsBlock().Statements.Nodes
-	s := e.sub()
-	s.scopedLayer = false
-	s.env = s.emitEnvOverride(file, stmts[0].Expression())
-	body := func() {
-		for _, inner := range stmts[1:] {
-			s.emitEffectStmt(file, inner)
+// layerScoped reports whether layer builds a Layer.scoped, whose finalizers
+// need a scope frame around the provided region.
+func (e *bunEmitter) layerScoped(layer *ast.Node, depth int) bool {
+	return depth < 16 && hasNode(layer, func(n *ast.Node) bool {
+		if n.Kind == ast.KindIdentifier && e.layerInit[n.Text()] != nil {
+			return e.layerScoped(e.layerInit[n.Text()], depth+1)
 		}
-	}
-	e.line("{")
-	if s.scopedLayer {
-		s.buf.Reset()
-		s.env = e.env
-		s.emitScopeFrame(func() {
-			s.env = s.emitEnvOverride(file, stmts[0].Expression())
-			body()
-		})
-	} else {
+		return ast.IsCallExpression(n) && vibelangaot.QualifiedCallee(n.Expression()) == "Layer.scoped"
+	})
+}
+
+// emitProvided builds the environment of layer and runs body under it. A
+// scoped layer brackets both in a scope frame, so its finalizers run when the
+// provided region ends.
+func (e *bunEmitter) emitProvided(file *ast.SourceFile, layer *ast.Node, body func()) {
+	saved := e.env
+	run := func() {
+		e.env = e.emitEnvOverride(file, layer)
 		body()
 	}
-	e.buf.WriteString(s.buf.String())
+	if e.layerScoped(layer, 0) {
+		e.emitScopeFrame(run)
+	} else {
+		run()
+	}
+	e.env = saved
+}
+
+// emitProvideExpr lowers `provide(effect, layer)` in either argument order.
+func (e *bunEmitter) emitProvideExpr(file *ast.SourceFile, eff, layer *ast.Node) string {
+	if q := vibelangaot.QualifiedCallee(eff); strings.HasPrefix(q, "Layer.") || e.layerInit[q] != nil {
+		eff, layer = layer, eff
+	}
+	if !e.layerScoped(layer, 0) {
+		v := ""
+		e.emitProvided(file, layer, func() { v = e.emitRun(file, eff, false) })
+		return v
+	}
+	return e.iife(func(s *bunEmitter) {
+		s.emitProvided(file, layer, func() { s.line(fmt.Sprintf("return %s;", s.emitRun(file, eff, false))) })
+	})
+}
+
+func (e *bunEmitter) emitProvideBlock(file *ast.SourceFile, block *ast.Node) {
+	stmts := block.AsBlock().Statements.Nodes
+	e.line("{")
+	e.indent++
+	e.emitProvided(file, stmts[0].Expression(), func() {
+		for _, inner := range stmts[1:] {
+			e.emitEffectStmt(file, inner)
+		}
+	})
+	e.indent--
 	e.line("}")
 }
 
 // emitScopeFrame brackets body with a $ScopeStack mark and a LIFO close that
-// runs on every exit path (Theorem 2A).
+// runs on every exit path (Theorem 2A). Code that may suspend awaits a close
+// whose finalizer suspended; other code treats one as a defect.
 func (e *bunEmitter) emitScopeFrame(body func()) {
 	mark := e.fresh("mark")
 	e.line(fmt.Sprintf("const %s = $rt.scopes.mark();", mark))
@@ -305,16 +306,26 @@ func (e *bunEmitter) emitScopeFrame(body func()) {
 	e.indent++
 	body()
 	e.indent--
-	e.line(fmt.Sprintf("} finally { $rt.scopes.closeTo($rt, %s); }", mark))
+	if e.async {
+		closing := e.fresh("closing")
+		e.line(fmt.Sprintf("} finally { const %s = $rt.scopes.closeTo($rt, %s); if (%s !== undefined) await %s; }", closing, mark, closing, closing))
+		return
+	}
+	e.line(fmt.Sprintf("} finally { $rt.scopes.closeSync($rt, %s); }", mark))
 }
 
-// emitMask brackets body with the interruption-mask transition of kind. A
-// deferred interrupt is delivered when the mask returns to zero (Theorem 2C).
+// emitMask brackets body with the interruption-mask transition of kind. The
+// transition and its delivery check sit inside the try, so the previous mask
+// returns on every exit. A deferred interrupt is delivered when the mask
+// returns to zero (Theorem 2C).
 func (e *bunEmitter) emitMask(kind string, body func()) {
 	prev, saved := e.fresh("mask"), e.masks
+	e.line(fmt.Sprintf("const %s = $rt.uninterruptible;", prev))
+	e.line("try {")
+	e.indent++
 	exit := fmt.Sprintf("$rt.uninterruptible = %s;", prev)
 	if kind == "uninterruptible" {
-		e.line(fmt.Sprintf("const %s = $rt.enterUninterruptible();", prev))
+		e.line("$rt.enterUninterruptible();")
 		e.masks = append(e.masks[:len(e.masks):len(e.masks)], prev)
 		exit = fmt.Sprintf("$rt.restoreMask(%s);", prev)
 	} else {
@@ -322,39 +333,44 @@ func (e *bunEmitter) emitMask(kind string, body func()) {
 		if kind == "restore" && len(e.masks) > 0 {
 			target = e.masks[len(e.masks)-1]
 		}
-		e.line(fmt.Sprintf("const %s = $rt.uninterruptible;", prev))
 		e.line(fmt.Sprintf("if ($rt.restoreMask(%s)) return %s;", target, e.curZero))
 	}
-	e.line("try {")
-	e.indent++
 	body()
 	e.indent--
 	e.line(fmt.Sprintf("} finally { %s }", exit))
-	e.line(fmt.Sprintf("if ($rt.failed !== 0) return %s;", e.curZero))
+	e.failCheck()
 	e.masks = saved
 }
 
 // emitAcquireRelease runs acquire uninterruptibly and registers release on the
-// scope stack only when the acquire succeeded.
+// scope stack as soon as the acquire succeeded. The mask returns in a finally,
+// so a throwing acquire cannot leave the fiber uninterruptible.
 func (e *bunEmitter) emitAcquireRelease(file *ast.SourceFile, acquire, release *ast.Node, propagate bool) string {
-	prev := e.fresh("mask")
-	e.line(fmt.Sprintf("const %s = $rt.enterUninterruptible();", prev))
-	res := e.fresh("res")
-	e.line(fmt.Sprintf("const %s = %s;", res, e.emitRun(file, acquire, false)))
-	e.emitFinalizer(file, release, res, "if ($rt.failed === 0) ")
-	e.line(fmt.Sprintf("$rt.restoreMask(%s);", prev))
+	v := e.iife(func(s *bunEmitter) {
+		prev, res := s.fresh("mask"), s.fresh("res")
+		s.line(fmt.Sprintf("const %s = $rt.enterUninterruptible();", prev))
+		s.line("try {")
+		s.indent++
+		s.line(fmt.Sprintf("const %s = %s;", res, s.emitRun(file, acquire, false)))
+		s.emitFinalizer(file, release, res, "if ($rt.failed === 0) ")
+		s.line(fmt.Sprintf("return %s;", res))
+		s.indent--
+		s.line(fmt.Sprintf("} finally { $rt.restoreMask(%s); }", prev))
+	})
 	if propagate {
-		e.line(fmt.Sprintf("if ($rt.failed !== 0) return %s;", e.curZero))
+		e.failCheck()
 	}
-	return res
+	return v
 }
 
 // emitFinalizer pushes release, an effect or a function of the resource arg,
-// onto the scope stack.
+// onto the scope stack. The function's parameter is bound lexically to the
+// resource. A release that suspends becomes an async finalizer.
 func (e *bunEmitter) emitFinalizer(file *ast.SourceFile, release *ast.Node, arg, guard string) {
 	release = ast.SkipParentheses(release)
-	s := e.closure(func(s *bunEmitter) {
-		s.gen = false
+	saved := e.gen
+	e.gen = false
+	s, async := e.autoClosure(func(s *bunEmitter) {
 		if release.Kind != ast.KindArrowFunction || vibelangaot.IsEffectBlock(release) {
 			s.line(s.emitRun(file, release, false) + ";")
 			return
@@ -368,7 +384,12 @@ func (e *bunEmitter) emitFinalizer(file *ast.SourceFile, release *ast.Node, arg,
 			s.line(s.emitRun(file, release.Body(), false) + ";")
 		}
 	})
-	e.line(fmt.Sprintf("%s$rt.scopes.push(() => {", guard))
+	e.gen = saved
+	prefix := ""
+	if async {
+		prefix = "async "
+	}
+	e.line(fmt.Sprintf("%s$rt.scopes.push(%s() => {", guard, prefix))
 	e.buf.WriteString(s.buf.String())
 	e.line("});")
 }
