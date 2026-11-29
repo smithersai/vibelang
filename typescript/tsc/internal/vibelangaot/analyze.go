@@ -26,11 +26,14 @@ func Analyze(entry *ast.SourceFile, files []*ast.SourceFile) (*Program, error) {
 	for _, f := range files {
 		p.collectDeclarations(f)
 	}
+	p.collectDataSchemas(files)
 	for _, f := range files {
 		p.scanBodies(f)
 	}
 	p.propagateCallGraph()
 	p.detectParallelKernels()
+	p.collectRegions()
+	p.detectColdEscapes()
 	return p, nil
 }
 
@@ -239,7 +242,9 @@ func (p *Program) tryCollectLayerDecl(varName string, expr *ast.Node) bool {
 			p.LayerAliases[varName] = []string{svc}
 			return true
 		}
-	case "Layer.merge", "Layer.mergeAll":
+	case "Layer.effect", "Layer.scoped":
+		p.collectEffectfulLayer(varName, q, expr)
+	case "Layer.merge", "Layer.mergeAll", "Layer.provide":
 		var svcs []string
 		for _, arg := range expr.Arguments() {
 			if arg.Kind == ast.KindIdentifier {

@@ -330,24 +330,32 @@ func (p *Program) tryRegisterForConcurrent(call *ast.Node) {
 		})
 	}
 	walk(bodyFn.Body())
-	if callee != "" {
+	if callee != "" && p.ClassifyClosure(bodyFn).Kind.IsSendable() {
 		p.addParallelKernel(call, callee)
 	}
 }
 
+// addParallelKernel registers a Worker-pool kernel only when the Sendability
+// checker (Theorem 3) accepts its callee.
 func (p *Program) addParallelKernel(call *ast.Node, callee string) {
+	verdict := p.ClassifySendability(callee)
+	if !verdict.Kind.IsSendable() {
+		return
+	}
 	k := &ParallelKernel{
-		ID:         len(p.ParallelKernels) + 1,
-		Name:       fmt.Sprintf("kernel_%d_%s", len(p.ParallelKernels)+1, callee),
-		CalleeName: callee,
-		CallNode:   call,
-		IsInt32:    true,
+		Sendability: verdict,
+		ID:          len(p.ParallelKernels) + 1,
+		Name:        fmt.Sprintf("kernel_%d_%s", len(p.ParallelKernels)+1, callee),
+		CalleeName:  callee,
+		CallNode:    call,
+		IsInt32:     true,
 	}
 	p.ParallelKernels = append(p.ParallelKernels, k)
 	p.KernelByCallNode[call] = k
 	p.UsesParallelPool = true
 }
 
+// ExtractParams converts parameter declarations to ParamDecl values.
 func ExtractParams(file *ast.SourceFile, params []*ast.Node) []ParamDecl {
 	out := make([]ParamDecl, 0, len(params))
 	for _, pr := range params {
@@ -366,6 +374,7 @@ func ExtractParams(file *ast.SourceFile, params []*ast.Node) []ParamDecl {
 	return out
 }
 
+// CleanTypeText returns the source text of typeNode, or "" when absent.
 func CleanTypeText(file *ast.SourceFile, typeNode *ast.Node) string {
 	if typeNode == nil {
 		return ""
