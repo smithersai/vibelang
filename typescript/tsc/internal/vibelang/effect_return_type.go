@@ -7,9 +7,12 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 )
 
-// An effect function's written return annotation is an Effect type (VIP-1).
-// A non-Effect return annotation reports EK0106; an omitted annotation infers
-// the function's existing channels.
+// An effect function's written return annotation is either an explicit Effect
+// type (A!E!R, Effect.Effect<A, E, R>, or an alias), or a bare non-Effect
+// type T treated as shorthand for T!! (Effect.Effect<T, never, never>)
+// (VIP-1, amended 2026-11-28). A union containing an Effect member, a type
+// predicate, or a retired `infer _` return annotation reports EK0106; an
+// omitted annotation infers the function's channels.
 
 // EK0106: an effect function's return type that is not an Effect. {0} is
 // the written type, {1} the Effect type to write instead.
@@ -43,8 +46,10 @@ func isWrittenReturnTypeOfEffectFunction(node *ast.Node) bool {
 	return fn != nil && ast.IsFunctionLike(fn) && !ast.IsMethodSignatureDeclaration(fn) && fn.Type() == node && isMarkedEffect(fn) && !isEffectBlock(fn) && ast.GetFunctionFlags(fn)&ast.FunctionFlagsGenerator == 0
 }
 
-// checkEffectReturnTypes reports EK0106 at each effect function of file
-// whose written return type is not an Effect.
+// checkEffectReturnTypes reports EK0106 at each effect function of file whose
+// written return type is a union containing an Effect member, a type
+// predicate, or a retired `infer _` annotation (VIP-1, 2026-11-28). Bare
+// non-Effect return annotations wrap to Effect.Effect<T, never, never>.
 func checkEffectReturnTypes(c *checker.Checker, file *ast.SourceFile) {
 	if !isVibeLangFile(file) {
 		return
@@ -52,7 +57,8 @@ func checkEffectReturnTypes(c *checker.Checker, file *ast.SourceFile) {
 	var visit func(node *ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		if t := node.Type(); t != nil && ast.IsFunctionLike(node) && !ast.IsIndexSignatureDeclaration(node) && isWrittenReturnTypeOfEffectFunction(t) {
-			if written := c.GetTypeFromTypeNode(t); !isOneEffectType(c, written) && written != c.GetErrorType() {
+			if written := c.GetTypeFromTypeNode(t); written != nil && written != c.GetErrorType() &&
+				(isUnionContainingEffect(c, written) || ast.IsTypePredicateNode(t) || ast.IsInferTypeNode(t)) {
 				text := nodeText(file, t)
 				rewrite := effectReturnTypeRewrite(c, file, t)
 				omits := rewrite.description == inferredEffectReturn
@@ -61,7 +67,6 @@ func checkEffectReturnTypes(c *checker.Checker, file *ast.SourceFile) {
 				} else {
 					reportAt(c, file, tsFormSpan(file, t), EK0106, text, rewrite.description)
 				}
-
 			}
 		}
 		return node.ForEachChild(visit)
@@ -78,6 +83,54 @@ func isOneEffectType(c *checker.Checker, t *checker.Type) bool {
 	return t != nil && t.Flags()&checker.TypeFlagsUnion == 0 && isEffectType(c, t)
 }
 
+// isUnionContainingEffect reports whether t is a union type containing at
+// least one Effect.Effect member (EK0106, VIP-1 2026-11-28).
+func isUnionContainingEffect(c *checker.Checker, t *checker.Type) bool {
+	if t == nil || t.Flags()&checker.TypeFlagsUnion == 0 {
+		return false
+	}
+	for _, member := range t.Types() {
+		if isEffectType(c, member) {
+			return true
+		}
+	}
+	return false
+}
+
+// isBareEffectReturnType reports whether fn is an effect-marked callable
+// (including bodyless overload signatures, excluding effect function* producers
+// and type members) whose written return type annotation is a bare non-Effect
+// type that wraps to Effect.Effect<written, never, never> (VIP-1, 2026-11-28).
+func isBareEffectReturnType(c *checker.Checker, fn *ast.Node, written *checker.Type) bool {
+	if fn == nil || written == nil || fn.Type() == nil {
+		return false
+	}
+	if !isVibeLangFile(ast.GetSourceFileOfNode(fn)) || !isWrittenReturnTypeOfEffectFunction(fn.Type()) {
+		return false
+	}
+	if ast.IsTypePredicateNode(fn.Type()) || ast.IsInferTypeNode(fn.Type()) {
+		return false
+	}
+	return !isOneEffectType(c, written) && !isUnionContainingEffect(c, written)
+}
+
+// wrapBareEffectReturn builds Effect.Effect<success, never, never> for a bare
+// return type annotation on an effect callable (VIP-1, 2026-11-28).
+func (a *analyzer) wrapBareEffectReturn(fn *ast.Node, success *checker.Type) *checker.Type {
+	effect := a.programEffectInterface()
+	if effect == nil {
+		effect = a.effectInterfaceFor(fn, &effectInfo{})
+	}
+	if effect == nil {
+		effect = a.effectInterface
+	}
+	if effect == nil {
+		return nil
+	}
+	never := a.checker.GetNeverType()
+	return a.checker.NewTypeReference(effect, []*checker.Type{success, never, never})
+}
+
 // effectReturnTypeRewrite plans the EK0106 fix at t, an effect function's
 // return type: the Effect that succeeds with t, written T!! (VIP-3).
 func effectReturnTypeRewrite(c *checker.Checker, file *ast.SourceFile, t *ast.Node) *formRewrite {
@@ -87,7 +140,7 @@ func effectReturnTypeRewrite(c *checker.Checker, file *ast.SourceFile, t *ast.No
 	// A written `infer _` has no meaning in a return annotation (Chapter 1),
 	// and its T!! spelling, infer _!!, is EK4857, so its only repair is the
 	// same deletion.
-	if written := c.GetTypeFromTypeNode(t); (written.Flags()&checker.TypeFlagsAnyOrUnknown != 0 || ast.IsInferTypeNode(t)) && t.Parent.Body() != nil {
+	if written := c.GetTypeFromTypeNode(t); (written.Flags()&checker.TypeFlagsAnyOrUnknown != 0 || ast.IsInferTypeNode(t) || ast.IsTypePredicateNode(t)) && t.Parent.Body() != nil {
 		// The shared comment guard also recognizes comment-looking literal
 		// text. Do not turn that text into an actual comment when omitting T.
 		literalComment := false
@@ -129,9 +182,9 @@ func effectReturnTypeRewrite(c *checker.Checker, file *ast.SourceFile, t *ast.No
 		}
 		return &formRewrite{edits: []sourceEdit{{nodeStart(file, t), t.End(), joined}}, description: joined}
 	}
-	if ast.IsInferTypeNode(t) {
+	if ast.IsInferTypeNode(t) || ast.IsTypePredicateNode(t) {
 		// A bodyless signature has nothing to infer from: no spelling of the
-		// written infer is a repair, so name the deletion without a quick fix.
+		// written infer or type predicate is a valid Effect return type.
 		return &formRewrite{description: inferredEffectReturn, why: "No quick fix: a signature without a body needs a written Effect return type."}
 	}
 	text := nodeText(file, t)

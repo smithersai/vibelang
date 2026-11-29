@@ -72,12 +72,12 @@ var functionBoundaryCases = []struct{ key, quote, source string }{
 	{"setter", "`effect` on a getter, setter or constructor", "class C { effect set x(v: number) {} }"},
 	{"constructor", "`effect` on a getter, setter or constructor", "class C { effect constructor() {} }"},
 	{"both", "`effect` and `async` on one function", "effect async function f() {}"},
-	{"return-type", "A written return type of an `effect` function that does not resolve to `Effect.Effect<A, E, R>`", "effect function f(): number { return 1 }"},
+	{"return-type", "A written return type of an `effect` function that is a union containing an `Effect.Effect` member", "effect function f(): (number!!) | (string!!) { return 1 }"},
 	{"arguments-default", "every `IdentifierReference` named `arguments`", "function f(p = arguments.length) {}"},
 	{"await-effect-top", "`await` on an Effect, by the [Result test](002-running.md#result-tests)", "await Effect.succeed(1)"},
 	{"await-effect-union", "`await` on an Effect, by the [Result test](002-running.md#result-tests)", "async function f(x: number | (number!!)) { await x }"},
-	{"return-type-any", "A written return type of an `effect` function that does not resolve to `Effect.Effect<A, E, R>`", "effect function f(): any { return 1 }"},
-	{"return-type-unknown", "A written return type of an `effect` function that does not resolve to `Effect.Effect<A, E, R>`", "effect function f(): unknown { return 1 }"},
+	{"return-type-mixed-union", "A written return type of an `effect` function that is a union containing an `Effect.Effect` member", "effect function f(): (number!!) | string { return \"ok\" }"},
+	{"return-type-infer", "A written return type of an `effect` function that is a union containing an `Effect.Effect` member", "effect function f(): infer _ { return 1 }"},
 	{"await-effect-subtype", "`await` on an Effect, by the [Result test](002-running.md#result-tests)", "import { Exit } from \"effect\"\nasync function f() { await Exit.succeed(1) }"},
 }
 

@@ -1,9 +1,10 @@
 // expect: EK0106
-export effect function a(): any { return 1 }
-export effect function b(): unknown { return 1 }
-export effect function c(): never { for (;;) {} }
+export effect function a(): (number!!) | (string!!) { return 1 }
+export effect function b(): (number!!) | (number!TypeError) { return 1 }
+export effect function c(): Effect.Effect<number> | string { return "ok" }
 type Good = Effect.Effect<number>
 export effect function good(): Good { return 1 }
+export effect function bare(): number { return 1 }
 
 export {}
 

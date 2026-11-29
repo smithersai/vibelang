@@ -1,0 +1,18 @@
+// expect: EK0505 EK0506 EK0502
+// VIP-5 (amended 2026-11-28): fork, join, and compound try heads keep EK0505;
+// non-Effect operands under try..catch keep EK0506; non-catch try keeps EK0502.
+import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
+
+declare const eff: Effect.Effect<number, string>
+declare const fiber: Fiber.Fiber<number, string>
+
+export effect function main() {
+  const a = fork eff catch () => 0
+  const b = join fiber catch () => 0
+  const c = try eff + 1 catch () => 0
+  const d = try 42 catch () => 0
+  const e = try 42
+  const f = try (try (eff catch () => 0))
+  return [a, b, c, d, e, f]
+}

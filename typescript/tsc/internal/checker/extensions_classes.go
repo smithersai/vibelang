@@ -96,6 +96,23 @@ func (c *Checker) NewObjectType(members ast.SymbolTable) *Type {
 	return c.newAnonymousType(nil, members, nil, nil, nil)
 }
 
+// ReadonlyProperty describes one property of a synthesized readonly object type.
+type ReadonlyProperty struct {
+	Name string
+	Type *Type
+}
+
+// NewReadonlyObjectType returns an anonymous object type with readonly properties.
+func (c *Checker) NewReadonlyObjectType(fields []ReadonlyProperty) *Type {
+	members := make(ast.SymbolTable, len(fields))
+	for _, f := range fields {
+		prop := c.newSymbolEx(ast.SymbolFlagsProperty, f.Name, ast.CheckFlagsReadonly)
+		c.valueSymbolLinks.Get(prop).resolvedType = f.Type
+		members[f.Name] = prop
+	}
+	return c.newAnonymousType(nil, members, nil, nil, nil)
+}
+
 // MembersOfSymbol returns symbol's members, including the late-bound ones
 // whose names are unique symbols, such as [Symbol.iterator].
 func (c *Checker) MembersOfSymbol(symbol *ast.Symbol) ast.SymbolTable {

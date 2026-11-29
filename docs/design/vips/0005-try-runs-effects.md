@@ -144,26 +144,8 @@ On 2026-11-28, we ran a 342-trial live cached-skill coding benchmark comparing E
    sh scripts/build-vibelang.sh
    (cd packages/runtime && bun install --frozen-lockfile && bun run build)
    ```
-2. Verify all 30 paired static references and token footprints offline (`benchmark-30` + compact dialects):
-   ```sh
-   node .smithers/evals/agent-evals/benchmark-30/verify.mjs
-   node .smithers/evals/agent-evals/benchmark-30/clanker-study/verify-refs.mjs
-   ```
-3. Run the live cached-skill 22-task benchmark (18 language-neutral `benchmark-30` tasks + 4 hard composite tasks, Turn-1 + Turn-2 compiler repair; uses local `claude-rr` / `codex-rr` CLIs pinned per language for warm prompt caching):
-   ```sh
-   node .smithers/evals/agent-evals/benchmark-30/clanker-study/runner.mjs \
-     --provider=claude --model=sonnet \
-     --langs=effect-ts,vibe-human,vibe-micro,vibe-prime,vibe-toon,vibe-sexpr
-
-   node .smithers/evals/agent-evals/benchmark-30/clanker-study/runner.mjs \
-     --provider=claude --model=haiku \
-     --langs=effect-ts,vibe-human,vibe-micro,vibe-prime,vibe-toon,vibe-sexpr
-
-   node .smithers/evals/agent-evals/benchmark-30/clanker-study/runner.mjs \
-     --provider=codex --model=gpt-6.2-sol \
-     --langs=effect-ts,vibe-human,vibe-micro,vibe-prime,vibe-toon,vibe-sexpr \
-     --tasks=err-02-selective-match,svc-02-composed-layers,conc-03-try-all-settled,res-01-scoped-acquire-release,plat-01-json-parse-bridge,ui-02-async-command-transition,hard-01-order-pipeline,hard-02-tx-resource-saga,hard-03-stream-config-fsm,hard-04-hedged-cache-deferred
-   ```
+2. Follow the exact offline 30-task verifier (`verify.mjs` / `verify-refs.mjs`, 150 verified references) and live 22-task cached-skill runner (`runner.mjs`) commands documented in `docs/user/benchmarks/agent-syntax/README.md` (with committed summary measurements in `docs/user/benchmarks/agent-syntax/results.json`).
+3. Run across `effect-ts,vibe-human,vibe-micro,vibe-prime,vibe-toon,vibe-sexpr` for `claude-sonnet-5-5` (22 tasks), `claude-haiku-5-5` (22 tasks), and `gpt-6.2-sol` (10 tasks: `err-02-selective-match`, `svc-02-composed-layers`, `conc-03-try-all-settled`, `res-01-scoped-acquire-release`, `plat-01-json-parse-bridge`, `ui-02-async-command-transition`, and `hard-01` through `hard-04`).
 4. Inspect failure codes (`EK0502`, `EK0505`, `EK0106`, `EK0301`) in the emitted JSON result file (`records[].turns[0].error`).
 
 ### Decision: idempotent `try` over `catch` (chosen over cold `catch`)

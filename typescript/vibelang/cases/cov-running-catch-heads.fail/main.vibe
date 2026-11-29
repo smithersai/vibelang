@@ -11,7 +11,6 @@ import { Effect, Fiber } from "effect"
 declare const a: Effect.Effect<number>
 declare const f: Fiber.Fiber<number>
 export effect function heads() {
- const direct = try a catch () => 1
  const unary = -try a catch () => 1
  const left = try a + 1 catch () => 1
  const right = 1 + try a catch () => 1
