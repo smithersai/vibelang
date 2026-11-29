@@ -84,6 +84,7 @@ type MethodSig struct {
 	ErrorTy    string
 	CanFail    bool
 	CanSuspend bool
+	flow       EffectFn
 }
 
 // ParamDecl describes a function or method parameter.
@@ -134,6 +135,7 @@ type EffectFn struct {
 	Callees          []string
 	Exported         bool
 	EscapesAsValue   bool
+	calls            map[*EffectFn]bool // true for a call outside a catch
 }
 
 // PlainFn represents a non-effect helper function in the source module.

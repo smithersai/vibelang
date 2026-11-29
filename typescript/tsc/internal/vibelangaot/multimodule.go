@@ -2,14 +2,18 @@ package vibelangaot
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/binder"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
+	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
@@ -66,12 +70,22 @@ func analyzeGraph(entry string, opts AnalyzeOptions) (*Program, error) {
 	if err := checkCollisions(l.order); err != nil {
 		return nil, err
 	}
+	for i, file := range l.order {
+		rewritten, err := rewriteLocalAliases(file)
+		if err != nil {
+			return nil, err
+		}
+		l.order[i] = rewritten
+	}
+	deduplicateExternalImports(l.order)
 	entryFile := l.order[len(l.order)-1]
 	p, err := Analyze(entryFile, l.order)
 	if err != nil {
 		return nil, err
 	}
-	p.TopLevelStmts = dropLocalImports(p.TopLevelStmts)
+	p.TopLevelStmts = slices.DeleteFunc(p.TopLevelStmts, func(stmt *ast.Node) bool {
+		return isLocalSpecifier(moduleSpecifierOf(stmt))
+	})
 	return p, nil
 }
 
@@ -188,16 +202,73 @@ func IsEffectSpecifier(spec string) bool {
 	return spec == "effect" || strings.HasPrefix(spec, "effect/") || strings.HasPrefix(spec, "@effect/")
 }
 
-// dropLocalImports removes relative import and re-export declarations, whose
-// targets are merged into the same Program.
-func dropLocalImports(stmts []*ast.Node) []*ast.Node {
-	out := stmts[:0:0]
-	for _, s := range stmts {
-		if !isLocalSpecifier(moduleSpecifierOf(s)) {
-			out = append(out, s)
-		}
+// Rewrite named aliases before dropping the relative imports that declare them.
+func rewriteLocalAliases(file *ast.SourceFile) (*ast.SourceFile, error) {
+	binder.BindSourceFile(file)
+	type edit struct {
+		end  int
+		text string
 	}
-	return out
+	edits := map[int]edit{}
+	var conflict string
+	var visit func(*ast.Node) bool
+	visit = func(n *ast.Node) bool {
+		if ast.IsIdentifier(n) && isReferencePosition(n) {
+			decl := lexicalBinding(n)
+			if decl == nil || decl.Kind != ast.KindImportSpecifier || ast.IsTypeOnlyImportDeclaration(decl) {
+				return false
+			}
+			original := decl.AsImportSpecifier().PropertyName
+			if original == nil || !ast.IsIdentifier(original) || !isLocalSpecifier(moduleSpecifierOf(decl.Parent.Parent.Parent)) {
+				return false
+			}
+			to := original.Text()
+			if other := bindingNamed(n.Parent, to); other != nil && other.Parent != decl.Parent {
+				conflict = to
+				return true
+			}
+			start := n.End() - len(n.Text())
+			if start >= 0 && n.End() <= len(file.Text()) && file.Text()[start:n.End()] == n.Text() {
+				if n.Parent.Kind == ast.KindShorthandPropertyAssignment {
+					to = n.Text() + ": " + to
+				}
+				edits[start] = edit{n.End(), to}
+			}
+		}
+		return n.ForEachChild(visit)
+	}
+	if file.AsNode().ForEachChild(visit) {
+		return nil, fmt.Errorf("%s: local import alias would be shadowed by binding %q", file.FileName(), conflict)
+	}
+	if len(edits) == 0 {
+		return file, nil
+	}
+	var text strings.Builder
+	offset := 0
+	for _, start := range slices.Sorted(maps.Keys(edits)) {
+		e := edits[start]
+		text.WriteString(file.Text()[offset:start])
+		text.WriteString(e.text)
+		offset = e.end
+	}
+	text.WriteString(file.Text()[offset:])
+	return parseModule(string(file.FileName()), text.String()), nil
+}
+
+func deduplicateExternalImports(files []*ast.SourceFile) {
+	seen := map[string]bool{}
+	print := printer.NewPrinter(printer.PrinterOptions{RemoveComments: true}, printer.PrintHandlers{}, printer.NewEmitContext())
+	for _, f := range files {
+		f.Statements.Nodes = slices.DeleteFunc(f.Statements.Nodes, func(s *ast.Node) bool {
+			if s.Kind != ast.KindImportDeclaration || isLocalSpecifier(moduleSpecifierOf(s)) {
+				return false
+			}
+			key := print.Emit(s, f)
+			duplicate := seen[key]
+			seen[key] = true
+			return duplicate
+		})
+	}
 }
 
 // checkCollisions rejects two modules declaring the same top-level value name,

@@ -146,8 +146,47 @@ var aotCorpusDrivers = map[string]string{
 	"vibelang-parse":                      "console.log(`sum = (${sum.x}, ${sum.y})`);",
 }
 
+// Existing AOT coverage gaps are pinned to their Bun diagnostic. A different
+// error on the same case, and any error on a curated case, still fail the gate.
+const missingPlatform = "Cannot find module '@effect/platform-node/NodeRuntime'"
+
+var corpusKnownErrors = map[string]string{
+	"by-name-top-level-library":           "ReferenceError: Effect is not defined",
+	"entry-main-runner":                   "ReferenceError: Console is not defined",
+	"entry-main-runner-variable":          "ReferenceError: Console is not defined",
+	"experimental-gate-core":              "ReferenceError: Experimental is not defined",
+	"experimental-gate-core-forms":        "Cannot find package 'vibelang-runtime'",
+	"experimental-gate-workflow":          `error: Expected "}" but found "call"`,
+	"iterator-array-custom-close":         "Fiber.runLoop: Not a valid effect",
+	"iterator-binding-default-close":      "error: Unexpected try",
+	"iterator-destructure-default-close":  "error: Unexpected try",
+	"plain-runner-callbacks":              "ReferenceError: Effect is not defined",
+	"prelude-imports-cjs":                 "ReferenceError: Console is not defined",
+	"rewrite-catch-scope":                 `error: Expected "}" but found "=>"`,
+	"rewrite-catch-structural":            `error: Expected ")" but found "=>"`,
+	"rewrite-deep-types":                  missingPlatform,
+	"rewrite-error-generic-comment":       missingPlatform,
+	"rewrite-error-generic-constraint":    missingPlatform,
+	"rewrite-format-import-order":         missingPlatform,
+	"rewrite-import-side-effect":          missingPlatform,
+	"rewrite-import-side-effect-editor":   missingPlatform,
+	"rewrite-import-side-effect-verbatim": missingPlatform,
+	"rewrite-named-service-class":         "ReferenceError: Effect is not defined",
+	"rewrite-provide-order":               missingPlatform,
+	"rewrite-rewrite-comments":            missingPlatform,
+	"rewrite-service-key-effect":          missingPlatform,
+	"rewrite-void-match-arm":              "ReferenceError: Effect is not defined",
+	"vibelang-infer":                      `error: Expected ")" but found "=>"`,
+	"vip82-machine-syntax":                `error: Cannot use "yield" outside a generator function`,
+}
+
+const corpusExactMatchFloor = 5
+const corpusRequiredAutoCase = "effect-slot-comparison"
+
 type aotCorpusCounts struct {
 	discovered, analyzed, emitted, executed, exact, unsupported, noOracle, crashes int
+	runtimeErrors, mismatches                                                      int
+	autoMatched                                                                    bool
 	skips                                                                          map[string]int
 }
 
@@ -194,11 +233,12 @@ func TestAOTE2ECorpusCoverage(t *testing.T) {
 	if curated != len(aotCorpusDrivers) {
 		t.Errorf("found %d of %d curated cases", curated, len(aotCorpusDrivers))
 	}
-	if counts.discovered == 0 || counts.emitted == 0 || counts.executed <= curated {
-		t.Error("corpus scan did not exercise analysis, emission and auto-discovered execution")
+	if counts.discovered == 0 || counts.emitted == 0 || counts.exact < corpusExactMatchFloor ||
+		!counts.autoMatched {
+		t.Errorf("exact matches = %d including %d curated, want at least %d total and an exact match for %s", counts.exact, curated, corpusExactMatchFloor, corpusRequiredAutoCase)
 	}
-	t.Logf("discovered=%d analyzed=%d emitted=%d executed=%d executed_exact_match=%d unsupported_graceful_skip=%d no_direct_stdout_oracle=%d crashes=%d",
-		counts.discovered, counts.analyzed, counts.emitted, counts.executed, counts.exact, counts.unsupported, counts.noOracle, counts.crashes)
+	t.Logf("discovered=%d analyzed=%d emitted=%d executed=%d executed_exact_match=%d unsupported_graceful_skip=%d runtime_or_syntax_error=%d stdout_mismatch=%d no_direct_stdout_oracle=%d crashes=%d",
+		counts.discovered, counts.analyzed, counts.emitted, counts.executed, counts.exact, counts.unsupported, counts.runtimeErrors, counts.mismatches, counts.noOracle, counts.crashes)
 	t.Logf("unsupported reasons %v", counts.skips)
 }
 
@@ -252,22 +292,34 @@ func checkAOTCorpusCase(t *testing.T, counts *aotCorpusCounts, executable, bun, 
 		counts.noOracle++
 		return
 	}
-	counts.executed++
+	checkCorpusStdout(t, counts, bun, dir, name, driver != "", want)
+}
+
+func checkCorpusStdout(t *testing.T, counts *aotCorpusCounts, bun, dir, name string, curated bool, want []byte) {
+	t.Helper()
 	stdout, stderr, err := runE2E(dir, 10*time.Second, bun, "--no-install", "--no-env-file", "run", filepath.Join(dir, "main.aot.ts"))
 	switch {
-	case err != nil && isUnsupportedBun(stderr, err):
-		skip("Bun diagnosed unsupported output", string(stderr))
-	case err != nil || isBunCrash(stderr):
-		if isBunCrash(stderr) || exitedAbnormally(err) {
-			counts.crashes++
-		}
+	case isBunCrash(stderr) || exitedAbnormally(err):
+		counts.crashes++
 		t.Errorf("%s: abnormal Bun exit: %v\nstdout: %s\nstderr: %s", name, err, stdout, stderr)
-	case bytes.Equal(stdout, want):
-		counts.exact++
-	case driver != "":
-		assertStdout(t, stdout, want)
+	case err != nil:
+		counts.runtimeErrors++
+		pinned := corpusKnownErrors[name]
+		if curated || pinned == "" || !bytes.Contains(stderr, []byte(pinned)) {
+			t.Errorf("%s: runtime_or_syntax_error: %v\n%s", name, err, firstLines(stderr, 8))
+		}
 	default:
-		skip("stdout mismatch", nil)
+		counts.executed++
+		if bytes.Equal(stdout, want) {
+			counts.exact++
+			counts.autoMatched = counts.autoMatched || name == corpusRequiredAutoCase
+		} else {
+			counts.mismatches++
+			// This case currently emits no stdout under AOT.
+			if curated || name != "data-declaration" || len(stdout) != 0 {
+				t.Errorf("%s: stdout_mismatch: got %q, want %q", name, stdout, want)
+			}
+		}
 	}
 }
 
@@ -306,7 +358,7 @@ func isUnsupportedGraph(err error) bool {
 	}
 	msg := err.Error()
 	return strings.Contains(msg, "cannot resolve import ") || strings.HasPrefix(msg, "import cycle:") ||
-		strings.HasPrefix(msg, "duplicate top-level declaration ")
+		strings.HasPrefix(msg, "duplicate top-level declaration ") || strings.Contains(msg, "local import alias would be shadowed")
 }
 
 func firstLines(data []byte, n int) string {
@@ -319,13 +371,7 @@ func exitedAbnormally(err error) bool {
 	return errors.As(err, &exit) && exit.ExitCode() != 1
 }
 
-var bunUnsupportedDiagnostic = regexp.MustCompile(`(?m)^(?:error: (?:Unexpected |Expected |Cannot find (?:module|package) |Could not resolve |.*has already been declared)|ReferenceError: .* is not defined)`)
 var bunCrashDiagnostic = regexp.MustCompile(`(?im)^(?:panic:|fatal error:|bun has crashed|segmentation fault|illegal instruction)|Bun has crashed`)
-
-func isUnsupportedBun(stderr []byte, err error) bool {
-	var exit *exec.ExitError
-	return errors.As(err, &exit) && exit.ExitCode() == 1 && !isBunCrash(stderr) && bunUnsupportedDiagnostic.Match(stderr)
-}
 
 func isBunCrash(stderr []byte) bool {
 	return bunCrashDiagnostic.Match(stderr)

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/binder"
 )
 
 // Analyze performs whole-program static Effect analysis on parsed VibeLang
@@ -24,12 +25,13 @@ func Analyze(entry *ast.SourceFile, files []*ast.SourceFile) (*Program, error) {
 		KernelByCallNode: map[*ast.Node]*ParallelKernel{},
 	}
 	for _, f := range files {
-		p.collectDeclarations(f)
+		if f != nil {
+			binder.BindSourceFile(f)
+			p.collectDeclarations(f)
+		}
 	}
 	p.collectDataSchemas(files)
-	for _, f := range files {
-		p.scanBodies(f)
-	}
+	p.scanBodies()
 	p.propagateCallGraph()
 	p.detectParallelKernels()
 	p.collectRegions()
@@ -40,9 +42,6 @@ func Analyze(entry *ast.SourceFile, files []*ast.SourceFile) (*Program, error) {
 // collectDeclarations extracts top-level error, service, data, layer, effect
 // function, and plain function declarations in source order.
 func (p *Program) collectDeclarations(file *ast.SourceFile) {
-	if file == nil {
-		return
-	}
 	for _, stmt := range file.Statements.Nodes {
 		switch stmt.Kind {
 		case ast.KindClassDeclaration:
@@ -53,26 +52,13 @@ func (p *Program) collectDeclarations(file *ast.SourceFile) {
 			p.collectVariableStmt(file, stmt)
 		case ast.KindImportDeclaration:
 			// Effect/platform imports are replaced by the AOT runtime.
-			if !isEffectRuntimeImport(stmt) {
+			if spec := moduleSpecifierOf(stmt); !IsEffectSpecifier(spec) && spec != "vibelang-runtime" {
 				p.TopLevelStmts = append(p.TopLevelStmts, stmt)
 			}
 		default:
 			p.TopLevelStmts = append(p.TopLevelStmts, stmt)
 		}
 	}
-}
-
-func isEffectRuntimeImport(stmt *ast.Node) bool {
-	if stmt.Kind != ast.KindImportDeclaration {
-		return false
-	}
-	spec := stmt.AsImportDeclaration().ModuleSpecifier
-	if spec == nil || spec.Kind != ast.KindStringLiteral {
-		return false
-	}
-	mod := spec.Text()
-	return mod == "effect" || strings.HasPrefix(mod, "effect/") ||
-		strings.HasPrefix(mod, "@effect/") || mod == "vibelang-runtime"
 }
 
 func (p *Program) collectClassDecl(file *ast.SourceFile, node *ast.Node) {

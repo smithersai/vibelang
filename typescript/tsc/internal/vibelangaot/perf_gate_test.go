@@ -33,7 +33,7 @@ func perfCanary(t *testing.T) string {
 		if bin := os.Getenv(name); bin != "" {
 			path, err := exec.LookPath(bin)
 			if err != nil {
-				t.Skipf("%s canary unavailable: %v", name, err)
+				t.Fatalf("%s canary unavailable: %v", name, err)
 			}
 			absolute, err := filepath.Abs(path)
 			if err != nil {
@@ -134,10 +134,14 @@ func assertPerfGate(t *testing.T, result vibelangaot.ExplainGateResult, output [
 	if err := json.Unmarshal(output, &details); err != nil {
 		t.Fatal(err)
 	}
-	if trimmed := details.Hello.TrimmedBytes; trimmed != nil && (*trimmed != result.TrimmedBytes || *trimmed < 20_000_000) {
+	if trimmed := details.Hello.TrimmedBytes; trimmed == nil {
+		t.Error("hello missing Bun --trim telemetry")
+	} else if *trimmed != result.TrimmedBytes || *trimmed < 20_000_000 {
 		t.Errorf("hello trimmed bytes = %d, summary = %d, expected at least 20000000", *trimmed, result.TrimmedBytes)
 	}
-	if trimmed := details.Bench.TrimmedBytes; trimmed != nil && *trimmed < 8_000_000 {
+	if trimmed := details.Bench.TrimmedBytes; trimmed == nil {
+		t.Error("bench_suite missing Bun --trim telemetry")
+	} else if *trimmed < 8_000_000 {
 		t.Errorf("bench_suite trimmed bytes = %d, expected at least 8000000", *trimmed)
 	}
 	if !details.ChecksumsMatch {
@@ -216,6 +220,25 @@ assert.equal(parseExplain(JSON.stringify({
 `)
 }
 
+func TestExplainGateBundleGraph(t *testing.T) {
+	runExplainUnit(t, `
+import assert from "node:assert/strict";
+import { bundleImportsEffect } from "./perf-gate.ts";
+assert.equal(bundleImportsEffect({ inputs: { "main.ts": { imports: [], source: 'console.log("effect")' } } }), false);
+assert.equal(bundleImportsEffect({ inputs: { "node_modules/effect/dist/index.js": { imports: [] } } }), true);
+assert.equal(bundleImportsEffect({ inputs: { "main.ts": {
+  imports: [{ path: "effect/Effect", kind: "require-call", external: true }],
+} } }), true);
+assert.equal(bundleImportsEffect({ inputs: { "main.ts": {
+  imports: [{ path: "vendor/alias.js", original: "effect", kind: "import-statement" }],
+} } }), true);
+assert.equal(bundleImportsEffect({ inputs: { "main.ts": {} }, outputs: { "out": {
+  imports: [{ path: "@effect/platform", kind: "dynamic-import" }],
+} } }), true);
+assert.throws(() => bundleImportsEffect({}), /bundle inputs/);
+`)
+}
+
 func TestExplainGateThresholds(t *testing.T) {
 	runExplainUnit(t, `
 import assert from "node:assert/strict";
@@ -225,7 +248,10 @@ const rows = [["B1b", 10], ["B4", 50], ["B5a", 2]].map(([id, speedup]) => (
   { id, speedup, aotChecksum: "-401", baselineChecksum: "-401" }
 ));
 assert.deepEqual(evaluateGates(pass, pass, rows), []);
-assert.deepEqual(evaluateGates({ ...pass, trimmedBytes: null }, pass, rows), []);
+const unreported = { ...pass, trimmedBytes: null };
+assert.deepEqual(evaluateGates(unreported, unreported, rows), [
+  "hello missing Bun --trim telemetry", "bench_suite missing Bun --trim telemetry",
+]);
 assert.deepEqual(evaluateGates(
   { ...pass, binaryBytes: 31_457_281, trimmedBytes: 19_999_999 },
   { ...pass, appTypedPercent: 94.999, effectImportFound: true, trimmedBytes: 7_999_999 },

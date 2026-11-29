@@ -175,9 +175,8 @@ effect function main(): number {
 	t.Run("destructuring and private member", func(t *testing.T) {
 		p := analyzeSource(t, `
 const { unused } = { unused: 0 }
-const increment = 1
 let unset: number
-function kernel({ item }, [offset]): number { return item + offset + increment }
+function kernel({ item }, [offset]): number { return item + offset }
 function readsUnset(): number { return unset }
 class Box { #read(): number { return 1 } read(): number { return this.#read() } }
 `)
@@ -260,10 +259,11 @@ service Db {
 }
 function helperFn(n: number): number { return n * 2 }
 
-effect function numK(a: number, b: int32): number { return helperFn(a) * b + LIMIT }
+effect function numK(a: number, b: int32): number { return helperFn(a) * b }
 effect function structK(p: Pt, v: Vec): number { return p.x + p.y }
 effect function arrK(xs: Int32Array): number { return xs[0] }
 effect function mutK(a: number): number { counter += a; return counter }
+effect function constK(): number { return LIMIT }
 effect function svcK(a: number): number {
   const db = try Db
   return a
@@ -310,7 +310,8 @@ func TestSendabilityChecker(t *testing.T) {
 	}{
 		"mutK":          {NotSendableMutableCapture, "mutable module binding `counter`"},
 		"svcK":          {NotSendableService, "non-sendable service `Db`"},
-		"heapK":         {NotSendableMutableCapture, "shared heap value `table`"},
+		"heapK":         {NotSendableMutableCapture, "module constant `table`"},
+		"constK":        {NotSendableMutableCapture, "module constant `LIMIT`"},
 		"globalK":       {NotSendableService, "host global `globalThis`"},
 		"foreignK":      {NotSendableForeignEffect, "unanalyzed external function `externalFn`"},
 		"fnValueK":      {NotSendableMutableCapture, "function closure `helperFn`"},
@@ -383,5 +384,87 @@ effect function bridged(): number { return try Effect.succeed(7) }
 	}
 	if !p.EffectFnByName["work"].EscapesAsValue || !p.UsesEffectBridge {
 		t.Error("work must escape as value and Effect.succeed must use the bridge")
+	}
+}
+
+func TestSendabilityScopedBindingsAndWorkerResult(t *testing.T) {
+	p := analyzeSource(t, `
+let scale = 2
+schema Point { x: number }
+schema Label { text: string }
+function readsScale(): number { { const scale = 1 }; return scale }
+function localOnly(): number { const scale = 3; { const scale = 1 }; return scale }
+function assignProperty(p: Point): number { p.x = 1; return p.x }
+function updateProperty(p: Point): number { p.x++; return p.x }
+function assignIndex(p: Int32Array): number { p[0] = 1; return p[0] }
+function updateAlias(p: Point): number { const alias = p; return ++alias.x }
+function text(): string { return "text" }
+function label(): Label { return { text: "text" } }
+function point(): Point { return { x: 1 } }
+`)
+	for _, name := range []string{"readsScale", "assignProperty", "updateProperty", "assignIndex", "updateAlias", "text", "label"} {
+		if got := p.ClassifySendability(name); got.Kind.IsSendable() {
+			t.Errorf("%s was accepted: %+v", name, got)
+		}
+	}
+	for _, name := range []string{"localOnly", "point"} {
+		if got := p.ClassifySendability(name); !got.Kind.IsSendable() {
+			t.Errorf("%s was rejected: %+v", name, got)
+		}
+	}
+}
+
+func TestMultiModuleTypeOnlyAndDuplicateImports(t *testing.T) {
+	p, err := AnalyzeFiles(map[string]string{
+		"/main.vibe": `import "./dep"
+import { inspect } from "node:util";
+import type { Effect } from "effect"
+import { type Context } from "effect"
+export const output = inspect(1)`,
+		"/dep.vibe": `import {inspect} from "node:util";
+import { type Layer as LayerType } from "effect"
+export const dep = inspect(2)`,
+	}, "/main.vibe", AnalyzeOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.UsesEffectBridge {
+		t.Fatal("type-only imports activated the Effect bridge")
+	}
+	external := 0
+	for _, file := range p.SourceFiles {
+		for _, stmt := range file.Statements.Nodes {
+			if moduleSpecifierOf(stmt) == "node:util" {
+				external++
+			}
+		}
+	}
+	if external != 1 {
+		t.Fatalf("found %d import declarations, want one", external)
+	}
+	mixed := analyzeSource(t, `import { type Context, Effect as FX } from "effect"
+effect function main() { return try FX.succeed(1) }`)
+	if !mixed.UsesEffectBridge {
+		t.Fatal("mixed import lost its runtime Effect binding")
+	}
+}
+
+func TestMultiModuleLocalNamedAlias(t *testing.T) {
+	p, err := AnalyzeFiles(map[string]string{
+		"/main.vibe": `import { square as s } from "./math"
+effect function main() { const object = { s }; return try s(2) }
+function shadow(s: number) { return s }`,
+		"/math.vibe": `export effect function square(n: number): number { return n * n }`,
+	}, "/main.vibe", AnalyzeOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.EffectFnByName["main"].Callees; !slices.Equal(got, []string{"square"}) {
+		t.Errorf("alias call graph = %v", got)
+	}
+	for _, source := range []string{"{ s: square }", "function shadow(s: number) { return s }"} {
+		if !strings.Contains(p.EntryFile.Text(), source) {
+			t.Errorf("flattened entry is missing %q:\n%s", source, p.EntryFile.Text())
+		}
 	}
 }

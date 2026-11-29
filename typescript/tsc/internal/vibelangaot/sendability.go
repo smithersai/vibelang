@@ -58,10 +58,15 @@ func (p *Program) ClassifySendability(name string) SendabilityResult {
 			res.ArgLayout = layout
 		}
 	}
-	if kind, layout, _ := p.classifyValueType(ret); kind.IsSendable() {
-		res.RetLayout = layout
+	kind, layout, why := p.classifyValueType(ret)
+	if !kind.IsSendable() {
+		return notSendable(kind, name, "return type %s", why)
 	}
-	if bad := (&sendCheck{p: p, visited: map[*ast.Node]bool{}}).body(node, nil); bad != nil {
+	if !p.hasWorkerResult(ret, layout) {
+		return notSendable(NotSendableForeignEffect, name, "return type `%s` has no fixed-width Worker encoding", ret)
+	}
+	res.RetLayout = layout
+	if bad := (&sendCheck{p: p, visited: map[*ast.Node]bool{}}).body(node, false); bad != nil {
 		bad.Symbol = name
 		return *bad
 	}
@@ -71,15 +76,7 @@ func (p *Program) ClassifySendability(name string) SendabilityResult {
 // ClassifyClosure checks the captures of an inline kernel body (for example
 // the callback of `for concurrent`) against its enclosing function's bindings.
 func (p *Program) ClassifyClosure(fnNode *ast.Node) SendabilityResult {
-	outer := map[string]bool{}
-	for anc := fnNode.Parent; anc != nil; anc = anc.Parent {
-		if ast.IsFunctionLike(anc) {
-			for k, v := range collectBindings(anc) {
-				outer[k] = outer[k] || v
-			}
-		}
-	}
-	if bad := (&sendCheck{p: p, visited: map[*ast.Node]bool{}}).body(fnNode, outer); bad != nil {
+	if bad := (&sendCheck{p: p, visited: map[*ast.Node]bool{}}).body(fnNode, true); bad != nil {
 		return *bad
 	}
 	return SendabilityResult{Kind: SendablePure}
@@ -104,7 +101,7 @@ func (p *Program) classifyValueType(t string) (SendabilityKind, *WireLayout, str
 	} else if d := p.DataByName[t]; d != nil {
 		layout = DataWireLayout(d)
 		for _, v := range d.Variants {
-			if f := firstUnsendableField(v.Fields); f != "" {
+			if f := firstUnsendableField(v.Fields, true); f != "" {
 				return NotSendableForeignEffect, nil, fmt.Sprintf("has field `%s` of non-sendable type", f)
 			}
 		}
@@ -112,51 +109,71 @@ func (p *Program) classifyValueType(t string) (SendabilityKind, *WireLayout, str
 		return NotSendableForeignEffect, nil, fmt.Sprintf("has non-sendable type `%s`", t)
 	}
 	if s := p.SchemaByName[t]; s != nil {
-		if f := firstUnsendableField(s.Fields); f != "" {
+		if f := firstUnsendableField(s.Fields, true); f != "" {
 			return NotSendableForeignEffect, nil, fmt.Sprintf("has field `%s` of non-sendable type", f)
 		}
 	}
 	return SendableValue, &layout, ""
 }
 
-func firstUnsendableField(fields []FieldDecl) string {
+func firstUnsendableField(fields []FieldDecl, allowString bool) string {
 	for _, f := range fields {
 		switch f.TypeText {
-		case "number", "int32", "float64", "boolean", "string":
-		default:
+		case "number", "int32", "float64", "boolean":
+			continue
+		}
+		if f.TypeText != "string" || !allowString {
 			return f.Name
 		}
 	}
 	return ""
 }
 
-// body returns the first violation in fnNode, or nil. outer maps enclosing
-// bindings to whether they are mutable (`let`/`var`).
-func (c *sendCheck) body(fnNode *ast.Node, outer map[string]bool) *SendabilityResult {
-	if fnNode == nil || c.visited[fnNode] {
-		return nil
-	}
-	c.visited[fnNode] = true
-	locals := collectBindings(fnNode)
-	var bad *SendabilityResult
-	var walk func(n *ast.Node)
-	walk = func(n *ast.Node) {
-		if n == nil || bad != nil || ast.IsTypeNode(n) {
-			return
-		}
-		if n.Kind == ast.KindIdentifier && isReferencePosition(n) {
-			if _, local := locals[n.Text()]; !local {
-				bad = c.reference(n, outer)
+func (p *Program) hasWorkerResult(ty string, layout *WireLayout) bool {
+	if d := p.DataByName[ty]; d != nil {
+		for _, v := range d.Variants {
+			if firstUnsendableField(v.Fields, false) != "" {
+				return false
 			}
 		}
-		n.ForEachChild(func(ch *ast.Node) bool { walk(ch); return bad != nil })
+		return len(d.Variants) > 0
 	}
-	walk(fnNode.Body())
+	if schema := p.SchemaByName[ty]; schema != nil {
+		return layout != nil && layout.ByteSize != 0 && firstUnsendableField(schema.Fields, false) == ""
+	}
+	return ty != "" && !typedArrays[ty]
+}
+
+// body returns the first violation in the kernel, following lexical bindings.
+func (c *sendCheck) body(fn *ast.Node, closure bool) *SendabilityResult {
+	if fn == nil || c.visited[fn] {
+		return nil
+	}
+	c.visited[fn] = true
+	var bad *SendabilityResult
+	var walk func(*ast.Node) bool
+	walk = func(n *ast.Node) bool {
+		if ast.IsTypeNode(n) {
+			return false
+		}
+		if ast.IsIdentifier(n) && isReferencePosition(n) {
+			bad = c.reference(n, fn, closure)
+		}
+		if bad != nil || n.ForEachChild(walk) {
+			return true
+		}
+		if ast.IsAccessExpression(n) && (ast.IsAssignmentTarget(n) || n.Parent.Kind == ast.KindDeleteExpression) {
+			r := notSendable(NotSendableMutableCapture, "", "writes through a property or index")
+			bad = &r
+		}
+		return bad != nil
+	}
+	fn.ForEachChild(walk)
 	return bad
 }
 
 // reference classifies one free identifier of a kernel body.
-func (c *sendCheck) reference(id *ast.Node, outer map[string]bool) *SendabilityResult {
+func (c *sendCheck) reference(id, fn *ast.Node, closure bool) *SendabilityResult {
 	name := id.Text()
 	called := id.Parent != nil && ast.IsCallExpression(id.Parent) && id.Parent.Expression() == id
 	fail := func(kind SendabilityKind, format string) *SendabilityResult {
@@ -164,19 +181,33 @@ func (c *sendCheck) reference(id *ast.Node, outer map[string]bool) *SendabilityR
 		return &r
 	}
 	p := c.p
-	switch mutable, isOuter := outer[name]; {
-	case isOuter && mutable:
-		return fail(NotSendableMutableCapture, "captures mutable outer variable `%s` (data race across Workers)")
-	case isOuter, pureGlobals[name], p.ErrorByName[name] != nil, p.DataByName[name] != nil, p.SchemaByName[name] != nil:
+	if decl := lexicalBinding(id); decl != nil {
+		decl = ast.GetRootDeclaration(decl)
+		if ast.IsNodeDescendantOf(decl, fn) {
+			return nil
+		}
+		if closure && ast.GetContainingFunction(decl) != nil {
+			if ast.IsVariableDeclaration(decl) && !ast.IsVarConst(decl) ||
+				decl.Kind == ast.KindParameter && ast.IsAssignmentTarget(id) {
+				return fail(NotSendableMutableCapture, "captures mutable outer variable `%s`")
+			}
+			return nil
+		}
+		if ast.IsVariableDeclaration(decl) && p.EffectFnByName[name] == nil && p.SchemaByName[name] == nil && p.DataByName[name] == nil {
+			if !ast.IsVarConst(decl) {
+				return fail(NotSendableMutableCapture, "reads or writes mutable module binding `%s`")
+			}
+			return fail(NotSendableMutableCapture, "reads module constant `%s` unavailable in Workers")
+		}
+	}
+	switch {
+	case pureGlobals[name], p.ErrorByName[name] != nil, p.DataByName[name] != nil, p.SchemaByName[name] != nil:
 		return nil
 	case hostGlobals[name]:
 		return fail(NotSendableService, "touches host global `%s` (I/O or global state)")
 	case foreignRoots[name]:
 		return fail(NotSendableForeignEffect, "captures thread-bound runtime object `%s`")
 	case p.ServiceByName[name] != nil:
-		if isConstantImpl(p.ServiceImpls[name]) {
-			return nil
-		}
 		return fail(NotSendableService, "reads non-sendable service `%s`")
 	}
 	if ef := p.EffectFnByName[name]; ef != nil {
@@ -188,7 +219,10 @@ func (c *sendCheck) reference(id *ast.Node, outer map[string]bool) *SendabilityR
 	if isEffectBuiltinName(name) {
 		return nil
 	}
-	return c.moduleBinding(name, called, fail)
+	if called {
+		return fail(NotSendableForeignEffect, "calls unanalyzed external function `%s`")
+	}
+	return fail(NotSendableForeignEffect, "captures unanalyzed binding `%s`")
 }
 
 func (c *sendCheck) callee(called bool, node *ast.Node, name string) *SendabilityResult {
@@ -196,65 +230,7 @@ func (c *sendCheck) callee(called bool, node *ast.Node, name string) *Sendabilit
 		r := notSendable(NotSendableMutableCapture, "", "captures function closure `%s` as a value", name)
 		return &r
 	}
-	return c.body(node, nil)
-}
-
-// moduleBinding classifies a reference to a top-level binding of any file.
-func (c *sendCheck) moduleBinding(name string, called bool, fail func(SendabilityKind, string) *SendabilityResult) *SendabilityResult {
-	for _, f := range c.p.SourceFiles {
-		for _, stmt := range f.Statements.Nodes {
-			if stmt.Kind != ast.KindVariableStatement {
-				continue
-			}
-			list := stmt.AsVariableStatement().DeclarationList
-			for _, d := range list.AsVariableDeclarationList().Declarations.Nodes {
-				if id := d.Name(); id == nil || id.Kind != ast.KindIdentifier || id.Text() != name {
-					continue
-				}
-				init := d.Initializer()
-				if init != nil {
-					init = ast.SkipParentheses(init)
-				}
-				switch {
-				case list.Flags&ast.NodeFlagsConst == 0:
-					return fail(NotSendableMutableCapture, "reads or writes mutable module binding `%s`")
-				case init != nil && ast.IsFunctionLike(init):
-					return fail(NotSendableMutableCapture, "captures function closure `%s`")
-				case !isLiteralValue(init):
-					return fail(NotSendableMutableCapture, "captures shared heap value `%s`")
-				}
-				return nil
-			}
-		}
-	}
-	if called {
-		return fail(NotSendableForeignEffect, "calls unanalyzed external function `%s`")
-	}
-	return fail(NotSendableForeignEffect, "captures unanalyzed binding `%s`")
-}
-
-// collectBindings maps every name declared inside fn to whether it is
-// reassignable (`let`/`var`).
-func collectBindings(fn *ast.Node) map[string]bool {
-	out := map[string]bool{}
-	var walk func(n *ast.Node)
-	walk = func(n *ast.Node) {
-		switch n.Kind {
-		case ast.KindVariableDeclaration:
-			if id := n.Name(); id != nil && id.Kind == ast.KindIdentifier {
-				out[id.Text()] = n.Parent == nil || n.Parent.Flags&ast.NodeFlagsConst == 0
-			}
-		case ast.KindParameter, ast.KindBindingElement, ast.KindFunctionDeclaration, ast.KindClassDeclaration:
-			if id := n.Name(); id != nil && id.Kind == ast.KindIdentifier {
-				if _, seen := out[id.Text()]; !seen {
-					out[id.Text()] = false
-				}
-			}
-		}
-		n.ForEachChild(func(ch *ast.Node) bool { walk(ch); return false })
-	}
-	walk(fn)
-	return out
+	return c.body(node, false)
 }
 
 // isReferencePosition reports whether id reads a binding rather than naming
@@ -278,31 +254,4 @@ func isReferencePosition(id *ast.Node) bool {
 		}
 	}
 	return parent.Name() != id
-}
-
-func isConstantImpl(impl *ServiceImpl) bool {
-	if impl == nil || impl.ImplExpr == nil || impl.ImplExpr.Kind != ast.KindObjectLiteralExpression {
-		return false
-	}
-	for _, prop := range impl.ImplExpr.AsObjectLiteralExpression().Properties.Nodes {
-		if prop.Kind != ast.KindPropertyAssignment || !isLiteralValue(prop.Initializer()) {
-			return false
-		}
-	}
-	return true
-}
-
-func isLiteralValue(n *ast.Node) bool {
-	if n == nil {
-		return false
-	}
-	n = ast.SkipParentheses(n)
-	switch n.Kind {
-	case ast.KindNumericLiteral, ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral,
-		ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindBigIntLiteral:
-		return true
-	case ast.KindPrefixUnaryExpression:
-		return isLiteralValue(n.AsPrefixUnaryExpression().Operand)
-	}
-	return false
 }
