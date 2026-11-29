@@ -57,6 +57,11 @@
       "import": "./dist/kernel/kernel.js",
       "default": "./dist/kernel/kernel.js"
     },
+    "./ffi": {
+      "types": "./dist/ffi/index.d.ts",
+      "import": "./dist/ffi/index.js",
+      "default": "./dist/ffi/index.js"
+    },
     "./data-methods": {
       "types": "./dist/data-methods.d.ts",
       "import": "./dist/data-methods.js",
