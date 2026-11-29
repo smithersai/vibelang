@@ -14,6 +14,15 @@
 // layout-driven `encode`/`decode` pair is the generic path for dynamic callers
 // and tests. Neither path serializes through JSON. Multi-byte values use the
 // platform byte order, which is little-endian on every supported target.
+//
+// Arena bounds. A codec reads variable-length data only inside its readable
+// region `[arenaStart, arenaEnd)` and writes it only inside its write window
+// `[arenaFloor, arenaLimit)`, which `setArena` places inside the readable
+// region. A pointer or length word that leaves those bounds throws a
+// RangeError instead of touching the control header, a fixed-stride slot or
+// another task's window.
+
+import { $utf8ByteLength, $utf8Read, $utf8Write } from "./utf8.ts";
 
 // WireFieldType values. 1..6 mirror the Go enum in contracts.go.
 export const $WIRE_INT32 = 1 as const;
@@ -187,99 +196,7 @@ export function $computeWireLayout(typeName: string, tagID: number, fields: read
   return $computeWireLayoutOf(typeName, tagID, specs);
 }
 
-/** Number of bytes `s` occupies as UTF-8. A lone surrogate counts as U+FFFD. */
-export function $utf8ByteLength(s: string): number {
-  let bytes = 0;
-  const n = s.length;
-  for (let i = 0; i < n; i++) {
-    const c = s.charCodeAt(i);
-    if (c < 0x80) bytes += 1;
-    else if (c < 0x800) bytes += 2;
-    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < n) {
-      const d = s.charCodeAt(i + 1);
-      if (d >= 0xdc00 && d <= 0xdfff) {
-        bytes += 4;
-        i++;
-      } else bytes += 3;
-    } else bytes += 3;
-  }
-  return bytes;
-}
-
-/** Writes `s` as UTF-8 at `at` and returns the offset after the last byte. */
-export function $utf8Write(bytes: Uint8Array, at: number, s: string): number {
-  let p = at;
-  const n = s.length;
-  for (let i = 0; i < n; i++) {
-    let c = s.charCodeAt(i);
-    if (c < 0x80) {
-      bytes[p++] = c;
-      continue;
-    }
-    if (c < 0x800) {
-      bytes[p++] = 0xc0 | (c >> 6);
-      bytes[p++] = 0x80 | (c & 0x3f);
-      continue;
-    }
-    if (c >= 0xd800 && c <= 0xdfff) {
-      let paired = false;
-      if (c <= 0xdbff && i + 1 < n) {
-        const d = s.charCodeAt(i + 1);
-        if (d >= 0xdc00 && d <= 0xdfff) {
-          const cp = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00);
-          bytes[p++] = 0xf0 | (cp >> 18);
-          bytes[p++] = 0x80 | ((cp >> 12) & 0x3f);
-          bytes[p++] = 0x80 | ((cp >> 6) & 0x3f);
-          bytes[p++] = 0x80 | (cp & 0x3f);
-          i++;
-          paired = true;
-        }
-      }
-      if (paired) continue;
-      c = 0xfffd;
-    }
-    bytes[p++] = 0xe0 | (c >> 12);
-    bytes[p++] = 0x80 | ((c >> 6) & 0x3f);
-    bytes[p++] = 0x80 | (c & 0x3f);
-  }
-  return p;
-}
-
-const $DECODE_CHUNK = 4096;
-
-/** Decodes `byteLen` UTF-8 bytes starting at `at`. Malformed input yields U+FFFD. */
-export function $utf8Read(bytes: Uint8Array, at: number, byteLen: number): string {
-  const end = at + byteLen;
-  let out = "";
-  let units: number[] = [];
-  let i = at;
-  while (i < end) {
-    const b0 = bytes[i++]!;
-    if (b0 < 0x80) {
-      units.push(b0);
-    } else if ((b0 & 0xe0) === 0xc0 && i < end) {
-      units.push(((b0 & 0x1f) << 6) | (bytes[i++]! & 0x3f));
-    } else if ((b0 & 0xf0) === 0xe0 && i + 1 < end) {
-      const b1 = bytes[i++]! & 0x3f;
-      const b2 = bytes[i++]! & 0x3f;
-      units.push(((b0 & 0x0f) << 12) | (b1 << 6) | b2);
-    } else if ((b0 & 0xf8) === 0xf0 && i + 2 < end) {
-      const b1 = bytes[i++]! & 0x3f;
-      const b2 = bytes[i++]! & 0x3f;
-      const b3 = bytes[i++]! & 0x3f;
-      const cp = (((b0 & 0x07) << 18) | (b1 << 12) | (b2 << 6) | b3) - 0x10000;
-      units.push(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
-    } else {
-      units.push(0xfffd);
-    }
-    if (units.length >= $DECODE_CHUNK) {
-      out += String.fromCharCode.apply(null, units);
-      units = [];
-    }
-  }
-  if (units.length !== 0) out += String.fromCharCode.apply(null, units);
-  return out;
-}
+export { $utf8ByteLength, $utf8Read, $utf8Write } from "./utf8.ts";
 
 function $isStruct(value: $WireValue | undefined): value is $WireStruct {
   return typeof value === "object" && value !== null && !ArrayBuffer.isView(value);
@@ -295,16 +212,73 @@ export class $SABCodec {
   readonly int32: Int32Array;
   readonly float64: Float64Array;
   readonly bytes: Uint8Array;
-  /** Arena cursor used by `encode`. Set it to the arena start before a batch. */
+  /** First byte a variable-length read or write may touch. */
+  readonly arenaStart: number;
+  /** One past the last byte a variable-length read may touch. */
+  readonly arenaEnd: number;
+  /** Arena cursor used by `encode`. `setArena` places it at a window start. */
   arena: number;
+  /** First byte a variable-length write may touch. */
+  arenaFloor: number;
+  /** One past the last byte a variable-length write may touch. */
+  arenaLimit: number;
 
-  constructor(buffer: SharedArrayBuffer | ArrayBuffer) {
+  /**
+   * `arenaStart` and `arenaEnd` bound the readable arena. They default to the
+   * whole buffer, which suits a standalone buffer with no control header.
+   */
+  constructor(buffer: SharedArrayBuffer | ArrayBuffer, arenaStart: number = 0, arenaEnd: number = buffer.byteLength) {
+    if (!Number.isInteger(arenaStart) || !Number.isInteger(arenaEnd)) throw new RangeError("arena bounds must be integers");
+    if (arenaStart < 0 || arenaEnd < arenaStart || arenaEnd > buffer.byteLength) {
+      throw new RangeError(`arena [${arenaStart}, ${arenaEnd}) is outside the ${buffer.byteLength}-byte buffer`);
+    }
     this.buffer = buffer;
     this.view = new DataView(buffer);
     this.int32 = new Int32Array(buffer, 0, buffer.byteLength >>> 2);
     this.float64 = new Float64Array(buffer, 0, buffer.byteLength >>> 3);
     this.bytes = new Uint8Array(buffer);
-    this.arena = 0;
+    this.arenaStart = arenaStart;
+    this.arenaEnd = arenaEnd;
+    this.arena = arenaStart;
+    this.arenaFloor = arenaStart;
+    this.arenaLimit = arenaEnd;
+  }
+
+  /**
+   * Sets the write window to `[start, end)` and moves the cursor to `start`.
+   * The window must lie inside the readable arena.
+   */
+  setArena(start: number, end: number): void {
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < this.arenaStart || end < start || end > this.arenaEnd) {
+      throw new RangeError(`arena window [${start}, ${end}) is outside [${this.arenaStart}, ${this.arenaEnd})`);
+    }
+    this.arena = start;
+    this.arenaFloor = start;
+    this.arenaLimit = end;
+  }
+
+  /** Throws unless `[start, start + byteLen)` lies inside the write window. */
+  checkWrite(start: number, byteLen: number, what: string): void {
+    if (byteLen === 0) return;
+    if (!Number.isInteger(start) || start < this.arenaFloor || start + byteLen > this.arenaLimit) {
+      const window = `[${this.arenaFloor}, ${this.arenaLimit})`;
+      throw new RangeError(`${what} arena overflow: [${start}, ${start + byteLen}) is outside ${window}`);
+    }
+  }
+
+  /**
+   * Validates the signed (pointer, count) words of a slot against the
+   * readable arena and returns the pointer. `width` is the element size.
+   */
+  checkRead(slotOffset: number, width: number, what: string): number {
+    const slot = slotOffset >> 2;
+    const ptr = this.int32[slot]!;
+    const count = this.int32[slot + 1]!;
+    if (count < 0 || ptr < this.arenaStart || ptr % width !== 0 || ptr + count * width > this.arenaEnd) {
+      const arena = `[${this.arenaStart}, ${this.arenaEnd})`;
+      throw new RangeError(`${what} slot at byte ${slotOffset} points at [${ptr}, ${ptr + count * width}), outside ${arena}`);
+    }
+    return ptr;
   }
 
   /** `offset` must be a multiple of 4. The value is stored as `v | 0`. */
@@ -337,11 +311,9 @@ export class $SABCodec {
    * and returns the next free arena offset.
    */
   writeString(slotOffset: number, arenaCursor: number, s: string): number {
-    const bytes = this.bytes;
-    if (arenaCursor + s.length * 3 > bytes.length && arenaCursor + $utf8ByteLength(s) > bytes.length) {
-      throw new RangeError(`string arena overflow at byte ${arenaCursor}`);
-    }
-    const end = $utf8Write(bytes, arenaCursor, s);
+    const worst = s.length * 3;
+    this.checkWrite(arenaCursor, arenaCursor + worst > this.arenaLimit ? $utf8ByteLength(s) : worst, "string");
+    const end = $utf8Write(this.bytes, arenaCursor, s);
     const slot = slotOffset >> 2;
     this.int32[slot] = arenaCursor;
     this.int32[slot + 1] = end - arenaCursor;
@@ -349,10 +321,9 @@ export class $SABCodec {
   }
 
   readString(slotOffset: number): string {
-    const slot = slotOffset >> 2;
-    const byteLen = this.int32[slot + 1]!;
+    const byteLen = this.int32[(slotOffset >> 2) + 1]!;
     if (byteLen === 0) return "";
-    return $utf8Read(this.bytes, this.int32[slot]!, byteLen);
+    return $utf8Read(this.bytes, this.checkRead(slotOffset, 1, "string"), byteLen);
   }
 
   /**
@@ -362,7 +333,7 @@ export class $SABCodec {
   writeInt32Array(slotOffset: number, arenaCursor: number, values: Int32Array): number {
     const start = $alignUp(arenaCursor, 4);
     const end = start + values.length * 4;
-    if (end > this.bytes.length) throw new RangeError(`int32 array arena overflow at byte ${start}`);
+    this.checkWrite(start, end - start, "int32 array");
     this.int32.set(values, start >> 2);
     const slot = slotOffset >> 2;
     this.int32[slot] = start;
@@ -372,9 +343,10 @@ export class $SABCodec {
 
   /** Returns a view into the buffer, not a copy. */
   readInt32Array(slotOffset: number): Int32Array {
-    const slot = slotOffset >> 2;
-    const start = this.int32[slot]! >> 2;
-    return this.int32.subarray(start, start + this.int32[slot + 1]!);
+    const count = this.int32[(slotOffset >> 2) + 1]!;
+    if (count === 0) return this.int32.subarray(0, 0);
+    const start = this.checkRead(slotOffset, 4, "int32 array") >> 2;
+    return this.int32.subarray(start, start + count);
   }
 
   /**
@@ -384,7 +356,7 @@ export class $SABCodec {
   writeFloat64Array(slotOffset: number, arenaCursor: number, values: Float64Array): number {
     const start = $alignUp(arenaCursor, 8);
     const end = start + values.length * 8;
-    if (end > this.bytes.length) throw new RangeError(`float64 array arena overflow at byte ${start}`);
+    this.checkWrite(start, end - start, "float64 array");
     this.float64.set(values, start >> 3);
     const slot = slotOffset >> 2;
     this.int32[slot] = start;
@@ -394,9 +366,10 @@ export class $SABCodec {
 
   /** Returns a view into the buffer, not a copy. */
   readFloat64Array(slotOffset: number): Float64Array {
-    const slot = slotOffset >> 2;
-    const start = this.int32[slot]! >> 3;
-    return this.float64.subarray(start, start + this.int32[slot + 1]!);
+    const count = this.int32[(slotOffset >> 2) + 1]!;
+    if (count === 0) return this.float64.subarray(0, 0);
+    const start = this.checkRead(slotOffset, 8, "float64 array") >> 3;
+    return this.float64.subarray(start, start + count);
   }
 
   /**

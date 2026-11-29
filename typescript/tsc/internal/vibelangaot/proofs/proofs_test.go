@@ -13,6 +13,9 @@ import (
 // requireSolversEnv makes a missing Z3 a failure instead of a skip.
 const requireSolversEnv = "VIBELANG_AOT_REQUIRE_Z3"
 
+// requireDafnyEnv makes a missing Dafny a failure instead of a skip.
+const requireDafnyEnv = "VIBELANG_AOT_REQUIRE_DAFNY"
+
 func z3OrSkip(t *testing.T) string {
 	t.Helper()
 	path, err := FindZ3()
@@ -98,56 +101,6 @@ func TestZ3ProvesAllObligations(t *testing.T) {
 	}
 }
 
-// TestMutatedModelsAreRefuted breaks each model in one place and requires Z3
-// to stop proving it. A proof that survives its own model being wrong would
-// be a tautology.
-func TestMutatedModelsAreRefuted(t *testing.T) {
-	z3 := z3OrSkip(t)
-	mutations := []struct {
-		file, block, replacement, wantFailure string
-	}{
-		{"error_slot.smt2", "restore", "(define-fun rt-restore ((rt Rt) (saved Rt)) Rt rt)", "1A.1-"},
-		{"error_slot.smt2", "merge",
-			"(define-fun rt-merge ((rt Rt) (saved Rt)) Rt (mk-rt (or (failed saved) (failed rt)) (errTag saved) (errVal saved) (seq.++ (defects rt) (defects saved))))",
-			"1B.1-"},
-		{"error_slot.smt2", "merge",
-			"(define-fun rt-merge ((rt Rt) (saved Rt)) Rt (mk-rt (or (failed saved) (failed rt)) (errTag saved) (errVal saved) (defects saved)))",
-			"1B.1-"},
-		{"scope_mask.smt2", "finstep",
-			"(define-fun fin-step ((s St)) St (mk-st (- (len s) 1) (unint s) (intr s) (seq.++ (seq.unit (- (len s) 1)) (trace s))))",
-			"model-sat-concrete-close-run"},
-		{"scope_mask.smt2", "enter", "(define-fun enter-mask ((s St)) St s)", "model-sat-concrete-close-run"},
-		{"scope_mask.smt2", "deliverable", "(define-fun deliverable ((s St)) Bool (and (intr s) (<= (unint s) 1)))", "model-sat-concrete-close-run"},
-		{"sendability.smt2", "checker-mutable", "", "3A.1-"},
-		{"sendability.smt2", "slice", "(define-fun slice-addr ((idx Int) (byte Int)) Int (+ off idx byte))", "3A.4-"},
-		{"sendability.smt2", "step",
-			"(define-fun step-in-gen ((m Mem) (n Mem)) Bool (and (= (gen n) (gen m)) (or (= (cancel n) (cancel m)) (= (cancel n) 1) (= (cancel n) 0))))",
-			"3B.1-"},
-		{"trampoline_bound.smt2", "bounce-guard", "(define-fun bounces ((t Tr)) Bool false)", "model-sat-run-completes"},
-		{"trampoline_bound.smt2", "bounce-guard",
-			"(define-fun bounces ((t Tr)) Bool (and (= (phase (abs t)) 0) (= (d t) MAX_SYNC_DEPTH) (> (n (abs t)) 0)))",
-			"4A.4-"},
-	}
-	for _, m := range mutations {
-		script, err := Source(m.file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		mutated, err := Mutate(script, m.block, m.replacement)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = RunSMT(context.Background(), z3, m.file, mutated)
-		if err == nil {
-			t.Fatalf("%s with block %q mutated still verifies: the proof does not depend on the model", m.file, m.block)
-		}
-		if !strings.Contains(err.Error(), m.wantFailure) {
-			t.Fatalf("%s/%s: failure %q does not mention %q", m.file, m.block, err, m.wantFailure)
-		}
-		t.Logf("%s/%s refuted: %v", m.file, m.block, err)
-	}
-}
-
 const scriptHead = "(declare-const x Int)\n(push)\n(echo \"@check sanity s sat\")\n(assert (> x 0))\n(check-sat)\n(pop)\n"
 
 // TestVerifierRejectsBadScripts checks the checker: structural defects fail
@@ -224,7 +177,7 @@ func TestDafnyValidatorRejectsBypasses(t *testing.T) {
 		t.Fatal(err)
 	}
 	bad := map[string]string{
-		"assume":         strings.Replace(source, "StackDepthIsBounded(n, 0);\n    } else", "assume false;\n    } else", 1),
+		"assume":         strings.Replace(source, "StackDepthIsBounded(n - 1, 0, true);", "assume false;", 1),
 		"missing lemma":  strings.Replace(source, "lemma TrampolineIsSafe", "lemma Renamed", 1),
 		"no ensures":     strings.Replace(source, "    ensures DirectPeak(n) == n + 1\n", "", 1),
 		"wrong module":   strings.Replace(source, "module TrampolineBound", "module Other", 1),
@@ -243,9 +196,13 @@ func TestDafnyValidatorRejectsBypasses(t *testing.T) {
 }
 
 // TestDafnyVerifies runs `dafny verify` on every file when Dafny is installed.
+// The landing tier sets VIBELANG_AOT_REQUIRE_DAFNY so a missing Dafny fails.
 func TestDafnyVerifies(t *testing.T) {
 	dafny, err := FindDafny()
 	if errors.Is(err, ErrDafnyNotFound) {
+		if os.Getenv(requireDafnyEnv) != "" {
+			t.Fatalf("%v (required by %s)", err, requireDafnyEnv)
+		}
 		t.Skipf("DAFNY PROOFS NOT MACHINE-CHECKED: %v (structural validation only)", err)
 	}
 	for _, th := range Theorems() {

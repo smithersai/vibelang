@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   $cancellable,
   $Fiber,
+  $resolveConcurrency,
   $interruptChildren,
   $sleep,
   allSettled,
@@ -12,6 +13,13 @@ import {
 } from "../src/fiber.ts";
 import { $ERR_TAG_DIE, $ERR_TAG_INTERRUPT, $makeRootRT } from "../src/rt.ts";
 import type { $EffectRT } from "../src/rt.ts";
+import type { $Concurrency } from "../src/fiber.ts";
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
 
 function never(): Promise<void> {
   return new Promise<void>(() => {});
@@ -78,7 +86,7 @@ describe("$Fiber fork and join", () => {
       { _tag: "Die", defect: "earlier" },
       { _tag: "Fail", error: err },
     ]);
-    expect(already.errTag).toBe(17);
+    expect([already.errTag, already.errObj]).toEqual([$ERR_TAG_DIE, "earlier"]);
     expect(await fiber.awaitExit()).toEqual({
       _tag: "Failure",
       cause: { reasons: [{ _tag: "Fail", error: err }] },
@@ -421,10 +429,34 @@ describe("raceAll", () => {
     expect([rt.errTag, rt.errObj]).toEqual([9, "first exit"]);
   });
 
-  test("an empty race is a defect", async () => {
-    const rt = $makeRootRT();
-    await raceAll<number>(rt, []);
-    expect(rt.errTag).toBe($ERR_TAG_DIE);
+  test("an empty race or any never completes until the caller is interrupted", async () => {
+    for (const run of [raceAll, anyAll, raceAllFirst]) {
+      const rt = $makeRootRT();
+      let settled = false;
+      const pending = run<number>(rt, []).then((value) => {
+        settled = true;
+        return value;
+      });
+      await sleepMs(40);
+      expect(settled).toBe(false);
+      expect(rt.failed).toBe(0);
+      rt.token.cancel(77);
+      expect(await pending).toBeUndefined();
+      expect(rt.errTag).toBe($ERR_TAG_INTERRUPT);
+      expect(rt.reasons()).toEqual([{ _tag: "Interrupt", fiberId: 77 }]);
+    }
+  });
+
+  test("an empty race inside a fiber ends when that fiber is interrupted", async () => {
+    const root = $makeRootRT();
+    const fiber = $Fiber.fork(root, (crt) => anyAll<number>(crt, []));
+    await sleepMs(20);
+    expect(fiber.poll()).toBeUndefined();
+    await fiber.interrupt(root.fiberId);
+    const exit = fiber.poll();
+    expect(exit !== undefined && exit._tag === "Failure" && exit.cause.reasons).toEqual([
+      { _tag: "Interrupt", fiberId: root.fiberId },
+    ]);
   });
 
   test("interrupting the caller interrupts every racer", async () => {
@@ -476,7 +508,7 @@ describe("allSettled", () => {
 });
 
 describe("forEachConcurrent", () => {
-  async function measure(count: number, concurrency: number): Promise<{ max: number; out: number[] }> {
+  async function measure(count: number, concurrency: $Concurrency): Promise<{ max: number; out: number[] }> {
     const rt = $makeRootRT();
     let active = 0;
     let max = 0;
@@ -500,9 +532,108 @@ describe("forEachConcurrent", () => {
     }
   });
 
-  test("concurrency <= 0 or above the item count is unbounded", async () => {
-    expect((await measure(10, 0)).max).toBe(10);
+  test("\"unbounded\", Infinity and a limit above the item count run every item at once", async () => {
+    expect((await measure(10, "unbounded")).max).toBe(10);
+    expect((await measure(10, Number.POSITIVE_INFINITY)).max).toBe(10);
     expect((await measure(10, 99)).max).toBe(10);
+  });
+
+  test("0, -1, 0.5 and 1 resolve to 1 and visit every item one at a time", async () => {
+    for (const concurrency of [0, -1, 0.5, 1, Number.NEGATIVE_INFINITY]) {
+      expect($resolveConcurrency(concurrency)).toBe(1);
+      const { max, out } = await measure(6, concurrency);
+      expect(max).toBe(1);
+      expect(out).toEqual([0, 2, 4, 6, 8, 10]);
+    }
+  });
+
+  test("a NaN limit completes: one item at a time, each on its own fiber", async () => {
+    const rt = $makeRootRT();
+    let calls = 0;
+    const single = await forEachConcurrent(rt, [1], Number.NaN, (crt, item) => {
+      calls++;
+      expect(crt).not.toBe(rt);
+      return item + 1;
+    });
+    expect(single).toEqual([2]);
+    expect(calls).toBe(1);
+    expect(rt.failed).toBe(0);
+    const { max, out } = await measure(5, Number.NaN);
+    expect(max).toBe(1);
+    expect(out).toEqual([0, 2, 4, 6, 8]);
+  });
+
+  test("limit 1 runs on the caller's fiber and pulls the iterator lazily", async () => {
+    const rt = $makeRootRT();
+    const log: string[] = [];
+    let produced = 0;
+    function* source(): Generator<number> {
+      for (let i = 0; i < 3; i++) {
+        log.push(`pull ${i} after ${produced} bodies`);
+        yield i;
+      }
+      log.push(`end after ${produced} bodies`);
+    }
+    const out = await forEachConcurrent(rt, source(), 1, async (crt, item, index) => {
+      expect(crt).toBe(rt);
+      await $sleep(crt, 1);
+      produced++;
+      log.push(`body ${item}@${index}`);
+      return item * 10;
+    });
+    expect(out).toEqual([0, 10, 20]);
+    expect(log).toEqual([
+      "pull 0 after 0 bodies",
+      "body 0@0",
+      "pull 1 after 1 bodies",
+      "body 1@1",
+      "pull 2 after 2 bodies",
+      "body 2@2",
+      "end after 3 bodies",
+    ]);
+  });
+
+  test("limit 1 stops at the first failure without closing the iterator", async () => {
+    const rt = $makeRootRT();
+    let pulls = 0;
+    let returned = 0;
+    const iterable: Iterable<number> = {
+      [Symbol.iterator]: () => ({
+        next: () => ({ done: false, value: pulls++ }),
+        return: () => {
+          returned++;
+          return { done: true, value: undefined };
+        },
+      }),
+    };
+    const out = await forEachConcurrent(rt, iterable, 1, (crt, item) => {
+      if (item === 2) crt.fail(5, "stop");
+      return item;
+    });
+    expect(out).toEqual([0, 1]);
+    expect(pulls).toBe(3);
+    expect(returned).toBe(0);
+    expect(rt.errTag).toBe(5);
+    expect(rt.reasons()).toEqual([{ _tag: "Fail", error: "stop" }]);
+  });
+
+  test("the parallel branch materializes a non-array iterable before any body starts", async () => {
+    const rt = $makeRootRT();
+    const log: string[] = [];
+    function* source(): Generator<number> {
+      for (let i = 0; i < 3; i++) {
+        log.push(`pull ${i}`);
+        yield i;
+      }
+    }
+    const out = await forEachConcurrent(rt, source(), 2, (_crt, item) => {
+      log.push(`body ${item}`);
+      return item;
+    });
+    expect(out).toEqual([0, 1, 2]);
+    expect(log.slice(0, 3)).toEqual(["pull 0", "pull 1", "pull 2"]);
+    const set = await forEachConcurrent(rt, new Set(["a", "b"]), "unbounded", (_crt, item) => item + "!");
+    expect(set).toEqual(["a!", "b!"]);
   });
 
   test("an empty input returns an empty array", async () => {

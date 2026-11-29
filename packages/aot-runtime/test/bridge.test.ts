@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import * as Foreign from "../../../experiments/node_modules/effect/dist/index.js";
 import type { $EffectBridgeContract } from "../../../typescript/tsc/internal/vibelangaot/spec/runtime-abi";
 import { $EffectBridge, EffectBridge, type BridgeExit } from "../src/bridge";
-import { $CancelToken, $EffectRT, $ERR_TAG_DIE, $ERR_TAG_UNTAGGED, $makeRootRT } from "../src/rt";
+import { $CancelToken, $EffectRT, $ERR_TAG_DIE, $ERR_TAG_INTERRUPT, $ERR_TAG_UNTAGGED, $makeRootRT } from "../src/rt";
 
 const { Cause, Context, Data, Effect, Exit, Fiber, Layer, Scope, Stream } = Foreign;
 
@@ -108,8 +108,8 @@ test("preserves all reasons from a foreign compound cause, including explicit in
     Cause.makeInterruptReason(81),
   ]));
   await bridge.runForeignAsync(rt, effect);
-  expect(rt.errTag).toBe(23);
-  expect(rt.errObj).toBe(first);
+  expect(rt.errTag).toBe($ERR_TAG_INTERRUPT);
+  expect(rt.errObj).toBe(undefined);
   expect(rt.toExit(undefined)).toEqual({ _tag: "Failure", cause: { reasons: [
     { _tag: "Fail", error: first },
     { _tag: "Fail", error: second },

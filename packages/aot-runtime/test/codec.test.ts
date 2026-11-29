@@ -511,4 +511,160 @@ describe("$SABCodec layout-driven encode/decode", () => {
     writer.encode(label, 64, { text: "shared", size: 3 });
     expect(reader.decode(label, 64)).toEqual({ $tag: 22, text: "shared", size: 3 });
   });
+
+  test("malformed UTF-8 decodes with the conforming replacement rules", () => {
+    const overlong = new Uint8Array([0xc0, 0x80]);
+    expect($utf8Read(overlong, 0, 2)).toBe("\ufffd\ufffd");
+    expect($utf8Read(overlong, 0, 2)).not.toContain("\u0000");
+    // An overlong "/" (E0 80 AF), an encoded surrogate (ED A0 80) and a truncated 4-byte lead.
+    expect($utf8Read(new Uint8Array([0xe0, 0x80, 0xaf]), 0, 3)).toBe("\ufffd\ufffd\ufffd");
+    expect($utf8Read(new Uint8Array([0xed, 0xa0, 0x80]), 0, 3)).toBe("\ufffd\ufffd\ufffd");
+    expect($utf8Read(new Uint8Array([0x61, 0xf0, 0x9f]), 0, 3)).toBe("a\ufffd");
+    // Code points above U+10FFFF are not decoded.
+    expect($utf8Read(new Uint8Array([0xf4, 0x90, 0x80, 0x80]), 0, 4)).toBe("\ufffd\ufffd\ufffd\ufffd");
+    // A leading byte order mark is data, not a signature.
+    expect($utf8Read(new Uint8Array([0xef, 0xbb, 0xbf, 0x61]), 0, 4)).toBe("\ufeffa");
+    const buffer = sab(64);
+    const codec = new $SABCodec(buffer);
+    codec.bytes.set([0xc0, 0x80], 32);
+    codec.writeInt32(0, 32);
+    codec.writeInt32(4, 2);
+    expect(codec.readString(0)).toBe("\ufffd\ufffd");
+  });
+
+  test("$utf8Read rejects a range outside the byte array", () => {
+    const bytes = new Uint8Array(8);
+    expect(() => $utf8Read(bytes, -1, 2)).toThrow(RangeError);
+    expect(() => $utf8Read(bytes, 0, -1)).toThrow(RangeError);
+    expect(() => $utf8Read(bytes, 4, 5)).toThrow(RangeError);
+    expect(() => $utf8Read(bytes, 0.5, 1)).toThrow(RangeError);
+    expect($utf8Read(bytes, 8, 0)).toBe("");
+  });
+});
+
+describe("$SABCodec arena bounds", () => {
+  const HEADER = 64;
+
+  function bounded(): $SABCodec {
+    return new $SABCodec(sab(256), 128, 256);
+  }
+
+  function point(codec: $SABCodec, slot: number, ptr: number, len: number): void {
+    codec.writeInt32(slot, ptr);
+    codec.writeInt32(slot + 4, len);
+  }
+
+  test("the constructor and setArena reject bounds outside the buffer", () => {
+    expect(() => new $SABCodec(sab(64), -8, 64)).toThrow(RangeError);
+    expect(() => new $SABCodec(sab(64), 32, 16)).toThrow(RangeError);
+    expect(() => new $SABCodec(sab(64), 0, 72)).toThrow(RangeError);
+    expect(() => new $SABCodec(sab(64), 0.5, 64)).toThrow(RangeError);
+    const codec = bounded();
+    expect(codec.arena).toBe(128);
+    expect(codec.arenaLimit).toBe(256);
+    expect(() => codec.setArena(120, 160)).toThrow(RangeError);
+    expect(() => codec.setArena(160, 264)).toThrow(RangeError);
+    expect(() => codec.setArena(200, 160)).toThrow(RangeError);
+    expect(() => codec.setArena(Number.NaN, 160)).toThrow(RangeError);
+    codec.setArena(160, 192);
+    expect(codec.arena).toBe(160);
+    expect(codec.arenaLimit).toBe(192);
+  });
+
+  test("readString rejects a pointer or length outside the arena", () => {
+    const codec = bounded();
+    const slot = HEADER;
+    const cases: Array<[number, number]> = [
+      [0, 4], // the control header
+      [HEADER, 8], // a fixed-stride slot
+      [127, 2], // straddles the arena start
+      [-8, 4], // negative pointer
+      [128, -1], // negative length
+      [250, 7], // runs past the arena end
+      [256, 1], // starts at the arena end
+      [INT32_MAX, INT32_MAX], // pointer + length overflows int32
+    ];
+    for (const [ptr, len] of cases) {
+      point(codec, slot, ptr, len);
+      expect(() => codec.readString(slot)).toThrow(RangeError);
+    }
+    point(codec, slot, 250, 6);
+    expect(codec.readString(slot)).toBe("\0".repeat(6));
+    point(codec, slot, 0, 0);
+    expect(codec.readString(slot)).toBe("");
+  });
+
+  test("array reads reject out-of-arena and misaligned pointers", () => {
+    const codec = bounded();
+    const slot = HEADER;
+    for (const [ptr, len] of [
+      [0, 4],
+      [128, -1],
+      [130, 1],
+      [252, 2],
+      [-4, 1],
+    ] as Array<[number, number]>) {
+      point(codec, slot, ptr, len);
+      expect(() => codec.readInt32Array(slot)).toThrow(RangeError);
+    }
+    for (const [ptr, len] of [
+      [0, 2],
+      [132, 1],
+      [248, 2],
+      [128, -3],
+    ] as Array<[number, number]>) {
+      point(codec, slot, ptr, len);
+      expect(() => codec.readFloat64Array(slot)).toThrow(RangeError);
+    }
+    point(codec, slot, 248, 2);
+    expect(Array.from(codec.readInt32Array(slot))).toEqual([0, 0]);
+    point(codec, slot, 0, 0);
+    expect(codec.readInt32Array(slot).length).toBe(0);
+    expect(codec.readFloat64Array(slot).length).toBe(0);
+  });
+
+  test("writes outside the write window throw and leave the bytes alone", () => {
+    const codec = bounded();
+    codec.setArena(160, 176);
+    const before = codec.bytes.slice();
+    expect(() => codec.writeString(HEADER, 0, "header")).toThrow(RangeError);
+    expect(() => codec.writeString(HEADER, 152, "below the window")).toThrow(RangeError);
+    expect(() => codec.writeString(HEADER, 168, "123456789")).toThrow(RangeError);
+    expect(() => codec.writeString(HEADER, 176, "x")).toThrow(RangeError);
+    expect(() => codec.writeInt32Array(HEADER, 168, new Int32Array(3))).toThrow(RangeError);
+    expect(() => codec.writeFloat64Array(HEADER, 160, new Float64Array(3))).toThrow(RangeError);
+    expect(() => codec.writeString(HEADER, 174, "\u20ac")).toThrow(RangeError);
+    expect(codec.bytes).toEqual(before);
+    expect(codec.writeString(HEADER, 168, "12345678")).toBe(176);
+    expect(codec.readString(HEADER)).toBe("12345678");
+    expect(codec.writeString(HEADER, 173, "\u20ac")).toBe(176);
+    expect(codec.readString(HEADER)).toBe("\u20ac");
+  });
+
+  test("two task windows over one buffer stay disjoint", () => {
+    const buffer = sab(256);
+    const a = new $SABCodec(buffer, 128, 256);
+    const b = new $SABCodec(buffer, 128, 256);
+    a.setArena(128, 160);
+    b.setArena(160, 192);
+    a.arena = a.writeString(64, a.arena, "a".repeat(32));
+    b.arena = b.writeString(72, b.arena, "b".repeat(32));
+    expect(() => a.writeString(80, a.arena, "!")).toThrow(RangeError);
+    expect(() => b.writeString(80, 128, "!")).toThrow(RangeError);
+    expect(() => b.writeString(80, b.arena, "!")).toThrow(RangeError);
+    expect(a.readString(72)).toBe("b".repeat(32));
+    expect(b.readString(64)).toBe("a".repeat(32));
+  });
+
+  test("encode confines variable-width fields to the window", () => {
+    const layout = $computeWireLayoutOf("Msg", 5, [{ name: "text", type: { kind: "string" } }]);
+    const codec = bounded();
+    codec.setArena(128, 136);
+    expect(() => codec.encode(layout, HEADER, { text: "123456789" })).toThrow(RangeError);
+    codec.encode(layout, HEADER, { text: "12345678" });
+    expect(codec.decode(layout, HEADER)).toEqual({ $tag: 5, text: "12345678" });
+    codec.writeInt32(HEADER + 4, 0);
+    codec.writeInt32(HEADER + 8, 16);
+    expect(() => codec.decode(layout, HEADER)).toThrow(RangeError);
+  });
 });

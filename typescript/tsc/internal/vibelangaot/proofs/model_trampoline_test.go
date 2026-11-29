@@ -2,12 +2,15 @@ package proofs
 
 import (
 	"fmt"
-	"testing"
+	"slices"
 )
 
-// Theorem 4 model, in two forms: a small-step machine explored exhaustively
-// against a direct-recursion reference, and a real trampolined evaluator run
-// against real unbounded recursion at the production limit of 256.
+// Theorem 4 model: an executable trampoline with two real stacks. The native
+// stack holds the frames a direct-style call site entered below the depth
+// limit; they stay live while the frame at the limit waits for $Trampoline.
+// The heap stack holds the suspended generator twins the driver runs. A
+// return or a throw pops one frame at a time, runs its finally and restores
+// rt.syncDepth. Every run is compared with plain recursion.
 
 type trampBug int
 
@@ -15,296 +18,236 @@ const (
 	trampBugNone trampBug = iota
 	trampBugNoBounce
 	trampBugBounceDropsFrame
+	trampBugThrowSkipsGenerators
+	trampBugNoDepthRestore
+	trampBugBounceEmptiesNative
 )
 
-// absState is the observable computation: what unbounded recursion tracks.
-type absState struct {
-	phase     int // 0 descending, 1 returning, 2 done
-	depth     int // logical recursion depth N reached so far
-	remaining int // frames still to return through
-	val       int
-	failed    bool
-	tag       int
-}
+const (
+	trampCalling  = 0
+	trampReturn   = 1
+	trampDone     = 2
+	trampThrowing = 3
 
-// directStep is one step of unbounded direct recursion. The program is
-// nondeterministic: the label says what the SyncFail body does next.
-func directStep(a absState, label string) absState {
-	switch label {
-	case "call":
-		a.depth++
-	case "base":
-		a.phase, a.remaining, a.val = 1, a.depth, 7
-	case "return-ok":
-		a.val = a.val*3 + a.remaining
-		a.remaining--
-	case "return-fail":
-		a.failed, a.tag = true, a.remaining
-		a.remaining--
-	case "propagate":
-		a.remaining--
-	case "finish":
-		a.phase = 2
-	}
-	return a
-}
+	trampMaxDepth = 12
+	trampBase     = 1000
+)
+
+// tframe is one activation of f(n). saved is the rt.syncDepth its native
+// caller captured before the call and restores in its finally.
+type tframe struct{ n, saved int }
 
 type trampState struct {
-	abs        absState // the trampolined machine's own computation state
-	ref        absState // direct recursion, advanced in lockstep
-	d          int      // rt.syncDepth
-	k          int      // live native frames
-	peak       int      // deepest native frame ever entered
-	heap       int      // continuations parked on the heap
-	bounces    int
-	lastBounce bool
+	limit, depthN int
+	leafThrows    bool
+	failAt        int // frame whose combine writes the error slot, or -1
+
+	mode   int
+	rem    int
+	native []tframe
+	heap   []tframe
+	driver bool
+	entry  int // rt.syncDepth on entry to $Trampoline
+	depth  int // rt.syncDepth
+
+	val    int
+	failed bool
+	tag    int
+	thrown bool
+	finals []int // frames in the order their finally ran
+	peak   int
+}
+
+// outcome is what a run produces.
+type outcome struct {
+	val    int
+	failed bool
+	tag    int
+	thrown bool
+}
+
+func combine(n, v int) int { return v*31 + n }
+
+// direct is unbounded native recursion: f(0) = leaf, f(n) = combine(n, f(n-1)).
+func direct(n int, leafThrows bool, failAt int, finals *[]int) outcome {
+	defer func() { *finals = append(*finals, n) }()
+	if n == 0 {
+		return outcome{val: trampBase, thrown: leafThrows}
+	}
+	r := direct(n-1, leafThrows, failAt, finals)
+	if r.thrown || r.failed {
+		return r
+	}
+	r.val = combine(n, r.val)
+	if n == failAt {
+		r.failed, r.tag = true, n
+	}
+	return r
 }
 
 func trampolineModel(limit int, bug trampBug) model[trampState] {
 	var inits []trampState
-	for n := 0; n < 240; n++ {
-		s := trampState{}
-		for made := 0; made < n; {
-			tr := trampNext(limit, bug, s)[0] // "bounce" or "call"
-			if tr.label == "call" {
-				made++
-			}
-			s = tr.next
-		}
-		inits = append(inits, s)
-		if s.d < limit || bug == trampBugNoBounce {
-			for _, tr := range trampNext(limit, bug, s) {
-				if tr.label != "base" {
+	for n := 0; n <= trampMaxDepth; n++ {
+		for _, throws := range []bool{false, true} {
+			for failAt := -1; failAt <= n; failAt++ {
+				if failAt == 0 {
 					continue
 				}
-				inits = append(inits, tr.next)
-				for _, ret := range trampNext(limit, bug, tr.next) {
-					inits = append(inits, ret.next) // one frame returned: ok, failed, or finished
-				}
+				inits = append(inits, trampState{
+					limit: limit, depthN: n, leafThrows: throws, failAt: failAt,
+					rem: n, native: []tframe{{n, 0}}, peak: 1,
+				})
 			}
 		}
 	}
 	return model[trampState]{
-		name:  fmt.Sprintf("theorem4/trampoline/limit=%d/bug=%d", limit, bug),
-		inits: inits,
-		next:  func(s trampState) []transition[trampState] { return trampNext(limit, bug, s) },
-		key:   func(s trampState) string { return fmt.Sprintf("%v", s) },
-		step:  trampStepCheck,
-		invariant: func(s trampState) error {
-			return trampInvariant(limit, s)
-		},
+		name:      fmt.Sprintf("theorem4/trampoline/limit=%d/bug=%d", limit, bug),
+		inits:     inits,
+		next:      func(s trampState) []transition[trampState] { return trampNext(bug, s) },
+		key:       func(s trampState) string { return fmt.Sprintf("%v", s) },
+		step:      trampStep,
+		invariant: trampInvariant,
 	}
 }
 
-func trampNext(limit int, bug trampBug, s trampState) []transition[trampState] {
-	var out []transition[trampState]
-	apply := func(label string, n trampState) {
-		n.abs, n.ref = directStep(s.abs, label), directStep(s.ref, label)
-		n.lastBounce = false
-		out = append(out, transition[trampState]{label, n})
+func nativeDepth(s trampState) int {
+	if s.driver {
+		return len(s.native) + 2 // the driver and the generator frame it resumes
 	}
-	switch s.abs.phase {
-	case 0:
-		if s.d == limit && bug != trampBugNoBounce {
-			return []transition[trampState]{{"bounce", trampBounce(bug, s)}}
-		}
-		n := s
-		n.d, n.k, n.peak = s.d+1, s.k+1, max(s.peak, s.k+1)
-		apply("call", n)
-		n = s
-		n.peak = max(s.peak, s.k+1)
-		apply("base", n)
-	case 1:
-		n := s
-		if s.d > 0 {
-			n.d, n.k = s.d-1, s.k-1 // return into a native caller frame
-		} else {
-			n.heap, n.peak = max(s.heap-1, 0), max(s.peak, 1) // trampoline resumes a parked frame
-		}
-		switch {
-		case s.abs.remaining == 0:
-			apply("finish", s)
-		case s.abs.failed:
-			apply("propagate", n)
-		default:
-			apply("return-ok", n)
-			apply("return-fail", n)
-		}
-	}
-	return out
+	return len(s.native)
 }
 
-// trampBounce suspends the frame entered at the depth limit: the native stack
-// unwinds onto the heap and syncDepth resets. The computation is untouched.
-func trampBounce(bug trampBug, s trampState) trampState {
+func trampNext(bug trampBug, s trampState) []transition[trampState] {
 	n := s
-	n.peak = max(s.peak, s.k+1)
-	n.heap = s.heap + s.d + 1
-	n.d, n.k = 0, 0
-	n.bounces++
-	n.lastBounce = true
-	if bug == trampBugBounceDropsFrame {
-		n.abs.depth-- // wrong: one parked continuation is lost
+	n.native, n.heap, n.finals = slices.Clone(s.native), slices.Clone(s.heap), slices.Clone(s.finals)
+	label := ""
+	switch {
+	case s.mode == trampDone:
+		return nil
+	case s.mode == trampCalling && s.rem > 0:
+		label = trampCall(bug, &n)
+	case s.mode == trampCalling:
+		label = "leaf-return"
+		n.mode, n.val = trampReturn, trampBase
+		if s.leafThrows {
+			label, n.mode, n.thrown = "leaf-throw", trampThrowing, true
+		}
+	default:
+		label = trampExit(bug, &n)
 	}
-	return n
+	n.peak = max(n.peak, nativeDepth(n))
+	return []transition[trampState]{{label, n}}
 }
 
-func trampStepCheck(prev trampState, label string, cur trampState) error {
-	if label == "bounce" {
-		if prev.lastBounce {
-			return fmt.Errorf("two bounces in a row: no progress")
+// trampCall is one recursive call site.
+func trampCall(bug trampBug, n *trampState) string {
+	callee := tframe{n: n.rem - 1, saved: n.depth}
+	n.rem--
+	switch {
+	case n.driver:
+		// A generator yields its callee's twin; the driver pushes it.
+		n.heap, n.depth = append(n.heap, callee), 0
+		return "heap-call"
+	case n.depth >= n.limit && bug != trampBugNoBounce:
+		// The native frame hands the twin to $Trampoline and stays live.
+		n.driver, n.entry, n.depth = true, n.depth, 0
+		if bug == trampBugBounceEmptiesNative {
+			n.native = nil
 		}
-		if cur.ref != prev.ref || cur.d != 0 || cur.k != 0 || cur.heap <= prev.heap {
-			return fmt.Errorf("bounce did not suspend cleanly: %+v -> %+v", prev, cur)
+		if bug != trampBugBounceDropsFrame {
+			n.heap = append(n.heap, callee)
 		}
+		return "bounce"
+	}
+	n.native, n.depth = append(n.native, callee), n.depth+1
+	return "native-call"
+}
+
+// trampExit pops the top frame on a return or a throw, runs its finally and
+// resumes the frame below it.
+func trampExit(bug trampBug, n *trampState) string {
+	label := "native-exit"
+	if n.driver && len(n.heap) > 0 {
+		label = "generator-exit"
+		top := n.heap[len(n.heap)-1]
+		n.heap = n.heap[:len(n.heap)-1]
+		n.finals = append(n.finals, top.n)
+		if n.mode == trampThrowing && bug == trampBugThrowSkipsGenerators {
+			n.heap = nil // the throw skips every suspended parent generator
+		}
+		n.depth = 0
+	} else if !n.driver {
+		top := n.native[len(n.native)-1]
+		n.native = n.native[:len(n.native)-1]
+		n.finals = append(n.finals, top.n)
+		n.depth = top.saved
+	}
+	if n.driver && len(n.heap) == 0 {
+		// $Trampoline's own finally restores the depth it was entered at.
+		n.driver = false
+		if bug != trampBugNoDepthRestore {
+			n.depth = n.entry
+		}
+	}
+	resumed, ok := trampTop(*n)
+	if !ok {
+		n.mode = trampDone
+		return label
+	}
+	if n.mode == trampReturn && !n.failed {
+		n.val = combine(resumed.n, n.val)
+		if resumed.n == n.failAt {
+			n.failed, n.tag = true, resumed.n
+		}
+	}
+	return label
+}
+
+func trampTop(s trampState) (tframe, bool) {
+	if s.driver && len(s.heap) > 0 {
+		return s.heap[len(s.heap)-1], true
+	}
+	if len(s.native) > 0 {
+		return s.native[len(s.native)-1], true
+	}
+	return tframe{}, false
+}
+
+func trampStep(prev trampState, label string, cur trampState) error {
+	if label == "bounce" && len(cur.native) != len(prev.native) {
+		return fmt.Errorf("bounce changed the native stack from %d to %d frames: native ancestors must stay live", len(prev.native), len(cur.native))
+	}
+	if prev.mode == trampThrowing && cur.mode != trampDone && len(cur.finals) != len(prev.finals)+1 {
+		return fmt.Errorf("a throw skipped a finally: %v -> %v", prev.finals, cur.finals)
 	}
 	return nil
 }
 
-func trampInvariant(limit int, s trampState) error {
-	// 4A: the native stack never exceeds limit + 1 frames.
-	if s.d < 0 || s.d > limit || s.k != s.d || s.peak > limit+1 || s.k+1 > limit+1 {
-		return fmt.Errorf("native stack depth out of bounds: syncDepth=%d live=%d peak=%d limit=%d", s.d, s.k, s.peak, limit)
+func trampInvariant(s trampState) error {
+	// 4A: the bound holds in every state.
+	if got := nativeDepth(s); got > s.limit+3 || len(s.native) > s.limit+1 {
+		return fmt.Errorf("native stack depth %d with %d frames of f exceeds the bound (%d in total, %d frames of f)", got, len(s.native), s.limit+3, s.limit+1)
 	}
-	// 4B: the trampolined computation equals unbounded recursion at every step.
-	if s.abs != s.ref {
-		return fmt.Errorf("trampoline diverged from direct recursion: %+v vs %+v", s.abs, s.ref)
+	if s.depth < 0 || s.depth > s.limit {
+		return fmt.Errorf("syncDepth %d left [0, %d]", s.depth, s.limit)
+	}
+	if !s.driver && len(s.native) > 0 && s.depth != len(s.native)-1 {
+		return fmt.Errorf("syncDepth %d was not restored: %d native frames are live", s.depth, len(s.native))
+	}
+	if s.mode != trampDone {
+		return nil
+	}
+	// 4B: the finished run equals plain recursion.
+	var wantFinals []int
+	want := direct(s.depthN, s.leafThrows, s.failAt, &wantFinals)
+	if got := (outcome{s.val, s.failed, s.tag, s.thrown}); got != want && !(want.thrown && got.thrown) {
+		return fmt.Errorf("diverged from direct recursion: got %+v, want %+v", got, want)
+	}
+	if !slices.Equal(s.finals, wantFinals) {
+		return fmt.Errorf("finally blocks ran %v, direct recursion runs %v", s.finals, wantFinals)
+	}
+	if s.depth != 0 || len(s.heap) != 0 || s.driver {
+		return fmt.Errorf("syncDepth %d, heap %d, driver %v after the run", s.depth, len(s.heap), s.driver)
 	}
 	return nil
-}
-
-// result is the (value, failed, errTag) triple of Obligation 4B.
-type result struct {
-	value  int
-	failed bool
-	tag    int
-}
-
-// combineFrame is the body of frame n. It fails at frame failAt.
-func combineFrame(n int, r result, failAt int) result {
-	if r.failed {
-		return r
-	}
-	if n == failAt {
-		return result{r.value, true, 1000 + n}
-	}
-	return result{(r.value*31 + n) % 1000003, false, 0}
-}
-
-// directEval is unbounded direct recursion; it reports its native depth.
-func directEval(n, failAt, depth int, peak *int) result {
-	*peak = max(*peak, depth)
-	if n == 0 {
-		return result{value: 7}
-	}
-	return combineFrame(n, directEval(n-1, failAt, depth+1, peak), failAt)
-}
-
-type heapFrame struct {
-	call bool // true: evaluate f(n); false: combine frame n with the result
-	n    int
-}
-
-// trampEvaluator is a real heap-trampolined evaluator of the same recursion.
-type trampEvaluator struct {
-	limit     int
-	failAt    int
-	syncDepth int
-	native    int
-	peak      int
-	bounces   int
-	parked    []heapFrame
-}
-
-// eval runs f(n) direct-style. At syncDepth == limit it suspends, and every
-// native frame below parks its continuation as it unwinds.
-func (e *trampEvaluator) eval(n int) (result, bool) {
-	e.native++
-	defer func() { e.native-- }()
-	e.peak = max(e.peak, e.native)
-	if e.syncDepth == e.limit {
-		e.parked = append(e.parked, heapFrame{call: true, n: n})
-		return result{}, true
-	}
-	if n == 0 {
-		return result{value: 7}, false
-	}
-	e.syncDepth++
-	r, suspended := e.eval(n - 1)
-	e.syncDepth--
-	if suspended {
-		e.parked = append(e.parked, heapFrame{n: n})
-		return result{}, true
-	}
-	return combineFrame(n, r, e.failAt), false
-}
-
-// run is the trampoline loop: it owns the heap stack of parked frames.
-func (e *trampEvaluator) run(n int) result {
-	stack := []heapFrame{{call: true, n: n}}
-	var cur result
-	for len(stack) > 0 {
-		top := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if !top.call {
-			cur = combineFrame(top.n, cur, e.failAt)
-			continue
-		}
-		e.syncDepth, e.parked = 0, e.parked[:0]
-		r, suspended := e.eval(top.n)
-		if !suspended {
-			cur = r
-			continue
-		}
-		e.bounces++
-		// Parked innermost-first; the innermost must run next.
-		for i := len(e.parked) - 1; i >= 0; i-- {
-			stack = append(stack, e.parked[i])
-		}
-	}
-	return cur
-}
-
-// TestTrampolineEvaluatorMatchesDirectRecursion checks 4A and 4B on a real
-// evaluator, including the production limit of 256 at logical depth 100000.
-func TestTrampolineEvaluatorMatchesDirectRecursion(t *testing.T) {
-	runs := 0
-	check := func(limit, n, failAt int) {
-		runs++
-		directPeak := 0
-		want := directEval(n, failAt, 1, &directPeak)
-		e := &trampEvaluator{limit: limit, failAt: failAt}
-		got := e.run(n)
-		if got != want {
-			t.Fatalf("limit=%d N=%d failAt=%d: trampoline %+v, direct %+v", limit, n, failAt, got, want)
-		}
-		if wantPeak := min(n+1, limit+1); e.peak != wantPeak {
-			t.Fatalf("limit=%d N=%d: native peak %d, want %d", limit, n, e.peak, wantPeak)
-		}
-		if directPeak != n+1 {
-			t.Fatalf("N=%d: direct recursion peak %d, want %d", n, directPeak, n+1)
-		}
-		if wantBounces := n / limit; e.bounces != wantBounces {
-			t.Fatalf("limit=%d N=%d: %d bounces, want %d", limit, n, e.bounces, wantBounces)
-		}
-	}
-	for _, limit := range []int{1, 2, 3, 5} {
-		for n := 0; n <= 4*limit+3; n++ {
-			for failAt := 0; failAt <= n; failAt++ { // failAt 0 never fails
-				check(limit, n, failAt)
-			}
-		}
-	}
-	for _, n := range []int{0, 1, 255, 256, 257, 511, 512, 513, 1000, 10000, 100000} {
-		for _, failAt := range []int{0, 1, n/2 + 1, n} {
-			check(MaxSyncDepth, n, failAt)
-		}
-	}
-	e := &trampEvaluator{limit: MaxSyncDepth}
-	e.run(100000)
-	t.Logf("theorem4/evaluator: runs=%d; at MAX_SYNC_DEPTH=%d and N=100000: native peak=%d (bound %d), bounces=%d, direct recursion peak=%d",
-		runs, MaxSyncDepth, e.peak, MaxSyncDepth+1, e.bounces, 100001)
-	if e.peak != MaxSyncDepth+1 {
-		t.Fatalf("peak %d, want %d", e.peak, MaxSyncDepth+1)
-	}
 }

@@ -1,11 +1,11 @@
 package proofs
 
-import (
-	"fmt"
-	"slices"
-)
+import "slices"
 
-// Theorem 1 model: an executable $EffectRT error slot with a save stack.
+// Theorem 1 model: the rt.ts $EffectRT error slot (pkgRT) and the emitted
+// bunemit/rtlib/core.go one (emRT) run side by side against an abstract Cause
+// (the spec log). Both runtimes are transcribed operation by operation; the
+// transition system that drives them is in model_error_slot_check_test.go.
 
 type slotBug int
 
@@ -15,205 +15,265 @@ const (
 	slotBugMergeDropsLater
 	slotBugMergeReversed
 	slotBugSharedLog
+	slotBugSecondFailOverwrites
+	slotBugRestoreClearsDefects
+	slotBugRestoreLivePayload
+	slotBugBoxKeepsDefects
+	slotBugLaterFailOutranksDie
 )
 
-// reason is one Cause reason. stamp is a ghost logical clock value.
+const (
+	tagDie       = -1
+	tagInterrupt = -2
+)
+
+// reason is one Cause reason: kind 'F' fail, 'D' die, 'I' interrupt.
 type reason struct {
-	kind  byte // 'F' fail, 'D' die
-	tag   int
-	val   int
-	stamp int
+	kind byte
+	tag  int
+	val  int
 }
 
-type errState struct {
+func rank(r reason) int {
+	switch r.kind {
+	case 'D':
+		return 3
+	case 'I':
+		return 2
+	}
+	return 1
+}
+
+// primaryOf is the class rule: first Die, else first Interrupt, else first Fail.
+func primaryOf(log []reason) reason {
+	best := log[0]
+	for _, r := range log[1:] {
+		if rank(r) > rank(best) {
+			best = r
+		}
+	}
+	return best
+}
+
+// registers returns the (errTag, errObj) a primary reason is stored as.
+func registers(r reason) (int, int) {
+	switch r.kind {
+	case 'F':
+		return r.tag, r.val
+	case 'D':
+		return tagDie, r.val
+	}
+	return tagInterrupt, 0
+}
+
+func lowerTag(t int) bool { return t == tagDie || t == tagInterrupt }
+
+// pkgRT is rt.ts: unboxed when failed with no defects, boxed otherwise.
+type pkgRT struct {
 	failed bool
 	tag    int
-	val    int
+	obj    int
 	log    []reason
 }
 
-func (e errState) equal(o errState) bool {
-	return e.failed == o.failed && e.tag == o.tag && e.val == o.val && slices.Equal(e.log, o.log)
+func (r pkgRT) reasons() []reason {
+	switch {
+	case !r.failed:
+		return nil
+	case len(r.log) != 0:
+		return r.log
+	}
+	return []reason{{'F', r.tag, r.obj}}
 }
 
-func (e errState) clone() errState {
-	e.log = slices.Clone(e.log)
-	return e
+type pkgImpl struct{ bug slotBug }
+
+// then is reasons().concat(x): a fresh array, never an in-place append.
+func (pkgImpl) then(r pkgRT, x reason) []reason {
+	return append(slices.Clone(r.reasons()), x)
 }
 
-const dieTag = -1
-
-// slotImpl is the runtime under test. bug selects a deliberately wrong variant.
-type slotImpl struct{ bug slotBug }
-
-func (im slotImpl) extend(log []reason, r reason) []reason {
-	return append(slices.Clone(log), r)
-}
-
-func (im slotImpl) fail(e errState, t, v, stamp int) errState {
-	return errState{true, t, v, im.extend(e.log, reason{'F', t, v, stamp})}
-}
-
-func (im slotImpl) die(e errState, v, stamp int) errState {
-	out := errState{true, dieTag, v, im.extend(e.log, reason{'D', dieTag, v, stamp})}
-	if e.failed {
-		out.tag, out.val = e.tag, e.val
+func (im pkgImpl) fail(r pkgRT, t, v int) pkgRT {
+	if !r.failed {
+		return pkgRT{true, t, v, r.log}
+	}
+	out := pkgRT{true, r.tag, r.obj, im.then(r, reason{'F', t, v})}
+	if im.bug == slotBugSecondFailOverwrites {
+		out.tag, out.obj = t, v
 	}
 	return out
 }
 
-func (im slotImpl) clear(errState) errState {
-	return errState{}
-}
-
-// frameAfterRaise returns the save stack after an inner raise. The correct
-// runtime leaves it alone; the shared-log variant lets the raise overwrite
-// the first reason of the innermost saved frame, as an aliased array would.
-func (im slotImpl) frameAfterRaise(frames []errState, r reason) []errState {
-	n := len(frames)
-	if im.bug != slotBugSharedLog || n == 0 || len(frames[n-1].log) == 0 {
-		return frames
+func (im pkgImpl) die(r pkgRT, d int) pkgRT {
+	if !r.failed {
+		return pkgRT{true, tagDie, d, []reason{{'D', 0, d}}}
 	}
-	out := slices.Clone(frames)
-	out[n-1].log = slices.Clone(out[n-1].log)
-	out[n-1].log[0] = r
+	out := pkgRT{true, r.tag, r.obj, im.then(r, reason{'D', 0, d})}
+	if r.tag != tagDie {
+		out.tag, out.obj = tagDie, d
+	}
 	return out
 }
 
-func (im slotImpl) restore(cur, saved errState) errState {
-	if im.bug == slotBugNoRestore {
+func (im pkgImpl) interrupt(r pkgRT, f int) pkgRT {
+	if !r.failed {
+		return pkgRT{true, tagInterrupt, 0, []reason{{'I', 0, f}}}
+	}
+	out := pkgRT{true, r.tag, r.obj, im.then(r, reason{'I', 0, f})}
+	if !lowerTag(r.tag) {
+		out.tag, out.obj = tagInterrupt, 0
+	}
+	return out
+}
+
+func (im pkgImpl) restore(cur, saved pkgRT) pkgRT {
+	switch im.bug {
+	case slotBugNoRestore:
 		return cur
+	case slotBugRestoreClearsDefects:
+		saved.log = nil
 	}
+	saved.log = slices.Clone(saved.log)
 	return saved
 }
 
-func (im slotImpl) merge(cur, saved errState) errState {
-	out := errState{failed: saved.failed || cur.failed, tag: cur.tag, val: cur.val}
-	if saved.failed {
-		out.tag, out.val = saved.tag, saved.val
+// merge is mergeFailure(other): other happened first.
+func (im pkgImpl) merge(cur, other pkgRT) pkgRT {
+	if !other.failed {
+		return cur
+	}
+	if !cur.failed {
+		return im.restore(cur, other)
+	}
+	out := pkgRT{true, cur.tag, cur.obj, slices.Concat(other.reasons(), cur.reasons())}
+	wins := other.tag == tagDie || !lowerTag(cur.tag) || other.tag == tagInterrupt && cur.tag != tagDie
+	if im.bug == slotBugLaterFailOutranksDie {
+		wins = !lowerTag(other.tag) || lowerTag(cur.tag) && (other.tag == tagDie || cur.tag == tagInterrupt)
+	}
+	if wins {
+		out.tag, out.obj = other.tag, other.obj
 	}
 	switch im.bug {
 	case slotBugMergeDropsLater:
-		out.log = slices.Clone(saved.log)
+		out.log = slices.Clone(other.reasons())
 	case slotBugMergeReversed:
-		out.log = slices.Concat(cur.log, saved.log)
-	default:
-		out.log = slices.Concat(saved.log, cur.log)
+		out.log = slices.Concat(cur.reasons(), other.reasons())
 	}
 	return out
 }
 
-// slotState is the model state: the live slot, the runtime's save stack, and
-// ghost deep copies of each frame taken at save time.
-type slotState struct {
-	rt     errState
-	frames []errState
-	ghost  []errState
-	clock  int
+// box is the emitted error object: tag 0 is $NO_ERROR.
+type box struct{ tag, val int }
+
+// emRT is the emitted runtime: clear() leaves obj and log stale; an inline
+// register throw writes tag and pay and leaves obj = $NO_ERROR.
+type emRT struct {
+	failed bool
+	tag    int
+	obj    box
+	pay    int
+	log    []reason
 }
 
-func errorSlotModel(bug slotBug) model[slotState] {
-	im := slotImpl{bug}
-	return model[slotState]{
-		name:      fmt.Sprintf("theorem1/error-slot/bug=%d", bug),
-		inits:     slotInits(im),
-		next:      func(s slotState) []transition[slotState] { return slotNext(im, s) },
-		key:       func(s slotState) string { return fmt.Sprintf("%v|%v", s.rt, s.frames) },
-		step:      slotStep,
-		invariant: slotInvariant,
+type emImpl struct{ bug slotBug }
+
+// boxed is error(): rebuild a stale object and drop the stale reason log.
+func (im emImpl) boxed(e emRT) emRT {
+	if e.failed && e.obj.tag != e.tag {
+		e.obj = box{e.tag, e.pay}
+		if im.bug != slotBugBoxKeepsDefects {
+			e.log = nil
+		}
 	}
+	return e
 }
 
-// slotInits returns the clean state plus every state reachable from it in at
-// most two steps, so depth-5 exploration covers sequences of up to 7 steps.
-func slotInits(im slotImpl) []slotState {
-	inits := []slotState{{}}
-	frontier := inits
-	for round := 0; round < 2; round++ {
-		var next []slotState
-		for _, s := range frontier {
-			for _, tr := range slotNext(im, s) {
-				next = append(next, tr.next)
-			}
-		}
-		inits = append(inits, next...)
-		frontier = next
+func (im emImpl) reasons(e emRT) []reason {
+	if !e.failed {
+		return nil
 	}
-	return inits
+	b := im.boxed(e)
+	if len(b.log) != 0 {
+		return b.log
+	}
+	return []reason{{'F', b.tag, b.obj.val}}
 }
 
-func slotNext(im slotImpl, s slotState) []transition[slotState] {
-	var out []transition[slotState]
-	with := func(label string, rt errState, frames, ghost []errState) {
-		out = append(out, transition[slotState]{label, slotState{rt, frames, ghost, s.clock + 1}})
+func (im emImpl) fail(e emRT, t, v int) emRT {
+	if e.failed {
+		b := im.boxed(e)
+		b.log = append(slices.Clone(im.reasons(e)), reason{'F', t, v})
+		return b
 	}
-	if !s.rt.failed {
-		// Direct-style code raises only while not failed: after a failure,
-		// control goes straight to a handler or finalizer frame.
-		for _, tag := range []int{1, 2} {
-			raised := im.fail(s.rt, tag, 100+s.clock, s.clock)
-			with(fmt.Sprintf("fail(%d)", tag), raised, im.frameAfterRaise(s.frames, raised.log[len(raised.log)-1]), s.ghost)
-		}
-		with("die", im.die(s.rt, 200+s.clock, s.clock), s.frames, s.ghost)
-	} else {
-		with("catch", im.clear(s.rt), s.frames, s.ghost)
+	return emRT{true, t, box{t, v}, v, nil}
+}
+
+func (emImpl) throwInline(e emRT, t, v int) emRT {
+	return emRT{true, t, box{}, v, e.log}
+}
+
+func (im emImpl) die(e emRT, d int) emRT {
+	if !e.failed {
+		return emRT{true, tagDie, box{tagDie, d}, e.pay, []reason{{'D', 0, d}}}
 	}
-	// Enter a handler/finalizer frame: saveError then clear.
-	with("enter", im.clear(s.rt),
-		append(slices.Clone(s.frames), s.rt), append(slices.Clone(s.ghost), s.rt.clone()))
-	if n := len(s.frames); n > 0 {
-		top := s.frames[n-1]
-		if !s.rt.failed {
-			with("exit-restore", im.restore(s.rt, top), s.frames[:n-1], s.ghost[:n-1])
-		}
-		with("exit-merge", im.merge(s.rt, top), s.frames[:n-1], s.ghost[:n-1])
+	log := append(slices.Clone(im.reasons(e)), reason{'D', 0, d})
+	if e.tag != tagDie {
+		return emRT{true, tagDie, box{tagDie, d}, e.pay, log}
+	}
+	b := im.boxed(e)
+	b.log = log
+	return b
+}
+
+func (im emImpl) interrupt(e emRT, f int) emRT {
+	if !e.failed {
+		return emRT{true, tagInterrupt, box{tagInterrupt, 0}, e.pay, []reason{{'I', 0, f}}}
+	}
+	log := append(slices.Clone(im.reasons(e)), reason{'I', 0, f})
+	if e.tag > 0 {
+		return emRT{true, tagInterrupt, box{tagInterrupt, 0}, e.pay, log}
+	}
+	b := im.boxed(e)
+	b.log = log
+	return b
+}
+
+func (emImpl) clear(e emRT) emRT { e.failed, e.tag = false, 0; return e }
+
+func (im emImpl) save(e emRT) emRT {
+	if !e.failed {
+		return emRT{}
+	}
+	return im.boxed(e)
+}
+
+func (im emImpl) restore(e, s emRT) emRT {
+	out := emRT{s.failed, s.tag, s.obj, e.pay, s.log}
+	if s.failed && s.obj.tag > 0 && im.bug != slotBugRestoreLivePayload {
+		out.pay = s.obj.val
 	}
 	return out
 }
 
-func slotStep(prev slotState, label string, cur slotState) error {
-	n := len(prev.ghost)
-	switch label {
-	case "exit-restore":
-		// 1A: the outer state is back, bit for bit.
-		if !cur.rt.equal(prev.ghost[n-1]) {
-			return fmt.Errorf("restore did not reinstate the outer state: got %v, want %v", cur.rt, prev.ghost[n-1])
-		}
-	case "exit-merge":
-		saved := prev.ghost[n-1]
-		// 1B: no reason dropped, earlier reasons first.
-		if want := slices.Concat(saved.log, prev.rt.log); !slices.Equal(cur.rt.log, want) {
-			return fmt.Errorf("merged log %v, want chronological %v", cur.rt.log, want)
-		}
-		if saved.failed && (cur.rt.tag != saved.tag || cur.rt.val != saved.val || !cur.rt.failed) {
-			return fmt.Errorf("merge clobbered the primary slot: got (%d,%d), want (%d,%d)",
-				cur.rt.tag, cur.rt.val, saved.tag, saved.val)
-		}
-		if cur.rt.failed != (saved.failed || prev.rt.failed) {
-			return fmt.Errorf("merge lost the failed bit")
+func (im emImpl) merge(e, s emRT) emRT {
+	if !s.failed {
+		return e
+	}
+	if !e.failed {
+		return im.restore(e, s)
+	}
+	first := s.log
+	if len(first) == 0 {
+		first = []reason{{'F', s.tag, s.obj.val}}
+	}
+	merged := slices.Concat(first, im.reasons(e))
+	out := im.boxed(e)
+	out.log = merged
+	if s.tag == tagDie || e.tag > 0 || s.tag == tagInterrupt && e.tag != tagDie {
+		out.tag, out.obj = s.tag, s.obj
+		if s.obj.tag > 0 {
+			out.pay = s.obj.val
 		}
 	}
-	return nil
-}
-
-func slotInvariant(s slotState) error {
-	// Isolation: nothing the inner region does may alter a saved frame.
-	for i := range s.frames {
-		if !s.frames[i].equal(s.ghost[i]) {
-			return fmt.Errorf("saved frame %d was clobbered: %v, saved as %v", i, s.frames[i], s.ghost[i])
-		}
-	}
-	if s.rt.failed != (len(s.rt.log) > 0) {
-		return fmt.Errorf("failed=%v but log=%v", s.rt.failed, s.rt.log)
-	}
-	for i := 1; i < len(s.rt.log); i++ {
-		if s.rt.log[i-1].stamp >= s.rt.log[i].stamp {
-			return fmt.Errorf("log is not chronological: %v", s.rt.log)
-		}
-	}
-	// The slot always names the primary (first) reason.
-	if s.rt.failed && (s.rt.tag != s.rt.log[0].tag || s.rt.val != s.rt.log[0].val) {
-		return fmt.Errorf("slot (%d,%d) is not the primary reason %v", s.rt.tag, s.rt.val, s.rt.log[0])
-	}
-	return nil
+	return out
 }

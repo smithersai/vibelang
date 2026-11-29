@@ -8,7 +8,8 @@
 //     premise check and an unsatisfiable negated-goal check;
 //   - a Dafny module (*.dfy) stating the same obligations as lemmas, validated
 //     structurally here and verified by `dafny verify` when Dafny is installed;
-//   - an exhaustive finite-state exploration in model_check_test.go.
+//   - an exhaustive finite-state exploration (model_*_test.go), which runs
+//     the transcribed runtime operations and refutes seeded bugs.
 //
 // The package deliberately imports nothing from vibelangaot. The ABI constants
 // it needs are restated in abi.go and compared against the spec by hand.
@@ -70,11 +71,13 @@ func Theorems() []Theorem {
 			SMTFile: "error_slot.smt2", DafnyFile: "error_slot.dfy", DafnyModule: "ErrorSlot",
 			Obligations: []string{"1A", "1B"},
 			DafnyLemmas: []string{
-				"UnprotectedInnerFailClobbers", "NestedCatchPreservesOuter",
-				"RestoreIsolatesAnyInnerRun", "TwoLevelNestingRestoresBoth",
-				"InnerRecoveryLeavesNoResidue", "MergeBothFail", "MergeFailThenDie",
-				"MergeIsCompleteAndChronological", "MergeKeepsPrimarySlot",
+				"SecondFailKeepsFirstPrimary", "DieOutranksFail", "UnboxedAndBoxedAgree",
+				"NestedCatchPreservesOuter", "RestoreIsolatesAnyInnerRun",
+				"TwoLevelNestingRestoresBoth", "InnerRecoveryLeavesNoResidue",
+				"MergeBothFail", "MergeFailThenDie", "MergeDieThenFail",
+				"MergeIsCompleteAndChronological", "MergePrimaryFollowsClassRule",
 				"CleanFinalizerKeepsBodyFailure", "FinalizerFailureSurfaces",
+				"RestoreReloadsPayloadRegister",
 			},
 		},
 		{
@@ -82,8 +85,9 @@ func Theorems() []Theorem {
 			SMTFile: "scope_mask.smt2", DafnyFile: "scope_mask.dfy", DafnyModule: "ScopeMask",
 			Obligations: []string{"2A", "2B", "2C"},
 			DafnyLemmas: []string{
-				"CloseTo", "TraceIsDescending", "MaskedInterruptIsDeferred",
-				"PendingInterruptIsSticky", "DeliveryWhenMaskReachesZero",
+				"CloseTo", "SettlementPrecedesNextInvoke", "RestoreMaskIsAbsolute",
+				"RestoreMaskEqualsExitWhenBalanced", "MaskedInterruptIsDeferred",
+				"PendingInterruptIsNeverLost", "DeliveryWhenMaskReachesZero",
 				"NoDeliveryUnderOuterMask",
 			},
 		},
@@ -92,9 +96,10 @@ func Theorems() []Theorem {
 			SMTFile: "sendability.smt2", DafnyFile: "sendability.dfy", DafnyModule: "Sendability",
 			Obligations: []string{"3A", "3B"},
 			DafnyLemmas: []string{
-				"AcceptedCapturesAreSendable", "NoSharedMutableHeapReference",
+				"AcceptedReferencesAreSendable", "NoSharedMutableHeapReference",
 				"MutableCaptureIsRejected", "OutputSlicesAreDisjoint",
-				"OutputSlicesMissHeader", "AtomicCursorClaimsAreUnique",
+				"OutputSlicesMissHeader", "Int32CursorClaimsAreUnique",
+				"NextGenFlipsParity", "FenceIsInductive",
 				"CancelFlagIsMonotone", "CancelFlagStaysSet",
 				"EveryPollingWorkerObservesCancel",
 			},
@@ -105,7 +110,9 @@ func Theorems() []Theorem {
 			Obligations: []string{"4A", "4B"},
 			DafnyLemmas: []string{
 				"StackDepthIsBounded", "DirectRecursionIsUnbounded",
-				"LimitSuspendsAndResetsDepth", "TrampolineEqualsDirect", "TrampolineIsSafe",
+				"LimitSuspendsAndResetsDepth", "DeepFramesLiveOnTheHeap",
+				"TrampolineEqualsDirect", "EveryFinallyRunsOnce",
+				"ThrowUnwindsEveryFrame", "TrampolineIsSafe",
 			},
 		},
 	}
