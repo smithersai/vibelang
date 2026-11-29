@@ -63,6 +63,7 @@ VibeLang ships no quick fixes or codemods of its own before its first release; t
 | [73](0073-std-patterns.md) | `Experimental.Patterns` and `PACKAGE.vibe` | accepted 2026-11-23 (**standard library only — no compiler changes**) |
 | [74](0074-schema-data.md) | Serializable tagged unions (`schema data`) | accepted 2026-11-27 |
 | [75](0075-tagged-catch.md) | Concise tagged `catch` (`e catch { when ... }`) | accepted 2026-11-27 |
+| [82](0082-machine-syntax-mode.md) | Machine representation mode and lossless human ↔ machine conversion | accepted 2026-11-28 |
 
 ## Acceptance
 

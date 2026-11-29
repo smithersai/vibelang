@@ -241,6 +241,10 @@ export const vipsSidebar = [
           {
             "text": "75. Concise tagged catch (e catch { when ... })",
             "link": "/vips/0075-tagged-catch"
+          },
+          {
+            "text": "82. Machine representation mode and lossless human ↔ machine conversion",
+            "link": "/vips/0082-machine-syntax-mode"
           }
         ]
       },
@@ -299,6 +303,30 @@ export const vipsSidebar = [
           {
             "text": "54. One consistent model for platform-specific code",
             "link": "/vips/0054-consistent-platform-code-open"
+          },
+          {
+            "text": "76. TSRX Typed JSX for @effect/ui (.vibex)",
+            "link": "/vips/0076-tsrx-typed-jsx"
+          },
+          {
+            "text": "77. Nominal brand and refinement where on schema",
+            "link": "/vips/0077-schema-brand-where"
+          },
+          {
+            "text": "78. First-class api declarations (export api Name { ... })",
+            "link": "/vips/0078-api-declarations"
+          },
+          {
+            "text": "79. defer scoped finalizers in effect code",
+            "link": "/vips/0079-defer-finalizers"
+          },
+          {
+            "text": "80. Compile-time checked sql\\...\\ tagged template queries",
+            "link": "/vips/0080-typesafe-sql"
+          },
+          {
+            "text": "81. Built-in zero-dependency multi-language native FFI (vibe:ffi & foreign)",
+            "link": "/vips/0081-native-ffi"
           }
         ]
       }

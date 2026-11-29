@@ -25,6 +25,7 @@ import { CopyPromptButton } from '../components/CopyPromptButton'
         <CopyPromptButton />
         <HomePage.Button href="/play">Playground</HomePage.Button>
         <HomePage.Button href="/001-onboarding">Docs</HomePage.Button>
+        <HomePage.Button href="/business">Business &amp; FDE</HomePage.Button>
         <HomePage.Button href="https://github.com/smithersai/vibelang">GitHub</HomePage.Button>
       </div>
     </div>
@@ -74,7 +75,7 @@ import { CopyPromptButton } from '../components/CopyPromptButton'
 
 ## Overview
 
-Vibe (published on npm as `vibelang`) brings **compiler-checked soundness**, **zero-ceremony Effect syntax**, and **AI-era reliability** to TypeScript, built on [Effect](https://effect.website). Every expected failure, dependency, stream, and state transition stays in the type system where both humans and coding agents get instant compiler feedback instead of silent runtime drift. The compiler emits ordinary Effect JavaScript and `.d.vibe.ts` declarations, so `.ts` files, npm packages, and the rest of the TypeScript ecosystem stay one import away.
+Vibe (published on npm as `vibelang`) brings **compiler-checked soundness**, **zero-ceremony Effect syntax**, and **AI-era reliability** to TypeScript, built on [Effect](https://effect.website) — **without losing TypeScript's shared tooling**. Every expected failure, dependency, stream, and state transition stays in the type system where both humans and coding agents get instant compiler feedback instead of silent runtime drift. Because the compiler forks TypeScript 7, checks `.vibe` and `.ts` in one program, and emits ordinary Effect JavaScript, source maps, and `.d.vibe.ts` declarations, `.ts` files, npm packages, and your existing TypeScript toolchain stay first-class.
 
 <figure className="vibe-video"><video controls preload="metadata" playsInline poster="/videos/runthrough.jpg"><source src="/videos/runthrough.mp4" type="video/mp4" /></video><figcaption>Vibe in three minutes</figcaption></figure>
 
@@ -181,9 +182,18 @@ Both programs print `Hello, Ada`, and both run on Effect. `error` declares the t
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/effect-three-channels.svg" alt="Every Effect carries three compile-time channels: Success (A), Expected Errors (E), and Required Services (R)" /><img className="vibe-diagram__dark" src="/diagrams/effect-three-channels-dark.svg" alt="Every Effect carries three compile-time channels: Success (A), Expected Errors (E), and Required Services (R)" /><figcaption>Every Effect carries three compile-time channels: Success (A), Expected Errors (E), and Required Services (R)</figcaption></figure>
 
+### A language that keeps shared tooling
+
+The traditional objection to a language extension or DSL is that new syntax cuts you off from the host ecosystem's editors, linters, formatters, bundlers, debuggers, and package consumers. Vibe is architected specifically to solve that tradeoff:
+
+- **One compiler for `.vibe` and `.ts`:** Forked from the TypeScript 7 compiler, `vibelang` checks mixed `.vibe` and `.ts` programs together and emits ordinary Effect JavaScript, standard v3 [source maps](/setup/source-maps), and `.d.vibe.ts` declarations — so stock `tsc`, `vue-tsc`, TypeDoc, and npm consumers read Vibe modules as ordinary Effect functions.
+- **Shared editors and IDE features:** The compiler runs as a native language server for [VS Code and Cursor](/setup/vscode), [Neovim](/setup/neovim), [Zed](/setup/zed), and [other LSP editors](/setup/other-editors), with cross-file hover, completions, diagnostics, formatting, and go-to-definition across `.vibe` and `.ts`.
+- **Shared linters, formatters, and analysis:** First-party adapters and TypeScript projection plug `.vibe` into [ESLint, Oxlint, Knip, and ast-grep](/setup/developer-tools), while one shared formatter backs `vibelang format`, [dprint](/setup/formatting), Prettier (`vibelang/prettier`), and the LSP using your existing config.
+- **Shared bundlers, frameworks, runtimes, and tests:** `vibelang-vite` covers [Vite and Vitest](/setup/vite) (including HMR, React, Vue, Svelte, and coverage), `vibelang-unplugin` covers webpack, Rspack, Rollup, Rolldown, esbuild, and `Bun.build`, `vibelang/metro` and `vibelang/babel` cover React Native and the React Compiler, and `vibelang/register` and `vibelang/bun` run source directly in Node and Bun with `.vibe` stack traces and V8 debugger breakpoints.
+
 ### TypeScript stays one step away
 
-The compiler is a fork of the TypeScript 7 compiler. It checks `.vibe` and `.ts` files in one program and emits JavaScript plus a `.d.vibe.ts` declaration beside each `.vibe` file, so TypeScript imports Vibe functions as ordinary Effect functions. A `.ts` file can sit beside any `.vibe` file. Based on [Effect's Creating Effects](https://effect.website/docs/v4/getting-started/creating-effects#trypromise), this adapter wraps an `async` function from a `.ts` file:
+A `.ts` file can sit beside any `.vibe` file, and both import each other directly. Based on [Effect's Creating Effects](https://effect.website/docs/v4/getting-started/creating-effects#trypromise), this adapter wraps an `async` function from a `.ts` file:
 
 ```vibe
 import { fetchTodo } from "./todos.ts" // (id: number, signal: AbortSignal) => Promise<string>
@@ -210,10 +220,31 @@ Effect's functions and modules are in scope without imports. `error`, `service`,
 
 {/* token-headline:end */}
 
+### Built for both humans and coding agents
+
+Across 30 verified Effect 4 programs and 342 live cached-skill agent trials (zero fine-tuning), staying close to TypeScript beat both Effect 4 TypeScript verbosity and alien "agent-only" syntaxes:
+
+- **Shorter, cleaner code for humans:** Idiomatic `.vibe` uses **24.2% fewer tokens** (`4,688` vs `6,183` `o200k_base` tokens) and **27.5% fewer characters** across 30 complete Effect 4 programs, replacing `Effect.gen`, `yield*`, `pipe`, and class boilerplate with flat statements.
+- **No alien-syntax reasoning tax for agents:** Experimental indentation-delimited (`-42.9%` static tokens) and Lisp/S-expression (`-36.3%`) syntaxes shrank source files on paper, but caused reasoning models to spend up to **+412.5%** more thinking tokens (`2.6×` cost, `2.5×` slower) and cut small-model pass@1 from **90.9%** to **40.9%**. Because Vibe keeps TypeScript's familiar syntax, pretrained intuitions transfer intact — reaching **100% pass@2** on frontier models (`22/22` on `claude-sonnet-5-5`, `10/10` on `gpt-6.2-sol`) and **90.9% pass@1** on small models (`20/22` on `claude-haiku-5-5`).
+- **~6× faster edit-check feedback:** Native compilation checks `.vibe` in **108–135 ms** vs **693–800 ms** for `tsc --strict` and catches 18 of 30 realistic Effect failure modes at compile time. Removing the top two compiler friction points uncovered in round 1 pushed TypeScript-shaped Vibe to **95.5% pass@1** (`21/22`) on `claude-sonnet-5-5` and beat Effect 4 TypeScript on total output tokens (`-27.0%`), latency (`-22.3%`), and cost (`-12.9%`) on `gpt-6.2-sol`.
+
+Read the full data, methodology, and limits in [Benchmarks: humans and agents](/vibelang-features/benchmarks).
+
+### Human ↔ machine representation mode (`vibe convert`)
+
+Vibe ships two lossless surface views of the **exact same AST and compiled JavaScript**: readable human `.vibe` for code review and compact machine `.vibe` (`ef`/`ef*`, `unint`/`intr`, 1-space or flat indentation, BPE-tight spacing) that cuts tokens to **`-15.5%` vs human `.vibe` (`-35.9%` vs Effect 4 TS; `-38.0%` at `--indent=0`)** while keeping TypeScript expressions intact. Switch cleanly in either direction with AST-verified round-trip checks (`vibe convert --to=machine` / `--to=human`) and enforce a mode per project with `"vibe": { "syntax": "human" | "machine" | "both" }` ([Human & machine syntax mode](/vibelang-features/machine-mode)).
+
+### Vibe a Lang: extend Vibe for your business ontology & DSLs
+
+Because Vibe solves the shared-tooling tradeoff, extending VibeLang into a **company-specific ontology DSL** is a major use case. Keep TypeScript/Vibe expressions intact while encoding your business invariants — multi-tenant scoping, role/capability checks, PII redaction, mandatory audit logging, entity state machines, or financial conservation laws — directly into contextual declarations that fail in ~120 ms at compile time instead of leaking into runtime bugs.
+
+- **Build it yourself (open source):** Read [Vibe a Lang: Building Ontology & Domain DSLs](/vibelang-features/vibe-a-lang) for design rules, ontology blueprints, and compiler extension architecture.
+
 ## Where to go next
 
 - **Try in the browser:** open the interactive [Playground](/play) with live Effect UI previews, compiled Effect TypeScript output, and real-time diagnostics.
 - **Start:** [Welcome](/001-onboarding), [Effect UI setup](/setup/effect-ui), or [Getting Started](/013-getting-started) for the starter project. You need Node `22.22.3` (`22.x`) or Node `24.11.1` or later. Bun is optional, at 1.4 or later; [running sources with Bun](/setup/vibelang-cli#run-sources-with-bun) needs 1.4.2 or later.
+- **Build a custom domain DSL:** [Vibe a Lang: ontology & domain DSLs](/vibelang-features/vibe-a-lang), [Human & machine syntax mode](/vibelang-features/machine-mode), and [Benchmarks: humans and agents](/vibelang-features/benchmarks).
 - **Coming from Effect:** the [cheat sheet](/vibelang-features/115-cheat-sheet) shows every change, and [Vibe for Effect users](/vibelang-features/114-vibelang-for-effect-users) explains the rules.
 - **Model a business domain:** [one use case](/getting-started/002-why-effect#use-case-a-domain-model-that-typescript-imports) declares an order's states with `schema`, `data` and `match`, and a TypeScript file imports the compiled model.
 - **Set up a project or editor:** [Set up Vibe](/setup) covers new and existing projects, Effect UI, Vite, React, Vue, Svelte, VS Code, Neovim and Zed.
