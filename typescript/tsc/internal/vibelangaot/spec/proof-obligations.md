@@ -21,5 +21,5 @@ Frozen in Commit #1 (`spec(aot)`). Mechanically verified in Commit #2 (`proof(ao
 
 ## Theorem 4 — Bounded Native Stack Trampoline Safety
 - **Model:** Direct-style recursive `SyncFail` calls increment `syncDepth` up to `MAX_SYNC_DEPTH = 256`.
-- **Obligation 4A (Stack Bound):** For any recursion depth `N >= 0`, native JS call stack depth never exceeds `MAX_SYNC_DEPTH + 1`: whenever `syncDepth == MAX_SYNC_DEPTH`, the call suspends into a heap trampoline step and resets `syncDepth` on resumption.
+- **Obligation 4A (Stack Bound):** For any recursion depth `N >= 0`, native JS call stack depth never exceeds `MAX_SYNC_DEPTH + 3 (256+1 direct frames + trampoline driver + 1 active generator frame)`: whenever `syncDepth == MAX_SYNC_DEPTH`, the call suspends into a heap trampoline step and resets `syncDepth` on resumption.
 - **Obligation 4B (Result Preservation):** Trampolining produces the exact same `(value, failed, errTag)` result as unbounded direct recursion.
