@@ -17,6 +17,7 @@ func Analyze(entry *ast.SourceFile, files []*ast.SourceFile) (*Program, error) {
 		ServiceImpls:     map[string]*ServiceImpl{},
 		LayerAliases:     map[string][]string{},
 		DataByName:       map[string]*DataDecl{},
+		SchemaByName:     map[string]*SchemaDecl{},
 		EffectFnByName:   map[string]*EffectFn{},
 		EffectFnByNode:   map[*ast.Node]*EffectFn{},
 		PlainFnByName:    map[string]*PlainFn{},

@@ -157,12 +157,13 @@ type ServiceImpl struct {
 // discovered inside `for concurrent` or `try.all` that can execute across
 // multiple OS threads.
 type ParallelKernel struct {
-	ID         int
-	Name       string
-	CalleeName string // name of the effect or plain function executed per task
-	CallNode   *ast.Node
-	ArgNames   []string
-	IsInt32    bool
+	ID          int
+	Name        string
+	CalleeName  string // name of the effect or plain function executed per task
+	CallNode    *ast.Node
+	ArgNames    []string
+	IsInt32     bool
+	Sendability SendabilityResult
 }
 
 // Program holds the complete whole-program Effect-aware AOT representation.
@@ -177,6 +178,8 @@ type Program struct {
 	LayerAliases     map[string][]string // Layer const name -> service names provided
 	DataDecls        []*DataDecl
 	DataByName       map[string]*DataDecl
+	SchemaDecls      []*SchemaDecl
+	SchemaByName     map[string]*SchemaDecl
 	EffectFns        []*EffectFn
 	EffectFnByName   map[string]*EffectFn
 	EffectFnByNode   map[*ast.Node]*EffectFn
@@ -184,11 +187,15 @@ type Program struct {
 	PlainFnByName    map[string]*PlainFn
 	ParallelKernels  []*ParallelKernel
 	KernelByCallNode map[*ast.Node]*ParallelKernel
+	ColdEscapes      []ColdEscapeSite
+	ScopeSpecs       []ScopeFrameSpec
+	MaskSpecs        []MaskRegionSpec
 	TopLevelStmts    []*ast.Node
 	UsesAsync        bool
 	UsesScopes       bool
 	UsesConcurrency  bool
 	UsesParallelPool bool
+	UsesEffectBridge bool
 }
 
 // Stats summarizes the static optimizations achieved by Effect-aware AOT analysis.
