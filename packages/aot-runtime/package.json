@@ -11,7 +11,8 @@
     "./scope": "./src/scope.ts",
     "./fiber": "./src/fiber.ts",
     "./codec": "./src/codec.ts",
-    "./pool": "./src/pool.ts"
+    "./pool": "./src/pool.ts",
+    "./bridge": "./src/bridge.ts"
   },
   "files": [
     "src"
