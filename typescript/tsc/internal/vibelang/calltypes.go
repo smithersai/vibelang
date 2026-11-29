@@ -13,6 +13,9 @@ import (
 // file (plain.go). Every other call keeps its type.
 func callExpressionType(c *checker.Checker, call *ast.Node, t *checker.Type) *checker.Type {
 	t = providedCallType(c, call, t)
+	if isTryCall(call) && inEffectCode(call) && (isIdempotentCatchTry(call) || isIdempotentTryOverCatch(c, call)) {
+		return c.GetTypeAtLocation(tryOperand(call))
+	}
 	if !isInvocation(call) || holdsProgram(c, call) || !analyzerFor(c).runs(call) && !rejectedTry(analyzerFor(c), call) {
 		return t
 	}
