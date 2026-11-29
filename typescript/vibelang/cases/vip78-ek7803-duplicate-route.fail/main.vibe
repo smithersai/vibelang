@@ -1,0 +1,5 @@
+// expect: EK7803
+export api DupRouteApi {
+  GET "/notes/:id" as getOne -> string
+  GET "/notes/:noteId" as getOther -> string
+}
