@@ -1,0 +1,68 @@
+// expect-result: {"lifo":["body","third:Success","second","first"],"arrow":["a-body","a-2","a-1"],"method":["m-body","m-close:box"],"block":["b-body","b-end"],"loop":["l-2","l-1","l-0"]}
+
+effect function step(events: string[], label: string) {
+  events.push(label)
+}
+
+effect function lifoWork(events: string[]) {
+  defer events.push("first")
+  defer {
+    try step(events, "second")
+  }
+  defer (exit) {
+    try Effect.sync(() => {
+      events.push(`third:${exit._tag}`)
+    })
+  }
+  events.push("body")
+  return "done"
+}
+
+const arrowWork = effect (events: string[]) => {
+  defer events.push("a-1")
+  defer try step(events, "a-2")
+  events.push("a-body")
+}
+
+class Resource {
+  readonly label: string
+  constructor(label: string) {
+    this.label = label
+  }
+  effect run(events: string[]) {
+    defer {
+      try step(events, `m-close:${this.label}`)
+    }
+    events.push("m-body")
+  }
+}
+
+effect function loopWork(events: string[]) {
+  for (let i = 0; i < 3; i++) {
+    const idx = i
+    defer events.push(`l-${idx}`)
+  }
+}
+
+export effect function main() {
+  const lifo: string[] = []
+  try Effect.scoped(lifoWork(lifo))
+
+  const arrow: string[] = []
+  try Effect.scoped(arrowWork(arrow))
+
+  const method: string[] = []
+  const res = new Resource("box")
+  try Effect.scoped(res.run(method))
+
+  const block: string[] = []
+  try Effect.scoped(effect {
+    defer block.push("b-end")
+    block.push("b-body")
+  })
+
+  const loop: string[] = []
+  try Effect.scoped(loopWork(loop))
+
+  return { lifo, arrow, method, block, loop }
+}

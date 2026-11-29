@@ -1,0 +1,39 @@
+// expect-result: {"num":1,"called":"ran:ok","prop":7,"afterBlock":10,"asyncVal":42}
+
+function plainCalls() {
+  const defer = 1
+  const obj = { defer: 7 }
+  let seen = ""
+  function run(fn: (v: string) => void) {
+    const defer = fn
+    defer("ok")
+    {
+      seen = "ran:" + seen
+    }
+  }
+  run((v) => {
+    seen = v
+  })
+  let afterBlock = 0
+  function withNewline(defer: (n: number) => void) {
+    defer(10)
+    {
+      afterBlock += 0
+    }
+  }
+  withNewline((n) => {
+    afterBlock = n
+  })
+  return { num: defer, called: seen, prop: obj.defer, afterBlock }
+}
+
+async function asyncPlain() {
+  const defer = (x: number) => Promise.resolve(x)
+  return await defer(42)
+}
+
+export effect function main() {
+  const p = plainCalls()
+  const asyncVal = try Effect.promise(() => asyncPlain())
+  return { ...p, asyncVal }
+}

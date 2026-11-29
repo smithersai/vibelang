@@ -1,0 +1,25 @@
+// expect: EK7903
+
+error CleanupFailed
+
+effect function failCleanup(): void ! CleanupFailed {
+  throw new CleanupFailed()
+}
+
+export effect function badThrow() {
+  defer {
+    throw new CleanupFailed()
+  }
+}
+
+export effect function badTryExpr() {
+  defer try failCleanup()
+}
+
+export effect function badExitBlock() {
+  defer (exit) {
+    if (Exit.isFailure(exit)) {
+      try failCleanup()
+    }
+  }
+}

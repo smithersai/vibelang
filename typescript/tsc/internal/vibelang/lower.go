@@ -226,6 +226,8 @@ func (tx *lowering) visitNode(node *ast.Node) *ast.Node {
 	// region inside the masked closure.
 	case tx.inEffect && maskWord(node) != "":
 		return tx.visitMaskBlock(node, maskWord(node)) // uninterruptible { ... } (primitives.go)
+	case tx.inEffect && isDeferBlock(node):
+		return tx.visitDeferBlock(node) // defer ... (VIP-79, defer.go)
 	case tx.inEffect && tx.plan.scoped(node):
 		return tx.visitScoped(node)
 	case tx.plan.chainedCatches[node]:
