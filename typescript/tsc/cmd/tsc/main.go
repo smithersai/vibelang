@@ -14,6 +14,7 @@ import (
 
 	// VibeLang registers its compiler hooks from init.
 	"github.com/microsoft/TypeScript/tsc/internal/vibelang"
+	vibelangaotcli "github.com/microsoft/TypeScript/tsc/internal/vibelangaot/cli"
 
 	// Effect's type-aware lint rules (VIP-38) register their checker hooks from init.
 	"github.com/microsoft/TypeScript/tsc/internal/effecttsgo/lint"
@@ -54,6 +55,10 @@ func runMain() (status int) {
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 			return lint.Command(ctx, newSystem(), args[1:]) // Effect's lint rules on .vibe files (VIP-38)
+		case "aot":
+			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+			defer stop()
+			return vibelangaotcli.Command(ctx, newSystem(), args[1:]) // Effect-aware AOT compiler (Bun + Native)
 		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
