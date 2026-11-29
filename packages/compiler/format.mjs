@@ -360,18 +360,36 @@ export function formatFiles(args, command = "vibelang-format") {
   const separator = args.indexOf("--")
   const flags = separator < 0 ? args : args.slice(0, separator)
   if (flags.includes("--help") || flags.includes("-h")) {
-    console.log(command + " [--check | --write] [--] [files or glob patterns...]")
-    console.log("  --check  Report files that need formatting without writing them.")
-    console.log("  --write  Format files in place (the default).")
-    console.log("  --       Treat following arguments as file paths or glob patterns.")
+    console.log(command + " [--check | --write] [--mode=human|machine] [--] [files or glob patterns...]")
+    console.log("  --check              Report files that need formatting without writing them.")
+    console.log("  --write              Format files in place (the default).")
+    console.log("  --mode=human|machine Convert between human and machine syntax representations (VIP-82).")
+    console.log("  --                   Treat following arguments as file paths or glob patterns.")
     return 0
   }
-  const unknown = flags.find(arg => arg.startsWith("-") && arg !== "--check" && arg !== "--write")
-  if (unknown) throw new Error(command + ": unknown option " + unknown + ". Run " + command + " --help.")
+  let mode
+  const paths = []
+  for (let i = 0; i < flags.length; i++) {
+    const arg = flags[i]
+    if (arg === "--check" || arg === "--write") continue
+    if (arg === "--mode") {
+      if (i + 1 >= flags.length) throw new Error(command + ": --mode requires human or machine. Run " + command + " --help.")
+      mode = flags[++i]
+      continue
+    }
+    if (arg.startsWith("--mode=")) {
+      mode = arg.slice("--mode=".length)
+      continue
+    }
+    if (arg.startsWith("-")) throw new Error(command + ": unknown option " + arg + ". Run " + command + " --help.")
+    paths.push(arg)
+  }
+  if (mode !== undefined && mode !== "human" && mode !== "machine") {
+    throw new Error(command + ": invalid --mode " + JSON.stringify(mode) + "; use human or machine. Run " + command + " --help.")
+  }
   const check = flags.includes("--check")
   if (check && flags.includes("--write")) throw new Error(command + ": cannot combine --check and --write. Run " + command + " --help.")
-  const paths = flags.filter(arg => arg !== "--check" && arg !== "--write")
-    .concat(separator < 0 ? [] : args.slice(separator + 1))
+  if (separator >= 0) paths.push(...args.slice(separator + 1))
   const inputs = paths.length ? paths : ["**/*.{vibe,vibex,ts,tsx,mts,cts}"]
   // Validate every explicit input before formatting any file. An ignored match
   // still exists; an empty default scan is also a valid clean project.
@@ -384,18 +402,42 @@ export function formatFiles(args, command = "vibelang-format") {
     }
     return matches
   }))].filter(file => /\.vibex?$/.test(file) || fileHasVibeDirective(file))
+  if (mode === "machine") {
+    const binary = resolveNativeBinary()
+    if (!binary) throw new Error(command + ": cannot find vibelang native binary for --mode=machine")
+    let failed = false
+    for (const file of files) {
+      const before = readFileSync(file, "utf8")
+      const run = spawnSync(binary, ["convert", "--to=machine", "--stdin-filepath", file], { input: before, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+      if (run.error) throw run.error
+      if (run.status !== 0) throw new Error((run.stderr || run.stdout || `${file}: machine conversion failed`).trim())
+      const after = run.stdout
+      if (before === after) continue
+      if (check) { console.error(file + ": needs formatting"); failed = true }
+      else writeFileSync(file, after)
+    }
+    return failed ? 1 : 0
+  }
   const clean = cleanTexts()
-  const batched = formatBatch(files, clean)
+  const batched = mode === "human" ? new Map() : formatBatch(files, clean)
   const keys = new Set()
   let failed = false
   let complete = false
   try {
+    const binary = mode === "human" ? resolveNativeBinary() : undefined
     for (const file of files) {
       try {
         const before = readFileSync(file, "utf8")
+        let source = before
+        if (mode === "human" && binary) {
+          const run = spawnSync(binary, ["convert", "--to=human", "--stdin-filepath", file], { input: before, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+          if (run.error) throw run.error
+          if (run.status !== 0) throw new Error((run.stderr || run.stdout || `${file}: human conversion failed`).trim())
+          source = run.stdout
+        }
         const result = batched.get(file)
         // formatText selects the plugin from the source kind, including marked TSX.
-        const after = result?.input === before ? result.output : formatText(before, file, repositoryStyle(file))
+        const after = result?.input === source ? result.output : formatText(source, file, repositoryStyle(file))
         if (before === after) {
           // A gitignored file comes back unchanged without being formatted, so it never counts as clean.
           if (result?.input === before) keys.add(result.key)

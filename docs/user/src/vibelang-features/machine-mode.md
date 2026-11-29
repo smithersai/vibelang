@@ -1,0 +1,127 @@
+# Human & machine syntax mode
+
+VibeLang gives you **one language, one AST, and two lossless surface representations**:
+
+- **Human representation** — standard readable `.vibe` formatted with your repository's `dprint` or Prettier config (`effect function`, `uninterruptible`, 2-space indentation, standard spacing).
+- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation, single-line short blocks, and BPE-tight punctuation spacing) that parses to the **exact same AST** and compiles to **byte-identical JavaScript and `.d.vibe.ts` declarations**.
+
+## Why machine mode stays close to human VibeLang
+
+Our [benchmarks](benchmarks.md) across 30 verified Effect 4 programs and 342 live agent trials proved that alien expression syntaxes (indentation-only blocks or Lisp S-expressions) trigger up to **+412.5%** more hidden thinking tokens and cut small-model pass@1 from **90.9%** to **40.9%**.
+
+By keeping TypeScript/Vibe expressions, braces, and single-token keywords (`error`, `service`, `schema`, `data`, `provide`, `try`, `catch`, `match`, `when`) untouched and compacting only multi-token heads and BPE-expensive whitespace, machine mode achieves:
+
+| Representation | `o200k_base` (30 tasks) | `cl100k_base` (30 tasks) | Characters | vs. Human `.vibe` | vs. Effect 4 TS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Effect 4 TypeScript | 6,183 | 6,165 | 23,982 | `+31.9%` | baseline |
+| Human VibeLang (`.vibe`) | 4,688 | 4,679 | 17,391 | baseline | `-24.2%` |
+| **Machine VibeLang (`--indent=1`, default)** | **3,963** | **3,947** | **14,781** | **`-15.5%`** | **`-35.9%`** |
+| **Machine VibeLang (`--indent=0`, flat)** | **3,833** | **3,818** | **14,275** | **`-18.2%`** | **`-38.0%`** |
+
+Verified end-to-end against the native compiler across all 30 `benchmark-30` Effect 4 tasks (`verify-machine-mode.mjs`): `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` lossless round-trip `machine → human`, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime output parity, `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement, plus `108,068` executions of `FuzzConvertRoundTrip` with zero failures.
+
+## Exact differences between human and machine forms
+
+| Construct | Human form | Machine form |
+| --- | --- | --- |
+| Effect function | `effect function f(x: number)` | `ef f(x:number)` |
+| Exported effect function | `export effect function f()` | `export ef f()` |
+| Effect producer | `effect function* stream()` | `ef* stream()` |
+| Effect method | `effect m() { ... }` | `ef m(){...}` |
+| Interruption blocks | `uninterruptible { ... }` / `interruptible { ... }` | `unint{...}` / `intr{...}` |
+| Layout & spacing | Standard formatter style | 1-space indent (or `--indent=0`), single-line short blocks, tight punctuation |
+
+`ef`, `unint`, and `intr` are **strictly contextual**: variables, parameters, properties, and calls named `ef`, `unint`, or `intr` keep their ordinary TypeScript meaning, and TypeScript `module` bodies are never modified.
+
+### One program, both views
+
+Human representation (`86` `o200k_base` tokens):
+
+```vibe
+// human.vibe
+error NotFound { id: string }
+
+effect function findName(id: string): string!NotFound {
+  if (id === "1") return "Ada"
+  throw new NotFound({ id })
+}
+
+export effect function run() {
+  const found = findName("1") catch () => "Guest"
+  const fallback = findName("99") catch () => "Guest"
+  return { found, fallback }
+}
+```
+
+Machine representation (`65` `o200k_base` tokens):
+
+```vibe
+// machine.vibe
+error NotFound{id:string}
+ef findName(id:string):string!NotFound{
+ if(id==="1") return "Ada"
+ throw new NotFound({id})
+}
+export ef run(){
+ const found=findName("1") catch ()=>"Guest"
+ const fallback=findName("99") catch ()=>"Guest"
+ return {found,fallback}
+}
+```
+
+## Two-way compiler conversion (`vibe convert`)
+
+Switch seamlessly in either direction with the native compiler:
+
+```sh
+# Convert to machine representation (stdout, in-place write, or CI check)
+npx vibe convert --to=machine src/app.vibe
+npx vibe convert --to=machine --write src/
+npx vibe convert --to=machine --check src/
+npx vibe convert --to=machine --indent=0 src/app.vibe
+
+# Convert back to canonical human representation
+npx vibe convert --to=human --write src/
+npx vibe convert --to=human --check src/
+
+# Pipe over stdin/stdout (for editors, pre-commit hooks, or agent bridges)
+npx vibe convert --to=machine --stdin-filepath src/app.vibe < src/app.vibe
+```
+
+You can also switch through the formatter:
+
+```sh
+npx vibe format --mode=machine --write src/
+npx vibe format --mode=human --write src/
+```
+
+Every conversion runs the compiler's AST-equivalence verifier (`SameProgram`) before emitting or writing a single byte. If a file has syntax errors or the rewrite would alter any AST node, `module` body, or JSDoc/comment attachment, `vibe convert` exits non-zero and leaves the file untouched.
+
+## Project and CLI switches (`vibe.syntax` and `--syntax`)
+
+By default (`"vibe": { "syntax": "both" }`), the compiler accepts both human and machine spellings in the same project and file so teams can convert files freely without breaking builds.
+
+To enforce one representation across a repository in CI, set `vibe.syntax` in `vibe.config.json` or `tsconfig.json`:
+
+```json
+{
+  "vibe": {
+    "syntax": "human"
+  }
+}
+```
+
+| `vibe.syntax` value | Compiler behavior |
+| --- | --- |
+| `"both"` *(default)* | Accepts both human and machine forms with no diagnostic. |
+| `"human"` | Enforces human spellings; reports `EK3014` on `ef`, `ef*`, `unint`, and `intr`. |
+| `"machine"` | Enforces machine spellings; reports `EK3014` on `effect function`, `effect function*`, `uninterruptible`, and `interruptible`. |
+
+Override the project setting for a single command with `--syntax`:
+
+```sh
+npx vibe --syntax=human --noEmit
+npx vibe --syntax=machine --noEmit
+```
+
+See [VIP-82](https://vibelang.sh/vips/0082-machine-syntax-mode) and [Configuration and tooling](../../../design/src/007-tooling.md) for the complete specification.

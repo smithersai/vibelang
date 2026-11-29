@@ -52,6 +52,9 @@ func shorthandName(file *ast.SourceFile, node *ast.Node) *ast.Node {
 		if s.Token() == ast.KindFunctionKeyword {
 			return nil
 		}
+		if s.Token() == ast.KindIdentifier && s.TokenValue() == "ef" {
+			return nil // VIP-82 machine-form effect function declaration (`ef f()`, `ef* f()`)
+		}
 		s.Scan()
 	}
 	return name

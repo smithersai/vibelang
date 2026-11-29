@@ -1,6 +1,6 @@
 # Configuration and tooling
 
-Sources: [VIP-30](../vips/0030-config-files.md), [VIP-32](../vips/0032-effect-version.md), [VIP-34](../vips/0034-compiler-and-tooling.md), [VIP-38](../vips/0038-effect-lint-built-in.md), [VIP-39](../vips/0039-vibex.md), [VIP-59](../vips/0059-eval-declarations.md). Declaration output (VIP-27) is in [Functions](001-functions.md#declaration-output).
+Sources: [VIP-30](../vips/0030-config-files.md), [VIP-32](../vips/0032-effect-version.md), [VIP-34](../vips/0034-compiler-and-tooling.md), [VIP-38](../vips/0038-effect-lint-built-in.md), [VIP-39](../vips/0039-vibex.md), [VIP-59](../vips/0059-eval-declarations.md), [VIP-82](../vips/0082-machine-syntax-mode.md). Declaration output (VIP-27) is in [Functions](001-functions.md#declaration-output).
 
 ## Config files
 
@@ -73,6 +73,11 @@ Write VibeLang settings in the root `vibe` object ([VIP-30](../vips/0030-config-
 | `vibe.sidecarDir` | String; absent by default. Move compatibility declarations from beside their sources to the mirrored directory described above ([VIP-27](../vips/0027-declaration-output.md#decision)). Relative paths use the declaring config; a leading `${configDir}` uses the selected config. An empty string names the declaring directory and overrides inheritance; only absence inherits. |
 | `vibe.severities` | Object; default `{}`. Maps VibeLang's own warning codes and assigned imported `EK38xx` codes to `"error"`, `"warning"`, `"suggestion"` or `"off"` ([VIP-30](../vips/0030-config-files.md#decision), [VIP-34](../vips/0034-compiler-and-tooling.md#decision), [VIP-38](../vips/0038-effect-lint-built-in.md#decision)). |
 | `vibe.experimental` | Array of strings; absent by default. `["builtins"]` opts in to what is built from the open built-in set, VIPs 55 to 73: `task` and `workflow` declarations and the `Experimental.Durable`, `Experimental.Human`, `Experimental.Eval`, `Experimental.Scorer`, `Experimental.Memory`, `Experimental.Fuzz`, `Experimental.FuzzSimulation`, `Experimental.Test` and `Experimental.Patterns` modules. Without it, a file's first use of one is `EK3013`. VIP-33's platform modules under `Experimental` need no opt-in. Another entry, or a value that is not an array, is `EK3007` ([VIP-30](../vips/0030-config-files.md#decision), clarified). |
+| `vibe.syntax` | String; `"both"` by default. Selects which surface spellings are admitted ([VIP-82](../vips/0082-machine-syntax-mode.md)): `"both"` accepts human and machine forms together; `"human"` rejects machine shorthands (`ef`, `ef*`, `unint`, `intr`) with `EK3014`; `"machine"` rejects human long forms (`effect function`, `effect function*`, `effect` methods, `uninterruptible`, `interruptible`) with `EK3014`. Override per CLI invocation with `--syntax=both\|human\|machine`. Any other value is `EK3007`. |
+
+### Human and machine syntax conversion
+
+`vibe convert --to=machine|human [--write | --check] [--indent=0|1] [--stdin-filepath=<path>] [files-or-dirs...]` (and `vibe format --mode=machine|human`) losslessly converts `.vibe` and `.vibex` files between human and machine representations ([VIP-82](../vips/0082-machine-syntax-mode.md)). Every conversion verifies exact AST, `module` body, and comment/JSDoc equivalence with `SameProgram` before printing or writing; syntax errors or equivalence mismatches exit non-zero and leave files unchanged.
 
 For example, `"sidecarDir": ".vibe/declarations"` with `"rootDir": "."` uses `"rootDirs": [".", ".vibe/declarations"]` for stock TypeScript resolution. These settings have no runtime translation. With both prelude switches `false`, write explicit imports as in TypeScript:
 

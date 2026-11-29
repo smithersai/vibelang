@@ -33,6 +33,9 @@ type VibeLangOptions struct {
 	// Experimental is vibe.experimental, the experimental features the
 	// project opts in to (VIP-30, clarified 2026-11-11). Nil inherits.
 	Experimental []string `json:"experimental,omitzero"`
+	// SyntaxMode is vibe.syntax (VIP-82): "both" (default), "human", or
+	// "machine". Empty inherits from extended configs or defaults to "both".
+	SyntaxMode string `json:"syntax,omitzero"`
 
 	// TrustedPackages are package-name globs granted D22 trust (D261).
 	TrustedPackages []string `json:"trustedPackages,omitzero"`
@@ -64,12 +67,23 @@ const VibeExperimentalBuiltins = "builtins"
 // VibeExperimentalFeatures are the names vibe.experimental accepts.
 var VibeExperimentalFeatures = []string{VibeExperimentalBuiltins}
 
+// VibeSyntaxBoth, VibeSyntaxHuman and VibeSyntaxMachine are the valid
+// values of vibe.syntax and the --syntax CLI flag (VIP-82).
+const (
+	VibeSyntaxBoth    = "both"
+	VibeSyntaxHuman   = "human"
+	VibeSyntaxMachine = "machine"
+)
+
+// VibeSyntaxModes are the names vibe.syntax accepts.
+var VibeSyntaxModes = []string{VibeSyntaxBoth, VibeSyntaxHuman, VibeSyntaxMachine}
+
 // Equals reports whether o and other hold the same settings.
 func (o *VibeLangOptions) Equals(other *VibeLangOptions) bool {
 	if o == nil || other == nil {
 		return o == other
 	}
-	return o.VibeOnly == other.VibeOnly && maps.Equal(o.Severities, other.Severities) && maps.Equal(o.InvalidSeverities, other.InvalidSeverities) && o.EffectGlobals == other.EffectGlobals && o.EffectModules == other.EffectModules && o.SidecarDir == other.SidecarDir && o.ProofDir == other.ProofDir && slices.Equal(o.Experimental, other.Experimental) && slices.Equal(o.TrustedPackages, other.TrustedPackages) && maps.Equal(o.Diagnostics, other.Diagnostics)
+	return o.VibeOnly == other.VibeOnly && maps.Equal(o.Severities, other.Severities) && maps.Equal(o.InvalidSeverities, other.InvalidSeverities) && o.EffectGlobals == other.EffectGlobals && o.EffectModules == other.EffectModules && o.SidecarDir == other.SidecarDir && o.ProofDir == other.ProofDir && slices.Equal(o.Experimental, other.Experimental) && o.SyntaxMode == other.SyntaxMode && slices.Equal(o.TrustedPackages, other.TrustedPackages) && maps.Equal(o.Diagnostics, other.Diagnostics)
 }
 
 // EffectiveEquals compares only the compile-time VibeLang settings that affect
@@ -88,6 +102,7 @@ func (o *VibeLangOptions) EffectiveEquals(other *VibeLangOptions) bool {
 		a.EffectModules == b.EffectModules &&
 		a.SidecarDir == b.SidecarDir &&
 		slices.Equal(a.Experimental, b.Experimental) &&
+		a.SyntaxMode == b.SyntaxMode &&
 		slices.Equal(a.TrustedPackages, b.TrustedPackages) &&
 		maps.Equal(a.Diagnostics, b.Diagnostics)
 }
@@ -159,6 +174,9 @@ func MergeVibeSettings(base, child *VibeLangOptions) *VibeLangOptions {
 	}
 	if result.Experimental == nil {
 		result.Experimental = base.Experimental
+	}
+	if result.SyntaxMode == "" {
+		result.SyntaxMode = base.SyntaxMode
 	}
 	return &result
 }
