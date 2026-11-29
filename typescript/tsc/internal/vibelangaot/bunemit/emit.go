@@ -39,6 +39,9 @@ type bunEmitter struct {
 	cold           map[*ast.Node]vibelangaot.ColdEscapeSite // effect values that escape `try` position
 	variants       map[string]bool                          // data variant names
 	matchSubj      map[string]string                        // match temp -> the identifier it aliases
+	plan           *workerPlan                              // Worker-pool sites and kernels
+	fibers         bool                                     // the program needs the $Fiber runtime
+	subst          map[*ast.Node]string                     // expression -> its precomputed Worker-pool result
 }
 
 // Emit generates 100%-typed, Effect-runtime-free TypeScript (plus an
@@ -59,21 +62,21 @@ func Emit(prog *vibelangaot.Program, opts Options) Output {
 		cold:           map[*ast.Node]vibelangaot.ColdEscapeSite{},
 		variants:       map[string]bool{},
 		matchSubj:      map[string]string{},
+		subst:          map[*ast.Node]string{},
 	}
 	e.indexProgram()
+	e.planPool()
+	e.fibers = e.usesFibers()
 	e.emitRuntimeHeader()
 	e.emitTypeAndHelperDecls()
 	e.emitTopLevelStatements()
 	e.emitPlainFunctions()
 	e.emitEffectFunctions()
-	if prog.UsesParallelPool && opts.Threads != 1 {
-		e.line("$POOL.shutdown();")
+	if len(e.plan.sites) == 0 {
+		return Output{MainTS: e.buf.String()}
 	}
-	out := Output{MainTS: e.buf.String()}
-	if prog.UsesParallelPool && opts.Threads != 1 {
-		out.WorkerTS = emitBunWorker(prog)
-	}
-	return out
+	e.line("$POOL.shutdown();")
+	return Output{MainTS: e.buf.String(), WorkerTS: e.emitBunWorker()}
 }
 
 func (e *bunEmitter) line(s string) {

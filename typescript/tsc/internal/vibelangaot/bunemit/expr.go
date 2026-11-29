@@ -25,10 +25,12 @@ func (e *bunEmitter) emitExpr(file *ast.SourceFile, expr *ast.Node) string {
 		e.emitThrowStmt(file, throwArg)
 		return e.curZero
 	}
-	if op := vibelangaot.TryOpKind(expr); op != "" {
-		return e.emitTryOp(file, op, expr)
+	if sub, ok := e.subst[expr]; ok {
+		return sub
 	}
 	switch {
+	case e.concForm(expr, false) != "":
+		return e.emitRun(file, expr, true)
 	case vibelangaot.IsTryExpr(expr):
 		return e.emitRun(file, vibelangaot.TryOperandOf(expr), true)
 	case vibelangaot.IsEffectBlock(expr):
@@ -82,9 +84,8 @@ func (e *bunEmitter) emitRun(file *ast.SourceFile, op *ast.Node, propagate bool)
 		v = e.iife(func(s *bunEmitter) { s.emitStmts(file, op.Body()) })
 	case left != nil:
 		v = e.emitCatchExpr(file, left, handler)
-	case name == "sleep" && len(args) == 1:
-		e.line(fmt.Sprintf("await $sleepMs(%s);", e.emitExpr(file, args[0])))
-		return "undefined"
+	case e.concForm(op, true) != "":
+		return e.emitConc(file, op, e.concForm(op, true), propagate)
 	case (name == "sync" || name == "succeed") && len(args) == 1:
 		return e.emitEffectArgInline(file, op)
 	case name == "fail" && len(args) == 1:
@@ -154,7 +155,8 @@ func (e *bunEmitter) emitTriedCall(file *ast.SourceFile, call *ast.Node, insideC
 	if ef := e.prog.EffectFnByName[vibelangaot.CalleeBaseName(call.Expression())]; ef != nil {
 		// Direct call to a compiled Effect function.
 		args := e.effectArgs(file, ef, "$rt", e.env, call.Arguments())
-		callExpr, canFail = fmt.Sprintf("%s(%s)", ef.Name, args), ef.CanFail
+		// An interrupt can end any suspending call of a fiber.
+		callExpr, canFail = fmt.Sprintf("%s(%s)", ef.Name, args), ef.CanFail || e.fibers && ef.Tier == vibelangaot.TierAsync
 		cyclic := e.curFn != nil && e.reaches(ef.Name, e.curFn.Name, map[string]bool{})
 		switch {
 		case ef.Tier == vibelangaot.TierAsync:
@@ -311,57 +313,6 @@ func (e *bunEmitter) tryEmitInlineErrorMatch(file *ast.SourceFile, block *ast.No
 	}
 	e.line("}")
 	return true
-}
-
-func (e *bunEmitter) emitTryOp(file *ast.SourceFile, op string, call *ast.Node) string {
-	if k := e.prog.KernelByCallNode[call]; k != nil && op == "all" && e.opts.Threads != 1 {
-		return e.emitParallelAllDispatch(file, k, call)
-	}
-	arg := ast.SkipParentheses(call.Arguments()[0])
-	if arg.Kind == ast.KindArrayLiteralExpression {
-		var elems []string
-		for _, el := range arg.AsArrayLiteralExpression().Elements.Nodes {
-			elems = append(elems, e.emitConcurrentElem(file, el))
-		}
-		switch op {
-		case "all":
-			return fmt.Sprintf("await Promise.all([%s])", strings.Join(elems, ", "))
-		case "race":
-			return fmt.Sprintf("await Promise.race([%s])", strings.Join(elems, ", "))
-		case "any":
-			return fmt.Sprintf("await Promise.any([%s])", strings.Join(elems, ", "))
-		}
-	}
-	return fmt.Sprintf("await Promise.all(%s)", e.emitExpr(file, arg))
-}
-
-func (e *bunEmitter) emitParallelAllDispatch(file *ast.SourceFile, k *vibelangaot.ParallelKernel, call *ast.Node) string {
-	arr := ast.SkipParentheses(call.Arguments()[0]).AsArrayLiteralExpression()
-	count := len(arr.Elements.Nodes)
-	for i, el := range arr.Elements.Nodes {
-		el = ast.SkipParentheses(el)
-		if ast.IsCallExpression(el) {
-			if len(el.Arguments()) >= 1 {
-				e.line(fmt.Sprintf("$POOL.taskArgsA[%d] = (%s) | 0;", i, e.emitExpr(file, el.Arguments()[0])))
-			}
-			if len(el.Arguments()) >= 2 {
-				e.line(fmt.Sprintf("$POOL.taskArgsB[%d] = (%s) | 0;", i, e.emitExpr(file, el.Arguments()[1])))
-			}
-		}
-	}
-	resVar := e.fresh("par")
-	e.line(fmt.Sprintf("const %s = $POOL.runBatch(%d, %d);", resVar, k.ID, count))
-	return resVar
-}
-
-func (e *bunEmitter) emitConcurrentElem(file *ast.SourceFile, el *ast.Node) string {
-	el = ast.SkipParentheses(el)
-	if ast.IsCallExpression(el) {
-		if ef := e.prog.EffectFnByName[vibelangaot.CalleeBaseName(el.Expression())]; ef != nil {
-			return fmt.Sprintf("Promise.resolve(%s(%s))", ef.Name, e.effectArgs(file, ef, "new $EffectRT()", e.env, el.Arguments()))
-		}
-	}
-	return fmt.Sprintf("Promise.resolve(%s)", e.emitExpr(file, el))
 }
 
 func (e *bunEmitter) emitIsCheck(file *ast.SourceFile, target, subject *ast.Node) string {

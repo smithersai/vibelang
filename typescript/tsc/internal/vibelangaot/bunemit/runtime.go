@@ -33,8 +33,11 @@ func (e *bunEmitter) emitRuntimeHeader() {
 	if e.prog.UsesEffectBridge {
 		e.emitBridgeGlue()
 	}
-	if e.prog.UsesParallelPool && e.opts.Threads != 1 {
-		e.emitThreadPoolClass()
+	if e.fibers {
+		e.buf.WriteString(fiberRuntime)
+	}
+	if len(e.plan.sites) != 0 {
+		e.emitThreadPool()
 	}
 }
 
@@ -240,6 +243,9 @@ const runtimeMethods = `  defects: $Reason[] = $NO_REASONS;
 
 func (e *bunEmitter) emitEffectRTClass() {
 	e.buf.WriteString(runtimeCore)
+	if e.fibers {
+		e.buf.WriteString(fiberToken)
+	}
 	e.line("class $EffectRT {")
 	e.line("  failed: int32 = 0;")
 	e.line("  errTag: int32 = 0;")
@@ -267,6 +273,9 @@ func (e *bunEmitter) emitEffectRTClass() {
 		}
 	}
 	e.buf.WriteString(runtimeMethods)
+	if e.fibers {
+		e.buf.WriteString(fiberMembers)
+	}
 	e.line("  box(): $AnyError {")
 	e.buf.WriteString(strings.Join(append(box, "    return this.errObj;\n"), "\n"))
 	e.line("  }")
@@ -327,64 +336,5 @@ func (e *bunEmitter) emitCombinatorHelpers() {
 	if e.prog.UsesAsync {
 		e.line("function $sleepMs(ms: number): Promise<void> { return new Promise((resolve) => setTimeout(resolve, ms)); }")
 	}
-	e.line("")
-}
-
-func (e *bunEmitter) emitThreadPoolClass() {
-	threads := e.opts.Threads
-	if threads <= 0 {
-		threads = 8
-	}
-	e.line(fmt.Sprintf("const $POOL_THREADS: int32 = %d;", threads))
-	e.line("const $POOL_MAX_TASKS: int32 = 256;")
-	e.line("class $ThreadPool {")
-	e.line("  readonly sab: SharedArrayBuffer;")
-	e.line("  readonly ctrl: Int32Array; readonly taskArgsA: Int32Array; readonly taskArgsB: Int32Array; readonly results: Int32Array;")
-	e.line("  readonly workers: Worker[];")
-	e.line("  started: int32 = 0;")
-	e.line("  constructor() {")
-	e.line("    this.sab = new SharedArrayBuffer(64 + $POOL_MAX_TASKS * 12);")
-	e.line("    this.ctrl = new Int32Array(this.sab, 0, 16);")
-	e.line("    this.taskArgsA = new Int32Array(this.sab, 64, $POOL_MAX_TASKS);")
-	e.line("    this.taskArgsB = new Int32Array(this.sab, 64 + $POOL_MAX_TASKS * 4, $POOL_MAX_TASKS);")
-	e.line("    this.results = new Int32Array(this.sab, 64 + $POOL_MAX_TASKS * 8, $POOL_MAX_TASKS);")
-	e.line("    this.workers = [];")
-	e.line("  }")
-	e.line("  ensureStarted(): void {")
-	e.line("    if (this.started !== 0) return;")
-	e.line("    this.started = 1;")
-	e.line(fmt.Sprintf("    const url = new URL(%q, import.meta.url).href;", "./"+e.workerBaseName))
-	e.line("    for (let i: int32 = 0; i < $POOL_THREADS; i = (i + 1) | 0) {")
-	e.line("      const w = new Worker(url);")
-	e.line("      w.postMessage({ sab: this.sab, maxTasks: $POOL_MAX_TASKS });")
-	e.line("      this.workers.push(w);")
-	e.line("    }")
-	e.line("    while (Atomics.load(this.ctrl, 6) < $POOL_THREADS) {")
-	e.line("      Atomics.wait(this.ctrl, 6, Atomics.load(this.ctrl, 6), 10);")
-	e.line("    }")
-	e.line("  }")
-	e.line("  runBatch(kernelId: int32, count: int32): Int32Array {")
-	e.line("    this.ensureStarted();")
-	e.line("    Atomics.store(this.ctrl, 1, 0); Atomics.store(this.ctrl, 2, count); Atomics.store(this.ctrl, 3, 0);")
-	e.line("    Atomics.store(this.ctrl, 4, 0); Atomics.store(this.ctrl, 5, kernelId);")
-	e.line("    Atomics.add(this.ctrl, 0, 1);")
-	e.line("    Atomics.notify(this.ctrl, 0);")
-	e.line("    while (true) {")
-	e.line("      const done = Atomics.load(this.ctrl, 4);")
-	e.line("      if (done >= count) break;")
-	e.line("      Atomics.wait(this.ctrl, 4, done, 10);")
-	e.line("    }")
-	e.line("    return this.results;")
-	e.line("  }")
-	e.line("  cancel(): void { Atomics.store(this.ctrl, 3, 1); }")
-	e.line("  shutdown(): void {")
-	e.line("    if (this.started === 0) return;")
-	e.line("    Atomics.store(this.ctrl, 0, -1);")
-	e.line("    Atomics.notify(this.ctrl, 0);")
-	e.line("    for (const w of this.workers) w.terminate();")
-	e.line("    this.started = 0;")
-	e.line("  }")
-	e.line("}")
-	e.line("const $POOL = new $ThreadPool();")
 	e.line("")
 }
