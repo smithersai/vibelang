@@ -194,7 +194,7 @@ if (Effect.runSync(closedCatchConditional) !== 1 || Effect.runSync(closedCatchCh
 For a malformed handler consisting of a parameter list followed directly by a block, as in `try x catch (e) { B }`, recovery reports `EK0509` and does not additionally report `EK0505` for that same expression. The handler has no admitted function literal yet; this priority does not suppress independent source-context or separate syntax diagnostics. A repaired, well-formed `try x catch (e) => B` still gets `EK0505`. Write `x catch effect (e) => { B }` for an Effect handler, or `x catch (e) => { B }` for a plain fallback. Their throw and result rules remain distinct. Offer a mechanical repair only when the recovered parameters, body and source jump targets form the selected valid function literal; do not move outward jumps, invent bindings or implicitly run a plain handler's returned Effect.
 
 ```vibe [Vibe]
-// expect-warning: EK4834, EK9204
+// expect-warning: EK4834
 // expect-error: EK0509
 effect function malformedCatchHandler() {
   return try fail("x") catch (e) { return 0 } // EK0509, without a redundant EK0505

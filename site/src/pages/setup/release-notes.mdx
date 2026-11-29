@@ -9,6 +9,12 @@ VibeLang is v0, so a new version can change the language in breaking ways.
 Before you update, read the notes for every version between yours and the new
 one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
+## 0.0.16 (unreleased)
+
+### Bugs fixed since 0.0.15
+
+- Closed the remaining limitations that were previously listed on the Known limitations page and removed that page from the documentation: `vibelang/register` now detects CommonJS versus ESM compiler output and keys its compile cache on the resolved package module format and absent ancestor `package.json` files; `EK3013` now enforces the experimental built-ins opt-in across destructuring assignments, computed keys, union/type-parameter/asserted element accesses, derived namespace types, type-only indexed/utility/mapped/conditional queries, `vibelang-runtime/internal` durable helpers, direct file-path imports, and `.ts`/`.js`/`.d.ts`/inline-`module` bridges; `EK4409` now tracks `any` calls through intermediate local variables, mutable assignments, and local object/array containers; and the final stale VIP-4 `compiler-gap` marker in the specification (`JSON.stringify` and `String.prototype.repeat`) is removed.
+
 ## 0.0.15
 
 ### Effect 4.1+ compatibility and Effect UI support
@@ -398,7 +404,7 @@ Report a bug with a [bug report](https://github.com/smithersai/vibelang/issues/n
 - Formatting `fork.in(scope)work()` could fail even though a space between the scope and operand is optional. It now formats normally and keeps the scope call and operand separate.
 - A default import named `defer` or `source` from a module declaration, such as `import defer from text`, was a syntax error, and so was `import defer;` for a module declaration named `defer`. Both now work as module imports, and `import defer from from text` stays a deferred import whose binding is `from`.
 - Some docs examples taught forms the compiler warns about, such as a service member typed `Effect.Effect<{…}, never, never>` on the Stream page (`EK4833`). The docs check now fails an example that draws a warning, and those examples use the forms the compiler asks for; an example that shows a flagged form on purpose says so with `// expect-warning:`.
-- The specification marked 185 of its examples `// compiler-gap: pending VIP-N`, but 184 of those markers were stale: the compiler already did what the text says. They are gone, the docs check now compiles every specification example and fails on a marker whose example passes, and the two real gaps are listed on [Known limitations](/setup/known-limitations#specification-examples-the-compiler-does-not-pass-yet).
+- The specification marked 185 of its examples `// compiler-gap: pending VIP-N`, but 184 of those markers were stale: the compiler already did what the text says. They are gone, the docs check now compiles every specification example and fails on a marker whose example passes, and the two remaining gaps were tracked separately (since resolved).
 - The `vibelang-runtime` package page listed the open-proposal modules beside VIP-33's core platform modules, and said in one place that generated code imports the package root and in another `vibelang-runtime/internal`. It now lists the open-proposal modules and helpers apart, with the experimental opt-in, and names `vibelang-runtime/internal` in both places.
 - The `vibelang-runtime` package page told readers to run `vibelang --fix`, which the compiler rejects with `TS5023`. The page no longer mentions the option.
 - `vibelang-ast-grep --help` compiled the parser library into a file named `--help` in the current directory. It now prints the usage and exits with status 0, and any other option is a usage error with status 2.
@@ -433,7 +439,7 @@ Report a bug with a [bug report](https://github.com/smithersai/vibelang/issues/n
 
 - The shipment conversion example rejected a present `undefined` field with `exactOptionalPropertyTypes` enabled. It now preserves the TypeScript schema's handling of optional fields under either setting.
 
-- A `.vibe` file in a Vite project failed with `EK4402` on `import.meta.glob`, `import.meta.env` or `import.meta.hot`, and in a Node project on `import.meta.dirname` or `import.meta.filename`, although TypeScript accepts them. `import.meta` now follows TypeScript: a member the project's `ImportMeta` declarations provide compiles with its declared type, and an undeclared one gets TypeScript's ordinary error. [Known limitations](/setup/known-limitations#specification-examples-the-compiler-does-not-pass-yet) no longer lists this gap.
+- A `.vibe` file in a Vite project failed with `EK4402` on `import.meta.glob`, `import.meta.env` or `import.meta.hot`, and in a Node project on `import.meta.dirname` or `import.meta.filename`, although TypeScript accepts them. `import.meta` now follows TypeScript: a member the project's `ImportMeta` declarations provide compiles with its declared type, and an undeclared one gets TypeScript's ordinary error. That specification gap is closed.
 
 - The parcel conversion example tried to catch a string and failed with `EK0506`. Its recovery now wraps the fallible work in an `effect` block and returns the same results as the TypeScript original.
 
@@ -6342,7 +6348,7 @@ This release has no breaking changes.
 - Stock `tsc`, `vue-tsc` and `svelte-check` do not check `.vibe` imports.
   The TypeScript 7.1 content mapper is experimental and unpublished, and
   does not lower `data` declarations; see
-  [the current mapper limitation](/setup/known-limitations).
+  the experimental mapper notes.
 - Native Windows binaries are not available; Windows needs WSL.
 - Effect remains pinned to `4.0.5` exactly. Effect `4.0.6` changes cleanup
   failure handling in a way VibeLang does not yet support; see

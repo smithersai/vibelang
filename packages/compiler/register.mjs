@@ -189,6 +189,16 @@ function toSource(result, context, nextResolve) {
   }
 }
 
+// Determines whether emitted compiler output is CommonJS or ESM so Node runs
+// both cleanly without throwing "exports is not defined in ES module scope".
+function emittedFormat(code, path) {
+  if (/\.c[jt]s$/i.test(path)) return "commonjs"
+  if (/\.m[jt]s$/i.test(path)) return "module"
+  if (/(?:^|\n)Object\.defineProperty\(exports,\s*"__esModule",\s*\{\s*value:\s*true\s*\}\);/.test(code)) return "commonjs"
+  if (/(?:^|\n)module\.exports\s*=/.test(code) && !/(?:^|\n)(?:import|export)\b/.test(code)) return "commonjs"
+  return "module"
+}
+
 // A later JavaScript transformer must delegate native source to this load hook.
 // Node permits a custom resolve-format hint; load supplies the final JS format.
 // This also covers virtual module-declaration outputs, which are not on disk.
@@ -223,13 +233,20 @@ registerHooks({
       if (/\.vibex?$/.test(source ?? "") || nativeSource && compiled(parent)) {
         return resolved(nextResolve(pathToFileURL(source).href + target.search + target.hash, context))
       }
-      if (error.code !== "ERR_MODULE_NOT_FOUND" || !compiled(parent)) throw error
+      if ((error.code !== "ERR_MODULE_NOT_FOUND" && error.code !== "MODULE_NOT_FOUND") || !compiled(parent)) throw error
       if (moduleOutput(target.href) !== undefined) return resolved({ url: target.href, format: "module", shortCircuit: true })
       const path = fileURLToPath(clean(target.href))
       const extension = Object.keys(sources).find((name) => path.endsWith(name))
       for (const replacement of extension === undefined ? [] : sources[extension]) {
         const candidate = path.slice(0, -extension.length) + replacement
-        if (existsSync(candidate)) return resolved(nextResolve(pathToFileURL(candidate).href + target.search + target.hash, context))
+        if (existsSync(candidate)) {
+          try {
+            return resolved(nextResolve(pathToFileURL(candidate).href + target.search + target.hash, context))
+          } catch (nextError) {
+            if (nextError?.code !== "MODULE_NOT_FOUND") throw nextError
+            return resolved(nextResolve(candidate, context))
+          }
+        }
       }
       throw error
     }
@@ -247,8 +264,9 @@ registerHooks({
     rememberSourceMap(url, payload)
     spent.modules++
     spent.load += since(started) - (spent.compile - compile)
+    const format = emittedFormat(code, path)
     return {
-      format: "module",
+      format,
       source: `${code}\n${inlineSourceMap(payload)}\n`,
       shortCircuit: true
     }

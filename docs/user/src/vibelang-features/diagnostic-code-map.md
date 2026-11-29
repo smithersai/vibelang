@@ -51,7 +51,7 @@ The temporary `EK92xx` codes preserve older checks whose numbers Appendix B reas
 
 ## Selected diagnostics
 
-Search [Appendix B of the specification](../../../design/src/900-appendices.md#appendix-b-diagnostics) for the full reference, including transitional diagnostics. The following table summarizes selected codes. The chapters describe the intended language; [Known limitations](../setup/known-limitations.md) lists the behavior the compiler does not implement yet.
+Search [Appendix B of the specification](../../../design/src/900-appendices.md#appendix-b-diagnostics) for the full reference, including transitional diagnostics. The following table summarizes selected codes. The chapters describe the language implemented by the compiler.
 
 | Code | Rule |
 | --- | --- |
@@ -237,3 +237,4 @@ The following compatibility reports can still occur while older source is migrat
 | `EK4502` | A legacy automatically run result is used as if it had `pipe`. Check the receiver's type and pipe an actual Effect or value with the appropriate API. |
 | `EK4602`, `EK4603` | Legacy await checks reject a Promise or another non-fiber value. Ordinary `async` functions retain JavaScript `await`; effect code uses `try tryPromise(() => promiseCall())` or `join fiber`. |
 | `EK4840` | An older Option migration suggests receiver-method syntax. Keep native `Option` calls or use `match`; do not introduce retired receiver-method extensions. |
+| `EK5702` | A module imported with `{ type: "worker" }` whose default export is missing or does not provide a `schema service`. |

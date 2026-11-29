@@ -1,0 +1,17 @@
+// expect: EK0403
+export effect function intermediate(fn: any) {
+  try Effect.yieldNow
+  const res = fn()
+  return res
+}
+
+export effect function mutable(): number!! {
+  let h: any = () => 1
+  h = effect () => 2
+  return h()
+}
+
+export effect function container(): number!! {
+  const box: any = { run: effect () => 1 }
+  return box.run()
+}

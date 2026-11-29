@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
 const menus = [
-  ["../user/src/setup/known-limitations.md", ["vibelang-cli.md", "vscode.md", "TypeScript mapper"]],
   ["../../site/sidebar.ts", ["/setup/coding-agents", "/setup/foldkit", "/setup/vite"]],
   ["../user/src/setup.md", ["## Framework setup", "### Astro with Vite", "vibelang-unplugin"]],
   ["../user/src/setup/existing-project.md", ["vibelang-cli.md", "vite.md"]],

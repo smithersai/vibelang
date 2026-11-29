@@ -120,7 +120,7 @@ test("release rendering preserves versioned claims beside changing install pins"
       const text = claim + "\n" + command + " vibelang@" + claimed
       const expected = claim + "\n" + command + " vibelang@" + selected
       const release = { ...snapshot, compiler: { ...snapshot.compiler, version: selected } }
-      for (const path of ["setup/known-limitations.md", "getting-started/004-installation.md", "index.mdx"]) {
+      for (const path of ["setup/alpha.md", "getting-started/004-installation.md", "index.mdx"]) {
         expect(renderReleasePage(path, text, selected)).toBe(expected)
         expect(renderSiteRelease(path, text, release)).toBe(expected)
       }

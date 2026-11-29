@@ -5,9 +5,9 @@ import { tmpdir } from "node:os"
 import { createRequire } from "node:module"
 import { command, defaultCompiler, linkModules } from "./check-snippets"
 
-test("RD-002: limitations describe the implemented declaration-sidecar route", () => {
-  const text = readFileSync(new URL("../user/src/setup/known-limitations.md", import.meta.url), "utf8")
-  for (const phrase of ["allowArbitraryExtensions", ".d.vibe.ts", "vibelang-cli.md#let-typescript-tools-read-vibe-modules"]) expect(text).toContain(phrase)
+test("RD-002: CLI docs describe the implemented declaration-sidecar route", () => {
+  const text = readFileSync(new URL("../user/src/setup/vibelang-cli.md", import.meta.url), "utf8")
+  for (const phrase of ["allowArbitraryExtensions", ".d.vibe.ts", "Let TypeScript tools read .vibe modules"]) expect(text).toContain(phrase)
   expect(text).not.toContain("report TS2307 for")
   expect(text).not.toContain("declarations arrives")
 })

@@ -90,10 +90,6 @@ export const sidebar = [
         "link": "/setup/alpha"
       },
       {
-        "text": "Known limitations",
-        "link": "/setup/known-limitations"
-      },
-      {
         "text": "Source maps",
         "link": "/setup/source-maps"
       },

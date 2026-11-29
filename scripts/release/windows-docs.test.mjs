@@ -13,7 +13,7 @@ test("current install surfaces describe the six native release packages", () => 
     for (const name of names) assert.ok(read(path).includes(name), path + " omits " + name)
   }
   for (const path of ["docs/user/src/getting-started/004-installation.md", "docs/user/src/setup.md",
-    "docs/user/src/setup/known-limitations.md", "packages/compiler/README.md",
+    "packages/compiler/README.md",
     ".smithers/instructions/app.md", "site/src/pages/index.mdx"]) {
     const text = read(path)
     assert.match(text, /Windows/, path)

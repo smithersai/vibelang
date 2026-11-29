@@ -236,7 +236,8 @@
     "compiler/test/vibe-directive.property.test.mjs",
     "compiler/test/cache-crash-clock.test.mjs",
     "compiler/test/platform-win32.test.mjs",
-    "compiler/test/test-hygiene.test.mjs"
+    "compiler/test/test-hygiene.test.mjs",
+    "compiler/test/register-module-format-cache.test.mjs"
   ],
   "runtime": [
     "runtime/tests/agent-cli.test.ts",

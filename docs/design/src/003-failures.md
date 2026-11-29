@@ -149,7 +149,6 @@ const builtins = Effect.gen(function* () {
 ```
 
 ```vibe es
-// compiler-gap: pending VIP-4
 // expect-error: EK0403
 effect function f(xs: number[], s: string, v: object) {
   xs.push(1)                                          // implicit: a frozen receiver is receiver state

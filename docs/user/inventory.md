@@ -38,7 +38,6 @@ Code example count: one example per fenced code block in the source body, includ
 
 - [Set up VibeLang](src/setup.md)
 - [What is in the alpha](src/setup/alpha.md)
-- [Known limitations](src/setup/known-limitations.md)
 - [Source maps](src/setup/source-maps.md)
 - **Start a project**
   - [New project](src/setup/new-project.md)

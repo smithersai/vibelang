@@ -1,0 +1,3 @@
+main.vibe(4,15): warning EK4409: fn() calls a value of type any, so intermediate succeeds with whatever it returns and runs no program it returns.
+main.vibe(11,10): warning EK4409: h() calls a value of type any, so mutable succeeds with whatever it returns and runs no program it returns.
+main.vibe(16,10): warning EK4409: box.run() calls a value of type any, so container succeeds with whatever it returns and runs no program it returns.

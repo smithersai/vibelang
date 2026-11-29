@@ -119,10 +119,8 @@ test("rehearsal package mentions are not installation claims", () => {
   assert.ok(installReferences("npm install @smthrs/cli-win32-x64").some(ref => ref.name === "@smthrs/cli-win32-x64"))
 })
 
-test("site rendering preserves the known-limitations release guarantee with an older npm snapshot", () => {
-  const source = readFileSync(new URL("../user/src/setup/known-limitations.md", import.meta.url), "utf8")
-  const claim = "In 0.0.14, `EK3013` is guaranteed for the direct forms below; other routes to a gated module's exports can compile without the opt-in."
+test("site rendering preserves versioned diagnostic prose with an older npm snapshot", () => {
+  const claim = "In 0.0.14, `EK3013` gates experimental built-in modules."
   const release = { ...snapshot, compiler: { ...snapshot.compiler, version: "0.0.12" } }
-  assert.ok(source.includes(claim))
-  assert.ok(renderSiteRelease("setup/known-limitations.md", source, release).includes(claim))
+  assert.ok(renderSiteRelease("setup/alpha.md", claim + "\nInstall vibelang@0.0.14.", release).includes(claim))
 })

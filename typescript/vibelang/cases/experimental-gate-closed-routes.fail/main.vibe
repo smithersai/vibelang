@@ -1,0 +1,5 @@
+// expect: EK3013
+// VIP-30: re-export bridges, computed/assignment patterns, union/asserted keys,
+// and derived type queries over Experimental require the builtins opt-in.
+import { memory } from "./bridge.js"
+export const m = memory

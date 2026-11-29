@@ -42,7 +42,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 // 11: collect Vibex outputs and fingerprint JSX source discovery.
 // 12: private emission preserves the configured declaration sidecar layout.
 // 13: a module's native declaration x.d.ts is an output like its sidecar.
-const format = 13
+// 14: key entries on package module format and record absent ancestor package.json files.
+const format = 14
 const version = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version
 
 // A file whose timestamp is this close to a compile's start may have changed
@@ -99,7 +100,7 @@ export function prepare(cache) {
 }
 
 const entryFile = (cache, key) =>
-  join(cache.path, `${digest(JSON.stringify([format, version, key.project, key.root, key.scope])).slice(0, 32)}.json`)
+  join(cache.path, `${digest(JSON.stringify([format, version, key.project, key.root, key.scope, key.moduleFormat])).slice(0, 32)}.json`)
 
 // A stamp is what a stat says about a file's content: [size, mtimeMs, ctimeMs, ino].
 const stampOf = (stat) => [stat.size, stat.mtimeMs, stat.ctimeMs, stat.ino]
@@ -576,10 +577,43 @@ function nearestFile(directory, name, found) {
  *   begin()                        a snapshot of the inputs known before the compile
  *   store(snapshot, result, files) caches a successful compile and the files it read
  */
+// The Node module format the nearest package.json above directory sets.
+function packageModuleFormat(directory) {
+  const manifest = nearestFile(directory, "package.json", new Map())
+  if (manifest === null) return "commonjs"
+  try {
+    return JSON.parse(readFileSync(manifest, "utf8"))?.type === "module" ? "module" : "commonjs"
+  } catch {
+    return "commonjs"
+  }
+}
+
+// Records every package.json lookup from directory upward through the first
+// existing manifest, including absent intermediate files so creating a closer
+// package.json (for example with "type": "module") invalidates the entry.
+function collectPackageChain(directory, packages, boundary) {
+  const inside = (path) => {
+    if (boundary === undefined) return true
+    const rel = relative(boundary, path)
+    return rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel)
+  }
+  for (let current = directory; ; current = dirname(current)) {
+    const candidate = join(current, "package.json")
+    if (existsSync(candidate)) {
+      if (!packages.has(candidate)) packages.set(candidate, true)
+      return
+    }
+    if (inside(candidate) && !packages.has(candidate)) packages.set(candidate, false)
+    const parent = dirname(current)
+    if (parent === current) return
+  }
+}
+
 export function projectCache({ project, root, compiler, cache, debug = () => {}, scope = "loader" }) {
   const location = cacheDirectory(cache)
   if (location === undefined) return undefined
-  const key = { project, root, scope }
+  const moduleFormat = packageModuleFormat(dirname(project))
+  const key = { project, root, scope, moduleFormat }
   const file = entryFile(location, key)
 
   function lookup() {
@@ -599,7 +633,7 @@ export function projectCache({ project, root, compiler, cache, debug = () => {},
   }
 
   function validate(entry) {
-    if (entry.format !== format || entry.version !== version || entry.project !== project || entry.root !== root || entry.scope !== scope) {
+    if (entry.format !== format || entry.version !== version || entry.project !== project || entry.root !== root || entry.scope !== scope || entry.moduleFormat !== moduleFormat) {
       return { miss: "entry for another version" }
     }
     const identity = compilerIdentity(compiler)
@@ -675,7 +709,7 @@ export function projectCache({ project, root, compiler, cache, debug = () => {},
   }
 
   function write(snapshot, result, files) {
-    const built = entryOf({ project, root, snapshot, result, files })
+    const built = entryOf({ project, root, snapshot, result, files, moduleFormat })
     if (built.reason !== undefined) return debug(`not caching ${project}: ${built.reason}`)
     const entry = { ...built.entry, scope }
     const temporary = `${file}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`
@@ -696,19 +730,28 @@ export function projectCache({ project, root, compiler, cache, debug = () => {},
 // and a record of each file it read, the package.json nearest each, and the
 // tsconfigs that decide another package's .vibe source. Returns { entry }, or
 // { reason } when a file changed during or too close to the compile.
-function entryOf({ project, root, snapshot, result, files, hashDependencies = false }) {
+function entryOf({ project, root, snapshot, result, files, hashDependencies = false, moduleFormat = packageModuleFormat(dirname(project)), packageBoundary = undefined }) {
   const changed = (path) => ({ reason: `${path} changed during or too close to the compile` })
   const records = []
   const packages = new Map()
-  const nearest = new Map()
+  const checkedPackageDirs = new Set()
+  const walkPackages = (dir) => {
+    if (checkedPackageDirs.has(dir)) return
+    checkedPackageDirs.add(dir)
+    collectPackageChain(dir, packages, packageBoundary)
+  }
+  walkPackages(dirname(project))
   for (const path of files) {
     const record = recordFile(path, snapshot.started, hashDependencies)
     if (record === undefined) return changed(path)
     records.push(record)
-    const manifest = nearestFile(dirname(path), "package.json", nearest)
-    if (manifest !== null && !packages.has(manifest)) packages.set(manifest, undefined)
+    walkPackages(dirname(path))
   }
-  for (const path of packages.keys()) {
+  for (const [path, present] of packages) {
+    if (!present) {
+      packages.set(path, { path, stamp: null })
+      continue
+    }
     const record = recordFile(path, snapshot.started, hashDependencies)
     if (record === undefined) return changed(path)
     packages.set(path, record)
@@ -737,7 +780,7 @@ function entryOf({ project, root, snapshot, result, files, hashDependencies = fa
   }
   return {
     entry: {
-      format, version, project, root,
+      format, version, project, root, moduleFormat,
       compiler: snapshot.compiler,
       compilerDigests: snapshot.compilerDigests,
       configs: [...snapshot.configs, ...settings.values()],
@@ -881,7 +924,7 @@ export function loaderRecord({ project, root, compiler }) {
   function write(snapshot, result, files) {
     if (result.errors.length) throw new Error(`${project} did not compile; a record holds only a compile with no error`)
     const base = workspaceOf(project)
-    const built = entryOf({ project, root, snapshot: { ...snapshot, compilerDigests: undefined, installs: [] }, result, files, hashDependencies: true })
+    const built = entryOf({ project, root, snapshot: { ...snapshot, compilerDigests: undefined, installs: [] }, result, files, hashDependencies: true, packageBoundary: base })
     if (built.reason !== undefined) throw new Error(`cannot record ${project}: ${built.reason}`)
     const content = (record) => record.stamp === null || record.hash === undefined
       ? { path: record.path, hash: null }
@@ -944,7 +987,7 @@ export function loaderRecord({ project, root, compiler }) {
     const base = resolve(dirname(file), record.base)
     const entry = recordPaths(record.entry, (path) => typeof path === "string" ? path : resolve(base, path.relative))
     if (entry.format !== format || entry.version !== version) return { miss: "record of another version" }
-    if (entry.project !== project || entry.root !== root) return { miss: "record of another project" }
+    if (entry.project !== project || entry.root !== root || entry.moduleFormat !== packageModuleFormat(dirname(project))) return { miss: "record of another project" }
     if (entry.compiler !== binaryDigest(compiler)) return { miss: "record of another compiler" }
     const directory = entry.directories.find((record) => !directoryHolds(record))
     if (directory) return { miss: `${directory[0]} gained or lost a file` }

@@ -100,7 +100,7 @@ export function checkShimAvailability(repository = root) {
   const versions = registryVersions(publication.versions)
   const preparedVersions = preparedShimVersions(repository)
   const open = proposalIsOpen(readFileSync(join(repository, "docs/design/vips/0042-vibelang-in-ts-files-open.md"), "utf8"))
-  return ["docs/user/src/setup/typescript-shim.md", "packages/typescript-shim/README.md", "docs/user/src/setup/known-limitations.md"].flatMap(file =>
+  return ["docs/user/src/setup/typescript-shim.md", "packages/typescript-shim/README.md"].flatMap(file =>
     shimAvailabilityProblems(readFileSync(join(repository, file), "utf8"), { versions, preparedVersions, open, file }))
 }
 

@@ -31,14 +31,10 @@ test("the //:snippets gate target checks the specification's examples", () => {
   assert.match(appendixD(), /The snippet step of the merge queue's gate runs the command above on every change, so a stale marker fails the gate/)
 })
 
-// Known limitations lists the VIPs whose specification examples still carry a
-// compiler-gap marker, so the page changes whenever a marker is added or removed.
-test("known limitations names exactly the VIPs of the remaining compiler-gap markers", () => {
+// Every specification example now passes without compiler-gap markers.
+test("specification chapters carry no remaining compiler-gap markers", () => {
   const chapters = readdirSync(join(repo, "docs/design/src")).filter(name => name.endsWith(".md")).map(name => name.slice(0, -3))
   const marked = new Set(chapters.flatMap(name => [...chapter(name).matchAll(/^\s*\/\/ compiler-gap: pending ([^\n]+)$/gm)]
     .flatMap(m => m[1].match(/VIP-\d+/g) ?? [])))
-  const page = read("docs/user/src/setup/known-limitations.md").split("## Specification examples the compiler does not pass yet")[1]
-  assert.ok(page, "known-limitations.md lists the specification's compiler gaps")
-  const listed = new Set([...page.split("\n## ")[0].matchAll(/^- (VIP-\d+):/gm)].map(m => m[1]))
-  assert.deepEqual([...listed].sort(), [...marked].sort())
+  assert.deepEqual([...marked].sort(), [])
 })
