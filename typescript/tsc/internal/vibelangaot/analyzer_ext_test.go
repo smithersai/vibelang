@@ -124,6 +124,72 @@ schema Code = "a" | "b"
 	}
 }
 
+func TestAnalyzeExoticNames(t *testing.T) {
+	t.Run("error fields", func(t *testing.T) {
+		p := analyzeSource(t, `
+const dynamic = Symbol()
+error Broken { ["tag"]: number; "quoted key": string; 7: number; [dynamic]: string }
+`)
+		var names []string
+		for _, field := range p.ErrorByName["Broken"].Fields {
+			names = append(names, field.Name)
+		}
+		if want := []string{"tag", "quoted key", "7"}; !slices.Equal(names, want) {
+			t.Errorf("error fields = %q, want %q", names, want)
+		}
+	})
+	t.Run("schema keys", func(t *testing.T) {
+		p := analyzeSource(t, `
+const dynamic = "other"
+schema Row { readonly [("literal")]: number; readonly [dynamic]: number }
+const Signed = Schema.Struct({ [-7]: Schema.Number })
+`)
+		for name, want := range map[string]string{"Row": "literal", "Signed": "-7"} {
+			if fields := p.SchemaByName[name].Fields; len(fields) != 1 || fields[0].Name != want {
+				t.Errorf("schema %s fields = %+v, want %q", name, fields, want)
+			}
+		}
+	})
+	t.Run("service members and providers", func(t *testing.T) {
+		p := analyzeSource(t, `
+const dynamic = Symbol()
+service Counter {
+  static readonly key = "app/Counter";
+  [dynamic]: number
+  ["read"](): number
+  [Symbol.iterator](): number
+}
+const ns = { Counter }
+effect function main(): number {
+  provide ns.Counter = { read: () => 1 } { return 1 }
+}
+`)
+		svc := p.ServiceByName["Counter"]
+		if svc.Key != "app/Counter" || len(svc.Methods) != 1 || svc.Methods[0].Name != "read" {
+			t.Errorf("service = %+v", svc)
+		}
+		if len(p.ServiceImpls) != 0 {
+			t.Errorf("qualified provider registered as a local service: %v", p.ServiceImpls)
+		}
+	})
+	t.Run("destructuring and private member", func(t *testing.T) {
+		p := analyzeSource(t, `
+const { unused } = { unused: 0 }
+const increment = 1
+let unset: number
+function kernel({ item }, [offset]): number { return item + offset + increment }
+function readsUnset(): number { return unset }
+class Box { #read(): number { return 1 } read(): number { return this.#read() } }
+`)
+		if got := p.ClassifySendability("kernel"); got.Kind != SendablePure {
+			t.Errorf("kernel = %+v, want SendablePure", got)
+		}
+		if got := p.ClassifySendability("readsUnset"); got.Kind != NotSendableMutableCapture {
+			t.Errorf("readsUnset = %+v, want NotSendableMutableCapture", got)
+		}
+	})
+}
+
 func TestLayerFormsScopesAndMasks(t *testing.T) {
 	p := analyzeSource(t, `
 service Clock {

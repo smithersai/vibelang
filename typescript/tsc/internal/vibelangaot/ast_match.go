@@ -148,10 +148,10 @@ func IsNamedCall(node *ast.Node, name string) bool {
 
 // CalleeBaseName extracts the unqualified name of a simple identifier or `Mod.name` call target.
 func CalleeBaseName(expr *ast.Node) string {
-	expr = ast.SkipParentheses(expr)
 	if expr == nil {
 		return ""
 	}
+	expr = ast.SkipParentheses(expr)
 	if expr.Kind == ast.KindIdentifier {
 		return expr.Text()
 	}
@@ -163,10 +163,10 @@ func CalleeBaseName(expr *ast.Node) string {
 
 // QualifiedCallee returns "Obj.method" for a property access call or "fn" for an identifier.
 func QualifiedCallee(expr *ast.Node) string {
-	expr = ast.SkipParentheses(expr)
 	if expr == nil {
 		return ""
 	}
+	expr = ast.SkipParentheses(expr)
 	if expr.Kind == ast.KindIdentifier {
 		return expr.Text()
 	}
@@ -294,16 +294,37 @@ func FindMethodSig(svc *ServiceDecl, name string) *MethodSig {
 	return nil
 }
 
-// ExtractObjPropKV returns the property name and value expression for an object
-// literal property or shorthand property assignment.
+// staticPropertyName resolves literal keys without evaluating computed expressions.
+func staticPropertyName(n *ast.Node) (string, bool) {
+	if n == nil {
+		return "", false
+	}
+	switch n.Kind {
+	case ast.KindIdentifier, ast.KindPrivateIdentifier, ast.KindStringLiteral, ast.KindNumericLiteral,
+		ast.KindBigIntLiteral, ast.KindNoSubstitutionTemplateLiteral:
+		return n.Text(), true
+	case ast.KindComputedPropertyName:
+		if expr := n.Expression(); expr != nil {
+			if ast.IsSignedNumericLiteral(expr) {
+				return ast.GetPropertyNameForPropertyNameNode(n), true
+			}
+			if expr = ast.SkipParentheses(expr); ast.IsStringOrNumericLiteralLike(expr) {
+				return expr.Text(), true
+			}
+		}
+	}
+	return "", false
+}
+
+// ExtractObjPropKV returns the static name and value of an object literal property
+// or shorthand assignment. A runtime-computed name is returned as empty.
 func ExtractObjPropKV(file *ast.SourceFile, prop *ast.Node) (string, *ast.Node) {
+	name, _ := staticPropertyName(prop.Name())
 	switch prop.Kind {
 	case ast.KindPropertyAssignment:
-		pa := prop.AsPropertyAssignment()
-		return pa.Name().Text(), pa.Initializer
+		return name, prop.Initializer()
 	case ast.KindShorthandPropertyAssignment:
-		name := prop.Name()
-		return name.Text(), name
+		return name, prop.Name()
 	}
 	return "", nil
 }

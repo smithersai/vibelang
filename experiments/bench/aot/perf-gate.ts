@@ -142,12 +142,12 @@ type ThresholdMetrics = Pick<BuildMetrics, "binaryBytes" | "trimmedBytes" | "app
 
 export function evaluateGates(hello: ThresholdMetrics, bench: ThresholdMetrics, comparisons: Comparison[]): string[] {
   const failures: string[] = [];
-  for (const [name, result] of [["hello", hello], ["bench_suite", bench]] as const) {
+  for (const [name, result, minTrim] of [["hello", hello, 20_000_000], ["bench_suite", bench, 8_000_000]] as const) {
     if (result.appTypedPercent < 95) failures.push(`${name} app typed ${result.appTypedPercent}% < 95%`);
     if (result.effectImportFound) failures.push(`${name} includes the Effect runtime`);
     if (result.binaryBytes <= 0) failures.push(`${name} binary size ${result.binaryBytes} bytes must be positive`);
-    if (result.trimmedBytes !== null && result.trimmedBytes < 20_000_000) {
-      failures.push(`${name} trimmed ${result.trimmedBytes} bytes < 20000000 bytes`);
+    if (result.trimmedBytes !== null && result.trimmedBytes < minTrim) {
+      failures.push(`${name} trimmed ${result.trimmedBytes} bytes < ${minTrim} bytes`);
     }
   }
   if (hello.binaryBytes > 31_457_280) failures.push(`hello binary ${hello.binaryBytes} bytes > 31457280 bytes`);

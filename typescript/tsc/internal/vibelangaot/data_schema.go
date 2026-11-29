@@ -27,11 +27,12 @@ func (p *Program) collectDataSchemas(files []*ast.SourceFile) {
 func (p *Program) registerData(file *ast.SourceFile, alias *ast.Node) {
 	decl := &DataDecl{Name: alias.Name().Text(), Node: alias}
 	for i, v := range parser.DataVariants(alias) {
-		if v.Name() == nil {
+		name, ok := staticPropertyName(v.Name())
+		if !ok {
 			continue
 		}
 		decl.Variants = append(decl.Variants, DataVariant{
-			Name:   v.Name().Text(),
+			Name:   name,
 			TagID:  i + 1,
 			Fields: extractTypeLiteralFields(file, v.Type()),
 		})
