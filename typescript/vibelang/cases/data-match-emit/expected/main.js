@@ -9,15 +9,22 @@ function describe(delivery) {
         try {
             const $match3 = delivery;
             {
-                if ((typeof $match3 === "function" || typeof $match3 === "object") && $match3
-                    !== null && $matchCache4.propertyHas($match3, "_tag") && $matchCache4.get($match3, "_tag") === "Waiting") {
+                if ((typeof $match3 === "function" || typeof $match3 === "object") &&
+                    $match3
+                        !== null &&
+                    $matchCache4.propertyHas($match3, "_tag") &&
+                    $matchCache4.get($match3, "_tag") === "Waiting") {
                     return "waiting";
                 }
             }
             {
                 {
-                    runtime.$assertMatch((typeof $match3 === "function" || typeof $match3 === "object") && $match3
-                        !== null && $matchCache4.propertyHas($match3, "_tag") && $matchCache4.get($match3, "_tag") === "Sent" && $matchCache4.propertyHas($match3, "tracking"), $match3);
+                    runtime.$assertMatch((typeof $match3 === "function" || typeof $match3 === "object") &&
+                        $match3
+                            !== null &&
+                        $matchCache4.propertyHas($match3, "_tag") &&
+                        $matchCache4.get($match3, "_tag") === "Sent" &&
+                        $matchCache4.propertyHas($match3, "tracking"), $match3);
                     let tracking = $matchCache4.get($match3, "tracking");
                     return tracking;
                 }
