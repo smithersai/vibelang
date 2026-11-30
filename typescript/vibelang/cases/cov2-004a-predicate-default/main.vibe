@@ -1,7 +1,7 @@
 import { Effect } from "effect"
 function probe(): unknown {
 function isText(s: string | number): s is string { return typeof s === "string" }
-function classify(s: string | number) { return match (s) { when isText: s.length; default: s.toFixed(0); } }
+function classify(s: string | number) { return match (s) { when isText: s.length; default: do { const n: number = s; String(n) }; } }
 return [classify("abc"),classify(7)]
 }
 export function main(): Effect.Effect<unknown> { return Effect.sync(probe) }
