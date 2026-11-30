@@ -238,6 +238,8 @@ bun docs/tools/token-counts.ts --files docs/user/src/setup.md   # count any file
 
 `token-counts.ts` counts tokens with OpenAI's `o200k_base` encoding (js-tiktoken 1.0.21, pinned in `package.json`) over each file's exact text. It writes the marked section of `docs/user/src/vibelang-features/117-token-counts.md`: the skill (`packages/compiler/skills/vibelang/SKILL.md`), the skill with the cheat sheet and with the user guide, the specification, the decision log, every page and sidebar group in `inventory.md` order, and each cheat-sheet entry's `ts effect` blocks against its `vibe` blocks, without the checker's `// run:` and `// Output:` lines. A `vibe long` block counts on neither side. The page doesn't count itself. `bun test docs/tools/token-counts.test.ts` covers the pairing and the counting. Change any page, the skill or the decision log, then run `--write`.
 
+The page's "Thirty reference programs" section is hand-written from `docs/user/benchmarks/reference-tokens/results.json`, outside the marked section. `bun test docs/tools/reference-tokens.test.mjs` counts the 30 reference pairs again and fails when `results.json` or the section differs. That directory's README gives the rerun steps.
+
 ## What smithers.sh serves for VibeLang
 
 ```sh
