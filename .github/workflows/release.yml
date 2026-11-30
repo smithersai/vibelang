@@ -33,40 +33,25 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "26"
       - id: check
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_SITE_DEPLOY: ${{ inputs.force_site_deploy }}
         run: |
           set -euo pipefail
           version="$(node -p 'require("./packages/compiler/package.json").version')"
           snapshot="$(node -p 'require("./docs/tools/release-publication-snapshot.json").version' 2>/dev/null || echo "")"
-          published="$(npm view vibelang version --prefer-online 2>/dev/null || echo "")"
+          # An empty answer is a failed lookup, not a new release: plan.mjs stops the run on it.
+          published="$(npm view vibelang version --prefer-online || echo "")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "published=$published" >> "$GITHUB_OUTPUT"
-
-          should_publish="false"
-          should_deploy_site="false"
-
-          if [ "$version" != "$published" ]; then
-            should_publish="true"
-            should_deploy_site="true"
-          elif [ "$snapshot" != "$published" ]; then
-            should_deploy_site="true"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_site_deploy }}" = "true" ]; then
-            should_deploy_site="true"
-          elif [ "${{ github.event_name }}" = "push" ]; then
-            if git diff --name-only HEAD~1 HEAD -- site/ docs/user/ docs/wiki/ README.md | grep -q .; then
-              should_deploy_site="true"
-            fi
-          fi
-
-          echo "should_publish=$should_publish" >> "$GITHUB_OUTPUT"
-          echo "should_deploy_site=$should_deploy_site" >> "$GITHUB_OUTPUT"
-          echo "Plan: candidate=$version published=${published:-none} snapshot=${snapshot:-none} should_publish=$should_publish should_deploy_site=$should_deploy_site"
+          # scripts/release/plan.mjs holds the decision: every push at the published version deploys the site.
+          VERSION="$version" PUBLISHED="$published" SNAPSHOT="$snapshot" node scripts/release/plan.mjs
 
   release:
     name: Build, rehearse, publish npm, deploy site
@@ -215,8 +200,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # The branch's tip when this job starts, not the commit that triggered the run:
+      # runs are serialized but not ordered, and an older run must not deploy an older main.
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: true
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
@@ -229,6 +218,13 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: "1.4.2"
+
+      - name: Confirm the checked-out main still carries the published version
+        env:
+          PUBLISHED: ${{ needs.plan.outputs.published }}
+          PLANNED: ${{ github.sha }}
+          DEPLOYING: ${{ steps.checkout.outputs.commit }}
+        run: node scripts/release/plan.mjs --deploy-tip
 
       - name: Install pnpm
         run: npm install -g pnpm@12.18.0
