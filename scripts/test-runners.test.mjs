@@ -42,6 +42,7 @@ const runs = [
   ["site/scripts/table-headers.test.mjs", "site/package.json", "scripts/table-headers.test.mjs"],
   ["site/scripts/proposal-overview.test.mjs", "site/package.json", "scripts/proposal-overview.test.mjs"],
   ["site/scripts/mobile-layout.test.mjs", "site/package.json", "scripts/mobile-layout.test.mjs"],
+  ["site/scripts/wordmark-ink.test.mjs", "site/package.json", "scripts/wordmark-ink.test.mjs"],
   ["site/scripts/share-metadata.test.mjs", "site/package.json", "scripts/share-metadata.test.mjs"],
   ["site/scripts/search-ranking.test.mjs", "site/package.json", "scripts/search-ranking.test.mjs"],
   ["site/scripts/starter-video.test.mjs", "site/package.json", "scripts/starter-video.test.mjs"],
