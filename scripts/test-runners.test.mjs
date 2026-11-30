@@ -70,6 +70,7 @@ const runs = [
   ["typescript/vibelang/cov900-twin.test.mjs", "PACKAGE.ts", "typescript/vibelang/cov900-twin.test.mjs"],
   ["typescript/vibelang/case-advice-examples.test.mjs", "typescript/vibelang/PACKAGE.ts", "node --test typescript/vibelang/case-advice-examples.test.mjs"],
   ["typescript/vibelang/coverage-twin.test.mjs", "typescript/vibelang/PACKAGE.ts", "node --test typescript/vibelang/coverage-twin.test.mjs"],
+  ["typescript/vibelang/aot-parity/classify.test.mjs", "typescript/vibelang/PACKAGE.ts", "node --test typescript/vibelang/aot-parity/classify.test.mjs"],
   ["typescript/vibelang/coverage-stock-twins.test.mjs", "root-test-shards.ts", "typescript/vibelang/coverage-stock-twins.test.mjs"],
   ["typescript/vibelang/vip7-reference.test.mjs", "root-test-shards.ts", "typescript/vibelang/vip7-reference.test.mjs"],
   ["docs/redirect/*.test.mjs", "root-test-shards.ts", "docs/redirect/*.test.mjs"],
