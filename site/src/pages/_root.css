@@ -78,6 +78,11 @@
   background-image: var(--vibe-heading-gradient);
   background-clip: text;
   color: transparent;
+  /* The gradient stops at this box, and a heading's negative letter-spacing ends the box
+     inside the last glyph. Widen the box by the largest spacing in use (the home h1) and
+     take the same width back, so the text keeps its position. */
+  margin-inline-end: -0.065em;
+  padding-inline-end: 0.065em;
 }
 
 .vibe-home {
