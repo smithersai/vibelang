@@ -795,6 +795,16 @@ export const sidebar = [
     "collapsed": false
   },
   {
+    "text": "For teams",
+    "items": [
+      {
+        "text": "VibeLang for your team",
+        "link": "/business"
+      }
+    ],
+    "collapsed": false
+  },
+  {
     "text": "Proposals",
     "link": "/proposals"
   }

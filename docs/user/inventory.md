@@ -207,6 +207,10 @@ Code example count: one example per fenced code block in the source body, includ
 - [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md)
 - [Spec functions and proofs](src/vibelang-features/121-proofs.md)
 
+### For teams
+
+- [VibeLang for your team](src/business.md)
+
 ### Specification
 
 - [Introduction](../design/src/000-intro.md)
@@ -391,8 +395,9 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Guides | Platform | 9 |
 | VibeLang features | Original language guides | 10 |
 | Experimental | Experimental language and library guides | 3 |
+| For teams | Booking a scoping call | 1 |
 | Specification | Introduction, language chapters and appendices | 11 |
-| **Total** | | **161** |
+| **Total** | | **162** |
 
 ## Counts by upstream directory
 
