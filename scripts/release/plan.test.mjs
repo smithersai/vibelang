@@ -269,3 +269,27 @@ test("the workflow plans with this command, serializes its runs and deploys main
   assert.equal(deploy.split("actions/checkout@").length, 2)
   assert.ok(confirm < deploy.indexOf("build-playground-wasm.sh"))
 })
+
+test("a deploy without a publish creates no release or tag and closes no issue: the release job alone does", () => {
+  // A docs-only push, a dispatch and a re-run of an older commit all reach deploy-site, never release.
+  for (const change of [{}, { event: "workflow_dispatch" }, { event: "workflow_dispatch", force: true }, { snapshot: "" }, { version: "0.0.11" }]) {
+    assert.deepEqual({ ...plan({ ...settled, ...change }), reason: "" }, { should_publish: false, should_deploy_site: true, reason: "" }, JSON.stringify(change))
+  }
+  const deploy = job("deploy-site")
+  // No gh call and no token for one: a release created here would be tagged at github.sha, an older commit on a re-run.
+  assert.ok(!/\bgh\s|GH_TOKEN|GITHUB_TOKEN|--target|\bgit tag\b|refs\/tags|\/releases|\/issues/.test(deploy), deploy.match(/.*(\bgh\s|GH_TOKEN|GITHUB_TOKEN|--target|\bgit tag\b|refs\/tags|\/releases|\/issues).*/)?.[0])
+  assert.ok(!/finalize release/i.test(deploy))
+  // It still uploads and reads back the live site, in that order.
+  const upload = deploy.indexOf('run: sh scripts/release/deploy-site.sh "${{ needs.plan.outputs.published }}"\n')
+  const verify = deploy.indexOf('run: sh scripts/release/verify-published.sh "${{ needs.plan.outputs.published }}"\n')
+  assert.ok(upload > 0 && upload < verify, `${upload} ${verify}`)
+  // The publishing path keeps both steps, once each, after its own verification.
+  const release = job("release")
+  const count = text => workflow.split(text).length - 1
+  assert.equal(count("gh release create"), 1)
+  assert.equal(count("gh issue close"), 1)
+  const verified = release.indexOf('run: sh scripts/release/verify-published.sh "${{ needs.plan.outputs.version }}"\n')
+  const created = release.indexOf('gh release create "v$VERSION" \\\n            --target "${{ github.sha }}" \\\n')
+  const closed = release.indexOf('gh issue close "$num" --reason completed')
+  assert.ok(verified > 0 && verified < created && created < closed, `${verified} ${created} ${closed}`)
+})
