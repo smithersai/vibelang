@@ -110,8 +110,7 @@ effect function argument() {
 }
 
 effect function member() {
-  const n = try load(17)
-  return try Effect.try(() => n.toFixed())
+  return String((try load(17)).valueOf())
 }
 
 effect function template() {
