@@ -18,7 +18,7 @@ function either(s: unknown) {
 }
 function union(s: { n: number } | { t: string }) {
   return match (s) {
-    when { n: let v } or { t: let v }: typeof v === "number" ? `n ${v.toFixed(0)}` : `s ${v.toUpperCase().toLowerCase()}`;
+    when { n: let v } or { t: let v }: typeof v === "number" ? `n ${Math.round(v)}` : `s ${v.toUpperCase().toLowerCase()}`;
   }
 }
 function isHead(s: unknown) {
