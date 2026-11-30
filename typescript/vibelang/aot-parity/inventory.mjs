@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Prints the AOT parity class of every compiler case. It needs no compiler and
-// runs nothing: it is the list of what an AOT run would have to observe.
+// runs nothing: it is the list of what an AOT run would have to observe and
+// what an AOT build would have to assert on the compile.
 //
 //   node typescript/vibelang/aot-parity/inventory.mjs [--json]
 //
@@ -8,7 +9,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { casesDir, classifyAll, describeInventory, inventory, kinds, observations } from "./classify.mjs"
+import { casesDir, classifyAll, compileAssertions, describeInventory, inventory, kinds, observations } from "./classify.mjs"
 
 // The parity runner is what runs wired fixtures under AOT. A tree without it
 // observes no fixture under AOT, and the report says so.
@@ -31,9 +32,12 @@ export function inventoryReport({ root = casesDir, json = false, runnerFile = de
     `selection: ${counts.wired} of ${counts.full} executable or error-judged fixtures are wired for a parity runner`,
     ...Object.entries(kinds).map(([name, kind]) => row(counts.byKind[name] ?? 0,
       `${name} (${kind.status}): ${kind.why}` + (name === "normal-pending" && pending ? ` (${pending})` : ""))),
-    "normal mode observes, pending cases included:",
+    "normal mode observes at run time, pending cases included:",
     ...Object.entries(observations).map(([name, observation]) => row(counts.byObservation[name] ?? 0,
       `${name} (runs ${observation.runs}): ${observation.what}`)),
+    "normal mode asserts on the compile, runnable and pending cases included; an AOT build owes the same, and a run that compares stdout checks none of it:",
+    ...Object.entries(compileAssertions).map(([name, what]) => row(counts.byCompile[name] ?? 0,
+      `${name} (${counts.wiredCompile[name] ?? 0} wired): ${what}`)),
     ...records.filter((record) => record.kind === "unclassified").map((record) => `FAIL  ${record.name}: unclassified case: ${record.detail}`),
   ]
   if (counts.wired === 0) lines.push("FAIL  discovery found no wired fixture")

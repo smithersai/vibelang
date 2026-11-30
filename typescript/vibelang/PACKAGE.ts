@@ -200,8 +200,10 @@ targets["case-advice-examples"] = S.Shell.Test({
 
 // aot-parity/classify.mjs sorts every case into the class an ahead-of-time
 // run would give it, following the branches of check() in harness.mjs. It
-// reads case files only: no compiler and no AOT command.
-const aotCaseClassInputs = S.Filegroup({ srcs: [...S.glob(["cases/*/*", "cases/*/expected/stdout.txt", "cases/*/typescript/tsconfig.json"])] })
+// reads case files only: no compiler and no AOT command. Its test reads the
+// text of harness.mjs and fails when the harness reads a header or a case file
+// the classifier does not account for, so the harness is an input.
+const aotCaseClassInputs = S.Filegroup({ srcs: [...S.glob(["cases/*/*", "cases/*/expected/**", "cases/*/typescript/tsconfig.json"])] })
 targets["aot-case-classes"] = S.Shell.Test({
   summary: "Every case has an AOT parity class, and the inventory prints whole and fails closed.",
   shell: "node --test typescript/vibelang/aot-parity/classify.test.mjs",
@@ -209,6 +211,7 @@ targets["aot-case-classes"] = S.Shell.Test({
     S.file("aot-parity/classify.mjs"),
     S.file("aot-parity/inventory.mjs"),
     S.file("aot-parity/classify.test.mjs"),
+    S.file("harness.mjs"),
     aotCaseClassInputs
   ],
   tools: [S.Host.bin("node")],
