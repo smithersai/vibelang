@@ -1,0 +1,271 @@
+{
+  "benchmark": "benchmark-30/v1",
+  "tokenizer": {
+    "package": "js-tiktoken",
+    "version": "1.0.21",
+    "encoding": "o200k_base"
+  },
+  "sources": [
+    {
+      "path": ".smithers/evals/agent-evals/benchmark-30/index.mjs",
+      "sha256": "a167aae0abaa6634f918f2513a9cd30b0e059b80c7122a7082825d2d93fa26a7"
+    },
+    {
+      "path": ".smithers/evals/agent-evals/benchmark-30/categories/01-typed-errors.mjs",
+      "sha256": "724c8c40568506a3afb63124994a852296845fef7745b366039848e9f5751108"
+    },
+    {
+      "path": ".smithers/evals/agent-evals/benchmark-30/categories/02-services-layers.mjs",
+      "sha256": "4a5ff11cb7f2386f7a058901471cb9b345de4e576dc0c41f3b87a41a187755b3"
+    },
+    {
+      "path": ".smithers/evals/agent-evals/benchmark-30/categories/03-structured-concurrency.mjs",
+      "sha256": "c89511c78af212456fb7a7fec211fba9c6a191637f51f8f19fd11812d8b47209"
+    },
+    {
+      "path": ".smithers/evals/agent-evals/benchmark-30/categories/04-resources-streams.mjs",
+      "sha256": "40ac5da38c403f43a055377662613e12acc20077a977d78929bc2f9ad733cc09"
+    },
+    {
+      "path": ".smithers/evals/agent-evals/benchmark-30/categories/05-platform-boundaries.mjs",
+      "sha256": "e13bc206707a5d3f3049b564c17cd296aad9445f419d47862e8a894b7d875e18"
+    },
+    {
+      "path": ".smithers/evals/agent-evals/benchmark-30/categories/06-effect-ui.mjs",
+      "sha256": "893076e87303c3223ce8262af6a97a97b099771d86eb48156cecedd13359150c"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "err-01-tagged-fallback",
+      "category": "typed-errors",
+      "effect": 150,
+      "vibe": 86
+    },
+    {
+      "id": "err-02-selective-match",
+      "category": "typed-errors",
+      "effect": 367,
+      "vibe": 249
+    },
+    {
+      "id": "err-03-retry-transient",
+      "category": "typed-errors",
+      "effect": 269,
+      "vibe": 185
+    },
+    {
+      "id": "err-04-error-enrichment",
+      "category": "typed-errors",
+      "effect": 209,
+      "vibe": 143
+    },
+    {
+      "id": "err-05-exit-inspection",
+      "category": "typed-errors",
+      "effect": 175,
+      "vibe": 127
+    },
+    {
+      "id": "svc-01-di-lookup",
+      "category": "services-layers",
+      "effect": 186,
+      "vibe": 124
+    },
+    {
+      "id": "svc-02-composed-layers",
+      "category": "services-layers",
+      "effect": 185,
+      "vibe": 128
+    },
+    {
+      "id": "svc-03-scoped-provide",
+      "category": "services-layers",
+      "effect": 141,
+      "vibe": 97
+    },
+    {
+      "id": "svc-04-reference-default",
+      "category": "services-layers",
+      "effect": 118,
+      "vibe": 83
+    },
+    {
+      "id": "svc-05-test-layer-swap",
+      "category": "services-layers",
+      "effect": 307,
+      "vibe": 227
+    },
+    {
+      "id": "conc-01-try-all-fanout",
+      "category": "structured-concurrency",
+      "effect": 110,
+      "vibe": 75
+    },
+    {
+      "id": "conc-02-try-race-cancel",
+      "category": "structured-concurrency",
+      "effect": 124,
+      "vibe": 92
+    },
+    {
+      "id": "conc-03-try-all-settled",
+      "category": "structured-concurrency",
+      "effect": 176,
+      "vibe": 130
+    },
+    {
+      "id": "conc-04-for-concurrent-bounded",
+      "category": "structured-concurrency",
+      "effect": 156,
+      "vibe": 116
+    },
+    {
+      "id": "conc-05-fork-join-deferred",
+      "category": "structured-concurrency",
+      "effect": 105,
+      "vibe": 65
+    },
+    {
+      "id": "res-01-scoped-acquire-release",
+      "category": "resources-streams",
+      "effect": 249,
+      "vibe": 193
+    },
+    {
+      "id": "res-02-lifo-nested-resources",
+      "category": "resources-streams",
+      "effect": 205,
+      "vibe": 153
+    },
+    {
+      "id": "res-03-uninterruptible-restore",
+      "category": "resources-streams",
+      "effect": 103,
+      "vibe": 58
+    },
+    {
+      "id": "res-04-producer-stream",
+      "category": "resources-streams",
+      "effect": 126,
+      "vibe": 96
+    },
+    {
+      "id": "res-05-ensuring-cleanup",
+      "category": "resources-streams",
+      "effect": 139,
+      "vibe": 90
+    },
+    {
+      "id": "plat-01-json-parse-bridge",
+      "category": "platform-boundaries",
+      "effect": 139,
+      "vibe": 98
+    },
+    {
+      "id": "plat-02-module-throws-boundary",
+      "category": "platform-boundaries",
+      "effect": 207,
+      "vibe": 191
+    },
+    {
+      "id": "plat-03-config-provider-no-process",
+      "category": "platform-boundaries",
+      "effect": 102,
+      "vibe": 75
+    },
+    {
+      "id": "plat-04-deterministic-clock-service",
+      "category": "platform-boundaries",
+      "effect": 185,
+      "vibe": 160
+    },
+    {
+      "id": "plat-05-promise-bridge-typed",
+      "category": "platform-boundaries",
+      "effect": 189,
+      "vibe": 145
+    },
+    {
+      "id": "ui-01-counter-model-update",
+      "category": "effect-ui",
+      "effect": 252,
+      "vibe": 211
+    },
+    {
+      "id": "ui-02-async-command-transition",
+      "category": "effect-ui",
+      "effect": 481,
+      "vibe": 412
+    },
+    {
+      "id": "ui-03-exhaustive-view-match",
+      "category": "effect-ui",
+      "effect": 273,
+      "vibe": 248
+    },
+    {
+      "id": "ui-04-command-service-di",
+      "category": "effect-ui",
+      "effect": 310,
+      "vibe": 210
+    },
+    {
+      "id": "ui-05-story-replay-test",
+      "category": "effect-ui",
+      "effect": 445,
+      "vibe": 421
+    }
+  ],
+  "categories": [
+    {
+      "id": "typed-errors",
+      "label": "Typed Errors & Recovery",
+      "pairs": 5,
+      "effect": 1170,
+      "vibe": 790
+    },
+    {
+      "id": "services-layers",
+      "label": "Services & Layers",
+      "pairs": 5,
+      "effect": 937,
+      "vibe": 659
+    },
+    {
+      "id": "structured-concurrency",
+      "label": "Structured Concurrency",
+      "pairs": 5,
+      "effect": 671,
+      "vibe": 478
+    },
+    {
+      "id": "resources-streams",
+      "label": "Resource Safety & Streams",
+      "pairs": 5,
+      "effect": 822,
+      "vibe": 590
+    },
+    {
+      "id": "platform-boundaries",
+      "label": "Platform & Boundary Soundness",
+      "pairs": 5,
+      "effect": 822,
+      "vibe": 669
+    },
+    {
+      "id": "effect-ui",
+      "label": "Effect UI Components",
+      "pairs": 5,
+      "effect": 1761,
+      "vibe": 1502
+    }
+  ],
+  "total": {
+    "pairs": 30,
+    "effect": 6183,
+    "vibe": 4688,
+    "effectCharacters": 23982,
+    "vibeCharacters": 17391
+  }
+}
