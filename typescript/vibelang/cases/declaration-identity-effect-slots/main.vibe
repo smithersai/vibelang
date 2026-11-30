@@ -4,7 +4,7 @@
 // stays, never included, and so do dependencies that a return annotation
 // leaves for the body to supply, when they come to something else.
 export type Count = () => number!!
-export type Parse = (text: string) => number!TypeError!
+export type Parse = (text: string) => number!TypeError
 export type Lookup = (key: string) => string!TypeError
 export type Scoped = string!!Scope
 export type Explicit = number!never!never

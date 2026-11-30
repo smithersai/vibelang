@@ -39,7 +39,7 @@ effect function requireSetting(name: string) {
 
 effect function startup() {
   return do {
-    const $pipe0: void!Missing! = effect { return try requireSetting("region") }
+    const $pipe0: void!Missing = effect { return try requireSetting("region") }
     try Effect.catch(effect { return try Effect.mapError($pipe0, (error) => `needs ${error.name}`) }, effect (message) => try Effect.succeed(message))
   }
 }
