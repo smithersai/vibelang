@@ -3,15 +3,15 @@
 // under restore, a pipe of two stages, and a plain callback under a written
 // number success. A pipe's value is its body's (VIP-23): an Exit a running body
 // succeeds with is data, as for the call without the pipe.
-const settled = effect (effect: number!string!): Exit.Exit<number, string>!! =>
+const settled = effect (effect: number!string): Exit.Exit<number, string>!! =>
   try Effect.suspend(effect () => Effect.exit(effect) |> try Effect.ensuring(%, Effect.void))
 
-const masked = effect (effect: number!string!): Exit.Exit<number, string>!! =>
+const masked = effect (effect: number!string): Exit.Exit<number, string>!! =>
   try Effect.uninterruptibleMask(effect (restore) => {
     return restore(Effect.exit(effect)) |> try Effect.ensuring(%, Effect.void)
   })
 
-const chained = effect (effect: number!string!): Exit.Exit<number, string>!! =>
+const chained = effect (effect: number!string): Exit.Exit<number, string>!! =>
   try Effect.suspend(effect () => Effect.exit(effect) |> Effect.ensuring(%, Effect.void) |> try Effect.tap(%, effect () => try Console.log("settled")))
 
 // A plain callback returns what it evaluates to: the Exit stays the program

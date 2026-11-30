@@ -12,7 +12,7 @@ effect function flaky() {
 
 effect function piped() {
   return do {
-    const $pipe0: string!Error! = effect { return try flaky() }
+    const $pipe0: string!Error = effect { return try flaky() }
     const $pipe1 = { times: 3 }
     const $pipe2 = Effect.withSpan("flaky")
     try $pipe2(effect { return try Effect.timeout(effect { return try Effect.retry($pipe0, $pipe1) }, "1 second") })
@@ -24,7 +24,7 @@ effect function stored() {
   const job = effect () => try flaky()
   return do {
     const $pipe3 = job
-    const $pipe4: string!Error! = effect { return try $pipe3() }
+    const $pipe4: string!Error = effect { return try $pipe3() }
     const $pipe5 = Schedule.recurs(1)
     try Effect.retry($pipe4, $pipe5)
   }
