@@ -28,5 +28,5 @@ export effect function parsedAgain(text: string) {
 export effect function discarded(program: Effect.Effect<number>) {
   program
   if (Number.isNaN(0)) throw new Error("never")
-  return JSON.stringify(1)
+  return JSON.stringify(1) // *:off silences EK4818, not the EK0403 error (TypeError)
 }

@@ -1,4 +1,4 @@
-// expect: EK1005
+// expect: EK1005 EK4301
 // VIP-1 flip acceptance cases 3-5, neighbourhood: a runner may start a root
 // fiber where no fiber runs the code (D38). After VIP-1 that includes every
 // function effect does not mark, and every plain callback wherever it is
@@ -22,7 +22,7 @@ export effect function inEffect() { return Effect.runSyncExit(Effect.succeed(4))
 
 export const inEffectArrow = effect (xs: ReadonlyArray<number>) => { xs.forEach((x) => { Effect.runFork(Effect.succeed(x)) }) }
 
-export const inBlock = (): void!! => effect { Effect.runSyncExit(Effect.void) }
+export const inBlock = (): void!! => effect { Effect.runSyncExit(Effect.void) } // EK1005; EK4301: the statement discards an Exit, an Effect subtype
 
 effect function withCallback(f: () => void) { f() }
 export const viaEffectFunction: void!! = withCallback(() => { Effect.runFork(Effect.void) })
