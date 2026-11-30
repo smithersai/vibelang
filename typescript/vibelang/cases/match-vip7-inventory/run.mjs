@@ -9,7 +9,8 @@ import { spawnSync } from "node:child_process"
 import { Effect } from "effect"
 
 const here = dirname(fileURLToPath(import.meta.url))
-const cache = dirname(referenceModules())
+// Same verified install as inventory.mjs, so the printed versions name the inventoried Effect.
+const cache = dirname(referenceModules(process.env.VIP7_PINNED_NODE_MODULES))
 const run = (command, args) => {
   const child = spawnSync(command, args, { cwd: here, encoding: "utf8", timeout: 240000 })
   assert.ifError(child.error)

@@ -41,5 +41,5 @@ for(const item of found){
  assert.equal(mod[item.guard]({_tag:item.tag}),false,item.key+" must check its brand")
  assert.equal(mod[item.guard]({_tag:item.tag,[brands[item.key]]:brands[item.key]}),true,item.key+" accepts its brand-carrying package copy")
 }
-assert.equal(found.length+6,39)
-console.log("inventory: 33 guarded errors plus 6 Option/Exit/Result cases")
+assert.equal(found.length+6,41)
+console.log("inventory: 35 guarded errors plus 6 Option/Exit/Result cases")
