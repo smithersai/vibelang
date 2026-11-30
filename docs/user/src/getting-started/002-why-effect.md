@@ -2,7 +2,7 @@
 
 VibeLang is a language for building reliable TypeScript in the AI era, built on [Effect](https://effect.website). It gives Effect a simple, readable syntax. The compiler turns it into ordinary Effect code that your team can read and ship, and `.ts` files, npm packages and the rest of the TypeScript ecosystem stay one import away.
 
-This page makes the case in four steps: what Effect adds to TypeScript, what writing it as a library costs, what Effect's own docs say against a language, and what VibeLang costs you.
+This page makes the case in four steps: what Effect adds to TypeScript, what writing it as a library costs, what Effect's own docs say against a language, and what VibeLang costs you. Before the costs, [one use case](#use-case-a-domain-model-that-typescript-imports) shows a business domain model that TypeScript imports.
 
 ## What Effect adds to TypeScript
 
@@ -100,6 +100,84 @@ VibeLang accepts that premise and builds inside it.
 - **Only the surface changes.** VibeLang replaces the Effect boilerplate — generators, `yield*`, `pipe`, and verbose class headers — with statements, while keeping the types, runtime, library, and ecosystem intact.
 
 Effect's own [Using Generators](https://effect.website/docs/getting-started/using-generators/) guide contrasts two styles for writing Effect programs: pipelines and generators. VibeLang is a third: plain statements.
+
+## Use case: a domain model that TypeScript imports
+
+A business domain has states and rules. An order is a draft, then paid, then shipped, and only a draft with items can be paid. In an ordinary codebase those rules often live in optional fields such as `paidAt?: Date` and in `if (order.status !== "Paid")` checks spread across modules.
+
+VibeLang's existing declarations hold the model in one file. `schema` declares the validated line item. `data` declares one variant per state, each with exactly the fields that state has. `error` declares each expected failure. `match` selects the transition, and the compiler checks that it handles every state.
+
+```vibe
+// orders.vibe
+// run: try Console.log((try payOrder(Order.Draft({ items: [{ sku: "tea", cents: 450 }] }), "charge-1"))._tag)
+export schema LineItem { readonly sku: string; readonly cents: number }
+
+export data Order {
+  Draft { items: readonly LineItem[] }
+  Paid { items: readonly LineItem[]; chargeId: string }
+  Shipped { items: readonly LineItem[]; trackingNumber: string }
+}
+
+export error EmptyOrder {}
+export error InvalidOrderState { current: Order["_tag"] }
+
+export effect function payOrder(order: Order, chargeId: string): Order!(EmptyOrder | InvalidOrderState) {
+  return match (order) {
+    when { _tag: "Draft", let items } and if (items.length === 0): throw new EmptyOrder();
+    when { _tag: "Draft", let items }: Order.Paid({ items, chargeId });
+    when { _tag: "Paid" or "Shipped", let _tag }: throw new InvalidOrderState({ current: _tag });
+  }
+}
+// Output: Paid
+```
+
+A `Paid` order always has a `chargeId`, and a `Draft` order has no such field, so no caller tests an optional property. A transition that forgets a state does not compile:
+
+```vibe
+// expect-error: EK4701
+import { Order } from "./orders.vibe"
+
+function trackingOf(order: Order) {
+  return match (order) {
+    when { _tag: "Shipped", let trackingNumber }: trackingNumber;
+    when { _tag: "Draft" }: "not shipped";
+  }
+}
+```
+
+```text
+error EK4701: This match does not handle every case of Order: Order.Paid is left.
+```
+
+TypeScript imports the compiled module as ordinary Effect code. The declaration that the compiler emits beside `orders.vibe` types `payOrder` as a function that returns `Effect.Effect<Order, EmptyOrder | InvalidOrderState>`, so the failure handler below receives that union:
+
+```ts
+// TypeScript (.ts)
+// checkout.ts
+// run: return example()
+import { Effect } from "effect"
+import { Order, payOrder } from "./orders.js"
+
+const outcome = (order: Order) =>
+  Effect.runPromise(Effect.match(payOrder(order, "charge-1"), {
+    onFailure: (failure): "EmptyOrder" | "InvalidOrderState" => failure._tag,
+    onSuccess: (paid) => paid._tag
+  }))
+
+export async function example() {
+  const paid = Order.Paid({ items: [{ sku: "tea", cents: 450 }], chargeId: "charge-0" })
+  console.log(await outcome(Order.Draft({ items: [{ sku: "tea", cents: 450 }] })))
+  console.log(await outcome(Order.Draft({ items: [] })))
+  console.log(await outcome(paid))
+}
+// Output: Paid
+// Output: EmptyOrder
+// Output: InvalidOrderState
+```
+
+The three blocks use only forms the compiler has today: [`schema`](../schema/087-basic-usage.md), [`data`](../data-types/073-data.md), `error`, [`match`](../vibelang-features/116-match-and-is.md) and `effect function`. VibeLang is an alpha, and the next section lists what that costs.
+
+> **Not designed yet.** Can a company add its own declaration keywords, such as an `entity` or `ledger` form that checks tenant scoping, audit rules or legal state transitions at compile time? No VIP proposes this. The compiler has no such forms and no extension interface. Model those rules with the declarations above.
 
 ## What VibeLang costs
 

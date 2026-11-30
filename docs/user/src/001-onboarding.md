@@ -177,5 +177,6 @@ code --install-extension node_modules/vibelang/editor/vibelang.vsix
 
 - **New to Effect:** start the Learning Path with [The Effect Type](getting-started/003-the-effect-type.md), then [Creating Effects](getting-started/005-creating-effects.md) and [Two Types of Errors](error-management/006-two-error-types.md).
 - **Coming from Effect:** skim the [cheat sheet](vibelang-features/115-cheat-sheet.md) and read [VibeLang for Effect users](vibelang-features/114-vibelang-for-effect-users.md).
+- **Modeling a business domain:** [one use case](getting-started/002-why-effect.md#use-case-a-domain-model-that-typescript-imports) declares an order's states with `schema`, `data` and `match`, and a TypeScript file imports the compiled model.
 - **Real production code:** [A real provider, before and after](getting-started/real-provider-before-after.md) compares one Alchemy resource provider in both languages.
 - **Full language rules:** the [specification](../../design/src/000-intro.md) defines every rule formally.
