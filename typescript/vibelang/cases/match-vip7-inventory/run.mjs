@@ -36,4 +36,5 @@ const actualExit = serial(Effect.runSyncExit(actual.main()))
 const referenceExit = serial(referenceEffect.runSyncExit(reference.main()))
 assert.deepEqual(actualExit, referenceExit)
 assert.equal(actualExit._tag, "Success")
-console.log("ok pinned TypeScript 5.9.3 / Effect 4.1.0 complete retained inventory types and Exit")
+const pinned = name => JSON.parse(readFileSync(resolve(cache, "node_modules", name, "package.json"), "utf8")).version
+console.log(`ok pinned TypeScript ${pinned("typescript")} / Effect ${pinned("effect")} complete retained inventory types and Exit`)

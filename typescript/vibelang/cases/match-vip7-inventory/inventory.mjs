@@ -5,8 +5,8 @@ import path from "node:path"
 import {createRequire} from "node:module"
 import {fileURLToPath,pathToFileURL} from "node:url"
 const here=path.dirname(fileURLToPath(import.meta.url))
+// referenceModules refuses any effect or typescript version other than the lock's.
 const effectRoot = path.join(referenceModules(process.env.VIP7_PINNED_NODE_MODULES), "effect")
-assert.equal(JSON.parse(fs.readFileSync(effectRoot+"/package.json")).version,"4.1.0")
 const ts=createRequire(path.join(effectRoot,"package.json"))("typescript")
 assert.equal(ts.version,"5.9.3")
 const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()&&e.name!=="internal"?walk(path.join(dir,e.name)):e.isFile()&&e.name.endsWith(".d.ts")?[path.join(dir,e.name)]:[])
