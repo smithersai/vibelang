@@ -5,9 +5,15 @@ import path from "node:path"
 import {createRequire} from "node:module"
 import {fileURLToPath,pathToFileURL} from "node:url"
 const here=path.dirname(fileURLToPath(import.meta.url))
-const effectRoot = path.join(referenceModules(process.env.VIP7_PINNED_NODE_MODULES), "effect")
-assert.equal(JSON.parse(fs.readFileSync(effectRoot+"/package.json")).version,"4.1.0")
-const ts=createRequire(path.join(effectRoot,"package.json"))("typescript")
+// referenceModules refuses any effect or typescript version other than the lock's.
+const modules = referenceModules(process.env.VIP7_PINNED_NODE_MODULES)
+const effectRoot = path.join(modules, "effect")
+// Load the verified directory's own typescript package (its manifest's main), never a parent node_modules copy.
+const typescriptRoot = path.join(modules, "typescript")
+const requireHere = createRequire(import.meta.url)
+const typescriptPath = requireHere.resolve(typescriptRoot)
+assert.ok(typescriptPath.startsWith(fs.realpathSync(typescriptRoot) + path.sep), typescriptPath)
+const ts=requireHere(typescriptPath)
 assert.equal(ts.version,"5.9.3")
 const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()&&e.name!=="internal"?walk(path.join(dir,e.name)):e.isFile()&&e.name.endsWith(".d.ts")?[path.join(dir,e.name)]:[])
 const candidates=walk(effectRoot+"/dist").filter(file=>/export declare (?:const|function) is[A-Z]\w*Error\b/.test(fs.readFileSync(file,"utf8")))
@@ -41,5 +47,5 @@ for(const item of found){
  assert.equal(mod[item.guard]({_tag:item.tag}),false,item.key+" must check its brand")
  assert.equal(mod[item.guard]({_tag:item.tag,[brands[item.key]]:brands[item.key]}),true,item.key+" accepts its brand-carrying package copy")
 }
-assert.equal(found.length+6,39)
-console.log("inventory: 33 guarded errors plus 6 Option/Exit/Result cases")
+assert.equal(found.length+6,41)
+console.log("inventory: 35 guarded errors plus 6 Option/Exit/Result cases")
