@@ -110,7 +110,7 @@ effect function argument() {
 }
 
 effect function member() {
-  return (try load(17)).toFixed()
+  return String((try load(17)).valueOf())
 }
 
 effect function template() {

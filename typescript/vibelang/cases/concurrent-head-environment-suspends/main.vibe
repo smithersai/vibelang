@@ -8,12 +8,12 @@ export effect function main() {
   let limitProbe: () => unknown = () => 0
   const value = 7
   for concurrent((limitProbe = () => value, try Effect.succeed(1))) (
-    let value of (probe = (): unknown => value.toFixed(), try Effect.succeed([1]))
+    let value of (probe = (): unknown => value, try Effect.succeed([1]))
   ) { items.push(value); value = 100 }
   probes.push(probe)
   for concurrent (
     const { value = do { try Effect.succeed(2) } } of
-      (probe = (): unknown => value.toFixed(), try Effect.succeed([{}] as Array<{ value?: number }>))
+      (probe = (): unknown => value, try Effect.succeed([{}] as Array<{ value?: number }>))
   ) { items.push(value) }
   probes.push(probe)
   return try Effect.sync(() => ({

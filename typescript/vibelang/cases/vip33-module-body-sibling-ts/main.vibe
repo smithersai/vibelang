@@ -20,5 +20,6 @@ import { cwd, size, newline } from host
 export effect function main() {
   const body = try Effect.try(() => [cwd(), size("héllo"), newline()])
   const typescript = try Effect.try(() => [sibling.cwd(), sibling.size("héllo"), sibling.newline()])
-  return { same: JSON.stringify(body) === JSON.stringify(typescript), size: body[1], newline: body[2] }
+  const same = try Effect.try(() => JSON.stringify(body) === JSON.stringify(typescript))
+  return { same, size: body[1], newline: body[2] }
 }
