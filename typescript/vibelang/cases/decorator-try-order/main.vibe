@@ -46,8 +46,11 @@ class Owner {
   }
 }
 export effect function main() {
-  const expected = JSON.stringify(try Effect.sync(() => plain()))
-  const a = JSON.stringify(try viaTry())
-  const b = JSON.stringify(try Effect.promise(() => viaAwait()))
+  const plainLog = try Effect.sync(() => plain())
+  const expected = try Effect.orDie(Effect.try({ try: () => JSON.stringify(plainLog), catch: (e) => e }))
+  const tryLog = try viaTry()
+  const a = try Effect.orDie(Effect.try({ try: () => JSON.stringify(tryLog), catch: (e) => e }))
+  const awaitLog = try Effect.promise(() => viaAwait())
+  const b = try Effect.orDie(Effect.try({ try: () => JSON.stringify(awaitLog), catch: (e) => e }))
   return [a === expected ? "same" : a, b === expected ? "same" : b, try new Owner().describe()]
 }
