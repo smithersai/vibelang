@@ -1,0 +1,8 @@
+main.vibe(4,30): warning EK4833
+main.vibe(6,12): error TS2345
+main.vibe(7,12): error TS2345
+main.vibe(7,30): error TS2322
+main.vibe(8,12): error TS2345
+main.vibe(8,30): error TS2322
+main.vibe(9,12): error TS2345
+main.vibe(9,32): error EK0401
