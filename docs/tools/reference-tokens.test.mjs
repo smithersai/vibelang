@@ -1,6 +1,6 @@
-// The "Thirty reference programs" section of the token counts page states what
+// The "Thirty reference pairs" section of the token counts page states what
 // the committed reference token count measured
-// (docs/user/benchmarks/reference-tokens). This test counts the 30 pairs again
+// (docs/user/benchmarks/reference-tokens). This test counts the 30 reference pairs again
 // with this directory's install of the pinned tokenizer, so a changed reference
 // program, a stale results.json or a page left with old numbers fails here.
 import assert from "node:assert/strict"
@@ -28,7 +28,7 @@ function section(heading) {
   return end < 0 ? rest : rest.slice(0, heading.length + end)
 }
 
-test("results.json is a fresh count of the 30 pairs", () => {
+test("results.json is a fresh count of the 30 reference pairs", () => {
   assert.deepEqual(results, measure(count))
   assert.equal(results.total.pairs, 30)
   assert.ok(results.categories.every(category => category.pairs === 5))
@@ -54,11 +54,11 @@ test("a changed program changes the count, and a different total changes the tab
   assert.notDeepEqual(tableRows(changed), tableRows(results))
   assert.notDeepEqual(statements(changed), statements(results))
   const reversed = { ...results, pairs: results.pairs.map((pair, index) => index ? pair : { ...pair, vibe: pair.effect + 1 }) }
-  assert.ok(statements(reversed).includes("VibeLang is shorter in 29 of 30 pairs and longer in 1."))
+  assert.ok(statements(reversed).includes("VibeLang is shorter in 29 of 30 reference pairs and longer in 1."))
 })
 
 test("the page's table and sentences are the committed results", () => {
-  const text = section("## Thirty reference programs")
+  const text = section("## Thirty reference pairs")
   const own = text.slice(0, text.indexOf("\n### "))
   assert.deepEqual(own.split("\n").filter(line => line.startsWith("|")), [...tableHeader, ...tableRows(results)])
   assert.deepEqual(own.split("\n").filter(line => line.startsWith("- ")), statements(results).map(line => "- " + line))
@@ -71,15 +71,15 @@ test("the page states the count's limits and keeps the two measurements apart", 
   for (const fact of ["**No model ran.**", "**The project wrote both programs of every pair.**", "**The count does not compile or run the programs.**"])
     assert.ok(limits.includes(fact), fact)
   const two = section("### Two measurements, two totals")
-  assert.ok(two.includes("(#thirty-reference-programs)") && two.includes("(#effect-typescript-beside-vibelang)"))
+  assert.ok(two.includes("(#thirty-reference-pairs)") && two.includes("(#effect-typescript-beside-vibelang)"))
   assert.ok(page.includes("\n## Effect TypeScript beside VibeLang\n"), "the page keeps the cheat-sheet table the section links")
   // The comparison table's claims about the reference programs.
   assert.ok(two.includes("Every Effect TypeScript program imports from `effect`."))
   assert.ok(TASKS.every(task => /from "effect["/]/.test(task.effectTs)))
-  assert.ok(two.includes("| In no pair |"))
+  assert.ok(two.includes("| In no reference pair |"))
   assert.ok(results.pairs.every(pair => pair.vibe < pair.effect))
   // No figure about agents, speed or cost belongs in this section.
-  assert.doesNotMatch(section("## Thirty reference programs"), /pass@|\bms\b|\$\d|trials?\b/)
+  assert.doesNotMatch(section("## Thirty reference pairs"), /pass@|\bms\b|\$\d|trials?\b/)
 })
 
 test("the page names the suite without a path the docs may not publish, and the README gives the path", () => {

@@ -36,7 +36,7 @@ export function tokenizer(from) {
   return (text) => encoder.encode(text, [], []).length
 }
 
-// measure counts both programs of every pair. `count` maps text to tokens.
+// measure counts both programs of every reference pair. `count` maps text to tokens.
 export function measure(count) {
   const pairs = TASKS.map((task) => ({
     id: task.id,
@@ -73,7 +73,7 @@ const saving = (effect, vibe) => 100 * (1 - vibe / effect)
 const percent = (value) => `${value.toFixed(1)}%`
 
 export const tableHeader = [
-  "| Category | Programs | Effect TypeScript | VibeLang | Saved |",
+  "| Category | Reference pairs | Effect TypeScript | VibeLang | Saved |",
   "| --- | ---: | ---: | ---: | ---: |",
 ]
 
@@ -82,7 +82,7 @@ export const tableRows = (results) => [
   ...results.categories.map(
     (row) => `| ${row.label} | ${row.pairs} | ${number(row.effect)} | ${number(row.vibe)} | ${percent(saving(row.effect, row.vibe))} |`,
   ),
-  `| **All ${results.total.pairs} programs** | **${results.total.pairs}** | **${number(results.total.effect)}** | **${number(results.total.vibe)}** | **${percent(saving(results.total.effect, results.total.vibe))}** |`,
+  `| **All ${results.total.pairs} reference pairs** | **${results.total.pairs}** | **${number(results.total.effect)}** | **${number(results.total.vibe)}** | **${percent(saving(results.total.effect, results.total.vibe))}** |`,
 ]
 
 // The sentences the docs page states about a results file.
@@ -95,11 +95,11 @@ export function statements(results) {
   const longer = pairs.filter((pair) => pair.vibe > pair.effect).length
   const sizes = pairs.map((pair) => pair.effect)
   return [
-    `Across the ${total.pairs} pairs, the VibeLang programs take ${number(total.vibe)} tokens and the Effect TypeScript programs take ${number(total.effect)}: ${percent(saving(total.effect, total.vibe))} fewer in total.`,
+    `Across the ${total.pairs} reference pairs, the VibeLang programs take ${number(total.vibe)} tokens and the Effect TypeScript programs take ${number(total.effect)}: ${percent(saving(total.effect, total.vibe))} fewer in total.`,
     shorter === total.pairs
-      ? `VibeLang is shorter in all ${total.pairs} pairs.`
-      : `VibeLang is shorter in ${shorter} of ${total.pairs} pairs and longer in ${longer}.`,
-    `The saving in one pair runs from ${percent(savings[0])} to ${percent(savings.at(-1))}, with a median of ${percent(median)}.`,
+      ? `VibeLang is shorter in all ${total.pairs} reference pairs.`
+      : `VibeLang is shorter in ${shorter} of ${total.pairs} reference pairs and longer in ${longer}.`,
+    `The saving in one reference pair runs from ${percent(savings[0])} to ${percent(savings.at(-1))}, with a median of ${percent(median)}.`,
     `In characters, the totals are ${number(total.vibeCharacters)} and ${number(total.effectCharacters)}: ${percent(saving(total.effectCharacters, total.vibeCharacters))} fewer.`,
     `The Effect TypeScript programs run from ${number(Math.min(...sizes))} to ${number(Math.max(...sizes))} tokens each.`,
   ]
