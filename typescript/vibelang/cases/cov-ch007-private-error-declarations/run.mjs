@@ -1,4 +1,4 @@
-import {referenceModules} from "../../test/vip7-reference.mjs"
+import {chapter007EffectTwinModules} from "../../test/chapter007-twin.mjs"
 // run-seconds: 1260
 // Chapter 007 / private error consumer declaration graph: docs/design/src/007-tooling.md#a698595e623894bd
 // Chapter 007 / private error consumer declaration graph: docs/design/src/007-tooling.md#443b2df3b34b9785
@@ -25,8 +25,9 @@ const graphs=[
  {key:"written-consumer",declaration:true,written:true,consumer:"export",codes:[4023]},
  {key:"written-call-only",declaration:true,written:true,consumer:"call",codes:[]},
 ]
-// The native twin links the locked stock Effect; referenceModules refuses any other version.
-const twinModules=referenceModules()
+// The native twin links the locked stock Effect (EFFECT_TWIN_NODE_MODULES overrides the
+// install); chapter007EffectTwinModules refuses any version other than the lock's.
+const twinModules=chapter007EffectTwinModules()
 const javascript=new Map(),failures=[]
 for(const native of [true,false])for(const graph of graphs){
  const dir=join(root,(native?"native":"vibe")+"-"+graph.key),extension=native?"ts":"vibe"
