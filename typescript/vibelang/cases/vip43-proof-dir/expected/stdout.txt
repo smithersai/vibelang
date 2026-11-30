@@ -10,6 +10,7 @@ extended config, "generated": shared/generated/main.vibe.ts
 extended config, "${configDir}/generated": generated/main.vibe.ts
 the selected config's proofDir wins: mine/main.vibe.ts
 a proofDir that is not a path string (3, true, null, an array, ""): error EK3007
+an extended config's proofDir "": error EK3007 in shared/tsconfig.base.json
 a proofDir with files vibelang prove did not write: EK4316
 a proofDir that holds a program file: EK4316
 no root: Nothing to prove.
