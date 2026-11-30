@@ -18,7 +18,7 @@ export function resultFailure<A>(r: Result.Result<A, string>): string {
   return match (r) { when Result.Failure(let e): e; default: "none"; }
 }
 export function arrayExtractor(s: number[]): string {
-  return match (s) { when Array(let n): n.toFixed(0); default: "other"; }
+  return match (s) { when Array(let n): `${Math.round(n)}`; default: "other"; }
 }
 export function arrayRest(s: number[]): number {
   return match (s) { when Array(let a, let b, ...): a + b; default: -1; }
@@ -72,10 +72,10 @@ export function objectShorthand(s: Record<string, number>): number {
   return match (s) { when { let a }: a; default: -1; }
 }
 export function tuple(s: readonly [number, string]): string {
-  return match (s) { when [let n, let t]: t + n.toFixed(0); default: "other"; }
+  return match (s) { when [let n, let t]: t + Math.round(n); default: "other"; }
 }
 export function variadicTuple(s: readonly [number, ...string[]]): string {
-  return match (s) { when [let n, let t]: t + n.toFixed(0); default: "other"; }
+  return match (s) { when [let n, let t]: t + Math.round(n); default: "other"; }
 }
 // What the element type itself holds stays: an optional element and an
 // element type with undefined are undefined here too.
