@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-export function ordinary() { return [Date.now(), Math.random(), JSON.stringify({ n: 1 }), Intl.NumberFormat] }
+export function ordinary() { let json = ""; try { json = JSON.stringify({ n: 1 }) } catch {} return [Date.now(), Math.random(), json, Intl.NumberFormat] }
 export effect function main() { return try Effect.try(() => {
   const url = new URL("/a?q=1", "https://example.test")
   const params = new URLSearchParams("q=1")
