@@ -211,7 +211,7 @@ export effect function main() {
   const results: unknown[] = []
   for (const [name, viaDo, viaFunction] of scenarios) {
     const a = viaDo(), b = viaFunction()
-    results.push([name, JSON.stringify(a) === JSON.stringify(b), a])
+    results.push([name, try Effect.orDie(Effect.try({ try: () => JSON.stringify(a) === JSON.stringify(b), catch: (e) => e })), a])
   }
 
   results.push(["outward", outward()])

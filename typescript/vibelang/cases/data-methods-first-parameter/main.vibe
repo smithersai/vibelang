@@ -22,10 +22,12 @@ effect function describe(outcome: Exit.Exit<void, Boom>, cause: Cause.Cause<Boom
   const pretty = cause.pretty().includes("Boom")
   const found = outcome.findError()._tag
   const defect = outcome.findDefect()._tag
-  const negative = BigDecimal.fromNumberUnsafe(-2.5)
+  const negative = try Effect.orDie(Effect.try({ try: () => BigDecimal.fromNumberUnsafe(-2.5), catch: (e) => e }))
   const one: Effect.Effect<number> = Effect.succeed(1)
   const two: Effect.Effect<number> = Effect.succeed(2)
   const zipped = try Stream.make(1, 2).zipLeft(Stream.make(3, 4)).runCollect()
+  const zero = try Effect.orDie(Effect.try({ try: () => BigDecimal.fromNumberUnsafe(0), catch: (e) => e }))
+  const half = try Effect.orDie(Effect.try({ try: () => BigDecimal.fromNumberUnsafe(2.5), catch: (e) => e }))
   return {
     errorOption,
     error,
@@ -33,9 +35,9 @@ effect function describe(outcome: Exit.Exit<void, Boom>, cause: Cause.Cause<Boom
     found,
     defect,
     abs: negative.abs().format(),
-    zero: BigDecimal.fromNumberUnsafe(0).isZero(),
+    zero: zero.isZero(),
     sign: negative.sign(),
-    rounded: BigDecimal.fromNumberUnsafe(2.5).round({ scale: 0 }).format(),
+    rounded: half.round({ scale: 0 }).format(),
     hrTime: Duration.seconds(2).toHrTime(),
     span: try one.withLogSpan("span"),
     annotated: try two.annotateLogs("key", "value"),
