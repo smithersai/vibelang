@@ -97,7 +97,9 @@ func (p *plan) unshadowedClass(c *checker.Checker, call *ast.Node, f failure, re
 // and join E: those its trusted contract lists, or those of a built-in's
 // shipped contract. A call that runs an Effect has none, and neither has a
 // call of an effectful callable: its written @throws does not apply, and a
-// throw before it returns is a defect (chapter 3, Effectful callables).
+// throw before it returns is a defect (chapter 3, Effectful callables). Nor
+// has a call that EK0403 rejects in effect code (rejectsListedThrows): only
+// Effect.try turns its exceptions into failures (VIP-4, D349).
 func (a *analyzer) expectedFailures(call *ast.Node) []failure {
 	if !isVibeLangFile(ast.GetSourceFileOfNode(call)) {
 		return nil
@@ -110,6 +112,9 @@ func (a *analyzer) expectedFailures(call *ast.Node) []failure {
 	}
 	if a.hasPlainContract(enclosingFunction(call)) && !inCatchingTry(call) {
 		return nil // D282: a plain function's call of TypeScript code is a JavaScript call
+	}
+	if a.rejectsListedThrows(call, t) {
+		return nil // EK0403: unwrapped, its exceptions stay defects (D37, D260)
 	}
 	return t.failures
 }
