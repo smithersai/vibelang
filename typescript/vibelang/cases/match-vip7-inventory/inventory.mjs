@@ -6,8 +6,14 @@ import {createRequire} from "node:module"
 import {fileURLToPath,pathToFileURL} from "node:url"
 const here=path.dirname(fileURLToPath(import.meta.url))
 // referenceModules refuses any effect or typescript version other than the lock's.
-const effectRoot = path.join(referenceModules(process.env.VIP7_PINNED_NODE_MODULES), "effect")
-const ts=createRequire(path.join(effectRoot,"package.json"))("typescript")
+const modules = referenceModules(process.env.VIP7_PINNED_NODE_MODULES)
+const effectRoot = path.join(modules, "effect")
+// Load the verified directory's own typescript package (its manifest's main), never a parent node_modules copy.
+const typescriptRoot = path.join(modules, "typescript")
+const requireHere = createRequire(import.meta.url)
+const typescriptPath = requireHere.resolve(typescriptRoot)
+assert.ok(typescriptPath.startsWith(fs.realpathSync(typescriptRoot) + path.sep), typescriptPath)
+const ts=requireHere(typescriptPath)
 assert.equal(ts.version,"5.9.3")
 const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()&&e.name!=="internal"?walk(path.join(dir,e.name)):e.isFile()&&e.name.endsWith(".d.ts")?[path.join(dir,e.name)]:[])
 const candidates=walk(effectRoot+"/dist").filter(file=>/export declare (?:const|function) is[A-Z]\w*Error\b/.test(fs.readFileSync(file,"utf8")))
