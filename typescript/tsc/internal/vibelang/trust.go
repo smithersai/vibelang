@@ -17,7 +17,7 @@ import (
 //
 //	formatName(user)          // plain TypeScript: EK0403 without a boundary
 //	parsePortTrusted(text)    // @throws {PortError} (or legacy @vibelang trusted): PortError joins E
-//	JSON.parse(text)          // a built-in: SyntaxError joins E
+//	JSON.parse(text)          // a built-in listing SyntaxError: wrap in Effect.try
 //	Option.some(1)            // pinned effect export typed never: no wrapper needed
 //	Option.getOrThrow(o)      // pinned effect export typed Error: wrap in Effect.try
 //	Effect.try(() => legacyParse(text))   // a boundary: plain calls are allowed inside
@@ -732,6 +732,38 @@ func checkCall(c *checker.Checker, a *analyzer, file *ast.SourceFile, call *ast.
 			}
 		}
 	}
+}
+
+// rejectsListedThrows reports whether checkCall or checkInvocation reports
+// EK0403 at call because its callee's shipped contract, a built-in's or a
+// pinned Effect export's, lists exceptions: call runs in the body of an
+// effect function, outside a hatch and a plain home (chapter 3, Calls in
+// effect code). Such a call adds no expected failure to E (D349): VIP-4
+// gives an unwrapped throwing call no failure-channel meaning, so its
+// exception stays a defect that a catch does not see (D37, D260), and the
+// lowering plans no $trusted for it.
+//
+//	effect function f(s: string) {
+//	  try { return JSON.parse(s) } catch (e) { … }                  // EK0403; e is never: EK9204
+//	  try { return try Effect.try(() => JSON.parse(s)) } catch (e) { … } // e is UnknownError
+//	}
+//
+// It holds for a subset of the calls EK0403 reports, so a program that
+// compiles keeps its expected failures.
+func (a *analyzer) rejectsListedThrows(call *ast.Node, t *trust) bool {
+	if t.kind != trustBuiltin || len(t.failures) == 0 || t.value || t.promise {
+		return false
+	}
+	c := a.checker
+	if outsideFibers(c, a, call) || !isMarkedEffect(enclosingFunction(call)) || a.plainHomeOf(call) != nil {
+		return false
+	}
+	if ast.IsCallExpression(call) && isPlatformCallee(c, call) || !ast.IsCallExpression(call) && isPlatformInvocation(c, call) {
+		return false
+	}
+	// A written @throws that resolves to never: checkCall reports nothing.
+	bound, written := foreignThrowsContract(c, call)
+	return !written || bound != ""
 }
 
 // anyConstructor reports whether the new expression node constructs through
