@@ -3180,7 +3180,7 @@ export declare function decodeUnknownSync<T>(s: Schema.Decoder<T>): {
 
 **Outside the supported alpha.** VIP-43 remains outside the alpha's core supported set.
 
-Source: [VIP-43](../vips/0043-theorems.md), accepted 2026-11-07. The rules below are part of the language. The compiler implements spec functions and proof blocks, and reports `EK4302` to `EK4311` and `EK4314` for them. `vibelang prove` proves their roots and reports `EK4315` to `EK4319`, but it does not yet run the audit of [Steps](#steps), step 6. It writes to the proof directory that `vibe.proofDir` names ([Configuration](#configuration)). It does not implement theorems yet: it reads `theorem` as an identifier, and it does not yet report rules 4301, 4303, 4308 and 4311 to 4313.
+Source: [VIP-43](../vips/0043-theorems.md), accepted 2026-11-07. The rules below are part of the language. The compiler implements spec functions and proof blocks, and reports `EK4302` to `EK4311` and `EK4314` for them. It also implements theorems, and does not yet report rules 4301, 4312 and 4313. `vibelang prove` proves their roots and runs the audit of [Steps](#steps), step 6. It writes to the proof directory that `vibe.proofDir` names ([Configuration](#configuration)).
 
 A theorem states a fact about plain functions for every input in the [model](#the-trust-boundary). `vibelang prove` proves it by lowering the source to [LemmaScript](https://github.com/midspiral/LemmaScript)'s annotated TypeScript and running LemmaScript's `lsc` with the Dafny verifier. All proof syntax erases: compiled JavaScript and declarations are the same as for the program without it.
 

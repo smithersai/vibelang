@@ -206,7 +206,6 @@ test.todo("rule-evidence: docs/design/src/900-appendices.md#the-proof-command | 
 test.todo("rule-evidence: docs/design/src/900-appendices.md#the-proof-command | VIP-43 is accepted and unimplemented | present | A `declare function` stays trusted under `--strict`, because it states its trust in the module itself.")
 test.todo("rule-evidence: docs/design/src/900-appendices.md#configuration | VIP-43 is accepted and unimplemented | present | | `vibe.proofDir` | String; default `\"proofs\"`.")
 test.todo("rule-evidence: docs/design/src/900-appendices.md#configuration | VIP-43 is accepted and unimplemented | present | A relative path uses the declaring config's directory; a leading `${configDir}` uses the selected config's directory.")
-test.todo("rule-evidence: docs/design/src/900-appendices.md#configuration | VIP-43 is accepted and unimplemented | present | A wrong type is `EK3007`.")
 test.todo("rule-evidence: docs/design/src/900-appendices.md#steps | VIP-43 is accepted and unimplemented | present | Check the program as the compiler does, and with `--strict` check rule 4319 too.")
 test.todo("rule-evidence: docs/design/src/900-appendices.md#steps | VIP-43 is accepted and unimplemented | present | If the project has no root, print `Nothing to prove.` and exit with status 0.")
 test.todo("rule-evidence: docs/design/src/900-appendices.md#steps | VIP-43 is accepted and unimplemented | present | Resolve `lemmascript/package.json` from the project directory with Node's module resolution.")
