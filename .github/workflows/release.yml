@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       force_site_deploy:
-        description: Redeploy vibelang.sh even if npm version is already published
+        description: Kept for existing callers. Every dispatch on main redeploys vibelang.sh from main's tip, with or without it
         type: boolean
         default: false
 
@@ -41,6 +41,7 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           FORCE_SITE_DEPLOY: ${{ inputs.force_site_deploy }}
         run: |
           set -euo pipefail
@@ -50,7 +51,7 @@ jobs:
           published="$(npm view vibelang version --prefer-online || echo "")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "published=$published" >> "$GITHUB_OUTPUT"
-          # scripts/release/plan.mjs holds the decision: every push at the published version deploys the site.
+          # scripts/release/plan.mjs holds the decision: a version ahead of npm latest publishes; any other push or dispatch on main deploys the site.
           VERSION="$version" PUBLISHED="$published" SNAPSHOT="$snapshot" node scripts/release/plan.mjs
 
   release:
@@ -224,6 +225,7 @@ jobs:
           PUBLISHED: ${{ needs.plan.outputs.published }}
           PLANNED: ${{ github.sha }}
           DEPLOYING: ${{ steps.checkout.outputs.commit }}
+          REF: ${{ github.ref }}
         run: node scripts/release/plan.mjs --deploy-tip
 
       - name: Install pnpm

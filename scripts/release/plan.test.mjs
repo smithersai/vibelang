@@ -9,7 +9,8 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import * as module from "./plan.mjs"
 
-const { deployTip, plan } = module
+const { compareVersions, deployTip, plan } = module
+const main = "refs/heads/main"
 const script = fileURLToPath(new URL("./plan.mjs", import.meta.url))
 const source = readFileSync(script, "utf8")
 const workflow = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8")
@@ -19,7 +20,8 @@ const job = name => {
   assert.ok(start >= 0, name)
   return next < 0 ? workflow.slice(start) : workflow.slice(start, start + 1 + next)
 }
-const settled = { version: "0.0.13", published: "0.0.13", snapshot: "0.0.13", event: "push", force: false }
+const settled = { version: "0.0.13", published: "0.0.13", snapshot: "0.0.13", event: "push", ref: main, force: false }
+const tipOf = { tip: "0.0.13", published: "0.0.13", ref: main }
 
 /**
  * The serialized deploy job over one main branch. `main` lists commits oldest
@@ -28,15 +30,15 @@ const settled = { version: "0.0.13", published: "0.0.13", snapshot: "0.0.13", ev
  * its deploy job starts. A run GitHub cancelled while pending is not listed.
  * Returns what vibelang.sh serves after each run.
  */
-function deploys(main, runs, published = "0.0.13") {
-  const at = id => main.find(commit => commit.id === id)
+function deploys(commits, runs, published = "0.0.13") {
+  const at = id => commits.find(commit => commit.id === id)
   let live
-  return runs.map(({ sha, tip }) => {
-    const decision = plan({ ...settled, version: at(sha).version, published })
+  return runs.map(({ sha, tip, ...change }) => {
+    const decision = plan({ ...settled, ...change, version: at(sha).version, published })
     assert.equal(decision.should_publish, false, sha)
     // The deploy job checks out the branch tip and confirms it before uploading.
     if (decision.should_deploy_site) {
-      deployTip({ tip: at(tip).version, published, planned: sha, deploying: tip })
+      deployTip({ tip: at(tip).version, published, planned: sha, deploying: tip, ref: change.ref ?? main })
       live = tip
     }
     return live
@@ -59,7 +61,7 @@ test("a docs-only push deploys the site without publishing", () => {
 })
 
 test("the decision reads no path list, commit range or git", () => {
-  assert.deepEqual(Object.keys(module).sort(), ["deployTip", "plan"])
+  assert.deepEqual(Object.keys(module).sort(), ["compareVersions", "deployTip", "plan"])
   assert.ok(!/child_process|spawn|siteInputs|\bBEFORE\b/.test(source))
   assert.ok(!/git (diff|fetch|cat-file|log|rev-parse)|HEAD~1|github\.event\.before|fetch-depth: 2/.test(job("plan")))
 })
@@ -80,18 +82,78 @@ test("a superseded stale run cannot put an older main back or hide newer docs", 
   assert.deepEqual(deploys(main, [{ sha: "docs", tip: "docs" }, { sha: "old", tip: "docs" }]), ["docs", "docs"])
   // The older run entered the queue last and replaced the pending docs run: it alone runs.
   assert.deepEqual(deploys(main, [{ sha: "old", tip: "docs" }]), ["docs"])
-  assert.equal(deployTip({ tip: "0.0.13", published: "0.0.13", planned: "old", deploying: "docs" }),
+  assert.equal(deployTip({ ...tipOf, planned: "old", deploying: "docs" }),
     "deploying docs, main's tip; old is superseded and is contained in it")
-  assert.equal(deployTip({ tip: "0.0.13", published: "0.0.13", planned: "docs", deploying: "docs" }),
+  assert.equal(deployTip({ ...tipOf, planned: "docs", deploying: "docs" }),
     "deploying docs, the commit that triggered this run")
   // A checkout action that reports no commit still deploys the tip it checked out.
-  assert.match(deployTip({ tip: "0.0.13", published: "0.0.13", planned: "old", deploying: "" }), /^deploying main's tip for VibeLang 0\.0\.13/)
+  assert.match(deployTip({ ...tipOf, planned: "old", deploying: "" }), /^deploying main's tip for VibeLang 0\.0\.13/)
+})
+
+test("a re-run of an older commit never publishes its lower version, published before or not", () => {
+  // npm latest is 0.0.13. 0.0.11 was skipped and never published; 0.0.12 was published.
+  for (const version of ["0.0.11", "0.0.12", "0.0.13-rc.1", "0.0.9", "0.0.12-rc.9"]) {
+    for (const change of [{}, { event: "workflow_dispatch" }, { event: "workflow_dispatch", force: true }, { snapshot: "" }]) {
+      const result = plan({ ...settled, ...change, version })
+      assert.equal(result.should_publish, false, JSON.stringify({ version, change }))
+      // It may have replaced a pending push run, so main's tip is still delivered.
+      assert.equal(result.should_deploy_site, true, JSON.stringify({ version, change }))
+    }
+  }
+  assert.equal(plan({ ...settled, version: "0.0.11" }).reason, "candidate 0.0.11 is behind npm latest 0.0.13 and is not published; main's tip deploys")
+  // The re-run deploys main's tip, never the old commit it was triggered by.
+  const commits = [{ id: "old", version: "0.0.11" }, { id: "release", version: "0.0.13" }, { id: "docs", version: "0.0.13" }]
+  assert.deepEqual(deploys(commits, [{ sha: "docs", tip: "docs" }, { sha: "old", tip: "docs" }]), ["docs", "docs"])
+  assert.deepEqual(deploys(commits, [{ sha: "old", tip: "docs" }]), ["docs"])
+  // A version ahead of npm latest still publishes, from a push, a dispatch or a re-run.
+  for (const version of ["0.0.14", "0.0.14-rc.1", "0.1.0", "1.0.0", "0.0.100"]) {
+    for (const event of ["push", "workflow_dispatch"]) assert.equal(plan({ ...settled, version, event }).should_publish, true, version)
+  }
+  assert.equal(plan({ ...settled, version: "0.0.14", published: "0.0.14-rc.1" }).should_publish, true)
+  assert.equal(plan({ ...settled, version: "0.0.14-rc.1", published: "0.0.14" }).should_publish, false)
+})
+
+test("versions compare in semver precedence, not as text", () => {
+  const ascending = ["0.0.9", "0.0.10", "0.0.13-alpha", "0.0.13-alpha.1", "0.0.13-alpha.beta", "0.0.13-beta", "0.0.13-beta.2", "0.0.13-beta.11", "0.0.13-rc.1", "0.0.13", "0.1.0", "1.0.0", "10.0.0"]
+  for (const [i, left] of ascending.entries()) {
+    for (const [j, right] of ascending.entries()) {
+      assert.equal(Math.sign(compareVersions(left, right)), Math.sign(i - j), `${left} ${right}`)
+    }
+  }
+})
+
+test("a dispatch on main deploys main's tip, so replacing a pending push run loses no pages", () => {
+  // The docs push run was pending when a dispatch without force_site_deploy entered the queue and replaced it.
+  const commits = [{ id: "old", version: "0.0.13" }, { id: "docs", version: "0.0.13" }]
+  for (const force of [false, true]) {
+    assert.deepEqual(deploys(commits, [{ sha: "old", tip: "old" }, { sha: "docs", tip: "docs", event: "workflow_dispatch", force }]), ["old", "docs"])
+    // The dispatch was started from an older main: it still deploys the tip.
+    assert.deepEqual(deploys(commits, [{ sha: "old", tip: "docs", event: "workflow_dispatch", force }]), ["docs"])
+  }
+  assert.deepEqual(plan({ ...settled, event: "workflow_dispatch" }),
+    { should_publish: false, should_deploy_site: true, reason: "every dispatch on main deploys: it may have replaced a pending push run" })
+  assert.equal(plan({ ...settled, event: "workflow_dispatch", force: true }).reason, "forced")
+})
+
+test("only main deploys the site without a publish: no branch, tag or unknown ref", () => {
+  for (const ref of ["refs/heads/vibe", "refs/heads/main-2", "refs/tags/v0.0.13", "refs/pull/677/merge", "main", "", undefined]) {
+    for (const change of [{}, { event: "workflow_dispatch" }, { event: "workflow_dispatch", force: true }, { snapshot: "" }, { version: "0.0.12" }]) {
+      const result = plan({ ...settled, ...change, ref })
+      assert.equal(result.should_publish, false, JSON.stringify({ ref, change }))
+      assert.equal(result.should_deploy_site, false, JSON.stringify({ ref, change }))
+      assert.match(result.reason, /is not main, and only main deploys the site without a publish$/)
+    }
+    // The deploy job refuses too, before it builds or uploads.
+    assert.throws(() => deployTip({ ...tipOf, ref, planned: "a", deploying: "a" }), /only main's tip deploys the site/)
+  }
+  // The publish decision is as it was: it follows the version on any ref.
+  assert.equal(plan({ ...settled, version: "0.0.14", event: "workflow_dispatch", ref: "refs/heads/vibe" }).should_publish, true)
 })
 
 test("a stale run does not deploy a main that moved on to an unpublished candidate", () => {
   const main = [{ id: "docs", version: "0.0.13" }, { id: "bump", version: "0.0.14" }]
   assert.throws(() => deploys(main, [{ sha: "docs", tip: "bump" }]), /main now carries candidate 0\.0\.14, and npm serves 0\.0\.13/)
-  assert.throws(() => deployTip({ tip: "0.0.13", published: "", planned: "a", deploying: "a" }), /no published version/)
+  assert.throws(() => deployTip({ ...tipOf, published: "", planned: "a", deploying: "a" }), /no published version/)
 })
 
 test("an unavailable npm lookup stops the run: no release is inferred and nothing deploys", () => {
@@ -103,7 +165,7 @@ test("an unavailable npm lookup stops the run: no release is inferred and nothin
   assert.throws(() => plan({ ...settled, version: "" }), /compiler manifest version is unreadable/)
 })
 
-test("publishing follows the candidate version alone, and a pending snapshot or a forced dispatch deploys", () => {
+test("publishing follows the candidate version alone, and a pending snapshot, a push or a dispatch deploys", () => {
   const cases = [
     [{ version: "0.0.14" }, true, true],
     [{ version: "0.0.14-rc.1" }, true, true],
@@ -113,7 +175,9 @@ test("publishing follows the candidate version alone, and a pending snapshot or 
     [{ snapshot: "0.0.12", event: "workflow_dispatch" }, false, true],
     [{ event: "push" }, false, true],
     [{ event: "workflow_dispatch", force: true }, false, true],
-    [{ event: "workflow_dispatch", force: false }, false, false],
+    [{ event: "workflow_dispatch", force: false }, false, true],
+    [{ event: "schedule", snapshot: "" }, false, false],
+    [{ event: "schedule", version: "0.0.12" }, false, false],
     [{ event: "schedule" }, false, false]
   ]
   for (const [change, publish, deploy] of cases) {
@@ -130,7 +194,7 @@ test("the command writes both outputs, and writes none and fails when npm gave n
     writeFileSync(join(dir, "out"), "")
     const result = spawnSync(process.execPath, [script, ...args], {
       encoding: "utf8", cwd: dir,
-      env: { PATH: process.env.PATH, GITHUB_OUTPUT: join(dir, "out"), VERSION: "0.0.13", PUBLISHED: "0.0.13", SNAPSHOT: "0.0.13", ...env }
+      env: { PATH: process.env.PATH, GITHUB_OUTPUT: join(dir, "out"), VERSION: "0.0.13", PUBLISHED: "0.0.13", SNAPSHOT: "0.0.13", REF: main, ...env }
     })
     return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: readFileSync(join(dir, "out"), "utf8") }
   }
@@ -138,9 +202,16 @@ test("the command writes both outputs, and writes none and fails when npm gave n
   assert.equal(push.status, 0, push.stderr)
   assert.equal(push.output, "should_publish=false\nshould_deploy_site=true\n")
   assert.equal(push.stdout, "Plan: candidate=0.0.13 published=0.0.13 snapshot=0.0.13 should_publish=false should_deploy_site=true (every push to main deploys)\n")
-  assert.equal(run({ EVENT_NAME: "workflow_dispatch", FORCE_SITE_DEPLOY: "false" }).output, "should_publish=false\nshould_deploy_site=false\n")
+  assert.equal(run({ EVENT_NAME: "workflow_dispatch", FORCE_SITE_DEPLOY: "false" }).output, "should_publish=false\nshould_deploy_site=true\n")
   assert.equal(run({ EVENT_NAME: "workflow_dispatch", FORCE_SITE_DEPLOY: "true" }).output, "should_publish=false\nshould_deploy_site=true\n")
   assert.equal(run({ EVENT_NAME: "push", VERSION: "0.0.14" }).output, "should_publish=true\nshould_deploy_site=true\n")
+  // An older commit run again, and a dispatch from another branch or with no ref.
+  const older = run({ EVENT_NAME: "push", VERSION: "0.0.11" })
+  assert.equal(older.output, "should_publish=false\nshould_deploy_site=true\n")
+  assert.equal(older.stdout, "Plan: candidate=0.0.11 published=0.0.13 snapshot=0.0.13 should_publish=false should_deploy_site=true (candidate 0.0.11 is behind npm latest 0.0.13 and is not published; main's tip deploys)\n")
+  for (const REF of ["refs/heads/vibe", "refs/tags/v0.0.13", ""]) {
+    assert.equal(run({ EVENT_NAME: "workflow_dispatch", FORCE_SITE_DEPLOY: "true", REF }).output, "should_publish=false\nshould_deploy_site=false\n", REF)
+  }
   for (const event of ["push", "workflow_dispatch"]) {
     const down = run({ EVENT_NAME: event, PUBLISHED: "", VERSION: "0.0.14", FORCE_SITE_DEPLOY: "true" })
     assert.equal(down.status, 1)
@@ -160,6 +231,10 @@ test("the command writes both outputs, and writes none and fails when npm gave n
   const moved = run({ PLANNED: "old", DEPLOYING: "new" }, ["--deploy-tip"])
   assert.equal(moved.status, 1)
   assert.match(moved.stderr, /^release plan: main now carries candidate 0\.0\.14, and npm serves 0\.0\.13/)
+  manifest("0.0.13")
+  const branch = run({ PLANNED: "new", DEPLOYING: "new", REF: "refs/heads/vibe" }, ["--deploy-tip"])
+  assert.equal(branch.status, 1)
+  assert.match(branch.stderr, /^release plan: this run checked out refs\/heads\/vibe, and only main's tip deploys the site/)
   rmSync(join(dir, "packages"), { recursive: true })
   assert.equal(run({}, ["--deploy-tip"]).status, 1)
 })
@@ -167,7 +242,9 @@ test("the command writes both outputs, and writes none and fails when npm gave n
 test("the workflow plans with this command, serializes its runs and deploys main's tip", () => {
   const planJob = job("plan")
   assert.match(planJob, /VERSION="\$version" PUBLISHED="\$published" SNAPSHOT="\$snapshot" node scripts\/release\/plan\.mjs\n/)
-  assert.match(planJob, /EVENT_NAME: \$\{\{ github\.event_name \}\}\n\s+FORCE_SITE_DEPLOY: \$\{\{ inputs\.force_site_deploy \}\}\n\s+run:/)
+  assert.match(planJob, /EVENT_NAME: \$\{\{ github\.event_name \}\}\n\s+REF: \$\{\{ github\.ref \}\}\n\s+FORCE_SITE_DEPLOY: \$\{\{ inputs\.force_site_deploy \}\}\n\s+run:/)
+  // The old manual control is still accepted, and pushes still come from main alone.
+  assert.match(workflow, /\non:\n  push:\n    branches:\n      - main\n  workflow_dispatch:\n    inputs:\n      force_site_deploy:\n/)
   // A failed lookup reaches plan.mjs as an empty answer, which stops the run.
   assert.ok(planJob.includes(`published="$(npm view vibelang version --prefer-online || echo "")"\n`))
   for (const output of ["version", "published", "should_publish", "should_deploy_site"]) {
@@ -186,7 +263,7 @@ test("the workflow plans with this command, serializes its runs and deploys main
   assert.ok(deploy.includes("    needs: plan\n    if: needs.plan.outputs.should_publish != 'true' && needs.plan.outputs.should_deploy_site == 'true' && needs.plan.outputs.published != ''\n"))
   // The branch tip is checked out, then confirmed before anything is built or uploaded.
   const checkout = deploy.indexOf("      - id: checkout\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        with:\n          ref: ${{ github.ref }}\n")
-  const confirm = deploy.indexOf("          PUBLISHED: ${{ needs.plan.outputs.published }}\n          PLANNED: ${{ github.sha }}\n          DEPLOYING: ${{ steps.checkout.outputs.commit }}\n        run: node scripts/release/plan.mjs --deploy-tip\n")
+  const confirm = deploy.indexOf("          PUBLISHED: ${{ needs.plan.outputs.published }}\n          PLANNED: ${{ github.sha }}\n          DEPLOYING: ${{ steps.checkout.outputs.commit }}\n          REF: ${{ github.ref }}\n        run: node scripts/release/plan.mjs --deploy-tip\n")
   const upload = deploy.indexOf("sh scripts/release/deploy-site.sh")
   assert.ok(checkout > 0 && checkout < confirm && confirm < upload, `${checkout} ${confirm} ${upload}`)
   assert.equal(deploy.split("actions/checkout@").length, 2)
