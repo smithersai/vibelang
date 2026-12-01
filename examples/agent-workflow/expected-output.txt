@@ -1,8 +1,8 @@
   outline: ship the alpha
-  research: rate limited
-  research: 3 sections
+  research: rate limited: ship the alpha
+  research: ship the alpha: context, risks, next steps
 waiting: timer
-  draft: written
+  draft: ship the alpha: context, risks, next steps
 waiting: event reviewed
 review: ada approved
   publish: approved by ada

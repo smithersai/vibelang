@@ -51,11 +51,13 @@ export effect function main() {
 
 ## Surviving a restart
 
-Provide `Experimental.Durable.layerSql` over one of Effect's SQL clients, such as `SqliteClient.layer({ filename })` from `@effect/sql-sqlite-node`, in place of `Experimental.Durable.memory`. Nothing else changes. Kill the process at any point and start the program again with the same input: equal input names one run, so the run resumes with no saved run id, finished tasks are read from the journal and not run again, and a timer keeps the wake time it recorded.
+Provide `Experimental.Durable.layerSql` over one of Effect's SQL clients, such as `SqliteClient.layer({ filename })` from `@effect/sql-sqlite-node`, in place of `Experimental.Durable.memory`. Nothing else changes. Kill the process and start the program again with the same input: equal input names one run, so the run resumes with no saved run id, finished tasks are read from the journal and not run again, and a timer keeps the wake time it recorded.
+
+A task that was running when the process died has no result in the journal, so it runs again: a task's outside effect is delivered at least once, not exactly once. Give a task whose effect must not repeat an `idempotencyKey`, and make its destination refuse a second delivery of that key. The engine does not do this for you.
 
 Two examples in the repository do this and test it with `SIGKILL`:
 
-- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow): three tasks before an irreversible fourth, a retry, a durable timer and a signal wait.
+- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow): three tasks before an irreversible fourth, a retry, a durable timer and a signal wait. Its test kills the process inside the timer, on the signal wait and inside the irreversible task, whose destination deduplicates by key.
 - [`examples/approval`](https://github.com/smithersai/vibelang/tree/main/examples/approval): a release that parks on `Experimental.Human.confirm` and resumes when another process calls `Experimental.Human.answer`.
 
 ```sh
