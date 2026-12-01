@@ -1461,9 +1461,28 @@ func (p *Parser) vibelangCalleeAnchor(anchor core.TextRange) core.TextRange {
 		blanks = anchor.Pos()
 	}
 	if blanks >= start {
-		return anchor
+		return p.vibelangTightCalleeAnchor(anchor, start)
 	}
 	return core.NewTextRange(blanks, start)
+}
+
+// vibelangTightCalleeAnchor is the callee anchor for source whose first token
+// starts at start with no trivia before it, as in schema A{ or count:number.
+// It is the last byte of the token before, which ends on the same line where
+// the callee must end, so the JavaScript does not depend on that missing
+// blank (VIP-82 guarantee 3). The anchor stays when there is no such byte.
+func (p *Parser) vibelangTightCalleeAnchor(anchor core.TextRange, start int) core.TextRange {
+	if start != anchor.Pos() || start == 0 || start >= len(p.sourceText) {
+		return anchor
+	}
+	switch p.sourceText[start-1] {
+	case ' ', '\t', '\n', '\r', '/':
+		return anchor
+	}
+	if p.sourceText[start-1] >= 0x80 {
+		return anchor
+	}
+	return core.NewTextRange(start-1, start)
 }
 
 // vibelangSchemaFields makes Schema.Struct({ ... }) of members, the members of

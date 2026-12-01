@@ -26,23 +26,14 @@ func layout(fileName, source string, style layoutStyle) string {
 	protected := collectProtectedRanges(fileName, src)
 	if protected.jsx {
 		// White space is text in JSX, so its lines stay as they are.
-		if style.mode == ModeMachine {
-			return dropBlankLines(src, protected)
-		}
 		return src
 	}
 	lines := lexLines(src, protected)
-	if style.mode == ModeMachine {
-		lines = withoutBlankLines(lines)
-	}
 	if style.spacing {
 		for _, line := range lines {
 			for i := 1; i < len(line); i++ {
 				line[i].space = spaceBetween(style.mode, line[i-1], line[i])
 			}
-		}
-		if style.mode == ModeMachine {
-			lines = joinShortBlocks(lines)
 		}
 	}
 	levels := braceLevels(lines)
