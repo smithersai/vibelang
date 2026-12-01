@@ -3,6 +3,11 @@
 // --syntax enforcement (EK3014), and exact o200k_base / cl100k_base token counts across all
 // 30 benchmark-30 Effect 4 tasks using a real VibeLang compiler binary.
 //
+// Every check must positively pass. The human source, the machine source and the human
+// source converted back from machine are each compiled under their own --syntax mode;
+// their emitted JS and declarations must be the same bytes and each must print the
+// task's expectedOutput. A missing EK3014 rejection is a failure, not a skipped count.
+//
 // Usage:
 //   VIBELANG_BINARY=/path/to/vibelang node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs
 
@@ -16,6 +21,8 @@ import { createRequire } from "node:module"
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "../../../..")
 const require = createRequire(import.meta.url)
+const ts = require(join(repo, "docs/tools/node_modules/typescript"))
+const { emitFailure, hasMachineForm, rejectionFailure, runtimeFailure, tokenFailure } = await import("./machine-mode-checks.mjs")
 const { getEncoding } = require(join(repo, "docs/tools/node_modules/js-tiktoken"))
 const { TASKS } = await import(join(repo, ".smithers/evals/agent-evals/benchmark-30/index.mjs"))
 
@@ -45,6 +52,35 @@ function linkDeps(dir) {
   symlinkSync(join(repo, "packages/runtime"), join(tempNm, "vibelang-runtime"))
 }
 
+function writeProject(dir, src) {
+  linkDeps(dir)
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "bench-task", type: "module" }))
+  writeFileSync(join(dir, "main.vibe"), src)
+  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({
+    compilerOptions: {
+      target: "ES2022",
+      module: "NodeNext",
+      moduleResolution: "NodeNext",
+      strict: true,
+      skipLibCheck: true,
+      types: [],
+      declaration: true,
+      outDir: "dist",
+      noEmitOnError: true,
+    },
+    files: ["main.vibe"],
+  }))
+}
+
+// Runs a compiled module and prints its result as JSON.
+function runEval(dir) {
+  return spawnSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `import { Effect } from "effect"; import * as m from "./dist/main.js"; const out = await Effect.runPromise(m.run()); console.log(JSON.stringify(out));`,
+  ], { cwd: dir, encoding: "utf8" })
+}
+
 const totals = {
   tasks: TASKS.length,
   humanO200k: 0,
@@ -59,10 +95,14 @@ const totals = {
   convertMachine1Ok: 0,
   convertMachine0Ok: 0,
   roundTripHumanOk: 0,
+  roundTripCompileAndRunOk: 0,
+  roundTripByteIdenticalDtsOk: 0,
   idempotentMachine1Ok: 0,
   compileAndRunParityOk: 0,
   byteIdenticalJsOk: 0,
+  tokenIdenticalJsOk: 0,
   byteIdenticalDtsOk: 0,
+  syntaxEnforcementTasks: 0,
   syntaxHumanRejectsMachineOk: 0,
   syntaxMachineRejectsHumanOk: 0,
   failures: [],
@@ -104,14 +144,13 @@ for (const task of TASKS) {
     totals.failures.push({ task: task.id, stage: "idempotent-machine-1", stderr: m1Again.stderr })
   }
 
-  // 4. Round-trip: machine1 -> human
+  // 4. Round-trip: machine1 -> human. The returned program is compiled and run in step 5.
   const backRun = runBin(["convert", "--to=human", "--stdin-filepath", `${task.id}.vibe`], { input: machine1 })
   if (backRun.status !== 0) {
     totals.failures.push({ task: task.id, stage: "roundtrip-human", stderr: backRun.stderr })
     continue
   }
   const backHuman = backRun.stdout
-  totals.roundTripHumanOk++
 
   const m1O = o200k.encode(machine1).length
   const m1C = cl100k.encode(machine1).length
@@ -124,76 +163,70 @@ for (const task of TASKS) {
   totals.machine0Cl100k += m0C
   totals.machine0Chars += machine0.length
 
-  // 5. Compile both human and machine1 with real compiler and verify byte-identical JS + .d.ts + runtime output
-  const dirH = mkdtempSync(join(tmpdir(), "vip82-h-"))
-  const dirM = mkdtempSync(join(tmpdir(), "vip82-m-"))
+  // 5. Compile the human, machine1 and round-tripped human sources, each under its own
+  //    --syntax mode, and require byte-identical JS + .d.ts and the expected runtime output.
+  const fail = (stage, detail) => totals.failures.push({ task: task.id, stage, ...detail })
+  const variants = [
+    { name: "human", src: human, syntax: "human" },
+    { name: "machine", src: machine1, syntax: "machine" },
+    { name: "roundtrip", src: backHuman, syntax: "human" },
+  ]
   try {
-    for (const [dir, src] of [[dirH, human], [dirM, machine1]]) {
-      linkDeps(dir)
-      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "bench-task", type: "module" }))
-      writeFileSync(join(dir, "main.vibe"), src)
-      writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({
-        compilerOptions: {
-          target: "ES2022",
-          module: "NodeNext",
-          moduleResolution: "NodeNext",
-          strict: true,
-          skipLibCheck: true,
-          types: [],
-          declaration: true,
-          outDir: "dist",
-          noEmitOnError: true,
-        },
-        files: ["main.vibe"],
-      }))
+    for (const v of variants) {
+      v.dir = mkdtempSync(join(tmpdir(), `vip82-${v.name}-`))
+      writeProject(v.dir, v.src)
+      v.compile = runBin(["-p", "tsconfig.json", `--syntax=${v.syntax}`], { cwd: v.dir })
     }
-
-    const cH = runBin(["-p", "tsconfig.json"], { cwd: dirH })
-    const cM = runBin(["-p", "tsconfig.json"], { cwd: dirM })
-    if (cH.status !== 0 || cM.status !== 0) {
-      totals.failures.push({ task: task.id, stage: "compile", humanStatus: cH.status, machineStatus: cM.status, humanErr: cH.stdout + cH.stderr, machineErr: cM.stdout + cM.stderr })
+    const [h, m, back] = variants
+    if (h.compile.status !== 0 || m.compile.status !== 0) {
+      fail("compile", { humanStatus: h.compile.status, machineStatus: m.compile.status, humanErr: h.compile.stdout + h.compile.stderr, machineErr: m.compile.stdout + m.compile.stderr })
       continue
     }
-
-    const jsH = readFileSync(join(dirH, "dist/main.js"), "utf8")
-    const jsM = readFileSync(join(dirM, "dist/main.js"), "utf8")
-    const dtsH = readFileSync(join(dirH, "dist/main.d.ts"), "utf8")
-    const dtsM = readFileSync(join(dirM, "dist/main.d.ts"), "utf8")
-    const normJs = (s) => s.replace(/\s+/g, " ").replace(/\s*\.\s*/g, ".").replace(/,\s*\}/g, " }").trim()
-    if (normJs(jsH) === normJs(jsM)) totals.byteIdenticalJsOk++
-    else totals.failures.push({ task: task.id, stage: "js-diff", jsH: jsH.slice(0, 300), jsM: jsM.slice(0, 300) })
-    if (dtsH === dtsM) totals.byteIdenticalDtsOk++
-    else totals.failures.push({ task: task.id, stage: "dts-diff" })
-
-    // Run both compiled modules and compare JSON output against expectedOutput
-    const runEval = (dir) => spawnSync(process.execPath, [
-      "--input-type=module",
-      "-e",
-      `import { Effect } from "effect"; import * as m from "./dist/main.js"; const out = await Effect.runPromise(m.run()); console.log(JSON.stringify(out));`,
-    ], { cwd: dir, encoding: "utf8" })
-    const rH = runEval(dirH)
-    const rM = runEval(dirM)
-    if (rH.status === 0 && rM.status === 0 && rH.stdout === rM.stdout) {
-      totals.compileAndRunParityOk++
-    } else {
-      totals.failures.push({ task: task.id, stage: "run-parity", h: rH.stdout + rH.stderr, m: rM.stdout + rM.stderr })
+    for (const v of variants) {
+      if (v.compile.status !== 0) continue
+      v.js = readFileSync(join(v.dir, "dist/main.js"), "utf8")
+      v.dts = readFileSync(join(v.dir, "dist/main.d.ts"), "utf8")
+      v.runFailure = runtimeFailure(runEval(v.dir), task.expectedOutput)
     }
 
-    // Check --syntax enforcement when the file contains convertible forms
-    const hasMachineForm = /\b(?:ef|unint|intr)\b/.test(machine1) && machine1 !== human
-    if (hasMachineForm) {
-      const checkH = runBin(["-p", "tsconfig.json", "--noEmit", "--syntax=human"], { cwd: dirM })
-      if (checkH.status !== 0 && (checkH.stdout + checkH.stderr).includes("EK3014")) {
-        totals.syntaxHumanRejectsMachineOk++
-      }
-      const checkM = runBin(["-p", "tsconfig.json", "--noEmit", "--syntax=machine"], { cwd: dirH })
-      if (checkM.status !== 0 && (checkM.stdout + checkM.stderr).includes("EK3014")) {
-        totals.syntaxMachineRejectsHumanOk++
-      }
+    // VIP-82 guarantee 3 is byte-identical JS. The token comparison (every token, literal
+    // text included) tells a layout-only difference from a changed program.
+    const jsDiff = emitFailure(h.js, m.js)
+    const jsTokenDiff = tokenFailure(ts, h.js, m.js)
+    if (jsTokenDiff === null) totals.tokenIdenticalJsOk++
+    if (jsDiff === null) totals.byteIdenticalJsOk++
+    else fail("js-diff", { reason: jsDiff, tokens: jsTokenDiff ?? "identical: only layout between tokens differs" })
+    const dtsDiff = emitFailure(h.dts, m.dts)
+    if (dtsDiff === null) totals.byteIdenticalDtsOk++
+    else fail("dts-diff", { reason: dtsDiff })
+    if (h.runFailure === null && m.runFailure === null) totals.compileAndRunParityOk++
+    else fail("run-expected", { human: h.runFailure, machine: m.runFailure })
+
+    // The converted-back human program must itself compile, declare and run as the original does.
+    if (back.compile.status !== 0) {
+      fail("roundtrip-compile", { status: back.compile.status, err: back.compile.stdout + back.compile.stderr })
+    } else {
+      const backDts = emitFailure(h.dts, back.dts)
+      if (backDts === null) totals.roundTripByteIdenticalDtsOk++
+      else fail("roundtrip-dts-diff", { reason: backDts })
+      if (back.runFailure === null) totals.roundTripCompileAndRunOk++
+      else fail("roundtrip-run-expected", { reason: back.runFailure })
+      if (backDts === null && back.runFailure === null) totals.roundTripHumanOk++
+    }
+
+    // --syntax enforcement: every file with a convertible form must be rejected with EK3014
+    // under the other mode. A compiler that accepts it fails the check.
+    if (hasMachineForm(human, machine1)) {
+      totals.syntaxEnforcementTasks++
+      const humanRejects = rejectionFailure(runBin(["-p", "tsconfig.json", "--noEmit", "--syntax=human"], { cwd: m.dir }))
+      if (humanRejects === null) totals.syntaxHumanRejectsMachineOk++
+      else fail("syntax-human-accepts-machine", { reason: humanRejects })
+      const machineRejects = rejectionFailure(runBin(["-p", "tsconfig.json", "--noEmit", "--syntax=machine"], { cwd: h.dir }))
+      if (machineRejects === null) totals.syntaxMachineRejectsHumanOk++
+      else fail("syntax-machine-accepts-human", { reason: machineRejects })
     }
   } finally {
-    rmSync(dirH, { recursive: true, force: true })
-    rmSync(dirM, { recursive: true, force: true })
+    for (const v of variants) if (v.dir) rmSync(v.dir, { recursive: true, force: true })
   }
 
   perTask.push({
@@ -210,6 +243,10 @@ const summary = {
   machine0VsHumanO200kPct: +(((totals.machine0O200k - totals.humanO200k) / totals.humanO200k) * 100).toFixed(1),
   machine1VsEffectTsO200kPct: +(((totals.machine1O200k - 6183) / 6183) * 100).toFixed(1),
   machine0VsEffectTsO200kPct: +(((totals.machine0O200k - 6183) / 6183) * 100).toFixed(1),
+}
+
+if (totals.syntaxEnforcementTasks === 0) {
+  totals.failures.push({ stage: "syntax-enforcement", reason: "no task held a convertible form, so --syntax enforcement was never exercised" })
 }
 
 console.log(JSON.stringify(summary, null, 2))

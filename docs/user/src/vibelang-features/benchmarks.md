@@ -63,7 +63,7 @@ Using the native compiler's lossless 2-way converter ([Human & machine syntax mo
 | **VIP-82 Machine Mode (`--indent=1`, default)** | **3,963** | **3,947** | **14,781** | **`-15.5%`** | **`-35.9%`** |
 | **VIP-82 Machine Mode (`--indent=0`, flat)** | **3,833** | **3,818** | **14,275** | **`-18.2%`** | **`-38.0%`** |
 
-Verified end-to-end by `verify-machine-mode.mjs` against VibeLang `0.0.15`: `30/30` lossless round-trip (`human → machine → human`), `30/30` idempotence, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime parity, `30/30` `--syntax=human`/`--syntax=machine` `EK3014` enforcement, and `108,068` executions of Go's `FuzzConvertRoundTrip` with zero failures. Notice that VIP-82 Machine Mode (`3,963` / `3,833` tokens) matches or beats the Lisp S-expression prototype (`3,939` tokens) while preserving TypeScript expression syntax.
+Verified end-to-end by `verify-machine-mode.mjs` against VibeLang `0.0.15`: `30/30` lossless round-trip (`human → machine → human`), `30/30` idempotence, `30/30` byte-identical `.d.ts` declarations, `25/30` byte-identical JavaScript, `30/30` runtime parity, `30/30` `--syntax=human`/`--syntax=machine` `EK3014` enforcement, and `108,068` executions of Go's `FuzzConvertRoundTrip` with zero failures. Notice that VIP-82 Machine Mode (`3,963` / `3,833` tokens) matches or beats the Lisp S-expression prototype (`3,939` tokens) while preserving TypeScript expression syntax.
 
 ## Live cached-skill agent trials (342 trials)
 

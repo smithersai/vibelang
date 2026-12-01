@@ -38,8 +38,10 @@ node .smithers/evals/agent-evals/benchmark-30/verify.mjs
 # 2. Verify all 5 syntax representations across all 30 tasks (150 checks)
 node .smithers/evals/agent-evals/benchmark-30/clanker-study/verify-refs.mjs
 
-# 3. Verify VIP-82 native compiler human <-> machine 2-way conversion, byte-identical .d.ts,
-#    runtime parity, --syntax EK3014 enforcement, and exact token counts (30/30 tasks)
+# 3. Verify VIP-82 native compiler human <-> machine 2-way conversion, byte-identical JS and .d.ts,
+#    expected runtime output, --syntax EK3014 enforcement, and exact token counts.
+#    Exits 1 today: 5 of 30 tasks emit JavaScript that differs in line layout (see results.json).
+#    Unit tests of its checks: node --test docs/user/benchmarks/agent-syntax/machine-mode-checks.test.mjs
 VIBELANG_BINARY=/path/to/vibelang node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs
 
 # 4. Run live cached-skill agent trials (requires configured model CLI / API access)

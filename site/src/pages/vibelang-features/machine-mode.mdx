@@ -8,7 +8,7 @@ description: "VibeLang gives you one language, one AST, and two lossless surface
 VibeLang gives you **one language, one AST, and two lossless surface representations**:
 
 - **Human representation** — standard readable `.vibe` formatted with your repository's `dprint` or Prettier config (`effect function`, `uninterruptible`, 2-space indentation, standard spacing).
-- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation, single-line short blocks, and BPE-tight punctuation spacing) that parses to the **exact same AST** and compiles to **byte-identical JavaScript and `.d.vibe.ts` declarations**.
+- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation, single-line short blocks, and BPE-tight punctuation spacing) that parses to the **exact same AST** and compiles to **byte-identical `.d.vibe.ts` declarations** and JavaScript with the same behaviour. The emitted JavaScript is byte-identical for 25 of the 30 benchmark tasks; in the other 5 the single-line blocks of machine layout change line breaks, and in one of them a trailing comma, in the output. VIP-82 requires byte-identical JavaScript, so this is an open gap.
 
 ## Why machine mode stays close to human VibeLang
 
@@ -23,7 +23,7 @@ By keeping TypeScript/Vibe expressions, braces, and single-token keywords (`erro
 | **Machine VibeLang (`--indent=1`, default)** | **3,963** | **3,947** | **14,781** | **`-15.5%`** | **`-35.9%`** |
 | **Machine VibeLang (`--indent=0`, flat)** | **3,833** | **3,818** | **14,275** | **`-18.2%`** | **`-38.0%`** |
 
-Verified end-to-end against the native compiler across all 30 `benchmark-30` Effect 4 tasks (`verify-machine-mode.mjs`): `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` lossless round-trip `machine → human`, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime output parity, `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement, plus `108,068` executions of `FuzzConvertRoundTrip` with zero failures.
+Verified end-to-end against the native compiler across all 30 `benchmark-30` Effect 4 tasks (`verify-machine-mode.mjs`): `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` lossless round-trip `machine → human`, `30/30` byte-identical `.d.ts` declarations, `25/30` byte-identical JavaScript (`29/30` token-identical), `30/30` runtime output equal to each task's expected output for the human, machine and round-tripped sources, `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement, plus `108,068` executions of `FuzzConvertRoundTrip` with zero failures.
 
 ## Exact differences between human and machine forms
 
