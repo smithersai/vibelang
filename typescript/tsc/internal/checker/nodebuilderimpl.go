@@ -90,6 +90,7 @@ type NodeBuilderContext struct {
 	enclosingSymbolTypes            map[ast.SymbolId]*Type
 	suppressReportInferenceFallback bool
 	remappedSymbolReferences        map[ast.SymbolId]*ast.Symbol
+	valueReferences                 *valueReferences
 
 	// per signature scope state
 	typeParameterNames                    collections.CopyOnWriteMap[TypeId, *ast.Identifier]
@@ -117,6 +118,9 @@ type NodeBuilderImpl struct {
 
 	// symbols for synthesized identifiers, needed for e.g. inlay hints
 	idToSymbol map[*ast.IdentifierNode]*ast.Symbol
+
+	// constants each VibeLang file may refer to by typeof (nodebuilder_valuerefs.go)
+	valueReferenceCandidates map[*ast.SourceFile][]valueReferenceCandidate
 }
 
 const (
@@ -3495,7 +3499,7 @@ func (b *NodeBuilderImpl) visitAndTransformType(t *Type, transform func(b *NodeB
 		key.inferTypeParameters = getTypeListKey(b.ctx.inferTypeParameters)
 	}
 	// Don't rely on type cache if we're expanding a type, because we need to compute `canIncreaseExpansionDepth`.
-	canUseCache := b.ctx.maxExpansionDepth < 0
+	canUseCache := b.ctx.maxExpansionDepth < 0 && b.ctx.valueReferences == nil
 	if canUseCache && b.ctx.enclosingDeclaration != nil && b.links.Has(b.ctx.enclosingDeclaration) {
 		links := b.links.Get(b.ctx.enclosingDeclaration)
 		cachedResult, ok := links.serializedTypes[key]
@@ -3755,6 +3759,10 @@ func (b *NodeBuilderImpl) typeToTypeNode(t *Type) *ast.TypeNode {
 		// Expanding: increment depth and process the underlying type
 		b.ctx.depth++
 		defer func() { b.ctx.depth-- }()
+	}
+
+	if reference := b.valueReferenceForType(t); reference != nil {
+		return reference
 	}
 
 	objectFlags := t.objectFlags
