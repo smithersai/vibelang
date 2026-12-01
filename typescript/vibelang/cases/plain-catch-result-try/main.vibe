@@ -1,13 +1,16 @@
 // expect-result: [true,"caught",true,"caught"]
 // Result.try catches a TypeScript exception in an expression, where a try
-// statement would not fit.
-import { identity, parseJson } from "./identity.ts"
+// statement would not fit. Its thunk is plain code (VIP-4 exempts the thunks
+// of Effect.try, Effect.tryPromise and the Promise executor only), so the
+// calls known to throw, JSON.stringify and Schema.decodeUnknownSync, stay in
+// identity.ts, and the thunk calls TypeScript functions.
+import { decodeString, identity, parseJson, stringifyJson } from "./identity.ts"
 
 const document = (schema: unknown): unknown =>
-  Result.try(() => parseJson(JSON.stringify(identity(schema)))).getOrElse(() => "caught")
+  Result.try(() => parseJson(stringifyJson(identity(schema)))).getOrElse(() => "caught")
 
 const decoded = (text: string): unknown =>
-  Result.try(() => Schema.decodeUnknownSync(Schema.String)(parseJson(text))).getOrElse(() => "caught")
+  Result.try(() => decodeString(parseJson(text))).getOrElse(() => "caught")
 
 export effect function main() {
   return [document("ok") === "ok", document("bad"), decoded("\"x\"") === "x", decoded("{}")]
