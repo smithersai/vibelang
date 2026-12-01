@@ -2,7 +2,6 @@ package nativeemit
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -26,79 +25,76 @@ func (e *nativeEmitter) emitExpr(file *ast.SourceFile, expr *ast.Node) string {
 	switch expr.Kind {
 	case ast.KindConditionalExpression:
 		ce := expr.AsConditionalExpression()
-		return fmt.Sprintf("(%s ? %s : %s)", e.emitExpr(file, ce.Condition), e.emitExpr(file, ce.WhenTrue), e.emitExpr(file, ce.WhenFalse))
+		return fmt.Sprintf("(%s ? %s : %s)", e.emitExpr(file, ce.Condition),
+			e.pureExpr(file, ce.WhenTrue, "a conditional branch"), e.pureExpr(file, ce.WhenFalse, "a conditional branch"))
 	case ast.KindTemplateExpression:
 		return e.emitTemplateC(file, expr.AsTemplateExpression())
 	case ast.KindNewExpression:
 		return e.emitNewStructC(file, expr.AsNewExpression())
 	case ast.KindBinaryExpression:
-		return e.emitBinaryC(file, expr.AsBinaryExpression())
+		return e.emitBinaryC(file, expr)
 	case ast.KindPrefixUnaryExpression:
-		pe := expr.AsPrefixUnaryExpression()
-		return fmt.Sprintf("%s(%s)", vibelangaot.SourceSlice(file, expr)[:len(vibelangaot.SourceSlice(file, expr))-len(vibelangaot.SourceSlice(file, pe.Operand))], e.emitExpr(file, pe.Operand))
+		return e.emitPrefixC(file, expr)
+	case ast.KindPostfixUnaryExpression:
+		return e.emitPostfixC(file, expr)
 	case ast.KindCallExpression:
 		return e.emitCallC(file, expr)
 	case ast.KindPropertyAccessExpression:
-		if expr.Name().Text() == "length" && e.inferExprTSType(file, expr.Expression()) == "string" {
-			return fmt.Sprintf("((int64_t)strlen(%s))", e.emitExpr(file, expr.Expression()))
+		return e.emitPropertyC(file, expr)
+	case ast.KindElementAccessExpression:
+		if e.inferExprTSType(file, expr.Expression()) != "number[]" {
+			return e.refuse(file, expr, "the native preview indexes only the array a try.all returns")
 		}
-		return fmt.Sprintf("%s.%s", e.emitExpr(file, expr.Expression()), expr.Name().Text())
-	case ast.KindStringLiteral:
-		return fmt.Sprintf("%q", expr.Text())
+		return fmt.Sprintf("%s[%s]", e.emitExpr(file, expr.Expression()), e.emitExpr(file, expr.AsElementAccessExpression().ArgumentExpression))
+	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
+		return cQuote(expr.Text())
+	case ast.KindNumericLiteral:
+		c, _ := numericLiteralC(expr.Text())
+		return c
+	case ast.KindIdentifier, ast.KindTrueKeyword, ast.KindFalseKeyword:
+		return vibelangaot.SourceSlice(file, expr)
 	}
-	return vibelangaot.SourceSlice(file, expr)
+	return e.refuse(file, expr, "the native preview has no lowering for this expression; compile this program with --target=bun")
 }
 
-func (e *nativeEmitter) emitBinaryC(file *ast.SourceFile, be *ast.BinaryExpression) string {
-	op := vibelangaot.SourceSlice(file, be.OperatorToken)
-	lhs := e.emitExpr(file, be.Left)
-	rhs := e.emitExpr(file, be.Right)
-	// Match JavaScript's `x | 0` signed 32-bit integer truncation bit-for-bit!
-	if op == "|" && strings.TrimSpace(rhs) == "0" {
-		return fmt.Sprintf("((int64_t)(int32_t)(%s))", lhs)
+// emitPropertyC lowers a string's length in UTF-16 code units, as
+// JavaScript counts it, and a field of a struct value.
+func (e *nativeEmitter) emitPropertyC(file *ast.SourceFile, expr *ast.Node) string {
+	recvTy := e.inferExprTSType(file, expr.Expression())
+	if expr.Name().Text() == "length" && recvTy == "string" {
+		return fmt.Sprintf("vibe_utf16_len(%s)", e.emitExpr(file, expr.Expression()))
 	}
-	isStr := e.inferExprTSType(file, be.Left) == "string" || e.inferExprTSType(file, be.Right) == "string"
-	switch op {
-	case "===":
-		if isStr {
-			return fmt.Sprintf("(strcmp(%s, %s) == 0)", lhs, rhs)
-		}
-		return fmt.Sprintf("(%s == %s)", lhs, rhs)
-	case "!==":
-		if isStr {
-			return fmt.Sprintf("(strcmp(%s, %s) != 0)", lhs, rhs)
-		}
-		return fmt.Sprintf("(%s != %s)", lhs, rhs)
-	default:
-		return fmt.Sprintf("(%s %s %s)", lhs, op, rhs)
+	if _, isStruct := e.structTypes[recvTy]; !isStruct {
+		return e.refuse(file, expr, "the native preview reads properties only of strings and data structs")
 	}
+	return fmt.Sprintf("%s.%s", e.emitExpr(file, expr.Expression()), expr.Name().Text())
 }
 
 // emitTemplateC lowers a template literal to a freshly allocated string
 // that holds every part, so its length is never bounded and no later
 // template overwrites it.
 func (e *nativeEmitter) emitTemplateC(file *ast.SourceFile, te *ast.TemplateExpression) string {
-	parts := e.fresh("tp")
+	var parts []*ast.Node
 	var items []string
-	if head := te.Head.Text(); head != "" {
+	head := te.Head.Text()
+	for _, span := range te.TemplateSpans.Nodes {
+		parts = append(parts, span.AsTemplateSpan().Expression)
+	}
+	strs := e.emitOrdered(file, parts, true)
+	if head != "" {
 		items = append(items, cQuote(head))
 	}
-	for _, span := range te.TemplateSpans.Nodes {
-		ts := span.AsTemplateSpan()
-		items = append(items, e.cString(file, ts.Expression))
-		if lit := ts.Literal.Text(); lit != "" {
+	for i, span := range te.TemplateSpans.Nodes {
+		items = append(items, strs[i])
+		if lit := span.AsTemplateSpan().Literal.Text(); lit != "" {
 			items = append(items, cQuote(lit))
 		}
 	}
-	if len(items) == 0 {
-		return `""`
-	}
-	e.line(fmt.Sprintf("const char *%s[%d] = { %s };", parts, len(items), strings.Join(items, ", ")))
-	return fmt.Sprintf("vibe_concat(%d, %s)", len(items), parts)
+	return fmt.Sprintf("vibe_concat(%d, (const char *[]){ %s })", len(items), strings.Join(items, ", "))
 }
 
-// cString returns a C expression for the JavaScript string form of expr,
-// declaring any scratch buffer it formats into.
+// cString returns a C expression for the JavaScript string form of expr.
+// Numbers format into a compound-literal buffer, so no setup line is needed.
 func (e *nativeEmitter) cString(file *ast.SourceFile, expr *ast.Node) string {
 	ty := e.inferExprTSType(file, expr)
 	val := e.emitExpr(file, expr)
@@ -108,18 +104,29 @@ func (e *nativeEmitter) cString(file *ast.SourceFile, expr *ast.Node) string {
 	case "boolean":
 		return fmt.Sprintf("((%s) ? \"true\" : \"false\")", val)
 	case "double":
-		buf := e.fresh("db")
-		e.line(fmt.Sprintf("char %s[32];", buf))
-		return fmt.Sprintf("vibe_double_str(%s, %s)", buf, val)
+		return fmt.Sprintf("vibe_double_str((char[40]){0}, %s)", val)
+	case "number":
+		return fmt.Sprintf("vibe_i64_str((char[24]){0}, (int64_t)(%s))", val)
 	}
-	buf := e.fresh("ib")
-	e.line(fmt.Sprintf("char %s[24];", buf))
-	return fmt.Sprintf("vibe_i64_str(%s, (int64_t)(%s))", buf, val)
+	return e.refuse(file, expr, "the native preview prints only strings, numbers and booleans")
 }
 
-// cQuote renders s as a C string literal.
+// cQuote renders s as a C string literal. Every byte outside printable
+// ASCII, and every quote, backslash and question mark, is a three-digit
+// octal escape, which C never extends into the following characters.
 func cQuote(s string) string {
-	return strconv.Quote(s)
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c >= 0x20 && c < 0x7f && c != '"' && c != '\\' && c != '?' {
+			b.WriteByte(c)
+			continue
+		}
+		fmt.Fprintf(&b, "\\%03o", c)
+	}
+	b.WriteByte('"')
+	return b.String()
 }
 
 func (e *nativeEmitter) emitTryExprC(file *ast.SourceFile, op *ast.Node, insideCatch bool) string {
@@ -139,9 +146,7 @@ func (e *nativeEmitter) emitTryExprC(file *ast.SourceFile, op *ast.Node, insideC
 		if ef.NeedsEnv {
 			args = append(args, "env")
 		}
-		for _, a := range op.Arguments() {
-			args = append(args, e.emitExpr(file, a))
-		}
+		args = append(args, e.emitOrdered(file, op.Arguments(), false)...)
 		callStr := fmt.Sprintf("%s(%s)", ef.Name, strings.Join(args, ", "))
 		if !ef.CanFail || insideCatch {
 			return callStr
@@ -170,9 +175,7 @@ func (e *nativeEmitter) emitTryExprC(file *ast.SourceFile, op *ast.Node, insideC
 			if sig != nil && sig.CanFail {
 				args = append(args, "rt")
 			}
-			for _, a := range op.Arguments() {
-				args = append(args, e.emitExpr(file, a))
-			}
+			args = append(args, e.emitOrdered(file, op.Arguments(), false)...)
 			callStr := fmt.Sprintf("%s_%s(%s)", svcName, method, strings.Join(args, ", "))
 			if sig == nil || !sig.CanFail || insideCatch {
 				return callStr
@@ -225,14 +228,18 @@ func (e *nativeEmitter) emitCatchHandlerC(file *ast.SourceFile, handler *ast.Nod
 	if ast.IsCallExpression(body) && len(body.Arguments()) == 0 {
 		fn := ast.SkipParentheses(body.Expression())
 		if fn != nil && fn.Kind == ast.KindArrowFunction && fn.Body() != nil && fn.Body().Kind == ast.KindBlock {
-			e.emitMatchSwitchC(file, fn.Body(), resVar, resTy)
+			errVar := ""
+			if params := handler.Parameters(); len(params) == 1 && params[0].Name().Kind == ast.KindIdentifier {
+				errVar = params[0].Name().Text()
+			}
+			e.emitMatchSwitchC(file, fn.Body(), errVar, resVar, resTy)
 			return
 		}
 	}
 	e.line(fmt.Sprintf("%s = %s;", resVar, e.emitTypedValueC(file, body, resTy)))
 }
 
-func (e *nativeEmitter) emitMatchSwitchC(file *ast.SourceFile, block *ast.Node, resVar, resTy string) {
+func (e *nativeEmitter) emitMatchSwitchC(file *ast.SourceFile, block *ast.Node, errVar, resVar, resTy string) {
 	first := true
 	for _, st := range block.AsBlock().Statements.Nodes {
 		if st.Kind != ast.KindBlock || len(st.AsBlock().Statements.Nodes) == 0 {
@@ -255,6 +262,11 @@ func (e *nativeEmitter) emitMatchSwitchC(file *ast.SourceFile, block *ast.Node, 
 		first = false
 		e.line(fmt.Sprintf("%s (_err.tag == ERR_%s) {", kw, ed.Name))
 		e.indent++
+		if errVar != "" {
+			e.localTypes[errVar] = ed.Name
+			e.line(fmt.Sprintf("%s %s = _err.u.err_%s;", ed.Name, errVar, ed.Name))
+			e.line(fmt.Sprintf("(void)%s;", errVar))
+		}
 		e.emitMatchArmBodyC(file, ifs.ThenStatement, ed, resVar, resTy)
 		e.indent--
 	}
@@ -271,11 +283,7 @@ func (e *nativeEmitter) emitMatchArmBodyC(file *ast.SourceFile, stmt *ast.Node, 
 				continue
 			}
 			if s.Kind == ast.KindReturnStatement && s.Expression() != nil {
-				raw := e.emitTypedValueC(file, s.Expression(), resTy)
-				for _, f := range ed.Fields {
-					raw = strings.ReplaceAll(raw, "e."+f.Name, fmt.Sprintf("_err.u.err_%s.%s", ed.Name, f.Name))
-				}
-				e.line(fmt.Sprintf("%s = %s;", resVar, raw))
+				e.line(fmt.Sprintf("%s = %s;", resVar, e.emitTypedValueC(file, s.Expression(), resTy)))
 			}
 		}
 	}
@@ -309,107 +317,4 @@ func (e *nativeEmitter) emitParallelAllC(file *ast.SourceFile, call *ast.Node) s
 	e.line(fmt.Sprintf("int64_t %s[%d];", resArr, count))
 	e.line(fmt.Sprintf("for (int _pi = 0; _pi < %d; _pi++) %s[_pi] = (int64_t)%s[_pi].result;", count, resArr, tasksVar))
 	return resArr
-}
-
-func (e *nativeEmitter) emitCallC(file *ast.SourceFile, call *ast.Node) string {
-	q := vibelangaot.QualifiedCallee(call.Expression())
-	switch {
-	case q == "performance.now" && len(call.Arguments()) == 0:
-		return "vibe_now_ms()"
-	case q == "Number" && len(call.Arguments()) == 1:
-		return fmt.Sprintf("vibe_number(%s)", e.emitExpr(file, call.Arguments()[0]))
-	case strings.HasSuffix(q, ".startsWith") && len(call.Arguments()) == 1:
-		recv := e.emitExpr(file, call.Expression().Expression())
-		return fmt.Sprintf("vibe_starts_with(%s, %s)", recv, e.emitExpr(file, call.Arguments()[0]))
-	case strings.HasSuffix(q, ".slice") && len(call.Arguments()) == 1:
-		recv := e.emitExpr(file, call.Expression().Expression())
-		return fmt.Sprintf("(%s + (%s))", recv, e.emitExpr(file, call.Arguments()[0]))
-	case q == "console.log":
-		return e.emitConsoleLog(file, call.Arguments())
-	}
-	callee := e.emitExpr(file, call.Expression())
-	var args []string
-	for _, a := range call.Arguments() {
-		args = append(args, e.emitExpr(file, a))
-	}
-	return fmt.Sprintf("%s(%s)", callee, strings.Join(args, ", "))
-}
-
-// emitConsoleLog prints args separated by spaces, each in its JavaScript
-// string form, then a newline.
-func (e *nativeEmitter) emitConsoleLog(file *ast.SourceFile, args []*ast.Node) string {
-	if len(args) == 0 {
-		return "putchar('\\n')"
-	}
-	fmts, vals := make([]string, 0, len(args)), make([]string, 0, len(args))
-	for _, a := range args {
-		fmts, vals = append(fmts, "%s"), append(vals, e.cString(file, a))
-	}
-	return fmt.Sprintf("printf(%q, %s)", strings.Join(fmts, " ")+"\n", strings.Join(vals, ", "))
-}
-
-func (e *nativeEmitter) inferExprTSType(file *ast.SourceFile, expr *ast.Node) string {
-	if expr == nil {
-		return "number"
-	}
-	expr = ast.SkipParentheses(expr)
-	if vibelangaot.TryOpKind(expr) == "all" {
-		return "number[]"
-	}
-	if vibelangaot.IsTryExpr(expr) {
-		if op := vibelangaot.TryOperandOf(expr); op != nil && op != expr {
-			return e.inferExprTSType(file, op)
-		}
-	}
-	if left, _ := vibelangaot.CatchExprParts(expr); left != nil && left != expr {
-		return e.inferExprTSType(file, left)
-	}
-	switch expr.Kind {
-	case ast.KindConditionalExpression:
-		return e.inferExprTSType(file, expr.AsConditionalExpression().WhenTrue)
-	case ast.KindStringLiteral, ast.KindTemplateExpression, ast.KindNoSubstitutionTemplateLiteral:
-		return "string"
-	case ast.KindTrueKeyword, ast.KindFalseKeyword:
-		return "boolean"
-	case ast.KindIdentifier:
-		if ty, ok := e.localTypes[expr.Text()]; ok && ty != "" {
-			return ty
-		}
-	case ast.KindPropertyAccessExpression:
-		if expr.Name().Text() == "length" {
-			return "number"
-		}
-		recvTy := e.inferExprTSType(file, expr.Expression())
-		prop := expr.Name().Text()
-		for _, f := range e.structTypes[recvTy] {
-			if f.Name == prop && f.TypeText != "" {
-				return f.TypeText
-			}
-		}
-	case ast.KindBinaryExpression:
-		be := expr.AsBinaryExpression()
-		if e.inferExprTSType(file, be.Left) == "double" || e.inferExprTSType(file, be.Right) == "double" {
-			return "double"
-		}
-	case ast.KindCallExpression:
-		if vibelangaot.QualifiedCallee(expr.Expression()) == "performance.now" {
-			return "double"
-		}
-		name := vibelangaot.CalleeBaseName(expr.Expression())
-		if ef := e.prog.EffectFnByName[name]; ef != nil {
-			if ef.SuccessTy != "" {
-				return ef.SuccessTy
-			}
-			return vibelangaot.InferReturnType(file, ef.Node)
-		}
-		if ast.IsPropertyAccessExpression(expr.Expression()) {
-			recv := vibelangaot.SourceSlice(file, expr.Expression().Expression())
-			if svcName, ok := e.serviceVars[recv]; ok {
-				if sig := vibelangaot.FindMethodSig(e.prog.ServiceByName[svcName], expr.Expression().Name().Text()); sig != nil && sig.SuccessTy != "" {
-					return sig.SuccessTy
-				}
-			}
-		}
-	}
-	return "number"
 }

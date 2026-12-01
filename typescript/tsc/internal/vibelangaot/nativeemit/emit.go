@@ -24,11 +24,14 @@ type nativeEmitter struct {
 	serviceVars map[string]string
 	structTypes map[string][]vibelangaot.FieldDecl
 	localTypes  map[string]string
+	unsupported []Unsupported
 }
 
 // Emit compiles the analyzed VibeLang vibelangaot.Program IR directly to typed C23
 // source code linked with the embedded M:N work-stealing pthread Effect runtime.
-func Emit(prog *vibelangaot.Program, opts Options) string {
+// It also returns every form it could not lower faithfully; the C is only
+// usable when that list is empty.
+func Emit(prog *vibelangaot.Program, opts Options) (string, []Unsupported) {
 	e := &nativeEmitter{
 		prog:        prog,
 		opts:        opts,
@@ -37,6 +40,10 @@ func Emit(prog *vibelangaot.Program, opts Options) string {
 		localTypes:  map[string]string{},
 	}
 	e.collectStructs()
+	for _, ed := range prog.Errors {
+		e.structTypes[ed.Name] = ed.Fields
+	}
+	e.structTypes["VibeAcquired"] = []vibelangaot.FieldDecl{{Name: "handle", TypeText: "number"}, {Name: "active", TypeText: "boolean"}}
 	e.emitRuntimeHeader()
 	e.emitStructTypedefs()
 	e.emitGlobals()
@@ -46,7 +53,7 @@ func Emit(prog *vibelangaot.Program, opts Options) string {
 	e.emitEffectFunctions()
 	e.emitKernelDispatcher()
 	e.emitMainFunction()
-	return e.buf.String()
+	return e.buf.String(), e.unsupported
 }
 
 func (e *nativeEmitter) line(s string) {

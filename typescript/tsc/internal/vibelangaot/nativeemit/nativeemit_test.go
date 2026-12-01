@@ -52,7 +52,10 @@ func TestNativeEmitAndExecuteE2E(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
-	csrc := Emit(prog, Options{Threads: 4})
+	csrc, unsupported := Emit(prog, Options{Threads: 4})
+	if len(unsupported) != 0 {
+		t.Fatalf("unsupported: %+v", unsupported)
+	}
 	for _, want := range []string{"ERR_NotFound = 1", "typedef struct VibePool", "vibe_pool_run", "Users_find"} {
 		if !strings.Contains(csrc, want) {
 			t.Fatalf("native C missing %q", want)

@@ -41,6 +41,8 @@ func (e *nativeEmitter) emitNativeHelpers() {
 	e.line("}")
 	e.line("")
 	e.emitValueHelpers()
+	e.line("typedef struct VibeAcquired { int64_t handle; bool active; } VibeAcquired;")
+	e.line("")
 }
 
 func (e *nativeEmitter) emitNativeErrorUnion() {
