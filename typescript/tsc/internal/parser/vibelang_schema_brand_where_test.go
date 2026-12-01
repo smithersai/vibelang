@@ -75,10 +75,15 @@ type Alias = { brand: string; where: number; int: number }
 type BrandList = brand[]
 type BrandGen = brand<string>
 type BrandIdx = brand["k"]
-interface Plain { brand: string; where: number; int: number }
+type BrandUnion = brand | undefined
+type BrandBoth = brand & {}
+interface Plain { brand: string; where: number; int: number; tag: brand | null }
+function pick(a: brand | undefined, b: brand & {}): brand | null { return a ?? b }
 export schema brand { readonly brand: string; readonly where: number; readonly int: number }
 export schema AliasToBrand = brand
 export schema ListOfBrand = brand[]
+export schema BrandOrNumber = brand | number
+export schema Holder { readonly value: brand | number; readonly both: brand & Extra }
 export function compute(brand: string, where: number, int: number) {
   return { brand, where, int }
 }
