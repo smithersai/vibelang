@@ -1080,7 +1080,7 @@ ProofBlock = "proof" [no LineTerminator here] Block
 This implementation census records each parser or lowering hook and its specification authority. It does not admit syntax: the productions and prose above remain the independent grammar oracle. A `pending` row has no authority; `support` and `recovery` rows do not add language forms.
 
 <details>
-<summary>Parser and lowering hooks (1504 records)</summary>
+<summary>Parser and lowering hooks (1516 records)</summary>
 
 | Hook | Form | Authority | Status | Reason |
 | --- | --- | --- | --- | --- |
@@ -2378,6 +2378,12 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_sql.go:Parser.sqlProp ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
 | ` parser/vibelang_sql.go:Parser.sqlStr ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
 | ` parser/vibelang_sql.go:Parser.reportSchemaDatabaseError ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
+| ` parser/vibelang_sql_fragments.go:Parser.sqlIdent ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
+| ` parser/vibelang_sql_fragments.go:Parser.sqlAccess ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
+| ` parser/vibelang_sql_fragments.go:Parser.sqlArrow ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
+| ` parser/vibelang_sql_fragments.go:Parser.buildSqlTagTypeParameters ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
+| ` parser/vibelang_sql_fragments.go:Parser.buildSqlInFn ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
+| ` parser/vibelang_sql_fragments.go:Parser.buildSqlBoundParams ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): schema database declaration parser and lowering |
 | ` vibelang/sql_analyze.go:analyzeSqlQuery ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): compile-time SQL parser, analyzer, and checker |
 | ` vibelang/sql_analyze.go:sqlAnalyzer.addDiag ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): compile-time SQL parser, analyzer, and checker |
 | ` vibelang/sql_analyze.go:sqlAnalyzer.lookupTable ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): compile-time SQL parser, analyzer, and checker |
@@ -2570,7 +2576,6 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_ffi.go:Parser.parseVibeForeignParams ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi.go:Parser.buildVibeForeignFuncDecl ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi.go:Parser.buildVibeForeignEffectReturn ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
-| ` parser/vibelang_ffi.go:Parser.vibeFfiTaggedType ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_types.go:Parser.reportVibeFfiError ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_types.go:vibeFfiAlignUp ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_types.go:vibeFfiScalarSizeAlign ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
@@ -2588,6 +2593,13 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_ffi_types.go:Parser.vibeFfiNumericLit ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_types.go:Parser.vibeFfiIsSimpleNominal ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_types.go:Parser.classifyVibeFfiSimpleName ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi.go:Parser.parseVibeForeignValueType ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_lower.go:vibeFfiSpec ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_lower.go:Parser.vibeFfiString ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_lower.go:Parser.vibeFfiRuntimeType ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_lower.go:isVibeForeignErrorClass ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_lower.go:Parser.buildVibeForeignBinding ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_lower.go:Parser.buildVibeFfiReprCCall ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 
 </details>
 
