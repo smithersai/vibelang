@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -16,8 +16,15 @@ import { Agent, Durable } from "vibelang-runtime/experimental"
 
 const agent = fileURLToPath(new URL("./fixtures/acp-agent.mjs", import.meta.url))
 // `sessions` names where a CLI that can load a session again keeps them.
+// `<sessions>/drop`, while it exists, makes that CLI exit when it is asked to load one.
 const profilesOf = (sessions?: string) =>
-  Agent.layerCli({ coder: { command: process.execPath, args: [agent], ...(sessions === undefined ? {} : { env: { ACP_AGENT_SESSIONS: sessions } }) } })
+  Agent.layerCli({
+    coder: {
+      command: process.execPath,
+      args: [agent],
+      ...(sessions === undefined ? {} : { env: { ACP_AGENT_SESSIONS: sessions, ACP_AGENT_LOAD_FAULT: join(sessions, "drop") } })
+    }
+  })
 
 const Result = Schema.Struct({ summary: Schema.String, changed: Schema.Array(Schema.String) })
 const Fix = Durable.task("test#CliFix", {
@@ -147,6 +154,34 @@ test("rule 8: a session the CLI no longer has is reported as lost, and no second
     const resumed = await once(store, payload, undefined, sessions)
     if (resumed === "died" || Exit.isSuccess(resumed)) throw new Error(`expected a failure, got ${JSON.stringify(resumed)}`)
     expect((Cause.squash(resumed.cause) as Agent.AgentFailed).reason).toBe("session_lost")
+    expect(log()).toEqual([`new ${made}`])
+    expect(lines(join(cwd, "log.txt"))).toBe(1)
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+    rmSync(sessions, { recursive: true, force: true })
+  }
+}, 60_000)
+
+test("rule 8: a connection that closes while the session loads is a CLI failure, not a lost session", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "vibelang-cli-durable-"))
+  const sessions = mkdtempSync(join(tmpdir(), "vibelang-cli-sessions-"))
+  try {
+    const log = () => readFileSync(join(sessions, "log"), "utf8").trim().split("\n")
+    const prompt = "add the line `ran` to `log.txt`\nwait\nwrite `done.txt` `yes`\nsay `fixed`"
+    // The first process dies mid-turn; the second meets a CLI whose process
+    // ends while it loads the session.
+    const store = Durable.makeMemoryStore()
+    const payload = { id: "dropped", cwd, prompt }
+    expect(await once(store, payload, () => existsSync(join(cwd, "log.txt")), sessions)).toBe("died")
+    const made = log()[0]!.replace(/^new /, "")
+    writeFileSync(join(sessions, "drop"), "")
+    const dropped = await once(store, payload, undefined, sessions)
+    if (dropped === "died" || Exit.isSuccess(dropped)) throw new Error(`expected a failure, got ${JSON.stringify(dropped)}`)
+    const error = Cause.squash(dropped.cause) as Agent.AgentFailed
+    expect(error.reason).toBe("cli_failed")
+    expect(error.message).toBe("The coder CLI's session broke: session/load ended closed.")
+    // The CLI still has the session, and no second one was started.
+    expect(existsSync(join(sessions, `${made}.json`))).toBe(true)
     expect(log()).toEqual([`new ${made}`])
     expect(lines(join(cwd, "log.txt"))).toBe(1)
   } finally {
