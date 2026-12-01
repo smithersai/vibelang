@@ -5,14 +5,23 @@
 
 const cell = (source: string) => "```cell\n" + source + "\n```"
 
+// A string as the JavaScript literal a cell can hold, so a quote or a
+// backslash in it stays part of the string. `JSON.stringify` is typed as a
+// call that may throw; of a string it never does.
+const literal = (text: string): string => {
+  try {
+    return JSON.stringify(text)
+  } catch {
+    return "\"\""
+  }
+}
+
 // What a reviewing model writes. The first cell gathers evidence and prints
 // it, so the next turn can see it; the second judges and answers.
 export const reviewerScript = (path: string): readonly string[] => [
   cell([
     "var conventions = await tools.recall({ query: \"convention style\" })",
-    // The path is written as a string literal, so a quote or a backslash in
-    // it stays part of the name.
-    `var file = await tools.read({ path: ${JSON.stringify(path)} })`,
+    `var file = await tools.read({ path: ${literal(path)} })`,
     "console.log(JSON.stringify({ conventions: conventions.map((row) => row.text), lines: file.totalLines }))"
   ].join("\n")),
   cell([
