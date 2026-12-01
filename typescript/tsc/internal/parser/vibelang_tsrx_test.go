@@ -163,65 +163,67 @@ export function Row(ui: any, label: string) @(ui){
 	}
 }
 
+// tsrxDiagnosticCases pair each TSRX misuse with the EK code it reports.
+var tsrxDiagnosticCases = []struct {
+	name     string
+	fileName string
+	kind     core.ScriptKind
+	source   string
+	wantCode int32
+}{
+	{
+		name:     "empty-code-block",
+		fileName: "/a.vibex",
+		kind:     core.ScriptKindTSX,
+		source:   `const x = @{}`,
+		wantCode: 7601,
+	},
+	{
+		name:     "invalid-for-option",
+		fileName: "/a.vibex",
+		kind:     core.ScriptKindTSX,
+		source:   `const x = @for (const a of xs; bogus 1) { <div /> }`,
+		wantCode: 7604,
+	},
+	{
+		name:     "try-without-handler",
+		fileName: "/a.vibex",
+		kind:     core.ScriptKindTSX,
+		source:   `const x = @try { <div /> }`,
+		wantCode: 7605,
+	},
+	{
+		name:     "invalid-event-modifier",
+		fileName: "/a.vibex",
+		kind:     core.ScriptKindTSX,
+		source:   `const f = (h: any) => @(h){ <button on:click:bogus="x">Go</button> }`,
+		wantCode: 7606,
+	},
+	{
+		name:     "style-import-rejected",
+		fileName: "/a.vibex",
+		kind:     core.ScriptKindTSX,
+		source:   `const f = (h: any) => @(h){ <div><style>@import "./a.css";</style><p>x</p></div> }`,
+		wantCode: 7607,
+	},
+	{
+		name:     "style-dollar-class-rejected",
+		fileName: "/a.vibex",
+		kind:     core.ScriptKindTSX,
+		source:   `const f = (h: any) => @(h){ const t = <style>.$class { color: red; }</style>; <div /> }`,
+		wantCode: 7608,
+	},
+	{
+		name:     "tsrx-in-non-vibex",
+		fileName: "/a.vibe",
+		kind:     core.ScriptKindTS,
+		source:   `const x = @if (true) { 1 }`,
+		wantCode: 7610,
+	},
+}
+
 func TestVibeLangTsrxDiagnostics(t *testing.T) {
-	cases := []struct {
-		name     string
-		fileName string
-		kind     core.ScriptKind
-		source   string
-		wantCode int32
-	}{
-		{
-			name:     "empty-code-block",
-			fileName: "/a.vibex",
-			kind:     core.ScriptKindTSX,
-			source:   `const x = @{}`,
-			wantCode: 7601,
-		},
-		{
-			name:     "invalid-for-option",
-			fileName: "/a.vibex",
-			kind:     core.ScriptKindTSX,
-			source:   `const x = @for (const a of xs; bogus 1) { <div /> }`,
-			wantCode: 7604,
-		},
-		{
-			name:     "try-without-handler",
-			fileName: "/a.vibex",
-			kind:     core.ScriptKindTSX,
-			source:   `const x = @try { <div /> }`,
-			wantCode: 7605,
-		},
-		{
-			name:     "invalid-event-modifier",
-			fileName: "/a.vibex",
-			kind:     core.ScriptKindTSX,
-			source:   `const f = (h: any) => @(h){ <button on:click:bogus="x">Go</button> }`,
-			wantCode: 7606,
-		},
-		{
-			name:     "style-import-rejected",
-			fileName: "/a.vibex",
-			kind:     core.ScriptKindTSX,
-			source:   `const f = (h: any) => @(h){ <div><style>@import "./a.css";</style><p>x</p></div> }`,
-			wantCode: 7607,
-		},
-		{
-			name:     "style-dollar-class-rejected",
-			fileName: "/a.vibex",
-			kind:     core.ScriptKindTSX,
-			source:   `const f = (h: any) => @(h){ const t = <style>.$class { color: red; }</style>; <div /> }`,
-			wantCode: 7608,
-		},
-		{
-			name:     "tsrx-in-non-vibex",
-			fileName: "/a.vibe",
-			kind:     core.ScriptKindTS,
-			source:   `const x = @if (true) { 1 }`,
-			wantCode: 7610,
-		},
-	}
-	for _, tc := range cases {
+	for _, tc := range tsrxDiagnosticCases {
 		t.Run(tc.name, func(t *testing.T) {
 			file := parser.ParseSourceFile(ast.SourceFileParseOptions{
 				FileName: tspath.RootedFilePathFromAbsolute(tc.fileName),
