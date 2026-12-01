@@ -5,6 +5,7 @@
 //
 //   node docs/tools/docs-freshness.mjs --check [--only id,id]
 //   node docs/tools/docs-freshness.mjs --write      # regenerate the VIP page table and the code map's code index
+//   node docs/tools/docs-freshness.mjs --acknowledge <area> (--note <file.md> | --exempt "<reason>")
 //
 // Every check reads through a context, so a test can plant drift as an
 // overlay of file contents without editing the tree (docs-freshness.test.mjs).
@@ -12,6 +13,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 import { checkDiagnosticCodes, checkRetiredCodes, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
+import { acknowledge, checkLanded, ledgerPath } from "./docs-freshness-landed.mjs"
 
 export { compilerCodes, identifiedCodes, renderCodeIndex } from "./docs-freshness-diagnostics.mjs"
 
@@ -401,6 +403,7 @@ export const checks = [
   { id: "vip-pages", drift: "an accepted VIP with no user page, or a stale VIP-to-page table", run: checkVipPages },
   { id: "vip-index", drift: "a VIP missing from, or with another status in, the VIP index", run: checkVipIndex },
   { id: "release-notes", drift: "an accepted VIP the release notes never name", run: checkReleaseNotes },
+  { id: "landed-changes", drift: "a change to a shipped area with no pending release note or exemption", run: ctx => checkLanded(ctx, currentVersion(ctx)) },
   { id: "diagnostic-codes", drift: "an EK code the compiler declares with no row that identifies it, or a stale generated code index", run: checkDiagnosticCodes },
   { id: "retired-codes", drift: "a page that still prints a retired EK code", run: checkRetiredCodes },
   { id: "cli-config", drift: "a compiler command or configuration key no user page shows", run: checkCliAndConfig },
@@ -431,6 +434,19 @@ export function runChecks(ctx = context(), only = checks.map(check => check.id))
   })
 }
 
+const usage = "usage: node docs/tools/docs-freshness.mjs --check [--only id,id] | --write | --acknowledge <area> (--note <file.md> | --exempt \"<reason>\")"
+
+const option = (argv, name) => argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined
+
+/** The check IDs --only names, or an error naming the unknown ones. */
+export function selectChecks(value) {
+  if (value === undefined) return { only: checks.map(check => check.id) }
+  const only = value.split(",").filter(Boolean)
+  const unknown = only.filter(id => !checks.some(check => check.id === id))
+  if (only.length === 0 || unknown.length) return { error: `unknown check ${unknown.join(", ") || "(none)"}; checks: ${checks.map(check => check.id).join(", ")}` }
+  return { only }
+}
+
 function main(argv) {
   const ctx = context()
   if (argv.includes("--write")) {
@@ -438,12 +454,19 @@ function main(argv) {
     writeFileSync(join(repository, codeMapPath), writeCodeMap(ctx))
     return 0
   }
+  if (argv.includes("--acknowledge")) {
+    writeFileSync(join(repository, ledgerPath), acknowledge(ctx, currentVersion(ctx), option(argv, "--acknowledge"), { note: option(argv, "--note"), exempt: option(argv, "--exempt") }))
+    return 0
+  }
   if (!argv.includes("--check")) {
-    console.error("usage: node docs/tools/docs-freshness.mjs --check [--only id,id] | --write")
+    console.error(usage)
     return 2
   }
-  const onlyIndex = argv.indexOf("--only")
-  const only = onlyIndex >= 0 ? argv[onlyIndex + 1].split(",") : undefined
+  const { only, error } = selectChecks(argv.includes("--only") ? option(argv, "--only") ?? "" : undefined)
+  if (error) {
+    console.error(`docs-freshness: ${error}\n${usage}`)
+    return 2
+  }
   let failed = 0
   for (const { id, problems, known } of runChecks(ctx, only)) {
     for (const entry of known) console.log(`docs-freshness ${id}: known drift (${entry.owner}): ${entry.problem}`)
