@@ -5,7 +5,7 @@
   "scripts": {
     "build": "vibelang -p .",
     "start": "node dist/entry.js",
-    "test": "node test/kill-resume.mjs"
+    "test": "node test/deliver.mjs && node test/kill-resume.mjs"
   },
   "dependencies": {
     "effect": "4.1.6",

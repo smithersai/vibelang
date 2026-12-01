@@ -4,7 +4,7 @@ import { SqliteClient } from "@effect/sql-sqlite-node"
 // to `effects.log`, so a reader (and the test) can count how often each
 // really ran. `published/` is Publish's destination.
 // `fault` names a place to stall, for the test that kills the process there.
-service Workspace { directory: string; fault: string }
+export service Workspace { directory: string; fault: string }
 
 schema Review { reviewer: string; approved: boolean }
 
@@ -15,9 +15,11 @@ export const reviewed = Experimental.Durable.signal("reviewed", Review)
 // published and the process exits nonzero.
 export error Refused { message: string }
 
-// One line of `effects.log`: an attempt of a task. Each line is one JSON
+// One line of `effects.log`: an attempt of a task. `goal` and `cooldownMs`
+// are the run's whole input, which names the run (VIP-44): two runs can share
+// a goal, and the cooldown tells their attempts apart. Each line is one JSON
 // value, so a goal that holds a newline is still one record.
-schema Attempt { task: string; goal: string; outcome: string }
+schema Attempt { task: string; goal: string; cooldownMs: number; outcome: string }
 const AttemptJson = Schema.fromJsonString(Attempt)
 
 effect function effectsLog() {
@@ -40,31 +42,31 @@ effect function recorded(attempt: Attempt) {
 }
 
 task Outline {
-  effect call(goal: string): ReadonlyArray<string>!never {
-    try record({ task: "Outline", goal, outcome: "done" })
+  effect call(goal: string, cooldownMs: number): ReadonlyArray<string>!never {
+    try record({ task: "Outline", goal, cooldownMs, outcome: "done" })
     return ["context", "risks", "next steps"]
   }
 }
 
-// The first attempt for each goal fails as a rate-limited model call would.
+// The first attempt in each run fails as a rate-limited model call would.
 // The engine retries it from the persisted attempt count, so the backoff
 // survives a restart.
 task Research {
   static readonly retryPolicy = { initialMs: 100, factor: 2, maxMs: 1000, maxAttempts: 3 }
-  effect call(goal: string, sections: ReadonlyArray<string>): string!string {
-    const limited = { task: "Research", goal, outcome: "rate limited" }
+  effect call(goal: string, cooldownMs: number, sections: ReadonlyArray<string>): string!string {
+    const limited = { task: "Research", goal, cooldownMs, outcome: "rate limited" }
     if (!(try recorded(limited))) {
       try record(limited)
       throw "rate limited"
     }
-    try record({ task: "Research", goal, outcome: "done" })
+    try record({ task: "Research", goal, cooldownMs, outcome: "done" })
     return `${goal}: ${sections.join(", ")}`
   }
 }
 
 task Draft {
-  effect call(goal: string, notes: string): string!never {
-    try record({ task: "Draft", goal, outcome: "done" })
+  effect call(goal: string, cooldownMs: number, notes: string): string!never {
+    try record({ task: "Draft", goal, cooldownMs, outcome: "done" })
     return `Report on ${notes}`
   }
 }
@@ -75,11 +77,27 @@ const publishKey = (report: string) => `publish:${report}`
 schema Receipt { key: string; reviewer: string }
 const ReceiptJson = Schema.fromJsonString(Receipt)
 
+// Writes `contents` to a new file beside `file` and returns its path. The
+// file is created exclusively: if the name is taken, by another delivery's
+// draft or by anything else, that file is left as it is and another name is
+// tried. A draft is therefore never a file some other writer has linked.
+effect function draftBeside(file: string, contents: string) {
+  const fs = try FileSystem.FileSystem
+  while (true) {
+    const draft = `${file}.${try Random.nextIntBetween(0, 1_000_000_000)}.tmp`
+    const created = Effect.as(fs.writeFileString(draft, contents, { flag: "wx" }), true) catch effect (error) => {
+      if (error.reason._tag !== "AlreadyExists") try Effect.die(error)
+      return false
+    }
+    if (created) return draft
+  }
+}
+
 // Publish's destination: one file per idempotency key, linked into place in
 // one step that fails when the key is already there. A second delivery of a
 // key changes nothing and reads back the first. The file is named by the
 // SHA-256 of the whole key, so two keys never share a file.
-effect function deliver(key: string, reviewer: string) {
+export effect function deliver(key: string, reviewer: string) {
   const fs = try FileSystem.FileSystem
   const path = try Path.Path
   const crypto = try Experimental.Crypto.Crypto
@@ -87,8 +105,7 @@ effect function deliver(key: string, reviewer: string) {
   try Effect.orDie(fs.makeDirectory(directory, { recursive: true }))
   const digest = try Effect.orDie(crypto.digest("SHA-256", new TextEncoder().encode(key)))
   const file = path.join(directory, `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
-  const draft = `${file}.${try Random.nextIntBetween(0, 1_000_000_000)}.tmp`
-  try Effect.orDie(fs.writeFileString(draft, try Effect.orDie(Schema.encodeEffect(ReceiptJson)({ key, reviewer }))))
+  const draft = try draftBeside(file, try Effect.orDie(Schema.encodeEffect(ReceiptJson)({ key, reviewer })))
   const delivered = Effect.as(fs.link(draft, file), true) catch () => false
   try Effect.orDie(fs.remove(draft))
   const stored = try Effect.orDie(Schema.decodeEffect(ReceiptJson)(try Effect.orDie(fs.readFileString(file))))
@@ -101,10 +118,10 @@ effect function deliver(key: string, reviewer: string) {
 // undone, so its destination deduplicates by the idempotency key.
 task Publish {
   static readonly tier = "irreversible"
-  static readonly idempotencyKey = (goal: string, report: string, reviewer: string) => publishKey(report)
-  effect call(goal: string, report: string, reviewer: string): string!never {
+  static readonly idempotencyKey = (goal: string, cooldownMs: number, report: string, reviewer: string) => publishKey(report)
+  effect call(goal: string, cooldownMs: number, report: string, reviewer: string): string!never {
     const receipt = try deliver(publishKey(report), reviewer)
-    try record({ task: "Publish", goal, outcome: receipt.delivered ? "delivered" : "already delivered" })
+    try record({ task: "Publish", goal, cooldownMs, outcome: receipt.delivered ? "delivered" : "already delivered" })
     if ((try Workspace).fault === "after-publish") {
       try Console.log("fault: stalled after publish")
       try Effect.never
@@ -118,13 +135,13 @@ task Publish {
 // finished ones and parks again on the same wait.
 export workflow AgentRun {
   effect call(goal: string, cooldownMs: number) {
-    const sections = try Outline(goal)
-    const notes = try Research(goal, sections)
+    const sections = try Outline(goal, cooldownMs)
+    const notes = try Research(goal, cooldownMs, sections)
     try Experimental.Durable.sleep(cooldownMs)
-    const report = try Draft(goal, notes)
+    const report = try Draft(goal, cooldownMs, notes)
     const review = try reviewed.wait()
     if (!review.approved) return `held by ${review.reviewer}`
-    return try Publish(goal, report, review.reviewer)
+    return try Publish(goal, cooldownMs, report, review.reviewer)
   }
 }
 
@@ -184,12 +201,15 @@ effect function suspendedOnReview(run: string) {
   return journal.at(-1)?.eventType === "RunSuspended" && isParked(try Experimental.Durable.waiting(run))
 }
 
-// The stored runs that `target` names: the run with that id, and every run
-// whose goal it is. It reads the store and starts nothing.
+// The stored runs that `target` names: the run with that id, whatever state
+// it is in, and only when there is none, every run whose goal it is. An id
+// therefore never falls through to another run that took it as its goal.
+// It reads the store and starts nothing.
 effect function runsFor(target: string) {
-  return (try Stream.runCollect(Experimental.Durable.runs()))
-    .filter((run) => run.run === target || (run.payload as { goal?: unknown }).goal === target)
-    .map((run) => run.run)
+  const runs = try Stream.runCollect(Experimental.Durable.runs())
+  const named = runs.filter((run) => run.run === target)
+  const goals = runs.filter((run) => (run.payload as { goal?: unknown }).goal === target)
+  return (named.length > 0 ? named : goals).map((run) => run.run)
 }
 
 // Starts the run for this input, or resumes the one an earlier process left
@@ -205,7 +225,8 @@ export effect function drive(goal: string, cooldownMs: number) {
 // and returns that run's id and the last journal entry before the review. A
 // review publishes, so every match is found before anything is sent: a
 // target that no parked run answers to is refused, and so is a goal that two
-// parked runs share, which only a run id tells apart.
+// parked runs share, which only a run id tells apart. A run id names that
+// run alone, so the id of a finished run is refused.
 export effect function review(target: string, reviewer: string, approved: boolean) {
   const parked: Array<string> = []
   for (const run of try runsFor(target)) {
@@ -223,13 +244,33 @@ export effect function review(target: string, reviewer: string, approved: boolea
 }
 
 // Prints the journal of each run `target` names: every step with the time it
-// was recorded, and each timer with its wake time. It resumes nothing.
+// was recorded, and each timer with its wake time, then what the run is
+// parked on now. It resumes nothing.
 export effect function journal(target: string) {
   const runs = try runsFor(target)
   if (runs.length === 0) throw new Refused({ message: `no run for "${target}"` })
   for (const run of runs) {
     try Console.log(`run ${run}`)
     try print(run, try Ref.make(0), true)
+    for (const wait of try Experimental.Durable.waiting(run)) {
+      try Console.log(`waiting: ${wait.reason} ${wait.name}${wait.wakeAt === undefined ? "" : ` until ${instant(wait.wakeAt)}`}`)
+    }
+  }
+}
+
+// The clock moved forward by `skewMs`. The test uses it to bring a process
+// close to a wake time that is an hour away.
+effect function skewed(skewMs: number) {
+  const clock = try Clock.Clock
+  const nanos = (try Effect.orDie(Effect.try(() => BigInt(skewMs)))) * 1_000_000n
+  return {
+    currentTimeMillisUnsafe: () => clock.currentTimeMillisUnsafe() + skewMs,
+    currentTimeMillis: Effect.map(clock.currentTimeMillis, (millis) => millis + skewMs),
+    currentTimeNanosUnsafe: () => clock.currentTimeNanosUnsafe() + nanos,
+    currentTimeNanos: Effect.map(clock.currentTimeNanos, (now) => now + nanos),
+    monotonicTimeNanosUnsafe: () => clock.monotonicTimeNanosUnsafe(),
+    monotonicTimeNanos: clock.monotonicTimeNanos,
+    sleep: (duration: Duration.Duration) => clock.sleep(duration)
   }
 }
 
@@ -259,15 +300,16 @@ effect function command(args: ReadonlyArray<string>) {
   const [name = "demo", target, reviewer] = args
   if (name === "demo" && args.length <= 2) return try scoped(demo(target ?? "ship the alpha"))
   const expects: Record<string, ReadonlyArray<string>> = { demo: ["[goal]"], run: ["<goal>"], journal: ["<goal|run id>"], approve: ["<goal|run id>", "<reviewer>"], hold: ["<goal|run id>", "<reviewer>"] }
-  const expected = expects[name]
-  if (expected === undefined) throw new Refused({ message: `unknown command ${name}: ${usage}` })
+  if (!Object.hasOwn(expects, name)) throw new Refused({ message: `unknown command ${name}: ${usage}` })
+  const expected = expects[name] ?? []
   if (target === undefined || args.length !== expected.length + 1) throw new Refused({ message: `usage: ${name} ${expected.join(" ")}` })
   const fs = try FileSystem.FileSystem
   const directory = try Config.withDefault(Config.String("AGENT_WORKFLOW_DIR"), ".agent-workflow")
   const cooldownMs = try Config.withDefault(Config.Int("AGENT_WORKFLOW_COOLDOWN_MS"), 1500)
   const fault = try Config.withDefault(Config.String("AGENT_WORKFLOW_FAULT"), "")
+  const clock = try skewed(try Config.withDefault(Config.Int("AGENT_WORKFLOW_CLOCK_SKEW_MS"), 0))
   try fs.makeDirectory(directory, { recursive: true })
-  provide durable({ directory, fault }) {
+  provide Layer.provideMerge(durable({ directory, fault }), Layer.succeed(Clock.Clock, clock)) {
     if (name === "run") return try drive(target, cooldownMs)
     if (name === "journal") return try journal(target)
     if (reviewer !== undefined) {
