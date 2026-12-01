@@ -1,6 +1,6 @@
 # Typed SQL queries
 
-> **Open proposal ([VIP-80](https://vibelang.sh/vips/0080-typesafe-sql)).** Will has not accepted it. The syntax, the checks and the codes on this page may change.
+> Specified by [VIP-80](https://vibelang.sh/vips/0080-typesafe-sql).
 
 A `schema database` declaration names your tables, and a `sql` template tagged with it is checked against them when you compile. The compiler reads the SQL, resolves every table and column, checks each `${…}` value against the column it meets, and infers the type of the rows. Use it where you would write an `@effect/sql` query and a row type by hand.
 

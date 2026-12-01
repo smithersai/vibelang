@@ -211,6 +211,11 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 		defer e.tr.Push(tracing.PhaseEmit, "emitJsFileOrBundle", map[string]any{"jsFilePath": jsFilePath}, true)()
 	}
 
+	// build steps of in-tree language extensions
+	for _, diagnostic := range scriptEmitDiagnostics(options, sourceFile) {
+		e.emitterDiagnostics.Add(diagnostic)
+	}
+
 	printHandlers := printer.PrintHandlers{}
 	if sourceFile.EmbeddedModule() != nil {
 		// A module declaration's body has its .vibe file's positions, so its

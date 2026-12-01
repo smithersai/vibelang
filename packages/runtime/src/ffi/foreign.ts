@@ -35,19 +35,25 @@ const hasDirectory = (file: string): boolean => /[\\/]/.test(file)
  * or a shared-library suffix is used as written. Any other name gets the
  * host's suffix (`libimage` is `libimage.so` on Linux) and is looked up in
  * the directories of `VIBE_FFI_LIBRARY_PATH`, then left to the system loader.
+ *
+ * A path that names no file is looked up by its file name in the same
+ * directories. The compiler binds a native source import to the library it
+ * built under `.vibe/ffi-cache`; a program deployed elsewhere ships those
+ * libraries and names their directory in `VIBE_FFI_LIBRARY_PATH`.
  */
 export const resolveForeignLibrary = (library: string): string => {
   const file = hasDirectory(library) || /\.(so|dylib|dll)(\.\d+)*$/.test(library)
     ? library
     : `${library}.${detectSuffix()}`
-  if (hasDirectory(file)) return file
   const host = hostProcess()
   const searchPath = host?.env?.["VIBE_FFI_LIBRARY_PATH"]
   const fs = host?.getBuiltinModule?.("node:fs") as { readonly existsSync: (path: string) => boolean } | undefined
   if (searchPath === undefined || searchPath === "" || fs === undefined) return file
+  if (hasDirectory(file) && fs.existsSync(file)) return file
+  const name = file.slice(Math.max(file.lastIndexOf("/"), file.lastIndexOf("\\")) + 1)
   for (const directory of searchPath.split(host?.platform === "win32" ? ";" : ":")) {
     if (directory === "") continue
-    const candidate = `${directory.replace(/[\\/]+$/, "")}/${file}`
+    const candidate = `${directory.replace(/[\\/]+$/, "")}/${name}`
     if (fs.existsSync(candidate)) return candidate
   }
   return file
