@@ -1,0 +1,147 @@
+import { SqliteClient } from "@effect/sql-sqlite-node"
+
+// Where the tasks leave their marks: one line per side effect, so a reader
+// (and the test) can count how often each task really ran.
+service Workspace { directory: string }
+
+schema Review { reviewer: string; approved: boolean }
+
+// A typed value that enters a parked run from outside (VIP-56).
+export const reviewed = Experimental.Durable.signal("reviewed", Review)
+
+effect function record(line: string) {
+  const fs = try FileSystem.FileSystem
+  const path = try Path.Path
+  const workspace = try Workspace
+  try Effect.orDie(fs.writeFileString(path.join(workspace.directory, "effects.log"), `${line}\n`, { flag: "a" }))
+  try Console.log(`  ${line}`)
+}
+
+effect function recorded(line: string) {
+  const fs = try FileSystem.FileSystem
+  const path = try Path.Path
+  const workspace = try Workspace
+  const log = fs.readFileString(path.join(workspace.directory, "effects.log")) catch () => ""
+  return log.split("\n").includes(line)
+}
+
+task Outline {
+  effect call(goal: string): ReadonlyArray<string>!never {
+    try record(`outline: ${goal}`)
+    return ["context", "risks", "next steps"]
+  }
+}
+
+// The first attempt fails as a rate-limited model call would. The engine
+// retries it from the persisted attempt count, so the backoff survives a restart.
+task Research {
+  static readonly retryPolicy = { initialMs: 100, factor: 2, maxMs: 1000, maxAttempts: 3 }
+  effect call(goal: string, sections: ReadonlyArray<string>): string!string {
+    if (!(try recorded("research: rate limited"))) {
+      try record("research: rate limited")
+      throw "rate limited"
+    }
+    try record(`research: ${sections.length} sections`)
+    return `${goal}: ${sections.join(", ")}`
+  }
+}
+
+task Draft {
+  effect call(notes: string): string!never {
+    try record("draft: written")
+    return `Report on ${notes}`
+  }
+}
+
+task Publish {
+  static readonly tier = "irreversible"
+  static readonly idempotencyKey = (report: string, reviewer: string) => `publish:${report}`
+  effect call(report: string, reviewer: string): string!never {
+    try record(`publish: approved by ${reviewer}`)
+    return `published "${report}" (approved by ${reviewer})`
+  }
+}
+
+// The plan: three tasks, a durable timer and a signal wait, then the
+// irreversible step. Every `try` is a recorded step; a restart skips the
+// finished ones and parks again on the same wait.
+export workflow AgentRun {
+  effect call(goal: string, cooldownMs: number) {
+    const sections = try Outline(goal)
+    const notes = try Research(goal, sections)
+    try Experimental.Durable.sleep(cooldownMs)
+    const report = try Draft(notes)
+    const review = try reviewed.wait()
+    if (!review.approved) return `held by ${review.reviewer}`
+    return try Publish(report, review.reviewer)
+  }
+}
+
+const cooldownMs = 1500
+
+// One SQLite file holds the runs, so they outlive the process.
+const durable = (directory: string) =>
+  Layer.provide(
+    Layer.provideMerge(AgentRun.layer, Layer.provide(Experimental.Durable.layerSql, SqliteClient.layer({ filename: `${directory}/runs.db` }))),
+    Layer.succeed(Workspace, { directory })
+  )
+
+// Prints each wait the run parks on, read from its journal.
+effect function watch(run: string) {
+  let last = ""
+  while (true) {
+    const waits = (try Experimental.Durable.waiting(run)).map((wait) => wait.reason === "timer" ? "timer" : `${wait.reason} ${wait.name}`).join(", ")
+    if (waits !== "" && waits !== last) try Console.log(`waiting: ${waits}`)
+    last = waits
+    try Effect.sleep("20 millis")
+  }
+}
+
+// Starts the run for `goal`, or resumes the one an earlier process left behind:
+// equal input names one run (VIP-44), so no run id is saved anywhere.
+export effect function drive(goal: string) {
+  const handle = try Experimental.Durable.spawn(AgentRun, { goal, cooldownMs })
+  try Console.log(`run ${handle.id}`)
+  const watcher = fork watch(handle.id)
+  const result = try handle.result
+  try Fiber.interrupt(watcher)
+  try Console.log(`result: ${result}`)
+}
+
+// Delivers the review to the parked run from any process, and finishes the run.
+export effect function review(goal: string, reviewer: string, approved: boolean) {
+  const handle = try Experimental.Durable.spawn(AgentRun, { goal, cooldownMs })
+  try handle.send(reviewed, { reviewer, approved })
+  try Console.log(`review: ${reviewer} ${approved ? "approved" : "held"}`)
+  try Console.log(`result: ${try handle.result}`)
+}
+
+// The whole story in one process on the in-memory engine.
+export effect function demo(goal: string) {
+  const fs = try FileSystem.FileSystem
+  const directory = try fs.makeTempDirectoryScoped()
+  const engine = Layer.provide(Layer.provideMerge(AgentRun.layer, Experimental.Durable.memory), Layer.succeed(Workspace, { directory }))
+  provide engine {
+    const handle = try Experimental.Durable.spawn(AgentRun, { goal, cooldownMs })
+    const watcher = fork watch(handle.id)
+    while (!(try Experimental.Durable.waiting(handle.id)).some((wait) => wait.reason === "event")) try Effect.sleep("20 millis")
+    try Effect.sleep("50 millis")
+    try Fiber.interrupt(watcher)
+    try review(goal, "ada", true)
+  }
+}
+
+export effect function main() {
+  const args = try (try Stdio.Stdio).args
+  const [command = "demo", goal = "ship the alpha", reviewer = "ada"] = args
+  if (command === "demo") return try scoped(demo(goal))
+  const fs = try FileSystem.FileSystem
+  const directory = try Config.withDefault(Config.String("AGENT_WORKFLOW_DIR"), ".agent-workflow")
+  try fs.makeDirectory(directory, { recursive: true })
+  provide durable(directory) {
+    if (command === "run") return try drive(goal)
+    if (command === "approve") return try review(goal, reviewer, true)
+    if (command === "hold") return try review(goal, reviewer, false)
+    try Console.error(`unknown command ${command}: use run, approve, hold or demo`)
+  }
+}
