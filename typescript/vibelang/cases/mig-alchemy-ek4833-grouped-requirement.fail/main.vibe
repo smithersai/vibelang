@@ -1,0 +1,21 @@
+// expect: EK9202
+// mig-alchemy (smithersai/alchemy): EK4833 turns a grouped body return type
+// Effect.Effect<A, E> into (A)!E, never (A)!E! (TS17019). The suggestion keeps
+// the contract: an omitted R is never and is not inferred (VIP-3), so a body
+// that needs a service is rejected under the suggested spelling exactly as
+// under the named Effect it replaces.
+import * as Effect from "effect/Effect"
+
+error Gone { id: string }
+
+service Users {
+  find(id: string): number!Gone
+}
+
+export effect function named(id: string): Effect.Effect<number | string, Gone> {
+  return try (try Users).find(id)
+}
+
+export effect function suggested(id: string): (number | string)!Gone {
+  return try (try Users).find(id)
+}
