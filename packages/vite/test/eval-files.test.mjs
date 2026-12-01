@@ -113,3 +113,39 @@ test("an eval file builds as an entry, with the eval files it imports", async (t
   const root = await fixture(t)
   assert.match(entryCode(await bundle(root, "other.eval.vibe")), /Hello/)
 })
+
+// Implementation: "The name test also covers a served `x.eval.vibex.jsx` id and
+// a module declaration's output."
+test("a served .eval.vibex.jsx id and an eval file's module declaration output are eval files too", async (t) => {
+  const root = await fixture(t, { "main.ts": "" })
+  const plugin = vibelang({ compiler })
+  plugin.configResolved({ root, logger: { warn() {} } })
+  t.after(() => plugin.closeBundle())
+  // The host resolves each id itself: the plugin sees the importer and the resolved id.
+  const resolveId = (id, importer) => Promise.resolve().then(() => plugin.resolveId.call({ resolve: async () => ({ id }) }, id, importer, {}))
+  for (const id of ["card.eval.vibex.jsx", "greet.eval.vibe.text.js", "card.eval.vibex.jsx?v=1"]) {
+    // As an importer it may import an eval file, as the eval file itself may.
+    await resolveId(join(root, "greet.eval.vibe"), join(root, id))
+    // As an import it is refused from an application module.
+    await assert.rejects(resolveId(join(root, id), join(root, "main.ts")), (error) => {
+      assert.match(error.message, /main\.ts imports the eval file .*\.eval\.vibex?\./, id)
+      assert.match(error.message, /never bundled into an application \(VIP-59\)/, id)
+      return true
+    }, id)
+  }
+  // A directory or a file that only has `.eval.vibe` inside its name is not one.
+  await resolveId(join(root, "greet.eval.vibe.d/shared.vibe"), join(root, "main.ts"))
+})
+
+// Implementation: the refusal throws "in a build and in a dev server".
+test("vite dev refuses an eval file imported from a non-eval module, and serves one eval file to another", async (t) => {
+  const root = await fixture(t, { "main.ts": "import { cases } from \"./greet.eval.vibe\"\nexport const total = cases.length\n" })
+  const { devServer } = await import("./dev-server.mjs")
+  const server = await devServer({ root, configFile: false, logLevel: "silent", plugins: [vibelang({ compiler })], server: { middlewareMode: true, hmr: false } })
+  t.after(() => server.close())
+  const container = server.environments.client.pluginContainer
+  await assert.rejects(container.resolveId("./greet.eval.vibe", join(root, "main.ts")), /main\.ts imports the eval file .*greet\.eval\.vibe.*never bundled into an application \(VIP-59\)/s)
+  await assert.rejects(server.environments.client.transformRequest("/main.ts"), /imports the eval file .*greet\.eval\.vibe/)
+  const allowed = await container.resolveId("./greet.eval.vibe", join(root, "other.eval.vibe"))
+  assert.match(allowed.id, /greet\.eval\.vibe/)
+})

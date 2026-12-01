@@ -1,0 +1,30 @@
+import { onMainThread } from "./thread.ts"
+
+export service Prefix { readonly value: string }
+
+export schema Box { label: string }
+
+// Module state: each realm that loads this module has its own count.
+let bumps = 0
+export function bump(): number {
+  bumps += 1
+  return bumps
+}
+
+export schema service Counter {
+  bump(): number!!
+  label(box: Box): string!!
+  keys(box: Box): readonly string[]!!
+}
+
+const CounterLive = Layer.effect(Counter, effect {
+  const prefix = try Prefix
+  return {
+    bump: effect () => bump(),
+    label: effect (box) => `${prefix.value}:${box.label}:${onMainThread()}`,
+    keys: effect (box) => Object.keys(box)
+  }
+})
+
+// Prefix is resolved here, on the worker's side, from the worker's own layer.
+export default Layer.provide(CounterLive, Layer.succeed(Prefix, { value: "worker" }))

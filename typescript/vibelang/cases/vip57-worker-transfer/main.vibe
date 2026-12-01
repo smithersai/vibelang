@@ -1,0 +1,23 @@
+// expect-result: {"copied":{"sum":6,"left":3},"moved":{"sum":15,"left":0}}
+// VIP-57, worker imports rule 5 and zero-copy buffers: values are copied
+// through their schemas, so the sender keeps its buffer. Nothing is shared or
+// transferred unless a schema says so: Effect's Transferable schema moves the
+// buffer to the worker, and the sender's view is then empty.
+
+import { ExperimentalNodeRpc } from "vibelang-runtime/experimental/platform-node"
+import { Bytes } from "./bytes.vibe"
+import bytesWorker from "./bytes.vibe" with { type: "worker" }
+
+export effect function main() {
+  provide Layer.provide(Experimental.Rpc.workers(bytesWorker, { size: 1 }), ExperimentalNodeRpc.layer) {
+    const bytes = try Bytes
+    const kept = new Uint8Array([1, 2, 3])
+    const given = new Uint8Array([4, 5, 6])
+    const copied = try bytes.sumCopied(kept)
+    const moved = try bytes.sumMoved(given)
+    return {
+      copied: { sum: copied, left: kept.byteLength },
+      moved: { sum: moved, left: given.byteLength }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+main.ts(3,3): error EK0107

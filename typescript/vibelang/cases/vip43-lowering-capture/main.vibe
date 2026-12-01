@@ -1,0 +1,22 @@
+// rule-evidence: docs/design/src/900-appendices.md#the-lowering-file | A copied declaration that a reference reaches through another spelling (an import alias, a namespace qualifier or a default import under another name) is renamed the same way when a parameter, a local or another binding that is not a copied declaration spells its name, so that the binding cannot capture the reference: `theorem t(limit: number) { assert(cap === limit) }`, with `cap` an alias of the imported constant `limit`, lowers to `limit_m1 === limit`.
+// rule-evidence: docs/design/src/900-appendices.md#the-lowering-file | a reference may reach a copied constant `k0` through an alias, so the declaration need not spell `k0` for an index of that name to capture it.
+import { limit as cap, k0 as offset } from "./lib.js"
+import * as lib from "./lib.js"
+
+// False for every limit but 3. Were cap printed as limit, the parameter
+// would capture it and limit === limit would prove.
+theorem capped(limit: number) {
+  assert(cap === limit)
+}
+
+theorem doubled(twice: number) {
+  assert(lib.twice(twice) === twice + twice)
+}
+
+// The theorem spells offset, not k0. Were the index k0, it would capture
+// the constant and the line would say k0 + k0 >= 3.
+theorem indexed(xs: readonly number[]) {
+  assert(xs.every((x, i) => i + offset >= 3))
+}
+
+export const three = cap

@@ -1,0 +1,32 @@
+// expect-clean
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - a reached variable other than a parameter or local of verified code, unless it is a module-level `const` of a `.vibe` or `.vibex` module whose type is primitive and whose initializer is a verification expression over literals and other such constants. A name in the initializer that is not such a constant, as `current` in `const limit = current` after `let current = 1`, makes the constant rule 4313;
+import { imported } from "./values.js"
+
+let counter = 0
+const table = [1, 2, 3]
+const settings = { limit: 3 }
+const computed = Math.max(1, 2)
+const [first] = [1]
+const limit = 10
+const doubled = limit * 2 + (limit > 5 ? 1 : 0)
+const label = "max"
+const enabled = !false
+
+spec function reads(n: number): number {
+  return counter + table.length + settings.limit + computed + first + imported + n
+}
+// Parameters, locals and primitive constants of the module.
+spec function allowed(n: number): number {
+  const local = n + limit
+  return local + doubled + (enabled ? label.length : 0)
+}
+theorem inProofs(n: number) {
+  assume(n < limit)
+  assert(n < doubled || counter === 0)
+}
+// A constant that names a let is no constant: its value is current's.
+let current = 1
+const hidden = current
+spec function hides(n: number): number {
+  return n + hidden
+}

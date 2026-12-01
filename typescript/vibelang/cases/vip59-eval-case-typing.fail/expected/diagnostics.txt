@@ -1,0 +1,4 @@
+greet.eval.vibe(14,36): error TS2322
+greet.eval.vibe(15,50): error TS2322
+greet.eval.vibe(16,28): error TS2322
+greet.eval.vibe(23,3): error TS2322

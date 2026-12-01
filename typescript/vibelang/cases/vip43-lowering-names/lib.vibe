@@ -1,0 +1,5 @@
+export function twice(n: number): number { return n + n }
+export function helper(n: number): number { return n }
+export default function nothing(): number { return 0 }
+export const limit = 3
+export interface Pair { readonly left: number; readonly right: number }

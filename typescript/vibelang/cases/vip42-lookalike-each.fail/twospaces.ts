@@ -1,0 +1,2 @@
+//  @vibe
+error TwoSpaces

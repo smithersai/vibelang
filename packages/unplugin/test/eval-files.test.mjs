@@ -157,3 +157,21 @@ for (const [name, bundle] of Object.entries(builders)) {
     assert.match(await bundle(root, "src/other.eval.vibe"), /Hello/)
   })
 }
+
+// Implementation: "The name test also covers a served `x.eval.vibex.jsx` id and
+// a module declaration's output."
+test("an eval file's served .jsx id and its module declaration output import eval files, in every bundler", async (t) => {
+  const root = await fixture(t)
+  const src = join(root, "src")
+  for (const framework of frameworks) {
+    const plugin = unplugin.raw({ root, compiler }, { framework })
+    const context = { resolve: async () => null }
+    const resolveId = (source, importer) => Promise.resolve().then(() => plugin.resolveId.call(context, source, importer, {}))
+    for (const importer of ["card.eval.vibex.jsx", "greet.eval.vibe.text.js", "other.eval.vibe?import"]) {
+      assert.equal(await resolveId("./greet.eval.vibe", join(src, importer)), join(src, "greet.eval.vibe"), `${framework}: ${importer}`)
+    }
+    // A module that only has `eval` in its name is an application module.
+    await assert.rejects(resolveId("./greet.eval.vibe", join(src, "evaluate.vibe")), refused(join(src, "evaluate.vibe"), `${framework}: evaluate.vibe`))
+    await plugin.closeBundle?.call(context)
+  }
+})

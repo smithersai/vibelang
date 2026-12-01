@@ -1,5 +1,7 @@
 // expect: EK3007
-// Appendix F: until VIP-43 is implemented, `vibe.proofDir` is an unknown vibe option — spec-rule: docs/design/src/900-appendices.md#9106a4543556296a
-// Appendix F: the compiler reads no proof configuration yet — spec-rule: docs/design/src/900-appendices.md#12367e437832353b
+// Appendix F, Configuration (VIP-43): `vibe.proofDir` is a known vibe option, and a value that is not a path string is EK3007.
+// Control: tsconfig.base.json sets a valid "proofs" and must report nothing; tsconfig.json sets 3 and must report one EK3007 (expected/diagnostics.txt).
+// Pair: cov-ch900a-proofdir-extended-ek3007.fail reports an invalid extended value, so the silence here is the valid value's, not a skipped base.
+// rule-evidence: docs/design/src/900-appendices.md#configuration | A wrong type or an empty string is `EK3007`.
 // rule-evidence: docs/design/src/900-appendices.md#configuration docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43
 export const x = 1

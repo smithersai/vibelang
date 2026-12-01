@@ -1,0 +1,72 @@
+// expect-result: {"up":{"mean":2,"empty":"EmptySample","count":[0,1],"ticks":[1,2,3],"plain":7,"typed":7},"down":{"plain":"defect RpcClientError","ticks":"defect RpcClientError","typed":"RpcClientError"},"local":{"plain":7,"typed":7}}
+// VIP-57, Experimental.Rpc: client(Stats) provides Stats by calling a server
+// over RpcClient.Protocol, and serve(Stats) serves it over RpcServer.Protocol.
+// The transport is chosen with provide; here it is two protocols joined in
+// memory. A transport failure is a defect, unless the member's declared error
+// type includes Effect's RpcClientError: then the member fails with it, typed.
+// The calling code is the code that calls a local layer.
+
+import { memory } from "./memory.ts"
+
+schema error EmptySample {}
+
+export schema service Stats {
+  mean(values: readonly number[]): number!EmptySample
+  count(first?: number): number!!
+  ticks(upTo: number): Stream<number>
+  plain(): number!!
+  typed(): number!RpcClientError
+}
+
+const StatsLive = Layer.succeed(Stats, {
+  mean: effect (values) => {
+    if (values.length === 0) throw new EmptySample()
+    return values.reduce((a, b) => a + b, 0) / values.length
+  },
+  count: effect (first) => first === undefined ? 0 : 1,
+  ticks: (upTo) => Stream.fromIterable(Array.from({ length: upTo }, (_, index) => index + 1)),
+  plain: effect () => 7,
+  typed: effect () => 7
+})
+
+export const client: Layer.Layer<Stats, never, RpcClient.Protocol> = Experimental.Rpc.client(Stats)
+export const server: Layer.Layer<never, never, Stats | RpcServer.Protocol> = Experimental.Rpc.serve(Stats)
+
+effect function outcome<A>(call: A!!) {
+  return match (try exit(call)) {
+    when Exit.Success(let value): `${value}`;
+    when Exit.Failure(let cause): cause.reasons.some(Cause.isDieReason) ? `defect ${Cause.squash(cause) instanceof RpcClientError.RpcClientError ? "RpcClientError" : "other"}` : "failure";
+  }
+}
+
+effect function remote(fault: { on: boolean }) {
+  provide Layer.provide(Layer.merge(client, Layer.provide(server, StatsLive)), memory(fault)) {
+    const stats = try Stats
+    const up = {
+      mean: try stats.mean([1, 2, 3]),
+      empty: try (stats.mean([]) |> Effect.catch(%, effect (error) => error._tag)),
+      count: [try stats.count(), try stats.count(5)],
+      ticks: Array.from(try Stream.runCollect(stats.ticks(3))),
+      plain: try stats.plain(),
+      typed: try stats.typed()
+    }
+    fault.on = true
+    const down = {
+      plain: try outcome(stats.plain()),
+      ticks: try outcome(Stream.runCollect(stats.ticks(2))),
+      typed: try (stats.typed() |> Effect.catch(%, effect (error) => error._tag))
+    }
+    return { up, down }
+  }
+}
+
+effect function local() {
+  provide StatsLive {
+    const stats = try Stats
+    return { plain: try stats.plain(), typed: try stats.typed() }
+  }
+}
+
+export effect function main() {
+  return { ...(try remote({ on: false })), local: try local() }
+}

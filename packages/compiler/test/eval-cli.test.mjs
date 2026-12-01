@@ -463,3 +463,175 @@ export default Experimental.Eval.suite("flag", { target: classify, cases: [{ nam
   assert.match(replay.stdout, /exact 1.00  \(baseline 1.00\)/)
   assert.match(replay.stdout, /0 model calls/)
 })
+
+// ---------------------------------------------------------------------------
+// VIP-59, Implementation: the choices the rules left to the command.
+// ---------------------------------------------------------------------------
+
+test("discovery skips build and coverage directories, and takes a .vibex eval file as a path", (t) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "vibelang-eval-skipped-")))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  for (const file of [
+    "src/a.eval.vibe", "build/b.eval.vibe", "coverage/c.eval.vibe", "src/build/d.eval.vibe", "src/coverage/e.eval.vibex",
+    "src/.hidden/f.eval.vibe", "src/node_modules/g.eval.vibe", "src/dist/h.eval.vibe", "src/builder/i.eval.vibex"
+  ]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true })
+    writeFileSync(join(root, file), "")
+  }
+  const names = (paths) => discover(paths, root).map((file) => file.slice(root.length + 1))
+  assert.ok(vip.includes("`node_modules`, `dist`, `build`, `coverage` and directories whose name starts with `.` are skipped."))
+  assert.deepEqual(names([]), ["src/a.eval.vibe", "src/builder/i.eval.vibex"])
+  // A skipped directory is not searched; a path given by name is taken as given.
+  assert.deepEqual(names(["src/builder/i.eval.vibex"]), ["src/builder/i.eval.vibex"])
+  assert.deepEqual(names(["build"]), ["build/b.eval.vibe"])
+})
+
+test("a *.eval.vibex file is an eval file: it lists, runs and keeps its own baseline (rule 1)", { skip }, (t) => {
+  const { run, exists } = project(t, { "src/card.eval.vibex": greet.replace('suite("greet"', 'suite("card"') })
+  const listed = run(["--list"])
+  assert.equal(listed.status, 0, listed.text)
+  assert.equal(listed.stdout, "src/card.eval.vibex\n  card  target greet\n    ada\n1 suite, 1 case in 1 file.\n")
+  const updated = run(["--update"])
+  assert.equal(updated.status, 0, updated.text)
+  assert.equal(exists("src/card.eval.baseline.json"), true)
+  const again = run(["src/card.eval.vibex"])
+  assert.equal(again.status, 0, again.text)
+  assert.equal(again.stdout, "card  ada  exact 1.00  (baseline 1.00)\n1 suite, 1 case, 0 regressed. 0 model calls.\n")
+})
+
+test("two suites of one name in a file are refused: the file cannot be decided (5)", { skip }, (t) => {
+  const { run, exists } = project(t, {
+    "src/twice.eval.vibe": `effect function greet(name: string) {
+  return \`Hello, \${name}\`
+}
+const cases = [{ name: "ada", input: ["Ada"] as [string], expected: "Hello, Ada" }]
+export default [
+  Experimental.Eval.suite("greet", { target: greet, cases, scorers: [Experimental.Scorer.exact] }),
+  Experimental.Eval.suite("greet", { target: greet, cases, scorers: [Experimental.Scorer.exact] })
+]
+`
+  })
+  assert.ok(vip.includes("Two suites of one name in a file are refused."))
+  for (const args of [[], ["--update"], ["--list"]]) {
+    const result = run(args)
+    assert.equal(result.status, 5, result.text)
+    assert.match(result.stderr, /twice\.eval\.vibe declares the suite "greet" twice; a baseline is keyed by suite name/)
+  }
+  assert.equal(exists("src/twice.eval.baseline.json"), false)
+})
+
+test("exit 1 outranks exit 5 across files, in either order", { skip }, (t) => {
+  const { run } = project(t, {
+    "src/model.ts": model,
+    // No baseline: 1. An unrecorded model call: 5.
+    "src/a.eval.vibe": greet.replace('suite("greet"', 'suite("first"'),
+    "src/m.eval.vibe": capital,
+    "src/z.eval.vibe": greet.replace('suite("greet"', 'suite("last"')
+  })
+  assert.ok(vip.includes("`1` outranks `5` across suites and files."))
+  const undecided = run(["src/m.eval.vibe"])
+  assert.equal(undecided.status, 5, undecided.text)
+  const failedFirst = run(["src/a.eval.vibe", "src/m.eval.vibe"])
+  assert.equal(failedFirst.status, 1, failedFirst.text)
+  assert.match(failedFirst.stdout, /^2 suites, 2 cases, 0 regressed, 1 undecided\. 0 model calls\.$/m)
+  const undecidedFirst = run(["src/m.eval.vibe", "src/z.eval.vibe"])
+  assert.equal(undecidedFirst.status, 1, undecidedFirst.text)
+  assert.equal(run().status, 1)
+})
+
+test("exit 1 outranks exit 5 across the suites of one file", { skip }, (t) => {
+  const { run } = project(t, {
+    "src/model.ts": model,
+    "src/mixed.eval.vibe": `import { ask } from "./model.ts"
+effect function greet(name: string) {
+  return \`Hello, \${name}\`
+}
+export default [
+  Experimental.Eval.suite("capital", { target: ask, cases: [{ name: "france", input: ["What is the capital of France?"], expected: "Paris" }], scorers: [Experimental.Scorer.exact] }),
+  Experimental.Eval.suite("greet", { target: greet, cases: [{ name: "ada", input: ["Ada"], expected: "Hello, Ada" }], scorers: [Experimental.Scorer.exact] })
+]
+`
+  })
+  const result = run()
+  assert.equal(result.status, 1, result.text)
+  assert.match(result.stdout, /^capital  france  undecided: a model call has no recording/m)
+  assert.match(result.stdout, /^greet  ada  exact 1\.00  \(no baseline\)$/m)
+})
+
+test("--update leaves the baseline alone when a scorer was inconclusive", { skip }, (t) => {
+  const suite = (scorer) => `effect function greet(name: string) {
+  return \`Hello, \${name}\`
+}
+const judge = Experimental.Scorer.make({
+  name: "judge",
+  version: "1",
+  score: (run: { output: string }) => ${scorer}
+})
+export default Experimental.Eval.suite("judged", { target: greet, cases: [{ name: "ada", input: ["Ada"] }], scorers: [judge] })
+`
+  const inconclusive = suite("Effect.fail(\`no judge for \${run.output}\`)")
+  assert.ok(vip.includes("The baseline is rewritten only when no case of the file failed, went undecided or had an inconclusive scorer."))
+
+  // Without a baseline, none is written.
+  const fresh = project(t, { "src/judged.eval.vibe": inconclusive })
+  const first = fresh.run(["--update"])
+  assert.equal(first.status, 5, first.text)
+  assert.match(first.stdout, /^judged  ada  judge undecided: /m)
+  assert.match(first.stderr, /baseline not updated: a case failed or went undecided/)
+  assert.equal(fresh.exists("src/judged.eval.baseline.json"), false)
+
+  // With a baseline from a run the judge decided, its bytes stay as they
+  // were: an implementation that deleted or rewrote it would fail here.
+  const { root, run, read, exists } = project(t, { "src/judged.eval.vibe": suite("Effect.succeed(run.output === \"Hello, Ada\" ? 1 : 0)") })
+  const seeded = run(["--update"])
+  assert.equal(seeded.status, 0, seeded.text)
+  const before = read("src/judged.eval.baseline.json")
+  assert.ok(before.length > 0)
+  writeFileSync(join(root, "src/judged.eval.vibe"), inconclusive)
+  const result = run(["--update"])
+  assert.equal(result.status, 5, result.text)
+  assert.match(result.stdout, /^judged  ada  judge undecided: /m)
+  assert.match(result.stderr, /baseline not updated: a case failed or went undecided/)
+  assert.equal(exists("src/judged.eval.baseline.json"), true, "--update deleted the baseline after an inconclusive scorer")
+  assert.equal(read("src/judged.eval.baseline.json"), before, "--update rewrote the baseline after an inconclusive scorer")
+})
+
+test("the suites of a file share one recording, and a recorded call is claimed once", { skip }, (t) => {
+  const { root, run, read, liveCalls } = project(t, {
+    "src/model.ts": model,
+    "src/pair.eval.vibe": `import { ask, scripted } from "./model.ts"
+export const live = scripted
+const cases = [{ name: "france", input: ["What is the capital of France?"] as [string], expected: "Paris" }]
+export default [
+  Experimental.Eval.suite("first", { target: ask, cases, scorers: [Experimental.Scorer.exact] }),
+  Experimental.Eval.suite("second", { target: ask, cases, scorers: [Experimental.Scorer.exact] })
+]
+`
+  })
+  const live = run(["--live", "--update"])
+  assert.equal(live.status, 0, live.text)
+  assert.match(live.stdout, /^2 suites, 2 cases, 0 regressed\. 2 model calls\.$/m)
+  assert.equal(liveCalls(), 2)
+  const recording = JSON.parse(read("src/pair.eval.recording.json"))
+  assert.equal(recording.calls.length, 2)
+  const replayed = run()
+  assert.equal(replayed.status, 0, replayed.text)
+  assert.match(replayed.stdout, /^2 suites, 2 cases, 0 regressed\. 0 model calls\.$/m)
+  // One recorded call answers one of the two identical requests: the other is undecided.
+  writeFileSync(join(root, "src/pair.eval.recording.json"), JSON.stringify({ ...recording, calls: recording.calls.slice(0, 1) }))
+  const short = run()
+  assert.equal(short.status, 5, short.text)
+  assert.match(short.stdout, /^first  france  exact 1\.00  \(baseline 1\.00\)$/m)
+  assert.match(short.stdout, /^second  france  undecided: a model call has no recording/m)
+  assert.equal(liveCalls(), 2, "the default run called the live model")
+})
+
+test("a plain run never writes: no baseline, no recording, whatever its exit code", { skip }, (t) => {
+  const { run, exists } = project(t, { "src/model.ts": model, "src/capital.eval.vibe": capital, "src/greet.eval.vibe": greet })
+  assert.ok(vip.includes("A run with no baseline file exits `1` and names `--update`. It writes nothing."))
+  assert.equal(run().status, 1)
+  assert.equal(run(["--list"]).status, 0)
+  for (const file of ["src/greet.eval.baseline.json", "src/capital.eval.baseline.json", "src/greet.eval.recording.json", "src/capital.eval.recording.json", "live-calls.log"]) {
+    assert.equal(exists(file), false, file)
+  }
+})

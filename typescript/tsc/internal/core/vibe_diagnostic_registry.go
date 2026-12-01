@@ -150,6 +150,8 @@ var VibeDiagnosticCategories = map[string]string{
 	"EK4309": "error",
 	"EK4310": "error",
 	"EK4311": "error",
+	"EK4312": "error",
+	"EK4313": "error",
 	"EK4314": "error",
 	"EK4315": "error",
 	"EK4316": "error",
