@@ -313,6 +313,43 @@ Otherwise, exactly one matching Effect module candidate receives the value as
 its first argument. An absent or ambiguous candidate keeps JavaScript's
 missing-method failure.
 
+## Total forms and checked assertions
+
+Since 0.0.14 the compiler tracks `JSON.stringify`, `String.prototype.repeat`,
+`Number.prototype.toFixed`, `encodeURI`, `encodeURIComponent`,
+`Redacted.value`, `Effect.runSync` and test assertions as calls that may
+throw, and a plain function never throws. `vibelang-runtime/total` exports a
+total form of each built-in, which returns a fallback where the built-in would
+throw, so a plain function may call it:
+
+| Built-in | Total form | Fallback |
+|---|---|---|
+| `JSON.stringify(value, replacer, space)` | `jsonText(value, replacer, space)` | `"null"` for a cycle, a `BigInt`, a throwing `toJSON` or replacer, or a value with no JSON text |
+| `encodeURIComponent(value)` | `uriComponent(value)` | Each lone surrogate is written as U+FFFD |
+| `encodeURI(text)` | `uriText(text)` | Each lone surrogate is written as U+FFFD |
+| `value.toFixed(digits)` | `fixed(value, digits)` | `String(value)` when `digits` is out of range |
+| `text.repeat(count)` | `repeated(text, count)` | `""` for a negative or infinite count, or a result that is too long |
+| `Redacted.value(secret)` | `revealed(secret)` | `""` once the secret is wiped |
+| `Effect.runSync(effect)` | `ranSync(effect)` | None: `effect` must be `Effect.Effect<A>`. Wrap one that can fail in `Effect.orDie`, which is what `runSync` did to its failure |
+
+A fallback changes what happens in the cases that used to crash. Make the
+caller an `effect function` instead when the failure matters.
+
+`check(assertion, ...args)` runs an assertion that may throw as an Effect that
+fails with `UnknownError`, for test assertions in effect code. The arguments
+are evaluated first, in the caller's effect code, so they may run effects:
+
+```vibe
+import { check } from "vibelang-runtime/total"
+
+try check(assert.equal, try load(), 1)
+try check((actual) => expect(actual).toBe(1), try load())
+```
+
+Its parameter type, `Assertion<Args, A>`, is declared `@throws {unknown}`, so
+it accepts `assert.*` and any other function that may throw. Pass an
+assertion unbound only when it does not use `this`.
+
 ## Experimental platform APIs
 
 These modules are VIP-33's platform additions, part of the core alpha; they
