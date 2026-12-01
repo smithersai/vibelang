@@ -12226,13 +12226,31 @@
       }
     },
     "_type_identifier": {
-      "type": "ALIAS",
-      "content": {
-        "type": "SYMBOL",
-        "name": "identifier"
-      },
-      "named": true,
-      "value": "type_identifier"
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          },
+          "named": true,
+          "value": "type_identifier"
+        },
+        {
+          "type": "PREC_DYNAMIC",
+          "value": 1,
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "STRING",
+              "value": "brand"
+            },
+            "named": true,
+            "value": "type_identifier"
+          }
+        }
+      ]
     },
     "jsx_member_expression": {
       "type": "PREC",
@@ -20143,6 +20161,46 @@
       "defer_statement"
     ],
     [
+      "schema_brand"
+    ],
+    [
+      "primary_type",
+      "schema_brand"
+    ],
+    [
+      "generic_type",
+      "schema_brand"
+    ],
+    [
+      "primary_expression",
+      "generic_type",
+      "schema_brand"
+    ],
+    [
+      "_statement_primary_expression",
+      "generic_type",
+      "schema_brand"
+    ],
+    [
+      "primary_expression",
+      "_statement_primary_expression",
+      "generic_type",
+      "schema_brand"
+    ],
+    [
+      "primary_expression",
+      "primary_type",
+      "schema_brand"
+    ],
+    [
+      "_statement_primary_expression",
+      "primary_type",
+      "schema_brand"
+    ],
+    [
+      "primary_expression",
+      "_statement_primary_expression",
+      "primary_type",
       "schema_brand"
     ],
     [

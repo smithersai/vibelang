@@ -111,6 +111,10 @@ module.exports = function defineVibeLang(base, name) {
       [$.primary_expression, $._property_name, $.api_declaration],
       [$.primary_expression, $.pattern, $.defer_statement],
       [$.schema_brand],
+      [$.primary_type, $.schema_brand],
+      [$.generic_type, $.schema_brand],
+      [$.primary_expression, $.generic_type, $.schema_brand],
+      [$.primary_expression, $.primary_type, $.schema_brand],
       [$.primary_expression, $.schema_brand],
     ]),
 
@@ -413,6 +417,13 @@ module.exports = function defineVibeLang(base, name) {
       // vibelang_schema_brand_where.go). A where clause lists ranges, regular
       // expressions and predicates, joined by &&.
       schema_brand: $ => seq('brand', field('tag', optional($.string))),
+
+      // A type named brand is still a type where a brand clause could start:
+      // id: brand, id: brand | null. That reading wins when both parse.
+      _type_identifier: ($, previous) => choice(
+        previous,
+        prec.dynamic(1, alias('brand', $.type_identifier)),
+      ),
 
       schema_where: $ => seq('where', $._schema_constraint, repeat(seq('&&', $._schema_constraint))),
 
