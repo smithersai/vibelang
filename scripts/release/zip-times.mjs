@@ -1,8 +1,11 @@
 // zipFixedTimes returns a copy of a zip archive whose every entry carries one
-// fixed modification time, so archives built from the same files at different
-// times are byte-identical. It rewrites the DOS time and date in each local and
-// central header and the times in each extended-timestamp (0x5455) field, which
-// vsce writes. Sizes, offsets, CRCs and compressed data stay unchanged.
+// fixed modification time and whose entries are ordered by name, so archives
+// built from the same files at different times, and listed in another order,
+// are byte-identical. vsce lists an extension's files in no fixed order. It
+// rewrites the DOS time and date in each local and central header and the times
+// in each extended-timestamp (0x5455) field, which vsce writes, then moves each
+// local record unchanged and corrects the offsets that point at it. Sizes, CRCs
+// and compressed data stay unchanged.
 //
 // The fixed time is npm's tarball time, 1985-10-26 08:15:00 UTC.
 export const fixedUnixTime = 499162500
@@ -29,7 +32,35 @@ export function zipFixedTimes(input) {
     fixExtra(zip, local + 30 + zip.readUInt16LE(local + 26), zip.readUInt16LE(local + 28))
     at += 46 + name + extra + comment
   }
-  return zip
+  return byName(zip, eocd, entries)
+}
+
+// byName rewrites the archive with its local records and central headers in
+// the byte order of their names. A local record runs to the next record or to
+// the central directory, so a trailing data descriptor moves with it.
+function byName(zip, eocd, count) {
+  const directory = zip.readUInt32LE(eocd + 16)
+  const entries = []
+  for (let i = 0, at = directory; i < count; i++) {
+    const length = 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32)
+    entries.push({ name: zip.subarray(at + 46, at + 46 + zip.readUInt16LE(at + 28)), central: Buffer.from(zip.subarray(at, at + length)), local: zip.readUInt32LE(at + 42) })
+    at += length
+  }
+  const starts = entries.map(entry => entry.local).sort((a, b) => a - b)
+  if (count > 0 && starts[0] !== 0) throw new Error("zipFixedTimes: data before the first local header is not supported")
+  const end = local => starts.find(start => start > local) ?? directory
+  const locals = [], centrals = []
+  let offset = 0
+  for (const entry of entries.sort((a, b) => Buffer.compare(a.name, b.name))) {
+    const record = zip.subarray(entry.local, end(entry.local))
+    entry.central.writeUInt32LE(offset, 42)
+    locals.push(record)
+    centrals.push(entry.central)
+    offset += record.length
+  }
+  const tail = Buffer.from(zip.subarray(eocd))
+  tail.writeUInt32LE(offset, 16)
+  return Buffer.concat([...locals, ...centrals, tail])
 }
 
 function fixExtra(zip, start, length) {
