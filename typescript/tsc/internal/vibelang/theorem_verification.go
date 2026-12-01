@@ -123,27 +123,8 @@ func checkVerificationForms(c *checker.Checker, node *ast.Node) {
 		}
 	case ast.KindParenthesizedExpression:
 		checkVerificationForms(c, node.Expression())
-	case ast.KindArrayLiteralExpression:
-		for _, element := range node.Elements() {
-			switch element.Kind {
-			case ast.KindSpreadElement:
-				bad(element, "A spread element")
-			case ast.KindOmittedExpression:
-				bad(node, "An array literal with a hole")
-			default:
-				checkVerificationForms(c, element)
-			}
-		}
-	case ast.KindObjectLiteralExpression:
-		for _, property := range node.Properties() {
-			switch {
-			case property.Kind == ast.KindPropertyAssignment && property.Name() != nil && ast.IsIdentifier(property.Name()):
-				checkVerificationForms(c, property.Initializer())
-			case property.Kind == ast.KindShorthandPropertyAssignment && property.AsShorthandPropertyAssignment().ObjectAssignmentInitializer == nil:
-			default:
-				bad(property, "An object property other than name: value or a shorthand name")
-			}
-		}
+	case ast.KindArrayLiteralExpression, ast.KindObjectLiteralExpression:
+		checkVerificationLiteral(c, node)
 	case ast.KindPropertyAccessExpression:
 		if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 			bad(node, "Optional chaining, ?.,")
@@ -190,6 +171,34 @@ func checkVerificationForms(c *checker.Checker, node *ast.Node) {
 	}
 }
 
+// checkVerificationLiteral checks node, an array or object literal in a
+// verification expression: no spread and no hole in an array, and only
+// name: value and shorthand properties in an object.
+func checkVerificationLiteral(c *checker.Checker, node *ast.Node) {
+	if node.Kind == ast.KindArrayLiteralExpression {
+		for _, element := range node.Elements() {
+			switch element.Kind {
+			case ast.KindSpreadElement:
+				report(c, element, EK4311, "A spread element")
+			case ast.KindOmittedExpression:
+				report(c, node, EK4311, "An array literal with a hole")
+			default:
+				checkVerificationForms(c, element)
+			}
+		}
+		return
+	}
+	for _, property := range node.Properties() {
+		switch {
+		case property.Kind == ast.KindPropertyAssignment && property.Name() != nil && ast.IsIdentifier(property.Name()):
+			checkVerificationForms(c, property.Initializer())
+		case property.Kind == ast.KindShorthandPropertyAssignment && property.AsShorthandPropertyAssignment().ObjectAssignmentInitializer == nil:
+		default:
+			report(c, property, EK4311, "An object property other than name: value or a shorthand name")
+		}
+	}
+}
+
 // checkVerificationCall checks call, a call in a verification expression:
 // F(E, …) without spread, where F is an identifier or member expression;
 // Math.floor(A / B); and the quantifiers R.every(cb) and R.some(cb).
@@ -209,7 +218,7 @@ func checkVerificationCall(c *checker.Checker, call *ast.Node) {
 		method := callee.Name().Text()
 		receiver := callee.Expression()
 		// Math.floor(A / B), the only place / appears.
-		if method == "floor" && ast.IsIdentifier(receiver) && receiver.Text() == "Math" {
+		if isMathFloor(c, callee) {
 			if division := ast.SkipParentheses(args[0]); ast.IsBinaryExpression(division) && division.AsBinaryExpression().OperatorToken.Kind == ast.KindSlashToken {
 				checkVerificationForms(c, division.AsBinaryExpression().Left)
 				checkVerificationForms(c, division.AsBinaryExpression().Right)

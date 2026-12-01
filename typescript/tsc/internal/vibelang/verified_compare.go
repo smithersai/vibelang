@@ -66,21 +66,17 @@ func (v *verifiedCode) comparison(declaration *ast.Node, n *ast.Node, proof bool
 // searchComparison checks call, a call of declaration: includes, indexOf and
 // lastIndexOf are called only on arrays whose element type is primitive.
 func (v *verifiedCode) searchComparison(declaration *ast.Node, call *ast.Node) {
-	callee := ast.SkipParentheses(call.Expression())
-	if !ast.IsPropertyAccessExpression(callee) || !ast.IsIdentifier(callee.Name()) {
-		return
-	}
-	method := callee.Name().Text()
+	receiverNode, method, at := calledMethod(v.c, call)
 	if method != "includes" && method != "indexOf" && method != "lastIndexOf" {
 		return
 	}
-	receiver := v.c.GetTypeAtLocation(callee.Expression())
+	receiver := v.c.GetTypeAtLocation(receiverNode)
 	if receiver == nil || !v.c.IsArrayLikeType(receiver) {
 		return
 	}
 	element := v.c.GetIndexTypeOfType(receiver, v.c.GetNumberType())
 	if element != nil && !isProofPrimitive(element) {
-		v.report(declaration, callee.Name(), EK4312, "This call of "+method+" searches an array whose element type, "+v.c.TypeToString(element)+", is not primitive")
+		v.report(declaration, at, EK4312, "This call of "+method+" searches an array whose element type, "+v.c.TypeToString(element)+", is not primitive")
 	}
 }
 
@@ -89,8 +85,8 @@ func (v *verifiedCode) searchComparison(declaration *ast.Node, call *ast.Node) {
 func (v *verifiedCode) collectionKey(declaration *ast.Node, reference *ast.Node) {
 	name := reference.AsTypeReferenceNode().TypeName
 	arguments := reference.TypeArguments()
-	if !ast.IsIdentifier(name) || len(arguments) == 0 {
-		return
+	if !ast.IsIdentifier(name) || len(arguments) == 0 || !isStandardLibrarySymbol(v.c, v.c.GetSymbolAtLocation(name)) {
+		return // a user type named Map or Set compares no key
 	}
 	var part string
 	switch name.Text() {

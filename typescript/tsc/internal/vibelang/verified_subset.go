@@ -2,6 +2,7 @@ package vibelang
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 )
 
@@ -49,10 +50,8 @@ func (v *verifiedCode) code(declaration *ast.Node, n *ast.Node, proof bool) bool
 			v.report(declaration, n, EK4313, what)
 			return false
 		}
-		if what := mutationForm(v, n); what != "" {
-			v.report(declaration, n, EK4313, what)
-		}
-		if what := numericForm(n); what != "" {
+		v.mutation(declaration, n)
+		if what := numericForm(v.c, n); what != "" {
 			v.report(declaration, n, EK4313, what)
 		}
 	}
@@ -118,62 +117,6 @@ func outsideSubsetForm(n *ast.Node) string {
 	return ""
 }
 
-// arrayMutators are the standard-library array methods that change their
-// receiver, and collectionMutators those of Map and Set.
-var (
-	arrayMutators      = map[string]bool{"push": true, "pop": true, "shift": true, "unshift": true, "splice": true, "sort": true, "reverse": true, "fill": true, "copyWithin": true}
-	collectionMutators = map[string]bool{"set": true, "add": true, "delete": true, "clear": true}
-)
-
-// mutationForm names n when it changes an element, a property or a
-// collection: an assignment, ++, -- or delete whose target is an element or
-// property access, or a call of a method that changes its receiver.
-func mutationForm(v *verifiedCode, n *ast.Node) string {
-	isAccess := func(target *ast.Node) bool {
-		target = ast.SkipParentheses(target)
-		return ast.IsPropertyAccessExpression(target) || ast.IsElementAccessExpression(target)
-	}
-	switch n.Kind {
-	case ast.KindBinaryExpression:
-		binary := n.AsBinaryExpression()
-		if ast.IsAssignmentOperator(binary.OperatorToken.Kind) && isAccess(binary.Left) {
-			return "An assignment to an element or a property, which changes a value another name may share,"
-		}
-	case ast.KindPrefixUnaryExpression:
-		if isProofUpdateExpression(n) && isAccess(n.AsPrefixUnaryExpression().Operand) {
-			return "An update of an element or a property, which changes a value another name may share,"
-		}
-	case ast.KindPostfixUnaryExpression:
-		if isProofUpdateExpression(n) && isAccess(n.AsPostfixUnaryExpression().Operand) {
-			return "An update of an element or a property, which changes a value another name may share,"
-		}
-	case ast.KindDeleteExpression:
-		return "The operator delete"
-	case ast.KindCallExpression:
-		callee := ast.SkipParentheses(n.Expression())
-		if !ast.IsPropertyAccessExpression(callee) || !ast.IsIdentifier(callee.Name()) {
-			return ""
-		}
-		method := callee.Name().Text()
-		receiver := v.c.GetTypeAtLocation(callee.Expression())
-		if receiver == nil {
-			return ""
-		}
-		if arrayMutators[method] && v.c.IsArrayLikeType(receiver) {
-			return "A call of " + method + ", which changes its array,"
-		}
-		if collectionMutators[method] && isMapOrSet(receiver.Symbol()) {
-			return "A call of " + method + ", which changes its " + receiver.Symbol().Name() + ","
-		}
-	}
-	return ""
-}
-
-// isMapOrSet reports whether symbol is the standard library's Map or Set.
-func isMapOrSet(symbol *ast.Symbol) bool {
-	return symbol != nil && (symbol.Name() == "Map" || symbol.Name() == "Set")
-}
-
 // outsideNumberRule are the binary operators outside the number rule
 // (Appendix F "Numbers"); / is allowed as the whole argument of Math.floor.
 var outsideNumberRule = map[ast.Kind]bool{
@@ -191,7 +134,7 @@ var outsideNumberRule = map[ast.Kind]bool{
 // numericForm names n when it is a numeric form outside the number rule: a
 // literal that is not an integer of at most Number.MAX_SAFE_INTEGER, or one
 // of the operators the integer model does not share with JavaScript.
-func numericForm(n *ast.Node) string {
+func numericForm(c *checker.Checker, n *ast.Node) string {
 	switch n.Kind {
 	case ast.KindNumericLiteral:
 		if !isProofInteger(n) {
@@ -207,7 +150,7 @@ func numericForm(n *ast.Node) string {
 			return ""
 		}
 		if operator == ast.KindSlashToken {
-			if isFloorArgument(n) {
+			if isFloorArgument(c, n) {
 				return ""
 			}
 			return "The operator /, outside the whole argument of Math.floor,"
@@ -217,21 +160,44 @@ func numericForm(n *ast.Node) string {
 	return ""
 }
 
-// isFloorArgument reports whether n is the whole argument of Math.floor.
-func isFloorArgument(n *ast.Node) bool {
+// isFloorArgument reports whether n is the whole argument of the standard
+// library's Math.floor.
+func isFloorArgument(c *checker.Checker, n *ast.Node) bool {
 	parent := n.Parent
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
 		parent = parent.Parent
 	}
-	if parent == nil || !ast.IsCallExpression(parent) || len(parent.Arguments()) != 1 {
-		return false
-	}
-	callee := ast.SkipParentheses(parent.Expression())
-	if !ast.IsPropertyAccessExpression(callee) || callee.Name().Text() != "floor" {
+	return parent != nil && ast.IsCallExpression(parent) && len(parent.Arguments()) == 1 && isMathFloor(c, parent.Expression())
+}
+
+// isMathFloor reports whether callee is Math.floor and names the standard
+// library's function: a module imported as Math, or a local of that name,
+// has a floor of its own, which may return a fraction.
+func isMathFloor(c *checker.Checker, callee *ast.Node) bool {
+	callee = ast.SkipParentheses(callee)
+	if !ast.IsPropertyAccessExpression(callee) || !ast.IsIdentifier(callee.Name()) || callee.Name().Text() != "floor" {
 		return false
 	}
 	receiver := callee.Expression()
-	return ast.IsIdentifier(receiver) && receiver.Text() == "Math"
+	if !ast.IsIdentifier(receiver) || receiver.Text() != "Math" {
+		return false
+	}
+	return isStandardLibrarySymbol(c, c.GetSymbolAtLocation(receiver)) && isStandardLibrarySymbol(c, c.GetSymbolAtLocation(callee.Name()))
+}
+
+// isStandardLibrarySymbol reports whether every declaration of symbol is in
+// one of TypeScript's standard library files.
+func isStandardLibrarySymbol(c *checker.Checker, symbol *ast.Symbol) bool {
+	if symbol == nil || len(symbol.Declarations()) == 0 {
+		return false
+	}
+	for _, d := range symbol.Declarations() {
+		file := ast.GetSourceFileOfNode(d)
+		if file == nil || !c.Program().IsSourceFileDefaultLibrary(file.PathKey()) {
+			return false
+		}
+	}
+	return true
 }
 
 // isByExpression reports whether n is by, a member of it or a call of one:

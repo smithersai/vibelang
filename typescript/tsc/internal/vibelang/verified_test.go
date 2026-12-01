@@ -73,3 +73,111 @@ assert(sorted === 1) }`,
 		t.Errorf("got %v, want no errors", got)
 	}
 }
+
+// Review round 1: the checks resolve what a spelling names. An alias does
+// not hide a mutable collection in a trusted signature; a bracket call and a
+// destructuring target mutate as the dot call and the plain assignment do;
+// and only the standard library's Map, Set and Math.floor are the ones the
+// rules name.
+func TestVerifiedCodeResolvesNames(t *testing.T) {
+	t.Parallel()
+	const trustedUse = "\ntheorem t(n: number) { assert(consume([n]) === consume([n])) }"
+	tests := []struct {
+		name   string
+		source string
+		want   []string
+	}{
+		{"an alias of a mutable array in a trusted signature", `type Items = number[]
+declare function consume(xs: Items): number` + trustedUse, []string{"EK4313"}},
+		{"an alias nested in a readonly container", `type Items = number[]
+declare function consume(xs: readonly Items[]): number
+theorem t(n: number) { assert(consume([[n]]) === consume([[n]])) }`, []string{"EK4313"}},
+		{"an interface that holds a mutable array", `interface Box { readonly items: number[] }
+declare function consume(box: Box): number
+theorem t(n: number) { assert(consume({ items: [n] }) === consume({ items: [n] })) }`, []string{"EK4313"}},
+		{"an alias of a mutable Map in a trusted return type", `type Table = Map<string, number>
+declare function build(n: number): Table
+theorem t(n: number) { assert(build(n).size === build(n).size) }`, []string{"EK4313"}},
+		{"an alias of a readonly array is readonly", `type Items = readonly number[]
+interface Box { readonly items: Items; readonly next?: Box }
+declare function consume(xs: Items, box: Box): number
+theorem t(n: number) { assert(consume([n], { items: [n] }) === consume([n], { items: [n] })) }`, nil},
+		{"a user type named Map in a trusted signature", `type Map<K> = { readonly value: K }
+declare function consume(m: Map<number>): number
+theorem t(n: number) { assert(consume({ value: n }) === consume({ value: n })) }`, nil},
+		{"a bracket call of an array mutator", `export function f(xs: number[]): number { proof { assert(xs.length >= 0) }
+xs["push"](1)
+return xs.length }`, []string{"EK4313"}},
+		{"a bracket call of a search by identity", `function f(rows: readonly (readonly number[])[]): boolean { return rows["includes"]([]) }
+theorem t(n: number) { assert(f([[n]]) || n === n) }`, []string{"EK4312"}},
+		{"a destructuring assignment to an element", `export function f(xs: number[]): number { proof { assert(xs.length >= 0) }
+[xs[0]] = [1]
+return xs.length }`, []string{"EK4313"}},
+		{"a nested destructuring assignment to a property", `interface Box { value: number }
+export function f(box: Box, n: number): number { proof { assert(n === n) }
+let a = 0;
+({ a, b: [box.value = 2] } = { a: n, b: [n] })
+return a }`, []string{"EK4313"}},
+		{"a destructuring assignment to locals", `export function f(n: number): number { proof { assert(n === n) }
+let a = 0
+let b = 0;
+[a, b] = [n, n]
+return a + b }`, nil},
+		{"a for-of loop that assigns an element", `export function f(xs: number[], ys: readonly number[]): number { proof { assert(xs.length >= 0) }
+for (xs[0] of ys) { }
+return xs.length }`, []string{"EK4313"}},
+		{"a user type named Map has no key", `type Map<K> = { readonly value: K }
+function f(m: Map<{ readonly n: number }>): number { return m.value.n }
+theorem t(n: number) { assert(f({ value: { n } }) === n) }`, nil},
+		{"the standard library's Map has a primitive key", `function f(m: ReadonlyMap<{ readonly n: number }, number>): number { return m.size }
+theorem t(m: ReadonlyMap<{ readonly n: number }, number>) { assert(f(m) === m.size) }`, []string{"EK4312"}},
+		{"a user method named set is no collection mutator", `interface Map { readonly set: (n: number) => number }
+spec function f(n: number): number { return n }
+theorem t(n: number) { assert(f(n) === n) }`, nil},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			got := proofErrorCodes(t, map[string]string{"main.vibe": test.source})
+			if !slices.Equal(got, test.want) {
+				t.Errorf("got %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
+// Math.floor(A / B) is the one place / appears, and it is the standard
+// library's Math.floor: a module imported as Math has no such exception, in
+// code, in a module constant or in a verification expression.
+func TestVerifiedCodeShadowedMathFloor(t *testing.T) {
+	t.Parallel()
+	lib := `export function floor(n: number): number { return n }`
+	tests := []struct {
+		name   string
+		source string
+		want   []string
+	}{
+		{"in code", `import * as Math from "./lib.js"
+function half(n: number): number { return Math.floor(n / 2) }
+theorem t(n: number) { assert(half(n) <= n || n < 0) }`, []string{"EK4313"}},
+		{"in a verification expression", `import * as Math from "./lib.js"
+theorem t(n: number) { assert(Math.floor(n / 2) <= n || n < 0) }`, []string{"EK4311"}},
+		{"in a module constant", `import * as Math from "./lib.js"
+const half = Math.floor(5 / 2)
+theorem t(n: number) { assert(half === 2 || n === n) }`, []string{"EK4313"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			got := proofErrorCodes(t, map[string]string{"lib.vibe": lib, "main.vibe": test.source})
+			if !slices.Equal(got, test.want) {
+				t.Errorf("got %v, want %v", got, test.want)
+			}
+		})
+	}
+	if got := proofErrorCodes(t, map[string]string{"main.vibe": `const half = Math.floor(5 / 2)
+function f(n: number): number { return Math.floor(n / 2) }
+theorem t(n: number) { assert(f(n) <= n || n < 0 || half === 2 || Math.floor(n / 2) <= n) }`}); len(got) != 0 {
+		t.Errorf("the standard library's Math.floor: got %v, want no errors", got)
+	}
+}
