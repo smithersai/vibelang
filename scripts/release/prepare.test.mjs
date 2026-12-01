@@ -1,0 +1,92 @@
+// node --test scripts/release/prepare.test.mjs
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { test } from "node:test"
+import { fileURLToPath } from "node:url"
+
+const repo = fileURLToPath(new URL("../../", import.meta.url))
+const json = value => JSON.stringify(value, null, 2) + "\n"
+const notes = "# Release notes\n\n## 9.8.7 (unreleased)\n\n### Features\n\n- New.\n\n### Bugs fixed since 9.8.6\n\n## 9.8.6\n\n- Old, as in 9.8.6.\n"
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), "vibelang-prepare-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  for (const path of ["scripts/release/prepare.mjs", "scripts/release/plan.mjs", "docs/tools/release-docs.mjs", "docs/tools/release-changes.mjs", "docs/tools/release-publication-checks.mjs"]) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    cpSync(join(repo, path), join(root, path))
+  }
+  const files = {
+    "typescript/tsc/internal/vibelang/identity.go": 'package vibelang\n\nconst Version = "9.8.6"\n\n//\tVibeLang 9.8.6 (TypeScript 7.1.0-dev)\n',
+    "packages/compiler/package.json": json({ name: "vibelang", version: "9.8.6", optionalDependencies: { "vibelang-linux-x64": "9.8.6", "@smthrs/cli-win32-x64": "9.8.6" }, dependencies: { effect: "9.8.6" } }),
+    "packages/compiler/bun.lock": '{\n  "workspaces": { "": { "optionalDependencies": {\n        "vibelang-linux-x64": "9.8.6",\n      } } },\n  "packages": {\n    "vibelang-runtime": ["vibelang-runtime@9.8.6", "", {}],\n  }\n}\n',
+    "packages/typescript-shim/package.json": json({ name: "vibelang-typescript", version: "7.1.8006", dependencies: { vibelang: "9.8.6" } }),
+    "packages/ts-mapper/package.json": json({ name: "vibelang-ts-mapper", version: "0.0.1", peerDependencies: { "vibelang-runtime": "9.8.6" } }),
+    "packages/aot-runtime/package.json": json({ name: "@vibelang/aot-runtime", version: "9.8.6" }),
+    "templates/app/package.json": json({ dependencies: { "vibelang-runtime": "9.8.6", other: "9.8.6" }, devDependencies: { vibelang: "9.8.6" } }),
+    "examples/hello/package.json": json({ dependencies: { "vibelang-runtime": "9.8.6" } }),
+    "editors/vscode/package.json": json({ name: "vibelang", version: "9.8.6", engines: { vscode: "9.8.6" } }),
+    "editors/vscode/CHANGELOG.md": "# Changelog\n\nIntro.\n\n## 9.8.6\n\n- Old.\n",
+    "editors/zed/Cargo.toml": '[package]\nname = "vibelang"\nversion = "9.8.6"\n',
+    "editors/zed/extension.toml": 'id = "vibelang"\nversion = "9.8.6"\n',
+    "docs/user/src/setup/alpha.md": "Vibe 9.8.6 (published on npm as `vibelang`) is the official alpha.\n\n| 74 | Implemented in 9.8.6 |\n",
+    "docs/user/src/setup/release-notes.md": notes,
+    "docs/user/changes/README.md": "# Unreleased changes\n",
+    "docs/user/changes/a-fix.md": "Users saw a crash. Now it works.\n"
+  }
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), text)
+  }
+  return root
+}
+
+const run = (root, ...args) => spawnSync(process.execPath, [join(root, "scripts/release/prepare.mjs"), ...args], { encoding: "utf8" })
+const read = (root, path) => readFileSync(join(root, path), "utf8")
+
+test("prepare moves the version everywhere a bump edits by hand and keeps release history", t => {
+  const root = fixture(t)
+  const result = run(root, "9.8.7")
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(read(root, "typescript/tsc/internal/vibelang/identity.go"), /const Version = "9\.8\.7"\n\n\/\/\tVibeLang 9\.8\.7 \(/)
+  const compiler = JSON.parse(read(root, "packages/compiler/package.json"))
+  assert.equal(compiler.version, "9.8.7")
+  assert.deepEqual(compiler.optionalDependencies, { "vibelang-linux-x64": "9.8.7", "@smthrs/cli-win32-x64": "9.8.7" })
+  assert.equal(compiler.dependencies.effect, "9.8.6", "a dependency outside the release keeps its version")
+  assert.match(read(root, "packages/compiler/bun.lock"), /"vibelang-linux-x64": "9\.8\.7"/)
+  assert.match(read(root, "packages/compiler/bun.lock"), /"vibelang-runtime@9\.8\.6"/, "resolved registry entries are not workspace pins")
+  assert.deepEqual(JSON.parse(read(root, "packages/typescript-shim/package.json")), { name: "vibelang-typescript", version: "7.1.8007", dependencies: { vibelang: "9.8.7" } })
+  assert.deepEqual(JSON.parse(read(root, "packages/ts-mapper/package.json")).version, "0.0.1")
+  assert.deepEqual(JSON.parse(read(root, "packages/ts-mapper/package.json")).peerDependencies, { "vibelang-runtime": "9.8.7" })
+  assert.equal(JSON.parse(read(root, "packages/aot-runtime/package.json")).version, "9.8.7")
+  assert.deepEqual(JSON.parse(read(root, "templates/app/package.json")), { dependencies: { "vibelang-runtime": "9.8.7", other: "9.8.6" }, devDependencies: { vibelang: "9.8.7" } })
+  assert.deepEqual(JSON.parse(read(root, "examples/hello/package.json")).dependencies, { "vibelang-runtime": "9.8.7" })
+  assert.deepEqual(JSON.parse(read(root, "editors/vscode/package.json")), { name: "vibelang", version: "9.8.7", engines: { vscode: "9.8.6" } })
+  assert.match(read(root, "editors/vscode/CHANGELOG.md"), /^# Changelog\n\nIntro\.\n\n## 9\.8\.7\n\n- Updated language server integration for Vibe 9\.8\.7;.*\n\n## 9\.8\.6\n\n- Old\.\n$/)
+  assert.equal(read(root, "editors/zed/Cargo.toml"), '[package]\nname = "vibelang"\nversion = "9.8.7"\n')
+  assert.equal(read(root, "editors/zed/extension.toml"), 'id = "vibelang"\nversion = "9.8.7"\n')
+  assert.equal(read(root, "docs/user/src/setup/alpha.md"), "Vibe 9.8.7 (published on npm as `vibelang`) is the official alpha.\n\n| 74 | Implemented in 9.8.6 |\n")
+  const released = read(root, "docs/user/src/setup/release-notes.md")
+  assert.match(released, /^## 9\.8\.7\n\n### Features\n\n- New\.\n\n### Bugs fixed since 9\.8\.6\n\n- Users saw a crash\. Now it works\.\n\n## 9\.8\.6\n\n- Old, as in 9\.8\.6\.\n$/m)
+  assert.equal(existsSync(join(root, "docs/user/changes/a-fix.md")), false, "folded entries leave docs/user/changes")
+  assert.equal(existsSync(join(root, "docs/user/changes/README.md")), true)
+})
+
+test("prepare refuses a version that is not ahead, and notes without the version's unreleased section", t => {
+  for (const version of ["9.8.6", "9.8.5", "9.8.7-rc.1", "latest"]) {
+    const root = fixture(t)
+    const result = run(root, version)
+    assert.equal(result.status, 1, version)
+    assert.match(result.stderr, /is not a release ahead of 9\.8\.6/)
+    assert.match(read(root, "packages/compiler/package.json"), /"version": "9\.8\.6"/)
+  }
+  const root = fixture(t)
+  writeFileSync(join(root, "docs/user/src/setup/release-notes.md"), notes.replace(" (unreleased)", ""))
+  const result = run(root, "9.8.7")
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /no "## 9\.8\.7 \(unreleased\)" section/)
+  assert.equal(existsSync(join(root, "docs/user/changes/a-fix.md")), true, "a refused run folds nothing")
+  assert.match(read(root, "packages/compiler/package.json"), /"version": "9\.8\.6"/, "a refused run edits nothing")
+})
