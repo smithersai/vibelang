@@ -30,7 +30,7 @@ An included source outside the compilation root reports that boundary directly. 
 ```sh
 npm install --save-dev vibelang vibelang-vite vite
 # For tests:
-npm install --save-dev vitest@5.1.0 @effect/vitest@4.1.1
+npm install --save-dev vitest@5.1.2 @effect/vitest@4.1.1
 ```
 
 The plugin compiles with the `vibelang` package, a peer dependency, through its
