@@ -46,6 +46,7 @@ import type { SqlClient } from "effect/sql"
 import { type Workflow, WorkflowEngine } from "effect/workflow"
 import * as canonical from "./internal/canonical.js"
 import * as text from "./internal/evalText.js"
+import * as Model from "./Model.js"
 import * as rubricText from "./internal/rubric.js"
 import * as scoreStore from "./internal/scoreStore.js"
 import { sha256Hex } from "./internal/sha256.js"
@@ -775,8 +776,11 @@ export type RubricRule = rubricText.Rule
 export interface RubricOptions<E, R> {
   /** The judge's seat, such as `"anthropic:claude-sonnet-5-5"`. Part of the scorer's identity. */
   readonly model: string
-  /** The `LanguageModel` that answers for the seat. A test passes a scripted model here. */
-  readonly layer: Layer.Layer<LanguageModel.LanguageModel, E, R>
+  /**
+   * The `LanguageModel` that answers for the seat. A test passes a scripted
+   * model here. Absent, it is `Experimental.Model.use(model)`.
+   */
+  readonly layer?: Layer.Layer<LanguageModel.LanguageModel, E, R> | undefined
   readonly name?: string | undefined
   readonly version?: string | undefined
   readonly examples?: ReadonlyArray<RubricExample> | undefined
@@ -827,7 +831,13 @@ export const rubric = <E = never, R = never>(
     ? "A rubric's criteria, examples and rule must be plain data"
     : rubricText.criteriaProblem(declared.criteria, declared.rule) ?? rubricText.examplesProblem(declared.examples)
   if (problem === undefined && instructions !== undefined && typeof instructions !== "string") problem = "A rubric's instructions must be text"
-  if (problem === undefined && !Layer.isLayer(settings.layer)) problem = "A rubric needs the layer of its judge's LanguageModel"
+  if (problem === undefined && settings.layer !== undefined && !Layer.isLayer(settings.layer)) {
+    problem = "A rubric's layer must be the layer of its judge's LanguageModel"
+  }
+  // Without a layer the seat answers through Experimental.Model (VIP-69, VIP-62).
+  const judge = (settings.layer ?? (problem === undefined ? Model.use(seat as string) : undefined)) as
+    | Layer.Layer<LanguageModel.LanguageModel, unknown, R>
+    | undefined
   const scorer = make({
     name: typeof settings.name === "string" ? settings.name : "rubric",
     version: typeof settings.version === "string" ? settings.version : "1",
@@ -847,7 +857,7 @@ export const rubric = <E = never, R = never>(
         const reply = yield* LanguageModel.generateText({
           prompt: [{ role: "system", content: request.system }, { role: "user", content: request.prompt }]
         }).pipe(
-          Effect.provide(settings.layer!),
+          Effect.provide(judge!),
           Effect.mapError((cause) => inconclusive(`The judge ${seat} could not answer: ${describe(cause)}`, cause))
         )
         const judgement = rubricText.parse(reply.text, declared!.criteria)
@@ -958,8 +968,12 @@ export type Graded = Decision.Classify<string> | Decision.Rate<string> | Decisio
 export interface DecideOptions<E, R> {
   /** The judge's seat, such as `"openai:gpt-5"`. Part of the scorer's identity. */
   readonly model: string
-  /** The `DecisionModel` that answers for the seat. A test passes `Experimental.Test.decisions` here. */
-  readonly layer: Layer.Layer<DecisionModel.DecisionModel, E, R>
+  /**
+   * The `DecisionModel` that answers for the seat. A test passes
+   * `Experimental.Test.decisions` here. Absent, it is
+   * `Experimental.Model.decide(model)`.
+   */
+  readonly layer?: Layer.Layer<DecisionModel.DecisionModel, E, R> | undefined
   /** For a classify decision, the labels that pass. Required for classify, refused otherwise. */
   readonly pass?: ReadonlyArray<string> | undefined
   readonly name?: string | undefined
@@ -1039,7 +1053,12 @@ export const decide = <E = never, R = never>(
     : declared === undefined
     ? "A decision scorer's decision and pass must be plain data"
     : decisionProblem(declared.decision, declared.pass ?? undefined)
-  if (problem === undefined && !Layer.isLayer(settings.layer)) problem = "A decision scorer needs the layer of its judge's DecisionModel"
+  if (problem === undefined && settings.layer !== undefined && !Layer.isLayer(settings.layer)) {
+    problem = "A decision scorer's layer must be the layer of its judge's DecisionModel"
+  }
+  const judge = (settings.layer ?? (problem === undefined ? Model.decide(seat as string) : undefined)) as
+    | Layer.Layer<DecisionModel.DecisionModel, unknown, R>
+    | undefined
   const scorer = make({
     name: typeof settings.name === "string" ? settings.name : "decide",
     version: typeof settings.version === "string" ? settings.version : "1",
@@ -1052,7 +1071,7 @@ export const decide = <E = never, R = never>(
         const response = yield* DecisionModel.decideSettled(definition, {
           input: { context, ...(focus === undefined ? {} : { focus }), output: rubricText.asText(output) }
         }).pipe(
-          Effect.provide(settings.layer!),
+          Effect.provide(judge!),
           Effect.mapError((cause) => inconclusive(`The judge ${seat} could not answer: ${describe(cause)}`, cause))
         )
         const outcome = response.outcomes.verdict as EffectResult.Result<unknown, Decision.Unanswered>
