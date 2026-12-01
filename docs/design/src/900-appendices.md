@@ -1080,7 +1080,7 @@ ProofBlock = "proof" [no LineTerminator here] Block
 This implementation census records each parser or lowering hook and its specification authority. It does not admit syntax: the productions and prose above remain the independent grammar oracle. A `pending` row has no authority; `support` and `recovery` rows do not add language forms.
 
 <details>
-<summary>Parser and lowering hooks (1499 records)</summary>
+<summary>Parser and lowering hooks (1500 records)</summary>
 
 | Hook | Form | Authority | Status | Reason |
 | --- | --- | --- | --- | --- |
@@ -2550,6 +2550,7 @@ This implementation census records each parser or lowering hook and its specific
 | ` vibelang/defer.go:deferStmtsContainYield ` | ` admission:defer-finalizers ` | ` - ` | ` pending ` | VIP-79 (open, pending acceptance): defer scoped finalizers checker and Effect.addFinalizer lowering |
 | ` vibelang/defer.go:lowering.visitDeferBlock ` | ` admission:defer-finalizers ` | ` - ` | ` pending ` | VIP-79 (open, pending acceptance): defer scoped finalizers checker and Effect.addFinalizer lowering |
 | ` vibelang/defer.go:lowering.deferFinalizerEffect ` | ` admission:defer-finalizers ` | ` - ` | ` pending ` | VIP-79 (open, pending acceptance): defer scoped finalizers checker and Effect.addFinalizer lowering |
+| ` vibelang/defer.go:lowering.visitMaskOrDeferBlock ` | ` admission:defer-finalizers ` | ` - ` | ` pending ` | VIP-79 (open, pending acceptance): defer scoped finalizers checker and Effect.addFinalizer lowering |
 | ` vibelang/sql_check.go:sqlModeResultType ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (open, pending acceptance): compile-time SQL parser, analyzer, and checker |
 | ` parser/vibelang_ffi.go:Parser.scanStartOfVibeLangForeign ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi.go:Parser.isStartOfVibeLangForeign ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (open, pending acceptance): native FFI foreign blocks and @repr("C") schema parser and lowering |
