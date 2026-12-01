@@ -55,6 +55,13 @@ func TestDafnyClauseAt(t *testing.T) {
 			t.Errorf("line %d: got %+v, want %+v", test.line, got, test.want)
 		}
 	}
+	// A line number past the end of the file, or before its start, is in no
+	// member: Dafny reported it for another file.
+	for _, line := range []int{len(lines) + 1, len(lines) + 40, 0, -3} {
+		if got := dafnyClauseAt(lines, line); got != (dafnyClause{}) {
+			t.Errorf("line %d, outside the file: got %+v", line, got)
+		}
+	}
 	if got := dafnyClauseAt([]string{"// a comment", "const x := 1"}, 2); got != (dafnyClause{}) {
 		t.Errorf("a line outside every member: got %+v", got)
 	}
@@ -87,12 +94,13 @@ theorem found(xs: readonly number[], target: number) {
 		t.Fatalf("got %d modules, want 1", len(modules))
 	}
 	module := modules[0]
-	functions := map[string]ProofFunction{}
-	for _, fn := range module.Functions {
-		functions[fn.Name] = fn
-	}
+	// LemmaScript names find's postcondition lemma find_post and found's
+	// lemma by the default, found_ensures.
+	info := lemmaScriptInfo{}
+	info.Dafny.EmittedNames = map[string]string{"find_ensures": "find_post"}
+	functions := dafnyMemberFunctions(module, info)
 	text := func(clause dafnyClause) string {
-		_, node := dafnyErrorSource(module, functions, clause)
+		_, node, _ := dafnyErrorSource(module, functions, clause)
 		return sourceTextOf(node)
 	}
 	for _, test := range []struct {
@@ -109,6 +117,10 @@ theorem found(xs: readonly number[], target: number) {
 		{dafnyClause{member: "find", word: "ensures", index: 0, count: 3}, "find"},
 		{dafnyClause{member: "find"}, "find"},
 		{dafnyClause{member: "found_ensures"}, "found"},
+		// A postcondition lemma under the name LemmaScript emitted for it
+		// maps to its own function, not to the module's first root.
+		{dafnyClause{member: "find_post"}, "find"},
+		{dafnyClause{member: "find_post", word: "ensures", index: 1, count: 2}, "r >= -1"},
 		// A helper of LemmaScript's: the module's first root.
 		{dafnyClause{member: "SeqHelper", word: "ensures", index: 0, count: 1}, "find"},
 	} {
@@ -151,5 +163,91 @@ func TestReportDafnyErrors(t *testing.T) {
 	related := d.RelatedInformation()
 	if len(related) != 1 || related[0].String() == "" || !strings.Contains(related[0].MessageText(), "main.vibe.dfy(3,10)") {
 		t.Errorf("related information does not name main.vibe.dfy(3,10): %v", related)
+	}
+}
+
+// reportedAt runs reportDafnyErrors for the one module of source, whose
+// P.dfy holds dfy, and returns the source text each diagnostic is placed at.
+func reportedAt(t *testing.T, source string, dfy string, output string) ([]string, []*ast.Diagnostic) {
+	t.Helper()
+	modules := lowerProofsOf(t, map[string]string{"main.vibe": source})
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "main.vibe.dfy"), []byte(dfy), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var texts []string
+	var reported []*ast.Diagnostic
+	reportDafnyErrors(directory, modules[0], lemmaScriptInfo{}, output, func(d *ast.Diagnostic) {
+		reported = append(reported, d)
+		texts = append(texts, d.File().Text()[d.Pos():d.End()])
+	})
+	return texts, reported
+}
+
+const totalSource = `export function total(n: number): number {
+  proof {
+    assume(0 <= n)
+    ensures((r) => r >= 0)
+  }
+  return n
+}`
+
+const totalDafny = "method total(n: int) returns (res: int)\n  requires 0 <= n\n  ensures res >= 0\n{\n  res := n;\n}\n"
+
+// Dafny 4 reports a failed postcondition at the return path and names the
+// ensures line in a Related location line. The diagnostic lands on the
+// postcondition, and carries both places.
+func TestReportDafnyErrorsRelatedLocation(t *testing.T) {
+	t.Parallel()
+	output := "main.vibe.dfy(5,2): Error: a postcondition could not be proved on this return path\n" +
+		"  |\n5 |   res := n;\n  |   ^^^\n\n" +
+		"main.vibe.dfy(3,14): Related location: this is the postcondition that could not be proved\n" +
+		"  |\n3 |   ensures res >= 0\n  |               ^^\n\n" +
+		"Dafny program verifier finished with 0 verified, 1 error\n"
+	texts, reported := reportedAt(t, totalSource, totalDafny, output)
+	if len(texts) != 1 || texts[0] != "r >= 0" {
+		t.Fatalf("reported at %q, want the postcondition r >= 0", texts)
+	}
+	related := reported[0].RelatedInformation()
+	if len(related) != 2 || !strings.Contains(related[0].MessageText(), "main.vibe.dfy(5,2)") || !strings.Contains(related[1].MessageText(), "main.vibe.dfy(3,14): this is the postcondition that could not be proved") {
+		t.Errorf("related information does not name both places: %v", related)
+	}
+}
+
+// A failed precondition is reported at the call, in the caller; the related
+// requires line is the callee's, so the diagnostic stays on the caller.
+func TestReportDafnyErrorsPreconditionStaysAtCaller(t *testing.T) {
+	t.Parallel()
+	source := `function positive(n: number): number {
+  proof { assume(n > 0) }
+  return n
+}
+export function caller(n: number): number {
+  proof { ensures((r) => r === n) }
+  return positive(n)
+}`
+	dfy := "function positive(n: int): int\n  requires n > 0\n{\n  n\n}\n\nmethod caller(n: int) returns (res: int)\n  ensures res == n\n{\n  res := positive(n);\n}\n"
+	output := "main.vibe.dfy(10,17): Error: function precondition could not be proved\n" +
+		"main.vibe.dfy(2,13): Related location: this proposition could not be proved\n"
+	texts, _ := reportedAt(t, source, dfy, output)
+	if len(texts) != 1 || texts[0] != "caller" {
+		t.Errorf("reported at %q, want the declaration name caller", texts)
+	}
+}
+
+// An error whose line is past the end of P.dfy, or in another file, maps to
+// the module's first root and does not index past the file.
+func TestReportDafnyErrorsOutsideTheFile(t *testing.T) {
+	t.Parallel()
+	for _, output := range []string{
+		"main.vibe.dfy(11,3): Error: out of range\n",
+		"main.vibe.dfy(4000,1): Error: far out of range\n",
+		// Line 3 of another file is not the ensures line of main.vibe.dfy.
+		"/elsewhere/helper.dfy(3,10): Error: a postcondition could not be proved on this return path\n",
+	} {
+		texts, _ := reportedAt(t, totalSource, totalDafny+"\n\n\n", output)
+		if len(texts) != 1 || texts[0] != "total" {
+			t.Errorf("%q: reported at %q, want the first root's name total", output, texts)
+		}
 	}
 }

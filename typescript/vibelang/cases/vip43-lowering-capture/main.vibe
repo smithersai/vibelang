@@ -1,0 +1,15 @@
+// rule-evidence: docs/design/src/900-appendices.md#the-lowering-file | A copied declaration that a reference reaches through another spelling (an import alias, a namespace qualifier or a default import under another name) is renamed the same way when a parameter, a local or another binding that is not a copied declaration spells its name, so that the binding cannot capture the reference: `theorem t(limit: number) { assert(cap === limit) }`, with `cap` an alias of the imported constant `limit`, lowers to `limit_m1 === limit`.
+import { limit as cap } from "./lib.js"
+import * as lib from "./lib.js"
+
+// False for every limit but 3. Were cap printed as limit, the parameter
+// would capture it and limit === limit would prove.
+theorem capped(limit: number) {
+  assert(cap === limit)
+}
+
+theorem doubled(twice: number) {
+  assert(lib.twice(twice) === twice + twice)
+}
+
+export const three = cap

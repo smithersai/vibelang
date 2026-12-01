@@ -1,0 +1,20 @@
+// expect: EK4313
+// rule-evidence: docs/design/src/900-appendices.md#trusted-functions | A type alias or interface that the signature names is read through, at any depth: with `type Items = number[]`, a parameter of type `Items` or `readonly Items[]` is rule 4313, reported at the name in the signature.
+type Items = number[]
+type Table = Map<string, number>
+type Rows = readonly Items[]
+interface Box { readonly items: number[] }
+interface Chain { readonly box: Box; readonly next?: Chain }
+// Readonly at every depth, and a type that names itself.
+type Frozen = readonly number[]
+interface Tree { readonly values: Frozen; readonly children: readonly Tree[] }
+
+declare function consume(xs: Items): number
+declare function nested(rows: readonly Items[], more: Rows): number
+declare function boxed(box: Box, chain: Chain): number
+declare function build(n: number): Table
+declare function allowed(xs: Frozen, tree: Tree): Frozen
+
+theorem trusts(n: number, frozen: Frozen, tree: Tree) {
+  assert(consume([n]) + nested([], []) + boxed({ items: [] }, { box: { items: [] } }) + build(n).size >= 0 || allowed(frozen, tree).length >= 0)
+}
