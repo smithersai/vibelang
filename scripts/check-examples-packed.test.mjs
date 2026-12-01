@@ -289,9 +289,7 @@ test("an example the README lists but discovery cannot install fails by name", (
 test("the real README lists every example directory in this checkout", () => {
   const examples = join(root, "examples")
   const { rows } = exampleRows(examples, listedExamples(readFileSync(join(examples, "README.md"), "utf8")))
-  // Rows for sibling-lane examples (agent-workflow, agent-loop) may be absent
-  // until those lanes merge; nothing else may fail.
-  assert.deepEqual(rows.filter((row) => !/directory missing/.test(row.install)), [])
+  assert.deepEqual(rows, [])
 })
 
 // A smoke test in package.json cannot stand in for approval's restart test.
