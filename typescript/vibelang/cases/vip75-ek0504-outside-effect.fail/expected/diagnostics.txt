@@ -1,0 +1,1 @@
+main.vibe(15,24): error EK0504

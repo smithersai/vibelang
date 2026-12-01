@@ -1,0 +1,2 @@
+main.vibe(4,25): error EK7804
+main.vibe(5,50): error EK7804

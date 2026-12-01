@@ -1,0 +1,4 @@
+// expect: EK1505
+export schema data Shape {
+  Circle { readonly radius: number; area(): number }
+}

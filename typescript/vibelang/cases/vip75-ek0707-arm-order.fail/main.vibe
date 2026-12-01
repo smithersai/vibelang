@@ -1,0 +1,18 @@
+// expect: EK0707
+error NotFound { key: string }
+error RateLimited { retryAfter: number }
+error DbDown
+
+effect function fetchItem(id: string): string!(NotFound | RateLimited | DbDown) {
+  if (id === "missing") throw new NotFound({ key: id })
+  if (id === "slow") throw new RateLimited({ retryAfter: 42 })
+  if (id === "down") throw new DbDown()
+  return "item:" + id
+}
+
+// VIP-75 reuses VIP-7 arms: one default arm, and it comes last.
+export effect function f(id: string) {
+  const a = fetchItem(id) catch { default: "x"; when NotFound: "after" }
+  const b = fetchItem(id) catch { default: "x"; default: "y" }
+  return [a, b]
+}

@@ -1,0 +1,9 @@
+// expect-clean
+// VIP-75: a tagged catch on an Effect that cannot fail is the VIP-5 warning.
+effect function pure(): string!! {
+  return "x"
+}
+
+export effect function f() {
+  return pure() catch { default: "d" }
+}

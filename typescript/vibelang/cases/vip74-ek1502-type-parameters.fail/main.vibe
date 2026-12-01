@@ -1,0 +1,4 @@
+// expect: EK1502
+export schema data Outcome<T> {
+  Done { readonly value: T }
+}
