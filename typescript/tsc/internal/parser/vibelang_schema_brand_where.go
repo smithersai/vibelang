@@ -159,7 +159,8 @@ func (p *Parser) scanSchemaBrandPrefix() bool {
 		}
 	}
 	if !hasTag {
-		if p.token == ast.KindLessThanToken {
+		// `brand<T>`, `brand | X` and `brand & X` reference a type named `brand`.
+		if p.token == ast.KindLessThanToken || p.token == ast.KindBarToken || p.token == ast.KindAmpersandToken {
 			return false
 		}
 		if p.token == ast.KindOpenBracketToken && p.scanner.TokenFullStart() == brandEnd {

@@ -124,3 +124,26 @@ func TestVibeLangSchemaBrandWhereParserDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+// A user type named `brand` stays a type reference when a union or
+// intersection operator follows it.
+func TestVibeLangSchemaBrandBeforeUnionOrIntersection(t *testing.T) {
+	src := `
+type brand = string
+interface Tagged { tag: string }
+type T = brand | null
+type U = brand & Tagged
+interface I { b: brand & Tagged; c: brand | undefined }
+export schema Holder { readonly b: brand | null }
+`
+	file, out := parseAndPrintVip77(t, src)
+	if len(file.Diagnostics()) != 0 {
+		t.Fatalf("`brand |` / `brand &` type references produced diagnostics: %v\n%s", file.Diagnostics(), out)
+	}
+	if strings.Contains(out, `Schema.brand(`) {
+		t.Fatalf("`brand | null` must not lower to a brand modifier:\n%s", out)
+	}
+	if !strings.Contains(out, "type T = brand | null") || !strings.Contains(out, "brand & Tagged") {
+		t.Fatalf("type references to `brand` were dropped:\n%s", out)
+	}
+}
