@@ -39,7 +39,9 @@ func (a *sqlAnalyzer) checkConditionExpr(scope *sqlScope, expr *sqlExpr) *checke
 		return nil
 	}
 	if expr.kind == sqlExprHole {
-		a.checkHoleType(expr.holeIndex, expr.loc, a.widenNullable(a.checker.GetBooleanType()), 8006, "WHERE/ON condition")
+		if a.checkHoleIsValue(expr.holeIndex, expr.loc) {
+			a.checkHoleType(expr.holeIndex, expr.loc, a.widenNullable(a.checker.GetBooleanType()), 8006, "WHERE/ON condition")
+		}
 		if expr.holeIndex >= 0 && expr.holeIndex < len(a.holeTypes) && a.holeTypes[expr.holeIndex] != nil {
 			return a.holeTypes[expr.holeIndex]
 		}
@@ -62,7 +64,9 @@ func (a *sqlAnalyzer) checkAssignedValue(scope *sqlScope, col sqlColSchema, expr
 		return
 	}
 	if expr.kind == sqlExprHole {
-		a.checkHoleType(expr.holeIndex, expr.loc, col.typ, 8007, col.sqlName)
+		if a.checkHoleIsValue(expr.holeIndex, expr.loc) {
+			a.checkHoleType(expr.holeIndex, expr.loc, col.typ, 8007, col.sqlName)
+		}
 		return
 	}
 	if expr.kind == sqlExprNull {

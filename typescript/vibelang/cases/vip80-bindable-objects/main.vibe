@@ -1,0 +1,20 @@
+// expect-clean
+// A hole binds the built-in Date and byte arrays, and their subtypes, as one
+// parameter each, alongside the primitives.
+export schema Note {
+  readonly id: string
+  readonly title: string
+  readonly score: number
+}
+
+export schema database AppDb (dialect: "sqlite") {
+  table notes: Note {
+    primary key (id)
+  }
+}
+
+class Stamp extends Date {}
+
+export effect function bound(when: Date, stamp: Stamp, bytes: Uint8Array, small: Int8Array, big: bigint, maybe: string | null) {
+  return try AppDb.sql`SELECT id, ${when} AS at, ${stamp} AS stamped, ${bytes} AS raw, ${small} AS tiny, ${big} AS wide, ${maybe} AS note FROM notes`
+}
