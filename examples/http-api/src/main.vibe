@@ -1,4 +1,4 @@
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http"
 
 export schema CreateUser { readonly name: string }
 export error NameTaken { name: string }
@@ -46,8 +46,13 @@ module node {
 }
 import { serverLayer } from node
 
-const Server = serverLayer(3000)
-const Live = Layer.provide(HttpRouter.serve(App), Server)
+// PORT picks the port (0 asks the system for a free one); the server logs
+// "Listening on http://…" once it accepts connections.
+const Server = Layer.unwrap(effect {
+  const port = try Config.Port("PORT").pipe(Config.withDefault(3000))
+  return serverLayer(port)
+})
+const Live = Layer.provide(HttpServer.withLogAddress(HttpRouter.serve(App)), Server)
 
 export effect function main() {
   try Layer.launch(Live)
