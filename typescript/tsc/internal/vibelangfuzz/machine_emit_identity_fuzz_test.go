@@ -2,7 +2,6 @@ package vibelangfuzz
 
 import (
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -31,11 +30,6 @@ func emitOutputs(t *testing.T, w *Workspace, source string) (map[string]string, 
 	return kept, true
 }
 
-// schemaTrailingComma matches the comma the printer writes after the last
-// field of a schema body, which today depends on a blank before the body's
-// closing brace (pending: feature:schema-body-trailing-comma).
-var schemaTrailingComma = regexp.MustCompile(`,(\s*\})`)
-
 // FuzzMachineFormEmitsSameJavaScript holds VIP-82 guarantee 3 on any program:
 // the machine form of a file, at either indentation, and the human form
 // converted back from it compile to the same bytes of JavaScript and of
@@ -47,6 +41,9 @@ func FuzzMachineFormEmitsSameJavaScript(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Add("export schema Point { x: number }\nexport schema Event = { readonly at: number; name: string }\n")
+	// A schema body's last field, by what sits between it and the brace.
+	f.Add("schema A { x: number }\nschema B { x: number, }\nschema C { readonly x: number; }\nschema D {\n  x: number,\n  y: string\n}\n")
+	f.Add("schema A{x:number}\nschema B{x:number,}\nschema C{readonly x:number;}\nexport const s = \",}\"\nexport const o = { a: 1, }\n")
 	f.Add("export schema Point {\n  x: number\n}\nexport effect function f(n: number) {\n  return n\n}\n")
 	for i, seed := range ParseSeeds() {
 		if i%40 == 0 {
@@ -85,10 +82,6 @@ func FuzzMachineFormEmitsSameJavaScript(f *testing.F) {
 			}
 			sort.Strings(names)
 			for _, name := range names {
-				if got[name] != want[name] && schemaTrailingComma.ReplaceAllString(got[name], "$1") == schemaTrailingComma.ReplaceAllString(want[name], "$1") {
-					Gap(t, "FuzzMachineFormEmitsSameJavaScript", "feature:schema-body-trailing-comma", "%s: the %s form differs in the comma after a schema body's last field\nsource:\n%s", name, form.name, source)
-					continue
-				}
 				if got[name] != want[name] {
 					t.Fatalf("%s: the %s form emits different bytes\nsource:\n%s\n%s form:\n%s\nwant:\n%s\ngot:\n%s", name, form.name, source, form.name, form.text, want[name], got[name])
 				}

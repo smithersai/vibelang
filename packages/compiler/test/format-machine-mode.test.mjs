@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 
@@ -121,9 +121,15 @@ test("format --mode=human fails without the native compiler", () => project(dir 
   const pkg = join(dir, "pkg")
   mkdirSync(join(pkg, "node_modules"), { recursive: true })
   cpSync(packageDir, pkg, { recursive: true, filter: source => !/[/\\](?:node_modules|native|test)(?:[/\\]|$)/.test(source.slice(packageDir.length)) })
-  for (const entry of readdirSync(join(packageDir, "node_modules"))) {
-    if (/^(?:vibelang-|@smthrs$|\.)/.test(entry)) continue
-    symlinkSync(join(packageDir, "node_modules", entry), join(pkg, "node_modules", entry))
+  // The dependencies are in the package's node_modules or, hoisted, in an
+  // ancestor's: link each from the nearest directory that has it.
+  for (let at = packageDir; ; at = dirname(at)) {
+    const modules = join(at, "node_modules")
+    for (const entry of existsSync(modules) ? readdirSync(modules) : []) {
+      if (/^(?:vibelang-|@smthrs$|\.)/.test(entry) || existsSync(join(pkg, "node_modules", entry))) continue
+      symlinkSync(join(modules, entry), join(pkg, "node_modules", entry))
+    }
+    if (dirname(at) === at) break
   }
   writeFileSync(join(dir, "main.vibe"), machine)
   const env = { ...process.env, VIBELANG_DISABLE_CACHE: "1" }

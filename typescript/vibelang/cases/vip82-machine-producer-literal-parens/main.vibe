@@ -1,0 +1,15 @@
+// VIP-82 section 2: ef* starts a producer when a body or a return type
+// follows its parameters. A parenthesis inside a regular expression, a
+// template or a string of a default value ends no parameter list. A schema
+// body closed right after its last field compiles as any other body.
+schema Point{x:number,}
+ef* matches(text:string,re=/[)]/g,open=`(${1})`,close=")"){
+ for(const m of text.matchAll(re)) yield `${open}${m[0]}${close}`
+}
+ef main(){
+ const out:string[]=[]
+ for try(const m of matches("a)b)")) out.push(m)
+ const point:Point={x:1}
+ try Console.log(`${out.join("|")}|${point.x}`)
+}
+await runPromise(main())
