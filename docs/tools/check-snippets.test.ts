@@ -215,7 +215,8 @@ test("a schema service declaration's name, not the word service, reaches later b
     const first = readFileSync(join(root, "project", filenames.get(blocks[0].number)!), "utf8")
     const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
     expect(second).toContain(`import { Delivery } from "./${filenames.get(blocks[0].number)}"`)
-    expect(first).not.toMatch(/export \{[^}]*\bdata\b/)
+    expect(second).not.toMatch(/import \{[^}]*\bservice\b/)
+    expect(first).not.toMatch(/export \{[^}]*\bservice\b/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
