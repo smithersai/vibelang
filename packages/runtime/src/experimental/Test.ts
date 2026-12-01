@@ -41,7 +41,6 @@ import * as Ref from "effect/Ref"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import * as Scope from "effect/Scope"
-import * as Semaphore from "effect/Semaphore"
 import * as Stream from "effect/Stream"
 import { AiError, Decision, DecisionModel, LanguageModel, Prompt, Response, Tool, Toolkit } from "effect/ai"
 import type { HttpServer, HttpServerRequest } from "effect/http"
@@ -52,6 +51,7 @@ import type { Workflow } from "effect/workflow"
 import * as Durable from "./Durable.js"
 import * as canonical from "./internal/canonical.js"
 import * as engineConformance from "./internal/engineConformance.js"
+import * as fixtureLock from "./internal/fixtureLock.js"
 import * as hostConformance from "./internal/hostConformance.js"
 import * as testHost from "./internal/testHost.js"
 
@@ -1319,44 +1319,30 @@ const withImages = (state: Schema.Json, images: DecisionModel.ProviderOptions["i
   return walk(state)
 }
 
-// One lock per fixture path, shared by every recorder in this process, so
-// two recorders on one file never write over each other's calls.
-const fixtureLocks = new Map<string, Semaphore.Semaphore>()
-const fixtureLock = (path: string): Semaphore.Semaphore => {
-  let lock = fixtureLocks.get(path)
-  if (lock === undefined) {
-    lock = Semaphore.makeUnsafe(1)
-    fixtureLocks.set(path, lock)
-  }
-  return lock
-}
-
-// Appends a call to the recording at `path`, under the path's lock: it
-// rereads the file, writes the calls it holds and this one to a temporary
-// file of its own, and renames that over the file, so a crash leaves the old
-// recording or the new one. Only then does `commit` add the call to the
-// caller's tape, so a call whose write failed is never written by a later one.
+// Appends a call to the recording at `path`, holding the file's lock across
+// processes and path spellings: it rereads the file, writes the calls it
+// holds and this one to a temporary file of its own, and renames that over
+// the file, so a crash leaves the old recording or the new one. Only then
+// does `commit` add the call to the caller's tape, so a call whose write
+// failed is never written by a later one.
 const appendCall = <Call>(
   fs: FileSystem.FileSystem,
   path: string,
   read: Effect.Effect<{ readonly calls: ReadonlyArray<Call> }, PlatformError>,
   call: Call,
   commit: Effect.Effect<void>
-): Effect.Effect<void> => {
-  const slash = path.lastIndexOf("/")
-  const directory = slash > 0 ? path.slice(0, slash) : undefined
-  return fixtureLock(path).withPermits(1)(Effect.gen(function*() {
-    const current = yield* read
-    if (directory !== undefined) yield* fs.makeDirectory(directory, { recursive: true })
-    const temporary = `${path}.${globalThis.crypto.randomUUID()}.tmp`
-    const contents = `${JSON.stringify({ calls: [...current.calls, call] }, null, 2)}\n`
-    yield* fs.writeFileString(temporary, contents).pipe(
-      Effect.andThen(fs.rename(temporary, path)),
-      Effect.onError(() => Effect.ignore(fs.remove(temporary, { force: true })))
-    )
-    yield* commit
-  })).pipe(Effect.orDie)
-}
+): Effect.Effect<void> =>
+  fixtureLock.withFixtureLock(fs, path, (file) =>
+    Effect.gen(function*() {
+      const current = yield* read
+      const temporary = `${file}.${globalThis.crypto.randomUUID()}.tmp`
+      const contents = `${JSON.stringify({ calls: [...current.calls, call] }, null, 2)}\n`
+      yield* fs.writeFileString(temporary, contents).pipe(
+        Effect.andThen(fs.rename(temporary, file)),
+        Effect.onError(() => Effect.ignore(fs.remove(temporary, { force: true })))
+      )
+      yield* commit
+    })).pipe(Effect.orDie)
 
 // A decision call's append: a call holding a credential dies unwritten.
 const appender = (
