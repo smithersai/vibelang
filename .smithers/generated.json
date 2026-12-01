@@ -2,7 +2,7 @@
   "version": 2,
   "flow": "docs",
   "source": ".smithers/flows/docs/flow.ts",
-  "digest": "c48a7730e943ab79063f4b5b5363ff66c00b7a441bed613ff2593e54eccfd14f",
+  "digest": "adec161c9cbf1f00df062f50fedcc55fc33676f50c073eefe2dbbc5c544c4f2c",
   "inputs": [
     {
       "path": ".smithers/flows/docs/project.ts",
@@ -42,7 +42,7 @@
     },
     {
       "path": "packages/compiler/skills/vibelang/SKILL.md",
-      "sha256": "72165a3e113805b3b1dc3f43465861342636de4d4aac047bccc12e9314bb631f"
+      "sha256": "9f5ecf0883d368a9d8c08939ed9fc4fd3431059a7165e9cd491b47cb8c5d80cd"
     }
   ],
   "outputs": {
@@ -56,7 +56,7 @@
       "sha256": "bed364db23b1e776274f8278b48854a54533fb9ff42c4faafef9d858c9eaa437"
     },
     "AGENTS.md": {
-      "sha256": "dafefc24774e19dce49f17492d32a9a23f0fa77dcd37b144a351f3e20535339a"
+      "sha256": "21d5bad102d615511c3ea26ec347bd0ec6cc342bc431a9d14891524ae1db840e"
     },
     "templates/app/AGENTS.md": {
       "sha256": "c7179e8d50c735c6047ec71571084c696bc2bd78d5e7fcf802832e7f48c226a4"
