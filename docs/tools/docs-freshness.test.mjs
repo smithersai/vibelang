@@ -130,6 +130,11 @@ test("a README install command with a missing flag, script or published file fai
 test("a broken relative link fails", () => {
   const page = "docs/user/src/setup/alpha.md"
   assert.match(problems("relative-links", { [page]: read(page) + "\nSee [the missing page](missing-page.md).\n" }).join("\n"), /broken relative link missing-page\.md/)
+  // Reference-style links resolve through their definitions.
+  const reference = "\nSee [setup][guide].\n\n[guide]: missing-page.md\n"
+  assert.match(problems("relative-links", { [page]: read(page) + reference }).join("\n"), /broken relative link missing-page\.md/)
+  assert.match(problems("relative-links", { [page]: read(page) + "\n[guide]: <missing-page.md#part> \"Title\"\n" }).join("\n"), /broken relative link missing-page\.md/)
+  assert.deepEqual(problems("relative-links", { [page]: read(page) + "\nSee [setup][guide].\n\n[guide]: alpha.md\n" }), [])
   // Links inside code are not links.
   assert.deepEqual(problems("relative-links", { [page]: read(page) + "\n`[x](missing-page.md)`\n" }), [])
 })
