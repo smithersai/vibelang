@@ -46,6 +46,10 @@ function byName(zip, eocd, count) {
     entries.push({ name: zip.subarray(at + 46, at + 46 + zip.readUInt16LE(at + 28)), central: Buffer.from(zip.subarray(at, at + length)), local: zip.readUInt32LE(at + 42) })
     at += length
   }
+  // Anything between the last central header and the end record (a digital
+  // signature, a zip64 locator, padding) would be dropped, so refuse it.
+  const consumed = entries.reduce((sum, entry) => sum + entry.central.length, directory)
+  if (consumed !== eocd || directory + zip.readUInt32LE(eocd + 12) !== eocd) throw new Error("zipFixedTimes: bytes between the central directory and its end record are not supported")
   const starts = entries.map(entry => entry.local).sort((a, b) => a - b)
   if (count > 0 && starts[0] !== 0) throw new Error("zipFixedTimes: data before the first local header is not supported")
   const end = local => starts.find(start => start > local) ?? directory
