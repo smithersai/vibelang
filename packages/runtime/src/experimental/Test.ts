@@ -1289,6 +1289,165 @@ const appender = (fs: FileSystem.FileSystem, path: string, tape: DecisionTape) =
 }
 
 // -----------------------------------------------------------------------------
+// Plans and purity
+// -----------------------------------------------------------------------------
+
+/**
+ * A plan assertion that does not hold.
+ *
+ * @category errors
+ * @since 0.0.15
+ */
+export class PlanMismatch extends Data.TaggedError("PlanMismatch")<{
+  readonly message: string
+  readonly expected: unknown
+  readonly actual: unknown
+}> {}
+
+/**
+ * A plan edge: `[from, to]`, where `to` lists `from` in its `after`.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export type PlanEdge = readonly [from: string, to: string]
+
+/**
+ * A workflow's plan for one payload, read before anything runs, with its
+ * assertions. Nodes are the plan's `nodes`, each with a `key`; an edge is a
+ * key a node lists in its `after`.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export interface PlanAssertions {
+  readonly plan: unknown
+  readonly digest: string | null
+  readonly nodes: ReadonlyArray<{ readonly key: string; readonly [field: string]: unknown }>
+  readonly keys: ReadonlyArray<string>
+  readonly edges: ReadonlyArray<PlanEdge>
+  /** The node keys are exactly `keys`, in this order. */
+  readonly hasKeys: (keys: ReadonlyArray<string>) => Effect.Effect<void, PlanMismatch>
+  /** A node has `key`, and each of `fields` equals the node's field of that name. */
+  readonly hasNode: (key: string, fields?: { readonly [field: string]: unknown }) => Effect.Effect<void, PlanMismatch>
+  /** `to` runs after `from`. */
+  readonly hasEdge: (from: string, to: string) => Effect.Effect<void, PlanMismatch>
+  /** The edges are exactly `edges`, in any order. */
+  readonly hasEdges: (edges: ReadonlyArray<PlanEdge>) => Effect.Effect<void, PlanMismatch>
+}
+
+type PlanNode = PlanAssertions["nodes"][number]
+
+const planNodes = (plan: unknown): ReadonlyArray<PlanNode> | undefined => {
+  if (typeof plan !== "object" || plan === null) return undefined
+  const nodes = (plan as { readonly nodes?: unknown }).nodes
+  if (!Array.isArray(nodes)) return undefined
+  return nodes.every((node) => typeof node === "object" && node !== null && typeof node.key === "string")
+    ? nodes as ReadonlyArray<PlanNode>
+    : undefined
+}
+
+const planEdges = (nodes: ReadonlyArray<PlanNode>): ReadonlyArray<PlanEdge> =>
+  nodes.flatMap((node) => {
+    const after = node["after"]
+    return Array.isArray(after) ? after.filter((from) => typeof from === "string").map((from): PlanEdge => [from, node.key]) : []
+  })
+
+const edgeText = (edges: ReadonlyArray<PlanEdge>) => edges.map(([from, to]) => `${from}->${to}`).sort()
+
+const readPlan = (plan: unknown, digest: string | null, nodes: ReadonlyArray<PlanNode>): PlanAssertions => {
+  const keys = nodes.map((node) => node.key)
+  const edges = planEdges(nodes)
+  const mismatch = (message: string, expected: unknown, actual: unknown) =>
+    Effect.fail(new PlanMismatch({ message, expected, actual }))
+  const same = (a: unknown, b: unknown) => canonical.canonicalJson(plain(a)) === canonical.canonicalJson(plain(b))
+  return {
+    plan,
+    digest,
+    nodes,
+    keys,
+    edges,
+    hasKeys: (wanted) =>
+      same(wanted, keys) ? Effect.void : mismatch(`expected plan keys ${JSON.stringify(wanted)}, got ${JSON.stringify(keys)}`, wanted, keys),
+    hasNode: (key, fields = {}) => {
+      const node = nodes.find((candidate) => candidate.key === key)
+      if (node === undefined) return mismatch(`expected a plan node ${JSON.stringify(key)}; the plan has ${JSON.stringify(keys)}`, key, keys)
+      const differs = Object.keys(fields).filter((field) => !same(fields[field], node[field]))
+      return differs.length === 0
+        ? Effect.void
+        : mismatch(`plan node ${JSON.stringify(key)} differs in ${differs.join(", ")}`, fields, node)
+    },
+    hasEdge: (from, to) =>
+      edges.some(([a, b]) => a === from && b === to)
+        ? Effect.void
+        : mismatch(`expected plan node ${JSON.stringify(to)} to run after ${JSON.stringify(from)}`, [from, to], edges),
+    hasEdges: (wanted) =>
+      same(edgeText(wanted), edgeText(edges))
+        ? Effect.void
+        : mismatch(`expected plan edges ${JSON.stringify(edgeText(wanted))}, got ${JSON.stringify(edgeText(edges))}`, wanted, edges)
+  }
+}
+
+const durablePlan = Durable.plan as (
+  W: unknown,
+  ...args: ReadonlyArray<unknown>
+) => Effect.Effect<{ readonly plan: unknown; readonly digest: string | null }>
+
+/**
+ * The plan `W` builds for its arguments, with assertions over its nodes,
+ * edges and keys, read before anything runs: no engine, no handler and no
+ * step is needed. A workflow whose plan lists no `nodes` fails with
+ * {@link PlanMismatch}.
+ *
+ * @category assertions
+ * @since 0.0.15
+ */
+export function plan<W extends Workflow.Any>(
+  W: W,
+  payload: Schema.Struct.Type<W["payloadSchema"]["fields"]>
+): Effect.Effect<PlanAssertions, PlanMismatch>
+export function plan(W: Durable.WorkflowTarget, ...args: ReadonlyArray<unknown>): Effect.Effect<PlanAssertions, PlanMismatch>
+export function plan(W: Durable.WorkflowTarget, ...args: ReadonlyArray<unknown>): Effect.Effect<PlanAssertions, PlanMismatch> {
+  return Effect.flatMap(durablePlan(W, ...args), ({ plan, digest }) => {
+    const nodes = planNodes(plan)
+    return nodes === undefined
+      ? Effect.fail(new PlanMismatch({ message: "the workflow's plan lists no nodes", expected: "nodes", actual: plan }))
+      : Effect.succeed(readPlan(plan, digest, nodes))
+  })
+}
+
+/**
+ * A service read under {@link poisoned}: a defect naming the service.
+ *
+ * @category errors
+ * @since 0.0.15
+ */
+export class ServiceRead extends Data.TaggedError("ServiceRead")<{
+  readonly message: string
+}> {}
+
+/**
+ * Runs `effect` with every service poisoned: any service read, even of one
+ * provided around it, dies with {@link ServiceRead}. A workflow body or a
+ * plan that passes under it is pure. References with a default value, such
+ * as the log level, keep their defaults.
+ *
+ * Effect's layers can only add services, never hide one, so the reference
+ * engine's poisoned layer is this wrapper.
+ *
+ * @category layers
+ * @since 0.0.15
+ */
+export const poisoned = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E> =>
+  (Effect.updateContext(effect, () => Context.empty() as Context.Context<R>) as Effect.Effect<A, E>).pipe(
+    Effect.catchDefect((defect) =>
+      defect instanceof Error && defect.message.startsWith("Service not found")
+        ? Effect.die(new ServiceRead({ message: `${defect.message}: a poisoned effect read a service` }))
+        : Effect.die(defect)
+    )
+  )
+
+// -----------------------------------------------------------------------------
 // Conformance
 // -----------------------------------------------------------------------------
 
