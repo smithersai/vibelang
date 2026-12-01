@@ -6,6 +6,7 @@
  *
  * @internal
  */
+import * as AiError from "effect/ai/AiError"
 import * as Effect from "effect/Effect"
 import type * as Tool from "effect/ai/Tool"
 import type * as Toolkit from "effect/ai/Toolkit"
@@ -35,9 +36,16 @@ export const merge = <E>(
     }
     const handle: Handled["handle"] = (name, params, toolCallId, options) => {
       const owner = owners.get(name)
-      // A name outside the union is answered as Effect's own toolkit answers it.
-      return (owner ?? [...owners.values()][0] ?? ({ handle: () => Effect.die(`no tool named ${name}`) } as unknown as Handled))
-        .handle(name, params, toolCallId, options)
+      // A name no toolkit declared reaches no handler: it is answered as
+      // Effect's own toolkit answers it.
+      if (owner === undefined) {
+        return Effect.fail(AiError.make({
+          module: "Toolkit",
+          method: `${name}.handle`,
+          reason: new AiError.ToolNotFoundError({ toolName: name, availableTools: [...owners.keys()] })
+        }))
+      }
+      return owner.handle(name, params, toolCallId, options)
     }
     return { tools, handle }
   })
