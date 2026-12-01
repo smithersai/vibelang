@@ -46,6 +46,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do.
 
+- `vibelang-format --check` (and `vibelang format --check`) reported git-ignored files, such as generated `.vibe` files under a `*.gen.vibe` rule, as needing formatting, and `--write` rewrote them, so a project that ignores generated sources failed its format check. The default scan, a directory argument and a glob pattern now skip what a `.gitignore` file ignores, as `dprint check` does; a file named on the command line is still formatted.
+
 ## 0.0.15
 
 ### Effect 4.1+ compatibility and Effect UI support
