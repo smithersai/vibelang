@@ -48,3 +48,5 @@ packages/compiler/test/source-maps/.prepared/
 .uphill/
 # Native libraries the compiler builds for `with { type: "ffi" }` imports (VIP-81).
 .vibe/ffi-cache/
+# scripts/release/prepare.mjs holds this while it runs
+/.vibelang-prepare.lock

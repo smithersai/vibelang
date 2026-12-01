@@ -76,7 +76,8 @@ test("prepare moves the version everywhere a bump edits by hand and keeps releas
 })
 
 test("prepare refuses a version that is not ahead, and notes without the version's unreleased section", t => {
-  for (const version of ["9.8.6", "9.8.5", "9.8.7-rc.1", "latest"]) {
+  // npm rejects a leading zero in a version component, and 9.8.07 compares ahead of 9.8.6.
+  for (const version of ["9.8.6", "9.8.5", "9.8.7-rc.1", "latest", "9.8.07", "09.8.7", "9.08.7"]) {
     const root = fixture(t)
     const result = run(root, version)
     assert.equal(result.status, 1, version)
@@ -155,4 +156,36 @@ test("prepare runs when its checkout is reached through a symlink", t => {
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /prepare: 9\.8\.6 -> 9\.8\.7/)
   assert.match(read(root, "typescript/tsc/internal/vibelang/identity.go"), /const Version = "9\.8\.7"/)
+})
+
+test("each lockfile section of the root workspace follows its own manifest section, and other workspaces keep their pins", t => {
+  const root = fixture(t)
+  mkdirSync(join(root, "packages/vite"))
+  writeFileSync(join(root, "packages/vite/package.json"), json({ name: "vibelang-vite", version: "9.8.6", devDependencies: { vibelang: "9.8.6" }, peerDependencies: { vibelang: "^9.8.6" } }))
+  writeFileSync(join(root, "packages/vite/bun.lock"), '{\n  "workspaces": {\n    "": {\n      "name": "vibelang-vite",\n      "devDependencies": {\n        "vibelang": "9.8.6",\n      },\n      "peerDependencies": {\n        "vibelang": "^9.8.6",\n      },\n    },\n    "fixtures/app": {\n      "dependencies": {\n        "vibelang": "1.0.0",\n      },\n    },\n  },\n  "packages": {\n    "vibelang": ["vibelang@9.8.6", "", {}],\n  }\n}\n')
+  const result = run(root, "9.8.7")
+  assert.equal(result.status, 0, result.stderr)
+  const lock = read(root, "packages/vite/bun.lock")
+  assert.match(lock, /"devDependencies": \{\n        "vibelang": "9\.8\.7",/, "the exact development pin moves")
+  assert.match(lock, /"peerDependencies": \{\n        "vibelang": "\^9\.8\.6",/, "the peer range keeps the manifest's range")
+  assert.match(lock, /"fixtures\/app": \{\n      "dependencies": \{\n        "vibelang": "1\.0\.0",/, "another workspace keeps its own pin")
+  assert.match(lock, /"vibelang@9\.8\.6"/)
+})
+
+test("prepare holds a checkout lock: a second run refuses while one is in progress and edits nothing", t => {
+  const root = fixture(t)
+  writeFileSync(join(root, ".vibelang-prepare.lock"), "12345\n")
+  const before = tree(root)
+  let result = run(root, "9.8.7")
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /another prepare holds .*\.vibelang-prepare\.lock/)
+  assert.deepEqual(tree(root), before, "the locked-out run edits nothing and leaves the other run's lock")
+  rmSync(join(root, ".vibelang-prepare.lock"))
+  result = run(root, "9.8.7")
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(existsSync(join(root, ".vibelang-prepare.lock")), false, "a finished run releases its lock")
+  result = run(root, "9.8.7")
+  assert.equal(result.status, 1, "the second of two sequential runs sees the finished bump and refuses")
+  assert.match(result.stderr, /is not a release ahead of 9\.8\.7/)
+  assert.equal(existsSync(join(root, ".vibelang-prepare.lock")), false, "a refused run releases its lock")
 })
