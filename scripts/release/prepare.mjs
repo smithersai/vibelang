@@ -9,7 +9,7 @@
 // It moves every occurrence of the current compiler version (identity.go) to
 // <version> in the compiler identity, the package manifests and their
 // lockfiles' workspace pins, the starter templates, the examples and the editor
-// extensions; gives vibelang-typescript its 7.1.<patch>; opens the VS Code
+// extensions, and in the README's alpha notice; gives vibelang-typescript its 7.1.<patch>; opens the VS Code
 // changelog's <version> section; folds docs/user/changes/ into the release
 // notes; and drops "(unreleased)" from their <version> heading. Release history
 // (notes, changelog entries, "Implemented in" rows) keeps the versions it names.
@@ -110,6 +110,7 @@ function planVersions(root, plan, from, version) {
     `\n## ${version}\n\n- Updated language server integration for Vibe ${version}; the [Vibe ${version} release notes](https://vibelang.sh/setup/release-notes) list the language and tooling changes.\n\n## `))
   // The Effect UI guide's manual-install package.json always names the release being made.
   plan("docs/user/src/setup/effect-ui.md", text => text.replace(new RegExp(String.raw`("${family}"\s*:\s*")\d+\.\d+\.\d+(")`, "g"), `$1${version}$2`))
+  plan("README.md", text => text.replace(/^(> Vibe )\d+\.\d+\.\d+( is in early alpha\.)/m, `$1${version}$2`))
   plan("docs/user/src/setup/alpha.md", text => text.replace(new RegExp(String.raw`^Vibe ${old} \(published`, "m"), `Vibe ${version} (published`))
 }
 
