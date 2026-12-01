@@ -376,7 +376,7 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md) | `task` and `workflow` declarations: a task's boundary, its options, where a task may run, and the engine a workflow needs |
 | [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md) | `Experimental.Fuzz` and `Experimental.FuzzSimulation`: feedback-guided fuzzing from a schema, shrunk and replayable findings, a corpus store, and races and deadlocks found by fuzzing fiber schedules |
 | [Spec functions and proofs](src/vibelang-features/121-proofs.md) | Status of VIP-43 and its accepted proof forms |
-| [Durable workflows](src/vibelang-features/122-durable-workflows.md) | Guide to durable workflows: tasks, workflows, durable values, retries, timers, signals and human answers, resuming after a crash, the derived plan, and inspecting runs |
+| [Durable workflows](src/vibelang-features/122-durable-workflows.md) | Guide to durable workflows: tasks, workflows, durable values, retries, timers, signals and human answers, resuming after a crash, the derived plan, inspecting runs, cron triggers and work queues |
 | [Build agents](src/vibelang-features/123-building-agents.md) | Guide to agents: `Experimental.Model`, `Agent`, `Tools`, `McpClient` and `Memory`, capabilities and secrets, and evals with `vibelang eval` |
 | [Observability with Experimental.Otlp](src/vibelang-features/128-observability.md) | `Experimental.Otlp`: logs, metrics and traces over OTLP, scrubbed and bounded |
 | [Sandboxes with Experimental.Sandbox](src/vibelang-features/129-sandboxes.md) | `Experimental.Sandbox`: provisioned machines behind the ordinary platform services |
