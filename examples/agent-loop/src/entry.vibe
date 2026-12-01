@@ -1,0 +1,22 @@
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
+import * as NodeServices from "@effect/platform-node/NodeServices"
+import { report, teach } from "./main.vibe"
+import { reviewerScript, scripted } from "./scripted.vibe"
+
+const path = "fixtures/counter.js"
+
+// With AGENT_SEAT set, such as `anthropic:claude-sonnet-5-5`, a real model
+// reviews the file, with its key read from the provider's config variable.
+// Without it, the scripted model runs the same loop offline.
+effect function main() {
+  const seat = try Config.option(Config.String("AGENT_SEAT"))
+  const model = Option.isSome(seat) ? Experimental.Model.use(seat.value) : scripted(reviewerScript(path))
+  provide model, Experimental.Memory.test {
+    try report(path)
+    try teach("style", "convention: never var; use const or let")
+    try report(path)
+  }
+}
+
+// The read-only tools include `fetch`, so the program provides an HTTP client.
+NodeRuntime.runMain(Effect.provide(main(), Layer.merge(NodeServices.layer, FetchHttpClient.layer)))

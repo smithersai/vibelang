@@ -1,0 +1,38 @@
+// A code reviewer that remembers. Each run the agent recalls the team's
+// conventions from memory, reads the file, and answers with a typed review.
+
+export schema Review { approved: boolean; issues: readonly string[] }
+
+// The one memory bank the reviewer may read and write.
+export const bank = "agent-reviewer"
+
+// What the agent may call: files, read-only, and its own memory. It gets no
+// shell and no write access, because none is named here.
+const reviewerTools = Experimental.Tools.merge(
+  Experimental.Tools.readOnly,
+  Experimental.Memory.tools(bank)
+)
+
+// Runs the agent loop to a typed answer. The model is a requirement: the
+// caller picks it with `provide Experimental.Model.use(seat)`.
+export effect function review(path: string) {
+  const result = try Experimental.Agent.run({
+    system: "You are a strict code reviewer. Recall the team's conventions before you judge.",
+    prompt: `Review the file ${path} against the team's conventions.`,
+    tools: reviewerTools,
+    output: Review,
+    maxTurns: 6
+  })
+  return result
+}
+
+// Teaches the reviewer a convention that later runs recall.
+export effect function teach(key: string, convention: string) {
+  try Experimental.Memory.remember({ bank, key, text: convention })
+}
+
+export effect function report(path: string) {
+  const { output, turns } = try review(path)
+  try Console.log(`${path}: ${output.approved ? "approved" : "changes requested"} after ${turns} turns`)
+  for (const issue of output.issues) try Console.log(`- ${issue}`)
+}
