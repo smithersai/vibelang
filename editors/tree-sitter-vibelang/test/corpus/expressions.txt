@@ -877,3 +877,78 @@ vi.mock("effect/Schema", (importOriginal) => importOriginal<typeof import("effec
                   (object
                     (spread_element
                       (identifier))))))))))))
+
+================================================================================
+Tagged catch handlers (VIP-75)
+================================================================================
+
+const user = users.find(id) catch { when UserNotFound: guest }
+const item = fetchItem(id) catch {
+  when NotFound: "missing";
+  when RateLimited(let e): try sleep(e.retryAfter), "retry";
+  default: "rest"
+}
+const plain = load() catch () => ({ when: 1 })
+
+--------------------------------------------------------------------------------
+
+(program
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (catch_expression
+        (call_expression
+          (member_expression
+            (identifier)
+            (property_identifier))
+          (arguments
+            (identifier)))
+        (catch_arms
+          (match_arm
+            (identifier)
+            (identifier))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (catch_expression
+        (call_expression
+          (identifier)
+          (arguments
+            (identifier)))
+        (catch_arms
+          (match_arm
+            (identifier)
+            (string
+              (string_fragment)))
+          (match_arm
+            (extractor_pattern
+              (identifier)
+              (binding_pattern
+                (identifier)))
+            (sequence_expression
+              (try_expression
+                (call_expression
+                  (identifier)
+                  (arguments
+                    (member_expression
+                      (identifier)
+                      (property_identifier)))))
+              (string
+                (string_fragment))))
+          (match_arm
+            (string
+              (string_fragment)))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (catch_expression
+        (call_expression
+          (identifier)
+          (arguments))
+        (arrow_function
+          (formal_parameters)
+          (parenthesized_expression
+            (object
+              (pair
+                (property_identifier)
+                (number)))))))))
