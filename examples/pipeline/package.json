@@ -9,10 +9,10 @@
   "dependencies": {
     "effect": "4.1.6",
     "@effect/platform-node": "4.1.6",
-    "vibelang-runtime": "0.0.15"
+    "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "vibelang": "0.0.15"
+    "vibelang": "0.0.16"
   },
   "overrides": {
     "@effect/platform-node-shared": "4.1.6"

@@ -1,6 +1,6 @@
 {
   "name": "vibelang-runtime",
-  "version": "0.0.15",
+  "version": "0.0.16",
   "description": "The helpers that JavaScript compiled by the Vibe (VibeLang) compiler imports.",
   "keywords": [
     "vibe",

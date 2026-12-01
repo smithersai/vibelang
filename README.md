@@ -10,7 +10,7 @@ Published on npm as [`vibelang`](https://www.npmjs.com/package/vibelang) (provid
 [Playground](https://vibelang.sh/play) · [Effect UI](https://vibelang.sh/setup/effect-ui) · [Get started](https://vibelang.sh) · [Cheat sheet](https://vibelang.sh/vibelang-features/115-cheat-sheet) · [Contribute](CONTRIBUTING.md)
 
 > [!IMPORTANT]
-> Vibe 0.0.14 is in early alpha. The [specification](https://vibelang.sh/spec) describes the accepted VIPs in the supported core. Some accepted features beyond that core are experimental and require an opt-in. See [what is in the alpha](https://vibelang.sh/setup/alpha).
+> Vibe 0.0.16 is in early alpha. The [specification](https://vibelang.sh/spec) describes the accepted VIPs in the supported core. Some accepted features beyond that core are experimental and require an opt-in. See [what is in the alpha](https://vibelang.sh/setup/alpha).
 
 > [!WARNING]
 > Vibe is v0. The language will change in major, breaking ways. It is not suitable for production use.
