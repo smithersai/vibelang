@@ -199,27 +199,66 @@ async function sendSlack(env, booking, text, fetchImpl) {
   if (!response.ok) throw new Error(`slack status ${response.status}`)
 }
 
-async function sendLinear(env, booking, text, fetchImpl) {
-  const input = {
-    teamId: env.LINEAR_TEAM_ID,
-    title: `[VibeLang Lead] ${booking.name}${booking.email ? ` (${booking.email})` : ""} — ${booking.event}`,
-    description: text,
-  }
-  if (env.LINEAR_LABEL_ID) input.labelIds = [env.LINEAR_LABEL_ID]
-  const response = await fetchImpl("https://api.linear.app/graphql", {
+// The Linear issue id for one webhook body: a UUID (version 4 layout) taken
+// from the body's SHA-256. Every isolate derives the same id for the same
+// booking, and Linear stores one issue per id, so a booking delivered twice,
+// even to two isolates at the same moment, creates one issue.
+function linearIssueId(key) {
+  const hex = key.slice(key.indexOf(":") + 1)
+  const variant = "89ab"[parseInt(hex[16], 16) & 3]
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+}
+
+async function linearRequest(env, query, variables, fetchImpl) {
+  return fetchImpl("https://api.linear.app/graphql", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       authorization: env.LINEAR_API_KEY,
     },
-    body: JSON.stringify({
-      query: "mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url } } }",
-      variables: { input },
-    }),
+    body: JSON.stringify({ query, variables }),
   })
-  if (!response.ok) throw new Error(`linear status ${response.status}`)
-  const data = await response.json()
-  if (!data?.data?.issueCreate?.success) throw new Error("linear issueCreate failed")
+}
+
+// True when Linear already holds the issue with this id: an earlier or
+// overlapping delivery of the same booking created it.
+async function linearIssueExists(env, issueId, fetchImpl) {
+  try {
+    const response = await linearRequest(env, "query Issue($id: String!) { issue(id: $id) { id } }", { id: issueId }, fetchImpl)
+    if (!response.ok) return false
+    const data = await response.json()
+    return data?.data?.issue?.id === issueId
+  } catch {
+    return false
+  }
+}
+
+async function sendLinear(env, booking, text, fetchImpl, issueId) {
+  const input = {
+    id: issueId,
+    teamId: env.LINEAR_TEAM_ID,
+    title: `[VibeLang Lead] ${booking.name}${booking.email ? ` (${booking.email})` : ""} — ${booking.event}`,
+    description: text,
+  }
+  if (env.LINEAR_LABEL_ID) input.labelIds = [env.LINEAR_LABEL_ID]
+  let failure
+  try {
+    const response = await linearRequest(
+      env,
+      "mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url } } }",
+      { input },
+      fetchImpl,
+    )
+    if (!response.ok) failure = `linear status ${response.status}`
+    else if (!(await response.json())?.data?.issueCreate?.success) failure = "linear issueCreate failed"
+  } catch (error) {
+    failure = `linear request failed: ${error?.message ?? error}`
+  }
+  if (failure === undefined) return
+  // A create that fails because the id is taken is a delivery that already
+  // happened. Ask Linear instead of reading its error text.
+  if (await linearIssueExists(env, issueId, fetchImpl)) return
+  throw new Error(failure)
 }
 
 async function sendAttio(env, booking, fetchImpl) {
@@ -330,7 +369,7 @@ const DELIVERY_TTL_SECONDS = 7 * 24 * 60 * 60
 
 // The sinks to send one booking to. Attio keys people by email, so a booking
 // without one is skipped, not delivered.
-function planDeliveries(env, booking, text, fetchImpl) {
+function planDeliveries(env, booking, text, fetchImpl, key) {
   const tasks = []
   const skipped = []
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
@@ -340,7 +379,7 @@ function planDeliveries(env, booking, text, fetchImpl) {
     tasks.push(["slack", () => sendSlack(env, booking, text, fetchImpl)])
   }
   if (env.LINEAR_API_KEY && env.LINEAR_TEAM_ID) {
-    tasks.push(["linear", () => sendLinear(env, booking, text, fetchImpl)])
+    tasks.push(["linear", () => sendLinear(env, booking, text, fetchImpl, linearIssueId(key))])
   }
   if (env.ATTIO_API_KEY) {
     if (booking.email) tasks.push(["attio", () => sendAttio(env, booking, fetchImpl)])
@@ -410,6 +449,13 @@ function recordDelivered(env, key, name) {
 // Runs one delivery attempt at a time per webhook body within this isolate.
 // An overlapping delivery of the same event waits for the earlier attempt and
 // then sends only what that attempt left undone.
+//
+// This lock does not span isolates, and KV cannot lock. Across isolates the
+// sinks that hold records are protected by their own keys: Linear by the
+// issue id derived from the body (linearIssueId), Attio by its email upsert.
+// Telegram's sendMessage and Slack's incoming webhooks accept no idempotency
+// key, so two isolates that receive one booking at the same moment can each
+// post the notification once. Closing that needs a Durable Object per booking.
 async function serializeDelivery(key, run) {
   const previous = inFlight.get(key) ?? Promise.resolve()
   const current = previous.then(run)
@@ -426,8 +472,8 @@ async function serializeDelivery(key, run) {
 // (200) only when no sink failed; any failure answers 502 so the sender
 // retries, and the retry skips the sinks recorded as already delivered.
 async function deliverBooking(env, booking, text, rawBody, fetchImpl) {
-  const { tasks, skipped } = planDeliveries(env, booking, text, fetchImpl)
   const key = await deliveryKey(rawBody)
+  const { tasks, skipped } = planDeliveries(env, booking, text, fetchImpl, key)
   return serializeDelivery(key, async () => {
     const already = new Set(await readDelivered(env, key))
     const failedNames = new Set()

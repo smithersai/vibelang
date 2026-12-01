@@ -430,8 +430,10 @@ test("without the KV binding a retry in the same worker still skips sinks that s
   const env = twoSinkEnv(secret)
   const calls = []
   let linearStatus = 401
-  const mockFetch = async (url) => {
-    calls.push(url.includes("slack") ? "slack" : "linear")
+  const mockFetch = async (url, init) => {
+    // After a failed create the worker asks Linear whether the issue exists; count only the sends.
+    const lookup = url.includes("api.linear.app") && !JSON.parse(init.body).query.includes("issueCreate")
+    if (!lookup) calls.push(url.includes("slack") ? "slack" : "linear")
     if (url.includes("api.linear.app")) {
       return new Response(JSON.stringify({ data: { issueCreate: { success: true } } }), { status: linearStatus })
     }
@@ -444,4 +446,91 @@ test("without the KV binding a retry in the same worker still skips sinks that s
   const done = await handleRequest(calRequest(rawBody, sig), env, mockFetch)
   assert.equal(done.status, 200)
   assert.deepEqual((await done.json()).delivered, ["slack", "linear"])
+})
+
+// A stand-in for Linear's GraphQL endpoint that keeps issues by id, as the
+// real one does: creating an issue under an id that exists fails, and
+// `issue(id:)` finds it. An issueCreate without an id gets a fresh one.
+function fakeLinear() {
+  const issues = new Map()
+  let generated = 0
+  let entered = 0
+  let onEnter = () => {}
+  let release
+  const gate = new Promise((resolve) => (release = resolve))
+  const bothEntered = new Promise((resolve) => {
+    onEnter = () => {
+      if (++entered === 2) resolve()
+    }
+  })
+  const respond = async (init) => {
+    const { query, variables } = JSON.parse(init.body)
+    if (query.includes("issueCreate")) {
+      onEnter()
+      await gate
+      const id = variables.input.id ?? `generated-${++generated}`
+      if (issues.has(id)) {
+        return new Response(
+          JSON.stringify({ errors: [{ message: "Entity already exists", extensions: { type: "invalid input" } }] }),
+          { status: 400 },
+        )
+      }
+      issues.set(id, variables.input)
+      return new Response(JSON.stringify({ data: { issueCreate: { success: true, issue: { id } } } }), { status: 200 })
+    }
+    const found = issues.has(variables.id)
+    return new Response(
+      JSON.stringify(found ? { data: { issue: { id: variables.id } } } : { errors: [{ message: "Entity not found" }] }),
+      { status: 200 },
+    )
+  }
+  return { issues, respond, release, bothEntered }
+}
+
+test("one booking delivered to two worker isolates at once creates one Linear issue", async () => {
+  // Two module instances: each has its own in-memory ledger and in-flight map, like two isolates.
+  const isolateA = await import("./index.js?isolate=a")
+  const isolateB = await import("./index.js?isolate=b")
+  assert.notEqual(isolateA.handleRequest, isolateB.handleRequest)
+
+  const secret = "webhook-secret-123"
+  const { rawBody, sig } = await signedBooking(secret, "cal_uid_two_isolates")
+  const env = { CAL_WEBHOOK_SECRET: secret, LINEAR_API_KEY: "lin-key", LINEAR_TEAM_ID: "team-1", INTAKE_DELIVERIES: memoryKV() }
+  const linear = fakeLinear()
+  const mockFetch = async (_url, init) => linear.respond(init)
+
+  // Both isolates read an empty KV record and are inside issueCreate before either gets an answer.
+  const first = isolateA.handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  const second = isolateB.handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  await linear.bothEntered
+  linear.release()
+  const [a, b] = await Promise.all([first, second])
+
+  assert.equal(linear.issues.size, 1, "the same booking must map to one Linear issue")
+  const [id] = [...linear.issues.keys()]
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  assert.equal(a.status, 200)
+  assert.equal(b.status, 200, "the isolate that lost the race must report Linear as delivered, not retry forever")
+  assert.deepEqual((await b.json()).delivered, ["linear"])
+})
+
+test("a different booking gets a different Linear issue id, and a real Linear failure still answers 502", async () => {
+  const secret = "webhook-secret-123"
+  const env = { CAL_WEBHOOK_SECRET: secret, LINEAR_API_KEY: "lin-key", LINEAR_TEAM_ID: "team-1" }
+  const linear = fakeLinear()
+  linear.release()
+  const mockFetch = async (_url, init) => linear.respond(init)
+  for (const uid of ["cal_uid_idem_1", "cal_uid_idem_2"]) {
+    const { rawBody, sig } = await signedBooking(secret, uid)
+    assert.equal((await handleRequest(calRequest(rawBody, sig), env, mockFetch)).status, 200)
+  }
+  assert.equal(linear.issues.size, 2)
+
+  // Rejected create and no issue under the id: the booking is not in Linear.
+  const { rawBody, sig } = await signedBooking(secret, "cal_uid_idem_3")
+  const rejecting = async (_url, init) =>
+    JSON.parse(init.body).query.includes("issueCreate")
+      ? new Response(JSON.stringify({ errors: [{ message: "Team not found" }] }), { status: 400 })
+      : new Response(JSON.stringify({ errors: [{ message: "Entity not found" }] }), { status: 200 })
+  assert.equal((await handleRequest(calRequest(rawBody, sig), env, rejecting)).status, 502)
 })
