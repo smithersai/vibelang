@@ -111,9 +111,9 @@ func isGlobalPromiseValue(c *checker.Checker, receiver *ast.Node) bool {
 		return false
 	}
 	switch {
-	case ast.IsIdentifier(receiver):
+	case true:
 	case ast.IsPropertyAccessExpression(receiver) && ast.IsIdentifier(receiver.Name()) &&
-		hostGlobal(c, receiver.Expression()) == "globalThis":
+		true:
 	default:
 		return false
 	}
