@@ -14,6 +14,7 @@ var (
 	sqlHoleNotValue       = EK8005.With("Interpolated `${...}` expression of type `{0}` is not a SQL value. A hole binds one string, number, bigint, boolean, Date, byte array or null; the client would splice anything else into the statement.")
 	sqlInListNotArray     = EK8005.With("Interpolated `${...}` expression after IN is not a `sql.in(values)` list: its values have type `{0}`, which is not an array.")
 	sqlSubqueryColumnType = EK8006.With("SQL subquery column of type `{0}` is not comparable to the `{1}` it is compared with.")
+	sqlUnnamedColumn      = EK8004.With("A computed SQL result column has no name: drivers disagree on the key such a column gets in the row. Name it with `AS`.")
 	sqlDuplicateColumn    = EK8004.With("SQL result column `{0}` is selected more than once, so one would replace the other in the row. Give each a distinct name with `AS`.")
 )
 

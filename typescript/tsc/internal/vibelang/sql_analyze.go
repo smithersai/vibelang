@@ -71,6 +71,9 @@ type sqlAnalyzer struct {
 	opaque int
 	// outer is the scope a subquery under analysis is nested in.
 	outer *sqlScope
+	// valueSubqueries counts the subqueries used as a value that enclose the
+	// select under analysis. Nothing reads their column by name.
+	valueSubqueries int
 }
 
 func analyzeSqlQuery(c *checker.Checker, db *sqlDbSchema, q *sqlQuery, parseDiags []sqlDiag, holeTypes []*checker.Type, holeLocs []core.TextRange) *sqlAnalysisResult {
@@ -338,6 +341,7 @@ func (a *sqlAnalyzer) resolveProjections(scope *sqlScope, projs []sqlProj) []sql
 		name := p.alias
 		if name == "" {
 			name = a.defaultProjName(scope, p.expr)
+			a.checkColumnHasName(p)
 		}
 		out = append(out, sqlProjectedCol{name: name, typ: typ, loc: p.loc})
 	}

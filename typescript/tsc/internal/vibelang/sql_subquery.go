@@ -65,7 +65,12 @@ func (a *sqlAnalyzer) inferInExpr(scope *sqlScope, expr *sqlExpr) *checker.Type 
 		case expr.inList:
 			a.checkInListHole(arg, lt)
 		case arg.kind == sqlExprSubquery:
-			a.checkSubqueryColumn(lt, a.inferSubqueryExpr(scope, arg), arg.loc)
+			// `x IN (SELECT c ...)` is NULL when x is not among the rows and
+			// one of them is NULL, so c's own nullability is an operand's.
+			// An empty subquery contributes no value, and no NULL.
+			column := a.subqueryColumn(scope, arg)
+			a.checkSubqueryColumn(lt, column, arg.loc)
+			operands = append(operands, column)
 		default:
 			operands = append(operands, a.inferExpr(scope, arg, lt))
 		}
@@ -104,20 +109,42 @@ func (a *sqlAnalyzer) checkInListHole(arg *sqlExpr, left *checker.Type) {
 // inferSubqueryExpr analyzes a subquery with the enclosing scope in reach
 // and gives the type of its single column, which may be absent (null).
 func (a *sqlAnalyzer) inferSubqueryExpr(scope *sqlScope, expr *sqlExpr) *checker.Type {
+	column := a.subqueryColumn(scope, expr)
+	if column.Flags()&checker.TypeFlagsUnknown != 0 {
+		return column
+	}
+	return a.widenNullable(column)
+}
+
+// subqueryColumn analyzes a subquery used as a value and gives the type of
+// the one column it selects, as its rows hold it: unknown when the subquery
+// does not select exactly one column of a known type.
+func (a *sqlAnalyzer) subqueryColumn(scope *sqlScope, expr *sqlExpr) *checker.Type {
 	saved := a.outer
 	a.outer = scope
+	a.valueSubqueries++
 	cols := a.analyzeSelect(expr.subquery)
+	a.valueSubqueries--
 	a.outer = saved
 	if len(cols) > 1 {
 		a.addDiag(8001, expr.loc, "a SQL subquery used as a value must select exactly one column")
 	}
-	if len(cols) != 1 {
+	if len(cols) != 1 || cols[0].typ == nil {
 		return a.checker.GetUnknownType()
 	}
-	if cols[0].typ == nil {
-		return a.checker.GetUnknownType()
+	return cols[0].typ
+}
+
+// checkColumnHasName reports a result column without `AS` that is not a
+// plain column (EK8004). SQLite and MySQL answer `COUNT(*)` under the key
+// `COUNT(*)` and PostgreSQL under `count`, so no one name is the row's
+// property. A subquery used as a value is exempt: nothing reads its column
+// by name.
+func (a *sqlAnalyzer) checkColumnHasName(p sqlProj) {
+	if a.valueSubqueries != 0 || p.expr == nil || p.expr.kind == sqlExprIdent || p.expr.kind == sqlExprQualIdent {
+		return
 	}
-	return a.widenNullable(cols[0].typ)
+	a.addDiagMessage(sqlUnnamedColumn, p.loc)
 }
 
 func sqlSelectAliases(projs []sqlProj) map[string]bool {

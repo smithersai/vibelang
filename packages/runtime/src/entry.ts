@@ -89,6 +89,7 @@ export const {
   $schemaService,
   $select,
   $sqlBooleans,
+  $sqlNumbers,
   $service,
   $settle,
   $tailResume,

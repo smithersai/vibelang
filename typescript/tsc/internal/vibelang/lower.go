@@ -112,8 +112,8 @@ func (tx *lowering) visit(node *ast.Node) *ast.Node {
 		defer func() { tx.inEffect = saved }()
 	}
 
-	if columns := tx.plan.sqlBooleans[node]; columns != nil && !tx.sqlDecoding[node] {
-		return tx.visitSqlBooleanTag(node, columns) // VIP-80 (sql_decode.go)
+	if decode, ok := tx.plan.sqlDecodes[node]; ok && !tx.sqlDecoding[node] {
+		return tx.visitSqlDecodedTag(node, decode) // VIP-80 (sql_decode.go)
 	}
 	if cache := tx.matchPropertyCaches[node]; cache != nil {
 		return tx.visitCachedPatternRead(node, cache)

@@ -293,6 +293,7 @@ or runtime references valid in first-release `.vibe` source.
 | `$entry` | Run an entry module's `main` when the host started the module, unbundled or as a bundle's entry module | D135 |
 | `$runMain` | Run an entry module's `main` as `NodeRuntime.runMain` would, when `@effect/platform-node` isn't installed | D135 |
 | `$sqlBooleans` | Wrap a `schema database` query's tag so the 0 and 1 a SQLite or MySQL driver answers for its boolean columns read as `false` and `true` | VIP-80 |
+| `$sqlNumbers` | Wrap a `schema database` query's tag so the decimal strings a PostgreSQL or MySQL driver answers for `bigint` and `numeric` values (`COUNT`, `SUM`, `AVG`) read as the `number` the column is typed | VIP-80 |
 | `suspend` | Bridge callback registration with a resumer that reports a lost race | D43 |
 | `Resumer` (type) | Type `resume` and the callback registration state | D43 |
 | `handoff` | Bridge sources that acknowledge cancellation before releasing late values | D43 |
