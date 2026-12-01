@@ -3,7 +3,7 @@ import type * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
-import type { WorkflowEngine } from "effect/workflow/WorkflowEngine"
+import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine"
 import type * as Capability from "./experimental/Capability.js"
 
 /**
@@ -259,19 +259,26 @@ const define = <F extends Function>(fn: F, key: string, options: DurableOptions,
     name: { value: key }
   })
 
+/**
+ * What a task's body needs from the program. The engine supplies the run,
+ * Effect's `WorkflowInstance`, to every task body, so a body that reads it,
+ * as `Experimental.WorkQueue.process` does, asks nothing of the program for it.
+ */
+type TaskNeeds<R> = Exclude<R, WorkflowInstance>
+
 /** A task declaration's value; `S` is its written boundary signature. */
 export function $task<S extends Boundary>(): <const Sc extends DurableSchemas, R = never>(
   key: string,
   options: DurableOptions,
   schemas: Sc,
   implementation?: (...args: Parameters<S>) => Effect.Effect<Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, R>
-) => Task<Parameters<S>, Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, R, Sc> {
+) => Task<Parameters<S>, Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, TaskNeeds<R>, Sc> {
   return <const Sc extends DurableSchemas, R = never>(
     name: string,
     rawOptions: DurableOptions,
     schemas: Sc,
     implementation?: (...args: Parameters<S>) => Effect.Effect<Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, R>
-  ): Task<Parameters<S>, Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, R, Sc> => {
+  ): Task<Parameters<S>, Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, TaskNeeds<R>, Sc> => {
     const options = freezeOptions(rawOptions)
     const key = tagOf(name, options)
     const explicitTier = declaredTier(options)
@@ -307,7 +314,7 @@ export function $task<S extends Boundary>(): <const Sc extends DurableSchemas, R
       capabilities: { value: capabilities, enumerable: true },
       effects: { value: options.effects, enumerable: true }
     })
-    return define(task, key, options, schemas) as unknown as Task<Parameters<S>, Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, R, Sc>
+    return define(task, key, options, schemas) as unknown as Task<Parameters<S>, Effect.Success<ReturnType<S>>, Effect.Error<ReturnType<S>>, TaskNeeds<R>, Sc>
   }
 }
 

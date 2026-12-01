@@ -1,0 +1,29 @@
+// expect-result: "<html>home</html>"
+// VIP-55, VIP-61: a task body runs inside its workflow's run, so the engine
+// supplies the run (Effect's WorkflowInstance) to it. A task that calls
+// `Experimental.WorkQueue.process` therefore adds only the queue to what its
+// workflow's layer needs, and a program that provides the engine and the
+// queue needs nothing more: a runner takes it.
+schema RenderJob { page: string }
+
+export const Renders = Experimental.WorkQueue.make("Renders", { payload: RenderJob, success: Schema.String, key: (job) => job.page })
+
+export const RendersWorker = Experimental.WorkQueue.worker(Renders, effect (job) => `<html>${job.page}</html>`, { concurrency: 4 })
+
+task Render {
+  effect call(page: string): string!never { return try Experimental.WorkQueue.process(Renders, { page }) }
+}
+
+export workflow Site {
+  effect call(page: string) { return try Render(page) }
+}
+
+export effect function main() {
+  const engine = Layer.provideMerge(Site.layer, Layer.merge(Experimental.Durable.memory, Experimental.WorkQueue.memory))
+  provide Layer.provideMerge(RendersWorker, engine) {
+    return try Site("home")
+  }
+}
+
+// Type-check only: EK9211 reports a program that still needs a service here.
+export const start = () => runPromise(main())
