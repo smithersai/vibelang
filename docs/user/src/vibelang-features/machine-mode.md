@@ -24,7 +24,7 @@ Every number in this table is a field of `vip82MachineMode30Tasks` in `docs/user
 node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write
 ```
 
-The same run checks, for all 30 tasks: `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` `machine → human → machine` returning the machine file byte for byte, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime output parity, and `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement.
+The same run checks, for all 30 tasks: `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` `machine → human → machine` returning the machine file byte for byte, `30/30` byte-identical `.d.ts` declarations, `25/30` byte-identical JavaScript (`29/30` token-identical; the emitted JavaScript follows the line layout of its source, and every task prints its expected output in both forms), `30/30` expected runtime output, and `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement. The command exits 1 while any check fails, which today is the JavaScript byte comparison.
 
 ## Exact differences between human and machine forms
 
