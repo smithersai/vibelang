@@ -138,3 +138,52 @@ test("outside a task a recall is live: it reads the store each time", async () =
   await Effect.runPromise(Effect.provide(Effect.andThen(recall, recall), layer))
   expect(seen.reads).toBe(2)
 })
+
+// A store whose reads fail with the driver's own error as the cause.
+const driverError = new Error("SQLITE_IOERR: disk I/O error")
+const failingStore = (): Memory.Store => ({
+  ...Memory.makeMemoryStore(),
+  searchRows: () => Effect.fail(new Memory.MemoryError({ code: "store", message: "The store could not be read.", cause: driverError }))
+})
+
+const failureOf = (exit: Exit.Exit<unknown, Memory.MemoryError>): Memory.MemoryError => {
+  if (Exit.isSuccess(exit)) throw new Error("expected a failure")
+  const error = Cause.findErrorOption(exit.cause)
+  if (error._tag === "None") throw new Error(Cause.pretty(exit.cause))
+  return error.value
+}
+
+test("a live recall's failure keeps the store's cause", async () => {
+  const exit = await Effect.runPromiseExit(
+    Effect.provide(Memory.recall({ banks: ["global-notes"], query: "release" }), Memory.layerStore(failingStore()))
+  )
+  const error = failureOf(exit)
+  expect(error.code).toBe("store")
+  expect(error.cause).toBe(driverError)
+})
+
+const CauseStep = Durable.task("test#MemoryCauseStep", { payload: { id: Schema.String }, success: Schema.String, error: Schema.Unknown })
+const CauseFlow = Workflow.make("test#MemoryCauseFlow", {
+  payload: { id: Schema.String },
+  success: Schema.String,
+  error: Schema.Unknown,
+  idempotencyKey: ({ id }) => id
+})
+
+test("inside a task the first failing recall keeps the cause; only its journal entry omits it", async () => {
+  const seen: Array<Memory.MemoryError> = []
+  const layer = CauseFlow.toLayer(({ id }) => CauseStep({ id })).pipe(
+    Layer.provide(CauseStep.toLayer(() =>
+      Memory.recall({ banks: ["global-notes"], query: "release" }).pipe(
+        Effect.as("recalled"),
+        Effect.catch((error) => Effect.as(Effect.sync(() => seen.push(error)), `${error.code}: ${error.message}`))
+      )
+    )),
+    Layer.provide(Memory.layerStore(failingStore())),
+    Layer.provideMerge(Durable.layerStore(Durable.makeMemoryStore()))
+  )
+  const exit = await Effect.runPromiseExit(CauseFlow.execute({ id: "cause" }).pipe(Effect.provide(layer), Effect.timeout(Duration.seconds(20))))
+  expect(exit).toEqual(Exit.succeed("store: The store could not be read."))
+  expect(seen).toHaveLength(1)
+  expect(seen[0]!.cause).toBe(driverError)
+})

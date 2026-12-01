@@ -36,29 +36,37 @@ const Failure = Schema.Struct({
  * Runs a recall as the recorded step `memory/<digest>/<n>` inside a workflow
  * or one of its tasks, and live otherwise. A replay reads the rows, or the
  * failure, the first run got, so a later write cannot change a finished
- * step. A failure's `cause` is not journaled.
+ * step. A failure's `cause` is not journaled: the run that met the failure
+ * fails with the store's own error, cause included, and only a replay fails
+ * with the error rebuilt from the journal.
  */
 export const recordedRecall = <A, R>(
   fail: Fail,
   request: unknown,
   rows: Schema.Codec<A, unknown>,
   execute: Effect.Effect<A, MemoryError, R>
-): Effect.Effect<A, MemoryError, R> => {
-  const settled = Effect.match(execute, {
-    onFailure: (error) => ({ failure: { code: error.code as string, message: error.message, ...(error.path === undefined ? {} : { path: error.path }) } }),
-    onSuccess: (value) => ({ rows: value })
+): Effect.Effect<A, MemoryError, R> =>
+  Effect.suspend(() => {
+    // The failure this execution met, if it ran; a replay leaves it unset.
+    let met: MemoryError | undefined
+    const settled = Effect.match(execute, {
+      onFailure: (error) => {
+        met = error
+        return { failure: { code: error.code as string, message: error.message, ...(error.path === undefined ? {} : { path: error.path }) } }
+      },
+      onSuccess: (value) => ({ rows: value })
+    })
+    return Effect.flatMap(
+      recorded({
+        kind: "memory",
+        request,
+        success: Schema.Union([Schema.Struct({ rows }), Schema.Struct({ failure: Failure })]),
+        error: Schema.Never,
+        execute: settled
+      }),
+      (outcome) =>
+        "rows" in outcome
+          ? Effect.succeed(outcome.rows as A)
+          : Effect.fail(met ?? fail(outcome.failure.code as MemoryErrorCode, outcome.failure.message, { path: outcome.failure.path }))
+    )
   })
-  return Effect.flatMap(
-    recorded({
-      kind: "memory",
-      request,
-      success: Schema.Union([Schema.Struct({ rows }), Schema.Struct({ failure: Failure })]),
-      error: Schema.Never,
-      execute: settled
-    }),
-    (outcome) =>
-      "rows" in outcome
-        ? Effect.succeed(outcome.rows as A)
-        : Effect.fail(fail(outcome.failure.code as MemoryErrorCode, outcome.failure.message, { path: outcome.failure.path }))
-  )
-}
