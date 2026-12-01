@@ -1,0 +1,21 @@
+// expect-result: {"names":["greet","shout","twice"],"tags":["greet","Shout","evals/Twice"],"trials":[1,2,1],"ranOnImport":0,"scores":[1],"ranAfter":["Ada"]}
+// VIP-59 rules 1 to 4: an eval file's default export is one suite or an array
+// of suites. Experimental.Eval.suite builds a suite and runs nothing, so
+// importing an eval file calls no target. A target is any function that
+// returns an Effect: an effect function, a task or a workflow. A task or
+// workflow supplies its derived tag and a plain function its name.
+
+import suites, { greeting, ran } from "./greet.eval.vibe"
+
+export effect function main() {
+  const ranOnImport = ran.length
+  const result = try Experimental.Eval.run(greeting)
+  return {
+    names: suites.map((suite) => suite.name),
+    tags: suites.map((suite) => suite.targetTag),
+    trials: suites.map((suite) => suite.trials),
+    ranOnImport,
+    scores: result.observations.map((observation) => observation.kind === "score" ? observation.score : -1),
+    ranAfter: [...ran]
+  }
+}
