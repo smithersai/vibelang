@@ -368,8 +368,9 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
     // names come from the source text. Each declares a value. `service`
     // and `control` may be followed by `class`, the older spelling (D223);
     // an error may be abstract, and `schema error` declares one (D278, D279).
-    // `data` declares a type and its constructors under one name (D307).
-    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+error|error|(?:service|control)(?:\s+class)?|layer|schema|data)\s+([A-Za-z_$][\w$]*)/gm)) {
+    // `data` declares a type and its constructors under one name (D307),
+    // and `schema data` declares a schema and its type under one name (VIP-74).
+    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+(?:error|data)|error|(?:service|control)(?:\s+class)?|layer|schema|data)\s+([A-Za-z_$][\w$]*)/gm)) {
       names.add(m[2])
       localValues.add(m[2])
       if (m[1]) exported.add(m[2])
