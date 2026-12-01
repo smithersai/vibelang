@@ -36,10 +36,14 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Random from "effect/Random"
 import * as Schema from "effect/Schema"
-import { Tool, Toolkit } from "effect/ai"
+import * as Redacted from "effect/Redacted"
+import { EmbeddingModel, Tool, Toolkit } from "effect/ai"
 import type { SqlClient } from "effect/sql"
+import * as guard from "./internal/memoryGuard.js"
+import * as rankings from "./internal/memoryRecall.js"
 import * as inProcess from "./internal/memoryStore.js"
 import * as sqlStore from "./internal/memorySql.js"
+import * as builtInSqlite from "./internal/memorySqlite.js"
 
 /**
  * @category type ids
@@ -97,6 +101,7 @@ export type MemoryErrorCode =
   | "compaction_conflict"
   | "embedding_unavailable"
   | "vector_model_mismatch"
+  | "permission_denied"
   | "store"
 
 /**
@@ -172,6 +177,15 @@ export interface Store {
    * expired and its notes no other note supersedes.
    */
   readonly searchRows: (namespace: Namespace) => Effect.Effect<ReadonlyArray<SearchRow>, MemoryError>
+  /**
+   * Full-text search in the store's own database, which {@link fts} ranks
+   * with: the rows `searchRows` would return that hold at least one of
+   * `terms` as a whole word, each with a positive score, higher for a better
+   * match. A store without one leaves this out.
+   */
+  readonly searchText?:
+    | ((namespace: Namespace, terms: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<SearchRow & { readonly score: number }>, MemoryError>)
+    | undefined
   /**
    * Adds a note that supersedes the notes `supersedes` names, which must be
    * in its namespace (`supersede_conflict` otherwise). Writing a note again
@@ -254,6 +268,14 @@ export interface Recalled {
   readonly score: number
   readonly updatedAtMs: number
 }
+
+const RecalledRows = /* @__PURE__ */ Schema.Array(/* @__PURE__ */ Schema.Struct({
+  bank: Schema.String,
+  key: Schema.String,
+  text: Schema.String,
+  score: Schema.Number,
+  updatedAtMs: Schema.Number
+}))
 
 /**
  * Ranks the rows of the requested banks for a query. It returns them best
@@ -502,6 +524,114 @@ export const capRecalled = (rows: ReadonlyArray<Recalled>, maxBytes: number): Ar
 }
 
 /**
+ * Full-text ranking, `recall: "fts"`: the store's database matches whole
+ * words and scores each row (BM25 in SQLite, `ts_rank` in PostgreSQL). A
+ * store with no full-text search, such as {@link test}, fails with
+ * `fts_not_enabled`.
+ *
+ * @category recall
+ * @since 0.0.15
+ */
+export const fts: Recall = /* @__PURE__ */ rankings.fts(memoryError, (query) => queryTerms(query), (left, right) => compareRecalled(left, right))
+
+/**
+ * Semantic ranking, `recall: "semantic"`, over the `EmbeddingModel` in
+ * context (`Experimental.Model.embed` provides one): the query and each row
+ * are embedded and ranked by cosine similarity, searched in this process.
+ * Rows whose similarity is not above `minScore` (0 unless given) are left
+ * out. A model that cannot be reached fails a recall with
+ * `embedding_unavailable`.
+ *
+ * @category recall
+ * @since 0.0.15
+ */
+export const semantic = (
+  options?: { readonly minScore?: number | undefined }
+): Effect.Effect<Recall, never, EmbeddingModel.EmbeddingModel> =>
+  Effect.map(Effect.service(EmbeddingModel.EmbeddingModel), (model) =>
+    rankings.semantic(model, memoryError, compareRecalled, options?.minScore ?? 0))
+
+/**
+ * A ranking by name: `"keyword"` ({@link keyword}, the default), `"fts"`
+ * ({@link fts}) or `"semantic"` ({@link semantic}).
+ *
+ * @category recall
+ * @since 0.0.15
+ */
+export type RecallName = "keyword" | "fts" | "semantic"
+
+type RecallNeeds<R> = [R] extends ["semantic"] ? EmbeddingModel.EmbeddingModel : never
+
+const rankingOf = (recall: RecallName | Recall | undefined): Effect.Effect<Recall, never, EmbeddingModel.EmbeddingModel> =>
+  recall === "semantic"
+    ? semantic()
+    : Effect.succeed(recall === undefined || recall === "keyword" ? keyword : recall === "fts" ? fts : recall)
+
+// A layer with its failure replaced: a driver's own error can quote a
+// connection string.
+const failingWith = <A, E, R>(layer: Layer.Layer<A, E, R>, error: (cause: E) => MemoryError): Layer.Layer<A, MemoryError, R> =>
+  Layer.effectContext(Effect.mapError(Layer.build(layer), error))
+
+const overSql = (
+  client: Layer.Layer<SqlClient.SqlClient, MemoryError>,
+  recall: RecallName | Recall | undefined
+): Layer.Layer<Memory, MemoryError, EmbeddingModel.EmbeddingModel> =>
+  Layer.unwrap(Effect.map(rankingOf(recall), (ranking) => Layer.provide(layerSql({ recall: ranking }), client)))
+
+/**
+ * Memory in one SQLite file, created if missing, through the SQLite the host
+ * already has (`bun:sqlite` on Bun, `node:sqlite` on Node), so a program
+ * installs no driver. Facts outlive the process. `recall` picks the ranking:
+ * `"keyword"` (the default), `"fts"`, `"semantic"` (which needs
+ * `EmbeddingModel`), or a {@link Recall} of your own.
+ *
+ * A file that cannot be opened fails the layer with the code `store`.
+ *
+ * @category layers
+ * @since 0.0.15
+ */
+export const sqlite = <const R extends RecallName | Recall = "keyword">(options: {
+  readonly filename: string
+  readonly recall?: R | undefined
+}): Layer.Layer<Memory, MemoryError, RecallNeeds<R>> =>
+  overSql(
+    failingWith(builtInSqlite.layer(options.filename), (cause) =>
+      memoryError("store", `could not open the memory database ${options.filename}`, { cause })),
+    options.recall
+  ) as Layer.Layer<Memory, MemoryError, RecallNeeds<R>>
+
+/**
+ * Memory in PostgreSQL at `url`, through Effect's `@effect/sql-pg`, which the
+ * program installs. `recall` is as in {@link sqlite}. A missing driver or a
+ * server that cannot be reached fails the layer with the code `store`; the
+ * failure never quotes `url`, which can hold a password.
+ *
+ * @category layers
+ * @since 0.0.15
+ */
+export const postgres = <const R extends RecallName | Recall = "keyword">(options: {
+  readonly url: string
+  readonly recall?: R | undefined
+}): Layer.Layer<Memory, MemoryError, RecallNeeds<R>> => {
+  // Joined at run time, so a bundler does not try to resolve a driver the
+  // program may not have installed.
+  const driver = ["@effect", "sql-pg"].join("/")
+  const client = Layer.unwrap(Effect.map(
+    Effect.tryPromise({
+      try: () =>
+        import(/* @vite-ignore */ driver) as Promise<{
+          readonly PgClient: { readonly layer: (config: { readonly url: Redacted.Redacted<string> }) => Layer.Layer<SqlClient.SqlClient, unknown> }
+        }>,
+      catch: () => memoryError("store", `Memory.postgres needs ${driver}: install it beside vibelang-runtime`)
+    }),
+    (module) =>
+      failingWith(module.PgClient.layer({ url: Redacted.make(options.url) }), () =>
+        memoryError("store", "could not connect to the PostgreSQL memory database"))
+  ))
+  return overSql(client, options.recall) as Layer.Layer<Memory, MemoryError, RecallNeeds<R>>
+}
+
+/**
  * Memory over `store`, ranked by `recall` ({@link keyword} unless given).
  * Layers built over one store share its facts.
  *
@@ -579,6 +709,7 @@ export const remember = (input: {
       return yield* Effect.fail(invalid("ttlMs must be a non-negative integer", ["ttlMs"]))
     }
     const memory = yield* Memory
+    yield* guard.ask(memoryError, "memory:write", bankOf(namespace))
     const at = yield* Clock.currentTimeMillis
     yield* memory.store.putFact({ namespace, key: input.key, text: input.text, at, ttlMs: input.ttlMs })
     return { key: input.key }
@@ -623,8 +754,18 @@ export const recall = (input: {
       if (!unique.has(identity)) unique.set(identity, entry)
     }
     const memory = yield* Memory
-    const ranked = yield* memory.recall({ banks: [...unique.values()], query: input.query }, memory.store)
-    return capRecalled(ranked, maxBytes)
+    const banked = [...unique.values()]
+    // Inside a task the recall is a recorded step: a replay reads what the
+    // first run recalled, and asks neither the kernel nor the store.
+    return yield* guard.recordedRecall(
+      memoryError,
+      [banked.map((entry) => bankOf(entry.namespace)), input.query, maxBytes],
+      RecalledRows,
+      Effect.gen(function*() {
+        yield* Effect.forEach(banked, (entry) => guard.ask(memoryError, "memory:read", bankOf(entry.namespace)), { discard: true })
+        return capRecalled(yield* memory.recall({ banks: banked, query: input.query }, memory.store), maxBytes) as ReadonlyArray<Recalled>
+      })
+    )
   })
 
 const nonEmpty = (value: unknown, label: string, path: ReadonlyArray<string | number>) =>
@@ -678,6 +819,7 @@ export const note = (
       return yield* Effect.fail(memoryError("supersede_conflict", "a note cannot supersede itself", { path: ["supersedes"] }))
     }
     const memory = yield* Memory
+    yield* guard.ask(memoryError, "memory:write", bankOf(namespace))
     const at = yield* Clock.currentTimeMillis
     yield* memory.store.putNote({ namespace, id, text, supersedes, at })
     return { id }
@@ -724,6 +866,7 @@ export const thread = (id: string): Thread => ({
       yield* nonEmpty(message.role, "message role", ["role"])
       if (typeof message.text !== "string") return yield* Effect.fail(invalid("message text must be a string", ["text"]))
       const memory = yield* Memory
+      yield* guard.ask(memoryError, "memory:write", `thread/${id}`)
       const at = yield* Clock.currentTimeMillis
       yield* memory.store.appendMessage({ thread: id, id: message.id, role: message.role, text: message.text, at })
     }),
@@ -735,6 +878,7 @@ export const thread = (id: string): Thread => ({
         return yield* Effect.fail(invalid("limit must be a non-negative integer", ["limit"]))
       }
       const memory = yield* Memory
+      yield* guard.ask(memoryError, "memory:read", `thread/${id}`)
       return yield* memory.store.history(id, limit)
     })
 })
@@ -883,6 +1027,7 @@ export const sweep = (options?: {
       return yield* Effect.fail(invalid("keep must be a non-negative integer", ["keep"]))
     }
     const memory = yield* Memory
+    yield* guard.ask(memoryError, "memory:write", "sweep")
     const now = yield* Clock.currentTimeMillis
     return yield* memory.store.sweep({ now, writtenBefore: ttlMs === undefined ? undefined : now - ttlMs, keep })
   })

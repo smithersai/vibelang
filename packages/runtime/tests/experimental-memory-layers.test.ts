@@ -1,0 +1,203 @@
+import { afterAll, expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { Cause, Effect, Exit, Layer } from "effect"
+import { AiError, EmbeddingModel } from "effect/ai"
+import { TestClock } from "effect/testing"
+import { Memory } from "vibelang-runtime/experimental"
+import { spawnBounded } from "./subprocess"
+
+// VIP-66's store and recall layers: Memory.sqlite over the host's own
+// SQLite, and the "fts" and "semantic" rankings. The database is a real
+// file; the embedding model is an in-process one with fixed vectors.
+
+const scratch = mkdtempSync(join(tmpdir(), "memory-layers-"))
+afterAll(() => rmSync(scratch, { recursive: true, force: true }))
+let files = 0
+const database = () => join(scratch, `memory-${++files}.db`)
+
+const run = <A, E>(effect: Effect.Effect<A, E, Memory.Memory>, layer: Layer.Layer<Memory.Memory, Memory.MemoryError>) =>
+  Effect.runPromise(Effect.provide(effect, layer))
+const codeOf = async (effect: Effect.Effect<unknown, Memory.MemoryError, Memory.Memory>, layer: Layer.Layer<Memory.Memory, Memory.MemoryError>) => {
+  const exit = await Effect.runPromiseExit(Effect.provide(effect, layer))
+  if (Exit.isSuccess(exit)) throw new Error(`expected a failure, got ${JSON.stringify(exit.value)}`)
+  const error = Cause.findErrorOption(exit.cause)
+  if (error._tag === "None") throw new Error(Cause.pretty(exit.cause))
+  return error.value.code
+}
+
+test("sqlite: a later process over the same file recalls what an earlier one remembered", async () => {
+  const filename = database()
+  await run(Memory.remember({ bank: "global-notes", key: "release", text: "cut 0.1.0" }), Memory.sqlite({ filename }))
+  // A second layer is a second connection, as a later process has.
+  const rows = await run(Memory.recall({ banks: ["global-notes"], query: "release" }), Memory.sqlite({ filename }))
+  expect(rows.map((row) => [row.bank, row.key, row.text])).toEqual([["global-notes", "release", "cut 0.1.0"]])
+})
+
+test("sqlite: a file that cannot be opened fails the layer with code store", async () => {
+  const filename = join(scratch, "no-such-directory", "memory.db")
+  expect(await codeOf(Memory.recall({ banks: ["global-notes"], query: "x" }), Memory.sqlite({ filename }))).toBe("store")
+})
+
+test("sqlite on Node: the same file is read through node:sqlite", async () => {
+  const filename = database()
+  await run(Memory.remember({ bank: "agent-reviewer", key: "style", text: "prefer early returns" }), Memory.sqlite({ filename }))
+  const project = mkdtempSync(join(scratch, "node-project-"))
+  const packageDir = fileURLToPath(new URL("..", import.meta.url))
+  mkdirSync(join(project, "node_modules"))
+  symlinkSync(packageDir, join(project, "node_modules", "vibelang-runtime"), "dir")
+  symlinkSync(join(packageDir, "node_modules", "effect"), join(project, "node_modules", "effect"), "dir")
+  writeFileSync(join(project, "package.json"), '{"type":"module"}')
+  writeFileSync(join(project, "main.mjs"), `
+import { Effect } from "effect"
+import { Memory } from "vibelang-runtime/experimental"
+const layer = Memory.sqlite({ filename: ${JSON.stringify(filename)}, recall: "fts" })
+const rows = await Effect.runPromise(Effect.provide(Effect.gen(function*() {
+  yield* Memory.remember({ bank: "agent-reviewer", key: "tests", text: "run the narrow test first" })
+  yield* Memory.note("agent-reviewer", "returns are reviewed on Fridays", { id: "n1" })
+  return yield* Memory.recall({ banks: ["agent-reviewer"], query: "returns" })
+}), layer))
+console.log(JSON.stringify({ bun: typeof Bun !== "undefined", keys: rows.map((row) => row.key).sort() }))
+`)
+  const result = await spawnBounded(["node", "--no-warnings", "main.mjs"], { cwd: project })
+  expect(String(result.stderr)).toBe("")
+  expect(JSON.parse(String(result.stdout))).toEqual({ bun: false, keys: ["n1", "style"] })
+  // And Bun reads what Node wrote.
+  const back = await run(Memory.recall({ banks: ["agent-reviewer"], query: "narrow" }), Memory.sqlite({ filename }))
+  expect(back.map((row) => row.key)).toEqual(["tests"])
+}, 60_000)
+
+test("fts: the database matches whole words, ranks the better match first, and indexes rows written before it was asked", async () => {
+  const filename = database()
+  // Written with keyword recall: no full-text index exists yet.
+  await run(
+    Effect.gen(function*() {
+      yield* Memory.remember({ bank: "global-notes", key: "deploy", text: "deploy on Tuesday after the deploy checklist; a deploy needs two approvals" })
+      yield* Memory.remember({ bank: "global-notes", key: "lunch", text: "the team eats lunch near the deployment office and talks about many other unrelated things all day long" })
+      yield* Memory.remember({ bank: "global-notes", key: "once", text: "we deploy rarely, and mostly we write long documents about the weather and other topics that pad this row out" })
+    }),
+    Memory.sqlite({ filename })
+  )
+  const fts = Memory.sqlite({ filename, recall: "fts" })
+  const rows = await run(Memory.recall({ banks: ["global-notes"], query: "deploy" }), fts)
+  // "deployment" holds "deploy" as a substring, which keyword recall matches
+  // and a word match does not.
+  expect(rows.map((row) => row.key)).toEqual(["deploy", "once"])
+  expect(rows[0]!.score).toBeGreaterThan(rows[1]!.score)
+  const keyword = await run(Memory.recall({ banks: ["global-notes"], query: "deploy" }), Memory.sqlite({ filename }))
+  expect(keyword.map((row) => row.key).sort()).toEqual(["deploy", "lunch", "once"])
+})
+
+test("fts: a rewritten fact is found by its new text only, and banks stay isolated", async () => {
+  const fts = Memory.sqlite({ filename: database(), recall: "fts" })
+  const result = await run(
+    Effect.gen(function*() {
+      yield* Memory.remember({ bank: "user-ada", key: "editor", text: "uses vim" })
+      yield* Memory.remember({ bank: "user-bob", key: "editor", text: "uses vim too" })
+      const first = yield* Memory.recall({ banks: ["user-ada"], query: "vim" })
+      yield* Memory.remember({ bank: "user-ada", key: "editor", text: "uses helix" })
+      return {
+        first: first.map((row) => `${row.bank}/${row.text}`),
+        old: yield* Memory.recall({ banks: ["user-ada"], query: "vim" }),
+        fresh: (yield* Memory.recall({ banks: ["user-ada"], query: "helix" })).map((row) => row.text),
+        both: (yield* Memory.recall({ banks: ["user-ada", "user-bob"], query: "vim helix" })).map((row) => row.bank).sort(),
+        punctuation: yield* Memory.recall({ banks: ["user-ada"], query: "\"; DROP TABLE memory_facts; --" })
+      }
+    }),
+    fts
+  )
+  expect(result.first).toEqual(["user-ada/uses vim"])
+  expect(result.old).toEqual([])
+  expect(result.fresh).toEqual(["uses helix"])
+  expect(result.both).toEqual(["user-ada", "user-bob"])
+  expect(result.punctuation).toEqual([])
+})
+
+test("fts: an expired fact and a superseded note are not recalled, and the answer is still cut to its budget", async () => {
+  const fts = Memory.sqlite({ filename: database(), recall: "fts" })
+  const result = await Effect.runPromise(
+    Effect.gen(function*() {
+      yield* Memory.remember({ bank: "global-notes", key: "temp", text: "token rotates hourly", ttlMs: 1_000 })
+      yield* Memory.note("global-notes", "the token lives in the vault", { id: "old" })
+      const before = (yield* Memory.recall({ banks: ["global-notes"], query: "token" })).map((row) => row.key).sort()
+      yield* TestClock.adjust("2 seconds")
+      yield* Memory.note("global-notes", "the token lives in the keychain", { id: "new", supersedes: "old" })
+      const after = (yield* Memory.recall({ banks: ["global-notes"], query: "token" })).map((row) => row.key)
+      const capped = yield* Memory.recall({ banks: ["global-notes"], query: "token", maxBytes: 90 })
+      return { before, after, bytes: new TextEncoder().encode(JSON.stringify(capped)).byteLength, capped: capped.length }
+    }).pipe(Effect.provide(Layer.merge(fts, TestClock.layer())))
+  )
+  expect(result.before).toEqual(["old", "temp"])
+  expect(result.after).toEqual(["new"])
+  expect(result.capped).toBe(1)
+  expect(result.bytes).toBeLessThanOrEqual(90)
+})
+
+test("fts: a store with no full-text search fails with fts_not_enabled", async () => {
+  const layer = Memory.layerStore(Memory.makeMemoryStore(), { recall: Memory.fts })
+  const recall = Effect.andThen(Memory.remember({ bank: "global-notes", key: "k", text: "words" }), Memory.recall({ banks: ["global-notes"], query: "words" }))
+  expect(await codeOf(recall, layer)).toBe("fts_not_enabled")
+})
+
+// An embedding model with fixed vectors: each text is placed on three axes
+// by the concepts it mentions, whatever words it uses.
+const concepts: ReadonlyArray<ReadonlyArray<string>> = [
+  ["car", "automobile", "vehicle", "engine"],
+  ["dinner", "food", "meal", "pasta"],
+  ["invoice", "payment", "billing"]
+]
+const vectorOf = (text: string) => concepts.map((words) => words.some((word) => text.toLowerCase().includes(word)) ? 1 : 0)
+const embedding = (calls: Array<ReadonlyArray<string>>, fault?: () => boolean) =>
+  Layer.effect(
+    EmbeddingModel.EmbeddingModel,
+    EmbeddingModel.make({
+      embedMany: ({ inputs }) => {
+        calls.push(inputs)
+        return fault?.() === true
+          ? Effect.fail(AiError.make({ module: "Test", method: "embedMany", reason: new AiError.InternalProviderError({ description: "down" }) }))
+          : Effect.succeed({ results: inputs.map(vectorOf), usage: { inputTokens: undefined } })
+      }
+    })
+  )
+
+test("semantic: a row is recalled by meaning, with no word in common, and each text is embedded once", async () => {
+  const calls: Array<ReadonlyArray<string>> = []
+  const layer = Memory.sqlite({ filename: database(), recall: "semantic" }).pipe(Layer.provide(embedding(calls)))
+  const result = await run(
+    Effect.gen(function*() {
+      yield* Memory.remember({ bank: "user-ada", key: "transport", text: "drives an old automobile" })
+      yield* Memory.remember({ bank: "user-ada", key: "tonight", text: "wants pasta" })
+      yield* Memory.remember({ bank: "user-ada", key: "hobby", text: "plays chess" })
+      const car = yield* Memory.recall({ banks: ["user-ada"], query: "what car does she have" })
+      const again = yield* Memory.recall({ banks: ["user-ada"], query: "what car does she have" })
+      const mixed = yield* Memory.recall({ banks: ["user-ada"], query: "food and a vehicle" })
+      return { car, again, mixed: mixed.map((row) => row.key).sort() }
+    }),
+    layer
+  )
+  expect(result.car.map((row) => row.key)).toEqual(["transport"])
+  expect(result.car[0]!.score).toBeCloseTo(1, 6)
+  expect(result.again).toEqual(result.car)
+  expect(result.mixed).toEqual(["tonight", "transport"])
+  // Three rows and the first query, then nothing for the repeat, then only
+  // the new query.
+  expect(calls.flat().filter((text) => text.includes("automobile"))).toHaveLength(1)
+  expect(calls.flat()).toHaveLength(5)
+})
+
+test("semantic: an embedding model that cannot be reached fails the recall with embedding_unavailable", async () => {
+  const layer = Memory.sqlite({ filename: database(), recall: "semantic" }).pipe(Layer.provide(embedding([], () => true)))
+  const recall = Effect.andThen(Memory.remember({ bank: "user-ada", key: "k", text: "a car" }), Memory.recall({ banks: ["user-ada"], query: "car" }))
+  expect(await codeOf(recall, layer)).toBe("embedding_unavailable")
+})
+
+test("postgres: without its driver the layer fails with code store, and the failure does not quote the url", async () => {
+  const layer = Memory.postgres({ url: "postgres://ada:hunter2@127.0.0.1:1/memory" })
+  const exit = await Effect.runPromiseExit(Effect.provide(Memory.recall({ banks: ["global-notes"], query: "x" }), layer))
+  expect(Exit.isFailure(exit)).toBe(true)
+  const error = Cause.findErrorOption((exit as Exit.Failure<never, Memory.MemoryError>).cause)
+  expect(error._tag === "Some" && error.value.code).toBe("store")
+  expect(JSON.stringify(exit)).not.toContain("hunter2")
+})
