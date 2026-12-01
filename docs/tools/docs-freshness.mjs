@@ -13,7 +13,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 import { checkDiagnosticCodes, checkRetiredCodes, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
-import { acknowledge, checkLanded, ledgerPath } from "./docs-freshness-landed.mjs"
+import { checkLanded } from "./docs-freshness-landed.mjs"
+import { recordAcknowledgment } from "./docs-freshness-ledger.mjs"
 
 export { compilerCodes, identifiedCodes, renderCodeIndex } from "./docs-freshness-diagnostics.mjs"
 
@@ -476,7 +477,7 @@ function main(argv) {
     return 0
   }
   if (argv.includes("--acknowledge")) {
-    writeFileSync(join(repository, ledgerPath), acknowledge(ctx, currentVersion(ctx), option(argv, "--acknowledge"), { note: option(argv, "--note"), exempt: option(argv, "--exempt") }))
+    recordAcknowledgment(ctx, currentVersion(ctx), option(argv, "--acknowledge"), { note: option(argv, "--note"), exempt: option(argv, "--exempt") })
     return 0
   }
   if (!argv.includes("--check")) {
