@@ -108,15 +108,14 @@ console.log(await runPromise(main()))
 }
 
 func TestCorpusGapsBecomeDiagnostics(t *testing.T) {
-	for name, code := range map[string]string{
-		"data-declaration":         CodeUnresolved,
-		"entry-main-runner":        CodeUnresolved,
-		"rewrite-catch-structural": CodeEffectImport,
-		"rewrite-provide-order":    CodeEffectImport,
+	for _, c := range []struct{ name, code, fragment string }{
+		{"data-declaration", CodeUnresolved, "data-declaration/main.vibe:14:23: error AOT003: vibelang aot cannot lower A here"},
+		{"entry-main-runner", CodeUnresolved, "entry-main-runner/main.vibe:4:7: error AOT003: vibelang aot cannot lower Console here"},
+		{"rewrite-catch-structural", CodeEffectImport, `rewrite-catch-structural/main.vibe:1:1: error AOT001: vibelang aot does not lower values from "@effect/platform-node/NodeRuntime"`},
+		{"rewrite-provide-order", CodeEffectImport, `rewrite-provide-order/main.vibe:1:1: error AOT001: vibelang aot does not lower values from "@effect/platform-node/NodeRuntime"`},
 	} {
-		t.Run(name, func(t *testing.T) {
-			diags := checkCase(t, name)
-			wantCode(t, diags, code, "")
+		t.Run(c.name, func(t *testing.T) {
+			wantCode(t, checkCase(t, c.name), c.code, c.fragment)
 		})
 	}
 }

@@ -74,3 +74,27 @@ func TestReviewUnboxedErrorFieldsKeepSourceOrder(t *testing.T) {
 	_, out := runVibe(t, reviewErrorFieldOrderSrc)
 	expectOutput(t, out, "0/1")
 }
+
+// reviewIsPatternSrc: an `is` pattern with a binding in an `if` condition of
+// an effect function, which the supported-subset table lists as compiling.
+const reviewIsPatternSrc = `
+data Shape {
+  Circle { radius: number }
+  Dot
+}
+effect function area(s: Shape): number {
+  if (s is { _tag: "Circle", let radius }) return radius
+  return 0
+}
+effect function main(): string {
+  const a = try area(Shape.Circle({ radius: 2 }))
+  const b = try area(Shape.Dot())
+  return a + "/" + b
+}
+console.log(runSync(main()))
+`
+
+func TestReviewIsPatternInIfCompiles(t *testing.T) {
+	_, out := runVibe(t, reviewIsPatternSrc)
+	expectOutput(t, out, "2/0")
+}
