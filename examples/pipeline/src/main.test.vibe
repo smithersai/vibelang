@@ -1,0 +1,15 @@
+import { assert, it } from "@effect/vitest"
+import { main } from "./main.vibe"
+
+it.effect("alerts on the first two hot readings and closes the sensor", effect () => {
+  const lines: string[] = []
+  const recorder: Console.Console = { ...(try Console.Console), log: (...args) => { lines.push(args.join(" ")) } }
+  provide Console.Console = recorder {
+    try main()
+  }
+  try Effect.try(() => assert.deepStrictEqual(lines, [
+    "temperature alert: 25 C",
+    "sensor closed",
+    "temperature alert: 28 C"
+  ]))
+})

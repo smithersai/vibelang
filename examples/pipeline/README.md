@@ -10,6 +10,7 @@ From this directory, with `vibelang` on `PATH`:
 bun install
 bun run build
 bun run start
+bun run test
 ```
 
 The source uses `Stream.callback` and the consumer uses `for try`.
@@ -23,3 +24,6 @@ const consume = Stream.runForEach(alerts, (alert) =>
 When `Stream.take` receives the second alert, it closes the upstream stream.
 The callback stream's finalizer logs closure before the consumer handles the
 second alert.
+
+`bun run test` runs `src/main.test.vibe`, which records the log and asserts
+that the finalizer runs between the two alerts.
