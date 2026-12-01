@@ -109,14 +109,14 @@ func checkSchemaMakeLiteral(c *checker.Checker, call *ast.Node) {
 	arg := unwrapParen(call.Arguments()[0])
 	numVal, isNum := staticNumericLiteral(arg)
 	strVal, isStr := staticStringLiteral(arg)
-	if !isNum && !isStr {
-		return
-	}
 	initExpr, schemaName := resolveSchemaInitializer(c, callee.Expression())
 	if initExpr == nil {
 		return
 	}
-	validateSchemaConstraints(c, arg, schemaName, initExpr, numVal, isNum, strVal, isStr)
+	if (isNum || isStr) && validateSchemaConstraints(c, arg, schemaName, initExpr, numVal, isNum, strVal, isStr) {
+		return
+	}
+	checkSchemaMakeRuntime(c, call, initExpr, isNum || isStr)
 }
 
 func resolveSchemaInitializer(c *checker.Checker, expr *ast.Node) (*ast.Node, string) {
@@ -142,17 +142,19 @@ func resolveSchemaInitializer(c *checker.Checker, expr *ast.Node) (*ast.Node, st
 	return nil, ""
 }
 
-func validateSchemaConstraints(c *checker.Checker, arg *ast.Node, schemaName string, initExpr *ast.Node, numVal float64, isNum bool, strVal string, isStr bool) {
+// validateSchemaConstraints reports EK7704 for the first constraint the
+// literal provably violates, and says whether it reported.
+func validateSchemaConstraints(c *checker.Checker, arg *ast.Node, schemaName string, initExpr *ast.Node, numVal float64, isNum bool, strVal string, isStr bool) bool {
 	base := initExpr
 	if parser.IsSchemaRefinedPipe(initExpr) {
 		base = initExpr.Expression().Expression()
 	}
 	if isNum && isSchemaIntExpr(base) && math.Trunc(numVal) != numVal {
 		report(c, arg, EK7704, strconv.FormatFloat(numVal, 'f', -1, 64), schemaName, "expected integer")
-		return
+		return true
 	}
 	if !parser.IsSchemaRefinedPipe(initExpr) {
-		return
+		return false
 	}
 	for _, pipeArg := range initExpr.Arguments() {
 		if pipeArg.Kind != ast.KindCallExpression || pipeArg.Expression() == nil || pipeArg.Expression().Kind != ast.KindPropertyAccessExpression {
@@ -163,10 +165,11 @@ func validateSchemaConstraints(c *checker.Checker, arg *ast.Node, schemaName str
 		}
 		for _, chk := range pipeArg.Arguments() {
 			if validateOneSchemaCheck(c, arg, schemaName, chk, numVal, isNum, strVal, isStr) {
-				return
+				return true
 			}
 		}
 	}
+	return false
 }
 
 func validateOneSchemaCheck(c *checker.Checker, arg *ast.Node, schemaName string, chk *ast.Node, numVal float64, isNum bool, strVal string, isStr bool) bool {
