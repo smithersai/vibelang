@@ -6,6 +6,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
+import { DatabaseSync } from "node:sqlite"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -37,6 +38,17 @@ const run = (args, killAt) =>
       resolve({ output, errors, code, signal })
     })
   })
+
+// The versions of the releases in the store. It opens the SQLite file read
+// only, so asking cannot itself start a release, as `park` would.
+const releases = () => {
+  const store = new DatabaseSync(join(directory, "runs.db"), { readOnly: true })
+  try {
+    return store.prepare("SELECT payload FROM durable_runs ORDER BY created_at").all().map((row) => JSON.parse(row.payload).version)
+  } finally {
+    store.close()
+  }
+}
 
 // A refused command exits nonzero, says why, and leaves `version` parked on
 // the same question.
@@ -78,6 +90,9 @@ try {
   await refused(["answer", "v3", "prodution", "yes"], /the question must be staging or production, not prodution/, "v3", pending)
   await refused(["answer", "v3", "staging", "yes"], /release v3 is not waiting on staging/, "v3", pending)
   await refused(["answer", "v4", "production", "yes"], /no release v4 is waiting/, "v3", pending)
+  await refused(["answer", "v4", "staging", "no"], /no release v4 is waiting/, "v3", pending)
+  // A mistyped version must not have started a release of its own.
+  assert.deepEqual(releases(), ["v3"])
   console.log("ok incomplete, misspelled and misdirected answers are refused and production stays pending")
 
   const production = await run(["answer", "v3", "production", "yes"])
