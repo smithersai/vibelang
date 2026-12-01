@@ -318,7 +318,12 @@ export class $ThreadPool {
     // start replaces `this.life`; either way this batch can never finish.
     const life = this.life;
     const deadline = this.batchTimeoutMs === 0 ? 0 : Date.now() + this.batchTimeoutMs;
-    const off = token === null ? null : token.onCancel(() => this.cancel());
+    // A token outlives its batch's session, and a later session reuses the
+    // control buffer, so only the session's own batch may set the cancel flag.
+    const cancel = (): void => {
+      if (this.life === life) this.cancel();
+    };
+    const off = token === null ? null : token.onCancel(cancel);
     try {
       while (true) {
         if (this.life !== life) throw $faultMessage("the pool was shut down while a batch was running");
