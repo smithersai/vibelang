@@ -21,7 +21,7 @@
     "vibelang": "0.0.15",
     "vibelang-vite": "0.0.15",
     "vite": "8.3.5",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
