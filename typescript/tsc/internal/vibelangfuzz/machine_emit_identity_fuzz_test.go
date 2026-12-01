@@ -20,6 +20,7 @@ func emitOutputs(t *testing.T, w *Workspace, source string) (map[string]string, 
 	if result.Program == nil || len(result.Program.GetSyntacticDiagnostics(t.Context(), nil)) != 0 {
 		return nil, false
 	}
+	defer result.Remove()
 	kept := map[string]string{}
 	for name, text := range result.Outputs {
 		if strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".ts") {
@@ -88,7 +89,14 @@ func checkMachineFormEmits(t *testing.T, w *Workspace, source string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A form spelled as source or as a form already compiled emits what it
+	// does, so each distinct text compiles once.
+	compiled := map[string]bool{source: true}
 	for _, form := range []struct{ name, text string }{{"machine", machine}, {"machine --indent=0", flat}, {"human", human}} {
+		if compiled[form.text] {
+			continue
+		}
+		compiled[form.text] = true
 		got, ok := emitOutputs(t, w, form.text)
 		if !ok {
 			t.Fatalf("the %s form has a syntax error:\n%s", form.name, form.text)
