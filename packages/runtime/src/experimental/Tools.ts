@@ -1504,13 +1504,17 @@ type Given = Handled | Effect.Effect<Handled, unknown, unknown>
 type KitOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? K : T
 type ErrorOf<T> = T extends Effect.Effect<infer _K, infer E, infer _R> ? E : never
 type NeedsOf<T> = T extends Effect.Effect<infer _K, infer _E, infer R> ? R : never
-type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools: infer I) => void ? I : never
+// The parts' declarations as one record. The tool names stay the union the
+// parts declared, so a name none of them holds is not a call of the result.
+type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools: infer I extends Record<string, Tool.Any>) => void ? I
+  : never
 
 /**
  * Joins toolkits that have handlers into one: the standard sets, a custom
  * `Toolkit` with its handlers provided, `Experimental.McpClient.toolkit`,
  * `Experimental.Memory.tools`. Each call reaches the handler of the toolkit
- * that brought the tool. There is still no `Tools.all`: every set is named.
+ * that brought the tool, and a name none of them declared fails with
+ * Effect's `ToolNotFoundError` before any handler runs. There is still no `Tools.all`: every set is named.
  * A toolkit's handlers have their services provided already; the services
  * the merge needs are those of the Effects that give the toolkits.
  *
@@ -1531,7 +1535,7 @@ export const merge = <const Toolkits extends ReadonlyArray<Given>>(
   ...toolkits: Toolkits
 ): Effect.Effect<
   // Every part's handlers are provided, so the joined handler is too.
-  Toolkit.WithHandler<Joined<KitOf<Toolkits[number]>["tools"]> & Record<string, Tool.Any>> & Handled,
+  Toolkit.WithHandler<Joined<KitOf<Toolkits[number]>["tools"]>> & Handled,
   ToolError | ErrorOf<Toolkits[number]>,
   NeedsOf<Toolkits[number]>
 > =>

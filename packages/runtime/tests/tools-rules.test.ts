@@ -236,6 +236,27 @@ test("rule 12: a tool named __proto__ is merged like any other, and its call rea
   expect(calls).toEqual(["__proto__"])
 })
 
+test("rule 12: a merged toolkit refuses a name no toolkit declared, and no handler is called", async () => {
+  const calls: Array<string> = []
+  const counting = {
+    tools: { shout: Shout },
+    handle: (name: string) =>
+      Effect.sync(() => {
+        calls.push(name)
+        return Stream.empty
+      })
+  }
+  const kit = await run(Tools.merge(counting))
+  // The misspelling is not in the kit's type; a model's tool call is a string.
+  const named: string = "shuot"
+  const exit = await Effect.runPromiseExit(
+    (kit.handle as (name: string, params: unknown) => ReturnType<typeof counting.handle>)(named, { text: "hi" })
+  )
+  expect(calls).toEqual([])
+  expect(Exit.isFailure(exit) && JSON.stringify(exit.cause)).toContain("ToolNotFoundError")
+  expect(JSON.stringify(exit)).toContain("shuot")
+})
+
 test("an agent run takes a merged toolkit", async () => {
   const model = Layer.effect(LanguageModel.LanguageModel, LanguageModel.make({
     generateText: () =>

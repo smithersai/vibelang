@@ -133,6 +133,12 @@ const double = Toolkit.make(Tool.make("double", { parameters: Schema.Struct({ n:
 const customKit = Effect.provide(double, double.toLayer({ double: ({ n }) => Effect.succeed(n * 2) }))
 const customRun = Agent.run({ prompt: "Review", tools: customKit, output: Schema.String })
 const customMerge = Tools.merge(Tools.readOnly, customKit)
+// A merged toolkit keeps its parts' tool names: a name none declared is not one of its calls.
+const shoutOnly = Tools.merge(customKit)
+const mergedCalls = Effect.flatMap(shoutOnly, (kit) => kit.handle("double", { n: 1 }))
+// @ts-expect-error The merged toolkit declares `double`, not `duoble`.
+const misspelled = Effect.flatMap(shoutOnly, (kit) => kit.handle("duoble", { n: 1 }))
+void [mergedCalls, misspelled]
 void [handled, notHandled, scalarRun, scalarMerge, scalarEffect, notResults, numbersRun, numbersMerge, customRun, customMerge]
 // A handler's Effect and its result stream are fully provided: the agent and
 // the merge run them with no services of the caller's. A toolkit whose
