@@ -1,0 +1,42 @@
+// expect-result: {"answer":"Order 41 is shipped.","turns":2,"standard":true}
+// VIP-63: `Experimental.Agent.run` takes a typed toolkit as it is, with no
+// cast: a toolkit with handlers, or an Effect that gives one, such as
+// `Experimental.Tools.readOnly` (VIP-64).
+schema Reply { answer: string }
+
+const OrderStatus = Tool.make("orderStatus", {
+  description: "Looks up the status of an order by its number",
+  parameters: Schema.Struct({ order: Schema.Number }),
+  success: Schema.String
+})
+const Orders = Toolkit.make(OrderStatus)
+const orders = Orders.pipe(Effect.provide(Orders.toLayer({
+  orderStatus: ({ order }) => Effect.succeed(order === 41 ? "shipped" : "unknown")
+})))
+
+const cell = (source: string) => "```cell\n" + source + "\n```"
+
+const script = [
+  cell("const status = await tools.orderStatus({ order: 41 })\nconsole.log(status)"),
+  cell("done({ answer: `Order 41 is ${status}.` })")
+]
+
+function scripted(replies: ReadonlyArray<string>) {
+  let turn = 0
+  return Layer.effect(LanguageModel.LanguageModel, LanguageModel.make({
+    generateText: () => Effect.succeed([{ type: "text" as const, text: replies[Math.min(turn++, replies.length - 1)]! }]),
+    streamText: () => Stream.empty
+  }))
+}
+
+// Type-check only: an Effect that gives a toolkit, the standard tools included.
+export const standard = () => Experimental.Agent.run({ prompt: "x", output: Reply, tools: Experimental.Tools.readOnly })
+export const lazy = () => Experimental.Agent.stream({ prompt: "x", output: Reply, tools: orders })
+
+export effect function main() {
+  provide scripted(script) {
+    const handed = try orders
+    const direct = try Experimental.Agent.run({ prompt: "Where is order 41?", output: Reply, tools: handed, maxTurns: 4 })
+    return { answer: direct.output.answer, turns: direct.turns, standard: typeof standard === "function" && typeof lazy === "function" }
+  }
+}
