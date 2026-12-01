@@ -36,8 +36,9 @@ func checkLiteralDiscriminantMatch(c *checker.Checker, file *ast.SourceFile, cal
 	if !ok {
 		return
 	}
-	var left []*checker.Type
+	var all, left []*checker.Type
 	for _, candidate := range cases {
+		all = append(all, candidate.typ)
 		covered := finiteLiteralCaseCovered(c, call, candidate.typ)
 		for _, arm := range arms {
 			if literalArmCovers(c, arm, candidate) {
@@ -52,7 +53,7 @@ func checkLiteralDiscriminantMatch(c *checker.Checker, file *ast.SourceFile, cal
 	if len(left) == 0 {
 		return
 	}
-	if mistypedArmsStandFor(c, call, domain, left, len(left)) {
+	if mistypedArmsStandFor(c, call, domain, all, left, len(left)) {
 		return // TS2367 reports each arm whose literal is no case (#691)
 	}
 	d := reportAt(c, file, call.Expression().Loc, EK4701, matchSubjectText(c, domain, call), matchCasesText(c, c.GetUnionType(left), call))
