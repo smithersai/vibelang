@@ -32,8 +32,6 @@ func TestNativeValuesMatchJavaScript(t *testing.T) {
   console.log(s.slice(-1), s.slice(5), s.slice(-9), s.slice(1, 2), s.slice(2, 1), "é😀x".slice(1))`, "c  abc b  😀x\n"},
 		{"comparisons-are-booleans", `const a = 1
   console.log(1 === 1, a !== 1, a < 2, !(a >= 0), "x".startsWith("x"))`, "true false true false true\n"},
-		{"doubles-print-like-javascript", `const z = performance.now() * 0
-  console.log(z + 100, z + 0.1 + 0.2, z + 1e21, z + 123e-9, z - 1.5, z + 1e-7, z + 2 ** 0)`, ""},
 		{"integer-division", `const a = 7
   console.log((a / 2) | 0, a % 3, (-a / 2) | 0, a / 7)`, "3 1 -3 1\n"},
 		{"bitwise-is-int32", `const a = 1
@@ -46,9 +44,6 @@ func TestNativeValuesMatchJavaScript(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.want == "" {
-				t.Skip("covered by FuzzAOTNativeDoubles")
-			}
 			if got := runNative(t, nativeMain(tc.body)); got != tc.want {
 				t.Fatalf("got %q, want %q", got, tc.want)
 			}

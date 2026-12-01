@@ -104,4 +104,4 @@ The single-thread rows measure removing the fiber runtime: typed failures, servi
 | Runtime package | `bun test` in `packages/aot-runtime` |
 | Benchmarks | `bash experiments/bench/aot/run.sh` from the repository root |
 
-The Z3 and Dafny proofs in `internal/vibelangaot/proofs` run when `z3` and `dafny` are on `PATH`; without them the tests check the proof files' structure only. On 2026-12-01 the Z3 obligations and their mutation checks passed with Z3 5.4.1; the Dafny proofs were checked structurally only. The typed-access and `--trim` gates (`TestAOTExplainAndTrimGate`) need a Bun AOT build and skip on a released Bun.
+The Z3 and Dafny proofs in `internal/vibelangaot/proofs` run when `z3` and `dafny` are on `PATH`; without them the tests check the proof files' structure only. On 2026-12-01 the Z3 obligations and their mutation checks passed with Z3 4.13.4 (`PATH=<z3>/bin:$PATH go test ./internal/vibelangaot/proofs/`); Dafny was not available, so the Dafny proofs were checked structurally only. The typed-access and `--trim` gates (`TestAOTExplainAndTrimGate`) need a Bun AOT build and skip on a released Bun.
