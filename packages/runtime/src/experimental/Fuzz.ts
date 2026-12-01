@@ -852,7 +852,8 @@ export interface FuzzTest {
  * `it` with `it.effect.fuzz`, which runs a property under the fuzzer for a
  * bounded number of executions: the options' budget, or
  * {@link testExecutions} when they set none of `executions`, `duration` and
- * `plateau`. Everything else on `it` and `it.effect` is kept.
+ * `plateau`. Everything else on `it` and `it.effect` is kept, and both stay
+ * callable: `it(name, body)` still registers an ordinary test.
  *
  * ```ts
  * import { it as vitest } from "@effect/vitest"
@@ -883,10 +884,15 @@ export const extend = <It extends EffectIt>(it: It): It & { readonly effect: It[
         }
       )
     }, timeout)) as FuzzTest
-  const effect = Object.assign(
-    (name: string, self: () => Effect.Effect<unknown, unknown>, timeout?: number) => it.effect(name, self, timeout),
-    it.effect,
-    { fuzz }
-  )
-  return { ...it, effect } as It & { readonly effect: It["effect"] & { readonly fuzz: FuzzTest } }
+  // Proxies, not copies: `it` and `it.effect` are functions with properties,
+  // and a copy would lose the call.
+  const effect = withProperty(it.effect, "fuzz", fuzz)
+  return withProperty(it, "effect", effect) as It & { readonly effect: It["effect"] & { readonly fuzz: FuzzTest } }
 }
+
+// `target` with one more property, still callable when `target` is.
+const withProperty = <T extends object>(target: T, key: string, value: unknown): T =>
+  new Proxy(target, {
+    get: (self, property, receiver) => (property === key ? value : Reflect.get(self, property, receiver)),
+    has: (self, property) => property === key || Reflect.has(self, property)
+  })
