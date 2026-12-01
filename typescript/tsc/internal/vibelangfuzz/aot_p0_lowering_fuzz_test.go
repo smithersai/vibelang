@@ -14,17 +14,21 @@ import (
 )
 
 // aotP0Case is a generated program whose main() returns a list of numbers,
-// and the list source evaluation gives.
+// and the list source evaluation gives. shadows marks a program that declares
+// succeed and calls it, which AOT refuses with AOT004 instead of lowering the
+// call as the intrinsic (aot.md).
 type aotP0Case struct {
-	source string
-	want   []int
+	source  string
+	want    []int
+	shadows bool
 }
 
 const aotP0Entry = "\nconst out = runSync(main())\n"
 
 // FuzzAOTP0Lowering generates programs around four P0 review findings in the
 // Bun AOT backend and compares what the emitted TypeScript computes with what
-// the source means: a user binding named succeed keeps its call, a nested
+// the source means: a user binding named succeed keeps its call or is refused
+// with AOT004, never lowered as the intrinsic, a nested
 // arrow keeps default and rest parameters, an assignment evaluates its target
 // before a right-hand effect, and an unboxed error reads its field values in
 // source order.
@@ -36,6 +40,9 @@ func FuzzAOTP0Lowering(f *testing.F) {
 	f.Fuzz(func(t *testing.T, seed []byte) {
 		c := generateAOTP0Case(seed)
 		got, err := oracle.runP0(c.source)
+		if err != nil && c.shadows && strings.Contains(err.Error(), "error AOT004") {
+			return
+		}
 		if err != nil {
 			t.Fatalf("seed %x: %v\nVibeLang:\n%s", seed, err, c.source)
 		}
@@ -131,7 +138,7 @@ func aotP0ShadowedSucceed(b *p0Bytes) aotP0Case {
 	source := top + "function wrap(n: number): number { return n * 2 }\n" +
 		"effect function body(" + param + "): number {\n" + local + body + "\n}\n" +
 		"export effect function main(): number[] {\n  return [try body(" + arg + ")]\n}\n"
-	return aotP0Case{source: source, want: []int{want}}
+	return aotP0Case{source: source, want: []int{want}, shadows: decl != 4}
 }
 
 // aotP0ArrowParameters declares one to three arrows inside an effect function
