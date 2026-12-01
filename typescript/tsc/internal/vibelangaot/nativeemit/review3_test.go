@@ -39,7 +39,7 @@ func TestNativeReview3MatchesJavaScript(t *testing.T) {
 		{"user-number", "function Number(n: number): number { return n + 1 }\n", `console.log(Number(4))`, "5\n"},
 		{"double-argument", "function half(x: number): number { return x }\n", `console.log(id(2.0), half(4 / 2))`, "2 2\n"},
 		{"negative-zero", "", `const z = performance.now() * 0
-  console.log(-z, ` + "`${-z}`" + `, z)`, "-0 0 0\n"},
+  console.log(-z, ` + "`${-z}`" + `, z, -0, 1 / -0)`, "-0 0 0 -0 -Infinity\n"},
 		{"constant-index", "", `console.log(try pair())`, "17\n"},
 		{"index-in-main", "", `const xs = try.all [chunk(0, 1), chunk(1, 1)]
   console.log(xs[0], xs[1])`, "1 2\n"},

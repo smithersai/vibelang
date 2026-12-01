@@ -153,7 +153,9 @@ func (e *nativeEmitter) emitPrefixC(file *ast.SourceFile, node *ast.Node) string
 	switch {
 	case pe.Operator == ast.KindExclamationToken && (ty == "boolean" || ty == "number"):
 		return fmt.Sprintf("(!%s)", e.emitExpr(file, pe.Operand))
-	case pe.Operator == ast.KindMinusToken && ty == "number" && !(isLiteral(pe.Operand) && !isZeroLiteral(pe.Operand)):
+	case pe.Operator == ast.KindMinusToken && isZeroLiteral(pe.Operand):
+		return "(-0.0)"
+	case pe.Operator == ast.KindMinusToken && ty == "number" && !isLiteral(pe.Operand):
 		return fmt.Sprintf("vibe_neg(%s)", e.emitExpr(file, pe.Operand))
 	case (pe.Operator == ast.KindMinusToken || pe.Operator == ast.KindPlusToken) && isNumeric(ty):
 		return fmt.Sprintf("(%s(%s))", scanner.TokenToString(pe.Operator), e.emitExpr(file, pe.Operand))
