@@ -355,7 +355,8 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | Page | Tokens |
 | --- | ---: |
 | [VibeLang for your team](../business.md) | 300 |
-| **All 1 pages** | **300** |
+| [Why we trust VibeLang works](../trust.md) | 7,400 |
+| **All 2 pages** | **7,700** |
 
 ### Specification
 
