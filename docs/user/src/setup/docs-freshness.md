@@ -4,13 +4,13 @@ Every pull request runs one command that fails when these docs drift from the co
 
 ## The command
 
-From the repository root, after building the compiler and runtime as [the docs tools README](https://github.com/smithersai/vibelang/blob/main/docs/tools/README.md) describes:
+From the repository root:
 
 ```sh
-cd .smithers && bun run docs:check
+sh scripts/ci.sh //:docs-check
 ```
 
-The build graph runs the same command as `smthrs ci //:docs-check`, and the pull request check runs that target beside `//:e2e`, so a change that fails it does not merge. It takes about three minutes with a warm compiler, most of it compiling code blocks.
+It installs what the check reads, builds the compiler and runtime, and runs the docs check target of the [build graph](https://github.com/smithersai/vibelang/blob/main/docs/maintainers/build.md). The pull request check runs the same target beside `//:e2e`, so a change that fails it does not merge. With a built compiler the check takes about three minutes, most of it compiling code blocks.
 
 ## What fails the check
 
@@ -29,7 +29,7 @@ The build graph runs the same command as `smthrs ci //:docs-check`, and the pull
 | A broken relative link in the README, the contributor and maintainer guides, the specification, the VIPs or these docs | `relative-links` |
 | A quoted VibeLang version (`VibeLang 0.0.N`, `vibelang@0.0.N`) that is not the compiler's own, or a stale count: accepted VIPs in a numbered range, Effect lint rules | `versions` and `counts` |
 
-The `docs-freshness.mjs` checks live in `docs/tools/docs-freshness.mjs`. Each one, and the site and snippet checks, has a test that plants its drift and expects the failure: `docs/tools/docs-freshness.test.mjs` and `docs/tools/docs-freshness-generated.test.mjs`. `docs:check` also keeps its earlier checks: generated files, lint code tables, release-note structure, the token counts quoted in the agent files, and tracked-path hygiene.
+The `docs-freshness.mjs` checks live in `docs/tools/docs-freshness.mjs`. Each one, and the site and snippet checks, has a test that plants its drift and expects the failure: `docs/tools/docs-freshness.test.mjs` and `docs/tools/docs-freshness-generated.test.mjs`. The target also keeps its earlier checks: generated files, lint code tables, release-note structure, the token counts quoted in the agent files, and tracked-path hygiene.
 
 A drift that a known change will fix may be listed in `docs/tools/docs-freshness-baseline.json` with the reason or owner. An entry that no longer occurs fails the check, so the list only shrinks.
 
