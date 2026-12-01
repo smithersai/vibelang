@@ -9,6 +9,7 @@
 //
 // Every check reads through a context, so a test can plant drift as an
 // overlay of file contents without editing the tree (docs-freshness.test.mjs).
+import { spawnSync } from "node:child_process"
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -45,6 +46,9 @@ export function context(root = repository, overlay = {}) {
       }
     }
     walk(directory)
+    return withOverlay(found, directory, extension)
+  }
+  const withOverlay = (found, directory, extension) => {
     for (const [path, content] of Object.entries(overlay)) {
       if (!path.startsWith(directory + "/") || !path.endsWith(extension)) continue
       if (content === null) found.delete(path)
@@ -52,7 +56,23 @@ export function context(root = repository, overlay = {}) {
     }
     return [...found].sort()
   }
-  return { root, read, exists, list }
+  // The files git's index tracks (jj keeps it in step with the working
+  // copy), so build output and other untracked files are never sources.
+  // Outside a git checkout every file counts.
+  let index
+  const tracked = directory => {
+    if (index === undefined) index = trackedFiles(root) ?? null
+    if (index === null) return list(directory, "")
+    return withOverlay(new Set(index.filter(path => path.startsWith(directory + "/") && existsSync(join(root, path)))), directory, "")
+  }
+  return { root, read, exists, list, tracked }
+}
+
+/** The paths git's index tracks under `root`, or undefined outside a git checkout. */
+export function trackedFiles(root) {
+  const run = spawnSync("git", ["ls-files", "-z", "--cached"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
+  if (run.status !== 0 || run.error) return undefined
+  return run.stdout.split("\0").filter(Boolean)
 }
 
 // ---------------------------------------------------------------------------
@@ -252,10 +272,20 @@ function checkCreateCommand(ctx, lines, usage, create) {
   if (positional.length !== 1) problems.push(`README.md: \`${lines[0]}\` must name exactly one directory (${usage})`)
   const template = flags.includes("--ui") ? "templates/effect-ui" : "templates/app"
   const scripts = JSON.parse(ctx.read(template + "/package.json")).scripts ?? {}
+  // The block starts where the reader created the app: outside it, in a
+  // directory with no package.json. Each script runs where the block's `cd`
+  // commands have left the shell.
+  let inside = false
   for (const line of lines.slice(1)) {
+    const cd = /^cd\s+(\S+)$/.exec(line)
+    if (/^cd(?:\s|$)/.test(line)) {
+      if (cd && !inside && cd[1].replace(/\/$/, "") === positional[0]) inside = true
+      else problems.push(`README.md: \`${line}\` does not enter the created ${positional[0]}`)
+      continue
+    }
     const run = /^(?:npm|bun|pnpm|yarn) run (\S+)/.exec(line)
-    if (run && typeof scripts[run[1]] !== "string") problems.push(`README.md: \`${line}\` runs a script ${template}/package.json does not define`)
-    if (/^cd /.test(line) && line !== `cd ${positional[0]}`) problems.push(`README.md: \`${line}\` does not enter the created ${positional[0]}`)
+    if (run && !inside) problems.push(`README.md: \`${line}\` runs outside the created ${positional[0]}, where no package.json defines it; \`cd ${positional[0]}\` first`)
+    else if (run && typeof scripts[run[1]] !== "string") problems.push(`README.md: \`${line}\` runs a script ${template}/package.json does not define`)
   }
   return problems
 }
@@ -302,7 +332,9 @@ function checkLinks(ctx) {
     // A destination is `<…>`, which may hold spaces, or a run of non-space
     // characters; a title may follow it.
     const title = `(?:[ \\t]+(?:"[^"\\n]*"|'[^'\\n]*'|\\([^)\\n]*\\)))?`
-    const inline = [...text.matchAll(new RegExp(`\\]\\((?:<([^<>\\n]*)>|([^)\\s<][^)\\s]*))${title}[ \\t]*\\)`, "g"))]
+    // A bare destination may hold balanced parentheses, as in `setup(old).md`.
+    const bare = "((?:[^()\\s<]|\\((?:[^()\\s]|\\([^()\\s]*\\))*\\))(?:[^()\\s]|\\((?:[^()\\s]|\\([^()\\s]*\\))*\\))*)"
+    const inline = [...text.matchAll(new RegExp(`\\]\\((?:<([^<>\\n]*)>|${bare})${title}[ \\t]*\\)`, "g"))]
     // Reference definitions: `[label]: destination "title"`.
     const definitions = [...text.matchAll(new RegExp(`^ {0,3}\\[[^\\]\\n]+\\]:[ \\t]*(?:<([^<>\\n]*)>|(\\S+))${title}[ \\t]*$`, "gm"))]
     for (const match of [...inline, ...definitions]) {
