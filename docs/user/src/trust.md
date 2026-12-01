@@ -177,7 +177,7 @@ The compiler is a Go program in `typescript/tsc`. Its Vibe packages hold 3,758 `
 
 For example, `TestDeclarationEmitInParallel` in `vibelang/declarations_test.go` compiles a project of many files and emits their declarations in parallel. Run with Go's race detector, it fails when two declaration transforms read and write the checker's maps at the same time.
 
-On the measurement machine, `go test` ran every package. The following table lists what each run reported. The `vibelangfuzz` row is in [Fuzz targets](#fuzz-targets).
+On the measurement machine, `go test` ran every package. The following table lists what each run reported. The function counts above include `TestMain` in `vibelangmapper` and in `vibelangfuzz`. `go test` runs `TestMain` as the package's setup and does not report it as a test, so `vibelangmapper` reports 349 results for 350 functions. The `vibelangfuzz` row is in [Fuzz targets](#fuzz-targets).
 
 | Package | Passed | Failed | Skipped | Notes |
 | --- | --- | --- | --- | --- |
@@ -243,7 +243,7 @@ The fuzz package was run at `76fe6af79134` with the compiler built from that com
 | --- | --- | --- | --- | --- | --- |
 | The 3 comparison targets, alone | 3 targets | 3 | 0 | 0 | 0 |
 | Every `Fuzz` target, stopped at 19 minutes | 162 targets | 160 | 2 | 0 | 764 targets, from `FuzzEditor` on |
-| Every `Test` function, stopped at 20 minutes | 447 functions | 439 | 3 | 5 | 1,358 functions |
+| Every `Test` function, stopped at 20 minutes | 447 functions | 439 | 3 | 5 | 1,357 functions |
 
 The 162 targets replayed 19,518 saved inputs: 19,370 passed, 37 failed, and 111 were skipped because they match a pending entry. The two failing targets are the following:
 
@@ -620,7 +620,7 @@ Each item below is a gap in the evidence on this page, with the section that mea
 - **The compiler and the specification disagree in known places.** 12 acceptance cases fail and 21 are pending ([Acceptance cases](#acceptance-cases)). The fuzz package holds 738 pending entries, each a known disagreement that the fuzzer skips instead of failing ([Fuzz targets](#fuzz-targets)).
 - **The fuzzer finds a compiler crash and a missing error.** `FuzzCompile` finds a slice-bounds crash in `scanner.GetTextOfNodeFromSourceText`, and `FuzzCatchResultOperand` finds 36 programs where a required `EK0502` error is missing ([Fuzz targets](#fuzz-targets)).
 - **Some compiler tests fail.** 9 Go test functions outside `vibelangfuzz` fail ([Go tests](#go-tests)), and 3 `Test` functions in `vibelangfuzz` fail ([Fuzz targets](#fuzz-targets)). `TestTableAccountsForEveryHook` in `vibelangfuzz/grammaradmission`, the first step of `scripts/build-vibelang.sh`, fails at `49a44436bb26`, so that script stops there. This page did not run that subpackage at `76fe6af79134`.
-- **Most fuzz targets were not replayed here.** 764 of the 926 targets in `vibelangfuzz`, 1,358 of its 1,805 `Test` functions, and its 4 subpackages did not run within the 20 minutes that each run had ([Fuzz targets](#fuzz-targets)).
+- **Most fuzz targets were not replayed here.** 764 of the 926 targets in `vibelangfuzz`, 1,357 of its 1,804 `Test` functions, and its 4 subpackages did not run within the 20 minutes that each run had ([Fuzz targets](#fuzz-targets)).
 - **Seed mode is not a fuzzing campaign.** The fuzz results replay saved inputs and generate no new programs. A target that passes its saved inputs can still fail on a program that nobody has generated.
 - **The formal models are not the compiler.** Each model is a hand-written description of one rule. A proof shows that the model has the property, not that the compiler implements the model ([Formal models](#formal-models)).
 - **The comparisons cover the programs that were written twice.** 429 twin cases and 198 stock-runner cases compare Vibe with Effect TypeScript. The other acceptance cases check Vibe output against expectations that their authors wrote ([Comparisons with stock TypeScript and Effect](#comparisons-with-stock-typescript-and-effect)).
