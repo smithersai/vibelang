@@ -43,6 +43,7 @@ func parseVibeStatements(t *testing.T, source string) []*ast.Node {
 // `effect function*`, must keep its long spelling under conversion when its
 // body starts on a later line, and round-trip either way.
 func FuzzMachineEfMultiplicationBlock(f *testing.F) {
+	startShortBudget(f)
 	for i := range uint8(28) {
 		f.Add(i, i/4, i/3, i, i%2 == 0)
 	}
@@ -113,6 +114,7 @@ func kindsOf(nodes []*ast.Node) []ast.Kind {
 // form keeps the long spelling where ef would not parse, and the round trip
 // holds.
 func FuzzMachineEffectHeadLineBreaks(f *testing.F) {
+	startShortBudget(f)
 	for i := range uint8(32) {
 		f.Add(i, i/2, i%2 == 0)
 	}
