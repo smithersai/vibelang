@@ -87,3 +87,22 @@ test("VIP-72 rule 1: without the layer nothing is journaled, and a journal that 
   )
   expect(result).toBe("labeled 3")
 })
+
+test("VIP-72 rule 1: a logged value with neither a JSON nor a string form never fails the step, and is journaled as a placeholder", async () => {
+  const store = Durable.makeMemoryStore()
+  const strange = Object.create(null) as { self?: unknown }
+  strange.self = strange
+  const Odd = Durable.workflow("logger#Odd", { payload: { id: Schema.String }, success: Schema.String })
+  const layer = Logger.journal.pipe(Layer.provideMerge(Odd.toLayer(() =>
+    Effect.logInfo("strange", strange).pipe(Effect.annotateLogs({ odd: strange }), Effect.as("done"))
+  ).pipe(Layer.provideMerge(Durable.layerStore(store)))))
+  const result = await Effect.runPromise(Odd.execute({ id: "o1" }).pipe(Effect.provide(layer)))
+  expect(result).toBe("done")
+  const run = await Effect.runPromise(Odd.executionId({ id: "o1" }))
+  const logs = (await history(store, run)).filter((entry) => entry.eventType === Logger.eventType)
+  expect(logs).toHaveLength(1)
+  const entry = logs[0]!.payload as Logger.Record
+  expect(entry.message[0]).toBe("strange")
+  expect(typeof entry.message[1]).toBe("string")
+  expect(typeof entry.annotations.odd).toBe("string")
+})

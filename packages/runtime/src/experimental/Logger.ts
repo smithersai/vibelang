@@ -56,7 +56,7 @@ export const eventType = "LogRecorded"
 export interface Record {
   /** Effect's log level: `Info`, `Warn`, `Error`, … */
   readonly level: string
-  /** The logged values, scrubbed. A value with no JSON form is its string. */
+  /** The logged values, scrubbed. A value with no JSON form is its string, or its tag when it has none. */
   readonly message: ReadonlyArray<unknown>
   /** The fiber's log annotations, scrubbed. */
   readonly annotations: { readonly [key: string]: unknown }
@@ -66,14 +66,28 @@ export interface Record {
   readonly at: number
 }
 
+// A value's string form, which never throws: an object with no usable
+// `toString` (a null prototype, say) is its tag, and failing that a placeholder.
+const stringForm = (value: unknown): string => {
+  try {
+    return String(value)
+  } catch {
+    try {
+      return Object.prototype.toString.call(value)
+    } catch {
+      return "[unprintable]"
+    }
+  }
+}
+
 const jsonForm = (value: unknown): unknown => {
-  if (value === undefined || typeof value === "function" || typeof value === "symbol") return String(value)
+  if (value === undefined || typeof value === "function" || typeof value === "symbol") return stringForm(value)
   if (typeof value === "bigint") return value.toString()
   try {
     const text = JSON.stringify(value)
-    return text === undefined ? String(value) : JSON.parse(text)
+    return text === undefined ? stringForm(value) : JSON.parse(text)
   } catch {
-    return String(value)
+    return stringForm(value)
   }
 }
 
@@ -110,7 +124,13 @@ const mirror = (store: Durable.Store) =>
   EffectLogger.make((options) => {
     const instance = Context.getOption(options.fiber.context, WorkflowEngine.WorkflowInstance)
     if (instance._tag === "None") return
-    const entry = record(options)
+    // Telemetry never fails the run: a record that cannot be made is dropped.
+    let entry: Record
+    try {
+      entry = record(options)
+    } catch {
+      return
+    }
     const append = store.append(instance.value.executionId, [{ eventType, payload: entry }], entry.at)
     // Telemetry never fails the run: a refused record is dropped.
     Effect.runFork(Effect.ignoreCause(append))
