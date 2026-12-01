@@ -13,18 +13,15 @@ A `schema database` declaration names your tables, and a `sql` template tagged w
 
 ```vibe
 // db.vibe
-export schema NoteId = brand string
-export schema UserId = brand string
-
 export schema Note {
-  readonly id: NoteId
-  readonly authorId: UserId
+  readonly id: string
+  readonly authorId: string
   readonly title: string
   readonly score: number
 }
 
 export schema User {
-  readonly id: UserId
+  readonly id: string
   readonly name: string
 }
 
@@ -38,7 +35,7 @@ export schema database AppDb (dialect: "sqlite", naming: "snake_case") {
   }
 }
 
-export effect function notesBy(authorId: UserId) {
+export effect function notesBy(authorId: string) {
   return try AppDb.sql`
     SELECT n.id, n.title, u.name AS authorName
     FROM notes n
@@ -48,24 +45,24 @@ export effect function notesBy(authorId: UserId) {
   `
 }
 
-export effect function findNote(id: NoteId) {
+export effect function findNote(id: string) {
   return try AppDb.sql.one`SELECT * FROM notes WHERE id = ${id}`
 }
 
-export effect function rename(id: NoteId, title: string) {
+export effect function rename(id: string, title: string) {
   return try AppDb.sql.oneOrFail`UPDATE notes SET title = ${title} WHERE id = ${id} RETURNING id, title`
 }
 
-export effect function titlesOf(ids: ReadonlyArray<NoteId>) {
+export effect function titlesOf(ids: ReadonlyArray<string>) {
   return try AppDb.sql`SELECT title FROM notes WHERE id IN ${AppDb.sql.in(ids)}`
 }
 ```
 
-Each table takes its columns from a `schema`, so a column's type is the field's type, brands included. `dialect` is `"postgres"`, `"sqlite"` or `"mysql"`. With `naming: "snake_case"` the SQL says `author_id` where the schema says `authorId`; without it the SQL uses the field names. The key clauses are recorded on `AppDb.constraints`. Queries do not read them yet.
+Each table takes its columns from a `schema`, so a column's type is the field's type. A branded field keeps its brand: a query cannot compare a note's id with a user's id when the two are different brands. `dialect` is `"postgres"`, `"sqlite"` or `"mysql"`. With `naming: "snake_case"` the SQL says `author_id` where the schema says `authorId`; without it the SQL uses the field names. The key clauses are recorded on `AppDb.constraints`. Queries do not read them yet.
 
 ## What a query returns
 
-`notesBy` returns `ReadonlyArray<{ readonly id: NoteId; readonly title: string; readonly authorName: string | null }>`. The row has one readonly property per selected column, named by its `AS` alias when it has one. `authorName` is `string | null` because `users` is the optional side of the `LEFT JOIN`. `RIGHT JOIN` and `FULL JOIN` widen their optional sides the same way.
+`notesBy` returns `ReadonlyArray<{ readonly id: string; readonly title: string; readonly authorName: string | null }>`. The row has one readonly property per selected column, named by its `AS` alias when it has one. `authorName` is `string | null` because `users` is the optional side of the `LEFT JOIN`. `RIGHT JOIN` and `FULL JOIN` widen their optional sides the same way.
 
 `COUNT(*)` is a `number`, `SUM`, `MIN`, `MAX` and `AVG` are nullable, and `COALESCE(a, b)` drops the `null` when a later argument cannot be null.
 
