@@ -736,3 +736,50 @@ const base = 1, group = 2
     (variable_declarator
       (identifier)
       (number))))
+
+================================================================================
+A type or a schema named brand stays a type (VIP-77)
+================================================================================
+
+interface Labelled { name: brand; alias: brand | null }
+schema Either { readonly value: brand | number; readonly plain: brand }
+schema Alias = brand
+schema Id = brand string
+
+--------------------------------------------------------------------------------
+
+(program
+  (interface_declaration
+    (type_identifier)
+    (interface_body
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (type_identifier)))
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (union_type
+            (type_identifier)
+            (literal_type
+              (null)))))))
+  (schema_declaration
+    (type_identifier)
+    (object_type
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (union_type
+            (type_identifier)
+            (predefined_type))))
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (type_identifier)))))
+  (schema_declaration
+    (type_identifier)
+    (type_identifier))
+  (schema_declaration
+    (type_identifier)
+    (schema_brand)
+    (predefined_type)))
