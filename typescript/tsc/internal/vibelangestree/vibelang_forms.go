@@ -152,12 +152,14 @@ func (c *converter) concurrentStatement(n *ast.Node) *obj {
 		set("body", c.convertChild(args[2], expression))
 }
 
-// concurrentHead keeps the lexical cells that shadow outer names in the
-// iterable, without exposing the generated jump that leaves them uninitialized.
-// That jump is runtime bookkeeping, not unreachable code in the source.
-func (c *converter) concurrentHead(n *ast.Node) *obj {
+// loopHead keeps the lexical cells that shadow outer names in the iterable of
+// a for concurrent loop, a for try loop or a native loop whose head the
+// parser lifted, without exposing the generated jump that leaves them
+// uninitialized. That jump is runtime bookkeeping, not unreachable code in
+// the source.
+func (c *converter) loopHead(n *ast.Node) *obj {
 	labeled := n.AsLabeledStatement()
-	if !synthesized(labeled.Label) || !strings.HasPrefix(labeled.Label.Text(), "$concurrentHead") || labeled.Statement.Kind != ast.KindBlock {
+	if !synthesized(labeled.Label) || !isLoopHeadLabel(labeled.Label.Text()) || labeled.Statement.Kind != ast.KindBlock {
 		return nil
 	}
 	var statements []*ast.Node
@@ -168,6 +170,13 @@ func (c *converter) concurrentHead(n *ast.Node) *obj {
 		statements = append(statements, statement)
 	}
 	return c.node(n, "BlockStatement").set("body", c.convertBodyExpressions(statements, labeled.Statement, n))
+}
+
+// isLoopHeadLabel reports whether the parser wrote the label around a loop's
+// head environment: $concurrentHead for a for concurrent loop, $doHead for a
+// for try loop and for a native loop with a lifted head.
+func isLoopHeadLabel(label string) bool {
+	return strings.HasPrefix(label, "$concurrentHead") || strings.HasPrefix(label, "$doHead")
 }
 
 // isProgramArrow reports whether n is an arrow function the parser wrote

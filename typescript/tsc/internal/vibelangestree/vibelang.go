@@ -227,7 +227,7 @@ func (c *converter) convertVibeStatementOrDecl(n *ast.Node, parent *ast.Node) (*
 }
 
 func (c *converter) convertVibeLabeled(n *ast.Node) (*obj, bool) {
-	if result := c.concurrentHead(n); result != nil {
+	if result := c.loopHead(n); result != nil {
 		return result, true
 	}
 	// Match arms leave a generated block with a labeled break. A single
