@@ -30,7 +30,14 @@ node dist/entry.js answer v3 staging yes      # a new process; the run parks on 
 node dist/entry.js answer v3 production yes   # result: released v3
 ```
 
-`bun run test` (after `bun run build`) does this with `SIGKILL` between the steps.
+An answer approves or declines a release, so nothing in it has a default. `answer` needs
+a version, `staging` or `production`, and `yes` or `no`, each spelled in full, and the
+release must be parked on that question. Anything else, such as `answer v3 production`,
+`answer v3 production yse` or an unknown command, prints the reason, records nothing,
+starts nothing and exits with status 1.
+
+`bun run test` (after `bun run build`) does this with `SIGKILL` between the steps, and
+checks that each refused answer leaves the same question pending.
 `APPROVAL_DIR` moves the directory.
 
 `bun run start` runs two durable releases in one process: `v1` approves both staging and
