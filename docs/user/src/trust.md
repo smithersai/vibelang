@@ -123,7 +123,7 @@ In the 12 failing cases, the case and the compiler disagree at this commit. This
 | Cases | How the case fails |
 | --- | --- |
 | `tooling-diag-severity-keys` and its `-options`, `-ownership`, and `-values` variants (4 cases) | The case source writes a type that ends in `!`. The compiler rejects that form with `TS17019`, so the case's own program does not compile. |
-| `plain-catch-result-try`, `smithers-flow-binding-nested-handler`, `tooling-config-prelude-off-imports`, `vip4-trusted-predicate-input` (4 cases) | The compiler reports `EK0401` for a call that can throw, such as `JSON.stringify` or `Effect.runSync`, in code that the case expects to compile without that error. |
+| `plain-catch-result-try`, `tooling-config-prelude-off-imports`, `vip4-trusted-predicate-input`, and the one case whose name ends in `flow-binding-nested-handler` (4 cases) | The compiler reports `EK0401` for a call that can throw, such as `JSON.stringify` or `Effect.runSync`, in code that the case expects to compile without that error. |
 | `never-stored.fail` | The case expects five `EK1012` errors and three `EK4834` warnings. The compiler reports one `TS17019` error for a trailing `!` in the source and stops. |
 | `vip79-defer-sync-throws.fail` | The case expects two `EK7903` errors and two `EK0403` errors. The compiler reports only the two `EK0403` errors. |
 | `match-and-not-cover-nothing.fail` | The compiler reports the five expected `EK4701` errors. It reports the sixth diagnostic, `TS2367`, at column 10 where the case expects column 50. |
@@ -135,7 +135,7 @@ The 21 pending cases are expected failures with a named reason. Most of them nam
 # The 12 failing cases, alone (run from typescript/, after the setup steps)
 EFFECT_NODE_MODULES=$PWD/../experiments/node_modules VIBELANG_RUNTIME=$PWD/../packages/runtime \
   node vibelang/harness.mjs --verbose tooling-diag-severity-keys plain-catch-result-try \
-  smithers-flow-binding-nested-handler tooling-config-prelude-off-imports vip4-trusted-predicate-input \
+  flow-binding-nested-handler tooling-config-prelude-off-imports vip4-trusted-predicate-input \
   never-stored.fail vip79-defer-sync-throws.fail match-and-not-cover-nothing.fail experimental-test-record
 ```
 
@@ -555,7 +555,7 @@ git show 392251d5ed8a:docs/user/migrations/foldkit.md
 - **No fork has continuous integration on the measured commit.** For each of the four commits in the first table, GitHub reports 0 check runs, 0 commit statuses, and 0 workflow runs, and each fork has 0 workflow runs on its `vibe-alpha` branch. The results come from runs in a container, not from a service that a reader can inspect.
 - **Browser and cloud tests were not run.** The Foldkit record states that its Playwright suite was not run. The Alchemy record states that suites that need cloud credentials were not run.
 - **Many blockers were closed without a fix.** Each project has a tracking issue in `smithersai/vibelang` whose sub-issues are the blockers and bugs that the conversion found. On December 1, 2026, every sub-issue was closed: for Alchemy (issue 16), 21 as completed and 39 as not planned; for Foldkit (issue 17), 11 and 3; for opencode (issue 18), 19 and 10; for t3code (issue 19), 38 and 45. An issue closed as not planned was not fixed.
-- **The conversions are forks.** Each lives in a repository of the `smithersai` organization. This page does not claim that an upstream project uses Vibe.
+- **The conversions are forks.** Each lives in the fork repository that the first table names. This page does not claim that an upstream project uses Vibe.
 
 ### Migrations in this repository
 
@@ -566,7 +566,7 @@ Two examples hold a small converted program beside its Effect TypeScript origina
 
 In the run described under [Example projects](#example-projects), both suites passed: 10 tests for `foldkit-app` and 4 tests for `alchemy-stack`.
 
-The migrate flow, the tool that converted the four projects, has a test corpus of 429 files in `.smithers/flows/migrate/test/corpus`. Each file records one situation that a conversion met, such as a bundler alias or a source-extension allowlist, and a test of the flow replays it. 410 of the files are named for the project that they came from: 122 from opencode, 96 from t3code, 67 from Alchemy, 66 from Foldkit, and 59 from Smithers. The other 19 have names that start with no project, such as `setup-compile-layout.json`. The corpus tests the conversion tool. It does not test the converted projects, and this page did not run the flow's tests.
+The migrate flow, the tool that converted the four projects, has a test corpus of 429 files in its `flows/migrate/test/corpus` directory, which the `find` commands below locate. Each file records one situation that a conversion met, such as a bundler alias or a source-extension allowlist, and a test of the flow replays it. 410 of the files are named for the project that they came from: 122 from opencode, 96 from t3code, 67 from Alchemy, 66 from Foldkit, and 59 from the flow tool's own projects. The other 19 have names that start with no project, such as `setup-compile-layout.json`. The corpus tests the conversion tool. It does not test the converted projects, and this page did not run the flow's tests.
 
 ### Commands
 
@@ -593,7 +593,7 @@ find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modu
 find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modules/*' \
   | sed -E 's#.*/##; s/-.*//' | sort | uniq -c | sort -rn | head -5
 find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modules/*' \
-  | sed -E 's#.*/##' | grep -cvE '^(opencode|t3code|alchemy|foldkit|smithers)-'
+  | sed -E 's#.*/##; s/-.*//' | sort | uniq -c | sort -rn | tail -n +6 | awk '{s+=$1} END {print s}'
 ```
 
 `trust-counts.mjs fork` prints one JSON object: `vibeFiles`, `vibeLines`, `converted`, `deletedWithoutVibe`, and `effectTypeScriptSources` are the table's columns. It skips `node_modules`, `.repos`, `repos`, `submodules`, and `.vibelang-toolchain` directories.
