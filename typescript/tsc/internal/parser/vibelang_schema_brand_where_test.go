@@ -53,7 +53,7 @@ export schema User {
 		`Schema.Number.pipe(Schema.check(Schema.isBetween({ minimum: 0, maximum: 1.5 })))`,
 		`Schema.Number.pipe(Schema.check(Schema.isBetween({ minimum: -10.5, maximum: 10.5 })))`,
 		`Schema.String.pipe(Schema.check(Schema.isPattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)), Schema.brand("Email"))`,
-		`Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-z0-9-]+$/), Schema.makeFilter((s) => s.length <= 64)))`,
+		`Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-z0-9-]+$/)), Schema.check(Schema.makeFilter((s) => s.length <= 64)))`,
 		`Schema.brand("User.id")`,
 		`Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 0, maximum: 150 })))`,
 		`Schema.optional(Schema.String.pipe(Schema.check(Schema.makeFilter((s) => s.length <= 500))))`,
