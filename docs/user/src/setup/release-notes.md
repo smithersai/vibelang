@@ -6,6 +6,25 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 ## 0.0.16 (unreleased)
 
+### Guides for durable workflows and agents
+
+- **Durable workflows guide:** [Durable workflows](../vibelang-features/122-durable-workflows.md) is a new guide to `task` and `workflow`: durable values, retries, timers, signals and human answers, resuming after a crash, the plan the compiler derives, and inspecting a run. Every sample on the page compiles, and the runnable ones show their real output. The page names the one switch the feature needs, `"vibe": { "experimental": ["builtins"] }`.
+- **Build agents guide:** [Build agents](../vibelang-features/123-building-agents.md) is a new guide to `Experimental.Model`, `Agent`, `Tools`, `McpClient` and `Memory`, capabilities and secrets, and evals with `*.eval.vibe` files and `vibelang eval`, with one worked agent example.
+
+### Reference pages for every accepted feature
+
+- **Language features:** New pages document [`schema data`](../vibelang-features/124-schema-data.md) (VIP-74), [tagged `catch`](../vibelang-features/125-tagged-catch.md) (VIP-75), [`schema service` and worker imports](../vibelang-features/126-schema-services-and-workers.md) (VIP-57), and [`// @vibe` in `.ts` files](../vibelang-features/127-vibe-in-ts-files.md) (VIP-42). [Spec functions and proofs](../vibelang-features/121-proofs.md) (VIP-43) is brought up to date.
+- **Standard library modules:** New pages document [`Experimental.Otlp`](../vibelang-features/128-observability.md) (VIP-72), [`Experimental.Sandbox`](../vibelang-features/129-sandboxes.md) (VIP-67), [`Experimental.Test`](../vibelang-features/130-testing-agentic-programs.md) (VIP-71), and [`Experimental.Patterns` and `PACKAGE.vibe`](../vibelang-features/131-patterns-and-package-vibe.md) (VIP-73). The [`Experimental.Fuzz`](../vibelang-features/120-fuzzing.md) page (VIP-70) is brought up to date.
+- **TypeScript consumer example:** The onboarding and "Why Effect" pages now show a TypeScript file that imports and uses a Vibe domain model.
+- **Reproducible token counts:** The token benchmark publishes counts for 30 reference programs, with the script that regenerates them.
+- **Known limitations page removed:** Every limitation that the page listed is closed, so the page is gone. See the first entry under "Bugs fixed since 0.0.15".
+- **For teams:** [VibeLang for your team](../business.md) describes how to book a technical scoping call.
+
+### Site
+
+- **The site follows `main`:** `vibelang.sh` is deployed on each landing on `main`, so the published docs match the released line.
+- **Homepage wordmark:** The homepage now paints the full wordmark.
+
 ### Bugs fixed since 0.0.15
 
 ## 0.0.15
