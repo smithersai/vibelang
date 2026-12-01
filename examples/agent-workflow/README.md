@@ -75,8 +75,8 @@ status 1. `journal` ends with a `waiting:` line for each wait the run is parked 
 1. inside the timer, after the journal recorded its wake time. The timer is an hour
    long, so it cannot fire before the kill; the test then reads the store and checks
    that the timer is open and `Draft` has not started. The process that recovers the
-   run has its clock moved forward to one second before the wake time
-   (`AGENT_WORKFLOW_CLOCK_SKEW_MS`);
+   run, and each one after it, has its clock moved forward to one second before the
+   wake time (`AGENT_WORKFLOW_CLOCK_SKEW_MS`);
 2. on the signal wait;
 3. inside `Publish`, after the publication was written and before the task returned
    (`AGENT_WORKFLOW_FAULT=after-publish` stalls the task there).
