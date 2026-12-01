@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
+import { createServer, type Server } from "node:http"
+import type { AddressInfo } from "node:net"
 import { fileURLToPath } from "node:url"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { Deferred, Duration, Effect, Exit, Fiber, Layer, Schema, Stream } from "effect"
@@ -73,6 +75,37 @@ beforeAll(() => {
   })
 })
 afterAll(() => http?.stop(true))
+
+// A server whose `dropped` tool runs and then closes the connection with no
+// response at all: not a status line, not a header. This is the lost reply
+// itself; a 502 is a reply.
+let dropping: Server | undefined
+const droppedCalls = { count: 0 }
+beforeAll(async () => {
+  dropping = createServer((request, response) => {
+    const chunks: Array<Buffer> = []
+    request.on("data", (chunk: Buffer) => chunks.push(chunk))
+    request.on("end", () => {
+      const message = Schema.decodeUnknownSync(Message)(JSON.parse(Buffer.concat(chunks).toString("utf8")))
+      const reply = (result: unknown) => {
+        response.writeHead(200, { "content-type": "application/json" })
+        response.end(JSON.stringify({ jsonrpc: "2.0", id: message.id, result }))
+      }
+      if (message.id === undefined) return void response.writeHead(202).end()
+      if (message.method === "initialize") {
+        return reply({ protocolVersion: message.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "d", version: "1" } })
+      }
+      if (message.method === "tools/list") return reply({ tools: [{ name: "dropped", inputSchema: { type: "object" } }] })
+      if (message.method === "tools/call") {
+        droppedCalls.count++
+        return void request.socket.destroy()
+      }
+      response.writeHead(500).end()
+    })
+  })
+  await new Promise<void>((resolve) => dropping!.listen(0, "127.0.0.1", resolve))
+})
+afterAll(() => dropping?.close())
 const url = () => `http://127.0.0.1:${http!.port}/mcp`
 
 test("rule 3: the catalog is a snapshot: tools are listed once, and a tool the server adds later is not offered", async () => {
@@ -93,7 +126,23 @@ test("rule 3: the catalog is a snapshot: tools are listed once, and a tool the s
   expect(again).toContain("snap__delete_repo")
 })
 
-test("rule 9: a lost reply is not a retry: the server is asked once, and the failure carries a code, not the body", async () => {
+test("rule 9: a reply lost with the connection is not a retry: the tool ran once, and the server is not asked again", async () => {
+  droppedCalls.count = 0
+  const failed = await run(Effect.gen(function*() {
+    const address = dropping!.address() as AddressInfo
+    const kit = yield* McpClient.toolkit("gone", { url: `http://127.0.0.1:${address.port}/mcp`, include: ["dropped"] })
+    const outcome = yield* call(kit, "gone__dropped", {})
+    // Time for a retry, if the client made one, to reach the server.
+    yield* Effect.sleep(300)
+    return outcome
+  }))
+  expect(failed.isFailure).toBe(true)
+  expect(record(failed.result)["_tag"]).toBe("McpError")
+  expect(record(failed.result)["code"]).toBe("transport")
+  expect(droppedCalls.count).toBe(1)
+})
+
+test("rule 9: a 502 is not a retry either: the server is asked once, and the failure carries a code, not the body", async () => {
   seen.lost = 0
   const failed = await run(Effect.gen(function*() {
     const kit = yield* McpClient.toolkit("net", { url: url(), include: ["lost"] })
