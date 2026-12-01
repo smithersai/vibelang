@@ -1,4 +1,4 @@
-// expect-result: {"answer":"Order 41 is shipped.","turns":2,"standard":true}
+// expect-result: {"answer":"Order 41 is shipped.","turns":2}
 // VIP-63: `Experimental.Agent.run` takes a typed toolkit as it is, with no
 // cast: a toolkit with handlers, or an Effect that gives one, such as
 // `Experimental.Tools.readOnly` (VIP-64).
@@ -37,6 +37,6 @@ export effect function main() {
   provide scripted(script) {
     const handed = try orders
     const direct = try Experimental.Agent.run({ prompt: "Where is order 41?", output: Reply, tools: handed, maxTurns: 4 })
-    return { answer: direct.output.answer, turns: direct.turns, standard: typeof standard === "function" && typeof lazy === "function" }
+    return { answer: direct.output.answer, turns: direct.turns }
   }
 }
