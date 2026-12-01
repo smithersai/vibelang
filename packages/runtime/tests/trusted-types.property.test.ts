@@ -99,6 +99,49 @@ test("trusted: accepts a union of callables exactly when every alternative is a 
   expect({ wronglyAccepted, wronglyRejected }, result.output.slice(0, 4000)).toEqual({ wronglyAccepted: [], wronglyRejected: [] })
 }, 120_000)
 
+// An overloaded callable: `F extends (...) => infer R` reads its last call
+// signature alone, so an asynchronous signature declared ahead of a
+// synchronous one passed, and the trusted value returned a Promise.
+const overloads = fc.record({
+  signatures: fc.array(
+    fc.oneof(
+      { weight: 4, arbitrary: syncResult.map((type) => ({ kind: "sync" as Kind, type })) },
+      { weight: 1, arbitrary: asyncResult.map((type) => ({ kind: "async" as Kind, type })) }
+    ),
+    { minLength: 1, maxLength: 13 }
+  ),
+  generic: fc.boolean(),
+  explicit: fc.boolean(),
+})
+
+test("trusted: accepts an overloaded function exactly when every call signature is synchronous, in any order", () => {
+  const samples = fc.sample(overloads, { seed: 0x0ae7104d, numRuns: 300 })
+  const header = 'import { type Effect } from "effect"\nimport { trusted } from "vibelang-runtime"\n'
+  const headerLines = header.split("\n").length - 1
+  const expected = new Set<number>()
+  const rows = samples.map((sample, index) => {
+    // Each signature takes its own literal, so no two are alike. More than
+    // ten cannot all be read, and the function is rejected as unread.
+    const members = sample.signatures.map((each, at) =>
+      sample.generic && at === 0 ? `<T>(tag: ${at}, value: T): ${each.type}` : `(tag: ${at}): ${each.type}`)
+    if (sample.signatures.some((each) => each.kind !== "sync") || sample.signatures.length > 10) expected.add(headerLines + index + 1)
+    const call = sample.explicit ? `trusted<O${index}, readonly []>(o${index}, [])` : `trusted(o${index}, [])`
+    return `type O${index} = { ${members.join("; ")} }; declare const o${index}: O${index}; export const t${index} = ${call}`
+  })
+  const mixed = samples.filter((sample) =>
+    sample.signatures.some((each) => each.kind === "sync") && sample.signatures.some((each) => each.kind === "async"))
+  // The defect this pins, in both declaration orders: an asynchronous
+  // signature first with a synchronous one last, and the reverse.
+  expect(mixed.some((sample) => sample.signatures[0].kind === "async" && sample.signatures.at(-1)?.kind === "sync")).toBe(true)
+  expect(mixed.some((sample) => sample.signatures[0].kind === "sync" && sample.signatures.at(-1)?.kind === "async")).toBe(true)
+  expect(samples.filter((sample) => sample.signatures.length > 1 && sample.signatures.length <= 10 &&
+    sample.signatures.every((each) => each.kind === "sync")).length).toBeGreaterThan(40)
+  const result = typecheck(header + rows.join("\n") + "\n")
+  const wronglyAccepted = [...expected].filter((line) => !result.lines.has(line)).map((line) => rows[line - headerLines - 1])
+  const wronglyRejected = [...result.lines].filter((line) => !expected.has(line)).map((line) => rows[line - headerLines - 1])
+  expect({ wronglyAccepted, wronglyRejected }, result.output.slice(0, 4000)).toEqual({ wronglyAccepted: [], wronglyRejected: [] })
+}, 120_000)
+
 test("trusted: a generic impl keeps its type parameters, and a generic predicate narrows (type-checked)", () => {
   const source = `import { trusted } from "vibelang-runtime"
 function isOf<T>(value: unknown, sample: T): value is T { return typeof value === typeof sample }
@@ -117,6 +160,13 @@ declare const either: (() => number) | (() => Promise<number>)
 trusted(either, [])
 // @ts-expect-error and so it is when the union is a type argument
 trusted<(() => number) | (() => Promise<number>), readonly []>(either, [])
+declare const overloaded: { (x: string): Promise<number>; (x: number): number }
+// @ts-expect-error an asynchronous call signature ahead of a synchronous one
+trusted(overloaded, [])
+// @ts-expect-error and as a type argument
+trusted<{ (x: string): Promise<number>; (x: number): number }, readonly []>(overloaded, [])
+declare const parse: { (x: string): number; (x: number): string }
+export const parsed: string = trusted(parse, [])(1)
 `
   const result = typecheck(source)
   expect(result.status, result.output + source).toBe(0)

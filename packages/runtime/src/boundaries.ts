@@ -54,9 +54,36 @@ export type Trusted<F, Errors extends ReadonlyArray<FailureClass<unknown>>> = F 
 // whose parameters carry no annotation, which needs that contextual signature.
 // Both test the whole F at once ([F], which does not distribute over a
 // union) and then the union of every alternative's result: one alternative
-// that returns a Promise, or is no function, rejects the union.
+// that returns a Promise, or is no function, rejects the union. So does one
+// call signature of an overloaded function, wherever it is declared.
 type TrustedCallable = (...args: ReadonlyArray<never>) => unknown
-type TrustedResult<F> = F extends (...args: ReadonlyArray<never>) => infer R ? R : never
+// TrustedResult reads the result of every call signature. `F extends (...) =>
+// infer R` reads an overloaded F's last signature alone, so an overload that
+// returns a Promise ahead of a synchronous one would pass. A pattern of
+// several signatures that share one `infer R` collects each result; a shorter
+// F fills the pattern's leading signatures from its first one. TypeScript
+// drops the signatures of an F longer than the pattern, so the first two
+// pattern signatures infer their own parameters and results: they agree when
+// F has at most ten signatures (both read its first) and differ when it has
+// more, and such an F counts as asynchronous, because some of its signatures
+// were never read. Wrap it in a function with one signature. The inferred
+// parameters need their array constraint: without it TypeScript fails to
+// match a readonly rest parameter, as Parameters<F> does.
+type TrustedUnread = PromiseLike<never>
+type TrustedRest = ReadonlyArray<never>
+type TrustedResult<F> = F extends {
+  (...args: infer A0 extends ReadonlyArray<unknown>): infer R0
+  (...args: infer A1 extends ReadonlyArray<unknown>): infer R1
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+  (...args: TrustedRest): infer R
+} ? ([A0, R0] extends [A1, R1] ? ([A1, R1] extends [A0, R0] ? R0 | R : TrustedUnread) : TrustedUnread) : TrustedUnread
 type TrustedSync<R> = Extract<R, PromiseLike<unknown> | Effect.Effect<unknown, unknown, unknown>> extends never ? unknown : never
 /**
  * D514: the type of `trusted` itself, exported so that the entry modules'
