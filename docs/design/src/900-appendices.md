@@ -132,7 +132,7 @@ task is 1;
 | `provide` | at a statement start when a valid [ProvideStatement](#providestatement) head parses, or bounded recovery relaxes only line breaks immediately before/after top-level provider commas; the ordinary provider grammar, no break after `provide` and same-line final `{` still apply; otherwise an identifier | [Services](005-services.md#provide-blocks) |
 | `match`, `when`, `is`, `and`, `or`, `not` | as TC39's pattern-matching proposal says; where both parses exist, prefix `not` wins syntactically over a member/extractor rooted at an identifier `not`, before early errors and without consulting bindings | [Pattern matching](004-match.md) |
 
-Accepted [VIP-43](../vips/0043-theorems.md) adds `theorem`, `spec` and `proof`, with the productions under [VIP-43 productions](#vip-43-productions). The compiler implements `spec` and `proof`; it does not implement `theorem` yet, so it reads that word as an identifier.
+Accepted [VIP-43](../vips/0043-theorems.md) adds `theorem`, `spec` and `proof`, with the productions under [VIP-43 productions](#vip-43-productions). The compiler implements all three.
 
 `try` and `catch` are reserved words already; VibeLang gives them expression forms under `[+Effect]`. At the start of a statement, `try` followed by `{`, on the same line or not, is TypeScript's `try` statement, as in JavaScript.
 
@@ -1044,7 +1044,7 @@ The operand and parent positions follow `UnaryExpression`; `throw` in statement 
 
 ### VIP-43 productions
 
-These productions belong to accepted [VIP-43](../vips/0043-theorems.md), whose `TheoremDeclaration` is not implemented yet; [Appendix F](#syntax) gives their rules. A `TheoremDeclaration` or `SpecFunctionDeclaration` starts where a TypeScript declaration can start: a `StatementListItem`, or after `export`, `export default`, `declare` or `effect` on the same line, which parse and are then rule 4302. A `ProofBlock` is recognized where a `Statement` can start and is valid only as a `StatementListItem`, as a `let` declaration is. Anywhere else the three words are identifiers.
+These productions belong to accepted [VIP-43](../vips/0043-theorems.md), which the compiler implements; [Appendix F](#syntax) gives their rules. A `TheoremDeclaration` or `SpecFunctionDeclaration` starts where a TypeScript declaration can start: a `StatementListItem`, or after `export`, `export default`, `declare` or `effect` on the same line, which parse and are then rule 4302. A `ProofBlock` is recognized where a `Statement` can start and is valid only as a `StatementListItem`, as a `let` declaration is. Anywhere else the three words are identifiers.
 
 #### TheoremDeclaration
 
