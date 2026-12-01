@@ -19,6 +19,7 @@
  */
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
+import * as Semaphore from "effect/Semaphore"
 import type { SqlClient } from "effect/sql"
 import type { MemoryError, Namespace, SearchRow } from "../Memory.js"
 import type { Fail } from "./memoryStore.js"
@@ -61,6 +62,15 @@ const sqliteSetup = [
   `INSERT INTO memory_notes_fts (rowid, body) SELECT rowid, text FROM memory_notes`
 ]
 
+// SQLite's answer to `CREATE VIRTUAL TABLE ... USING fts5` without FTS5.
+const noModule = (cause: unknown): boolean => {
+  for (let current = cause, depth = 0; current !== undefined && current !== null && depth < 8; depth++) {
+    if (/no such module:\s*fts5/i.test(String((current as { readonly message?: unknown }).message ?? current))) return true
+    current = (current as { readonly cause?: unknown }).cause
+  }
+  return false
+}
+
 const live = `notes.status = 'accepted' AND NOT EXISTS (
   SELECT 1 FROM memory_note_supersedes edges
   JOIN memory_notes superseder ON superseder.id = edges.superseder_id
@@ -77,15 +87,26 @@ export const make = (
   text: (value: string) => string
 ) => {
   const disabled = (why: string) => fail("fts_not_enabled", `full-text recall is not available: ${why}`)
-  // Created once per store, in one transaction, so a crash leaves either no
-  // index or a whole one.
-  const sqliteReady = Effect.runSync(Effect.cached(
-    sql.withTransaction(Effect.gen(function*() {
-      const found = yield* sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = ${"memory_facts_fts"}`
-      if (found.length > 0) return
-      for (const statement of sqliteSetup) yield* sql.unsafe(statement)
-    })).pipe(Effect.mapError((cause) => disabled(`this SQLite has no FTS5 (${String(cause)})`)))
-  ))
+  // Created in one transaction, so a crash leaves either no index or a whole
+  // one. Only a finished setup is remembered: a setup that failed, because
+  // another writer held the database past the busy timeout, runs again on the
+  // next search. One setup runs at a time.
+  let ready = false
+  const setup = Semaphore.makeUnsafe(1)
+  const sqliteReady = Effect.suspend(() =>
+    ready ? Effect.void : setup.withPermits(1)(Effect.suspend(() =>
+      ready ? Effect.void : sql.withTransaction(Effect.gen(function*() {
+        const found = yield* sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = ${"memory_facts_fts"}`
+        if (found.length > 0) return
+        for (const statement of sqliteSetup) yield* sql.unsafe(statement)
+      })).pipe(
+        Effect.tap(() => Effect.sync(() => { ready = true })),
+        // Only a SQLite built without the module has no full-text search;
+        // any other failure is the database's own, and is passed on.
+        Effect.mapError((cause): unknown => noModule(cause) ? disabled("this SQLite has no FTS5") : cause)
+      )
+    ))
+  )
 
   const rows = (hits: ReadonlyArray<Hit>, read: (value: string) => string) =>
     hits.map((hit): SearchRow & { readonly score: number } => ({
