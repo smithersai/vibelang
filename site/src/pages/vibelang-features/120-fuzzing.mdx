@@ -5,7 +5,7 @@ description: "Experimental.Fuzz.run generates inputs from a schema, keeps the in
 
 # Fuzzing with Experimental.Fuzz
 
-> **Experimental.** `Experimental.Fuzz` and `Experimental.FuzzSimulation` need `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json` or `vibe.config.json`. Without it, the compiler reports `EK3013`. A release can change or remove them.
+> **Experimental.** `Experimental.Fuzz` and `Experimental.FuzzSimulation` need `{ "vibe": { "experimental": ["builtins"] } }` in `tsconfig.json` or `vibe.config.json`. Both files take the same `"vibe"` object. Without it, the compiler reports `EK3013`. A release can change or remove them.
 
 `Experimental.Fuzz.run` generates inputs from a schema, keeps the inputs that produce feedback it has not seen, mutates them, and reports shrunk, replayable failures. With `Experimental.FuzzSimulation.execution()`, it also controls fiber interleaving and virtual timers, so it finds, shrinks and replays races and deadlocks. Both modules are in scope with no import. TypeScript imports them from `vibelang-runtime/experimental/Fuzz` and `vibelang-runtime/experimental/FuzzSimulation`. They need no layer.
 

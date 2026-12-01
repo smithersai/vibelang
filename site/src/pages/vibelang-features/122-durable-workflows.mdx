@@ -5,7 +5,7 @@ description: "A durable workflow is a function whose progress is saved after eve
 
 # Durable workflows
 
-> **Experimental.** `task`, `workflow`, `Experimental.Durable` and `Experimental.Human` need `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json` or `vibe.config.json`. Without it, the compiler reports `EK3013`. A release can change or remove them.
+> **Experimental.** `task`, `workflow`, `Experimental.Durable` and `Experimental.Human` need `{ "vibe": { "experimental": ["builtins"] } }` in `tsconfig.json` or `vibe.config.json`. Both files take the same `"vibe"` object. Without it, the compiler reports `EK3013`. A release can change or remove them.
 
 A durable workflow is a function whose progress is saved after every step. If the process stops part way, because it crashed, was deployed over, or was killed, the next process continues the run from the last finished step. Finished steps do not run again. Use a workflow for work that takes longer than one process can be trusted to live: an agent run with many model calls, a release that waits a day for an approval, or an order that charges a card and then ships.
 
@@ -23,7 +23,7 @@ Add the `experimental` setting to the `"vibe"` section of `tsconfig.json`:
 }
 ```
 
-A project that keeps its Vibe settings in `vibe.config.json` uses `{ "experimental": ["builtins"] }` there. This one setting is the only switch that workflows need. The engine is part of `vibelang-runtime`, which every Vibe project already installs.
+A project that keeps its settings in `vibe.config.json` adds the same `"vibe"` object there: `{ "vibe": { "experimental": ["builtins"] } }`. An `experimental` key at the root of either file has no effect, and the compiler still reports `EK3013`. This one setting is the only switch that workflows need. The engine is part of `vibelang-runtime`, which every Vibe project already installs.
 
 ## Write your first workflow
 
@@ -64,7 +64,8 @@ export effect function main() {
     try Console.log(again.join(", "))
   }
 }
-// Run in an effect function: try main()
+
+await runPromise(main())
 // Output: fetching acme/app
 // Output: #1 bug, #2 docs
 // Output: #1 bug, #2 docs
@@ -75,9 +76,10 @@ Read the program from the top:
 - `effect call(...)` is the body of a task or workflow. `effect` marks a function that returns a description of work instead of running at once, and `try` runs such a function and gives you its result. Inside a workflow, each `try` of a task is one recorded step.
 - `ReadonlyArray<Issue>!string` is the task's return type: it succeeds with an array of `Issue` or fails with a `string`. `throw` fails the task with a typed error.
 - `provide ... { }` supplies what the block needs. `Triage.layer` is the workflow with its tasks, and `Experimental.Durable.memory` is an engine that keeps runs in this process's memory.
+- `await runPromise(main())` starts the program. The top level of a module is ordinary code, where `try` is not available, so `runPromise` runs the function and `await` waits for it. Declaring `main` does not call it.
 - `fetching acme/app` prints once. The second `Triage("acme/app")` has equal input, so it joins the finished run and returns the recorded result. No task runs again.
 
-To run a `.vibe` file from a terminal, call the entry function at the top level and use `vibe run`:
+To run the program, save it as `src/main.vibe` and use `vibe run`:
 
 ```sh
 vibe run src/main.vibe
@@ -204,7 +206,7 @@ export effect function main() {
 // Output: answer to why
 ```
 
-The delay before attempt `n` is `initialMs * factor ** (n - 2)`, capped at `maxMs`. Each attempt is its own journaled step, so a restart neither loses nor repeats a retry. `maxAttempts` bounds the number of attempts and `expirationMs` bounds the total delay. A policy with neither bound draws the warning `EK5509`.
+The delay before attempt `n` is `initialMs * factor ** (n - 2)`, capped at `maxMs`. Each attempt is its own journaled step. After a restart, the engine replays every attempt that the journal finished, with its result or its failure, and continues with the next attempt. An attempt that a crash interrupts before its `StepCompleted` entry runs again. If that attempt already sent a payment, the repeat sends it a second time, so a task with an outside effect needs an idempotency key even when it has a retry policy. See [Make a task safe to repeat](#make-a-task-safe-to-repeat). `maxAttempts` bounds the number of attempts and `expirationMs` bounds the total delay. A policy with neither bound draws the warning `EK5509`.
 
 ## Wait without holding a process
 
@@ -417,7 +419,9 @@ export effect function main() {
 // Output: WriteDraft: sealed
 ```
 
-The plan lists tasks, not the order or the conditions under which they run. When a run starts, the engine journals a digest of the workflow's plan. A resume under code whose plan differs stops with `Experimental.Durable.PlanChanged`, so a deploy that changes a workflow's steps cannot continue an old run on the changed steps. Start a new run instead.
+The plan lists tasks, not the order or the conditions under which they run. When a run starts, the engine journals a digest of the workflow's plan. A resume under code whose plan has a different digest stops with `Experimental.Durable.PlanChanged`. To continue the work under the changed plan, start a new run.
+
+The digest covers the plan and nothing else. A change that keeps the same tasks, such as swapping the order of two calls or moving a call into a different branch, keeps the digest. `PlanChanged` does not stop the resume of an old run under such a change. Before you deploy a change to a workflow's order or conditions, let the runs that are in flight finish.
 
 > **Not in this release.** [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) specifies a plan that includes the order of steps, branches and waits, compiled from the workflow body. This release derives the task list only.
 
@@ -542,7 +546,6 @@ effect function parkedOn(run: string, reason: string) {
 export effect function main() {
   provide Layer.provideMerge(AgentRun.layer, Experimental.Durable.memory) {
     const handle = try Experimental.Durable.spawn(AgentRun, { goal: "ship the alpha", cooldownMs: 200 })
-    try parkedOn(handle.id, "timer")
     try parkedOn(handle.id, "event")
     try handle.send(reviewed, { reviewer: "ada", approved: true })
     try Console.log(`result: ${try handle.result}`)
@@ -552,7 +555,6 @@ export effect function main() {
 // Output:   outline: ship the alpha
 // Output:   research: rate limited
 // Output:   research: 3 sections
-// Output: waiting: timer
 // Output:   draft: written
 // Output: waiting: event
 // Output:   publish: approved by ada

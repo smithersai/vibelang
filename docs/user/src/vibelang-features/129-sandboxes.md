@@ -126,7 +126,7 @@ A job keeps its state on the machine under `$TMPDIR/vibe-sandbox-jobs/<key>`, so
 
 ## Test with a fixed machine
 
-For a unit test, describe the machine instead of provisioning one. `Experimental.Test.host({ files, commands })` provides the same three services from fixed files and scripted commands. `Experimental.Test` needs `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json` or `vibe.config.json`. Without it, the compiler reports `EK3013`.
+For a unit test, describe the machine instead of provisioning one. `Experimental.Test.host({ files, commands })` provides the same three services from fixed files and scripted commands. `Experimental.Test` needs `{ "vibe": { "experimental": ["builtins"] } }` in `tsconfig.json` or `vibe.config.json`. Both files take the same `"vibe"` object. Without it, the compiler reports `EK3013`.
 
 ```vibe
 // experimental: builtins
