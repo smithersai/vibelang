@@ -524,6 +524,58 @@ try {
     assert(location.range.start.line === lineOf("src/main.vibe", "function lookup"), `line ${location.range.start.line}`)
   })
 
+  // VIP-74, 75, 77, 78 and 79: the declarations and statements of
+  // src/alpha-forms.vibe answer as the Effect values they lower to.
+  await check("diagnostics: alpha-forms.vibe, with schema data, brand, where, api, defer and a tagged catch, checks clean", async () => {
+    open("src/alpha-forms.vibe", "vibe")
+    const items = await diagnostics("src/alpha-forms.vibe")
+    assert(items.length === 0, `expected none, got ${JSON.stringify(items.map((d) => d.message))}`)
+  })
+
+  await check("hover: a brand, a where schema, a schema data, an api and a deferred call show their types", async () => {
+    const relative = "src/alpha-forms.vibe"
+    const brand = await hover(relative, "find(id: NoteId)", { offset: 9 })
+    assert(brand.includes("NoteId") && brand.includes("Brand<\"NoteId\">"), `brand ${JSON.stringify(brand)}`)
+    const refined = await hover(relative, "Port.make")
+    assert(refined.includes("const Port: Int"), `where ${JSON.stringify(refined)}`)
+    const union = await hover(relative, "Shape.cases")
+    assert(union.includes("const Shape") && union.includes("TaggedUnion") && union.includes("Circle"), `schema data ${JSON.stringify(union)}`)
+    const api = await hover(relative, "NotesApi.identifier")
+    assert(api.includes("const NotesApi") && api.includes("HttpApi"), `api ${JSON.stringify(api)}`)
+    const deferred = await hover(relative, "close()", { nth: 1 })
+    assert(deferred.includes("function close()"), `defer ${JSON.stringify(deferred)}`)
+  })
+
+  await check("completion: members of a where schema, a schema data and an api", async () => {
+    const relative = "src/alpha-forms.vibe"
+    const labels = async (needle) => {
+      const result = await connection.request("textDocument/completion", position(relative, needle, { offset: needle.length }))
+      return (Array.isArray(result) ? result : result?.items ?? []).map((item) => item.label)
+    }
+    const port = await labels("Port.")
+    assert(port.includes("make") && port.includes("pipe"), `Port. ${JSON.stringify(port.slice(0, 12))}`)
+    const shape = await labels("Shape.")
+    assert(shape.includes("cases") && shape.includes("guards") && shape.includes("match"), `Shape. ${JSON.stringify(shape.slice(0, 12))}`)
+    const api = await labels("NotesApi.")
+    assert(api.includes("identifier") && api.includes("groups") && api.includes("prefix"), `NotesApi. ${JSON.stringify(api.slice(0, 12))}`)
+  })
+
+  await check("definition: a use of a brand, a schema data, an api, a deferred call and a caught error goes to its declaration", async () => {
+    const relative = "src/alpha-forms.vibe"
+    for (const [needle, options, declaration] of [
+      ["find(id: NoteId)", { offset: 9 }, "export schema NoteId"],
+      ["Port.make", {}, "export schema Port"],
+      ["Shape.cases", {}, "export schema data Shape"],
+      ["NotesApi.identifier", {}, "export api NotesApi"],
+      ["close()", { nth: 1 }, "effect function close"],
+      ["when NoteNotFound", { offset: 5 }, "export schema error NoteNotFound"],
+    ]) {
+      const locations = await definition(relative, needle, options)
+      assert(locations.length > 0 && locations.every((location) => location.uri === fileUri(relative)), `${needle} went to ${JSON.stringify(locations)}`)
+      assert(locations.some((location) => location.range.start.line === lineOf(relative, declaration)), `${needle}: lines ${locations.map((location) => location.range.start.line)}, want ${lineOf(relative, declaration)}`)
+    }
+  })
+
   await check("diagnostics: data.vibe, with a data declaration, checks clean", async () => {
     open("src/data.vibe", "vibe")
     const items = await diagnostics("src/data.vibe")
