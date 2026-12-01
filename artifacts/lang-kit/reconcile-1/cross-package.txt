@@ -1,0 +1,117 @@
+# vibe-lang test with every installed extension (the replay extension's test hook among them), run with the real bin
+# (packages/lang-cli/bin/vibe-lang.mjs) in scratch copies of both fixtures on the checkout runtime.
+
+## tweet (shower-thought.tweet)
+
+$ vibe-lang replay examples/shower-thought.tweet --record --live
+exit 0 (expected 0)
+thought Parking
+tweet ParkingLines: draft 681a: parking lots are the only place where everyone a
+voice Will
+[stderr]
+recorded 1 step to test/replay/shower-thought.replay.json and the program's stdout to test/replay/shower-thought.stdout.txt
+
+$ vibe-lang test --update    # writes the goldens
+exit 0 (expected 0)
+updated test/cases/launch-thread.golden.json (examples/launch-thread.tweet)
+updated test/cases/shower-thought.golden.json (examples/shower-thought.tweet)
+updated test/cases/with-main.golden.json (examples/with-main.tweet)
+replay: 2 examples have no recording
+ok   replay:shower-thought
+test: 3 goldens passed, 0 failed; 1 extension step passed, 0 failed.
+
+$ vibe-lang test
+exit 0 (expected 0)
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 2 examples have no recording
+ok   replay:shower-thought
+test: 3 goldens passed, 0 failed; 1 extension step passed, 0 failed.
+
+$ printf 'a line the program never printed\n' >> test/replay/shower-thought.stdout.txt
+
+$ vibe-lang test    # the recorded stdout was edited
+exit 1 (expected 1)
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 2 examples have no recording
+FAIL replay:shower-thought
+  stdout differs from test/replay/shower-thought.stdout.txt (- recorded, + replayed):
+  - a line the program never printed
+  + 
+  - 
+test: 3 goldens passed, 0 failed; 0 extension steps passed, 1 failed.
+
+$ vibe-lang test --update --live    # re-records
+exit 0 (expected 0)
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 2 examples have no recording
+updated test/replay/shower-thought.replay.json (replay:shower-thought)
+test: 3 goldens passed, 0 failed; 1 extension step passed, 0 failed.
+
+$ vibe-lang test
+exit 0 (expected 0)
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 2 examples have no recording
+ok   replay:shower-thought
+test: 3 goldens passed, 0 failed; 1 extension step passed, 0 failed.
+
+## eth (ledger.eth)
+
+$ vibe-lang replay examples/ledger.eth --record --live
+exit 0 (expected 0)
+Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }
+[stderr]
+recorded 1 step to test/replay/ledger.replay.json and the program's stdout to test/replay/ledger.stdout.txt
+
+$ vibe-lang test --update    # writes the goldens
+exit 0 (expected 0)
+updated test/cases/ledger.golden.json (examples/ledger.eth)
+updated test/cases/units.golden.json (examples/units.eth)
+replay: 1 example has no recording
+ok   replay:ledger
+test: 2 goldens passed, 0 failed; 1 extension step passed, 0 failed.
+
+$ vibe-lang test
+exit 0 (expected 0)
+ok   examples/ledger.eth
+ok   examples/units.eth
+replay: 1 example has no recording
+ok   replay:ledger
+test: 2 goldens passed, 0 failed; 1 extension step passed, 0 failed.
+
+$ printf 'a line the program never printed\n' >> test/replay/ledger.stdout.txt
+
+$ vibe-lang test    # the recorded stdout was edited
+exit 1 (expected 1)
+ok   examples/ledger.eth
+ok   examples/units.eth
+replay: 1 example has no recording
+FAIL replay:ledger
+  stdout differs from test/replay/ledger.stdout.txt (- recorded, + replayed):
+  - a line the program never printed
+  + 
+  - 
+test: 2 goldens passed, 0 failed; 0 extension steps passed, 1 failed.
+
+$ vibe-lang test --update --live    # re-records
+exit 0 (expected 0)
+ok   examples/ledger.eth
+ok   examples/units.eth
+replay: 1 example has no recording
+updated test/replay/ledger.replay.json (replay:ledger)
+test: 2 goldens passed, 0 failed; 1 extension step passed, 0 failed.
+
+$ vibe-lang test
+exit 0 (expected 0)
+ok   examples/ledger.eth
+ok   examples/units.eth
+replay: 1 example has no recording
+ok   replay:ledger
+test: 2 goldens passed, 0 failed; 1 extension step passed, 0 failed.

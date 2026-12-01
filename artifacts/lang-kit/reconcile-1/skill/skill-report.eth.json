@@ -1,0 +1,71 @@
+{
+  "language": "eth-slice",
+  "sha256": "352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0",
+  "tokens": 2053,
+  "budget": 2400,
+  "underBudget": true,
+  "sections": [
+    {
+      "id": "front",
+      "tokens": 105
+    },
+    {
+      "id": "forms",
+      "tokens": 1231
+    },
+    {
+      "id": "literals",
+      "tokens": 324
+    },
+    {
+      "id": "enums",
+      "tokens": 28
+    },
+    {
+      "id": "ontology",
+      "tokens": 24
+    },
+    {
+      "id": "commands",
+      "tokens": 239
+    },
+    {
+      "id": "donts",
+      "tokens": 58
+    },
+    {
+      "id": "stamp",
+      "tokens": 42
+    }
+  ],
+  "examples": {
+    "contract": {
+      "file": "examples/ledger.eth",
+      "name": "Coin"
+    },
+    "object": {
+      "file": "examples/ledger.eth",
+      "name": "Holder"
+    },
+    "action": {
+      "file": "examples/ledger.eth",
+      "name": "Pay"
+    },
+    "query": {
+      "file": "examples/ledger.eth",
+      "name": "Balances"
+    }
+  },
+  "warnings": [],
+  "diagnostics": [],
+  "commandTableRows": 23,
+  "rowsMissingFromCommands": [],
+  "check": {
+    "command": "vibe-lang skill --check --lint",
+    "exit": 0,
+    "stdout": [
+      "generated/skills/eth-slice/SKILL.md: 8 blocks ok, 0 failed, 0 not checked, 2053 tokens",
+      "generated/skills/eth-slice/SKILL.md: lints clean"
+    ]
+  }
+}

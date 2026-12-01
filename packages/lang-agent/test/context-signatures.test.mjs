@@ -19,7 +19,7 @@ test("the tweet fixture's runtime signatures come from index.vibe and its re-exp
   assert.equal(byName.TweetSpec.text, "export schema TweetSpec")
   assert.equal(byName.Format.text, "export schema Format")
   assert.equal(byName.DEFAULT_VOICE.text, "export const DEFAULT_VOICE: Voice")
-  assert.equal(byName.Grok.text, "export service Grok")
+  assert.match(byName.Grok.text, /^export service Grok \{ \w+\(.*\)[^;]*(; \w+\(.*\)[^;]*)* \}$/, "a service keeps its members (reconcile-1)")
   assert.equal(byName.live.text, "export function live(options: LiveOptions = {})")
   assert.deepEqual(byName.failHere, { name: "failHere", file: "src/fail.ts", text: "export function failHere(message: string): never" })
   assert.equal(byName.tick, undefined, "ProbeTick.vibe is not re-exported")

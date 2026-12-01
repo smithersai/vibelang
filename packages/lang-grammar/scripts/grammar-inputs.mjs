@@ -11,7 +11,8 @@ import { tweetFixture } from "vibelang-lang-cli/testing"
 import { kitVerdict, larkGrammar } from "../src/index.mjs"
 
 const arg = (name, fallback) => process.argv.includes(`--${name}`) ? Number(process.argv[process.argv.indexOf(`--${name}`) + 1]) : fallback
-const BYTES = [" ", "\n", ";", "{", "}", "\"", "'", "`", ",", "-", "1", ".", "/", "*", "x", "voice", "from", "<=", "\t", "\r", "0", "_", "$", "about", "//", "/*", "*/"]
+// The byte mutants' alphabet is data (test/fixtures/grammar/mutation-bytes.json), like the edge cases below.
+const BYTES = JSON.parse(readFileSync(new URL("../test/fixtures/grammar/mutation-bytes.json", import.meta.url), "utf8"))
 const SYNTACTIC = ["misspell-key", "drop-required", "bad-enum", "wrong-kind", "duplicate-key", "delete-token", "swap-tokens"]
 const root = tweetFixture(), L = compileDefinition((await import(join(root, "language.ts"))).default)
 const edges = JSON.parse(readFileSync(new URL("../test/fixtures/grammar/edges.tweet.json", import.meta.url), "utf8"))

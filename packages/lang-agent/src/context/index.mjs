@@ -38,7 +38,9 @@ export async function contextSlice(loaded, options) {
     const lines = src(x).split("\n").map((l) => l.trim()).filter(Boolean)
     return [id, `instance ${x.d.name} (${where(x)}): ${lines.length < 3 ? lines.join(" ") : `${lines[0]} ${lines.slice(1, -1).join("; ")} ${lines.at(-1)}`}`]
   }
-  const fieldType = (f, list = f.list || f.repeat) => f.definition?.pattern ? `(${f.definition.pattern.map((p) => p.lit ?? (p.type.join?.("|") ?? `<${p.name}: ${p.type}>`)).join(" ")})[]`
+  // An optional group of a pattern (eth's `link a: T [] = ...`) prints in brackets.
+  const patt = (ps) => ps.map((p) => p.optional ? `[${patt(p.optional)}]` : p.lit ?? (p.type.join?.("|") ?? `<${p.name}: ${p.type}>`)).join(" ")
+  const fieldType = (f, list = f.list || f.repeat) => f.definition?.pattern ? `(${patt(f.definition.pattern)})[]`
     : f.kind === "enum" ? `${list ? "(" : ""}${L.enums[f.type].map((w) => JSON.stringify(w)).join(" | ")}${list ? ")[]" : ""}` : `${f.type ?? f.kind}${list ? "[]" : ""}`
   const shape = (t) => `${t} { ${(objects.find((x) => x.type === t)?.fields ?? []).map((f) => `${f.name}${f.required || f.definition?.default !== undefined ? "" : "?"}: ${fieldType(f)}`).join(", ")} }`
   const synopsis = (f) => {
@@ -69,8 +71,9 @@ export async function contextSlice(loaded, options) {
   const add = (id, weight, text) => text && !items.some((i) => i.id === id) && items.push({ id, kind: id.split(":")[0], weight, text, n: items.length })
   const o = objects.find((x) => x.type === type), form = formOf(type)
   if (fo) {
-    add(`focus:${type}`, 0, `type ${type}${form ? ` (form ${form.id}: ${form.keywords.join(", ")}; key ${o.key ?? "name"})` : o.declared ? " (declared in source)" : ""}${o.doc ?? form?.definition.doc ? `: ${o.doc ?? form.definition.doc}` : ""}`)
-    for (const f of o.fields) add(`field:${type}.${f.name}`, 0, `  ${f.name}: ${f.definition ? j5(f.definition) : fieldType(f)}${f.kind === "enum" ? `  // ${f.type}: ${L.enums[f.type].join(" | ")}` : ""}`)
+    add(`focus:${type}`, 0, `type ${type}${form ? ` (form ${form.id}: ${form.keywords.join(", ")}; key ${o.key ?? "name"})` : o.declared ? ` (declared in source; key ${o.key}${o.backing ? `; backing ${o.backing}` : ""})` : ""}${o.doc ?? form?.definition.doc ? `: ${o.doc ?? form.definition.doc}` : ""}`)
+    // A member declared in source shows its role and its own type (`prop supply: bigint`), not the form's field.
+    for (const f of o.fields) add(`field:${type}.${f.name}`, 0, `  ${o.declared ? `${f.definition.role} ` : ""}${f.name}: ${o.declared ? fieldType(f) : f.definition ? j5(f.definition) : fieldType(f)}${f.kind === "enum" ? `  // ${f.type}: ${L.enums[f.type].join(" | ")}` : ""}`)
   } else if (fa) {
     add(`focus:${focus}`, 0, actionText({ ...fa, rules: [], runtimeRules: [] }))
     for (const r of fa.rules ?? []) add(`rule:${r.id}`, 0, ruleText(r))
@@ -90,7 +93,9 @@ export async function contextSlice(loaded, options) {
   const refers = (x) => Object.values(x.d.fields).some((s) => s.state === "ref" && s.names.includes(focus))
   for (const x of decls) if (x !== fi && (fi ? refers(x) : x.d.type === type)) add(...inst(x).flatMap((t, i) => i ? [2, t] : [t]))
   const sig = await signatureSource(loaded), word = (w) => new RegExp(`(^|[^\\w$])${w.replaceAll("$", "\\$")}(?![\\w$])`)
-  for (const s of sig.signatures) if (word(type).test(s.text) || (fa && word(focus).test(s.text))) add(`signature:${s.name}`, 3, `signature ${s.name} (${s.file}): ${s.text}`)
+  // A type or action declared in source (9.7) runs its bodies against the language's effect services (run.effects).
+  const services = o?.declared || fa?.declared ? (L.definition.run?.effects ?? []).flatMap((e) => [e.service, e.schema]) : []
+  for (const s of sig.signatures) if (word(type).test(s.text) || (fa && word(focus).test(s.text)) || services.includes(s.name)) add(`signature:${s.name}`, 3, `signature ${s.name} (${s.file}): ${s.text}`)
 
   // Rank by weight, then definition order (the order of `add` above). Keep the longest prefix that fits; the focus always stays.
   const ranked = items.sort((a, b) => a.weight - b.weight || a.n - b.n), dropped = (n) => ranked.slice(n).sort((a, b) => b.weight - a.weight || a.n - b.n)

@@ -1,0 +1,86 @@
+{
+  "test": "packages/lang-ontology/test/recon1-ontology-eth.test.mjs",
+  "declaredOntology": {
+    "file": "packages/lang-cli/test/fixtures/eth/examples/ledger.eth",
+    "objects": [
+      {
+        "type": "Holder",
+        "key": "address",
+        "fields": [
+          {
+            "name": "balance",
+            "kind": "code",
+            "type": "bigint",
+            "list": false
+          }
+        ]
+      },
+      {
+        "type": "CoinToken",
+        "key": "address",
+        "backing": "Coin",
+        "fields": [
+          {
+            "name": "supply",
+            "kind": "code",
+            "type": "bigint",
+            "list": false
+          },
+          {
+            "name": "treasury",
+            "kind": "ref",
+            "type": "Holder",
+            "list": false
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "CoinToken",
+        "field": "treasury",
+        "to": "Holder",
+        "many": false,
+        "required": false
+      }
+    ],
+    "actions": [
+      {
+        "name": "Pay",
+        "on": "CoinToken",
+        "declared": true,
+        "params": [
+          "to",
+          "amount"
+        ],
+        "runtimeRules": [
+          {
+            "kind": "runtime",
+            "keyword": "require",
+            "condition": "amount > 0n",
+            "message": "amount must be positive",
+            "line": 26
+          },
+          {
+            "kind": "runtime",
+            "keyword": "require",
+            "condition": "amount <= 500 ether",
+            "message": "a payment is at most 500 ether",
+            "line": 27
+          }
+        ],
+        "rules": []
+      }
+    ],
+    "diagnostics": []
+  },
+  "lazy": {
+    "how": "a scratch copy of the slice whose src/Ontology.vibe exports objectType, prop, link, actionType and RequireFailed from vibelang-lang-ontology/lazy (an installed copy, one Effect); its types stay",
+    "ownRuntime": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n",
+    "lazyRuntime": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n",
+    "identical": true,
+    "probe": "Probe: { zero: \"amount must be positive\", big: \"amount <= 500 ether\", props: [\"supply\"], links: [\"treasury\"], problems: 0 }\n",
+    "probeNote": "Pay's require rules fail with the lazy RequireFailed before the body; `problems` exists only on the lazy runtime's object types. Pay's body itself needs the slice's contract binding (self.write), which the generic runtime does not provide"
+  },
+  "status": "pass"
+}

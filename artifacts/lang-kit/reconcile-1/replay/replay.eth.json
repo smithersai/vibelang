@@ -1,0 +1,82 @@
+{
+  "test": "packages/lang-dev/test/recon1-replay-eth.test.mjs",
+  "commands": [
+    "vibe-lang run examples/ledger.eth",
+    "vibe-lang replay examples/ledger.eth --record --live",
+    "vibe-lang replay examples/ledger.eth"
+  ],
+  "runtime": "packages/lang-cli/node_modules/vibelang-runtime = the checkout build with Test.recordService (install.sh --runtime)",
+  "withoutSchemaHow": "the scratch copy's language.ts names the effect as \"Ledger\" instead of { service: \"Ledger\", schema: \"LedgerSchema\" }",
+  "identicalStdout": true,
+  "bigintsAbove2To64": [
+    "1000000000000000000000000",
+    "1000000000000000000000"
+  ],
+  "withSchema": {
+    "record": {
+      "exit": 0,
+      "stdout": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n",
+      "stderr": "recorded 1 step to test/replay/ledger.replay.json and the program's stdout to test/replay/ledger.stdout.txt\n"
+    },
+    "replay": {
+      "exit": 0,
+      "stdout": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n"
+    },
+    "run": {
+      "exit": 0,
+      "stdout": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n"
+    },
+    "fixture": {
+      "format": "service/1",
+      "steps": [
+        {
+          "step": "eth-slice/src/Ledger#Ledger.balanceOf@03acbe52c805adf3/1",
+          "service": "eth-slice/src/Ledger#Ledger",
+          "method": "balanceOf",
+          "request": [
+            "0x00000000000000000000000000000000000000a1"
+          ],
+          "exit": {
+            "_tag": "Success",
+            "value": "1000000000000000000000000"
+          }
+        }
+      ]
+    }
+  },
+  "withoutSchema": {
+    "record": {
+      "exit": 0,
+      "stdout": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n",
+      "stderr": "recorded 1 step to test/replay/ledger.replay.json and the program's stdout to test/replay/ledger.stdout.txt\n"
+    },
+    "replay": {
+      "exit": 0,
+      "stdout": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n"
+    },
+    "run": {
+      "exit": 0,
+      "stdout": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n"
+    },
+    "fixture": {
+      "format": "service/1",
+      "steps": [
+        {
+          "step": "eth-slice/src/Ledger#Ledger.balanceOf@03acbe52c805adf3/1",
+          "service": "eth-slice/src/Ledger#Ledger",
+          "method": "balanceOf",
+          "request": [
+            "0x00000000000000000000000000000000000000a1"
+          ],
+          "exit": {
+            "_tag": "Success",
+            "value": {
+              "$bigint": "1000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "status": "pass"
+}

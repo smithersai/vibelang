@@ -46,7 +46,15 @@ test("island text is taken verbatim from the examples", () => {
   assert.match(all, /prop supply: bigint = 1000n/)
 })
 
+/** The eth slice with every code field's doc removed (the shared fixture documents them since reconcile-1). */
+function undocumented() {
+  const d = structuredClone(ethDefinition)
+  for (const form of Object.values(d.forms)) for (const field of Object.values(form.fields)) delete field.doc
+  return d
+}
+
 test("without examples the code-bearing forms are skipped, never guessed", () => {
+  const ethDefinition = undocumented()
   const L = compileDefinition(ethDefinition)
   const s = sampleProgram(L, { seed: 3 })
   assert.deepEqual(s.skipped, ["contract", "object", "action", "query"])

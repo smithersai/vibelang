@@ -1,0 +1,53 @@
+{
+  "command": "vibe-lang context --focus CoinToken --json",
+  "exit": 0,
+  "focus": "CoinToken",
+  "budget": 1500,
+  "text": "context CoinToken (type) in eth-slice 50d82a8f8c9e, budget 1500 tokens\n\ntype CoinToken (declared in source; key address; backing Coin)\n  prop supply: bigint\n  link treasury: Holder\nlink CoinToken.treasury -> Holder: Holder { balance: bigint }\naction Pay(to, amount) on CoinToken\n  require amount > 0n else \"amount must be positive\"\n  require amount <= 500 ether else \"a payment is at most 500 ether\"\nsignature Ledger (src/Ledger.vibe): export service Ledger { balanceOf(holder: Address): bigint!!; transfer(from: Address, to: Address, amount: bigint): Receipt!! }\nsignature LedgerSchema (src/Ledger.vibe): export const LedgerSchema\n\nomitted: 0 items\n",
+  "tokens": 174,
+  "included": [
+    {
+      "id": "focus:CoinToken",
+      "kind": "focus",
+      "weight": 0,
+      "tokens": 15
+    },
+    {
+      "id": "field:CoinToken.supply",
+      "kind": "field",
+      "weight": 0,
+      "tokens": 5
+    },
+    {
+      "id": "field:CoinToken.treasury",
+      "kind": "field",
+      "weight": 0,
+      "tokens": 5
+    },
+    {
+      "id": "link:CoinToken.treasury",
+      "kind": "link",
+      "weight": 1,
+      "tokens": 15
+    },
+    {
+      "id": "action:Pay",
+      "kind": "action",
+      "weight": 1,
+      "tokens": 42
+    },
+    {
+      "id": "signature:Ledger",
+      "kind": "signature",
+      "weight": 3,
+      "tokens": 39
+    },
+    {
+      "id": "signature:LedgerSchema",
+      "kind": "signature",
+      "weight": 3,
+      "tokens": 15
+    }
+  ],
+  "omitted": []
+}

@@ -1,7 +1,8 @@
 // The shared eth-lang slice (design 5.6): five of eth-lang's six forms (`abi` is a second keyword of `contract`),
 // its three literal kinds, `require`, a named prelude, the Compiler service as three loaders and lazy ontology.
-// eth-lang's `chain` form fits the format too; it is kept out of this shared fixture because the foundation's
-// tests pin the slice's four form ids, and the code-forms gate adds it (packages/lang-code/test/fixtures/eth-gate.mjs).
+// eth-lang's `chain` form fits the format too; it is kept out of this shared fixture (the code-forms gate adds it,
+// packages/lang-code/test/fixtures/eth-gate.mjs). Each code field's doc holds one `backticked` example, which the
+// sampler (vibelang-lang-quality/sample) uses as island text; nothing else in those docs is backticked.
 import { defineLanguage } from "vibelang-lang"
 
 export default defineLanguage({
@@ -45,7 +46,10 @@ export default defineLanguage({
       fields: {
         language: { key: false, type: "ContractLanguage", default: { keyword: { contract: "solidity", abi: "abi" } } },
         source: { key: false, type: "string", loader: "solidity" },
-        artifact: { key: false, type: "code:foreign", loader: "solidity", dialect: { by: "language", of: { solidity: "c", vyper: "python", abi: "c" } } },
+        artifact: {
+          key: false, type: "code:foreign", loader: "solidity", dialect: { by: "language", of: { solidity: "c", vyper: "python", abi: "c" } },
+          doc: "The body in the contract's language, for example `uint256 public total;` in Solidity.",
+        },
       },
     },
     object: {
@@ -59,10 +63,12 @@ export default defineLanguage({
         props: {
           key: "prop", repeat: true, role: "prop",
           pattern: [{ name: "name", type: "word" }, { lit: ":" }, { name: "type", type: "code:type" }, { lit: "=" }, { name: "body", type: "code:expression" }],
+          doc: "A property, evaluated on demand: `supply: bigint = 1000 ether`",
         },
         links: {
           key: "link", repeat: true, role: "link",
           pattern: [{ name: "name", type: "word" }, { lit: ":" }, { name: "to", type: "ObjectType" }, { optional: [{ lit: "[]" }] }, { lit: "=" }, { name: "body", type: "code:expression" }],
+          doc: "A link to another object type, by key: `treasury: Holder = \"0x00000000000000000000000000000000000000a1\"`",
         },
       },
     },
@@ -73,8 +79,8 @@ export default defineLanguage({
       header: { parts: [{ lead: "on", field: "target" }, { field: "params" }] },
       fields: {
         target: { key: false, type: "ObjectType", role: "on" },
-        params: { key: false, type: "code:params", role: "params" },
-        run: { key: false, type: "code:block", role: "body" },
+        params: { key: false, type: "code:params", role: "params", doc: "Parameters, for example `to: Address, amount: bigint`" },
+        run: { key: false, type: "code:block", role: "body", doc: "The body; require rules come first: `require amount > 0n else \"amount must be positive\"; return amount`" },
       },
     },
     query: {
@@ -82,7 +88,11 @@ export default defineLanguage({
       doc: "A named effect over the ledger, with typed parameters.",
       emit: { call: "query", meta: "{ name: $name.str, chain: $chain?, params: [$params.specs] }", body: "run", prefix: "effect ($params) =>" },
       header: { parts: [{ lead: "on", field: "chain" }, { field: "params" }] },
-      fields: { chain: { key: false, type: "word" }, params: { key: false, type: "code:params" }, run: { key: false, type: "code:block" } },
+      fields: {
+        chain: { key: false, type: "word", doc: "The chain it runs on, for example `Local`" },
+        params: { key: false, type: "code:params", doc: "Parameters, for example `floor: bigint = 1n`" },
+        run: { key: false, type: "code:block", doc: "The body: `require floor > 0n else \"no floor\"; return floor`" },
+      },
     },
   },
   ontology: {

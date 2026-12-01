@@ -13,7 +13,9 @@ const here = (name) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8
  */
 export function scratch(language, options = {}) {
   const files = { ...options.files }
+  // The fixtures' own tsconfig.json carries the opt-in since reconcile-1; `experimental: false` removes it again.
   if (options.experimental !== false) files["tsconfig.json"] = here("tsconfig.json")
+  else files["tsconfig.json"] = here("tsconfig.json").replace(/\n {2}"vibe": \{ "experimental": \["builtins"\] \},/, "")
   if (options.services) files["src/Services.vibe"] = here(`Services.${options.services}.vibe`)
   return scratchProject({ from: language === "eth" ? ethFixture() : tweetFixture(), runtime: options.runtime ?? "next", files })
 }

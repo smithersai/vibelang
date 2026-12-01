@@ -16,11 +16,14 @@ function estree(file, source) {
   return out.ast.body
 }
 
-/** The declaration's text up to its body (`{`, `=>` or `=`), whitespace collapsed. */
+/** The declaration's text up to its body (`{`, `=>` or `=`), whitespace collapsed; a service keeps its members. */
 function header(source, node, d) {
   const init = d.declarations?.[0]?.init, at = ((/Function/.test(init?.type) && init.body) || d.body || init || d.typeAnnotation)?.range?.[0]
   const text = source.slice(node.range[0], at ?? node.range[1]), cut = at ? -1 : findTopLevel(text, 0, (t, i) => t[i] === "{" || t[i] === "=")
-  return text.slice(0, cut < 0 ? undefined : cut).replace(/\s+/g, " ").trim().replace(/\s*=>?$/, "")
+  const head = text.slice(0, cut < 0 ? undefined : cut).replace(/\s+/g, " ").trim().replace(/\s*=>?$/, "")
+  // A service's members are its signature (reconcile-1: what a declared type's bodies call, `Ledger.transfer(...)`).
+  const members = /^export service /.test(head) ? (d.body?.body ?? []).map((m) => source.slice(...m.range).replace(/\s+/g, " ").trim()) : []
+  return members.length ? `${head} { ${members.join("; ")} }` : head
 }
 
 /** `{ signatures, reason? }`: `reason` says why some or all signatures could not be read. Never rejects. */

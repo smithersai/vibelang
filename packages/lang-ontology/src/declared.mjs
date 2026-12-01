@@ -1,6 +1,6 @@
 // The declared graph of the lazy strategy (design 9.7), read from role-tagged fields of the parse tree.
 import { positionAt } from "vibelang-lang"
-import { matchClose, skipNonCode } from "vibelang-lang/scan"
+import { parameters, skipNonCode } from "vibelang-lang/scan"
 import M from "./messages.json" with { type: "json" }
 
 /** A message of messages.json with its `%name` holes filled. */
@@ -26,29 +26,8 @@ export function codeOf(text) {
   return { code, strings }
 }
 
-/**
- * Parameter names of a `code:params` island (a destructured one is its pattern). `<` opens type arguments in a type, and
- * in a default only when a type list and `>(` follow (`make<A>(1)`), as in TypeScript; else it compares.
- */
-export function paramNames(source) {
-  const t = source.trim(), { code } = codeOf(t.startsWith("(") && t.endsWith(")") ? t.slice(1, -1) : t), names = []
-  let from = 0, depth = 0, angle = 0, init = false
-  for (let i = 0; i <= code.length; i++) {
-    const c = code[i] ?? ","
-    if (c === "," && !depth && !angle) {
-      const at = from + code.slice(from, i).search(/\S/), lead = code[at]
-      const name = lead === "{" || lead === "[" ? code.slice(at, matchClose(code, at) + 1).replace(/\s+/g, " ") : /^(?:\.\.\.\s*)?([A-Za-z_$][\w$]*)/.exec(code.slice(at, i))?.[1]
-      if (at >= from && name) names.push(name)
-      from = i + 1, angle = 0, init = false
-    } else if ("([{".includes(c)) depth++
-    else if (")]}".includes(c)) depth--
-    else if (depth) continue
-    else if (c === "=" && !"=!<>".includes(code[i - 1]) && !"=>".includes(code[i + 1] || " ")) init = true
-    else if (c === "<" && (!init || /^<[\w$\s,.<>[\]|&]*?>\s*\(/.test(code.slice(i)))) angle++
-    else if (c === ">" && angle && code[i - 1] !== "=") angle--
-  }
-  return names
-}
+/** Parameter names of a `code:params` island: the scanner's one parameter reader, shared with the lowering. */
+export const paramNames = (source) => parameters(source).map((p) => p.name)
 
 /** A kit error at `span` of `program`. */
 export function diag(program, span, code, text, extra) {
@@ -76,23 +55,25 @@ export function declaredOntology(language, programs) {
       if (form?.emit === "object") {
         const field = (role) => { const f = roleOf(form, role); return f && d.fields[f.name] }
         const key = field("key"), title = field("title"), backing = field("backing")
-        const fields = [], own = []
+        const fields = [], own = [], edges = []
         const recordsOf = (role) => { const s = field(role); return s?.state === "records" ? s.records : [] }
         for (const r of recordsOf("prop")) {
           fields.push(member(text(r.name), "code", text(r.type), false, { type: "code:expression", role: "prop" }))
           own.push(r.name)
         }
-        const linkField = roleOf(form, "link")
         for (const r of recordsOf("link")) {
-          const st = d.statements.find((s) => s.field === linkField.name && s.parts?.name?.start === r.name.start)
-          const many = !!st?.values.some((v) => v.kind === "op" && v.text === "[]")
+          // The optional `[]` after the target is no token of the parse; it is read between the two tokens, as the
+          // lowering reads it (vibelang-lang-code), so the graph and the lowered link agree (reconcile-1).
+          const many = /^\s*\[\]/.test(program.source.slice(r.to.end, r.body?.start ?? r.to.end))
           const to = text(r.to)
           fields.push(member(text(r.name), "ref", to, many, { type: to, list: many, role: "link" }))
-          links.push({ from: d.name, field: text(r.name), to, many, required: false })
+          edges.push({ from: d.name, field: text(r.name), to, many, required: false })
           own.push(r.name)
         }
         for (const tk of own) if (reserved.has(text(tk))) report(program, tk, "LK0102", say("reserved", { name: text(tk), kind: fields.find((f) => f.name === text(tk))?.kind === "ref" ? "link" : "prop" }))
+        // A second declaration of a type (LK0211) adds nothing to the graph, its links included (reconcile-1).
         if (!claim(program, d, "object")) continue
+        links.push(...edges)
         objects.push({
           type: d.name, form: form.id, key: key?.state === "literal" ? String(key.value) : (language.definition.nameField ?? "name"),
           ...(title?.state === "literal" ? { title: String(title.value) } : {}),
