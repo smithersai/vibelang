@@ -78,11 +78,40 @@ effect function report(version: string) {
   }
 }
 
+// A command line the program does not act on: nothing is recorded and the
+// process exits nonzero.
+export error Refused { message: string }
+
+const usage = "usage: park <version> | answer <version> <staging|production> <yes|no>"
+
+// The stored release for `version` that is parked on `question`. It reads the
+// store and starts nothing, so a mistyped version cannot begin a release.
+effect function parkedOn(version: string, question: string) {
+  const releases = (try Stream.runCollect(Experimental.Durable.runs())).filter((run) => (run.payload as { version?: unknown }).version === version)
+  if (releases.length === 0) throw new Refused({ message: `no release ${version} is waiting: start it with park ${version}` })
+  for (const release of releases) {
+    const waits = try Experimental.Durable.waiting(release.run)
+    if (waits.some((wait) => wait.reason === "approval" && wait.name === question)) return release.run
+  }
+  throw new Refused({ message: `release ${version} is not waiting on ${question}` })
+}
+
 // `park <version>` starts the release and stays until it is killed, as a
-// server would. `answer <version> <name> <yes|no>` runs in a new process:
-// equal input names the same run (VIP-44), so no run id is saved anywhere.
+// server would. `answer <version> <staging|production> <yes|no>` runs in a new
+// process: equal input names the same run (VIP-44), so no run id is saved
+// anywhere. An answer approves or declines a release, so every word of it is
+// required and nothing has a default.
 export effect function command(args: ReadonlyArray<string>) {
-  const [name = "", version = "v1", question = "staging", answer = "yes"] = args
+  const [name, version, question, decision] = args
+  if (name !== "park" && name !== "answer") throw new Refused({ message: `unknown command ${name}: ${usage}` })
+  if (name === "park" && (version === undefined || args.length !== 2)) throw new Refused({ message: "usage: park <version>" })
+  if (name === "answer") {
+    if (version === undefined || question === undefined || decision === undefined || args.length !== 4) {
+      throw new Refused({ message: "usage: answer <version> <staging|production> <yes|no>" })
+    }
+    if (question !== "staging" && question !== "production") throw new Refused({ message: `the question must be staging or production, not ${question}` })
+    if (decision !== "yes" && decision !== "no") throw new Refused({ message: `the decision must be yes or no, not ${decision}` })
+  }
   const fs = try FileSystem.FileSystem
   const directory = try Config.withDefault(Config.String("APPROVAL_DIR"), ".approval")
   try fs.makeDirectory(directory, { recursive: true })
@@ -91,13 +120,9 @@ export effect function command(args: ReadonlyArray<string>) {
       if (try report(version)) return
       return try Effect.never
     }
-    if (name === "answer") {
-      const handle = try Experimental.Durable.spawn(Release, { version })
-      try Experimental.Human.answer(Release, handle.id, question, answer === "yes")
-      try Console.log(`answered: ${question} ${answer}`)
-      try report(version)
-      return
-    }
-    try Console.error(`unknown command ${name}: use park or answer`)
+    const run = try parkedOn(version, question)
+    try Experimental.Human.answer(Release, run, question, decision === "yes")
+    try Console.log(`answered: ${question} ${decision}`)
+    try report(version)
   }
 }
