@@ -151,7 +151,6 @@ func checkProofForms(c *checker.Checker, file *ast.SourceFile) {
 		checkSpecTransparency(c, t, specs)
 	}
 	markTheoremsReferenced(c, file, theorems)
-	checkVerifiedCode(c, file)
 }
 
 // checkSpecFunctionHead reports EK4302 for each modifier or overload of fn.

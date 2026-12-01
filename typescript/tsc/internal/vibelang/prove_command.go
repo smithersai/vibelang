@@ -102,6 +102,12 @@ func ProveCommand(ctx context.Context, sys tsc.System, args []string) int {
 	c, done := program.GetTypeChecker(ctx)
 	defer done()
 	configDirectory := tspath.GetDirectoryPath(configFile.AsString())
+	// Rules 4312 and 4313, which hold for verified code and which only this
+	// command checks (verified.go).
+	for _, d := range VerifiedCodeDiagnostics(program, c, configDirectory) {
+		report(d)
+		failed = failed || d.Category() == diagnostics.CategoryError
+	}
 	modules := LowerProofs(program, c, configDirectory)
 	if strict {
 		for _, module := range modules {
