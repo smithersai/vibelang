@@ -3,32 +3,33 @@ package vibelangfmt
 import (
 	"fmt"
 	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/internal/parser"
 )
 
 // CheckConvertRoundTrip holds source, the text of the .vibe or .vibex file
 // name, to the round trip of VIP-82 section 4, with indent the machine form's
-// indentation. It returns checked=false when Convert refuses source for a
-// syntax error, which breaks no rule, and otherwise the first rule broken:
+// indentation. It returns checked=false when source has a syntax error, which
+// it establishes by parsing source itself, and otherwise the first rule
+// broken:
 //
+//   - Convert accepts source in both directions.
 //   - The machine form and the human form are each a fixed point of their
 //     own conversion.
-//   - Machine to human to machine returns the machine form byte for byte, and
-//     human to machine to human returns the human form byte for byte.
+//   - Human to machine to human returns the formatted human form byte for
+//     byte, blank lines and short blocks included, and machine to human to
+//     machine returns the machine form byte for byte.
 //   - The machine form of a file is the machine form of its human form.
 //   - Both forms are the same program as source (SameProgram).
-//
-// The human form of a file keeps its blank lines and the lines of its short
-// blocks; the machine form does not carry them, so the human form the second
-// rule returns to is the one converted from the machine form.
 func CheckConvertRoundTrip(name, source string, indent int) (checked bool, err error) {
+	if !parses(name, source) {
+		return false, nil
+	}
 	toMachine := ConvertOptions{To: ModeMachine, Indent: indent}
 	toHuman := ConvertOptions{To: ModeHuman}
 	machine, err := Convert(name, source, toMachine)
 	if err != nil {
-		if strings.Contains(err.Error(), "internal error") {
-			return true, fmt.Errorf("machine(s): %w", err)
-		}
-		return false, nil
+		return true, fmt.Errorf("machine(s): %w", err)
 	}
 	human, err := Convert(name, machine, toHuman)
 	if err != nil {
@@ -37,6 +38,9 @@ func CheckConvertRoundTrip(name, source string, indent int) (checked bool, err e
 	direct, err := Convert(name, source, toHuman)
 	if err != nil {
 		return true, fmt.Errorf("human(s): %w", err)
+	}
+	if human != direct {
+		return true, fmt.Errorf("human(machine(s)) == human(s): %s", firstDifference(direct, human))
 	}
 	steps := []struct {
 		rule, input, want string
@@ -67,6 +71,15 @@ func CheckConvertRoundTrip(name, source string, indent int) (checked bool, err e
 		}
 	}
 	return true, nil
+}
+
+// parses reports whether source, the text of the file name, has no syntax
+// error and no module declaration Convert cannot check (checkModules), which
+// are the files Convert must accept.
+func parses(name, source string) bool {
+	source = strings.TrimPrefix(source, byteOrderMark)
+	file, _ := parser.ParseVibeLangSyntax(sourceOptions(name), source)
+	return len(file.Diagnostics()) == 0 && checkModules(file, source) == nil
 }
 
 // firstDifference describes the first line at which got differs from want.

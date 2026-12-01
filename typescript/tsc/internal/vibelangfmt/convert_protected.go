@@ -47,14 +47,14 @@ func collectProtectedRanges(fileName, source string) protectedText {
 		result.raw[body.Pos()] = true
 	}
 
-	// Walk AST for real source string/template/regex literals and JSX text,
-	// ignoring compiler-synthesized nodes (NodeFlagsReparsed, such as `error`
-	// tag literals anchored on the error's identifier name).
+	// Walk the tree for string, template and regex literals and JSX text.
+	// Under a node the parser synthesizes (NodeFlagsReparsed) a literal is
+	// protected only when its range holds that literal in source, as the
+	// regex of a VIP-77 where clause does; an error's tag literal, anchored
+	// on the error's name, does not.
 	var visit func(node *ast.Node) bool
 	visit = func(node *ast.Node) bool {
-		if node.Flags&ast.NodeFlagsReparsed != 0 {
-			return false
-		}
+		synthesized := node.Flags&ast.NodeFlagsReparsed != 0
 		switch node.Kind {
 		case ast.KindStringLiteral,
 			ast.KindNoSubstitutionTemplateLiteral,
@@ -64,9 +64,12 @@ func collectProtectedRanges(fileName, source string) protectedText {
 			ast.KindRegularExpressionLiteral,
 			ast.KindJsxText,
 			ast.KindJsxTextAllWhiteSpaces:
+			if node.Pos() < 0 || node.End() > len(source) {
+				break
+			}
 			start := scanner.SkipTrivia(source, node.Pos())
 			end := node.End()
-			if end > start {
+			if end > start && (!synthesized || isSourceLiteral(node, source[start:end])) {
 				ranges = append(ranges, core.NewTextRange(start, end))
 			}
 		}
@@ -80,6 +83,18 @@ func collectProtectedRanges(fileName, source string) protectedText {
 	commentRanges := scanCommentsOutside(source, ranges)
 	result.ranges = mergeRanges(append(ranges, commentRanges...))
 	return result
+}
+
+// isSourceLiteral reports whether text, the source at the range of the
+// synthesized literal node, is that literal written out.
+func isSourceLiteral(node *ast.Node, text string) bool {
+	switch node.Kind {
+	case ast.KindRegularExpressionLiteral:
+		return len(text) >= 2 && text[0] == '/' && text == node.Text()
+	case ast.KindStringLiteral:
+		return len(text) >= 2 && (text[0] == '"' || text[0] == '\'') && text[len(text)-1] == text[0]
+	}
+	return false
 }
 
 // scanCommentsOutside returns the range of each comment of source that lies

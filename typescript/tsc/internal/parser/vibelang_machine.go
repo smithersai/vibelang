@@ -19,8 +19,8 @@ import (
 // a default export, a declaration behind any word but export and declare or
 // named as, satisfies or is, a producer with neither a body nor a return
 // type or whose body starts on a later line, a member of a type, a method
-// whose effect sits before a modifier, and a head with a line break between
-// effect and the name.
+// whose effect sits before a modifier, a head with a comment between effect
+// and function, and a head with a line break between effect and the name.
 func MachineEffectHead(file *ast.SourceFile, form VibeSyntax) (function core.TextRange, ok bool) {
 	text := file.Text()
 	word := form.Word
@@ -40,9 +40,14 @@ func MachineEffectHead(file *ast.SourceFile, form VibeSyntax) (function core.Tex
 			return core.TextRange{}, false
 		}
 		function = core.NewTextRange(s.TokenStart(), s.TokenEnd())
-		// A comment may sit between effect and the name; a line break may
-		// not, on either side of function or of a producer's *, because ef
-		// starts a declaration only with its name on the same line.
+		// Only blanks may sit between effect and function: ef has no place
+		// to keep a comment there, so the human form could not get it back.
+		// No line break may sit before the name, on either side of function
+		// or of a producer's *, because ef starts a declaration only with
+		// its name on the same line.
+		if strings.Trim(text[word.End():function.Pos()], " \t") != "" {
+			return core.TextRange{}, false
+		}
 		nameStart := scanner.SkipTrivia(text, node.Name().Pos())
 		if nameStart < word.End() || hasLineBreak(text[word.End():nameStart]) {
 			return core.TextRange{}, false

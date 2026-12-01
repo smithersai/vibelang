@@ -5,9 +5,11 @@ import (
 	"testing"
 )
 
-// A comment between `effect` and `function` must not stop the machine rewrite:
-// the result has to be free of the human spelling that EK3014 rejects.
-func TestConvertMachineRewritesEffectAcrossComment(t *testing.T) {
+// A comment between `effect` and `function` keeps the long spelling (VIP-82
+// section 2): ef has no place for it, so the human form could not get it
+// back byte for byte. The machine mode accepts that head, the comment stays
+// where it was, and the round trip holds.
+func TestConvertMachineKeepsEffectBeforeComment(t *testing.T) {
 	for _, source := range []string{
 		"effect /* keep */ function f() { return 1 }\n",
 		"export effect /* keep */ function* g() { return 1 }\n",
@@ -17,19 +19,20 @@ func TestConvertMachineRewritesEffectAcrossComment(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%q: %v", source, err)
 		}
-		if strings.Contains(out, "effect") || strings.Contains(out, "function") {
-			t.Fatalf("%q: human spelling survived: %q", source, out)
-		}
-		if !strings.Contains(out, "/* keep */") {
-			t.Fatalf("%q: comment lost: %q", source, out)
+		if !strings.Contains(out, "effect") || !strings.Contains(out, "/* keep */") || !strings.Contains(out, "function") {
+			t.Fatalf("%q: want the long head and its comment kept: %q", source, out)
 		}
 		if err := checkTargetSpelling("a.vibe", out, ModeMachine); err != nil {
 			t.Fatalf("%q: %v", source, err)
 		}
-		back, err := Convert("a.vibe", out, ConvertOptions{To: ModeHuman})
-		if err != nil || !strings.Contains(back, "effect") || !strings.Contains(back, "/* keep */") {
-			t.Fatalf("%q: human round trip failed: %q %v", source, back, err)
+		if _, err := CheckConvertRoundTrip("a.vibe", source, 1); err != nil {
+			t.Fatalf("%q: %v", source, err)
 		}
+	}
+	// After function, the comment has a place in both forms.
+	out, err := Convert("a.vibe", "effect function /* keep */ f() { return 1 }\n", ConvertOptions{To: ModeMachine})
+	if err != nil || !strings.HasPrefix(out, "ef /* keep */ f()") {
+		t.Fatalf("got %q, %v", out, err)
 	}
 }
 
