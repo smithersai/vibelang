@@ -66,6 +66,10 @@ func (e *nativeEmitter) inferPrefixType(file *ast.SourceFile, pe *ast.PrefixUnar
 		return "boolean"
 	case ast.KindTildeToken:
 		return "number"
+	case ast.KindMinusToken:
+		if isZeroLiteral(pe.Operand) {
+			return "double"
+		}
 	}
 	return e.inferExprTSType(file, pe.Operand)
 }
