@@ -14,18 +14,21 @@ const repository = fileURLToPath(new URL("../../", import.meta.url))
 
 test("a user page edited without regenerating the site fails, and a site page with no source fails, in a temporary checkout", () => {
   // The drift is planted in a copy, so a contributor's edits to the checkout
-  // are never overwritten, even if this test is killed part way.
+  // are never overwritten, even if this test is killed part way. The live
+  // checkout is never snapshotted: a contributor saving a page there while
+  // this runs is not this test's business.
   const checkout = copyInputs()
-  const before = snapshot()
   try {
     const page = join(checkout, "docs/user/src/setup/alpha.md")
     writeFileSync(page, readFileSync(page, "utf8") + "\nA planted sentence the site does not have.\n")
     writeFileSync(join(checkout, "site/src/pages/setup/planted-orphan.mdx"), "# Planted\n")
-    assert.deepEqual(checkSiteSources(checkout), ["site/src/pages/setup/alpha.mdx", "site/src/pages/setup/planted-orphan.mdx"])
+    const before = snapshot(checkout)
+    const stale = checkSiteSources(checkout)
+    assert.deepEqual(difference(before, snapshot(checkout)), [], "the check writes nothing into the checkout it reads")
+    assert.deepEqual(stale, ["site/src/pages/setup/alpha.mdx", "site/src/pages/setup/planted-orphan.mdx"])
   } finally {
     rmSync(checkout, { recursive: true, force: true })
   }
-  assert.deepEqual(difference(before, snapshot()), [])
 })
 
 test("the site check never writes to the checkout it reads", () => {
@@ -68,13 +71,20 @@ test("a code block that no longer compiles fails the snippet check, as the docs,
   }
 })
 
-test("the agent skill's code blocks are checked from their own root", () => {
-  const skill = readFileSync(join(repository, "packages/compiler/skills/vibelang/SKILL.md"), "utf8")
+// A self-contained skill: its wording is this test's, not the live SKILL.md's.
+const skillFixture = body => `---\nname: vibelang\ndescription: A planted skill.\n---\n\n# Planted skill\n\n\`\`\`vibe\nfunction port(raw: string): number { return Number(raw) }\n${body}\n\`\`\`\n`
+
+test("the agent skill's code blocks are checked from their own root, and a call the compiler rejects fails", () => {
   const root = mkdtempSync(join(tmpdir(), "docs-freshness-skill-"))
   try {
-    writeFileSync(join(root, "SKILL.md"), skill.replace("export effect function loadPort(raw: string) { return try Effect.try(() => port(raw)) }", "export effect function loadPort(raw: string) { return try Effect.try(() => port(raw, 1, 2)) }"))
+    writeFileSync(join(root, "SKILL.md"), skillFixture("export effect function loadPort(raw: string) { return try Effect.try(() => port(raw)) }"))
+    const passing = snippets(root)
+    assert.equal(passing.status, 0, passing.stdout + passing.stderr)
+    writeFileSync(join(root, "SKILL.md"), skillFixture("export effect function loadPort(raw: string) { return try Effect.try(() => port(raw, 1, 2)) }"))
     const failing = snippets(root)
     assert.equal(failing.status, 1, failing.stdout + failing.stderr)
+    // TS2554: Expected 1 arguments, but got 3.
+    assert.match(failing.stdout + failing.stderr, /TS2554|Expected 1 arguments?, but got 3/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
