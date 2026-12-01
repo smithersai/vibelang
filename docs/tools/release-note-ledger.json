@@ -1,17 +1,8 @@
 {
   "areas": {
     "compiler": {
-      "digest": "54810d38b97b9ffa",
-      "notes": [
-        {
-          "file": "language-forms.md",
-          "text": "New language forms, each with a reference page. In `.vibex` files, TSRX typed JSX (`@{ … }`, `@if`, `@for … @empty`, `@switch`, `@try`) lowers to `@effect/ui` builder calls before type checking (VIP-76; see [Effect UI](effect-ui.md)). A `schema` declaration or field takes `brand` and `where` clauses that lower to `Schema.brand` and `Schema.check`, and a literal passed to `.make` that breaks a constraint is `EK7704` (VIP-77; see [Brands and refinements on schemas](../vibelang-features/134-schema-brand-where.md)). An `api` declaration compiles to an Effect `HttpApi` with typed endpoints, statuses and groups (VIP-78; see [Declare HTTP APIs with api](../vibelang-features/135-api-declarations.md)). `defer` registers a scoped finalizer in effect code, with `EK7901` to `EK7903` (VIP-79; see [Clean up with defer](../vibelang-features/136-defer.md)). A machine form of the syntax (`ef`, `ef*`, `unint`, `intr`) converts losslessly to and from the human form with `vibe convert --to=machine` and `--to=human`, and the `vibe.syntax` option rejects the other form with `EK3014` (VIP-82; see [Human & machine syntax mode](../vibelang-features/machine-mode.md))."
-        },
-        {
-          "file": "aot-compiler.md",
-          "text": "`vibelang aot` (experimental) compiles a whole `.vibe` program into one standalone Bun executable that does not run Effect's fiber runtime, and reports a form it cannot lower as a diagnostic (`AOT001` to `AOT004`) instead of writing output. The new package `@vibelang/aot-runtime` is the runtime that compiled code imports: its scopes, fibers, cancellation, worker pool and the bridge that runs Effect 4 values. See [Ahead-of-time compilation](../vibelang-features/aot.md)."
-        }
-      ]
+      "digest": "8ae39fe300967f16",
+      "exempt": "2026-12-01: the 0.0.16 notes on language forms and vibelang aot are folded into release-notes.md. The diagnostic registry gained the error codes EK7704, EK7705, EK7806 and EK7901 to EK7903 from their new Appendix B rows; an error-category code is not configurable, so no compile result changes."
     },
     "package:@vibelang/aot-runtime": {
       "digest": "c5227b49bd34b306",
