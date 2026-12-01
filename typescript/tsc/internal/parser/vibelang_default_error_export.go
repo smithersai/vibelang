@@ -40,7 +40,7 @@ func (p *Parser) isVibeLangDefaultNamedExport() bool {
 			}
 			return true
 		})
-	case "error", "service":
+	case "error", "service", "brand":
 		return p.lookAhead(func(p *Parser) bool {
 			p.nextToken()
 			return !p.hasPrecedingLineBreak() && p.token != ast.KindAsKeyword &&
@@ -60,6 +60,8 @@ func (p *Parser) parseVibeLangDefaultErrorExport(pos int, jsdoc jsdocScannerInfo
 		code, message = 905, VibeLangDefaultServiceExportMessage
 	case "data":
 		code, message = 1603, VibeLangDefaultDataExportMessage
+	case "brand":
+		code, message = VibeLangDefaultBrandExportCode, VibeLangDefaultBrandExportMessage
 	case "schema":
 		if p.isStartOfVibeLangSchemaService() {
 			code, message = 905, VibeLangDefaultServiceExportMessage // VIP-57: a schema service is a service

@@ -161,6 +161,7 @@ function sameValue(pattern: unknown, subject: unknown): boolean {
  * take the function and narrow the subject to it.
  */
 export function $is<C extends AnyConstructor>(matcher: C, subject: unknown, receiver?: unknown): subject is InstanceType<C>
+export function $is<B>(matcher: { readonly is: (value: unknown) => value is B; readonly [customMatcher]: (subject: unknown, hint: MatchHint) => boolean }, subject: unknown, receiver?: unknown): subject is B
 export function $is<S, T extends S>(matcher: (subject: S, hint: MatchHint) => subject is T, subject: unknown, receiver?: unknown): subject is T
 export function $is<S>(matcher: CustomMatcher | ((subject: S, hint: MatchHint) => unknown) | RegExp, subject: unknown, receiver?: unknown): boolean
 export function $is<const T>(matcher: T, subject: unknown, receiver?: unknown): subject is T

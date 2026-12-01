@@ -66,6 +66,9 @@ func (p *Parser) scanStartOfVibeLangDeclaration() bool {
 	if p.lookAhead((*Parser).scanStartOfVibeLangForeign) {
 		return true // foreign "c" from "lib" { ... } (VIP-81, vibelang_ffi.go)
 	}
+	if word == "global" {
+		return p.scanStartOfGlobalBrand() // global brand Name = ... (VIP-83, vibelang_brand.go)
+	}
 	if !isVibeLangDeclarationWord(word) {
 		return false
 	}
@@ -97,9 +100,12 @@ func (p *Parser) parseVibeLangDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 	// Declaration introducers follow TypeScript contextual type, including
 	// its native prohibition on Unicode escapes in keyword tokens.
 	word := p.scanner.TokenValue()
-	if (word == "error" || word == "schema" || word == "service" || word == "data" || word == "task" || word == "workflow" || word == "spec" || word == "theorem") &&
+	if (word == "error" || word == "schema" || word == "service" || word == "data" || word == "task" || word == "workflow" || word == "spec" || word == "theorem" || word == "brand") &&
 		(p.scanner.HasUnicodeEscape() || p.scanner.HasExtendedUnicodeEscape()) {
 		p.parseErrorAtCurrentToken(diagnostics.Keywords_cannot_contain_escape_characters)
+	}
+	if word == "global" {
+		return p.parseBrandDeclaration(pos, jsdoc, modifiers, true /*isGlobal*/) // VIP-83, vibelang_brand.go
 	}
 	if word == "effect" {
 		if !p.lookAhead((*Parser).scanStartOfEffectDeclaration) {
@@ -139,6 +145,8 @@ func (p *Parser) parseVibeLangDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 		return p.parseServiceDeclaration(pos, jsdoc, modifiers, true /*control*/)
 	case "layer":
 		return p.parseLayerDeclaration(pos, jsdoc, modifiers)
+	case "brand":
+		return p.parseBrandDeclaration(pos, jsdoc, modifiers, false /*isGlobal*/) // VIP-83, vibelang_brand.go
 	case "data":
 		return p.parseDataDeclaration(pos, jsdoc, modifiers) // D307, vibelang_data.go
 	case "task":

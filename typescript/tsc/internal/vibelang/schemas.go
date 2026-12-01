@@ -45,7 +45,7 @@ const schemaTypeID = "~effect/Schema/Schema"
 // isSchemaStruct reports whether node is the Schema.Struct call that the
 // parser writes for a schema declaration, or for an object type in one.
 func isSchemaStruct(node *ast.Node) bool {
-	return node.Kind == ast.KindCallExpression && node.Flags&ast.NodeFlagsVibeLang != 0 && !parser.IsSchemaTaggedUnion(node)
+	return node.Kind == ast.KindCallExpression && node.Flags&ast.NodeFlagsVibeLang != 0 && !parser.IsSchemaTaggedUnion(node) && !parser.IsBrandCall(node)
 }
 
 // isUnsupportedSchema reports whether node is the Schema.Unknown that the
