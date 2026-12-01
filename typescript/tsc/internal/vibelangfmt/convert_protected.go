@@ -10,14 +10,26 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 )
 
-// collectProtectedRanges returns sorted, merged byte ranges that layout passes
-// must never edit internally: comments, string/template/regex literals, JSX
-// text, shebang lines, and TypeScript `module` declaration bodies.
-func collectProtectedRanges(fileName, source string) ([]core.TextRange, bool) {
+// protectedText is what the layout passes never edit inside: comments,
+// string, template and regex literals, JSX text, a #! line, and the bodies of
+// TypeScript module declarations.
+type protectedText struct {
+	// ranges holds the protected byte ranges, sorted and not overlapping.
+	ranges []core.TextRange
+	// raw holds the start of each range that abuts its neighbours exactly (a
+	// module body between its braces, a #! line), so no space is ever put
+	// beside it.
+	raw map[int]bool
+	// jsx is true for a file that parses as JSX, whose whitespace can be text.
+	jsx bool
+}
+
+// collectProtectedRanges returns the protected text of source.
+func collectProtectedRanges(fileName, source string) protectedText {
 	options := sourceOptions(fileName)
 	kind := core.GetScriptKindFromFileName(options.FileName)
 	file := parser.ParseSourceFile(options, source, kind)
-	isJSX := file.LanguageVariant == core.LanguageVariantJSX
+	result := protectedText{raw: map[int]bool{}, jsx: file.LanguageVariant == core.LanguageVariantJSX}
 
 	var ranges []core.TextRange
 	// Preserve leading shebang line verbatim.
@@ -27,9 +39,13 @@ func collectProtectedRanges(fileName, source string) ([]core.TextRange, bool) {
 			end = len(source)
 		}
 		ranges = append(ranges, core.NewTextRange(0, end))
+		result.raw[0] = true
 	}
 	// Preserve module bodies verbatim.
-	ranges = append(ranges, collectModuleRanges(file, source)...)
+	for _, body := range collectModuleRanges(file, source) {
+		ranges = append(ranges, body)
+		result.raw[body.Pos()] = true
+	}
 
 	// Walk AST for real source string/template/regex literals and JSX text,
 	// ignoring compiler-synthesized nodes (NodeFlagsReparsed, such as `error`
@@ -62,10 +78,12 @@ func collectProtectedRanges(fileName, source string) ([]core.TextRange, bool) {
 	// gaps between AST nodes.
 	ranges = mergeRanges(ranges)
 	commentRanges := scanCommentsOutside(source, ranges)
-	ranges = mergeRanges(append(ranges, commentRanges...))
-	return ranges, isJSX
+	result.ranges = mergeRanges(append(ranges, commentRanges...))
+	return result
 }
 
+// scanCommentsOutside returns the range of each comment of source that lies
+// outside protected, which is sorted.
 func scanCommentsOutside(source string, protected []core.TextRange) []core.TextRange {
 	var comments []core.TextRange
 	n := len(source)
@@ -106,6 +124,8 @@ func scanCommentsOutside(source string, protected []core.TextRange) []core.TextR
 	return comments
 }
 
+// mergeRanges sorts ranges and joins the ones that overlap. Ranges that only
+// touch stay apart, so a comment right after a literal keeps its own range.
 func mergeRanges(ranges []core.TextRange) []core.TextRange {
 	if len(ranges) <= 1 {
 		return ranges
@@ -121,7 +141,7 @@ func mergeRanges(ranges []core.TextRange) []core.TextRange {
 		if r.End() <= r.Pos() {
 			continue
 		}
-		if len(merged) == 0 || r.Pos() > merged[len(merged)-1].End() {
+		if len(merged) == 0 || r.Pos() >= merged[len(merged)-1].End() {
 			merged = append(merged, r)
 		} else if r.End() > merged[len(merged)-1].End() {
 			merged[len(merged)-1] = core.NewTextRange(merged[len(merged)-1].Pos(), r.End())
