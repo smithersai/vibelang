@@ -7,6 +7,10 @@
 // and the check verifies the installed binary's bytes.
 //
 //   node scripts/check-examples-packed.mjs [--binary <vibelang>] [--report <file.md>] [name ...]
+//   node scripts/check-examples-packed.mjs --tarballs dist-npm/tarballs [--report <file.md>] [name ...]
+//
+// --tarballs uses the release's own tarballs from scripts/release/make-packages.mjs
+// (its manifest.json) instead of packing, so a release rehearsal can gate on them.
 //
 // Names select examples or the starters (starter-app, starter-ui). The binary
 // defaults to packages/compiler/native/vibelang, then typescript/built/local/tsc;
@@ -33,11 +37,12 @@ const option = (name) => {
   return value
 }
 const binaryArg = option("--binary")
+const tarballsArg = option("--tarballs")
 const reportPath = option("--report")
 const selected = new Set(args)
 const binary = resolve(binaryArg ?? [join(root, "packages/compiler/native/vibelang"), join(root, "typescript/built/local/tsc")].find(existsSync) ?? "")
-if (!existsSync(binary)) throw new Error("no native compiler; build one or pass --binary")
-if (!existsSync(join(root, "packages/runtime/dist/index.js"))) throw new Error("packages/runtime/dist is missing; build the runtime first")
+if (!tarballsArg && !existsSync(binary)) throw new Error("no native compiler; build one or pass --binary")
+if (!tarballsArg && !existsSync(join(root, "packages/runtime/dist/index.js"))) throw new Error("packages/runtime/dist is missing; build the runtime first")
 
 const platform = `${process.platform}-${process.arch}`
 const platformName = process.platform === "win32" ? `@smthrs/cli-${platform}` : `vibelang-${platform}`
@@ -47,6 +52,7 @@ const version = readJson(join(root, "packages/compiler/package.json")).version
 const runtimeManifest = readJson(join(root, "packages/runtime/package.json"))
 const effect = runtimeManifest.devDependencies?.effect ?? runtimeManifest.peerDependencies?.effect
 const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex")
+const hashBytes = (bytes) => createHash("sha256").update(bytes).digest("hex")
 const strip = (text) => text.replace(/\x1b\[[0-9;]*m/g, "")
 
 // A clean environment: projects must use the compiler and runtime they install.
@@ -172,7 +178,7 @@ async function checkExample(name, tarballs) {
   const row = { name, install: "FAIL", build: "-", test: "-", run: "-" }
   if (!sh("bun", ["install", "--no-cache"], dir, log).ok) return row
   const installed = join(dir, "node_modules", ...platformName.split("/"), "bin", exe)
-  if (!existsSync(installed) || sha256(installed) !== sha256(binary)) { row.install = "FAIL (compiler bytes)"; return row }
+  if (!existsSync(installed) || sha256(installed) !== expectedCompiler) { row.install = "FAIL (compiler bytes)"; return row }
   row.install = "OK"
   const scripts = readJson(join(dir, "package.json")).scripts ?? {}
   const step = (script) => sh("bun", ["run", script], dir, log)
@@ -222,7 +228,7 @@ function checkStarter(name, ui, tarballs) {
   writeFileSync(path, JSON.stringify(manifest, null, 2) + "\n")
   if (!sh("bun", ["install", "--no-cache"], dir, log).ok) return row
   const installed = join(dir, "node_modules", ...platformName.split("/"), "bin", exe)
-  if (!existsSync(installed) || sha256(installed) !== sha256(binary)) { row.install = "FAIL (compiler bytes)"; return row }
+  if (!existsSync(installed) || sha256(installed) !== expectedCompiler) { row.install = "FAIL (compiler bytes)"; return row }
   row.install = "OK"
   const built = sh("bun", ["run", "build"], dir, log)
   row.build = built.ok ? "OK" : "FAIL"
@@ -247,8 +253,23 @@ const wanted = (name) => selected.size === 0 || selected.has(name)
 for (const name of selected) {
   if (!examples.includes(name) && !["starter-app", "starter-ui"].includes(name)) throw new Error(`unknown project ${name}`)
 }
-const tarballs = packAll()
-console.log(`check-examples-packed: packed ${Object.keys(tarballs).join(", ")} ${version} with ${binary}`)
+// releaseTarballs maps the five packages to make-packages.mjs's tarballs.
+function releaseTarballs(dir) {
+  const manifest = readJson(join(dir, "manifest.json"))
+  if (manifest.version !== version) throw new Error(`${dir} holds ${manifest.version}, but this checkout is ${version}`)
+  // Every platform package is overridden too, so a version npm lacks still installs.
+  const platforms = manifest.packages.map((p) => p.name).filter((name) => /^(?:vibelang-(?:darwin|linux|win32)-|@smthrs\/cli-)/.test(name))
+  const names = [...new Set([platformName, ...platforms, "vibelang", "vibelang-runtime", "vibelang-vite", "create-vibelang"])]
+  return Object.fromEntries(names.map((name) => {
+    const entry = manifest.packages.find((p) => p.name === name)
+    if (!entry) throw new Error(`${dir}/manifest.json lists no ${name}`)
+    return [name, resolve(dir, entry.file)]
+  }))
+}
+const tarballs = tarballsArg ? releaseTarballs(resolve(tarballsArg)) : packAll()
+// The installed compiler must be byte-identical to the one packed.
+const expectedCompiler = hashBytes(spawnSync("tar", ["-xOzf", tarballs[platformName], `package/bin/${exe}`], { maxBuffer: 1 << 30 }).stdout)
+console.log(`check-examples-packed: ${tarballsArg ? "using" : "packed"} ${Object.keys(tarballs).join(", ")} ${version}${tarballsArg ? ` from ${tarballsArg}` : ` with ${binary}`}`)
 const rows = []
 const record = (row) => {
   rows.push(row)
