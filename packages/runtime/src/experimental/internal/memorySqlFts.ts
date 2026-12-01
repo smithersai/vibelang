@@ -21,7 +21,6 @@
  */
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
-import * as Semaphore from "effect/Semaphore"
 import type { SqlClient } from "effect/sql"
 import type { MemoryError, Namespace, SearchRow } from "../Memory.js"
 import type { Fail } from "./memoryStore.js"
@@ -109,26 +108,27 @@ export const make = (
   text: (value: string) => string
 ) => {
   const disabled = (why: string) => fail("fts_not_enabled", `full-text recall is not available: ${why}`)
-  // Created in one transaction, so a crash leaves either no index or a whole
-  // one. Only a finished setup is remembered: a setup that failed, because
-  // another writer held the database past the busy timeout, runs again on the
-  // next search. One setup runs at a time.
-  let ready = false
-  const setup = Semaphore.makeUnsafe(1)
-  const sqliteReady = Effect.suspend(() =>
-    ready ? Effect.void : setup.withPermits(1)(Effect.suspend(() =>
-      ready ? Effect.void : sql.withTransaction(Effect.gen(function*() {
-        const found = yield* sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = ${"memory_notes_fts_docs"}`
-        if (found.length > 0) return
-        for (const statement of sqliteSetup) yield* sql.unsafe(statement)
-      })).pipe(
-        Effect.tap(() => Effect.sync(() => { ready = true })),
-        // Only a SQLite built without the module has no full-text search;
-        // any other failure is the database's own, and is passed on.
-        Effect.mapError((cause): unknown => noModule(cause) ? disabled("this SQLite has no FTS5") : cause)
-      )
-    ))
+  // The index's marker in the database's own schema says whether it exists,
+  // and is read on every search: this process remembers nothing, so an index
+  // a caller's rolled-back transaction took away is built again. A search
+  // that finds no marker builds the index in one transaction and looks again
+  // inside it, so a crash leaves no index or a whole one and the database,
+  // not a lock of this module's, orders two searches that both find none. A
+  // setup that failed, because another writer held the database past the
+  // busy timeout, runs again on the next search.
+  const marked = Effect.map(
+    sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = ${"memory_notes_fts_docs"}`,
+    (found) => found.length > 0
   )
+  const sqliteReady = Effect.flatMap(marked, (found) =>
+    found ? Effect.void : sql.withTransaction(Effect.gen(function*() {
+      if (yield* marked) return
+      for (const statement of sqliteSetup) yield* sql.unsafe(statement)
+    })).pipe(
+      // Only a SQLite built without the module has no full-text search;
+      // any other failure is the database's own, and is passed on.
+      Effect.mapError((cause): unknown => noModule(cause) ? disabled("this SQLite has no FTS5") : cause)
+    ))
 
   const rows = (hits: ReadonlyArray<Hit>, read: (value: string) => string) =>
     hits.map((hit): SearchRow & { readonly score: number } => ({
