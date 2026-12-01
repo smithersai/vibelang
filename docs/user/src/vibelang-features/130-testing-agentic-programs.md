@@ -47,7 +47,14 @@ The following table lists the doubles, assertions and suites.
 | `divergence(runA, runB)` | Effect | Finds the first difference between two runs' journals |
 | `conformance.engine()` | Values | Returns nine cases that certify a workflow engine |
 
-VIP-71 also specifies `Test.recordDecisions`, `Test.poisoned`, `Test.plan` and `Test.conformance.host()`. They are not in this release.
+`Experimental.Test` also exports four members that this guide does not walk through:
+
+| Member | Kind | What it does |
+| --- | --- | --- |
+| `recordDecisions(fixture, { live })` | Layer | Answers a decision call from the recording when one matches, and otherwise asks the `live` model and appends the settled answer to the file |
+| `plan(Workflow, ...args)` | Effect | Builds the plan of a workflow for its arguments and gives assertions over its nodes, edges and keys. Nothing runs. |
+| `poisoned(effect)` | Effect | Runs an Effect with no services, so a body that passes under it does not depend on the services its caller provides |
+| `conformance.host()` | Values | Returns ten cases that certify a host: its file system, its paths and its processes |
 
 ## Script a language model
 
