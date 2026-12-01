@@ -1,6 +1,6 @@
 # VIP-81: Built-In Zero-Dependency Multi-Language Native FFI (`vibe:ffi` & `foreign`)
 
-**Status:** open — proposed by Will, 2026-11-28 (pending acceptance).
+**Status:** accepted by Will, 2026-11-30. Will: "I accept 76 to 81". *(Previously open, 2026-11-28.)*
 
 ## Will's words
 

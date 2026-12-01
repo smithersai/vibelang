@@ -384,9 +384,9 @@ describe("Uploads", () => {
 
 Keep the DOM mount (`document.getElementById("root")!`) in a small `src/entry.ts` entrypoint beside your `.vibe` components so platform DOM lookups stay at the TypeScript boundary.
 
-## 4. TSRX Typed JSX for `@effect/ui` (VIP-76, open proposal)
+## 4. TSRX Typed JSX for `@effect/ui` (VIP-76, accepted)
 
-[VIP-76](https://vibelang.sh/vips/0076-tsrx-typed-jsx) proposes **TSRX Typed JSX** inside `.vibex` files: [`tsrx-org/tsrx`](https://github.com/tsrx-org/tsrx) statement containers (`@{ ... }`, `@(h){ ... }`) and template control flow (`@if`/`@else`, `@for ... @empty`, `@switch`/`@case`/`@default`, `@try`/`@pending`/`@catch`) lowered directly to `@effect/ui` builder chains **before typechecking**.
+[VIP-76](https://vibelang.sh/vips/0076-tsrx-typed-jsx), accepted by Will on 2026-11-30, specifies **TSRX Typed JSX** inside `.vibex` files: [`tsrx-org/tsrx`](https://github.com/tsrx-org/tsrx) statement containers (`@{ ... }`, `@(h){ ... }`) and template control flow (`@if`/`@else`, `@for ... @empty`, `@switch`/`@case`/`@default`, `@try`/`@pending`/`@catch`) lowered directly to `@effect/ui` builder chains **before typechecking**.
 
 Unlike standard TypeScript JSX (which widens every element to global `JSX.Element`, erasing Effect `R` requirements, `Msg`, exact DOM `Tag`, and host vocabulary), VIP-76 preserves **100% identical type safety** across all five `@effect/ui` channels — formally verified in Z3 SMT-LIB2 and Lean 4 and differentially fuzzed against the TypeScript API.
 

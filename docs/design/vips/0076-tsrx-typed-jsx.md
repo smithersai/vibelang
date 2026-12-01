@@ -1,6 +1,6 @@
 # VIP-76: TSRX Typed JSX for `@effect/ui` (`.vibex`)
 
-**Status:** open — proposed by Will, 2026-11-28 (optimistic implementation built for Will's async review; pending acceptance).
+**Status:** accepted by Will, 2026-11-30. Will: "I accept 76 to 81". The implementation is built. *(Previously open, 2026-11-28.)*
 
 ## Will's words
 
