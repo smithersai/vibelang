@@ -42,6 +42,7 @@ import * as Workflow from "effect/workflow/Workflow"
 import * as WorkflowEngine from "effect/workflow/WorkflowEngine"
 import * as decision from "./internal/decision.js"
 import * as catalog from "./internal/modelCatalog.js"
+import * as permission from "./internal/modelPermission.js"
 import { StepScope } from "./internal/modelStepScope.js"
 import * as record from "./internal/record.js"
 
@@ -174,7 +175,22 @@ interface Endpoint {
   readonly apiUrl: string | undefined
 }
 
+// A layer's service, rebuilt by `wrap` when the layer is built.
+const mapService = <S, E, R>(
+  key: Context.Key<S, S>,
+  layer: Layer.Layer<S, E, R>,
+  wrap: (service: S) => S
+): Layer.Layer<S, E, R> =>
+  Layer.effect(key, Effect.map(Layer.build(layer), (built) => wrap(Context.get(built, key)))) as Layer.Layer<S, E, R>
+
+// Every request a seat's model makes asks for `model:call:<modelId>` first.
 const languageLayer = (
+  endpoint: Endpoint
+): Effect.Effect<Layer.Layer<LanguageModel.LanguageModel, never, HttpClient.HttpClient>, ModelUnresolved> =>
+  Effect.map(providerLayer(endpoint), (layer) =>
+    mapService(LanguageModel.LanguageModel, layer, (service) => permission.language(endpoint.model, service)))
+
+const providerLayer = (
   endpoint: Endpoint
 ): Effect.Effect<Layer.Layer<LanguageModel.LanguageModel, never, HttpClient.HttpClient>, ModelUnresolved> => {
   const { apiKey, apiUrl, model, seat } = endpoint
@@ -618,7 +634,9 @@ const embeddingLayer = (
  * @since 0.0.13
  */
 export const embed = (seat: string, options: EmbedOptions = {}): Layer.Layer<EmbeddingModel.EmbeddingModel, ModelUnresolved> =>
-  withHttpClient(Layer.unwrap(Effect.flatMap(resolve(seat), (endpoint) => embeddingLayer(endpoint, options))))
+  withHttpClient(Layer.unwrap(Effect.flatMap(resolve(seat), (endpoint) =>
+    Effect.map(embeddingLayer(endpoint, options), (layer) =>
+      mapService(EmbeddingModel.EmbeddingModel, layer, (service) => permission.embedding(endpoint.model, service))))))
 
 /**
  * The seat {@link decide} asks with no argument: Jev, the evaluation model
@@ -644,7 +662,7 @@ const decisionLayer = (seat: string): Layer.Layer<DecisionModel.DecisionModel, M
       const { model, provider, row: provider_ } = yield* row(seat)
       if (provider === "vercel") {
         const apiKey = yield* readKey(seat, provider_.key)
-        return yield* decision.gateway({ client: yield* httpClient, apiKey, model })
+        return permission.decision(model, yield* decision.gateway({ client: yield* httpClient, apiKey, model }))
       }
       const language = Context.get(yield* Layer.build(seatLayer(seat)), LanguageModel.LanguageModel)
       return yield* decision.judge(language, model)
