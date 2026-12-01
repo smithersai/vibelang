@@ -437,6 +437,15 @@ export function runChecks(ctx = context(), only = checks.map(check => check.id))
   })
 }
 
+/**
+ * Renders every generated file before writing any, so a refusal (such as the
+ * code map's broken markers) leaves each file byte for byte as it was.
+ */
+export function writeGenerated(ctx, write) {
+  const outputs = [[vipTablePath, renderVipTable(ctx)], [codeMapPath, writeCodeMap(ctx)]]
+  for (const [path, content] of outputs) write(path, content)
+}
+
 const usage = "usage: node docs/tools/docs-freshness.mjs --check [--only id,id] | --write | --acknowledge <area> (--note <file.md> | --exempt \"<reason>\")"
 
 const option = (argv, name) => argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined
@@ -453,8 +462,7 @@ export function selectChecks(value) {
 function main(argv) {
   const ctx = context()
   if (argv.includes("--write")) {
-    writeFileSync(join(repository, vipTablePath), renderVipTable(ctx))
-    writeFileSync(join(repository, codeMapPath), writeCodeMap(ctx))
+    writeGenerated(ctx, (path, content) => writeFileSync(join(repository, path), content))
     return 0
   }
   if (argv.includes("--acknowledge")) {
