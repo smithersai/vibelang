@@ -15,7 +15,9 @@ The reviewer is handed two toolkits, joined with `Experimental.Tools.merge`:
 and the next review recalls it.
 
 It needs `vibelang-runtime` 0.0.16 or later: `Experimental.Tools.merge` is new
-in that release, and `package.json` pins it. From this directory, with `vibelang` on `PATH`:
+in that release, and with 0.0.15 the build stops at `Tools.merge` (TS2339).
+`package.json` pins the version this repository is at, as every example does.
+From this directory, with `vibelang` on `PATH`:
 
 ```sh
 bun install
