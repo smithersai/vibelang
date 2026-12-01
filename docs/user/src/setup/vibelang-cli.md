@@ -252,6 +252,12 @@ Load the `vibelang/register` hook to run `.ts`/`.vibe` sources directly without 
 node --import vibelang/register src/start.ts
 ```
 
+`vibe run` (or `vibelang run`) does the same in one command: it starts Node with `--enable-source-maps` and the `vibelang/register` hook, runs a `.vibe`, `.vibex` or `.ts` entry point, and passes every later argument to it. Without a file it prints its usage and exits with status 2.
+
+```sh
+vibe run src/main.vibe --port 8080
+```
+
 You can also call `import "vibelang/register"` in TypeScript config files. `.vibex` works when `jsx` emits JS (`react-jsx`, `react-jsxdev`, `react`); under `jsx: "preserve"`, Node reports `ERR_VIBELANG_JSX` (use Bun or a bundler instead).
 
 - **Resolution & caching:** Compiles using the nearest config (`vibe.config.json` → `tsconfig.json` → `jsconfig.json`), enables the `vibelang-source` export condition, supports extensionless imports, `require()`/`createRequire()`, and caches on disk (invalidated on source, config, dependency, or compiler changes; sidecar changes do not invalidate). Configure with `VIBELANG_CACHE_DIR`, `VIBELANG_DISABLE_CACHE=1`, and `VIBELANG_REGISTER_DEBUG=1`. Failed checks leave existing sidecars intact.

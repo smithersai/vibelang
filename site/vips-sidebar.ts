@@ -159,7 +159,7 @@ export const vipsSidebar = [
             "link": "/vips/0044-durable-values"
           },
           {
-            "text": "53. Renaming VibeLang → **Vibe**",
+            "text": "53. Naming the language Vibe (Go/Golang model)",
             "link": "/vips/0053-rename-smithersscript-open"
           },
           {
