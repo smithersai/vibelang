@@ -583,7 +583,7 @@ The second `run` skips `Outline` and `Research`, whose results are in the journa
 
 ## Start workflows on a schedule
 
-`Experimental.Trigger.cron` starts a workflow on a cron schedule, and `Experimental.Trigger.webhook` starts one, or delivers a signal, from an HTTP request. `Experimental.WorkQueue` is a durable queue whose items are processed by workers. All three store their state beside the runs, so a missed schedule is caught up after a restart according to the trigger's `catchUp` setting. For their options, see [VIP-61](https://vibelang.sh/vips/0061-std-triggers).
+`Experimental.Trigger.cron` starts a workflow on a cron schedule, and `Experimental.Trigger.webhook` starts one, or delivers a signal, from an HTTP request. `Experimental.WorkQueue` is a durable queue whose items are processed by workers. A trigger records each time it fires, and its `catchUp` option (`"none"`, `"one"` or `"all"`) sets how many missed fires run after a restart. For the options of all three, see [VIP-61](https://vibelang.sh/vips/0061-std-triggers).
 
 ## The engine in this release
 
