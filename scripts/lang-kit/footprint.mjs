@@ -1,4 +1,4 @@
-// Source bytes of the eleven language-kit packages, measured the way .agents/uphill/metrics/footprint.ts measures
+// Source bytes of the twelve language-kit packages, measured the way .agents/uphill/metrics/footprint.ts measures
 // pkg-source-bytes: every .ts, .tsx, .mjs and .js file under the package, skipping node_modules, dist, native,
 // testdata and dot-directories, and skipping any path containing ".test.", "/test/" or "/tests/" (design 3, item 5).
 //
@@ -8,7 +8,7 @@ import { existsSync, readdirSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-export const KIT_PACKAGES = ["lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
+export const KIT_PACKAGES = ["lang-syntax", "lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
 export const LIMIT = 40_000
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 

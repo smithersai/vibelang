@@ -6,7 +6,7 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
 const packages = fileURLToPath(new URL("../../", import.meta.url))
-const kit = ["lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
+const kit = ["lang", "lang-syntax", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
 function sources(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (["node_modules", "test", "tests", "dist", "fixtures", "cases", "corpus"].includes(name) || name.startsWith(".")) continue
@@ -24,7 +24,7 @@ test("no kit source file other than scan.mjs contains a comment or string classi
   assert.ok(files.length >= 10, "kit sources were found")
   const offenders = []
   for (const file of files) {
-    if (file.endsWith(join("lang", "src", "scan.mjs"))) continue
+    if (file.endsWith(join("lang-syntax", "src", "scan.mjs"))) continue
     const text = readFileSync(file, "utf8")
     for (const re of CLASSIFIERS) if (re.test(text)) offenders.push(`${file.slice(packages.length)} matches ${re}`)
   }

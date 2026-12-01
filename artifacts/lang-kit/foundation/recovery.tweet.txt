@@ -70,6 +70,8 @@ thought T "x"
 tweet P from T { stages gate }
 schedule S { post P }
 
+# adv/deep.tweet: `export const s = ` and a template literal nested 1,500 deep, then the voice form of adv/bom.tweet
+
 $ vibe-lang check adv/kinds.tweet --terse
 exit 1
 adv/kinds.tweet:2:9 LK0102 `about` takes a quoted string.
@@ -150,4 +152,7 @@ exit 1
 adv/missing-at.tweet:3:10 LK0105 `schedule S` needs `at`.
 --- stderr
 2 rule checks could not be decided at compile time; they run as guards. List them with --strict-rules.
+
+$ vibe-lang check adv/deep.tweet --terse --no-typecheck
+exit 0
 
