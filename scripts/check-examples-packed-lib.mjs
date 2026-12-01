@@ -10,12 +10,20 @@ import { join } from "node:path"
 export const strip = (text) => text.replace(/\x1b\[[0-9;]*m/g, "")
 
 // testCount reads a test script's summary. Vitest prints "Tests  N passed",
+// and a file that fails to load shows only on its "Test Files  N failed"
+// line, so the failed count is at least the number of failed files.
 // node --test prints "# pass N", and a plain Node script prints one "ok …"
 // line per passing check. A run with none of these counts nothing.
 export function testCount(output) {
-  let passed = 0, failed = 0, skipped = 0, seen = false
+  let passed = 0, failed = 0, skipped = 0, failedFiles = 0, seen = false
   const lines = strip(output).split("\n")
   for (const line of lines) {
+    const files = /^\s*Test Files\s+(.*)$/.exec(line)
+    if (files) {
+      seen = true
+      failedFiles += Number(/(\d+) failed/.exec(files[1])?.[1] ?? 0)
+      continue
+    }
     const vitest = /^\s*Tests\s+(.*)$/.exec(line)
     if (vitest) {
       seen = true
@@ -33,7 +41,7 @@ export function testCount(output) {
     }
   }
   if (!seen) passed = lines.filter((line) => /^ok\s/.test(line)).length
-  return { passed, failed, skipped }
+  return { passed, failed: Math.max(failed, failedFiles), skipped }
 }
 
 // testCell is the Test column. A project without a test script, whose tests
@@ -68,12 +76,17 @@ export function requiredTestCell(name, dir, node) {
 // deploys to Cloudflare, so it is only type-checked and tested.
 export const testsOnly = new Set(["alchemy-stack"])
 
-// runKind decides how a project is run. A project with no start script, no
-// output fixture and no production build fails unless it is in testsOnly.
+// frontends names the browser examples, which are run by their production
+// build. Every other project runs its start command, so a Node example whose
+// tests happen to run "vite build" still has its start checked.
+export const frontends = new Set(["effect-ui-domains", "effect-ui-snake", "effect-ui-uploads", "foldkit-app", "react-vite", "svelte-vite", "vue-vite"])
+
+// runKind decides how a project is run. A project with no start script and
+// no output fixture fails unless it is a frontend or in testsOnly.
 export function runKind({ name, scripts, expectedOutput }) {
   if (expectedOutput) return "output"
   if (name === "http-api") return "http"
-  if (scripts.test?.includes("vite build") || /^vite build\b/.test(scripts.build ?? "")) return "vite"
+  if (frontends.has(name)) return "vite"
   if (scripts.start) return "start"
   return testsOnly.has(name) ? "tests-only" : "missing-start"
 }
