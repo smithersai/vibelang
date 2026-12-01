@@ -1,0 +1,12 @@
+// expect: EK7611
+// VIP-76 section 3: a lowercase member part lowers to a call that takes its
+// children only, so an attribute on it is an error rather than dropped.
+import { type HtmlH, makeHtmlComponent, dialogTrigger } from "./ui.js"
+type Msg = "Go"
+declare const nextKey: () => string
+const dialog = { trigger: dialogTrigger }
+export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
+  <main>
+    <dialog.trigger key={nextKey()}><button>Cart</button></dialog.trigger>
+  </main>
+})

@@ -174,7 +174,9 @@ type Parser struct {
 	vibelangTsrxParamKeepAlive bool
 	vibelangTsrxBuilder        *ast.Node
 	vibelangTsrxDepth          int
-	vibelangInKeepAlive        bool
+	// vibelangKeepAliveArg is one more than the start of the direct
+	// `keepAlive(...)` argument being parsed, and 0 outside one.
+	vibelangKeepAliveArg int
 	vibelangTsrxScopes         []*tsrxStyleScope
 	vibelangTsrxStyleSeq       int
 
@@ -6194,9 +6196,7 @@ func (p *Parser) parseCallExpressionRest(pos int, expression *ast.Expression) *a
 			}
 			expression = triedChainOperand(expression)
 			inner := expression
-			popKeepAlive := p.pushVibeLangKeepAliveCall(inner)
-			argumentList := p.parseArgumentList()
-			popKeepAlive()
+			argumentList := p.parseVibeLangCallArguments(inner)
 			isOptionalChain := questionDotToken != nil || p.tryReparseOptionalChain(expression)
 			expression = p.checkJSSyntax(p.finishNode(p.factory.NewCallExpression(expression, questionDotToken, typeArguments, argumentList, core.IfElse(isOptionalChain, ast.NodeFlagsOptionalChain, ast.NodeFlagsNone)), pos))
 			p.unparseExpressionWithTypeArguments(inner, typeArguments, expression)

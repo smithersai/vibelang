@@ -54,14 +54,15 @@ func (p *Parser) noteVibeLangTsrxImport(moduleSpecifier *ast.Node) {
 func (p *Parser) pushVibeLangTsrxParams(parameters *ast.NodeList) func() {
 	prevParam := p.vibelangTsrxParam
 	prevBuilder := p.vibelangTsrxBuilder
-	prevKeepAlive := p.vibelangInKeepAlive
+	prevKeepAliveArg := p.vibelangKeepAliveArg
 	firstName := tsrxFirstParamName(parameters)
 	prevParamKeepAlive := p.vibelangTsrxParamKeepAlive
+	keepAlive := p.isDirectKeepAliveCallback(parameters)
 	p.vibelangTsrxParam = firstName
-	p.vibelangTsrxParamKeepAlive = prevKeepAlive
-	p.vibelangInKeepAlive = false
+	p.vibelangTsrxParamKeepAlive = keepAlive
+	p.vibelangKeepAliveArg = 0
 	if p.vibelangTsrxBuilder != nil {
-		if prevKeepAlive && firstName == "s" {
+		if keepAlive && firstName == "s" {
 			p.vibelangTsrxBuilder = p.mIdent("s", parameters.Loc)
 		} else if firstName == "h" {
 			p.vibelangTsrxBuilder = p.mIdent("h", parameters.Loc)
@@ -71,20 +72,58 @@ func (p *Parser) pushVibeLangTsrxParams(parameters *ast.NodeList) func() {
 		p.vibelangTsrxParam = prevParam
 		p.vibelangTsrxParamKeepAlive = prevParamKeepAlive
 		p.vibelangTsrxBuilder = prevBuilder
-		p.vibelangInKeepAlive = prevKeepAlive
+		p.vibelangKeepAliveArg = prevKeepAliveArg
 	}
 }
 
-// pushVibeLangKeepAliveCall marks that the parser is reading arguments to `*.keepAlive(...)`.
-func (p *Parser) pushVibeLangKeepAliveCall(callee *ast.Node) func() {
+// isDirectKeepAliveCallback reports whether the function with parameters is
+// itself an argument of `*.keepAlive(...)`: only a function head (a
+// parenthesis, async, effect, function, `*` and the function's name) sits
+// between the start of the argument and the parameters. A function nested in
+// another call, an array or an object inside the argument is not one, so its
+// first parameter `s` stays an ordinary value (VIP-76).
+func (p *Parser) isDirectKeepAliveCallback(parameters *ast.NodeList) bool {
+	if p.vibelangKeepAliveArg == 0 || parameters == nil {
+		return false
+	}
+	s := scanner.NewScanner()
+	s.SetText(p.sourceText)
+	s.ResetPos(p.vibelangKeepAliveArg - 1)
+	afterFunction := false
+	for {
+		token := s.Scan()
+		if s.TokenStart() >= parameters.Pos() || token == ast.KindEndOfFile {
+			return true
+		}
+		switch {
+		case token == ast.KindOpenParenToken, token == ast.KindAsyncKeyword:
+			afterFunction = false
+		case token == ast.KindFunctionKeyword, token == ast.KindAsteriskToken:
+			afterFunction = true
+		case token == ast.KindIdentifier && (afterFunction || s.TokenValue() == "effect"):
+			afterFunction = false
+		default:
+			return false
+		}
+	}
+}
+
+// parseVibeLangCallArguments parses the argument list of a call to callee,
+// marking each argument of `*.keepAlive(...)` as the place a callback binds
+// `s` (isDirectKeepAliveCallback).
+func (p *Parser) parseVibeLangCallArguments(callee *ast.Node) *ast.NodeList {
 	if !p.isVibeLangFile() || !isKeepAliveCallee(callee) {
-		return func() {}
+		return p.parseArgumentList()
 	}
-	prev := p.vibelangInKeepAlive
-	p.vibelangInKeepAlive = true
-	return func() {
-		p.vibelangInKeepAlive = prev
-	}
+	prev := p.vibelangKeepAliveArg
+	p.parseExpected(ast.KindOpenParenToken)
+	result := p.parseDelimitedList(PCArgumentExpressions, func(p *Parser) *ast.Expression {
+		p.vibelangKeepAliveArg = p.nodePos() + 1
+		return p.parseArgumentExpression()
+	})
+	p.vibelangKeepAliveArg = prev
+	p.parseExpected(ast.KindCloseParenToken)
+	return result
 }
 
 func isKeepAliveCallee(callee *ast.Node) bool {
