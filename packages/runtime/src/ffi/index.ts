@@ -11,6 +11,7 @@
 import * as Effect from "effect/Effect"
 import type * as Scope from "effect/Scope"
 import { detectSuffix, resolveBridge, type FfiReadOps, type VibeFfiBridge } from "./backend.js"
+import { $foreign, $reprC, resolveForeignLibrary, type ForeignErrorClass, type ReprCLayout } from "./foreign.js"
 import {
   alignUp,
   computeStructLayout,
@@ -256,6 +257,8 @@ export const FFI = {
 } as const
 
 export {
+  $foreign,
+  $reprC,
   alignUp,
   Capability,
   computeStructLayout,
@@ -264,7 +267,8 @@ export {
   FfiCapability,
   FfiLoadError,
   makeFfiCapabilityService,
-  primitiveSizeAlign
+  primitiveSizeAlign,
+  resolveForeignLibrary
 }
 
 export type {
@@ -284,9 +288,11 @@ export type {
   FfiSymbolDef,
   FfiSymbolMap,
   FieldLayout,
+  ForeignErrorClass,
   Library,
   LibrarySymbols,
   Pointer,
+  ReprCLayout,
   StructCodec,
   StructFieldsSpec,
   StructFieldSpec,
