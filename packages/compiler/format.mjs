@@ -230,6 +230,22 @@ function discoverable(config) {
   const result = spawnDprint(["output-file-paths", "--config", config, "**/*.{vibe,vibex,ts,tsx,mts,cts}"])
   return result.status === 0 ? new Set(result.stdout.split(/\r?\n/).filter(Boolean)) : new Set()
 }
+// gitignored reports whether a .gitignore keeps dprint from discovering file, by
+// asking dprint what it discovers in file's own directory. `--stdin` cannot say:
+// it leaves alone a file inside an ignored directory, and formats one that a
+// pattern such as `*.gen.vibe` ignores. A failed listing answers false, so the
+// file goes through `--stdin` as before.
+const listings = new Map()
+function gitignored(file, config) {
+  const dir = dirname(resolve(file))
+  const key = config + "\0" + dir
+  if (!listings.has(key)) {
+    const result = spawnDprint(["output-file-paths", "--config", config, "*.{vibe,vibex,ts,tsx,mts,cts}"], { cwd: dir })
+    listings.set(key, result.status === 0 && !result.error ? new Set(result.stdout.split(/\r?\n/).filter(Boolean).map(path => basename(path))) : null)
+  }
+  const listed = listings.get(key)
+  return listed !== null && !listed.has(basename(file))
+}
 // cleanTexts remembers, across runs and per working directory, the texts dprint
 // left unchanged, so a check of a clean tree starts no dprint. An entry names the
 // plugin, the style and the text, so a rebuilt compiler, a changed setting or an
@@ -395,6 +411,8 @@ export function formatFiles(args, command = "vibelang-format") {
         const before = readFileSync(file, "utf8")
         const result = batched.get(file)
         // formatText selects the plugin from the source kind, including marked TSX.
+        // A file the batch did not vouch for is formatted alone, unless a .gitignore leaves it out.
+        if (result?.input !== before && gitignored(file, cachedConfig(repositoryStyle(file), file))) continue
         const after = result?.input === before ? result.output : formatText(before, file, repositoryStyle(file))
         if (before === after) {
           // A gitignored file comes back unchanged without being formatted, so it never counts as clean.

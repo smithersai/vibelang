@@ -144,6 +144,20 @@ test("formatter file discovery respects ignored paths", () => {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+test("formatter file discovery respects a path ignored by a pattern, named or not", () => {
+  const input = "export   const   value=1;\n"
+  const dir = repository({ ".gitignore": "*.gen.vibe\n", "a.gen.vibe": input, "src/b.gen.vibe": input, "visible.vibe": input })
+  try {
+    const check = spawnSync(process.execPath, [cli, "--check"], { cwd: dir, encoding: "utf8" })
+    assert.equal(check.stderr, "visible.vibe: needs formatting\n")
+    const result = spawnSync(process.execPath, [cli, "--write", "a.gen.vibe", "src", "visible.vibe"], { cwd: dir, encoding: "utf8" })
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    assert.equal(readFileSync(join(dir, "visible.vibe"), "utf8"), "export const value = 1\n")
+    assert.equal(readFileSync(join(dir, "a.gen.vibe"), "utf8"), input)
+    assert.equal(readFileSync(join(dir, "src/b.gen.vibe"), "utf8"), input)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test("formatting preserves pattern expressions throughout for heads", () => {
   for (const head of [
     "src is let n; n > 0; n--",

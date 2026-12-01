@@ -174,6 +174,41 @@ test("an explicit path stays as it was outside what dprint discovers", { skip },
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+// What each .gitignore line of the property below ignores, by git's rules: the oracle.
+const ignoreLines = {
+  "gen/": path => path.split("/").slice(0, -1).includes("gen"),
+  "*.gen.vibe": path => path.endsWith(".gen.vibe"),
+  "/top.vibe": path => path === "top.vibe",
+  "src/*.vibe": path => /^src\/[^/]*\.vibe$/.test(path),
+  "**/deep/*.vibe": path => /(^|\/)deep\/[^/]*\.vibe$/.test(path),
+  "s?.vibe": path => /(^|\/)s[^/]\.vibe$/.test(path),
+}
+const ignoredPaths = fc.constantFrom("top.vibe", "a.gen.vibe", "s1.vibe", "src/c.vibe", "src/c.gen.vibe", "src/deep/d.vibe", "gen/g.vibe", "lib/gen/h.vibe", "lib/deep/e.gen.vibe", "lib/s2.vibe", "lib/keep.vibe", "app/[id]/p.gen.vibe")
+const loose = "export   const   value=1;\n", tight = "export const value = 1\n"
+const ignoreCase = fc.record({
+  files: fc.dictionary(ignoredPaths, fc.constantFrom(loose, tight), { minKeys: 1, maxKeys: 8 }),
+  lines: fc.subarray(Object.keys(ignoreLines), { minLength: 1 }),
+  mode: fc.constantFrom("--check", "--write"),
+  explicit: fc.boolean(),
+})
+
+test("a file a .gitignore line ignores is neither reported nor written, by a directory or by a pattern", { skip, timeout: 1_800_000 }, () => {
+  fc.assert(fc.property(ignoreCase, ({ files, lines, mode, explicit }) => {
+    const root = repository({ ".gitignore": lines.join("\n") + "\n", ...files })
+    try {
+      const ignored = path => lines.some(line => ignoreLines[line](path))
+      const got = run(root, mode, ...(explicit ? ["--", ...Object.keys(files)] : []))
+      const loosened = Object.keys(files).filter(path => files[path] === loose && !ignored(path))
+      assert.equal(got.status, mode === "--check" && loosened.length > 0 ? 1 : 0, got.stderr)
+      assert.deepEqual(got.stderr.split("\n").filter(Boolean).sort(), mode === "--check" ? loosened.map(path => path + ": needs formatting").sort() : [])
+      for (const [path, text] of Object.entries(files)) {
+        const want = mode === "--write" && !ignored(path) ? tight : text
+        assert.equal(readFileSync(join(root, path), "utf8"), want, path)
+      }
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  }), { numRuns: 200, seed: 20261201 })
+})
+
 const cachedRun = (root, cache, ...args) => spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8", env: { ...process.env, VIBELANG_CACHE_DIR: cache } })
 
 test("a second run reports what the first did, and an edit or a new setting misses the cache", { skip }, () => {
