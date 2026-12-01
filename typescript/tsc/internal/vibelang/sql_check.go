@@ -14,8 +14,9 @@ import (
 //   - EK8004: ambiguous unqualified column across joined tables
 //   - EK8005: interpolated `${expr}` in non-value SQL position
 //   - EK8006: interpolated `${expr}` type incompatible with target SQL type
-//   - EK8007: INSERT column/VALUES arity, type mismatch, or missing NOT NULL column
-//   - EK8008: dialect-specific feature incompatible with declared dialect
+//   - EK8007: INSERT column/VALUES arity, INSERT/UPDATE value type mismatch, or missing NOT NULL column
+//   - EK8008: dialect-specific feature incompatible with declared dialect,
+//     including a non-boolean PostgreSQL WHERE/ON condition
 
 var (
 	EK8001 = message(8001, errorCategory, "Malformed SQL syntax: {0}.")
@@ -24,7 +25,7 @@ var (
 	EK8004 = message(8004, errorCategory, "Ambiguous SQL column `{0}` across joined tables ({1}); qualify it with a table alias.")
 	EK8005 = message(8005, errorCategory, "Interpolated `${...}` expression is not allowed in {0} position; only SQL value parameters may be interpolated.")
 	EK8006 = message(8006, errorCategory, "Interpolated SQL parameter of type `{0}` is not assignable to expected type `{1}`.")
-	EK8007 = message(8007, errorCategory, "Invalid SQL INSERT statement: {0}.")
+	EK8007 = message(8007, errorCategory, "Invalid SQL INSERT or UPDATE statement: {0}.")
 	EK8008 = message(8008, errorCategory, "SQL feature `{0}` is not supported by dialect `{1}`.")
 )
 

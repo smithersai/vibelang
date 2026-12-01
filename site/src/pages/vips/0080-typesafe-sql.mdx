@@ -99,6 +99,7 @@ const created = try AppDb.sql.oneOrFail`
 4. **Exact row-type inference:**
    - `SELECT a, b AS alias` infers `{ readonly a: T1; readonly alias: T2 }`.
    - `LEFT JOIN` / `RIGHT JOIN` / `FULL JOIN` automatically widens nullable side columns to `T | null`.
+   - Null-propagating operators (arithmetic, comparisons, `LIKE`, `||`, `IN`, `BETWEEN`, `NOT`, `AND`/`OR`) keep the nullability of their operands: `discount + 1` over a nullable `discount` infers `number | null`.
    - Standard SQL aggregates (`COUNT(*) -> number`, `SUM(col) -> number | null`, `COALESCE(a, b)` non-null narrowing) are typed natively.
 5. **SQL-injection prevention by construction:** Raw string interpolation into SQL keywords, table names, or column names is rejected (`EK8005`). Every `${expr}` lowers exclusively to a bound parameter passed to `@effect/sql`'s `SqlClient` (`$1`, `?`, etc.). Dynamic query fragments require explicit safe combinators (`sql.in(values)`, `sql.and(predicates)`).
 6. **Camel/snake column mapping:** Optional `naming: "snake_case"` on `schema database` maps `author_id` in SQL to `authorId` in Vibe `schema` automatically.
@@ -130,8 +131,8 @@ Effect.flatMap(SqlClient.SqlClient, (sql) =>
 | Ambiguous column name across joined tables | `EK8004` |
 | Interpolated `${expr}` in non-value SQL position (identifier/table/keyword) | `EK8005` |
 | Interpolated `${expr}` type incompatible with SQL column/operator type | `EK8006` |
-| `INSERT` column list and `VALUES` arity or type mismatch, or missing non-default `NOT NULL` column | `EK8007` |
-| Dialect-specific feature used under incompatible dialect (e.g. Postgres `ILIKE` on SQLite) | `EK8008` |
+| `INSERT` column list and `VALUES` arity or type mismatch, missing non-default `NOT NULL` column, or an `UPDATE ... SET` value that violates the column type or nullability | `EK8007` |
+| Dialect-specific feature used under incompatible dialect (e.g. Postgres `ILIKE` on SQLite, or a non-boolean `WHERE`/`ON` condition on Postgres) | `EK8008` |
 
 ## Testing & Verification Plan
 

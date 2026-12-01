@@ -12,17 +12,6 @@ import (
 // VIP-80 SQL expression type inference, column resolution, and parameter
 // assignability checks.
 
-func (a *sqlAnalyzer) checkConditionExpr(scope *sqlScope, expr *sqlExpr) {
-	if expr == nil {
-		return
-	}
-	if expr.kind == sqlExprHole {
-		a.checkHoleType(expr.holeIndex, expr.loc, a.checker.GetBooleanType(), 8006, "WHERE/ON condition")
-		return
-	}
-	a.inferExpr(scope, expr, nil)
-}
-
 func (a *sqlAnalyzer) inferExpr(scope *sqlScope, expr *sqlExpr, expected *checker.Type) *checker.Type {
 	if expr == nil {
 		return nil
@@ -55,17 +44,8 @@ func (a *sqlAnalyzer) inferExpr(scope *sqlScope, expr *sqlExpr, expected *checke
 	case sqlExprIsNull:
 		a.inferExpr(scope, expr.left, nil)
 		return a.checker.GetBooleanType()
-	case sqlExprIn:
-		lt := a.inferExpr(scope, expr.left, nil)
-		for _, arg := range expr.args {
-			a.inferExpr(scope, arg, lt)
-		}
-		return a.checker.GetBooleanType()
-	case sqlExprBetween:
-		lt := a.inferExpr(scope, expr.left, nil)
-		a.inferExpr(scope, expr.right, lt)
-		a.inferExpr(scope, expr.third, lt)
-		return a.checker.GetBooleanType()
+	case sqlExprIn, sqlExprBetween:
+		return a.inferSetMembership(scope, expr)
 	case sqlExprCall:
 		return a.inferCallExpr(scope, expr)
 	case sqlExprCast:
@@ -83,47 +63,35 @@ func (a *sqlAnalyzer) inferExpr(scope *sqlScope, expr *sqlExpr, expected *checke
 
 func (a *sqlAnalyzer) inferUnaryExpr(scope *sqlScope, expr *sqlExpr) *checker.Type {
 	if expr.op == "NOT" {
-		a.checkConditionExpr(scope, expr.left)
-		return a.checker.GetBooleanType()
+		return a.nullPropagating(a.checker.GetBooleanType(), a.checkConditionExpr(scope, expr.left))
 	}
-	a.inferExpr(scope, expr.left, a.checker.GetNumberType())
-	return a.checker.GetNumberType()
+	return a.nullPropagating(a.checker.GetNumberType(), a.inferExpr(scope, expr.left, a.checker.GetNumberType()))
 }
 
 func (a *sqlAnalyzer) inferBinaryExpr(scope *sqlScope, expr *sqlExpr) *checker.Type {
+	boolean, str, number := a.checker.GetBooleanType(), a.checker.GetStringType(), a.checker.GetNumberType()
 	switch expr.op {
 	case "AND", "OR":
-		a.checkConditionExpr(scope, expr.left)
-		a.checkConditionExpr(scope, expr.right)
-		return a.checker.GetBooleanType()
-	case "ILIKE":
-		if a.db.dialect != "postgres" {
+		return a.nullPropagating(boolean, a.checkConditionExpr(scope, expr.left), a.checkConditionExpr(scope, expr.right))
+	case "ILIKE", "LIKE":
+		if expr.op == "ILIKE" && a.db.dialect != "postgres" {
 			a.addDiag(8008, expr.opLoc, "ILIKE", a.db.dialect)
 		}
-		a.inferExpr(scope, expr.left, a.checker.GetStringType())
-		a.inferExpr(scope, expr.right, a.checker.GetStringType())
-		return a.checker.GetBooleanType()
-	case "LIKE":
-		a.inferExpr(scope, expr.left, a.checker.GetStringType())
-		a.inferExpr(scope, expr.right, a.checker.GetStringType())
-		return a.checker.GetBooleanType()
+		return a.nullPropagating(boolean, a.inferExpr(scope, expr.left, str), a.inferExpr(scope, expr.right, str))
 	case "=", "!=", "<>", "<", "<=", ">", ">=":
+		var lt, rt *checker.Type
 		if expr.left.kind == sqlExprHole && expr.right.kind != sqlExprHole {
-			rt := a.inferExpr(scope, expr.right, nil)
-			a.inferExpr(scope, expr.left, rt)
+			rt = a.inferExpr(scope, expr.right, nil)
+			lt = a.inferExpr(scope, expr.left, rt)
 		} else {
-			lt := a.inferExpr(scope, expr.left, nil)
-			a.inferExpr(scope, expr.right, lt)
+			lt = a.inferExpr(scope, expr.left, nil)
+			rt = a.inferExpr(scope, expr.right, lt)
 		}
-		return a.checker.GetBooleanType()
+		return a.nullPropagating(boolean, lt, rt)
 	case "||":
-		a.inferExpr(scope, expr.left, a.checker.GetStringType())
-		a.inferExpr(scope, expr.right, a.checker.GetStringType())
-		return a.checker.GetStringType()
+		return a.nullPropagating(str, a.inferExpr(scope, expr.left, str), a.inferExpr(scope, expr.right, str))
 	default:
-		a.inferExpr(scope, expr.left, a.checker.GetNumberType())
-		a.inferExpr(scope, expr.right, a.checker.GetNumberType())
-		return a.checker.GetNumberType()
+		return a.nullPropagating(number, a.inferExpr(scope, expr.left, number), a.inferExpr(scope, expr.right, number))
 	}
 }
 

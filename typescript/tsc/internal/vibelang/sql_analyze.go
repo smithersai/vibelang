@@ -217,7 +217,7 @@ func (a *sqlAnalyzer) analyzeInsert(stmt *sqlInsertStmt) ([]sqlProjectedCol, boo
 		}
 		limit := min(len(tuple), len(targetCols))
 		for i := 0; i < limit; i++ {
-			a.checkInsertValue(scope, targetCols[i], tuple[i])
+			a.checkAssignedValue(scope, targetCols[i], tuple[i])
 		}
 	}
 	if len(stmt.returning) > 0 {
@@ -251,26 +251,6 @@ func (a *sqlAnalyzer) resolveInsertColumns(tbl *sqlTableSchema, stmt *sqlInsertS
 	return out
 }
 
-func (a *sqlAnalyzer) checkInsertValue(scope *sqlScope, col sqlColSchema, expr *sqlExpr) {
-	if expr == nil {
-		return
-	}
-	if expr.kind == sqlExprHole {
-		a.checkHoleType(expr.holeIndex, expr.loc, col.typ, 8007, col.sqlName)
-		return
-	}
-	if expr.kind == sqlExprNull {
-		if !col.nullable && !col.optional {
-			a.addDiag(8007, expr.loc, fmt.Sprintf("NULL is not assignable to non-null column `%s`", col.sqlName))
-		}
-		return
-	}
-	actual := a.inferExpr(scope, expr, col.typ)
-	if actual != nil && col.typ != nil && !a.sqlValueCompatible(expr, actual, col.typ) {
-		a.addDiag(8007, expr.loc, fmt.Sprintf("value of type `%s` is not assignable to column `%s` of type `%s`", a.checker.TypeToString(actual), col.sqlName, a.checker.TypeToString(col.typ)))
-	}
-}
-
 func (a *sqlAnalyzer) analyzeUpdate(stmt *sqlUpdateStmt) ([]sqlProjectedCol, bool) {
 	if stmt == nil {
 		return nil, false
@@ -290,7 +270,11 @@ func (a *sqlAnalyzer) analyzeUpdate(stmt *sqlUpdateStmt) ([]sqlProjectedCol, boo
 			a.inferExpr(scope, set.value, nil)
 			continue
 		}
-		a.inferExpr(scope, set.value, col.typ)
+		if set.value != nil && set.value.kind == sqlExprHole {
+			a.inferExpr(scope, set.value, col.typ)
+			continue
+		}
+		a.checkAssignedValue(scope, col, set.value)
 	}
 	if stmt.where != nil {
 		a.checkConditionExpr(scope, stmt.where)
