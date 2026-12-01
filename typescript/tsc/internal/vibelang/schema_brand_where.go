@@ -304,7 +304,7 @@ func staticStringLiteral(node *ast.Node) (string, bool) {
 }
 
 // filterImpureWhereDiagnostics suppresses redundant secondary errors (EK0401,
-// EK0501, EK0502, TS1308, TS2345) inside a VIP-77 `where` predicate that
+// EK0501, EK0502, TS1308, TS2322, TS2345) inside a VIP-77 `where` predicate that
 // already reported EK7705.
 func filterImpureWhereDiagnostics(c *checker.Checker, file *ast.SourceFile, all []*ast.Diagnostic) []*ast.Diagnostic {
 	if !isVibeLangFile(file) {
@@ -325,7 +325,7 @@ func filterImpureWhereDiagnostics(c *checker.Checker, file *ast.SourceFile, all 
 			return false
 		}
 		isSecondary := (d.Source() == diagnosticSource && (d.Code() == 102 || d.Code() == 401 || d.Code() == 501 || d.Code() == 502 || d.Code() == 4601 || d.Code() == 4602 || d.Code() == 4603 || d.Code() == 4604)) ||
-			(d.Source() == "" && (d.Code() == 1308 || d.Code() == 2345))
+			(d.Source() == "" && (d.Code() == 1308 || d.Code() == 2322 || d.Code() == 2345))
 		if !isSecondary {
 			return false
 		}

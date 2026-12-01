@@ -1,0 +1,4 @@
+main.vibe(4,3): error EK7705
+main.vibe(6,70): error EK7705
+main.vibe(8,13): error EK7705
+main.vibe(11,45): error EK7705

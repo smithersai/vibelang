@@ -457,11 +457,25 @@ func (p *Parser) parseVibeLangTypeAliasType() *ast.TypeNode {
 	return typeNode
 }
 
-// parseVibeLangNonSchemaFieldTypeAnnotation parses `: Type` on a non-schema
-// property signature in `.vibe` files and diagnoses misplaced `brand`/`where` with EK7701.
+// parseVibeLangNonSchemaFieldTypeAnnotation parses a `: Type` annotation
+// outside a schema in `.vibe` files and diagnoses misplaced `brand`/`where` with EK7701.
 func (p *Parser) parseVibeLangNonSchemaFieldTypeAnnotation() *ast.TypeNode {
 	if !p.parseOptional(ast.KindColonToken) {
 		return nil
 	}
 	return p.parseVibeLangTypeAliasType()
+}
+
+// parseVibeLangClassFieldTypeAnnotation parses `: Type` on a class field. A
+// field of a `schema error` body is a schema field and takes VIP-77 `brand`
+// and `where`; any other class field is an ordinary type annotation.
+func (p *Parser) parseVibeLangClassFieldTypeAnnotation(name *ast.Node) *ast.TypeNode {
+	if !p.vibelangFieldBody || p.vibelangSchemaErrorName == "" {
+		return p.parseTypeAnnotation()
+	}
+	savedDeclName, savedFieldMode := p.vibelangSchemaDeclName, p.vibelangSchemaFieldMode
+	p.vibelangSchemaDeclName, p.vibelangSchemaFieldMode = p.vibelangSchemaErrorName, true
+	typeNode := p.parseVibeLangSchemaFieldTypeAnnotation(name)
+	p.vibelangSchemaDeclName, p.vibelangSchemaFieldMode = savedDeclName, savedFieldMode
+	return typeNode
 }

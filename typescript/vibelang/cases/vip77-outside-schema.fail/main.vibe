@@ -1,2 +1,15 @@
 // expect: EK7701
+// `brand` and `where` are schema-only: a type alias and an interface field
+// reject both.
 export type BadId = brand string
+export type BadTagged = brand "app/Id" string
+export type BadPort = number where 1..65535
+export type BadSlug = string where /^[a-z]+$/
+export interface BadRecord {
+  id: brand string
+  age: number where 0..150
+}
+export error Plain { id: brand string }
+export class Holder { n: number where 1..2 = 1 }
+export function take(id: brand string) { return id }
+export const port: number where 1..65535 = 80

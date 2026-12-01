@@ -143,6 +143,11 @@ func (p *Parser) parseErrorDeclaration(pos int, jsdoc jsdocScannerInfo, modifier
 		// Payload keys gain readonly when their signatures are synthesized below.
 		// Nested types and method bodies keep TypeScript mutability (VIP-13/29).
 		p.vibelangAbstractMembers, p.vibelangFieldBody, p.vibelangImplicitReadonly, p.vibelangServiceMembers, p.vibelangServiceShapeBody = false, true, false, false, false
+		saveSchemaError := p.vibelangSchemaErrorName
+		p.vibelangSchemaErrorName = ""
+		if schema {
+			p.vibelangSchemaErrorName = d.name.Text()
+		}
 		list := p.parseList(PCClassMembers, func(p *Parser) *ast.Node {
 			if p.vibelangNoSeparator {
 				return p.parseVibeLangNoSeparator()
@@ -157,6 +162,7 @@ func (p *Parser) parseErrorDeclaration(pos int, jsdoc jsdocScannerInfo, modifier
 			}
 			return element
 		})
+		p.vibelangSchemaErrorName = saveSchemaError
 		p.vibelangAbstractMembers, p.vibelangFieldBody, p.vibelangImplicitReadonly, p.vibelangServiceMembers, p.vibelangServiceShapeBody = saveAbstract, saveFieldBody, saveReadonly, saveService, saveShapeBody
 		elements = list.Nodes
 		if p.token == ast.KindCloseBraceToken {
