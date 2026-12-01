@@ -18,6 +18,7 @@ import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import { SqlClient } from "effect/sql"
 import type { MemoryError, Message, SearchRow, Store } from "../Memory.js"
+import * as fts from "./memorySqlFts.js"
 import { type Fail, newest } from "./memoryStore.js"
 
 interface FactRecord {
@@ -177,6 +178,8 @@ export const make = (fail: Fail, compareMessages: (left: Message, right: Message
             ...notes.map((row): SearchRow => ({ key: row.key, text: row.text, updatedAtMs: Number(row.createdAt) }))
           ]
         }).pipe(Effect.mapError(failure("could not read memory facts"))),
+
+      searchText: fts.make(sql, fail, failure, (value) => searchableText(parse(value))),
 
       putNote: ({ namespace, id, text, supersedes, at }) =>
         sql.withTransaction(Effect.gen(function*() {

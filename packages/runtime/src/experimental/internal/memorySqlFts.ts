@@ -1,0 +1,148 @@
+/**
+ * Full-text search for the SQL memory store (VIP-66, `recall: "fts"`): the
+ * database matches and ranks, and only matching rows leave it.
+ *
+ * - SQLite: two FTS5 tables, `memory_facts_fts` and `memory_notes_fts`, keyed
+ *   by the rowid of the row they index and kept current by triggers, so a
+ *   fact another program writes is indexed too. They are created, and filled
+ *   from the rows already there, the first time a search runs; a store that
+ *   never searches full text gets no extra table. Rank is BM25.
+ * - PostgreSQL: `to_tsvector` and `ts_rank` with the `simple` configuration,
+ *   computed by the query.
+ * - Any other database, or a SQLite built without FTS5, fails with
+ *   `fts_not_enabled`.
+ *
+ * A search returns the rows `searchRows` would (facts that have not expired,
+ * notes no accepted note supersedes) that match at least one term.
+ *
+ * @internal
+ */
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import type { SqlClient } from "effect/sql"
+import type { MemoryError, Namespace, SearchRow } from "../Memory.js"
+import type { Fail } from "./memoryStore.js"
+
+interface Hit {
+  readonly key: string
+  readonly text: string
+  readonly at: number | string | bigint
+  readonly score: number | string
+}
+
+const factBody = (row: string): string =>
+  `${row}.fact_key || ' ' || CASE WHEN json_valid(${row}.value_json)
+    THEN COALESCE(json_extract(${row}.value_json, '$.content'), ${row}.value_json) ELSE ${row}.value_json END`
+
+const sqliteSetup = [
+  `CREATE VIRTUAL TABLE memory_facts_fts USING fts5(body)`,
+  `CREATE VIRTUAL TABLE memory_notes_fts USING fts5(body)`,
+  `CREATE TRIGGER memory_facts_fts_insert AFTER INSERT ON memory_facts BEGIN
+    INSERT INTO memory_facts_fts (rowid, body) VALUES (new.rowid, ${factBody("new")});
+  END`,
+  `CREATE TRIGGER memory_facts_fts_update AFTER UPDATE ON memory_facts BEGIN
+    DELETE FROM memory_facts_fts WHERE rowid = old.rowid;
+    INSERT INTO memory_facts_fts (rowid, body) VALUES (new.rowid, ${factBody("new")});
+  END`,
+  `CREATE TRIGGER memory_facts_fts_delete AFTER DELETE ON memory_facts BEGIN
+    DELETE FROM memory_facts_fts WHERE rowid = old.rowid;
+  END`,
+  `CREATE TRIGGER memory_notes_fts_insert AFTER INSERT ON memory_notes BEGIN
+    INSERT INTO memory_notes_fts (rowid, body) VALUES (new.rowid, new.text);
+  END`,
+  `CREATE TRIGGER memory_notes_fts_update AFTER UPDATE ON memory_notes BEGIN
+    DELETE FROM memory_notes_fts WHERE rowid = old.rowid;
+    INSERT INTO memory_notes_fts (rowid, body) VALUES (new.rowid, new.text);
+  END`,
+  `CREATE TRIGGER memory_notes_fts_delete AFTER DELETE ON memory_notes BEGIN
+    DELETE FROM memory_notes_fts WHERE rowid = old.rowid;
+  END`,
+  `INSERT INTO memory_facts_fts (rowid, body) SELECT facts.rowid, ${factBody("facts")} FROM memory_facts facts`,
+  `INSERT INTO memory_notes_fts (rowid, body) SELECT rowid, text FROM memory_notes`
+]
+
+const live = `notes.status = 'accepted' AND NOT EXISTS (
+  SELECT 1 FROM memory_note_supersedes edges
+  JOIN memory_notes superseder ON superseder.id = edges.superseder_id
+  WHERE edges.target_id = notes.id AND superseder.status = 'accepted')`
+
+/**
+ * The store's `searchText` over `sql`. `text` reads a fact's recallable text
+ * from its stored JSON, as `searchRows` does.
+ */
+export const make = (
+  sql: SqlClient.SqlClient,
+  fail: Fail,
+  failure: (message: string) => (cause: unknown) => MemoryError,
+  text: (value: string) => string
+) => {
+  const disabled = (why: string) => fail("fts_not_enabled", `full-text recall is not available: ${why}`)
+  // Created once per store, in one transaction, so a crash leaves either no
+  // index or a whole one.
+  const sqliteReady = Effect.runSync(Effect.cached(
+    sql.withTransaction(Effect.gen(function*() {
+      const found = yield* sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = ${"memory_facts_fts"}`
+      if (found.length > 0) return
+      for (const statement of sqliteSetup) yield* sql.unsafe(statement)
+    })).pipe(Effect.mapError((cause) => disabled(`this SQLite has no FTS5 (${String(cause)})`)))
+  ))
+
+  const rows = (hits: ReadonlyArray<Hit>, read: (value: string) => string) =>
+    hits.map((hit): SearchRow & { readonly score: number } => ({
+      key: hit.key,
+      text: read(hit.text),
+      updatedAtMs: Number(hit.at),
+      // BM25 is smaller for a better match, and never positive.
+      score: Math.max(Math.abs(Number(hit.score)), Number.MIN_VALUE)
+    }))
+
+  const sqlite = (namespace: Namespace, terms: ReadonlyArray<string>, now: number) =>
+    Effect.gen(function*() {
+      yield* sqliteReady
+      const match = terms.map((term) => `"${term.replaceAll("\"", "")}"`).join(" OR ")
+      const facts = yield* sql<Hit>`SELECT facts.fact_key AS "key", facts.value_json AS "text",
+          facts.updated_at_ms AS "at", bm25(memory_facts_fts) AS "score"
+        FROM memory_facts_fts JOIN memory_facts facts ON facts.rowid = memory_facts_fts.rowid
+        WHERE memory_facts_fts MATCH ${match}
+          AND facts.namespace_kind = ${namespace.kind} AND facts.namespace_id = ${namespace.id}
+          AND (facts.ttl_ms IS NULL OR facts.updated_at_ms + facts.ttl_ms > ${now})`
+      const notes = yield* sql<Hit>`SELECT notes.id AS "key", notes.text AS "text",
+          notes.created_at_ms AS "at", bm25(memory_notes_fts) AS "score"
+        FROM memory_notes_fts JOIN memory_notes notes ON notes.rowid = memory_notes_fts.rowid
+        WHERE memory_notes_fts MATCH ${match}
+          AND notes.namespace_kind = ${namespace.kind} AND notes.namespace_id = ${namespace.id}
+          AND ${sql.unsafe(live)}`
+      return [...rows(facts, text), ...rows(notes, (value) => value)]
+    })
+
+  const postgres = (namespace: Namespace, terms: ReadonlyArray<string>, now: number) =>
+    Effect.gen(function*() {
+      const query = terms.map((term) => `'${term.replaceAll("'", "")}'`).join(" | ")
+      const body = sql.unsafe(`to_tsvector('simple', facts.fact_key || ' ' || COALESCE(facts.value_json::jsonb ->> 'content', facts.value_json))`)
+      const facts = yield* sql<Hit>`SELECT facts.fact_key AS "key", facts.value_json AS "text",
+          facts.updated_at_ms AS "at", ts_rank(${body}, to_tsquery('simple', ${query})) AS "score"
+        FROM memory_facts facts
+        WHERE facts.namespace_kind = ${namespace.kind} AND facts.namespace_id = ${namespace.id}
+          AND (facts.ttl_ms IS NULL OR facts.updated_at_ms + facts.ttl_ms > ${now})
+          AND ${body} @@ to_tsquery('simple', ${query})`
+      const notes = yield* sql<Hit>`SELECT notes.id AS "key", notes.text AS "text", notes.created_at_ms AS "at",
+          ts_rank(to_tsvector('simple', notes.text), to_tsquery('simple', ${query})) AS "score"
+        FROM memory_notes notes
+        WHERE notes.namespace_kind = ${namespace.kind} AND notes.namespace_id = ${namespace.id}
+          AND to_tsvector('simple', notes.text) @@ to_tsquery('simple', ${query})
+          AND ${sql.unsafe(live)}`
+      return [...rows(facts, text), ...rows(notes, (value) => value)]
+    })
+
+  return (namespace: Namespace, terms: ReadonlyArray<string>) =>
+    Effect.gen(function*() {
+      if (terms.length === 0) return []
+      const now = yield* Clock.currentTimeMillis
+      const search = sql.onDialectOrElse({
+        sqlite: () => sqlite(namespace, terms, now),
+        pg: () => postgres(namespace, terms, now),
+        orElse: () => Effect.fail(disabled("this database is neither SQLite nor PostgreSQL"))
+      })
+      return yield* Effect.mapError(search, failure("could not search memory"))
+    })
+}
