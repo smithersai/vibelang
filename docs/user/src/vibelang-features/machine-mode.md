@@ -111,6 +111,8 @@ The machine form and the human form are each a fixed point of their own conversi
 
 The machine form carries every token, comment and line break of the program. It does not carry blank lines, or the line breaks of a block short enough to sit on one line (one statement of at most 80 bytes), so a hand-formatted file comes back from `human → machine → human` as the same program without them. The compiler holds these rules on every `.vibe` and `.vibex` file of its acceptance corpus that parses (`TestConvertRoundTripCorpus`) and on the fuzz target `FuzzMachineSyntaxRoundTrip`.
 
+`vibe format --mode=human` also runs your repository's `dprint` style over the human form. `dprint` may move line breaks and drop the braces of a one-statement body, so the machine form of a `dprint`-formatted file is the same program but not always the same bytes; `vibe convert --to=human` keeps every line and returns the same bytes.
+
 Some effect functions have one spelling in both forms, because `ef` does not parse there: an `effect function` expression, a default export, an effect function named `as`, `satisfies` or `is`, and a producer with neither a body nor a return type. `vibe convert` leaves them as they are and `vibe.syntax: "machine"` accepts them.
 
 Every conversion runs the compiler's AST-equivalence verifier (`SameProgram`) before emitting or writing a single byte. If a file has syntax errors or the rewrite would alter any AST node, `module` body, or JSDoc/comment attachment, `vibe convert` exits non-zero and leaves the file untouched.
