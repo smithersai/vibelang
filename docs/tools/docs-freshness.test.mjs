@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { checks, context, currentVersion, renderVipTable, runChecks, vipTablePath } from "./docs-freshness.mjs"
+import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, renderVipTable, runChecks, vipTablePath } from "./docs-freshness.mjs"
 
 const clean = context()
 const read = path => clean.read(path)
@@ -10,6 +10,13 @@ const plantedVip = "**Status:** accepted by Will, 2026-12-01.\n\nA planted propo
 test("every check passes on the clean tree, and the generated VIP table is current", () => {
   for (const { id, problems } of runChecks(clean)) assert.deepEqual(problems, [], id)
   assert.equal(read(vipTablePath), renderVipTable(clean))
+})
+
+test("the source parsers still find what they check, so a refactor cannot empty a check", () => {
+  for (const command of ["--lsp", "lint", "prove", "run", "format"]) assert.ok(cliCommands(clean).includes(command), command)
+  for (const key of ["vibe", "vibelang", "diagnostics", "severities", "experimental"]) assert.ok(configKeys(clean).includes(key), key)
+  assert.ok(compilerCodes(clean).size > 200, "compiler diagnostic table")
+  assert.ok(compilerCodes(clean).has("EK0101"))
 })
 
 test("an accepted VIP with no user page fails, and so does a stale VIP table", () => {
