@@ -37,8 +37,17 @@ test("the VIP index must list every VIP with the status its file records", () =>
 
 test("an accepted VIP the release notes never name fails, and a baseline entry that is no longer needed fails", () => {
   assert.match(problems("release-notes", { "docs/design/vips/0999-planted.md": "# VIP-999: planted\n\n" + plantedVip }).join("\n"), /VIP-999 is accepted but/)
-  const notes = read("docs/user/src/setup/release-notes.md") + "\n- VIP-13 planted mention.\n"
-  assert.match(problems("release-notes", { "docs/user/src/setup/release-notes.md": notes }).join("\n"), /VIP-13 is now in the release notes/)
+  // The VIP, its baseline entry and its note are all planted, so documenting
+  // any real VIP and dropping its baseline entry leaves this test valid.
+  const baseline = JSON.parse(read("docs/tools/docs-freshness-baseline.json"))
+  baseline.vipsAcceptedBeforeReleaseNotes = { ...baseline.vipsAcceptedBeforeReleaseNotes, 999: "planted" }
+  const overlay = {
+    "docs/design/vips/0999-planted.md": "# VIP-999: planted\n\n" + plantedVip,
+    "docs/tools/docs-freshness-baseline.json": JSON.stringify(baseline)
+  }
+  assert.deepEqual(problems("release-notes", overlay).filter(line => line.includes("VIP-999")), [])
+  const notes = read("docs/user/src/setup/release-notes.md") + "\n- VIP-999 planted mention.\n"
+  assert.match(problems("release-notes", { ...overlay, "docs/user/src/setup/release-notes.md": notes }).join("\n"), /VIP-999 is now in the release notes/)
 })
 
 test("an EK code the compiler declares without a documented row fails", () => {
@@ -94,7 +103,10 @@ test("a stale version or count quoted in prose fails", () => {
   const old = "0.0.1"
   assert.notEqual(currentVersion(clean), old)
   assert.match(problems("versions", { [page]: read(page) + `\nInstall vibelang@${old}.\n` }).join("\n"), /quotes 0\.0\.1,/)
-  assert.match(problems("counts", { [page]: read(page).replace("33 accepted VIPs numbered 1 to 41", "34 accepted VIPs numbered 1 to 41") }).join("\n"), /"34 accepted VIPs numbered 1 to 41" is stale; the source of truth says 33/)
+  // The claim is planted, so the test does not depend on the guide's wording.
+  const planted = { "docs/design/vips/0999-planted.md": "# VIP-999: planted\n\n" + plantedVip }
+  assert.deepEqual(problems("counts", { ...planted, [page]: read(page) + "\nThere are 1 accepted VIPs numbered 900 to 999.\n" }), [])
+  assert.match(problems("counts", { ...planted, [page]: read(page) + "\nThere are 0 accepted VIPs numbered 900 to 999.\n" }).join("\n"), /the source of truth says 1/)
 })
 
 test("known drift owned by another lane is reported apart, and fails once fixed so the list only shrinks", () => {
