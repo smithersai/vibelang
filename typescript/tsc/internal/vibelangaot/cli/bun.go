@@ -1,12 +1,15 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
 )
 
@@ -40,9 +43,34 @@ func workerPath(mainTSPath, workerBase, workerTS string) string {
 }
 
 // hasAOTCompile reports whether bunBin implements the `bun compile` AOT
-// subcommand. Released Bun builds do not; they answer "Script not found".
+// subcommand. Released Bun builds do not: they answer "Script not found", or
+// run a package script named compile, so the exit status alone proves
+// nothing and the probe requires the subcommand's own usage text.
 func hasAOTCompile(ctx context.Context, bunBin string) bool {
-	return exec.CommandContext(ctx, bunBin, "compile", "--help").Run() == nil
+	help, err := exec.CommandContext(ctx, bunBin, "compile", "--help").Output()
+	return err == nil && bytes.Contains(help, []byte("Usage: bun compile")) && bytes.Contains(help, []byte("--trim"))
+}
+
+// refuseSourceOverwrite returns an error when any non-empty output path names
+// a file the program was loaded from, directly or through a symlink or hard
+// link, so vibelang aot never replaces a source with its output.
+func refuseSourceOverwrite(prog *vibelangaot.Program, outputs ...string) error {
+	for _, out := range outputs {
+		if out == "" {
+			continue
+		}
+		outInfo, err := os.Stat(out)
+		if err != nil {
+			continue
+		}
+		for _, src := range prog.SourceFiles {
+			srcInfo, err := os.Stat(filepath.FromSlash(string(src.FileName())))
+			if err == nil && os.SameFile(outInfo, srcInfo) {
+				return fmt.Errorf("output %s would overwrite the source %s; choose another -o path", out, src.FileName())
+			}
+		}
+	}
+	return nil
 }
 
 // runBunCompile builds the standalone executable outPath from the emitted
