@@ -1,0 +1,25 @@
+// expect-result: ["TypeError","{\"ok\":true}"]
+// Chapter 003, plain code never throws: Promise.try calls its callback at once
+// and rejects the Promise with what the callback throws, as the Promise
+// executor does, so the callback's calls known to throw belong to it. The
+// opencode migration: the MCP socket transport sends with
+// Promise.try(() => socket.send(JSON.stringify(message))).
+function send(value: object, sent: Array<string>): Promise<void> {
+  return Promise.try(() => {
+    sent.push(JSON.stringify(value))
+  })
+}
+
+export effect function main() {
+  const cyclic: Record<string, unknown> = {}
+  cyclic.self = cyclic
+  const sent: Array<string> = []
+  const rejected = try tryPromise(() =>
+    send(cyclic, sent).then(
+      () => "resolved",
+      (error: unknown) => error instanceof TypeError ? "TypeError" : "other",
+    )
+  )
+  try tryPromise(() => send({ ok: true }, sent))
+  return [rejected, sent[0]]
+}

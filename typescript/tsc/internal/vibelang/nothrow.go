@@ -572,7 +572,8 @@ func admitsCallbackPosition(c *checker.Checker, fn, call *ast.Node, index int, r
 	if signature == nil {
 		return false
 	}
-	if isIntrinsicPromiseConstruction(c, call, signature.Declaration()) {
+	if isIntrinsicPromiseConstruction(c, call, signature.Declaration()) ||
+		index == 0 && isIntrinsicPromiseTry(c, signature.Declaration()) {
 		return true
 	}
 	// The argument's effective parameter type: a fixed parameter's, a rest
