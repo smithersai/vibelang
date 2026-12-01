@@ -7,6 +7,7 @@ import { ChildProcess } from "effect/process"
 import { Workflow } from "effect/workflow"
 import * as Durable from "../dist/experimental/Durable.js"
 import * as McpClient from "../dist/experimental/McpClient.js"
+import { callTool, list, type Outcome, record } from "./toolkit-call"
 
 // Experimental.McpClient (VIP-65), the rules mcp-client.test.ts leaves out:
 // the catalog is a snapshot (3), a lost reply is not retried (9), a call in a
@@ -16,14 +17,23 @@ import * as McpClient from "../dist/experimental/McpClient.js"
 const fixture = fileURLToPath(new URL("./fixtures/mcp-stdio-server.mjs", import.meta.url))
 const command = () => ChildProcess.make(process.execPath, [fixture], {})
 const services = Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer)
-const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
+const run = <A, E>(effect: Effect.Effect<A, E, unknown>) =>
   Effect.runPromise(Effect.scoped(Effect.provide(effect, services)) as Effect.Effect<A, E>)
 
-const call = (kit: any, name: string, params: unknown) =>
-  Effect.flatMap(kit.handle(name, params), (stream: any) => Stream.runCollect(stream)).pipe(
-    Effect.map((results: any) => Array.from(results).at(-1) as any)
-  )
-const text = (result: any): string => result.result.content[0].text
+const call = callTool
+// The text of an MCP tool result's first content block.
+const text = (outcome: Outcome): string => String(record(list(record(outcome.result)["content"])[0])["text"])
+
+// One JSON-RPC message, as much of it as this server reads.
+const Message = Schema.Struct({
+  id: Schema.optional(Schema.Union([Schema.String, Schema.Number])),
+  method: Schema.optional(Schema.String),
+  params: Schema.optional(Schema.Struct({
+    protocolVersion: Schema.optional(Schema.String),
+    name: Schema.optional(Schema.String),
+    arguments: Schema.optional(Schema.Struct({ a: Schema.optional(Schema.Number), b: Schema.optional(Schema.Number) }))
+  }))
+})
 
 // A Streamable HTTP server whose catalog grows after it is first listed,
 // whose `lost` tool runs and then drops the reply, and whose `slow` tool
@@ -36,11 +46,11 @@ beforeAll(() => {
     idleTimeout: 0,
     fetch: async (request) => {
       if (request.method !== "POST") return new Response(null, { status: 405 })
-      const message = await request.json() as any
+      const message = Schema.decodeUnknownSync(Message)(await request.json())
       if (message.id === undefined) return new Response(null, { status: 202 })
       const reply = (result: unknown) => Response.json({ jsonrpc: "2.0", id: message.id, result })
       if (message.method === "initialize") {
-        return reply({ protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "h", version: "1" } })
+        return reply({ protocolVersion: message.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "h", version: "1" } })
       }
       if (message.method === "tools/list") {
         const tools = ["add", "lost", "slow"].map((name) => ({ name, inputSchema: { type: "object" } }))
@@ -48,14 +58,14 @@ beforeAll(() => {
         return reply({ tools })
       }
       if (message.method === "tools/call") {
-        const name = message.params.name
+        const name = message.params?.name
         if (name === "lost") {
           seen.lost++
           return new Response("SECRET-REMOTE-BODY", { status: 502 })
         }
         if (name === "slow") return new Promise<Response>(() => {})
         seen.add++
-        const { a, b } = message.params.arguments
+        const { a = 0, b = 0 } = message.params?.arguments ?? {}
         return reply({ content: [{ type: "text", text: String(a + b) }] })
       }
       return new Response(null, { status: 500 })
@@ -90,8 +100,8 @@ test("rule 9: a lost reply is not a retry: the server is asked once, and the fai
     return yield* call(kit, "net__lost", {})
   }))
   expect(failed.isFailure).toBe(true)
-  expect(failed.result._tag).toBe("McpError")
-  expect(["http", "transport", "protocol"]).toContain(failed.result.code)
+  expect(record(failed.result)["_tag"]).toBe("McpError")
+  expect(["http", "transport", "protocol"]).toContain(record(failed.result)["code"])
   expect(JSON.stringify(failed)).not.toContain("SECRET")
   expect(seen.lost).toBe(1)
 })
@@ -103,8 +113,8 @@ test("timeout bounds a call: a server that never answers fails the call with the
     return yield* call(kit, "slowpoke__slow", {})
   }))
   expect(failed.isFailure).toBe(true)
-  expect(failed.result.code).toBe("timeout")
-  expect(failed.result.tool).toBe("slowpoke__slow")
+  expect(record(failed.result)["code"]).toBe("timeout")
+  expect(record(failed.result)["tool"]).toBe("slowpoke__slow")
   expect(Date.now() - started).toBeLessThan(10_000)
 })
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
-import { ConfigProvider, Effect, Exit, Layer, Schema, Stream } from "effect"
-import { Decision, DecisionModel, EmbeddingModel, LanguageModel } from "effect/ai"
+import { Cause, ConfigProvider, Effect, Exit, Layer, Schema, Stream } from "effect"
+import { AiError, Decision, DecisionModel, EmbeddingModel, LanguageModel } from "effect/ai"
 import { FetchHttpClient } from "effect/http"
 import { Capability, Model } from "vibelang-runtime/experimental"
 
@@ -47,9 +47,13 @@ const run = <A, E, R>(effect: Effect.Effect<A, E, R>, layer: Layer.Layer<R, unkn
 
 const denied = (exit: Exit.Exit<unknown, unknown>) => {
   if (Exit.isSuccess(exit)) throw new Error("expected a failure, got " + JSON.stringify(exit.value))
-  const failed = exit.cause.reasons.find((reason) => reason._tag === "Fail") as { readonly error: any } | undefined
-  if (failed === undefined) throw new Error("expected a typed failure: " + String(exit.cause))
-  return failed.error
+  const failed = Cause.findErrorOption(exit.cause)
+  if (failed._tag === "None") throw new Error("expected a typed failure: " + String(exit.cause))
+  const error = failed.value
+  if (!AiError.isAiError(error)) throw new Error("expected an AiError: " + String(error))
+  const reason = error.reason
+  if (reason._tag !== "AuthenticationError") throw new Error("expected an AuthenticationError, got " + reason._tag)
+  return { _tag: error._tag, reason }
 }
 
 const sonnet = Model.use("anthropic:claude-sonnet-5-5")
