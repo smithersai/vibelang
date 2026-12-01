@@ -1,7 +1,10 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
 import test from "node:test"
-import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, identifiedCodes, renderVipTable, runChecks, switchLabels, vipTablePath } from "./docs-freshness.mjs"
+import { fileURLToPath } from "node:url"
+import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, identifiedCodes, renderVipTable, runChecks, selectChecks, switchLabels, vipTablePath } from "./docs-freshness.mjs"
 import { appendixPath, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
+import { acknowledge, areas, digest, ledgerPath } from "./docs-freshness-landed.mjs"
 
 const clean = context()
 const read = path => clean.read(path)
@@ -160,4 +163,47 @@ test("known drift owned by another lane is reported apart, and fails once fixed 
   const readme = read("README.md")
   const fixed = readme.replace(/\bVibe 0\.0\.\d+/, "Vibe " + currentVersion(clean))
   if (fixed !== readme) assert.match(problems("versions", { "README.md": fixed }).join("\n"), /knownDrift no longer occurs/)
+})
+
+test("a second change to a feature the release notes already document fails until a note or exemption covers it", () => {
+  const source = "typescript/tsc/internal/vibelang/try.go"
+  const fixed = { [source]: read(source) + "\n// A planted second fix to try (VIP-5).\n" }
+  assert.match(read("docs/user/src/setup/release-notes.md"), /VIP-5\b/)
+  assert.match(problems("landed-changes", fixed).join("\n"), /^compiler changed since its last release note or exemption/m)
+  // A test or a version bump is not a shipped change.
+  assert.deepEqual(problems("landed-changes", { "typescript/tsc/internal/vibelang/planted_test.go": "package vibelang\n" }), [])
+  const version = currentVersion(clean)
+  const identity = "typescript/tsc/internal/vibelang/identity.go"
+  const compiler = areas(clean).compiler
+  assert.equal(digest(context(undefined, { [identity]: read(identity).replaceAll(version, "9.9.9") }), compiler, "9.9.9"), digest(clean, compiler, version))
+  // A pending note covers it, and keeps covering it once a release folds it.
+  const note = "docs/user/changes/planted-try-fix.md"
+  const noted = { ...fixed, [note]: "A planted try fix that users can see.\n" }
+  const ledger = { ...noted, [ledgerPath]: acknowledge(context(undefined, noted), version, "compiler", { note: "planted-try-fix.md" }) }
+  assert.deepEqual(problems("landed-changes", ledger), [])
+  assert.match(problems("landed-changes", { ...ledger, [note]: null }).join("\n"), /cites docs\/user\/changes\/planted-try-fix\.md, which is neither pending nor in/)
+  const folded = read("docs/user/src/setup/release-notes.md").replace(/^(## \d+\.\d+\.\d+ \(unreleased\)\n)/m, "$1\n- A planted try fix that users can see.\n")
+  assert.deepEqual(problems("landed-changes", { ...ledger, [note]: null, "docs/user/src/setup/release-notes.md": folded }), [])
+  // An exemption needs a reason.
+  const exempt = { ...fixed, [ledgerPath]: acknowledge(context(undefined, fixed), version, "compiler", { exempt: "planted refactor" }) }
+  assert.deepEqual(problems("landed-changes", exempt), [])
+  const blank = JSON.parse(exempt[ledgerPath])
+  blank.areas.compiler.exempt = " "
+  assert.match(problems("landed-changes", { ...exempt, [ledgerPath]: JSON.stringify(blank) }).join("\n"), /names neither a note nor an exemption reason/)
+  assert.throws(() => acknowledge(clean, version, "compiler", {}), /exactly one of/)
+  assert.throws(() => acknowledge(clean, version, "nowhere", { exempt: "x" }), /unknown area/)
+})
+
+test("a new public package is a shipped area the ledger must acknowledge", () => {
+  const planted = { "packages/planted/package.json": JSON.stringify({ name: "vibelang-planted", version: "0.0.0" }), "packages/planted/index.mjs": "export {}\n" }
+  assert.match(problems("landed-changes", planted).join("\n"), /shipped area package:vibelang-planted has no entry/)
+})
+
+test("--only rejects an unknown check ID instead of running no check", () => {
+  assert.match(selectChecks("vip-page").error, /unknown check vip-page/)
+  assert.match(selectChecks("").error, /unknown check/)
+  assert.deepEqual(selectChecks("vip-pages,counts").only, ["vip-pages", "counts"])
+  assert.equal(selectChecks(undefined).only.length, checks.length)
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL("./docs-freshness.mjs", import.meta.url)), "--check", "--only", "vip-page"], { encoding: "utf8" })
+  assert.equal(run.status, 2, run.stdout + run.stderr)
 })
