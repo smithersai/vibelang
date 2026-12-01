@@ -802,6 +802,10 @@ export const sidebar = [
       {
         "text": "Spec functions and proofs",
         "link": "/vibelang-features/121-proofs"
+      },
+      {
+        "text": "Ahead-of-time compilation",
+        "link": "/vibelang-features/aot"
       }
     ],
     "collapsed": false

@@ -209,6 +209,7 @@ Code example count: one example per fenced code block in the source body, includ
 - [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md)
 - [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md)
 - [Spec functions and proofs](src/vibelang-features/121-proofs.md)
+- [Ahead-of-time compilation](src/vibelang-features/aot.md)
 
 ### For teams
 
@@ -366,6 +367,7 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md) | `task` and `workflow` declarations: a task's boundary, its options, where a task may run, and the engine a workflow needs |
 | [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md) | `Experimental.Fuzz` and `Experimental.FuzzSimulation`: feedback-guided fuzzing from a schema, shrunk and replayable findings, a corpus store, and races and deadlocks found by fuzzing fiber schedules |
 | [Spec functions and proofs](src/vibelang-features/121-proofs.md) | Status of VIP-43 and its accepted proof forms |
+| [Ahead-of-time compilation](src/vibelang-features/aot.md) | `vibelang aot`: the supported subset, its diagnostics, the native preview, and measured speedups |
 
 ## Counts by sidebar section
 
@@ -397,10 +399,10 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Guides | Schema | 20 |
 | Guides | Platform | 9 |
 | VibeLang features | Original language guides | 10 |
-| Experimental | Experimental language and library guides | 3 |
+| Experimental | Experimental language and library guides | 4 |
 | For teams | Booking a scoping call | 1 |
 | Specification | Introduction, language chapters and appendices | 11 |
-| **Total** | | **162** |
+| **Total** | | **163** |
 
 ## Counts by upstream directory
 
