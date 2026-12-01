@@ -20,11 +20,15 @@ import (
 // returns standard output, standard error and the exit status.
 func aotNativeRun(t *testing.T, body string, asan bool) (string, string, int) {
 	t.Helper()
-	cc, err := exec.LookPath("cc")
-	if err != nil {
-		t.Skip("cc is unavailable")
-	}
-	src := "export effect function main(): void {\n" + body + "\n}\n"
+	return aotNativeRunWith(t, "", body, asan)
+}
+
+// aotNativeEmit compiles prelude, then body as the statements of an exported
+// effect main, to C with the native preview. It returns the C source and
+// the forms the preview refused.
+func aotNativeEmit(t *testing.T, prelude, body string) (string, []nativeemit.Unsupported) {
+	t.Helper()
+	src := prelude + "export effect function main(): void {\n" + body + "\n}\n"
 	sf, _ := parser.ParseVibeLangSyntax(ast.SourceFileParseOptions{FileName: "/main.vibe", PathKey: "/main.vibe"}, src)
 	if diags := sf.Diagnostics(); len(diags) != 0 {
 		t.Fatalf("generated VibeLang does not parse: %s\n%s", diags[0].MessageText(), src)
@@ -33,9 +37,19 @@ func aotNativeRun(t *testing.T, body string, asan bool) (string, string, int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	csrc, unsupported := nativeemit.Emit(prog, nativeemit.Options{Threads: 1})
+	return nativeemit.Emit(prog, nativeemit.Options{Threads: 1})
+}
+
+// aotNativeRunWith is aotNativeRun with VibeLang declarations before main.
+func aotNativeRunWith(t *testing.T, prelude, body string, asan bool) (string, string, int) {
+	t.Helper()
+	cc, err := exec.LookPath("cc")
+	if err != nil {
+		t.Skip("cc is unavailable")
+	}
+	csrc, unsupported := aotNativeEmit(t, prelude, body)
 	if len(unsupported) != 0 {
-		t.Fatalf("native preview refused %q: %s\n%s", vibelangaot.SourceSlice(unsupported[0].File, unsupported[0].Node), unsupported[0].Message, src)
+		t.Fatalf("native preview refused %q: %s\n%s%s", vibelangaot.SourceSlice(unsupported[0].File, unsupported[0].Node), unsupported[0].Message, prelude, body)
 	}
 	dir := t.TempDir()
 	cPath, bin := filepath.Join(dir, "main.c"), filepath.Join(dir, "main")
@@ -47,7 +61,7 @@ func aotNativeRun(t *testing.T, body string, asan bool) (string, string, int) {
 		args = append([]string{"-fsanitize=address", "-fno-omit-frame-pointer"}, args...)
 	}
 	if out, err := exec.Command(cc, args...).CombinedOutput(); err != nil {
-		t.Fatalf("cc: %v\n%s\n%s", err, out, src)
+		t.Fatalf("cc: %v\n%s\n%s%s", err, out, prelude, body)
 	}
 	cmd := exec.Command(bin)
 	cmd.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:abort_on_error=0")
@@ -68,8 +82,14 @@ func aotNativeRun(t *testing.T, body string, asan bool) (string, string, int) {
 // native preview, and returns its standard output.
 func aotBunEval(t *testing.T, oracle aotOracle, body string) string {
 	t.Helper()
+	return aotBunEvalWith(t, oracle, "", body)
+}
+
+// aotBunEvalWith is aotBunEval with TypeScript declarations before main.
+func aotBunEvalWith(t *testing.T, oracle aotOracle, prelude, body string) string {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "reference.ts")
-	if err := os.WriteFile(path, []byte("function main(): void {\n"+body+"\n}\nmain()\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(prelude+"function main(): void {\n"+body+"\n}\nmain()\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	out, err := exec.Command(oracle.bun, "--no-install", "run", path).CombinedOutput()
