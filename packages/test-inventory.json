@@ -483,7 +483,8 @@
     "vite/test/missing-backend.test.mjs",
     "vite/test/no-install-root.test.mjs",
     "vite/test/virtual-ids.test.mjs",
-    "vite/test/paths-configs.test.mjs"
+    "vite/test/paths-configs.test.mjs",
+    "vite/test/query-assets.property.test.mjs"
   ],
   "unplugin": [
     "unplugin/test/absolute-identity.property.test.mjs",

@@ -44,3 +44,20 @@ export function extensionlessImport(directory, specifier, fileExists) {
   return undefined
 }
 
+/**
+ * Whether a specifier with a query names a file that is there. `?raw` and
+ * `?url` ask the bundler for the named file itself, so `./x.onto?raw` beside
+ * `x.onto.vibe` is `x.onto`, and the bundler serves it. Without a query the
+ * specifier is a module, and TypeScript's lookup decides.
+ */
+export function namesExistingFile(directory, specifier, query) {
+  if (!query) return false
+  try {
+    return statSync(resolve(directory, specifier), { throwIfNoEntry: false })?.isFile() === true
+  } catch (error) {
+    // Bun throws where a parent is a file, as in a.txt/x; Node returns undefined.
+    if (error.code === "ENOTDIR") return false
+    throw error
+  }
+}
+
