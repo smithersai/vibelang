@@ -1,0 +1,1 @@
+main.ts(3,3): error EK0107: var is not allowed in a .vibe file.
