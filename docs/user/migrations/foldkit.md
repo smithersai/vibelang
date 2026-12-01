@@ -1,6 +1,6 @@
 # Foldkit on VibeLang
 
-Foldkit is an Elm-inspired UI framework built on Effect: a runtime, a virtual DOM, routing, an accessible component library, devtools, a Vite plugin, a Node host, a documentation website and 34 example apps, 33 with tests. Its migration to VibeLang lives on the `vibe-alpha` branch of [smithersai/foldkit](https://github.com/smithersai/foldkit/tree/vibe-alpha); every number below was measured at its commit `c1d4d3ee09293d770eff3169b9faaab831b0f0bf`. This page records what moved, which of the project's own test suites run against the migrated code, and how to reproduce every number below.
+Foldkit is an Elm-inspired UI framework built on Effect: a runtime, a virtual DOM, routing, an accessible component library, devtools, a Vite plugin, a Node host, a documentation website and 34 example apps, 33 with tests. Its migration to VibeLang lives on the `vibe-alpha` branch of [smithersai/foldkit](https://github.com/smithersai/foldkit/tree/vibe-alpha); the file counts and test results below were measured at its commit `c1d4d3ee09293d770eff3169b9faaab831b0f0bf`. This page records what moved, which of the project's own test suites run against the migrated code, and how to reproduce every number below.
 
 ## The project
 
@@ -31,7 +31,7 @@ Most of the remaining TypeScript source is small by design: `index.ts` and `publ
 
 ## The tests that run on migrated code
 
-Every workspace package's own `test` script, run on `vibe-alpha`. The suites import the `.vibe` modules they test (99 of the 114 test files in `packages/foldkit` name a `.vibe` module directly; the rest reach them through `index.ts`).
+Every workspace package's own `test` script, run at the measured commit one workspace at a time on a 4-vCPU Linux x86-64 container. The suites import the `.vibe` modules they test (99 of the 114 test files in `packages/foldkit` name a `.vibe` module directly; the rest reach them through `index.ts`).
 
 | Package | Test files | Tests | What they check |
 | --- | ---: | ---: | --- |
@@ -39,7 +39,7 @@ Every workspace package's own `test` script, run on `vibe-alpha`. The suites imp
 | `packages/ui` | 64 | 1,271 | Each component's update and view: anchor, calendar, checkbox, combobox, date picker, dialog, disclosure, drag and drop, file drop, listbox, menu, popover, radio group, select, slider, switch, tabs, toast, tooltip, virtual list and others |
 | `packages/website` | 45 | 1,400 | Routing and docs navigation, the home page and example scenes, the API reference, blog posts and dates, the playground editor and WebContainer, prerendering, metadata and OG images, search, deployment config, install instructions |
 | `packages/oxlint-plugin-foldkit` | 45 | 529 | Each lint rule on valid and invalid fixtures, also through a real `oxlint` run |
-| `packages/vite-plugin-foldkit` | 25 | 360 passed, 4 skipped | Dev-server SSR, Model preservation, the devtools relay, production builds and build ids across environments |
+| `packages/vite-plugin-foldkit` | 24 passed, 1 failed | 357 passed, 3 timed out, 4 skipped | Dev-server SSR, Model preservation, the devtools relay, production builds and build ids across environments |
 | `packages/devtools-mcp` | 14 passed, 1 skipped | 112 passed, 5 skipped | The MCP tools, relay discovery, proofs and the registry |
 | `packages/markdown` | 4 | 59 | Parsing, frontmatter validation, islands and the Vite transform |
 | `packages/node` | 4 | 35 | The Node host: static files, the Fetch handler, cookies, streamed bodies, manifests |
@@ -48,12 +48,14 @@ Every workspace package's own `test` script, run on `vibe-alpha`. The suites imp
 | `packages/typing-game` client, server | 4, 3 (`node --test`) | 18, 3 | The game's key handling and room protocol |
 | `examples/*` (33 apps with tests) | 99 | 567 | Each app's update logic and scenes |
 
-Altogether 45 suites exit 0: @VITEST@, plus the typing-game server's 3 `node --test` tests. The skipped tests above are skipped in the project's own sources.
+Altogether 44 of the 45 suites exit 0: 427 Vitest files ran (424 passed, 1 failed, 2 skipped) with 7,409 tests passing, 3 failing and 10 skipped, plus the typing-game server's 3 passing `node --test` tests. The skipped tests are skipped in the project's own sources.
 
-What changed in the tests is known for two intervals, and only the second was checked in full:
+The three failures are the build-id tests in `packages/vite-plugin-foldkit/test/build.test.ts`, which run whole Vite builds. They pass their assertions, but each takes 5.0 to 5.7 seconds against Vitest's default 5-second timeout. Upstream at `b702a5ef` runs the same eight build-id tests in 0.8 to 3.3 seconds on the same container and passes all 75 tests in the file. A Vite build of the migrated plugin is about 1.5 to 2.6 times slower; that is an open VibeLang build-time gap, and the test timeout stays as upstream wrote it. With `--testTimeout=60000` all eight pass.
+
+Test changes are recorded for two intervals. The first was checked in full. The second was checked in full for `*.test.ts` files only:
 
 - From `vibe` to `vibe-alpha` (`df0566bb` to `c1d4d3ee`), no `*.test.*` file changed. One test fixture changed: `examples/charting/src/main.fixture.vibe` now builds the same `2026-06-22T12:00:00Z` date through the example's `throwingCalls.ts` instead of calling `DateTime.makeUnsafe` directly, which plain VibeLang code may not call (VIP-4).
-- From upstream to `vibe` (`b702a5ef` to `df0566bb`), the earlier migration modified 303 `*.test.ts` files and added 66; it deleted none. The modified files were sampled, not reviewed one by one; the sampled edits were import paths (`./index.js` to `./index.vibe`) and Effect 4.1 API changes. This page does not claim that no assertion changed in that interval; the commands under "Reproduce" list every file for review.
+- From upstream to `vibe` (`b702a5ef` to `df0566bb`), the earlier migration modified 303 `*.test.ts` files and added 66; it deleted none. In 294 of the 303 the only removed lines are import lines, mostly `./index.js` to `./index.vibe`. The other nine were read in full. Five point a source path or glob at `.vibe` files. One reworded test (`no-impure-call-at-decision-time`) expects the Effect 4.1 `SecureRandom` service in place of Effect 4.0's `Crypto`. `resources.test.ts` adds an Effect diagnostics directive to an existing `@ts-expect-error`. `onMount.test.ts` marks the acquire in one test `interruptible: true`, and `mountViewState.test.ts` waits for its PubSub subscription and turns two immediate expectations into `vi.waitFor`. These follow the Effect upgrade, not the migration: the upstream versions of those two files, with only import paths changed, fail the same 3 tests on the migrated code and on upstream's own TypeScript built with Effect 4.1.6. Upstream with Effect 4.0.0 passes all 39 tests in those files. Beyond `*.test.ts`, `vibe` added 77 other test files and fixtures, renamed 5 `main.fixture.ts` files to `.vibe` and modified 38 test helpers and fixtures. None of those were reviewed line by line.
 
 ## What changed to get green on VibeLang 0.0.15
 
@@ -70,11 +72,12 @@ The `vibe` branch was migrated with VibeLang 0.0.13 and Effect 4.1.1. With 0.0.1
 - No new modules moved in this pass. The migrate flow's agent steps were not run.
 - Tests stay TypeScript, and the remaining `.ts` source is the platform, re-export and snippet code described above.
 - `vibelang-runtime` 0.0.15 depends on `@effect/ai-anthropic` 4.1.6, which needs Effect 4.1.6, while the runtime declares `effect: ^4.1.0`. A Vite build of a module that imports `Experimental` from `vibelang-runtime` fails on Effect 4.1.1 (`Rolldown failed to resolve import "effect/ai/WorkloadIdentity"`). The fork moved to 4.1.6.
+- Vite builds of the migrated packages are slower than upstream's, so three `vite-plugin-foldkit` build-id tests exceed their 5-second timeout on a 4-vCPU container (see above). Until the build gets faster, that suite exits 1 there.
 - `pnpm check`'s lint, dead-code and end-to-end browser steps were not run for this page.
 
 ## Reproduce
 
-This recipe needs Linux x86-64: it packs the compiler as `vibelang-linux-x64` with the Linux x86-64 formatter plugin. Start in an empty directory, with Git, Go, Bun, Node 24 and pnpm 11. Every number on this page was measured at Foldkit commit `c1d4d3ee09293d770eff3169b9faaab831b0f0bf`; check that commit out, not the moving `vibe-alpha` branch.
+This recipe needs Linux x86-64: it packs the compiler as `vibelang-linux-x64` with the Linux x86-64 formatter plugin. Start in an empty directory, with Git, Go, Bun, Node 24 and pnpm 11. The file counts and test results on this page were measured at Foldkit commit `c1d4d3ee09293d770eff3169b9faaab831b0f0bf`; check that commit out, not the moving `vibe-alpha` branch.
 
 ```sh
 git clone https://github.com/smithersai/vibelang && cd vibelang
@@ -134,7 +137,7 @@ git ls-files -- packages examples scripts \
   | sort
 ```
 
-The test numbers are the summaries each package's test command prints. The test-file audit in the previous section uses these commands in the same checkout:
+The test numbers are the summaries each package's test command prints. To run one workspace at a time, as the numbers above were, add `--workspace-concurrency=1 --no-bail` after `pnpm -r`. With four workspaces in parallel, `mountViewState.test.ts` and the real-`oxlint` integration test also time out under load; both pass when run alone. The test-file audit in the previous section uses these commands in the same checkout:
 
 ```sh
 git diff --name-status df0566bb7e6eafa282858078954a95506c236b11 c1d4d3ee09293d770eff3169b9faaab831b0f0bf | grep -E '(\.(test|spec|fixture)\.|(^|/)(test|tests|fixtures|e2e)/)'
