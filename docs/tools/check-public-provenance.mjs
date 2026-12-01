@@ -23,6 +23,8 @@ export const sources = [
   "docs/user/src",
   // Hand-written, unlike the site's generated spec and VIP pages.
   "site/src/pages/proposals.mdx",
+  // Generated from site/languages.json by site/scripts/languages-docs.mjs; its prose is written there.
+  "site/src/pages/languages.mdx",
 ]
 
 // The product name may appear only inside these spellings, which a reader needs to install or open

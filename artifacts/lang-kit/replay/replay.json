@@ -1,0 +1,81 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/replay.mjs",
+  "fixture": "scratch copy of packages/lang-cli/test/fixtures/tweet with packages/lang-dev/test/fixtures/replay/{tsconfig.json,Services.counting.vibe}",
+  "record": {
+    "command": "vibe-lang replay examples/shower-thought.tweet --record --live",
+    "exit": 0,
+    "liveCalls": {
+      "grok": 1,
+      "poster": 0
+    },
+    "stderr": [
+      "recorded 1 step to test/replay/shower-thought.replay.json and the program's stdout to test/replay/shower-thought.stdout.txt"
+    ]
+  },
+  "replay": {
+    "command": "vibe-lang replay examples/shower-thought.tweet",
+    "exit": 0,
+    "liveCalls": {
+      "grok": 0,
+      "poster": 0
+    },
+    "stdoutEqualsRecording": true
+  },
+  "byteEquality": {
+    "first": "test/replay/shower-thought.replay.json",
+    "second": "test/replay/again.replay.json",
+    "sha256": [
+      "c3afc58960409f715ffe904a9e242b2e913d86c88fb8440e9d430975f258967a",
+      "c3afc58960409f715ffe904a9e242b2e913d86c88fb8440e9d430975f258967a"
+    ],
+    "equal": true
+  },
+  "changedRequest": {
+    "edit": "examples/shower-thought.tweet: max 240 -> max 200",
+    "command": "vibe-lang replay examples/shower-thought.tweet",
+    "exit": 1,
+    "message": "[14:33:01.539] ERROR (#1): UnrecordedServiceCall: tweet-fixture/src/Services#Grok.complete@d3f8ad18fd666000/1 was never recorded. Nearest: tweet-fixture/src/Services#Grok.complete@5e450d9123b049af/1 differs at $[0]. Request: [\"parking lots are the only place where everyone agrees that the lines are the law\\nvoice: Will; format: single; max: 200; variants: 6\"]"
+  },
+  "scheduled": {
+    "record": {
+      "via": "the replay command object with --schedule",
+      "exit": 0,
+      "liveCalls": {
+        "grok": 2,
+        "poster": 1
+      },
+      "flagsFile": "{\n  \"schedule\": true\n}\n"
+    },
+    "replay": {
+      "command": "vibe-lang replay examples/launch-thread.tweet",
+      "exit": 0,
+      "liveCalls": {
+        "grok": 0,
+        "poster": 0
+      },
+      "stdoutEqualsRecording": true
+    }
+  },
+  "publishedRuntime": {
+    "command": "vibe-lang replay examples/shower-thought.tweet --record --live (vibelang-runtime 0.0.15)",
+    "exit": 2,
+    "stderr": "replay needs vibelang-runtime with Test.recordService (the checkout build until the next release)."
+  },
+  "realTestCommand": {
+    "observation": "cli-dev's `test` with this hook installed",
+    "update": 0,
+    "test": 0
+  },
+  "checks": {
+    "record: one live Grok call; replay: none, same stdout": true,
+    "two recordings are byte-identical": true,
+    "a changed request: exit 1 with UnrecordedServiceCall naming the nearest step": true,
+    "scheduled example: Grok x2 and Poster x1 recorded, replayed with no live call": true,
+    "published runtime 0.0.15: exit 2 naming Test.recordService": true,
+    "hook passes": true,
+    "hook fails with a diff after the edit": true,
+    "hook --update alone changes nothing": true,
+    "hook --update --live re-records and passes": true,
+    "hook passes again": true
+  }
+}

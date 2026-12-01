@@ -104,6 +104,7 @@ export default defineConfig({
     { text: 'VIPs', link: '/vips/' },
     { text: 'Business', link: '/business' },
     { text: 'Blog', link: '/blog/vibe-alpha' },
+    { text: 'Languages', link: '/languages' },
     { text: 'GitHub', link: 'https://github.com/smithersai/vibelang', external: true },
   ],
 })

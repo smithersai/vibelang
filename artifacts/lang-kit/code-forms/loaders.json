@@ -1,0 +1,145 @@
+{
+  "scriptedSolidity": {
+    "command": "vibe-lang check cases/bad.eth --json --no-typecheck",
+    "exit": 1,
+    "marker": "// scripted-error: 3:5 ParserError: Expected ';' but got identifier",
+    "diagnostic": {
+      "file": "cases/bad.eth",
+      "line": 18,
+      "column": 5,
+      "endLine": 18,
+      "endColumn": 5,
+      "category": "error",
+      "code": "SOL",
+      "text": "ParserError: Expected ';' but got identifier",
+      "origin": "loader",
+      "loader": "solidity"
+    },
+    "expected": {
+      "line": 18,
+      "column": 5,
+      "rule": "body line 3 of contract Broken (header on line 16) -> .eth line 16 + 3 - 1 = 18; column 5 (not the first line, so no wrapper width)"
+    },
+    "everyDiagnostic": [
+      "LK0110 3:14 kit",
+      "LK0110 4:15 kit",
+      "LK0104 9:8 kit",
+      "LK0105 12:8 kit",
+      "SOL 18:5 loader",
+      "ES2101 22:7 kit",
+      "LK0006 26:12 kit"
+    ]
+  },
+  "prefixLength": {
+    "source": "// one\ncontract Broken solidity { uint256 n;\n  uint256 m\n}\n",
+    "wrapper": "pragma solidity ^0.8.20; contract Broken {",
+    "prefixLength": 42,
+    "loaderDiagnostics": [
+      "1:44",
+      "2:12",
+      "none"
+    ],
+    "mapped": [
+      {
+        "line": 2,
+        "column": 28,
+        "category": "error",
+        "exact": true
+      },
+      {
+        "line": 3,
+        "column": 12,
+        "category": "error",
+        "exact": true
+      },
+      {
+        "line": 2,
+        "column": 10,
+        "category": "warning",
+        "exact": false
+      }
+    ]
+  },
+  "cache": {
+    "first": {
+      "hits": 0,
+      "misses": 1
+    },
+    "second": {
+      "hits": 1,
+      "misses": 0
+    },
+    "files": [
+      ".vibelang/cache/loaders/3106376421fe963e221be883bb43c5ffdec4a34334bac13795e65865dbd1e48f.json",
+      ".vibelang/cache/loaders/322f005fd10fc1a6793adbfca0ac09bff2bc65b44a53df99c2f4857e36105526.json",
+      ".vibelang/cache/loaders/8ecf1aaca8e6a3ef34465ff759c145dc3c4b33831a7880031774a214ca633aae.json"
+    ],
+    "temporaryFilesLeft": 0
+  },
+  "LK0109": {
+    "throws": {
+      "diagnostics": [
+        {
+          "code": "LK0109",
+          "line": 1,
+          "column": 10,
+          "text": "The loader `solidity` failed: solc crashed"
+        }
+      ],
+      "lowered": "\n\n\n"
+    },
+    "rejects": {
+      "diagnostics": [
+        {
+          "code": "LK0109",
+          "line": 1,
+          "column": 10,
+          "text": "The loader `solidity` failed: solc unreachable"
+        }
+      ],
+      "lowered": "\n\n\n"
+    },
+    "missing": {
+      "diagnostics": [
+        {
+          "code": "LK0109",
+          "line": 1,
+          "column": 10,
+          "text": "The loader `solidity` has no implementation."
+        }
+      ],
+      "lowered": "\n\n\n"
+    }
+  },
+  "LK0111": {
+    "source": "contract F from \"./F.sol\"",
+    "noFiles": true,
+    "loaderCalls": 0,
+    "diagnostics": [
+      {
+        "code": "LK0111",
+        "line": 1,
+        "column": 10,
+        "text": "`from \"F.sol\"` is not available here: the source is untrusted. Write it inline."
+      }
+    ]
+  },
+  "lowerEffect": {
+    "type": "Effect<Lowered, LowerFailed, Loaders>",
+    "hooksLayer": {
+      "tag": "Success",
+      "line1": "export const C = __eth.contract({ name: \"C\", language: \"solidity\", abi: [] as const, bytecode: \"0x00\", deployedBytecode: \"0x00\" })"
+    },
+    "swappedLayer": {
+      "tag": "Success",
+      "line1": "export const C = __eth.contract({ name: \"C\", language: \"solidity\", abi: [{\"type\":\"function\",\"name\":\"swapped\"}] as const })"
+    },
+    "failingLayer": {
+      "tag": "Failure",
+      "error": "LowerFailed",
+      "diagnostics": [
+        "SOL 2:3 loader"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1206 @@
+{
+  "status": "pass",
+  "rule": "lowerAsync with the scripted loaders of scripts/lang-kit/eth-reference.mjs; the slice definition with eth-lang's runtime specifier and prelude names (the one substitution); declarations compared for the six form kinds; a failing input matches when each line eth-lang reports has a kit error with the same origin and code prefix (eth: LK or ES, solidity: SOL, vyper: VYP) and the output keeps every source line with an unclosed body lowered to blank lines (recovery)",
+  "reference": {
+    "commit": "2ae397b60c2043a1d64510c713ee90591b7defee",
+    "driftCheck": {
+      "exit": 0,
+      "status": "ok"
+    }
+  },
+  "counts": {
+    "inputs": 21,
+    "inSliceLowered": 13,
+    "inSliceEqual": 13,
+    "chainInputs": 2,
+    "chainEqual": 2,
+    "failing": 6,
+    "failingMatched": 6
+  },
+  "forms": {
+    "eth-lang": {
+      "contract": {
+        "verdict": "declarative",
+        "how": "emit { call: \"contract\" } with a code:foreign body (dialect by the `language` part: c or python) compiled by the `solidity` or `vyper` loader; the loader's object value spreads into the meta"
+      },
+      "abi": {
+        "verdict": "declarative",
+        "how": "a second keyword of the slice's contract form, its language defaulting to \"abi\" by keyword; the human-readable signatures are read by the slice's `abi` loader (language.hooks.mjs, the struct-free subset of the parser eth-lang uses)"
+      },
+      "object": {
+        "verdict": "declarative",
+        "how": "emit { ontology: \"object\" } with role-tagged fields; prop and link patterns with code:type and code:expression islands"
+      },
+      "action": {
+        "verdict": "declarative",
+        "how": "emit { ontology: \"action\", lead: \"sender: $ns.Address\" }, header parts `on <ObjectType>` and `( params )`, a code:block body with the `require` statement rule"
+      },
+      "query": {
+        "verdict": "declarative",
+        "how": "emit { call: \"query\", body: \"run\", prefix: \"effect ($params) =>\" } with `$chain?` and `$params.specs` in the meta"
+      },
+      "chain": {
+        "verdict": "declarative (not in the shared slice)",
+        "how": "emit { call: \"chain\" } with id, rpc, `rpc env` and `fork` fields; equal on both chain inputs under the gate's chain form",
+        "why": "the foundation's tests pin the shared slice's four form ids (packages/lang/test/core-definition.test.mjs, packages/lang-quality/test/core-sample-programs.test.mjs), so the form lives in packages/lang-code/test/fixtures/eth-gate.mjs; `fork <n>` lowers to `block: BigInt(<n>)` where eth-lang writes `<n>n`, and `fork latest` is not accepted (no input of the reference uses either)"
+      }
+    },
+    "kodylang": {
+      "object": {
+        "verdict": "declarative",
+        "how": "emit { call: \"objectType\" } with an inline store string and a keyless repeat link pattern with an optional `via` group, `as: \"$name: { to: $to.str, via: $via? }\"`, `collect: \"object\"`",
+        "reduced": "a link written without `via` omits it (a flat template has no fallback); kodylang's lowerer writes the default `<link>_id`, so those declarations are equal by value with the runtime's default, not as text"
+      },
+      "lifecycle": {
+        "verdict": "not ported",
+        "why": "outside this package's port (design 5.6, gate item 4 names the object form only); kodylang's lifecycles lower to xstate machines and need cross-file ontology resolution"
+      },
+      "status": {
+        "verdict": "not ported",
+        "why": "outside the object-form port; needs cross-file ontology resolution"
+      },
+      "registry": {
+        "verdict": "not ported",
+        "why": "outside the object-form port; reads other files' declarations"
+      },
+      "sources/next/action/finals": {
+        "verdict": "not ported",
+        "why": "outside the object-form port; lifecycle facts checked against the whole project"
+      }
+    },
+    "sixFormKinds": [
+      "chain",
+      "contract",
+      "abi",
+      "object",
+      "action",
+      "query"
+    ]
+  },
+  "inputs": [
+    {
+      "input": "inputs/bad-checksum.eth",
+      "kind": "failing",
+      "inSlice": true,
+      "ok": true,
+      "lines": [
+        {
+          "line": 1,
+          "column": null,
+          "source": "eth",
+          "ethLang": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check.",
+          "kit": {
+            "line": 1,
+            "column": 14,
+            "code": "LK0110",
+            "origin": "kit",
+            "text": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
+          }
+        }
+      ],
+      "recovery": {
+        "sourceLines": 2,
+        "kitLines": 2,
+        "ok": true,
+        "placeholders": []
+      },
+      "kitErrors": [
+        {
+          "line": 1,
+          "column": 14,
+          "code": "LK0110",
+          "origin": "kit",
+          "text": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
+        }
+      ]
+    },
+    {
+      "input": "inputs/bad-days.eth",
+      "kind": "failing",
+      "inSlice": true,
+      "ok": true,
+      "lines": [
+        {
+          "line": 1,
+          "column": null,
+          "source": "eth",
+          "ethLang": "1.5 days is not a whole number of seconds.",
+          "kit": {
+            "line": 1,
+            "column": 15,
+            "code": "LK0110",
+            "origin": "kit",
+            "text": "1.5 days is not a whole number of seconds."
+          }
+        }
+      ],
+      "recovery": {
+        "sourceLines": 2,
+        "kitLines": 2,
+        "ok": true,
+        "placeholders": []
+      },
+      "kitErrors": [
+        {
+          "line": 1,
+          "column": 15,
+          "code": "LK0110",
+          "origin": "kit",
+          "text": "1.5 days is not a whole number of seconds."
+        }
+      ]
+    },
+    {
+      "input": "inputs/bad-duplicate-member.eth",
+      "kind": "failing",
+      "inSlice": true,
+      "ok": true,
+      "lines": [
+        {
+          "line": 4,
+          "column": null,
+          "source": "eth",
+          "ethLang": "Twice already has a member named a.",
+          "kit": {
+            "line": 4,
+            "column": 8,
+            "code": "LK0104",
+            "origin": "kit",
+            "text": "`Twice` already has a member named `a`."
+          }
+        }
+      ],
+      "recovery": {
+        "sourceLines": 6,
+        "kitLines": 6,
+        "ok": true,
+        "placeholders": []
+      },
+      "kitErrors": [
+        {
+          "line": 4,
+          "column": 8,
+          "code": "LK0104",
+          "origin": "kit",
+          "text": "`Twice` already has a member named `a`."
+        }
+      ]
+    },
+    {
+      "input": "inputs/bad-missing-key.eth",
+      "kind": "failing",
+      "inSlice": true,
+      "ok": true,
+      "lines": [
+        {
+          "line": 1,
+          "column": null,
+          "source": "eth",
+          "ethLang": "object Keyless needs a key line: key address, key hash, key number or key string.",
+          "kit": {
+            "line": 1,
+            "column": 8,
+            "code": "LK0105",
+            "origin": "kit",
+            "text": "`object Keyless` needs `key`."
+          }
+        }
+      ],
+      "recovery": {
+        "sourceLines": 4,
+        "kitLines": 4,
+        "ok": true,
+        "placeholders": []
+      },
+      "kitErrors": [
+        {
+          "line": 1,
+          "column": 8,
+          "code": "LK0105",
+          "origin": "kit",
+          "text": "`object Keyless` needs `key`."
+        }
+      ]
+    },
+    {
+      "input": "inputs/bad-solidity-error.eth",
+      "kind": "failing",
+      "inSlice": true,
+      "ok": true,
+      "lines": [
+        {
+          "line": 4,
+          "column": 5,
+          "source": "solidity",
+          "ethLang": "ParserError: Expected ';' but got identifier",
+          "kit": {
+            "line": 4,
+            "column": 5,
+            "code": "SOL",
+            "origin": "loader",
+            "loader": "solidity",
+            "text": "ParserError: Expected ';' but got identifier"
+          }
+        }
+      ],
+      "recovery": {
+        "sourceLines": 6,
+        "kitLines": 6,
+        "ok": true,
+        "placeholders": []
+      },
+      "kitErrors": [
+        {
+          "line": 4,
+          "column": 5,
+          "code": "SOL",
+          "origin": "loader",
+          "text": "ParserError: Expected ';' but got identifier"
+        }
+      ]
+    },
+    {
+      "input": "inputs/bad-unclosed-body.eth",
+      "kind": "failing",
+      "inSlice": true,
+      "ok": true,
+      "lines": [
+        {
+          "line": 1,
+          "column": null,
+          "source": "eth",
+          "ethLang": "query Open is missing its closing }.",
+          "kit": {
+            "line": 1,
+            "column": 12,
+            "code": "LK0006",
+            "origin": "kit",
+            "text": "Missing closing brace for `query Open`."
+          }
+        }
+      ],
+      "recovery": {
+        "sourceLines": 3,
+        "kitLines": 3,
+        "ok": true,
+        "placeholders": [
+          {
+            "declaration": "query Open",
+            "lines": [
+              1,
+              2
+            ],
+            "blank": true
+          }
+        ]
+      },
+      "kitErrors": [
+        {
+          "line": 1,
+          "column": 12,
+          "code": "LK0006",
+          "origin": "kit",
+          "text": "Missing closing brace for `query Open`."
+        }
+      ]
+    },
+    {
+      "input": "inputs/counter.eth",
+      "kind": "lowered",
+      "forms": [
+        "contract",
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 950,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "contract",
+            "name": "Counter",
+            "line": 3
+          },
+          {
+            "kind": "query",
+            "name": "CountAfterTwo",
+            "line": 16
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "contract",
+            "name": "Counter",
+            "line": 3
+          },
+          {
+            "kind": "query",
+            "name": "CountAfterTwo",
+            "line": 16
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-1.eth",
+      "kind": "lowered",
+      "forms": [
+        "chain"
+      ],
+      "inSlice": false,
+      "lowerer": "slice + the gate's chain form",
+      "bytes": 337,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "chain",
+            "name": "C1",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "chain",
+            "name": "C1",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-10.eth",
+      "kind": "lowered",
+      "forms": [
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 847,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "query",
+            "name": "Ledger",
+            "line": 4
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "query",
+            "name": "Ledger",
+            "line": 4
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-2.eth",
+      "kind": "lowered",
+      "forms": [
+        "chain"
+      ],
+      "inSlice": false,
+      "lowerer": "slice + the gate's chain form",
+      "bytes": 373,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "chain",
+            "name": "C2",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "chain",
+            "name": "C2",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-3.eth",
+      "kind": "lowered",
+      "forms": [
+        "abi"
+      ],
+      "inSlice": true,
+      "bytes": 574,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "abi",
+            "name": "C3",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "abi",
+            "name": "C3",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-4.eth",
+      "kind": "lowered",
+      "forms": [
+        "contract"
+      ],
+      "inSlice": true,
+      "bytes": 427,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "contract",
+            "name": "C4",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "contract",
+            "name": "C4",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-5.eth",
+      "kind": "lowered",
+      "forms": [
+        "contract"
+      ],
+      "inSlice": true,
+      "bytes": 423,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "contract",
+            "name": "C5",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "contract",
+            "name": "C5",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-6.eth",
+      "kind": "lowered",
+      "forms": [
+        "object"
+      ],
+      "inSlice": true,
+      "bytes": 840,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "object",
+            "name": "C6",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "object",
+            "name": "C6",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-7.eth",
+      "kind": "lowered",
+      "forms": [
+        "action"
+      ],
+      "inSlice": true,
+      "bytes": 544,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "action",
+            "name": "C7",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "action",
+            "name": "C7",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-8.eth",
+      "kind": "lowered",
+      "forms": [
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 502,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "query",
+            "name": "C8",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "query",
+            "name": "C8",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/form-9.eth",
+      "kind": "lowered",
+      "forms": [
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 421,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "query",
+            "name": "C9",
+            "line": 1
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "query",
+            "name": "C9",
+            "line": 1
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/mainnet.eth",
+      "kind": "lowered",
+      "forms": [
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 1681,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "query",
+            "name": "Stablecoin",
+            "line": 8
+          },
+          {
+            "kind": "query",
+            "name": "Wallet",
+            "line": 13
+          },
+          {
+            "kind": "query",
+            "name": "WrapOneEther",
+            "line": 22
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "query",
+            "name": "Stablecoin",
+            "line": 8
+          },
+          {
+            "kind": "query",
+            "name": "Wallet",
+            "line": 13
+          },
+          {
+            "kind": "query",
+            "name": "WrapOneEther",
+            "line": 22
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/ontology.eth",
+      "kind": "lowered",
+      "forms": [
+        "contract",
+        "object",
+        "action",
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 4103,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "contract",
+            "name": "Coin",
+            "line": 4
+          },
+          {
+            "kind": "object",
+            "name": "Holder",
+            "line": 28
+          },
+          {
+            "kind": "object",
+            "name": "CoinToken",
+            "line": 34
+          },
+          {
+            "kind": "action",
+            "name": "Pay",
+            "line": 52
+          },
+          {
+            "kind": "query",
+            "name": "Ledger",
+            "line": 59
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "contract",
+            "name": "Coin",
+            "line": 4
+          },
+          {
+            "kind": "object",
+            "name": "Holder",
+            "line": 28
+          },
+          {
+            "kind": "object",
+            "name": "CoinToken",
+            "line": 34
+          },
+          {
+            "kind": "action",
+            "name": "Pay",
+            "line": 52
+          },
+          {
+            "kind": "query",
+            "name": "Ledger",
+            "line": 59
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/vault.eth",
+      "kind": "lowered",
+      "forms": [
+        "contract",
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 1651,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "contract",
+            "name": "Vault",
+            "line": 5
+          },
+          {
+            "kind": "contract",
+            "name": "Auditor",
+            "line": 29
+          },
+          {
+            "kind": "query",
+            "name": "TwoDepositors",
+            "line": 38
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "contract",
+            "name": "Vault",
+            "line": 5
+          },
+          {
+            "kind": "contract",
+            "name": "Auditor",
+            "line": 29
+          },
+          {
+            "kind": "query",
+            "name": "TwoDepositors",
+            "line": 38
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    },
+    {
+      "input": "inputs/workflow.eth",
+      "kind": "lowered",
+      "forms": [
+        "contract",
+        "query"
+      ],
+      "inSlice": true,
+      "bytes": 1466,
+      "equal": true,
+      "preludeLength": {
+        "kit": 291,
+        "ethLang": 291,
+        "equal": true
+      },
+      "declarations": {
+        "equal": true,
+        "kit": [
+          {
+            "kind": "contract",
+            "name": "Counter",
+            "line": 6
+          },
+          {
+            "kind": "query",
+            "name": "RunWorkflow",
+            "line": 30
+          }
+        ],
+        "ethLang": [
+          {
+            "kind": "contract",
+            "name": "Counter",
+            "line": 6
+          },
+          {
+            "kind": "query",
+            "name": "RunWorkflow",
+            "line": 30
+          }
+        ]
+      },
+      "kitErrors": [],
+      "ok": true
+    }
+  ],
+  "kody": {
+    "diagnostics": 0,
+    "declarations": [
+      {
+        "name": "User",
+        "line": 7,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "Org",
+        "line": 8,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "EmailClaim",
+        "line": 9,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"EmailClaim\", store: \"user_email_claims\", links: { user: { to: \"User\" } } }",
+        "kodylang": "{ name: \"EmailClaim\", store: \"user_email_claims\", links: { user: { to: \"User\", via: \"user_id\" } } }"
+      },
+      {
+        "name": "DeviceAuthorization",
+        "line": 10,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"DeviceAuthorization\", store: \"oauth_device_authorizations\", links: { user: { to: \"User\" }, org: { to: \"Org\" } } }",
+        "kodylang": "{ name: \"DeviceAuthorization\", store: \"oauth_device_authorizations\", links: { user: { to: \"User\", via: \"user_id\" }, org: { to: \"Org\", via: \"org_id\" } } }"
+      },
+      {
+        "name": "AgentRegistration",
+        "line": 11,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"AgentRegistration\", store: \"agent_registrations\", links: { user: { to: \"User\" }, org: { to: \"Org\" } } }",
+        "kodylang": "{ name: \"AgentRegistration\", store: \"agent_registrations\", links: { user: { to: \"User\", via: \"user_id\" }, org: { to: \"Org\", via: \"org_id\" } } }"
+      },
+      {
+        "name": "AccountDeletionApproval",
+        "line": 12,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "Invite",
+        "line": 16,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"Invite\", store: \"invites\", links: { org: { to: \"Org\" }, inviter: { to: \"User\", via: \"invited_by_user_id\" }, acceptor: { to: \"User\", via: \"accepted_by_user_id\" } } }",
+        "kodylang": "{ name: \"Invite\", store: \"invites\", links: { org: { to: \"Org\", via: \"org_id\" }, inviter: { to: \"User\", via: \"invited_by_user_id\" }, acceptor: { to: \"User\", via: \"accepted_by_user_id\" } } }"
+      },
+      {
+        "name": "InviteLink",
+        "line": 21,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"InviteLink\", store: \"org_invite_links\", links: { org: { to: \"Org\" }, creator: { to: \"User\", via: \"created_by_user_id\" } } }",
+        "kodylang": "{ name: \"InviteLink\", store: \"org_invite_links\", links: { org: { to: \"Org\", via: \"org_id\" }, creator: { to: \"User\", via: \"created_by_user_id\" } } }"
+      },
+      {
+        "name": "Package",
+        "line": 24,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "PublishBuild",
+        "line": 25,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"PublishBuild\", store: \"publish_builds\", links: { package: { to: \"Package\" }, owner: { to: \"User\", via: \"owner_user_id\" }, requester: { to: \"User\", via: \"requester_user_id\" }, org: { to: \"Org\" } } }",
+        "kodylang": "{ name: \"PublishBuild\", store: \"publish_builds\", links: { package: { to: \"Package\", via: \"package_id\" }, owner: { to: \"User\", via: \"owner_user_id\" }, requester: { to: \"User\", via: \"requester_user_id\" }, org: { to: \"Org\", via: \"org_id\" } } }"
+      },
+      {
+        "name": "PackageApprovalRequest",
+        "line": 31,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"PackageApprovalRequest\", store: \"package_approval_requests\", links: { package: { to: \"Package\" }, owner: { to: \"User\", via: \"owner_user_id\" }, requester: { to: \"User\", via: \"requested_by_user_id\" }, resolver: { to: \"User\", via: \"resolved_by_user_id\" } } }",
+        "kodylang": "{ name: \"PackageApprovalRequest\", store: \"package_approval_requests\", links: { package: { to: \"Package\", via: \"package_id\" }, owner: { to: \"User\", via: \"owner_user_id\" }, requester: { to: \"User\", via: \"requested_by_user_id\" }, resolver: { to: \"User\", via: \"resolved_by_user_id\" } } }"
+      },
+      {
+        "name": "PackageCodemodRun",
+        "line": 37,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "Enablement",
+        "line": 42,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"Enablement\", store: \"enablements\", links: { org: { to: \"Org\" }, package: { to: \"Package\" }, enabler: { to: \"User\", via: \"enabler_user_id\" } } }",
+        "kodylang": "{ name: \"Enablement\", store: \"enablements\", links: { org: { to: \"Org\", via: \"org_id\" }, package: { to: \"Package\", via: \"package_id\" }, enabler: { to: \"User\", via: \"enabler_user_id\" } } }"
+      },
+      {
+        "name": "PackageInvocation",
+        "line": 43,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "PackageOwnerErrorSpike",
+        "line": 44,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "Run",
+        "line": 45,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "QueuedRun",
+        "line": 46,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "RunDispatch",
+        "line": 47,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "RepoSession",
+        "line": 48,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"RepoSession\", store: \"repo_sessions\", links: { user: { to: \"User\" } } }",
+        "kodylang": "{ name: \"RepoSession\", store: \"repo_sessions\", links: { user: { to: \"User\", via: \"user_id\" } } }"
+      },
+      {
+        "name": "Memory",
+        "line": 49,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"Memory\", store: \"mcp_memories\", links: { user: { to: \"User\" } } }",
+        "kodylang": "{ name: \"Memory\", store: \"mcp_memories\", links: { user: { to: \"User\", via: \"user_id\" } } }"
+      },
+      {
+        "name": "CredentialInventoryRun",
+        "line": 50,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "PlanTransfer",
+        "line": 53,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "Referral",
+        "line": 58,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "UsageCampaign",
+        "line": 62,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"UsageCampaign\", store: \"user_usage_campaigns\", links: { user: { to: \"User\" } } }",
+        "kodylang": "{ name: \"UsageCampaign\", store: \"user_usage_campaigns\", links: { user: { to: \"User\", via: \"user_id\" } } }"
+      },
+      {
+        "name": "NewsletterSignup",
+        "line": 63,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "CommunityListing",
+        "line": 66,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"CommunityListing\", store: \"community_listings\", links: { owner: { to: \"User\", via: \"owner_user_id\" }, package: { to: \"Package\" } } }",
+        "kodylang": "{ name: \"CommunityListing\", store: \"community_listings\", links: { owner: { to: \"User\", via: \"owner_user_id\" }, package: { to: \"Package\", via: \"package_id\" } } }"
+      },
+      {
+        "name": "CommunityReport",
+        "line": 67,
+        "textEqual": false,
+        "valueEqual": true,
+        "kit": "{ name: \"CommunityReport\", store: \"community_reports\", links: { listing: { to: \"CommunityListing\" }, owner: { to: \"User\", via: \"listing_owner_user_id\" }, reporter: { to: \"User\", via: \"reporter_user_id\" }, resolver: { to: \"User\", via: \"resolved_by_user_id\" } } }",
+        "kodylang": "{ name: \"CommunityReport\", store: \"community_reports\", links: { listing: { to: \"CommunityListing\", via: \"listing_id\" }, owner: { to: \"User\", via: \"listing_owner_user_id\" }, reporter: { to: \"User\", via: \"reporter_user_id\" }, resolver: { to: \"User\", via: \"resolved_by_user_id\" } } }"
+      },
+      {
+        "name": "Follow",
+        "line": 73,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "PlatformFeedback",
+        "line": 74,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "EmailMessage",
+        "line": 77,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "InboundDelivery",
+        "line": 78,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "InboundDedupePointer",
+        "line": 79,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "InboundSubscriptionEffect",
+        "line": 80,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "DeadLetterMessage",
+        "line": 83,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "RestoreDrillRun",
+        "line": 84,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "RestoreDrillSource",
+        "line": 85,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "BackupExport",
+        "line": 86,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "ComponentProbe",
+        "line": 87,
+        "textEqual": true,
+        "valueEqual": true
+      },
+      {
+        "name": "HostCommand",
+        "line": 88,
+        "textEqual": true,
+        "valueEqual": true
+      }
+    ],
+    "linesPreserved": true,
+    "textEqual": 26,
+    "valueEqual": 39,
+    "total": 39,
+    "golden": {
+      "//": "Written once by capture.mjs from kodylang's built lowerer. Do not edit.",
+      "repository": "roninjin10/kodylang",
+      "commit": "67461f06f428e6947d5fafda40d2976daffc28b0",
+      "input": "kody/ontology.kody",
+      "sha256": {
+        "ontology.kody": "6a17d3b656ee8c40ae494edefe831de5ed70d14105041ab12e17bfe295b72f7c",
+        "golden.vibe": "8332f1a5878248db12fdddf39f909d650a0bc8d4b27f8615527575b8da5cef81",
+        "dist/compiler/Lower.js": "0afd460995c2e7b4abf404ab16bc23cf843f73c9a70f674fb9aa5237883e7ec7"
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+// The tweet fixture's services, with live layers whose every handler dies: a replay must never reach them.
+
+export service Grok {
+  complete(prompt: string): string!!
+}
+
+export service Poster {
+  post(text: string, at: string): string!!
+}
+
+export const GrokScripted = Layer.succeed(Grok, {
+  complete: (prompt: string) => Effect.die(new Error(`live Grok reached: ${prompt.length}`)),
+})
+
+export function posterScripted(dryRun: boolean) {
+  return Layer.succeed(Poster, {
+    post: (text: string, at: string) => Effect.die(new Error(`live Poster reached: ${dryRun} ${text.length} ${at}`)),
+  })
+}
+
+export interface LiveOptions {
+  readonly dryRun?: boolean
+  readonly storePath?: string
+}
+
+export function live(options: LiveOptions = {}) {
+  return Layer.mergeAll(GrokScripted, posterScripted(options.dryRun ?? true))
+}

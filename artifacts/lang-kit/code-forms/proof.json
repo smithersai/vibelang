@@ -1,0 +1,307 @@
+{
+  "id": "code-forms",
+  "features": [
+    1,
+    3
+  ],
+  "commands": [
+    {
+      "command": "sh packages/lang-syntax/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang/test/run.sh",
+      "exit": 1
+    },
+    {
+      "command": "sh packages/lang-code/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-quality/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-cli/test/run.sh",
+      "exit": 1
+    },
+    {
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/code-forms-eth-80097.json",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth compile --stdout packages/lang-cli/test/fixtures/eth/examples/ledger.eth",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs run examples/ledger.eth (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs run examples/units.eth (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs run cases/boom-forms.eth (in a scratch copy of the eth fixture)",
+      "exit": 1
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs run cases/boom.eth (in a scratch copy of the eth fixture)",
+      "exit": 1
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs run cases/boom-line1.eth (in a scratch copy of the eth fixture)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check examples/ledger.eth examples/units.eth cases/boom-forms.eth (scratch copy; type-checks against the slice runtime)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check cases/bad.eth --json --no-typecheck (scratch copy)",
+      "exit": 1
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 11,
+    "pass": 242,
+    "fail": 5,
+    "skipped": [],
+    "suites": {
+      "packages/lang-syntax": {
+        "exit": 0,
+        "files": 3,
+        "ownFiles": [
+          "code-lower-seam.test.mjs"
+        ],
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": [],
+        "failing": []
+      },
+      "packages/lang": {
+        "exit": 1,
+        "files": 12,
+        "ownFiles": [
+          "code-parse.test.mjs"
+        ],
+        "tests": 101,
+        "pass": 100,
+        "fail": 1,
+        "skipped": [],
+        "failing": [
+          "test/core-scan-single.test.mjs: no kit source file other than scan.mjs contains a comment or string classifier"
+        ]
+      },
+      "packages/lang-code": {
+        "exit": 0,
+        "files": 9,
+        "ownFiles": [
+          "code-cli.test.mjs",
+          "code-emit.test.mjs",
+          "code-gate.test.mjs",
+          "code-package.test.mjs",
+          "code-rewrite.test.mjs",
+          "loader-cache.test.mjs",
+          "loader-effect.test.mjs",
+          "loader-requests.test.mjs"
+        ],
+        "tests": 76,
+        "pass": 76,
+        "fail": 0,
+        "skipped": [],
+        "failing": []
+      },
+      "packages/lang-quality": {
+        "exit": 0,
+        "files": 3,
+        "ownFiles": [
+          "code-sample-programs.test.mjs"
+        ],
+        "tests": 12,
+        "pass": 12,
+        "fail": 0,
+        "skipped": [],
+        "failing": []
+      },
+      "packages/lang-cli": {
+        "exit": 1,
+        "files": 7,
+        "ownFiles": [],
+        "tests": 41,
+        "pass": 37,
+        "fail": 4,
+        "skipped": [],
+        "failing": [
+          "test/cli-check.test.mjs: acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself",
+          "test/cli-check.test.mjs: acceptance 13: compiler output is read only through compileProjectSync / parseOutput",
+          "test/cli-eth.test.mjs: the runtime compiles with the published compiler under a host-only program",
+          "test/cli-eth.test.mjs: every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines"
+        ]
+      }
+    },
+    "failuresOutsideOwnedFiles": [
+      {
+        "suite": "packages/lang",
+        "test": "test/core-scan-single.test.mjs: no kit source file other than scan.mjs contains a comment or string classifier",
+        "reason": "another package's files: packages/lang-grammar and packages/lang-skill sources (wave-1 packages grammars and skill)",
+        "causedByThisPackage": false
+      },
+      {
+        "suite": "packages/lang-cli",
+        "test": "test/cli-check.test.mjs: acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself",
+        "reason": "contract change: it asserts the LK0309 warning that the installed plug-in removes",
+        "causedByThisPackage": true
+      },
+      {
+        "suite": "packages/lang-cli",
+        "test": "test/cli-check.test.mjs: acceptance 13: compiler output is read only through compileProjectSync / parseOutput",
+        "reason": "another package's file: packages/lang-skill/src/skill/get.mjs (wave-1 package skill)",
+        "causedByThisPackage": false
+      },
+      {
+        "suite": "packages/lang-cli",
+        "test": "test/cli-eth.test.mjs: the runtime compiles with the published compiler under a host-only program",
+        "reason": "contract change: it asserts the LK0309 `rewrites not applied` warning, which is gone once vibelang-lang-code is installed",
+        "causedByThisPackage": true
+      },
+      {
+        "suite": "packages/lang-cli",
+        "test": "test/cli-eth.test.mjs: every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines",
+        "reason": "contract change: it lowers through lowerFile, which now finds vibelang-lang-code; the test must lower without the plug-in (core `lower`) to keep asserting the seam",
+        "causedByThisPackage": true
+      }
+    ]
+  },
+  "sourceBytes": {
+    "packages/lang-syntax": 35606,
+    "packages/lang": 20572,
+    "packages/lang-code": 27845,
+    "packages/lang-quality": 7811,
+    "packages/lang-cli": 39537
+  },
+  "coreBudget": {
+    "files": [
+      "packages/lang/src/definition.mjs",
+      "packages/lang-syntax/src/scan.mjs",
+      "packages/lang-syntax/src/parse.mjs",
+      "packages/lang-syntax/src/lower.mjs"
+    ],
+    "before": 40732,
+    "after": 45650,
+    "added": 4918,
+    "limit": 5000
+  },
+  "artifacts": [
+    "artifacts/lang-kit/code-forms/gate.json",
+    "artifacts/lang-kit/code-forms/rewriters.json",
+    "artifacts/lang-kit/code-forms/run.eth.txt",
+    "artifacts/lang-kit/code-forms/loaders.json",
+    "artifacts/lang-kit/code-forms/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "languageEvidence": {
+    "tweet": "every tweet example and case lowers identically with and without the plug-in (packages/lang-code/test/code-cli.test.mjs), and the foundation's tweet goldens in packages/lang/test still pass with vibelang-lang-code installed",
+    "eth": "gate.json (every reference input byte-equal), run.eth.txt (ledger and units run, boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column)"
+  },
+  "featureStatus": [
+    {
+      "feature": 1,
+      "status": "full",
+      "reduced": [
+        "eth-lang's chain form fits the format and is equal on the gate's inputs, but stays out of the shared slice until a reconcile package updates the foundation tests that pin the slice's form ids",
+        "kodylang: only the object form is ported; a link without `via` is equal by value (runtime default), not as text",
+        "a `require` message must be a quoted string (the slice's pattern types it `string`): a template literal message is LK0103, where eth-lang also accepts a one-line template"
+      ]
+    },
+    {
+      "feature": 3,
+      "status": "full",
+      "reduced": [
+        "the CLI's prepare step caches inline (code:foreign) loader inputs only; `from \"file\"` inputs run uncached through lowerAsync, because PrepareInput does not carry noFiles",
+        "no test runs solc or vyper: the slice's loaders are scripted, as eth-lang's own tests script its Compiler service"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-cli/test/cli-eth.test.mjs",
+      "change": "the two tests that assert LK0309 for the eth slice (`the runtime compiles ... host-only program` and `every code-bearing declaration ... LK0309 without the plug-in`) must lower without the plug-in (core `lower`, or lowerFile with vibelang-lang-code unresolvable) or assert the plug-in's output instead",
+      "why": "lowerFile now finds vibelang-lang-code (linked by install.sh), so those declarations are lowered and the rewrites-not-applied warning is gone",
+      "blocking": true
+    },
+    {
+      "path": "packages/lang-cli/test/cli-check.test.mjs",
+      "change": "acceptance 12 (eth-slice prelude) should assert no diagnostics (or lower without the plug-in) instead of the single LK0309 warning",
+      "why": "same cause: the plug-in is installed",
+      "blocking": true
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/eth/language.ts, packages/lang/test/core-definition.test.mjs, packages/lang-quality/test/core-sample-programs.test.mjs",
+      "change": "add eth-lang's `chain` form (CHAIN_FORM in packages/lang-code/test/fixtures/eth-gate.mjs) to the shared slice and update the two foundation tests that pin the slice's form ids [contract, object, action, query]",
+      "why": "chain fits the format and is byte-equal on both chain reference inputs; it is kept out only so the foundation tests stay green in wave 1",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/eth/language.ts",
+      "change": "add `backticked` doc examples to the slice's code fields (as packages/lang-quality/test/code-sample-programs.test.mjs does) and update core-sample-programs.test.mjs's skipped-forms test",
+      "why": "reconcile-1 needs sampleProgram output for the eth slice; without examples the sampler skips code-bearing forms, as design 5.6 requires",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/index.d.mts (PrepareInput)",
+      "change": "add `readonly noFiles?: boolean` to PrepareInput and pass CheckOptions.noFiles to every extension's prepare",
+      "why": "so vibelang-lang-code/ext can cache `from \"file\"` loader inputs too without reading a file under noFiles; today it leaves them to lowerAsync",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/src/project.mjs (lowerOne)",
+      "change": "pass the program (parsed once) and the relative file name (options.names) to prepare",
+      "why": "prepare receives program undefined and an absolute file, so vibelang-lang-code/ext parses again and names checkVirtual files by their temporary path",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": "packages/lang-cli/test/fixtures/eth/language.hooks.mjs",
+      "what": "the slice's new `abi` loader is a struct-free port of the human-readable ABI parser eth-lang uses (from @tevm/voltaire, MIT); it is fixture code, read by the gate"
+    },
+    {
+      "path": "packages/lang-code/test/fixtures/kody/",
+      "what": "ontology.kody and golden.vibe are copied from roninjin10/kodylang (MIT) with its license in LICENSE; whether the copy is acceptable is the same question as eth-lang's reference copy (design 17, question 11)"
+    }
+  ],
+  "notRun": [
+    {
+      "check": "solc, vyper and any chain",
+      "reason": "the eth slice's loaders are scripted (as eth-lang's own tests script its Compiler service); the gate uses eth-reference.mjs's scripted Compiler data"
+    },
+    {
+      "check": "smthrs target lang-kit-code",
+      "reason": "smthrs is not installed on this machine"
+    },
+    {
+      "check": "eth-lang reference regeneration (--write)",
+      "reason": "not needed: compare mode found no drift"
+    }
+  ],
+  "problems": [
+    "packages/lang/test/core-scan-single.test.mjs: no kit source file other than scan.mjs contains a comment or string classifier failed (another package's files: packages/lang-grammar and packages/lang-skill sources (wave-1 packages grammars and skill))",
+    "packages/lang-cli/test/cli-check.test.mjs: acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself failed (contract change: it asserts the LK0309 warning that the installed plug-in removes)",
+    "packages/lang-cli/test/cli-check.test.mjs: acceptance 13: compiler output is read only through compileProjectSync / parseOutput failed (another package's file: packages/lang-skill/src/skill/get.mjs (wave-1 package skill))",
+    "packages/lang-cli/test/cli-eth.test.mjs: the runtime compiles with the published compiler under a host-only program failed (contract change: it asserts the LK0309 `rewrites not applied` warning, which is gone once vibelang-lang-code is installed)",
+    "packages/lang-cli/test/cli-eth.test.mjs: every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines failed (contract change: it lowers through lowerFile, which now finds vibelang-lang-code; the test must lower without the plug-in (core `lower`) to keep asserting the seam)"
+  ]
+}

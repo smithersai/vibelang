@@ -1,0 +1,87 @@
+$ node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth compile --stdout packages/lang-cli/test/fixtures/eth/examples/ledger.eth
+exit 0
+import * as __eth from "../src/index.vibe"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from "../src/index.vibe"; // A token over the in-memory ledger: an inline contract, an object type with a
+// lazy link, an action with `require` rules, and a query that runs them.
+
+export const Coin = __eth.contract({ name: "Coin", language: "solidity", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
+
+
+
+
+
+
+
+
+export interface Holder$Ref extends __eth.ObjectRef<"Holder", "address", { balance: bigint }, undefined> {  } export const Holder: __eth.ObjectType<Holder$Ref, "address"> = __eth.objectType<Holder$Ref, "address">({ name: "Holder", key: "address" }, [
+
+  __eth.prop("balance", (self: Holder$Ref): __eth.PropBody<bigint> => (Eth.balance(self.key))),
+])
+
+export interface CoinToken$Ref extends __eth.ObjectRef<"CoinToken", "address", { supply: bigint }, typeof Coin.abi> { readonly treasury: __eth.Fx<ReturnType<typeof Holder>> } export const CoinToken: __eth.ObjectType<CoinToken$Ref, "address"> = __eth.objectType<CoinToken$Ref, "address">({ name: "CoinToken", key: "address", backing: Coin }, [
+
+
+  __eth.prop("supply", (self: CoinToken$Ref): __eth.PropBody<bigint> => (1000000000000000000000n)),
+  __eth.link("treasury", () => Holder, false, (self: CoinToken$Ref): __eth.LinkBody => ("0x00000000000000000000000000000000000000a1")),
+])
+
+export const Pay = __eth.actionType({ name: "Pay", params: ["self", "to", "amount"] }, effect (sender: __eth.Address, self: ReturnType<typeof CoinToken>, to: Address, amount: bigint) => {
+  if (!(amount > 0n)) throw new __eth.RequireFailed({ where: "Pay", rule: "amount > 0n", message: "amount must be positive" })
+  if (!(amount <= 500000000000000000000n)) throw new __eth.RequireFailed({ where: "Pay", rule: "amount <= 500 ether", message: "a payment is at most 500 ether" })
+  const receipt = try self.write.transfer(to, amount)
+  return { moved: receipt }
+})
+
+export const Balances = __eth.query({ name: "Balances", chain: Local, params: [] }, effect () => {
+  const coin = CoinToken("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
+  const treasury = try coin.treasury
+  return { treasury: try treasury.balance, supply: try coin.supply }
+})
+
+$ vibe-lang run examples/ledger.eth   (cwd: a scratch copy of packages/lang-cli/test/fixtures/eth, 649 ms)
+exit 0
+Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }
+
+$ vibe-lang run examples/units.eth   (cwd: a scratch copy of packages/lang-cli/test/fixtures/eth, 636 ms)
+exit 0
+Units: "1500000030000000000 wei, 604800 seconds, 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, 0x88e96d45 for undefined above 1000000000000000000"
+
+$ vibe-lang run cases/boom-forms.eth   (cwd: a scratch copy of packages/lang-cli/test/fixtures/eth, 636 ms)
+exit 1
+[14:56:25.632] ERROR (#1): Error: boom from a query body after 2000000000000000000n
+    at failHere (file://<tmp>/vibe-lang-y5J79B/src/fail.ts:5:9)
+    at try (<tmp>/vibe-lang-y5J79B/cases/boom-forms.eth:14:51)
+    at file://<repo>/packages/lang-cli/node_modules/effect/dist/internal/effect.js:797:22
+
+$ vibe-lang run cases/boom.eth   (cwd: a scratch copy of packages/lang-cli/test/fixtures/eth, 649 ms)
+exit 1
+file://<tmp>/vibe-lang-y5J79B/src/fail.ts:5
+  throw new Error(message)
+        ^
+
+Error: boom from a .eth host line after 7n
+    at failHere (file://<tmp>/vibe-lang-y5J79B/src/fail.ts:5:9)
+    at <anonymous> (<tmp>/vibe-lang-y5J79B/cases/boom.eth:6:1)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
+
+$ vibe-lang run cases/boom-line1.eth   (cwd: a scratch copy of packages/lang-cli/test/fixtures/eth, 637 ms)
+exit 1
+file://<tmp>/vibe-lang-y5J79B/src/fail.ts:5
+  throw new Error(message)
+        ^
+
+Error: boom on line one, behind the prelude
+    at failHere (file://<tmp>/vibe-lang-y5J79B/src/fail.ts:5:9)
+    at <anonymous> (<tmp>/vibe-lang-y5J79B/cases/boom-line1.eth:1:47)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
+
+$ vibe-lang check examples/ledger.eth examples/units.eth cases/boom-forms.eth
+exit 0
+

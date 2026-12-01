@@ -451,9 +451,20 @@ export interface DeclarationIndex {
 export interface LowerPlugin {
   readonly id: string
   /** Rewrites a run of code (host text, an island, a block body) with the definition's rewriters. Same newline count; segments relative to `text`. */
-  rewrite(input: { readonly language: Language; readonly text: string; readonly line: number; readonly context: "host" | "island" | "block"; readonly declaration?: Declaration; readonly namespace: string }): { readonly text: string; readonly segments: readonly Segment[]; readonly diagnostics: readonly Diagnostic[] }
+  rewrite(input: {
+    readonly language: Language; readonly text: string; readonly line: number; readonly context: "host" | "island" | "block"; readonly declaration?: Declaration; readonly namespace: string
+    /** Added by code-forms: the literal hooks of `rewrite.literals` `match` rules (the eth slice's `checksum`). */
+    readonly hooks?: Hooks
+    /** Added by code-forms: the parsed program and the offset of `text` in its source, so diagnostics get exact columns. */
+    readonly program?: Program
+    readonly offset?: number
+  }): { readonly text: string; readonly segments: readonly Segment[]; readonly diagnostics: readonly Diagnostic[] }
   /** Emits a declaration whose form is not record-emitted. Same newline count as the declaration's span (LK0108); segments relative to `text`. */
-  emit(input: { readonly language: Language; readonly program: Program; readonly declaration: Declaration; readonly namespace: string; readonly loaded: Readonly<Record<string, LoaderOutput>>; readonly hooks?: Hooks }): FormHookOutput
+  emit(input: {
+    readonly language: Language; readonly program: Program; readonly declaration: Declaration; readonly namespace: string; readonly loaded: Readonly<Record<string, LoaderOutput>>; readonly hooks?: Hooks
+    /** Added by code-forms: LowerOptions.exportAll ?? definition.exportAll ?? true, so `export` is emitted as for record forms. */
+    readonly exportAll?: boolean
+  }): FormHookOutput
 }
 
 export interface LowerOptions extends ParseOptions {
@@ -560,13 +571,19 @@ export interface LoaderDiagnostic {
   readonly text: string
 }
 export interface LoaderOutput {
-  /** JSON value emitted as `<json> as const`. */
+  /**
+   * JSON value. In a template hole (`$artifact`) a plain object spreads as its members, `key: <json>`, with arrays
+   * and objects followed by `as const` (eth-lang's `abi: [...] as const, bytecode: "0x..."`); any other value is
+   * `<json> as const`.
+   */
   readonly value: unknown
   readonly diagnostics?: readonly LoaderDiagnostic[]
   /** Extra files the result depends on (for the cache key). */
   readonly inputs?: readonly string[]
   /** Width of a wrapper the loader put in front of the text on its first line; subtracted from first-line columns. */
   readonly prefixLength?: number
+  /** Set by lowerAsync or a prepare step when the loader threw, was missing or reported an error: the declaration lowers to blank lines. */
+  readonly failed?: boolean
 }
 export interface Hooks {
   readonly forms?: Readonly<Record<string, (input: FormHookInput) => FormHookOutput>>

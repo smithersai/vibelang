@@ -1,0 +1,89 @@
+// The Kody ontology: the object types whose state Kody owns, and their links.
+// A link is a foreign key; `via` names the column when it is not `<link>_id`.
+// Lifecycles and statuses live beside the code that uses them and attach to
+// these types with `on Object.property`.
+
+// Identity and tenancy
+export const User: ObjectType = { name: "User", store: "users", links: {} }
+export const Org: ObjectType = { name: "Org", store: "orgs", links: {} }
+export const EmailClaim: ObjectType = { name: "EmailClaim", store: "user_email_claims", links: { user: { to: "User", via: "user_id" } } }
+export const DeviceAuthorization: ObjectType = { name: "DeviceAuthorization", store: "oauth_device_authorizations", links: { user: { to: "User", via: "user_id" }, org: { to: "Org", via: "org_id" } } }
+export const AgentRegistration: ObjectType = { name: "AgentRegistration", store: "agent_registrations", links: { user: { to: "User", via: "user_id" }, org: { to: "Org", via: "org_id" } } }
+export const AccountDeletionApproval: ObjectType = { name: "AccountDeletionApproval", store: "admin_account_deletion_approvals", links: { target: { to: "User", via: "target_stable_user_id" }, requester: { to: "User", via: "requested_by_stable_user_id" } } }
+
+
+
+export const Invite: ObjectType = { name: "Invite", store: "invites", links: { org: { to: "Org", via: "org_id" }, inviter: { to: "User", via: "invited_by_user_id" }, acceptor: { to: "User", via: "accepted_by_user_id" } } }
+
+
+
+
+export const InviteLink: ObjectType = { name: "InviteLink", store: "org_invite_links", links: { org: { to: "Org", via: "org_id" }, creator: { to: "User", via: "created_by_user_id" } } }
+
+// Packages and what runs them
+export const Package: ObjectType = { name: "Package", store: "saved_packages", links: {} }
+export const PublishBuild: ObjectType = { name: "PublishBuild", store: "publish_builds", links: { package: { to: "Package", via: "package_id" }, owner: { to: "User", via: "owner_user_id" }, requester: { to: "User", via: "requester_user_id" }, org: { to: "Org", via: "org_id" } } }
+
+
+
+
+
+export const PackageApprovalRequest: ObjectType = { name: "PackageApprovalRequest", store: "package_approval_requests", links: { package: { to: "Package", via: "package_id" }, owner: { to: "User", via: "owner_user_id" }, requester: { to: "User", via: "requested_by_user_id" }, resolver: { to: "User", via: "resolved_by_user_id" } } }
+
+
+
+
+
+export const PackageCodemodRun: ObjectType = { name: "PackageCodemodRun", store: "package_codemod_runs", links: { scope: { to: "User", via: "scope_user_id" }, initiator: { to: "User", via: "initiated_by_user_id" }, reverts: { to: "PackageCodemodRun", via: "revert_of_run_id" } } }
+
+
+
+
+export const Enablement: ObjectType = { name: "Enablement", store: "enablements", links: { org: { to: "Org", via: "org_id" }, package: { to: "Package", via: "package_id" }, enabler: { to: "User", via: "enabler_user_id" } } }
+export const PackageInvocation: ObjectType = { name: "PackageInvocation", store: "package_invocation_ledger", links: {} }
+export const PackageOwnerErrorSpike: ObjectType = { name: "PackageOwnerErrorSpike", store: "package_owner_error_spike", links: {} }
+export const Run: ObjectType = { name: "Run", store: "runs", links: {} }
+export const QueuedRun: ObjectType = { name: "QueuedRun", store: "execution_context_queued", links: {} }
+export const RunDispatch: ObjectType = { name: "RunDispatch", store: "execution_context_runs", links: {} }
+export const RepoSession: ObjectType = { name: "RepoSession", store: "repo_sessions", links: { user: { to: "User", via: "user_id" } } }
+export const Memory: ObjectType = { name: "Memory", store: "mcp_memories", links: { user: { to: "User", via: "user_id" } } }
+export const CredentialInventoryRun: ObjectType = { name: "CredentialInventoryRun", store: "credential_inventory_runs", links: { initiator: { to: "User", via: "initiated_by_user_id" } } }
+
+// Billing and growth
+export const PlanTransfer: ObjectType = { name: "PlanTransfer", store: "org_plan_transfers", links: { source: { to: "Org", via: "source_org_id" }, target: { to: "Org", via: "target_org_id" }, requester: { to: "User", via: "requested_by_user_id" } } }
+
+
+
+
+export const Referral: ObjectType = { name: "Referral", store: "referrals", links: { referrer: { to: "Org", via: "referrer_org_id" }, referee: { to: "User", via: "referee_stable_user_id" } } }
+
+
+
+export const UsageCampaign: ObjectType = { name: "UsageCampaign", store: "user_usage_campaigns", links: { user: { to: "User", via: "user_id" } } }
+export const NewsletterSignup: ObjectType = { name: "NewsletterSignup", store: "newsletter_signups", links: {} }
+
+// Community
+export const CommunityListing: ObjectType = { name: "CommunityListing", store: "community_listings", links: { owner: { to: "User", via: "owner_user_id" }, package: { to: "Package", via: "package_id" } } }
+export const CommunityReport: ObjectType = { name: "CommunityReport", store: "community_reports", links: { listing: { to: "CommunityListing", via: "listing_id" }, owner: { to: "User", via: "listing_owner_user_id" }, reporter: { to: "User", via: "reporter_user_id" }, resolver: { to: "User", via: "resolved_by_user_id" } } }
+
+
+
+
+
+export const Follow: ObjectType = { name: "Follow", store: "follows", links: { follower: { to: "Org", via: "follower_org_id" }, creator: { to: "User", via: "creator_user_id" } } }
+export const PlatformFeedback: ObjectType = { name: "PlatformFeedback", store: "platform_feedback", links: {} }
+
+// Email
+export const EmailMessage: ObjectType = { name: "EmailMessage", store: "email_messages", links: {} }
+export const InboundDelivery: ObjectType = { name: "InboundDelivery", store: "email_inbound_delivery", links: {} }
+export const InboundDedupePointer: ObjectType = { name: "InboundDedupePointer", store: "email_inbound_dedupe_pointer", links: {} }
+export const InboundSubscriptionEffect: ObjectType = { name: "InboundSubscriptionEffect", store: "email_inbound_subscription_effect", links: {} }
+
+// Operations
+export const DeadLetterMessage: ObjectType = { name: "DeadLetterMessage", store: "dead_letter_messages", links: {} }
+export const RestoreDrillRun: ObjectType = { name: "RestoreDrillRun", store: "dr_paced_restore_drill_runs", links: {} }
+export const RestoreDrillSource: ObjectType = { name: "RestoreDrillSource", store: "dr_paced_restore_drill_sources", links: {} }
+export const BackupExport: ObjectType = { name: "BackupExport", store: "backup_export_controller", links: {} }
+export const ComponentProbe: ObjectType = { name: "ComponentProbe", store: "component_probe", links: {} }
+export const HostCommand: ObjectType = { name: "HostCommand", store: "host_background_command", links: {} }
+import type { ObjectType } from "kodylang"

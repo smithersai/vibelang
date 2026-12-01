@@ -1,0 +1,22 @@
+// shopops runtime: the record types the order desk's forms lower to.
+
+export schema OrderStatus = "pending" | "paid" | "shipped" | "refunded"
+
+export schema Customer {
+  name: string
+  email: string
+}
+
+export schema Order {
+  name: string
+  customer: Customer
+  status: OrderStatus
+  total: number
+}
+
+export schema Refund {
+  name: string
+  order: Order
+  amount: number
+  reason: string
+}

@@ -19,15 +19,15 @@ VibeLang had an earlier design, documented on this site until October 2026, that
 | [Capabilities and permissions](#capabilities-and-permissions) | Implemented (opt-in) in 0.0.14 (VIP-58) | `Experimental.Capability` and task/workflow `tier` & `capabilities` ceilings |
 | [Eval declarations](#eval-declarations) | Implemented (opt-in) in 0.0.14 (VIP-59) | `*.eval.vibe` suites with `Experimental.Eval` and `vibe eval` |
 | [Build-time host selection](#build-time-host-selection) | VIP-54 asks for one model of platform-specific code | Platform layers chosen at run time |
+| [Custom loaders](#custom-loaders) | VIP-76 asks for loaders that turn other files into checked VibeLang | Nothing |
+| [Compile-time evaluation](#compile-time-evaluation) | VIP-77 asks for deterministic code the compiler runs while it compiles | Nothing |
 | [Validators derived from types](#validators-derived-from-types) | Partly shipped as `schema` declarations (VIP-15) | `schema` declarations |
 | [Declarations in conditionals](#declarations-in-conditionals) | Partly shipped as `is` bindings (VIP-7) | `is` bindings in conditions |
 | [JSX source files](#jsx-source-files) | Shipped as `.vibex` (VIP-39); [VIP-76](/vips/0076-tsrx-typed-jsx), accepted 2026-11-30, specifies TSRX Typed JSX for `@effect/ui` | `.vibex` files ([Effect UI TSRX comparison](/effect-ui-docs)) |
 | [Toolchain commands](#toolchain-commands) | Shipped (including `vibe`, `vibe run`, `vibe format`, and `vibe eval` in 0.0.14) | `vibe` / `vibelang`, `create-vibelang`, `vibe format`, `vibe eval`, Vitest |
 | [Bundler plugins](#bundler-plugins) | Shipped | `vibelang-vite` and `vibelang-unplugin` |
 | [Effect handlers](#effect-handlers) | Denied in VIP-35 (2026-11-23) | Services and layers |
-| [Compile-time evaluation](#compile-time-evaluation) | No VIP | Nothing |
 | [Typed asset imports](#typed-asset-imports) | No VIP | `FileSystem` reads at run time |
-| [Custom loaders](#custom-loaders) | No VIP | Nothing |
 | [Rust and Zig source imports](#rust-and-zig-source-imports) | No VIP | Node-API npm packages wrapped in TypeScript and exposed through Effect services |
 | [Shared structs](#shared-structs) | No VIP | Workers exchange messages |
 | [Mandatory compiler options](#mandatory-compiler-options) | No VIP | The starter sets `strict` |
@@ -62,6 +62,14 @@ First-class evaluation suites discovered by file kind (`*.eval.vibe` / `*.eval.v
 ### Build-time host selection
 
 Choosing a platform implementation at build time and dropping the others from the output. [VIP-54](/vips/0054-consistent-platform-code-open) is an open request for proposal for one consistent model of platform-specific code; it selects no model yet. Today a program provides a platform layer at run time.
+
+### Custom loaders
+
+Project-registered compile-time loaders for other import types, such as YAML, SQL or GraphQL, each read file tracked as a build dependency. [VIP-76](/vips/0076-custom-loaders-open) is an open request for proposal that suggests one result contract for a loader (text, extension, span map, diagnostics and the files it read); it selects no model yet.
+
+### Compile-time evaluation
+
+A `comptime(...)` intrinsic that ran deterministic code during compilation and failed the build if the work needed a run-time value. [VIP-77](/vips/0077-compile-time-evaluation-open) is an open request for proposal that records what languages built on VibeLang need and what today's stand-ins outside the compiler cannot do; it selects no model yet.
 
 ## Denied proposals
 
@@ -106,17 +114,9 @@ The earlier design planned one `vibe` command. In 0.0.14, `vibe` and `vibe-forma
 
 ## No VIP yet
 
-### Compile-time evaluation
-
-A `comptime(...)` intrinsic that ran deterministic code during compilation and failed the build if the work needed a run-time value.
-
 ### Typed asset imports
 
 Non-code files imported as typed modules at compile time through import attributes, with no run-time filesystem dependency.
-
-### Custom loaders
-
-Project-registered compile-time loaders for other import types, such as YAML, SQL or GraphQL, each read file tracked as a build dependency.
 
 ### Rust and Zig source imports
 

@@ -1,0 +1,38 @@
+{
+  "vipGenerator": {
+    "pages": 70,
+    "compared": "site/src/pages/vips/** and site/vips-sidebar.ts",
+    "differences": []
+  },
+  "draftPages": [
+    "site/src/pages/vips/0076-custom-loaders-open.mdx",
+    "site/src/pages/vips/0077-compile-time-evaluation-open.mdx"
+  ],
+  "buildDocsSources": {
+    "ran": true,
+    "command": "bun site/scripts/build-docs.ts --sources",
+    "exit": 0,
+    "attempts": [
+      {
+        "attempt": 1,
+        "exit": 1,
+        "failedTests": [
+          "host stack limits > F9 measure the direct-style recursion depth the host allows"
+        ]
+      },
+      {
+        "attempt": 2,
+        "exit": 0,
+        "failedTests": []
+      }
+    ],
+    "summary": [
+      "Kernel: 183 tests across 25 files passed.",
+      "sync-spec-docs: 12 pages; {\"links\":1181,\"proposed\":0,\"notDesigned\":0} (excluding duplicate index); 70 VIP pages",
+      "sync-user-docs: 151 pages, 6 sections (Onboarding, Setup, Guides, VibeLang features, Experimental, For teams)"
+    ],
+    "ownedDifferences": [],
+    "otherDifferences": []
+  },
+  "status": "regenerated: the committed pages equal the output of bun site/scripts/build-docs.ts --sources"
+}

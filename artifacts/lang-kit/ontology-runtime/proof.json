@@ -1,0 +1,133 @@
+{
+  "id": "ontology-runtime",
+  "features": [
+    2
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-ontology/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-cli/test/run.sh",
+      "exit": 1
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs --json",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 10,
+    "pass": 49,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-ontology": 39794
+  },
+  "limit": 40000,
+  "artifacts": [
+    "artifacts/lang-kit/ontology-runtime/rules-differential.json",
+    "artifacts/lang-kit/ontology-runtime/shopops-check.json",
+    "artifacts/lang-kit/ontology-runtime/durable-task.json",
+    "artifacts/lang-kit/ontology-runtime/lazy.json",
+    "artifacts/lang-kit/ontology-runtime/conformance.tweet.vibe",
+    "artifacts/lang-kit/ontology-runtime/conformance.shopops.vibe",
+    "artifacts/lang-kit/ontology-runtime/ontology.chatops.vibe",
+    "artifacts/lang-kit/ontology-runtime/lang-cli-suite.json",
+    "artifacts/lang-kit/ontology-runtime/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "deferred: reconcile-1"
+  },
+  "featureStatus": [
+    {
+      "feature": 2,
+      "status": "full",
+      "reduced": [
+        "no `service` lowering (design D23, question 13)",
+        "the lazy strategy's eth half (declared graph on parsed eth programs, ./lazy under examples/ledger.eth) is reconcile-1's",
+        "action() is called positionally, Action(subject), in the shape of a declared task; its payload is exactly { subject }"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-ontology/src/runtime.d.mts (design 9.5, 10.4)",
+      "change": "action's return type is narrowed from `unknown` to `ActionTask<Subject, Success, Error>` (vibelang-runtime/core's declared `Task<[subject], A, E | ActionNotAllowed, never, schemas>` plus `action`), and its options to `ActionOptions` (Durable.TaskOptions over `{ subject }` without tier, capabilities, effects). Additive exports: evaluateRules, ActionOptions, ActionError, ActionTask; ActionNotAllowed gains its constructor signature.",
+      "why": "Design 9.5: the signature follows Durable.task once the library route type-checks, which it does. The compiler (EK5504) runs in a workflow only values typed as a declared Task, so the task is built with $task over Durable.task and called as Action(subject).",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-ontology (budget, design 4.1)",
+      "change": "Measured 39794 bytes of source against the 24,500-byte sum of its budget table (ontology.mjs 7, runtime 4, lazy 4.5, conformance 5, ext 4); under the 40,000-byte limit. Message texts moved to src/messages.json and doc comments live in the .d.mts files.",
+      "why": "declared.mjs (the 9.7 graph, with the scanner-based parameter reader that ext.mjs also uses to place LK0203 and LK0507) has no budget line; conformance.mjs also writes the Schema-API form for cyclic links; ext.mjs compiles the conformance module and maps each failing line back to the definition.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-ontology/src/ontology.mjs (shared with code-forms' lazy emission)",
+      "change": "checkOntology also reports declaredOntology's diagnostics: LK0102 for a reserved prop or link name (at the member name) and LK0211 for an object or action type declared both in source and in the definition, or twice across files. A failing rule with a path operand shows both sides (`amount` is 55; `order.total` is 40, design 9.4).",
+      "why": "Design 9.7 compile-time checks. If code-forms also reports reserved names while lowering, reconcile-1 keeps one of the two.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-syntax/src/parse.mjs (code-forms, wave 1)",
+      "change": "declaredOntology reads these parse-tree facts, to be verified by reconcile-1 on the parsed eth slice: role fields as FieldStates (`key`/`title` literal, `backing`/`on` ref, `params` code island, `prop`/`link` repeat pattern fields as `records` of named parts); a written optional `[]` of a link as an `op` token with text `[]` in the link Statement's values, whose parts.name has the record's span; a `require` statement as a Statement with rule \"require\", parts.cond (the condition island as written) and parts.message (a string token).",
+      "why": "In this wave the parser does not read islands, so the declared graph is tested on hand-built trees of that shape.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-code/src/emit.mjs parameters() (code-forms)",
+      "change": "Suggested for reconcile-1: lower an action's parameter names with the same reader as declaredOntology (paramNames in packages/lang-ontology/src/declared.mjs, which reads code only through the scanner's skipNonCode), or move one reader into vibelang-lang/scan. parameters() splits on raw text and misreads a `<` or comma inside a string, template or comment, a comparison default (`a<b`) and a destructured parameter.",
+      "why": "The declared graph (context slices, MCP definition tool) and the lowered actionType meta must list the same parameters; the verifier's edge cases now pass in paramNames.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-ontology/src/ext.mjs (design 9.6)",
+      "change": "An enum is checked against the runtime only when the runtime exports a type of its name. For an npm runtime (no runtime.dev) the generator, which reads only sources, writes no enum check into generated/conformance.vibe; `vibe-lang check` compiles every enum check and drops those that fail with TS2694 (no exported member), so a wrong enum the runtime does export is still LK0507.",
+      "why": "Verifier finding: a valid language with an npm runtime got a false LK0507 for every enum.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/test/support/testing.mjs (scratchProject)",
+      "change": "Optional: an option that installs a kit package as a copy instead of the workspace link. This package's tests do it themselves (test/fixtures/support.mjs).",
+      "why": "Through the link:, vibelang-lang-ontology's `effect` and `vibelang-runtime` imports resolve to its own devDependency copies, a second Effect beside the project's; a copy resolves them to the project's single copies, as a published install would.",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [],
+  "notRun": [
+    {
+      "check": "eth half (D28): declaredOntology on the parsed eth slice and ./lazy running examples/ledger.eth",
+      "reason": "needs the island parser vibelang-lang-code adds in the same wave; deferred to reconcile-1 (lazy.eth.json). In this wave declaredOntology is tested on hand-built eth parse trees and ./lazy on a hand-written program."
+    },
+    {
+      "check": "PACKAGE.ts target lang-kit-ontology",
+      "reason": "smthrs is not installed on this machine; the target is the package's test/run.sh, run directly above."
+    },
+    {
+      "check": "packages/lang-cli/test/run.sh green",
+      "reason": "exit 1: 4 failing test(s), 0 of them inside vibelang-lang-ontology; the others fail in packages other agents are changing in this wave (listed in lang-cli-suite.json)"
+    }
+  ],
+  "codeForms": "specified, verified by reconcile-1",
+  "problems": []
+}

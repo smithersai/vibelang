@@ -1,0 +1,228 @@
+{
+  "cases": [
+    {
+      "case": "tweet fixture (bare: no repository, not published; flagged example)",
+      "command": "node site/scripts/languages-docs.mjs --add packages/lang-cli/test/fixtures/tweet/package.json --example --registry <scratch>/r0.json --page <scratch>/p0.mdx",
+      "exit": 0,
+      "entry": {
+        "package": "tweet-fixture",
+        "version": "0.0.1",
+        "published": false,
+        "vibelang": {
+          "kit": 1,
+          "name": "tweet-fixture",
+          "extension": ".tweet",
+          "definition": "language.ts",
+          "language": "generated/language.json",
+          "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+          "compiler": "0.0.15",
+          "health": "generated/health.json"
+        },
+        "example": true
+      },
+      "links": {
+        "health": {
+          "value": "generated/health.json",
+          "href": null
+        }
+      }
+    },
+    {
+      "case": "eth slice (bare)",
+      "command": "node site/scripts/languages-docs.mjs --add packages/lang-cli/test/fixtures/eth/package.json --registry <scratch>/r1.json --page <scratch>/p1.mdx",
+      "exit": 0,
+      "entry": {
+        "package": "eth-slice",
+        "version": "0.0.1",
+        "published": false,
+        "vibelang": {
+          "kit": 1,
+          "name": "eth-slice",
+          "extension": ".eth",
+          "definition": "language.ts",
+          "language": "generated/language.json",
+          "hash": "213c11625360abefee8d361a89caf8aeb5906e9ee5a6f386352493ab7b2d8d34",
+          "compiler": "0.0.15"
+        }
+      },
+      "links": {}
+    },
+    {
+      "case": "scaffold-shaped package (repository case)",
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --registry <scratch>/r2.json --page <scratch>/p2.mdx",
+      "exit": 0,
+      "entry": {
+        "package": "demo-lang",
+        "version": "0.1.0",
+        "published": false,
+        "repository": "https://github.com/example-org/demo-lang",
+        "directory": "lang",
+        "vibelang": {
+          "kit": 1,
+          "name": "demo",
+          "extension": ".demo",
+          "definition": "language.ts",
+          "language": "generated/language.json",
+          "hash": "0d5c3a6f3e2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0918273645546372a1",
+          "compiler": "0.0.15",
+          "skill": "generated/skills/demo/SKILL.md",
+          "grammar": {
+            "lark": "generated/demo.lark",
+            "treeSitter": "generated/tree-sitter",
+            "textmate": "generated/syntaxes/demo.tmLanguage.json"
+          },
+          "explainer": "generated/explainer.html",
+          "playground": "generated/playground.html",
+          "mcp": {
+            "command": "demo mcp --stdio"
+          },
+          "health": "generated/health.json"
+        },
+        "badge": {
+          "message": "passing",
+          "color": "brightgreen"
+        }
+      },
+      "links": {
+        "skill": {
+          "value": "generated/skills/demo/SKILL.md",
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/skills/demo/SKILL.md"
+        },
+        "explainer": {
+          "value": "generated/explainer.html",
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/explainer.html"
+        },
+        "playground": {
+          "value": "generated/playground.html",
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/playground.html"
+        },
+        "grammar.lark": {
+          "value": "generated/demo.lark",
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/demo.lark"
+        },
+        "grammar.treeSitter": {
+          "value": "generated/tree-sitter",
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/tree-sitter"
+        },
+        "grammar.textmate": {
+          "value": "generated/syntaxes/demo.tmLanguage.json",
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/syntaxes/demo.tmLanguage.json"
+        },
+        "health": {
+          "value": "generated/health.json",
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/health.json"
+        }
+      }
+    },
+    {
+      "case": "scaffold-shaped package (published case)",
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r3.json --page <scratch>/p3.mdx",
+      "exit": 0,
+      "entry": {
+        "package": "demo-lang",
+        "version": "0.1.0",
+        "published": true,
+        "repository": "https://github.com/example-org/demo-lang",
+        "directory": "lang",
+        "vibelang": {
+          "kit": 1,
+          "name": "demo",
+          "extension": ".demo",
+          "definition": "language.ts",
+          "language": "generated/language.json",
+          "hash": "0d5c3a6f3e2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0918273645546372a1",
+          "compiler": "0.0.15",
+          "skill": "generated/skills/demo/SKILL.md",
+          "grammar": {
+            "lark": "generated/demo.lark",
+            "treeSitter": "generated/tree-sitter",
+            "textmate": "generated/syntaxes/demo.tmLanguage.json"
+          },
+          "explainer": "generated/explainer.html",
+          "playground": "generated/playground.html",
+          "mcp": {
+            "command": "demo mcp --stdio"
+          },
+          "health": "generated/health.json"
+        },
+        "badge": {
+          "message": "passing",
+          "color": "brightgreen"
+        }
+      },
+      "links": {
+        "skill": {
+          "value": "generated/skills/demo/SKILL.md",
+          "href": "https://unpkg.com/demo-lang@0.1.0/generated/skills/demo/SKILL.md"
+        },
+        "explainer": {
+          "value": "generated/explainer.html",
+          "href": "https://unpkg.com/demo-lang@0.1.0/generated/explainer.html"
+        },
+        "playground": {
+          "value": "generated/playground.html",
+          "href": "https://unpkg.com/demo-lang@0.1.0/generated/playground.html"
+        },
+        "grammar.lark": {
+          "value": "generated/demo.lark",
+          "href": "https://unpkg.com/demo-lang@0.1.0/generated/demo.lark"
+        },
+        "grammar.treeSitter": {
+          "value": "generated/tree-sitter",
+          "href": "https://unpkg.com/demo-lang@0.1.0/generated/tree-sitter"
+        },
+        "grammar.textmate": {
+          "value": "generated/syntaxes/demo.tmLanguage.json",
+          "href": "https://unpkg.com/demo-lang@0.1.0/generated/syntaxes/demo.tmLanguage.json"
+        },
+        "health": {
+          "value": "generated/health.json",
+          "href": "https://unpkg.com/demo-lang@0.1.0/generated/health.json"
+        }
+      }
+    },
+    {
+      "case": "invalid field (rejected)",
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/invalid/package.json --registry <scratch>/r4.json --page <scratch>/p4.mdx",
+      "exit": 1,
+      "stderr": [
+        "languages-docs: `vibelang.kit`: expected 1.",
+        "languages-docs: `vibelang.definition`: expected path.",
+        "languages-docs: `vibelang.skill`: expected path.",
+        "languages-docs: `vibelang.colour`: unknown key; valid keys: kit, name, extension, definition, language, hash, compiler, skill, grammar, explainer, playground, mcp, health, repository.",
+        "languages-docs: `vibelang.name`: expected a package-style name.",
+        "languages-docs: `vibelang.hash`: expected a sha256 hex digest."
+      ]
+    }
+  ],
+  "httpsCase": {
+    "note": "from site/scripts/fixtures/languages/registry.json: https values link as written; mcp.url is a link, mcp.command is code",
+    "package": "@acme/order-lang",
+    "links": {
+      "skill": {
+        "value": "generated/skills/order-lang/SKILL.md",
+        "href": "https://unpkg.com/@acme/order-lang@1.2.0/generated/skills/order-lang/SKILL.md"
+      },
+      "explainer": {
+        "value": "generated/explainer.html",
+        "href": "https://unpkg.com/@acme/order-lang@1.2.0/generated/explainer.html"
+      },
+      "playground": {
+        "value": "https://play.acme.example/order",
+        "href": "https://play.acme.example/order"
+      },
+      "grammar.lark": {
+        "value": "generated/order-lang.lark",
+        "href": "https://unpkg.com/@acme/order-lang@1.2.0/generated/order-lang.lark"
+      },
+      "health": {
+        "value": "generated/health.json",
+        "href": "https://unpkg.com/@acme/order-lang@1.2.0/generated/health.json"
+      },
+      "mcp.url": {
+        "value": "https://mcp.acme.example/order",
+        "href": "https://mcp.acme.example/order"
+      }
+    }
+  }
+}

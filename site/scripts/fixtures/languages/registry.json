@@ -1,0 +1,79 @@
+{
+  "languages": [
+    {
+      "package": "@acme/order-lang",
+      "version": "1.2.0",
+      "published": true,
+      "repository": "https://github.com/acme/order-lang",
+      "vibelang": {
+        "kit": 1,
+        "name": "order-lang",
+        "extension": ".order",
+        "definition": "language.ts",
+        "language": "generated/language.json",
+        "hash": "aa5c3a6f3e2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0918273645546372bb",
+        "compiler": "^0.0.15",
+        "skill": "generated/skills/order-lang/SKILL.md",
+        "grammar": { "lark": "generated/order-lang.lark" },
+        "explainer": "generated/explainer.html",
+        "playground": "https://play.acme.example/order",
+        "mcp": { "command": "order-lang mcp --stdio", "url": "https://mcp.acme.example/order" },
+        "health": "generated/health.json"
+      },
+      "badge": { "message": "2 failing", "color": "red" }
+    },
+    {
+      "package": "demo-lang",
+      "version": "0.1.0",
+      "published": false,
+      "repository": "https://github.com/example-org/demo-lang",
+      "directory": "lang",
+      "vibelang": {
+        "kit": 1,
+        "name": "demo",
+        "extension": ".demo",
+        "definition": "language.ts",
+        "language": "generated/language.json",
+        "hash": "0d5c3a6f3e2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0918273645546372a1",
+        "compiler": "0.0.15",
+        "skill": "generated/skills/demo/SKILL.md",
+        "grammar": { "lark": "generated/demo.lark", "treeSitter": "generated/tree-sitter", "textmate": "generated/syntaxes/demo.tmLanguage.json" },
+        "explainer": "generated/explainer.html",
+        "playground": "generated/playground.html",
+        "mcp": { "command": "demo mcp --stdio" },
+        "health": "generated/health.json"
+      },
+      "badge": { "message": "passing", "color": "brightgreen" }
+    },
+    {
+      "package": "eth-slice",
+      "version": "0.0.1",
+      "published": false,
+      "vibelang": {
+        "kit": 1,
+        "name": "eth-slice",
+        "extension": ".eth",
+        "definition": "language.ts",
+        "language": "generated/language.json",
+        "hash": "d762b9fe70f6e8b8e0fc5d0be7063c424c0b899f38b140639d86c5aa3f55995e",
+        "compiler": "0.0.15"
+      }
+    },
+    {
+      "package": "tweet-fixture",
+      "version": "0.0.1",
+      "published": false,
+      "vibelang": {
+        "kit": 1,
+        "name": "tweet-fixture",
+        "extension": ".tweet",
+        "definition": "language.ts",
+        "language": "generated/language.json",
+        "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+        "compiler": "0.0.15",
+        "health": "generated/health.json"
+      },
+      "example": true
+    }
+  ]
+}

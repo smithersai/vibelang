@@ -1,0 +1,22 @@
+// Host text is copied as written,   spacing and all.
+const  untouched =   { a:1 }
+
+export   voice   Will {   // who is talking
+  handle   "@fucory"
+     examples 'single quotes stay' ,"b",  `c` ; never "x"
+  /* a block
+     comment keeps its inner lines */
+
+
+  sounds   like "dry"   // trailing comment
+  about "y" }
+thought T   "say \"hi\" now"
+thought U { "one" }
+thought V {
+  "two" }
+rubric R { slop<=1; hook >= 3 }
+tweet A from U { voice Will }
+schedule S { tweet A; at "2026-12-02 09:00 X" /* c */ }
+	voice Tabbed {
+about "indent of the declaration is kept"
+	}

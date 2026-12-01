@@ -1,0 +1,836 @@
+{
+  "language": "tweet-fixture",
+  "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+  "focus": "TweetSpec",
+  "tokenizer": "js-tiktoken 1.0.21 o200k_base (vibelang-lang-cli/tokens)",
+  "runtimeSignatures": {
+    "source": "./src/index.vibe and its relative re-exports, read with findBinary() --estree",
+    "count": 24,
+    "items": [
+      {
+        "name": "Voice",
+        "file": "src/Model.vibe",
+        "text": "export schema Voice"
+      },
+      {
+        "name": "Thought",
+        "file": "src/Model.vibe",
+        "text": "export schema Thought"
+      },
+      {
+        "name": "Dimension",
+        "file": "src/Model.vibe",
+        "text": "export schema Dimension"
+      },
+      {
+        "name": "Gate",
+        "file": "src/Model.vibe",
+        "text": "export schema Gate"
+      },
+      {
+        "name": "Rubric",
+        "file": "src/Model.vibe",
+        "text": "export schema Rubric"
+      },
+      {
+        "name": "Format",
+        "file": "src/Model.vibe",
+        "text": "export schema Format"
+      },
+      {
+        "name": "SearchSource",
+        "file": "src/Model.vibe",
+        "text": "export schema SearchSource"
+      },
+      {
+        "name": "Stage",
+        "file": "src/Model.vibe",
+        "text": "export schema Stage"
+      },
+      {
+        "name": "TweetSpec",
+        "file": "src/Model.vibe",
+        "text": "export schema TweetSpec"
+      },
+      {
+        "name": "Scheduled",
+        "file": "src/Model.vibe",
+        "text": "export schema Scheduled"
+      },
+      {
+        "name": "DEFAULT_VOICE",
+        "file": "src/Model.vibe",
+        "text": "export const DEFAULT_VOICE: Voice"
+      },
+      {
+        "name": "DEFAULT_RUBRIC",
+        "file": "src/Model.vibe",
+        "text": "export const DEFAULT_RUBRIC: Rubric"
+      },
+      {
+        "name": "DEFAULT_MODEL",
+        "file": "src/Model.vibe",
+        "text": "export const DEFAULT_MODEL"
+      },
+      {
+        "name": "Grok",
+        "file": "src/Services.vibe",
+        "text": "export service Grok"
+      },
+      {
+        "name": "Poster",
+        "file": "src/Services.vibe",
+        "text": "export service Poster"
+      },
+      {
+        "name": "GrokScripted",
+        "file": "src/Services.vibe",
+        "text": "export const GrokScripted"
+      },
+      {
+        "name": "posterScripted",
+        "file": "src/Services.vibe",
+        "text": "export function posterScripted(dryRun: boolean)"
+      },
+      {
+        "name": "LiveOptions",
+        "file": "src/Services.vibe",
+        "text": "export interface LiveOptions"
+      },
+      {
+        "name": "live",
+        "file": "src/Services.vibe",
+        "text": "export function live(options: LiveOptions = {})"
+      },
+      {
+        "name": "compose",
+        "file": "src/Program.vibe",
+        "text": "export effect function compose(spec: TweetSpec): string!!Grok"
+      },
+      {
+        "name": "RunOptions",
+        "file": "src/Program.vibe",
+        "text": "export interface RunOptions"
+      },
+      {
+        "name": "runProgram",
+        "file": "src/Program.vibe",
+        "text": "export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: RunOptions = {}): void!!(Grok | Poster)"
+      },
+      {
+        "name": "failHere",
+        "file": "src/fail.ts",
+        "text": "export function failHere(message: string): never"
+      },
+      {
+        "name": "installFrameProbe",
+        "file": "src/fail.ts",
+        "text": "export async function installFrameProbe(): Promise<void>"
+      }
+    ]
+  },
+  "budgets": {
+    "60": {
+      "command": "vibe-lang context --focus TweetSpec --budget 60 --json",
+      "exit": 0,
+      "tokens": 202,
+      "withinBudget": false,
+      "included": [
+        {
+          "id": "focus:TweetSpec",
+          "kind": "focus",
+          "weight": 0,
+          "tokens": 34
+        }
+      ],
+      "omitted": [
+        {
+          "id": "signature:TweetSpec",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 14
+        },
+        {
+          "id": "signature:compose",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 22
+        },
+        {
+          "id": "inverse-link:Scheduled.spec",
+          "kind": "inverse-link",
+          "weight": 2,
+          "tokens": 18
+        },
+        {
+          "id": "instance:B",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 24
+        },
+        {
+          "id": "instance:Post",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 29
+        },
+        {
+          "id": "instance:Short",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 26
+        },
+        {
+          "id": "instance:LaunchThread",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 36
+        },
+        {
+          "id": "instance:ParkingLines",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 31
+        },
+        {
+          "id": "instance:CacheDelete",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 54
+        },
+        {
+          "id": "link:TweetSpec.thought",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 20
+        },
+        {
+          "id": "link:TweetSpec.voice",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 31
+        },
+        {
+          "id": "link:TweetSpec.rubric",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 30
+        },
+        {
+          "id": "action:publish",
+          "kind": "action",
+          "weight": 1,
+          "tokens": 107
+        },
+        {
+          "id": "synopsis:tweet",
+          "kind": "synopsis",
+          "weight": 1,
+          "tokens": 83
+        },
+        {
+          "id": "field:TweetSpec.thought",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 17
+        },
+        {
+          "id": "field:TweetSpec.voice",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 21
+        },
+        {
+          "id": "field:TweetSpec.format",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 37
+        },
+        {
+          "id": "field:TweetSpec.max",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 33
+        },
+        {
+          "id": "field:TweetSpec.variants",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 14
+        },
+        {
+          "id": "field:TweetSpec.rubric",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 23
+        },
+        {
+          "id": "field:TweetSpec.model",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 20
+        },
+        {
+          "id": "field:TweetSpec.search",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 26
+        },
+        {
+          "id": "field:TweetSpec.posts",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 10
+        },
+        {
+          "id": "field:TweetSpec.stages",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 27
+        },
+        {
+          "id": "rule:FitsFormat",
+          "kind": "rule",
+          "weight": 0,
+          "tokens": 60
+        }
+      ],
+      "signatures": {
+        "included": [],
+        "omitted": [
+          "signature:TweetSpec",
+          "signature:compose"
+        ]
+      },
+      "lastLine": "omitted: 25 items (signature:TweetSpec, signature:compose, inverse-link:Scheduled.spec, instance:B, instance:Post, instance:Short, instance:LaunchThread, instance:ParkingLines, instance:CacheDelete, link:TweetSpec.thought, link:TweetSpec.voice, link:TweetSpec.rubric, action:publish, synopsis:tweet, field:TweetSpec.thought, field:TweetSpec.voice, field:TweetSpec.format, field:TweetSpec.max, field:TweetSpec.variants, field:TweetSpec.rubric, field:TweetSpec.model, field:TweetSpec.search, field:TweetSpec.posts, field:TweetSpec.stages, rule:FitsFormat)"
+    },
+    "400": {
+      "command": "vibe-lang context --focus TweetSpec --budget 400 --json",
+      "exit": 0,
+      "tokens": 368,
+      "withinBudget": true,
+      "included": [
+        {
+          "id": "focus:TweetSpec",
+          "kind": "focus",
+          "weight": 0,
+          "tokens": 34
+        },
+        {
+          "id": "field:TweetSpec.thought",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 17
+        },
+        {
+          "id": "field:TweetSpec.voice",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 21
+        },
+        {
+          "id": "field:TweetSpec.format",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 37
+        },
+        {
+          "id": "field:TweetSpec.max",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 33
+        },
+        {
+          "id": "field:TweetSpec.variants",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 14
+        },
+        {
+          "id": "field:TweetSpec.rubric",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 23
+        },
+        {
+          "id": "field:TweetSpec.model",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 20
+        },
+        {
+          "id": "field:TweetSpec.search",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 26
+        },
+        {
+          "id": "field:TweetSpec.posts",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 10
+        },
+        {
+          "id": "field:TweetSpec.stages",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 27
+        }
+      ],
+      "omitted": [
+        {
+          "id": "signature:TweetSpec",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 14
+        },
+        {
+          "id": "signature:compose",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 22
+        },
+        {
+          "id": "inverse-link:Scheduled.spec",
+          "kind": "inverse-link",
+          "weight": 2,
+          "tokens": 18
+        },
+        {
+          "id": "instance:B",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 24
+        },
+        {
+          "id": "instance:Post",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 29
+        },
+        {
+          "id": "instance:Short",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 26
+        },
+        {
+          "id": "instance:LaunchThread",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 36
+        },
+        {
+          "id": "instance:ParkingLines",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 31
+        },
+        {
+          "id": "instance:CacheDelete",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 54
+        },
+        {
+          "id": "link:TweetSpec.thought",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 20
+        },
+        {
+          "id": "link:TweetSpec.voice",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 31
+        },
+        {
+          "id": "link:TweetSpec.rubric",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 30
+        },
+        {
+          "id": "action:publish",
+          "kind": "action",
+          "weight": 1,
+          "tokens": 107
+        },
+        {
+          "id": "synopsis:tweet",
+          "kind": "synopsis",
+          "weight": 1,
+          "tokens": 83
+        },
+        {
+          "id": "rule:FitsFormat",
+          "kind": "rule",
+          "weight": 0,
+          "tokens": 60
+        }
+      ],
+      "signatures": {
+        "included": [],
+        "omitted": [
+          "signature:TweetSpec",
+          "signature:compose"
+        ]
+      },
+      "lastLine": "omitted: 15 items (signature:TweetSpec, signature:compose, inverse-link:Scheduled.spec, instance:B, instance:Post, instance:Short, instance:LaunchThread, instance:ParkingLines, instance:CacheDelete, link:TweetSpec.thought, link:TweetSpec.voice, link:TweetSpec.rubric, action:publish, synopsis:tweet, rule:FitsFormat)"
+    },
+    "600": {
+      "command": "vibe-lang context --focus TweetSpec --budget 600 --json",
+      "exit": 0,
+      "tokens": 587,
+      "withinBudget": true,
+      "included": [
+        {
+          "id": "focus:TweetSpec",
+          "kind": "focus",
+          "weight": 0,
+          "tokens": 34
+        },
+        {
+          "id": "field:TweetSpec.thought",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 17
+        },
+        {
+          "id": "field:TweetSpec.voice",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 21
+        },
+        {
+          "id": "field:TweetSpec.format",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 37
+        },
+        {
+          "id": "field:TweetSpec.max",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 33
+        },
+        {
+          "id": "field:TweetSpec.variants",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 14
+        },
+        {
+          "id": "field:TweetSpec.rubric",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 23
+        },
+        {
+          "id": "field:TweetSpec.model",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 20
+        },
+        {
+          "id": "field:TweetSpec.search",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 26
+        },
+        {
+          "id": "field:TweetSpec.posts",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 10
+        },
+        {
+          "id": "field:TweetSpec.stages",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 27
+        },
+        {
+          "id": "rule:FitsFormat",
+          "kind": "rule",
+          "weight": 0,
+          "tokens": 60
+        },
+        {
+          "id": "link:TweetSpec.thought",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 20
+        },
+        {
+          "id": "link:TweetSpec.voice",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 31
+        },
+        {
+          "id": "link:TweetSpec.rubric",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 30
+        },
+        {
+          "id": "action:publish",
+          "kind": "action",
+          "weight": 1,
+          "tokens": 107
+        }
+      ],
+      "omitted": [
+        {
+          "id": "signature:TweetSpec",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 14
+        },
+        {
+          "id": "signature:compose",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 22
+        },
+        {
+          "id": "inverse-link:Scheduled.spec",
+          "kind": "inverse-link",
+          "weight": 2,
+          "tokens": 18
+        },
+        {
+          "id": "instance:B",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 24
+        },
+        {
+          "id": "instance:Post",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 29
+        },
+        {
+          "id": "instance:Short",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 26
+        },
+        {
+          "id": "instance:LaunchThread",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 36
+        },
+        {
+          "id": "instance:ParkingLines",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 31
+        },
+        {
+          "id": "instance:CacheDelete",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 54
+        },
+        {
+          "id": "synopsis:tweet",
+          "kind": "synopsis",
+          "weight": 1,
+          "tokens": 83
+        }
+      ],
+      "signatures": {
+        "included": [],
+        "omitted": [
+          "signature:TweetSpec",
+          "signature:compose"
+        ]
+      },
+      "lastLine": "omitted: 10 items (signature:TweetSpec, signature:compose, inverse-link:Scheduled.spec, instance:B, instance:Post, instance:Short, instance:LaunchThread, instance:ParkingLines, instance:CacheDelete, synopsis:tweet)"
+    },
+    "1500": {
+      "command": "vibe-lang context --focus TweetSpec --budget 1500 --json",
+      "exit": 0,
+      "tokens": 882,
+      "withinBudget": true,
+      "included": [
+        {
+          "id": "focus:TweetSpec",
+          "kind": "focus",
+          "weight": 0,
+          "tokens": 34
+        },
+        {
+          "id": "field:TweetSpec.thought",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 17
+        },
+        {
+          "id": "field:TweetSpec.voice",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 21
+        },
+        {
+          "id": "field:TweetSpec.format",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 37
+        },
+        {
+          "id": "field:TweetSpec.max",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 33
+        },
+        {
+          "id": "field:TweetSpec.variants",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 14
+        },
+        {
+          "id": "field:TweetSpec.rubric",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 23
+        },
+        {
+          "id": "field:TweetSpec.model",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 20
+        },
+        {
+          "id": "field:TweetSpec.search",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 26
+        },
+        {
+          "id": "field:TweetSpec.posts",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 10
+        },
+        {
+          "id": "field:TweetSpec.stages",
+          "kind": "field",
+          "weight": 0,
+          "tokens": 27
+        },
+        {
+          "id": "rule:FitsFormat",
+          "kind": "rule",
+          "weight": 0,
+          "tokens": 60
+        },
+        {
+          "id": "link:TweetSpec.thought",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 20
+        },
+        {
+          "id": "link:TweetSpec.voice",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 31
+        },
+        {
+          "id": "link:TweetSpec.rubric",
+          "kind": "link",
+          "weight": 1,
+          "tokens": 30
+        },
+        {
+          "id": "action:publish",
+          "kind": "action",
+          "weight": 1,
+          "tokens": 107
+        },
+        {
+          "id": "synopsis:tweet",
+          "kind": "synopsis",
+          "weight": 1,
+          "tokens": 83
+        },
+        {
+          "id": "inverse-link:Scheduled.spec",
+          "kind": "inverse-link",
+          "weight": 2,
+          "tokens": 18
+        },
+        {
+          "id": "instance:B",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 24
+        },
+        {
+          "id": "instance:Post",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 29
+        },
+        {
+          "id": "instance:Short",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 26
+        },
+        {
+          "id": "instance:LaunchThread",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 36
+        },
+        {
+          "id": "instance:ParkingLines",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 31
+        },
+        {
+          "id": "instance:CacheDelete",
+          "kind": "instance",
+          "weight": 2,
+          "tokens": 54
+        },
+        {
+          "id": "signature:TweetSpec",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 14
+        },
+        {
+          "id": "signature:compose",
+          "kind": "signature",
+          "weight": 3,
+          "tokens": 22
+        }
+      ],
+      "omitted": [],
+      "signatures": {
+        "included": [
+          "signature:TweetSpec",
+          "signature:compose"
+        ],
+        "omitted": []
+      },
+      "lastLine": "omitted: 0 items"
+    }
+  },
+  "checks": {
+    "600: Voice, Thought, Rubric, FitsFormat and publish included within budget": true,
+    "1500: signature:compose included": true,
+    "600: signature:compose among the first omitted items": true,
+    "60: only the focus, then the omitted list": true,
+    "lower budgets keep a prefix of the higher budgets' items": true
+  }
+}

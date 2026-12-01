@@ -1,0 +1,73 @@
+{
+  "test": "packages/lang-ontology/test/ontology-check.test.mjs",
+  "source": "customer Ada { email \"ada@example.com\" }\norder O1 { for Ada; total 40 }\nrefund R1 { of O1; amount 55; reason \"damaged\" }\n",
+  "command": "vibe-lang check shop.ops --json",
+  "exit": 1,
+  "text": "shop.ops:3:16 - error SO2101: Only a paid or shipped order can be refunded. (`order.status` is \"pending\", set by default in order O1 at 2:7)\nshop.ops:3:27 - error SO2102: A refund cannot exceed the order total. (`amount` is 55; `order.total` is 40)\n",
+  "ok": false,
+  "diagnostics": [
+    {
+      "file": "shop.ops",
+      "line": 3,
+      "column": 16,
+      "endLine": 3,
+      "endColumn": 18,
+      "category": "error",
+      "code": "SO2101",
+      "text": "Only a paid or shipped order can be refunded. (`order.status` is \"pending\", set by default in order O1 at 2:7)",
+      "origin": "kit",
+      "rule": "refund/SO2101"
+    },
+    {
+      "file": "shop.ops",
+      "line": 3,
+      "column": 27,
+      "endLine": 3,
+      "endColumn": 29,
+      "category": "error",
+      "code": "SO2102",
+      "text": "A refund cannot exceed the order total. (`amount` is 55; `order.total` is 40)",
+      "origin": "kit",
+      "rule": "refund/SO2102",
+      "related": [
+        {
+          "file": "shop.ops",
+          "line": 2,
+          "column": 27,
+          "text": "`order.total` set here"
+        }
+      ]
+    }
+  ],
+  "declarations": [
+    {
+      "file": "shop.ops",
+      "kind": "customer",
+      "form": "customer",
+      "type": "Customer",
+      "name": "Ada",
+      "line": 1,
+      "exported": true
+    },
+    {
+      "file": "shop.ops",
+      "kind": "order",
+      "form": "order",
+      "type": "Order",
+      "name": "O1",
+      "line": 2,
+      "exported": true
+    },
+    {
+      "file": "shop.ops",
+      "kind": "refund",
+      "form": "refund",
+      "type": "Refund",
+      "name": "R1",
+      "line": 3,
+      "exported": true
+    }
+  ],
+  "undecided": 0,
+  "suppressed": 0
+}

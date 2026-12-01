@@ -12,7 +12,7 @@ A `.eth` file is a VibeLang module plus four forms. Amounts are bigints; write t
 ```eth
 object Holder {
   key address
-  prop balance: bigint = self.read.balanceOf(self.key)
+  prop balance: bigint = Eth.balance(self.key)
 }
 
 action Send on Holder (to: Address, amount: bigint) {

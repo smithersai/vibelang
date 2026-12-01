@@ -1,13 +1,15 @@
-// Compile-time ontology (design 9.2-9.4): structure checks (LK0210, LK0211) and three-valued rules over the
-// instance graph of the given programs. The same predicate interpreter serves run time (no Unknown there).
+// Compile-time ontology (design 9.2-9.4): structure checks and three-valued rules; the interpreter also serves run time.
 import { positionAt } from "vibelang-lang"
+import { declaredOntology, diag, say } from "./declared.mjs"
+
+export { declaredOntology, say }
 
 export const UNKNOWN = Symbol.for("vibelang-lang-ontology.unknown")
 export const ABSENT = Symbol.for("vibelang-lang-ontology.absent")
 /** An element that resolves its own relative paths (a declaration, an inline record or a pattern record). */
 const RESOLVE = Symbol.for("vibelang-lang-ontology.resolve")
 
-const plainPath = (value, path) => {
+export const plainPath = (value, path) => {
   let v = value
   for (const step of path.split(".")) {
     if (v === UNKNOWN || v === ABSENT) return v
@@ -16,6 +18,10 @@ const plainPath = (value, path) => {
   }
   return v
 }
+export const nameFieldOf = (language) => language.definition.nameField === undefined ? "name" : language.definition.nameField
+const CMP = ["equals", "notEquals", "gt", "gte", "lt", "lte"]
+/** The path of a comparison's path operand (`amount lte order.total`), if it has one. */
+export const operandPath = (p) => CMP.map((o) => p[o]?.path).find((x) => x !== undefined)
 const scalar = (v) => v !== null && typeof v === "object" && RESOLVE in v ? v.name : v
 const and3 = (xs) => xs.includes(false) ? false : xs.includes(UNKNOWN) ? UNKNOWN : true
 const or3 = (xs) => xs.includes(true) ? true : xs.includes(UNKNOWN) ? UNKNOWN : false
@@ -32,25 +38,30 @@ export function evaluatePredicate(p, resolve, visit) {
   return result
 }
 
+// Numbers and BigInts compare with each other by value (eth-lang holds amounts as BigInt); records and lists by content.
+const num = (x) => typeof x === "number" || typeof x === "bigint"
+const same = (a, b) => num(a) && num(b) ? a == b : a === b || (a !== null && b !== null && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b)
+  && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => same(a[k], b[k])))
+
 function leaf(p, v, resolve) {
   if ("exists" in p) return v === UNKNOWN ? UNKNOWN : (v !== ABSENT) === p.exists
   if (v === UNKNOWN) return UNKNOWN
   if (v === ABSENT) return "notEquals" in p
   const operand = (o) => o !== null && typeof o === "object" && !Array.isArray(o) ? resolve(o.path) : o
-  for (const op of ["equals", "notEquals", "gt", "gte", "lt", "lte"]) {
+  for (const op of CMP) {
     if (!(op in p)) continue
     const o = operand(p[op])
     if (o === UNKNOWN) return UNKNOWN
     if (o === ABSENT) return op === "notEquals"
     const a = scalar(v), b = scalar(o)
-    return op === "equals" ? JSON.stringify(a) === JSON.stringify(b) : op === "notEquals" ? JSON.stringify(a) !== JSON.stringify(b)
-      : typeof a !== "number" || typeof b !== "number" ? false : op === "gt" ? a > b : op === "gte" ? a >= b : op === "lt" ? a < b : a <= b
+    return op === "equals" ? same(a, b) : op === "notEquals" ? !same(a, b)
+      : !num(a) || !num(b) ? false : op === "gt" ? a > b : op === "gte" ? a >= b : op === "lt" ? a < b : a <= b
   }
-  if ("in" in p) return p.in.some((x) => JSON.stringify(x) === JSON.stringify(scalar(v)))
+  if ("in" in p) return p.in.some((x) => same(x, scalar(v)))
   if ("matches" in p) return typeof v === "string" && new RegExp(p.matches).test(v)
   const list = Array.isArray(v) ? v : undefined
   if (!list) return false
-  if ("includes" in p) return list.some((x) => x === UNKNOWN ? false : JSON.stringify(scalar(x)) === JSON.stringify(p.includes)) || (list.includes(UNKNOWN) ? UNKNOWN : false)
+  if ("includes" in p) return list.some((x) => x !== UNKNOWN && same(scalar(x), p.includes)) || (list.includes(UNKNOWN) ? UNKNOWN : false)
   if ("count" in p) {
     const n = list.length, c = p.count
     return (c.equals === undefined || n === c.equals) && (c.gte === undefined || n >= c.gte) && (c.lte === undefined || n <= c.lte)
@@ -62,13 +73,10 @@ function leaf(p, v, resolve) {
 /** Structure checks and rules over the instance graph of all given programs. */
 export function checkOntology(language, programs, options = {}) {
   const diagnostics = [], undecided = []
-  const nameField = language.definition.nameField === undefined ? "name" : language.definition.nameField
+  const nameField = nameFieldOf(language)
   const byName = new Map()
   for (const program of programs) for (const d of program.declarations) if (!byName.has(d.name)) byName.set(d.name, { d, program })
-  const report = (program, span, code, text, extra = {}) => {
-    const a = positionAt(program.source, span.start), b = positionAt(program.source, span.end)
-    diagnostics.push({ file: program.file, line: a.line, column: a.column, endLine: b.line, endColumn: b.column, category: "error", code, text, origin: "kit", ...extra })
-  }
+  const report = (...a) => diagnostics.push(diag(...a))
   const formOf = (d) => language.forms.find((f) => f.id === d.form)
 
   // A declaration (or inline record) as a resolvable node; `where` records the declaration that supplied a value.
@@ -96,27 +104,29 @@ export function checkOntology(language, programs, options = {}) {
   for (const program of programs) {
     const seen = new Map()
     for (const d of program.declarations) {
-      if (seen.has(d.name)) report(program, d.nameSpan, "LK0211", `\`${d.name}\` is already declared in this file (line ${seen.get(d.name)}).`)
+      if (seen.has(d.name)) report(program, d.nameSpan, "LK0211", say("sameFile", { name: d.name, line: seen.get(d.name) }))
       else seen.set(d.name, d.line)
       for (const f of formOf(d)?.fields ?? []) {
         const s = d.fields[f.name]
         if (s?.state !== "ref") continue
         s.names.forEach((n, i) => {
           const hit = byName.get(n)
-          if (hit && f.type && hit.d.type !== f.type) report(program, s.spans[i], "LK0210", `\`${n}\` is a ${hit.d.type}; \`${f.keys[0] ?? f.name}\` takes a ${f.type}.`)
+          if (hit && f.type && hit.d.type !== f.type) report(program, s.spans[i], "LK0210", say("wrongType", { name: n, type: hit.d.type, key: f.keys[0] ?? f.name, want: f.type }))
         })
       }
     }
   }
 
   const check = (rule, program, d) => {
-    let origin
-    const leaves = []
+    // Who supplied the value of each path (its last step): declaration, field state, program.
+    const origins = new Map(), leaves = []
     const resolver = (path) => {
-      origin = undefined
-      return plainPath(node(d, program, d.fields, (decl, prog, state) => (origin = { decl, prog, state })), path)
+      let origin
+      const v = plainPath(node(d, program, d.fields, (decl, prog, state) => (origin = { decl, prog, state })), path)
+      origins.set(path, origin)
+      return v
     }
-    const visit = (p, v, result) => leaves.push({ p, v, result, origin })
+    const visit = (p, v, result) => leaves.push({ p, v, result })
     const when = rule.when ? evaluatePredicate(rule.when, resolver) : true
     if (when === false) return
     const verdict = evaluatePredicate(rule.require, resolver, visit)
@@ -127,24 +137,33 @@ export function checkOntology(language, programs, options = {}) {
     const span = s?.spans?.[0] ?? s?.span ?? (s?.state === "records" ? Object.values(s.records[0] ?? {})[0] : undefined) ?? d.nameSpan
     const id = rule.kind === "action" ? `${rule.action}/${rule.code}` : rule.id
     if (verdict === UNKNOWN || when === UNKNOWN) {
-      const reason = `\`${failing.find((x) => x.result === UNKNOWN)?.p.path ?? rule.at ?? ""}\` cannot be decided at compile time`
+      const reason = say("undecidable", { path: failing.find((x) => x.result === UNKNOWN)?.p.path ?? rule.at })
       const pos = positionAt(program.source, span.start)
       undecided.push({ rule: id, file: program.file, declaration: d.name, reason, line: pos.line, column: pos.column })
-      if (options.strictRules) report(program, span, "LK0202", `${id} on \`${d.name}\`: ${reason}; it runs as a guard.`, { rule: id })
+      if (options.strictRules) report(program, span, "LK0202", say("strict", { id, name: d.name, reason }), { rule: id })
       return
     }
-    const shown = failing.filter((x) => x.result === false).map((x) => `\`${x.p.path}\` ${x.p.some ? "has no element that matches" : x.p.every ? "has an element that does not match" : `is ${x.v === ABSENT ? "absent" : JSON.stringify(scalar(x.v))}`}`)
-    const related = failing.filter((x) => x.origin && x.origin.decl.name !== d.name && x.origin.state.spans?.[0]).map((x) => {
-      const p = positionAt(x.origin.prog.source, x.origin.state.spans[0].start)
-      return { file: x.origin.prog.file, line: p.line, column: p.column, text: `\`${x.p.path}\` set here` }
+    // A value another declaration supplied: written there (`related`), or its default (named in the text, design 5.4).
+    const elsewhere = (path) => { const o = origins.get(path); return o && o.decl.name !== d.name && o.decl.nameSpan ? o : undefined }
+    const show = (path, v) => {
+      const o = elsewhere(path), at = o && !o.state.spans?.[0] && o.state.source === "default" && positionAt(o.prog.source, o.decl.nameSpan.start)
+      return say("is", { path, value: v === ABSENT ? "absent" : JSON.stringify(scalar(v)) }) + (at ? say("byDefault", { form: o.decl.form, name: o.decl.name, ...at }) : "")
+    }
+    const decided = failing.filter((x) => x.result === false)
+    const shown = decided.map((x) => x.p.some || x.p.every ? say(x.p.some ? "noneMatch" : "oneFails", { path: x.p.path })
+      // A path operand shows both sides (design 9.4): `amount` is 55; `order.total` is 40.
+      : `${show(x.p.path, x.v)}${operandPath(x.p) ? `; ${show(operandPath(x.p), resolver(operandPath(x.p)))}` : ""}`)
+    const related = [...new Set(decided.flatMap((x) => [x.p.path, operandPath(x.p)]))].flatMap((path) => {
+      const o = path !== undefined && elsewhere(path), span = o && o.state.spans?.[0]
+      if (!span) return []
+      const p = positionAt(o.prog.source, span.start)
+      return [{ file: o.prog.file, line: p.line, column: p.column, text: say("setHere", { path }) }]
     })
     report(program, span, rule.code, `${rule.message}${shown.length ? ` (${[...new Set(shown)].join("; ")})` : ""}`, { rule: id, ...(related.length ? { related } : {}) })
   }
   for (const program of programs) for (const d of program.declarations) for (const rule of language.rules) if (rule.on === d.type) check(rule, program, d)
+  // Object and action types declared in source (9.7): reserved member names (LK0102), a name declared both ways (LK0211).
+  diagnostics.push(...declaredOntology(language, programs).diagnostics.filter((x) => !diagnostics.some((y) => y.code === x.code && y.file === x.file && y.line === x.line && y.column === x.column)))
   return { diagnostics, undecided }
 }
 
-/** The definition's graph; ontology-runtime adds the object and action types declared in source (9.7). */
-export function declaredOntology(language, programs) {
-  return { objects: language.objects, links: language.links, actions: language.actions, diagnostics: [] }
-}

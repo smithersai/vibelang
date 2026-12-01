@@ -24,6 +24,7 @@ export const releasePatterns = [
   "site/scripts/docs-reference.test.mjs",
   "site/scripts/sync-spec-docs.test.mjs",
   "site/scripts/sync-user-docs.test.mjs",
+  "site/scripts/languages-docs.test.mjs",
   ".smithers/flows/effect-bump/test/*.test.mjs",
   ".smithers/flows/effect-bump/test/*.test.ts",
   ".smithers/flows/ts-bump/test/*.test.mjs",

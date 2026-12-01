@@ -1,0 +1,169 @@
+{
+  "checkedAgainst": "tweet-fixture (a scratch copy)",
+  "lintIds": {
+    "implemented": [
+      "SK01",
+      "SK02",
+      "SK03",
+      "SK04",
+      "SK05",
+      "SK06"
+    ],
+    "documented": [
+      "SK01",
+      "SK02",
+      "SK03",
+      "SK04",
+      "SK05",
+      "SK06"
+    ]
+  },
+  "skills": {
+    "write-language-skill": {
+      "path": "packages/lang-skill/skills/write-language-skill/SKILL.md",
+      "tokens": 1210,
+      "limit": 2500,
+      "failures": [],
+      "blocks": [
+        {
+          "line": 20,
+          "language": "sh",
+          "info": "sh",
+          "status": "ok"
+        },
+        {
+          "line": 28,
+          "language": "ts",
+          "info": "ts language.ts",
+          "status": "ok"
+        },
+        {
+          "line": 66,
+          "language": "tweet",
+          "info": "tweet",
+          "status": "ok"
+        },
+        {
+          "line": 73,
+          "language": "tweet",
+          "info": "tweet",
+          "status": "expected-error"
+        },
+        {
+          "line": 97,
+          "language": "sh",
+          "info": "sh",
+          "status": "ok"
+        }
+      ],
+      "skillsGet": {
+        "exit": 0,
+        "byteEqualToFile": true,
+        "bytes": 4872
+      },
+      "skillsGetJson": {
+        "exit": 0,
+        "keys": [
+          "name",
+          "kind",
+          "path",
+          "text",
+          "tokens"
+        ],
+        "kind": "authoring",
+        "tokens": 1210,
+        "path": "<repo>/packages/lang-skill/skills/write-language-skill/SKILL.md"
+      },
+      "pagesLint": []
+    },
+    "codebase-to-language": {
+      "path": "packages/lang-skill/skills/codebase-to-language/SKILL.md",
+      "tokens": 1565,
+      "limit": 2500,
+      "failures": [],
+      "blocks": [
+        {
+          "line": 30,
+          "language": "ts",
+          "info": "ts language.ts",
+          "status": "ok"
+        },
+        {
+          "line": 53,
+          "language": "sh",
+          "info": "sh",
+          "status": "ok"
+        },
+        {
+          "line": 66,
+          "language": "tweet",
+          "info": "tweet",
+          "status": "ok"
+        },
+        {
+          "line": 75,
+          "language": "vibe",
+          "info": "vibe",
+          "status": "ok"
+        },
+        {
+          "line": 91,
+          "language": "ts",
+          "info": "ts language.ts",
+          "status": "ok"
+        },
+        {
+          "line": 116,
+          "language": "sh",
+          "info": "sh",
+          "status": "ok"
+        }
+      ],
+      "skillsGet": {
+        "exit": 0,
+        "byteEqualToFile": true,
+        "bytes": 6048
+      },
+      "skillsGetJson": {
+        "exit": 0,
+        "keys": [
+          "name",
+          "kind",
+          "path",
+          "text",
+          "tokens"
+        ],
+        "kind": "authoring",
+        "tokens": 1565,
+        "path": "<repo>/packages/lang-skill/skills/codebase-to-language/SKILL.md"
+      },
+      "pagesLint": []
+    }
+  },
+  "skillsList": {
+    "exit": 0,
+    "stdout": [
+      "write-language-skill     authoring",
+      "codebase-to-language     authoring",
+      "vibelang                 compiler   0.0.15"
+    ],
+    "json": [
+      {
+        "name": "write-language-skill",
+        "kind": "authoring",
+        "path": "<repo>/packages/lang-skill/skills/write-language-skill/SKILL.md"
+      },
+      {
+        "name": "codebase-to-language",
+        "kind": "authoring",
+        "path": "<repo>/packages/lang-skill/skills/codebase-to-language/SKILL.md"
+      },
+      {
+        "name": "vibelang",
+        "kind": "compiler",
+        "version": "0.0.15",
+        "path": "<repo>/packages/lang-skill/node_modules/vibelang/skills/vibelang/SKILL.md"
+      }
+    ]
+  }
+}

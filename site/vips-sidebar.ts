@@ -335,6 +335,14 @@ export const vipsSidebar = [
           {
             "text": "54. One consistent model for platform-specific code",
             "link": "/vips/0054-consistent-platform-code-open"
+          },
+          {
+            "text": "76. Custom loaders",
+            "link": "/vips/0076-custom-loaders-open"
+          },
+          {
+            "text": "77. Compile-time evaluation",
+            "link": "/vips/0077-compile-time-evaluation-open"
           }
         ]
       }

@@ -1,0 +1,96 @@
+# A scratch copy of packages/lang-cli/test/fixtures/tweet; the bin loads every installed kit extension.
+
+# no goldens yet: each is missing
+$ vibe-lang test
+FAIL examples/launch-thread.tweet
+  no golden test/cases/launch-thread.golden.json; write it with `test --update`
+FAIL examples/shower-thought.tweet
+  no golden test/cases/shower-thought.golden.json; write it with `test --update`
+FAIL examples/with-main.tweet
+  no golden test/cases/with-main.golden.json; write it with `test --update`
+replay: 3 examples have no recording
+test: 0 goldens passed, 3 failed; 0 extension steps passed, 0 failed. `vibe-lang test --update` rewrites the goldens.
+[exit 1]
+
+# write the goldens
+$ vibe-lang test --update
+updated test/cases/launch-thread.golden.json (examples/launch-thread.tweet)
+updated test/cases/shower-thought.golden.json (examples/shower-thought.tweet)
+updated test/cases/with-main.golden.json (examples/with-main.tweet)
+replay: 3 examples have no recording
+test: 3 goldens passed, 0 failed; 0 extension steps passed, 0 failed.
+[exit 0]
+
+# the goldens pass
+$ vibe-lang test
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 3 examples have no recording
+test: 3 goldens passed, 0 failed; 0 extension steps passed, 0 failed.
+[exit 0]
+
+# Edit examples/shower-thought.tweet: `max 240` becomes `max 250`.
+
+# the edited example fails with a diff
+$ vibe-lang test
+ok   examples/launch-thread.tweet
+FAIL examples/shower-thought.tweet
+  differs from test/cases/shower-thought.golden.json:
+  lowered:
+    
+    
+  - export const ParkingLines: __tweetfixture.TweetSpec = { name: "ParkingLines", thought: Parking, voice: Will, format: "single", max: 240, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }
+  + export const ParkingLines: __tweetfixture.TweetSpec = { name: "ParkingLines", thought: Parking, voice: Will, format: "single", max: 250, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }
+    
+    
+    ...
+ok   examples/with-main.tweet
+replay: 3 examples have no recording
+test: 2 goldens passed, 1 failed; 0 extension steps passed, 0 failed. `vibe-lang test --update` rewrites the goldens.
+[exit 1]
+
+# restored
+$ vibe-lang test
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 3 examples have no recording
+test: 3 goldens passed, 0 failed; 0 extension steps passed, 0 failed.
+[exit 0]
+
+# Install a stub extension (node_modules/vibelang-lang-pages/ext.mjs) whose tests hook passes.
+
+# the stub's steps pass
+$ vibe-lang test
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 3 examples have no recording
+ok   stub:pass
+ok   stub:replay
+test: 3 goldens passed, 0 failed; 2 extension steps passed, 0 failed.
+[exit 0]
+
+# The stub's tests hook now reports a failing step.
+
+# the stub's failing step fails the command
+$ vibe-lang test
+ok   examples/launch-thread.tweet
+ok   examples/shower-thought.tweet
+ok   examples/with-main.tweet
+replay: 3 examples have no recording
+ok   stub:pass
+FAIL stub:replay
+  - recorded line
+  + replayed line
+test: 3 goldens passed, 0 failed; 1 extension step passed, 1 failed.
+[exit 1]
+
+# the fixture is formatted
+$ vibe-lang fmt --check
+fmt --check: 0 of 9 files are not formatted.
+cases/bad.tweet: not formatted; it has 3 errors (see `vibe-lang check`).
+corpus/gap-unquoted.tweet: not formatted; it has 1 error (see `vibe-lang check`).
+[exit 0]
+

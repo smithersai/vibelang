@@ -1,0 +1,388 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/replay.mjs",
+  "existingRecordSuite": {
+    "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts)",
+    "exit": 0,
+    "pass": 21,
+    "fail": 0
+  },
+  "serviceSuites": {
+    "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
+    "exit": 0,
+    "pass": 58,
+    "fail": 0
+  },
+  "bigintWithoutSchema": {
+    "before": [
+      "18446744073709551617n",
+      "-1267650600228229401496703205376n",
+      "0n",
+      {
+        "nested": [
+          "36893488147419103232n",
+          {
+            "deeper": "-18446744073709551623n"
+          }
+        ]
+      }
+    ],
+    "afterReplay": [
+      "18446744073709551617n",
+      "-1267650600228229401496703205376n",
+      "0n",
+      {
+        "nested": [
+          "36893488147419103232n",
+          {
+            "deeper": "-18446744073709551623n"
+          }
+        ]
+      }
+    ],
+    "equal": true,
+    "types": [
+      "bigint",
+      "bigint",
+      "bigint"
+    ],
+    "liveCalls": 4,
+    "stored": [
+      {
+        "$bigint": "18446744073709551617"
+      },
+      {
+        "$bigint": "-1267650600228229401496703205376"
+      },
+      {
+        "$bigint": "0"
+      },
+      {
+        "nested": [
+          {
+            "$bigint": "36893488147419103232"
+          },
+          {
+            "deeper": {
+              "$bigint": "-18446744073709551623"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "bigintWithSchema": {
+    "codec": "Schema.BigInt (args Schema.Tuple([Schema.BigInt]))",
+    "before": [
+      "18446744073709551617n",
+      "-1267650600228229401496703205376n",
+      "0n"
+    ],
+    "afterReplay": [
+      "18446744073709551617n",
+      "-1267650600228229401496703205376n",
+      "0n"
+    ],
+    "equal": true,
+    "stored": [
+      {
+        "request": [
+          "18446744073709551617"
+        ],
+        "value": "18446744073709551617"
+      },
+      {
+        "request": [
+          "-1267650600228229401496703205376"
+        ],
+        "value": "-1267650600228229401496703205376"
+      },
+      {
+        "request": [
+          "0"
+        ],
+        "value": "0"
+      }
+    ]
+  },
+  "notSerializable": {
+    "defect": {
+      "tag": "NotSerializable",
+      "path": "args[0]",
+      "reason": "a Map has no JSON form; give the method a codec in its ServiceSchema",
+      "message": "proof/Chain.tally: args[0] cannot be recorded: a Map has no JSON form; give the method a codec in its ServiceSchema"
+    },
+    "fileWritten": false,
+    "encodeServiceCall": {
+      "channel": "typed failure (Effect.flip)",
+      "tag": "NotSerializable",
+      "path": "args[0]",
+      "reason": "a Map has no JSON form; give the method a codec in its ServiceSchema"
+    }
+  },
+  "credentials": [
+    {
+      "rule": "private-key-block",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "private-key-block",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    },
+    {
+      "rule": "jwt",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "jwt",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    },
+    {
+      "rule": "api-key",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "api-key",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    },
+    {
+      "rule": "github-token",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "github-token",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    },
+    {
+      "rule": "github-fine-grained-token",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "github-fine-grained-token",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    },
+    {
+      "rule": "aws-access-key",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "aws-access-key",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    },
+    {
+      "rule": "slack-token",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "slack-token",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    },
+    {
+      "rule": "google-api-key",
+      "refusedWith": "CredentialInRecording",
+      "ruleNamed": "google-api-key",
+      "sha256Before": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "sha256After": "5c123b1506455f3ff0c1e6869be4bdde7dc73ebf2f300f887784365d22fda024",
+      "unchanged": true,
+      "secretInDefect": false
+    }
+  ],
+  "concurrency": {
+    "calls": 50,
+    "services": [
+      "proof/Chain",
+      "proof/Other"
+    ],
+    "liveCalls": 50,
+    "recorded": true,
+    "steps": 50,
+    "uniqueSteps": 50,
+    "perService": {
+      "proof/Chain": 25,
+      "proof/Other": 25
+    },
+    "replayEqual": true,
+    "unconsumedAfterReplay": 0
+  },
+  "failedRename": {
+    "fileSystem": "Test.host memory FileSystem with rename failing PermissionDenied",
+    "callDied": true,
+    "oldFileIntact": true,
+    "filesAfter": [
+      "chain.replay.json",
+      "chain.replay.json.<now>.tmp"
+    ]
+  },
+  "ethLedger": {
+    "source": "packages/lang-cli/test/fixtures/eth/src/Ledger.vibe imported directly under vibelang/register",
+    "withSchema": {
+      "service": "eth-slice/src/Ledger#Ledger",
+      "recorded": {
+        "receipt": {
+          "txHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "from": "0x00000000000000000000000000000000000000a1",
+          "to": "0x00000000000000000000000000000000000000b2",
+          "amount": "1180591620717411303429n"
+        },
+        "bob": "1001180591620717411303429n",
+        "alice": "998819408379282588696571n",
+        "left": 0
+      },
+      "replayed": {
+        "receipt": {
+          "txHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "from": "0x00000000000000000000000000000000000000a1",
+          "to": "0x00000000000000000000000000000000000000b2",
+          "amount": "1180591620717411303429n"
+        },
+        "bob": "1001180591620717411303429n",
+        "alice": "998819408379282588696571n",
+        "left": 0
+      },
+      "fixture": {
+        "format": "service/1",
+        "steps": [
+          {
+            "step": "eth-slice/src/Ledger#Ledger.transfer@54c1d15903145b0c/1",
+            "service": "eth-slice/src/Ledger#Ledger",
+            "method": "transfer",
+            "request": [
+              "0x00000000000000000000000000000000000000a1",
+              "0x00000000000000000000000000000000000000b2",
+              "1180591620717411303429"
+            ],
+            "exit": {
+              "_tag": "Success",
+              "value": {
+                "txHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+                "from": "0x00000000000000000000000000000000000000a1",
+                "to": "0x00000000000000000000000000000000000000b2",
+                "amount": "1180591620717411303429"
+              }
+            }
+          },
+          {
+            "step": "eth-slice/src/Ledger#Ledger.balanceOf@7391328eebd1494d/1",
+            "service": "eth-slice/src/Ledger#Ledger",
+            "method": "balanceOf",
+            "request": [
+              "0x00000000000000000000000000000000000000b2"
+            ],
+            "exit": {
+              "_tag": "Success",
+              "value": "1001180591620717411303429"
+            }
+          },
+          {
+            "step": "eth-slice/src/Ledger#Ledger.balanceOf@03acbe52c805adf3/1",
+            "service": "eth-slice/src/Ledger#Ledger",
+            "method": "balanceOf",
+            "request": [
+              "0x00000000000000000000000000000000000000a1"
+            ],
+            "exit": {
+              "_tag": "Success",
+              "value": "998819408379282588696571"
+            }
+          }
+        ]
+      }
+    },
+    "withoutSchema": {
+      "service": "eth-slice/src/Ledger#Ledger",
+      "recorded": {
+        "receipt": {
+          "txHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "from": "0x00000000000000000000000000000000000000a1",
+          "to": "0x00000000000000000000000000000000000000b2",
+          "amount": "1180591620717411303429n"
+        },
+        "bob": "1001180591620717411303429n",
+        "alice": "998819408379282588696571n",
+        "left": 0
+      },
+      "replayed": {
+        "receipt": {
+          "txHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "from": "0x00000000000000000000000000000000000000a1",
+          "to": "0x00000000000000000000000000000000000000b2",
+          "amount": "1180591620717411303429n"
+        },
+        "bob": "1001180591620717411303429n",
+        "alice": "998819408379282588696571n",
+        "left": 0
+      },
+      "fixture": {
+        "format": "service/1",
+        "steps": [
+          {
+            "step": "eth-slice/src/Ledger#Ledger.transfer@3271f176f6138b87/1",
+            "service": "eth-slice/src/Ledger#Ledger",
+            "method": "transfer",
+            "request": [
+              "0x00000000000000000000000000000000000000a1",
+              "0x00000000000000000000000000000000000000b2",
+              {
+                "$bigint": "1180591620717411303429"
+              }
+            ],
+            "exit": {
+              "_tag": "Success",
+              "value": {
+                "txHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+                "from": "0x00000000000000000000000000000000000000a1",
+                "to": "0x00000000000000000000000000000000000000b2",
+                "amount": {
+                  "$bigint": "1180591620717411303429"
+                }
+              }
+            }
+          },
+          {
+            "step": "eth-slice/src/Ledger#Ledger.balanceOf@7391328eebd1494d/1",
+            "service": "eth-slice/src/Ledger#Ledger",
+            "method": "balanceOf",
+            "request": [
+              "0x00000000000000000000000000000000000000b2"
+            ],
+            "exit": {
+              "_tag": "Success",
+              "value": {
+                "$bigint": "1001180591620717411303429"
+              }
+            }
+          },
+          {
+            "step": "eth-slice/src/Ledger#Ledger.balanceOf@03acbe52c805adf3/1",
+            "service": "eth-slice/src/Ledger#Ledger",
+            "method": "balanceOf",
+            "request": [
+              "0x00000000000000000000000000000000000000a1"
+            ],
+            "exit": {
+              "_tag": "Success",
+              "value": {
+                "$bigint": "998819408379282588696571"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "checks": {
+    "bigint round trip without a schema": true,
+    "bigint round trip with Schema.BigInt": true,
+    "Map without a codec: NotSerializable at args[0], nothing written": true,
+    "eight credential rules, each refused with the file unchanged": true,
+    "fifty concurrent calls: fifty distinct steps in one valid file": true,
+    "a failed rename leaves the old file": true,
+    "eth Ledger (src/Ledger.vibe) with and without LedgerSchema": true
+  }
+}

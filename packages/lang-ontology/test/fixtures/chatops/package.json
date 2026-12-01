@@ -1,0 +1,9 @@
+{
+  "name": "chatops",
+  "version": "0.0.1",
+  "private": true,
+  "description": "An ontology-only language of the language kit's ontology design: object types and an action, no forms.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "vibelang": { "kit": 1, "name": "chatops", "extension": ".chat", "definition": "language.ts" }
+}

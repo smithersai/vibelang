@@ -12,7 +12,7 @@ contract Coin solidity {
 
 object Holder {
   key address
-  prop balance: bigint = self.read.balanceOf(self.key)
+  prop balance: bigint = Eth.balance(self.key)
 }
 
 object CoinToken {

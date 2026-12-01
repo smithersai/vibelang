@@ -11,7 +11,7 @@
     "extension": ".eth",
     "definition": "language.ts",
     "language": "generated/language.json",
-    "hash": "d762b9fe70f6e8b8e0fc5d0be7063c424c0b899f38b140639d86c5aa3f55995e",
+    "hash": "213c11625360abefee8d361a89caf8aeb5906e9ee5a6f386352493ab7b2d8d34",
     "compiler": "0.0.15"
   }
 }

@@ -1,0 +1,92 @@
+{
+  "language": "tweet-fixture",
+  "method": "packages/lang-dev/src/format.mjs over sampleProgram (packages/lang-quality/src/sample.mjs, seeds 1-300, 1-9 declarations); the same programs with layout noise (indentation, spacing, `;`, alias keys); and with comments and blank lines added (packages/lang-dev/test/fixtures/format/noise.mjs). Parse preservation is sameForms; lowering preservation compares lower() output with whitespace removed and the declaration index.",
+  "sampled": {
+    "programs": 300,
+    "parsedClean": 300,
+    "idempotent": 300,
+    "parsePreserved": 300,
+    "loweringPreserved": 300,
+    "alreadyCanonical": 300
+  },
+  "noisy": {
+    "programs": 300,
+    "parsedClean": 300,
+    "idempotent": 300,
+    "parsePreserved": 300,
+    "loweringPreserved": 300,
+    "printedBackToSample": 300
+  },
+  "commented": {
+    "programs": 300,
+    "parsedClean": 300,
+    "idempotent": 300,
+    "parsePreserved": 300,
+    "loweringPreserved": 300
+  },
+  "fixtureFiles": [
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/examples/launch-thread.tweet",
+      "errors": 0,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/examples/shower-thought.tweet",
+      "errors": 0,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/examples/with-main.tweet",
+      "errors": 0,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/corpus/gap-unquoted.tweet",
+      "errors": 1,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/corpus/ok-plain.tweet",
+      "errors": 0,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/cases/bad.tweet",
+      "errors": 3,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/cases/boom-line1.tweet",
+      "errors": 0,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/cases/boom.tweet",
+      "errors": 0,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/tweet/cases/typo.tweet",
+      "errors": 0,
+      "unchanged": true,
+      "idempotent": true,
+      "parsePreserved": true
+    }
+  ]
+}

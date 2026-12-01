@@ -1,0 +1,177 @@
+{
+  "id": "registry-site",
+  "features": [
+    13
+  ],
+  "commands": [
+    {
+      "command": "node --test site/scripts/languages-docs.test.mjs site/scripts/languages-markdown.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node site/scripts/languages-docs.mjs --check",
+      "exit": 0
+    },
+    {
+      "command": "(cd site && node scripts/sync-user-docs.mjs ../docs/user) && git status --porcelain site",
+      "exit": 0
+    },
+    {
+      "command": "git diff -- site/sidebar.ts",
+      "exit": 0
+    },
+    {
+      "command": "node --test site/scripts/sync-user-docs.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test site/scripts/proposal-markdown.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test docs/tools/page-titles.test.mjs docs/tools/guide-structure.test.mjs docs/tools/check-public-provenance.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "cd docs/tools && bun test llms.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "cd docs/tools && bun install --frozen-lockfile",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs scripts/root-test-shards.test.mjs",
+      "exit": 1
+    },
+    {
+      "command": "node --test <scratch>/root-test-shards.patched.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node site/scripts/languages-docs.mjs --add packages/lang-cli/test/fixtures/tweet/package.json --example --registry <scratch>/r0.json --page <scratch>/p0.mdx",
+      "exit": 0
+    },
+    {
+      "command": "node site/scripts/languages-docs.mjs --add packages/lang-cli/test/fixtures/eth/package.json --registry <scratch>/r1.json --page <scratch>/p1.mdx",
+      "exit": 0
+    },
+    {
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --registry <scratch>/r2.json --page <scratch>/p2.mdx",
+      "exit": 0
+    },
+    {
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r3.json --page <scratch>/p3.mdx",
+      "exit": 0
+    },
+    {
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/invalid/package.json --registry <scratch>/r4.json --page <scratch>/p4.mdx",
+      "exit": 1
+    }
+  ],
+  "tests": {
+    "files": 8,
+    "pass": 46,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {},
+  "artifacts": [
+    "artifacts/lang-kit/registry-site/sidebar-regen.txt",
+    "artifacts/lang-kit/registry-site/tests.txt",
+    "artifacts/lang-kit/registry-site/registration.txt",
+    "artifacts/lang-kit/registry-site/ingest.json",
+    "artifacts/lang-kit/registry-site/languages.mdx",
+    "artifacts/lang-kit/registry-site/languages.fixture.mdx",
+    "artifacts/lang-kit/registry-site/proof.json"
+  ],
+  "languages": {
+    "tweet": "not applicable: the page has no per-language behaviour; the tweet fixture's package.json is ingested in the tests and is the committed example entry",
+    "eth": "not applicable: the page has no per-language behaviour; the eth slice's package.json is ingested in the tests"
+  },
+  "featureStatus": [
+    {
+      "feature": 13,
+      "status": "full",
+      "reduced": [
+        "no published package has a vibelang field, so the page lists one example entry from the tweet fixture",
+        "the deploy-time npm refresh is described, not built",
+        "the site build, MDX compilation and deploy were not run here"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "scripts/root-test-shards.test.mjs",
+      "change": "In the test \"file leaves preserve the previous selectors as a disjoint union\", add \"site/scripts/languages-docs.test.mjs\" to the pinned globSync list, after \"site/scripts/sync-user-docs.test.mjs\".",
+      "why": "The design registers site/scripts/languages-docs.test.mjs through releasePatterns in root-test-shards.ts (the sync-user-docs precedent); that test deep-equals the release group against a literal copy of the old patterns, so it fails until the copy names the new file. With the line added (run from a scratch copy by this proof) the whole file passes.",
+      "blocking": true
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": "root-test-shards.ts",
+      "what": "Protected file: \"site/scripts/languages-docs.test.mjs\" added to releasePatterns, so the test gets a release leaf like sync-user-docs.test.mjs."
+    },
+    {
+      "path": "scripts/test-runners.test.mjs",
+      "what": "Two runs rows: languages-docs.test.mjs (root-test-shards.ts) and languages-markdown.test.mjs (site/package.json test:llms)."
+    },
+    {
+      "path": "site/package.json",
+      "what": "test:llms also runs scripts/languages-markdown.test.mjs (scripts/deploy-docs.sh runs test:llms)."
+    },
+    {
+      "path": "site/sidebar.ts",
+      "what": "Regenerated by sync-user-docs.mjs: a Languages entry after Proposals (generated file; its source SITE_SIDEBAR changed)."
+    },
+    {
+      "path": "site/vocs.config.ts",
+      "what": "topNav gains Languages (/languages) before GitHub."
+    },
+    {
+      "path": "site/src/pages/languages.mdx",
+      "what": "Public page listing only the tweet fixture as an example entry; which real languages go in first is open question 9."
+    }
+  ],
+  "notRun": [
+    {
+      "check": "bun site/scripts/build-docs.ts --sources",
+      "reason": "needs kernel facts from experiments/node_modules and rewrites site/src/pages/spec, which another package's sources feed; not run in the shared checkout. The languages step it gains (languages-docs.mjs --write) is covered by --check above."
+    },
+    {
+      "check": "npm run test:llms (in site/)",
+      "reason": "needs a built site (site/dist/public) and site/node_modules, which is not installed; its languages-markdown test is run directly above and llms.test.mjs is run against generated Markdown by docs/tools/llms.test.ts."
+    },
+    {
+      "check": "the Vocs build (npm run build in site/), MDX compilation of languages.mdx, check-site",
+      "reason": "site/node_modules is not installed here and the build needs the full docs pipeline; the page is plain Markdown tables, lists and links with MDX characters escaped by docs-markdown.mjs."
+    },
+    {
+      "check": "deploy of vibelang.sh",
+      "reason": "deploys are out of scope for this work (no credentials, never deployed by agents)."
+    },
+    {
+      "check": "deploy-time refresh of entries from npm",
+      "reason": "not built (design feature 13); described in the header of site/scripts/languages-docs.mjs. No published package has a vibelang field yet."
+    },
+    {
+      "check": "smthrs targets (release shard leaf for site/scripts/languages-docs.test.mjs, docs-site-sources)",
+      "reason": "smthrs is not installed on this machine."
+    }
+  ],
+  "validation": {
+    "registrationTests": {
+      "exit": 1,
+      "failing": [
+        "file leaves preserve the previous selectors as a disjoint union"
+      ],
+      "patchedRootShardTestPasses": true
+    }
+  },
+  "problems": []
+}

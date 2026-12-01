@@ -11,7 +11,9 @@
 // src/pages (keeping site-only pages and the synced spec and vips in KEEP) and sidebar.ts, and
 // converts the Markdown that MDX rejects. The hand-written Proposals page,
 // src/pages/proposals.mdx, is not in the language repo; the script keeps it and
-// lists it as the last sidebar entry (SITE_SIDEBAR). Links into the
+// lists it in the sidebar after the inventory's sections (SITE_SIDEBAR). So is the
+// languages page, src/pages/languages.mdx, which scripts/languages-docs.mjs
+// generates from languages.json. Links into the
 // specification point at /spec/ when the specification has been synced,
 // otherwise at https://vibelang.sh/spec/. Each page that mirrors an
 // Effect page (the inventory's `v4/...mdx` column) ends with a link to that page
@@ -27,11 +29,12 @@ import { loadSpec } from './spec-docs.mjs'
 
 let SPEC_URL = 'https://vibelang.sh/spec/'
 const EFFECT_DOCS_URL = 'https://effect.website/docs/'
-const KEEP = new Set(['index.mdx', '_root.css', 'play.mdx', 'effect-ui-docs.mdx', 'proposals.mdx', 'spec', 'vips'])
+const KEEP = new Set(['index.mdx', '_root.css', 'play.mdx', 'effect-ui-docs.mdx', 'proposals.mdx', 'languages.mdx', 'spec', 'vips'])
 // Sidebar entries for site-only pages, appended after the inventory's sections.
 const SITE_SIDEBAR = [
   { text: 'Effect UI Docs (TSRX)', link: '/effect-ui-docs' },
   { text: 'Proposals', link: '/proposals' },
+  { text: 'Languages', link: '/languages' },
 ]
 
 const source = process.argv[2]

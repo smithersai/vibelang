@@ -1,0 +1,24 @@
+✔ facts are explicit; unknown, missing and invalid placeholders fail (1.66ms)
+✔ chapter, user, cross-chapter and local fragments resolve; repository files retain text (29.061375ms)
+✔ inline HTML anchors resolve as fragments, locally and across chapters (15.098042ms)
+✔ an inline HTML anchor stays an element in the page, so the built page has its id (9.07225ms)
+✔ page titles are the inventory labels, not the first heading (10.555542ms)
+✔ missing chapters, user pages, headings and ambiguous fragments fail (17.232209ms)
+✔ spec pages drop the snippet checker experimental marker inside code only (4.169917ms)
+✔ callouts preserve status text and continuation, while code remains literal (4.606167ms)
+✔ sidebar follows inventory order and groups, and chapter inventory must match (7.679792ms)
+✔ inventory entries with no chapter fail (4.457958ms)
+✔ VIPs render from docs/design/vips: README order, links, escaping and missing records (26.258583ms)
+✔ CLI validates before writing, writes duplicate introduction, and user sync keeps spec pages (1598.165375ms)
+✔ a link label may hold code with brackets (6.675333ms)
+✔ a video line in a chapter becomes a player, not an unresolvable link (39.200667ms)
+✔ every specification and VIP page has its own description (8.123375ms)
+✔ VIP links reject missing chapter and guide fragments (12.055834ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2036.596792

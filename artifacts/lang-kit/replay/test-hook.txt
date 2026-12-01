@@ -1,0 +1,43 @@
+# The replay extension's `tests` hook on a scratch copy of the tweet fixture (node scripts/lang-kit/proof/replay.mjs).
+# examples/shower-thought.tweet and examples/launch-thread.tweet are recorded; examples/with-main.tweet is not.
+
+$ hook: test
+replay: 1 example has no recording
+ok   replay:launch-thread
+ok   replay:shower-thought
+
+# test/replay/shower-thought.stdout.txt edited: "tweet ParkingLines:" -> "tweet ParkingSpaces:"
+
+$ hook: test
+replay: 1 example has no recording
+ok   replay:launch-thread
+FAIL replay:shower-thought
+  stdout differs from test/replay/shower-thought.stdout.txt (- recorded, + replayed):
+  - tweet ParkingSpaces: draft 681a: parking lots are the only place where everyone a
+  + tweet ParkingLines: draft 681a: parking lots are the only place where everyone a
+
+$ hook: test --update (no --live: nothing is re-recorded)
+replay: 1 example has no recording
+ok   replay:launch-thread
+FAIL replay:shower-thought
+  stdout differs from test/replay/shower-thought.stdout.txt (- recorded, + replayed):
+  - tweet ParkingSpaces: draft 681a: parking lots are the only place where everyone a
+  + tweet ParkingLines: draft 681a: parking lots are the only place where everyone a
+
+$ hook: test --update --live
+replay: 1 example has no recording
+ok   replay:launch-thread (re-recorded test/replay/launch-thread.replay.json)
+ok   replay:shower-thought (re-recorded test/replay/shower-thought.replay.json)
+
+$ hook: test
+replay: 1 example has no recording
+ok   replay:launch-thread
+ok   replay:shower-thought
+
+# observation: the real bin's `test` (cli-dev's command) with every installed extension
+$ vibe-lang test --update -> exit 0
+$ vibe-lang test -> exit 0
+replay: 1 example has no recording
+ok   replay:launch-thread
+ok   replay:shower-thought
+test: 3 goldens passed, 0 failed; 2 extension steps passed, 0 failed.

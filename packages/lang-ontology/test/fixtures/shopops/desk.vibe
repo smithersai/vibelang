@@ -1,0 +1,54 @@
+// The refund action of shop.ops as a guarded Durable task (design 9.5, static strategy): its tier, capability
+// ceiling and effects come from the definition, the guard runs first, and the workflow's plan lists it.
+import { compileDefinition } from "vibelang-lang"
+import { action } from "vibelang-lang-ontology/runtime"
+import definition from "./language.ts"
+import { Refund } from "./src/index.vibe"
+import { R1 } from "./shop.ops.vibe"
+
+const shop = compileDefinition(definition)
+
+export const RefundAction = action(shop, "refund", { payload: { subject: Refund }, success: Schema.String })
+
+export workflow Desk {
+  effect call(subject: Refund): string!! {
+    const outcome = RefundAction(subject) catch (error) => `denied ${error.failures.map((f) => f.code).join(" ")}`
+    return outcome
+  }
+}
+
+effect function attempt(capability: Experimental.Capability.CapabilityText): string!! {
+  const denied = Experimental.Capability.check(capability) catch (error) =>
+    match (error) {
+      when Experimental.Capability.PermissionDenied: error.reason;
+      default: "required";
+    }
+  return denied === undefined ? "allowed" : denied
+}
+
+export effect function main() {
+  let ran = 0
+  const handler = RefundAction.toLayer((subject: Refund) => effect {
+    ran += 1
+    const stripe = try attempt("net:post:https://api.stripe.com/v1/refunds")
+    const disk = try attempt("fs:write:/workspace/refunds.log")
+    return `refunded ${subject.name} ${subject.amount} (stripe ${stripe}; disk ${disk})`
+  })
+  const env = Layer.provideMerge(
+    Layer.provideMerge(Layer.provide(Desk.layer, handler), Experimental.Durable.memory),
+    Experimental.Capability.grantStore({ allow: ["*"], attended: false })
+  )
+  const paid = { ...R1, name: "R2", amount: 20, order: { ...R1.order, status: "paid" as const } }
+  provide env {
+    const denied = try Desk(R1)
+    const allowed = try Desk(paid)
+    const report = {
+      task: { key: RefundAction.key, tier: RefundAction.tier, capabilities: RefundAction.capabilities, effects: RefundAction.effects },
+      plan: { workflow: Desk.plan.workflow, tasks: Desk.plan.tasks.map((t) => ({ key: t.key, tier: t.tier, tierDeclared: t.tierDeclared, capabilities: t.capabilities, effects: t.effects })) },
+      denied,
+      allowed,
+      handlerRuns: ran,
+    }
+    try Console.log(try Effect.try(() => JSON.stringify(report)))
+  }
+}

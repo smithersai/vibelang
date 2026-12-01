@@ -1,10 +1,10 @@
-// Line-preserving lowering with a namespaced prelude on line 1 and a segment map (design 7.1, 7.2).
+// Line-preserving lowering, a namespaced prelude on line 1 and a segment map (7.1, 7.2).
 import { countNewlines, quote } from "./scan.mjs"
 import { hostNameSpans, parse } from "./parse.mjs"
 import { positionAt } from "./map.mjs"
 import { kitDiagnostic, say } from "./diagnostics.mjs"
 
-// A JSON value as VibeLang source: defaults, including record lists of `repeat` pattern fields.
+// A JSON value as VibeLang source (defaults, record lists).
 const js = (v) => typeof v === "string" ? quote(v) : Array.isArray(v) ? `[${v.map(js).join(", ")}]`
   : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${k}: ${js(x)}`).join(", ")} }` : String(v)
 
@@ -22,13 +22,12 @@ export function lower(L, source, options = {}) {
   for (const h of hostNameSpans(program)) if (h.name === ns) report("LK0107", h.start, h.end, "LK0107", { ns, language: L.name })
 
   const parts = (ps) => ps.flatMap((p) => p.optional ? parts(p.optional) : p.name !== undefined ? [p] : [])
-  const part = (tk, p) => tk.kind === "code" ? tk.text : Array.isArray(p.type) || ["string", "word"].includes(p.type) || L.enums[p.type] ? quote(tk.value) : ["int", "number"].includes(p.type) ? String(tk.value) : tk.text
+  const part = (tk, p) => Array.isArray(p.type) || ["string", "word"].includes(p.type) || L.enums[p.type] ? quote(tk.value) : ["int", "number"].includes(p.type) ? String(tk.value) : tk.text
   function value(s, f) {
     const { state } = s
     if (state === "error") return !!s.fallback && value(s.fallback, f)
     if (state === "absent") return false
     if (state === "const") return put(`${ns}.${s.name}`)
-    if (state === "code") return put(s.island.text, s.island)
     if (state === "inline") return put("{ "), each(Object.entries(s.fields), ([k, x]) => (put(`${k}: `), put(quote(x.value), x.spans[0]))), put(" }")
     if (state === "literal" && !s.spans.length) return put(js(s.value))
     const many = state === "records" || (state === "ref" ? f.list : Array.isArray(s.value))
@@ -48,7 +47,7 @@ export function lower(L, source, options = {}) {
     for (const f of form.fields) {
       const s = d.fields[f.name], at = out.length
       if (!first) put(", ")
-      put(`${f.name}: `, s.state === "records" ? Object.values(s.records[0] ?? {})[0] : s.span ?? s.island ?? s.spans?.[0])
+      put(`${f.name}: `, s.state === "records" ? Object.values(s.records[0] ?? {})[0] : s.span ?? s.spans?.[0])
       if (value(s, f) || (f.required && !d.ok && put("null!"))) first = false
       else (out = out.slice(0, at)), segments.splice(segments.findIndex((x) => x[0] >= at) >>> 0)
     }
@@ -58,7 +57,7 @@ export function lower(L, source, options = {}) {
   for (const x of [...program.host, ...program.declarations].sort((a, b) => a.start - b.start)) {
     if (!x.form) {
       const t = source.slice(x.start, x.end)
-      if (def.rewrite && plugin) take(plugin.rewrite({ language: L, text: t, line: positionAt(source, x.start).line, context: "host", namespace: ns }), x.start)
+      if (def.rewrite && plugin) take(plugin.rewrite({ language: L, text: t, line: positionAt(source, x.start).line, context: "host", namespace: ns, hooks: options.hooks, program, offset: x.start }), x.start)
       else {
         if (def.rewrite && !warned) (warned = true), report("LK0309", x.start, x.start, "LK0309", { what: "; rewrites not applied" }, "warning")
         seg(out.length, out.length + t.length, x.start, x.end, 0)
@@ -68,7 +67,7 @@ export function lower(L, source, options = {}) {
     }
     const form = L.forms.find((f) => f.id === x.form), start = out.length, lines = countNewlines(source.slice(x.start, x.end)), decl = `${x.keyword} ${x.name}`
     const rec = form.emit === "record" && !form.fields.some((f) => f.kind === "code")
-    const r = rec ? emitRecord(x, form) : plugin?.emit({ language: L, program, declaration: x, namespace: ns, loaded: options.loaded ?? {}, hooks: options.hooks })
+    const r = rec ? emitRecord(x, form) : plugin?.emit({ language: L, program, declaration: x, namespace: ns, loaded: options.loaded ?? {}, hooks: options.hooks, exportAll })
     const good = r && countNewlines(r.text) === lines
     if (rec || good) count++, good && take(r, 0)
     else if (r) report("LK0108", x.nameSpan.start, x.nameSpan.end, "LK0108", { decl, got: countNewlines(r.text), want: lines })

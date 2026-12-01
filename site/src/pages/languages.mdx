@@ -1,0 +1,36 @@
+---
+title: "Languages"
+description: "Languages built with the VibeLang language kit, read from the vibelang field of each package.json: file extension, agent skill, playground, MCP server, explainer and health."
+---
+
+# Languages
+
+A language built with the VibeLang language kit describes itself in the `vibelang` field of its package.json: its name, file extension, definition and the files the kit generated for it. This page is read from that field. Each language links its agent skill, its playground, its MCP server, its explainer page and its health report.
+
+## Listed languages
+
+No language is listed yet. The example entry below shows what a listing contains.
+
+## Convert my repo
+
+To turn an existing repository into a language, open a [convert-my-repo request](https://github.com/smithersai/vibelang/issues/new?template=convert-my-repo.yml) with the repository, what the language should make easy, one slice to port first and the command that runs its tests. A durable conversion flow drafts the ontology, scaffolds the language package and ports that slice; the result comes back as a pull request for review.
+
+## How entries are read
+
+An entry is added from a package.json with `node site/scripts/languages-docs.mjs --add <package.json>` in this repository; the page is generated from `site/languages.json`. A path in the `vibelang` field is relative to the package. It links to the file on unpkg when the package is published at that version, otherwise to the file in its repository, otherwise it is shown as a path. An https value links as written. The health column is the badge from the health report when the entry was added.
+
+## Example entry
+
+This entry is the language kit's test fixture. It is not a published language; it shows what a listing contains.
+
+| Language | Extension | Skill | Playground | MCP | Explainer | Health |
+| --- | --- | --- | --- | --- | --- | --- |
+| tweet-fixture 0.0.1 | `.tweet` | none | none | none | none | `generated/health.json` (no snapshot) |
+
+### tweet-fixture
+
+- Package: `tweet-fixture` 0.0.1, not published on npm
+- Repository: not given
+- Definition: `language.ts`, compiled to `generated/language.json` (hash `cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f`)
+- Compiler: `0.0.15`
+- Grammars: none declared

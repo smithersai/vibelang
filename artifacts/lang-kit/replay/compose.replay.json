@@ -1,0 +1,42 @@
+{
+  "format": "service/1",
+  "steps": [
+    {
+      "step": "tweet-fixture/src/Services#Grok.complete@fd565bca90ddb3b9/1",
+      "service": "tweet-fixture/src/Services#Grok",
+      "method": "complete",
+      "request": [
+        "a friend joked on twitter that a DSL composed my tweet. so we made the joke real: fucorytweetlang, a vibelang superset with voice, thought, rubric, tweet, thread and schedule forms. the compiler lowers it to vibelang, grok drafts and judges, smithers runs the workflow.\nvoice: Will; format: thread; max: 280; variants: 4"
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": "draft a6bcc: a friend joked on twitter that a DSL composed my"
+      }
+    },
+    {
+      "step": "tweet-fixture/src/Services#Grok.complete@fd565bca90ddb3b9/2",
+      "service": "tweet-fixture/src/Services#Grok",
+      "method": "complete",
+      "request": [
+        "a friend joked on twitter that a DSL composed my tweet. so we made the joke real: fucorytweetlang, a vibelang superset with voice, thought, rubric, tweet, thread and schedule forms. the compiler lowers it to vibelang, grok drafts and judges, smithers runs the workflow.\nvoice: Will; format: thread; max: 280; variants: 4"
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": "draft a6bcc: a friend joked on twitter that a DSL composed my"
+      }
+    },
+    {
+      "step": "tweet-fixture/src/Services#Poster.post@8e2fc828c138d59c/1",
+      "service": "tweet-fixture/src/Services#Poster",
+      "method": "post",
+      "request": [
+        "draft a6bcc: a friend joked on twitter that a DSL composed my",
+        "2026-12-02 09:00 America/Los_Angeles"
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": "posted c408d at 2026-12-02 09:00 America/Los_Angeles"
+      }
+    }
+  ]
+}

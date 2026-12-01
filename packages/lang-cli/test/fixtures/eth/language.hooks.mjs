@@ -1,6 +1,8 @@
-// Hooks of the eth slice: the EIP-55 `checksum` literal hook and the scripted `solidity` / `vyper` loaders.
+// Hooks of the eth slice: the EIP-55 `checksum` literal hook, the scripted `solidity` / `vyper` loaders and the
+// `abi` loader for human-readable signatures.
 // No test runs solc or vyper: the loaders return a fixed artifact, or a fixed diagnostic when the body asks for one
 // with a `// scripted-error: <line>:<column> <text>` comment (as eth-lang's own tests script its Compiler service).
+import { splitTrailingComment } from "vibelang-lang/scan"
 
 const RC = [
   0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n, 0x000000000000808bn, 0x0000000080000001n,
@@ -61,11 +63,100 @@ function scripted(language) {
   return (input) => {
     const marker = /\/\/ scripted-error: (\d+):(\d+) (.*)/.exec(input.text)
     if (marker) return { value: null, diagnostics: [{ line: Number(marker[1]), column: Number(marker[2]), category: "error", code: language === "solidity" ? "SOL" : "VYP", text: marker[3] }] }
-    return { value: { abi: [], bytecode: "0x00", compiler: `${language} (scripted)` } }
+    return { value: { abi: [], bytecode: "0x00", deployedBytecode: "0x00" } }
   }
 }
 
 export const solidity = scripted("solidity")
 export const vyper = scripted("vyper")
 
-export default { literals: { checksum }, loaders: { solidity, vyper } }
+// Human-readable ABI signatures, as eth-lang's `abi` form reads them (its parser is Voltaire's parseHumanReadable;
+// this is the subset without structs): function, event, error, constructor, fallback and receive.
+const ELEMENTARY = /^(?:address|bool|string|bytes(?:[1-9]|[12][0-9]|3[0-2])?|u?int(?:8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?|function)$/
+const MUTABILITY = ["pure", "view", "nonpayable", "payable"]
+const normalize = (s) => s.replace(/\s+/g, " ").replace(/\s*([(,;{}])\s*/g, "$1").replace(/\s+\)/g, ")").trim()
+function close(s, open) {
+  for (let i = open, depth = 0; i < s.length; i++) if (s[i] === "(") depth++; else if (s[i] === ")" && --depth === 0) return i
+  throw new Error(`Unbalanced parentheses in "${s}"`)
+}
+function split(list) {
+  const parts = []
+  let depth = 0, start = 0
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === "(") depth++
+    else if (list[i] === ")") depth--
+    else if (list[i] === "," && depth === 0) (parts.push(list.slice(start, i)), (start = i + 1))
+  }
+  if (parts.length || list.slice(start).trim()) parts.push(list.slice(start))
+  return parts.map((p) => p.trim())
+}
+function param(raw, indexed) {
+  let type, rest
+  if (raw.startsWith("(") || raw.startsWith("tuple(")) {
+    const open = raw.indexOf("("), end = close(raw, open), m = /^((?:\[(?:[1-9]\d*)?\])*)(.*)$/.exec(raw.slice(end + 1))
+    type = { type: `tuple${m[1]}`, components: split(raw.slice(open + 1, end)).map((p) => param(p, false)) }
+    rest = m[2].trim()
+  } else {
+    const t = raw.replace(/^address payable/, "address"), space = t.indexOf(" ")
+    const m = /^([a-zA-Z$_][\w$]*)((?:\[(?:[1-9]\d*)?\])*)$/.exec(space < 0 ? t : t.slice(0, space))
+    if (!m || !ELEMENTARY.test(m[1])) throw new Error(`Invalid type in "${raw}"`)
+    type = { type: `${m[1] === "uint" ? "uint256" : m[1] === "int" ? "int256" : m[1]}${m[2]}` }
+    rest = space < 0 ? "" : t.slice(space + 1)
+  }
+  for (const word of rest ? rest.split(" ") : []) {
+    if (word === "indexed" && indexed) type.indexed = true
+    else if (["memory", "calldata", "storage"].includes(word)) continue
+    else if (type.name === undefined && /^[a-zA-Z$_][\w$]*$/.test(word)) type.name = word
+    else throw new Error(`Unexpected "${word}" in parameter "${raw}"`)
+  }
+  return type
+}
+function signature(source) {
+  const sig = normalize(source), space = sig.search(/[ (]/), keyword = space < 0 ? sig : sig.slice(0, space), body = space < 0 ? "" : sig.slice(space).trim()
+  const open = body.indexOf("(")
+  if (open < 0) throw new Error(`Missing "(" in "${source}"`)
+  const end = close(body, open), name = body.slice(0, open).trim(), inputs = (indexed) => split(body.slice(open + 1, end)).map((p) => param(p, indexed))
+  let tail = body.slice(end + 1).trim()
+  if (keyword === "function") {
+    let outputs = []
+    const ret = tail.search(/(?:^| )returns ?\(/)
+    if (ret >= 0) {
+      const o = tail.indexOf("(", ret), c = close(tail, o)
+      outputs = split(tail.slice(o + 1, c)).map((p) => param(p, false))
+      tail = tail.slice(0, ret).trim()
+    }
+    const words = tail ? tail.split(" ") : []
+    if (words.some((w) => !MUTABILITY.includes(w) && w !== "external" && w !== "public")) throw new Error(`Unexpected modifier in "${source}"`)
+    return { type: "function", name, stateMutability: words.find((w) => MUTABILITY.includes(w)) ?? "nonpayable", inputs: inputs(false), outputs }
+  }
+  if (keyword === "event") return { type: "event", name, inputs: inputs(true), ...(tail === "anonymous" && { anonymous: true }) }
+  if (keyword === "error") return { type: "error", name, inputs: inputs(false) }
+  if (keyword === "constructor") return { type: "constructor", stateMutability: tail.includes("payable") ? "payable" : "nonpayable", inputs: inputs(false) }
+  if (keyword === "fallback" || keyword === "receive") return keyword === "receive" ? { type: "receive", stateMutability: "payable" } : { type: "fallback", stateMutability: tail.includes("payable") ? "payable" : "nonpayable" }
+  throw new Error(`Unknown signature kind "${keyword}"`)
+}
+
+/** The `abi` loader: inline signatures (one per line or `;`), or a JSON ABI file named by `abi X from "./x.json"`. */
+export async function abi(input) {
+  if (input.path !== undefined) {
+    const { readFile } = await import("node:fs/promises")
+    const parsed = JSON.parse(await readFile(input.path, "utf8")), items = Array.isArray(parsed) ? parsed : parsed?.abi
+    if (!Array.isArray(items)) return { value: null, diagnostics: [{ category: "error", code: "ABI", text: `${input.path} is not a JSON ABI (an array, or an object with an abi array).` }] }
+    return { value: { abi: items }, inputs: [input.path] }
+  }
+  const items = [], diagnostics = []
+  input.text.split("\n").forEach((line, i) => {
+    for (const piece of splitTrailingComment(line)[0].split(";")) {
+      const text = piece.trim()
+      if (!text) continue
+      try {
+        items.push(signature(text))
+      } catch {
+        diagnostics.push({ line: i + 1, column: line.indexOf(text) + 1, category: "error", code: "ABI", text: `Not an ABI signature: ${text}. Write it like: function balanceOf(address owner) view returns (uint256)` })
+      }
+    }
+  })
+  return { value: diagnostics.length ? null : { abi: items }, diagnostics }
+}
+
+export default { literals: { checksum }, loaders: { solidity, vyper, abi } }

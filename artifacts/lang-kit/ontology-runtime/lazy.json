@@ -1,0 +1,78 @@
+{
+  "test": "packages/lang-ontology/test/ontology-lazy.test.mjs",
+  "program": "packages/lang-ontology/test/fixtures/lazy/ledger.vibe (hand-written in the shape of the lazy emission of design 5.6)",
+  "evaluationCounts": {
+    "whenMade": {
+      "balance": 0,
+      "supply": 0,
+      "treasury": 0,
+      "transfers": 0
+    },
+    "afterAskingSupplyTwice": {
+      "balance": 0,
+      "supply": 1,
+      "treasury": 0,
+      "transfers": 0
+    },
+    "atTheEnd": {
+      "balance": 1,
+      "supply": 1,
+      "treasury": 1,
+      "transfers": 1
+    }
+  },
+  "linkResolved": {
+    "type": "Holder",
+    "key": "0xa1",
+    "balance": "700"
+  },
+  "requireFailedBeforeBody": {
+    "zero": "RequireFailed amount > 0n: amount must be positive",
+    "tooMuch": "RequireFailed amount <= (try self.supply): a payment is at most the supply",
+    "transfersAfterFailures": 0
+  },
+  "paidThroughActionContext": "0xcontext paid 30 to 0xb2",
+  "output": {
+    "untouched": {
+      "balance": 0,
+      "supply": 0,
+      "treasury": 0,
+      "transfers": 0
+    },
+    "supply": "1000",
+    "again": "1000",
+    "afterSupply": {
+      "balance": 0,
+      "supply": 1,
+      "treasury": 0,
+      "transfers": 0
+    },
+    "link": {
+      "type": "Holder",
+      "key": "0xa1",
+      "balance": "700"
+    },
+    "reference": {
+      "$type": "CoinToken",
+      "$key": "0xc0"
+    },
+    "zero": "RequireFailed amount > 0n: amount must be positive",
+    "tooMuch": "RequireFailed amount <= (try self.supply): a payment is at most the supply",
+    "transfersAfterFailures": 0,
+    "paid": "0xcontext paid 30 to 0xb2",
+    "after": {
+      "balance": 1,
+      "supply": 1,
+      "treasury": 1,
+      "transfers": 1
+    },
+    "names": {
+      "properties": [
+        "supply"
+      ],
+      "links": [
+        "treasury"
+      ]
+    }
+  }
+}

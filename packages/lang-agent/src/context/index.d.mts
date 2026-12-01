@@ -13,3 +13,5 @@ export function contextSlice(loaded: LoadedLanguage, options: { readonly focus: 
  * (`{`, `=>` or `=`), whitespace collapsed. Returns [] when `runtime.dev` is not set or the file is missing.
  */
 export function runtimeSignatures(loaded: LoadedLanguage): Promise<ReadonlyArray<{ readonly name: string; readonly file: string; readonly text: string }>>
+/** runtimeSignatures plus `reason` when some or all of them could not be read (runtime.dev unset or missing, `--estree` failed); the slice prints it as its last line. Never rejects. */
+export function signatureSource(loaded: LoadedLanguage): Promise<{ readonly signatures: ReadonlyArray<{ readonly name: string; readonly file: string; readonly text: string }>; readonly reason?: string }>

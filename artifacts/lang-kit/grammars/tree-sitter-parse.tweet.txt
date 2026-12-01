@@ -1,0 +1,221 @@
+# tree-sitter 0.27.2; grammar from the tree-sitter generator of vibelang-lang-grammar (generated/tree-sitter/**)
+
+$ tree-sitter generate
+exit 0
+
+$ tree-sitter build -o <tmp>/parser.so .
+exit 0
+
+$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name tweet_fixture packages/lang-cli/test/fixtures/tweet/examples/launch-thread.tweet
+exit 0, ERROR/MISSING nodes: 0
+(source_file [0, 0] - [41, 0]
+  (comment [0, 0] - [0, 72])
+  (comment [1, 0] - [1, 76])
+  (comment [2, 0] - [2, 36])
+  (comment [3, 0] - [3, 2])
+  (comment [4, 0] - [4, 58])
+  (comment [5, 0] - [5, 30])
+  (voice [7, 0] - [14, 1]
+    (keyword [7, 0] - [7, 6])
+    name: (name [7, 6] - [7, 10])
+    body: (voice_body [7, 11] - [14, 1]
+      (voice_handle [8, 2] - [8, 18]
+        (key [8, 2] - [8, 8])
+        (string [8, 9] - [8, 18]))
+      (voice_about [9, 2] - [9, 73]
+        (key [9, 2] - [9, 7])
+        (string [9, 8] - [9, 73]))
+      (voice_soundslike [10, 2] - [10, 76]
+        (key [10, 2] - [10, 13])
+        (string [10, 14] - [10, 76]))
+      (voice_never [11, 2] - [11, 68]
+        (key [11, 2] - [11, 7])
+        (string [11, 8] - [11, 18])
+        (string [11, 20] - [11, 27])
+        (string [11, 29] - [11, 46])
+        (string [11, 48] - [11, 68]))
+      (voice_examples [12, 2] - [12, 106]
+        (key [12, 2] - [12, 9])
+        (string [12, 10] - [12, 106]))
+      (voice_examples [13, 2] - [13, 90]
+        (key [13, 2] - [13, 9])
+        (string [13, 10] - [13, 90]))))
+  (thought [16, 0] - [19, 1]
+    (keyword [16, 0] - [16, 8])
+    name: (name [16, 8] - [16, 14])
+    body: (thought_body [16, 14] - [19, 1]
+      (thought_text [17, 2] - [17, 273]
+        (string [17, 2] - [17, 273]))
+      (thought_context [18, 2] - [18, 125]
+        (key [18, 2] - [18, 9])
+        (string [18, 10] - [18, 125]))))
+  (rubric [21, 0] - [27, 1]
+    (keyword [21, 0] - [21, 7])
+    name: (name [21, 7] - [21, 13])
+    body: (rubric_body [21, 14] - [27, 1]
+      (rubric_gates [22, 2] - [22, 18]
+        (enum_value [22, 2] - [22, 13])
+        (operator [22, 14] - [22, 16])
+        (number [22, 17] - [22, 18]))
+      (rubric_gates [23, 2] - [23, 11]
+        (enum_value [23, 2] - [23, 6])
+        (operator [23, 7] - [23, 9])
+        (number [23, 10] - [23, 11]))
+      (rubric_gates [24, 2] - [24, 12]
+        (enum_value [24, 2] - [24, 7])
+        (operator [24, 8] - [24, 10])
+        (number [24, 11] - [24, 12]))
+      (rubric_gates [25, 2] - [25, 11]
+        (enum_value [25, 2] - [25, 6])
+        (operator [25, 7] - [25, 9])
+        (number [25, 10] - [25, 11]))
+      (rubric_gates [26, 2] - [26, 14]
+        (enum_value [26, 2] - [26, 9])
+        (operator [26, 10] - [26, 12])
+        (number [26, 13] - [26, 14]))))
+  (tweet [29, 0] - [35, 1]
+    (keyword [29, 0] - [29, 7])
+    name: (name [29, 7] - [29, 19])
+    (key [29, 20] - [29, 24])
+    from: (name [29, 25] - [29, 31])
+    body: (tweet_body [29, 32] - [35, 1]
+      (tweet_voice [30, 2] - [30, 12]
+        (key [30, 2] - [30, 7])
+        (name [30, 8] - [30, 12]))
+      (tweet_posts [31, 2] - [31, 9]
+        (key [31, 2] - [31, 7])
+        (number [31, 8] - [31, 9]))
+      (tweet_variants [32, 2] - [32, 12]
+        (key [32, 2] - [32, 10])
+        (number [32, 11] - [32, 12]))
+      (tweet_rubric [33, 2] - [33, 15]
+        (key [33, 2] - [33, 8])
+        (name [33, 9] - [33, 15]))
+      (tweet_search [34, 2] - [34, 10]
+        (key [34, 2] - [34, 8])
+        (enum_value [34, 9] - [34, 10]))))
+  (schedule [37, 0] - [40, 1]
+    (keyword [37, 0] - [37, 9])
+    name: (name [37, 9] - [37, 22])
+    body: (schedule_body [37, 23] - [40, 1]
+      (schedule_spec [38, 2] - [38, 19]
+        (key [38, 2] - [38, 6])
+        (name [38, 7] - [38, 19]))
+      (schedule_at [39, 2] - [39, 43]
+        (key [39, 2] - [39, 4])
+        (string [39, 5] - [39, 43])))))
+
+$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name tweet_fixture packages/lang-cli/test/fixtures/tweet/examples/shower-thought.tweet
+exit 0, ERROR/MISSING nodes: 0
+(source_file [0, 0] - [28, 0]
+  (comment [0, 0] - [0, 66])
+  (comment [1, 0] - [1, 2])
+  (comment [2, 0] - [2, 48])
+  (comment [3, 0] - [3, 2])
+  (comment [4, 0] - [4, 72])
+  (comment [5, 0] - [5, 73])
+  (comment [6, 0] - [6, 20])
+  (voice [8, 0] - [16, 1]
+    (keyword [8, 0] - [8, 6])
+    name: (name [8, 6] - [8, 10])
+    body: (voice_body [8, 11] - [16, 1]
+      (voice_handle [9, 2] - [9, 18]
+        (key [9, 2] - [9, 8])
+        (string [9, 9] - [9, 18]))
+      (voice_about [10, 2] - [10, 131]
+        (key [10, 2] - [10, 7])
+        (string [10, 8] - [10, 131]))
+      (voice_soundslike [11, 2] - [11, 76]
+        (key [11, 2] - [11, 13])
+        (string [11, 14] - [11, 76]))
+      (voice_never [12, 2] - [12, 85]
+        (key [12, 2] - [12, 7])
+        (string [12, 8] - [12, 18])
+        (string [12, 20] - [12, 27])
+        (string [12, 29] - [12, 46])
+        (string [12, 48] - [12, 68])
+        (string [12, 70] - [12, 85]))
+      (voice_examples [13, 2] - [13, 106]
+        (key [13, 2] - [13, 9])
+        (string [13, 10] - [13, 106]))
+      (voice_examples [14, 2] - [14, 90]
+        (key [14, 2] - [14, 9])
+        (string [14, 10] - [14, 90]))
+      (voice_examples [15, 2] - [15, 101]
+        (key [15, 2] - [15, 9])
+        (string [15, 10] - [15, 101]))))
+  (thought [18, 0] - [21, 1]
+    (keyword [18, 0] - [18, 8])
+    name: (name [18, 8] - [18, 15])
+    body: (thought_body [18, 15] - [21, 1]
+      (thought_text [19, 2] - [19, 84]
+        (string [19, 2] - [19, 84]))
+      (thought_context [20, 2] - [20, 97]
+        (key [20, 2] - [20, 9])
+        (string [20, 10] - [20, 97]))))
+  (tweet [23, 0] - [27, 1]
+    (keyword [23, 0] - [23, 6])
+    name: (name [23, 6] - [23, 18])
+    (key [23, 19] - [23, 23])
+    from: (name [23, 24] - [23, 31])
+    body: (tweet_body [23, 32] - [27, 1]
+      (tweet_voice [24, 2] - [24, 12]
+        (key [24, 2] - [24, 7])
+        (name [24, 8] - [24, 12]))
+      (tweet_max [25, 2] - [25, 9]
+        (key [25, 2] - [25, 5])
+        (number [25, 6] - [25, 9]))
+      (tweet_variants [26, 2] - [26, 12]
+        (key [26, 2] - [26, 10])
+        (number [26, 11] - [26, 12])))))
+
+$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name tweet_fixture packages/lang-cli/test/fixtures/tweet/examples/with-main.tweet
+exit 0, ERROR/MISSING nodes: 0
+(source_file [0, 0] - [30, 0]
+  (comment [0, 0] - [0, 79])
+  (comment [1, 0] - [1, 75])
+  (comment [2, 0] - [2, 20])
+  (comment [3, 0] - [3, 2])
+  (comment [4, 0] - [4, 43])
+  (passthrough [6, 0] - [6, 49])
+  (passthrough [7, 0] - [7, 64])
+  (voice [9, 0] - [13, 1]
+    (keyword [9, 0] - [9, 6])
+    name: (name [9, 6] - [9, 11])
+    body: (voice_body [9, 12] - [13, 1]
+      (voice_about [10, 2] - [10, 89]
+        (key [10, 2] - [10, 7])
+        (string [10, 8] - [10, 89]))
+      (voice_never [11, 2] - [11, 27]
+        (key [11, 2] - [11, 7])
+        (string [11, 8] - [11, 18])
+        (string [11, 20] - [11, 27]))
+      (voice_examples [12, 2] - [12, 123]
+        (key [12, 2] - [12, 9])
+        (string [12, 10] - [12, 123]))))
+  (tweet [15, 0] - [20, 1]
+    (keyword [15, 0] - [15, 6])
+    name: (name [15, 6] - [15, 17])
+    inline: (string [15, 18] - [15, 76])
+    body: (tweet_body [15, 77] - [20, 1]
+      (tweet_voice [16, 2] - [16, 13]
+        (key [16, 2] - [16, 7])
+        (name [16, 8] - [16, 13]))
+      (tweet_max [17, 2] - [17, 9]
+        (key [17, 2] - [17, 5])
+        (number [17, 6] - [17, 9]))
+      (tweet_variants [18, 2] - [18, 12]
+        (key [18, 2] - [18, 10])
+        (number [18, 11] - [18, 12]))
+      (tweet_model [19, 2] - [19, 18]
+        (key [19, 2] - [19, 7])
+        (string [19, 8] - [19, 18]))))
+  (passthrough [22, 0] - [22, 31])
+  (passthrough [23, 0] - [23, 34])
+  (passthrough [24, 0] - [24, 42])
+  (passthrough [25, 0] - [25, 37])
+  (passthrough [26, 0] - [26, 3])
+  (passthrough [27, 0] - [27, 1])
+  (passthrough [29, 0] - [29, 27]))
+
+examples: 3, ERROR/MISSING nodes in total: 0

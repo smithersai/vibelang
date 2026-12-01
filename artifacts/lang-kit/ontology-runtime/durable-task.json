@@ -1,0 +1,47 @@
+{
+  "status": "full",
+  "test": "packages/lang-ontology/test/ontology-runtime.test.mjs",
+  "program": "packages/lang-ontology/test/fixtures/shopops/desk.vibe (with shop.ops lowered by vibe-lang compile)",
+  "typecheck": {
+    "compiler": "vibelang 0.0.15 (findBinary())",
+    "errors": 0
+  },
+  "route": "action() builds the task with vibelang-runtime's $task (the helper a declared `task` compiles to), which calls Experimental.Durable.task; the compiler accepts `try Refund(subject)` in a workflow only for a value typed as a declared Task (EK5504 otherwise), so the library task is given that type",
+  "output": {
+    "task": {
+      "key": "shopops/refund",
+      "tier": "irreversible",
+      "capabilities": [
+        "net:post:https://api.stripe.com/**"
+      ],
+      "effects": {
+        "reads": [],
+        "writes": [
+          "net:post:https://api.stripe.com/**"
+        ]
+      }
+    },
+    "plan": {
+      "workflow": "Desk",
+      "tasks": [
+        {
+          "key": "shopops/refund",
+          "tier": "irreversible",
+          "tierDeclared": true,
+          "capabilities": [
+            "net:post:https://api.stripe.com/**"
+          ],
+          "effects": {
+            "reads": [],
+            "writes": [
+              "net:post:https://api.stripe.com/**"
+            ]
+          }
+        }
+      ]
+    },
+    "denied": "denied SO2101 SO2102",
+    "allowed": "refunded R2 20 (stripe allowed; disk outside capability ceiling)",
+    "handlerRuns": 1
+  }
+}

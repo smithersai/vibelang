@@ -1,0 +1,3 @@
+customer Ada { email "ada@example.com" }
+order O1 { for Ada; total 40 }
+refund R1 { of O1; amount 55; reason "damaged" }

@@ -1,0 +1,274 @@
+[
+ {
+  "id": "comments-everywhere",
+  "source": "// lead\nvoice A { /* a */ about /* b */ \"x\" // c\n}\n/* multi\nline */\n"
+ },
+ {
+  "id": "semicolons",
+  "source": "voice A { about \"x\";; handle 'h'; }\n"
+ },
+ {
+  "id": "template-string",
+  "source": "voice A {\n  about `line one\nline two`\n}\n"
+ },
+ {
+  "id": "escapes",
+  "source": "voice A { about \"a \\\"q\\\" \\\\ b\"; handle 'it\\'s' }\n"
+ },
+ {
+  "id": "export-indented",
+  "source": "  export voice A {\n about \"x\"\n}\n"
+ },
+ {
+  "id": "crlf",
+  "source": "voice A {\r\n  about \"x\"\r\n}\r\n"
+ },
+ {
+  "id": "rubric-tight-negative",
+  "source": "rubric R { slop<=-1; hook>=1.5 }\n"
+ },
+ {
+  "id": "int-zero-fraction",
+  "source": "tweet T from X { max 280.0; variants 1_000 }\n"
+ },
+ {
+  "id": "thought-shapes",
+  "source": "thought A \"x\"\nthought B { \"y\" }\nthought C \"z\" { context \"c\"; text \"t\"; \"u\" }\n"
+ },
+ {
+  "id": "no-space-before-string",
+  "source": "voice A{about\"x\"}\n"
+ },
+ {
+  "id": "tight-list",
+  "source": "voice A { about \"x\"; never \"a\",\"b\" ,\"c\" }\n"
+ },
+ {
+  "id": "multiword-key",
+  "source": "voice A { about \"x\"\n  sounds \t like \"y\" }\n"
+ },
+ {
+  "id": "inline-tweet",
+  "source": "tweet T \"an inline thought\" { voice V }\n"
+ },
+ {
+  "id": "thread-keyword",
+  "source": "thread T from X {}\n"
+ },
+ {
+  "id": "trailing-comment",
+  "source": "voice A { about \"x\" } // done\n"
+ },
+ {
+  "id": "multiline-comment-in-statement",
+  "source": "voice A { about /*\n*/ \"x\" }\n"
+ },
+ {
+  "id": "duplicate-in-wide-form",
+  "source": "tweet T from X { max 3\n  max 4 }\n"
+ },
+ {
+  "id": "empty-file",
+  "source": ""
+ },
+ {
+  "id": "only-comments",
+  "source": "// one\n/* two */\n\n   // three"
+ },
+ {
+  "id": "bom-indent",
+  "source": "﻿voice A { about \"x\" }\n"
+ },
+ {
+  "id": "glued-negative",
+  "source": "tweet T from X { max-3 }\n"
+ },
+ {
+  "id": "comment-separates-tokens",
+  "source": "tweet T from X { variants/*n*/3 }\n"
+ },
+ {
+  "id": "tabs",
+  "source": "voice\tA\t{\tabout\t\"x\"\t}\n"
+ },
+ {
+  "id": "dollar-names",
+  "source": "voice $A { about \"x\" }\ntweet T from $X { voice $A }\n"
+ },
+ {
+  "id": "no-trailing-newline",
+  "source": "voice A { about \"x\" }"
+ },
+ {
+  "id": "glued-key-number",
+  "source": "tweet T from X { variants3 }\n"
+ },
+ {
+  "id": "number-glued-word",
+  "source": "tweet T from X { variants 3x }\n"
+ },
+ {
+  "id": "fraction-for-int",
+  "source": "tweet T from X { max 2.5 }\n"
+ },
+ {
+  "id": "number-trailing-dot",
+  "source": "tweet T from X { max 2. }\n"
+ },
+ {
+  "id": "unterminated-string",
+  "source": "voice A { about \"x\n\" }\n"
+ },
+ {
+  "id": "template-hole",
+  "source": "voice A { about `a ${b} c` }\n"
+ },
+ {
+  "id": "two-declarations-one-line",
+  "source": "voice A { about \"x\" } voice B { about \"y\" }\n"
+ },
+ {
+  "id": "host-text",
+  "source": "const x = 1\nvoice A { about \"x\" }\n"
+ },
+ {
+  "id": "reserved-name",
+  "source": "voice voice { about \"x\" }\n"
+ },
+ {
+  "id": "reserved-reference",
+  "source": "tweet T from tweet {}\n"
+ },
+ {
+  "id": "unclosed-body",
+  "source": "voice A { about \"x\"\n"
+ },
+ {
+  "id": "brace-on-next-line",
+  "source": "voice A\n{ about \"x\" }\n"
+ },
+ {
+  "id": "comment-in-header",
+  "source": "voice A /* c */ { about \"x\" }\n"
+ },
+ {
+  "id": "missing-required",
+  "source": "voice A { handle \"h\" }\n"
+ },
+ {
+  "id": "duplicate-in-exact-form",
+  "source": "voice A { about \"x\"; about \"y\" }\n"
+ },
+ {
+  "id": "thought-without-text",
+  "source": "thought A\n"
+ },
+ {
+  "id": "thought-stray-word",
+  "source": "thought A x\n"
+ },
+ {
+  "id": "tweet-without-thought",
+  "source": "tweet T { voice V }\n"
+ },
+ {
+  "id": "list-trailing-comma",
+  "source": "voice A { about \"x\"; never \"a\", }\n"
+ },
+ {
+  "id": "enum-outside",
+  "source": "tweet T from X { format huge }\n"
+ },
+ {
+  "id": "bare-less-than",
+  "source": "rubric R { slop < 1 }\n"
+ },
+ {
+  "id": "unterminated-comment-at-end",
+  "source": "voice A { about \"x\" }\n/* never closed"
+ },
+ {
+  "id": "regex-host",
+  "source": "voice A { about \"x\" }\n/re/\n"
+ },
+ {
+  "id": "comment-then-declaration",
+  "source": "/* c */ voice A { about \"x\" }\n"
+ },
+ {
+  "id": "multiline-comment-then-declaration",
+  "source": "/* a\nb */ voice A { about \"x\" }\n"
+ },
+ {
+  "id": "semicolon-after-declaration",
+  "source": "voice A { about \"x\" };\n"
+ },
+ {
+  "id": "key-without-value",
+  "source": "voice A { about }\n"
+ },
+ {
+  "id": "two-values",
+  "source": "voice A { about \"x\" \"y\" }\n"
+ },
+ {
+  "id": "word-for-string",
+  "source": "voice A { about x }\n"
+ },
+ {
+  "id": "number-as-positional",
+  "source": "thought A { 3 }\n"
+ },
+ {
+  "id": "cr-before-brace",
+  "source": "voice A\r{ about \"x\" }\n"
+ },
+ {
+  "id": "schedule-ok",
+  "source": "schedule S { post P; at \"2026-12-02 09:00 UTC\" }\n"
+ },
+ {
+  "id": "schedule-alias-twice",
+  "source": "schedule S { post P; tweet Q; at \"x\" }\n"
+ },
+ {
+  "id": "voice-profile-one",
+  "profile": "form:voice",
+  "source": "// a voice\nvoice A {\n  about \"x\"\n}\n"
+ },
+ {
+  "id": "voice-profile-two",
+  "profile": "form:voice",
+  "source": "voice A { about \"x\" }\nvoice B { about \"y\" }\n"
+ },
+ {
+  "id": "voice-profile-other-form",
+  "profile": "form:voice",
+  "source": "thought A \"x\"\n"
+ },
+ {
+  "id": "voice-profile-reserved",
+  "profile": "form:voice",
+  "source": "voice thought { about \"x\" }\n"
+ },
+ {
+  "id": "scope-known-names",
+  "profile": "forms+scope",
+  "source": "voice Will { about \"x\" }\ntweet T from Parking { voice Will }\nschedule S { post ParkingLines; at \"x\" }\n"
+ },
+ {
+  "id": "scope-unknown-voice",
+  "profile": "forms+scope",
+  "source": "tweet T from Parking { voice Nobody }\n"
+ },
+ {
+  "id": "scope-wrong-type",
+  "profile": "forms+scope",
+  "source": "tweet T from Will {}\n"
+ },
+ {
+  "id": "scope-unscoped-rubric",
+  "profile": "forms+scope",
+  "source": "tweet T from Parking { rubric Strict }\n"
+ }
+]
