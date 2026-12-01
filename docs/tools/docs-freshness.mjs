@@ -96,7 +96,7 @@ export function renderVipTable(ctx) {
     "",
     "# VIPs and the user pages that teach them",
     "",
-    "`bun run docs:check` in `.smithers` fails when this table is stale or an accepted VIP has no user page outside the release notes.",
+    "The docs check (`//:docs-check`) fails when this table is stale or an accepted VIP has no user page outside the release notes.",
     "",
     "| VIP | Title | Status | User pages |",
     "| --- | --- | --- | --- |",
