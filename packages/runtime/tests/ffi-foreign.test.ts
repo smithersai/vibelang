@@ -62,8 +62,21 @@ describe("VIP-81 foreign block lowering", () => {
     const pixelCount = $foreign<(hdr: Uint8Array) => bigint>(lib, "image_pixel_count", ["ptr<ImageHeader>"], "u64", "pure")
     const program = Effect.sync(() => pixelCount(ImageHeader.alloc({ width: 640, height: 480, channels: 3 })))
     expect(await Effect.runPromise(program.pipe(Effect.provide(Capability.allowAll)))).toBe(640n * 480n * 3n)
-    // Once loaded under a capability, the binding is a plain native call.
-    expect(pixelCount(ImageHeader.alloc({ width: 2, height: 2, channels: 1 }))).toBe(4n)
+  })
+
+  test("a pure fn an authorized fiber already loaded stays refused for a caller without Capability.Ffi", async () => {
+    const add = $foreign<(a: number, b: number) => number>(lib, "add_i32", ["i32", "i32"], "i32", "pure")
+    const call = Effect.sync(() => add(40, 2))
+    expect(await Effect.runPromise(call.pipe(Effect.provide(Capability.allowAll)))).toBe(42)
+    // The binding is now cached. A deny-all fiber, a fiber whose policy names
+    // another library, and a call on no fiber at all must still not reach C.
+    for (const policy of [Capability.denyAll, Capability.allowPaths(["*libother*"])]) {
+      const exit = await Effect.runPromiseExit(call.pipe(Effect.provide(policy)))
+      expect(Exit.isFailure(exit)).toBe(true)
+      expect(String(exit)).toContain("EK5801")
+    }
+    expect(() => add(1, 2)).toThrow(FfiLoadError)
+    expect(await Effect.runPromise(call.pipe(Effect.provide(Capability.allowAll)))).toBe(42)
   })
 
   test("a pure fn first called without Capability.Ffi is refused with EK5801", async () => {

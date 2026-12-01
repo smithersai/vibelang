@@ -69,7 +69,7 @@ A `pure fn` is an ordinary synchronous call that returns its result. An `effect 
 
 An `effect fn` may declare one error class after `!`. The native function then takes one more trailing argument, a pointer to `{ int32_t code; const uint8_t* msg_ptr; size_t msg_len; }`. When it sets a non-zero `code`, the call fails with that class, built from `{ code, message }`.
 
-`Capability.allowAll`, `Capability.denyAll` and `Capability.allowPaths(globs)` are layers. Without a grant the library never loads and the call fails with code `5801`. A `pure fn` has no requirement to carry the capability, so its library loads under the capability of the Effect it is first called in.
+`Capability.allowAll`, `Capability.denyAll` and `Capability.allowPaths(globs)` are layers. Without a grant the library never loads and the call fails with code `5801`. A `pure fn` has no requirement to carry the capability, so every call checks the capability of the Effect it runs in. A library another fiber already loaded gives a caller without a grant no access.
 
 ## What the compiler checks
 

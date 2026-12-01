@@ -140,14 +140,14 @@ export const createNodeBridge = (ffi: NodeFfiModule): VibeFfiBridge => {
     ptr: (p, off = 0) => Number(ffi.getUint64(address(p), off))
   }
   // A callback belongs to a library in node:ffi. Callbacks made before any
-  // library is open have nowhere to live, so the bridge remembers the last one.
-  let host: NodeLibrary | undefined
+  // library is open have nowhere to live, so the bridge keeps every open
+  // library, oldest first, and a callback lives in the newest one still open.
+  const live: Array<NodeLibrary> = []
   return {
     name: "node:ffi",
     dlopen: (path: string, symbols: FfiSymbolMap): RawLibraryHandle => {
       const defs = Object.entries(symbols)
       const opened = ffi.dlopen(path, Object.fromEntries(defs.map(([name, def]) => [name, signature(def)])))
-      host = opened.lib
       const wrapped: Record<string, (...args: ReadonlyArray<unknown>) => unknown> = {}
       for (const [name, def] of defs) {
         const native = opened.functions[name]
@@ -157,16 +157,18 @@ export const createNodeBridge = (ffi: NodeFfiModule): VibeFfiBridge => {
         }
         wrapped[name] = (...callArgs) => unmarshal(ffi, def.returns, native(...marshal(name, def, callArgs)))
       }
+      live.push(opened.lib)
       return {
         symbols: wrapped,
         close: () => {
-          if (host === opened.lib) host = undefined
+          const index = live.indexOf(opened.lib)
+          if (index >= 0) live.splice(index, 1)
           opened.lib.close()
         }
       }
     },
     callback: (def: FfiSymbolDef, fn: (...args: Array<unknown>) => unknown): RawCallbackHandle => {
-      const owner = host
+      const owner = live[live.length - 1]
       if (owner === undefined) throw new Error("node:ffi makes a callback through an open library: open one with FFI.dlopen first")
       const pointer = owner.registerCallback(signature(def), fn)
       return { ptr: Number(pointer), close: () => owner.unregisterCallback(pointer) }

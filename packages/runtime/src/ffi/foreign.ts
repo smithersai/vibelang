@@ -70,13 +70,14 @@ const denied = (path: string, symbol: string): FfiLoadError =>
     path,
     reason: "capability-denied",
     code: "EK5801",
-    message: `Foreign function "${symbol}" of "${path}" needs Capability.Ffi where it is first called (EK5801)`
+    message: `Foreign function "${symbol}" of "${path}" needs Capability.Ffi where it is called (EK5801)`
   })
 
 // A `pure fn` is a plain synchronous call, so it has no requirement channel
-// to carry Capability.Ffi. The library load reads the capability from the
-// fiber the call runs on, and is refused where there is none.
-const authorizePureLoad = (path: string, symbol: string): void => {
+// to carry Capability.Ffi. Every call reads the capability from the fiber it
+// runs on, and is refused where there is none: a binding one fiber loaded
+// gives no authority to another.
+const authorizePureCall = (path: string, symbol: string): void => {
   const fiber = Fiber.getCurrent()
   const capability = fiber === undefined ? undefined : Context.getOrUndefined(fiber.context, FfiCapability)
   if (capability === undefined || !capability.allows(path)) throw denied(path, symbol)
@@ -145,7 +146,8 @@ export const $foreign = <T>(
   }
   if (mode === "pure") {
     const pure: Native = (...callArgs) => {
-      if (native === undefined) authorizePureLoad(target(), symbol)
+      // Only symbol resolution is cached. The caller is checked every time.
+      authorizePureCall(target(), symbol)
       return bind()(...callArgs)
     }
     return pure as T
