@@ -73,7 +73,15 @@ export const semantic = (
   const vectors = new Map<string, ReadonlyArray<number>>()
   const embed = (texts: ReadonlyArray<string>) =>
     Effect.gen(function*() {
-      const missing = [...new Set(texts.filter((text) => !vectors.has(text)))]
+      // This call's own vectors. A cache hit is copied here before the first
+      // request, so another recall evicting it meanwhile takes nothing away.
+      const mine = new Map<string, ReadonlyArray<number>>()
+      const missing: Array<string> = []
+      for (const text of new Set(texts)) {
+        const cached = vectors.get(text)
+        if (cached === undefined) missing.push(text)
+        else mine.set(text, cached)
+      }
       for (let start = 0; start < missing.length; start += batch) {
         const slice = missing.slice(start, start + batch)
         const response = yield* Effect.mapError(model.embedMany(slice), (cause) =>
@@ -81,15 +89,17 @@ export const semantic = (
         if (response.embeddings.length !== slice.length) {
           return yield* Effect.fail(fail("embedding_unavailable", "the embedding model answered with the wrong number of vectors"))
         }
-        slice.forEach((text, index) => vectors.set(text, response.embeddings[index]!.vector))
+        slice.forEach((text, index) => {
+          mine.set(text, response.embeddings[index]!.vector)
+          vectors.set(text, response.embeddings[index]!.vector)
+        })
       }
-      const found = texts.map((text) => vectors.get(text)!)
-      // Oldest first out, once every vector this call needs has been read.
+      // Oldest first out.
       for (const key of vectors.keys()) {
         if (vectors.size <= maxCached) break
         vectors.delete(key)
       }
-      return found
+      return texts.map((text) => mine.get(text)!)
     })
   return ({ banks, query }, store) =>
     Effect.gen(function*() {
