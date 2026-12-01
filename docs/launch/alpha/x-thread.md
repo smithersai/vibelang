@@ -34,7 +34,7 @@ That work goes in a task.
 
 **5**
 
-Errors are typed. `error` declares a failure, `throw` raises it, and the compiler puts every failure a function can produce in its type.
+Errors are typed. `error` declares a failure, `throw` raises it, and the compiler puts the expected failures a function can raise in its type.
 
 Leave a case out of a `match` and the compiler names it.
 

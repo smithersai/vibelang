@@ -100,7 +100,7 @@ export workflow Release {
 }
 ```
 
-Start a run, answer the question from anywhere that knows the run's id, and read the result:
+Start a run, answer the question and read the result in one process:
 
 ```vibe
 effect function asked(run: string) {
@@ -119,11 +119,11 @@ effect function main() {
 await runPromise(main())
 ```
 
-The program prints `build-42: deployed`. `Experimental.Durable.memory` keeps runs in the process. `Experimental.Durable.layerSql` keeps them in a database: a run that crashes resumes where it stopped, and a finished step never runs twice. A run also parks on a durable timer or a typed signal. [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) covers both declarations, and they are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json`.
+The program prints `build-42: deployed`. `Experimental.Durable.memory` keeps runs in the process that started them: when it stops, its runs are gone, and no other process can answer them. `Experimental.Durable.layerSql` keeps runs in a database: there, a run that crashes resumes where it stopped, and a finished step never runs twice. A run also parks on a durable timer or a typed signal. [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) covers both declarations, and they are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json`.
 
 ### Typed errors and structured concurrency
 
-`error` declares a failure and `throw` raises it. The compiler infers every failure a function can produce and puts it in the function's type, so a caller sees what it must handle; leave a variant out of a `match` and the compiler reports the missing case. `try.all`, `try.race`, `fork` and `for concurrent` run work in parallel, and a forked child is interrupted when its parent ends. [Expected errors](/error-management/014-expected-errors) and [Basic concurrency](/concurrency/007-basic-concurrency) show each form with its output.
+`error` declares a failure and `throw` raises it. The compiler infers the expected failures a function can raise and puts them in the function's type, so a caller sees what it must handle. An exception thrown inside imported TypeScript is not an expected failure: wrap the call with `Effect.try` to make it one. Leave a variant out of a `match` and the compiler reports the missing case. `try.all`, `try.race`, `fork` and `for concurrent` run work in parallel, and a forked child is interrupted when its parent ends. [Expected errors](/error-management/014-expected-errors) and [Basic concurrency](/concurrency/007-basic-concurrency) show each form with its output.
 
 ### Built for coding agents
 
@@ -133,7 +133,7 @@ The `vibelang` package ships its own agent skill: every form, rule and idiom in 
 - **Secrets.** With `Experimental.Secrets`, a step holds a placeholder. The value enters only an HTTPS request to the host the secret is bound to.
 - **Evals.** `vibe eval` finds `*.eval.vibe` files, scores them against a committed baseline and exits with status 1 when a gate fails ([Evals and scorers](/vibelang-features/118-experimental-platform-apis#evals-and-scorers)).
 
-[Why we trust VibeLang works](/trust) lists the evidence behind these claims.
+[Why we trust VibeLang works](https://vibelang.sh/trust) lists the evidence behind these claims.
 
 ## Effect underneath
 
