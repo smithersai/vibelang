@@ -1,3 +1,4 @@
+// expect-result: {"checked":true}
 export schema Order {
   readonly id: number
   readonly label: string
@@ -29,4 +30,8 @@ export effect function touch() {
   try ShopDb.sql`UPDATE orders SET label = REPLACE(label, 'a', 'b'), id = ABS(id) + 1`
   try ShopDb.sql`UPDATE orders SET label = '2024-01-01'::date`
   return 1
+}
+// The statements above are checked at compile time; nothing runs them.
+export effect function main() {
+  return { checked: true }
 }
