@@ -1,0 +1,21 @@
+// expect: TS2322
+// `x IN (SELECT c ...)` is NULL when x is not among the rows and one of them
+// is NULL, so over a nullable column the result is `boolean | null`.
+export schema Note {
+  readonly id: number
+  readonly parentId: number | null
+}
+
+export schema database AppDb (dialect: "sqlite") {
+  table notes: Note {
+    primary key (id)
+  }
+}
+
+export effect function run() {
+  const row = try AppDb.sql.oneOrFail`SELECT id IN (SELECT parentId FROM notes) AS matched FROM notes`
+  const overNonNull = try AppDb.sql.oneOrFail`SELECT id IN (SELECT id FROM notes) AS matched FROM notes`
+  const fine: boolean = overNonNull.matched
+  const matched: boolean = row.matched
+  return [fine, matched]
+}

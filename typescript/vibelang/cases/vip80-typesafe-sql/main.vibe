@@ -1,6 +1,7 @@
-// expect-result: {"insertedId":"n_1","matchedAuthor":"Ada","orphanAuthor":null,"orphanFallback":"anon","count":1,"sumScore":10,"foundOne":true,"missingOne":true,"updatedTitle":"Updated","cteCount":1,"deletedId":"n_2","hostileStoredVerbatim":true,"notesAfterAttack":2,"hostileReachedSqlText":false,"hostileStatementPlaceholders":5,"hostileStatementParams":5,"listedIds":["n_1","n_3"],"runtimeTypes":["string","number","number","string","object"],"booleans":{"oneOrFail":[true,false,null,true],"one":false,"all":[false,true],"comparesAsTrue":true}}
+// expect-result: {"insertedId":"n_1","matchedAuthor":"Ada","orphanAuthor":null,"orphanFallback":"anon","count":1,"sumScore":10,"foundOne":true,"missingOne":true,"updatedTitle":"Updated","cteCount":1,"deletedId":"n_2","hostileStoredVerbatim":true,"notesAfterAttack":2,"hostileReachedSqlText":false,"hostileStatementPlaceholders":5,"hostileStatementParams":5,"listedIds":["n_1","n_3"],"runtimeTypes":["string","number","number","string","object"],"booleans":{"oneOrFail":[true,false,null,true],"one":false,"all":[false,true],"comparesAsTrue":true,"throughImportedTag":[false,true]},"statsKeys":["total","sumScore"],"inSubqueryOverNull":null}
 import * as Option from "effect/Option"
 import { executed, makeInMemorySqliteLayer } from "./sqlite-driver.js"
+import { archivedThroughImportedTag } from "./imported-tag.js"
 
 export schema NoteId = brand string
 export schema UserId = brand string
@@ -29,6 +30,9 @@ export schema database AppDb (dialect: "sqlite", naming: "snake_case") {
     primary key (id)
   }
 }
+
+// A tag is a value: another module may import it and write queries with it.
+export const query = AppDb.sql
 
 export effect function runQueries() {
   const u1 = UserId.make("u_1")
@@ -102,6 +106,13 @@ export effect function runQueries() {
   const listed = try AppDb.sql`
     SELECT id, archived FROM notes WHERE id IN ${AppDb.sql.in([n1, n3, nMissing])} ORDER BY id ASC
   `
+  // n_1 is not archived and the pinned values are NULL and true: `false IN
+  // (NULL, true)` is NULL in SQL, so the column is `boolean | null`.
+  const inSubquery = try AppDb.sql.oneOrFail`
+    SELECT archived IN (SELECT pinned FROM notes) AS matched FROM notes WHERE id = ${n1}
+  `
+  const matched: boolean | null = inSubquery.matched
+  const throughImportedTag = try archivedThroughImportedTag()
   const hostileStatement = executed.find((statement) => statement.params.includes(hostile))
 
   const matchedAuthor: string | null = joined[0]!.authorName
@@ -139,7 +150,11 @@ export effect function runQueries() {
       one: Option.isSome(maybeFound) ? maybeFound.value.archived : null,
       all: listed.map((row) => row.archived),
       comparesAsTrue: stored.archived === true,
+      throughImportedTag,
     },
+    // The row's keys are the names the checker gave: every computed column is named with AS.
+    statsKeys: Object.keys(stats),
+    inSubqueryOverNull: matched,
   }
 }
 
