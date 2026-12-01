@@ -94,6 +94,10 @@ export const sidebar = [
         "link": "/setup/source-maps"
       },
       {
+        "text": "Docs freshness",
+        "link": "/setup/docs-freshness"
+      },
+      {
         "text": "Start a project",
         "collapsed": false,
         "items": [

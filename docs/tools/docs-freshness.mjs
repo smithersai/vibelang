@@ -298,6 +298,42 @@ function checkLinks(ctx) {
 }
 
 // ---------------------------------------------------------------------------
+// Links into the published site, and the skill's page paths
+
+// The site build writes these from the pages (docs/tools/markdown.ts).
+const buildArtifacts = new Set(["llms.txt", "llms-full.txt"])
+
+const sitePage = (ctx, path) => buildArtifacts.has(path) || path === "" ||
+  [".mdx", ".md", "/index.mdx"].some(suffix => ctx.exists(`site/src/pages/${path}${suffix}`)) || ctx.exists(`site/public/${path}`)
+
+function checkSiteUrls(ctx) {
+  const pages = [
+    "README.md", "CONTRIBUTING.md", "docs/user/llms-essentials.md", "packages/compiler/skills/vibelang/SKILL.md",
+    ...ctx.list("packages", "README.md").filter(path => /^packages\/[^/]+\/README\.md$/.test(path)),
+    ...ctx.list("docs/user/src", ".md"), ...ctx.list("docs/design/src", ".md")
+  ].filter(ctx.exists)
+  const problems = []
+  for (const path of pages) {
+    for (const [, raw] of ctx.read(path).matchAll(/https:\/\/vibelang\.sh\/([A-Za-z0-9_./-]*)/g)) {
+      const page = raw.replace(/[.]$/, "").replace(/\/$/, "").replace(/\.md$/, "")
+      if (!sitePage(ctx, page)) problems.push(`${path}: https://vibelang.sh/${page} names no site page`)
+    }
+  }
+  return problems
+}
+
+// SKILL.md's Idioms name pages as `section/page` under https://vibelang.sh/.
+function checkSkillPaths(ctx) {
+  const skill = "packages/compiler/skills/vibelang/SKILL.md"
+  const idioms = ctx.read(skill).split("\n## Idioms\n")[1]
+  if (idioms === undefined) return [`${skill}: no "## Idioms" section`]
+  return [...idioms.matchAll(/`([a-z0-9-]+\/[a-z0-9-]+)(?:#[a-z0-9-]+)?`/g)]
+    .map(match => match[1])
+    .filter(page => !ctx.exists(`docs/user/src/${page}.md`))
+    .map(page => `${skill}: \`${page}\` names no page docs/user/src/${page}.md`)
+}
+
+// ---------------------------------------------------------------------------
 // Versions and counts quoted in prose
 
 const versionPages = ctx => [
@@ -365,6 +401,8 @@ export const checks = [
   { id: "cli-config", drift: "a compiler command or configuration key no user page shows", run: checkCliAndConfig },
   { id: "readme-install", drift: "a README install command that names a missing flag, script or file", run: checkReadmeInstall },
   { id: "relative-links", drift: "a broken relative link", run: checkLinks },
+  { id: "site-urls", drift: "a https://vibelang.sh link to a page the site does not have", run: checkSiteUrls },
+  { id: "skill-paths", drift: "a page path in SKILL.md that no longer exists", run: checkSkillPaths },
   { id: "versions", drift: "a stale VibeLang version quoted in prose", run: checkVersions },
   { id: "counts", drift: "a stale count quoted in prose", run: checkCounts }
 ]
@@ -402,7 +440,7 @@ function main(argv) {
   const only = onlyIndex >= 0 ? argv[onlyIndex + 1].split(",") : undefined
   let failed = 0
   for (const { id, problems, known } of runChecks(ctx, only)) {
-    for (const entry of known) console.log(`docs-freshness ${id}: known drift for the ${entry.owner}: ${entry.problem}`)
+    for (const entry of known) console.log(`docs-freshness ${id}: known drift (${entry.owner}): ${entry.problem}`)
     for (const problem of problems) console.error(`docs-freshness ${id}: ${problem}`)
     failed += problems.length
   }
