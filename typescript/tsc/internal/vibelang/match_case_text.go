@@ -117,33 +117,31 @@ func matchSubjectText(c *checker.Checker, declared *checker.Type, call *ast.Node
 	return matchCasesText(c, declared, call)
 }
 
-// armMatchesNoCase reports whether arm, an object pattern, tests a property
-// against a literal that no member of domain has there, a mistyped case:
+// armMistypedKeys returns the keys of the properties that arm, an object
+// pattern, tests against a literal that no member of domain has there, a
+// mistyped case, and nil when it tests none:
 //
 //	match (s) { when { status: "a" }: 1; when { status: "bb" }: 2; }   // "bb" is no status
 //
 // TypeScript reports that comparison (TS2367). It reports none against null
 // or undefined, nor for a signed zero, which is no === test, so those
-// literals are not counted here.
-func armMatchesNoCase(c *checker.Checker, arm parser.MatchMemberArm, domain *checker.Type) bool {
-	if len(arm.Alternatives) != 0 {
-		for _, alternative := range arm.Alternatives {
-			if !armMatchesNoCase(c, alternative, domain) {
-				return false
-			}
+// literals are not counted here. An or pattern is mistyped when each of its
+// alternatives is.
+func armMistypedKeys(c *checker.Checker, arm parser.MatchMemberArm, domain *checker.Type) []string {
+	var keys []string
+	for _, alternative := range arm.Alternatives {
+		mistyped := armMistypedKeys(c, alternative, domain)
+		if mistyped == nil {
+			return nil
 		}
-		return true
+		keys = append(keys, mistyped...)
+	}
+	if len(arm.Alternatives) != 0 {
+		return keys
 	}
 	for _, property := range arm.Properties {
-		value := property.Value
-		if value == nil && property.Pattern != nil {
-			value = property.Pattern.Value
-		}
-		if value == nil || property.Computed || parser.IsSignedNumberZero(value) {
-			continue
-		}
-		written := c.GetTypeAtLocation(value)
-		if written == nil || written.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0 || !isLiteralTagType(written) {
+		written := armLiteralTest(c, property)
+		if written == nil || written.Flags()&(checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0 || parser.IsSignedNumberZero(armTestValue(property)) {
 			continue
 		}
 		declares, admits := false, false
@@ -156,29 +154,97 @@ func armMatchesNoCase(c *checker.Checker, arm parser.MatchMemberArm, domain *che
 			admits = admits || !isLiteralTagType(field) || c.IsTypeAssignableTo(written, field)
 		}
 		if declares && !admits {
-			return true
+			keys = append(keys, property.Key.Text())
 		}
 	}
-	return false
+	return keys
 }
 
-// mistypedArmsStandFor reports whether the match that call, a $noMatch call,
-// ends has at least as many arms that match no case of domain
-// (armMatchesNoCase) as it leaves cases. Each case left then has a mistyped
-// arm that was meant to cover it: EK4701 beside TS2367 would name that case
-// as if no arm stood for it, so the match reports the comparisons alone
-// (#691). A case beyond those has no arm at all and stays EK4701:
+// armTestValue returns the expression property's pattern compares with, or nil.
+func armTestValue(property parser.MatchMemberProperty) *ast.Node {
+	if property.Value == nil && property.Pattern != nil {
+		return property.Pattern.Value
+	}
+	return property.Value
+}
+
+// armLiteralTest returns the type of the one literal that property's pattern
+// compares a written key with, or nil when it compares with none.
+func armLiteralTest(c *checker.Checker, property parser.MatchMemberProperty) *checker.Type {
+	value := armTestValue(property)
+	if value == nil || property.Computed {
+		return nil
+	}
+	written := c.GetTypeAtLocation(value)
+	if written == nil || written.Flags()&checker.TypeFlagsUnion != 0 || !isLiteralTagType(written) {
+		return nil
+	}
+	return written
+}
+
+// mistypedArmsStandFor reports whether the arms of the match that call, a
+// $noMatch call, ends that match no case of domain (armMistypedKeys) stand
+// for every case in left, count cases in all. A mistyped arm stands for a
+// case when no arm tests the case's own value of the key it mistypes: the
+// arm was meant to cover that case, EK4701 beside TS2367 would name the case
+// as if no arm stood for it, and the match reports the comparisons alone
+// (#691). A case with no such arm stays EK4701, and so does every case when
+// the match leaves more cases than it has mistyped arms:
 //
 //	type S = { status: "a" } | { status: "b" } | { status: "c" }
 //	match (s) { when { status: "a" }: 1; when { status: "bb" }: 2; }   // TS2367, and EK4701 for b and c
-func mistypedArmsStandFor(c *checker.Checker, call *ast.Node, domain *checker.Type, left int) bool {
+//
+//	type S = { status: "a"; mode: "m1" | "m2" } | { status: "b" }
+//	match (s) { when { status: "a", mode: "m1" }: 1; when { status: "b" }: 2; when { status: "bb" }: 3; }
+//	// TS2367, and EK4701 for m2: arms test the status of that case, "a"
+func mistypedArmsStandFor(c *checker.Checker, call *ast.Node, domain *checker.Type, left []*checker.Type, count int) bool {
+	arms := parser.MatchMemberArms(call)
 	mistyped := 0
-	for _, arm := range parser.MatchMemberArms(call) {
-		if armMatchesNoCase(c, arm, domain) || arm.Advisory != nil && armMatchesNoCase(c, *arm.Advisory, domain) {
+	var keys []string
+	for _, arm := range arms {
+		found := armMistypedKeys(c, arm, domain)
+		if found == nil && arm.Advisory != nil {
+			found = armMistypedKeys(c, *arm.Advisory, domain)
+		}
+		if found != nil {
 			mistyped++
+			keys = append(keys, found...)
 		}
 	}
-	return mistyped != 0 && mistyped >= left
+	if mistyped == 0 || mistyped < count {
+		return false
+	}
+	for _, leftCase := range left {
+		if !slices.ContainsFunc(keys, func(key string) bool { return caseValueUntested(c, arms, leftCase, key) }) {
+			return false
+		}
+	}
+	return true
+}
+
+// caseValueUntested reports whether leftCase has a literal value at key that
+// no arm compares key with.
+func caseValueUntested(c *checker.Checker, arms []parser.MatchMemberArm, leftCase *checker.Type, key string) bool {
+	field := c.GetTypeOfPropertyOfType(leftCase, key)
+	if field == nil || !isLiteralTagType(field) {
+		return false
+	}
+	var tested func(arm parser.MatchMemberArm, value *checker.Type) bool
+	tested = func(arm parser.MatchMemberArm, value *checker.Type) bool {
+		if arm.Advisory != nil && tested(*arm.Advisory, value) {
+			return true
+		}
+		if slices.ContainsFunc(arm.Alternatives, func(alternative parser.MatchMemberArm) bool { return tested(alternative, value) }) {
+			return true
+		}
+		return slices.ContainsFunc(arm.Properties, func(property parser.MatchMemberProperty) bool {
+			written := armLiteralTest(c, property)
+			return written != nil && property.Key.Text() == key && c.IsTypeAssignableTo(value, written)
+		})
+	}
+	return slices.ContainsFunc(members(field), func(value *checker.Type) bool {
+		return !slices.ContainsFunc(arms, func(arm parser.MatchMemberArm) bool { return tested(arm, value) })
+	})
 }
 
 // leftCaseCount counts the cases of left, what the arms of call, a $noMatch
