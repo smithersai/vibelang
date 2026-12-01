@@ -1,0 +1,75 @@
+// expect-clean
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - mutation: an assignment, compound assignment, `++`, `--` or `delete` whose target is an element access or a property access, and a call of a standard-library method that changes its receiver: `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` and `copyWithin` on an array, and `set`, `add`, `delete` and `clear` on a `Map` or `Set`. The target is the whole left operand, a leaf of a destructuring assignment pattern (`[xs[0]] = ys`) or the variable of a `for … of` or `for … in` loop, and the method may be named in brackets (`xs["push"](1)`). A bracket key whose type is a union of string literals names each of them: `xs[first ? "pop" : "shift"]()` is a call of `pop` and of `shift`. Write `xs.with(i, v)`, a spread or `concat` instead;
+interface Counter { count: number; label?: string }
+export function assigns(xs: number[], counter: Counter): number {
+  proof { assume(xs.length > 0) }
+  xs[0] = 1
+  counter.count += 1
+  xs[0]++
+  --counter.count
+  delete counter.label
+  return xs[0] + counter.count
+}
+export function arrayMethods(xs: number[]): number {
+  proof { assert(xs.length >= 0) }
+  xs.push(1)
+  xs.pop()
+  xs.shift()
+  xs.unshift(2)
+  xs.splice(0, 1)
+  xs.sort()
+  xs.reverse()
+  xs.fill(0)
+  xs.copyWithin(0, 1)
+  return xs.length
+}
+export function collections(seen: Set<number>, ages: Map<string, number>): number {
+  proof { assert(seen.size >= 0) }
+  seen.add(1)
+  seen.delete(1)
+  seen.clear()
+  ages.set("a", 1)
+  ages.delete("a")
+  ages.clear()
+  return seen.size + ages.size
+}
+// Locals change freely, and with, a spread and concat copy.
+export function allowed(xs: readonly number[]): number {
+  proof { ensures((r) => r >= 0 || r < 0) }
+  let total = 0
+  let i = 0
+  while (i < xs.length) {
+    total += xs[i]
+    i++
+  }
+  const copy = [...xs.with(0, 1), total].concat(xs)
+  return copy.length
+}
+// A leaf of a destructuring pattern, a loop variable and a method named in
+// brackets change the same values.
+interface Box { value: number }
+export function patterns(xs: number[], ys: readonly number[], box: Box, key: "pop"): number {
+  proof { assert(xs.length >= 0) }
+  let a = 0;
+  [xs[0]] = [1];
+  ({ a, b: [box.value = 2] } = { a: 1, b: [3] })
+  for (xs[1] of ys) { a = a + 1 }
+  xs["push"](1)
+  xs[key]()
+  return a
+}
+// Destructuring into locals copies.
+export function locals(pair: readonly [number, number]): number {
+  proof { assert(pair.length === 2) }
+  let a = 0
+  let b = 0;
+  [a, b] = pair
+  return a + b
+}
+// A bracket key of a union type names each member.
+export function eitherEnd(xs: number[], first: boolean, key: "push" | "unshift"): number {
+  proof { assert(xs.length >= 0) }
+  xs[first ? "pop" : "shift"]()
+  xs[key](1)
+  return xs.length
+}

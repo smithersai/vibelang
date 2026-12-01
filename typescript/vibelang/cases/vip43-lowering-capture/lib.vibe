@@ -2,3 +2,4 @@ export const limit = 3
 export function twice(n: number): number {
   return n + n
 }
+export const k0 = 3

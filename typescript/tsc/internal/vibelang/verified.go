@@ -1,6 +1,7 @@
 package vibelang
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -91,6 +92,8 @@ func verifiedCodeDiagnostics(c *checker.Checker, file *ast.SourceFile) []*ast.Di
 	for _, declaration := range v.order {
 		v.declaration(declaration)
 	}
+	// Every report stands in file: in source order, as the compiler's do.
+	slices.SortStableFunc(v.found, func(a, b *ast.Diagnostic) int { return a.Pos() - b.Pos() })
 	return v.found
 }
 

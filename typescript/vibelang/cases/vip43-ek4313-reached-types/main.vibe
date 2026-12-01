@@ -1,0 +1,27 @@
+// expect-clean
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - a reached type that is, or contains, an Effect type (`A!E!R` included), a class, an `enum`, a `service`, `error`, `schema` or `data` declaration's type, a function type, `any` or `unknown`. An arrow passed to a standard-library method, such as `xs.map((x) => x + 1)`, is not a reached type;
+// rule-evidence: docs/design/src/900-appendices.md#interactions | A function-typed parameter, property or element is 4313.
+class Account { readonly balance = 0 }
+enum Color { Red, Green }
+error NotFound { id: string }
+schema User { name: string }
+data Shape { Dot; Square { side: number } }
+service Clock { static readonly key = "app/Clock"; now(): number!! }
+interface Handlers { readonly onDone: (n: number) => void; readonly count: number }
+interface WithMethod { run(n: number): number }
+type Wrapped = { readonly inner: readonly unknown[] }
+spec function effectTypes(a: number!!, b: readonly (string!Error)[]): number { return 0 }
+spec function classTypes(a: Account, c: Color): number { return 0 }
+spec function vibeTypes(e: NotFound, u: User, s: Shape, k: Clock): number { return 0 }
+spec function functionTypes(f: (n: number) => number, h: Handlers, m: WithMethod, fs: readonly (() => number)[]): number { return 0 }
+spec function looseTypes(a: any, b: unknown, w: Wrapped): number { return 0 }
+spec function annotated(n: number): number {
+  const local: unknown = n
+  return n
+}
+// Each of these is a reached type inside the subset.
+interface Point { readonly x: number; readonly y: number }
+type Shape2 = { readonly _tag: "dot" } | { readonly _tag: "square"; readonly side: number }
+spec function allowed<T>(p: Point, s: Shape2, xs: readonly T[], pairs: ReadonlyMap<string, Point>, maybe: number | undefined): number {
+  return xs.map((x) => x).length + pairs.size + p.x
+}

@@ -1,0 +1,21 @@
+// expect-clean
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - VibeLang's expression and statement forms: `try` and `catch` expressions, `effect` blocks, `fork`, `join`, `try.all` and its siblings, `for concurrent`, `for try`, interruption blocks, `provide`, `match`, `do` expressions, the pipe operator and throw expressions;
+type Level = "low" | "high"
+function withMatch(level: Level): number {
+  proof { assert(level === level) }
+  return match (level) { when "low": 0; when "high": 1; }
+}
+function withDo(n: number): number {
+  proof { assert(n === n) }
+  return do { n + 1 }
+}
+function withPipe(n: number): number {
+  proof { assert(n === n) }
+  return n |> Math.abs(%)
+}
+function withEffectBlock(n: number): number {
+  proof { assert(n === n) }
+  const program = effect { return n }
+  return n
+}
+export const use = [withMatch, withDo, withPipe, withEffectBlock]

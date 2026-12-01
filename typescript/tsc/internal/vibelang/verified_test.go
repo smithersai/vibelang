@@ -256,8 +256,7 @@ return Math.floor(n / 2) }
 function g(m: ReadonlyMap<{ readonly n: number }, number>): number { return m.size }
 theorem t(m: ReadonlyMap<{ readonly n: number }, number>) { assert(g(m) === m.size) }`,
 	})
-	// f, then the theorem, then g, which the theorem reaches.
-	want := []string{"EK4313@main.vibe:2", "EK4312@main.vibe:5", "EK4312@main.vibe:4"}
+	want := []string{"EK4313@main.vibe:2", "EK4312@main.vibe:4", "EK4312@main.vibe:5"}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
