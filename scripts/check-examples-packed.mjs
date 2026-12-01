@@ -134,7 +134,7 @@ function vitestCount(output) {
     passed += Number(/(\d+) passed/.exec(match[1])?.[1] ?? 0)
     failed += Number(/(\d+) failed/.exec(match[1])?.[1] ?? 0)
   }
-  return seen ? `${passed} passed${failed ? `, ${failed} failed` : ""}` : "no tests"
+  return seen ? `${passed} passed${failed ? `, ${failed} failed` : ""}` : "(test script, no Vitest summary)"
 }
 
 // runHttpApi starts the persistent server and posts one valid and one taken user.
