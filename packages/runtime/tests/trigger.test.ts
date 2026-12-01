@@ -56,9 +56,10 @@ const host = (
   return Trigger.layer(triggers, options.layer).pipe(Layer.provideMerge(base))
 }
 
+// A host's scope: closed by the test, or else with the test's own scope.
 const start = (layer: Layer.Layer<any, any>) =>
   Effect.gen(function*() {
-    const scope = yield* Scope.make()
+    const scope = yield* Scope.fork(yield* Effect.scope)
     yield* Layer.buildWithScope(layer, scope)
     return scope
   })
@@ -401,7 +402,7 @@ test("VIP-61: a trigger grants nothing: a cron-started run has exactly the autho
   )
   await run(Effect.gen(function*() {
     yield* TestClock.setTime(t0)
-    const context = yield* Layer.buildWithScope(host, yield* Scope.make())
+    const context = yield* Layer.build(host)
     yield* advanceTo("2026-01-01T03:00:00Z")
     yield* Effect.provideContext(Probe.execute({ by: "hand" }), context).pipe(
       Effect.provide(Capability.grantStore({ allow: ["fs:read:/srv/**"], attended: false }))
