@@ -24,6 +24,9 @@ func (v *verifiedCode) call(declaration *ast.Node, call *ast.Node) {
 	if file == nil || v.c.Program().IsSourceFileDefaultLibrary(file.PathKey()) {
 		return
 	}
+	if ast.FindAncestor(target, isTheorem) != nil {
+		return // a function nested in a theorem is rule 4305
+	}
 	if what := uncallableTarget(v, target); what != "" {
 		name := proofShortText(call.Expression())
 		v.report(declaration, call.Expression(), EK4313, "A call of "+name+", "+what+",")
