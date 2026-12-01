@@ -27,11 +27,13 @@ func (p *Parser) sqlArrow(anchor core.TextRange, typeParams *ast.NodeList, param
 	return p.vibelangSynthesized(p.factory.NewArrowFunction(nil, typeParams, p.newNodeList(anchor, params), nil, nil, arrow, body), anchor)
 }
 
-// buildSqlTagTypeParameters writes `<DB = unknown>`, so `sql<AppDb>` names
-// the database a detached tag checks its template against.
+// buildSqlTagTypeParameters writes `<_DB = unknown>`, so `sql<AppDb>` names
+// the database a detached tag checks its template against. The checker reads
+// the argument at the call; the leading underscore tells the editor that an
+// unreferenced type parameter is meant.
 func (p *Parser) buildSqlTagTypeParameters(anchor core.TextRange) *ast.NodeList {
 	unknown := p.vibelangSynthesized(p.factory.NewKeywordTypeNode(ast.KindUnknownKeyword), anchor)
-	param := p.vibelangSynthesized(p.factory.NewTypeParameterDeclaration(nil, p.sqlIdent(anchor, "DB"), nil, nil, unknown), anchor)
+	param := p.vibelangSynthesized(p.factory.NewTypeParameterDeclaration(nil, p.sqlIdent(anchor, "_DB"), nil, nil, unknown), anchor)
 	return p.newNodeList(anchor, []*ast.Node{param})
 }
 
