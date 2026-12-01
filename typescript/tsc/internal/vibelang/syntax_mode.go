@@ -125,9 +125,10 @@ func checkSyntaxMode(c *checker.Checker, file *ast.SourceFile) {
 				}
 				reportAt(c, file, form.Word, EK3014, label, core.VibeSyntaxHuman, replacement)
 			} else if mode == core.VibeSyntaxMachine && word == "effect" {
-				// Report only on `effect function` / `effect function*` declarations
-				// and `effect` methods — NOT `effect (...) =>` arrows.
-				if isEffectFunctionOrMethod(text, form) {
+				// Report a long form only where ef parses: an arrow, a function
+				// expression and a default export have one spelling, and so
+				// does every head parser.MachineEffectHead refuses.
+				if _, ok := parser.MachineEffectHead(file, form); ok {
 					label := "`effect`"
 					replacement := "`ef`"
 					if isEffectFunctionDecl(text, form) {
@@ -188,27 +189,4 @@ func isProducerDecl(text string, form parser.VibeSyntax) bool {
 		return false
 	}
 	return s.Scan() == ast.KindAsteriskToken
-}
-
-func isEffectFunctionOrMethod(text string, form parser.VibeSyntax) bool {
-	if isEffectFunctionDecl(text, form) {
-		return true
-	}
-	// Check if `effect` starts an effect method (followed by `*` or a method name + `(` or `<`, NOT `(` or `<` arrow head or `ident =>`).
-	s := scanner.NewScanner()
-	s.SetText(text)
-	s.ResetPos(form.Word.End())
-	tok := s.Scan()
-	if tok == ast.KindOpenParenToken || tok == ast.KindLessThanToken || tok == ast.KindFunctionKeyword {
-		return false
-	}
-	if tok == ast.KindAsteriskToken {
-		return true
-	}
-	// Single-param arrow `effect x => ...` vs method `effect m(...)`
-	next := s.Scan()
-	if next == ast.KindQuestionToken {
-		next = s.Scan()
-	}
-	return next == ast.KindOpenParenToken || next == ast.KindLessThanToken
 }
