@@ -48,7 +48,7 @@ test("generated grammar layouts preserve every exported parser symbol", native, 
   // The developer-tools contract: compile every registered parser, rather
   // than guessing a source path from the compiler's current first grammar.
   const docs = readFileSync(new URL("../../../docs/user/src/setup/developer-tools.md", import.meta.url), "utf8")
-  assert.ok(docs.includes("compiles every parser declared by") && docs.includes("into one shared library."))
+  assert.ok(docs.includes("compiles all parsers declared in") && docs.includes("into one shared library"))
   const build = await fixture(t)
   fc.assert(fc.property(fc.uniqueArray(fc.constantFrom("vibex", "nested/tsx", "other"), { minLength: 1, maxLength: 3 }), paths => {
     build([".", ...paths])
