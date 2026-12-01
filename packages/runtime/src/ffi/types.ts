@@ -157,6 +157,8 @@ export interface FfiCapabilityPolicy {
 /** Runtime service checked before every `FFI.dlopen`, `FFI.callback`, and `effect fn` call. */
 export interface FfiCapabilityService {
   readonly policy: FfiCapabilityPolicy
+  /** Whether the policy lets `path` load: the synchronous form of `authorizeLoad`. */
+  readonly allows: (path: string) => boolean
   readonly authorizeLoad: (path: string) => Effect.Effect<void, FfiLoadError>
   readonly authorizeCallback: (label: string) => Effect.Effect<void, FfiLoadError>
 }
@@ -197,6 +199,7 @@ export const makeFfiCapabilityService = (policy: FfiCapabilityPolicy): FfiCapabi
 
   return {
     policy,
+    allows: isAllowed,
     authorizeLoad: (path) =>
       isAllowed(path)
         ? Effect.void
