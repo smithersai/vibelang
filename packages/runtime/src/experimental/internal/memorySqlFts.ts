@@ -2,9 +2,11 @@
  * Full-text search for the SQL memory store (VIP-66, `recall: "fts"`): the
  * database matches and ranks, and only matching rows leave it.
  *
- * - SQLite: two FTS5 tables, `memory_facts_fts` and `memory_notes_fts`, keyed
- *   by the rowid of the row they index and kept current by triggers, so a
- *   fact another program writes is indexed too. They are created, and filled
+ * - SQLite: two FTS5 tables, `memory_facts_fts` and `memory_notes_fts`, kept
+ *   current by triggers, so a fact another program writes is indexed too. An
+ *   entry belongs to a row's identity (a fact's bank and key, a note's id),
+ *   which `memory_facts_fts_docs` and `memory_notes_fts_docs` map to it, so
+ *   a row replaced under another rowid keeps one entry. They are created, and filled
  *   from the rows already there, the first time a search runs; a store that
  *   never searches full text gets no extra table. Rank is BM25.
  * - PostgreSQL: `to_tsvector` and `ts_rank` with the `simple` configuration,
@@ -35,31 +37,51 @@ const factBody = (row: string): string =>
   `${row}.fact_key || ' ' || CASE WHEN json_valid(${row}.value_json)
     THEN COALESCE(json_extract(${row}.value_json, '$.content'), ${row}.value_json) ELSE ${row}.value_json END`
 
+// One table's index. A row is indexed under its logical identity, `columns`,
+// not its rowid: `<name>_fts_docs` gives each identity the rowid of its entry
+// in `<name>_fts`. A program that replaces a row with `INSERT OR REPLACE`
+// while `recursive_triggers` is off fires no delete trigger and may move the
+// row to another rowid; its insert trigger still finds the entry by identity
+// and replaces it, so no entry is left for a later row to inherit.
+const indexOf = (table: string, columns: ReadonlyArray<string>, body: (row: string) => string): ReadonlyArray<string> => {
+  const fts = `${table}_fts`
+  const docs = `${table}_fts_docs`
+  const list = columns.join(", ")
+  const same = (row: string) => columns.map((column) => `${column} = ${row}.${column}`).join(" AND ")
+  const forget = (row: string) => `DELETE FROM ${fts} WHERE rowid IN (SELECT doc FROM ${docs} WHERE ${same(row)});`
+  const put = `${forget("new")}
+    INSERT INTO ${docs} (${list}) SELECT ${columns.map((column) => `new.${column}`).join(", ")}
+      WHERE NOT EXISTS (SELECT 1 FROM ${docs} WHERE ${same("new")});
+    INSERT INTO ${fts} (rowid, body) SELECT doc, ${body("new")} FROM ${docs} WHERE ${same("new")};`
+  const drop = `${forget("old")}
+    DELETE FROM ${docs} WHERE ${same("old")};`
+  return [
+    // An index an earlier build of this module keyed by rowid is rebuilt.
+    ...["insert", "update", "delete"].map((event) => `DROP TRIGGER IF EXISTS ${fts}_${event}`),
+    `DROP TABLE IF EXISTS ${fts}`,
+    `CREATE VIRTUAL TABLE ${fts} USING fts5(body)`,
+    `CREATE TABLE ${docs} (doc INTEGER PRIMARY KEY, ${columns.map((column) => `${column} TEXT NOT NULL`).join(", ")}, UNIQUE (${list}))`,
+    `CREATE TRIGGER ${fts}_insert AFTER INSERT ON ${table} BEGIN
+    ${put}
+  END`,
+    `CREATE TRIGGER ${fts}_update AFTER UPDATE ON ${table} BEGIN
+    ${drop}
+    ${put}
+  END`,
+    `CREATE TRIGGER ${fts}_delete AFTER DELETE ON ${table} BEGIN
+    ${drop}
+  END`,
+    `INSERT INTO ${docs} (${list}) SELECT ${list} FROM ${table}`,
+    `INSERT INTO ${fts} (rowid, body) SELECT docs.doc, ${body("new")} FROM ${table} new
+      JOIN ${docs} docs ON ${columns.map((column) => `docs.${column} = new.${column}`).join(" AND ")}`
+  ]
+}
+
+const factIdentity = ["namespace_kind", "namespace_id", "fact_key"]
+
 const sqliteSetup = [
-  `CREATE VIRTUAL TABLE memory_facts_fts USING fts5(body)`,
-  `CREATE VIRTUAL TABLE memory_notes_fts USING fts5(body)`,
-  `CREATE TRIGGER memory_facts_fts_insert AFTER INSERT ON memory_facts BEGIN
-    INSERT INTO memory_facts_fts (rowid, body) VALUES (new.rowid, ${factBody("new")});
-  END`,
-  `CREATE TRIGGER memory_facts_fts_update AFTER UPDATE ON memory_facts BEGIN
-    DELETE FROM memory_facts_fts WHERE rowid = old.rowid;
-    INSERT INTO memory_facts_fts (rowid, body) VALUES (new.rowid, ${factBody("new")});
-  END`,
-  `CREATE TRIGGER memory_facts_fts_delete AFTER DELETE ON memory_facts BEGIN
-    DELETE FROM memory_facts_fts WHERE rowid = old.rowid;
-  END`,
-  `CREATE TRIGGER memory_notes_fts_insert AFTER INSERT ON memory_notes BEGIN
-    INSERT INTO memory_notes_fts (rowid, body) VALUES (new.rowid, new.text);
-  END`,
-  `CREATE TRIGGER memory_notes_fts_update AFTER UPDATE ON memory_notes BEGIN
-    DELETE FROM memory_notes_fts WHERE rowid = old.rowid;
-    INSERT INTO memory_notes_fts (rowid, body) VALUES (new.rowid, new.text);
-  END`,
-  `CREATE TRIGGER memory_notes_fts_delete AFTER DELETE ON memory_notes BEGIN
-    DELETE FROM memory_notes_fts WHERE rowid = old.rowid;
-  END`,
-  `INSERT INTO memory_facts_fts (rowid, body) SELECT facts.rowid, ${factBody("facts")} FROM memory_facts facts`,
-  `INSERT INTO memory_notes_fts (rowid, body) SELECT rowid, text FROM memory_notes`
+  ...indexOf("memory_facts", factIdentity, factBody),
+  ...indexOf("memory_notes", ["id"], (row) => `${row}.text`)
 ]
 
 // SQLite's answer to `CREATE VIRTUAL TABLE ... USING fts5` without FTS5.
@@ -96,7 +118,7 @@ export const make = (
   const sqliteReady = Effect.suspend(() =>
     ready ? Effect.void : setup.withPermits(1)(Effect.suspend(() =>
       ready ? Effect.void : sql.withTransaction(Effect.gen(function*() {
-        const found = yield* sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = ${"memory_facts_fts"}`
+        const found = yield* sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = ${"memory_notes_fts_docs"}`
         if (found.length > 0) return
         for (const statement of sqliteSetup) yield* sql.unsafe(statement)
       })).pipe(
@@ -123,13 +145,15 @@ export const make = (
       const match = terms.map((term) => `"${term.replaceAll("\"", "")}"`).join(" OR ")
       const facts = yield* sql<Hit>`SELECT facts.fact_key AS "key", facts.value_json AS "text",
           facts.updated_at_ms AS "at", bm25(memory_facts_fts) AS "score"
-        FROM memory_facts_fts JOIN memory_facts facts ON facts.rowid = memory_facts_fts.rowid
+        FROM memory_facts_fts JOIN memory_facts_fts_docs docs ON docs.doc = memory_facts_fts.rowid
+          JOIN memory_facts facts ON ${sql.unsafe(factIdentity.map((column) => `facts.${column} = docs.${column}`).join(" AND "))}
         WHERE memory_facts_fts MATCH ${match}
           AND facts.namespace_kind = ${namespace.kind} AND facts.namespace_id = ${namespace.id}
           AND (facts.ttl_ms IS NULL OR facts.updated_at_ms + facts.ttl_ms > ${now})`
       const notes = yield* sql<Hit>`SELECT notes.id AS "key", notes.text AS "text",
           notes.created_at_ms AS "at", bm25(memory_notes_fts) AS "score"
-        FROM memory_notes_fts JOIN memory_notes notes ON notes.rowid = memory_notes_fts.rowid
+        FROM memory_notes_fts JOIN memory_notes_fts_docs docs ON docs.doc = memory_notes_fts.rowid
+          JOIN memory_notes notes ON notes.id = docs.id
         WHERE memory_notes_fts MATCH ${match}
           AND notes.namespace_kind = ${namespace.kind} AND notes.namespace_id = ${namespace.id}
           AND ${sql.unsafe(live)}`

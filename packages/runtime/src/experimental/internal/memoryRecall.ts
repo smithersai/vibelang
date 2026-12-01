@@ -93,11 +93,13 @@ export const semantic = (
           mine.set(text, response.embeddings[index]!.vector)
           vectors.set(text, response.embeddings[index]!.vector)
         })
-      }
-      // Oldest first out.
-      for (const key of vectors.keys()) {
-        if (vectors.size <= maxCached) break
-        vectors.delete(key)
+        // The bound holds after every batch, so a recall whose later batch
+        // fails leaves the cache no larger than one that finished. Oldest
+        // first out; this call scores from `mine`.
+        for (const key of vectors.keys()) {
+          if (vectors.size <= maxCached) break
+          vectors.delete(key)
+        }
       }
       return texts.map((text) => mine.get(text)!)
     })
