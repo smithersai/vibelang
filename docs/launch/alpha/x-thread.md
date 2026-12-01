@@ -1,6 +1,6 @@
 # X thread
 
-> Draft. Eight posts, each under 280 characters. Rewrite before posting.
+Eight posts, each within 280 characters. Post 3 attaches an image of the Release workflow from the [announcement](announcement.md).
 
 **1**
 
@@ -14,15 +14,15 @@ npm create vibelang@latest my-app
 
 **2**
 
-An agent's program calls models, tools and people. Calls fail. Runs last hours. Some steps can't be undone.
+An agent's program calls models, tools and people. Calls fail. Runs last hours.
 
-TypeScript's compiler checks little of that. Vibe puts it in the language, where the compiler checks it.
+TypeScript doesn't infer the exceptions a function throws into its type, and nothing owns a Promise. Vibe puts errors and concurrency in the language, where the compiler checks them.
 
 **3**
 
-A `task` is one journaled step. A `workflow` is a plan over tasks.
+A `task` is a journaled step. A `workflow` is a plan over tasks.
 
-This one waits six hours for a person, then deploys. On a database-backed engine a crashed run resumes, and a step whose result was recorded isn't run again. Any other step repeats: send an idempotency key.
+This one waits up to six hours for approval and deploys only if approved. On the SQLite-backed engine a crashed run resumes. A step whose result was recorded isn't run again. Others repeat: send an idempotency key.
 
 [image: the Release workflow, 14 lines]
 
@@ -54,7 +54,7 @@ npx vibelang agents init
 
 **8**
 
-Alpha: not for production, and the language will change. Durable workflows are experimental and need an opt-in.
+Alpha: not for production. The language will change. Durable workflows are experimental and opt-in.
 
 The repo has 4,220 acceptance cases and 921 fuzz targets. What they prove: https://vibelang.sh/trust
 

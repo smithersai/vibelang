@@ -1,6 +1,6 @@
 # Vibe: TypeScript for agents
 
-> Draft investor one-pager. Every number is from the repository; see [where the numbers come from](README.md#where-the-numbers-come-from). Rewrite before sending.
+Every number is from the repository: [where the numbers come from](README.md#where-the-numbers-come-from).
 
 ## Problem
 
@@ -14,14 +14,14 @@ Vibe is a language that compiles to JavaScript with TypeScript declarations. A `
 
 What the language adds:
 
-- **Durable workflows.** `task` and `workflow` declarations. A run waits for a timer, a signal or a person. On the database-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a deploy sends an idempotency key. The in-memory engine is for tests and demos: its runs end with the process. The compiler rejects a workflow that can't replay.
+- **Durable workflows.** `task` and `workflow` declarations. A run waits for a timer, a signal or a person. On the SQLite-backed engine (`Experimental.Durable.layerSql` over a SQLite file), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a deploy sends an idempotency key. The in-memory engine is for tests and demos: its runs end with the process. The compiler rejects a workflow that can't replay.
 - **Typed errors.** The compiler infers the expected failures a function can raise and puts them in its type. An exception thrown inside imported TypeScript is not one until the call is wrapped.
 - **Structured concurrency.** Parallel work that is cancelled with its parent.
 - **Capabilities and secrets.** A step declares what it may touch, and holds a placeholder for a secret, never the value.
 - **Evals as a file kind.** `vibe eval` scores `*.eval.vibe` files against a committed baseline and gates CI.
 - **A skill for coding agents.** The package teaches an agent the whole language in 4,713 tokens.
 
-The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an existing open-source TypeScript library, so Vibe builds on Effect's fiber scheduler and workflow engine instead of writing its own.
+The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an existing open-source TypeScript library, so Vibe uses Effect's fiber scheduler instead of writing its own. Durable runs execute on Vibe's own journaled engine, `Experimental.Durable`, which implements Effect's `WorkflowEngine` interface.
 
 ## Proof
 
@@ -40,7 +40,7 @@ Vibe's source is 24% smaller in tokens than the same 30 programs in Effect TypeS
 
 [Why we trust Vibe works](https://vibelang.sh/trust) lists the evidence.
 
-## What ships tomorrow
+## What ships in the alpha
 
 - The Vibe alpha on npm as `vibelang`: compiler, language server, formatter, runtime, Vite plugin and project starter.
 - The core language, supported.
@@ -52,9 +52,9 @@ It is an alpha. It is not ready for production, and the language will change in 
 
 ## What comes next
 
-The repository's stated path has no dates: the alpha works, behavior settles, a person reads every line, then beta. The steps below are a proposal for the owner to confirm, not a committed roadmap.
+The path from alpha to beta has no dates: the alpha works, behavior settles, a person reads every line, then beta. The alpha leaves this work open:
 
-1. Promote durable workflows from experimental to supported.
-2. Settle the language: stop breaking changes to the core.
-3. Test the starter on macOS, Windows and Linux arm64, not only build for them.
-4. Pilots with teams that run agents in production today. [Book a 30-minute call](https://intake.vibelang.sh/book).
+1. Durable workflows, capabilities, secrets and evals are experimental. Each has to become supported.
+2. The core language still changes in breaking ways. It has to settle.
+3. The release rehearsal tests the starter on Linux x64 only. macOS, Windows and Linux arm64 need the same test.
+4. Vibe has no production users yet. Teams that run agents today can [book a 30-minute call](https://intake.vibelang.sh/book) about a pilot.

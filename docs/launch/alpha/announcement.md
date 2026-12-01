@@ -1,7 +1,5 @@
 # Vibe alpha: TypeScript for agents
 
-> Draft. About 600 words. Rewrite before publishing.
-
 Today we're releasing the alpha of Vibe, a language for TypeScript developers who build agents, and for the coding agents that write the code.
 
 Vibe is TypeScript with a few more declarations. It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages, types and editor keep working. You can add one `.vibe` file to an existing project and import it from TypeScript.
@@ -16,7 +14,7 @@ Vibe puts the facts in the language, where the compiler checks them.
 
 ## Durable workflows
 
-A `task` is one journaled step. A `workflow` is a deterministic plan over tasks. This workflow asks a person, waits up to six hours for the answer, then deploys:
+A `task` is one journaled step. A `workflow` is a deterministic plan over tasks. This workflow asks a person, waits up to six hours for approval and deploys only if approved:
 
 ```vibe
 // experimental: builtins
@@ -36,7 +34,7 @@ export workflow Release {
 }
 ```
 
-On a database-backed engine, a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run parks on a timer, a typed signal or a person's answer, and wakes when it arrives.
+On the SQLite-backed engine (`Experimental.Durable.layerSql` over a SQLite file), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run parks on a timer, a typed signal or a person's answer, and wakes when it arrives.
 
 The compiler holds a workflow to its rules. A workflow that reads the clock, loops, or runs anything but a step or a durable wait does not compile, because none of those replay the same way twice. That work belongs in a task.
 
@@ -58,7 +56,7 @@ Vibe runs on [Effect](https://effect.website). Every Vibe form is exact sugar fo
 
 ## What the alpha is
 
-The alpha is not ready for production. The language will change in breaking ways. The core language is supported. Durable workflows, capabilities, secrets and evals are experimental and need an opt-in in `tsconfig.json`.
+The alpha is not ready for production. The language will change in breaking ways. The core language is supported. Durable workflows, capabilities, secrets and evals are experimental and need an opt-in in `tsconfig.json`: `"vibe": { "experimental": ["builtins"] }`.
 
 The repository holds 4,220 acceptance cases, 1,716 of which check that the compiler rejects a program, and 921 fuzz targets. [Why we trust Vibe works](https://vibelang.sh/trust) lists what each one proves.
 

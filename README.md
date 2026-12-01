@@ -5,7 +5,7 @@
 
 Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.
 
-It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working. A `workflow` is a plan of journaled steps. This one waits up to six hours for a person, then deploys. On a database-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key.
+It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working. A `workflow` is a plan of journaled steps. This one waits up to six hours for approval and deploys only if approved. On the SQLite-backed engine (`Experimental.Durable.layerSql` over a SQLite file), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key.
 
 ```vibe
 // experimental: builtins
