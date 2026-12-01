@@ -1,0 +1,58 @@
+// expect-clean
+// VIP-80 and VIP-81 in the language server: run.mjs opens this file in
+// `tsc --lsp --stdio` and prints what an editor shows for the new forms.
+export schema NoteId = brand string
+export schema UserId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly authorId: UserId
+  readonly title: string
+}
+
+export schema User {
+  readonly id: UserId
+  readonly name: string
+}
+
+export schema database AppDb (dialect: "sqlite", naming: "snake_case") {
+  table notes: Note {
+    primary key (id)
+    foreign key (authorId) references users(id)
+  }
+  table users: User {
+    primary key (id)
+  }
+}
+
+error ImageDecodeError {
+  code: number
+}
+
+@repr("C")
+export schema ImageHeader {
+  readonly width: u32
+  readonly height: u32
+  readonly channels: u8
+}
+
+export foreign "c" from "libimage" {
+  pure fn image_pixel_count(hdr: ptr<ImageHeader>): u64
+  effect fn image_decode(input: slice<u8>, out_hdr: mut ptr<ImageHeader>): void ! ImageDecodeError
+}
+
+export effect function listNotes(authorId: UserId) {
+  const joinedRows = try AppDb.sql`
+    SELECT n.id, n.title, u.name AS authorName
+    FROM notes n
+    LEFT JOIN users u ON u.id = n.author_id
+    WHERE n.author_id = ${authorId}
+  `
+  return joinedRows
+}
+
+export effect function decode(input: Uint8Array) {
+  const header = ImageHeader.alloc()
+  try image_decode(input, header)
+  return image_pixel_count(header)
+}
