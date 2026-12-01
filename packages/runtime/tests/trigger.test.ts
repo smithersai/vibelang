@@ -94,6 +94,9 @@ test("cron refuses a bad expression, zone, input or bound with a TriggerError", 
   expect(await refusal(nightly({ catchUp: "all", maxCatchUp: 1001 }))).toBe("invalid_options maxCatchUp")
   const ok = await run(nightly({ catchUp: "one", timezone: "Europe/Paris" }))
   expect([ok.overlap, ok.catchUp, ok.maxCatchUp, ok.enabled, ok.timezone]).toEqual(["skip", "one", 1, true, "Europe/Paris"])
+  // VIP-61: with nothing named, the zone is UTC and nothing is caught up.
+  const plain = await run(nightly())
+  expect([plain.timezone, plain.catchUp, plain.maxCatchUp, plain.overlap, plain.enabled]).toEqual(["UTC", "none", 0, "skip", true])
 })
 
 test("layer refuses two triggers with one id", async () => {
