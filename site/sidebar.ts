@@ -872,6 +872,10 @@ export const sidebar = [
       {
         "text": "VibeLang for your team",
         "link": "/business"
+      },
+      {
+        "text": "Why we trust VibeLang works",
+        "link": "/trust"
       }
     ],
     "collapsed": false
