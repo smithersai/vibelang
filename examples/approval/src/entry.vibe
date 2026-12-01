@@ -1,5 +1,10 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
 import * as NodeServices from "@effect/platform-node/NodeServices"
-import { main } from "./main.vibe"
+import { command, main } from "./main.vibe"
 
-NodeRuntime.runMain(Effect.provide(main(), NodeServices.layer))
+effect function start() {
+  const args = try (try Stdio.Stdio).args
+  return try (args.length === 0 ? main() : command(args))
+}
+
+NodeRuntime.runMain(Effect.provide(start(), NodeServices.layer))
