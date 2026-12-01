@@ -111,3 +111,50 @@ test("VIP-71: an absolute Windows fixture path keeps its drive and directory", a
   expect(fixtureLock.splitPath("/calls.json", false)).toEqual({ directory: "/", name: "calls.json" })
   expect(fixtureLock.splitPath("calls.json", false)).toEqual({ directory: ".", name: "calls.json" })
 })
+
+test("VIP-71: a leftover lock under a live process ID times out with the lock and its holder named, and is left as it is", async () => {
+  const fixture = join(scratch(), "calls.json")
+  // Left by a killed recorder whose process ID now belongs to a live process: here, this one.
+  const left = JSON.stringify({ vibelangFixtureLock: 1, pid: process.pid, token: "left-behind" })
+  writeFileSync(`${fixture}.lock`, left)
+  let entered = false
+  const started = Date.now()
+  const exit = await Effect.runPromiseExit(
+    fixtureLock.withFixtureLock(
+      await Effect.runPromise(Effect.provide(Effect.service(FileSystem.FileSystem), NodeFileSystem.layer)),
+      fixture,
+      () => Effect.sync(() => { entered = true }),
+      { pid: process.pid, alive: () => true, windows: false, waitMillis: 200 }
+    )
+  )
+  expect(Exit.isFailure(exit)).toBe(true)
+  expect(String(exit)).toContain("FixtureLockError")
+  expect(String(exit)).toContain(`${fixture}.lock`)
+  expect(String(exit)).toContain(`process ${process.pid}`)
+  expect(entered).toBe(false)
+  expect(Date.now() - started).toBeGreaterThanOrEqual(200)
+  expect(Date.now() - started).toBeLessThan(5000)
+  expect(readFileSync(`${fixture}.lock`, "utf8")).toBe(left)
+})
+
+test("VIP-71: a recorder waiting for a live holder's lock can be interrupted, and leaves the lock and the fixture alone", async () => {
+  const fixture = join(scratch(), "calls.json")
+  const holder = Bun.spawn(["sleep", "60"])
+  try {
+    const held = JSON.stringify({ vibelangFixtureLock: 1, pid: holder.pid, token: "alive" })
+    writeFileSync(`${fixture}.lock`, held)
+    const fiber = Effect.runFork(Effect.provide(LanguageModel.generateText({ prompt: "waiting" }), Test.record(fixture, { live: echo }).pipe(Layer.provide(NodeFileSystem.layer))))
+    await Bun.sleep(300)
+    expect(fiber.pollUnsafe()).toBeUndefined()
+    const interrupted = await Promise.race([
+      Effect.runPromise(Fiber.interrupt(fiber)).then(() => "interrupted"),
+      Bun.sleep(3000).then(() => "still waiting")
+    ])
+    expect(interrupted).toBe("interrupted")
+    expect(readFileSync(`${fixture}.lock`, "utf8")).toBe(held)
+    expect(readdirSync(join(fixture, "..")).sort()).toEqual(["calls.json.lock"])
+  } finally {
+    holder.kill()
+    await holder.exited
+  }
+}, 15_000)

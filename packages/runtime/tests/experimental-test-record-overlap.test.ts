@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { Worker } from "node:worker_threads"
 import { Deferred, Effect, Exit, Fiber, FileSystem, Layer, Schema, Stream } from "effect"
 import { NodeFileSystem } from "@effect/platform-node"
 import { Decision, DecisionModel, LanguageModel } from "effect/ai"
@@ -155,5 +156,54 @@ test("VIP-71: recorders in two processes keep both calls when the first holds th
     // A failed check never leaves a writer waiting for its release.
     a.kill()
     b?.kill()
+  }
+}, 30000)
+
+test("VIP-71: recorders in two threads of one process keep both calls: the second never breaks the first's live lock", async () => {
+  const directory = scratch()
+  const markers = mkdtempSync(join(tmpdir(), "vibelang-record-markers-"))
+  const fixture = join(directory, "calls.json")
+  const writer = join(import.meta.dir, "experimental-test-record-process-writer.ts")
+  // Each worker has this process's ID and a global object of its own.
+  const start = (prompt: string, mode: string) => {
+    const worker = new Worker(writer, { workerData: [fixture, prompt, markers, mode] })
+    const state = { done: false, error: undefined as unknown }
+    const exited = new Promise<number>((resolve) => {
+      worker.on("error", (error) => { state.error = error })
+      worker.on("exit", (code) => {
+        state.done = true
+        resolve(code)
+      })
+    })
+    return { worker, state, exited }
+  }
+  const until = async (ready: () => boolean, what: string) => {
+    for (let i = 0; i < 2000 && !ready(); i++) await Bun.sleep(5)
+    if (!ready()) throw new Error(`timed out waiting for ${what}`)
+  }
+  const a = start("first prompt", "hold")
+  let b: ReturnType<typeof start> | undefined
+  try {
+    await until(() => existsSync(join(markers, "held")), "the first thread to hold the lock")
+    const lock = readFileSync(`${fixture}.lock`, "utf8")
+    expect(JSON.parse(lock).pid).toBe(process.pid)
+    b = start("second prompt", "contend")
+    await until(() => existsSync(join(markers, "contended")), "the second thread to find the lock held")
+    await Bun.sleep(300)
+    // B waits: A's lock is as A wrote it, and nothing has been recorded.
+    expect(b.state.done).toBe(false)
+    expect(readFileSync(`${fixture}.lock`, "utf8")).toBe(lock)
+    expect(existsSync(fixture)).toBe(false)
+    writeFileSync(join(markers, "release"), "")
+    expect([await a.exited, await b.exited]).toEqual([0, 0])
+    expect([a.state.error, b.state.error]).toEqual([undefined, undefined])
+    const written = states(fixture)
+    expect(written).toHaveLength(2)
+    expect(written.some((s) => s.includes("first prompt"))).toBe(true)
+    expect(written.some((s) => s.includes("second prompt"))).toBe(true)
+  } finally {
+    writeFileSync(join(markers, "release"), "")
+    await a.worker.terminate()
+    await b?.worker.terminate()
   }
 }, 30000)
