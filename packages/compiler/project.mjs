@@ -17,6 +17,7 @@ import { temporaryRoot } from "./temporary.mjs"
 import { performance } from "node:perf_hooks"
 import { basename, dirname, isAbsolute, join, parse, relative, resolve } from "node:path"
 import { launcherBinary, loaderRecord, loaderRecordFile, parseJsonc, projectCache } from "./cache.mjs"
+import { refreshLoaderRecord } from "./loader-refresh.mjs"
 import { executablePath, isNodeScript } from "./compiler-override.mjs"
 
 const slash = (path) => path.replaceAll("\\", "/")
@@ -345,7 +346,7 @@ function stopwatch() {
 // Serves a compile from the cache, or runs it and caches its result. The
 // debug report names the time of each stage: the cache lookup, the snapshot of
 // the inputs, the compiler process, reading its outputs, and the cache write.
-function cached({ project, root, compiler, cache, debug, loader, onMiss, scope = loader ? "loader" : "project" }, run) {
+function cached({ project, root, compiler, cache, debug, loader, onMiss, scope = loader ? "loader" : "project", sync = false }, run) {
   const started = performance.now()
   const stages = stopwatch()
   const store = projectCache({ project, root, compiler, cache, debug, scope })
@@ -373,6 +374,18 @@ function cached({ project, root, compiler, cache, debug, loader, onMiss, scope =
     debug(`compiled ${project} in ${elapsed(started)} (${reason}): ${stages}; ` +
       `${modules} ${modules === 1 ? "module" : "modules"}, ${files.length} files read`)
     return result
+  }
+  // A stale record: one process compiles under a lock and refreshes it beside
+  // the project, and the others load that (loader-refresh.mjs). Only a
+  // synchronous loader waits; a bundler's compile runs in its own process.
+  if (recorded !== undefined && sync) {
+    const refreshed = refreshLoaderRecord({ project, root, compiler, debug, compile: () => (onMiss?.(), run(stages)) })
+    if (refreshed?.found) {
+      stages.time("store", () => store.store(snapshot, refreshed.found.result, refreshed.found.files))
+      debug(`${project} from its refreshed loader record in ${elapsed(started)} (record: ${recorded.miss}): ${stages}`)
+      return refreshed.found.result
+    }
+    if (refreshed?.compiled) return finish(refreshed.compiled)
   }
   onMiss?.()
   const compiled = run(stages)
@@ -474,7 +487,7 @@ export function compileProjectSync({ project, root = packageRoot(project), compi
     extra = preservedJsxArgs(run.stdout, preserveJsx)
   }
   if (extra.length) return cached({ project, root, compiler, cache, debug, loader, onMiss, scope: "tool-jsx" }, (stages) => compileOnce(project, root, compiler, stages, loader, extra))
-  return cached({ project, root, compiler, cache, debug, loader, onMiss }, (stages) => compileOnce(project, root, compiler, stages, loader))
+  return cached({ project, root, compiler, cache, debug, loader, onMiss, sync: true }, (stages) => compileOnce(project, root, compiler, stages, loader))
 }
 
 const showConfigArgs = (project) => ["--project", project, "--showConfig"]

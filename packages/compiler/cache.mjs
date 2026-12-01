@@ -904,12 +904,12 @@ function recordPaths(entry, path) {
 
 /**
  * The loader record of one project's compile: { file, begin, write, lookup }.
+ * `file` moves it from the committed location (loader-refresh.mjs).
  *   begin()                        a snapshot of the inputs known before the compile
  *   write(snapshot, result, files) writes the record of a compile with no error
  *   lookup()                       { result, files } when every input holds, else { miss: reason }
  */
-export function loaderRecord({ project, root, compiler }) {
-  const file = loaderRecordFile(project)
+export function loaderRecord({ project, root, compiler, file = loaderRecordFile(project) }) {
 
   function begin() {
     const configs = readConfigs(project)
