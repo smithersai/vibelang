@@ -32,6 +32,10 @@ type TransformOptions struct {
 	GetEmitModuleFormatOfFile      func(file ast.HasFileName) core.ModuleKind
 	ContentMapperExtensionRewrites []tspath.ExtensionRewrite
 	CaseSensitivity                tspath.CaseSensitivity
+	// EmitStates holds what the script emit hooks of in-tree language
+	// extensions returned for this one emit of the file (compiler.
+	// ScriptEmitDiagnosticsHook). It lives as long as the options do.
+	EmitStates []any
 }
 
 type TransformerFactory = func(opt *TransformOptions) *Transformer

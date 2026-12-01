@@ -1,10 +1,10 @@
 package vibelang
 
 import (
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
@@ -20,6 +20,10 @@ import (
 //
 //	const add = runtime.$foreign(new URL("../.vibe/ffi-cache/libmath-1f0c….so", import.meta.url), "add", ["i32", "i32"], "i32", "pure")
 //
+// The bindings stand with the module's imports, ahead of every statement of
+// the source, because an import is bound before the module's first statement
+// runs wherever the source writes it.
+//
 // The library is named relative to the emitted module, so the output and
 // the cache move together and the JavaScript holds no path of the machine
 // that built it.
@@ -28,9 +32,14 @@ import (
 // library whose exports the extracted signatures could describe. Checking
 // alone builds nothing.
 
-// ffiEmittedPaths holds where the JavaScript of each file with FFI imports is
-// being written, from the emit hook to the file's lowering.
-var ffiEmittedPaths sync.Map // *ast.SourceFile -> string
+// ffiEmit is what one emit of one file knows about its FFI imports: where
+// the file's JavaScript is written, and the library built from each native
+// source. The emit hook makes it and the file's lowering reads it
+// (transformers.TransformOptions.EmitStates); nothing outlives the emit.
+type ffiEmit struct {
+	jsFilePath string
+	libraries  map[string]string // native source path -> built library path
+}
 
 var ffiSourceNotBuilt = EK8103.With("Native source {0} could not be built into a shared library: {1}.")
 
@@ -57,51 +66,79 @@ func ffiImportSource(file *ast.SourceFile, stmt *ast.Node) (string, bool) {
 	return filepath.Clean(filepath.Join(tspath.GetDirectoryPath(string(file.FileName())), spec.Text())), true
 }
 
-// ffiEmitDiagnostics builds the native source of every FFI import of file
-// and reports the ones that do not build.
-func ffiEmitDiagnostics(options *core.CompilerOptions, file *ast.SourceFile, jsFilePath string) []*ast.Diagnostic {
+// ffiEmitDiagnostics builds the native source of every FFI import of file,
+// once per source, and reports the ones that do not build.
+func ffiEmitDiagnostics(options *core.CompilerOptions, file *ast.SourceFile, jsFilePath string) (any, []*ast.Diagnostic) {
 	if !isVibeLangFile(file) || !slices.ContainsFunc(file.Statements.Nodes, isFfiImport) {
-		return nil
+		return nil, nil
 	}
-	ffiEmittedPaths.Store(file, jsFilePath)
+	emit := &ffiEmit{jsFilePath: jsFilePath, libraries: map[string]string{}}
+	failed := map[string]bool{}
 	var diags []*ast.Diagnostic
 	for _, stmt := range file.Statements.Nodes {
 		if !isFfiImport(stmt) {
 			continue
 		}
 		source, ok := ffiImportSource(file, stmt)
-		if !ok {
+		if !ok || emit.libraries[source] != "" || failed[source] {
 			continue
 		}
 		if _, err := ExtractFfiExportsForFile(source); err != nil {
 			continue // the checker reported it (collectFfiImports)
 		}
-		if _, err := CompileFfiSource(source, ffiCacheDir(options, file)); err != nil {
+		library, err := CompileFfiSource(source, ffiCacheDir(options, file))
+		if err != nil {
+			failed[source] = true
 			spec := stmt.AsImportDeclaration().ModuleSpecifier
 			if d := newDiagnosticAt(options, file, scanner.GetErrorRangeForNode(file, spec), ffiSourceNotBuilt, spec.Text(), err.Error()); d != nil {
 				diags = append(diags, d)
 			}
+			continue
 		}
+		emit.libraries[source] = library
 	}
-	return diags
+	return emit, diags
 }
 
-// visitFfiImport replaces an FFI import with the bindings of its names. A
-// name the source does not export, and a source that did not build, were
-// reported; they leave no binding.
+// ffiEmitState finds the emit's FFI state among the states of the emit hooks.
+func ffiEmitState(states []any) *ffiEmit {
+	for _, state := range states {
+		if emit, ok := state.(*ffiEmit); ok {
+			return emit
+		}
+	}
+	return nil
+}
+
+// ffiLibrary is the library built from source for this emit. A lowering that
+// runs without the emit hook builds the source itself.
+func (tx *lowering) ffiLibrary(source string) (string, bool) {
+	if tx.ffi != nil {
+		library := tx.ffi.libraries[source]
+		return library, library != ""
+	}
+	library, err := CompileFfiSource(source, tx.ffiCache)
+	return library, err == nil
+}
+
+// visitFfiImport removes an FFI import and queues the bindings of its names
+// for the head of the module (visitSourceFile). A name the source does not
+// export, and a source that did not build, were reported; they leave no
+// binding.
 func (tx *lowering) visitFfiImport(node *ast.Node) *ast.Node {
+	removed := tx.EmitContext().NewNotEmittedStatement(node)
 	file := ast.GetSourceFileOfNode(node)
 	source, ok := ffiImportSource(file, node)
 	if !ok {
-		return tx.EmitContext().NewNotEmittedStatement(node)
+		return removed
 	}
 	exports, err := ExtractFfiExportsForFile(source)
 	if err != nil {
-		return tx.EmitContext().NewNotEmittedStatement(node)
+		return removed
 	}
-	library, err := CompileFfiSource(source, tx.ffiCache)
-	if err != nil {
-		return tx.EmitContext().NewNotEmittedStatement(node)
+	library, ok := tx.ffiLibrary(source)
+	if !ok {
+		return removed
 	}
 	f := tx.Factory()
 	var declarations []*ast.Node
@@ -110,31 +147,45 @@ func (tx *lowering) visitFfiImport(node *ast.Node) *ast.Node {
 		if !ok {
 			continue
 		}
-		declarations = append(declarations, f.NewVariableDeclaration(f.NewIdentifier(name.local), nil, nil, tx.ffiSourceBinding(tx.ffiLibraryReference(file, library), fn)))
+		declarations = append(declarations, f.NewVariableDeclaration(f.NewIdentifier(name.local), nil, nil, tx.ffiSourceBinding(tx.ffiLibraryReference(library), fn)))
 	}
-	if len(declarations) == 0 {
-		return tx.EmitContext().NewNotEmittedStatement(node)
+	if len(declarations) != 0 {
+		list := f.NewVariableDeclarationList(f.NewNodeList(declarations), ast.NodeFlagsConst)
+		tx.ffiBindings = append(tx.ffiBindings, f.NewVariableStatement(nil, list))
 	}
-	list := f.NewVariableDeclarationList(f.NewNodeList(declarations), ast.NodeFlagsConst)
-	return f.NewVariableStatement(nil, list)
+	return removed
+}
+
+// ffiURLPath writes a relative filesystem path as the path of a relative
+// URL: each segment percent-encoded, so a `#`, `?` or `%` in a directory or
+// file name stays part of the name, and the separators kept.
+func ffiURLPath(relative string) string {
+	segments := strings.Split(filepath.ToSlash(relative), "/")
+	for i, segment := range segments {
+		segments[i] = url.PathEscape(segment)
+	}
+	joined := strings.Join(segments, "/")
+	if !strings.HasPrefix(joined, ".") {
+		joined = "./" + joined
+	}
+	return joined
 }
 
 // ffiLibraryReference writes how the emitted module names the built library:
 // `new URL("<relative path>", import.meta.url)`, with CommonJS's own module
 // URL in a CommonJS module, or the library's path when the emit did not say
 // where the module is written.
-func (tx *lowering) ffiLibraryReference(file *ast.SourceFile, library string) *ast.Node {
+func (tx *lowering) ffiLibraryReference(library string) *ast.Node {
 	f := tx.Factory()
-	emitted, _ := ffiEmittedPaths.Load(file)
-	jsFilePath, _ := emitted.(string)
+	jsFilePath := ""
+	if tx.ffi != nil {
+		jsFilePath = tx.ffi.jsFilePath
+	}
 	relative, err := filepath.Rel(filepath.Dir(jsFilePath), library)
 	if jsFilePath == "" || err != nil {
 		return f.NewStringLiteral(library, ast.TokenFlagsNone)
 	}
-	relative = filepath.ToSlash(relative)
-	if !strings.HasPrefix(relative, ".") {
-		relative = "./" + relative
-	}
+	relative = ffiURLPath(relative)
 	var base *ast.Node
 	if tx.commonJS {
 		url := f.NewCallExpression(f.NewIdentifier("require"), nil, nil, f.NewNodeList([]*ast.Node{f.NewStringLiteral("node:url", ast.TokenFlagsNone)}), ast.NodeFlagsNone)
