@@ -2,7 +2,7 @@ import { clientUrls, moduleUrls } from "./url-output.js"
 import { relativeOutput } from "./relative-output.js"
 import { checkPlatform, compilerParser, hasWorkerImports, workerEntryCode, workerEntryId, workerEntryPlatform, workerOutput } from "./worker-output.js"
 import { aliasImport, forgetPaths } from "./paths-imports.js"
-import { extensionlessImport } from "./relative-imports.js"
+import { extensionlessImport, namesExistingFile } from "./relative-imports.js"
 import { existsSync, readFileSync, realpathSync } from "node:fs"
 import { createRequire } from "node:module"
 import { isVibeLangFile } from "./vibe-directive.js"
@@ -538,6 +538,8 @@ export default function vibelang(options = {}) {
       return
     }
     const relative = () => {
+      // ./x.onto?raw is the file x.onto when it is there, not x.onto.vibe.
+      if (namesExistingFile(dirname(cleanId(importer)), file, query)) return
       const vibe = extensionlessVibe(dirname(cleanId(importer)), file)
       if (vibe !== undefined) return serve(vibe)
       // Emitted imports keep the original source in Vite's module graph.

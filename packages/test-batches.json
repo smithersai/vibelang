@@ -453,7 +453,8 @@
       "vite/test/vibex.test.mjs",
       "vite/test/worker-workspaces.test.mjs",
       "vite/test/eval-files.test.mjs",
-      "vite/test/worker-imports.test.mjs"
+      "vite/test/worker-imports.test.mjs",
+      "vite/test/query-assets.property.test.mjs"
     ],
     [
       "vite/test/javascript-contract.property.test.mjs#1",
