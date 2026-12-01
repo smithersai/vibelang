@@ -56,7 +56,9 @@ func (p *Parser) pushVibeLangTsrxParams(parameters *ast.NodeList) func() {
 	prevBuilder := p.vibelangTsrxBuilder
 	prevKeepAlive := p.vibelangInKeepAlive
 	firstName := tsrxFirstParamName(parameters)
+	prevParamKeepAlive := p.vibelangTsrxParamKeepAlive
 	p.vibelangTsrxParam = firstName
+	p.vibelangTsrxParamKeepAlive = prevKeepAlive
 	p.vibelangInKeepAlive = false
 	if p.vibelangTsrxBuilder != nil {
 		if prevKeepAlive && firstName == "s" {
@@ -67,6 +69,7 @@ func (p *Parser) pushVibeLangTsrxParams(parameters *ast.NodeList) func() {
 	}
 	return func() {
 		p.vibelangTsrxParam = prevParam
+		p.vibelangTsrxParamKeepAlive = prevParamKeepAlive
 		p.vibelangTsrxBuilder = prevBuilder
 		p.vibelangInKeepAlive = prevKeepAlive
 	}
@@ -275,7 +278,7 @@ func (p *Parser) resolveTsrxBuilder(explicit *ast.Expression, atRange core.TextR
 	if p.vibelangTsrxBuilder != nil {
 		return p.vibelangTsrxBuilder, nil
 	}
-	if p.vibelangTsrxParam == "h" || p.vibelangTsrxParam == "s" {
+	if p.vibelangTsrxParam == "h" || (p.vibelangTsrxParam == "s" && p.vibelangTsrxParamKeepAlive) {
 		if p.vibelangEffectUiImport {
 			return p.mIdent(p.vibelangTsrxParam, atRange), nil
 		}

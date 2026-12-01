@@ -169,11 +169,14 @@ type Parser struct {
 	// because no @effect/ui import had been parsed yet (see reparseForTsrxImport).
 	vibelangTsrxUndecided bool
 	vibelangTsrxParam     string
-	vibelangTsrxBuilder   *ast.Node
-	vibelangTsrxDepth     int
-	vibelangInKeepAlive   bool
-	vibelangTsrxScopes    []*tsrxStyleScope
-	vibelangTsrxStyleSeq  int
+	// vibelangTsrxParamKeepAlive is true when the innermost function is a
+	// direct `keepAlive(...)` callback, the only place `s` is a builder.
+	vibelangTsrxParamKeepAlive bool
+	vibelangTsrxBuilder        *ast.Node
+	vibelangTsrxDepth          int
+	vibelangInKeepAlive        bool
+	vibelangTsrxScopes         []*tsrxStyleScope
+	vibelangTsrxStyleSeq       int
 
 	// VIP-77 schema brand and where refinement state (vibelang_schema_brand_where.go).
 	vibelangSchemaFieldMode   bool
