@@ -90,7 +90,7 @@ func (v *verifiedCode) reach(node *ast.Node, step reachStep) {
 	}
 	var visit func(n *ast.Node) bool
 	visit = func(n *ast.Node) bool {
-		if ast.IsIdentifier(n) && isReferenceName(n) && !isReservedBy(n) {
+		if ast.IsIdentifier(n) && isReferenceName(n) && !isReservedBy(n) && !isProofStatementName(n) {
 			if target := reachedDeclaration(v.c, n); target != nil {
 				v.reach(target, reachStep{from: node, at: n})
 			}
@@ -354,4 +354,11 @@ func declarationNameNode(declaration *ast.Node) *ast.Node {
 		return declaration.Name()
 	}
 	return declaration
+}
+
+// isProofStatementName reports whether id is the name of a proof statement,
+// such as assert in assert(Q): syntax, whatever binding of that name is in
+// scope.
+func isProofStatementName(id *ast.Node) bool {
+	return id.Parent != nil && ast.IsCallExpression(id.Parent) && id.Parent.Flags&ast.NodeFlagsVibeLangProof != 0 && id.Parent.Expression() == id
 }
