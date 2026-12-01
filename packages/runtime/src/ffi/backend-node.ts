@@ -5,7 +5,7 @@
  * without it has no backend.
  */
 import type { FfiReadOps, RawCallbackHandle, RawLibraryHandle, VibeFfiBridge } from "./backend.js"
-import { sliceLength } from "./slice.js"
+import { sliceElementCount } from "./slice.js"
 import type { CallbackHandle, FfiArgType, FfiReturnType, FfiSymbolDef, FfiSymbolMap, Pointer } from "./types.js"
 
 type NodePointer = bigint
@@ -100,7 +100,7 @@ const marshal = (name: string, def: FfiSymbolDef, callArgs: ReadonlyArray<unknow
     const value = callArgs[index]
     if (isSlice(spec)) {
       if (!isView(value)) throw new TypeError(`Expected TypedArray/DataView for ${spec} parameter ${index} of ${name}`)
-      const length = sliceLength(spec, value, name, index)
+      const length = sliceElementCount(spec, value, `parameter ${index} of ${name}`)
       out.push(pointerArgument(value), BigInt(length))
     } else if (isPointer(spec) || spec === "function") {
       out.push(pointerArgument(value))

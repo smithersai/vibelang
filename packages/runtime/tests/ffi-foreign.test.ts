@@ -90,7 +90,7 @@ describe("VIP-81 foreign block lowering", () => {
     expect(allowed).toBe(42)
   })
 
-  test("a slice of wider elements passes its element count, and a view of another width is refused", async () => {
+  test("a slice of wider elements passes its element count, and a view that is not whole elements is refused", async () => {
     const sum = $foreign<(xs: Uint32Array) => bigint>(lib, "sum_u32", ["slice<u32>"], "u64", "pure")
     const fill = $foreign<(xs: Uint16Array, v: number) => void>(lib, "fill_u16", ["mut slice<u16>", "u16"], "void", "pure")
     const words = new Uint32Array([1, 2, 3, 1000])
@@ -102,10 +102,13 @@ describe("VIP-81 foreign block lowering", () => {
     expect(await Effect.runPromise(run.pipe(Effect.provide(Capability.allowAll)))).toEqual([6n, 0n])
     // Two elements were written: a byte count would have run past the view.
     expect([...shorts]).toEqual([0, 7, 7, 0])
-    // A byte view of the same memory would send 16 as the count of u32.
+    // A byte view of the same memory is counted in u32 elements: 4, not 16.
     const bytes = new Uint8Array(words.buffer) as unknown as Uint32Array
-    const refused = await Effect.runPromiseExit(Effect.sync(() => sum(bytes)).pipe(Effect.provide(Capability.allowAll)))
-    expect(String(refused)).toContain("4 byte(s) wide, but the view passed has 1-byte elements")
+    expect(await Effect.runPromise(Effect.sync(() => sum(bytes)).pipe(Effect.provide(Capability.allowAll)))).toBe(1006n)
+    // Seven bytes are not whole u32 elements, so the call never reaches C.
+    const ragged = new Uint8Array(words.buffer, 0, 7) as unknown as Uint32Array
+    const refused = await Effect.runPromiseExit(Effect.sync(() => sum(ragged)).pipe(Effect.provide(Capability.allowAll)))
+    expect(String(refused)).toContain("not a whole number of 4-byte elements")
   })
 
   test("a call without Capability.Ffi is refused before any library is looked for", async () => {
