@@ -189,17 +189,27 @@ test("a data declaration's name reaches later blocks, as an error declaration's 
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test("a task's and a workflow's names reach later blocks, as a service's does (VIP-55)", () => {
+test("a task's and a workflow's names reach later blocks, as a service's does (VIP-55)", async () => {
   const root = mkdtempSync(join(tmpdir(), "snippet-durable-test-"))
+  // `Deploy` has no `export`: the second block compiles only if the project
+  // exports it from the first file as well as importing it into the second.
+  const page = [
+    "```vibe", "// experimental: builtins", "task Deploy {", "  effect call(build: string): string!never { return build }", "}",
+    "export workflow Release {", "  effect call(build: string) { return try Deploy(build) }", "}", "```",
+    "```vibe", "// experimental: builtins", "const layer = Release.layer", "const schemas = Deploy.schemas", "```"
+  ].join("\n")
   try {
-    const blocks = extract([
-      "```vibe", "// experimental: builtins", "task Deploy {", "  effect call(build: string): string!never { return build }", "}",
-      "export workflow Release {", "  effect call(build: string) { return try Deploy(build) }", "}", "```",
-      "```vibe", "// experimental: builtins", "const layer = Release.layer", "const schemas = Deploy.schemas", "```"
-    ].join("\n"))
+    const blocks = extract(page)
     const { filenames } = writeProject(join(root, "project"), blocks)
     const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
     expect(second).toContain(`import { Deploy, Release } from "./${filenames.get(blocks[0].number)}"`)
+    mkdirSync(join(root, "pages"))
+    writeFileSync(join(root, "pages", "page.md"), page)
+    const output = join(root, "report.json")
+    const child = Bun.spawn(["bun", join(import.meta.dir, "check-snippets.ts"), "--root", join(root, "pages"), "--compiler", compiler, "--json", output], { stdout: "pipe", stderr: "pipe" })
+    const [stdout, status] = await Promise.all([new Response(child.stdout).text(), child.exited])
+    const report = JSON.parse(readFileSync(output, "utf8"))
+    expect({ status, blocks: report.pages[0].blocks.map((b: { status: string; diagnostics: { code: string; message: string }[] }) => [b.status, b.diagnostics]), stdout: status === 0 ? "" : stdout }).toEqual({ status: 0, blocks: [["ok", []], ["ok", []]], stdout: "" })
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
