@@ -57,6 +57,36 @@ test("interruption blocks have contextual keyword scopes", () => {
   }
 })
 
+test("machine-form mask words have contextual keyword scopes (VIP-82)", () => {
+  const source = "export ef f() { unint { intr { } } }"
+  for (const word of ["unint", "intr"]) {
+    assert.equal(keyword(source, word), true, word)
+    assert.equal(keyword(`export const x = ${word} + 1;`, word), false, word)
+    assert.equal(keyword(`export const x = ${word}(1);`, word), false, word)
+    assert.equal(keyword(`export const x = obj.${word};`, word), false, word)
+  }
+})
+
+test("ef starts a machine-form effect function, producer or method (VIP-82)", () => {
+  const head = (source) => scopes(source, "ef").includes("storage.type.function.ts")
+  for (const source of [
+    "ef findName(id:string):string!NotFound{return id}",
+    "export ef run(){return 1}",
+    "export ef* ticks(n:number){yield n}",
+    "ef pick<T>(x:T){return x}",
+    "class Greeter{\n ef greet(id:string){return id}\n}",
+    "const o={\n ef a(){return 1}\n}"
+  ]) assert.equal(head(source), true, source)
+  for (const source of [
+    "const ef=3",
+    "const y=ef(1)",
+    "const z=obj.ef",
+    "const mul=ef*g.ef(1)",
+    "class C{\n ef(n:number){return n}\n}"
+  ]) assert.equal(head(source), false, source)
+  assert.ok(scopes("export ef run(){return 1}", "run").includes("entity.name.function.ts"))
+})
+
 // The scopes of the first grammar token whose text is word. Shiki merges
 // neighbors of one color, such as function and *, so read its explanation.
 function scopes(source, word) {

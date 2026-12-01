@@ -68,6 +68,9 @@
 					"include": "#vibelang-interruption"
 				},
 				{
+					"include": "#vibelang-machine-effect"
+				},
+				{
 					"include": "#vibelang-fork"
 				},
 				{
@@ -1939,6 +1942,9 @@
 			},
 			"patterns": [
 				{
+					"include": "#vibelang-machine-effect"
+				},
+				{
 					"include": "#comment"
 				},
 				{
@@ -2801,6 +2807,9 @@
 				}
 			},
 			"patterns": [
+				{
+					"include": "#vibelang-machine-effect"
+				},
 				{
 					"include": "#vibelang-match-when"
 				},
@@ -6416,7 +6425,7 @@
 			}
 		},
 		"vibelang-interruption": {
-			"match": "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore)(?=[ \t]*\\{)",
+			"match": "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore|unint|intr)(?=[ \t]*\\{)",
 			"captures": {
 				"1": {
 					"name": "keyword.control.flow.ts"
@@ -6577,6 +6586,26 @@
 			"captures": {
 				"1": {
 					"name": "keyword.control.switch.ts"
+				}
+			}
+		},
+		"vibelang-machine-effect": {
+			"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:(\\bdeclare)\\s+)?\\b(ef)(?:(\\*)[ \t]*|[ \t]+)([_$[:alpha:]][_$[:alnum:]]*)(?=[ \t]*[(<])",
+			"captures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.modifier.ts"
+				},
+				"3": {
+					"name": "storage.type.function.ts"
+				},
+				"4": {
+					"name": "keyword.generator.asterisk.ts"
+				},
+				"5": {
+					"name": "entity.name.function.ts"
 				}
 			}
 		}

@@ -198,8 +198,21 @@ export function addVibeLangSyntax(grammar) {
   }
   // Interruption forms are blocks; the same words remain ordinary identifiers.
   repository["vibelang-interruption"] = {
-    match: "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore)(?=[ \t]*\\{)",
+    match: "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore|unint|intr)(?=[ \t]*\\{)",
     captures: { 1: { name: "keyword.control.flow.ts" } }
+  }
+  // The machine form (VIP-82): ef name(, ef name<, ef* name( start an effect
+  // function, producer or method. ef alone, ef(x) and ef*g.h(x) stay
+  // identifiers, as do unint and intr without a block.
+  repository["vibelang-machine-effect"] = {
+    match: `${start}(?:(\\bdeclare)\\s+)?\\b(ef)(?:(\\*)[ \t]*|[ \t]+)(${name})(?=[ \t]*[(<])`,
+    captures: {
+      1: { name: "keyword.control.export.ts" },
+      2: { name: "storage.modifier.ts" },
+      3: { name: "storage.type.function.ts" },
+      4: { name: "keyword.generator.asterisk.ts" },
+      5: { name: "entity.name.function.ts" }
+    }
   }
   // provide Layer { ... } (D130, D172): the keyword at the start of a statement.
   repository["vibelang-provide"] = {
@@ -272,7 +285,7 @@ export function addVibeLangSyntax(grammar) {
     match: `(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))\\b(import)\\s+${specifier}`,
     captures: { 1: { name: "keyword.control.import.ts" }, 2: { name: "entity.name.type.module.ts" } }
   }
-  const vibelangIncludes = ["#vibelang-for-try", "#vibelang-module-import", "#vibelang-error-declaration", "#vibelang-data-declaration", "#vibelang-schema-alias", "#vibelang-type-declaration", "#vibelang-member-declaration", "#vibelang-durable-declaration", "#vibelang-provide", "#vibelang-for-concurrent", "#vibelang-interruption", "#vibelang-fork", "#vibelang-join"]
+  const vibelangIncludes = ["#vibelang-for-try", "#vibelang-module-import", "#vibelang-error-declaration", "#vibelang-data-declaration", "#vibelang-schema-alias", "#vibelang-type-declaration", "#vibelang-member-declaration", "#vibelang-durable-declaration", "#vibelang-provide", "#vibelang-for-concurrent", "#vibelang-interruption", "#vibelang-machine-effect", "#vibelang-fork", "#vibelang-join"]
   const retiredIncludes = ["#vibelang-handle-clause"]
   const statements = repository.statements.patterns.filter((pattern) => !vibelangIncludes.includes(pattern.include) && !retiredIncludes.includes(pattern.include))
   repository.statements.patterns = [...vibelangIncludes.map((include) => ({ include })), ...statements]
@@ -288,6 +301,14 @@ export function addVibeLangSyntax(grammar) {
       { include: "#vibelang-match-when" },
       ...objectLiteral.patterns.filter((pattern) => pattern.include !== "#vibelang-match-when")
     ]
+  }
+  // ef name( is a method in a class body and in an object literal too.
+  const machineEffect = { include: "#vibelang-machine-effect" }
+  for (const key of ["class-or-interface-body", "object-literal"]) {
+    const body = repository[key]
+    if (body && Array.isArray(body.patterns)) {
+      body.patterns = [machineEffect, ...body.patterns.filter((pattern) => pattern.include !== machineEffect.include)]
+    }
   }
   // `!` separates the slots of an Effect type: Result!Error!Dependencies.
   const effectSlot = { name: "keyword.operator.type.effect.ts", match: "!" }
