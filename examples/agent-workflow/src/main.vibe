@@ -71,7 +71,11 @@ task Draft {
   }
 }
 
-const publishKey = (report: string) => `publish:${report}`
+// What names one publication: the run's whole input and the report it made.
+// Two runs can share a goal and so a report; each still publishes its own, so
+// one run never reads back the receipt, and the reviewer, of another. The
+// goal carries its length, so no two inputs spell the same key.
+const publishKey = (goal: string, cooldownMs: number, report: string) => `publish:${goal.length}:${goal}:${cooldownMs}:${report}`
 
 // What the destination keeps for one publication.
 schema Receipt { key: string; reviewer: string }
@@ -118,9 +122,9 @@ export effect function deliver(key: string, reviewer: string) {
 // undone, so its destination deduplicates by the idempotency key.
 task Publish {
   static readonly tier = "irreversible"
-  static readonly idempotencyKey = (goal: string, cooldownMs: number, report: string, reviewer: string) => publishKey(report)
+  static readonly idempotencyKey = (goal: string, cooldownMs: number, report: string, reviewer: string) => publishKey(goal, cooldownMs, report)
   effect call(goal: string, cooldownMs: number, report: string, reviewer: string): string!never {
-    const receipt = try deliver(publishKey(report), reviewer)
+    const receipt = try deliver(publishKey(goal, cooldownMs, report), reviewer)
     try record({ task: "Publish", goal, cooldownMs, outcome: receipt.delivered ? "delivered" : "already delivered" })
     if ((try Workspace).fault === "after-publish") {
       try Console.log("fault: stalled after publish")

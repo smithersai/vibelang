@@ -96,9 +96,10 @@ const waiting = async (target) => {
 const starts = (entries, task) => entries.filter((entry) => entry.event === "StepStarted" && entry.step?.startsWith(`${task}/`)).length
 const idOf = (output) => (/^run (\S+)\n/.exec(output) ?? assert.fail(output))[1]
 
-// The journal lines that record a wait. A kill follows the line, so the wait
-// is in the store when the process dies.
-const timerRegistered = /journal: \d+ \S+ ClockScheduled Durable\.sleep#1 until \S+\n/
+// The journal lines that record a wait and the suspension that follows it. A
+// kill follows the suspension, so both entries are in the store when the
+// process dies.
+const timerRegistered = /journal: \d+ \S+ ClockScheduled Durable\.sleep#1 until \S+\n(?:.*\n)*?journal: \d+ \S+ RunSuspended\n/
 const parkedOnReview = /StepStarted Durable\.signal\/reviewed\/wait\n(?:.*\n)*?journal: \d+ \S+ RunSuspended\n/
 
 // Runs `goal` until it is parked on the review, kills it and returns its id.
@@ -111,6 +112,8 @@ const park = async (goal, cooldownMs = "50") => {
 const beforeTimer = ["Outline done", "Research rate limited", "Research done"]
 const beforeReview = [...beforeTimer, "Draft done"]
 const report = (goal) => `Report on ${goal}: context, risks, next steps`
+// Publish's idempotency key: the run's whole input and its report.
+const key = (goal, cooldownMs) => `publish:${goal.length}:${goal}:${cooldownMs}:${report(goal)}`
 const result = `result: published "${report(goal)}" (approved by grace)`
 
 try {
@@ -186,7 +189,7 @@ try {
   assert.equal(third.signal, "SIGKILL")
   assert.deepEqual(effects(goal), [...beforeReview, "Publish delivered"])
   const publication = published()
-  assert.deepEqual(publication, [{ key: `publish:${report(goal)}`, reviewer: "grace" }])
+  assert.deepEqual(publication, [{ key: key(goal, hour), reviewer: "grace" }])
   console.log("ok killed inside Publish, after its publication was delivered")
 
   // The engine runs the unfinished task again; its destination deduplicates.
@@ -270,7 +273,7 @@ try {
     assert.ok(shipped.output.includes(`result: published "${report(similar)}" (approved by ${reviewer})`), shipped.output)
   }
   assert.equal(published().length, 5)
-  assert.ok(published().some((receipt) => receipt.key === `publish:${report("ship it")}` && receipt.reviewer === "grace"))
+  assert.ok(published().some((receipt) => receipt.key === key("ship it", 50) && receipt.reviewer === "grace"))
   console.log("ok two goals whose keys differ only in punctuation were each published")
 
   // A goal and a reviewer that hold a newline are one record each.
@@ -281,9 +284,24 @@ try {
   assert.equal(multi.code, 0, multi.errors)
   assert.ok(multi.output.includes(`result: published "${report(lines)}" (approved by grace\nhopper)\n`), multi.output)
   assert.deepEqual(effects(lines), [...beforeReview, "Publish delivered"])
-  assert.ok(published().some((receipt) => receipt.key === `publish:${report(lines)}` && receipt.reviewer === "grace\nhopper"))
+  assert.ok(published().some((receipt) => receipt.key === key(lines, 50) && receipt.reviewer === "grace\nhopper"))
   assert.equal(published().length, 6)
   console.log("ok a goal and a reviewer with a newline retried once and were published unchanged")
+
+  // Two runs share a goal and so a report, and each is approved by its id by
+  // a different reviewer. Each publishes under its own key: the second must
+  // not read back the first one's receipt and report the wrong reviewer.
+  const pair = [[await park("beta", "50"), 50, "ada"], [await park("beta", "60"), 60, "grace"]]
+  for (const [id, cooldownMs, reviewer] of pair) {
+    const each = await run(["approve", id, reviewer])
+    assert.equal(each.code, 0, each.errors)
+    assert.ok(each.output.includes(`review: ${reviewer} approved run ${id}\n`), each.output)
+    assert.ok(each.output.includes(`result: published "${report("beta")}" (approved by ${reviewer})\n`), each.output)
+    assert.deepEqual(effects("beta", cooldownMs), [...beforeReview, "Publish delivered"])
+    assert.deepEqual(published().filter((receipt) => receipt.key === key("beta", cooldownMs)), [{ key: key("beta", cooldownMs), reviewer }])
+  }
+  assert.equal(published().length, 8)
+  console.log("ok two approved runs of one goal each published under its own key and kept its own reviewer")
 
   assert.deepEqual(effects(goal), [...beforeReview, "Publish delivered", "Publish already delivered"])
   console.log("ok Research retried once in every run; no completed task repeated across the tested restarts; Publish ran twice for the run killed inside it and each key was published once")
