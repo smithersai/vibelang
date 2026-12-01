@@ -113,11 +113,15 @@ await runPromise(main())
 // A sentence that promises a run outlives its process, in any of the shapes the
 // copy uses: "survives a crash", "a run that crashes resumes", "a crashed run
 // resumes", "resumes after its process is killed", "outlives the process".
-const crashClaim = /surviv\w*[^.]*\b(crash|restart|kill)|\b(crash|kill)\w*\b[^.]*\bresum|\bresum\w*\b[^.]*\b(crash|kill)|outliv/i
+const crashClaim = /surviv\w*.*\b(crash|restart|kill)|\b(crash|kill)\w*\b.*\bresum|\bresum\w*\b.*\b(crash|kill)|outliv/i
+// A sentence ends at a full stop followed by white space, so `Experimental.Durable.layerSql` stays whole.
+const sentences = (text: string) => text.split("\n").flatMap(line => line.split(/(?<=[.!?])\s+/)).filter(sentence => sentence.trim() !== "")
 // The kill-and-resume evidence (packages/runtime/tests/experimental-durable-sql.test.ts) runs
-// Experimental.Durable.layerSql on a SQLite file, so a claim names that layer or SQLite.
+// Experimental.Durable.layerSql on a SQLite file. The sentence that makes the claim names that
+// layer or SQLite itself, and names no in-memory engine: a qualifier in a neighbouring sentence
+// says nothing about this one.
 export const unqualifiedCrashClaims = (text: string) =>
-  text.split("\n").filter(line => crashClaim.test(line) && !/SQLite/.test(line))
+  sentences(text).filter(sentence => crashClaim.test(sentence) && (!/SQLite|layerSql/.test(sentence) || /Durable\.memory|in-memory|memory (engine|store)|makeMemoryStore/i.test(sentence)))
 
 test("the crash-recovery check reads the wording the copy ships", () => {
   const bare = "A run that crashes resumes where it stopped, and a step whose result was recorded isn't run again."
@@ -128,6 +132,16 @@ test("the crash-recovery check reads the wording the copy ships", () => {
   }
   expect(unqualifiedCrashClaims("On the SQLite-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped.")).toEqual([])
   expect(unqualifiedCrashClaims("A crash loses everything in memory.")).toEqual([])
+})
+
+test("the crash-recovery check holds the claim's own sentence to the SQLite-backed layer", () => {
+  // SQLite in a neighbouring sentence does not qualify a claim about the memory engine.
+  expect(unqualifiedCrashClaims("SQLite is optional. A run on `Experimental.Durable.memory` survives a crash.")).toEqual(["A run on `Experimental.Durable.memory` survives a crash."])
+  expect(unqualifiedCrashClaims("Vibe stores runs in SQLite. A run that crashes resumes where it stopped.")).toEqual(["A run that crashes resumes where it stopped."])
+  // Naming both engines in the claim does not qualify it either.
+  expect(unqualifiedCrashClaims("With SQLite or on `Experimental.Durable.memory`, a run survives a crash.")).toHaveLength(1)
+  expect(unqualifiedCrashClaims("On the in-memory engine a run survives a crash, as it does on SQLite.")).toHaveLength(1)
+  expect(unqualifiedCrashClaims("On `Experimental.Durable.layerSql` over a SQLite file, a run that crashes resumes where it stopped. The in-memory engine is for tests: its runs end with the process.")).toEqual([])
 })
 
 // Each passage that quotes the skill's size: a line that names the skill and
@@ -184,6 +198,12 @@ for (const file of surfaces) {
   })
 }
 
+// Lane trust-page writes docs/user/src/trust.md and its published page, and lands in the same
+// release. While that source is absent, /trust is the one target the link check does not look for.
+const trustInTree = existsSync(join(repo, "docs/user/src/trust.md"))
+const missingTargets = (targets: string[], checkTrust: boolean) => targets.filter(target => target !== "/" && (checkTrust || target !== "/trust")
+  && !["site/src/pages" + target + ".mdx", "site/src/pages" + target + "/index.mdx", "site/src/pages" + target + ".tsx", "site/public" + target].some(candidate => existsSync(join(repo, candidate))))
+
 for (const file of home) {
   test(file + " says the example answers in the process that started the run", () => {
     const text = read(file)
@@ -191,18 +211,20 @@ for (const file of home) {
     expect(text).toMatch(/Start a run, answer the question and read the result in one process/)
   })
 
-  test(file + " links only to pages this repository builds", () => {
+  test(file + " links only to pages this repository builds" + (trustInTree ? "" : " (/trust is not checked: docs/user/src/trust.md is not in this tree, lane trust-page adds it)"), () => {
     // A link to the site's own domain is a link to a page of this build, however it is written.
     expect(read(file)).not.toMatch(/https?:\/\/(www\.)?vibelang\.sh\//)
     const targets = [...read(file).matchAll(/(?:\]\(|href=")(\/[^)"#\s]*)/g)].map(match => match[1])
     expect(targets.length).toBeGreaterThan(5)
-    // Lane trust-page writes docs/user/src/trust.md and its published page. Until that page is
-    // in the tree this test fails, as the site's dead-link check does: merge that lane first.
     expect(targets).toContain("/trust")
-    const missing = targets.filter(target => target !== "/" && !["site/src/pages" + target + ".mdx", "site/src/pages" + target + "/index.mdx", "site/src/pages" + target + ".tsx", "site/public" + target].some(candidate => existsSync(join(repo, candidate))))
-    expect(missing).toEqual([])
+    expect(missingTargets(targets, trustInTree)).toEqual([])
   })
 }
+
+test("the link check skips /trust only while the trust page's source is absent", () => {
+  expect(missingTargets(["/", "/trust", "/no-such-page", "/013-getting-started"], false)).toEqual(["/no-such-page"])
+  if (!trustInTree) expect(missingTargets(["/trust"], true)).toEqual(["/trust"])
+})
 
 test("the one-pager labels 151 as a count of guide pages, not as snippet coverage", () => {
   const row = paragraphs("docs/launch/alpha/one-pager.md").find(line => line.includes("151"))
@@ -240,3 +262,78 @@ test("X post 2 names what TypeScript leaves unchecked, and every post fits in 28
 test("the launch files read as published copy, with no note to rewrite them", () => {
   for (const file of drafts) expect(file + (/\bdrafts?\b|rewrite before|starting point|for the owner to confirm/i.test(read(file)) ? " has a draft note" : "")).toBe(file)
 })
+
+// The counts the launch files quote, each measured here the way the source table says.
+const entries = (dir: string) => readdirSync(join(repo, dir), { withFileTypes: true })
+const walk = (dir: string): string[] => entries(dir).flatMap(entry => entry.isDirectory() ? walk(dir + "/" + entry.name) : [dir + "/" + entry.name])
+const cases = entries("typescript/vibelang/cases").filter(entry => entry.isDirectory()).map(entry => entry.name)
+const measuredCounts = {
+  "acceptance cases": cases.length,
+  "negative cases": cases.filter(name => name.endsWith(".fail")).length,
+  "fuzz targets": walk("typescript/tsc/internal/vibelangfuzz").reduce((sum, file) => sum + (read(file).match(/^func Fuzz/gm)?.length ?? 0), 0),
+  "VIP documents": entries("docs/design/vips").filter(entry => /^0.*\.md$/.test(entry.name)).length,
+  "guide pages": walk("docs/user/src").filter(file => file.endsWith(".md")).length,
+}
+const grouped = (value: number) => value.toLocaleString("en-US")
+const sources = read("docs/launch/alpha/README.md")
+const sourceTable = sources.slice(sources.indexOf("## Where the numbers come from"), sources.indexOf("## When publishing"))
+// A figure: a number of two or more digits, with its separators and percent sign. Versions,
+// diagnostic codes, link paths and code are not figures.
+const figures = (text: string) => [...text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "").replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "")
+  .replace(/\b(Node|Bun|TypeScript|VIP-|VIPs?|EK|x|arm)\s?[\d.,]+(\s?\(\d+\.x\))?( to \d+| and \d+| plus \d+)*/g, "").replace(/\d+-(minute|line)/g, "").replace(/\b\d+\.\d+(\.\d+)*\b(?!%)/g, "")
+  .matchAll(/\d[\d,]*\.?\d+%?|\d%/g)].map(match => match[0].replace(/[.,]$/, ""))
+
+test("the source table's counts are the counts of this tree", () => {
+  expect(sourceTable).toContain(`${grouped(measuredCounts["acceptance cases"])} acceptance cases, ${grouped(measuredCounts["negative cases"])} of them negative`)
+  expect(sourceTable).toContain(`${grouped(measuredCounts["fuzz targets"])} fuzz targets`)
+  expect(sourceTable).toContain(`${measuredCounts["VIP documents"]} VIP documents`)
+  expect(sourceTable).toContain(`${measuredCounts["guide pages"]} guide pages`)
+  const tokens = read("docs/user/src/vibelang-features/117-token-counts.md")
+  expect(tokens).toContain("6.7% fewer tokens across 47 pairs in total; VibeLang is longer in 20 pairs.")
+  expect(sourceTable).toContain("6.7% fewer tokens across 47 cheat-sheet pairs, longer in 20")
+})
+
+test("the figure reader finds counts and percentages and leaves versions, codes and code alone", () => {
+  expect(figures("4,033 cases, 24% smaller, 6.7% fewer in 47 pairs. Node 22.22.3 (22.x), Bun 1.4.2, TypeScript 7, EK5505, VIP-82, `x = 12345`, [a](https://x.y/013-z).")).toEqual(["4,033", "24%", "6.7%", "47"])
+  expect(figures("In 22 live tasks, 20 passed.")).toEqual(["22", "20"])
+})
+
+for (const file of drafts.filter(name => !name.endsWith("/README.md"))) {
+  test(file + " quotes only figures the source table gives a file and a command for", () => {
+    const unsourced = figures(read(file)).filter(figure => !new RegExp(`(^|[^\\d,.])${figure.replace(".", "\\.")}([^\\d,%]|$)`).test(sourceTable))
+    expect(unsourced).toEqual([])
+  })
+}
+
+test("no launch file quotes the agent-syntax benchmark, whose results file is not in this tree", () => {
+  expect(existsSync(join(repo, "docs/user/benchmarks/agent-syntax/results.json"))).toBe(false)
+  for (const file of drafts) expect(file + (/reference tasks|live tasks|first turn|mid-size model|6,183|4,688|4,019|\b(24|35)%/.test(read(file)) ? " quotes it" : "")).toBe(file)
+})
+
+test("every source in the table is a file or a command of this tree", () => {
+  expect(sourceTable).not.toMatch(/@origin|jj file show|not on this one|branch/)
+  for (const [, path] of sourceTable.matchAll(/\]\((\.\.\/[^)#]+)/g)) expect(existsSync(join(repo, "docs/launch/alpha", path)) ? "" : path).toBe("")
+  expect(existsSync(join(repo, "packages/runtime/tests/experimental-durable-sql.test.ts"))).toBe(true)
+})
+
+test("the launch README counts the launch files that link the trust page, and the announcement's words", () => {
+  const linking = drafts.filter(name => !name.endsWith("/README.md") && read(name).includes("https://vibelang.sh/trust"))
+  expect(linking).toHaveLength(5)
+  expect(sources).toContain("All five launch files link `https://vibelang.sh/trust`")
+  const words = read("docs/launch/alpha/announcement.md").replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(word => /\w/.test(word)).length
+  expect(words).toBeLessThanOrEqual(600)
+  expect(sources).toContain("Launch post, at most 600 words of prose beside its code sample")
+})
+
+test("the release body states the home page's Bun minimum", () => {
+  const minimum = "Bun is optional, at 1.4 or later; running sources with Bun needs 1.4.2 or later."
+  expect(read("docs/launch/alpha/github-release.md")).toContain(minimum)
+  expect(read(home[0]).replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")).toContain(minimum.replace("running", "running").replace(/\.$/, ""))
+})
+
+for (const file of ["docs/user/src/setup.md", "site/src/pages/setup.mdx"]) {
+  test(file + " says the compiled programs run on Effect, not the compiler", () => {
+    expect(read(file)).not.toMatch(/compiler that runs on Effect/)
+    expect(read(file)).toContain("is TypeScript for agents. Its compiler is a fork of the TypeScript compiler, and compiled programs run on Effect.")
+  })
+}

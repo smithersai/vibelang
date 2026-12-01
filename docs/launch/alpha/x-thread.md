@@ -1,6 +1,6 @@
 # X thread
 
-Eight posts, each within 280 characters. Post 3 attaches an image of the Release workflow from the [announcement](announcement.md).
+Eight posts, each within the length of one X post. Post 3 attaches an image of the Release workflow from the [announcement](announcement.md).
 
 **1**
 
@@ -24,7 +24,7 @@ A `task` is a journaled step. A `workflow` is a plan over tasks.
 
 This one waits up to six hours for approval and deploys only if approved. On the SQLite-backed engine a crashed run resumes. A step whose result was recorded isn't run again. Others repeat: send an idempotency key.
 
-[image: the Release workflow, 14 lines]
+[image: the Release workflow]
 
 **4**
 
