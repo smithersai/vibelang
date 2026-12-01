@@ -8,7 +8,13 @@ Cloudflare Worker mounted on `https://intake.vibelang.sh` handling:
   - Slack (`SLACK_WEBHOOK_URL`)
   - Linear (`LINEAR_API_KEY`, `LINEAR_TEAM_ID`, optional `LINEAR_LABEL_ID`)
   - Attio (`ATTIO_API_KEY`)
-- `GET /health` — reports non-secret readiness status (`bookingConfigured` and active sinks).
+- `GET /health` — reports non-secret readiness status (`bookingConfigured`, active sinks, and `deduplicatesRetries`).
+
+## Delivery and retries
+
+The webhook answers `200` only when every scheduled sink accepted the booking. If any sink fails it answers `502` with `retryable: true` and the lists `delivered`, `failed` and `skipped`, so a sender that retries on HTTP failure redelivers the booking. Attio stores people by email: a booking without one is listed under `skipped` and is neither a delivery nor a failure.
+
+A retry must not post twice to the sinks that already succeeded. Bind a Workers KV namespace as `INTAKE_DELIVERIES` and the worker records, for seven days and keyed by the SHA-256 of the webhook body, which sinks received it; a retry then sends only to the missing ones. Without that binding (`deduplicatesRetries: false` on `/health`) delivery is at least once, and a retry repeats the Telegram, Slack and Linear messages that already went out. The Attio write is an upsert and is safe to repeat.
 
 ## Configure live secrets & DNS
 

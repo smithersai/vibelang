@@ -223,7 +223,7 @@ async function sendLinear(env, booking, text, fetchImpl) {
 }
 
 async function sendAttio(env, booking, fetchImpl) {
-  if (!booking.email) return
+  if (!booking.email) throw new Error("attio needs an email")
   const parts = booking.name.trim().split(/\s+/)
   const firstName = parts[0] || booking.name
   const lastName = parts.slice(1).join(" ")
@@ -326,6 +326,77 @@ function fallbackBookingPage(env, url) {
   })
 }
 
+const DELIVERY_TTL_SECONDS = 7 * 24 * 60 * 60
+
+// The sinks to send one booking to. Attio keys people by email, so a booking
+// without one is skipped, not delivered.
+function planDeliveries(env, booking, text, fetchImpl) {
+  const tasks = []
+  const skipped = []
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+    tasks.push(["telegram", () => sendTelegram(env, text, fetchImpl)])
+  }
+  if (env.SLACK_WEBHOOK_URL) {
+    tasks.push(["slack", () => sendSlack(env, booking, text, fetchImpl)])
+  }
+  if (env.LINEAR_API_KEY && env.LINEAR_TEAM_ID) {
+    tasks.push(["linear", () => sendLinear(env, booking, text, fetchImpl)])
+  }
+  if (env.ATTIO_API_KEY) {
+    if (booking.email) tasks.push(["attio", () => sendAttio(env, booking, fetchImpl)])
+    else skipped.push("attio")
+  }
+  return { tasks, skipped }
+}
+
+async function deliveryKey(rawBody) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawBody))
+  return `delivered:${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")}`
+}
+
+// Sinks that an earlier attempt at the same webhook body already reached. Needs
+// the optional INTAKE_DELIVERIES KV binding; without it a retry sends again.
+async function readDelivered(env, key) {
+  if (!env.INTAKE_DELIVERIES) return []
+  try {
+    const stored = JSON.parse((await env.INTAKE_DELIVERIES.get(key)) ?? "[]")
+    return Array.isArray(stored) ? stored.filter((name) => typeof name === "string") : []
+  } catch {
+    return []
+  }
+}
+
+async function writeDelivered(env, key, names) {
+  if (!env.INTAKE_DELIVERIES || names.length === 0) return
+  try {
+    await env.INTAKE_DELIVERIES.put(key, JSON.stringify(names), { expirationTtl: DELIVERY_TTL_SECONDS })
+  } catch {
+    // Deduplication is best effort: a lost record costs a duplicate, never a booking.
+  }
+}
+
+// Sends the booking to every configured sink. The webhook is acknowledged
+// (200) only when no sink failed; any failure answers 502 so the sender
+// retries, and the retry skips the sinks recorded as already delivered.
+async function deliverBooking(env, booking, text, rawBody, fetchImpl) {
+  const { tasks, skipped } = planDeliveries(env, booking, text, fetchImpl)
+  const key = await deliveryKey(rawBody)
+  const already = await readDelivered(env, key)
+  const pending = tasks.filter(([name]) => !already.includes(name))
+  const results = await Promise.allSettled(pending.map(([, fn]) => fn()))
+  const delivered = tasks.map(([name]) => name).filter((name) => already.includes(name))
+  const failed = []
+  results.forEach((result, i) => {
+    const name = pending[i][0]
+    if (result.status === "fulfilled") delivered.push(name)
+    else failed.push(name)
+  })
+  if (pending.length > failed.length) await writeDelivered(env, key, delivered)
+  const body = { ok: failed.length === 0, event: booking.event, delivered, failed, skipped }
+  if (failed.length > 0) return json({ ...body, retryable: true }, 502)
+  return json(body)
+}
+
 export async function handleRequest(request, env = {}, fetchImpl = fetch) {
   const url = new URL(request.url)
 
@@ -339,6 +410,7 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
         linear: Boolean(env.LINEAR_API_KEY && env.LINEAR_TEAM_ID),
         attio: Boolean(env.ATTIO_API_KEY),
       },
+      deduplicatesRetries: Boolean(env.INTAKE_DELIVERIES),
     })
   }
 
@@ -390,33 +462,7 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
     const booking = extractBooking(body)
     const text = formatBookingText(booking)
 
-    const tasks = []
-    if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-      tasks.push(["telegram", () => sendTelegram(env, text, fetchImpl)])
-    }
-    if (env.SLACK_WEBHOOK_URL) {
-      tasks.push(["slack", () => sendSlack(env, booking, text, fetchImpl)])
-    }
-    if (env.LINEAR_API_KEY && env.LINEAR_TEAM_ID) {
-      tasks.push(["linear", () => sendLinear(env, booking, text, fetchImpl)])
-    }
-    if (env.ATTIO_API_KEY) {
-      tasks.push(["attio", () => sendAttio(env, booking, fetchImpl)])
-    }
-
-    const results = await Promise.allSettled(tasks.map(([, fn]) => fn()))
-    const delivered = []
-    const failed = []
-    results.forEach((result, i) => {
-      const name = tasks[i][0]
-      if (result.status === "fulfilled") delivered.push(name)
-      else failed.push(name)
-    })
-
-    if (tasks.length > 0 && delivered.length === 0) {
-      return json({ ok: false, event: booking.event, delivered, failed }, 502)
-    }
-    return json({ ok: true, event: booking.event, delivered, failed })
+    return deliverBooking(env, booking, text, rawBody, fetchImpl)
   }
 
   return json({ ok: false, error: "not found" }, 404)

@@ -30,6 +30,7 @@ test("GET /health reports booking and sink readiness without leaking secrets", a
     ok: true,
     bookingConfigured: true,
     sinks: { telegram: true, slack: true, linear: false, attio: false },
+    deduplicatesRetries: false,
   })
 })
 
@@ -177,6 +178,7 @@ test("POST /webhooks/cal extracts custom intake answers and fans out to Telegram
     event: "BOOKING_CREATED",
     delivered: ["telegram", "slack", "linear", "attio"],
     failed: [],
+    skipped: [],
   })
   assert.equal(calls.length, 4)
   assert.equal(calls[0].body.chat_id, "999")
@@ -185,7 +187,115 @@ test("POST /webhooks/cal extracts custom intake answers and fans out to Telegram
   assert.equal(calls[3].body.data.values.email_addresses[0].email_address, "grace@example.com")
 })
 
-test("POST /webhooks/cal returns 502 only if every configured sink fails", async () => {
+function calRequest(rawBody, sig) {
+  return new Request("https://intake.vibelang.sh/webhooks/cal", {
+    method: "POST",
+    headers: { "x-cal-signature-256": sig },
+    body: rawBody,
+  })
+}
+
+function memoryKV() {
+  const store = new Map()
+  return {
+    store,
+    get: async (key) => store.get(key) ?? null,
+    put: async (key, value) => void store.set(key, value),
+  }
+}
+
+test("POST /webhooks/cal answers 502 when any sink fails, and a retry sends only what is missing", async () => {
+  const secret = "webhook-secret-123"
+  const rawBody = JSON.stringify({
+    triggerEvent: "BOOKING_CREATED",
+    payload: { uid: "cal_uid_7", title: "Scoping", attendees: [{ name: "Ada Lovelace", email: "ada@example.com" }] },
+  })
+  const sig = await signCalPayload(secret, rawBody)
+  const env = {
+    CAL_WEBHOOK_SECRET: secret,
+    SLACK_WEBHOOK_URL: "https://hooks.slack.com/services/T/B/X",
+    LINEAR_API_KEY: "lin-key",
+    LINEAR_TEAM_ID: "team-1",
+    INTAKE_DELIVERIES: memoryKV(),
+  }
+  const calls = []
+  let linearStatus = 503
+  const mockFetch = async (url) => {
+    calls.push(url.includes("slack") ? "slack" : "linear")
+    if (url.includes("api.linear.app")) {
+      return new Response(JSON.stringify({ data: { issueCreate: { success: true } } }), { status: linearStatus })
+    }
+    return new Response("ok", { status: 200 })
+  }
+
+  const partial = await handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  assert.equal(partial.status, 502)
+  assert.deepEqual(await partial.json(), {
+    ok: false,
+    event: "BOOKING_CREATED",
+    delivered: ["slack"],
+    failed: ["linear"],
+    skipped: [],
+    retryable: true,
+  })
+
+  linearStatus = 200
+  calls.length = 0
+  const retry = await handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  assert.equal(retry.status, 200)
+  assert.deepEqual(await retry.json(), {
+    ok: true,
+    event: "BOOKING_CREATED",
+    delivered: ["slack", "linear"],
+    failed: [],
+    skipped: [],
+  })
+  assert.deepEqual(calls, ["linear"], "Slack already has the booking and must not get it twice")
+
+  calls.length = 0
+  const again = await handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  assert.equal(again.status, 200)
+  assert.deepEqual(calls, [], "a redelivered webhook that fully succeeded sends nothing")
+})
+
+test("POST /webhooks/cal reports Attio as skipped, not delivered, when the booking has no email", async () => {
+  const secret = "webhook-secret-123"
+  const rawBody = JSON.stringify({
+    triggerEvent: "BOOKING_CREATED",
+    payload: { uid: "cal_uid_8", title: "Scoping", attendees: [{ name: "No Email" }] },
+  })
+  const sig = await signCalPayload(secret, rawBody)
+  assert.equal(extractBooking(JSON.parse(rawBody)).email, "")
+  const calls = []
+  const env = { CAL_WEBHOOK_SECRET: secret, SLACK_WEBHOOK_URL: "https://hooks.slack.com/services/T/B/X", ATTIO_API_KEY: "attio-key" }
+
+  const slackDown = await handleRequest(calRequest(rawBody, sig), env, async (url) => {
+    calls.push(url)
+    return new Response("err", { status: 500 })
+  })
+  assert.equal(slackDown.status, 502, "a skipped Attio must not mask that every real delivery failed")
+  assert.deepEqual(await slackDown.json(), {
+    ok: false,
+    event: "BOOKING_CREATED",
+    delivered: [],
+    failed: ["slack"],
+    skipped: ["attio"],
+    retryable: true,
+  })
+  assert.ok(calls.every((url) => !url.includes("attio")))
+
+  const slackUp = await handleRequest(calRequest(rawBody, sig), env, async () => new Response("ok", { status: 200 }))
+  assert.equal(slackUp.status, 200)
+  assert.deepEqual(await slackUp.json(), {
+    ok: true,
+    event: "BOOKING_CREATED",
+    delivered: ["slack"],
+    failed: [],
+    skipped: ["attio"],
+  })
+})
+
+test("POST /webhooks/cal returns 502 for a partial and for a total sink failure", async () => {
   const secret = "webhook-secret-123"
   const rawBody = JSON.stringify({
     triggerEvent: "BOOKING_CANCELLED",
@@ -212,12 +322,14 @@ test("POST /webhooks/cal returns 502 only if every configured sink fails", async
     },
     async (url) => new Response("err", { status: url.includes("slack") ? 500 : 200 }),
   )
-  assert.equal(partial.status, 200)
+  assert.equal(partial.status, 502)
   assert.deepEqual(await partial.json(), {
-    ok: true,
+    ok: false,
     event: "BOOKING_CANCELLED",
     delivered: ["telegram"],
     failed: ["slack"],
+    skipped: [],
+    retryable: true,
   })
 
   const allFailed = await handleRequest(
