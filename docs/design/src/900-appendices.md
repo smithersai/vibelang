@@ -2837,6 +2837,12 @@ The TypeScript-form lint warnings also retain their existing `EK4830`–`EK4837`
 | `EK5702` | a module imported `with { type: "worker" }` has no default-export `Layer`, or provides a service that is not an exported `schema service` | 57 | [Services](005-services.md#typed-services-across-worker-and-remote-boundaries-vip-57) |
 | `EK5703` | a worker import uses named or namespace bindings instead of a default binding | 57 | [Services](005-services.md#typed-services-across-worker-and-remote-boundaries-vip-57) |
 | `EK5801` | warning: a task whose body requires `HttpClient` or `ChildProcessSpawner` declares no `static readonly tier`, so it defaults to `"sealed"` | 58 | [Services](005-services.md#durable-static-rules) |
+| `EK7704` | a constant literal passed to a refined schema's `.make(…)` that provably violates one of its `where` refinements | 77 | [VIP-77](../vips/0077-schema-brand-where.md) |
+| `EK7705` | a `where` refinement predicate that uses `try`, `await` or `throw`; a refinement is pure | 77 | [VIP-77](../vips/0077-schema-brand-where.md) |
+| `EK7806` | an `api` endpoint's path, query, headers, body, success or error position names something that is not a schema declaration or schema constant | 78 | [VIP-78](../vips/0078-api-declarations.md) |
+| `EK7901` | `defer` outside `effect` code, including a class field initializer or static block | 79 | [VIP-79](../vips/0079-defer-finalizers.md) |
+| `EK7902` | `return`, `break`, `continue` or an outer `yield` that would leave a `defer` finalizer body | 79 | [VIP-79](../vips/0079-defer-finalizers.md) |
+| `EK7903` | a `defer` finalizer body that can fail with a typed error; handle it with `catch`, `ignore` or `orDie` | 79 | [VIP-79](../vips/0079-defer-finalizers.md) |
 | `EK8001` | malformed SQL inside a checked `sql` template of a `schema database`; the diagnostic points inside the template | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
 | `EK8002` | a checked `sql` template names a table that is neither declared in its `schema database` nor a CTE of the query | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
 | `EK8003` | a checked `sql` template names a column its table does not have | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
