@@ -311,3 +311,11 @@ test("--only rejects an unknown check ID instead of running no check", () => {
   const run = spawnSync(process.execPath, [fileURLToPath(new URL("./docs-freshness.mjs", import.meta.url)), "--check", "--only", "vip-page"], { encoding: "utf8" })
   assert.equal(run.status, 2, run.stdout + run.stderr)
 })
+
+test("the freshness page claims only what the repository establishes: a failing check, not a blocked merge", () => {
+  // Whether a failing pull request check blocks a merge is branch protection,
+  // which the repository does not record.
+  const page = read("docs/user/src/setup/docs-freshness.md")
+  assert.doesNotMatch(page, /does not merge|cannot merge|blocks? (?:the |a )?merg/i)
+  assert.match(page, /fails the pull request check/)
+})
