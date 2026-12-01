@@ -62,7 +62,7 @@ test("the HTTP probe fails a crashing start even when another server answers", a
     "package.json": JSON.stringify({ type: "module", scripts: { start: "node crash.mjs" } }),
     "crash.mjs": `console.log("Listening soon"); process.exit(3)\n`
   })
-  const { cell } = await probeHttp(dir, { ...process.env, PORT_OF_OTHER: String(other.address().port) }, { startTimeout: 20_000 })
+  const { cell } = await probeHttp(dir, process.env, { startTimeout: 20_000 })
   assert.match(cell, /^FAIL \(start exited 3/)
 })
 
@@ -83,13 +83,26 @@ server.listen(Number(process.env.PORT), () => console.log("timestamp=x level=INF
   assert.equal(cell, "OK (201, 400)")
 })
 
+test("the HTTP probe fails a start that listens on a port other than PORT", async (t) => {
+  const dir = scratch(t)
+  put(dir, {
+    "package.json": JSON.stringify({ type: "module", scripts: { start: "node fixed.mjs" } }),
+    "fixed.mjs": `import { createServer } from "node:http"
+const server = createServer((request, response) => response.end())
+server.listen(0, () => console.log("Listening on http://127.0.0.1:" + server.address().port))
+`
+  })
+  const { cell } = await probeHttp(dir, process.env, { startTimeout: 20_000 })
+  assert.match(cell, /^FAIL \(listened on \d+, not PORT \d+\)$/)
+})
+
 test("the HTTP probe bounds a request that never answers", async (t) => {
   const dir = scratch(t)
   put(dir, {
     "package.json": JSON.stringify({ type: "module", scripts: { start: "node hang.mjs" } }),
     "hang.mjs": `import { createServer } from "node:http"
 const server = createServer(() => {})
-server.listen(0, () => console.log("Listening on http://127.0.0.1:" + server.address().port))
+server.listen(Number(process.env.PORT), () => console.log("Listening on http://127.0.0.1:" + server.address().port))
 `
   })
   const started = Date.now()
