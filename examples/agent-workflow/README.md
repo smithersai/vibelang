@@ -69,6 +69,11 @@ status 1. `journal` ends with a `waiting:` line for each wait the run is parked 
   reads back the first. A run killed inside `Publish` therefore has two `Publish`
   attempts and one publication. Give every irreversible task a destination that does
   the same.
+- An earlier build keyed a receipt by the report alone. A run resumed inside `Publish`
+  looks for that receipt first: when no other stored run shares its goal, the receipt is
+  the run's own publication and nothing is delivered again; when another does, the
+  receipt's owner cannot be told and the run fails instead of publishing a second time.
+  `test/legacy-receipt.property.mjs` generates those interruptions.
 
 `test/kill-resume.mjs` kills the primary run three times with `SIGKILL`:
 
