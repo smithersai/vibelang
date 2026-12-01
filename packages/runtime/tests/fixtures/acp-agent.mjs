@@ -36,7 +36,15 @@
 // initialize with no protocol version, other-version answers with protocol
 // version 2, mute answers nothing and stays alive, and stubborn ignores the
 // signal that asks it to stop.
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+//
+// ACP_AGENT_SESSIONS names a directory, and makes the agent one that can load
+// a session again: it says so at initialize, keeps each session there (its
+// cwd and how many instruction lines it has begun), answers session/load for
+// a session it finds there by replaying what it said, and, as an agent that
+// has its history does, skips in a loaded session the instructions it had
+// already begun. It appends `new <id>` or `load <id>` to `log` in that
+// directory.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { createInterface } from "node:readline"
 
@@ -50,6 +58,12 @@ if (process.env.ACP_AGENT_PID_FILE) writeFileSync(process.env.ACP_AGENT_PID_FILE
 const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n")
 const update = (sessionId, body) => send({ method: "session/update", params: { sessionId, update: body } })
 const say = (sessionId, text) => update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text } })
+
+const kept = process.env.ACP_AGENT_SESSIONS
+const keptFile = (sessionId) => resolve(kept, `${sessionId}.json`)
+const keep = (sessionId, state) => kept && writeFileSync(keptFile(sessionId), JSON.stringify(state))
+// How many instruction lines each session had begun when it was loaded.
+const begun = new Map()
 
 const sessions = new Map()
 const asked = new Map()
@@ -76,7 +90,15 @@ const prompt = async (id, sessionId, text) => {
   const cwd = sessions.get(sessionId)
   const end = (stopReason) => send({ id, result: { stopReason } })
   update(sessionId, { sessionUpdate: "user_message_chunk", content: { type: "text", text } })
-  for (const line of text.split("\n")) {
+  // Instruction lines only, so a loaded session's count lines up with the
+  // prompt that asks it to continue, whatever that prompt says around them.
+  const instructions = text.split("\n").filter((line) => line.includes("`") || line === "wait")
+  const done = begun.get(sessionId) ?? 0
+  for (const [index, line] of (kept ? instructions : text.split("\n")).entries()) {
+    if (kept) {
+      if (index < done) continue
+      keep(sessionId, { cwd, begun: index + 1 })
+    }
     let match
     if ((match = /^write `([^`]+)` `([^`]*)`$/.exec(line))) {
       const file = resolve(cwd, match[1])
@@ -172,14 +194,29 @@ createInterface({ input: process.stdin }).on("line", (line) => {
         ? {}
         : {
           protocolVersion: process.env.ACP_AGENT_MODE === "other-version" ? 2 : 1,
-          agentCapabilities: { loadSession: false }
+          agentCapabilities: { loadSession: kept !== undefined }
         }
     })
   }
   if (method === "session/new") {
-    const sessionId = `session-${nextSession++}`
+    const sessionId = kept ? `session-${process.pid}-${nextSession++}` : `session-${nextSession++}`
     sessions.set(sessionId, params.cwd)
+    if (kept) {
+      mkdirSync(kept, { recursive: true })
+      keep(sessionId, { cwd: params.cwd, begun: 0 })
+      appendFileSync(resolve(kept, "log"), `new ${sessionId}\n`)
+    }
     return send({ id, result: { sessionId } })
+  }
+  if (method === "session/load" && kept) {
+    if (!existsSync(keptFile(params.sessionId))) return send({ id, error: { code: -32002, message: "Session not found" } })
+    const state = JSON.parse(readFileSync(keptFile(params.sessionId), "utf8"))
+    sessions.set(params.sessionId, state.cwd)
+    begun.set(params.sessionId, state.begun)
+    appendFileSync(resolve(kept, "log"), `load ${params.sessionId}\n`)
+    // The history, replayed as the protocol asks.
+    say(params.sessionId, "(replayed history)")
+    return send({ id, result: null })
   }
   if (method === "session/prompt") {
     return void prompt(id, params.sessionId, params.prompt.map((part) => part.text ?? "").join(""))
