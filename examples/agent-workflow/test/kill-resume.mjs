@@ -96,6 +96,8 @@ const park = async (goal, cooldownMs = "50") => {
 const beforeTimer = ["Outline done", "Research rate limited", "Research done"]
 const beforeReview = [...beforeTimer, "Draft done"]
 const report = (goal) => `Report on ${goal}: context, risks, next steps`
+// Publish's idempotency key: the run's whole input and its report.
+const key = (goal, cooldownMs) => `publish:${goal.length}:${goal}:${cooldownMs}:${report(goal)}`
 const result = `result: published "${report(goal)}" (approved by grace)`
 
 try {
@@ -157,7 +159,7 @@ try {
   assert.equal(third.signal, "SIGKILL")
   assert.deepEqual(effects(goal), [...beforeReview, "Publish delivered"])
   const publication = published()
-  assert.deepEqual(publication, [{ key: `publish:${report(goal)}`, reviewer: "grace" }])
+  assert.deepEqual(publication, [{ key: key(goal, 3000), reviewer: "grace" }])
   console.log("ok killed inside Publish, after its publication was delivered")
 
   // The engine runs the unfinished task again; its destination deduplicates.
@@ -218,7 +220,7 @@ try {
     assert.ok(shipped.output.includes(`result: published "${report(similar)}" (approved by ${reviewer})`), shipped.output)
   }
   assert.equal(published().length, 5)
-  assert.ok(published().some((receipt) => receipt.key === `publish:${report("ship it")}` && receipt.reviewer === "grace"))
+  assert.ok(published().some((receipt) => receipt.key === key("ship it", 50) && receipt.reviewer === "grace"))
   console.log("ok two goals whose keys differ only in punctuation were each published")
 
   // A goal and a reviewer that hold a newline are one record each.
@@ -229,7 +231,7 @@ try {
   assert.equal(multi.code, 0, multi.errors)
   assert.ok(multi.output.includes(`result: published "${report(lines)}" (approved by grace\nhopper)\n`), multi.output)
   assert.deepEqual(effects(lines), [...beforeReview, "Publish delivered"])
-  assert.ok(published().some((receipt) => receipt.key === `publish:${report(lines)}` && receipt.reviewer === "grace\nhopper"))
+  assert.ok(published().some((receipt) => receipt.key === key(lines, 50) && receipt.reviewer === "grace\nhopper"))
   assert.equal(published().length, 6)
   console.log("ok a goal and a reviewer with a newline retried once and were published unchanged")
 

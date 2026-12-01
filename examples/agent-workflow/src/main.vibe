@@ -69,24 +69,34 @@ task Draft {
   }
 }
 
-const publishKey = (report: string) => `publish:${report}`
+// What names one publication: the run's whole input and the report it made.
+// Two runs can share a goal and so a report; each still publishes its own, so
+// one run never reads back the receipt, and the reviewer, of another. The
+// goal carries its length, so no two inputs spell the same key.
+const publishKey = (goal: string, cooldownMs: number, report: string) => `publish:${goal.length}:${goal}:${cooldownMs}:${report}`
 
 // What the destination keeps for one publication.
 schema Receipt { key: string; reviewer: string }
 const ReceiptJson = Schema.fromJsonString(Receipt)
 
-// Publish's destination: one file per idempotency key, linked into place in
-// one step that fails when the key is already there. A second delivery of a
-// key changes nothing and reads back the first. The file is named by the
+// Where Publish's destination keeps the receipt of `key`: a file named by the
 // SHA-256 of the whole key, so two keys never share a file.
-effect function deliver(key: string, reviewer: string) {
+effect function receiptFile(key: string) {
   const fs = try FileSystem.FileSystem
   const path = try Path.Path
   const crypto = try Experimental.Crypto.Crypto
   const directory = path.join((try Workspace).directory, "published")
   try Effect.orDie(fs.makeDirectory(directory, { recursive: true }))
   const digest = try Effect.orDie(crypto.digest("SHA-256", new TextEncoder().encode(key)))
-  const file = path.join(directory, `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
+  return path.join(directory, `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
+}
+
+// Publish's destination: one file per idempotency key, linked into place in
+// one step that fails when the key is already there. A second delivery of a
+// key changes nothing and reads back the first.
+effect function deliver(key: string, reviewer: string) {
+  const fs = try FileSystem.FileSystem
+  const file = try receiptFile(key)
   const draft = `${file}.${try Random.nextIntBetween(0, 1_000_000_000)}.tmp`
   try Effect.orDie(fs.writeFileString(draft, try Effect.orDie(Schema.encodeEffect(ReceiptJson)({ key, reviewer }))))
   const delivered = Effect.as(fs.link(draft, file), true) catch () => false
@@ -96,14 +106,36 @@ effect function deliver(key: string, reviewer: string) {
   return { delivered, reviewer: stored.reviewer }
 }
 
+// An earlier build keyed a publication by its report alone. A run that build
+// was killed in, after the receipt was linked and before Publish returned,
+// resumes in this one, where a receipt under the new key would be a second
+// publication. So the earlier receipt is looked for first. It names no run:
+// when this is the only stored run with its goal, the receipt is this run's
+// and stands as its delivery. When another run shares the goal, and so the
+// report, the receipt's owner cannot be established; nothing is delivered and
+// the run fails.
+effect function deliveredEarlier(goal: string, report: string) {
+  const fs = try FileSystem.FileSystem
+  const key = `publish:${report}`
+  const file = try receiptFile(key)
+  if (!(try Effect.orDie(fs.exists(file)))) return undefined
+  const stored = try Effect.orDie(Schema.decodeEffect(ReceiptJson)(try Effect.orDie(fs.readFileString(file))))
+  if (stored.key !== key) try Effect.die(`${file} holds the publication of another key`)
+  const sharing = (try Stream.runCollect(Experimental.Durable.runs())).filter((run) => (run.payload as { goal?: unknown }).goal === goal)
+  if (sharing.length !== 1) {
+    throw `${file} is a publication of "${report}" by an earlier build, and ${sharing.length} runs share that goal: which run it belongs to cannot be established, so nothing is published`
+  }
+  return { delivered: false, reviewer: stored.reviewer }
+}
+
 // A task that was killed before it returned has no result in the journal, so
 // the engine runs it again: delivery is at-least-once. Publish cannot be
 // undone, so its destination deduplicates by the idempotency key.
 task Publish {
   static readonly tier = "irreversible"
-  static readonly idempotencyKey = (goal: string, report: string, reviewer: string) => publishKey(report)
-  effect call(goal: string, report: string, reviewer: string): string!never {
-    const receipt = try deliver(publishKey(report), reviewer)
+  static readonly idempotencyKey = (goal: string, cooldownMs: number, report: string, reviewer: string) => publishKey(goal, cooldownMs, report)
+  effect call(goal: string, cooldownMs: number, report: string, reviewer: string): string!string {
+    const receipt = (try deliveredEarlier(goal, report)) ?? (try deliver(publishKey(goal, cooldownMs, report), reviewer))
     try record({ task: "Publish", goal, outcome: receipt.delivered ? "delivered" : "already delivered" })
     if ((try Workspace).fault === "after-publish") {
       try Console.log("fault: stalled after publish")
@@ -124,7 +156,7 @@ export workflow AgentRun {
     const report = try Draft(goal, notes)
     const review = try reviewed.wait()
     if (!review.approved) return `held by ${review.reviewer}`
-    return try Publish(goal, report, review.reviewer)
+    return try Publish(goal, cooldownMs, report, review.reviewer)
   }
 }
 
@@ -184,12 +216,15 @@ effect function suspendedOnReview(run: string) {
   return journal.at(-1)?.eventType === "RunSuspended" && isParked(try Experimental.Durable.waiting(run))
 }
 
-// The stored runs that `target` names: the run with that id, and every run
-// whose goal it is. It reads the store and starts nothing.
+// The stored runs that `target` names: the run with that id, whatever state
+// it is in, and only when there is none, every run whose goal it is. An id
+// therefore never falls through to another run that took it as its goal.
+// It reads the store and starts nothing.
 effect function runsFor(target: string) {
-  return (try Stream.runCollect(Experimental.Durable.runs()))
-    .filter((run) => run.run === target || (run.payload as { goal?: unknown }).goal === target)
-    .map((run) => run.run)
+  const runs = try Stream.runCollect(Experimental.Durable.runs())
+  const named = runs.filter((run) => run.run === target)
+  const goals = runs.filter((run) => (run.payload as { goal?: unknown }).goal === target)
+  return (named.length > 0 ? named : goals).map((run) => run.run)
 }
 
 // Starts the run for this input, or resumes the one an earlier process left
@@ -205,7 +240,8 @@ export effect function drive(goal: string, cooldownMs: number) {
 // and returns that run's id and the last journal entry before the review. A
 // review publishes, so every match is found before anything is sent: a
 // target that no parked run answers to is refused, and so is a goal that two
-// parked runs share, which only a run id tells apart.
+// parked runs share, which only a run id tells apart. A run id names that
+// run alone, so the id of a finished run is refused.
 export effect function review(target: string, reviewer: string, approved: boolean) {
   const parked: Array<string> = []
   for (const run of try runsFor(target)) {
