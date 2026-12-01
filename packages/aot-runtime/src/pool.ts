@@ -314,10 +314,15 @@ export class $ThreadPool {
     if (this.checkCount(count) === 0) return $ERR_NONE;
     this.begin(kernelId, count);
     const ctrl = this.ctrl;
+    // The session this batch belongs to. `shutdown` closes it, and a later
+    // start replaces `this.life`; either way this batch can never finish.
+    const life = this.life;
     const deadline = this.batchTimeoutMs === 0 ? 0 : Date.now() + this.batchTimeoutMs;
     const off = token === null ? null : token.onCancel(() => this.cancel());
     try {
-      while (!this.batchDone(count, deadline)) {
+      while (true) {
+        if (this.life !== life) throw $faultMessage("the pool was shut down while a batch was running");
+        if (this.batchDone(count, deadline)) break;
         const done = Atomics.load(ctrl, $SAB_DONE);
         if (done >= count) continue;
         const waiter = Atomics.waitAsync(ctrl, $SAB_DONE, done, $POLL_MS);
@@ -325,7 +330,7 @@ export class $ThreadPool {
       }
     } finally {
       if (off !== null) off();
-      this.busy = false;
+      if (this.life === life) this.busy = false;
     }
     return this.status();
   }
@@ -348,6 +353,8 @@ export class $ThreadPool {
     if (life !== null) Atomics.compareExchange(life, 0, 0, $LIFE_CLOSED);
     Atomics.store(this.ctrl, $SAB_GEN, -1);
     Atomics.notify(this.ctrl, $SAB_GEN);
+    // Wake an async batch that waits on the done counter so it sees the closed session at once.
+    Atomics.notify(this.ctrl, $SAB_DONE);
     const workers = this.workers;
     this.workers = [];
     for (let i = 0; i < workers.length; i++) workers[i]!.terminate();

@@ -229,6 +229,32 @@ describe("$ThreadPool worker liveness", () => {
     expect(pool.busy).toBe(false);
   });
 
+  test("shutdown rejects an async batch that is still running", async () => {
+    const pool = makePool();
+    const batch = pool.runBatchAsync(KERNEL_STALL, 2);
+    pool.shutdown();
+    await expect(batch).rejects.toThrow($PoolFault);
+    expect(pool.busy).toBe(false);
+  }, 1500);
+
+  test("shutdown rejects an async batch even when a new session has started", async () => {
+    const pool = makePool();
+    const batch = pool.runBatchAsync(KERNEL_STALL, 2);
+    pool.shutdown();
+    pool.codec.writeInt32(pool.inputOffset(0), 7);
+    expect(pool.runBatch(KERNEL_SQUARE, 1)).toBe(0);
+    const next = pool.runBatchAsync(KERNEL_STALL, 1);
+    let busyWhenStaleSettled: boolean | null = null;
+    const stale = batch.finally(() => {
+      busyWhenStaleSettled = pool.busy;
+    });
+    await expect(stale).rejects.toThrow($PoolFault);
+    // The stale batch must not release the new session's batch.
+    expect(busyWhenStaleSettled).toBe(true);
+    pool.shutdown();
+    await expect(next).rejects.toThrow($PoolFault);
+  }, 4000);
+
   test("the pool starts fresh workers after a fault", () => {
     const pool = makePool();
     expect(() => pool.runBatch(KERNEL_EXIT, 8)).toThrow($PoolFault);

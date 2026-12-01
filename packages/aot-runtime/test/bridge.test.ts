@@ -117,21 +117,27 @@ test("preserves all reasons from a foreign compound cause, including explicit in
   ] } });
 });
 
-test("aborts foreign sleep within 100ms of parent cancellation and waits for Effect cleanup", async () => {
+test("interrupts a pending foreign Effect on parent cancellation and waits for Effect cleanup", async () => {
   const bridge = makeBridge();
   const parent = new $CancelToken(10, null);
   const rt = new $EffectRT(11, parent.child(11));
   let cleaned = false;
-  const effect = Effect.sleep("500 millis").pipe(Effect.ensuring(Effect.sync(() => { cleaned = true; })));
+  let markStarted = (): void => {};
+  const started = new Promise<void>((resolve) => { markStarted = resolve; });
+  // The Effect never completes by itself: only interruption can end it, and the
+  // test runner's timeout catches a cancellation that does not arrive.
+  const effect = Effect.sync(markStarted).pipe(
+    Effect.andThen(Effect.never),
+    Effect.ensuring(Effect.sync(() => { cleaned = true; })),
+  );
   const running = bridge.runForeignAsync(rt, effect);
-  await sleep(10);
-  const cancelledAt = performance.now();
+  await started;
+  expect(cleaned).toBe(false);
   parent.cancel(92);
   expect(await running).toBeUndefined();
-  expect(performance.now() - cancelledAt).toBeLessThan(100);
   expect(cleaned).toBe(true);
   expect(rt.defects).toEqual([{ _tag: "Interrupt", fiberId: 92 }]);
-});
+}, 5000);
 
 test("skips a pre-cancelled Effect and defers cancellation while the AOT runtime is masked", async () => {
   const bridge = makeBridge();
