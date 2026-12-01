@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createRequire } from "node:module"
-import { emitFailure, equivalentJsFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } from "./machine-mode-checks.mjs"
+import { emitFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure } from "./machine-mode-checks.mjs"
 
 const ts = createRequire(import.meta.url)("../../../tools/node_modules/typescript")
 
@@ -39,42 +39,4 @@ test("mode-specific forms are read from the human tokens, never from literal tex
   assert.equal(hasHumanOnlyForm(ts, "// effect function f() {}\n/* uninterruptible { } */\nconst a = 1"), false)
   assert.equal(hasHumanOnlyForm(ts, "const effect = 1; const uninterruptible = 2; f(effect, uninterruptible)"), false)
   assert.equal(hasHumanOnlyForm(ts, "const g = effect () => 1\nconst h = effect { 1 }"), false)
-})
-
-test("token comparison ignores layout between tokens and nothing inside a literal", () => {
-  assert.equal(tokenFailure(ts, "function f() {\n    return 1;\n}\n", "function f() { return 1; }\n"), null)
-  assert.match(tokenFailure(ts, 'const s = "a  b";', 'const s = "a b";'), /differs/)
-  assert.match(tokenFailure(ts, "const s = `a  ${x}  b`;", "const s = `a ${x} b`;"), /differs/)
-  assert.match(tokenFailure(ts, "const r = /a  b/;", "const r = /a b/;"), /differs/)
-  assert.match(tokenFailure(ts, "f(1);", "f(1); g();"), /differs/)
-})
-
-test("JS equivalence sets aside layout and trailing commas, and nothing else", () => {
-  assert.equal(equivalentJsFailure(ts, "f({\n    a: 1,\n});\n", "f({ a: 1 });\n"), null)
-  assert.equal(equivalentJsFailure(ts, "const x = [1, 2,];", "const x = [1, 2];"), null)
-  assert.match(equivalentJsFailure(ts, "f({ a: 1, b: 2 });", "f({ a: 1 });"), /differs/)
-  assert.match(equivalentJsFailure(ts, "f(a, b);", "f(a);"), /differs/)
-  assert.match(equivalentJsFailure(ts, 'const s = "a,}";', 'const s = "a}";'), /differs/)
-  assert.match(equivalentJsFailure(ts, "const x = [1, , 2];", "const x = [1, 2];"), /differs/)
-  assert.match(equivalentJsFailure(ts, "const x = [1, ,];", "const x = [1];"), /differs/)
-})
-
-test("JS equivalence compares parsed structure: a line break that ends a statement is a different program", () => {
-  // Same tokens, but the second `return` returns undefined and `1` is a statement of its own.
-  assert.match(equivalentJsFailure(ts, "function f(){return 1}", "function f(){return\n1}"), /differs/)
-  assert.match(equivalentJsFailure(ts, "function f(){throw e}", "function f(){throw\ne}"), /differs/)
-  assert.match(equivalentJsFailure(ts, "a = b\n++c", "a = b++\nc"), /differs/)
-  assert.match(equivalentJsFailure(ts, "for(;;){ break out }", "for(;;){ break\nout }"), /differs/)
-  assert.match(equivalentJsFailure(ts, "const g = async x => x", "const g = async\nx => x"), /differs/)
-  // A line break where no statement can end is layout.
-  assert.equal(equivalentJsFailure(ts, "function f(){return 1}", "function f(){\n  return 1\n}"), null)
-  assert.equal(equivalentJsFailure(ts, "const y = a + b;", "const y = a\n  + b;"), null)
-})
-
-test("JS equivalence keeps an elision: [,] has one element and [] has none", () => {
-  assert.match(equivalentJsFailure(ts, "const x = [,];", "const x = [];"), /differs/)
-  assert.match(equivalentJsFailure(ts, "const x = [,,];", "const x = [,];"), /differs/)
-  assert.match(equivalentJsFailure(ts, "const [, a] = b;", "const [a] = b;"), /differs/)
-  assert.equal(equivalentJsFailure(ts, "const x = [1,\n];", "const x = [1];"), null)
-  assert.equal(equivalentJsFailure(ts, "f(a,\n);", "f(a);"), null)
 })

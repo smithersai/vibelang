@@ -232,7 +232,7 @@ Read the full data, methodology, and limits in [Benchmarks: humans and agents](/
 
 ### Human ↔ machine representation mode (`vibe convert`)
 
-Vibe ships two lossless surface views of the **exact same AST and compiled JavaScript**: readable human `.vibe` for code review and compact machine `.vibe` (`ef`/`ef*`, `unint`/`intr`, 1-space or flat indentation, BPE-tight spacing) that cuts tokens to **`-16.0%` vs human `.vibe` (`-36.3%` vs Effect 4 TS; `-38.4%` at `--indent=0`)** while keeping TypeScript expressions intact. Switch cleanly in either direction with AST-verified round-trip checks (`vibe convert --to=machine` / `--to=human`) and enforce a mode per project with `"vibe": { "syntax": "human" | "machine" | "both" }` ([Human & machine syntax mode](/vibelang-features/machine-mode)).
+Vibe ships two lossless surface views of the **exact same AST and compiled JavaScript**: readable human `.vibe` for code review and compact machine `.vibe` (`ef`/`ef*`, `unint`/`intr`, 1-space or flat indentation, BPE-tight spacing) that cuts tokens to **`-15.5%` vs human `.vibe` (`-36.0%` vs Effect 4 TS; `-38.2%` at `--indent=0`)** while keeping TypeScript expressions intact. Switch cleanly in either direction with AST-verified round-trip checks (`vibe convert --to=machine` / `--to=human`) and enforce a mode per project with `"vibe": { "syntax": "human" | "machine" | "both" }` ([Human & machine syntax mode](/vibelang-features/machine-mode)).
 
 ### Vibe a Lang: extend Vibe for your business ontology & DSLs
 
