@@ -1,3 +1,5 @@
+import { SqliteClient } from "@effect/sql-sqlite-node"
+
 task Deploy {
   static readonly tier = "irreversible"
   static readonly idempotencyKey = (version: string) => `deploy:${version}`
@@ -50,5 +52,52 @@ export effect function main() {
     try Console.log(`approved: ${approved}`)
     const declined = try reviewRelease("v2", true, false)
     try Console.log(`declined: ${declined}`)
+  }
+}
+
+// The same workflow over one SQLite file, so a parked run outlives its process.
+const durable = (directory: string) =>
+  Layer.provideMerge(Release.layer, Layer.provide(Experimental.Durable.layerSql, SqliteClient.layer({ filename: `${directory}/runs.db` })))
+
+// Reports the question the run is parked on, or its result once it has one:
+// true when the run has finished.
+effect function report(version: string) {
+  const handle = try Experimental.Durable.spawn(Release, { version })
+  while (true) {
+    const done = try handle.poll
+    if (Option.isSome(done)) {
+      try Console.log(`result: ${try handle.result}`)
+      return true
+    }
+    const wait = (try Experimental.Durable.waiting(handle.id)).find((wait) => wait.reason === "approval")
+    if (wait !== undefined) {
+      try Console.log(`parked: ${(wait.request as Experimental.Human.Question).prompt}`)
+      return false
+    }
+    try Effect.sleep("2 millis")
+  }
+}
+
+// `park <version>` starts the release and stays until it is killed, as a
+// server would. `answer <version> <name> <yes|no>` runs in a new process:
+// equal input names the same run (VIP-44), so no run id is saved anywhere.
+export effect function command(args: ReadonlyArray<string>) {
+  const [name = "", version = "v1", question = "staging", answer = "yes"] = args
+  const fs = try FileSystem.FileSystem
+  const directory = try Config.withDefault(Config.String("APPROVAL_DIR"), ".approval")
+  try fs.makeDirectory(directory, { recursive: true })
+  provide durable(directory) {
+    if (name === "park") {
+      if (try report(version)) return
+      return try Effect.never
+    }
+    if (name === "answer") {
+      const handle = try Experimental.Durable.spawn(Release, { version })
+      try Experimental.Human.answer(Release, handle.id, question, answer === "yes")
+      try Console.log(`answered: ${question} ${answer}`)
+      try report(version)
+      return
+    }
+    try Console.error(`unknown command ${name}: use park or answer`)
   }
 }
