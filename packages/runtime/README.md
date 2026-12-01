@@ -175,6 +175,10 @@ or runtime references valid in first-release `.vibe` source.
 | `$handoff` | `return W.to(…)` in W's own body, typed by W's parameters | VIP-55 |
 | `$Handoff` | Type of a handoff in a workflow's written return type | VIP-55 |
 | `Handoff` | Type of a workflow round's handoff, `W.to(…)` | VIP-55 |
+| `$foreign` | One function of a `foreign "c" from "lib"` block: a lazily loaded native binding, synchronous for `pure fn` and an Effect requiring `Capability.Ffi` for `effect fn` | VIP-81 (open) |
+| `$reprC` | A `@repr("C") schema`: its struct codec, checked against the layout the compiler computed | VIP-81 (open) |
+| `$FfiCallError` | Type of the failure every `foreign` `effect fn` may raise | VIP-81 (open) |
+| `$FfiCapability` | Type of the `Capability.Ffi` requirement of a `foreign` `effect fn` | VIP-81 (open) |
 | `$try` | `try p` before an Effect value, which the lowering writes as `yield* p` (VIP-5) | — |
 | `$tryAll` | `try.all [a, b]`: run every Effect at once and keep their results in order (Effect.all, unbounded) | VIP-18 |
 | `$tryAllSettled` | `try.allSettled [a, b]`: run every Effect at once and return each one's `Exit`; never fails | VIP-18 |
@@ -301,6 +305,33 @@ projector also imports `vibelang-runtime/data-methods`, described below. Tests a
 instrumentation import the kernel module itself from `vibelang-runtime/kernel`,
 such as its `hooks`, which report each capture and resumption; the compiler's
 acceptance case `stack-depth` uses them to check that loops run in constant stack.
+
+## Native FFI (VIP-81, open)
+
+`vibelang-runtime/ffi` calls C-ABI shared libraries with no N-API, no
+`node-gyp` and no npm dependency. Under Bun it dispatches through `bun:ffi`.
+Node, Deno and `vibe run` have no backend yet: there a load fails with a typed
+`FfiLoadError` whose `reason` is `"unsupported-runtime"`, unless the host
+installs `globalThis.__VIBE_FFI_BRIDGE__`.
+
+- `FFI.dlopen(path, symbols)` opens a library for the enclosing `Scope` and
+  needs `Capability.Ffi`; `FFI.callback(signature, fn)` makes a C-callable
+  function pointer for the same `Scope`.
+- `FFI.struct(fields)` is a zero-copy codec over a C-layout struct (`size`,
+  `align`, `offsets`, `alloc`, `read`, `write`, `view`). Its layout matches
+  what `cc` reports for `sizeof`, `alignof` and `offsetof` on 64-bit targets.
+- `FFI.unsafe` holds the raw pointer operations (`ptr`, `read`, `CString`,
+  `toArrayBuffer`), so a review can find every one.
+- `Capability.allowAll`, `Capability.denyAll` and `Capability.allowPaths(globs)`
+  are the layers that grant or refuse loads; a refusal carries `EK5801`.
+
+A `foreign "c" from "lib" { ... }` block lowers to `$foreign`, one binding per
+function, and a `@repr("C") schema` to `$reprC`. A `foreign` library is loaded
+on first use and stays loaded. Its name gets the host's suffix (`libimage` is
+`libimage.so` on Linux) and is looked up in the directories of the
+`VIBE_FFI_LIBRARY_PATH` environment variable before the system loader's own
+path. An `effect fn` runs on the calling thread today; the worker pool and
+cancellation token that VIP-81 describes are not built.
 
 ## Data method dispatch
 
