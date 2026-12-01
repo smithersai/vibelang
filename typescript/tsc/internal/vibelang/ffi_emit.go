@@ -29,8 +29,9 @@ import (
 // that built it.
 //
 // A source that does not build is an error of the emit (EK8103): there is no
-// library whose exports the extracted signatures could describe. Checking
-// alone builds nothing.
+// library whose exports the extracted signatures could describe. So is an
+// imported name the built library does not export: the source declares the
+// function and never defines it. Checking alone builds nothing.
 
 // ffiEmit is what one emit of one file knows about its FFI imports: where
 // the file's JavaScript is written, and the library built from each native
@@ -41,7 +42,10 @@ type ffiEmit struct {
 	libraries  map[string]string // native source path -> built library path
 }
 
-var ffiSourceNotBuilt = EK8103.With("Native source {0} could not be built into a shared library: {1}.")
+var (
+	ffiSourceNotBuilt   = EK8103.With("Native source {0} could not be built into a shared library: {1}.")
+	ffiSymbolNotDefined = EK8103.With("Native source {1} declares `{0}` and the library built from it does not export it: the function has no definition, or is not visible outside the library.")
+)
 
 func init() {
 	compiler.RegisterScriptEmitDiagnosticsHook(ffiEmitDiagnostics)
@@ -67,7 +71,8 @@ func ffiImportSource(file *ast.SourceFile, stmt *ast.Node) (string, bool) {
 }
 
 // ffiEmitDiagnostics builds the native source of every FFI import of file,
-// once per source, and reports the ones that do not build.
+// once per source, and reports the ones that do not build and the imported
+// names the built library does not export.
 func ffiEmitDiagnostics(options *core.CompilerOptions, file *ast.SourceFile, jsFilePath string) (any, []*ast.Diagnostic) {
 	if !isVibeLangFile(file) || !slices.ContainsFunc(file.Statements.Nodes, isFfiImport) {
 		return nil, nil
@@ -75,27 +80,39 @@ func ffiEmitDiagnostics(options *core.CompilerOptions, file *ast.SourceFile, jsF
 	emit := &ffiEmit{jsFilePath: jsFilePath, libraries: map[string]string{}}
 	failed := map[string]bool{}
 	var diags []*ast.Diagnostic
+	add := func(node *ast.Node, m *Message, args ...any) {
+		if d := newDiagnosticAt(options, file, scanner.GetErrorRangeForNode(file, node), m, args...); d != nil {
+			diags = append(diags, d)
+		}
+	}
 	for _, stmt := range file.Statements.Nodes {
 		if !isFfiImport(stmt) {
 			continue
 		}
 		source, ok := ffiImportSource(file, stmt)
-		if !ok || emit.libraries[source] != "" || failed[source] {
+		if !ok || failed[source] {
 			continue
 		}
-		if _, err := ExtractFfiExportsForFile(source); err != nil {
-			continue // the checker reported it (collectFfiImports)
-		}
-		library, err := CompileFfiSource(source, ffiCacheDir(options, file))
+		exports, err := ExtractFfiExportsForFile(source)
 		if err != nil {
-			failed[source] = true
-			spec := stmt.AsImportDeclaration().ModuleSpecifier
-			if d := newDiagnosticAt(options, file, scanner.GetErrorRangeForNode(file, spec), ffiSourceNotBuilt, spec.Text(), err.Error()); d != nil {
-				diags = append(diags, d)
-			}
-			continue
+			continue // the checker reported it (reportFfiImports)
 		}
-		emit.libraries[source] = library
+		if emit.libraries[source] == "" {
+			library, err := CompileFfiSource(source, ffiCacheDir(options, file))
+			if err != nil {
+				failed[source] = true
+				spec := stmt.AsImportDeclaration().ModuleSpecifier
+				add(spec, ffiSourceNotBuilt, spec.Text(), err.Error())
+				continue
+			}
+			emit.libraries[source] = library
+		}
+		defined, ok := ffiLibraryExports(emit.libraries[source])
+		for _, name := range ffiImportSpecifiers(stmt) {
+			if _, extracted := exports[name.exported]; ok && extracted && !defined[name.exported] {
+				add(name.node, ffiSymbolNotDefined, name.exported, stmt.AsImportDeclaration().ModuleSpecifier.Text())
+			}
+		}
 	}
 	return emit, diags
 }
@@ -142,7 +159,7 @@ func (tx *lowering) visitFfiImport(node *ast.Node) *ast.Node {
 	}
 	f := tx.Factory()
 	var declarations []*ast.Node
-	for _, name := range ffiImportedNames(node) {
+	for _, name := range ffiImportSpecifiers(node) {
 		fn, ok := exports[name.exported]
 		if !ok {
 			continue
@@ -210,28 +227,4 @@ func (tx *lowering) ffiSourceBinding(library *ast.Node, fn FfiExportedFunc) *ast
 		returns = "void"
 	}
 	return tx.runtimeCall("$foreign", library, text(fn.Name), f.NewArrayLiteralExpression(f.NewNodeList(params), false), text(returns), text("pure"))
-}
-
-type ffiImportedName struct{ local, exported string }
-
-// ffiImportedNames lists the names of `import { a, b as c } from ...`.
-func ffiImportedNames(stmt *ast.Node) []ffiImportedName {
-	clause := stmt.AsImportDeclaration().ImportClause
-	if clause == nil || clause.AsImportClause().NamedBindings == nil {
-		return nil
-	}
-	named := clause.AsImportClause().NamedBindings
-	if !ast.IsNamedImports(named) || named.AsNamedImports().Elements == nil {
-		return nil
-	}
-	var names []ffiImportedName
-	for _, elem := range named.AsNamedImports().Elements.Nodes {
-		spec := elem.AsImportSpecifier()
-		name := ffiImportedName{local: spec.Name().Text(), exported: spec.Name().Text()}
-		if spec.PropertyName != nil {
-			name.exported = spec.PropertyName.Text()
-		}
-		names = append(names, name)
-	}
-	return names
 }
