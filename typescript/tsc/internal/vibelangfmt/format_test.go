@@ -37,6 +37,62 @@ async match (true) { default: 2; }
   for (const x of (src.n is let value) ? values : []) seen.push(() => value)
 }
 `,
+	// VIP-74 and VIP-75.
+	"schema data and tagged catch": `export schema data Shape {
+  Empty
+  Circle { readonly radius: number }
+  Rectangle { width: number; height?: number }
+}
+effect function load(id: string) {
+  const user = find(id) catch { when UserNotFound: guest }
+  return fetchItem(id) catch {
+    when NotFound: "missing";
+    when RateLimited(let e): try sleep(e.retryAfter), "retry";
+    default: "rest"
+  }
+}
+`,
+	// VIP-77.
+	"schema brand and where": `export schema NoteId = brand string
+export schema TaggedId = brand "app/TaggedId" string
+export schema Port = int where 1..65535
+export schema Ratio = number where 0..<1
+export schema Email = brand string where /^[^@\s]+@[^@\s]+$/
+export schema Slug = string where /^[a-z0-9-]+$/ && (s) => s.length <= 64
+export schema User {
+  readonly id:   brand string
+  readonly age: int where 0..150
+  readonly bio?: string where (s) => s.length <= 500
+}
+const brand = 1, where = 2, int = 3
+`,
+	// VIP-78.
+	"api declarations": `export api NotesApi {
+  base "/api"
+
+  GET    "/notes"     as list (query: { q?: string; limit?: int }) -> ReadonlyArray<Note>
+  GET    "/notes/:id" as get  (path: { id: NoteId })               -> Note ! NoteNotFound @ 404
+  DELETE "/notes/:id" (path: { id: NoteId }) -> void @ 204 ! NoteNotFound @ 404 | Gone
+
+  group health {
+    GET "/health" -> { readonly ok: boolean }
+  }
+}
+const api = { ping: () => "ok" }
+`,
+	// VIP-79.
+	"defer": `effect function exportReport(path: string) {
+  const tmp = try openTempFile(path)
+  defer try orDie(tmp.remove())
+  defer   cleanup()
+  defer { try release(tmp) }
+  defer (exit) {
+    try logDebug(exit._tag)
+  }
+  return try writeReport(tmp)
+}
+function plain(defer: (n: number) => void) { defer(1) }
+`,
 	"for try": `effect function consume(rows) {
   for try (const row of rows) {
     if (row.skip) continue
