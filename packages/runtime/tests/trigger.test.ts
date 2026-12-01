@@ -4,7 +4,7 @@ import { Context, Deferred, Effect, Exit, Layer, Schema, Scope, Stream } from "e
 import { TestClock } from "effect/testing"
 import { WorkflowEngine } from "effect/workflow"
 import { $workflow } from "vibelang-runtime"
-import { Durable, Trigger } from "vibelang-runtime/experimental"
+import { Capability, Durable, Trigger } from "vibelang-runtime/experimental"
 import { checkProperty } from "../../../scripts/testing/property.mjs"
 import { layerCrypto, layerSlowCrypto, settle } from "./support/webcrypto.ts"
 
@@ -380,4 +380,32 @@ test("property: a declared workflow's trigger takes exactly its parameter tuple"
     numRuns: 40,
     check: tupleInput
   })
+})
+
+test("VIP-61: a trigger grants nothing: a cron-started run has exactly the authority of a run started by hand", async () => {
+  const seen: Array<string> = []
+  const Probe = Durable.workflow("test#Probe", { payload: { by: Schema.String } })
+  const probeLayer = Probe.toLayer(({ by }) =>
+    Effect.gen(function*() {
+      const read = yield* Effect.exit(Capability.check("fs:read:/srv/data/a.txt"))
+      const write = yield* Effect.exit(Capability.check("fs:write:/srv/data/a.txt"))
+      seen.push(`${by} read:${read._tag} write:${write._tag}`)
+    })
+  )
+  const shared = stores()
+  const host = Trigger.layer([Trigger.cron(Probe, { id: "probe", cron: "0 3 * * *", input: { by: "cron" } })]).pipe(
+    Layer.provideMerge(Layer.mergeAll(probeLayer, Trigger.layerRunnerDurable, Trigger.layerStore(shared.triggers)).pipe(
+      Layer.provideMerge(Durable.layerStore(shared.durable))
+    )),
+    Layer.provide(Capability.grantStore({ allow: ["fs:read:/srv/**"], attended: false }))
+  )
+  await run(Effect.gen(function*() {
+    yield* TestClock.setTime(t0)
+    const context = yield* Layer.buildWithScope(host, yield* Scope.make())
+    yield* advanceTo("2026-01-01T03:00:00Z")
+    yield* Effect.provideContext(Probe.execute({ by: "hand" }), context).pipe(
+      Effect.provide(Capability.grantStore({ allow: ["fs:read:/srv/**"], attended: false }))
+    )
+  }))
+  expect(seen).toEqual(["cron read:Success write:Failure", "hand read:Success write:Failure"])
 })
