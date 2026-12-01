@@ -5,8 +5,8 @@
 //
 // Every check must positively pass. The human source, the machine source and the human
 // source converted back from machine are each compiled under their own --syntax mode.
-// Their declarations must be the same bytes, their JavaScript must hold the same tokens
-// once layout and trailing commas are set aside, and each must print the task's
+// Their declarations must be the same bytes, their JavaScript must parse to the same structure
+// with the same tokens once layout and trailing commas are set aside, and each must print the task's
 // expectedOutput. Byte and exact-token differences in the JavaScript are counted and
 // listed under jsLayoutDifferences without failing the run. A missing EK3014 rejection
 // is a failure, not a skipped count.

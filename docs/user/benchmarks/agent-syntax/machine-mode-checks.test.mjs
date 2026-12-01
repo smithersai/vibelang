@@ -58,3 +58,23 @@ test("JS equivalence sets aside layout and trailing commas, and nothing else", (
   assert.match(equivalentJsFailure(ts, "const x = [1, , 2];", "const x = [1, 2];"), /differs/)
   assert.match(equivalentJsFailure(ts, "const x = [1, ,];", "const x = [1];"), /differs/)
 })
+
+test("JS equivalence compares parsed structure: a line break that ends a statement is a different program", () => {
+  // Same tokens, but the second `return` returns undefined and `1` is a statement of its own.
+  assert.match(equivalentJsFailure(ts, "function f(){return 1}", "function f(){return\n1}"), /differs/)
+  assert.match(equivalentJsFailure(ts, "function f(){throw e}", "function f(){throw\ne}"), /differs/)
+  assert.match(equivalentJsFailure(ts, "a = b\n++c", "a = b++\nc"), /differs/)
+  assert.match(equivalentJsFailure(ts, "for(;;){ break out }", "for(;;){ break\nout }"), /differs/)
+  assert.match(equivalentJsFailure(ts, "const g = async x => x", "const g = async\nx => x"), /differs/)
+  // A line break where no statement can end is layout.
+  assert.equal(equivalentJsFailure(ts, "function f(){return 1}", "function f(){\n  return 1\n}"), null)
+  assert.equal(equivalentJsFailure(ts, "const y = a + b;", "const y = a\n  + b;"), null)
+})
+
+test("JS equivalence keeps an elision: [,] has one element and [] has none", () => {
+  assert.match(equivalentJsFailure(ts, "const x = [,];", "const x = [];"), /differs/)
+  assert.match(equivalentJsFailure(ts, "const x = [,,];", "const x = [,];"), /differs/)
+  assert.match(equivalentJsFailure(ts, "const [, a] = b;", "const [a] = b;"), /differs/)
+  assert.equal(equivalentJsFailure(ts, "const x = [1,\n];", "const x = [1];"), null)
+  assert.equal(equivalentJsFailure(ts, "f(a,\n);", "f(a);"), null)
+})
