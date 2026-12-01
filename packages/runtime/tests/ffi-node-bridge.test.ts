@@ -86,6 +86,26 @@ describe("VIP-81 node:ffi bridge library bookkeeping", () => {
     expect(() => bridge.callback(signature, () => 0)).toThrow("open one with FFI.dlopen first")
   })
 
+  test("a library that owns a live callback stays open in node:ffi until the callback closes", () => {
+    const { ffi, libraries } = fakeFfi()
+    const bridge = createNodeBridge(ffi)
+    const a = bridge.dlopen("liba.so", { f: signature })
+    const b = bridge.dlopen("libb.so", { f: signature })
+    // The callback lives in b; its pointer may now be held by a function of a.
+    const callback = bridge.callback(signature, () => 0)
+    b.close()
+    expect(libraries.map((library) => library.closed)).toEqual([false, false])
+    // b takes no new callbacks once closed.
+    const next = bridge.callback(signature, () => 0)
+    expect(libraries.map((library) => library.callbacks.length)).toEqual([1, 1])
+    callback.close()
+    callback.close()
+    expect(libraries.map((library) => library.closed)).toEqual([false, true])
+    next.close()
+    a.close()
+    expect(libraries.map((library) => library.closed)).toEqual([true, true])
+  })
+
   test("a slice argument is a pointer and its element count, and a view that is not whole elements is refused", () => {
     const { ffi, calls } = fakeFfi()
     const bridge = createNodeBridge(ffi)
