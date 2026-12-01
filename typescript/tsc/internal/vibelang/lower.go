@@ -103,6 +103,10 @@ func (tx *lowering) visit(node *ast.Node) *ast.Node {
 		defer func() { tx.inEffect = saved }()
 	}
 
+	if columns := tx.plan.sqlBooleans[node]; columns != nil {
+		delete(tx.plan.sqlBooleans, node)
+		return tx.sqlBooleanDecode(tx.visit(node), columns)
+	}
 	if cache := tx.matchPropertyCaches[node]; cache != nil {
 		return tx.visitCachedPatternRead(node, cache)
 	}
