@@ -331,9 +331,9 @@ func (p *Parser) applyVibeLangSchemaRefinement(typeNode *ast.Node, baseExpr *ast
 	span := core.NewTextRange(baseExpr.Pos(), max(baseExpr.End(), ref.endPos))
 	var pipeArgs []*ast.Node
 	if len(ref.constraints) > 0 {
-		checks := p.lowerSchemaWhereChecks(typeNode, ref.constraints)
-		if len(checks) > 0 {
-			pipeArgs = append(pipeArgs, p.vibelangSchemaCall("check", ref.constraints[0].loc, checks...))
+		// One `Schema.check` per constraint, in source order (VIP-77 §2).
+		for i, check := range p.lowerSchemaWhereChecks(typeNode, ref.constraints) {
+			pipeArgs = append(pipeArgs, p.vibelangSchemaCall("check", ref.constraints[i].loc, check))
 		}
 	}
 	if ref.hasBrand {

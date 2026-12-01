@@ -11,7 +11,7 @@ export const Port = Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, 
 export const Ratio = Schema.Number.pipe(Schema.check(Schema.isBetween({ minimum: 0, maximum: 1, exclusiveMaximum: true })));
 export const Offset = Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: -10, maximum: 10 })));
 export const Email = Schema.String.pipe(Schema.check(Schema.isPattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)), Schema.brand("Email"));
-export const Slug = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-z0-9-]+$/), Schema.makeFilter((s) => s.length <= 64)));
+export const Slug = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-z0-9-]+$/)), Schema.check(Schema.makeFilter((s) => s.length <= 64)));
 export const User = Schema.Struct({
     id: Schema.String.pipe(Schema.brand("User.id")),
     age: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 0, maximum: 150 }))),
