@@ -335,6 +335,6 @@ test("the release body states the home page's Bun minimum", () => {
 for (const file of ["docs/user/src/setup.md", "site/src/pages/setup.mdx"]) {
   test(file + " says the compiled programs run on Effect, not the compiler", () => {
     expect(read(file)).not.toMatch(/compiler that runs on Effect/)
-    expect(read(file)).toContain("is TypeScript for agents. Its compiler is a fork of the TypeScript compiler, and compiled programs run on Effect.")
+    expect(read(file)).toContain("is TypeScript for agents. Its compiler is a fork of TypeScript's, and compiled programs run on Effect.")
   })
 }
