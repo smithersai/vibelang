@@ -58,7 +58,11 @@ export type Trusted<F, Errors extends ReadonlyArray<FailureClass<unknown>>> = F 
 type TrustedCallable = (...args: ReadonlyArray<never>) => unknown
 type TrustedResult<F> = F extends (...args: ReadonlyArray<never>) => infer R ? R : never
 type TrustedSync<R> = Extract<R, PromiseLike<unknown> | Effect.Effect<unknown, unknown, unknown>> extends never ? unknown : never
-interface TrustedFunction {
+/**
+ * D514: the type of `trusted` itself, exported so that the entry modules'
+ * declarations can name it. See the comment above for its two signatures.
+ */
+export interface TrustedFunction {
   <F extends object, const Classes extends ReadonlyArray<FailureClass<unknown>>>(
     impl: F & ([F] extends [TrustedCallable] ? TrustedSync<TrustedResult<F>> : never),
     classes: Classes
