@@ -17,7 +17,9 @@ const check = (label: string) => () => Effect.sync(() => {
 const result = await Effect.runPromise(CheckSuite.run(undefined, {
   checks: {
     "//:e2e": check("//:e2e"),
-    "//typescript/vibelang/...": check("//typescript/vibelang/...")
+    "//typescript/vibelang/...": check("//typescript/vibelang/..."),
+    // The docs freshness guarantee (docs/user/src/setup/docs-freshness.md).
+    "//:docs-check": check("//:docs-check")
   },
   // Setup in the end-to-end check writes the same compiler the cases use.
   concurrency: 1,
