@@ -2,7 +2,7 @@ package aotcheck
 
 import (
 	"fmt"
-	"strings"
+	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
@@ -20,7 +20,20 @@ var loweredIntrinsics = map[string]bool{
 	"promise": true, "tryPromise": true, "scoped": true, "acquireRelease": true,
 	"ensuring": true, "onExit": true, "all": true, "timeout": true, "fork": true,
 	"join": true, "provide": true, "interruptible": true, "uninterruptible": true,
-	"runSync": true, "runPromise": true,
+	"runSync": true, "runPromise": true, "restore": true, "race": true, "any": true,
+	"retry": true, "exit": true, "log": true, "runSyncExit": true, "runPromiseExit": true,
+	"TaggedError": true,
+}
+
+// LoweredIntrinsicNames returns, sorted, every name a declaration may not
+// take when the program calls it.
+func LoweredIntrinsicNames() []string {
+	names := make([]string, 0, len(loweredIntrinsics))
+	for name := range loweredIntrinsics {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
 }
 
 // CheckShadowedIntrinsics reports every declaration in prog's sources that
@@ -35,7 +48,7 @@ func CheckShadowedIntrinsics(prog *vibelangaot.Program) []Diagnostic {
 			if n.Flags&ast.NodeFlagsReparsed != 0 {
 				return false
 			}
-			if name := declaredName(n); name != nil && called[name.Text()] && !importsFromEffect(n) {
+			if name := declaredName(n); name != nil && called[name.Text()] && !importsIntrinsic(n, name.Text()) {
 				out = append(out, shadowDiagnostic(file, name))
 			}
 			return n.ForEachChild(walk)
@@ -96,14 +109,33 @@ func shadowDiagnostic(file *ast.SourceFile, name *ast.Node) Diagnostic {
 	}
 }
 
-// importsFromEffect reports whether n is an import binding from the effect
-// package, which binds the intrinsic itself rather than shadowing it.
-func importsFromEffect(n *ast.Node) bool {
-	for p := n; p != nil; p = p.Parent {
+// importsIntrinsic reports whether n imports the intrinsic local itself,
+// under its own name, rather than shadowing it: the Effect namespace from
+// effect, the effect/Effect module as Effect, or a member of effect/Effect.
+// An alias such as `increment as succeed` binds a different function.
+func importsIntrinsic(n *ast.Node, local string) bool {
+	var decl *ast.Node
+	for p := n; p != nil && decl == nil; p = p.Parent {
 		if p.Kind == ast.KindImportDeclaration {
-			spec := vibelangaot.ModuleSpecifierOf(p)
-			return spec == "effect" || strings.HasPrefix(spec, "effect/")
+			decl = p
 		}
+	}
+	if decl == nil {
+		return false
+	}
+	spec := vibelangaot.ModuleSpecifierOf(decl)
+	switch n.Kind {
+	case ast.KindImportSpecifier:
+		imported := local
+		if prop := n.PropertyName(); prop != nil {
+			imported = prop.Text()
+		}
+		if imported != local {
+			return false
+		}
+		return local == "Effect" && spec == "effect" || local != "Effect" && spec == "effect/Effect"
+	case ast.KindNamespaceImport:
+		return local == "Effect" && spec == "effect/Effect"
 	}
 	return false
 }
