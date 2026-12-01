@@ -1,0 +1,29 @@
+// expect-result: {"calls":["a","b"],"count":2,"indexed":9,"finalizers":["work","deferred"]}
+
+effect function withFinalizer(log: string[]) {
+  defer log.push("deferred")
+  log.push("work")
+  return 1
+}
+
+// A binding named `defer` keeps its meaning in effect code when `(` or `[`
+// follows it: these statements call and index it, they register no finalizer.
+effect function callsDefer(defer: (fn: () => void) => void, calls: string[]) {
+  defer(() => calls.push("a"))
+  defer(() => calls.push("b"))
+  return calls.length
+}
+
+effect function indexesDefer(defer: number[]) {
+  defer[0] = 9
+  return defer[0]
+}
+
+export effect function main() {
+  const calls: string[] = []
+  const finalizers: string[] = []
+  try Effect.scoped(withFinalizer(finalizers))
+  const count = try callsDefer((fn) => fn(), calls)
+  const indexed = try indexesDefer([5])
+  return { calls, count, indexed, finalizers }
+}
