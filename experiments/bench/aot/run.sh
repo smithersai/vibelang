@@ -28,7 +28,7 @@ echo ""
 echo "=== Building executables ==="
 "$BUN_BIN" compile effect-baseline.ts --trim --outfile vanilla_aot
 "$VIBE_BIN" aot bench_suite.vibe --target=bun --bun "$BUN_BIN" --report -o vibe_bun
-"$VIBE_BIN" aot bench_suite.vibe --target=native -o vibe_native
+"$VIBE_BIN" aot bench_suite.vibe --target=native --preview-native -o vibe_native
 ls -lh vanilla_aot vibe_bun vibe_native
 
 echo ""
