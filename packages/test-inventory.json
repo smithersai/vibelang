@@ -441,7 +441,11 @@
     "runtime/tests/mcp-client-rules.test.ts",
     "runtime/tests/model-permission.test.ts",
     "runtime/tests/model-retry.test.ts",
-    "runtime/tests/tools-rules.test.ts"
+    "runtime/tests/tools-rules.test.ts",
+    "runtime/tests/ffi-foreign.test.ts",
+    "runtime/tests/ffi-layout-differential.test.ts",
+    "runtime/tests/ffi-multilang.test.ts",
+    "runtime/tests/ffi-node-backend.test.ts"
   ],
   "vite": [
     "vite/test/cache-watch.property.test.mjs",

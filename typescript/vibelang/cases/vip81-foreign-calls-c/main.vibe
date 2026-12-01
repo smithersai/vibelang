@@ -1,7 +1,7 @@
 // expect-clean
 // VIP-81: a `foreign` block and `@repr("C") schema` values calling real C.
-// run.mjs builds image.c with `cc` and runs this module under Bun, the one
-// runtime with an FFI backend today.
+// run.mjs builds image.c with `cc` and runs this module under Bun and under
+// Node with --experimental-ffi, the runtimes with an FFI backend today.
 import { Capability } from "vibelang-runtime/ffi"
 
 error ImageDecodeError {
