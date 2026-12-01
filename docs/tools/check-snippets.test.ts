@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { blankLiterals, blockFilenames, classify, defaultCompiler, experimentalSection, extract, linkModules, markdownPages, normalizeOutput, selectedMarkdownPages, parseDiagnostics, runBlock, writeProject } from "./check-snippets"
+import { blankLiterals, blockFilenames, classify, nativeSources, defaultCompiler, experimentalSection, extract, linkModules, markdownPages, normalizeOutput, selectedMarkdownPages, parseDiagnostics, runBlock, writeProject } from "./check-snippets"
 
 const block = extract('```ts\nconst answer = 42\n```')[0]
 const diagnostic = (code: string, message = "example") => ({ code, message })
@@ -781,3 +781,34 @@ test("an experimental header opts the page's program in to that feature only", (
   expect(experimentalSection(blocks)).toEqual({ vibe: { experimental: ["builtins"] } })
   expect(experimentalSection([blocks[1]])).toEqual({})
 })
+
+test("a fenced native source captioned with its filename is a companion file of the page", () => {
+  const page = "```c\n// math.c\nint add_i32(int a, int b) { return a + b; }\n```\n\n```c\nint uncaptioned(void);\n```\n\n```rust\n// lib/sum.rs\n#[no_mangle] pub extern \"C\" fn sum() {}\n```\n"
+  expect(nativeSources(page)).toEqual([
+    { filename: "math.c", source: "// math.c\nint add_i32(int a, int b) { return a + b; }" },
+    { filename: "lib/sum.rs", source: "// lib/sum.rs\n#[no_mangle] pub extern \"C\" fn sum() {}" }
+  ])
+  expect(() => nativeSources("```c\n// ../math.c\nint f(void);\n```\n")).toThrow(/Invalid snippet filename/)
+  expect(() => nativeSources("```zig\n// math.c\nexport fn f() void {}\n```\n")).toThrow(/names math\.c/)
+})
+
+test("a page's native source is beside its blocks, so an ffi import is checked against it", async () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "snippet-native-"))
+  try {
+    const c = "```c\n// math.c\n#include <stdint.h>\nint32_t add_i32(int32_t a, int32_t b) { return a + b; }\n```\n\n"
+    const page = (call: string) => c + "```vibe\n// app.vibe\nimport { add_i32 } from \"./math.c\" with { type: \"ffi\" }\nexport const sum: number = " + call + "\n```\n"
+    const run = async (markdown: string) => {
+      writeFileSync(join(root, "page.md"), markdown)
+      const child = Bun.spawn(["bun", join(import.meta.dir, "check-snippets.ts"), "--root", root], { cwd: join(import.meta.dir, "../.."), stdout: "pipe", stderr: "pipe" })
+      const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+      return { output: stdout + stderr, code }
+    }
+    const good = await run(page("add_i32(1, 2)"))
+    expect(good.output).toContain('"fail":0')
+    expect(good.code).toBe(0)
+    const bad = await run(page("add_i32(1)"))
+    expect(bad.output).toMatch(/EK8103/)
+    expect(bad.output).not.toMatch(/no such file or directory/)
+    expect(bad.code).toBe(1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+}, 120_000)
