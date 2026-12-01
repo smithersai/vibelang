@@ -180,6 +180,29 @@ func bindingNamed(scope *ast.Node, name string) *ast.Node {
 	return nil
 }
 
+// DeclaresName reports whether the program declares the value the identifier
+// id names: a function, variable, parameter or class in scope. A call of such
+// a name calls that declaration, never the intrinsic that shares its
+// spelling. An imported name is not a declaration here.
+func DeclaresName(id *ast.Node) bool {
+	if id == nil {
+		return false
+	}
+	id = ast.SkipParentheses(id)
+	if id.Kind != ast.KindIdentifier || id.Flags&ast.NodeFlagsReparsed != 0 {
+		return false
+	}
+	decl := lexicalBinding(id)
+	if decl == nil {
+		return false
+	}
+	switch decl.Kind {
+	case ast.KindImportSpecifier, ast.KindImportClause, ast.KindNamespaceImport, ast.KindImportEqualsDeclaration:
+		return false
+	}
+	return true
+}
+
 // QualifiedCallee returns "Obj.method" for a property access call or "fn" for an identifier.
 func QualifiedCallee(expr *ast.Node) string {
 	if expr == nil {
