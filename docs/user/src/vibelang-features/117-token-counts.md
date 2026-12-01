@@ -63,11 +63,11 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 
 | Load | Tokens |
 | --- | ---: |
-| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,713 |
-| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,078 |
-| The skill and the user guide (150 pages) | 540,000 |
-| The user guide alone | 540,000 |
-| The specification (11 chapters) | 290,000 |
+| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,960 |
+| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,325 |
+| The skill and the user guide (169 pages) | 610,000 |
+| The user guide alone | 610,000 |
+| The specification (11 chapters) | 310,000 |
 | The decision log, `docs/design/history/DECISIONS.md` | 140,000 |
 
 ## Effect TypeScript beside VibeLang
@@ -133,8 +133,8 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 
 | Page | Tokens |
 | --- | ---: |
-| **Start Here** | **6,600** |
-| [Welcome](../001-onboarding.md) | 2,200 |
+| **Start Here** | **7,800** |
+| [Welcome](../001-onboarding.md) | 3,400 |
 | [Why VibeLang?](../getting-started/002-why-effect.md) | 2,900 |
 | [A Real Provider, Before and After](../getting-started/real-provider-before-after.md) | 1,500 |
 | **Learning Path** | **11,000** |
@@ -149,21 +149,22 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Sequencing Effects](../getting-started/010-using-generators.md) | 1,200 |
 | [Building Pipelines](../getting-started/011-building-pipelines.md) | 1,500 |
 | [Devtools](../getting-started/012-devtools.md) | 9,100 |
-| **All 13 pages** | **32,000** |
+| **All 13 pages** | **34,000** |
 
 ### Setup
 
 | Page | Tokens |
 | --- | ---: |
-| [Set up VibeLang](../setup.md) | 1,800 |
+| [Set up VibeLang](../setup.md) | 1,900 |
 | [What is in the alpha](../setup/alpha.md) | 3,200 |
 | [Source maps](../setup/source-maps.md) | 920 |
+| [Docs freshness](../setup/docs-freshness.md) | 1,600 |
 | **Start a project** | **5,500** |
 | [New project](../setup/new-project.md) | 620 |
 | [Existing project](../setup/existing-project.md) | 2,000 |
 | [Migrating retired forms](../setup/migrating-retired-forms.md) | 2,900 |
-| **Build and test** | **8,700** |
-| [vibelang CLI](../setup/vibelang-cli.md) | 6,300 |
+| **Build and test** | **8,800** |
+| [vibelang CLI](../setup/vibelang-cli.md) | 6,400 |
 | [Vite and Vitest](../setup/vite.md) | 2,400 |
 | **Format and lint** | **11,000** |
 | [Format with dprint](../setup/formatting.md) | 1,900 |
@@ -185,7 +186,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [VibeLang in .ts files](../setup/typescript-shim.md) | 1,700 |
 | **Upgrade** | **210,000** |
 | [Release notes](../setup/release-notes.md) | 210,000 |
-| **All 23 pages** | **260,000** |
+| **All 24 pages** | **260,000** |
 
 ### Guides
 
@@ -323,16 +324,18 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Pattern matching with match and is](116-match-and-is.md) | 3,900 |
 | [Benchmarks: humans and agents](benchmarks.md) | 4,400 |
 | [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 3,000 |
-| [Human & machine syntax mode](machine-mode.md) | 1,700 |
-| [Diagnostic code map](diagnostic-code-map.md) | 6,300 |
+| [Human & machine syntax mode](machine-mode.md) | 1,800 |
+| [Typed SQL queries](typed-sql.md) | 1,400 |
+| [Calling native code](native-ffi.md) | 1,400 |
+| [Diagnostic code map](diagnostic-code-map.md) | 11,000 |
 | [Imported lint diagnostics](imported-lint-diagnostics.md) | 13,000 |
-| [Experimental platform APIs](118-experimental-platform-apis.md) | 36,000 |
+| [Experimental platform APIs](118-experimental-platform-apis.md) | 37,000 |
 | [Serializable tagged unions with schema data](124-schema-data.md) | 2,300 |
 | [Handle errors by tag with catch](125-tagged-catch.md) | 2,100 |
 | [Vibe in .ts files with // @vibe](127-vibe-in-ts-files.md) | 1,900 |
 | [TypeScript inside a .vibe file with module declarations](132-module-declarations.md) | 1,100 |
 | [JSX in .vibex files](133-vibex.md) | 910 |
-| **All 14 pages** | **88,000** |
+| **All 19 pages** | **110,000** |
 
 ### Experimental
 
@@ -340,22 +343,23 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | --- | ---: |
 | [Durable workflows](122-durable-workflows.md) | 7,800 |
 | [Build agents](123-building-agents.md) | 7,900 |
-| [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,400 |
+| [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,900 |
 | [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 3,400 |
-| [Spec functions and proofs](121-proofs.md) | 3,400 |
+| [Spec functions and proofs](121-proofs.md) | 3,500 |
 | [Observability with Experimental.Otlp](128-observability.md) | 3,200 |
 | [Sandboxes with Experimental.Sandbox](129-sandboxes.md) | 3,000 |
 | [Test agentic programs with Experimental.Test](130-testing-agentic-programs.md) | 3,800 |
 | [Schema services and worker imports](126-schema-services-and-workers.md) | 2,800 |
 | [Orchestration patterns and PACKAGE.vibe](131-patterns-and-package-vibe.md) | 3,200 |
-| **All 10 pages** | **40,000** |
+| **All 10 pages** | **41,000** |
 
 ### For teams
 
 | Page | Tokens |
 | --- | ---: |
-| [VibeLang for your team](../business.md) | 300 |
-| **All 1 pages** | **300** |
+| [VibeLang for your team](../business.md) | 360 |
+| [Why we trust VibeLang works](../trust.md) | 7,400 |
+| **All 2 pages** | **7,800** |
 
 ### Specification
 
