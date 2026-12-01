@@ -60,6 +60,9 @@ var machineSyntaxSeeds = []string{
 	// Heads whose long spelling is the only one that parses.
 	"effect function\nf() { return 1 }\neffect function* g()\n{ yield 1 }\n",
 	"const ef = 2\nef * fn(x)\n{ log(x) }\n",
+	// A producer head whose parameters hold a parenthesis inside a literal.
+	"effect function* f(re = /[)]/) { yield re }\neffect function* g<T>(s = `a${1})b`, t = \")\"): T { yield s }\n",
+	"class C {\n  effect *m(re = /[)]/) { yield re }\n}\nconst o = { effect *m(re = /[)]{]/) { yield re } }\n",
 	// A where regex is source under a synthesized node.
 	"export schema Code = string where /^(?:a|b){2,4}$/\nexport schema Pair = string where /^a, b$/\n",
 }

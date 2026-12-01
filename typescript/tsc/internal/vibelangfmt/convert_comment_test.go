@@ -70,3 +70,24 @@ func TestConvertEffectIdentifierBeforeLineBreakIsNotADeclaration(t *testing.T) {
 		}
 	}
 }
+
+// A producer's machine spelling ef* is told from the multiplication ef * f(x)
+// by what follows its parameters. A parenthesis inside a regular expression,
+// a template or a string of a default value ends no parameter list.
+func TestConvertMachineProducerWithLiteralParenthesisInParameters(t *testing.T) {
+	for _, source := range []string{
+		"effect function* f(re = /[)]/) { yield re }\n",
+		"effect function* g<T>(s = `a${1})b`, t = \")\"): T { yield s }\n",
+	} {
+		machine, err := Convert("main.vibe", source, ConvertOptions{To: ModeMachine, Indent: 1})
+		if err != nil {
+			t.Fatalf("machine: %v\n%s", err, source)
+		}
+		if !strings.HasPrefix(machine, "ef*") {
+			t.Errorf("want the ef* spelling, got:\n%s", machine)
+		}
+		if _, err := CheckConvertRoundTrip("main.vibe", source, 1); err != nil {
+			t.Errorf("round trip: %v\n%s", err, source)
+		}
+	}
+}

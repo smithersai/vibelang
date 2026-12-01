@@ -18,6 +18,8 @@ var syntaxModeForms = []struct {
 	{"effect function* producer%d(n: number) { yield n }", false},
 	{"class Box%d { effect method(n: number) { return n } }", false},
 	{"effect function masked%d() { uninterruptible { interruptible { return 1 } } }", false},
+	{"effect function* regex%d(re = /[)]/) { yield re }", false},
+	{"effect function* template%d<T>(s = `a${1})b`, t = \")\") { yield s }", false},
 	{"const arrow%d = effect (n: number) => n", true},
 	{"const block%d = effect { return 1 }", true},
 	{"const expression%d = effect function named(n: number) { return n }", true},
@@ -57,7 +59,7 @@ func countEK3014(t *testing.T, w *Workspace, mode, source string) (int, string) 
 func FuzzMachineSyntaxModeAcceptsConverted(f *testing.F) {
 	startShortBudget(f)
 	for i := range uint16(24) {
-		f.Add(uint16(1)<<(i%11) | i*37)
+		f.Add(uint16(1)<<(i%13) | i*37)
 	}
 	w := NewWorkspace(f)
 	f.Fuzz(func(t *testing.T, mask uint16) {
