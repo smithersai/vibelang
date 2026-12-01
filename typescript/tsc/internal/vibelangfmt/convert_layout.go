@@ -39,6 +39,7 @@ func layout(fileName, source string, style layoutStyle) string {
 	if style.mode == ModeHuman {
 		levels = bracketLevels(lines)
 	}
+	indents := lineIndents(src, protected)
 	var out strings.Builder
 	out.Grow(len(src) + len(src)/8)
 	for i, line := range lines {
@@ -47,7 +48,7 @@ func layout(fileName, source string, style layoutStyle) string {
 		}
 		if len(line) != 0 {
 			out.WriteString(strings.Repeat(" ", levels[i]*style.indent))
-			writeLine(&out, line)
+			writeLine(&out, line, levels[i]*style.indent-indents[i])
 		}
 	}
 	if len(src) != len(source) && strings.Count(source, "\r\n") == strings.Count(source, "\n") {
@@ -56,12 +57,20 @@ func layout(fileName, source string, style layoutStyle) string {
 	return out.String()
 }
 
-func writeLine(out *strings.Builder, line []atom) {
+// writeLine writes the atoms of line, whose first line moved by shift
+// columns, shifting the later lines of its block comments to match.
+func writeLine(out *strings.Builder, line []atom, shift int) {
 	for i, a := range line {
 		if i != 0 && a.space {
 			out.WriteByte(' ')
 		}
-		out.WriteString(a.text)
+		text := a.text
+		if a.kind == atomComment {
+			text, shift = shiftCommentLines(text, shift)
+		} else {
+			shift = lastLineShift(text, shift, 0)
+		}
+		out.WriteString(text)
 	}
 }
 
