@@ -47,6 +47,7 @@ import * as Option from "effect/Option"
 import * as Path from "effect/Path"
 import * as Schema from "effect/Schema"
 import * as Stream from "effect/Stream"
+import type * as AiError from "effect/ai/AiError"
 import * as Tool from "effect/ai/Tool"
 import * as Toolkit from "effect/ai/Toolkit"
 import * as HttpBody from "effect/http/HttpBody"
@@ -1487,10 +1488,15 @@ export const readOnly = kit(
   "symbols"
 )
 
-// `WithHandler` is invariant in its tools, so a toolkit is taken by shape.
+// `WithHandler` is invariant in its tools, so a toolkit is taken by shape:
+// the tool names are widened, and the handler keeps its return contract.
 interface Handled {
   readonly tools: Record<string, Tool.Any>
-  readonly handle: (name: never, params: never, toolCallId?: string) => unknown
+  readonly handle: (
+    name: never,
+    params: never,
+    toolCallId?: string
+  ) => Effect.Effect<Stream.Stream<unknown, unknown, unknown>, AiError.AiError, unknown>
 }
 type Given = Handled | Effect.Effect<Handled, unknown, unknown>
 type KitOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? K : T
