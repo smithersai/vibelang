@@ -26,7 +26,7 @@ import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, re
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { createStarter, pinErrors, probeHttp, runKind, strip, testCell, viteBuilt } from "./check-examples-packed-lib.mjs"
+import { createStarter, exampleRows, listedExamples, openRun, pinErrors, probeHttp, requiredTestCell, runKind, strip, testCell, viteBuilt } from "./check-examples-packed-lib.mjs"
 import { prepareExample } from "./prepare-examples.mjs"
 import { templateFilter } from "./template-files.mjs"
 
@@ -62,8 +62,8 @@ const hashBytes = (bytes) => createHash("sha256").update(bytes).digest("hex")
 const env = { ...process.env, VIBELANG_DISABLE_CACHE: "1", npm_config_audit: "false", npm_config_fund: "false" }
 for (const name of ["VIBELANG", "VIBELANG_BINARY", "VIBELANG_RUNTIME", "VIBELANG_RUNTIME_DIR", "EFFECT_NODE_MODULES"]) delete env[name]
 
-mkdirSync(logRoot, { recursive: true })
-const logs = mkdtempSync(join(logRoot, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}-`))
+const run = openRun(logRoot)
+const logs = run.dir
 const scratch = mkdtempSync(join(tmpdir(), "vibelang-packed-"))
 process.on("exit", () => { if (!process.env.KEEP) rmSync(scratch, { recursive: true, force: true }) })
 
@@ -172,7 +172,8 @@ async function runProject(name, dir, scripts, p, built) {
     const started = p.step("start", 30_000)
     return started.ok ? "OK (start)" : "FAIL (start)"
   }
-  return "n/a (no start script: tests only)"
+  if (kind === "missing-start") return "FAIL (no start script)"
+  return "n/a (tests only)"
 }
 
 async function checkExample(name, tarballs) {
@@ -199,6 +200,8 @@ async function checkExample(name, tarballs) {
   const tested = scripts.test ? p.step("test") : { ok: false, output: "" }
   if (scripts.test?.includes("vite build")) built += tested.output
   row.test = testCell(scripts.test, tested.ok, tested.output)
+  const required = requiredTestCell(name, dir, (file) => p.run("node", [file], 120_000))
+  if (required) row.test += `; ${required}`
   row.run = await runProject(name, dir, scripts, p, built)
   if (p.warned()) row.run += "; FAIL (compiler warning)"
   return row
@@ -244,12 +247,13 @@ function checkStarter(name, ui, tarballs) {
   return row
 }
 
-const examples = readdirSync(join(root, "examples"), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && existsSync(join(root, "examples", entry.name, "package.json")))
-  .map((entry) => entry.name).sort()
+// Every example the README lists must be installable; a missing directory or
+// manifest is a failed row under its name, not a project silently skipped.
+const discovered = exampleRows(join(root, "examples"), listedExamples(readFileSync(join(root, "examples/README.md"), "utf8")))
+const examples = discovered.names
 const wanted = (name) => selected.size === 0 || selected.has(name)
 for (const name of selected) {
-  if (!examples.includes(name) && !["starter-app", "starter-ui"].includes(name)) throw new Error(`unknown project ${name}`)
+  if (![...examples, ...discovered.rows.map((row) => row.name), "starter-app", "starter-ui"].includes(name)) throw new Error(`unknown project ${name}`)
 }
 // releaseTarballs maps the five packages to make-packages.mjs's tarballs.
 function releaseTarballs(dir) {
@@ -282,13 +286,14 @@ const record = (row) => {
   const failed = Object.values(row).some((cell) => String(cell).includes("FAIL"))
   console.log(`${failed ? "FAIL" : "OK  "} ${row.name.padEnd(18)} install ${row.install}; build ${row.build}; test ${row.test}; run ${row.run}`)
 }
+for (const row of discovered.rows.filter((row) => wanted(row.name))) record(row)
 for (const name of examples.filter(wanted)) record(await checkExample(name, tarballs))
 if (wanted("starter-app")) record(checkStarter("starter-app", false, tarballs))
 if (wanted("starter-ui")) record(checkStarter("starter-ui", true, tarballs))
 
 const table = ["| Project | Install | Build | Test | Run |", "| --- | --- | --- | --- | --- |",
   ...rows.map((row) => `| ${row.name} | ${row.install} | ${row.build} | ${row.test} | ${row.run} |`)].join("\n") + "\n"
-writeFileSync(join(logs, "report.md"), table)
+run.report(table)
 if (reportPath) writeFileSync(resolve(reportPath), table)
 process.stdout.write("\n" + table)
 process.exitCode = rows.some((row) => Object.values(row).some((cell) => String(cell).includes("FAIL"))) ? 1 : 0

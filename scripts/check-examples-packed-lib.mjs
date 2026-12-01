@@ -3,7 +3,7 @@
 // the toolchain: how a test run is counted, how a project is run, how the
 // HTTP example is probed, how a starter is created and what its pins must be.
 import { spawn, spawnSync } from "node:child_process"
-import { mkdirSync, readFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { join } from "node:path"
 
@@ -36,24 +36,73 @@ export function testCount(output) {
   return { passed, failed, skipped }
 }
 
-// testCell is the Test column. A project without a test script, or whose
-// tests pass nothing, fails: every example must assert behavior.
+// testCell is the Test column. A project without a test script, whose tests
+// pass nothing, or that reports any failed test fails, even when its script
+// exits zero ("vitest run; vite build" exits with the build's status).
 export function testCell(script, ok, output) {
   if (!script) return "FAIL (no test script)"
   const { passed, failed, skipped } = testCount(output)
   const count = `${passed} passed${failed ? `, ${failed} failed` : ""}${skipped ? `, ${skipped} skipped` : ""}`
-  if (!ok) return `FAIL ${count}`
+  if (!ok || failed > 0) return `FAIL ${count}`
   return passed === 0 ? `FAIL (${count})` : `OK ${count}`
 }
 
-// runKind decides how a project is run. Only a project that declares no start
-// script and no production build is tests-only.
+// requiredTests names test files a project must pass on their own, whatever
+// its test script runs: approval's row is green only when a parked release
+// survives a process restart.
+export const requiredTests = { approval: ["test/restart.mjs"] }
+
+// requiredTestCell runs each of a project's required test files with
+// `node(file)` and returns its Test cell, or undefined when none is required.
+export function requiredTestCell(name, dir, node) {
+  const cells = []
+  for (const file of requiredTests[name] ?? []) {
+    if (!existsSync(join(dir, file))) return `FAIL (no ${file})`
+    const result = node(file)
+    cells.push(`${testCell(file, result.ok, result.output)} (${file})`)
+  }
+  return cells.length ? cells.join("; ") : undefined
+}
+
+// testsOnly names the projects meant to have no run step: alchemy-stack
+// deploys to Cloudflare, so it is only type-checked and tested.
+export const testsOnly = new Set(["alchemy-stack"])
+
+// runKind decides how a project is run. A project with no start script, no
+// output fixture and no production build fails unless it is in testsOnly.
 export function runKind({ name, scripts, expectedOutput }) {
   if (expectedOutput) return "output"
   if (name === "http-api") return "http"
   if (scripts.test?.includes("vite build") || /^vite build\b/.test(scripts.build ?? "")) return "vite"
   if (scripts.start) return "start"
-  return "tests-only"
+  return testsOnly.has(name) ? "tests-only" : "missing-start"
+}
+
+// listedExamples reads the example names examples/README.md's table links.
+export const listedExamples = (readme) =>
+  [...readme.matchAll(/^\| \[([^\]]+)\]\(\1\/\) \|/gm)].map((match) => match[1])
+
+// exampleRows compares the directories under `dir` with the README's list.
+// It returns the names to check and a failed row for each listed example
+// without a directory or package.json, and each directory the README omits.
+export function exampleRows(dir, listed) {
+  const present = readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+  const failed = (name, why) => ({ name, install: `FAIL (${why})`, build: "-", test: "-", run: "-" })
+  const rows = [], names = []
+  for (const name of [...new Set([...present, ...listed])].sort()) {
+    if (!listed.includes(name)) rows.push(failed(name, "not listed in examples/README.md"))
+    else if (!present.includes(name)) rows.push(failed(name, "listed in examples/README.md, directory missing"))
+    else if (!existsSync(join(dir, name, "package.json"))) rows.push(failed(name, "no package.json"))
+    else names.push(name)
+  }
+  return { names, rows }
+}
+
+// openRun makes this invocation's own log and report directory under logRoot.
+export function openRun(logRoot) {
+  mkdirSync(logRoot, { recursive: true })
+  const dir = mkdtempSync(join(logRoot, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}-`))
+  return { dir, report: (table) => writeFileSync(join(dir, "report.md"), table) }
 }
 
 // viteBuilt says whether one invocation's captured output shows a Vite
@@ -68,22 +117,30 @@ const freePort = () => new Promise((found, failed) => {
 })
 
 // probeHttp runs the project's own `bun run start` with PORT set to a free
-// port, waits for that process to log "Listening on http://…:<port>" for that
-// port, and posts one valid and one invalid user to it. Every request is bounded by a timeout, and the
-// whole process group is killed afterwards.
+// port, waits for that process to log a complete "Listening on http://…:<port>"
+// line, and posts one valid and one invalid user to that port. Every request
+// is bounded by a timeout; requestMs is the time from readiness to the last
+// answer. The whole process group is killed afterwards.
 export async function probeHttp(dir, env, { startTimeout = 60_000, requestTimeout = 5_000 } = {}) {
   const wanted = await freePort()
   const child = spawn("bun", ["run", "start"], { cwd: dir, env: { ...env, PORT: String(wanted) }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" })
   let output = ""
   let exited
   const listening = new Promise((found) => {
-    const scan = (chunk) => {
+    const partial = { stdout: "", stderr: "" }
+    // Only complete lines are read, so a write that splits the port number
+    // cannot resolve readiness with its first digits.
+    const scan = (stream) => (chunk) => {
       output += chunk
-      const match = /Listening on http:\/\/[^\s"]*:(\d+)/.exec(strip(output))
-      if (match) found(Number(match[1]))
+      const lines = (partial[stream] + chunk).split("\n")
+      partial[stream] = lines.pop()
+      for (const line of lines) {
+        const match = /Listening on http:\/\/[^\s"]*:(\d+)/.exec(strip(line))
+        if (match) return found(Number(match[1]))
+      }
     }
-    child.stdout.on("data", scan)
-    child.stderr.on("data", scan)
+    child.stdout.setEncoding("utf8").on("data", scan("stdout"))
+    child.stderr.setEncoding("utf8").on("data", scan("stderr"))
     child.on("exit", (code, signal) => { exited = `${code ?? signal}`; found(undefined) })
     child.on("error", (error) => { output += `\n${error.message}\n`; exited = "spawn error"; found(undefined) })
     setTimeout(() => found(undefined), startTimeout).unref()
@@ -95,11 +152,13 @@ export async function probeHttp(dir, env, { startTimeout = 60_000, requestTimeou
     const port = await listening
     if (port === undefined) return { cell: exited ? `FAIL (start exited ${exited} before listening)` : "FAIL (never listened)", output }
     if (port !== wanted) return { cell: `FAIL (listened on ${port}, not PORT ${wanted})`, output }
+    const ready = Date.now()
     const created = await post(port, JSON.stringify({ name: "Packed" }))
     const invalid = await post(port, "{}")
-    output += `\nPOST /users on ${port} -> ${created}; invalid body -> ${invalid}\n`
-    if (exited) return { cell: `FAIL (start exited ${exited})`, output }
-    return { cell: created === 201 && invalid === 400 ? "OK (201, 400)" : `FAIL (${created}, ${invalid})`, output }
+    const requestMs = Date.now() - ready
+    output += `\nPOST /users on ${port} -> ${created}; invalid body -> ${invalid} (${requestMs} ms)\n`
+    if (exited) return { cell: `FAIL (start exited ${exited})`, output, requestMs }
+    return { cell: created === 201 && invalid === 400 ? "OK (201, 400)" : `FAIL (${created}, ${invalid})`, output, requestMs }
   } finally {
     try { process.kill(process.platform === "win32" ? child.pid : -child.pid, "SIGKILL") } catch {}
   }
