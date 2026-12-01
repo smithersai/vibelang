@@ -5,9 +5,9 @@ import { FetchHttpClient } from "effect/http"
 import { Workflow } from "effect/workflow"
 import { Durable, Model } from "vibelang-runtime/experimental"
 
-// VIP-62 rule 8: retries do not multiply. One layer retries one failure: the
-// model client itself asks a provider once per call, and inside a task that
-// declares a `retryPolicy` the provider is asked once per task attempt.
+// VIP-62 rule 8: retries do not multiply. The model client retries a
+// transport fault within a bound. Inside a task that declares a `retryPolicy`
+// the client's own retry is off: the provider is asked once per task attempt.
 
 const keyed = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ANTHROPIC_API_KEY: "sk-ant-test" } }))
 
@@ -25,26 +25,50 @@ const flaky = (faults: number) => {
   return { state, fetch }
 }
 
-test("outside a task a transport fault fails the call after one request", async () => {
-  const { state, fetch } = flaky(1)
-  const exit = await Effect.runPromiseExit(LanguageModel.generateText({ prompt: "hi" }).pipe(
+const ask = (fetch: typeof globalThis.fetch) =>
+  Effect.runPromiseExit(LanguageModel.generateText({ prompt: "hi" }).pipe(
+    Effect.map((answer) => answer.text),
     Effect.provide(Model.use("anthropic:claude-sonnet-5-5")),
     Effect.provideService(FetchHttpClient.Fetch, fetch),
-    Effect.provide(keyed)
+    Effect.provide(keyed),
+    Effect.timeout("20 seconds")
   ))
+
+test("outside a task the client retries a transport fault, and the call recovers on the second request", async () => {
+  const { state, fetch } = flaky(1)
+  expect(await ask(fetch)).toEqual(Exit.succeed("answered"))
+  expect(state.asked).toBe(2)
+})
+
+test("the client's retry is bounded: a provider that never answers is asked three times, then the call fails", async () => {
+  const { state, fetch } = flaky(10)
+  const exit = await ask(fetch)
   expect(Exit.isFailure(exit)).toBe(true)
+  expect(state.asked).toBe(3)
+})
+
+test("a response is not a transport fault: a refused request is asked once", async () => {
+  const state = { asked: 0 }
+  const fetch = (async () => {
+    state.asked++
+    return new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "bad request" } }), {
+      status: 400,
+      headers: { "content-type": "application/json" }
+    })
+  }) as unknown as typeof globalThis.fetch
+  expect(Exit.isFailure(await ask(fetch))).toBe(true)
   expect(state.asked).toBe(1)
 })
 
-const Ask = (name: string, maxAttempts: number) =>
+const Ask = (name: string, maxAttempts: number | undefined) =>
   Durable.task(name, {
     payload: { id: Schema.String },
     success: Schema.String,
     error: Schema.String,
-    retryPolicy: { initialMs: 1, factor: 1, maxMs: 1, maxAttempts }
+    ...(maxAttempts === undefined ? {} : { retryPolicy: { initialMs: 1, factor: 1, maxMs: 1, maxAttempts } })
   })
 
-const attempt = (name: string, maxAttempts: number, faults: number) => {
+const attempt = (name: string, maxAttempts: number | undefined, faults: number) => {
   const task = Ask(`test#Ask${name}`, maxAttempts)
   const Flow = Workflow.make(`test#RetryFlow${name}`, {
     payload: { id: Schema.String },
@@ -77,4 +101,16 @@ test("a task whose attempts are spent fails after exactly maxAttempts requests",
   const spent = await attempt("Spent", 3, 10)
   expect(Exit.isFailure(spent.exit)).toBe(true)
   expect(spent.asked).toBe(3)
+})
+
+test("a task with a retryPolicy of one attempt asks once: the client's retry is off from the first attempt", async () => {
+  const single = await attempt("Single", 1, 1)
+  expect(Exit.isFailure(single.exit)).toBe(true)
+  expect(single.asked).toBe(1)
+})
+
+test("a task that declares no retryPolicy keeps the client's retry", async () => {
+  const plain = await attempt("Plain", undefined, 1)
+  expect(plain.exit).toEqual(Exit.succeed("answered"))
+  expect(plain.asked).toBe(2)
 })
