@@ -40,3 +40,12 @@ it.effect("a cell cannot reach a tool the reviewer was not handed", effect () =>
     try Effect.try(() => assert.strictEqual(result.output.approved, true))
   }
 })
+
+it.effect("the script hands the read tool the file name as given, quotes and backslashes included", effect () => {
+  const odd = "fixtures/counter\"old\\.js"
+  const line = (reviewerScript(odd)[0] ?? "").split("\n").find((text) => text.includes("tools.read")) ?? ""
+  const literal = line.slice(line.indexOf("path: ") + "path: ".length, line.lastIndexOf(" })"))
+  // A JSON string is a JavaScript string literal: reading it back gives the name.
+  const read = try Effect.try(() => JSON.parse(literal) as unknown)
+  try Effect.try(() => assert.strictEqual(read, odd))
+})
