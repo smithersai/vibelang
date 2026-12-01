@@ -12,15 +12,14 @@ The copy for the Vibe alpha launch. Each file is published as written, by hand: 
 
 ## Where the numbers come from
 
-Every number in these files is in this table, with the file or the command in this repository that produces it. `docs/tools/launch-claims.test.ts` recounts the first four rows and the skill's size on each run, and fails a launch file that quotes a figure this table doesn't hold.
+Every number in these files is in this table, with the file or the command in this repository that produces it. `docs/tools/launch-claims.test.ts` recounts the first three rows and the skill's size on each run, and fails a launch file that quotes a figure this table doesn't hold.
 
 | Number | Source |
 | --- | --- |
 | 4,033 acceptance cases, 1,631 of them negative | `ls -d typescript/vibelang/cases/*/ \| wc -l` and `ls -d typescript/vibelang/cases/*.fail/ \| wc -l` |
 | 905 fuzz targets | `grep -rh '^func Fuzz' typescript/tsc/internal/vibelangfuzz \| wc -l` |
 | 67 VIP documents | `ls docs/design/vips/0*.md \| wc -l` |
-| 151 guide pages | `find docs/user/src -name '*.md' \| wc -l`. It counts every page, with or without a code sample. |
-| 974 guide code samples on 139 pages: 886 compile, 88 are fragments, 0 fail | The `Totals` line of `bun docs/tools/check-snippets.ts --root docs/user`, run 2026-12-01. A fragment names something the page doesn't define, so the checker doesn't count it as compiled. |
+| 974 guide code samples on 139 pages: 886 compile, 88 are fragments, 0 fail | The `Totals` line of `bun docs/tools/check-snippets.ts --root docs/user`, run 2026-12-01. The run takes about a minute, so the test does not repeat it: rerun it before publishing. The 139 are the pages that hold a checked sample, not every guide page. A fragment names something the page doesn't define, so the checker doesn't count it as compiled. |
 | Skill: 4,713 tokens | [Token counts](../../user/src/vibelang-features/117-token-counts.md), written by `bun docs/tools/token-counts.ts --write` |
 | 6.7% fewer tokens across 47 cheat-sheet pairs, longer in 20 | The first line under "Effect TypeScript beside VibeLang" on the same page |
 

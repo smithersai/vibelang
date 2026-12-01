@@ -31,7 +31,6 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 | Of those, programs the compiler must reject | 1,631 |
 | Fuzz targets | 905 |
 | Design proposals (VIPs) in the repository | 67 |
-| Guide pages | 151 |
 | Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |
 | Tokens an agent loads to learn the language | 4,713 |
 | Token saving against Effect TypeScript across 47 cheat-sheet pairs | 6.7% |
