@@ -19,12 +19,19 @@ const chatCompletion = (text: string) => ({
   usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 }
 })
 
-const host = (env: Record<string, string>, urls: Array<string>) =>
+const host = (
+  env: Record<string, string>,
+  urls: Array<string>,
+  reply = "{\"scores\": {\"polite\": 5}, \"reason\": \"Kind.\"}",
+  bodies: Array<string> = []
+) =>
   Layer.mergeAll(
     ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
     Layer.succeed(FetchHttpClient.Fetch)((async (input: RequestInfo | URL, init?: RequestInit) => {
-      urls.push(new Request(input, init).url)
-      return new Response(JSON.stringify(chatCompletion("{\"scores\": {\"polite\": 5}, \"reason\": \"Kind.\"}")), {
+      const request = new Request(input, init)
+      urls.push(request.url)
+      bodies.push(await request.text())
+      return new Response(JSON.stringify(chatCompletion(reply)), {
         headers: { "content-type": "application/json" }
       })
     }) as typeof globalThis.fetch)
@@ -66,4 +73,24 @@ test("VIP-69: a decision scorer with no layer asks Experimental.Model.decide for
   // An unknown provider cannot resolve: the judge is unreachable, and the score is inconclusive.
   const exit = await Effect.runPromiseExit(scorer.score({ input: "x", output: "y" }))
   expect(Exit.isFailure(exit) && JSON.stringify(exit.cause)).toContain("inconclusive")
+})
+
+test("VIP-69: a decision scorer with no layer judges through its seat's language model, and scores its answer", async () => {
+  const decision = Helpful.decisions.helpful
+  const scorer = Scorer.decide(decision, { model: seat })
+  const urls: Array<string> = []
+  const bodies: Array<string> = []
+  const reply = JSON.stringify({ answers: { verdict: { type: "boolean", probability: 0.75 } } })
+  const exit = await Effect.runPromiseExit(
+    scorer.score({ input: "Summarize the ticket", output: "The login page crashes." }).pipe(
+      Effect.provide(host({ CEREBRAS_API_KEY: "csk" }, urls, reply, bodies))
+    )
+  )
+  expect(exit).toEqual(Exit.succeed({ score: 0.75, meta: { probability: 0.75, judge: seat } }))
+  expect(urls).toEqual(["https://api.cerebras.ai/v1/chat/completions"])
+  // The judge was asked the decision's question about the scored output.
+  const sent = JSON.parse(bodies[0]!) as { readonly model: string }
+  expect(sent.model).toBe("qwen-3.8-27b")
+  expect(bodies[0]).toContain("Is the output helpful?")
+  expect(bodies[0]).toContain("The login page crashes.")
 })
