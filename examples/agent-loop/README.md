@@ -14,7 +14,8 @@ The reviewer is handed two toolkits, joined with `Experimental.Tools.merge`:
 `teach` writes a convention into that bank with `Experimental.Memory.remember`,
 and the next review recalls it.
 
-From this directory, with `vibelang` on `PATH`:
+It needs `vibelang-runtime` 0.0.16 or later: `Experimental.Tools.merge` is new
+in that release, and `package.json` pins it. From this directory, with `vibelang` on `PATH`:
 
 ```sh
 bun install
