@@ -692,6 +692,20 @@ export const defaultLimits: Limits = Loop.defaultLimits
 export const defaultMaxTurns: number = Loop.defaultMaxTurns
 
 /**
+ * A toolkit with handlers, taken by its shape. Effect's `Toolkit.WithHandler`
+ * is invariant in its tools, so a toolkit of named tools, such as
+ * `Experimental.Tools.readOnly` or `Experimental.Memory.tools(bank)`, is not
+ * a `WithHandler<Record<string, Tool.Any>>`; it is a `HandledToolkit`.
+ *
+ * @category run
+ * @since 0.0.15
+ */
+export interface HandledToolkit {
+  readonly tools: Record<string, Tool.Any>
+  readonly handle: (name: never, params: never, toolCallId?: string) => unknown
+}
+
+/**
  * The options of {@link run} and {@link stream}.
  *
  * @category run
@@ -708,7 +722,7 @@ export interface RunOptions<Output extends Schema.Top, E = never, R = never> {
    * The functions a cell may call: a toolkit with handlers, or an Effect that
    * gives one, such as `Experimental.Tools.filesystem`. None unless set.
    */
-  readonly tools?: Toolkit.WithHandler<Record<string, Tool.Any>> | Effect.Effect<Toolkit.WithHandler<Record<string, Tool.Any>>, E, R> | undefined
+  readonly tools?: HandledToolkit | Effect.Effect<HandledToolkit, E, R> | undefined
   /** Turns before the run fails with `turns_exhausted`. {@link defaultMaxTurns} unless set. */
   readonly maxTurns?: number | undefined
   /** Re-prompts after an answer that fails `output`. 1 unless set. */
