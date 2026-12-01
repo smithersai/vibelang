@@ -23,13 +23,8 @@
       ]
     },
     "package:vibelang": {
-      "digest": "2047f9b1bd83b341",
-      "notes": [
-        {
-          "file": "language-forms.md",
-          "text": "New language forms, each with a reference page. In `.vibex` files, TSRX typed JSX (`@{ … }`, `@if`, `@for … @empty`, `@switch`, `@try`) lowers to `@effect/ui` builder calls before type checking (VIP-76; see [Effect UI](effect-ui.md)). A `schema` declaration or field takes `brand` and `where` clauses that lower to `Schema.brand` and `Schema.check`, and a literal passed to `.make` that breaks a constraint is `EK7704` (VIP-77; see [Brands and refinements on schemas](../vibelang-features/134-schema-brand-where.md)). An `api` declaration compiles to an Effect `HttpApi` with typed endpoints, statuses and groups (VIP-78; see [Declare HTTP APIs with api](../vibelang-features/135-api-declarations.md)). `defer` registers a scoped finalizer in effect code, with `EK7901` to `EK7903` (VIP-79; see [Clean up with defer](../vibelang-features/136-defer.md)). A machine form of the syntax (`ef`, `ef*`, `unint`, `intr`) converts losslessly to and from the human form with `vibe convert --to=machine` and `--to=human`, and the `vibe.syntax` option rejects the other form with `EK3014` (VIP-82; see [Human & machine syntax mode](../vibelang-features/machine-mode.md))."
-        }
-      ]
+      "digest": "61706e00797fa640",
+      "exempt": "2026-12-01: the 0.0.16 release notes say that vibelang-format's default, directory and glob scans skip git-ignored files (Bugs fixed since 0.0.15)."
     },
     "package:vibelang-runtime": {
       "digest": "380071661a24bfec",
