@@ -50,11 +50,21 @@ func (p *Parser) scanStartOfVibeLangDeclaration() bool {
 		// effect function f(), effect f() (vibelang_effect.go); effect export function f() (vibelang_effect_misplaced.go)
 		return p.lookAhead((*Parser).scanStartOfEffectDeclaration) || p.scanStartOfMisplacedEffectDeclaration()
 	}
+	if word == "ef" {
+		// ef f(), ef* f() machine-mode declarations (VIP-82, vibelang_effect.go)
+		return p.lookAhead((*Parser).scanStartOfMachineEffectDeclaration)
+	}
 	if word == "spec" {
 		return p.scanStartOfSpecFunction() // spec function f() (VIP-43, vibelang_proofs.go)
 	}
 	if word == "theorem" {
 		return p.scanStartOfTheorem() // theorem t() (VIP-43, vibelang_proofs.go)
+	}
+	if p.scanner.TokenText() == "api" {
+		return p.scanStartOfVibeLangApi() // VIP-78, vibelang_api.go
+	}
+	if p.lookAhead((*Parser).scanStartOfVibeLangForeign) {
+		return true // foreign "c" from "lib" { ... } (VIP-81, vibelang_ffi.go)
 	}
 	if !isVibeLangDeclarationWord(word) {
 		return false
@@ -97,6 +107,22 @@ func (p *Parser) parseVibeLangDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 		}
 		return p.parseEffectDeclaration(pos, jsdoc, modifiers) // vibelang_effect.go
 	}
+	if word == "ef" {
+		return p.parseMachineEffectDeclaration(pos, jsdoc, modifiers) // VIP-82, vibelang_effect.go
+	}
+	if p.isStartOfVibeLangForeign() {
+		return p.parseVibeLangForeignDeclaration(pos, jsdoc, modifiers) // VIP-81, vibelang_ffi.go
+	}
+	if word == "schema" {
+		if remaining, reprRange, ok := p.extractVibeLangReprCDecorator(modifiers); ok {
+			remaining = p.vibelangDeclarationDecorators(remaining)
+			return p.parseVibeLangReprCSchemaDeclaration(pos, jsdoc, remaining, reprRange) // VIP-81, vibelang_ffi.go
+		}
+	}
+	if p.scanner.TokenText() == "api" {
+		modifiers = p.vibelangDeclarationDecorators(modifiers)
+		return p.parseApiDeclaration(pos, jsdoc, modifiers) // VIP-78, vibelang_api.go
+	}
 	if word == "error" || word == "schema" || word == "service" || word == "data" {
 		modifiers = p.vibelangDeclarationDecorators(modifiers) // TS1206 (vibelang_declaration_decorators.go)
 	}
@@ -125,6 +151,9 @@ func (p *Parser) parseVibeLangDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 		}
 		if p.isStartOfVibeLangSchemaData() {
 			return p.parseSchemaDataDeclaration(pos, jsdoc, modifiers) // VIP-74, vibelang_schema_data.go
+		}
+		if p.isStartOfVibeLangSchemaDatabase() {
+			return p.parseSchemaDatabaseDeclaration(pos, jsdoc, modifiers) // VIP-80, vibelang_sql.go
 		}
 		if p.isStartOfVibeLangSchemaError() {
 			return p.parseErrorDeclaration(pos, jsdoc, modifiers, true /*schema*/) // vibelang_errors.go
@@ -1349,9 +1378,15 @@ func (p *Parser) parseSchemaDeclaration(pos int, jsdoc jsdocScannerInfo, modifie
 	form := VibeSyntax{Kind: VibeSyntaxDeclaration, Name: "schema", Head: core.NewTextRange(keyword.Pos(), name.End()), Ambient: p.isVibeLangAmbientService(modifiers)}
 	if p.token == ast.KindOpenBraceToken {
 		saved := p.vibelangImplicitReadonly
+		savedFieldMode := p.vibelangSchemaFieldMode
+		savedDeclName := p.vibelangSchemaDeclName
 		p.vibelangImplicitReadonly = true // a schema's fields map as written (D134; see Members keep TypeScript's mutability)
+		p.vibelangSchemaFieldMode = true
+		p.vibelangSchemaDeclName = name.Text()
 		literal := p.parseVibeLangFields(schemaFieldSeparatorDiagnostic)
 		p.vibelangImplicitReadonly = saved
+		p.vibelangSchemaFieldMode = savedFieldMode
+		p.vibelangSchemaDeclName = savedDeclName
 		members = literal.AsTypeLiteralNode().Members.Nodes
 		body = literal.Loc
 		form.Open, form.Close = p.blockBraces(literal)
@@ -1569,6 +1604,13 @@ func (p *Parser) vibelangNonFieldSchema(anchor core.TextRange) *ast.Node {
 
 // vibelangSchemaOf returns the schema expression of typeNode, a field's type.
 func (p *Parser) vibelangSchemaOf(typeNode *ast.Node) *ast.Node {
+	return p.applyVibeLangSchemaRefinement(typeNode, p.vibelangSchemaBaseOf(typeNode))
+}
+
+func (p *Parser) vibelangSchemaBaseOf(typeNode *ast.Node) *ast.Node {
+	if isVibeLangIntType(typeNode) {
+		return p.vibelangSchemaMember(nil, "Int", p.vibelangCalleeAnchor(typeNode.Loc))
+	}
 	switch typeNode.Kind {
 	case ast.KindParenthesizedType:
 		return p.vibelangSchemaOf(typeNode.AsParenthesizedTypeNode().Type)

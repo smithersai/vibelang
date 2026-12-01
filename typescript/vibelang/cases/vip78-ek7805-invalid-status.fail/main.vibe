@@ -1,0 +1,4 @@
+// expect: EK7805
+export api BadStatusApi {
+  GET "/notes" as list -> string @ 999
+}

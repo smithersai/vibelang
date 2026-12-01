@@ -1,0 +1,972 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2026-11-28",
+  "environment": {
+    "vibelangVersion": "0.0.15",
+    "effectVersion": "4.1.6",
+    "typescriptVersion": "5.9.3",
+    "tokenizer": "o200k_base (js-tiktoken 1.0.21)",
+    "platform": "macOS arm64"
+  },
+  "staticReferences30Tasks": {
+    "verifiedReferences": "30/30 per syntax (150/150 total)",
+    "faultControlsRejected": "30/30 (18 compile-time, 12 runtime)",
+    "roundTripLossless": "30/30",
+    "totals": {
+      "effectTs": {
+        "o200k": 6183,
+        "cl100k": 6165,
+        "chars": 23982
+      },
+      "vibe": {
+        "o200k": 4688,
+        "cl100k": 4679,
+        "chars": 17391
+      },
+      "micro": {
+        "o200k": 4019,
+        "cl100k": 4009,
+        "chars": 14586
+      },
+      "toon": {
+        "o200k": 3533,
+        "cl100k": 3524,
+        "chars": 12899
+      },
+      "sexpr": {
+        "o200k": 3939,
+        "cl100k": 3934,
+        "chars": 13765
+      }
+    },
+    "byCategoryO200k": {
+      "typed-errors": {
+        "effectTs": 1170,
+        "vibe": 790,
+        "micro": 689,
+        "toon": 590,
+        "sexpr": 670
+      },
+      "services-layers": {
+        "effectTs": 937,
+        "vibe": 659,
+        "micro": 593,
+        "toon": 515,
+        "sexpr": 563
+      },
+      "structured-concurrency": {
+        "effectTs": 671,
+        "vibe": 478,
+        "micro": 423,
+        "toon": 363,
+        "sexpr": 400
+      },
+      "resources-streams": {
+        "effectTs": 822,
+        "vibe": 590,
+        "micro": 518,
+        "toon": 438,
+        "sexpr": 507
+      },
+      "platform-boundaries": {
+        "effectTs": 822,
+        "vibe": 669,
+        "micro": 608,
+        "toon": 545,
+        "sexpr": 617
+      },
+      "effect-ui": {
+        "effectTs": 1761,
+        "vibe": 1502,
+        "micro": 1188,
+        "toon": 1082,
+        "sexpr": 1182
+      }
+    },
+    "gzipBytes": {
+      "effectTs": 10975,
+      "vibe": 8427,
+      "vibeToon": 6959
+    },
+    "err01SpectrumO200k": {
+      "jsonAst": 247,
+      "effectTs": 150,
+      "vibeHuman": 86,
+      "vibeMicro": 76,
+      "vibeSExpr": 74,
+      "vibeToon": 66,
+      "vibeUltra": 55
+    }
+  },
+  "liveCachedSkillTrials": {
+    "totalTrials": 342,
+    "sonnet22Tasks": {
+      "model": "claude-sonnet-5-5",
+      "taskCount": 22,
+      "maxTurns": 2,
+      "summary": {
+        "effect-ts": {
+          "n": 22,
+          "passAt1": 22,
+          "passAt1Pct": 100,
+          "passAt2": 22,
+          "passAt2Pct": 100,
+          "stdPassAt1": 18,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 4,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 320,
+          "turn1OutputTokens": 720,
+          "turn1ThinkingTokens": 167.1,
+          "turn1CompileMs": 764,
+          "totalOutputTokens": 720,
+          "totalThinkingTokens": 167.1,
+          "totalCompileMs": 764,
+          "totalE2EMs": 5886,
+          "costPer1kPassesCachedUsd": 11.94,
+          "failStages": {},
+          "topDiagCodes": []
+        },
+        "vibe-human": {
+          "n": 22,
+          "passAt1": 20,
+          "passAt1Pct": 90.9,
+          "passAt2": 22,
+          "passAt2Pct": 100,
+          "stdPassAt1": 16,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 4,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 247.7,
+          "turn1OutputTokens": 632.4,
+          "turn1ThinkingTokens": 234.7,
+          "turn1CompileMs": 123,
+          "totalOutputTokens": 719.5,
+          "totalThinkingTokens": 277.3,
+          "totalCompileMs": 132,
+          "totalE2EMs": 5658,
+          "costPer1kPassesCachedUsd": 12.17,
+          "failStages": {
+            "compile": 2
+          },
+          "topDiagCodes": [
+            [
+              "TS2367",
+              1
+            ],
+            [
+              "EK0502",
+              1
+            ]
+          ]
+        },
+        "vibe-micro": {
+          "n": 22,
+          "passAt1": 18,
+          "passAt1Pct": 81.8,
+          "passAt2": 22,
+          "passAt2Pct": 100,
+          "stdPassAt1": 15,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 3,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 212.5,
+          "turn1OutputTokens": 883.7,
+          "turn1ThinkingTokens": 520.6,
+          "turn1CompileMs": 121,
+          "totalOutputTokens": 1047.5,
+          "totalThinkingTokens": 596.7,
+          "totalCompileMs": 144,
+          "totalE2EMs": 7920,
+          "costPer1kPassesCachedUsd": 17.28,
+          "failStages": {
+            "compile": 4
+          },
+          "topDiagCodes": [
+            [
+              "EK0502",
+              4
+            ],
+            [
+              "TS2345",
+              1
+            ],
+            [
+              "TS2322",
+              1
+            ]
+          ]
+        },
+        "vibe-prime": {
+          "n": 22,
+          "passAt1": 21,
+          "passAt1Pct": 95.5,
+          "passAt2": 22,
+          "passAt2Pct": 100,
+          "stdPassAt1": 17,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 4,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 208.8,
+          "turn1OutputTokens": 747.4,
+          "turn1ThinkingTokens": 388.8,
+          "turn1CompileMs": 102,
+          "totalOutputTokens": 795.3,
+          "totalThinkingTokens": 419.1,
+          "totalCompileMs": 106,
+          "totalE2EMs": 6070,
+          "costPer1kPassesCachedUsd": 13.12,
+          "failStages": {
+            "compile": 1
+          },
+          "topDiagCodes": [
+            [
+              "EK0502",
+              2
+            ],
+            [
+              "EK1017",
+              2
+            ]
+          ]
+        },
+        "vibe-toon": {
+          "n": 22,
+          "passAt1": 14,
+          "passAt1Pct": 63.6,
+          "passAt2": 21,
+          "passAt2Pct": 95.5,
+          "stdPassAt1": 11,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 3,
+          "hardPassAt2": 3,
+          "hardN": 4,
+          "turn1CodeTokens": 186,
+          "turn1OutputTokens": 640.3,
+          "turn1ThinkingTokens": 309.3,
+          "turn1CompileMs": 130,
+          "totalOutputTokens": 914.5,
+          "totalThinkingTokens": 466.2,
+          "totalCompileMs": 180,
+          "totalE2EMs": 7460,
+          "costPer1kPassesCachedUsd": 16.39,
+          "failStages": {
+            "compile": 8
+          },
+          "topDiagCodes": [
+            [
+              "EK0502",
+              7
+            ],
+            [
+              "EK0106",
+              3
+            ],
+            [
+              "TS2345",
+              2
+            ],
+            [
+              "TS1005",
+              2
+            ],
+            [
+              "EK0505",
+              1
+            ],
+            [
+              "TS2322",
+              1
+            ]
+          ]
+        },
+        "vibe-sexpr": {
+          "n": 22,
+          "passAt1": 17,
+          "passAt1Pct": 77.3,
+          "passAt2": 22,
+          "passAt2Pct": 100,
+          "stdPassAt1": 14,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 3,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 219.3,
+          "turn1OutputTokens": 1318.6,
+          "turn1ThinkingTokens": 938.9,
+          "turn1CompileMs": 122,
+          "totalOutputTokens": 1942.1,
+          "totalThinkingTokens": 1464.8,
+          "totalCompileMs": 148,
+          "totalE2EMs": 14564,
+          "costPer1kPassesCachedUsd": 30.92,
+          "failStages": {
+            "compile": 5
+          },
+          "topDiagCodes": [
+            [
+              "TS7006",
+              5
+            ],
+            [
+              "TS2304",
+              4
+            ],
+            [
+              "TS2345",
+              3
+            ],
+            [
+              "TS2551",
+              2
+            ],
+            [
+              "TS1135",
+              1
+            ],
+            [
+              "EK0502",
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "haiku22Tasks": {
+      "model": "claude-haiku-5-5",
+      "taskCount": 22,
+      "maxTurns": 2,
+      "summary": {
+        "effect-ts": {
+          "n": 22,
+          "passAt1": 21,
+          "passAt1Pct": 95.5,
+          "passAt2": 22,
+          "passAt2Pct": 100,
+          "stdPassAt1": 17,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 4,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 324.6,
+          "turn1OutputTokens": 1437.2,
+          "turn1ThinkingTokens": 877.7,
+          "turn1CompileMs": 693,
+          "totalOutputTokens": 1499.8,
+          "totalThinkingTokens": 908.7,
+          "totalCompileMs": 726,
+          "totalE2EMs": 6917,
+          "costPer1kPassesCachedUsd": 7.92,
+          "failStages": {
+            "compile": 1
+          },
+          "topDiagCodes": [
+            [
+              "TS2322",
+              1
+            ]
+          ]
+        },
+        "vibe-human": {
+          "n": 22,
+          "passAt1": 20,
+          "passAt1Pct": 90.9,
+          "passAt2": 21,
+          "passAt2Pct": 95.5,
+          "stdPassAt1": 17,
+          "stdPassAt2": 18,
+          "stdN": 18,
+          "hardPassAt1": 3,
+          "hardPassAt2": 3,
+          "hardN": 4,
+          "turn1CodeTokens": 247,
+          "turn1OutputTokens": 1767.1,
+          "turn1ThinkingTokens": 1372.1,
+          "turn1CompileMs": 108,
+          "totalOutputTokens": 1892.9,
+          "totalThinkingTokens": 1413.3,
+          "totalCompileMs": 120,
+          "totalE2EMs": 8363,
+          "costPer1kPassesCachedUsd": 10.46,
+          "failStages": {
+            "compile": 2
+          },
+          "topDiagCodes": [
+            [
+              "TS2322",
+              2
+            ],
+            [
+              "EK0502",
+              1
+            ],
+            [
+              "EK0301",
+              1
+            ]
+          ]
+        },
+        "vibe-micro": {
+          "n": 22,
+          "passAt1": 9,
+          "passAt1Pct": 40.9,
+          "passAt2": 17,
+          "passAt2Pct": 77.3,
+          "stdPassAt1": 9,
+          "stdPassAt2": 17,
+          "stdN": 18,
+          "hardPassAt1": 0,
+          "hardPassAt2": 0,
+          "hardN": 4,
+          "turn1CodeTokens": 214,
+          "turn1OutputTokens": 1053.1,
+          "turn1ThinkingTokens": 686.8,
+          "turn1CompileMs": 118,
+          "totalOutputTokens": 1941,
+          "totalThinkingTokens": 1288.4,
+          "totalCompileMs": 186,
+          "totalE2EMs": 9002,
+          "costPer1kPassesCachedUsd": 13.7,
+          "failStages": {
+            "compile": 12,
+            "runtime-mismatch": 1
+          },
+          "topDiagCodes": [
+            [
+              "TS1005",
+              10
+            ],
+            [
+              "EK0502",
+              4
+            ],
+            [
+              "TS2345",
+              4
+            ],
+            [
+              "EK1017",
+              3
+            ],
+            [
+              "EK4801",
+              3
+            ],
+            [
+              "TS1128",
+              3
+            ]
+          ]
+        },
+        "vibe-prime": {
+          "n": 22,
+          "passAt1": 17,
+          "passAt1Pct": 77.3,
+          "passAt2": 20,
+          "passAt2Pct": 90.9,
+          "stdPassAt1": 15,
+          "stdPassAt2": 17,
+          "stdN": 18,
+          "hardPassAt1": 2,
+          "hardPassAt2": 3,
+          "hardN": 4,
+          "turn1CodeTokens": 219.5,
+          "turn1OutputTokens": 1966,
+          "turn1ThinkingTokens": 1594.7,
+          "turn1CompileMs": 99,
+          "totalOutputTokens": 2364.8,
+          "totalThinkingTokens": 1856.7,
+          "totalCompileMs": 126,
+          "totalE2EMs": 10337,
+          "costPer1kPassesCachedUsd": 13.66,
+          "failStages": {
+            "compile": 5
+          },
+          "topDiagCodes": [
+            [
+              "TS1005",
+              5
+            ],
+            [
+              "EK9202",
+              4
+            ],
+            [
+              "TS2345",
+              2
+            ],
+            [
+              "EK0502",
+              2
+            ],
+            [
+              "TS2322",
+              1
+            ],
+            [
+              "EK1101",
+              1
+            ]
+          ]
+        },
+        "vibe-toon": {
+          "n": 22,
+          "passAt1": 9,
+          "passAt1Pct": 40.9,
+          "passAt2": 16,
+          "passAt2Pct": 72.7,
+          "stdPassAt1": 7,
+          "stdPassAt2": 14,
+          "stdN": 18,
+          "hardPassAt1": 2,
+          "hardPassAt2": 2,
+          "hardN": 4,
+          "turn1CodeTokens": 189.9,
+          "turn1OutputTokens": 2012.6,
+          "turn1ThinkingTokens": 1675.4,
+          "turn1CompileMs": 117,
+          "totalOutputTokens": 2809,
+          "totalThinkingTokens": 2269.3,
+          "totalCompileMs": 184,
+          "totalE2EMs": 12732,
+          "costPer1kPassesCachedUsd": 20.45,
+          "failStages": {
+            "compile": 13
+          },
+          "topDiagCodes": [
+            [
+              "EK0502",
+              6
+            ],
+            [
+              "TS2345",
+              4
+            ],
+            [
+              "TS1005",
+              4
+            ],
+            [
+              "EK0505",
+              3
+            ],
+            [
+              "TS2322",
+              3
+            ],
+            [
+              "EK0106",
+              3
+            ]
+          ]
+        },
+        "vibe-sexpr": {
+          "n": 22,
+          "passAt1": 9,
+          "passAt1Pct": 40.9,
+          "passAt2": 14,
+          "passAt2Pct": 63.6,
+          "stdPassAt1": 9,
+          "stdPassAt2": 14,
+          "stdN": 18,
+          "hardPassAt1": 0,
+          "hardPassAt2": 0,
+          "hardN": 4,
+          "turn1CodeTokens": 211.1,
+          "turn1OutputTokens": 1687.9,
+          "turn1ThinkingTokens": 1324.3,
+          "turn1CompileMs": 119,
+          "totalOutputTokens": 2754.4,
+          "totalThinkingTokens": 2100.8,
+          "totalCompileMs": 185,
+          "totalE2EMs": 12581,
+          "costPer1kPassesCachedUsd": 23.1,
+          "failStages": {
+            "compile": 12,
+            "transpile": 1
+          },
+          "topDiagCodes": [
+            [
+              "TS1005",
+              8
+            ],
+            [
+              "TS2304",
+              4
+            ],
+            [
+              "TS1128",
+              4
+            ],
+            [
+              "TS2339",
+              3
+            ],
+            [
+              "TS2345",
+              3
+            ],
+            [
+              "TS2769",
+              2
+            ]
+          ]
+        }
+      }
+    },
+    "codex10Tasks": {
+      "model": "gpt-6.2-sol",
+      "taskCount": 10,
+      "maxTurns": 2,
+      "summary": {
+        "effect-ts": {
+          "n": 10,
+          "passAt1": 10,
+          "passAt1Pct": 100,
+          "passAt2": 10,
+          "passAt2Pct": 100,
+          "stdPassAt1": 6,
+          "stdPassAt2": 6,
+          "stdN": 6,
+          "hardPassAt1": 4,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 448,
+          "turn1OutputTokens": 456,
+          "turn1ThinkingTokens": 0,
+          "turn1CompileMs": 800,
+          "totalOutputTokens": 456,
+          "totalThinkingTokens": 0,
+          "totalCompileMs": 800,
+          "totalE2EMs": 14256,
+          "costPer1kPassesCachedUsd": 8.01,
+          "failStages": {},
+          "topDiagCodes": []
+        },
+        "vibe-human": {
+          "n": 10,
+          "passAt1": 9,
+          "passAt1Pct": 90,
+          "passAt2": 10,
+          "passAt2Pct": 100,
+          "stdPassAt1": 6,
+          "stdPassAt2": 6,
+          "stdN": 6,
+          "hardPassAt1": 3,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 348.3,
+          "turn1OutputTokens": 419.8,
+          "turn1ThinkingTokens": 28.8,
+          "turn1CompileMs": 135,
+          "totalOutputTokens": 496,
+          "totalThinkingTokens": 28.8,
+          "totalCompileMs": 146,
+          "totalE2EMs": 15826,
+          "costPer1kPassesCachedUsd": 9.03,
+          "failStages": {
+            "compile": 1
+          },
+          "topDiagCodes": [
+            [
+              "EK0301",
+              1
+            ]
+          ]
+        },
+        "vibe-micro": {
+          "n": 10,
+          "passAt1": 5,
+          "passAt1Pct": 50,
+          "passAt2": 9,
+          "passAt2Pct": 90,
+          "stdPassAt1": 2,
+          "stdPassAt2": 6,
+          "stdN": 6,
+          "hardPassAt1": 3,
+          "hardPassAt2": 3,
+          "hardN": 4,
+          "turn1CodeTokens": 299.8,
+          "turn1OutputTokens": 308.8,
+          "turn1ThinkingTokens": 0,
+          "turn1CompileMs": 125,
+          "totalOutputTokens": 447.5,
+          "totalThinkingTokens": 5.5,
+          "totalCompileMs": 186,
+          "totalE2EMs": 15352,
+          "costPer1kPassesCachedUsd": 9.84,
+          "failStages": {
+            "compile": 5
+          },
+          "topDiagCodes": [
+            [
+              "EK0502",
+              5
+            ],
+            [
+              "TS1005",
+              5
+            ]
+          ]
+        },
+        "vibe-prime": {
+          "n": 10,
+          "passAt1": 9,
+          "passAt1Pct": 90,
+          "passAt2": 9,
+          "passAt2Pct": 90,
+          "stdPassAt1": 5,
+          "stdPassAt2": 5,
+          "stdN": 6,
+          "hardPassAt1": 4,
+          "hardPassAt2": 4,
+          "hardN": 4,
+          "turn1CodeTokens": 292.4,
+          "turn1OutputTokens": 301.4,
+          "turn1ThinkingTokens": 0,
+          "turn1CompileMs": 126,
+          "totalOutputTokens": 332.7,
+          "totalThinkingTokens": 8.4,
+          "totalCompileMs": 138,
+          "totalE2EMs": 11077,
+          "costPer1kPassesCachedUsd": 6.98,
+          "failStages": {
+            "runtime": 1
+          },
+          "topDiagCodes": []
+        },
+        "vibe-toon": {
+          "n": 10,
+          "passAt1": 1,
+          "passAt1Pct": 10,
+          "passAt2": 7,
+          "passAt2Pct": 70,
+          "stdPassAt1": 1,
+          "stdPassAt2": 5,
+          "stdN": 6,
+          "hardPassAt1": 0,
+          "hardPassAt2": 2,
+          "hardN": 4,
+          "turn1CodeTokens": 264.9,
+          "turn1OutputTokens": 295.5,
+          "turn1ThinkingTokens": 21,
+          "turn1CompileMs": 127,
+          "totalOutputTokens": 587.7,
+          "totalThinkingTokens": 45.2,
+          "totalCompileMs": 227,
+          "totalE2EMs": 19987,
+          "costPer1kPassesCachedUsd": 17.32,
+          "failStages": {
+            "compile": 9
+          },
+          "topDiagCodes": [
+            [
+              "EK0502",
+              6
+            ],
+            [
+              "TS2345",
+              4
+            ],
+            [
+              "TS1005",
+              4
+            ],
+            [
+              "EK0106",
+              3
+            ],
+            [
+              "TS1109",
+              2
+            ],
+            [
+              "EK1801",
+              1
+            ]
+          ]
+        },
+        "vibe-sexpr": {
+          "n": 10,
+          "passAt1": 8,
+          "passAt1Pct": 80,
+          "passAt2": 9,
+          "passAt2Pct": 90,
+          "stdPassAt1": 6,
+          "stdPassAt2": 6,
+          "stdN": 6,
+          "hardPassAt1": 2,
+          "hardPassAt2": 3,
+          "hardN": 4,
+          "turn1CodeTokens": 317.5,
+          "turn1OutputTokens": 384.6,
+          "turn1ThinkingTokens": 57.5,
+          "turn1CompileMs": 154,
+          "totalOutputTokens": 516.3,
+          "totalThinkingTokens": 84.5,
+          "totalCompileMs": 174,
+          "totalE2EMs": 15580,
+          "costPer1kPassesCachedUsd": 10.69,
+          "failStages": {
+            "compile": 2
+          },
+          "topDiagCodes": [
+            [
+              "TS2339",
+              6
+            ],
+            [
+              "TS2345",
+              1
+            ],
+            [
+              "TS2552",
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "readEditSonnet3Tasks": {
+      "model": "claude-sonnet-5-5",
+      "taskCount": 3,
+      "maxTurns": 2,
+      "summary": {
+        "effect-ts": {
+          "tasks": 3,
+          "passAt1": 3,
+          "passAt2": 3,
+          "meanInputCodeTokens": 367.3,
+          "meanTotalOutputTokens": 1031,
+          "meanTotalThinkingTokens": 322.3,
+          "meanTotalApiMs": 6826,
+          "meanCompileMs": 779
+        },
+        "vibe-human": {
+          "tasks": 3,
+          "passAt1": 2,
+          "passAt2": 3,
+          "meanInputCodeTokens": 292,
+          "meanTotalOutputTokens": 1092.3,
+          "meanTotalThinkingTokens": 375,
+          "meanTotalApiMs": 7758,
+          "meanCompileMs": 206
+        },
+        "vibe-micro": {
+          "tasks": 3,
+          "passAt1": 3,
+          "passAt2": 3,
+          "meanInputCodeTokens": 250.3,
+          "meanTotalOutputTokens": 963.7,
+          "meanTotalThinkingTokens": 474.3,
+          "meanTotalApiMs": 6996,
+          "meanCompileMs": 129
+        },
+        "vibe-toon": {
+          "tasks": 3,
+          "passAt1": 2,
+          "passAt2": 2,
+          "meanInputCodeTokens": 222.3,
+          "meanTotalOutputTokens": 1385.7,
+          "meanTotalThinkingTokens": 736,
+          "meanTotalApiMs": 10268,
+          "meanCompileMs": 156
+        },
+        "vibe-sexpr": {
+          "tasks": 3,
+          "passAt1": 2,
+          "passAt2": 3,
+          "meanInputCodeTokens": 245.3,
+          "meanTotalOutputTokens": 1256.7,
+          "meanTotalThinkingTokens": 597.7,
+          "meanTotalApiMs": 8807,
+          "meanCompileMs": 174
+        },
+        "vibe-prime": {
+          "tasks": 3,
+          "passAt1": 2,
+          "passAt2": 2,
+          "meanInputCodeTokens": 250.3,
+          "meanTotalOutputTokens": 1844.3,
+          "meanTotalThinkingTokens": 1169.3,
+          "meanTotalApiMs": 13375,
+          "meanCompileMs": 132
+        }
+      }
+    }
+  },
+  "vip82MachineMode30Tasks": {
+    "measuredAt": "2026-12-01",
+    "platform": "Linux x86_64 (Cloudflare container), Node 24.22.2, compiler built with go build from the alpha/integrate source tree",
+    "note": "Re-measured by verify-machine-mode.mjs after the verifier changes; the other sections of this file keep the top-level measuredAt and environment.",
+    "tasks": 30,
+    "humanO200k": 4688,
+    "humanCl100k": 4679,
+    "humanChars": 17391,
+    "machine1O200k": 3963,
+    "machine1Cl100k": 3947,
+    "machine1Chars": 14781,
+    "machine0O200k": 3833,
+    "machine0Cl100k": 3818,
+    "machine0Chars": 14275,
+    "convertMachine1Ok": 30,
+    "convertMachine0Ok": 30,
+    "roundTripHumanOk": 30,
+    "roundTripCompileAndRunOk": 30,
+    "roundTripByteIdenticalDtsOk": 30,
+    "idempotentMachine1Ok": 30,
+    "compileAndRunParityOk": 30,
+    "byteIdenticalJsOk": 25,
+    "tokenIdenticalJsOk": 29,
+    "equivalentJsOk": 30,
+    "byteIdenticalDtsOk": 30,
+    "syntaxEnforcementTasks": 30,
+    "syntaxHumanRejectsMachineOk": 30,
+    "syntaxMachineRejectsHumanOk": 30,
+    "jsLayoutDifferences": [
+      {
+        "task": "err-05-exit-inspection",
+        "reason": "emit differs at byte 1638: \"\\n        return [yield* audit(false), yi\" vs \" return [yield* audit(false), yield* aud\"",
+        "tokens": "identical: only layout between tokens differs"
+      },
+      {
+        "task": "svc-03-scoped-provide",
+        "reason": "emit differs at byte 300: \"\\n        return (yield* Tenant).name;\\n  \" vs \" return (yield* Tenant).name; });\\n}\\nexpo\"",
+        "tokens": "identical: only layout between tokens differs"
+      },
+      {
+        "task": "plat-05-promise-bridge-typed",
+        "reason": "emit differs at byte 400: \"\\n    return id === \\\"1\\\" ? Promise.resolve\" vs \" return id === \\\"1\\\" ? Promise.resolve(\\\"to\"",
+        "tokens": "identical: only layout between tokens differs"
+      },
+      {
+        "task": "ui-01-counter-model-update",
+        "reason": "emit differs at byte 291: \",\\n});\\nconst CounterMsg = Data.taggedEnum\" vs \"\\n});\\nconst CounterMsg = Data.taggedEnum(\"",
+        "tokens": "token 48 differs: \",\" vs \"}\""
+      },
+      {
+        "task": "ui-05-story-replay-test",
+        "reason": "emit differs at byte 253: \".Struct({\\n    title: Schema.String,\\n    \" vs \"\\n    .Struct({\\n    title: Schema\\n       \"",
+        "tokens": "identical: only layout between tokens differs"
+      }
+    ],
+    "failures": [],
+    "machine1VsHumanO200kPct": -15.5,
+    "machine0VsHumanO200kPct": -18.2,
+    "machine1VsEffectTsO200kPct": -35.9,
+    "machine0VsEffectTsO200kPct": -38,
+    "fuzzConvertRoundTripExecs": 108068,
+    "fuzzConvertRoundTripFailures": 0
+  }
+}

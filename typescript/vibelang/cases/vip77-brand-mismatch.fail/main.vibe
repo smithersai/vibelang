@@ -1,0 +1,10 @@
+// expect: TS2322
+export schema NoteId = brand string
+export schema OrgId = brand string
+
+export function takeNote(id: NoteId): string {
+  return id
+}
+
+declare const orgId: OrgId
+export const bad: NoteId = orgId

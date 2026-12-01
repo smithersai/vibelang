@@ -762,6 +762,18 @@ export const sidebar = [
         "link": "/vibelang-features/117-token-counts"
       },
       {
+        "text": "Benchmarks: humans and agents",
+        "link": "/vibelang-features/benchmarks"
+      },
+      {
+        "text": "Vibe a Lang: ontology & domain DSLs",
+        "link": "/vibelang-features/vibe-a-lang"
+      },
+      {
+        "text": "Human & machine syntax mode",
+        "link": "/vibelang-features/machine-mode"
+      },
+      {
         "text": "Diagnostic code map",
         "link": "/vibelang-features/diagnostic-code-map"
       },
@@ -803,6 +815,10 @@ export const sidebar = [
       }
     ],
     "collapsed": false
+  },
+  {
+    "text": "Effect UI Docs (TSRX)",
+    "link": "/effect-ui-docs"
   },
   {
     "text": "Proposals",

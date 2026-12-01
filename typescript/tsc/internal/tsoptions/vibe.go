@@ -95,6 +95,14 @@ func parseVibeSettings(value any, expression *ast.Node, file *ast.SourceFile, ba
 				directory = tspath.GetNormalizedAbsolutePath(directory, basePath)
 			}
 			options.ProofDir = directory
+		case "syntax":
+			// VIP-82: "both" (default), "human", or "machine".
+			mode, ok := value.(string)
+			if !ok || !slices.Contains(core.VibeSyntaxModes, mode) {
+				report(node, core.VibeInvalidConfigCode, "vibe.syntax must be \"both\", \"human\", or \"machine\".")
+				continue
+			}
+			options.SyntaxMode = mode
 		case "severities":
 			codes, ok := value.(*collections.OrderedMap[string, any])
 			if !ok {
@@ -124,7 +132,7 @@ func parseVibeSettings(value any, expression *ast.Node, file *ast.SourceFile, ba
 				severityDiagnostics[""] = diagnostic(name, core.VibeInvalidSeverityCode, "An empty diagnostic code cannot appear in vibe.severities; remove the entry.")
 			}
 		default:
-			report(jsonName(property), core.VibeInvalidConfigCode, "Unknown vibe option "+key+"; use effectGlobals, effectModules, severities, sidecarDir, proofDir or experimental, or remove the option.")
+			report(jsonName(property), core.VibeInvalidConfigCode, "Unknown vibe option "+key+"; use effectGlobals, effectModules, severities, sidecarDir, proofDir, experimental or syntax, or remove the option.")
 		}
 	}
 	for _, name := range jsonEmptyNames(expression) {
@@ -134,7 +142,7 @@ func parseVibeSettings(value any, expression *ast.Node, file *ast.SourceFile, ba
 }
 
 func serializeVibeSettings(options *core.VibeLangOptions, configFileName tspath.RootedFilePath, caseSensitivity tspath.CaseSensitivity) *collections.OrderedMap[string, any] {
-	if options.Severities == nil && options.EffectGlobals == core.TSUnknown && options.EffectModules == core.TSUnknown && options.SidecarDir == "" && options.ProofDir == "" && options.Experimental == nil {
+	if options.Severities == nil && options.EffectGlobals == core.TSUnknown && options.EffectModules == core.TSUnknown && options.SidecarDir == "" && options.ProofDir == "" && options.Experimental == nil && options.SyntaxMode == "" {
 		if options.VibeOnly {
 			return collections.NewOrderedMapWithSizeHint[string, any](0)
 		}
@@ -167,6 +175,9 @@ func serializeVibeSettings(options *core.VibeLangOptions, configFileName tspath.
 			names[i] = name
 		}
 		result.Set("experimental", names)
+	}
+	if options.SyntaxMode != "" {
+		result.Set("syntax", options.SyntaxMode)
 	}
 	if options.Severities != nil {
 		codes := collections.NewOrderedMapWithSizeHint[string, any](len(options.Severities))

@@ -1,0 +1,6 @@
+// expect: TS2339
+import { type OpenTuiH, makeOpenTuiComponent } from "./ui.js"
+type Msg = "Go"
+export const App = makeOpenTuiComponent((h: OpenTuiH<Msg>) => @(h){
+  <box><div>Not in OpenTUI</div></box>
+})

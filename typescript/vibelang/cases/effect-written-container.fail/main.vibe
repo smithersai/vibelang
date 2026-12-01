@@ -1,12 +1,15 @@
 // expect: EK0106
-// VIP-1: written return annotations must resolve to an Effect container.
-type AnyAlias = any
-type UnknownAlias = unknown
-export effect function f(): unknown { return 1 }
-export effect function a(): any { return 1 }
-export const expression = effect function(): UnknownAlias { return 1 }
-export const arrow = effect (): AnyAlias => 1
-export const o = { effect method(): number | unknown { return 1 } }
-export class C { effect method(): number | any { return 1 } }
+// VIP-1 (amended 2026-11-28): unions containing an Effect member remain EK0106,
+// while bare non-Effect return annotations wrap cleanly to T!!.
+type EffectUnion = (number!!) | (string!!)
+type MixedUnion = (number!!) | string
+export effect function f(): Effect.Effect<number> | Effect.Effect<string> { return 1 }
+export effect function a(): (number!!) | (number!TypeError) { return 1 }
+export const expression = effect function(): EffectUnion { return 1 }
+export const arrow = effect (): MixedUnion => "ok"
+export const o = { effect method(): (number!!) | number { return 1 } }
+export class C { effect method(): Effect.Effect<number> | string { return "ok" } }
+export effect function bareUnknown(): unknown { return 1 }
+export effect function bareNumber(): number { return 1 }
 export effect function valid(): unknown!! { return 1 }
 export function plain(): unknown { return 1 }

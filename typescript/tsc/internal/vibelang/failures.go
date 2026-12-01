@@ -44,6 +44,8 @@ func (a *analyzer) flowOf(node *ast.Node) *effectInfo {
 			info.add(a.tryFlow(n))
 		case isProvideBlock(n):
 			info.add(a.provideFlow(n)) // provide Layer { ... } (provide.go)
+		case isDeferBlock(n):
+			info.add(a.deferFlow(n)) // defer ... (VIP-79, defer.go)
 		case n.Kind == ast.KindThrowStatement && n.Flags&ast.NodeFlagsVibeLangBindingCleanup != 0:
 			n.ForEachChild(visit) // generated native rethrow adds no expected failure
 		case n.Kind == ast.KindThrowStatement:
@@ -100,7 +102,7 @@ func hasEscapingThrow(fn *ast.Node) bool {
 	var visit func(n *ast.Node, caught bool) bool
 	visit = func(n *ast.Node, caught bool) bool {
 		switch {
-		case isFunctionBoundary(n):
+		case isFunctionBoundary(n) || isDeferBlock(n):
 			return false
 		case n.Kind == ast.KindThrowStatement && n.Flags&ast.NodeFlagsVibeLangBindingCleanup != 0:
 			return false
@@ -335,7 +337,7 @@ func (a *analyzer) blockRunsEffects(block *ast.Node) bool {
 		}
 		if isInvocation(n) && a.performs(n) ||
 			isHandleStatement(n) ||
-			isProvideBlock(n) || maskWord(n) != "" ||
+			isProvideBlock(n) || maskWord(n) != "" || isDeferBlock(n) ||
 			n.Kind == ast.KindVariableDeclarationList && isUsingList(n) ||
 			isStreamLoop(a.checker, n) {
 			return true

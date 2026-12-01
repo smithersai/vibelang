@@ -1,0 +1,23 @@
+{
+  "name": "@vibelang/aot-runtime",
+  "version": "0.1.0",
+  "description": "Zero-Effect-fiber runtime for code compiled by vibelang aot (--target=bun). Implements runtime ABI v1.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./rt": "./src/rt.ts",
+    "./scope": "./src/scope.ts",
+    "./fiber": "./src/fiber.ts",
+    "./codec": "./src/codec.ts",
+    "./pool": "./src/pool.ts",
+    "./bridge": "./src/bridge.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "devDependencies": {
+    "fast-check": "4.10.2"
+  }
+}

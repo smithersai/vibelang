@@ -152,6 +152,11 @@ func ParseVibeLangSyntax(opts ast.SourceFileParseOptions, sourceText string) (*a
 	p.vibelangSyntax = &forms
 	p.nextToken()
 	file := p.parseSourceFileWorker()
+	if p.vibelangTsrxUndecided && p.vibelangEffectUiImport {
+		// The same second parse ParseSourceFile runs, so both see one tree.
+		forms = []VibeSyntax{}
+		file = p.reparseForTsrxImport(opts, sourceText, vibeLangScriptKind(opts.FileName), &forms)
+	}
 	return file, forms
 }
 

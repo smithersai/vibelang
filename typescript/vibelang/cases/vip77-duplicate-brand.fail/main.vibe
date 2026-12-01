@@ -1,0 +1,2 @@
+// expect: EK7706
+export schema DupId = brand brand string

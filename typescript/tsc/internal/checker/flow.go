@@ -2346,7 +2346,17 @@ func (c *Checker) isExpandoPropertyFunctionWithReturnTypeAnnotation(node *ast.No
 }
 
 func (c *Checker) hasTypePredicateOrNeverReturnType(sig *Signature) bool {
-	return c.getTypePredicateOfSignature(sig) != nil || sig.declaration != nil && core.OrElse(c.getReturnTypeFromAnnotation(sig.declaration), c.unknownType).flags&TypeFlagsNever != 0
+	if c.getTypePredicateOfSignature(sig) != nil {
+		return true
+	}
+	if sig.declaration == nil {
+		return false
+	}
+	t := c.getReturnTypeFromAnnotation(sig.declaration)
+	if t != nil && t.flags&TypeFlagsNever != 0 {
+		t = c.applyAnnotatedReturnTypeHooks(sig.declaration, t)
+	}
+	return core.OrElse(t, c.unknownType).flags&TypeFlagsNever != 0
 }
 
 func (c *Checker) getExplicitThisType(node *ast.Node) *Type {

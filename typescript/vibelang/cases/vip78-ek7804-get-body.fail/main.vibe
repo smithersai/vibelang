@@ -1,0 +1,4 @@
+// expect: EK7804
+export api GetBodyApi {
+  GET "/notes" as list (body: { readonly filter: string }) -> string
+}

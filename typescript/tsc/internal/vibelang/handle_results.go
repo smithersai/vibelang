@@ -173,7 +173,11 @@ func declaredSuccess(a *analyzer, fn *ast.Node) *checker.Type {
 	case k == nil:
 		return nil
 	case k.reference == nil:
-		return successType(a.checker, a.checker.GetTypeFromTypeNode(k.annotation))
+		written := a.checker.GetTypeFromTypeNode(k.annotation)
+		if isBareEffectReturnType(a.checker, fn, written) {
+			return written
+		}
+		return successType(a.checker, written)
 	case len(k.channels) == 0 || k.inferred(channelA):
 		return nil
 	}

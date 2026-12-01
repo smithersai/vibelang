@@ -1,0 +1,4 @@
+// expect: EK7806
+export api NonSchemaApi {
+  GET "/notes" as list -> () => void
+}

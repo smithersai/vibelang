@@ -162,6 +162,32 @@ type Parser struct {
 
 	vibelangCallableReturnType bool       // implementation return annotations can end at a bare function-body brace
 	vibelangThrowStop          *throwStop // where automatic semicolon insertion may end a throw expression (vibelang_throw_lookahead.go)
+
+	// VIP-76 TSRX Typed JSX state (vibelang_tsrx.go).
+	vibelangEffectUiImport bool
+	// vibelangTsrxUndecided records that a TSRX block chose no builder only
+	// because no @effect/ui import had been parsed yet (see reparseForTsrxImport).
+	vibelangTsrxUndecided bool
+	vibelangTsrxParam     string
+	// vibelangTsrxParamKeepAlive is true when the innermost function is a
+	// direct `keepAlive(...)` callback, the only place `s` is a builder.
+	vibelangTsrxParamKeepAlive bool
+	vibelangTsrxBuilder        *ast.Node
+	vibelangTsrxDepth          int
+	vibelangInKeepAlive        bool
+	vibelangTsrxScopes         []*tsrxStyleScope
+	vibelangTsrxStyleSeq       int
+
+	// VIP-77 schema brand and where refinement state (vibelang_schema_brand_where.go).
+	vibelangSchemaFieldMode   bool
+	vibelangSchemaDeclName    string
+	vibelangSchemaRefinements map[*ast.Node]*vibelangSchemaRefinement
+
+	// VIP-79 defer statements (vibelang_defer.go).
+	vibelangDefers map[*ast.Node]*DeferInfo
+
+	// VIP-81 Native FFI @repr("C") schema table (vibelang_ffi.go).
+	vibelangFfiSchemas map[string]vibeFfiSchemaInfo
 }
 
 func newParser() *Parser {
@@ -203,7 +229,11 @@ func ParseSourceFile(opts ast.SourceFileParseOptions, sourceText string, scriptK
 	if p.scriptKind == core.ScriptKindJSON {
 		return p.parseJSONText()
 	}
-	return p.parseSourceFileWorker()
+	file := p.parseSourceFileWorker()
+	if p.vibelangTsrxUndecided && p.vibelangEffectUiImport {
+		return p.reparseForTsrxImport(opts, sourceText, scriptKind, nil)
+	}
+	return file
 }
 
 func (p *Parser) initializeClosures() {
@@ -369,6 +399,11 @@ func (p *Parser) initializeState(opts ast.SourceFileParseOptions, sourceText str
 	p.vibelangDurableTasks = nil
 	p.vibelangDurableWorkflows = nil
 	p.vibelangPendingWorkflows = nil
+	p.vibelangDefers = nil
+	p.vibelangFfiSchemas = nil
+	p.vibelangSchemaFieldMode = false
+	p.vibelangSchemaDeclName = ""
+	p.vibelangSchemaRefinements = nil
 	p.languageVariant = getLanguageVariant(p.scriptKind)
 	switch p.scriptKind {
 	case core.ScriptKindJS, core.ScriptKindJSX:
@@ -579,6 +614,7 @@ func (p *Parser) parseSourceFileWorker() *ast.SourceFile {
 		p.attachVibeLangModules(result) // module declarations' bodies (vibelang_modules.go)
 		p.attachMatchMemberArms(result)
 		p.attachMatchKeyTypes(result)
+		p.attachVibeLangDefers(result)
 		p.finalizeDurableWorkflows()
 		p.checkVibeLangEffectChannels(result)
 	}
@@ -1285,6 +1321,10 @@ func (p *Parser) parseStatementWorker() *ast.Statement {
 		if p.isStartOfVibeLangProofBlock() {
 			return p.parseVibeLangProofBlock() // proof { ... } (VIP-43, vibelang_proofs.go)
 		}
+	case ast.KindDeferKeyword:
+		if p.isStartOfVibeLangDefer() {
+			return p.parseVibeLangDeferStatement() // defer ... (VIP-79, vibelang_defer.go)
+		}
 	}
 	return p.parseExpressionOrLabeledStatement()
 }
@@ -1985,7 +2025,9 @@ func (p *Parser) parseFunctionDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 	}
 	parameters := p.parseParameters(signatureFlags)
 	returnType := p.parseReturnType(ast.KindColonToken, false /*isType*/)
+	popTsrxParams := p.pushVibeLangTsrxParams(parameters)
 	body := p.parseFunctionBlockOrSemicolon(signatureFlags, diagnostics.X_or_expected)
+	popTsrxParams()
 	p.contextFlags = saveContextFlags
 	result := p.finishNode(p.factory.NewFunctionDeclaration(modifiers, asteriskToken, name, typeParameters, parameters, returnType, nil /*fullSignature*/, body), pos)
 	p.withJSDoc(result, jsdoc)
@@ -2516,6 +2558,8 @@ func (p *Parser) parseTypeAliasDeclaration(pos int, jsdoc jsdocScannerInfo, modi
 	var typeNode *ast.TypeNode
 	if p.token == ast.KindIntrinsicKeyword && p.lookAhead((*Parser).nextIsNotDot) {
 		typeNode = p.parseKeywordTypeNode()
+	} else if p.isVibeLangFile() {
+		typeNode = p.parseVibeLangTypeAliasType()
 	} else {
 		typeNode = p.parseType()
 	}
@@ -2700,6 +2744,7 @@ func (p *Parser) parseImportDeclarationOrImportEqualsDeclaration(pos int, jsdoc 
 	importClause := p.tryParseImportClause(identifier, afterImportPos, phaseModifier, false /*skipJSDocLeadingAsterisks*/)
 	p.statementHasAwaitIdentifier = saveHasAwaitIdentifier // import clause is always parsed in an Await context
 	moduleSpecifier := p.parseModuleSpecifier()
+	p.noteVibeLangTsrxImport(moduleSpecifier)
 	attributes := p.tryParseImportAttributes()
 	p.parseSemicolon()
 	result := p.finishNode(p.factory.NewImportDeclaration(modifiers, importClause, moduleSpecifier, attributes), pos)
@@ -4010,6 +4055,9 @@ func (p *Parser) parseComputedPropertyName() *ast.Node {
 }
 
 func (p *Parser) parseFunctionBlockOrSemicolon(flags ParseFlags, diagnosticMessage *diagnostics.Message) *ast.Node {
+	if p.isStartOfVibeLangTsrxCodeBlock() {
+		return p.parseVibeLangTsrxFunctionBody()
+	}
 	if p.token != ast.KindOpenBraceToken {
 		if flags&ParseFlagsType != 0 {
 			p.parseTypeMemberSemicolon()
@@ -4024,6 +4072,9 @@ func (p *Parser) parseFunctionBlockOrSemicolon(flags ParseFlags, diagnosticMessa
 }
 
 func (p *Parser) parseFunctionBlock(flags ParseFlags, diagnosticMessage *diagnostics.Message) *ast.Node {
+	if p.isStartOfVibeLangTsrxCodeBlock() {
+		return p.parseVibeLangTsrxFunctionBody()
+	}
 	saveContextFlags := p.contextFlags
 	saveHasAwaitIdentifier := p.statementHasAwaitIdentifier
 	p.setContextFlags(ast.NodeFlagsYieldContext, flags&ParseFlagsYield != 0)
@@ -4113,7 +4164,14 @@ func (p *Parser) parsePropertyOrMethodSignature(pos int, jsdoc jsdocScannerInfo,
 		returnType := p.parseReturnType(ast.KindColonToken /*isType*/, true)
 		result = p.factory.NewMethodSignatureDeclaration(modifiers, name, questionToken, typeParameters, parameters, returnType)
 	} else {
-		typeNode := p.parseTypeAnnotation()
+		var typeNode *ast.TypeNode
+		if p.vibelangSchemaFieldMode {
+			typeNode = p.parseVibeLangSchemaFieldTypeAnnotation(name)
+		} else if p.isVibeLangFile() {
+			typeNode = p.parseVibeLangNonSchemaFieldTypeAnnotation()
+		} else {
+			typeNode = p.parseTypeAnnotation()
+		}
 		// Although type literal properties cannot not have initializers, we attempt
 		// to parse an initializer so we can report in the checker that an interface
 		// property or type literal property cannot have an initializer.
@@ -4961,7 +5019,9 @@ func (p *Parser) parseParenthesizedArrowFunctionExpression(allowAmbiguity bool, 
 	equalsGreaterThanToken := p.parseExpectedToken(ast.KindEqualsGreaterThanToken)
 	var body *ast.Node
 	if lastToken == ast.KindEqualsGreaterThanToken || lastToken == ast.KindOpenBraceToken {
+		popTsrxParams := p.pushVibeLangTsrxParams(parameters)
 		body = p.parseArrowFunctionExpressionBody(isAsync, allowReturnTypeInArrowFunction, effect)
+		popTsrxParams()
 	} else {
 		body = p.parseIdentifier()
 	}
@@ -5110,7 +5170,9 @@ func (p *Parser) parseSimpleArrowFunctionExpression(pos int, identifier *ast.Nod
 	parameter := p.finishNode(p.factory.NewParameterDeclaration(nil /*modifiers*/, nil /*dotDotDotToken*/, identifier, nil /*questionToken*/, nil /*typeNode*/, nil /*initializer*/), identifier.Pos())
 	parameters := p.newNodeList(parameter.Loc, []*ast.Node{parameter})
 	equalsGreaterThanToken := p.parseExpectedToken(ast.KindEqualsGreaterThanToken)
+	popTsrxParams := p.pushVibeLangTsrxParams(parameters)
 	body := p.parseArrowFunctionExpressionBody(asyncModifier != nil /*isAsync*/, allowReturnTypeInArrowFunction, effect)
+	popTsrxParams()
 	result := p.finishNode(p.factory.NewArrowFunction(asyncModifier, nil /*typeParameters*/, parameters, nil /*returnType*/, nil /*fullSignature*/, equalsGreaterThanToken, body), pos)
 	p.withJSDoc(result, jsdoc)
 	return result
@@ -5163,6 +5225,9 @@ func (p *Parser) parseBinaryExpressionRest(precedence ast.OperatorPrecedence, le
 		operator := p.reScanGreaterThanToken()
 		if p.atVibeLangThrowStop() && !p.vibelangThrowStop.reported {
 			break // a line break may end a throw expression (vibelang_throw_lookahead.go)
+		}
+		if operator == ast.KindLessThanToken && p.atVibeLangTsrxJsxStart() {
+			break // newline + JSX opener in TSRX @{ ... } ends setup statement (VIP-76)
 		}
 		if p.isVibeLangIs() {
 			// subject is pattern binds as instanceof does (vibelang_match.go)
@@ -5347,6 +5412,11 @@ func (p *Parser) parseUpdateExpression() *ast.Expression {
 func (p *Parser) parseJsxElementOrSelfClosingElementOrFragment(inExpressionContext bool, topInvalidNodePosition int, openingTag *ast.Node, mustBeUnary bool) *ast.Expression {
 	pos := p.nodePos()
 	opening := p.parseJsxOpeningOrSelfClosingElementOrOpeningFragment(inExpressionContext)
+	if p.vibelangTsrxDepth > 0 {
+		if rawTag, ok := isTsrxRawTag(opening); ok {
+			return p.parseVibeLangTsrxRawElement(opening, rawTag, pos, inExpressionContext)
+		}
+	}
 	var result *ast.Expression
 	switch opening.Kind {
 	case ast.KindJsxOpeningElement:
@@ -5421,6 +5491,9 @@ func (p *Parser) parseJsxElementOrSelfClosingElementOrFragment(inExpressionConte
 		p.parseErrorAt(scanner.SkipTrivia(p.sourceText, topBadPos), invalidElement.End(), diagnostics.JSX_expressions_must_have_one_parent_element)
 		result = p.finishNode(p.factory.NewBinaryExpression(nil /*modifiers*/, result, nil /*typeNode*/, operatorToken, invalidElement), pos)
 	}
+	if p.vibelangTsrxBuilder != nil {
+		return p.lowerVibeLangTsrxJsx(result)
+	}
 	return result
 }
 
@@ -5466,6 +5539,9 @@ func (p *Parser) parseJsxChild(openingTag *ast.Node, token ast.Kind) *ast.Expres
 	case ast.KindLessThanSlashToken, ast.KindConflictMarkerTrivia:
 		return nil
 	case ast.KindJsxText, ast.KindJsxTextAllWhiteSpaces:
+		if child, ok := p.parseVibeLangTsrxJsxChild(token); ok {
+			return child
+		}
 		return p.parseJsxText()
 	case ast.KindOpenBraceToken:
 		return p.parseJsxExpression(false /*inExpressionContext*/)
@@ -5633,7 +5709,13 @@ func (p *Parser) parseJsxAttributeName() *ast.Node {
 	attrName := p.parseIdentifierNameErrorOnUnicodeEscapeSequence()
 	if p.parseOptional(ast.KindColonToken) {
 		p.scanJsxIdentifier()
-		return p.finishNode(p.factory.NewJsxNamespacedName(attrName, p.parseIdentifierNameErrorOnUnicodeEscapeSequence()), pos)
+		name := p.parseIdentifierNameErrorOnUnicodeEscapeSequence()
+		if p.vibelangTsrxBuilder != nil && p.parseOptional(ast.KindColonToken) {
+			p.scanJsxIdentifier()
+			mod := p.parseIdentifierNameErrorOnUnicodeEscapeSequence()
+			name = p.vibelangTsrxEventModifierName(name, mod)
+		}
+		return p.finishNode(p.factory.NewJsxNamespacedName(attrName, name), pos)
 	}
 	return attrName
 }
@@ -6112,7 +6194,9 @@ func (p *Parser) parseCallExpressionRest(pos int, expression *ast.Expression) *a
 			}
 			expression = triedChainOperand(expression)
 			inner := expression
+			popKeepAlive := p.pushVibeLangKeepAliveCall(inner)
 			argumentList := p.parseArgumentList()
+			popKeepAlive()
 			isOptionalChain := questionDotToken != nil || p.tryReparseOptionalChain(expression)
 			expression = p.checkJSSyntax(p.finishNode(p.factory.NewCallExpression(expression, questionDotToken, typeArguments, argumentList, core.IfElse(isOptionalChain, ast.NodeFlagsOptionalChain, ast.NodeFlagsNone)), pos))
 			p.unparseExpressionWithTypeArguments(inner, typeArguments, expression)
@@ -6234,6 +6318,9 @@ func (p *Parser) parsePrimaryExpression() *ast.Expression {
 	}
 	if p.isStartOfVibeLangEffectBlock() {
 		return p.parseVibeLangEffectBlock()
+	}
+	if p.isStartOfVibeLangTsrx() {
+		return p.parseVibeLangTsrxExpression() // VIP-76 TSRX (vibelang_tsrx.go)
 	}
 	if p.isStartOfVibeLangEffectExpression() {
 		return p.parseVibeLangEffectExpression() // effect function () { … } (vibelang_effect.go)
@@ -6439,7 +6526,9 @@ func (p *Parser) parseFunctionExpression(effect bool) *ast.Expression {
 	p.vibelangFiberContext = effect
 	parameters := p.parseParameters(signatureFlags)
 	returnType := p.parseReturnType(ast.KindColonToken, false /*isType*/)
+	popTsrxParams := p.pushVibeLangTsrxParams(parameters)
 	body := p.parseFunctionBlock(signatureFlags, nil /*diagnosticMessage*/)
+	popTsrxParams()
 	p.contextFlags = saveContexFlags
 	result := p.factory.NewFunctionExpression(modifiers, asteriskToken, name, typeParameters, parameters, returnType, nil /*fullSignature*/, body)
 	p.finishNode(result, pos)

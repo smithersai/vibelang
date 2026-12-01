@@ -1,0 +1,14 @@
+// Business enquiry booking redirect and Cal.com webhook router for intake.vibelang.sh.
+{
+  "name": "vibelang-intake",
+  "main": "index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "intake.vibelang.sh", "custom_domain": true }
+  ],
+  "vars": {
+    "FALLBACK_EMAIL": "will@vibelang.sh",
+    "SITE_BUSINESS_URL": "https://vibelang.sh/business"
+  }
+}

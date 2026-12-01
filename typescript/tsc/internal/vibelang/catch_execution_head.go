@@ -30,10 +30,45 @@ func init() {
 		})
 	})
 
+	checker.RegisterCallArgumentDiagnosticsFilterHook(filterIdempotentTryArgumentDiagnostics)
+
 	tsFormRules[EK0505.Code] = &tsFormRule{
 		message: EK0505,
 		find:    func(*checker.Checker, *ast.SourceFile, func(*ast.Node, *formRewrite, ...any)) {},
 	}
+}
+
+// filterIdempotentTryArgumentDiagnostics suppresses synthetic $try(operand)
+// overload mismatches when try is accepted idempotently over catch (VIP-5,
+// 2026-11-28), while keeping every diagnostic inside the operand itself.
+func filterIdempotentTryArgumentDiagnostics(c *checker.Checker, call *ast.Node, ds []*ast.Diagnostic) []*ast.Diagnostic {
+	if len(ds) == 0 || !isTryCall(call) || !isVibeLangFile(ast.GetSourceFileOfNode(call)) {
+		return ds
+	}
+	if inEffectCode(call) && (isIdempotentCatchTry(call) || isIdempotentTryOverCatch(c, call)) {
+		return nil
+	}
+	return ds
+}
+
+func isNonTryCatchExecutionHead(n *ast.Node) bool {
+	if n == nil {
+		return false
+	}
+	if tryOperationName(n) != "" || fiberHelper(n) == "$join" || isForkOwner(n) {
+		return true
+	}
+	return ast.IsCallExpression(n) && ast.IsIdentifier(n.Expression()) && n.Expression().Text() == "fork" && n.Expression().Flags&ast.NodeFlagsVibeLangIntrinsic != 0
+}
+
+func isDirectTryNode(n *ast.Node) bool {
+	if n == nil {
+		return false
+	}
+	if isTryCall(n) {
+		return true
+	}
+	return n.Flags&ast.NodeFlagsVibeLangTry != 0 && !isNonTryCatchExecutionHead(n)
 }
 
 // Inspect source operators only. In particular, do not descend into a call's
@@ -43,10 +78,101 @@ func isCatchExecutionHead(n *ast.Node) bool {
 	if n == nil {
 		return false
 	}
-	if n.Flags&ast.NodeFlagsVibeLangTry != 0 || isTryCall(n) || tryOperationName(n) != "" || fiberHelper(n) == "$join" || isForkOwner(n) {
+	return n.Flags&ast.NodeFlagsVibeLangTry != 0 || isTryCall(n) || isNonTryCatchExecutionHead(n)
+}
+
+// idempotentCatchTry returns the direct unparenthesized unary `try` heading
+// left (skipping only erased TypeScript expression wrappers, never source
+// parentheses or unary/binary operators), or nil (VIP-5, 2026-11-28). A `try`
+// wrapping another unparenthesized execution head still triggers EK0505.
+func idempotentCatchTry(left *ast.Node) *ast.Node {
+	for n := left; n != nil; {
+		if isDirectTryNode(n) {
+			if op := tryOperand(n); op != nil {
+				hasNestedHead := false
+				catchExecutionHeads(op, func(*ast.Node) { hasNestedHead = true })
+				if hasNestedHead {
+					return nil
+				}
+			}
+			return n
+		}
+		switch n.Kind {
+		case ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression,
+			ast.KindNonNullExpression, ast.KindExpressionWithTypeArguments:
+			n = n.Expression()
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// tryOwnerNode returns the AST node that owns the unary `try` for node, or nil.
+func tryOwnerNode(node *ast.Node) *ast.Node {
+	if node == nil {
+		return nil
+	}
+	if isTryCall(node) || node.Flags&ast.NodeFlagsVibeLangTry != 0 {
+		return node
+	}
+	if !isInvocation(node) {
+		return nil
+	}
+	for p := node.Parent; p != nil && ast.IsParenthesizedExpression(p); p = p.Parent {
+		if p.Flags&ast.NodeFlagsVibeLangTry != 0 {
+			return p
+		}
+	}
+	return nil
+}
+
+// isIdempotentCatchTry reports whether node is the direct unparenthesized
+// unary `try` heading a catch expression's left operand (VIP-5, 2026-11-28).
+func isIdempotentCatchTry(node *ast.Node) bool {
+	owner := tryOwnerNode(node)
+	if owner == nil {
+		return false
+	}
+	cur := owner
+	for cur.Parent != nil {
+		switch cur.Parent.Kind {
+		case ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindTypeAssertionExpression,
+			ast.KindNonNullExpression, ast.KindExpressionWithTypeArguments:
+			cur = cur.Parent
+			continue
+		}
+		break
+	}
+	fn := cur.Parent
+	if fn == nil || !isCatchLeftFunction(fn) || fn.Body() != cur {
+		return false
+	}
+	return idempotentCatchTry(fn.Body()) == owner
+}
+
+// isTryOverCatch reports whether call is syntactically `$try(operand)` in
+// effect code whose operand (skipping parentheses) is a `$catchExpression`.
+func isTryOverCatch(call *ast.Node) bool {
+	operand := tryOperand(call)
+	return operand != nil && inEffectCode(call) && !isIdempotentCatchTry(call) && catchExpressionOf(ast.SkipParentheses(operand)) != nil
+}
+
+// isIdempotentTryOverCatch reports whether call is `try (e catch h)` in effect
+// code whose resolved `catch` result type is not a concrete Effect (VIP-5,
+// 2026-11-28): `try` acts as an idempotent run boundary with no extra yield*.
+func isIdempotentTryOverCatch(c *checker.Checker, call *ast.Node) bool {
+	if !isTryOverCatch(call) {
+		return false
+	}
+	t := c.GetTypeAtLocation(tryOperand(call))
+	if t == nil {
+		return false
+	}
+	if t.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsNever) != 0 {
 		return true
 	}
-	return ast.IsCallExpression(n) && ast.IsIdentifier(n.Expression()) && n.Expression().Text() == "fork" && n.Expression().Flags&ast.NodeFlagsVibeLangIntrinsic != 0
+	return !isEffectOperandType(c, t)
 }
 
 func catchExecutionHeads(n *ast.Node, visit func(*ast.Node)) {
@@ -72,6 +198,9 @@ func catchExecutionHeads(n *ast.Node, visit func(*ast.Node)) {
 }
 
 func checkCatchExecutionHead(c *checker.Checker, file *ast.SourceFile, call, left, fallback *ast.Node) bool {
+	if idempotentCatchTry(left) != nil {
+		return false
+	}
 	malformed := malformedCatchHandler(call, fallback) != nil
 	found := false
 	catchExecutionHeads(left, func(head *ast.Node) {

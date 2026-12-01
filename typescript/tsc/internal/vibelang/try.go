@@ -57,10 +57,10 @@ func checkTries(c *checker.Checker, file *ast.SourceFile) {
 		if isTry(ast.SkipParentheses(node)) && !inEffectCode(node) {
 			return node.ForEachChild(visit) // EK0501 (try_outside.go), also for try (f())
 		}
-		if node.Flags&ast.NodeFlagsVibeLangTry != 0 {
+		if node.Flags&ast.NodeFlagsVibeLangTry != 0 && !isIdempotentCatchTry(node) {
 			checkTriedCall(c, file, node)
 		}
-		if operand := tryOperand(node); operand != nil && !ast.NodeIsMissing(operand) {
+		if operand := tryOperand(node); operand != nil && !ast.NodeIsMissing(operand) && !isIdempotentCatchTry(node) {
 			checkTry(c, file, node, operand)
 		}
 		return node.ForEachChild(visit)
@@ -69,6 +69,9 @@ func checkTries(c *checker.Checker, file *ast.SourceFile) {
 }
 
 func checkTry(c *checker.Checker, file *ast.SourceFile, call, operand *ast.Node) {
+	if isIdempotentTryOverCatch(c, call) {
+		return
+	}
 	if arguments := retiredTryArguments(c, operand); arguments != nil {
 		wrapper := "Effect.try or Effect.tryPromise"
 		reportAt(c, file, tsFormSpan(file, call), EK4616, wrapper)

@@ -7,22 +7,26 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 )
 
-// VIP-1 requires a written Effect container, even when the written type
-// would accept any value in ordinary TypeScript.
+// VIP-1 (2026-11-28): bare non-Effect return annotations on effect functions
+// wrap to Effect.Effect<T, never, never>, while unions containing at least one
+// Effect member remain EK0106 (like TS1064 on a union of Promises).
 func TestEffectWrittenContainer(t *testing.T) {
-	// A union of Effects is not one Effect type, as TS1064 rejects a union of
-	// Promises on an async function (Chapter 1, Static rules).
-	for _, annotation := range []string{"any", "unknown", "AnyAlias", "UnknownAlias", "(unknown)", "number | unknown", "number | any", "unknown & any", "never", "number",
-		"Effect.Effect<number> | Effect.Effect<string>", "(number!!) | (string!TypeError)", "UnionAlias", "Effect.Effect<number> | number"} {
+	for _, annotation := range []string{
+		"Effect.Effect<number> | Effect.Effect<string>",
+		"(number!!) | (string!TypeError)",
+		"UnionAlias",
+		"Effect.Effect<number> | number",
+		"(number!TypeError) | string",
+	} {
 		for _, form := range []string{
 			"export effect function f(): %s { return 1 }",
 			"export const f = effect function(): %s { return 1 }",
-			"export const f = effect (): %s => 1",
+			"export const f = effect (): %s => { return 1 }",
 			"export const o = { effect f(): %s { return 1 } }",
 			"export class C { effect f(): %s { return 1 } }",
 		} {
-			t.Run(annotation+"/"+form, func(t *testing.T) {
-				source := "type AnyAlias = any; type UnknownAlias = unknown; type UnionAlias = (number!!) | (number!TypeError);\n" + strings.Replace(form, "%s", annotation, 1)
+			t.Run("rejected/"+annotation+"/"+form, func(t *testing.T) {
+				source := "type UnionAlias = (number!!) | (number!TypeError);\n" + strings.Replace(form, "%s", annotation, 1)
 				program, file, _, _ := editorProgram(t, source)
 				count := 0
 				for _, d := range program.GetSemanticDiagnostics(t.Context(), file) {
@@ -39,11 +43,38 @@ func TestEffectWrittenContainer(t *testing.T) {
 			})
 		}
 	}
+	for _, annotation := range []string{
+		"any", "unknown", "AnyAlias", "UnknownAlias", "(unknown)",
+		"number | unknown", "number | any", "unknown & any", "number", "number | string",
+	} {
+		for _, form := range []string{
+			"export effect function f(): %s { return 1 }",
+			"export const f = effect function(): %s { return 1 }",
+			"export const f = effect (): %s => 1",
+			"export const o = { effect f(): %s { return 1 } }",
+			"export class C { effect f(): %s { return 1 } }",
+		} {
+			if annotation == "(unknown)" && strings.Contains(form, "=>") {
+				continue // In TypeScript syntax, `(): (unknown) =>` parses `(unknown) =>` as a function type.
+			}
+			t.Run("bare/"+annotation+"/"+form, func(t *testing.T) {
+				source := "type AnyAlias = any; type UnknownAlias = unknown;\n" + strings.Replace(form, "%s", annotation, 1)
+				program, file, _, _ := editorProgram(t, source)
+				for _, d := range program.GetSemanticDiagnostics(t.Context(), file) {
+					if d.Category() == diagnostics.CategoryError {
+						t.Errorf("bare return annotation %q reports %s %d: %s", annotation, d.Source(), d.Code(), d.String())
+					}
+				}
+			})
+		}
+	}
 	for _, source := range []string{
 		"export effect function f(): number!! { return 1 }",
 		"type E = number!!; export effect function f(): E { return 1 }",
 		"export effect function f(): unknown!! { return 1 }",
 		"export effect function f(): any!! { return 1 }",
+		"export effect function f(): never { for (;;) {} }",
+		"export effect function f(): void { }",
 		"export effect function f() { return 1 }",
 		"export function f(): unknown { return 1 }",
 		"export effect function* f(): Stream.Stream<number> { yield 1 }",
@@ -62,15 +93,12 @@ func TestEffectWrittenContainer(t *testing.T) {
 	}
 }
 
-// EK0106's text names one repair. A broad annotation's repair removes the
-// annotation, so the message says only that; a narrow one's repair writes
-// T!!, and the message offers that or leaving the type out.
+// EK0106's text names one repair for union-of-Effects and retired `infer _`
+// return annotations.
 func TestEffectWrittenContainerMessage(t *testing.T) {
 	for _, test := range []struct{ annotation, want string }{
-		{"any", "its return type can't be any: leave the return type out, and the function infers its Effect."},
-		{"unknown", "its return type can't be unknown: leave the return type out, and the function infers its Effect."},
-		{"number", "its return type can't be number: write number!!, or leave the return type out."},
-		{"never", "its return type can't be never: write never!!, or leave the return type out."},
+		{"Effect.Effect<number> | Effect.Effect<string>", "write (string | number)!!, or leave the return type out."},
+		{"(number!!) | (string!TypeError)", "write (string | number)!TypeError, or leave the return type out."},
 		// A bare `: infer _` has no meaning in a return annotation (Chapter 1),
 		// and infer _!! reports EK4857, so the only repair is to delete it.
 		{"infer _", "its return type can't be infer _: leave the return type out, and the function infers its Effect."},
@@ -98,7 +126,12 @@ func TestEffectWrittenContainerMessage(t *testing.T) {
 // The spelling EK0106 recommends compiles: following the message must not
 // lead to another error, such as EK4857 for infer _!!.
 func TestEffectWrittenContainerAdviceCompiles(t *testing.T) {
-	for _, annotation := range []string{"any", "unknown", "number", "never", "infer _"} {
+	for _, annotation := range []string{
+		"Effect.Effect<number> | Effect.Effect<string>",
+		"(number!!) | (string!TypeError)",
+		"Effect.Effect<number> | number",
+		"infer _",
+	} {
 		t.Run(annotation, func(t *testing.T) {
 			source := "export effect function f(): " + annotation + " { return 1 as never }"
 			program, file, _, _ := editorProgram(t, source)
