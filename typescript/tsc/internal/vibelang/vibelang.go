@@ -30,6 +30,7 @@ func init() {
 	checker.RegisterSourceFileCheckHook(checkSourceFile)
 	checker.RegisterDiagnosticsFilterHook(filterCoveredDiagnostics)
 	checker.RegisterDiagnosticsFilterHook(filterPlatformImports)
+	checker.RegisterDiagnosticsFilterHook(relocateMatchComparisons)
 	checker.RegisterClassBaseHook(classBases)
 	checker.RegisterImplementedTypeHook(implementedServiceShape)
 	checker.RegisterQualifiedTypeNameHook(resolveServiceShapeName)
