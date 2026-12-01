@@ -210,6 +210,7 @@ Code example count: one example per fenced code block in the source body, includ
 ### For teams
 
 - [VibeLang for your team](src/business.md)
+- [Why we trust VibeLang works](src/trust.md)
 
 ### Specification
 
@@ -395,9 +396,9 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Guides | Platform | 9 |
 | VibeLang features | Original language guides | 10 |
 | Experimental | Experimental language and library guides | 3 |
-| For teams | Booking a scoping call | 1 |
+| For teams | Booking a scoping call and the evidence that the language works | 2 |
 | Specification | Introduction, language chapters and appendices | 11 |
-| **Total** | | **162** |
+| **Total** | | **163** |
 
 ## Counts by upstream directory
 

@@ -65,7 +65,7 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 | --- | ---: |
 | The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,713 |
 | The skill and the [cheat sheet](115-cheat-sheet.md) | 17,078 |
-| The skill and the user guide (150 pages) | 540,000 |
+| The skill and the user guide (151 pages) | 550,000 |
 | The user guide alone | 540,000 |
 | The specification (11 chapters) | 290,000 |
 | The decision log, `docs/design/history/DECISIONS.md` | 140,000 |
@@ -340,7 +340,8 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | Page | Tokens |
 | --- | ---: |
 | [VibeLang for your team](../business.md) | 300 |
-| **All 1 pages** | **300** |
+| [Why we trust VibeLang works](../trust.md) | 7,400 |
+| **All 2 pages** | **7,700** |
 
 ### Specification
 
