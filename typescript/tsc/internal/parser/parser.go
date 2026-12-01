@@ -177,8 +177,11 @@ type Parser struct {
 	// vibelangKeepAliveArg is one more than the start of the direct
 	// `keepAlive(...)` argument being parsed, and 0 outside one.
 	vibelangKeepAliveArg int
-	vibelangTsrxScopes   []*tsrxStyleScope
-	vibelangTsrxStyleSeq int
+	// vibelangKeepAliveBound is one more than the end of the function that
+	// bound `s` in the keepAlive argument being parsed, or 0 (vibelang_tsrx.go).
+	vibelangKeepAliveBound int
+	vibelangTsrxScopes     []*tsrxStyleScope
+	vibelangTsrxStyleSeq   int
 
 	// VIP-77 schema brand and where refinement state (vibelang_schema_brand_where.go).
 	vibelangSchemaFieldMode   bool
