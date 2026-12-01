@@ -6,18 +6,19 @@ export schema DomainName {
 }
 
 const Price = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))
+const Years = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))
 
-export const Domain = Schema.TaggedUnion({
-  Available: {
-    ...DomainName.fields,
-    price: Price,
-    renewalPrice: Price,
-    years: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 })),
-    isPremium: Schema.Boolean
-  },
-  Unavailable: DomainName.fields
-})
-export type Domain = typeof Domain.Type
+export schema data Domain {
+  Available {
+    readonly name: string
+    readonly tld: string
+    readonly price: Price
+    readonly renewalPrice: Price
+    readonly years: Years
+    readonly isPremium: boolean
+  }
+  Unavailable { readonly name: string; readonly tld: string }
+}
 
 export schema AvailableDomain = Domain.cases.Available
 
