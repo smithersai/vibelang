@@ -530,7 +530,7 @@ export const capRecalled = (rows: ReadonlyArray<Recalled>, maxBytes: number): Ar
  * `fts_not_enabled`.
  *
  * @category recall
- * @since 0.0.15
+ * @since 0.0.16
  */
 export const fts: Recall = /* @__PURE__ */ rankings.fts(memoryError, (query) => queryTerms(query), (left, right) => compareRecalled(left, right))
 
@@ -543,7 +543,7 @@ export const fts: Recall = /* @__PURE__ */ rankings.fts(memoryError, (query) => 
  * `embedding_unavailable`.
  *
  * @category recall
- * @since 0.0.15
+ * @since 0.0.16
  */
 export const semantic = (
   options?: { readonly minScore?: number | undefined }
@@ -556,7 +556,7 @@ export const semantic = (
  * ({@link fts}) or `"semantic"` ({@link semantic}).
  *
  * @category recall
- * @since 0.0.15
+ * @since 0.0.16
  */
 export type RecallName = "keyword" | "fts" | "semantic"
 
@@ -588,7 +588,7 @@ const overSql = (
  * A file that cannot be opened fails the layer with the code `store`.
  *
  * @category layers
- * @since 0.0.15
+ * @since 0.0.16
  */
 export const sqlite = <const R extends RecallName | Recall = "keyword">(options: {
   readonly filename: string
@@ -607,7 +607,7 @@ export const sqlite = <const R extends RecallName | Recall = "keyword">(options:
  * failure never quotes `url`, which can hold a password.
  *
  * @category layers
- * @since 0.0.15
+ * @since 0.0.16
  */
 export const postgres = <const R extends RecallName | Recall = "keyword">(options: {
   readonly url: string
