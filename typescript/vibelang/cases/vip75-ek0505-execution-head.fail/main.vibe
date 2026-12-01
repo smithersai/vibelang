@@ -1,0 +1,25 @@
+// expect: EK0505 EK0505 EK0505
+// rule-evidence: docs/design/vips/0075-tagged-catch.md#semantics--lowering
+// VIP-75: the VIP-5 head rule applies to a tagged catch unchanged. Direct
+// `try e catch { ... }` is accepted (VIP-5, amended 2026-11-28; see
+// vip75-lowering), while a compound `try` head, `fork` and `join` are EK0505.
+error NotFound { key: string }
+
+effect function count(id: string): number!NotFound {
+  if (id === "missing") throw new NotFound({ key: id })
+  return id.length
+}
+
+export effect function compound(id: string) {
+  return try count(id) + 1 catch { when NotFound: 0 }
+}
+
+export effect function forked(id: string) {
+  const fiber = fork count(id) catch { when NotFound: 0 }
+  return 0
+}
+
+export effect function joined(id: string) {
+  const fiber = fork count(id)
+  return join fiber catch { default: 0 }
+}
