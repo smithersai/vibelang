@@ -1,0 +1,59 @@
+# Vibe: TypeScript for agents
+
+> Draft investor one-pager. Every number is from the repository; see [where the numbers come from](README.md#where-the-numbers-come-from). Rewrite before sending.
+
+## Problem
+
+Teams build agents in TypeScript, and coding agents now write some of that code. An agent's program calls models, tools and people. Those calls fail, run for hours and change things that can't be undone.
+
+TypeScript can't express any of that. A function's type doesn't say how it fails. Nothing owns a `Promise`, so nothing cancels it. A crash loses a run that waited six hours for an approval. Teams fill the gap with a workflow engine, an error library, a secrets proxy and an eval harness, each with its own conventions. A coding agent can't check a convention, and nothing tells it when it breaks one.
+
+## Product
+
+Vibe is a language that compiles to JavaScript with TypeScript declarations. A `.vibe` file is TypeScript with a few more declarations, and it imports and is imported by ordinary `.ts` files. Teams keep their packages, types, editor and build.
+
+What the language adds:
+
+- **Durable workflows.** `task` and `workflow` declarations. A run survives a crash, waits for a timer, a signal or a person, and never runs a finished step twice. The compiler rejects a workflow that can't replay.
+- **Typed errors.** The compiler infers every failure a function can produce and puts it in the type.
+- **Structured concurrency.** Parallel work that is cancelled with its parent.
+- **Capabilities and secrets.** A step declares what it may touch, and holds a placeholder for a secret, never the value.
+- **Evals as a file kind.** `vibe eval` scores `*.eval.vibe` files against a committed baseline and gates CI.
+- **A skill for coding agents.** The package teaches an agent the whole language in 4,722 tokens.
+
+The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an existing open-source TypeScript library, so Vibe builds on Effect's fiber scheduler and workflow engine instead of writing its own.
+
+## Proof
+
+| What | Number |
+| --- | --- |
+| Acceptance cases in the compiler suite | 4,033 |
+| Of those, programs the compiler must reject | 1,631 |
+| Fuzz targets | 905 |
+| Design proposals (VIPs) in the repository | 67 |
+| Guide pages, whose code samples the docs check compiles | 151 |
+| Tokens an agent loads to learn the language | 4,722 |
+| Tokens across 30 reference tasks: Effect TypeScript, Vibe, Vibe machine syntax | 6,183, 4,688, 4,019 |
+
+Vibe's source is 24% smaller in tokens than the same 30 programs in Effect TypeScript, and the machine syntax is 35% smaller. That is source size, not model performance: in 22 live tasks with one mid-size model, both Vibe syntaxes passed 22 of 22 within two turns, and on the first turn Vibe passed 20 and the machine syntax 18, against 22 for Effect TypeScript. Against a wider corpus of 47 short cheat-sheet pairs, Vibe is 6.7% smaller and is longer in 20 pairs.
+
+[What Vibe checks, and the evidence](https://vibelang.sh/trust) links each claim to its test.
+
+## What ships tomorrow
+
+- The Vibe alpha on npm as `vibelang`: compiler, language server, formatter, runtime, Vite plugin and project starter.
+- The core language, supported.
+- Durable workflows, capabilities, secrets, evals and the agent standard library, experimental behind an opt-in.
+- The site at vibelang.sh: guides, specification, playground and the trust page.
+- Editor support for VS Code, Cursor, Zed and Neovim.
+
+It is an alpha. It is not ready for production, and the language will change in breaking ways. The release rehearsal tests a fresh starter on Linux x64; macOS, Windows and Linux arm64 binaries are built and published.
+
+## What comes next
+
+The repository's stated path has no dates: the alpha works, behavior settles, a person reads every line, then beta. The steps below are a proposal for the owner to confirm, not a committed roadmap.
+
+1. Promote durable workflows from experimental to supported.
+2. Settle the language: stop breaking changes to the core.
+3. Test the starter on macOS, Windows and Linux arm64, not only build for them.
+4. Pilots with teams that run agents in production today. [Book a 30-minute call](https://intake.vibelang.sh/book).
