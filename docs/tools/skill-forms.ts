@@ -1,16 +1,24 @@
 // The minimal valid context of each inline form in the VibeLang column of
 // SKILL.md's "Forms" table. check-skill-forms.ts puts each form where %FORM%
 // stands, replacing each `…` in it with the next `fill` value (or the only
-// one), and compiles every program with no diagnostic allowed. A form with no
+// one), and compiles every program with no diagnostic allowed but its expect. A form with no
 // context here, or a context whose form the table no longer shows, fails.
 
-export type FormContext = { form: string; program: string; fill?: string[] }
+// `files` are written beside the program, such as the native source an ffi
+// import reads. `expect` is the one diagnostic code a form the table shows as
+// a mistake must fail with; it may report nothing else.
+export type FormContext = { form: string; program: string; fill?: string[]; files?: Record<string, string>; expect?: string }
 
 const notFound = "export error NotFound { id: string }\n"
 const users = "export interface User { id: string }\n" + notFound + "export service Users { find(id: string): User!NotFound }\n"
 const runnable = "declare function a(): number!!\ndeclare function b(): string!!\n"
 const worker = "declare function w(): number!!\n"
 const delivery = "export data Delivery { Waiting; Sent { tracking: string } }\n"
+const api = "export schema Id = brand string\nexport schema Note { readonly id: Id; readonly title: string }\nexport schema error NotFound { readonly id: Id }\n"
+const note = "export schema Note { readonly id: string; readonly title: string }\n"
+const database = note + "export schema database Db (dialect: \"sqlite\") { table notes: Note { primary key (id) } }\n"
+const query = (form: string) => database + `export effect function example(id: string) { return ${form} }\n`
+const hdr = "@repr(\"C\") export schema Hdr { readonly w: u32 }\n"
 const inEffect = (setup: string) => setup + "export effect function example() { return %FORM% }\n"
 const statement = (setup: string) => setup + "export effect function example() { %FORM% }\n"
 const exported = (setup = "") => setup + "export %FORM%\n"
@@ -24,7 +32,8 @@ export const formContexts: FormContext[] = [
   { form: "e catch (err) => …", program: inEffect(notFound + "declare const e: string!NotFound\n"), fill: ["err.id"] },
   { form: "e catch () => v", program: inEffect(notFound + "declare const e: string!NotFound\nconst v = \"guest\"\n") },
   { form: "e catch effect (err) => { … }", program: inEffect(notFound + "declare const e: string!NotFound\n"), fill: ["try log(err.id); return err.id"] },
-  { form: "e catch effect (err) => match (err) { when NotFound: …; default: throw err; }", program: inEffect(notFound + "export error Gone\ndeclare const e: string!(NotFound | Gone)\n"), fill: ["\"guest\""] },
+  { form: "e catch { when NotFound: guest; when Slow(let s): try wait(s), \"late\" }", program: inEffect(notFound + "export error Slow { ms: number }\ndeclare const e: string!(NotFound | Slow)\nconst guest = \"guest\"\ndeclare function wait(s: Slow): void!!\n") },
+  { form: "default:", program: notFound + "export error Gone\ndeclare const e: string!(NotFound | Gone)\nexport effect function example() { return e catch { when NotFound: \"guest\"; %FORM% \"other\" } }\n" },
   { form: "error E { id: string }", program: exported() },
   { form: "error Timeout", program: exported() },
   { form: "schema error E { id: string }", program: exported() },
@@ -39,6 +48,19 @@ export const formContexts: FormContext[] = [
   { form: "provide AppLive, Users = u { try a(); try b() }", program: statement(users + "export service Clock { now(): number!! }\ndeclare const AppLive: Layer.Layer<Clock>\ndeclare const u: Users.Shape\ndeclare function a(): void!!Clock\ndeclare function b(): void!!Users\n") },
   { form: "schema User { id: string; nick?: string; role: \"admin\" | \"member\"; home: Address }", program: exported("export schema Address { city: string }\n") },
   { form: "schema Code = \"a\" | \"b\"", program: exported() },
+  { form: "schema Id = brand string", program: exported() },
+  { form: "schema Port = int where 1..65535", program: exported() },
+  { form: "0..<1", program: "export schema Ratio = number where %FORM%\n" },
+  { form: "/re/", program: "export schema Slug = string where %FORM%\n" },
+  { form: "(s) => …", program: "export schema Short = string where %FORM%\n", fill: ["s.length <= 16"] },
+  { form: "&&", program: "export schema Slug = string where /^[a-z-]+$/ %FORM% (s) => s.length <= 16\n" },
+  { form: "Port.make(0)", program: "export schema Port = int where 1..65535\nexport const example = %FORM%\n", expect: "EK7704" },
+  { form: "schema data Shape { Empty; Circle { radius: number } }", program: exported() },
+  { form: "api NotesApi { base \"/api\"; PUT \"/notes/:id\" as save (path: { id: Id }, body: Note) -> Note ! NotFound @ 404; group admin { … } }", program: exported(api), fill: ["GET \"/stats\" as stats -> { readonly notes: number }"] },
+  { form: "path", program: "export api A { GET \"/a/:id\" as a (%FORM%: { id: string }) -> string }\n" },
+  { form: "query", program: "export api A { GET \"/a\" as a (%FORM%: { q: string }) -> string }\n" },
+  { form: "headers", program: "export api A { GET \"/a\" as a (%FORM%: { authorization: string }) -> string }\n" },
+  { form: "body", program: "export api A { POST \"/a\" as a (%FORM%: { title: string }) -> string }\n" },
   { form: "data Delivery { Waiting; Sent { tracking: string } }", program: exported() },
   { form: "Delivery.Waiting()", program: value(delivery) },
   { form: "Delivery.Sent({ tracking })", program: value(delivery + "const tracking = \"1Z\"\n") },
@@ -63,6 +85,9 @@ export const formContexts: FormContext[] = [
   { form: "uninterruptible { try a(); restore { try b() } }", program: statement(runnable) },
   { form: "interruptible { try poll() }", program: statement("declare function poll(): void!!\n") },
   { form: "try scoped(effect { const r = try acquireRelease(open(), (r) => close(r)); … })", program: inEffect("declare function open(): { id: number }!!\ndeclare function close(r: { id: number }): void!!\n"), fill: ["return r.id"] },
+  { form: "defer try orDie(close())", program: statement(notFound + "declare function close(): void!NotFound\n") },
+  { form: "defer { … }", program: statement(""), fill: ["try log(\"closed\")"] },
+  { form: "defer (exit) { … }", program: statement(""), fill: ["try log(exit._tag)"] },
   { form: "try ensuring(effect { … }, cleanup)", program: inEffect("declare const cleanup: void!!\n"), fill: ["return 1"] },
   { form: "try onExit(effect { … }, (exit) => …)", program: inEffect(""), fill: ["return 1", "log(exit._tag)"] },
   { form: "match (try exit(load())) { when Exit.Success(let v): v; when Exit.Failure(let cause): …; }", program: inEffect(notFound + "declare function load(): number!NotFound\n"), fill: ["Cause.squash(cause)"] },
@@ -71,6 +96,23 @@ export const formContexts: FormContext[] = [
   { form: "try Effect.try({ try: () => JSON.parse(s), catch: (e) => new Bad({ e }) })", program: "export error Bad { e: unknown }\nexport effect function example(s: string) { return %FORM% }\n" },
   { form: "try tryPromise({ try: (signal) => sdk.get(id, { signal }), catch: (e) => new Bad({ e }) })", program: "export error Bad { e: unknown }\ndeclare const sdk: { get(id: string, options: { signal: AbortSignal }): Promise<string> }\nexport effect function example(id: string) { return %FORM% }\n" },
   { form: "try withSpan(effect { … }, \"load\")", program: inEffect(""), fill: ["return 1"] },
+  { form: "schema database Db (dialect: \"sqlite\") { table notes: Note { primary key (id) } }", program: exported(note) },
+  { form: "try Db.sql`SELECT id FROM notes WHERE id = ${id}`", program: query("%FORM%") },
+  { form: ".one", program: query("try Db.sql%FORM%`SELECT id FROM notes WHERE id = ${id}`") },
+  { form: "Option", program: "export type Example = %FORM%.Option<number>\n" },
+  { form: ".oneOrFail", program: query("try Db.sql%FORM%`SELECT id FROM notes WHERE id = ${id}`") },
+  { form: "AS", program: query("try Db.sql`SELECT count(*) %FORM% n FROM notes WHERE id = ${id}`") },
+  { form: "${…}", program: query("try Db.sql`SELECT id FROM notes WHERE id = %FORM%`"), fill: ["id"] },
+  { form: "Db.sql.in(xs)", program: database + "export effect function example(xs: ReadonlyArray<string>) { return try Db.sql`SELECT id FROM notes WHERE id IN ${%FORM%}` }\n" },
+  { form: "@repr(\"C\") schema Hdr { readonly w: u32 }", program: "%FORM%\nexport type Example = Hdr\n" },
+  { form: "Hdr.alloc()", program: value(hdr) },
+  { form: "Hdr.read(buf)", program: value(hdr + "declare const buf: Uint8Array\n") },
+  { form: "foreign \"c\" from \"libimg\" { pure fn area(h: ptr<Hdr>): u64; effect fn decode(src: slice<u8>, out: mut slice<u8>): void ! DecodeError }", program: exported(hdr + "export error DecodeError { code: number }\n") },
+  { form: "slice<u32>", program: "export foreign \"c\" from \"libsum\" { pure fn sum(xs: %FORM%): u64 }\n" },
+  { form: "Uint32Array", program: "export type Example = %FORM%\n" },
+  { form: "import { add } from \"./math.c\" with { type: \"ffi\" }", program: "%FORM%\nexport const example: number = add(1, 2)\n", files: { "math.c": "int add(int a, int b) { return a + b; }\n" } },
+  { form: "provide Capability.allowAll { … }", program: "import { Capability } from \"vibelang-runtime/ffi\"\nexport effect function example() { %FORM% }\n", fill: ["return 1"] },
+  { form: "vibelang-runtime/ffi", program: "import { Capability } from \"%FORM%\"\nexport const example = Capability.allowAll\n" },
   { form: "export effect function main() { … }", program: "%FORM%\n", fill: ["try log(\"started\")"] },
   { form: "NodeRuntime.runMain(Effect.provide(main(), NodeServices.layer))", program: "import * as NodeRuntime from \"@effect/platform-node/NodeRuntime\"\nimport * as NodeServices from \"@effect/platform-node/NodeServices\"\nexport effect function main() { try log(\"started\") }\n%FORM%\n" },
   { form: "await runPromise(main())", program: "export effect function main() { return 1 }\nexport const example = %FORM%\n" }

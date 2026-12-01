@@ -44,3 +44,14 @@ test("a diagnostic code in the table is checked against the compiler's declared 
   expect(problems).toMatch(/cites `EK7601`, which the compiler's code registry does not declare/)
   expect(problems).not.toMatch(/EK8001/)
 }, 120_000)
+
+test("a form the table shows as an error must fail with its code, and a context's files sit beside it", async () => {
+  const planted = skill.replace("| `try.all [a(), b()]` (", "| `try.all [a(), b()]` (`await a()`, `add(1, 2)`) (")
+  expect(planted).not.toBe(skill)
+  const awaitContext = { form: "await a()", program: "declare function a(): number!!\nexport effect function example() { return %FORM% }\n" }
+  const add = { form: "add(1, 2)", program: "import { add } from \"./math.c\" with { type: \"ffi\" }\nexport const example: number = %FORM%\n", files: { "math.c": "int add(int a, int b) { return a + b; }\n" } }
+  const expected = await checkSkillForms(planted, undefined, [...formContexts, { ...awaitContext, expect: "EK0102" }, add])
+  expect(expected.join("\n")).not.toMatch(/await a\(\)|add\(1, 2\)/)
+  const compiles = await checkSkillForms(planted, undefined, [...formContexts, { form: "await a()", program: "export const example = 1 // %FORM%\n", expect: "EK0102" }, add])
+  expect(compiles.join("\n")).toMatch(/the form `await a\(\)` should fail with EK0102, but it compiles/)
+}, 120_000)
