@@ -112,7 +112,9 @@ export function compile(text, path = "file.vibe") {
   const imports = (body) => {
     for (const node of body) {
       if (node.type === "ImportDeclaration") {
-        lines.push(rewriteTypeSpecifier(text, node, path))
+        // An import from a module block (VIP-40) names a declaration of this file. TypeScript
+        // has no such statement, and the block's own imports are read with its body below.
+        if (node.source?.type !== "Identifier") lines.push(rewriteTypeSpecifier(text, node, path))
         for (const specifier of node.specifiers) {
           imported.add(specifier.local.name)
           if (specifier.type === "ImportNamespaceSpecifier") namespaces.add(specifier.local.name)

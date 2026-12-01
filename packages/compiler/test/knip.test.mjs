@@ -160,6 +160,29 @@ test("the output is TypeScript that TypeScript parses without a syntax error", {
   assert.deepEqual(file.parseDiagnostics.map((d) => d.messageText), [])
 })
 
+test("an import from a module block stays out of the output, and the block's imports stay in", { skip }, () => {
+  const ts = createRequire(join(modules, "typescript/package.json"))("typescript")
+  const text = [
+    'import { a } from "./a"',
+    "module throwing {",
+    '  import * as Schema from "effect/Schema"',
+    "  export const encode = (value: unknown): string => JSON.stringify(Schema.String.ast, () => value)",
+    "}",
+    "import { encode } from throwing",
+    "export const key = (value: unknown) => encode(value) + a",
+    "",
+  ].join("\n")
+  const output = compile(text, "src/keys.vibe")
+  assert.deepEqual(output.split("\n").filter((line) => line.startsWith("import ")), [
+    'import "vibelang-runtime"',
+    'import { a } from "./a"',
+    'import * as Schema from "effect/Schema"',
+  ])
+  assert.match(output, /^export const key = 0$/m)
+  const file = ts.createSourceFile("keys.ts", output, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  assert.deepEqual(file.parseDiagnostics.map((d) => d.messageText), [])
+})
+
 test("a syntax error throws at its position", { skip }, () => {
   assert.throws(() => compile("export const = 1\n", "src/bad.vibe"), SyntaxError)
 })
