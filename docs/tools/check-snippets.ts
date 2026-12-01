@@ -198,6 +198,10 @@ export function selectedMarkdownPages(root: string, filter: string): string[] {
 
 // An explicit compiler wins, then the native checkout build and the legacy build.
 // Keep the missing native path so callers fail instead of checking another build on PATH.
+// A block runs in about 2 s on a quiet host and over 10 s on a loaded one, so
+// the default matches the deadline that the tests give a block (run-snippets.ts).
+const DEFAULT_TIMEOUT_MS = 60_000
+
 export function defaultCompiler(): string {
   const native = join(repo, "packages/compiler/native", process.platform === "win32" ? "vibelang.exe" : "vibelang")
   const legacy = join(repo, "typescript/built/local/tsc")
@@ -368,8 +372,10 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
     // names come from the source text. Each declares a value. `service`
     // and `control` may be followed by `class`, the older spelling (D223);
     // an error may be abstract, and `schema error` declares one (D278, D279).
-    // `data` declares a type and its constructors under one name (D307).
-    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+error|error|(?:service|control)(?:\s+class)?|layer|schema|data)\s+([A-Za-z_$][\w$]*)/gm)) {
+    // `data` declares a type and its constructors under one name (D307),
+    // and `schema data` declares a schema and its type under one name (VIP-74),
+    // as `schema service` declares a service and its schemas (VIP-57).
+    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+(?:error|data|service)|error|(?:service|control)(?:\s+class)?|layer|schema|data)\s+([A-Za-z_$][\w$]*)/gm)) {
       names.add(m[2])
       localValues.add(m[2])
       if (m[1]) exported.add(m[2])
@@ -692,7 +698,7 @@ async function main() {
   const pendingList = option("--pending-list")
   const keep = args.includes("--keep")
   const run = args.includes("--run")
-  const timeout = Number(option("--timeout", "10000"))
+  const timeout = Number(option("--timeout", String(DEFAULT_TIMEOUT_MS)))
   const jobs = Number(option("--jobs", "8"))
   if (!Number.isSafeInteger(jobs) || jobs <= 0) throw new Error("--jobs must be a positive integer")
   const retire = args.includes("--retire-pending")

@@ -697,7 +697,12 @@ export const defaultMaxTurns: number = Loop.defaultMaxTurns
  * @category run
  * @since 0.0.13
  */
-export interface RunOptions<Output extends Schema.Top, E = never, R = never> {
+export interface RunOptions<
+  Output extends Schema.Top,
+  E = never,
+  R = never,
+  Tools extends Record<string, Tool.Any> = Record<string, Tool.Any>
+> {
   /** The task. */
   readonly prompt: string
   /** The answer is decoded with this schema. */
@@ -707,8 +712,11 @@ export interface RunOptions<Output extends Schema.Top, E = never, R = never> {
   /**
    * The functions a cell may call: a toolkit with handlers, or an Effect that
    * gives one, such as `Experimental.Tools.filesystem`. None unless set.
+   * `Tools` is inferred from the toolkit, because Effect's `WithHandler` is
+   * invariant in its tools and a typed toolkit is not a `WithHandler` of a
+   * wider record.
    */
-  readonly tools?: Toolkit.WithHandler<Record<string, Tool.Any>> | Effect.Effect<Toolkit.WithHandler<Record<string, Tool.Any>>, E, R> | undefined
+  readonly tools?: Toolkit.WithHandler<Tools> | Effect.Effect<Toolkit.WithHandler<Tools>, E, R> | undefined
   /** Turns before the run fails with `turns_exhausted`. {@link defaultMaxTurns} unless set. */
   readonly maxTurns?: number | undefined
   /** Re-prompts after an answer that fails `output`. 1 unless set. */
@@ -813,8 +821,8 @@ const loopFailed = (error: Loop.LoopFailure | AiError.AiError): AgentFailed | Ai
  * @category run
  * @since 0.0.13
  */
-export const run = <Output extends Schema.Top, E = never, R = never>(
-  options: RunOptions<Output, E, R>
+export const run = <Output extends Schema.Top, E = never, R = never, Tools extends Record<string, Tool.Any> = Record<string, Tool.Any>>(
+  options: RunOptions<Output, E, R, Tools>
 ): Effect.Effect<
   RunResult<Output["Type"]>,
   AgentFailed | AiError.AiError | E,
@@ -838,8 +846,8 @@ export const run = <Output extends Schema.Top, E = never, R = never>(
  * @category run
  * @since 0.0.13
  */
-export const stream = <Output extends Schema.Top, E = never, R = never>(
-  options: RunOptions<Output, E, R>
+export const stream = <Output extends Schema.Top, E = never, R = never, Tools extends Record<string, Tool.Any> = Record<string, Tool.Any>>(
+  options: RunOptions<Output, E, R, Tools>
 ): Stream.Stream<
   AgentEvent<Output["Type"]>,
   AgentFailed | AiError.AiError | E,

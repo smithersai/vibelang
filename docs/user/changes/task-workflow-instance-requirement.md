@@ -1,0 +1,1 @@
+A workflow whose task called `Experimental.WorkQueue.process` could not be started with `runPromise`: the compiler reported `EK9211`, "Nothing provides WorkflowInstance", although the engine supplies the run to every task body. A task's layer no longer asks the program for `WorkflowInstance`, so a program that provides the engine and the queue runs as written.

@@ -772,6 +772,26 @@ export const sidebar = [
       {
         "text": "Experimental platform APIs",
         "link": "/vibelang-features/118-experimental-platform-apis"
+      },
+      {
+        "text": "Serializable tagged unions with schema data",
+        "link": "/vibelang-features/124-schema-data"
+      },
+      {
+        "text": "Handle errors by tag with catch",
+        "link": "/vibelang-features/125-tagged-catch"
+      },
+      {
+        "text": "Vibe in .ts files with // @vibe",
+        "link": "/vibelang-features/127-vibe-in-ts-files"
+      },
+      {
+        "text": "TypeScript inside a .vibe file with module declarations",
+        "link": "/vibelang-features/132-module-declarations"
+      },
+      {
+        "text": "JSX in .vibex files",
+        "link": "/vibelang-features/133-vibex"
       }
     ],
     "collapsed": false
@@ -779,6 +799,14 @@ export const sidebar = [
   {
     "text": "Experimental",
     "items": [
+      {
+        "text": "Durable workflows",
+        "link": "/vibelang-features/122-durable-workflows"
+      },
+      {
+        "text": "Build agents",
+        "link": "/vibelang-features/123-building-agents"
+      },
       {
         "text": "Durable tasks and workflows",
         "link": "/vibelang-features/119-tasks-and-workflows"
@@ -790,6 +818,26 @@ export const sidebar = [
       {
         "text": "Spec functions and proofs",
         "link": "/vibelang-features/121-proofs"
+      },
+      {
+        "text": "Observability with Experimental.Otlp",
+        "link": "/vibelang-features/128-observability"
+      },
+      {
+        "text": "Sandboxes with Experimental.Sandbox",
+        "link": "/vibelang-features/129-sandboxes"
+      },
+      {
+        "text": "Test agentic programs with Experimental.Test",
+        "link": "/vibelang-features/130-testing-agentic-programs"
+      },
+      {
+        "text": "Schema services and worker imports",
+        "link": "/vibelang-features/126-schema-services-and-workers"
+      },
+      {
+        "text": "Orchestration patterns and PACKAGE.vibe",
+        "link": "/vibelang-features/131-patterns-and-package-vibe"
       }
     ],
     "collapsed": false
