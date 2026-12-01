@@ -59,7 +59,7 @@ export workflow Release {
 
 ### For coding agents
 
-The package ships an agent skill of 4,722 tokens. Run `npx vibelang agents init` to install it with language-server hooks.
+The package ships an agent skill of 4,713 tokens. Run `npx vibelang agents init` to install it with language-server hooks.
 
 ### Changed since PREVIOUS_VERSION
 

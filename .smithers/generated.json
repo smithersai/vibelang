@@ -2,7 +2,7 @@
   "version": 2,
   "flow": "docs",
   "source": ".smithers/flows/docs/flow.ts",
-  "digest": "f90cc372a9ebd91555c6f6e19d269574b96ce69d259457465d33ca93f76945f3",
+  "digest": "ff8ca1517feb5b5b4087e2d4ff72709b0bf9e52825c690458a8ff058490c5eb2",
   "inputs": [
     {
       "path": ".smithers/flows/docs/project.ts",
@@ -34,7 +34,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0f7848bed871a01cc9b7c55cc6a2e5d429f14417e87fede9993b0aa3c666fcff"
+      "sha256": "847feaec6bb83ff6f013fc0b0e4b25d08e494f2c13eb5b5e786c4f7d2603b392"
     },
     {
       "path": "docs/user/llms-essentials.md",
@@ -42,12 +42,12 @@
     },
     {
       "path": "packages/compiler/skills/vibelang/SKILL.md",
-      "sha256": "e3225524527dc2df8e1b7752a11ad84e19067b72e2f7c5d0870252fad5b28129"
+      "sha256": "0892ec238c842f49db52bfd7d434e3d7d542a970027bf8d75c84272b4f0092ef"
     }
   ],
   "outputs": {
     "README.md": {
-      "sha256": "49505d54bf44c6c71152f5a64415f3bceeefcd435bc0e522f46c06c1ea96acfb"
+      "sha256": "8fffcc563eec418def2437303afeac47689a86f1c78e5c7f402c6ec9fedbd1ea"
     },
     "CONTRIBUTING.md": {
       "sha256": "a31206acf59c0e6123353454bca22e196e030ac94c10456f80414d430487aae1"
@@ -56,7 +56,7 @@
       "sha256": "bed364db23b1e776274f8278b48854a54533fb9ff42c4faafef9d858c9eaa437"
     },
     "AGENTS.md": {
-      "sha256": "bfd809bba88bd3dd5e2efb674105682a944a9c0831861478a36543fea4014d41"
+      "sha256": "dafefc24774e19dce49f17492d32a9a23f0fa77dcd37b144a351f3e20535339a"
     },
     "templates/app/AGENTS.md": {
       "sha256": "c7179e8d50c735c6047ec71571084c696bc2bd78d5e7fcf802832e7f48c226a4"

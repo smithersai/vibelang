@@ -16,13 +16,13 @@ npm create vibelang@latest my-app
 
 An agent's program calls models, tools and people. Calls fail. Runs last hours. Some steps can't be undone.
 
-TypeScript has no place to write that down. Vibe puts it in the language, where the compiler checks it.
+TypeScript's compiler checks little of that. Vibe puts it in the language, where the compiler checks it.
 
 **3**
 
 A `task` is one journaled step. A `workflow` is a plan over tasks.
 
-This one asks a person, waits up to six hours, then deploys. On a database-backed engine, a crashed run resumes where it stopped and a finished step never runs twice.
+This one waits six hours for a person, then deploys. On a database-backed engine a crashed run resumes, and a step whose result was recorded isn't run again. Any other step repeats: send an idempotency key.
 
 [image: the Release workflow, 14 lines]
 
@@ -48,7 +48,7 @@ For the agent's own safety:
 
 **7**
 
-Coding agents are users too. The package ships a skill with every form, rule and idiom in 4,722 tokens.
+Coding agents are users too. The package ships a skill with every form, rule and idiom in 4,713 tokens.
 
 npx vibelang agents init
 

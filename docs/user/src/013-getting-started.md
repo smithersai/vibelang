@@ -1,6 +1,6 @@
 # Getting Started
 
-Create a Vibe project, run it and test it, then see how the pieces fit together. Vibe is TypeScript for agents: this page gets code running on your machine, [Welcome](001-onboarding.md) explains the language, and [Durable tasks and workflows](vibelang-features/119-tasks-and-workflows.md) adds a workflow once the starter runs.
+Vibe is TypeScript for agents. Create a project, run it and test it, then see how the pieces fit together. ([Welcome](001-onboarding.md) explains the language; this page gets code running on your machine.)
 
 ## 1. Create and run the starter
 

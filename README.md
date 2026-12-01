@@ -5,7 +5,7 @@
 
 Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.
 
-It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working. A `workflow` is a plan of journaled steps. This one waits up to six hours for a person, then deploys. On a database-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped, and a finished step never runs twice.
+It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working. A `workflow` is a plan of journaled steps. This one waits up to six hours for a person, then deploys. On a database-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key.
 
 ```vibe
 // experimental: builtins
@@ -271,4 +271,4 @@ Report a bug in the published packages, with a minimal reproduction, in [Issues]
 
 [MIT](LICENSE), except the TypeScript fork in [`typescript/`](typescript/) and the compiler packages built from it — `vibelang`, `vibelang-<platform>`, `@smthrs/cli-win32-x64`, `@smthrs/cli-win32-arm64`, and `vibelang-typescript` — which use the [Apache License 2.0](typescript/LICENSE.txt) and keep its [notices](typescript/NOTICE.txt).
 
-<sub>3,880 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>3,906 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

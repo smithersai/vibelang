@@ -6,7 +6,7 @@
 
 Teams build agents in TypeScript, and coding agents now write some of that code. An agent's program calls models, tools and people. Those calls fail, run for hours and change things that can't be undone.
 
-TypeScript can't express any of that. A function's type doesn't say how it fails. Nothing owns a `Promise`, so nothing cancels it. A crash loses a run that waited six hours for an approval. Teams fill the gap with a workflow engine, an error library, a secrets proxy and an eval harness, each with its own conventions. A coding agent can't check a convention, and nothing tells it when it breaks one.
+TypeScript's compiler checks little of that. It doesn't infer the exceptions a function throws into the function's type, so a caller finds them at run time. Nothing owns a `Promise`, so nothing cancels it. A crash loses a run that waited six hours for an approval. Teams fill the gap with a workflow engine, an error library, a secrets proxy and an eval harness, each with its own conventions. A coding agent can't check a convention, and nothing tells it when it breaks one.
 
 ## Product
 
@@ -14,12 +14,12 @@ Vibe is a language that compiles to JavaScript with TypeScript declarations. A `
 
 What the language adds:
 
-- **Durable workflows.** `task` and `workflow` declarations. A run waits for a timer, a signal or a person. On the database-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped, and a finished step never runs twice. The in-memory engine is for tests and demos: its runs end with the process. The compiler rejects a workflow that can't replay.
+- **Durable workflows.** `task` and `workflow` declarations. A run waits for a timer, a signal or a person. On the database-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a deploy sends an idempotency key. The in-memory engine is for tests and demos: its runs end with the process. The compiler rejects a workflow that can't replay.
 - **Typed errors.** The compiler infers the expected failures a function can raise and puts them in its type. An exception thrown inside imported TypeScript is not one until the call is wrapped.
 - **Structured concurrency.** Parallel work that is cancelled with its parent.
 - **Capabilities and secrets.** A step declares what it may touch, and holds a placeholder for a secret, never the value.
 - **Evals as a file kind.** `vibe eval` scores `*.eval.vibe` files against a committed baseline and gates CI.
-- **A skill for coding agents.** The package teaches an agent the whole language in 4,722 tokens.
+- **A skill for coding agents.** The package teaches an agent the whole language in 4,713 tokens.
 
 The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an existing open-source TypeScript library, so Vibe builds on Effect's fiber scheduler and workflow engine instead of writing its own.
 
@@ -33,7 +33,7 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 | Design proposals (VIPs) in the repository | 67 |
 | Guide pages | 151 |
 | Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |
-| Tokens an agent loads to learn the language | 4,722 |
+| Tokens an agent loads to learn the language | 4,713 |
 | Tokens across 30 reference tasks: Effect TypeScript, Vibe, Vibe machine syntax | 6,183, 4,688, 4,019 |
 
 Vibe's source is 24% smaller in tokens than the same 30 programs in Effect TypeScript, and the machine syntax is 35% smaller. That is source size, not model performance: in 22 live tasks with one mid-size model, both Vibe syntaxes passed 22 of 22 within two turns, and on the first turn Vibe passed 20 and the machine syntax 18, against 22 for Effect TypeScript. Against a wider corpus of 47 short cheat-sheet pairs, Vibe is 6.7% smaller and is longer in 20 pairs.

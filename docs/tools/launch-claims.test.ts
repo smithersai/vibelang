@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { extract } from "./check-snippets"
 import { runTestLimit } from "./run-snippets"
 import { runProgram } from "./vibe-program"
+import { count, SKILL } from "./token-counts"
 
 // The launch surfaces make claims a reader can test. Each behavior test below
 // runs the program that shows what is true, and each wording test holds the
@@ -63,11 +64,66 @@ await runPromise(main())
   expect(result).toEqual({ stdout: "Failure(Cause([Die(Error: boom)]))\n", stderr: "", exitCode: 0 })
 }, runTestLimit)
 
+// A step is delivered at least once. The deploy service below accepts the
+// request, and the worker stops before the step's result is recorded. A second
+// worker on the same store runs the step again: the service sees two requests.
+test("a step that stops after its outside effect and before its result is recorded runs again", async () => {
+  const [result] = await runProgram({ "main.vibe": `const accepted: string[] = []
+let crashing = true
+
+task Deploy {
+  static readonly tier = "irreversible"
+  effect call(build: string): string!never {
+    accepted.push(build)
+    if (crashing) try Effect.never
+    return \`\${build}: deployed\`
+  }
+}
+
+${release.slice(release.indexOf("export workflow Release"))}
+effect function engine(store: Experimental.Durable.Store) {
+  return Layer.provideMerge(Release.layer, Experimental.Durable.layerStore(store))
+}
+
+effect function worker(store: Experimental.Durable.Store) {
+  provide try engine(store) {
+    const run = try Experimental.Durable.spawn(Release, { build: "build-42" })
+    while ((try Experimental.Durable.waiting(run.id)).length === 0) try Effect.sleep("2 millis")
+    try Experimental.Human.answer(Release, run.id, "ship", true)
+    try run.result
+  }
+}
+
+effect function main() {
+  const store = Experimental.Durable.makeMemoryStore()
+  const first = try fork(worker(store))
+  while (accepted.length === 0) try Effect.sleep("2 millis")
+  try Fiber.interrupt(first)
+  crashing = false
+  provide try engine(store) {
+    const result = try Release("build-42")
+    try Console.log(\`\${result}; requests accepted: \${accepted.length}\`)
+  }
+}
+await runPromise(main())
+` })
+  expect(result).toEqual({ stdout: "build-42: deployed; requests accepted: 2\n", stderr: "", exitCode: 0 })
+}, runTestLimit)
+
 for (const file of surfaces) {
   test(file + " promises crash recovery only on a database-backed engine", () => {
     for (const line of paragraphs(file)) {
       if (!/surviv\w* a crash|crash\w* (run )?resumes|outlive/i.test(line)) continue
       expect(line).toMatch(/layerSql|database/)
+    }
+  })
+
+  test(file + " promises no second run only for a step whose result was recorded, and names the idempotency key", () => {
+    expect(read(file)).not.toMatch(/finished step (never|doesn't|does not|won't) runs? (twice|again)|exactly[- ]once/i)
+    for (const line of paragraphs(file)) {
+      if (!/isn't run again|is not run again|never runs twice/i.test(line)) continue
+      expect(line).toMatch(/step whose result (the journal|was) recorded isn't run again/)
+      expect(line).toMatch(/idempotency key/)
     }
   })
 
@@ -88,8 +144,13 @@ for (const file of home) {
   })
 
   test(file + " links only to pages this repository builds", () => {
+    // A link to the site's own domain is a link to a page of this build, however it is written.
+    expect(read(file)).not.toMatch(/https?:\/\/(www\.)?vibelang\.sh\//)
     const targets = [...read(file).matchAll(/(?:\]\(|href=")(\/[^)"#\s]*)/g)].map(match => match[1])
     expect(targets.length).toBeGreaterThan(5)
+    // Lane trust-page writes docs/user/src/trust.md and its published page. Until that page is
+    // in the tree this test fails, as the site's dead-link check does: merge that lane first.
+    expect(targets).toContain("/trust")
     const missing = targets.filter(target => target !== "/" && !["site/src/pages" + target + ".mdx", "site/src/pages" + target + "/index.mdx", "site/src/pages" + target + ".tsx", "site/public" + target].some(candidate => existsSync(join(repo, candidate))))
     expect(missing).toEqual([])
   })
@@ -99,4 +160,21 @@ test("the one-pager labels 151 as a count of guide pages, not as snippet coverag
   const row = paragraphs("docs/launch/alpha/one-pager.md").find(line => line.includes("151"))
   expect(row).toBeDefined()
   expect(row).not.toMatch(/sample|snippet|check|compile/i)
+})
+
+test("the one-pager compares Vibe's typed errors with thrown exceptions, which TypeScript can express as return types but does not infer", () => {
+  const text = read("docs/launch/alpha/one-pager.md") + read("docs/launch/alpha/announcement.md")
+  expect(text).not.toMatch(/type doesn't say how it fails|TypeScript can't express|no place to write (those facts|that) down/)
+  expect(read("docs/launch/alpha/one-pager.md")).toMatch(/doesn't infer the exceptions a function throws/)
+})
+
+test("each draft quotes the skill's measured token count", () => {
+  const measured = count(read(SKILL)).toLocaleString("en-US")
+  for (const file of drafts) {
+    for (const line of paragraphs(file)) {
+      const quoted = /(\d,\d{3}) tokens/.exec(line)
+      if (quoted && /skill/i.test(line)) expect(file + ": " + quoted[1]).toBe(file + ": " + measured)
+    }
+  }
+  expect(read("docs/launch/alpha/one-pager.md")).toContain(`| Tokens an agent loads to learn the language | ${measured} |`)
 })

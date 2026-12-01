@@ -118,7 +118,7 @@ effect function main() {
 await runPromise(main())
 ```
 
-The program prints `build-42: deployed`. `Experimental.Durable.memory` keeps runs in the process that started them: when it stops, its runs are gone, and no other process can answer them. `Experimental.Durable.layerSql` keeps runs in a database: there, a run that crashes resumes where it stopped, and a finished step never runs twice. A run also parks on a durable timer or a typed signal. [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) covers both declarations, and they are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json`.
+The program prints `build-42: deployed`. `Experimental.Durable.memory` keeps runs in the process that started them: when it stops, its runs are gone, and no other process can answer them. `Experimental.Durable.layerSql` keeps runs in a database: there, a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run also parks on a durable timer or a typed signal. [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) covers both declarations, and they are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json`.
 
 ### Typed errors and structured concurrency
 
@@ -132,7 +132,7 @@ The `vibelang` package ships its own agent skill: every form, rule and idiom in 
 - **Secrets.** With `Experimental.Secrets`, a step holds a placeholder. The value enters only an HTTPS request to the host the secret is bound to.
 - **Evals.** `vibe eval` finds `*.eval.vibe` files, scores them against a committed baseline and exits with status 1 when a gate fails ([Evals and scorers](/vibelang-features/118-experimental-platform-apis#evals-and-scorers)).
 
-[Why we trust VibeLang works](https://vibelang.sh/trust) lists the evidence behind these claims.
+[Why we trust VibeLang works](/trust) lists the evidence behind these claims.
 
 ## Effect underneath
 
