@@ -151,8 +151,25 @@ const indexEntries = (
   }
 }
 
-export const make = (store: Store) =>
+// The store the engine works through. A store that cannot be changed in
+// place (a frozen one) is copied into an object the engine owns, so a layer
+// that orders the engine's writes (`Logger.journal`) changes the engine's
+// object and never the caller's.
+const owned = (supplied: Store): Store => {
+  if (Object.isExtensible(supplied)) return supplied
+  const copy: Store = Object.create(Object.getPrototypeOf(supplied))
+  for (const key of Reflect.ownKeys(supplied)) {
+    const descriptor = Object.getOwnPropertyDescriptor(supplied, key)!
+    Object.defineProperty(copy, key, "value" in descriptor
+      ? { ...descriptor, writable: true, configurable: true }
+      : { ...descriptor, configurable: true })
+  }
+  return copy
+}
+
+export const make = (supplied: Store) =>
   Effect.gen(function*() {
+    const store = owned(supplied)
     const scope = yield* Effect.scope
     const owner = globalThis.crypto.randomUUID()
     const workflows = new Map<string, Registered>()
