@@ -73,28 +73,57 @@ func (e *nativeEmitter) emitBinaryC(file *ast.SourceFile, be *ast.BinaryExpressi
 	}
 }
 
+// emitTemplateC lowers a template string to its own heap buffer. Each
+// interpolated value is evaluated once, in source order; the buffer is sized
+// from the values with checked arithmetic, so no result is truncated, written
+// past its end, or overwritten by a later template.
 func (e *nativeEmitter) emitTemplateC(file *ast.SourceFile, te *ast.TemplateExpression) string {
-	ptr := e.fresh("fp")
-	e.line(fmt.Sprintf("char *%s = rt->fmt_buf;", ptr))
-	if head := te.Head.Text(); head != "" {
-		e.line(fmt.Sprintf("%s = vibe_append_str(%s, %q);", ptr, ptr, head))
+	type part struct {
+		text   string
+		quoted bool
+		number bool
 	}
+	parts := []part{{text: te.Head.Text(), quoted: true}}
 	for _, span := range te.TemplateSpans.Nodes {
 		ts := span.AsTemplateSpan()
-		ty := e.inferExprTSType(file, ts.Expression)
 		val := e.emitExpr(file, ts.Expression)
-		switch ty {
-		case "string":
-			e.line(fmt.Sprintf("%s = vibe_append_str(%s, %s);", ptr, ptr, val))
-		default:
-			e.line(fmt.Sprintf("%s = vibe_append_i64(%s, %s);", ptr, ptr, val))
+		if e.inferExprTSType(file, ts.Expression) == "string" {
+			tmp := e.fresh("fs")
+			e.line(fmt.Sprintf("const char *%s = %s;", tmp, val))
+			parts = append(parts, part{text: tmp})
+		} else {
+			tmp := e.fresh("fi")
+			e.line(fmt.Sprintf("int64_t %s = %s;", tmp, val))
+			parts = append(parts, part{text: tmp, number: true})
 		}
-		if lit := ts.Literal.Text(); lit != "" {
-			e.line(fmt.Sprintf("%s = vibe_append_str(%s, %q);", ptr, ptr, lit))
+		parts = append(parts, part{text: ts.Literal.Text(), quoted: true})
+	}
+	size, buf, ptr := e.fresh("fn"), e.fresh("fb"), e.fresh("fp")
+	e.line(fmt.Sprintf("size_t %s = 0;", size))
+	for _, p := range parts {
+		switch {
+		case p.quoted && p.text != "":
+			e.line(fmt.Sprintf("%s = vibe_len_add(%s, %d);", size, size, len(p.text)))
+		case p.number:
+			e.line(fmt.Sprintf("%s = vibe_len_add(%s, vibe_i64_len(%s));", size, size, p.text))
+		case !p.quoted:
+			e.line(fmt.Sprintf("%s = vibe_len_add(%s, strlen(%s));", size, size, p.text))
+		}
+	}
+	e.line(fmt.Sprintf("char *%s = vibe_str_alloc(%s);", buf, size))
+	e.line(fmt.Sprintf("char *%s = %s;", ptr, buf))
+	for _, p := range parts {
+		switch {
+		case p.quoted && p.text != "":
+			e.line(fmt.Sprintf("%s = vibe_append_str(%s, %q);", ptr, ptr, p.text))
+		case p.number:
+			e.line(fmt.Sprintf("%s = vibe_append_i64(%s, %s);", ptr, ptr, p.text))
+		case !p.quoted:
+			e.line(fmt.Sprintf("%s = vibe_append_str(%s, %s);", ptr, ptr, p.text))
 		}
 	}
 	e.line(fmt.Sprintf("*%s = '\\0';", ptr))
-	return "rt->fmt_buf"
+	return buf
 }
 
 func (e *nativeEmitter) emitTryExprC(file *ast.SourceFile, op *ast.Node, insideCatch bool) string {
@@ -292,7 +321,10 @@ func (e *nativeEmitter) emitCallC(file *ast.SourceFile, call *ast.Node) string {
 	case q == "performance.now" && len(call.Arguments()) == 0:
 		return "vibe_now_ms()"
 	case q == "Number" && len(call.Arguments()) == 1:
-		return fmt.Sprintf("vibe_parse_int(%s)", e.emitExpr(file, call.Arguments()[0]))
+		if e.inferExprTSType(file, call.Arguments()[0]) != "string" {
+			return fmt.Sprintf("((double)(%s))", e.emitExpr(file, call.Arguments()[0]))
+		}
+		return fmt.Sprintf("vibe_to_number(%s)", e.emitExpr(file, call.Arguments()[0]))
 	case strings.HasSuffix(q, ".startsWith") && len(call.Arguments()) == 1:
 		recv := e.emitExpr(file, call.Expression().Expression())
 		return fmt.Sprintf("vibe_starts_with(%s, %s)", recv, e.emitExpr(file, call.Arguments()[0]))
@@ -365,11 +397,14 @@ func (e *nativeEmitter) inferExprTSType(file *ast.SourceFile, expr *ast.Node) st
 		}
 	case ast.KindBinaryExpression:
 		be := expr.AsBinaryExpression()
+		if ast.IsRelationalOperator(be.OperatorToken.Kind) || ast.IsEqualityOperator(be.OperatorToken.Kind) {
+			return "boolean"
+		}
 		if e.inferExprTSType(file, be.Left) == "double" || e.inferExprTSType(file, be.Right) == "double" {
 			return "double"
 		}
 	case ast.KindCallExpression:
-		if vibelangaot.QualifiedCallee(expr.Expression()) == "performance.now" {
+		if q := vibelangaot.QualifiedCallee(expr.Expression()); q == "performance.now" || q == "Number" && len(expr.Arguments()) == 1 {
 			return "double"
 		}
 		name := vibelangaot.CalleeBaseName(expr.Expression())
@@ -380,6 +415,10 @@ func (e *nativeEmitter) inferExprTSType(file *ast.SourceFile, expr *ast.Node) st
 			return vibelangaot.InferReturnType(file, ef.Node)
 		}
 		if ast.IsPropertyAccessExpression(expr.Expression()) {
+			// `text.slice(n)` lowers to a pointer into text.
+			if expr.Expression().Name().Text() == "slice" && e.inferExprTSType(file, expr.Expression().Expression()) == "string" {
+				return "string"
+			}
 			recv := vibelangaot.SourceSlice(file, expr.Expression().Expression())
 			if svcName, ok := e.serviceVars[recv]; ok {
 				if sig := vibelangaot.FindMethodSig(e.prog.ServiceByName[svcName], expr.Expression().Name().Text()); sig != nil && sig.SuccessTy != "" {
