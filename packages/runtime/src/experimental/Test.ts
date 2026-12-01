@@ -514,8 +514,11 @@ export interface RecordOptions<E, R> {
  * - Never a call that holds a credential: the call dies with
  *   {@link CredentialInRecording} and nothing is written.
  *
- * Each append rewrites the file through a temporary file and a rename, so a
- * crash leaves the old recording or the new one. The live layer is built at
+ * Each append rereads the file and rewrites it through a temporary file of
+ * its own and a rename, under a lock every recorder in the process shares for
+ * that path: a crash leaves the old recording or the new one, and two
+ * recorders on one file keep both their calls. A call whose write failed is
+ * never written later. The live layer is built at
  * the first miss, so a complete recording runs without a key; a live layer
  * that fails to build is a defect. The path is resolved as Effect's
  * `FileSystem` resolves it, from the working directory.
@@ -529,12 +532,14 @@ export const record = <E, R>(
 ): Layer.Layer<LanguageModel.LanguageModel | Recording, PlatformError, FileSystem.FileSystem | Exclude<R, Scope.Scope>> =>
   Layer.effectContext(Effect.gen(function*() {
     const fs = yield* FileSystem.FileSystem
-    const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
-    const fixture = existing === undefined ? { calls: [] } : yield* Effect.try({
-      try: () => decodeFixture(JSON.parse(existing)),
-      catch: (error) => error
-    }).pipe(Effect.orDie)
-    const state = yield* Ref.make(initialState(fixture))
+    const read = Effect.gen(function*() {
+      const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
+      return existing === undefined ? { calls: [] } : yield* Effect.try({
+        try: () => decodeFixture(JSON.parse(existing)),
+        catch: (error) => error
+      }).pipe(Effect.orDie)
+    })
+    const state = yield* Ref.make(initialState(yield* read))
     const scope = yield* Effect.scope
     const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
     const live = yield* Effect.cached(
@@ -544,9 +549,6 @@ export const record = <E, R>(
         Effect.orDie
       )
     )
-    const lock = yield* Semaphore.make(1)
-    const slash = path.lastIndexOf("/")
-    const directory = slash > 0 ? path.slice(0, slash) : undefined
     const save = (call: RecordedCall) => {
       const rule = credentialIn(call)
       if (rule !== undefined) {
@@ -554,17 +556,11 @@ export const record = <E, R>(
           new CredentialInRecording({ rule, message: `the model call holds a credential (${rule}); it was not recorded` })
         )
       }
-      return lock.withPermits(1)(Effect.gen(function*() {
-        const current = yield* Ref.updateAndGet(state, (current) => ({
+      return appendCall(fs, path, read, call, Ref.update(state, (current) => ({
           calls: [...current.calls, call],
           keys: [...current.keys, recordedKey(call, current.calls.length)],
           used: [...current.used, true]
-        }))
-        if (directory !== undefined) yield* fs.makeDirectory(directory, { recursive: true })
-        const temporary = `${path}.${Date.now()}.tmp`
-        yield* fs.writeFileString(temporary, `${JSON.stringify({ calls: current.calls }, null, 2)}\n`)
-        yield* fs.rename(temporary, path)
-      })).pipe(Effect.orDie)
+        })))
     }
     const miss: Miss = {
       generateText: (request) =>
@@ -1130,11 +1126,30 @@ interface DecisionTape {
   readonly used: Array<boolean>
 }
 
-const decisionKey = (call: RecordedDecision): DecisionKey => ({
-  state: canonical.canonicalJson(plain(call.request.state)),
-  decisions: canonicalOrUndefined(call.request.decisions),
-  images: canonicalOrUndefined(call.request.images)
-})
+// A request's key. `DecisionModel` replaces each image in the state with a
+// reference it draws at random, so the key numbers the references in the
+// order the images came instead: the same images in the same places match.
+const requestKey = (state: unknown, decisions: unknown, images: unknown): DecisionKey => {
+  const listed: ReadonlyArray<{ readonly reference?: unknown; readonly path?: unknown; readonly image?: unknown }> =
+    Array.isArray(images) ? images : []
+  const references = new Map(listed.map(({ reference }, index) => [reference, `~image/${index}`]))
+  const walk = (value: unknown): unknown => {
+    if (typeof value === "string") return references.get(value) ?? value
+    if (Array.isArray(value)) return value.map(walk)
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)]))
+    }
+    return value
+  }
+  return {
+    state: canonical.canonicalJson(plain(walk(plain(state)))),
+    decisions: canonicalOrUndefined(decisions),
+    images: canonicalOrUndefined(Array.isArray(images) ? listed.map(({ path, image }) => ({ path, image })) : images)
+  }
+}
+
+const decisionKey = (call: RecordedDecision): DecisionKey =>
+  requestKey(call.request.state, call.request.decisions, call.request.images)
 
 const decisionTape = (fixture: DecisionFixture): DecisionTape => ({
   calls: [...fixture.calls],
@@ -1147,9 +1162,7 @@ type DecisionMiss = (options: DecisionModel.ProviderOptions) => Effect.Effect<De
 // The provider half of a decision double: answers from the tape, or asks `miss`.
 const replayDecide = (tape: DecisionTape, miss: DecisionMiss) => (options: DecisionModel.ProviderOptions) =>
   Effect.suspend(() => {
-    const state = canonical.canonicalJson(plain(options.state))
-    const asked = canonical.canonicalJson(plain(options.decisions))
-    const images = canonicalOrUndefined(options.images)
+    const { state, decisions: asked, images } = requestKey(options.state, options.decisions, options.images)
     // Claimed in the same synchronous step that finds it.
     const index = tape.keys.findIndex((key, i) =>
       !tape.used[i] && key.state === state &&
@@ -1242,12 +1255,14 @@ export const recordDecisions = <E, R>(
     DecisionModel.DecisionModel,
     Effect.gen(function*() {
       const fs = yield* FileSystem.FileSystem
-      const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
-      const fixture = existing === undefined ? { calls: [] } : yield* Effect.try({
-        try: () => decodeDecisionFixture(JSON.parse(existing)),
-        catch: (error) => error
-      }).pipe(Effect.orDie)
-      const tape = decisionTape(fixture)
+      const read = Effect.gen(function*() {
+        const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
+        return existing === undefined ? { calls: [] } : yield* Effect.try({
+          try: () => decodeDecisionFixture(JSON.parse(existing)),
+          catch: (error) => error
+        }).pipe(Effect.orDie)
+      })
+      const tape = decisionTape(yield* read)
       const scope = yield* Effect.scope
       const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
       const live = yield* Effect.cached(
@@ -1257,12 +1272,13 @@ export const recordDecisions = <E, R>(
           Effect.orDie
         )
       )
-      const save = appender(fs, path, tape)
+      const save = appender(fs, path, tape, read)
       const miss: DecisionMiss = (request) =>
         Effect.gen(function*() {
           const model = yield* live
           const definition = Decision.make({ input: Schema.Json, decisions: request.decisions as never })
-          const settled = yield* model.decideSettled(definition, { input: request.state }).pipe(
+          const input = withImages(request.state, request.images)
+          const settled = yield* model.decideSettled(definition, { input }).pipe(
             Effect.tapError((error) =>
               refusedByKernel(error) ? Effect.void : save({ request: decisionRequest(request), failure: encodeFailure(error) })
             )
@@ -1281,29 +1297,86 @@ export const recordDecisions = <E, R>(
     })
   )
 
-// Appends a call to the tape, claimed, and rewrites the file through a
-// temporary file and a rename. A call holding a credential dies unwritten.
-const appender = (fs: FileSystem.FileSystem, path: string, tape: DecisionTape) => {
-  const lock = Semaphore.makeUnsafe(1)
+// The miss's input: the provider state with each image reference put back
+// as the encoded `Decision.Image` it stood for, so the live model is shown
+// the images the recording keys the call by.
+const withImages = (state: Schema.Json, images: DecisionModel.ProviderOptions["images"]): Schema.Json => {
+  if (images === undefined || images.length === 0) return state
+  const byReference = new Map<string, Schema.Json>(images.map(({ reference, image }) => {
+    const encoded: Schema.Json = typeof image.data === "string"
+      ? { mediaType: image.mediaType, base64: image.data }
+      : { mediaType: image.mediaType, url: image.data.href }
+    return [reference, { [Decision.ImageKey]: encoded }]
+  }))
+  const walk = (value: Schema.Json): Schema.Json => {
+    if (typeof value === "string") return byReference.get(value) ?? value
+    if (Array.isArray(value)) return value.map(walk)
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)]))
+    }
+    return value
+  }
+  return walk(state)
+}
+
+// One lock per fixture path, shared by every recorder in this process, so
+// two recorders on one file never write over each other's calls.
+const fixtureLocks = new Map<string, Semaphore.Semaphore>()
+const fixtureLock = (path: string): Semaphore.Semaphore => {
+  let lock = fixtureLocks.get(path)
+  if (lock === undefined) {
+    lock = Semaphore.makeUnsafe(1)
+    fixtureLocks.set(path, lock)
+  }
+  return lock
+}
+
+// Appends a call to the recording at `path`, under the path's lock: it
+// rereads the file, writes the calls it holds and this one to a temporary
+// file of its own, and renames that over the file, so a crash leaves the old
+// recording or the new one. Only then does `commit` add the call to the
+// caller's tape, so a call whose write failed is never written by a later one.
+const appendCall = <Call>(
+  fs: FileSystem.FileSystem,
+  path: string,
+  read: Effect.Effect<{ readonly calls: ReadonlyArray<Call> }, PlatformError>,
+  call: Call,
+  commit: Effect.Effect<void>
+): Effect.Effect<void> => {
   const slash = path.lastIndexOf("/")
   const directory = slash > 0 ? path.slice(0, slash) : undefined
-  return (call: RecordedDecision): Effect.Effect<void> => {
-    const rule = credentialInText([JSON.stringify(call)])
-    if (rule !== undefined) {
-      return Effect.die(
-        new CredentialInRecording({ rule, message: `the decision call holds a credential (${rule}); it was not recorded` })
-      )
-    }
-    return lock.withPermits(1)(Effect.gen(function*() {
-      tape.calls.push(call)
-      tape.keys.push(decisionKey(call))
-      tape.used.push(true)
-      if (directory !== undefined) yield* fs.makeDirectory(directory, { recursive: true })
-      const temporary = `${path}.${Date.now()}.tmp`
-      yield* fs.writeFileString(temporary, `${JSON.stringify({ calls: tape.calls }, null, 2)}\n`)
-      yield* fs.rename(temporary, path)
-    })).pipe(Effect.orDie)
+  return fixtureLock(path).withPermits(1)(Effect.gen(function*() {
+    const current = yield* read
+    if (directory !== undefined) yield* fs.makeDirectory(directory, { recursive: true })
+    const temporary = `${path}.${globalThis.crypto.randomUUID()}.tmp`
+    const contents = `${JSON.stringify({ calls: [...current.calls, call] }, null, 2)}\n`
+    yield* fs.writeFileString(temporary, contents).pipe(
+      Effect.andThen(fs.rename(temporary, path)),
+      Effect.onError(() => Effect.ignore(fs.remove(temporary, { force: true })))
+    )
+    yield* commit
+  })).pipe(Effect.orDie)
+}
+
+// A decision call's append: a call holding a credential dies unwritten.
+const appender = (
+  fs: FileSystem.FileSystem,
+  path: string,
+  tape: DecisionTape,
+  read: Effect.Effect<DecisionFixture, PlatformError>
+) =>
+(call: RecordedDecision): Effect.Effect<void> => {
+  const rule = credentialInText([JSON.stringify(call)])
+  if (rule !== undefined) {
+    return Effect.die(
+      new CredentialInRecording({ rule, message: `the decision call holds a credential (${rule}); it was not recorded` })
+    )
   }
+  return appendCall(fs, path, read, call, Effect.sync(() => {
+    tape.calls.push(call)
+    tape.keys.push(decisionKey(call))
+    tape.used.push(true)
+  }))
 }
 
 // -----------------------------------------------------------------------------
