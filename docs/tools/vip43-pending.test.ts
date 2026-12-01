@@ -1,4 +1,4 @@
-// Pending witnesses for VIP-43. The compiler implements `theorem`, the proof audit and `vibe.proofDir` since 2026-11-25 and rules 4312 and 4313 since 2026-11-30; the stock-TypeScript projection is not implemented; each sentence below stays pending until a case cites it,
+// Pending witnesses for VIP-43. The compiler implements `theorem`, the proof audit and `vibe.proofDir` since 2026-11-25, and `vibelang prove` checks rules 4312 and 4313 since 2026-11-30; the stock-TypeScript projection is not implemented; each sentence below stays pending until a case cites it,
 // and its reason field keeps the wording of the review that listed it.
 // The few sentences marked as reworded come from the same review and change no compiler behavior; each stays pending until a case cites it.
 import { test } from "bun:test"

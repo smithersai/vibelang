@@ -182,3 +182,5 @@ A module that fails the audit is not proved, whatever Dafny verified: a hand-wri
 | `EK4317` | LemmaScript rejected the generated file, or the audit found a lost obligation or a different classification |
 | `EK4318` | a hand-written `P.dfy` changes a generated line or adds an assumption |
 | `EK4319` | `--strict` and a trusted function from a `.ts` file |
+
+`vibe` and the editor report `EK4302` to `EK4311` and `EK4314`. `vibelang prove` reports the rest: `EK4312` and `EK4313` before it proves anything, so code a proof reaches still compiles and fails only that command.
