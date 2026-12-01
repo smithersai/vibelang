@@ -1,6 +1,6 @@
 # VIP-79: `defer` Scoped Finalizers in `effect` Code
 
-**Status:** open — proposed by Will, 2026-11-28 (pending acceptance).
+**Status:** accepted by Will, 2026-11-30. Will: "I accept 76 to 81". *(Previously open, 2026-11-28.)*
 
 ## Will's words
 
