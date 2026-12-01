@@ -224,8 +224,18 @@ const check = async (input: Scenario) => {
       }
       // Nothing but this directory's earlier calls and its own recorders' calls.
       assert.equal(written.length, input.directories[i]!.prior + attempted.filter((prompt) => count(prompt) === 1).length, "a call from elsewhere")
-      // No lock, draft or temporary file stays behind.
-      assert.deepEqual(readdirSync(directory).filter((name) => name !== "calls.json"), [])
+      // No lock, draft or temporary file stays behind. A dead holder's lock
+      // is broken only by a recorder that takes the lock, so when every call
+      // here was interrupted, maybe before it got that far, the leftover may
+      // still be there, exactly as it was left.
+      const left = readdirSync(directory).filter((name) => name !== "calls.json")
+      const untaken = leftover === "dead" && mine.every((outcome) => outcome.result === "interrupted")
+      if (untaken && left.length > 0) {
+        assert.deepEqual(left, ["calls.json.lock"])
+        assert.equal(readFileSync(`${fixtures[i]!}.lock`, "utf8"), before[i]!["calls.json.lock"], "the dead holder's lock was changed")
+      } else {
+        assert.deepEqual(left, [])
+      }
     }
     // Nothing was written outside the fixture directories.
     assert.deepEqual(readdirSync(root).sort(), directories.flatMap((_, i) => [`d${i}`, `d${i}-link`]).sort())
