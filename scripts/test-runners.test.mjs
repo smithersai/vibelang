@@ -79,6 +79,8 @@ const runs = [
   ["site/scripts/proposal-markdown.test.mjs", "site/package.json", "scripts/proposal-markdown.test.mjs"],
   ["site/scripts/sync-spec-docs.test.mjs", "root-test-shards.ts", "site/scripts/sync-spec-docs.test.mjs"],
   ["site/scripts/sync-user-docs.test.mjs", "root-test-shards.ts", "site/scripts/sync-user-docs.test.mjs"],
+  ["site/scripts/languages-docs.test.mjs", "root-test-shards.ts", "site/scripts/languages-docs.test.mjs"],
+  ["site/scripts/languages-markdown.test.mjs", "site/package.json", "scripts/languages-markdown.test.mjs"],
   [".smithers/flows/effect-bump/test/*.test.mjs", "root-test-shards.ts", ".smithers/flows/effect-bump/test/*.test.mjs"],
   [".smithers/flows/effect-bump/test/*.test.ts", "root-test-shards.ts", ".smithers/flows/effect-bump/test/*.test.ts"],
   ["docs/tools/*.test.*", "root-test-shards.ts", "docs/tools/*.test.*"],

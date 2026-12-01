@@ -1,0 +1,182 @@
+{
+  "id": "grammars",
+  "features": [
+    1,
+    11
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-grammar/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-grammar/scripts/grammar-venv.sh",
+      "exit": 0
+    },
+    {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/scripts/grammar-differential.py",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter generate",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter build -o <tmp>/parser.so .",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name tweet_fixture packages/lang-cli/test/fixtures/tweet/examples/launch-thread.tweet",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name tweet_fixture packages/lang-cli/test/fixtures/tweet/examples/shower-thought.tweet",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name tweet_fixture packages/lang-cli/test/fixtures/tweet/examples/with-main.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vscode-textmate tokenizeLine over the three examples (in this script)",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs --json",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 6,
+    "pass": 26,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-grammar": 37058
+  },
+  "artifacts": [
+    "artifacts/lang-kit/grammars/differential.json",
+    "artifacts/lang-kit/grammars/tweet.lark",
+    "artifacts/lang-kit/grammars/tweet.lark.manifest.json",
+    "artifacts/lang-kit/grammars/tree-sitter-parse.tweet.txt",
+    "artifacts/lang-kit/grammars/textmate-tokens.json",
+    "artifacts/lang-kit/grammars/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "deferred: reconcile-1"
+  },
+  "featureStatus": [
+    {
+      "feature": 11,
+      "status": "full",
+      "reduced": [
+        "exact required/at-most-once groups only for forms with at most 6 non-repeat fields (the tweet form is listed in the manifest)",
+        "islands and foreign bodies are opaque balanced text",
+        "no decoding against a model tokenizer",
+        "the eth slice's grammar and differential inputs are produced by reconcile-1"
+      ]
+    },
+    {
+      "feature": 1,
+      "status": "full",
+      "reduced": [
+        "tree-sitter and TextMate checked with the tree-sitter CLI and vscode-textmate, not in an editor",
+        "a form keyword at a line start inside a host function body is parsed as a form by tree-sitter (stated in grammar.js)"
+      ]
+    }
+  ],
+  "differential": {
+    "grammars": [
+      {
+        "label": "forms",
+        "inputs": 281,
+        "accept": 123,
+        "reject": 158,
+        "disagreements": 0
+      },
+      {
+        "label": "form:voice",
+        "inputs": 90,
+        "accept": 47,
+        "reject": 43,
+        "disagreements": 0
+      },
+      {
+        "label": "forms+scope",
+        "inputs": 17,
+        "accept": 3,
+        "reject": 14,
+        "disagreements": 0
+      }
+    ],
+    "larkVersion": "1.3.1",
+    "llguidanceVersion": "1.3.0",
+    "grammarSha256": "237604db2ad01e158974af86c42c42edd1c451fdc32cfd5d919037613d8a1a21",
+    "grammarBytes": 5090,
+    "exact": [
+      "voice",
+      "thought",
+      "rubric",
+      "schedule"
+    ]
+  },
+  "contractChanges": [
+    {
+      "path": "packages/lang-syntax/src/scan.mjs",
+      "change": "In before(), stop the backward scan at index 0: when the walk reaches a line break at index 0, `t.lastIndexOf(\"\\n\", j - 1)` with j - 1 = -1 finds that same line break, so j is reset to 1 and the loop never ends. Use `j > 0 ? t.lastIndexOf(\"\\n\", j - 1) + 1 : 0`.",
+      "why": "parse(language, \"\\n/x/\\n\") and runs(\"\\n/re/\\n\") never return (found by the grammar differential; kitVerdict classifies host text over the whole source and the byte mutants skip sources that start with a line break to stay clear of it). A source file that starts with a blank line followed by a regex-position slash hangs every kit command.",
+      "blocking": false
+    },
+    {
+      "path": "design 4.1 source budgets (lang-grammar)",
+      "change": "lang-grammar measures 37058 bytes against a 22,000-byte budget: lark.mjs, tree-sitter.mjs, textmate.mjs and ext.mjs as budgeted plus verdict.mjs (kitVerdict), shape.mjs (shared form analysis) and scripts/grammar-inputs.mjs (the differential's node half), which the budget did not list. Static terminals, manifest texts and fixed tree-sitter rules are already JSON.",
+      "why": "Recorded as design 4.1 asks; the package is under the 40,000-byte limit.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-grammar/index.d.mts, src/ext.d.mts",
+      "change": "Additive exports: kitVerdict and reservedWords from vibelang-lang-grammar, readScope from vibelang-lang-grammar/ext. No foundation signature changed.",
+      "why": "The differential's kit verdict and the CLI's --scope reader are reusable by mcp (the `grammar` tool) and reconcile-1.",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [],
+  "notRun": [
+    {
+      "check": "lang-kit-grammar smthrs target",
+      "reason": "smthrs is not installed on this machine (design 16); the suite it runs (packages/lang-grammar/test/run.sh) ran above"
+    },
+    {
+      "check": "the eth slice's Lark grammar, manifest and tree-sitter parse as proof artifacts",
+      "reason": "deferred to reconcile-1 (design 15.2 rule 7): the kit parser reads islands only after code-forms lands in the same wave"
+    },
+    {
+      "check": "VS Code, Zed and nvim rendering of the TextMate and tree-sitter grammars",
+      "reason": "no editor is installed here; vscode-textmate and the tree-sitter CLI were used instead"
+    },
+    {
+      "check": "decoding against a model tokenizer",
+      "reason": "llguidance ran with its byte tokenizer only; no model or tokenizer file is used"
+    }
+  ],
+  "codeForms": "specified, verified by reconcile-1",
+  "problems": []
+}

@@ -903,5 +903,9 @@ export const sidebar = [
   {
     "text": "Proposals",
     "link": "/proposals"
+  },
+  {
+    "text": "Languages",
+    "link": "/languages"
   }
 ] satisfies Config['sidebar']

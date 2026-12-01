@@ -1,0 +1,2413 @@
+{
+  "test": "packages/lang-ontology/test/ontology-differential.test.mjs",
+  "method": "fast-check samples (fixed seed) of tweet-fixture and shopops programs; static verdicts from checkOntology; run-time verdicts from evaluateRules on the exported values of the lowered programs, compiled by vibelang 0.0.15 and imported under vibelang/register",
+  "seed": 20261201,
+  "programs": {
+    "tweet": 48,
+    "shopops": 48
+  },
+  "rows": 336,
+  "decided": 318,
+  "unknown": 18,
+  "staticVerdicts": {
+    "True": 163,
+    "False": 155,
+    "Unknown": 18
+  },
+  "unknownAtRunTime": {
+    "True": 18,
+    "False": 0
+  },
+  "disagreements": 0,
+  "byRule": {
+    "FitsFormat": {
+      "True": 36,
+      "False": 12,
+      "Unknown": 0
+    },
+    "publish/TW2201": {
+      "True": 3,
+      "False": 27,
+      "Unknown": 18
+    },
+    "publish/TW2202": {
+      "True": 28,
+      "False": 20,
+      "Unknown": 0
+    },
+    "publish/TW2203": {
+      "True": 24,
+      "False": 24,
+      "Unknown": 0
+    },
+    "PositiveTotal": {
+      "True": 27,
+      "False": 21,
+      "Unknown": 0
+    },
+    "refund/SO2101": {
+      "True": 22,
+      "False": 26,
+      "Unknown": 0
+    },
+    "refund/SO2102": {
+      "True": 23,
+      "False": 25,
+      "Unknown": 0
+    }
+  },
+  "entries": [
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P0",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S0",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S0",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S0",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P1",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S1",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S1",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S1",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P2",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S2",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S2",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S2",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P3",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S3",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S3",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S3",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P4",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S4",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S4",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S4",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P5",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S5",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S5",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S5",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P6",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S6",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S6",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S6",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P7",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S7",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S7",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S7",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P8",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S8",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S8",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S8",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P9",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S9",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S9",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S9",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P10",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S10",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S10",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S10",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-0.tweet#P11",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-0.tweet#S11",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-0.tweet#S11",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-0.tweet#S11",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P12",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S12",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S12",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S12",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P13",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S13",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S13",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S13",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P14",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S14",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S14",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S14",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P15",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S15",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S15",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S15",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P16",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S16",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S16",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S16",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P17",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S17",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S17",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S17",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P18",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S18",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S18",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S18",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P19",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S19",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S19",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S19",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P20",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S20",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S20",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S20",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P21",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S21",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S21",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S21",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P22",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S22",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S22",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S22",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-1.tweet#P23",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-1.tweet#S23",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-1.tweet#S23",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-1.tweet#S23",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P24",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S24",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S24",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S24",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P25",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S25",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S25",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S25",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P26",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S26",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S26",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S26",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P27",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S27",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S27",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S27",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P28",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S28",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S28",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S28",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P29",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S29",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S29",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S29",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P30",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S30",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S30",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S30",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P31",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S31",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S31",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S31",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P32",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S32",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S32",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S32",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P33",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S33",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S33",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S33",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P34",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S34",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S34",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S34",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-2.tweet#P35",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-2.tweet#S35",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-2.tweet#S35",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-2.tweet#S35",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P36",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S36",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S36",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S36",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P37",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S37",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S37",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S37",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P38",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S38",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S38",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S38",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P39",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S39",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S39",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S39",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P40",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S40",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S40",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S40",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P41",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S41",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S41",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S41",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P42",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S42",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S42",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S42",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P43",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S43",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S43",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S43",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P44",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S44",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S44",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S44",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P45",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S45",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S45",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S45",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P46",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S46",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S46",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S46",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "FitsFormat",
+      "instance": "sampled-3.tweet#P47",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2201",
+      "instance": "sampled-3.tweet#S47",
+      "static": "Unknown",
+      "runtime": "True"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2202",
+      "instance": "sampled-3.tweet#S47",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "tweet",
+      "rule": "publish/TW2203",
+      "instance": "sampled-3.tweet#S47",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O0",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F0",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F0",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O1",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F1",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F1",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O2",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F2",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F2",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O3",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F3",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F3",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O4",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F4",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F4",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O5",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F5",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F5",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O6",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F6",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F6",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O7",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F7",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F7",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O8",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F8",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F8",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O9",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F9",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F9",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O10",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F10",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F10",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-0.ops#O11",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-0.ops#F11",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-0.ops#F11",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O12",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F12",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F12",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O13",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F13",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F13",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O14",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F14",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F14",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O15",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F15",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F15",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O16",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F16",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F16",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O17",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F17",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F17",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O18",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F18",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F18",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O19",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F19",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F19",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O20",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F20",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F20",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O21",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F21",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F21",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O22",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F22",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F22",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-1.ops#O23",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-1.ops#F23",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-1.ops#F23",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O24",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F24",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F24",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O25",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F25",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F25",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O26",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F26",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F26",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O27",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F27",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F27",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O28",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F28",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F28",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O29",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F29",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F29",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O30",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F30",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F30",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O31",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F31",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F31",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O32",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F32",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F32",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O33",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F33",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F33",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O34",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F34",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F34",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-2.ops#O35",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-2.ops#F35",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-2.ops#F35",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O36",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F36",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F36",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O37",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F37",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F37",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O38",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F38",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F38",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O39",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F39",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F39",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O40",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F40",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F40",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O41",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F41",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F41",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O42",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F42",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F42",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O43",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F43",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F43",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O44",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F44",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F44",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O45",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F45",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F45",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O46",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F46",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F46",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "PositiveTotal",
+      "instance": "sampled-3.ops#O47",
+      "static": "True",
+      "runtime": "True"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2101",
+      "instance": "sampled-3.ops#F47",
+      "static": "False",
+      "runtime": "False"
+    },
+    {
+      "language": "shopops",
+      "rule": "refund/SO2102",
+      "instance": "sampled-3.ops#F47",
+      "static": "True",
+      "runtime": "True"
+    }
+  ]
+}

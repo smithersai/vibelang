@@ -1,0 +1,72 @@
+$ vibe-lang explain LK0101
+LK0101: Unknown statement key
+
+A statement in a form body starts with a key the form does not have. The message lists the valid keys. Keys may be several words (`sounds like`).
+
+Bad:
+  voice Will {
+    colour "red"
+  }
+
+Good:
+  voice Will {
+    about "Builds compilers."
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/tweet explain TW2201
+TW2201: Publish is allowed only when the rubric caps `slop`.
+
+Rule publish/TW2201 on Scheduled. A scheduled post publishes unattended, so the slop gate is the last check.
+
+Rule:
+  {
+    "at": "spec",
+    "require": {
+      "path": "spec.rubric.gates",
+      "some": {
+        "all": [
+          {
+            "path": "dimension",
+            "equals": "slop"
+          },
+          {
+            "path": "op",
+            "equals": "<="
+          }
+        ]
+      }
+    }
+  }
+[exit 0]
+
+$ vibe-lang explain EK4402
+EK4402: A value import of a Node builtin, with or without `node:` (`node:fs`, `fs`), a string-literal `import(…)` of one, or...
+
+interim warning inside formerly accepted boundary callbacks; error otherwise: a value import of a Node builtin, with or without `node:` (`node:fs`, `fs`), a string-literal `import(…)` of one, or a statically named value that reaches the platform: a global declared by `lib.dom`, `lib.webworker`, `lib.scripthost` or `@types/node` and not by `lib.es*` or `lib.decorators*`, minus the allowlist, or a banned member of an allowlisted global, in a `.vibe` file Category variants: `error`, `warning`. A legacy hatch callback warns while the preserving platform migration remains incomplete; other platform uses keep their errors. `EK4402` is an error code that sometimes prints as a warning, so `vibe.severities` can't configure it (`EK3006`).
+
+VIP: 33. Chapter: Services (docs/design/src/005-services.md#the-platform-standard-library).
+[exit 0]
+
+$ vibe-lang explain TS2322
+TS2322: Type '{0}' is not assignable to type '{1}'.
+
+TypeScript error. TypeScript publishes only this message template, no longer text.
+[exit 0]
+
+$ vibe-lang explain TS2552
+TS2552: Cannot find name '{0}'. Did you mean '{1}'?
+
+TypeScript error. TypeScript publishes only this message template, no longer text.
+[exit 0]
+
+$ vibe-lang explain TS2741
+TS2741: Property '{0}' is missing in type '{1}' but required in type '{2}'.
+
+TypeScript error. TypeScript publishes only this message template, no longer text.
+[exit 0]
+
+$ vibe-lang explain TS999999
+Unknown compiler code TS999999.
+[exit 2]
+

@@ -25,6 +25,7 @@ export interface ContractDef {
   readonly language: string
   readonly abi: ReadonlyArray<unknown>
   readonly bytecode?: string
+  readonly deployedBytecode?: string
 }
 
 interface Members<A> {

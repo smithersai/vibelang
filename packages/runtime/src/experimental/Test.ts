@@ -55,6 +55,7 @@ import * as engineConformance from "./internal/engineConformance.js"
 import * as fixtureLock from "./internal/fixtureLock.js"
 import * as hostConformance from "./internal/hostConformance.js"
 import { refusedByKernel } from "./internal/kernelRefusal.js"
+import * as recording from "./internal/recording.js"
 import * as testHost from "./internal/testHost.js"
 
 /**
@@ -415,27 +416,6 @@ export class CredentialInRecording extends Data.TaggedError("CredentialInRecordi
   readonly message: string
 }> {}
 
-// The token-shaped rules of a journal redactor: each matches a credential by
-// its own shape, not by a field name, so an ordinary schema field named
-// `token` or `maxTokens` never matches.
-const credentialRules: ReadonlyArray<{ readonly id: string; readonly pattern: RegExp }> = [
-  {
-    id: "private-key-block",
-    pattern: /-----BEGIN[^-]*PRIVATE KEY(?: BLOCK)?-----/
-  },
-  {
-    id: "jwt",
-    pattern:
-      /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-])([A-Za-z0-9_-]*?)\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/
-  },
-  { id: "api-key", pattern: /(?<![A-Za-z0-9])(?:sk|pk)[-_][A-Za-z0-9][A-Za-z0-9_-]{7,}/ },
-  { id: "github-token", pattern: /\bgh[pousr]_[A-Za-z0-9]{20,}(?![A-Za-z0-9])/ },
-  { id: "github-fine-grained-token", pattern: /\bgithub_pat_[A-Za-z0-9_]{20,}(?![A-Za-z0-9_])/ },
-  { id: "aws-access-key", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
-  { id: "slack-token", pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])/ },
-  { id: "google-api-key", pattern: /\bAIza[0-9A-Za-z_-]{35,}(?![0-9A-Za-z_-])/ }
-]
-
 // A provider streams a few characters per delta, so a credential the model
 // emitted is split across parts. Each streamed text is joined in order and
 // scanned beside the serialized call.
@@ -450,8 +430,8 @@ const streamedTexts = (parts: ReadonlyArray<{ readonly type: string; readonly [k
   return [...joined.values()]
 }
 
-const credentialInText = (texts: ReadonlyArray<string>): string | undefined =>
-  credentialRules.find((rule) => texts.some((text) => rule.pattern.test(text)))?.id
+// The rules are internal/recording.ts's, shared with the service recordings.
+const credentialInText = recording.credentialIn
 
 const credentialIn = (call: RecordedCall): string | undefined =>
   credentialInText([JSON.stringify(call), ...streamedTexts(call.stream ?? [])])
@@ -1896,3 +1876,590 @@ export const modelServer = (options: ModelServerOptions): Layer.Layer<never, nev
       disableListenLog: true
     })
   }))
+
+// -----------------------------------------------------------------------------
+// Typed services
+// -----------------------------------------------------------------------------
+
+/**
+ * One recorded call of a typed service method, as a service recording
+ * stores it.
+ *
+ * - `step` is `${service}.${method}@${digest}/${occurrence}`: the digest is
+ *   the first 16 hex characters of the SHA-256 of the request's canonical
+ *   JSON, and the occurrence counts calls with the same request from 1.
+ * - `service` is the service's key; `method` the method's name.
+ * - `request` is the encoded argument tuple.
+ * - `exit` is the encoded success value or typed failure. A defect or an
+ *   interruption is never recorded.
+ *
+ * @category models
+ * @since 0.0.16
+ */
+export interface ServiceStep {
+  readonly step: string
+  readonly service: string
+  readonly method: string
+  readonly request: ReadonlyArray<unknown>
+  readonly exit: { readonly _tag: "Success"; readonly value: unknown } | { readonly _tag: "Failure"; readonly error: unknown }
+}
+
+/**
+ * A recording of typed service calls: a JSON value, usually a file imported
+ * with `with { type: "json" }`. One file may hold the steps of several
+ * services, in recording order.
+ *
+ * @category models
+ * @since 0.0.16
+ */
+export interface ServiceFixture {
+  readonly format: "service/1"
+  readonly steps: ReadonlyArray<ServiceStep>
+}
+
+/**
+ * Codecs per method: the argument tuple, the success value and the typed
+ * failure, each encoded with its Schema's JSON codec. A method without a
+ * codec is stored as JSON with tagged BigInt, and its typed failure as its
+ * own enumerable fields plus `_tag`, which replays as a plain object that
+ * `Effect.catchTag` still matches.
+ *
+ * @category models
+ * @since 0.0.16
+ */
+export type ServiceSchema<S> = {
+  readonly [K in keyof S]?: { readonly args?: Schema.Top; readonly success?: Schema.Top; readonly failure?: Schema.Top }
+}
+
+/**
+ * A service call no unclaimed step records. It is a defect: replay never
+ * reaches the real service. `nearest` is the recorded step of the same
+ * service and method whose request differs at the fewest JSON paths.
+ *
+ * @category errors
+ * @since 0.0.16
+ */
+export class UnrecordedServiceCall extends Data.TaggedError("UnrecordedServiceCall")<{
+  readonly step: string
+  readonly request: ReadonlyArray<unknown>
+  readonly nearest?: { readonly step: string; readonly differs: ReadonlyArray<string> }
+  readonly message: string
+}> {}
+
+/**
+ * A value a service recording cannot encode: an argument, a result or a
+ * typed failure with no JSON form and no codec that gives it one. A recorded
+ * or replayed call dies with it and nothing is written;
+ * {@link encodeServiceCall} fails with it.
+ *
+ * @category errors
+ * @since 0.0.16
+ */
+export class NotSerializable extends Data.TaggedError("NotSerializable")<{
+  readonly service: string
+  readonly method: string
+  readonly step?: string
+  readonly path: string
+  readonly reason: string
+  readonly message: string
+}> {}
+
+/**
+ * The journal every recorded or replayed service of one fixture shares: one
+ * file, one lock and one step list.
+ *
+ * @category services
+ * @since 0.0.16
+ */
+export class ServiceJournal extends /* @__PURE__ */ Context.Service<ServiceJournal, {
+  readonly unconsumed: Effect.Effect<ReadonlyArray<ServiceStep>>
+}>()("vibelang/experimental/Test/ServiceJournal") {}
+
+interface MethodCodecs {
+  readonly args?: Schema.Top | undefined
+  readonly success?: Schema.Top | undefined
+  readonly failure?: Schema.Top | undefined
+}
+
+type Codecs = Readonly<Record<string, MethodCodecs | undefined>> | undefined
+
+interface JournalState {
+  readonly steps: ReadonlyArray<ServiceStep>
+  /** The canonical JSON of each step's request. */
+  readonly texts: ReadonlyArray<string>
+  readonly used: ReadonlyArray<boolean>
+}
+
+interface JournalInternals {
+  readonly state: Ref.Ref<JournalState>
+  readonly append: (make: (current: JournalState) => ServiceStep) => Effect.Effect<ServiceStep>
+}
+
+const journals = new WeakMap<object, JournalInternals>()
+
+const ServiceStepSchema = Schema.Struct({
+  step: Schema.String,
+  service: Schema.String,
+  method: Schema.String,
+  request: Schema.Array(Json),
+  exit: Schema.Union([
+    Schema.Struct({ _tag: Schema.Literal("Success"), value: Schema.optional(Json) }),
+    Schema.Struct({ _tag: Schema.Literal("Failure"), error: Schema.optional(Json) })
+  ])
+})
+
+const ServiceFixtureSchema = Schema.Struct({ format: Schema.Literal("service/1"), steps: Schema.Array(ServiceStepSchema) })
+
+// The recorded steps are kept as they were read, so a rewrite keeps them
+// byte for byte.
+const readServiceFixture = (value: unknown, where: string): Effect.Effect<JournalState, InvalidFixture> =>
+  Effect.suspend(() => {
+    const decoded = Schema.decodeUnknownExit(ServiceFixtureSchema)(value)
+    if (decoded._tag === "Failure") {
+      return Effect.fail(new InvalidFixture({ message: `${where} is not a service recording: ${String(decoded.cause)}` }))
+    }
+    const steps = (value as ServiceFixture).steps
+    const texts: Array<string> = []
+    for (const [index, step] of steps.entries()) {
+      try {
+        texts.push(canonical.canonicalJson(step.request))
+      } catch (error) {
+        return Effect.fail(new InvalidFixture({ message: `${where}: steps[${index}].request is not JSON: ${String(error)}` }))
+      }
+    }
+    return Effect.succeed({ steps, texts, used: steps.map(() => false) })
+  })
+
+const renderSteps = (steps: ReadonlyArray<ServiceStep>): string =>
+  `${JSON.stringify({ format: "service/1", steps }, null, 2)}\n`
+
+const makeJournal = (initial: JournalState, writer: recording.JournalWriter | undefined) =>
+  Effect.gen(function*() {
+    const state = yield* Ref.make(initial)
+    // A read-only journal still serializes its appends; it keeps them in memory.
+    const locked = writer?.locked ?? (yield* Effect.map(Semaphore.make(1), (lock): recording.JournalWriter["locked"] => (body) =>
+      lock.withPermits(1)(body(() => Effect.void))))
+    const append = (make: (current: JournalState) => ServiceStep) =>
+      locked((save) =>
+        Effect.gen(function*() {
+          const current = yield* Ref.get(state)
+          const step = make(current)
+          const next: JournalState = {
+            steps: [...current.steps, step],
+            texts: [...current.texts, canonical.canonicalJson(step.request)],
+            used: [...current.used, true]
+          }
+          yield* save(renderSteps(next.steps))
+          yield* Ref.set(state, next)
+          return step
+        })
+      )
+    const journal = ServiceJournal.of({
+      unconsumed: Effect.map(Ref.get(state), (current) => current.steps.filter((_, i) => !current.used[i]))
+    })
+    journals.set(journal, { state, append })
+    return journal
+  })
+
+/**
+ * A journal over the file at `path`: the steps it holds replay, and a
+ * recorded miss is appended through one `Semaphore(1)` per journal, a
+ * temporary file and a rename, so services recorded in one run share the
+ * file without interleaving and a crash leaves the old file or the new one.
+ * A file that does not exist is an empty recording.
+ *
+ * @category layers
+ * @since 0.0.16
+ */
+export const serviceJournal = (
+  path: string
+): Layer.Layer<ServiceJournal, PlatformError | InvalidFixture, FileSystem.FileSystem> =>
+  Layer.effect(
+    ServiceJournal,
+    Effect.gen(function*() {
+      const fs = yield* FileSystem.FileSystem
+      const text = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
+      let parsed: unknown = { format: "service/1", steps: [] }
+      if (text !== undefined) {
+        try {
+          parsed = JSON.parse(text)
+        } catch (error) {
+          return yield* Effect.fail(new InvalidFixture({ message: `${path} is not JSON: ${String(error)}` }))
+        }
+      }
+      const initial = yield* readServiceFixture(parsed, path)
+      return yield* makeJournal(initial, yield* recording.journalWriter(path))
+    })
+  )
+
+/**
+ * A read-only journal over a fixture value, such as a JSON import. It never
+ * writes: a step a recording adds over it lives in memory only.
+ *
+ * @category layers
+ * @since 0.0.16
+ */
+export const serviceFixture = (fixture: ServiceFixture): Layer.Layer<ServiceJournal, InvalidFixture> =>
+  Layer.effect(ServiceJournal, Effect.flatMap(readServiceFixture(fixture, "the fixture"), (initial) => makeJournal(initial, undefined)))
+
+/**
+ * The steps of the current journal that no call has claimed. A test that
+ * must use its whole recording asserts this is empty.
+ *
+ * @category accessors
+ * @since 0.0.16
+ */
+export const unconsumedSteps: Effect.Effect<ReadonlyArray<ServiceStep>, never, ServiceJournal> = Effect.gen(function*() {
+  const journal = yield* ServiceJournal
+  return yield* journal.unconsumed
+})
+
+const jsonCodec = (schema: Schema.Top) => Schema.toCodecJson(schema) as unknown as Schema.Codec<unknown, unknown>
+
+const firstLine = (text: string) => text.split("\n")[0] ?? text
+
+const encodePart = (value: unknown, path: string, codec: Schema.Top | undefined): Result.Result<unknown, recording.Unencodable> => {
+  const redacted = canonical.findRedacted(value)
+  if (redacted !== undefined) {
+    return Result.fail({ path: path + redacted.slice(1), reason: "a Redacted value never reaches a recording" })
+  }
+  if (codec === undefined) return recording.encodeJsonValue(value, path)
+  const encoded = Schema.encodeUnknownResult(jsonCodec(codec))(canonical.sortCollections(value))
+  if (Result.isFailure(encoded)) return Result.fail({ path, reason: `its codec cannot encode it: ${firstLine(String(encoded.failure))}` })
+  return recording.encodeJsonValue(encoded.success, path)
+}
+
+const decodePart = (value: unknown, codec: Schema.Top | undefined): Result.Result<unknown, string> => {
+  if (codec === undefined) return Result.succeed(recording.decodeJsonValue(value))
+  const decoded = Schema.decodeUnknownResult(jsonCodec(codec))(value)
+  return Result.isFailure(decoded) ? Result.fail(firstLine(String(decoded.failure))) : Result.succeed(decoded.success)
+}
+
+const notSerializable = (service: string, method: string, step: string | undefined, problem: recording.Unencodable) =>
+  new NotSerializable({
+    service,
+    method,
+    ...(step === undefined ? {} : { step }),
+    path: problem.path,
+    reason: problem.reason,
+    message: `${step ?? `${service}.${method}`}: ${problem.path} cannot be recorded: ${problem.reason}`
+  })
+
+interface Described {
+  readonly digest: string
+  readonly request: ReadonlyArray<unknown>
+  readonly text: string
+}
+
+const describeCall = (
+  service: string,
+  method: string,
+  args: ReadonlyArray<unknown>,
+  codecs: MethodCodecs | undefined
+): Effect.Effect<Described, NotSerializable> =>
+  Effect.suspend(() => {
+    const encoded = encodePart(args, "args", codecs?.args)
+    if (Result.isFailure(encoded)) return Effect.fail(notSerializable(service, method, undefined, encoded.failure))
+    if (!Array.isArray(encoded.success)) {
+      return Effect.fail(notSerializable(service, method, undefined, {
+        path: "args",
+        reason: "not a tuple: the args codec must encode the arguments to an array"
+      }))
+    }
+    const request: ReadonlyArray<unknown> = encoded.success
+    const text = canonical.canonicalJson(request)
+    return Effect.map(canonical.sha256(text), (hash) => ({ digest: hash.slice(0, 16), request, text }))
+  })
+
+/**
+ * The encoding of one call as a recording stores it: the encoded argument
+ * tuple and its digest. It fails with {@link NotSerializable} when an
+ * argument has no JSON form, so a caller can check a call before running it.
+ *
+ * @category encoding
+ * @since 0.0.16
+ */
+export const encodeServiceCall = <S>(
+  service: string,
+  method: string,
+  args: ReadonlyArray<unknown>,
+  schema?: ServiceSchema<S>
+): Effect.Effect<{ readonly digest: string; readonly request: ReadonlyArray<unknown> }, NotSerializable> =>
+  Effect.map(
+    describeCall(service, method, args, (schema as Codecs)?.[method]),
+    ({ digest, request }) => ({ digest, request })
+  )
+
+const sameCall = (current: JournalState, service: string, method: string, text: string) =>
+  current.steps.filter((step, i) => step.service === service && step.method === method && current.texts[i] === text).length
+
+const claimStep = (state: Ref.Ref<JournalState>, service: string, method: string, text: string) =>
+  Ref.modify(state, (current): readonly [ServiceStep | undefined, JournalState] => {
+    const index = current.steps.findIndex((step, i) =>
+      !current.used[i] && step.service === service && step.method === method && current.texts[i] === text
+    )
+    if (index < 0) return [undefined, current]
+    return [current.steps[index], { ...current, used: current.used.map((value, i) => value || i === index) }]
+  })
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+const jsonText = (value: unknown) => (value === undefined ? "undefined" : canonical.canonicalJson(value))
+
+// The JSON paths where two encoded requests differ.
+const jsonDiff = (left: unknown, right: unknown, path: string): Array<string> => {
+  if (Array.isArray(left) && Array.isArray(right)) {
+    const out: Array<string> = []
+    for (let index = 0; index < Math.max(left.length, right.length); index++) {
+      out.push(...jsonDiff(left[index], right[index], `${path}[${index}]`))
+    }
+    return out
+  }
+  if (isPlainObject(left) && isPlainObject(right)) {
+    const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()
+    return keys.flatMap((key) =>
+      jsonDiff(left[key], right[key], /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? `${path}.${key}` : `${path}[${JSON.stringify(key)}]`)
+    )
+  }
+  return jsonText(left) === jsonText(right) ? [] : [path]
+}
+
+const unrecordedServiceCall = (current: JournalState, service: string, method: string, described: Described) => {
+  const step = `${service}.${method}@${described.digest}/${sameCall(current, service, method, described.text) + 1}`
+  let nearest: { readonly step: string; readonly differs: ReadonlyArray<string> } | undefined
+  for (const recorded of current.steps) {
+    if (recorded.service !== service || recorded.method !== method) continue
+    const differs = jsonDiff(recorded.request, described.request, "$")
+    if (nearest === undefined || differs.length < nearest.differs.length) nearest = { step: recorded.step, differs }
+  }
+  const paths = nearest === undefined
+    ? ""
+    : nearest.differs.slice(0, 5).join(", ") + (nearest.differs.length > 5 ? ` and ${nearest.differs.length - 5} more` : "")
+  const near = nearest === undefined
+    ? `Nearest: none, no ${service}.${method} step was recorded.`
+    : nearest.differs.length === 0
+    ? `Nearest: ${nearest.step} has this request and was already claimed.`
+    : `Nearest: ${nearest.step} differs at ${paths}.`
+  const request = described.text.length > 200 ? `${described.text.slice(0, 200)}…` : described.text
+  return new UnrecordedServiceCall({
+    step,
+    request: described.request,
+    ...(nearest === undefined ? {} : { nearest }),
+    message: `${step} was never recorded. ${near} Request: ${request}`
+  })
+}
+
+// A typed failure without a codec is stored as its `_tag` and its own
+// enumerable fields.
+const plainFailure = (error: unknown): unknown => {
+  if (typeof error !== "object" || error === null || Array.isArray(error)) return error
+  const tag = (error as { readonly _tag?: unknown })._tag
+  return { ...(tag === undefined ? {} : { _tag: tag }), ...Object.fromEntries(Object.entries(error)) }
+}
+
+const replayStep = (step: ServiceStep, codecs: MethodCodecs | undefined): Effect.Effect<unknown, unknown> => {
+  const exit = step.exit
+  const decoded = exit._tag === "Success" ? decodePart(exit.value, codecs?.success) : decodePart(exit.error, codecs?.failure)
+  if (Result.isFailure(decoded)) {
+    return Effect.die(new InvalidFixture({ message: `${step.step}: the recorded ${exit._tag === "Success" ? "value" : "failure"} does not decode: ${decoded.failure}` }))
+  }
+  return exit._tag === "Success" ? Effect.succeed(decoded.success) : Effect.fail(decoded.success)
+}
+
+type Members = Record<string, unknown>
+
+const callLive = (live: Members, service: string, method: string, args: ReadonlyArray<unknown>): Effect.Effect<unknown, unknown> => {
+  const member = live[method]
+  if (typeof member !== "function") return Effect.die(new TypeError(`${service} has no method ${method}`))
+  const result: unknown = member.apply(live, [...args])
+  return Effect.isEffect(result)
+    ? result as Effect.Effect<unknown, unknown>
+    : Effect.die(new TypeError(`${service}.${method} does not return an Effect, so it cannot be recorded`))
+}
+
+const serviceLayer = <I, S, E, R>(
+  service: Context.Service<I, S>,
+  name: string,
+  codecs: Codecs,
+  live: Layer.Layer<I, E, R> | undefined
+): Layer.Layer<I, never, ServiceJournal | Exclude<R, Scope.Scope>> =>
+  Layer.effect(
+    service,
+    Effect.gen(function*() {
+      const journal = yield* ServiceJournal
+      const internals = journals.get(journal)
+      if (internals === undefined) {
+        return yield* Effect.die(new InvalidFixture({ message: "a ServiceJournal must come from Test.serviceJournal or Test.serviceFixture" }))
+      }
+      let built: Members | undefined
+      let start: Effect.Effect<Members> | undefined
+      if (live !== undefined) {
+        const scope = yield* Effect.scope
+        const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
+        start = yield* Effect.cached(
+          Layer.buildWithScope(live, scope).pipe(
+            Effect.map((context) => Context.get(context, service) as unknown as Members),
+            Effect.tap((members) => Effect.sync(() => void (built = members))),
+            Effect.provideContext(services as Context.Context<R>),
+            Effect.orDie
+          )
+        )
+      }
+      const call = (method: string, args: ReadonlyArray<unknown>, started: Effect.Effect<unknown, unknown> | undefined) =>
+        Effect.gen(function*() {
+          const methodCodecs = codecs?.[method]
+          const described = yield* Effect.orDie(describeCall(name, method, args, methodCodecs))
+          const claimed = yield* claimStep(internals.state, name, method, described.text)
+          if (claimed !== undefined) return yield* replayStep(claimed, methodCodecs)
+          if (start === undefined) {
+            return yield* Effect.die(unrecordedServiceCall(yield* Ref.get(internals.state), name, method, described))
+          }
+          const running = started ?? callLive(yield* start, name, method, args)
+          const exit = yield* Effect.exit(running)
+          if (Exit.isFailure(exit) && (Cause.hasInterrupts(exit.cause) || Cause.hasDies(exit.cause))) {
+            return yield* Effect.failCause(exit.cause)
+          }
+          const failure = Exit.isFailure(exit) ? Cause.findErrorOption(exit.cause) : Option.none()
+          if (Exit.isFailure(exit) && Option.isNone(failure)) return yield* Effect.failCause(exit.cause)
+          const encoded: Result.Result<ServiceStep["exit"], recording.Unencodable> = Exit.isSuccess(exit)
+            ? Result.map(encodePart(exit.value, "success", methodCodecs?.success), (value) => ({ _tag: "Success" as const, value }))
+            : Result.map(
+              encodePart(methodCodecs?.failure === undefined ? plainFailure(Option.getOrUndefined(failure)) : Option.getOrUndefined(failure), "failure", methodCodecs?.failure),
+              (error) => ({ _tag: "Failure" as const, error })
+            )
+          if (Result.isFailure(encoded)) {
+            const pending = `${name}.${method}@${described.digest}/${sameCall(yield* Ref.get(internals.state), name, method, described.text) + 1}`
+            return yield* Effect.die(notSerializable(name, method, pending, encoded.failure))
+          }
+          const body = { service: name, method, request: described.request, exit: encoded.success }
+          const rule = recording.credentialIn([JSON.stringify(body)])
+          if (rule !== undefined) {
+            return yield* Effect.die(new CredentialInRecording({
+              rule,
+              message: `the ${name}.${method} call holds a credential (${rule}); it was not recorded`
+            }))
+          }
+          yield* internals.append((current) => ({
+            step: `${name}.${method}@${described.digest}/${sameCall(current, name, method, described.text) + 1}`,
+            ...body
+          }))
+          return Exit.isSuccess(exit) ? exit.value : yield* Effect.failCause(exit.cause)
+        })
+      // A proxy over the service's members. Before the live service is built,
+      // every member is a method that returns an Effect; after, a member that
+      // is not a function, or a method that returns no Effect, passes through
+      // unrecorded.
+      const known = new Set<string>([
+        ...Object.keys(codecs ?? {}),
+        ...(yield* Ref.get(internals.state)).steps.filter((step) => step.service === name).map((step) => step.method)
+      ])
+      const wrappers = new Map<string, (...args: ReadonlyArray<unknown>) => unknown>()
+      const target: Members = {}
+      const plain = (key: PropertyKey): key is symbol => typeof key !== "string" || key === "then" || key in Object.prototype
+      const proxy = new Proxy(target, {
+        get: (_, key) => {
+          if (plain(key)) return Reflect.get(built ?? target, key)
+          if (built !== undefined && typeof built[key] !== "function") return built[key]
+          let wrapper = wrappers.get(key)
+          if (wrapper === undefined) {
+            wrapper = (...args) => {
+              const members = built
+              if (members === undefined) return call(key, args, undefined)
+              const result: unknown = (members[key] as (...args: Array<unknown>) => unknown).apply(members, [...args])
+              return Effect.isEffect(result) ? call(key, args, result as Effect.Effect<unknown, unknown>) : result
+            }
+            wrappers.set(key, wrapper)
+          }
+          return wrapper
+        },
+        has: (_, key) => typeof key === "string" && (known.has(key) || (built !== undefined && key in built))
+      })
+      return proxy as unknown as S
+    })
+  ) as unknown as Layer.Layer<I, never, ServiceJournal | Exclude<R, Scope.Scope>>
+
+/**
+ * A service that replays the journal's steps and records what they miss. A
+ * call an unclaimed step records answers from it; a call none records goes
+ * to the `live` service, built at the first miss, and its success or typed
+ * failure is appended to the journal before the caller sees it.
+ *
+ * - The call's arguments, result and typed failure are encoded with the
+ *   method's codecs in `schema`, else as JSON with tagged BigInt. A value
+ *   neither encodes dies with {@link NotSerializable} and nothing is written.
+ * - A call that holds a credential dies with {@link CredentialInRecording},
+ *   by the same rules {@link record} applies, and nothing is written.
+ * - A defect or an interruption is never recorded.
+ *
+ * @category layers
+ * @since 0.0.16
+ */
+export const recordService = <I, S, E, R>(
+  service: Context.Service<I, S>,
+  options: { readonly live: Layer.Layer<I, E, R>; readonly schema?: ServiceSchema<S> | undefined }
+): Layer.Layer<I, never, ServiceJournal | Exclude<R, Scope.Scope>> =>
+  serviceLayer(service, service.key, options.schema as Codecs, options.live)
+
+/**
+ * A service that answers every call from the journal's steps and never
+ * builds a live service. A call no unclaimed step records dies with
+ * {@link UnrecordedServiceCall}, which names the nearest recorded step.
+ * Each step is claimed once, in call order per request.
+ *
+ * @category layers
+ * @since 0.0.16
+ */
+export const replayService = <I, S>(
+  service: Context.Service<I, S>,
+  options?: { readonly schema?: ServiceSchema<S> | undefined }
+): Layer.Layer<I, never, ServiceJournal> =>
+  serviceLayer(service, service.key, options?.schema as Codecs, undefined)
+
+type TaskHandlerOf<T> = T extends Durable.Task<string, infer P, infer A, infer F>
+  ? Durable.TaskHandler<Schema.Struct.Type<P>, A["Type"], F["Type"]>
+  : never
+
+const taskCodecs = (task: Durable.Task<string, Schema.Struct.Fields, Schema.Top, Schema.Top>): Codecs => ({
+  run: {
+    args: Schema.Tuple([Schema.Struct(task.options.payload)]),
+    success: task.options.success ?? Schema.Void,
+    failure: task.options.error
+  }
+})
+
+/**
+ * {@link recordService} for a `Durable.task`: its `Handler` service, with the
+ * task's payload, success and error schemas as the codecs. Steps are keyed
+ * `task:<key>.run@...`.
+ *
+ * @category layers
+ * @since 0.0.16
+ */
+export const recordTask = <T extends Durable.Task<string, Schema.Struct.Fields, Schema.Top, Schema.Top>, E, R>(
+  task: T,
+  options: { readonly live: Layer.Layer<TaskHandlerOf<T>, E, R> }
+): Layer.Layer<TaskHandlerOf<T>, never, ServiceJournal | Exclude<R, Scope.Scope>> =>
+  serviceLayer(
+    task.Handler as unknown as Context.Service<TaskHandlerOf<T>, TaskHandlerOf<T>>,
+    `task:${task.key}`,
+    taskCodecs(task),
+    options.live
+  )
+
+/**
+ * {@link replayService} for a `Durable.task`: its `Handler` answers from the
+ * journal's `task:<key>.run@...` steps and never runs the task's handler.
+ *
+ * @category layers
+ * @since 0.0.16
+ */
+export const replayTask = <T extends Durable.Task<string, Schema.Struct.Fields, Schema.Top, Schema.Top>>(
+  task: T
+): Layer.Layer<TaskHandlerOf<T>, never, ServiceJournal> =>
+  serviceLayer(
+    task.Handler as unknown as Context.Service<TaskHandlerOf<T>, TaskHandlerOf<T>>,
+    `task:${task.key}`,
+    taskCodecs(task),
+    undefined
+  )

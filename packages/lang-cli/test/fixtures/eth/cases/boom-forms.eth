@@ -1,0 +1,15 @@
+// The source-map chain through code-bearing forms (design 7.4): a query body, lowered by vibelang-lang-code
+// behind the named prelude, throws on line 14 (column 51), and the frame must name boom-forms.eth at that line.
+import { failHere } from "../src/index.vibe"
+
+const limit = 1 ether
+
+object Wallet {
+  key address
+  prop balance: bigint = Eth.balance(self.key)
+}
+
+query Boom on Local (amount: bigint = 2 ether) {
+  require amount > limit else "amount must be above the limit"
+  return try Effect.orDie(Effect.try({ try: () => failHere(`boom from a query body after ${amount}n`), catch: (e) => e }))
+}

@@ -500,7 +500,11 @@
     "runtime/tests/stdlib-spec-coverage.test.ts",
     "runtime/tests/total.test.ts",
     "runtime/tests/trusted-sync.property.test.ts",
-    "runtime/tests/trusted-types.property.test.ts"
+    "runtime/tests/trusted-types.property.test.ts",
+    "runtime/tests/experimental-test-service-credentials.test.ts",
+    "runtime/tests/experimental-test-service-encoding.test.ts",
+    "runtime/tests/experimental-test-service-journal.test.ts",
+    "runtime/tests/experimental-test-service-replay.test.ts"
   ],
   "vite": [
     "vite/test/cache-watch.property.test.mjs",

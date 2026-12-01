@@ -147,3 +147,24 @@ test('release notes site page assembles unreleased entries from docs/user/change
     assert.match(page, /- Vite plugin now resolves relative `\.vibe` imports cleanly\./)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('the sync keeps the generated languages page and lists it after Proposals in the sidebar', () => {
+  const root = mkdtempSync(join(tmpdir(), 'vibelang-user-docs-languages-'))
+  try {
+    cpSync(new URL('.', import.meta.url), join(root, 'site/scripts'), { recursive: true })
+    mkdirSync(join(root, 'site/src/pages'), { recursive: true })
+    mkdirSync(join(root, 'docs/user/src'), { recursive: true })
+    writeFileSync(join(root, 'docs/user/inventory.md'), '## V4 sidebar in order\n### Guides\n- [Example](src/example.md)\n')
+    writeFileSync(join(root, 'docs/user/src/example.md'), '# Example\n\nText.\n')
+    writeFileSync(join(root, 'site/src/pages/languages.mdx'), '---\ntitle: "Languages"\n---\n\n# Languages\n')
+    writeFileSync(join(root, 'site/src/pages/proposals.mdx'), '---\ntitle: "Proposals"\n---\n\n# Proposals\n')
+    writeFileSync(join(root, 'site/src/pages/stale.mdx'), '# Stale\n')
+    const result = spawnSync(process.execPath, [join(root, 'site/scripts/sync-user-docs.mjs'), join(root, 'docs/user')], { encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(readFileSync(join(root, 'site/src/pages/languages.mdx'), 'utf8'), '---\ntitle: "Languages"\n---\n\n# Languages\n')
+    assert.throws(() => readFileSync(join(root, 'site/src/pages/stale.mdx')), /ENOENT/)
+    const sidebar = readFileSync(join(root, 'site/sidebar.ts'), 'utf8')
+    const entries = JSON.parse(sidebar.slice(sidebar.indexOf('= ') + 2, sidebar.lastIndexOf(' satisfies')))
+    assert.deepEqual(entries.slice(-2), [{ text: 'Proposals', link: '/proposals' }, { text: 'Languages', link: '/languages' }])
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

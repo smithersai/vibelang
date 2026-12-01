@@ -1,0 +1,9 @@
+{
+  "name": "shopops",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The order desk of the language kit's ontology design: record forms, an invariant and a guarded action.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "vibelang": { "kit": 1, "name": "shopops", "extension": ".ops", "definition": "language.ts" }
+}

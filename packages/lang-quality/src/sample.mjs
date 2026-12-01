@@ -1,4 +1,7 @@
-// Deterministic sampler and mutants for record forms (design 10.10). Browser-safe: imports only vibelang-lang.
+// Deterministic sampler and mutants (design 10.10). Browser-safe: imports only vibelang-lang. A code-bearing form
+// is sampled with fixed island text: the first `backticked` example in each code field's `doc` (for a pattern field
+// with islands, the statement after its key; for code:params, the list inside the parentheses). A form that needs
+// an island with no such example is listed in `skipped`.
 import { parse } from "vibelang-lang"
 
 const rng = (seed) => {
@@ -12,13 +15,16 @@ const rng = (seed) => {
   }
 }
 const WORDS = ["ship", "measure", "delete", "cache", "compiler", "launch", "thread", "voice", "draft", "small", "fast", "plain"]
-const recordForm = (f) => f.emit === "record" && !f.fields.some((x) => x.kind === "code")
+const isCode = (p) => p.optional ? p.optional.some(isCode) : `${p.type}`.startsWith("code:")
+const hasCode = (f) => f.kind === "code" || (f.kind === "pattern" && f.definition.pattern.some(isCode))
+const example = (f) => /`([^`]+)`/.exec(f.definition.doc ?? "")?.[1]
+const sampleable = (form) => form.fields.every((f) => !hasCode(f) || example(f) !== undefined)
 
 /** A program that parses with no diagnostics; references name earlier declarations of the right type. */
 export function sampleProgram(language, options) {
   const r = rng(options.seed), pick = (xs) => xs[Math.floor(r() * xs.length)]
   const forms = language.forms.filter((f) => !options.forms || options.forms.includes(f.id))
-  const usable = forms.filter(recordForm), skipped = forms.filter((f) => !recordForm(f)).map((f) => f.id)
+  const usable = forms.filter(sampleable), skipped = forms.filter((f) => !sampleable(f)).map((f) => f.id)
   const names = {}, lines = []
   const text = () => JSON.stringify(Array.from({ length: 1 + Math.floor(r() * 4) }, () => pick(WORDS)).join(" "))
   const value = (kind, type) => kind === "string" ? text() : kind === "int" ? String(1 + Math.floor(r() * 300)) : kind === "number" ? String(Math.floor(r() * 50) / 10)
@@ -32,9 +38,19 @@ export function sampleProgram(language, options) {
     const from = h.from && form.fields.find((x) => x.name === h.from)
     if (from && names[from.type]?.length) (head += ` from ${pick(names[from.type])}`), used.add(from.name)
     else if (h.inline) (head += ` ${text()}`), used.add(h.inline)
-    const body = []
+    for (const part of h.parts ?? []) {
+      const f = form.fields.find((x) => x.name === part.field), ex = example(f)
+      const v = f.type === "params" ? (ex !== undefined || f.required ? `(${ex ?? ""})` : undefined) : f.kind === "ref" ? names[f.type]?.length ? pick(names[f.type]) : undefined : ex ?? value(f.kind, f.type)
+      if (v !== undefined && (f.required || ex !== undefined || r() < 0.7)) (head += ` ${part.lead ? `${part.lead} ` : ""}${v}`), used.add(f.name)
+    }
+    const body = [], code = form.fields.find((f) => f.type === "block" || f.type === "foreign")
+    if (code) used.add(code.name), body.push(...(code.type === "block" ? example(code).split(/;\s*/) : [example(code)]))
     for (const f of form.fields) {
       if (used.has(f.name) || (!f.required && r() < 0.4)) continue
+      if (hasCode(f)) {
+        if (example(f) !== undefined && f.keys.length) body.push(`${f.keys[0]} ${example(f)}`)
+        continue
+      }
       const n = f.repeat ? 1 + Math.floor(r() * 2) : 1
       for (let k = 0; k < n; k++) {
         if (f.kind === "pattern") body.push(`${f.keys[0] ? `${f.keys[0]} ` : ""}${partsText(f.definition.pattern)}`)

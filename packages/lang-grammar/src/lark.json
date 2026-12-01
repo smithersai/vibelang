@@ -1,0 +1,43 @@
+{
+ "//": "Terminals and manifest texts of lark.mjs (kept as data, design 3 item 5).",
+ "terminals": {
+  "_WS": "/[ \\t]+/",
+  "_CR": "/\\r/",
+  "_NL": "/\\n/",
+  "_SEMI": "\";\"",
+  "_BOM": "/\\uFEFF/",
+  "COMMENT": "/\\/\\/[^\\n]*/ | /\\/\\*([^*]|\\*+[^*\\/])*\\*+\\//",
+  "STRING": "/\"([^\"\\\\\\n]|\\\\[\\s\\S])*\"/ | /'([^'\\\\\\n]|\\\\[\\s\\S])*'/ | /`([^`\\\\$]|\\\\[\\s\\S]|\\$+([^`\\\\${]|\\\\[\\s\\S]))*\\$*`/",
+  "INT_P": "/[0-9][0-9_]*(\\.0+)?/",
+  "INT_N": "/-[0-9][0-9_]*(\\.0+)?/",
+  "NUM_P": "/[0-9][0-9_]*(\\.[0-9]+)?/",
+  "NUM_N": "/-[0-9][0-9_]*(\\.[0-9]+)?/",
+  "BOOL": "\"true\" | \"false\"",
+  "WORD": "/[A-Za-z_$][A-Za-z0-9_$]*/",
+  "_isl": "(_ISL | _NL | STRING | COMMENT | \"/\" | \"(\" _isl? \")\" | \"[\" _isl? \"]\" | \"{\" _isl? \"}\")+",
+  "_ISL": "/[^(){}\\[\\]\"'`\\/\\n]+/",
+  "_isle": "(_ISLE | STRING | COMMENT | \"/\" | \"(\" _isl? \")\" | \"[\" _isl? \"]\" | \"{\" _isl? \"}\")+",
+  "_ISLE": "/[^(){}\\[\\]\"'`\\/\\n;]+/",
+  "_islt": "(_ISLT | STRING | COMMENT | \"/\" | \"(\" _isl? \")\" | \"[\" _isl? \"]\" | \"{\" _isl? \"}\")+",
+  "_ISLT": "/[^(){}\\[\\]\"'`\\/\\n;=,]+/"
+ },
+ "say": {
+  "hook": "Emitted by the hook \"%hook\"; the form is left out of the grammar.",
+  "at-most-once": "%fields may each be written more than once (LK0104): %n non-repeat fields is over the exact limit of %limit.",
+  "required": "%fields may be left out (LK0105).",
+  "host": "%fields: code is opaque balanced text; it is not parsed as VibeLang and rewriters are not modelled.",
+  "foreign": "%fields: a body in another language; only balanced brackets are required, not its own strings and comments.",
+  "reference": "%fields: any name that is not a keyword; that it names a declaration of the right type is checked by the kit (LK0210) and the compiler.",
+  "int": "%fields: digits with an optional all-zero fraction; the kit also takes a longer fraction that rounds to an integer in floating point.",
+  "names": "Declaration names are not checked for uniqueness (LK0211).",
+  "profile": "Host VibeLang between declarations is outside the forms profile: a program here is declarations, comments and blank lines.",
+  "rules": [
+   "_lead: (_WS | _BOM)*",
+   "_t: (_WS | _CR | COMMENT)*",
+   "_o: _t",
+   "_r: (_WS | _CR | COMMENT)+",
+   "_f: (_WS | _CR | COMMENT | _NL | _SEMI)*",
+   "_sep: _NL | _SEMI"
+  ]
+ }
+}

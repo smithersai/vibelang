@@ -1,0 +1,36 @@
+// The tweet fixture's services, with live layers that report each call on stderr so a test can count them.
+
+export service Grok {
+  complete(prompt: string): string!!
+}
+
+export service Poster {
+  post(text: string, at: string): string!!
+}
+
+function digest(text: string): string {
+  let hash = 7
+  for (const character of text) hash = (hash * 31 + character.charCodeAt(0)) % 1000003
+  return hash.toString(16)
+}
+
+export const GrokScripted = Layer.succeed(Grok, {
+  complete: (prompt: string) =>
+    Effect.andThen(Console.error("live Grok.complete"), succeed(`draft ${digest(prompt)}: ${prompt.split("\n")[0].slice(0, 48)}`)),
+})
+
+export function posterScripted(dryRun: boolean) {
+  return Layer.succeed(Poster, {
+    post: (text: string, at: string) =>
+      Effect.andThen(Console.error("live Poster.post"), succeed(`${dryRun ? "dry-run" : "posted"} ${digest(text + at)} at ${at}`)),
+  })
+}
+
+export interface LiveOptions {
+  readonly dryRun?: boolean
+  readonly storePath?: string
+}
+
+export function live(options: LiveOptions = {}) {
+  return Layer.mergeAll(GrokScripted, posterScripted(options.dryRun ?? true))
+}

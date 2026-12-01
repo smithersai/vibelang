@@ -1,0 +1,253 @@
+{
+  "id": "vips",
+  "features": [
+    3
+  ],
+  "commands": [
+    {
+      "command": "node --test docs/tools/proposals-page.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test site/scripts/sync-spec-docs.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "rsync -a --exclude node_modules --exclude /typescript --exclude /.git --exclude /.cache --exclude /artifacts '<repo>/' '<copy>/'",
+      "exit": 0
+    },
+    {
+      "command": "ln -s '<repo>/typescript' '<copy>/typescript'",
+      "exit": 0
+    },
+    {
+      "command": "ln -s '<repo>/docs/tools/node_modules' '<copy>/docs/tools/node_modules'",
+      "exit": 0
+    },
+    {
+      "command": "cd '<copy>/experiments' && bun install --frozen-lockfile",
+      "exit": 0
+    },
+    {
+      "command": "cd '<copy>/packages/runtime' && bun install --frozen-lockfile",
+      "exit": 0
+    },
+    {
+      "command": "bun site/scripts/build-docs.ts --sources",
+      "exit": 1
+    },
+    {
+      "command": "bun site/scripts/build-docs.ts --sources",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 2,
+    "pass": 20,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {},
+  "artifacts": [
+    "artifacts/lang-kit/vips/proposals-page.txt",
+    "artifacts/lang-kit/vips/provenance.txt",
+    "artifacts/lang-kit/vips/sync-spec-docs-test.txt",
+    "artifacts/lang-kit/vips/build-docs-sources.txt",
+    "artifacts/lang-kit/vips/generated-pages.json",
+    "artifacts/lang-kit/vips/proof.json"
+  ],
+  "languages": {
+    "tweet": "not applicable: drafts and site pages, no per-language behaviour",
+    "eth": "not applicable: drafts and site pages, no per-language behaviour"
+  },
+  "featureStatus": [
+    {
+      "feature": 3,
+      "status": "draft",
+      "reduced": [
+        "VIP-76 and VIP-77 are open RFP drafts: nothing is implemented in the compiler",
+        "the VIP numbers are provisional until the maintainers confirm them",
+        "the kit-level loaders and rewriters are package code-forms' prototype, not part of this package"
+      ]
+    }
+  ],
+  "contractChanges": [],
+  "needsMaintainerReview": [
+    {
+      "path": "docs/design/vips/0076-custom-loaders-open.md",
+      "what": "VIP number 76 is provisional (design section 17, question 3: 45 to 52 are an unexplained gap; and whether RFP drafts for the language kit belong in docs/design/vips at all)."
+    },
+    {
+      "path": "docs/design/vips/0077-compile-time-evaluation-open.md",
+      "what": "VIP number 77 is provisional, as for 76."
+    }
+  ],
+  "notRun": [
+    {
+      "check": "Acceptance of VIP-76 and VIP-77",
+      "reason": "Only Will accepts a VIP (docs/design/vips/README.md#acceptance). Both are open RFP drafts; nothing is implemented in the compiler."
+    },
+    {
+      "check": "Compiler implementation of custom loaders or compile-time evaluation",
+      "reason": "Drafts only by design; a compiler change needs Go, which is not installed, and an accepted VIP."
+    },
+    {
+      "check": "smthrs target docs-site-sources",
+      "reason": "smthrs is not installed; its comparison is reproduced above with bun site/scripts/build-docs.ts --sources in a scratch copy."
+    },
+    {
+      "check": "Vocs site build, check-site, npm run test:llms and deploy",
+      "reason": "Site build and deploy are out of scope on this machine (design section 16)."
+    },
+    {
+      "check": "bun run docs:check",
+      "reason": "Needs jj, which is not installed (design section 16)."
+    }
+  ],
+  "validation": {
+    "proposalsPageTest": {
+      "command": "node --test docs/tools/proposals-page.test.mjs",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0
+    },
+    "provenance": {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0,
+      "output": "public-provenance: docs, specification, VIP sources and repository pages name no agent, lane, ruling or hosting product"
+    },
+    "syncSpecDocsTest": {
+      "command": "node --test site/scripts/sync-spec-docs.test.mjs",
+      "exit": 0,
+      "pass": 16,
+      "fail": 0
+    }
+  },
+  "drafts": {
+    "76": {
+      "file": "docs/design/vips/0076-custom-loaders-open.md",
+      "title": "VIP-76: Custom loaders (RFP)",
+      "status": "RFP (request for proposal), 2026-11-30. Recorded as a problem statement and a pr",
+      "rfp": true,
+      "provisionalNumber": true,
+      "oneSentence": true,
+      "oneParagraph": true,
+      "headings": [
+        "Existing rules to reconcile",
+        "The case that exposed it",
+        "Requirements to evaluate",
+        "Candidate models (to design and compare; none decided)",
+        "Open questions",
+        "What this changes"
+      ],
+      "skeletonInOrder": true,
+      "willsWords": false,
+      "nothingUntilAccepted": true
+    },
+    "77": {
+      "file": "docs/design/vips/0077-compile-time-evaluation-open.md",
+      "title": "VIP-77: Compile-time evaluation (RFP)",
+      "status": "RFP (request for proposal), 2026-11-30. Recorded as a problem statement inviting",
+      "rfp": true,
+      "provisionalNumber": true,
+      "oneSentence": true,
+      "oneParagraph": true,
+      "headings": [
+        "Existing rules to reconcile",
+        "The case that exposed it",
+        "What the stand-ins cannot do",
+        "Requirements to evaluate",
+        "Candidate models (to design and compare; none decided)",
+        "Open questions",
+        "What this changes"
+      ],
+      "skeletonInOrder": true,
+      "willsWords": false,
+      "nothingUntilAccepted": true
+    }
+  },
+  "draftContent": {
+    "loaderContract": true,
+    "loaderTsProjection": true,
+    "loaderCompilerService": true,
+    "loaderLineOffsetAndPrefix": true,
+    "loaderSiblings": true,
+    "comptimeStandIns": true,
+    "comptimeLimits": true,
+    "bothDraftOnly": true
+  },
+  "readme": {
+    "openRows": [
+      "| [76](0076-custom-loaders-open.md) | Custom loaders | RFP 2026-11-30 |",
+      "| [77](0077-compile-time-evaluation-open.md) | Compile-time evaluation | RFP 2026-11-30 |"
+    ],
+    "catchAllAnchors": [
+      "durable-execution",
+      "build-time-host-selection",
+      "validators-derived-from-types",
+      "typed-asset-imports",
+      "rust-and-zig-source-imports",
+      "coding-agent-library",
+      "typed-workers",
+      "shared-structs",
+      "declarations-in-conditionals",
+      "toolchain-commands",
+      "bundler-plugins",
+      "mandatory-compiler-options",
+      "tc39-adopt-early-list"
+    ]
+  },
+  "proposalsPage": {
+    "76": {
+      "heading": "### Custom loaders",
+      "sitsUnder": [
+        "Proposed as VIPs"
+      ],
+      "linksDraft": true,
+      "summaryRow": "| [Custom loaders](#custom-loaders) | VIP-76 asks for loaders that turn other files into checked VibeLang | Nothing |"
+    },
+    "77": {
+      "heading": "### Compile-time evaluation",
+      "sitsUnder": [
+        "Proposed as VIPs"
+      ],
+      "linksDraft": true,
+      "summaryRow": "| [Compile-time evaluation](#compile-time-evaluation) | VIP-77 asks for deterministic code the compiler runs while it compiles | Nothing |"
+    }
+  },
+  "generatedPages": {
+    "status": "regenerated: the committed pages equal the output of bun site/scripts/build-docs.ts --sources",
+    "vipGeneratorDifferences": [],
+    "buildDocsSources": {
+      "ran": true,
+      "command": "bun site/scripts/build-docs.ts --sources",
+      "exit": 0,
+      "attempts": [
+        {
+          "attempt": 1,
+          "exit": 1,
+          "failedTests": [
+            "host stack limits > F9 measure the direct-style recursion depth the host allows"
+          ]
+        },
+        {
+          "attempt": 2,
+          "exit": 0,
+          "failedTests": []
+        }
+      ],
+      "summary": [
+        "Kernel: 183 tests across 25 files passed.",
+        "sync-spec-docs: 12 pages; {\"links\":1181,\"proposed\":0,\"notDesigned\":0} (excluding duplicate index); 70 VIP pages",
+        "sync-user-docs: 151 pages, 6 sections (Onboarding, Setup, Guides, VibeLang features, Experimental, For teams)"
+      ],
+      "ownedDifferences": [],
+      "otherDifferences": []
+    }
+  },
+  "problems": []
+}

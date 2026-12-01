@@ -1,0 +1,48 @@
+== attempt 1: bun site/scripts/build-docs.ts --sources -> exit 1
+      at direct (<copy>/experiments/tests/effect-facts.test.ts:135:58)
+      at direct (<copy>/experiments/tests/effect-facts.test.ts:135:58)
+      at direct (<copy>/experiments/tests/effect-facts.test.ts:135:58)
+      at direct (<copy>/experiments/tests/effect-facts.test.ts:135:58)
+      at direct (<copy>/experiments/tests/effect-facts.test.ts:135:58)
+      at direct (<copy>/experiments/tests/effect-facts.test.ts:135:58)
+      at direct (<copy>/experiments/tests/effect-facts.test.ts:135:58)
+(fail) host stack limits > F9 measure the direct-style recursion depth the host allows [64.08ms]
+
+tests/context-bridges.test.ts:
+
+tests/generator-tail-resume.test.ts:
+
+tests/runtime-boundaries.test.ts:
+
+tests/acquisition-cancellation.test.ts:
+
+tests/wakeup-chain.test.ts:
+
+tests/kernel-edges.test.ts:
+
+tests/conformance/interruption.test.ts:
+
+tests/conformance/abandonment.test.ts:
+
+ 182 pass
+ 1 fail
+ 1671 expect() calls
+Ran 183 tests across 25 files. [11.32s]
+
+62 |     const ran = /Ran (\d+) tests? across (\d+) files?/.exec(suiteOutput)
+63 |     const failed = /(\d+) fail/.exec(suiteOutput)
+64 |     if (suite.exitCode !== 0 || ran === null || failed === null || failed[1] !== "0") {
+65 |       console.error(suiteOutput.split("\n").slice(-30).join("\n"))
+66 |       if (Date.now() - started >= deadline) throw new Error(`the kernel law suite in experiments/ ran past ${deadline / 60000} minutes; refusing to build the docs site`)
+67 |       throw new Error("the kernel law suite in experiments/ failed; refusing to build the docs site")
+                     ^
+error: the kernel law suite in experiments/ failed; refusing to build the docs site
+      at kernelFacts (<copy>/docs/tools/kernel-facts.ts:67:17)
+      at <copy>/site/scripts/build-docs.ts:21:43
+
+Bun v1.4.5 (macOS arm64)
+
+== attempt 2: bun site/scripts/build-docs.ts --sources -> exit 0
+Kernel: 183 tests across 25 files passed.
+sync-spec-docs: 12 pages; {"links":1181,"proposed":0,"notDesigned":0} (excluding duplicate index); 70 VIP pages
+sync-user-docs: 151 pages, 6 sections (Onboarding, Setup, Guides, VibeLang features, Experimental, For teams)

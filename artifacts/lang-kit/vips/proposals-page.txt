@@ -1,0 +1,12 @@
+✔ every proposals-page anchor the VIP index links to exists (0.937125ms)
+✔ each summary row names its section and says where it stands by VIP (0.431583ms)
+✔ every VIP the page links to exists (0.366042ms)
+✔ the page cites no unpublished decision-log entry or earlier-specification chapter (0.255625ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172.129417

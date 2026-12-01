@@ -1,0 +1,11 @@
+{
+  "//": "Written once by capture.mjs from kodylang's built lowerer. Do not edit.",
+  "repository": "roninjin10/kodylang",
+  "commit": "67461f06f428e6947d5fafda40d2976daffc28b0",
+  "input": "kody/ontology.kody",
+  "sha256": {
+    "ontology.kody": "6a17d3b656ee8c40ae494edefe831de5ed70d14105041ab12e17bfe295b72f7c",
+    "golden.vibe": "8332f1a5878248db12fdddf39f909d650a0bc8d4b27f8615527575b8da5cef81",
+    "dist/compiler/Lower.js": "0afd460995c2e7b4abf404ab16bc23cf843f73c9a70f674fb9aa5237883e7ec7"
+  }
+}

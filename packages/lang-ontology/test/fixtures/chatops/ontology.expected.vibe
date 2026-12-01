@@ -1,0 +1,19 @@
+export schema Role = "user" | "assistant"
+
+export schema Provider {
+  id: string
+  model: string
+}
+
+export schema Thread {
+  id: string
+  title?: string
+  provider: Provider
+}
+
+export schema Turn {
+  id: string
+  thread: Thread
+  role: "user" | "assistant"
+  text: string
+}

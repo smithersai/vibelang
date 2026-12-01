@@ -20,3 +20,14 @@ export function larkGrammar(language: Language, options?: LarkOptions): { readon
 /** path (relative to generated/tree-sitter/) -> text: grammar.js, tree-sitter.json, queries/highlights.scm, queries/injections.scm */
 export function treeSitterGrammar(language: Language): Readonly<Record<string, string>>
 export function textmateGrammar(language: Language): Readonly<Record<string, unknown>>
+
+// Additions of package grammars (wave 1); the signatures above are the foundation's.
+/** Words the grammars refuse as a declaration name or reference: form keywords, `export`, `from` and header leads. */
+export function reservedWords(language: Language): readonly string[]
+/**
+ * The kit parser's syntax-only verdict on `source`, restricted to the language one Lark profile describes: the
+ * parser's errors minus what the manifest lists as not enforced, host text only blanks and closed comments, no
+ * reserved word as a name or reference, references inside `scope` when given, and for `form:<id>` exactly one
+ * declaration of that form. Used by the grammar differential.
+ */
+export function kitVerdict(language: Language, source: string, options?: Pick<LarkOptions, "profile" | "scope" | "exactLimit">): { readonly accept: boolean; readonly reasons: readonly string[] }

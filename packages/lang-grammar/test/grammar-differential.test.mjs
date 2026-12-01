@@ -1,0 +1,64 @@
+// Grammar differential, part 2 (design feature 11), with no Python: the committed differential.json was written by
+// scripts/grammar-differential.py on a machine with lark and llguidance. Here the grammar is regenerated and must
+// hash to the committed sha256, and the kit's verdict on every committed input must equal the committed verdicts of
+// the kit, lark and llguidance. A grammar or parser change therefore fails until part 1 is re-run and committed.
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { test } from "node:test"
+import { compileDefinition, sha256 } from "vibelang-lang"
+import { tweetFixture } from "vibelang-lang-cli/testing"
+import { kitVerdict, larkGrammar } from "vibelang-lang-grammar"
+
+const committed = JSON.parse(readFileSync(new URL("./cases/grammar/differential.json", import.meta.url), "utf8"))
+const L = compileDefinition((await import(join(tweetFixture(), "language.ts"))).default)
+const grammars = [{ label: "forms", profile: committed.profile, grammarSha256: committed.grammarSha256, inputs: committed.inputs, disagreements: committed.disagreements }, ...committed.profiles]
+
+test("the committed differential ran both engines, on inputs of both verdicts, with no disagreement", () => {
+  assert.equal(committed.language, L.name)
+  assert.equal(committed.hash, L.hash, "the definition changed since the differential was written")
+  assert.equal(committed.larkVersion, "1.3.1")
+  assert.equal(committed.llguidanceVersion, "1.3.0")
+  assert.equal(grammars.length, 3)
+  for (const g of grammars) {
+    assert.ok(g.inputs.length > 0, `${g.label} has inputs`)
+    assert.ok(g.inputs.some((i) => i.kit === "accept") && g.inputs.some((i) => i.kit === "reject"), `${g.label} has both verdicts`)
+    assert.deepEqual(g.disagreements, [], g.label)
+  }
+  assert.ok(committed.inputs.length >= 200)
+  for (const origin of ["sampleProgram", "mutateProgram", "byte mutant", "hand-written edge case"]) assert.ok(committed.inputs.some((i) => i.origin === origin), origin)
+})
+
+test("each regenerated grammar hashes to the committed sha256", () => {
+  for (const g of grammars) {
+    const scoped = committed.profiles.find((p) => p.label === g.label)?.scope
+    const { text, manifest } = larkGrammar(L, { profile: g.profile, ...(scoped && { scope: scoped }) })
+    assert.equal(sha256(text), g.grammarSha256, `${g.label}: the grammar changed; re-run scripts/grammar-differential.py --write`)
+    if (g.label === "forms") (assert.equal(manifest.bytes, committed.grammarBytes), assert.deepEqual(manifest.exact, committed.exact))
+  }
+})
+
+test("the kit's verdict on every committed input equals the committed kit, lark and llguidance verdicts", () => {
+  let n = 0
+  for (const g of grammars) {
+    const scope = committed.profiles.find((p) => p.label === g.label)?.scope
+    for (const input of g.inputs) {
+      const v = kitVerdict(L, input.source, { profile: g.profile, ...(scope && { scope }) })
+      const kit = v.accept ? "accept" : "reject"
+      assert.equal(kit, input.kit, `${g.label} ${input.id}: kit verdict changed (${v.reasons.join("; ")})`)
+      assert.equal(input.lark, kit, `${g.label} ${input.id}: lark`)
+      assert.equal(input.llguidance, kit, `${g.label} ${input.id}: llguidance`)
+      if (kit === "reject") assert.ok(Number.isInteger(input.firstRejectedByte) && input.firstRejectedByte <= Buffer.byteLength(input.source), `${g.label} ${input.id}: first rejected byte`)
+      n++
+    }
+  }
+  assert.ok(n >= 300)
+})
+
+test("the fixture's own examples are in the forms profile, and the host-text example is outside it", () => {
+  const verdict = (id) => committed.inputs.find((i) => i.id === id)
+  assert.equal(verdict("examples-shower-thought").kit, "accept")
+  assert.equal(verdict("examples-launch-thread").kit, "accept")
+  assert.equal(verdict("examples-with-main").kit, "reject")
+  assert.match(verdict("examples-with-main").kitReasons.join(" "), /host text/)
+})

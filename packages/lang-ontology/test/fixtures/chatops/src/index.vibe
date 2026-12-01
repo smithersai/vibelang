@@ -1,0 +1,2 @@
+// chatops runtime: nothing of its own yet; the object types come from generated/ontology.vibe.
+export const PROVIDER_DEFAULT = "scripted"

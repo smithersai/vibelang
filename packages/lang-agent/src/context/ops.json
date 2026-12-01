@@ -1,0 +1,1 @@
+{ "equals": "==", "notEquals": "!=", "gt": ">", "gte": ">=", "lt": "<", "lte": "<=", "in": "in", "includes": "includes", "matches": "matches" }

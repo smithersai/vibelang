@@ -1,0 +1,88 @@
+// The Kody ontology: the object types whose state Kody owns, and their links.
+// A link is a foreign key; `via` names the column when it is not `<link>_id`.
+// Lifecycles and statuses live beside the code that uses them and attach to
+// these types with `on Object.property`.
+
+// Identity and tenancy
+object User "users"
+object Org "orgs"
+object EmailClaim "user_email_claims" { user -> User }
+object DeviceAuthorization "oauth_device_authorizations" { user -> User; org -> Org }
+object AgentRegistration "agent_registrations" { user -> User; org -> Org }
+object AccountDeletionApproval "admin_account_deletion_approvals" {
+  target -> User via "target_stable_user_id"
+  requester -> User via "requested_by_stable_user_id"
+}
+object Invite "invites" {
+  org -> Org
+  inviter -> User via "invited_by_user_id"
+  acceptor -> User via "accepted_by_user_id"
+}
+object InviteLink "org_invite_links" { org -> Org; creator -> User via "created_by_user_id" }
+
+// Packages and what runs them
+object Package "saved_packages"
+object PublishBuild "publish_builds" {
+  package -> Package
+  owner -> User via "owner_user_id"
+  requester -> User via "requester_user_id"
+  org -> Org
+}
+object PackageApprovalRequest "package_approval_requests" {
+  package -> Package
+  owner -> User via "owner_user_id"
+  requester -> User via "requested_by_user_id"
+  resolver -> User via "resolved_by_user_id"
+}
+object PackageCodemodRun "package_codemod_runs" {
+  scope -> User via "scope_user_id"
+  initiator -> User via "initiated_by_user_id"
+  reverts -> PackageCodemodRun via "revert_of_run_id"
+}
+object Enablement "enablements" { org -> Org; package -> Package; enabler -> User via "enabler_user_id" }
+object PackageInvocation "package_invocation_ledger"
+object PackageOwnerErrorSpike "package_owner_error_spike"
+object Run "runs"
+object QueuedRun "execution_context_queued"
+object RunDispatch "execution_context_runs"
+object RepoSession "repo_sessions" { user -> User }
+object Memory "mcp_memories" { user -> User }
+object CredentialInventoryRun "credential_inventory_runs" { initiator -> User via "initiated_by_user_id" }
+
+// Billing and growth
+object PlanTransfer "org_plan_transfers" {
+  source -> Org via "source_org_id"
+  target -> Org via "target_org_id"
+  requester -> User via "requested_by_user_id"
+}
+object Referral "referrals" {
+  referrer -> Org via "referrer_org_id"
+  referee -> User via "referee_stable_user_id"
+}
+object UsageCampaign "user_usage_campaigns" { user -> User }
+object NewsletterSignup "newsletter_signups"
+
+// Community
+object CommunityListing "community_listings" { owner -> User via "owner_user_id"; package -> Package }
+object CommunityReport "community_reports" {
+  listing -> CommunityListing
+  owner -> User via "listing_owner_user_id"
+  reporter -> User via "reporter_user_id"
+  resolver -> User via "resolved_by_user_id"
+}
+object Follow "follows" { follower -> Org via "follower_org_id"; creator -> User via "creator_user_id" }
+object PlatformFeedback "platform_feedback"
+
+// Email
+object EmailMessage "email_messages"
+object InboundDelivery "email_inbound_delivery"
+object InboundDedupePointer "email_inbound_dedupe_pointer"
+object InboundSubscriptionEffect "email_inbound_subscription_effect"
+
+// Operations
+object DeadLetterMessage "dead_letter_messages"
+object RestoreDrillRun "dr_paced_restore_drill_runs"
+object RestoreDrillSource "dr_paced_restore_drill_sources"
+object BackupExport "backup_export_controller"
+object ComponentProbe "component_probe"
+object HostCommand "host_background_command"

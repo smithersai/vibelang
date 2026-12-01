@@ -103,6 +103,7 @@ export default defineConfig({
     { text: 'Specification', link: '/spec/' },
     { text: 'VIPs', link: '/vips/' },
     { text: 'Business', link: '/business' },
+    { text: 'Languages', link: '/languages' },
     { text: 'GitHub', link: 'https://github.com/smithersai/vibelang', external: true },
   ],
 })

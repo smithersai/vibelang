@@ -1,0 +1,8 @@
+{
+  "name": "lazy-ledger",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A hand-written program in the shape of the lazy ontology emission, over vibelang-lang-ontology/lazy.",
+  "type": "module",
+  "license": "Apache-2.0"
+}

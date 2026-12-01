@@ -1,5 +1,7 @@
-// The shared eth-lang slice (design 5.6): four of eth-lang's six forms, its three literal kinds, `require`,
-// a named prelude, the two-loader Compiler service and lazy ontology, as one definition.
+// The shared eth-lang slice (design 5.6): five of eth-lang's six forms (`abi` is a second keyword of `contract`),
+// its three literal kinds, `require`, a named prelude, the Compiler service as three loaders and lazy ontology.
+// eth-lang's `chain` form fits the format too; it is kept out of this shared fixture because the foundation's
+// tests pin the slice's four form ids, and the code-forms gate adds it (packages/lang-code/test/fixtures/eth-gate.mjs).
 import { defineLanguage } from "vibelang-lang"
 
 export default defineLanguage({
@@ -11,7 +13,7 @@ export default defineLanguage({
   runtime: { module: "eth-slice", dev: "./src/index.vibe" },
   hooks: "./language.hooks.mjs",
   prelude: { namespace: "__eth", values: ["Eth", "Local", "Mainnet", "RequireFailed"], types: ["Address", "Hex", "Fx"] },
-  enums: { KeyKind: ["address", "hash", "number", "string"], ContractLanguage: ["solidity", "vyper"] },
+  enums: { KeyKind: ["address", "hash", "number", "string"], ContractLanguage: ["solidity", "vyper", "abi"] },
   rewrite: {
     literals: [
       { kind: "match", id: "address", match: "0x[0-9a-fA-F]{40}", as: "$lower.str", hook: "checksum" },
@@ -31,17 +33,19 @@ export default defineLanguage({
       },
     ],
   },
-  loaders: { solidity: { hook: "solidity", version: "0.8.30" }, vyper: { hook: "vyper", version: "0.4.3" } },
+  loaders: { solidity: { hook: "solidity", version: "0.8.30" }, vyper: { hook: "vyper", version: "0.4.3" }, abi: { hook: "abi", version: "1" } },
   forms: {
     contract: {
+      keywords: ["contract", "abi"],
       type: "ContractDef",
-      doc: "A contract written inline in Solidity or Vyper, compiled by a loader.",
-      emit: { call: "contract", meta: "{ name: $name.str, language: $language.str, $artifact }" },
+      doc: "A contract written inline in Solidity or Vyper and compiled by a loader, or (`abi`) an interface in human-readable signatures.",
+      body: "optional",
+      emit: { call: "contract", meta: "{ name: $name.str, language: $language.str, $artifact?, $source? }" },
       header: { from: "source", parts: [{ field: "language" }] },
       fields: {
-        language: { key: false, type: "ContractLanguage" },
+        language: { key: false, type: "ContractLanguage", default: { keyword: { contract: "solidity", abi: "abi" } } },
         source: { key: false, type: "string", loader: "solidity" },
-        artifact: { key: false, type: "code:foreign", loader: "solidity", dialect: { by: "language", of: { solidity: "c", vyper: "python" } } },
+        artifact: { key: false, type: "code:foreign", loader: "solidity", dialect: { by: "language", of: { solidity: "c", vyper: "python", abi: "c" } } },
       },
     },
     object: {

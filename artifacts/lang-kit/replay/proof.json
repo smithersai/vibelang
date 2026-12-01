@@ -1,0 +1,204 @@
+{
+  "id": "replay",
+  "features": [
+    16
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh --runtime-next",
+      "exit": 0
+    },
+    {
+      "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
+      "exit": 0
+    },
+    {
+      "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts)",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-dev/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "node --test packages/lang-dev/test/replay-command.test.mjs packages/lang-dev/test/replay-eth-ledger.test.mjs packages/lang-dev/test/replay-hook.test.mjs packages/lang-dev/test/replay-provide.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "(cd docs/tools && bun install --frozen-lockfile) && node --test scripts/package-test-inventory.test.mjs scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-dev/test/fixtures/replay/runtime-evidence.mjs (in a scratch project on the checkout runtime)",
+      "exit": 0
+    },
+    {
+      "command": "node --import vibelang/register packages/lang-dev/test/fixtures/replay/ledger-probe.mjs (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang replay examples/shower-thought.tweet --record --live",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang replay examples/shower-thought.tweet",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang replay examples/shower-thought.tweet --record --live --fixture test/replay/again.replay.json",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang replay examples/shower-thought.tweet",
+      "exit": 1
+    },
+    {
+      "command": "(scratch tweet copy) replay command: examples/launch-thread.tweet --record --live with the language flag --schedule",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang replay examples/launch-thread.tweet",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy on the published vibelang-runtime 0.0.15) vibe-lang replay examples/shower-thought.tweet --record --live",
+      "exit": 2
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang test --update",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang test",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 8,
+    "pass": 56,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-dev": 34579
+  },
+  "areaBytes": {
+    "packages/lang-dev/src/replay/** + src/ext/replay.mjs": 11309,
+    "budget": 7000
+  },
+  "packageSuite": {
+    "command": "sh packages/lang-dev/test/run.sh",
+    "exit": 0,
+    "tests": 54,
+    "pass": 54,
+    "fail": 0,
+    "skipped": []
+  },
+  "runtimeSuites": {
+    "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
+    "exit": 0,
+    "pass": 58,
+    "fail": 0,
+    "existingRecordSuitePass": 21
+  },
+  "artifacts": [
+    "artifacts/lang-kit/replay/service-record.json",
+    "artifacts/lang-kit/replay/compose.replay.json",
+    "artifacts/lang-kit/replay/compose.stdout.txt",
+    "artifacts/lang-kit/replay/test-hook.txt",
+    "artifacts/lang-kit/replay/replay.json",
+    "artifacts/lang-kit/replay/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "deferred: reconcile-1 (the command on examples/ledger.eth needs code-forms' plug-in to lower; the slice's Ledger service is covered at the runtime level in service-record.json and replay-eth-ledger.test.mjs)"
+  },
+  "featureStatus": [
+    {
+      "feature": 16,
+      "status": "full",
+      "reduced": [
+        "a file-backed Durable Store is not built (design 13.5)",
+        "the command needs a vibelang-runtime with Test.recordService: the checkout build until the next release",
+        "language run flags (such as --schedule) reach `replay` through `vibe-lang` only after lang-cli's main parses them for replay (contractChanges)",
+        "the language's tsconfig.json must opt in to experimental builtins, because the driver imports Test (VIP-71 is open)"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-cli/src/cli.mjs",
+      "change": "parse the language's run.options and provideOptions flags for `replay` as for `run` (`command === \"run\" || command === \"replay\"`)",
+      "why": "a recorded example must replay under the flags it ran with (the tweet fixture calls Poster only with --schedule); the replay command already forwards them and stores them in test/replay/<name>.flags.json",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/src/index.mjs",
+      "change": "export driverPath from run.mjs",
+      "why": "replayProvide places its relative imports in the driver's directory; it mirrors driverPath's formula today, and replay-provide.test.mjs asserts they agree",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/tweet/tsconfig.json and packages/lang-cli/test/fixtures/eth/tsconfig.json (and the scaffold template's)",
+      "change": "add \"vibe\": { \"experimental\": [\"builtins\"] }",
+      "why": "the replay driver imports Test from vibelang-runtime/experimental, which compiler 0.0.15 rejects with EK3013 without the opt-in; the replay tests add it in their scratch copies",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-dev/src/ext/replay.d.mts (design 10.5)",
+      "change": "replayProvide's options gain optional `file` and `flags` (additive)",
+      "why": "imports must be relative to the driver (the compiler refuses an absolute .vibe import, TS2877) and run.provide(...) takes the run flags",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-dev/src/replay/** and src/ext/replay.mjs",
+      "change": "source budget of the replay area: 11309 bytes measured against the 7,000 of design 4.1 (lang-dev total 34579 of 40,000)",
+      "why": "the command (usage, runtime check, temporary journal and atomic move), the hook (re-record, unrecorded listing) and the driver layer do not fit 7 kB without dropping a behaviour the plan names",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": "packages/runtime/src/experimental/Test.ts, packages/runtime/src/experimental/internal/recording.ts",
+      "what": "32303 bytes added to packages/runtime (Test.recordService, replayService, serviceJournal, serviceFixture, unconsumedSteps, encodeServiceCall, recordTask, replayTask, UnrecordedServiceCall, NotSerializable, @since 0.0.16); the credential rules and the writer moved to internal/recording.ts; whether this needs a VIP-71 amendment is design 17 question 5"
+    },
+    {
+      "path": "packages/test-inventory.json",
+      "what": "four runtime test files appended to the runtime group (experimental-test-service-{credentials,encoding,journal,replay}.test.ts)"
+    },
+    {
+      "path": "typescript/tsc/internal/vibelangmapper/forms_table.jsonl",
+      "what": "lists Experimental.Test members for the compiler; the new members are not in it (Go is not available here, and the file is not owned by this package)"
+    }
+  ],
+  "notRun": [
+    {
+      "check": "a file-backed Durable Store (whole workflows replayed from a persisted journal)",
+      "reason": "out of scope (design 13.5)"
+    },
+    {
+      "check": "vibe-lang replay on examples/ledger.eth (command-level eth)",
+      "reason": "deferred to reconcile-1: lowering ledger.eth needs code-forms' plug-in, landing in this same wave"
+    },
+    {
+      "check": "recording against real external services",
+      "reason": "the fixtures' live layers are scripted (no network, no credentials); live model calls cannot run here"
+    },
+    {
+      "check": "the lang-kit-dev and runtime-test targets under smthrs",
+      "reason": "smthrs is not available on this machine"
+    }
+  ],
+  "observations": [
+    "packages/runtime tests/experimental-test-host.test.ts's property test-host-filesystem-agrees can fail on this machine for some seeds (NotFound vs BadResource); it reproduces on HEAD's runtime with FC_SEED=846739057 FC_PATH=36:3:1:5:4:7 and is not touched by this package",
+    "the real `vibe-lang test --update` then `vibe-lang test` (cli-dev's command, in progress) with this hook exited 0 and 0 on the scratch copy (test-hook.txt)"
+  ]
+}

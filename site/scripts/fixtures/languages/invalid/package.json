@@ -1,0 +1,15 @@
+{
+  "name": "broken-lang",
+  "version": "1.0.0",
+  "vibelang": {
+    "kit": 2,
+    "name": "Broken",
+    "extension": ".broken",
+    "definition": "/abs/language.ts",
+    "language": "generated/language.json",
+    "hash": "not-a-hash",
+    "compiler": "0.0.15",
+    "skill": "../outside/SKILL.md",
+    "colour": "red"
+  }
+}

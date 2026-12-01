@@ -1,0 +1,62 @@
+// Written by hand in the shape the lazy emission produces (design 5.6, 9.7), over the generic runtime
+// vibelang-lang-ontology/lazy instead of a language's own constructors: object types whose properties and links are
+// evaluated on demand, and an action whose `require` rules fail with RequireFailed before the rest of its body runs.
+import { ActionContext, RequireFailed, actionType, link, objectType, prop, type Fx, type LinkBody, type ObjectRef, type ObjectType, type PropBody } from "vibelang-lang-ontology/lazy"
+
+/** How often each body ran: a property is evaluated when asked for, once per reference. */
+export const counts = { balance: 0, supply: 0, treasury: 0, transfers: 0 }
+const balances = new Map<string, bigint>([["0xa1", 700n]])
+
+export interface Holder$Ref extends ObjectRef<"Holder", "address", { balance: bigint }> {}
+export const Holder: ObjectType<Holder$Ref, "address"> = objectType<Holder$Ref, "address">({ name: "Holder", key: "address" }, [
+  prop("balance", (self: Holder$Ref): PropBody<bigint> => (effect {
+    counts.balance += 1
+    return balances.get(String(self.key)) ?? 0n
+  })),
+])
+
+export interface CoinToken$Ref extends ObjectRef<"CoinToken", "address", { supply: bigint }> { readonly treasury: Fx<Holder$Ref> }
+export const CoinToken: ObjectType<CoinToken$Ref, "address"> = objectType<CoinToken$Ref, "address">({ name: "CoinToken", key: "address", title: "symbol" }, [
+  prop("supply", (self: CoinToken$Ref): PropBody<bigint> => (effect {
+    counts.supply += 1
+    return 1000n
+  })),
+  link("treasury", () => Holder, false, (self: CoinToken$Ref): LinkBody => (effect {
+    counts.treasury += 1
+    return "0xa1"
+  })),
+])
+
+export const Pay = actionType({ name: "Pay", params: ["self", "to", "amount"] }, effect (sender: string, self: CoinToken$Ref, to: string, amount: bigint) => {
+  if (!(amount > 0n)) throw new RequireFailed({ where: "Pay", rule: "amount > 0n", message: "amount must be positive" })
+  if (!(amount <= (try self.supply))) throw new RequireFailed({ where: "Pay", rule: "amount <= (try self.supply)", message: "a payment is at most the supply" })
+  counts.transfers += 1
+  balances.set(to, (balances.get(to) ?? 0n) + amount)
+  return `${sender} paid ${amount} to ${to}`
+})
+
+export effect function main() {
+  const coin = CoinToken("0xc0")
+  const untouched = { ...counts }
+  const supply = try coin.supply
+  const again = try coin.supply
+  const afterSupply = { ...counts }
+  const treasury = try coin.treasury
+  const balance = try treasury.balance
+  const zero = Pay.as("0xs1")(coin, "0xb2", 0n) catch (failure) => `${failure._tag} ${failure.rule}: ${failure.message}`
+  const tooMuch = Pay.as("0xs1")(coin, "0xb2", 5000n) catch (failure) => `${failure._tag} ${failure.rule}: ${failure.message}`
+  const transfersAfterFailures = counts.transfers
+  provide ActionContext = { sender: "0xcontext" } {
+    const paid = try Pay(coin, "0xb2", 30n)
+    const report = {
+      untouched,
+      supply: `${supply}`, again: `${again}`, afterSupply,
+      link: { type: treasury.type, key: `${treasury.key}`, balance: `${balance}` },
+      reference: coin.toJSON(),
+      zero, tooMuch, transfersAfterFailures,
+      paid, after: { ...counts },
+      names: { properties: CoinToken.propertyNames, links: CoinToken.linkNames },
+    }
+    try Console.log(try Effect.try(() => JSON.stringify(report)))
+  }
+}

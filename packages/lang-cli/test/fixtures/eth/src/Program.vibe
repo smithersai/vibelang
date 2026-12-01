@@ -1,5 +1,5 @@
 // The values every program may name without importing (the prelude), the live layer and the run entry.
-import { Ledger, ledgerScripted } from "./Ledger.vibe"
+import { type Address, Ledger, ledgerScripted } from "./Ledger.vibe"
 
 /** A few helpers eth-lang programs reach through `Eth`. */
 export const Eth = {
@@ -10,11 +10,28 @@ export const Eth = {
     return fraction === "" ? whole : `${whole}.${fraction}`
   },
   formatEther: (value: bigint): string => Eth.formatUnits(value, 18),
+  /** The ledger balance of a holder, read when the Effect runs. */
+  balance: (holder: Address): bigint!never!Ledger => effect {
+    return try (try Ledger).balanceOf(holder)
+  },
 }
 
-/** Chains a query may name; the slice runs every one of them against the in-memory ledger. */
-export const Local = { name: "local" }
-export const Mainnet = { name: "mainnet" }
+/** Where a program runs: what a `chain` form lowers to. The slice runs every chain against the in-memory ledger. */
+export interface Chain {
+  readonly name: string
+  readonly id?: number
+  readonly rpc?: string
+  readonly rpcEnv?: string
+  readonly block?: bigint
+}
+
+export function chain(meta: Chain): Chain {
+  return meta
+}
+
+/** Chains a query may name. */
+export const Local: Chain = { name: "local" }
+export const Mainnet: Chain = { name: "mainnet", id: 1 }
 
 export interface LiveOptions {
   readonly opening?: bigint

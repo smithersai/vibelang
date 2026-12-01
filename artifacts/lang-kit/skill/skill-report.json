@@ -1,0 +1,145 @@
+{
+  "language": "tweet-fixture",
+  "file": "generated/skills/tweet-fixture/SKILL.md (artifact: SKILL.tweet.md)",
+  "sha256": "a3e47bb9a047d9714d610a6ef993fffef66e794ca43dddb4eeb0a0e5b728345b",
+  "bytes": 6394,
+  "tokens": 1764,
+  "budget": 1800,
+  "underBudget": true,
+  "tokenizer": "js-tiktoken 1.0.21 o200k_base",
+  "sections": [
+    {
+      "id": "front",
+      "tokens": 95
+    },
+    {
+      "id": "forms",
+      "tokens": 907
+    },
+    {
+      "id": "enums",
+      "tokens": 56
+    },
+    {
+      "id": "ontology",
+      "tokens": 143
+    },
+    {
+      "id": "commands",
+      "tokens": 434
+    },
+    {
+      "id": "donts",
+      "tokens": 90
+    },
+    {
+      "id": "stamp",
+      "tokens": 37
+    }
+  ],
+  "examples": {
+    "voice": {
+      "file": "examples/shower-thought.tweet",
+      "name": "Will",
+      "references": [],
+      "pinned": true
+    },
+    "thought": {
+      "file": "examples/shower-thought.tweet",
+      "name": "Parking",
+      "references": [],
+      "pinned": false
+    },
+    "rubric": {
+      "file": "examples/launch-thread.tweet",
+      "name": "Launch",
+      "references": [],
+      "pinned": false
+    },
+    "tweet": {
+      "file": "examples/shower-thought.tweet",
+      "name": "ParkingLines",
+      "references": [
+        "Will",
+        "Parking"
+      ],
+      "pinned": false
+    },
+    "schedule": {
+      "file": "examples/launch-thread.tweet",
+      "name": "LaunchTuesday",
+      "references": [
+        "Will",
+        "Origin",
+        "Launch",
+        "LaunchThread"
+      ],
+      "pinned": true
+    }
+  },
+  "warnings": [],
+  "equalToGolden": true,
+  "blocks": [
+    {
+      "line": 23,
+      "language": "tweet",
+      "directives": {},
+      "status": "ok",
+      "diagnostics": []
+    },
+    {
+      "line": 41,
+      "language": "tweet",
+      "directives": {
+        "continues": true
+      },
+      "status": "ok",
+      "diagnostics": []
+    },
+    {
+      "line": 54,
+      "language": "tweet",
+      "directives": {
+        "continues": true
+      },
+      "status": "ok",
+      "diagnostics": []
+    },
+    {
+      "line": 79,
+      "language": "tweet",
+      "directives": {
+        "continues": true
+      },
+      "status": "ok",
+      "diagnostics": []
+    },
+    {
+      "line": 90,
+      "language": "vibe",
+      "directives": {
+        "lowered": true
+      },
+      "status": "ok",
+      "diagnostics": []
+    },
+    {
+      "line": 101,
+      "language": "tweet",
+      "directives": {
+        "continues": true
+      },
+      "status": "ok",
+      "diagnostics": []
+    }
+  ],
+  "failures": [],
+  "bin": {
+    "command": "vibe-lang skill --check --lint",
+    "exit": 0,
+    "stdout": [
+      "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1764 tokens",
+      "generated/skills/tweet-fixture/SKILL.md: lints clean"
+    ]
+  }
+}

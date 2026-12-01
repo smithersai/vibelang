@@ -21,6 +21,7 @@ test("built llms.txt has essentials first and one section per sidebar view", () 
   const inventory = readFileSync(join(repo, "docs/user/inventory.md"), "utf8").split("## V4 sidebar in order")[1].split(/\n## /)[0]
   const views = [...inventory.matchAll(/^### (.+)$/gm)].map(m => m[1])
   if (existsSync(join(output, "proposals.md"))) views.push("Improvement proposals")
+  if (existsSync(join(output, "languages.md"))) views.push("Languages")
   assert.deepEqual([...llms.matchAll(/^## (.+)$/gm)].map(m => m[1]).filter(v => v !== "Essentials"), views)
   const urls = [...llms.matchAll(/\]\((https?:[^)]+)\)/g)].map(m => new URL(m[1]))
   assert.ok(urls.length > 100)
