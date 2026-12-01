@@ -12,6 +12,30 @@ export type Block = { number: number; line: number; endLine?: number; language: 
 export type Result = Block & { status: "ok" | "fragment" | "pending" | "compiler-gap" | "fail"; diagnostics: Diagnostic[]; reason?: string; execution?: Execution }
 export type Execution = { phase: "compile" | "run"; status: "passed" | "failed"; expectedStdout: string; stdout: string; stderr: string; exitCode: number; timedOut: boolean }
 
+// A native source an `import … with { type: "ffi" }` block reads: a c, zig,
+// rust or go fence whose first line is a `// name.ext` caption. Every page
+// project gets these files beside its blocks, so the compiler checks the
+// import against the source the page shows. An uncaptioned fence is prose.
+const nativeExtensions: Record<string, string> = { c: "c", zig: "zig", rust: "rs", rs: "rs", go: "go" }
+export function nativeSources(markdown: string): { filename: string; source: string }[] {
+  const lines = markdown.split(/\r?\n/)
+  const sources: { filename: string; source: string }[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const fence = /^\s{0,3}(`{3,}|~{3,})([^`]*)$/.exec(lines[i])
+    if (!fence) continue
+    const body: string[] = []
+    const close = new RegExp(`^\\s{0,3}${fence[1][0]}{${fence[1].length},}\\s*$`)
+    while (++i < lines.length && !close.test(lines[i])) body.push(lines[i])
+    const extension = nativeExtensions[fence[2].trim().split(/\s+/)[0]]
+    const filename = extension && /^\s*\/\/\s+((?:[\w.-]+\/)*[\w.-]+\.\w+)\s*$/.exec(body[0] ?? "")?.[1]
+    if (!filename) continue
+    if (filename.split("/").some(part => part === "." || part === "..")) throw new Error(`Invalid snippet filename: ${filename}`)
+    if (!filename.endsWith("." + extension)) throw new Error(`A ${fence[2].trim()} fence names ${filename}; the fence decides the language`)
+    sources.push({ filename, source: body.join("\n") })
+  }
+  return sources
+}
+
 export function extract(markdown: string, options: { inlineExamples?: boolean } = {}): Block[] {
   const lines = markdown.split(/\r?\n/)
   const blocks: Block[] = []
@@ -626,8 +650,12 @@ export async function runBlock(dir: string, blocks: Block[], result: Result, com
 // One program for a page's blocks. An explicit fragment opts out of the check,
 // so it stays out of the program: TypeScript reports no semantic error in a
 // program with a syntax error, and a fragment would hide every other block.
-async function compilePage(dir: string, blocks: Block[], page: string, compiler: string, keep = false): Promise<Result[]> {
+async function compilePage(dir: string, blocks: Block[], page: string, compiler: string, keep = false, natives: { filename: string; source: string }[] = []): Promise<Result[]> {
   const { filenames, offsets, context } = writeProject(dir, blocks, { omitFragments: true })
+  for (const native of natives) {
+    mkdirSync(dirname(join(dir, native.filename)), { recursive: true })
+    writeFileSync(join(dir, native.filename), native.source + "\n")
+  }
   const compiled = blocks.some(block => !block.fragment)
   const config = join(dir, "tsconfig.json")
   const check = async (project: string, label: string, options: string[] = []) => {
@@ -793,13 +821,14 @@ async function main() {
   try {
     const { runtime, effect } = linkModules(temp)
     console.log(`Compiler: ${Bun.which(compiler) ?? compiler}\nRuntime: ${runtime}\nEffect: ${effect}`)
-    const sources = selectedPages.map(page => ({
-      page, blocks: extract(readFileSync(page, "utf8"), { inlineExamples: [join(repo, "docs/user/llms-essentials.md"), join(repo, "templates/app/AGENTS.md")].includes(page) })
-    })).filter(({ blocks }) => blocks.length)
+    const sources = selectedPages.map(page => {
+      const markdown = readFileSync(page, "utf8")
+      return { page, natives: nativeSources(markdown), blocks: extract(markdown, { inlineExamples: [join(repo, "docs/user/llms-essentials.md"), join(repo, "templates/app/AGENTS.md")].includes(page) }) }
+    }).filter(({ blocks }) => blocks.length)
     let retired = 0
-    const checked = await inOrder(sources, jobs, async ({ page, blocks }, index) => {
+    const checked = await inOrder(sources, jobs, async ({ page, natives, blocks }, index) => {
       const dir = join(temp, String(index + 1))
-      const results = await compilePage(dir, blocks, page, compiler, keep)
+      const results = await compilePage(dir, blocks, page, compiler, keep, natives)
       // Automatic fragments have been identified by the page check. Do not
       // import their missing fixtures into otherwise independent run examples.
       const runnableBlocks = results.filter(block => block.status === "ok" && !failsOnPurpose(block))
