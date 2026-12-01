@@ -61,6 +61,7 @@ var (
 // function or a generic one; an immediately invoked callback is a call, not a
 // callback, so its `s` is an ordinary value.
 func FuzzTsrxKeepAliveReceiver(f *testing.F) {
+	startShortBudget(f)
 	for i := range uint8(192) {
 		f.Add(i, i/16, i/3, i/2, i/5)
 		f.Add(i, uint8(0), i/3, i/2, i/16)
@@ -106,6 +107,7 @@ var (
 // nowhere to go: the parser must report EK7611 rather than drop it, and
 // without attributes must lower to the part call.
 func FuzzTsrxMemberPartAttributes(f *testing.F) {
+	startShortBudget(f)
 	for i := range uint8(42) {
 		f.Add(i, i/7, i%2 == 0)
 	}
@@ -150,6 +152,7 @@ var (
 // property of the whole module, so the emitted view must be the same as with
 // the import first, and both must call the builder.
 func FuzzTsrxImportPosition(f *testing.F) {
+	startShortBudget(f)
 	for i := range uint8(60) {
 		f.Add(i, i/5, i/3, i/2, i)
 	}

@@ -85,6 +85,7 @@ var (
 // ending, and holds each to the byte round trip: human to machine to human
 // returns the file itself, so the machine form carries every line.
 func FuzzConvertLayoutRoundTrip(f *testing.F) {
+	startShortBudget(f)
 	for i := range uint8(49) {
 		f.Add(i, i/7, i%4, i%3, i%2 == 0)
 	}
