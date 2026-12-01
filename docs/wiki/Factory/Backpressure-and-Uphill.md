@@ -18,6 +18,8 @@ VibeLang treats repository health as a continuous, Chrome-Lighthouse-style audit
 | **Documentation** | Go doc comments and link integrity | `go-doc-coverage` (`>= 80%`), `markdown-links` |
 | **Factory & Trust** | Smithers Cloud parity and zero-poisoning posture | `factory-projection`, `cache-trust`, `workflow-trust`, `factory-policy`, `wiki-links` |
 
+Uphill's `markdown-links` gauge scores link health; the hard guarantee that the docs are current is `//:docs-check` (`bun run docs:check` in `.smithers`), which the pull request check runs. It fails on uncompiled code blocks, stale site pages, accepted VIPs without a user page or release-note mention, undocumented EK codes, commands or configuration keys, broken links, and stale versions or counts; `docs/user/src/setup/docs-freshness.md` lists what it does not check.
+
 ## Lighthouse Score Bands
 
 - **90-100 (Green)**: Target met
