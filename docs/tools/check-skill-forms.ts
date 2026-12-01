@@ -88,6 +88,10 @@ export async function checkSkillForms(skill: string, compiler = defaultCompiler(
     const files = used.map((context, index) => {
       const file = `form-${String(index + 1).padStart(2, "0")}.vibe`
       writeFileSync(join(dir, file), program(context))
+      for (const [name, text] of Object.entries(context.files ?? {})) {
+        if (name.includes("/") || name.startsWith(".") || name.startsWith("form-")) throw new Error(`skill-forms.ts: \`${context.form}\` names the file ${name}; use a plain name beside the forms`)
+        writeFileSync(join(dir, name), text)
+      }
       return file
     })
     // The table elides parameter types (`effect function load(id)`), so only
@@ -99,11 +103,16 @@ export async function checkSkillForms(skill: string, compiler = defaultCompiler(
     const child = Bun.spawn([compiler, "--noEmit", "--pretty", "false", "-p", "tsconfig.json"], { cwd: dir, stdout: "pipe", stderr: "pipe" })
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
     const parsed = parseDiagnostics(stdout + "\n" + stderr)
+    const failed = new Set<number>()
     for (const { file, diagnostic } of parsed) {
       const at = files.findIndex(name => file?.endsWith(name))
+      if (at >= 0 && used[at].expect === diagnostic.code) { failed.add(at); continue }
       const form = at >= 0 ? `\`${used[at].form}\`` : file ?? "the project"
       problems.push(`SKILL.md: the form ${form} does not compile: ${diagnostic.code} ${diagnostic.message}`)
     }
+    used.forEach((context, at) => {
+      if (context.expect && !failed.has(at)) problems.push(`SKILL.md: the form \`${context.form}\` should fail with ${context.expect}, but it compiles`)
+    })
     if (code !== 0 && parsed.length === 0) problems.push(`the compiler exited ${code} without diagnostics:\n${stdout}${stderr}`)
     return problems
   } finally {
