@@ -278,7 +278,7 @@ func TestIsDafnyFileOf(t *testing.T) {
 		{"src/a.vibe", "lib/src/a.vibe.dfy", false},
 	}
 	for _, test := range tests {
-		if got := isDafnyFileOf(ProofModule{Source: test.source}, test.file); got != test.want {
+		if got := isDafnyFileOf("/work/proofs", ProofModule{Source: test.source}, test.file); got != test.want {
 			t.Errorf("%s, %s: got %v, want %v", test.source, test.file, got, test.want)
 		}
 	}
