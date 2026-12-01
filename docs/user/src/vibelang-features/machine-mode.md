@@ -15,10 +15,16 @@ By keeping TypeScript/Vibe expressions, braces, and single-token keywords (`erro
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Effect 4 TypeScript | 6,183 | 6,165 | 23,982 | `+31.9%` | baseline |
 | Human VibeLang (`.vibe`) | 4,688 | 4,679 | 17,391 | baseline | `-24.2%` |
-| **Machine VibeLang (`--indent=1`, default)** | **3,963** | **3,947** | **14,781** | **`-15.5%`** | **`-35.9%`** |
-| **Machine VibeLang (`--indent=0`, flat)** | **3,833** | **3,818** | **14,275** | **`-18.2%`** | **`-38.0%`** |
+| **Machine VibeLang (`--indent=1`, default)** | **3,938** | **3,922** | **14,744** | **`-16.0%`** | **`-36.3%`** |
+| **Machine VibeLang (`--indent=0`, flat)** | **3,808** | **3,793** | **14,238** | **`-18.8%`** | **`-38.4%`** |
 
-Verified end-to-end against the native compiler across all 30 `benchmark-30` Effect 4 tasks (`verify-machine-mode.mjs`): `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` lossless round-trip `machine → human`, `30/30` byte-identical `.d.ts` declarations, `25/30` byte-identical JavaScript (`29/30` token-identical, `30/30` equivalent once layout and trailing commas are set aside), `30/30` runtime output equal to each task's expected output for the human, machine and round-tripped sources, `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement, plus `108,068` executions of `FuzzConvertRoundTrip` with zero failures.
+Every number in this table is a field of `vip82MachineMode30Tasks` in `docs/user/benchmarks/agent-syntax/results.json`, which one command regenerates from the 30 `benchmark-30` tasks with the native compiler:
+
+```sh
+node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write
+```
+
+The same run checks, for all 30 tasks: `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` `machine → human → machine` returning the machine file byte for byte, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime output parity, and `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement.
 
 ## Exact differences between human and machine forms
 
@@ -53,7 +59,7 @@ export effect function run() {
 }
 ```
 
-Machine representation (`65` `o200k_base` tokens):
+Machine representation (`69` `o200k_base` tokens, `-19.8%`), exactly as `vibe convert --to=machine` prints it:
 
 ```vibe
 // machine.vibe
@@ -63,9 +69,9 @@ ef findName(id:string):string!NotFound{
  throw new NotFound({id})
 }
 export ef run(){
- const found=findName("1") catch ()=>"Guest"
- const fallback=findName("99") catch ()=>"Guest"
- return {found,fallback}
+ const found=findName("1") catch()=>"Guest"
+ const fallback=findName("99") catch()=>"Guest"
+ return{found,fallback}
 }
 ```
 
@@ -94,6 +100,18 @@ You can also switch through the formatter:
 npx vibe format --mode=machine --write src/
 npx vibe format --mode=human --write src/
 ```
+
+### What a round trip returns
+
+The machine form and the human form are each a fixed point of their own conversion, and each converts to the other byte for byte:
+
+- `machine → human → machine` returns the machine file exactly.
+- `human → machine → human` returns exactly the human file that `vibe convert --to=human` produces from the machine form.
+- Converting a file to machine form gives the same bytes whether or not it was converted to human form first.
+
+The machine form carries every token, comment and line break of the program. It does not carry blank lines, or the line breaks of a block short enough to sit on one line (one statement of at most 80 bytes), so a hand-formatted file comes back from `human → machine → human` as the same program without them. The compiler holds these rules on every `.vibe` and `.vibex` file of its acceptance corpus that parses (`TestConvertRoundTripCorpus`) and on the fuzz target `FuzzMachineSyntaxRoundTrip`.
+
+Some effect functions have one spelling in both forms, because `ef` does not parse there: an `effect function` expression, a default export, an effect function named `as`, `satisfies` or `is`, and a producer with neither a body nor a return type. `vibe convert` leaves them as they are and `vibe.syntax: "machine"` accepts them.
 
 Every conversion runs the compiler's AST-equivalence verifier (`SameProgram`) before emitting or writing a single byte. If a file has syntax errors or the rewrite would alter any AST node, `module` body, or JSDoc/comment attachment, `vibe convert` exits non-zero and leaves the file untouched.
 

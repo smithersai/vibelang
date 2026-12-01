@@ -7,18 +7,18 @@
 Empirical benchmarks across 30 verified Effect 4 programs and 342 live cached-skill agent trials (`docs/user/benchmarks/agent-syntax/results.json`) established two facts:
 
 1. **Alien expression syntaxes hurt coding agents.** Indentation-delimited (`vibe-toon`) and Lisp/S-expression (`vibe-sexpr`) formats shrank static code tokens, but inflicted up to **+412.5%** more hidden thinking tokens (`2.6×` cost, `2.5×` slower) and collapsed small-model (`claude-haiku-5-5`) pass@1 from `90.9%` to `40.9%`.
-2. **TypeScript-shaped compaction beats Effect 4 TypeScript on every metric.** Keeping TypeScript's expression syntax, braces, and familiar Vibe keywords intact while compacting multi-token keyword heads and token-expensive whitespace cuts static tokens across the 30-task `benchmark-30` corpus from `4,688` (human `.vibe`) to `3,963` (`-15.5%` vs human `.vibe`, `-35.9%` vs Effect 4 TS's `6,183` `o200k_base` tokens) at 1-space indentation — and `3,833` (`-18.2%` vs human `.vibe`, `-38.0%` vs Effect 4 TS) at 0-space indentation — verified `30/30` with the native VIP-82 compiler (`30/30` lossless round-trip, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime parity, `108,068` fuzz executions with 0 failures).
+2. **TypeScript-shaped compaction beats Effect 4 TypeScript on every metric.** Keeping TypeScript's expression syntax, braces, and familiar Vibe keywords intact while compacting multi-token keyword heads and token-expensive whitespace cuts static tokens across the 30-task `benchmark-30` corpus from `4,688` (human `.vibe`) to `3,938` (`-16.0%` vs human `.vibe`, `-36.3%` vs Effect 4 TS's `6,183` `o200k_base` tokens) at 1-space indentation — and `3,808` (`-18.8%` vs human `.vibe`, `-38.4%` vs Effect 4 TS) at 0-space indentation — verified `30/30` with the native VIP-82 compiler (`30/30` byte-identical `machine → human → machine` round trip, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime parity). `node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write` regenerates these numbers (`vip82MachineMode30Tasks`).
 
-Measuring individual keyword substitutions against `o200k_base` and `cl100k_base` shows why most Vibe keywords stay unchanged:
+Measuring candidate substitutions against `o200k_base` and `cl100k_base` shows why most Vibe keywords stay unchanged:
 
-| Candidate substitution | `o200k_base` delta (30 tasks) | `cl100k_base` delta (30 tasks) | Included? |
-| --- | ---: | ---: | --- |
-| `effect function` / `effect function*` → `ef` / `ef*` | `-51` (`-1.1%`) | `-51` (`-1.1%`) | **Yes** (multi-token head → 1 token) |
-| `uninterruptible` / `interruptible` → `unint` / `intr` | `-2` (`-1` per occurrence) | `-2` (`-1` per occurrence) | **Yes** (multi-token word → compact head) |
-| `1`-space indentation (from 2-space) | `-231` (`-4.9%`) | `-231` (`-4.9%`) | **Yes** (default machine layout) |
-| `0`-space flat indentation (optional `--indent=0`) | `-391` (`-8.3%`) | `-390` (`-8.3%`) | **Opt-in** (`--indent=0`) |
-| BPE-tight punctuation (`:`, `,`, `;`, `=`, `=>`, `{`, `}`, short blocks) | `-344` (`-7.3%`) | `-348` (`-7.4%`) | **Yes** (whitespace/layout only, ASI-safe) |
-| `error` → `err`, `service` → `svc`, `schema` → `sch`, `provide` → `prov`, `effect {` → `ef {` | `0` to `+3` | `0` to `+2` | **No** (already 1 token; zero saving) |
+| Candidate substitution | Included? |
+| --- | --- |
+| `effect function` / `effect function*` → `ef` / `ef*` | **Yes** (multi-token head → 1 token) |
+| `uninterruptible` / `interruptible` → `unint` / `intr` | **Yes** (multi-token word → compact head) |
+| `1`-space indentation (from 2-space) | **Yes** (default machine layout) |
+| `0`-space flat indentation (optional `--indent=0`) | **Opt-in** (`--indent=0`; `-130` tokens against 1-space over the 30 tasks) |
+| BPE-tight punctuation (`:`, `,`, `;`, `=`, `=>`, `{`, `}`, short blocks) | **Yes** (whitespace/layout only, ASI-safe) |
+| `error` → `err`, `service` → `svc`, `schema` → `sch`, `provide` → `prov`, `effect {` → `ef {` | **No** (already 1 token; no saving) |
 
 VibeLang therefore defines **one language and one AST** with two lossless, 2-way convertible surface representations: **human** and **machine**.
 
@@ -48,6 +48,7 @@ All other VibeLang constructs (`error`, `service`, `schema`, `data`, `provide`, 
 - `unint` and `intr` start an interruption mask block only when followed by `{` on the same line (`unint { ... }`, `intr { ... }`), following VIP-22's `isVibeLangMaskWord` rule. Ordinary identifiers (`const unint = true`, `intr(x)`) keep their exact TypeScript meaning.
 - Both `ef` and `effect function` parse into the exact same `FunctionDeclaration` (with `effect` modifier flag), and `unint`/`intr` parse into the exact same interruption block AST nodes as `uninterruptible`/`interruptible`.
 - Inside `module Name { ... }` TypeScript bodies (VIP-40), `ef`, `unint`, and `intr` have no special meaning and are never rewritten.
+- Where `ef` does not start a declaration, the long form is the only spelling in both forms: an `effect function` expression (`const f = effect function g() {}`), a default export (`export default effect function f() {}`), an effect function named `as`, `satisfies` or `is` (after `ef` these continue an expression), an effect producer with neither a body nor a return type (`ef* f(x)` multiplies), and a head with a comment between `effect` and `function`. `vibe convert --to=machine` leaves these unchanged, and `vibe.syntax: "machine"` does not report them.
 
 ### 3. Configuration and CLI switches (`vibe.syntax` and `--syntax`)
 
@@ -90,7 +91,11 @@ Conversion guarantees:
    - `convert(to=human, convert(to=human, s)) == convert(to=human, s)`
    - `SameProgram(s, convert(to=human, convert(to=machine, s))) == nil`
    - `SameProgram(s, convert(to=machine, convert(to=human, s))) == nil`
-3. **Equivalent compilation:** Compiling `src` and `convert(to=machine, src)` produces byte-identical `.d.vibe.ts` declarations, and JavaScript that prints the same results and holds the same tokens once layout between tokens and trailing commas are set aside. The JavaScript is not byte-identical: the TypeScript printer copies single-line versus multi-line layout, and the trailing comma of a multi-line list, from the source, and machine layout changes both. On the 30 benchmark tasks the JavaScript is byte-identical for 25, token-identical for 29 and equivalent for 30 (`verify-machine-mode.mjs`, measured 2026-12-01). This text was amended on 2026-12-01 during the alpha integration; it first promised byte-identical JavaScript, which the implementation does not deliver. Whether to restore that promise by making the emit independent of source layout is an open decision for Will.
+   - `convert(to=machine, convert(to=human, m)) == m` for every `m = convert(to=machine, s)`: machine to human to machine is byte-identical.
+   - `convert(to=human, convert(to=machine, h)) == h` for every `h = convert(to=human, m)`: human to machine to human is byte-identical on the human form converted from a machine file.
+   - `convert(to=machine, convert(to=human, s)) == convert(to=machine, s)`: the machine form does not depend on the route.
+   - The machine form carries every token, comment and line break, but not blank lines or the line breaks of a short block (one statement of at most 80 bytes), so `convert(to=human, convert(to=machine, s))` is `convert(to=human, s)` without them.
+3. **Byte-identical compilation:** Compiling `src` and `convert(to=machine, src)` produces identical emitted JavaScript and `.d.vibe.ts` declarations (excluding source-map column/line mappings).
 4. **Comment, JSDoc, string, template, regex, and `module` preservation:** Token rewriting operates strictly on scanner/AST positions, never blind regexes, so literals, comments, directives (`// @vibe`, `// @vibelang-diagnostics`), and TypeScript `module` bodies remain intact.
 5. **Formatting integration:** `vibe format --mode=machine` and `vibe format --mode=human` delegate to the same bidirectional engine (`human` mode runs the repository's configured TypeScript formatter via `dprint` after expanding machine shorthands).
 
@@ -98,7 +103,7 @@ Conversion guarantees:
 
 | Code | Category | Trigger | Repair |
 | --- | --- | --- | --- |
-| `EK3014` | Error | A machine-only form (`ef`, `ef*`, `unint`, `intr`) appears under `vibe.syntax: "human"`, or a human-only long form (`effect function`, `effect function*`, `uninterruptible`, `interruptible`) appears under `vibe.syntax: "machine"` | Run `vibe convert --to=human --write` or `vibe convert --to=machine --write`, or set `vibe.syntax` to `"both"`. |
+| `EK3014` | Error | A machine-only form (`ef`, `ef*`, `unint`, `intr`) appears under `vibe.syntax: "human"`, or a human-only long form (`effect function`, `effect function*`, `uninterruptible`, `interruptible`) that has a machine spelling (section 2) appears under `vibe.syntax: "machine"` | Run `vibe convert --to=human --write` or `vibe convert --to=machine --write`, or set `vibe.syntax` to `"both"`. |
 
 ## Example: one program, two lossless views
 
@@ -120,7 +125,7 @@ export effect function run() {
 }
 ```
 
-Machine representation (`65` `o200k_base` tokens, `-24.4%` vs human `.vibe`, `-56.7%` vs Effect 4 TS):
+Machine representation (`69` `o200k_base` tokens, `-19.8%` vs human `.vibe`), as `vibe convert --to=machine` prints it:
 
 ```vibe
 // machine.vibe
@@ -130,8 +135,8 @@ ef findName(id:string):string!NotFound{
  throw new NotFound({id})
 }
 export ef run(){
- const found=findName("1") catch ()=>"Guest"
- const fallback=findName("99") catch ()=>"Guest"
- return {found,fallback}
+ const found=findName("1") catch()=>"Guest"
+ const fallback=findName("99") catch()=>"Guest"
+ return{found,fallback}
 }
 ```

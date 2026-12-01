@@ -12,7 +12,14 @@
 // is a failure, not a skipped count.
 //
 // Usage:
-//   VIBELANG_BINARY=/path/to/vibelang node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs
+//   node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs            print the summary
+//   node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write    and store it in results.json
+//   node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --check    and fail if results.json differs
+//
+// The compiler is VIBELANG_BINARY, else packages/compiler/native/vibelang, else
+// typescript/built/local/tsc. Every machine-mode number the documentation quotes
+// is a field of the vip82MachineMode30Tasks section this script writes. The exit
+// status is 1 when a check failed; --write records the failures all the same.
 
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs"
@@ -29,7 +36,11 @@ const { emitFailure, equivalentJsFailure, hasHumanOnlyForm, rejectionFailure, ru
 const { getEncoding } = require(join(repo, "docs/tools/node_modules/js-tiktoken"))
 const { TASKS } = await import(join(repo, ".smithers/evals/agent-evals/benchmark-30/index.mjs"))
 
-const binary = process.env.VIBELANG_BINARY || join(repo, "packages/compiler/native/vibelang")
+const mode = process.argv.includes("--write") ? "write" : process.argv.includes("--check") ? "check" : "print"
+const resultsPath = join(here, "results.json")
+const binary = process.env.VIBELANG_BINARY ||
+  [join(repo, "packages/compiler/native/vibelang"), join(repo, "typescript/built/local/tsc")].find(existsSync) ||
+  join(repo, "packages/compiler/native/vibelang")
 if (!existsSync(binary)) {
   console.error(`verify-machine-mode: compiler binary not found at ${binary}`)
   process.exit(2)
@@ -89,6 +100,7 @@ const totals = {
   humanO200k: 0,
   humanCl100k: 0,
   humanChars: 0,
+  effectTsO200k: 0,
   machine1O200k: 0,
   machine1Cl100k: 0,
   machine1Chars: 0,
@@ -100,7 +112,9 @@ const totals = {
   roundTripHumanOk: 0,
   roundTripCompileAndRunOk: 0,
   roundTripByteIdenticalDtsOk: 0,
+  roundTripMachine1Ok: 0,
   idempotentMachine1Ok: 0,
+  idempotentHumanOk: 0,
   compileAndRunParityOk: 0,
   byteIdenticalJsOk: 0,
   tokenIdenticalJsOk: 0,
@@ -122,6 +136,7 @@ for (const task of TASKS) {
   totals.humanO200k += hO
   totals.humanCl100k += hC
   totals.humanChars += human.length
+  totals.effectTsO200k += o200k.encode(task.effectTs).length
 
   // 1. Convert human -> machine (indent=1)
   const m1Run = runBin(["convert", "--to=machine", "--indent=1", "--stdin-filepath", `${task.id}.vibe`], { input: human })
@@ -156,6 +171,21 @@ for (const task of TASKS) {
     continue
   }
   const backHuman = backRun.stdout
+
+  // 4b. Byte-identical round trips: machine -> human -> machine returns the machine form,
+  //     and the human form is a fixed point of its own conversion.
+  const m1Back = runBin(["convert", "--to=machine", "--indent=1", "--stdin-filepath", `${task.id}.vibe`], { input: backHuman })
+  if (m1Back.status === 0 && m1Back.stdout === machine1) {
+    totals.roundTripMachine1Ok++
+  } else {
+    totals.failures.push({ task: task.id, stage: "roundtrip-machine-1", stderr: m1Back.stderr })
+  }
+  const humanAgain = runBin(["convert", "--to=human", "--stdin-filepath", `${task.id}.vibe`], { input: backHuman })
+  if (humanAgain.status === 0 && humanAgain.stdout === backHuman) {
+    totals.idempotentHumanOk++
+  } else {
+    totals.failures.push({ task: task.id, stage: "idempotent-human", stderr: humanAgain.stderr })
+  }
 
   const m1O = o200k.encode(machine1).length
   const m1C = cl100k.encode(machine1).length
@@ -246,19 +276,55 @@ for (const task of TASKS) {
   })
 }
 
-const summary = {
-  ...totals,
-  machine1VsHumanO200kPct: +(((totals.machine1O200k - totals.humanO200k) / totals.humanO200k) * 100).toFixed(1),
-  machine0VsHumanO200kPct: +(((totals.machine0O200k - totals.humanO200k) / totals.humanO200k) * 100).toFixed(1),
-  machine1VsEffectTsO200kPct: +(((totals.machine1O200k - 6183) / 6183) * 100).toFixed(1),
-  machine0VsEffectTsO200kPct: +(((totals.machine0O200k - 6183) / 6183) * 100).toFixed(1),
+// The example of VIP-82 and of the machine-mode page, converted by the same binary.
+const exampleHuman = `error NotFound { id: string }
+
+effect function findName(id: string): string!NotFound {
+  if (id === "1") return "Ada"
+  throw new NotFound({ id })
 }
+
+export effect function run() {
+  const found = findName("1") catch () => "Guest"
+  const fallback = findName("99") catch () => "Guest"
+  return { found, fallback }
+}
+`
+const exampleRun = runBin(["convert", "--to=machine", "--stdin-filepath", "example.vibe"], { input: exampleHuman })
+if (exampleRun.status !== 0) totals.failures.push({ task: "example", stage: "convert-machine-1", stderr: exampleRun.stderr })
+const exampleHumanO200k = o200k.encode(exampleHuman).length
+const exampleMachineO200k = o200k.encode(exampleRun.stdout).length
 
 if (totals.syntaxEnforcementTasks === 0) {
   totals.failures.push({ stage: "syntax-enforcement", reason: "no task held a convertible form, so --syntax enforcement was never exercised" })
 }
 
+const pct = (value, base) => +(((value - base) / base) * 100).toFixed(1)
+const summary = {
+  ...totals,
+  machine1VsHumanO200kPct: pct(totals.machine1O200k, totals.humanO200k),
+  machine0VsHumanO200kPct: pct(totals.machine0O200k, totals.humanO200k),
+  machine1VsEffectTsO200kPct: pct(totals.machine1O200k, totals.effectTsO200k),
+  machine0VsEffectTsO200kPct: pct(totals.machine0O200k, totals.effectTsO200k),
+  example: {
+    human: exampleHuman,
+    machine: exampleRun.stdout,
+    humanO200k: exampleHumanO200k,
+    machineO200k: exampleMachineO200k,
+    machineVsHumanO200kPct: pct(exampleMachineO200k, exampleHumanO200k),
+  },
+}
+
 console.log(JSON.stringify(summary, null, 2))
+const results = JSON.parse(readFileSync(resultsPath, "utf8"))
+if (mode === "write") {
+  results.vip82MachineMode30Tasks = summary
+  writeFileSync(resultsPath, JSON.stringify(results, null, 2) + "\n")
+  console.error(`verify-machine-mode: wrote vip82MachineMode30Tasks to ${resultsPath}`)
+} else if (mode === "check" && JSON.stringify(results.vip82MachineMode30Tasks) !== JSON.stringify(summary)) {
+  console.error("verify-machine-mode: results.json is stale; run this script with --write")
+  process.exit(1)
+}
 if (totals.failures.length > 0) {
   process.exit(1)
 }

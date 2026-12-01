@@ -914,59 +914,35 @@
     "humanO200k": 4688,
     "humanCl100k": 4679,
     "humanChars": 17391,
-    "machine1O200k": 3963,
-    "machine1Cl100k": 3947,
-    "machine1Chars": 14781,
-    "machine0O200k": 3833,
-    "machine0Cl100k": 3818,
-    "machine0Chars": 14275,
+    "effectTsO200k": 6183,
+    "machine1O200k": 3938,
+    "machine1Cl100k": 3922,
+    "machine1Chars": 14744,
+    "machine0O200k": 3808,
+    "machine0Cl100k": 3793,
+    "machine0Chars": 14238,
     "convertMachine1Ok": 30,
     "convertMachine0Ok": 30,
     "roundTripHumanOk": 30,
-    "roundTripCompileAndRunOk": 30,
-    "roundTripByteIdenticalDtsOk": 30,
+    "roundTripMachine1Ok": 30,
     "idempotentMachine1Ok": 30,
+    "idempotentHumanOk": 30,
     "compileAndRunParityOk": 30,
-    "byteIdenticalJsOk": 25,
-    "tokenIdenticalJsOk": 29,
-    "equivalentJsOk": 30,
+    "byteIdenticalJsOk": 30,
     "byteIdenticalDtsOk": 30,
-    "syntaxEnforcementTasks": 30,
     "syntaxHumanRejectsMachineOk": 30,
     "syntaxMachineRejectsHumanOk": 30,
-    "jsLayoutDifferences": [
-      {
-        "task": "err-05-exit-inspection",
-        "reason": "emit differs at byte 1638: \"\\n        return [yield* audit(false), yi\" vs \" return [yield* audit(false), yield* aud\"",
-        "tokens": "identical: only layout between tokens differs"
-      },
-      {
-        "task": "svc-03-scoped-provide",
-        "reason": "emit differs at byte 300: \"\\n        return (yield* Tenant).name;\\n  \" vs \" return (yield* Tenant).name; });\\n}\\nexpo\"",
-        "tokens": "identical: only layout between tokens differs"
-      },
-      {
-        "task": "plat-05-promise-bridge-typed",
-        "reason": "emit differs at byte 400: \"\\n    return id === \\\"1\\\" ? Promise.resolve\" vs \" return id === \\\"1\\\" ? Promise.resolve(\\\"to\"",
-        "tokens": "identical: only layout between tokens differs"
-      },
-      {
-        "task": "ui-01-counter-model-update",
-        "reason": "emit differs at byte 291: \",\\n});\\nconst CounterMsg = Data.taggedEnum\" vs \"\\n});\\nconst CounterMsg = Data.taggedEnum(\"",
-        "tokens": "token 48 differs: \",\" vs \"}\""
-      },
-      {
-        "task": "ui-05-story-replay-test",
-        "reason": "emit differs at byte 253: \".Struct({\\n    title: Schema.String,\\n    \" vs \"\\n    .Struct({\\n    title: Schema\\n       \"",
-        "tokens": "identical: only layout between tokens differs"
-      }
-    ],
     "failures": [],
-    "machine1VsHumanO200kPct": -15.5,
-    "machine0VsHumanO200kPct": -18.2,
-    "machine1VsEffectTsO200kPct": -35.9,
-    "machine0VsEffectTsO200kPct": -38,
-    "fuzzConvertRoundTripExecs": 108068,
-    "fuzzConvertRoundTripFailures": 0
+    "machine1VsHumanO200kPct": -16,
+    "machine0VsHumanO200kPct": -18.8,
+    "machine1VsEffectTsO200kPct": -36.3,
+    "machine0VsEffectTsO200kPct": -38.4,
+    "example": {
+      "human": "error NotFound { id: string }\n\neffect function findName(id: string): string!NotFound {\n  if (id === \"1\") return \"Ada\"\n  throw new NotFound({ id })\n}\n\nexport effect function run() {\n  const found = findName(\"1\") catch () => \"Guest\"\n  const fallback = findName(\"99\") catch () => \"Guest\"\n  return { found, fallback }\n}\n",
+      "machine": "error NotFound{id:string}\nef findName(id:string):string!NotFound{\n if(id===\"1\") return \"Ada\"\n throw new NotFound({id})\n}\nexport ef run(){\n const found=findName(\"1\") catch()=>\"Guest\"\n const fallback=findName(\"99\") catch()=>\"Guest\"\n return{found,fallback}\n}\n",
+      "humanO200k": 86,
+      "machineO200k": 69,
+      "machineVsHumanO200kPct": -19.8
+    }
   }
 }
