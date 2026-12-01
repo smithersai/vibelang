@@ -61,7 +61,7 @@ The library name gets the host's suffix, so `"libimage"` is `libimage.so` on Lin
 | `slice<T>`, `mut slice<T>` | a pointer and a `size_t` element count, two arguments | the typed array of `T`: `Uint8Array` for `u8`, `Uint32Array` for `u32`, `Float64Array` for `f64`, `BigInt64Array` for `i64` |
 | `void` | `void` | a result only |
 
-A slice passes its pointer and its length together, so the native side never has to guess a size. The length counts elements of `T`, so a slice takes only the typed array of `T`: a `Uint8Array` passed to a `slice<u32>` is a type error, and the runtime refuses a view of another element width. The element is one of `u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`, `usize`, `isize`, `f32` and `f64`; any other is `EK8101`. A `mut` parameter needs a buffer you may write: passing a `Readonly<Uint8Array>` is `EK8105`. A `@repr("C") schema` crosses a signature behind `ptr<T>`, never by value.
+A slice passes its pointer and its length together, so the native side never has to guess a size. The length counts elements of `T`, so a slice takes the typed array of `T`: a `Uint8Array` passed to a `slice<u32>` is a type error. The runtime counts whole elements of `T` in the view it is given and refuses a view that does not hold a whole number of them. `usize` and `isize` are as wide as the target's pointer: their slices take `BigUint64Array` and `BigInt64Array`, and under a 4-byte pointer the runtime refuses those views before the native call. The element is one of `u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`, `usize`, `isize`, `f32` and `f64`; any other is `EK8101`. A `mut` parameter needs a buffer you may write: passing a `Readonly<Uint8Array>` is `EK8105`. A `@repr("C") schema` crosses a signature behind `ptr<T>`, never by value.
 
 In a `@repr("C") schema` a pointer-like field holds an address, not a buffer: a `ptr<T>` or `cstring` field reads and writes as a `bigint`, and a `slice<T>` field as `{ ptr: bigint, len: bigint }`.
 
@@ -71,7 +71,7 @@ In a `@repr("C") schema` a pointer-like field holds an address, not a buffer: a 
 import { add_i32 } from "./math.c" with { type: "ffi" }
 ```
 
-The compiler reads the exported functions of a `.c`, `.zig`, `.rs` or `.go` file and checks every call against them (`EK8103`). When it writes the module's JavaScript it builds the source into a shared library under `.vibe/ffi-cache`, with `cc`, `zig build-lib`, `rustc --crate-type cdylib` or `go build -buildmode=c-shared`, and binds each imported name to it. A source that does not build, or whose toolchain is not installed, is `EK8103` on the import. Checking alone, as an editor does, builds nothing. Add `.vibe/` to `.gitignore`.
+The compiler reads the exported functions of a `.c`, `.zig`, `.rs` or `.go` file and checks every call against them (`EK8103`). When it writes the module's JavaScript it builds the source into a shared library under `.vibe/ffi-cache`, with `cc`, `zig build-lib`, `rustc --crate-type cdylib` or `go build -buildmode=c-shared`, and binds each imported name to it. Every emit builds the source again, so the library follows its headers, the files it imports and the toolchain, not only the source file; the library is named by the hash of its own bytes. The bindings are made before the module's first statement runs, wherever the import is written. A source that does not build, or whose toolchain is not installed, is `EK8103` on the import. Checking alone, as an editor does, builds nothing. Add `.vibe/` to `.gitignore`.
 
 An imported function is called like a `pure fn`: synchronously, under the `Capability.Ffi` of the Effect that calls it.
 
@@ -99,4 +99,6 @@ An `effect fn` may declare one error class after `!`. The native function then t
 - An `effect fn` runs on the calling thread. The worker pool and the cancellation token VIP-81 describes are not built.
 - A native source import builds for the machine that compiles it. The emitted module names the built library relative to itself, so ship `.vibe/ffi-cache` beside your output in the same layout, or put the libraries' directory in `VIBE_FFI_LIBRARY_PATH`. Cross-compiling for other targets is not built.
 - The signature of a native source import is read from the text of its exported functions. Parameters are checked; the result is not typed yet, so annotate it where you use it.
+- A native source import needs ES module output. In a module that compiles to CommonJS, TypeScript rejects the import attribute (`TS2856`).
+- Under `node:ffi` a callback lives in the newest open library. That library stays open, after you close it, until its callbacks are closed.
 - Layout assumes a 64-bit target.

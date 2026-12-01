@@ -67,7 +67,7 @@ Every query needs the `SqlClient` service from `effect/sql` and can fail with `S
 
 ## Values are bound, never spliced
 
-A `${…}` hole is one bound parameter. The client sends the SQL text and the values separately, so a value can never become SQL. A hole is allowed only where SQL takes a value, and its type must be one value: a string, number, bigint, boolean, `Date`, byte array or `null`. An object, such as a fragment a client would splice into the text, is `EK8005` in every position. A table name, a column name, a keyword or a piece of a quoted string is `EK8005`.
+A `${…}` hole is one bound parameter. The client sends the SQL text and the values separately, so a value can never become SQL. A hole is allowed only where SQL takes a value, and its type must be one value: a string, number, bigint, boolean, the built-in `Date`, a built-in byte array or `null`. A type of your own that is named `Date` or `Buffer` is not one of them. An object, such as a fragment a client would splice into the text, is `EK8005` in every position. A table name, a column name, a keyword or a piece of a quoted string is `EK8005`.
 
 For a list of values after `IN`, write `AppDb.sql.in(values)`. The compiler checks the element type against the column, and the client binds every element.
 
