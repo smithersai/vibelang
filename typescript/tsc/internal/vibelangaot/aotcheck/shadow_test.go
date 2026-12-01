@@ -1,13 +1,9 @@
 package aotcheck
 
 import (
-	"go/ast"
-	"go/parser"
-	"go/token"
-	"path/filepath"
-	"strconv"
-	"strings"
 	"testing"
+
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/namescan"
 )
 
 // TestShadowedRestoreAndRunnerNamesAreReported checks names the backends
@@ -57,73 +53,29 @@ func TestAliasedEffectImportShadows(t *testing.T) {
 	}
 }
 
+// resolvedByBinding lists names a backend matches by spelling only after
+// checking that no declaration of the program binds them (the native
+// preview's isUserBinding), so a declaration of that name needs no AOT004.
+var resolvedByBinding = map[string]bool{"Number": true}
+
 // TestLoweredIntrinsicsCoverEveryMatchedName reads the AOT sources and
 // checks that every name a backend or the analyzer matches by spelling,
-// through IsNamedCall, a `name == "…"` comparison or isEffectBuiltinName, is
-// in loweredIntrinsics, so a declaration with that name is reported.
+// through IsNamedCall, a `name == "…"` or `q == "…"` comparison or
+// isEffectBuiltinName, is in loweredIntrinsics, so a declaration with that
+// name is reported, unless the backend resolves the binding first.
 func TestLoweredIntrinsicsCoverEveryMatchedName(t *testing.T) {
-	fset := token.NewFileSet()
-	matched := map[string]string{}
-	for _, dir := range []string{"..", "../bunemit", "../nativeemit"} {
-		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, path := range files {
-			if strings.HasSuffix(path, "_test.go") {
-				continue
-			}
-			f, err := parser.ParseFile(fset, path, nil, 0)
-			if err != nil {
-				t.Fatal(err)
-			}
-			collectMatchedNames(f, fset, matched)
-		}
+	matched, err := namescan.MatchedNames("..", "../bunemit", "../nativeemit")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(matched) < 20 {
+	if len(matched) < 20 || matched["Number"] == "" {
 		t.Fatalf("found only %d matched names; the scan no longer recognizes the matching code", len(matched))
 	}
 	// cFnName renames the C entry point; no VibeLang call is matched by it.
 	delete(matched, "main")
 	for name, where := range matched {
-		if !loweredIntrinsics[name] {
+		if !loweredIntrinsics[name] && !resolvedByBinding[name] {
 			t.Errorf("%s matches %q by name, but loweredIntrinsics does not list it", where, name)
 		}
 	}
-}
-
-// collectMatchedNames records string literals that f compares a callee
-// name against.
-func collectMatchedNames(f *ast.File, fset *token.FileSet, matched map[string]string) {
-	add := func(lit ast.Expr) {
-		if b, ok := lit.(*ast.BasicLit); ok && b.Kind == token.STRING {
-			if s, err := strconv.Unquote(b.Value); err == nil && s != "" && s[0] != '$' {
-				matched[s] = fset.Position(b.Pos()).String()
-			}
-		}
-	}
-	ast.Inspect(f, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.CallExpr:
-			if id, ok := n.Fun.(*ast.SelectorExpr); ok && id.Sel.Name == "IsNamedCall" && len(n.Args) == 2 {
-				add(n.Args[1])
-			}
-		case *ast.BinaryExpr:
-			if id, ok := n.X.(*ast.Ident); ok && id.Name == "name" && n.Op == token.EQL {
-				add(n.Y)
-			}
-		case *ast.FuncDecl:
-			if n.Name.Name == "isEffectBuiltinName" {
-				ast.Inspect(n.Body, func(c ast.Node) bool {
-					if cc, ok := c.(*ast.CaseClause); ok {
-						for _, e := range cc.List {
-							add(e)
-						}
-					}
-					return true
-				})
-			}
-		}
-		return true
-	})
 }
