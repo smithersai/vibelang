@@ -4,6 +4,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { test } from "node:test"
+import fc from "fast-check"
 import { caseKind, countCases, countConversions, countFork, importsEffect } from "./trust-counts.mjs"
 
 function tree(files) {
@@ -65,4 +66,43 @@ test("a fork count skips dependencies and test files", () => {
     vibeFiles: 1, vibeLines: 2, converted: 1, deletedWithoutVibe: 0, vibeWithoutBase: 0,
     effectTypeScriptSources: 1, testFiles: 1, testFilesImportingVibe: 1,
   })
+})
+
+test("a Vibe file that the base already held is not a conversion", () => {
+  // Review round 3: with foo.ts and foo.vibe both upstream, deleting only foo.ts reported one conversion.
+  assert.deepEqual(countConversions(["src/foo.ts", "src/foo.vibe"], ["src/foo.vibe"]),
+    { converted: 0, deletedWithoutVibe: 1, vibeWithoutBase: 0 })
+  // One added Vibe file pairs with one deleted source, not with both.
+  assert.deepEqual(countConversions(["src/a.ts", "src/a.tsx"], ["src/a.vibe"]),
+    { converted: 1, deletedWithoutVibe: 1, vibeWithoutBase: 0 })
+})
+
+// One path of a generated repository: what the base holds at it and what the branch holds at it.
+const slot = fc.record({
+  baseTs: fc.boolean(), baseTsx: fc.boolean(), baseVibe: fc.boolean(), baseVibex: fc.boolean(),
+  headTs: fc.boolean(), headTsx: fc.boolean(), headVibe: fc.boolean(), headVibex: fc.boolean(),
+})
+
+test("fast-check: conversions equal the pairs of a deleted TypeScript file and an added Vibe file at one path", () => {
+  fc.assert(fc.property(fc.array(slot, { maxLength: 12 }), (slots) => {
+    const base = [], head = []
+    let converted = 0, deletedWithoutVibe = 0, vibeWithoutBase = 0
+    slots.forEach((s, index) => {
+      const at = `src/m${index}`
+      // The branch cannot hold a TypeScript file that the base lacks and still call it upstream code; keep it anyway.
+      for (const [flag, list, ext] of [[s.baseTs, base, ".ts"], [s.baseTsx, base, ".tsx"], [s.baseVibe, base, ".vibe"],
+        [s.baseVibex, base, ".vibex"], [s.headTs, head, ".ts"], [s.headTsx, head, ".tsx"], [s.headVibe, head, ".vibe"],
+        [s.headVibex, head, ".vibex"]]) if (flag) list.push(at + ext)
+      const deleted = Number(s.baseTs && !s.headTs) + Number(s.baseTsx && !s.headTsx)
+      const added = Number(s.headVibe && !s.baseVibe) + Number(s.headVibex && !s.baseVibex)
+      const pairs = Math.min(deleted, added)
+      converted += pairs
+      deletedWithoutVibe += deleted - pairs
+      vibeWithoutBase += added - pairs
+    })
+    const counted = countConversions(base, head)
+    assert.deepEqual(counted, { converted, deletedWithoutVibe, vibeWithoutBase })
+    // No count can exceed what was deleted or what was added.
+    assert.ok(counted.converted <= head.filter((file) => /\.vibex?$/.test(file) && !base.includes(file)).length)
+  }), { seed: 20261201, numRuns: 500 })
 })

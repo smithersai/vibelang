@@ -131,23 +131,31 @@ const isTypeScript = (file) => /\.tsx?$/.test(file) && !file.endsWith(".d.ts")
 const isVibe = (file) => /\.vibex?$/.test(file)
 const stem = (file) => file.replace(/\.(tsx?|vibex?)$/, "")
 
-// countConversions pairs the TypeScript files of the upstream base with the Vibe files of the migration branch.
-// A file is converted when the base holds `<path>.ts` or `<path>.tsx`, the branch holds `<path>.vibe` or
-// `<path>.vibex`, and the branch no longer holds the TypeScript file. A TypeScript file that the branch deleted
-// with no Vibe file at the same path is counted apart, and so is a Vibe file with no TypeScript file at its path in
-// the base: neither is evidence of a conversion.
+// countConversions pairs the TypeScript files of the upstream base with the Vibe files that the migration branch
+// added. A file is converted when the base holds `<path>.ts` or `<path>.tsx`, the branch no longer holds it, and the
+// branch holds `<path>.vibe` or `<path>.vibex` that the base did not hold. Each added Vibe file pairs with at most
+// one deleted TypeScript file, so deleting both `a.ts` and `a.tsx` beside one new `a.vibe` is one conversion. A
+// Vibe file that the base already held is not a conversion. A TypeScript file that the branch deleted with no added
+// Vibe file left to pair with is counted apart, and so is an added Vibe file with no deleted TypeScript file at its
+// path: neither is evidence of a conversion.
 export function countConversions(baseFiles, headFiles) {
   const head = new Set(headFiles)
-  const baseTypeScript = baseFiles.filter(isTypeScript)
-  const baseStems = new Set(baseTypeScript.map(stem))
-  const vibeStems = new Set(headFiles.filter(isVibe).map(stem))
-  let converted = 0, deletedWithoutVibe = 0
-  for (const file of baseTypeScript) {
-    if (head.has(file)) continue
-    if (vibeStems.has(stem(file))) converted++
-    else deletedWithoutVibe++
+  const base = new Set(baseFiles)
+  // Added Vibe files that are still unpaired, per path without its extension.
+  const added = new Map()
+  for (const file of headFiles) {
+    if (isVibe(file) && !base.has(file)) added.set(stem(file), (added.get(stem(file)) ?? 0) + 1)
   }
-  const vibeWithoutBase = [...vibeStems].filter((s) => !baseStems.has(s)).length
+  let converted = 0, deletedWithoutVibe = 0
+  for (const file of [...new Set(baseFiles)].filter(isTypeScript).sort()) {
+    if (head.has(file)) continue
+    const left = added.get(stem(file)) ?? 0
+    if (left > 0) {
+      added.set(stem(file), left - 1)
+      converted++
+    } else deletedWithoutVibe++
+  }
+  const vibeWithoutBase = [...added.values()].reduce((sum, left) => sum + left, 0)
   return { converted, deletedWithoutVibe, vibeWithoutBase }
 }
 
