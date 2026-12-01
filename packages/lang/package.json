@@ -2,7 +2,7 @@
   "name": "vibelang-lang",
   "private": true,
   "version": "0.0.1",
-  "description": "Browser-safe core of the VibeLang language kit: definition validation, the masking scanner, parser, lowerer, position maps and source maps.",
+  "description": "Browser-safe core of the VibeLang language kit: definition validation, registry field and source maps, re-exporting the scanner, parser, lowerer and position maps of vibelang-lang-syntax.",
   "homepage": "https://vibelang.sh",
   "license": "Apache-2.0",
   "type": "module",
@@ -24,6 +24,9 @@
       "default": "./src/scan.mjs"
     },
     "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang-syntax": "link:../lang-syntax"
   },
   "devDependencies": {
     "fast-check": "4.10.2",

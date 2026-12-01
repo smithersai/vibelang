@@ -8,6 +8,10 @@
   ],
   "commands": [
     {
+      "command": "sh packages/lang-syntax/test/run.sh",
+      "exit": 0
+    },
+    {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0
     },
@@ -21,7 +25,7 @@
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
@@ -52,7 +56,7 @@
       "exit": 0
     },
     {
-      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-7241.json",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-72074.json",
       "exit": 0
     },
     {
@@ -73,7 +77,7 @@
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node scripts/lang-kit/dts-check.mjs",
@@ -204,6 +208,10 @@
       "exit": 1
     },
     {
+      "command": "vibe-lang check adv/deep.tweet --terse --no-typecheck",
+      "exit": 0
+    },
+    {
       "command": "vibe-lang build --check",
       "exit": 1
     },
@@ -241,17 +249,25 @@
     }
   ],
   "tests": {
-    "files": 28,
-    "pass": 172,
-    "fail": 1,
+    "files": 31,
+    "pass": 191,
+    "fail": 0,
     "skipped": []
   },
   "perPackage": {
+    "packages/lang-syntax": {
+      "exit": 0,
+      "files": 2,
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": []
+    },
     "packages/lang": {
       "exit": 0,
-      "files": 10,
-      "tests": 84,
-      "pass": 84,
+      "files": 11,
+      "tests": 88,
+      "pass": 88,
       "fail": 0,
       "skipped": []
     },
@@ -272,11 +288,11 @@
       "skipped": []
     },
     "packages/lang-cli": {
-      "exit": 1,
+      "exit": 0,
       "files": 7,
       "tests": 41,
-      "pass": 40,
-      "fail": 1,
+      "pass": 41,
+      "fail": 0,
       "skipped": []
     },
     "packages/lang-dev": {
@@ -337,7 +353,8 @@
     }
   },
   "sourceBytes": {
-    "packages/lang": 50412,
+    "packages/lang-syntax": 30688,
+    "packages/lang": 20572,
     "packages/lang-code": 0,
     "packages/lang-ontology": 8612,
     "packages/lang-cli": 39537,
@@ -351,7 +368,8 @@
   },
   "limit": 40000,
   "budgets": {
-    "packages/lang": 33000,
+    "packages/lang-syntax": 35000,
+    "packages/lang": 35000,
     "packages/lang-cli": 37200,
     "packages/lang-ontology": 7000,
     "packages/lang-quality": 4000
@@ -377,8 +395,7 @@
       "feature": 1,
       "status": "prototype",
       "reduced": [
-        "code-bearing forms lower only once vibelang-lang-code lands (wave 1); without it they are LK0309 and blank lines",
-        "packages/lang is over the 40 kB footprint limit and needs the split into packages/lang-syntax proposed in contractChanges"
+        "code-bearing forms lower only once vibelang-lang-code lands (wave 1); without it they are LK0309 and blank lines"
       ]
     },
     {
@@ -406,10 +423,22 @@
   ],
   "contractChanges": [
     {
-      "path": "packages/lang-syntax (new directory) + packages/lang",
-      "change": "Split vibelang-lang: it measures 50412 bytes of source against the 40,000-byte limit (and the 33,000-byte wave-0 budget). Proposal: a new private, zero-dependency, browser-safe package packages/lang-syntax (vibelang-lang-syntax 0.0.1) holding the closed import set scan.mjs, map.mjs, diagnostics.mjs (with the LK00xx/LK01xx texts of messages.json), parse.mjs and lower.mjs (30139 bytes today, leaving room for code-forms' 5 kB); vibelang-lang keeps definition.mjs (+ shape.json, definition-schema.json and the LK03xx texts), registry.mjs, sha256.mjs and sourcemap.mjs (20273 bytes), depends on it with link:../lang-syntax, re-exports it from index.mjs and from a one-line src/scan.mjs, so every import path of design section 10 stays the same and packages/lang/src/registry.mjs stays dependency-free for registry-site. It needs the directory, a PACKAGE.ts target, a runner row, a ci.sh install line, an install.sh and footprint.mjs entry, and code-forms' ownedPaths moved from packages/lang/src/{scan,parse,lower}.mjs to packages/lang-syntax/src/.",
-      "why": "Written readably, the definition validator, multi-error parser, lowerer, three-dialect scanner, position maps, source-map composition and SHA-256 do not fit 40 kB: a differential-checked rewrite of parse.mjs and lower.mjs saved about 600 bytes in the previous round, and handing the code-forms parser additions back to code-forms saved about 1.7 kB in this one. Design D17 and section 3 item 5 name a split as the remedy. A new package directory is outside this package's owned paths, so it is not created here.",
-      "blocking": true
+      "path": "packages/lang-syntax (new package) + packages/lang (amendment 5)",
+      "change": "Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: 30688 bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: 20572 bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.",
+      "why": "Wave 0 measured vibelang-lang at 50,412 bytes against the 40,000-byte limit; the maintainer authorised the split (amendment 5). code-forms now owns packages/lang-syntax/src/{scan,parse,lower}.mjs instead of the packages/lang copies.",
+      "blocking": false
+    },
+    {
+      "path": "design section 3 budget table (lang)",
+      "change": "The wave-0 total of 33 kB for packages/lang is replaced by one budget per half: 35,000 bytes each before code-forms (40,000 less code-forms' 5 kB), so both stay under 40,000 after code-forms adds its parser features.",
+      "why": "Amendment 5: both packages must stay under 40 kB after code-forms adds its parser features.",
+      "blocking": false
+    },
+    {
+      "path": "design 6.1 (scanner totality and regex preceders)",
+      "change": "Template literals nested more than 1,000 deep are scanned as template text to the end of the file instead of recursing further, so the scanner never overflows the stack; `instanceof`, `new` and `delete` are regex preceders (not after a `.`). `{} / 2` is still read as a regex, because the design's preceder table lists `}` and a block followed by a regex is the more common shape.",
+      "why": "A 5,000-deep nested template threw RangeError and crashed `vibe-lang check`; `x instanceof /}/` hid a brace from the bracket count.",
+      "blocking": false
     },
     {
       "path": "packages/lang/src/parse.mjs (code-forms, wave 1)",
@@ -430,8 +459,8 @@
       "blocking": false
     },
     {
-      "path": "packages/*/package.json (the eleven)",
-      "change": "Additive: a `files` list covering every exports target and bin; only lang-cli ships test/support and test/fixtures (for ./testing). bun.lock files are unchanged.",
+      "path": "packages/*/package.json (the twelve)",
+      "change": "Additive: a `files` list covering every exports target and bin; only lang-cli ships test/support and test/fixtures (for ./testing). The only bun.lock change is packages/lang's new link: edge to ../lang-syntax; every frozen install passes.",
       "why": "Without it a published package would ship its tests; the fixture README is now the fixture's own text.",
       "blocking": false
     },
@@ -505,15 +534,15 @@
   "needsMaintainerReview": [
     {
       "path": "PACKAGE.ts",
-      "what": "Eleven S.Shell.Test targets lang-kit-lang ... lang-kit-quality (helper langKitTest), each running packages/<dir>/test/run.sh with its lockfile, its link: siblings, the shared fixtures and scripts/lang-kit as data; dev, agent and quality also list packages/runtime/src/**. Not executed here (no smthrs)."
+      "what": "Twelve S.Shell.Test targets lang-kit-syntax, lang-kit-lang ... lang-kit-quality (helper langKitTest), each running packages/<dir>/test/run.sh with its lockfile (lang-syntax has none), its link: siblings (lang-syntax is one of every other target's), the shared fixtures and scripts/lang-kit as data; dev, agent and quality also list packages/runtime/src/**. Not executed here (no smthrs)."
     },
     {
       "path": "scripts/test-runners.test.mjs",
-      "what": "Eleven `runs` rows [packages/<dir>/test/*.test.mjs, packages/<dir>/test/run.sh, test/*.test.mjs]; each matches a test file that exists in wave 0."
+      "what": "Twelve `runs` rows [packages/<dir>/test/*.test.mjs, packages/<dir>/test/run.sh, test/*.test.mjs]; each matches a test file that exists in wave 0."
     },
     {
       "path": "scripts/ci.sh",
-      "what": "The eleven kit directories join the frozen install loop, followed by `sh scripts/lang-kit/install.sh --link-only --runtime`. The kit pins Effect 4.1.1 (what language repos use) while the repo's runtime develops on 4.1.6 and CI shares one Effect for packages/runtime; --runtime builds packages/runtime with tsc and copies it into packages/lang-cli/node_modules/vibelang-runtime, so an existing runtime target that runs `rm -rf dist` in packages/runtime must not run concurrently with that copy."
+      "what": "The twelve kit directories join the frozen install loop, followed by `sh scripts/lang-kit/install.sh --link-only --runtime`. The kit pins Effect 4.1.1 (what language repos use) while the repo's runtime develops on 4.1.6 and CI shares one Effect for packages/runtime; --runtime builds packages/runtime with tsc and copies it into packages/lang-cli/node_modules/vibelang-runtime, so an existing runtime target that runs `rm -rf dist` in packages/runtime must not run concurrently with that copy."
     }
   ],
   "notRun": [
@@ -538,8 +567,5 @@
       "reason": "the eth slice's loaders are scripted (as eth-lang's own tests script its Compiler service)"
     }
   ],
-  "problems": [
-    "packages/lang-cli/test/run.sh exited 1 (1 failing)",
-    "packages/lang is 50412 bytes of source, over the 40000-byte limit"
-  ]
+  "problems": []
 }

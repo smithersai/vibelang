@@ -1,19 +1,19 @@
-// Proof of the `foundation` work package (design 15.2, 15.5): runs the eleven kit suites and the package's checks,
+// Proof of the `foundation` work package (design 15.2, 15.5): runs the twelve kit suites and the package's checks,
 // and writes artifacts/lang-kit/foundation/** from what really ran. Exits non-zero when a test fails, an artifact is
 // missing, a kit package is over 40 kB, or a skip would make the evidence vacuous (D25).
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import { ROOT, LIMIT, measureFootprint, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
 
 const ID = "foundation"
-const KIT = ["lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
+const KIT = ["lang-syntax", "lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
 const commands = [], problems = [], artifacts = []
 const record = (r) => (commands.push({ command: scrub(r.command, { [tmpdir()]: "<tmp>" }), exit: r.exit }), r)
 const sha = (t) => createHash("sha256").update(t).digest("hex")
 
-// 1. The eleven suites (the scanner fuzz writes its summary for scan-fuzz.json).
+// 1. The twelve suites (the scanner fuzz writes its summary for scan-fuzz.json).
 const fuzzOut = join(tmpdir(), `lang-kit-scan-fuzz-${process.pid}.json`)
 const tests = { files: 0, pass: 0, fail: 0, skipped: [] }, perPackage = {}
 for (const p of KIT) {
@@ -53,8 +53,6 @@ const footprint = record(runCommand("node scripts/lang-kit/footprint.mjs"))
 const dts = record(runCommand("node scripts/lang-kit/dts-check.mjs"))
 if (dts.exit !== 0) problems.push("a kit package's declaration files do not type-check on their own")
 const sourceBytes = measureFootprint()
-const srcBytes = (files) => files.reduce((n, f) => n + statSync(join(ROOT, "packages/lang/src", f)).size, 0)
-const split = { syntax: srcBytes(["scan.mjs", "map.mjs", "diagnostics.mjs", "parse.mjs", "lower.mjs"]), core: srcBytes(["definition.mjs", "registry.mjs", "sha256.mjs", "sourcemap.mjs", "index.mjs"]) }
 for (const [p, bytes] of Object.entries(sourceBytes)) if (bytes > LIMIT) problems.push(`${p} is ${bytes} bytes of source, over the ${LIMIT}-byte limit`)
 
 // 4. Registration: the repo's runner test (needs docs/tools installed).
@@ -136,7 +134,12 @@ const recovery = transcript(t.root, [
   ["check adv/gates.tweet --terse"], ["check adv/empty-rubric.tweet --terse"], ["compile --stdout adv/empty-rubric.tweet"], ["check adv/divline.tweet --terse"],
   ["check adv/regex-comment.tweet --terse"], ["check adv/bom.tweet --terse"], ["check adv/missing-at.tweet --terse"],
 ])
-artifacts.push(writeArtifact(ID, "recovery.tweet.txt", `${Object.entries(recoveryCases).map(([n, x]) => `# ${n}\n${x}`).join("\n")}\n${recovery}`))
+// A template literal nested past the scanner's 1,000-deep cap (design 6.1 totality): no crash, the rest is template text.
+const nested = (d) => `${"`a${".repeat(d)}x${"}`".repeat(d)}`
+writeFileSync(join(t.root, "adv/deep.tweet"), `export const s = ${nested(1500)}\nvoice Will {\n  about "x"\n  colour "y"\n}\n`)
+const deep = transcript(t.root, [["check adv/deep.tweet --terse --no-typecheck"]])
+if (!/exit 0\n/.test(deep) || /RangeError|at .*scan\.mjs/.test(deep)) problems.push("a 1,500-deep nested template literal crashed `vibe-lang check`")
+artifacts.push(writeArtifact(ID, "recovery.tweet.txt", `${Object.entries(recoveryCases).map(([n, x]) => `# ${n}\n${x}`).join("\n")}\n# adv/deep.tweet: \`export const s = \` and a template literal nested 1,500 deep, then the voice form of adv/bom.tweet\n\n${recovery}${deep}`))
 const terseCodes = (argv) => (recovery.split(`$ vibe-lang ${argv}\n`)[1] ?? "").split("\n$ ")[0].split("\n").slice(1).filter((l) => /^adv\//.test(l)).map((l) => l.split(" ").slice(0, 2).join(" "))
 const wantRecovery = { "check adv/kinds.tweet --terse": ["adv/kinds.tweet:2:9 LK0102", "adv/kinds.tweet:5:8 TS2304", "adv/kinds.tweet:6:6 LK0102"], "check adv/unclosed.tweet --terse": ["adv/unclosed.tweet:1:12 LK0006"], "check adv/header.tweet --terse": ["adv/header.tweet:1:12 LK0001"],
   "check adv/gates.tweet --terse": ["adv/gates.tweet:2:11 LK0103", "adv/gates.tweet:4:7 TS2322", "adv/gates.tweet:5:14 TS2304"], "check adv/empty-rubric.tweet --terse": ["adv/empty-rubric.tweet:3:7 TS2322"],
@@ -164,24 +167,26 @@ e.cleanup()
 // 7. The proof.
 const proof = {
   id: ID, features: [1, 2, 10, 13], commands, tests, perPackage, sourceBytes, limit: LIMIT,
-  budgets: { "packages/lang": 33000, "packages/lang-cli": 37200, "packages/lang-ontology": 7000, "packages/lang-quality": 4000 },
+  budgets: { "packages/lang-syntax": 35000, "packages/lang": 35000, "packages/lang-cli": 37200, "packages/lang-ontology": 7000, "packages/lang-quality": 4000 },
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
   languages: {
     tweet: "covered",
     eth: "deferred: code-forms (lowering of code-bearing forms needs vibelang-lang-code; the definition, scanner dialects, named prelude, frame chain, runtime and eth-lang reference are covered here)",
   },
   featureStatus: [
-    { feature: 1, status: "prototype", reduced: ["code-bearing forms lower only once vibelang-lang-code lands (wave 1); without it they are LK0309 and blank lines", "packages/lang is over the 40 kB footprint limit and needs the split into packages/lang-syntax proposed in contractChanges"] },
+    { feature: 1, status: "prototype", reduced: ["code-bearing forms lower only once vibelang-lang-code lands (wave 1); without it they are LK0309 and blank lines"] },
     { feature: 2, status: "prototype", reduced: ["compile-time graph, LK0210/LK0211 and three-valued rules only; guards, Durable.task actions, conformance and the declared graph are ontology-runtime's (wave 1)", "no `service` lowering (design D23)"] },
     { feature: 10, status: "full", reduced: ["explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev, wave 1); until then it exits 2 with that reason"] },
     { feature: 13, status: "full", reduced: ["the registry page and its data are registry-site's (wave 1)"] },
   ],
   contractChanges: [
-    { path: "packages/lang-syntax (new directory) + packages/lang", change: `Split vibelang-lang: it measures ${sourceBytes["packages/lang"]} bytes of source against the 40,000-byte limit (and the 33,000-byte wave-0 budget). Proposal: a new private, zero-dependency, browser-safe package packages/lang-syntax (vibelang-lang-syntax 0.0.1) holding the closed import set scan.mjs, map.mjs, diagnostics.mjs (with the LK00xx/LK01xx texts of messages.json), parse.mjs and lower.mjs (${split.syntax} bytes today, leaving room for code-forms' 5 kB); vibelang-lang keeps definition.mjs (+ shape.json, definition-schema.json and the LK03xx texts), registry.mjs, sha256.mjs and sourcemap.mjs (${split.core} bytes), depends on it with link:../lang-syntax, re-exports it from index.mjs and from a one-line src/scan.mjs, so every import path of design section 10 stays the same and packages/lang/src/registry.mjs stays dependency-free for registry-site. It needs the directory, a PACKAGE.ts target, a runner row, a ci.sh install line, an install.sh and footprint.mjs entry, and code-forms' ownedPaths moved from packages/lang/src/{scan,parse,lower}.mjs to packages/lang-syntax/src/.`, why: "Written readably, the definition validator, multi-error parser, lowerer, three-dialect scanner, position maps, source-map composition and SHA-256 do not fit 40 kB: a differential-checked rewrite of parse.mjs and lower.mjs saved about 600 bytes in the previous round, and handing the code-forms parser additions back to code-forms saved about 1.7 kB in this one. Design D17 and section 3 item 5 name a split as the remedy. A new package directory is outside this package's owned paths, so it is not created here.", blocking: true },
+    { path: "packages/lang-syntax (new package) + packages/lang (amendment 5)", change: `Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: ${sourceBytes["packages/lang-syntax"]} bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: ${sourceBytes["packages/lang"]} bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.`, why: "Wave 0 measured vibelang-lang at 50,412 bytes against the 40,000-byte limit; the maintainer authorised the split (amendment 5). code-forms now owns packages/lang-syntax/src/{scan,parse,lower}.mjs instead of the packages/lang copies.", blocking: false },
+    { path: "design section 3 budget table (lang)", change: "The wave-0 total of 33 kB for packages/lang is replaced by one budget per half: 35,000 bytes each before code-forms (40,000 less code-forms' 5 kB), so both stay under 40,000 after code-forms adds its parser features.", why: "Amendment 5: both packages must stay under 40 kB after code-forms adds its parser features.", blocking: false },
+    { path: "design 6.1 (scanner totality and regex preceders)", change: "Template literals nested more than 1,000 deep are scanned as template text to the end of the file instead of recursing further, so the scanner never overflows the stack; `instanceof`, `new` and `delete` are regex preceders (not after a `.`). `{} / 2` is still read as a regex, because the design's preceder table lists `}` and a block followed by a regex is the more common shape.", why: "A 5,000-deep nested template threw RangeError and crashed `vibe-lang check`; `x instanceof /}/` hid a brace from the bracket count.", blocking: false },
     { path: "packages/lang/src/parse.mjs (code-forms, wave 1)", change: "The core parser no longer reads header.parts, code:params islands, code:foreign bodies under their dialect, optional pattern groups or the host statements of a code:block body. For a code-bearing form it finds the body (findTopLevel to the first `{` at depth 0, then matchClose in the vibe dialect) and reports no LK0007, so the declaration is LK0309 and blank lines without the plug-in.", why: "The plan lists these as code-forms' core additions (at most 5 kB over the four core files); the foundation had implemented them early, over its 33 kB budget. Every foundation test, both fixtures and the eth slice's LK0309 lines are unchanged.", blocking: false },
     { path: "design 6.1 (vibe dialect regex preceders)", change: "Whether a `/` starts a regex is decided by the last code character before it, across blanks, line breaks and comments (a line's trailing `//` comment is found by scanning that line); a line start is no longer a regex preceder by itself. A leading U+FEFF counts as indentation on line 1.", why: "A line that starts with `/` continues the expression above it (a division) in JavaScript, and `return /* c */ /x/` is a regex; both were misclassified and hid later forms. A BOM hid a form on line 1.", blocking: false },
     { path: "design 9.3 (Unknown) and 8.4 LK0101", change: "A required field that was not written (already LK0105) is Unknown to the rules instead of Absent; LK0101 in a form with no keyed field appends the keyless pattern field's `error` text instead of an empty key list (messages.json: LK0101 takes %more, new LK0101.keys).", why: "One defect gave LK0105 and a rule error (TW2202) at the same position, and `rubric R { nonsense <= 3 }` printed `Valid keys: .`.", blocking: false },
-    { path: "packages/*/package.json (the eleven)", change: "Additive: a `files` list covering every exports target and bin; only lang-cli ships test/support and test/fixtures (for ./testing). bun.lock files are unchanged.", why: "Without it a published package would ship its tests; the fixture README is now the fixture's own text.", blocking: false },
+    { path: "packages/*/package.json (the twelve)", change: "Additive: a `files` list covering every exports target and bin; only lang-cli ships test/support and test/fixtures (for ./testing). The only bun.lock change is packages/lang's new link: edge to ../lang-syntax; every frozen install passes.", why: "Without it a published package would ship its tests; the fixture README is now the fixture's own text.", blocking: false },
     { path: "packages/lang-cli", change: `Budget: vibelang-lang-cli measures ${sourceBytes["packages/lang-cli"]} bytes against its 37,200-byte budget (under the 40,000 limit).`, why: "Loading, check, run with the frame hook, build, the registry check, the dispatcher and seven commands.", blocking: false },
     { path: "packages/lang-ontology/src/ontology.mjs", change: `Budget: ${sourceBytes["packages/lang-ontology"]} bytes against the 7,000-byte budget of ontology.mjs.`, why: "Three-valued evaluation with anchoring, related positions and undecided reporting.", blocking: false },
     { path: "packages/lang-quality/src/sample.mjs", change: `Budget: ${sourceBytes["packages/lang-quality"]} bytes against the 4,000-byte budget of sample.mjs (before code-forms adds code-bearing forms).`, why: "Nine mutation kinds and a ref-aware sampler.", blocking: false },
@@ -195,9 +200,9 @@ const proof = {
     { path: "packages/lang-cli/test/fixtures/eth (code-forms, wave 1)", change: "cases/boom.eth throws from host code under the named prelude (and cases/boom-line1.eth on line 1); the throw inside a `query` body and the expected diagnostics of cases/bad.eth need the code-forms plug-in and are left to code-forms, which owns the eth fixture in wave 1.", why: "Without vibelang-lang-code a code-bearing declaration lowers to blank lines (LK0309).", blocking: false },
   ],
   needsMaintainerReview: [
-    { path: "PACKAGE.ts", what: "Eleven S.Shell.Test targets lang-kit-lang ... lang-kit-quality (helper langKitTest), each running packages/<dir>/test/run.sh with its lockfile, its link: siblings, the shared fixtures and scripts/lang-kit as data; dev, agent and quality also list packages/runtime/src/**. Not executed here (no smthrs)." },
-    { path: "scripts/test-runners.test.mjs", what: "Eleven `runs` rows [packages/<dir>/test/*.test.mjs, packages/<dir>/test/run.sh, test/*.test.mjs]; each matches a test file that exists in wave 0." },
-    { path: "scripts/ci.sh", what: "The eleven kit directories join the frozen install loop, followed by `sh scripts/lang-kit/install.sh --link-only --runtime`. The kit pins Effect 4.1.1 (what language repos use) while the repo's runtime develops on 4.1.6 and CI shares one Effect for packages/runtime; --runtime builds packages/runtime with tsc and copies it into packages/lang-cli/node_modules/vibelang-runtime, so an existing runtime target that runs `rm -rf dist` in packages/runtime must not run concurrently with that copy." },
+    { path: "PACKAGE.ts", what: "Twelve S.Shell.Test targets lang-kit-syntax, lang-kit-lang ... lang-kit-quality (helper langKitTest), each running packages/<dir>/test/run.sh with its lockfile (lang-syntax has none), its link: siblings (lang-syntax is one of every other target's), the shared fixtures and scripts/lang-kit as data; dev, agent and quality also list packages/runtime/src/**. Not executed here (no smthrs)." },
+    { path: "scripts/test-runners.test.mjs", what: "Twelve `runs` rows [packages/<dir>/test/*.test.mjs, packages/<dir>/test/run.sh, test/*.test.mjs]; each matches a test file that exists in wave 0." },
+    { path: "scripts/ci.sh", what: "The twelve kit directories join the frozen install loop, followed by `sh scripts/lang-kit/install.sh --link-only --runtime`. The kit pins Effect 4.1.1 (what language repos use) while the repo's runtime develops on 4.1.6 and CI shares one Effect for packages/runtime; --runtime builds packages/runtime with tsc and copies it into packages/lang-cli/node_modules/vibelang-runtime, so an existing runtime target that runs `rm -rf dist` in packages/runtime must not run concurrently with that copy." },
   ],
   notRun: [
     ...notRun,

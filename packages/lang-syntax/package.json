@@ -1,0 +1,23 @@
+{
+  "name": "vibelang-lang-syntax",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Browser-safe syntax half of the VibeLang language kit core: the masking scanner, form parser, lowerer, position maps and diagnostic text. Typed and re-exported by vibelang-lang.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./scan": {
+      "types": "./src/scan.d.mts",
+      "default": "./src/scan.mjs"
+    },
+    "./package.json": "./package.json"
+  }
+}

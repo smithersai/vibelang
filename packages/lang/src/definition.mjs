@@ -2,7 +2,9 @@
 import SHAPE from "./shape.json" with { type: "json" }
 import SCHEMA from "./definition-schema.json" with { type: "json" }
 import { sha256 } from "./sha256.mjs"
-import { say } from "./diagnostics.mjs"
+import M from "./messages.json" with { type: "json" }
+
+const say = (key, v = {}) => M[key].replace(/%(\w+)/g, (_, k) => v[k] ?? "")
 
 const isLit = (v) => ["string", "number", "boolean"].includes(typeof v) || (Array.isArray(v) && v.every(isLit))
 const bare = (k) => k.replace(/\?$/, "")

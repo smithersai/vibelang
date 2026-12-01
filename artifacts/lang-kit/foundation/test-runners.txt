@@ -2,21 +2,21 @@ $ (cd docs/tools && bun install --frozen-lockfile)
 exit 0
 $ node --test scripts/test-runners.test.mjs
 exit 0
-✔ every test file runs in a target or says why not (856.424792ms)
-✔ the ESLint bridge suite runs whole in a registered target (3.344917ms)
-✔ each runner names the test files it is said to run (53.747625ms)
-✔ documentation runner selects its suites across flags and preserves success (10710.080583ms)
-✔ documentation runner selects its suites across flags and preserves failure (6518.195584ms)
-✔ each entry matches a test file, so a moved suite leaves no stale line (416.143083ms)
-✔ a glob crosses directories only with ** (0.325417ms)
-✔ stock reference controls have a release runner (0.518542ms)
-✔ VIP-7 reference controls have a release runner (0.315167ms)
-✔ the scaffold CLI unit suite has a fast native Node graph runner (0.638375ms)
-✔ migration suites run in their own target without compiler reimports (923.0455ms)
-✔ entrypoint audit agrees with Node across import forms and ignores quoted examples (208.427292ms)
-✔ entrypoint audit agrees with Node for a multi-suite forwarder and repeated imports (144.8165ms)
-✔ release and API globs give prefixed files one runner without dropping their neighbours (1.242083ms)
-✔ every compiler-test shard is a target, so together they run every compiler test file (0.449583ms)
+✔ every test file runs in a target or says why not (180.790375ms)
+✔ the ESLint bridge suite runs whole in a registered target (1.466542ms)
+✔ each runner names the test files it is said to run (14.770833ms)
+✔ documentation runner selects its suites across flags and preserves success (2774.292708ms)
+✔ documentation runner selects its suites across flags and preserves failure (1972.692167ms)
+✔ each entry matches a test file, so a moved suite leaves no stale line (325.9035ms)
+✔ a glob crosses directories only with ** (1.57225ms)
+✔ stock reference controls have a release runner (3.025959ms)
+✔ VIP-7 reference controls have a release runner (0.303459ms)
+✔ the scaffold CLI unit suite has a fast native Node graph runner (0.607167ms)
+✔ migration suites run in their own target without compiler reimports (590.529833ms)
+✔ entrypoint audit agrees with Node across import forms and ignores quoted examples (172.842708ms)
+✔ entrypoint audit agrees with Node for a multi-suite forwarder and repeated imports (120.440334ms)
+✔ release and API globs give prefixed files one runner without dropping their neighbours (1.331541ms)
+✔ every compiler-test shard is a target, so together they run every compiler test file (0.355958ms)
 ℹ tests 15
 ℹ suites 0
 ℹ pass 15
@@ -24,4 +24,4 @@ exit 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 21827.117458
+ℹ duration_ms 6630.600709

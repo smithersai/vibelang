@@ -1,9 +1,7 @@
-// vibelang-lang: the browser-safe core of the language kit (design 10.1).
+// vibelang-lang: the browser-safe core of the language kit (design 10.1). The scanner, parser, lowerer, position
+// maps and diagnostic formatting live in vibelang-lang-syntax and are re-exported here unchanged.
 export { canonicalJson, compileDefinition, defineLanguage, definitionJsonSchema, DefinitionError, validateDefinition } from "./definition.mjs"
 export { sha256 } from "./sha256.mjs"
-export { parse } from "./parse.mjs"
-export { lower } from "./lower.mjs"
-export { offsetAt, positionAt, toLowered, toSource } from "./map.mjs"
+export { formatDiagnostic, lower, offsetAt, parse, positionAt, sortDiagnostics, toLowered, toSource } from "vibelang-lang-syntax"
 export { composeSourceMaps, decodeMappings, encodeMappings, sourceMap } from "./sourcemap.mjs"
-export { formatDiagnostic, sortDiagnostics } from "./diagnostics.mjs"
 export { validateRegistryField } from "./registry.mjs"

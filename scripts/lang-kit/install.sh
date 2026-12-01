@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the eleven VibeLang language-kit packages from their committed lockfiles and links them for the
+# Installs the twelve VibeLang language-kit packages from their committed lockfiles and links them for the
 # vibe-lang bin, scratch projects and `bun run` scripts inside scratch projects (design section 2).
 #
 # Usage: sh scripts/lang-kit/install.sh [--link-only] [--runtime] [--runtime-next]
@@ -9,7 +9,7 @@
 # Idempotent. Only packages that run alone may pass --runtime (the copy is shared by every kit package).
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-packages="lang lang-code lang-ontology lang-cli lang-dev lang-grammar lang-editor lang-skill lang-agent lang-pages lang-quality"
+packages="lang-syntax lang lang-code lang-ontology lang-cli lang-dev lang-grammar lang-editor lang-skill lang-agent lang-pages lang-quality"
 link_only=0 runtime=0 runtime_next=0
 for arg in "$@"; do
   case "$arg" in
@@ -29,7 +29,9 @@ fi
 
 modules="$root/packages/lang-cli/node_modules"
 [ -d "$modules" ] || { echo "install: $modules is missing; run without --link-only first" >&2; exit 1; }
+count=0
 for p in $packages; do
+  count=$((count + 1))
   name=$(node -p "require('$root/packages/$p/package.json').name")
   rm -rf "$modules/$name"
   ln -s "../../$p" "$modules/$name"
@@ -37,7 +39,7 @@ done
 mkdir -p "$modules/.bin"
 rm -f "$modules/.bin/vibe-lang"
 ln -s ../../bin/vibe-lang.mjs "$modules/.bin/vibe-lang"
-echo "link: packages/lang-cli/node_modules (11 kit packages, .bin/vibe-lang)"
+echo "link: packages/lang-cli/node_modules ($count kit packages, .bin/vibe-lang)"
 
 build_runtime() {
   echo "build: packages/runtime (bun install --frozen-lockfile && bun run build)"
