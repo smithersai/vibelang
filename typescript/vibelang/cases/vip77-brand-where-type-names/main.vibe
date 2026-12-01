@@ -1,0 +1,27 @@
+// expect-result: {"a":"","b":"x","c":"y","d":2,"field":"id","union":[7,"s"]}
+// rule-evidence: docs/design/vips/0077-schema-brand-where.md#1-grammar
+// VIP-77: `brand` and `where` are not reserved. A type or a schema with one of
+// those names keeps its meaning in a union or an intersection, in a type
+// annotation and in a schema field.
+import { Either } from "./either.js"
+
+type brand = string
+type where = number
+
+export function a(x: brand | undefined): brand { return x ?? "" }
+export function b(x: brand & {}): brand | null { return x }
+export const c = (x: brand): brand => x
+export function d(x: where | undefined): where { return x ?? 0 }
+export interface Labelled { name: brand; alias: brand | null }
+
+schema mark = string
+schema Tagged {
+  readonly id: mark
+}
+
+export effect function main() {
+  const tagged = try Schema.decodeUnknownEffect(Tagged)({ id: "id" })
+  const n = try Schema.decodeUnknownEffect(Either)({ value: 7 })
+  const s = try Schema.decodeUnknownEffect(Either)({ value: "s" })
+  return { a: a(undefined), b: b("x"), c: c("y"), d: d(2), field: tagged.id, union: [n.value, s.value] }
+}
