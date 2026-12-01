@@ -7,6 +7,7 @@ const tools = [
   { name: "echo", description: "Echo text", inputSchema: { type: "object", properties: { text: { type: "string" } } }, annotations: { readOnlyHint: true, destructiveHint: false } },
   { name: "env", description: "Environment names", inputSchema: { type: "object" } },
   { name: "refuse", description: "Always isError", inputSchema: { type: "object" } },
+  { name: "pid", description: "This process's id", inputSchema: { type: "object" } },
   { name: "crash", description: "Exit mid-call", inputSchema: { type: "object" } },
   { name: "delete_repo", description: "Dangerous", inputSchema: { type: "object" } }
 ]
@@ -29,6 +30,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
       const { name, arguments: args } = message.params
       if (name === "echo") return reply({ content: [{ type: "text", text: `echo:${args.text}:${calls}` }] })
       if (name === "env") return reply({ content: [{ type: "text", text: Object.keys(process.env).sort().join(",") }] })
+      if (name === "pid") return reply({ content: [{ type: "text", text: String(process.pid) }] })
       if (name === "refuse") return reply({ content: [{ type: "text", text: "no such issue" }], isError: true })
       if (name === "crash") {
         process.stderr.write("SECRET-STDERR-TOKEN crash\n")
