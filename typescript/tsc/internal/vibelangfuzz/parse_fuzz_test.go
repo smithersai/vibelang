@@ -125,7 +125,10 @@ func parseGaps(g *Gaps, source string) {
 	// compete only for < (Chapter 7, JSX source files): text without < parses
 	// to the same tree and the same syntax errors under both names. This
 	// compares the compiler with itself on two inputs the chapter says agree.
-	if !strings.Contains(source, "<") && dumps["/fuzz/main.vibe"] != dumps["/fuzz/main.vibex"] {
+	// VIP-76 adds one more: a TSRX directive such as @if is EK7610 in a
+	// .vibe and a template in a .vibex.
+	tsrxInVibe := strings.Contains(dumps["/fuzz/main.vibe"], "\nerror 7610 ")
+	if !strings.Contains(source, "<") && !tsrxInVibe && dumps["/fuzz/main.vibe"] != dumps["/fuzz/main.vibex"] {
 		g.Add("feature:vibex-rename-invariance", "text without < parses differently as .vibe and .vibex:\n%s", firstDifference(dumps["/fuzz/main.vibe"], dumps["/fuzz/main.vibex"]))
 	}
 	for _, name := range []string{"main.vibe", "main.ts"} {
