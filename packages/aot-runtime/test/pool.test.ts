@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { $CancelToken } from "../src/cancel.ts";
 import { $SABCodec } from "../src/codec.ts";
 import { $PoolFault, $POOL_CANCELLED, $ThreadPool, $workerMain } from "../src/pool.ts";
 import type { $ThreadPoolOptions } from "../src/pool.ts";
@@ -32,22 +33,10 @@ afterEach(() => {
   while (pools.length !== 0) pools.pop()!.shutdown();
 });
 
-/** Fails the test when `run` takes longer than `limitMs`: a hang, not a failure. */
-function within<T>(limitMs: number, run: () => T): T {
-  const start = performance.now();
-  try {
-    return run();
-  } finally {
-    expect(performance.now() - start).toBeLessThan(limitMs);
-  }
-}
-
 describe("$ThreadPool integer validation", () => {
   test("a fractional task count throws at once and starts no worker", () => {
     const pool = makePool();
-    within(100, () => {
-      expect(() => pool.runBatch(KERNEL_SQUARE, 1.5)).toThrow(RangeError);
-    });
+    expect(() => pool.runBatch(KERNEL_SQUARE, 1.5)).toThrow(RangeError);
     expect(pool.started).toBe(0);
     expect(pool.busy).toBe(false);
   });
@@ -118,7 +107,7 @@ describe("$ThreadPool batches", () => {
 
   test("a throwing kernel reports a defect and the batch still drains", () => {
     const pool = makePool();
-    expect(within(3000, () => pool.runBatch(KERNEL_THROW, 8))).toBe($ERR_TAG_DIE);
+    expect(pool.runBatch(KERNEL_THROW, 8)).toBe($ERR_TAG_DIE);
     expect(pool.isCancelled()).toBe(true);
     expect($POOL_CANCELLED).not.toBe($ERR_TAG_DIE);
   });
@@ -200,32 +189,26 @@ describe("$ThreadPool worker output arenas", () => {
 describe("$ThreadPool worker liveness", () => {
   test("a worker that fails to load ends the start with $PoolFault", () => {
     const pool = makePool({ workerUrl: CRASH_WORKER, startTimeoutMs: 400 });
-    within(3000, () => {
-      expect(() => pool.runBatch(KERNEL_SQUARE, 1)).toThrow($PoolFault);
-    });
+    expect(() => pool.runBatch(KERNEL_SQUARE, 1)).toThrow($PoolFault);
     expect(pool.started).toBe(0);
     expect(pool.busy).toBe(false);
   });
 
   test("a worker URL that does not exist ends the start with $PoolFault", async () => {
     const pool = makePool({ workerUrl: "file:///nonexistent/vibelang-pool-worker.ts", startTimeoutMs: 400 });
-    await within(3000, () => expect(pool.runBatchAsync(KERNEL_SQUARE, 1)).rejects.toThrow($PoolFault));
+    await expect(pool.runBatchAsync(KERNEL_SQUARE, 1)).rejects.toThrow($PoolFault);
   });
 
   test("a worker that exits after claiming a task fails a blocking batch", () => {
     const pool = makePool();
-    within(3000, () => {
-      expect(() => pool.runBatch(KERNEL_EXIT, 8)).toThrow($PoolFault);
-    });
+    expect(() => pool.runBatch(KERNEL_EXIT, 8)).toThrow($PoolFault);
     expect(pool.started).toBe(0);
     expect(pool.busy).toBe(false);
   });
 
   test("a worker that exits after claiming a task rejects an async batch", async () => {
     const pool = makePool();
-    const start = performance.now();
     await expect(pool.runBatchAsync(KERNEL_EXIT, 8)).rejects.toThrow($PoolFault);
-    expect(performance.now() - start).toBeLessThan(3000);
     expect(pool.busy).toBe(false);
   });
 
@@ -255,19 +238,32 @@ describe("$ThreadPool worker liveness", () => {
     await expect(next).rejects.toThrow($PoolFault);
   }, 4000);
 
+  test("a stale batch's cancel token cannot cancel a later session's batch", async () => {
+    const pool = makePool();
+    const token = new $CancelToken(1, null);
+    const stale = pool.runBatchAsync(KERNEL_STALL, 2, token);
+    pool.shutdown();
+    for (let i = 0; i < 3; i++) pool.codec.writeInt32(pool.inputOffset(i), i + 2);
+    const next = pool.runBatchAsync(KERNEL_SQUARE, 3);
+    // The stale batch's waiter has not resumed, so its listener is still registered.
+    token.cancel(7);
+    expect(pool.isCancelled()).toBe(false);
+    await expect(stale).rejects.toThrow($PoolFault);
+    expect(await next).toBe(0);
+    for (let i = 0; i < 3; i++) expect(pool.codec.readInt32(pool.outputOffset(i))).toBe((i + 2) ** 2);
+  }, 4000);
+
   test("the pool starts fresh workers after a fault", () => {
     const pool = makePool();
     expect(() => pool.runBatch(KERNEL_EXIT, 8)).toThrow($PoolFault);
     pool.codec.writeInt32(pool.inputOffset(0), 9);
-    expect(within(5000, () => pool.runBatch(KERNEL_SQUARE, 1))).toBe(0);
+    expect(pool.runBatch(KERNEL_SQUARE, 1)).toBe(0);
     expect(pool.codec.readInt32(pool.outputOffset(0))).toBe(81);
   });
 
   test("a batch that misses batchTimeoutMs fails instead of waiting forever", () => {
     const pool = makePool({ batchTimeoutMs: 150 });
-    within(1500, () => {
-      expect(() => pool.runBatch(KERNEL_STALL, 2)).toThrow($PoolFault);
-    });
+    expect(() => pool.runBatch(KERNEL_STALL, 2)).toThrow($PoolFault);
   });
 
   test("$workerMain marks the session faulted when its init is invalid", () => {

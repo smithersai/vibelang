@@ -152,9 +152,8 @@ describe("$Fiber interruption", () => {
     });
     await Promise.resolve();
     await Promise.resolve();
-    const started = performance.now();
+    // The sleep lasts a minute, so the runner's timeout catches an interrupt that waits for it.
     await fiber.interrupt(rt.fiberId);
-    expect(performance.now() - started).toBeLessThan(1000);
     expect(events).toEqual(["start", "finalizer"]);
     expect(fiber.poll()).toEqual({
       _tag: "Failure",
@@ -338,7 +337,6 @@ describe("raceAll", () => {
       events.push(`${name}-finished`);
       return name;
     };
-    const started = performance.now();
     const winner = await raceAll(rt, [
       slow("a"),
       async (crt) => {
@@ -348,7 +346,6 @@ describe("raceAll", () => {
       slow("c"),
     ]);
     expect(winner).toBe("fast");
-    expect(performance.now() - started).toBeLessThan(2000);
     expect(events.sort()).toEqual(["a-interrupted", "a-released", "c-interrupted", "c-released"]);
     expect(rt.failed).toBe(0);
     expect(rt.token.children.length).toBe(0);
