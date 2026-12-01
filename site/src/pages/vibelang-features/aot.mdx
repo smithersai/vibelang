@@ -68,28 +68,28 @@ Compile such a program with `vibelang` instead.
 | Integer `+`, `-`, `*`, `+=`, `-=`, `*=`, unary `-` | Compiles; a result beyond 2^53 in magnitude, or a negative zero, stops the program with exit status 70 | Fuzz `FuzzAOTNativeIntArithmetic` (against Bun) |
 | Integer `/` and `%` | Compiles; a result that is not an integer, or is negative zero, stops the program with exit status 70; `(a / b) \| 0` truncates as JavaScript does | `TestNativeValuesMatchJavaScript` |
 | Calls to plain and effect functions, returns, error and `data` fields | Compiles; a double passed or stored where a `number` is declared converts exactly or stops the program with exit status 70; a program function named like a host call (`Number`) is called, not the host | Fuzz `FuzzAOTNativeArgCoercion`, `FuzzAOTNativeHostShadow` (against Bun) |
-| Indexing a `try.all` result | Compiles for an integer literal inside the result | Fuzz `FuzzAOTNativeIndex` (under AddressSanitizer, against Bun) |
+| Indexing a `try.all` result | Compiles for an integer index; one outside the result stops the program with exit status 70 | Fuzz `FuzzAOTNativeIndex` (under AddressSanitizer, against Bun) |
 | String `+` and templates, `.length` and `.slice` in UTF-16 code units, `startsWith`, `===`/`!==` on strings | Compiles; strings are allocated on the heap and never freed; a slice that would split a surrogate pair stops the program with exit status 70 | Fuzz `FuzzAOTNativeTemplates` (under AddressSanitizer), `FuzzAOTNativeStringOps` (against Bun) |
 | `console.log` of numbers, doubles, booleans and strings | Compiles; doubles print with JavaScript's digits and notation, a negative zero as `-0` | Fuzz `FuzzAOTNativeDoubles` (against Bun) |
 | `Number(s)` | Compiles; a string that does not hold an integer of at most 2^53 in magnitude stops the program with exit status 70 | Fuzz `FuzzAOTNativeNumber` (against Bun) |
-| `do`, `for…of`, `switch`, `try` statements, arrays other than a `try.all` result, a `try.all` index that is not an integer literal inside it, objects, `Math`, string ordering, `&&`/`\|\|` on non-booleans, `?:` with branches of different kinds other than integer and double, a string holding a NUL character, an error not built from one object literal giving every field, default and rest parameters, and a `try` or `catch` in a loop condition, `for` incrementor, conditional branch or right side of `&&`/`\|\|` (a template there compiles) | Diagnostic `AOT005` | `TestNativeRefusesUnloweredForms`, `TestNativeReview3Refuses`, fuzz `FuzzAOTNativeNULStrings`, `FuzzAOTNativeIndex` |
+| `do`, `for…of`, `switch`, `try` statements, arrays other than a `try.all` result, an integer literal index outside a `try.all` result or an index that is not an integer, objects, `Math`, string ordering, `&&`/`\|\|` on non-booleans, `?:` with branches of different kinds other than integer and double, a string holding a NUL character, an error not built from one object literal giving every field, default and rest parameters, and a `try` or `catch` in a loop condition, `for` incrementor, conditional branch or right side of `&&`/`\|\|` (a template there compiles) | Diagnostic `AOT005` | `TestNativeRefusesUnloweredForms`, `TestNativeReview3Refuses`, fuzz `FuzzAOTNativeNULStrings`, `FuzzAOTNativeIndex` |
 
 There is no differential oracle for whole programs on this target, so it needs the explicit flag.
 
 ## Performance
 
-Median time per operation of 3 runs of `experiments/bench/aot/bench_suite.vibe` (AOT) and its Effect 4.1.6 twin `effect-baseline.ts`, measured on 2026-12-01 after the native preview's string and number fixes with Bun 1.4.4 (released; no `bun compile`, so no `--trim`) on a 4-core x86_64 Linux container, 8 Worker threads, `cc` (gcc) for the native preview. `effect-jit` is `bun run`; `effect-compiled` is `bun build --compile`. All four runners printed identical samples and checksums for every benchmark, and the script fails if they do not.
+Median time per operation of 3 runs of `experiments/bench/aot/bench_suite.vibe` (AOT) and its Effect 4.1.6 twin `effect-baseline.ts`, measured on 2026-12-01 (UTC, the container's clock) after the native preview's checked arithmetic and exact conversions with Bun 1.4.4 (released; no `bun compile`, so no `--trim`) on a 4-core x86_64 Linux container, 8 Worker threads, `cc` (gcc) for the native preview. `effect-jit` is `bun run`; `effect-compiled` is `bun build --compile`. All four runners printed identical samples and checksums for every benchmark, and the script fails if they do not.
 
 | Benchmark | effect-jit | effect-compiled | aot-bun | aot-native | aot-bun vs effect-jit | aot-bun vs effect-compiled |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| B1b req happy (200k) | 3.8 µs | 3.7 µs | 184.7 ns | 275.4 ns | 20.6x | 20.2x |
-| B1c req error 404 (200k) | 4.8 µs | 4.5 µs | 62.2 ns | 44.6 ns | 77.2x | 72.5x |
-| B1d req error 401 (200k) | 3.8 µs | 3.9 µs | 35.6 ns | 9.4 ns | 106.4x | 109.3x |
-| B2 deepChain(16..23 200k) | 16.1 µs | 13.6 µs | 148.1 ns | 9.0 ns | 108.6x | 92.0x |
-| B3 errorLoop(96..103 50k) | 169.3 µs | 148.5 µs | 357.7 ns | 69.9 ns | 473.4x | 415.1x |
-| B4 scopedOp (200k) | 6.1 µs | 6.3 µs | 18.3 ns | 1.9 ns | 332.7x | 344.4x |
-| B5a parallelCpu(8x50k) | 5.34 ms | 6.20 ms | 2.27 ms | 2.65 ms | 2.3x | 2.7x |
-| B5b parallelCpu(8x250k) | 26.61 ms | 31.73 ms | 9.65 ms | 12.59 ms | 2.8x | 3.3x |
+| B1b req happy (200k) | 3.5 µs | 2.9 µs | 129.2 ns | 179.6 ns | 27.3x | 22.5x |
+| B1c req error 404 (200k) | 4.1 µs | 3.7 µs | 43.6 ns | 28.0 ns | 94.0x | 84.2x |
+| B1d req error 401 (200k) | 3.2 µs | 3.1 µs | 21.0 ns | 6.4 ns | 154.9x | 147.8x |
+| B2 deepChain(16..23 200k) | 13.6 µs | 13.3 µs | 105.5 ns | 13.3 ns | 128.6x | 126.4x |
+| B3 errorLoop(96..103 50k) | 152.4 µs | 142.0 µs | 231.2 ns | 84.9 ns | 659.2x | 614.5x |
+| B4 scopedOp (200k) | 6.4 µs | 5.8 µs | 15.9 ns | 2.1 ns | 404.4x | 366.8x |
+| B5a parallelCpu(8x50k) | 3.91 ms | 3.66 ms | 1.65 ms | 2.21 ms | 2.4x | 2.2x |
+| B5b parallelCpu(8x250k) | 17.04 ms | 17.93 ms | 6.00 ms | 9.86 ms | 2.8x | 3.0x |
 
 Reproduce from the repository root after building `typescript/built/local/tsc` and installing `experiments/node_modules`:
 
@@ -108,4 +108,4 @@ The single-thread rows measure removing the fiber runtime: typed failures, servi
 | Runtime package | `bun test` in `packages/aot-runtime` |
 | Benchmarks | `bash experiments/bench/aot/run.sh` from the repository root |
 
-The Z3 and Dafny proofs in `internal/vibelangaot/proofs` run when `z3` and `dafny` are on `PATH`; without them the tests check the proof files' structure only. On 2026-12-01 the Z3 obligations and their mutation checks passed with Z3 4.13.4 (`PATH=<z3>/bin:$PATH go test ./internal/vibelangaot/proofs/`); Dafny was not available, so the Dafny proofs were checked structurally only. The typed-access and `--trim` gates (`TestAOTExplainAndTrimGate`) need a Bun AOT build and skip on a released Bun.
+The Z3 and Dafny proofs in `internal/vibelangaot/proofs` run when `z3` and `dafny` are on `PATH`; without them the tests check the proof files' structure only. On 2026-12-01 (UTC) the Z3 obligations and their mutation checks passed again with Z3 4.13.4 (`PATH=<z3>/bin:$PATH go test ./internal/vibelangaot/proofs/`); Dafny was not available, so the Dafny proofs were checked structurally only. The typed-access and `--trim` gates (`TestAOTExplainAndTrimGate`) need a Bun AOT build and skip on a released Bun.
