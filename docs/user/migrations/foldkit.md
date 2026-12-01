@@ -45,9 +45,9 @@ Every workspace package's own `test` script, run on `vibe-alpha`. The suites imp
 | `packages/create-foldkit-app` | 4 | 20 | Project scaffolding and package commands |
 | `packages/devtools` | 4 | 9 | The overlay |
 | `packages/typing-game` client, server | 4, 3 (`node --test`) | 18, 3 | The game's key handling and room protocol |
-| `examples/*` (33 apps) | 77 | 593 | Each app's update logic and scenes |
+| `examples/*` (33 apps with tests) | 99 | 567 | Each app's update logic and scenes |
 
-The suites exit 0 in every package. Nothing was skipped or weakened to get there: the skipped tests above are skipped in the project's own sources, and no test file changed on `vibe-alpha`. The earlier migration branch adapted 368 test files, mostly import paths (`./index.js` to `./index.vibe`) and some Effect 4.1 API changes; those edits predate this page and are listed by `git diff b702a5ef vibe -- '*.test.ts'`.
+Altogether 45 suites exit 0: 425 Vitest files with 7,412 passing tests, plus the typing-game server's 3 `node --test` tests. Nothing was skipped or weakened to get there: the skipped tests above are skipped in the project's own sources, and no test file changed on `vibe-alpha`. The earlier migration branch adapted 368 test files, mostly import paths (`./index.js` to `./index.vibe`) and some Effect 4.1 API changes; those edits predate this page and are listed by `git diff b702a5ef vibe -- '*.test.ts'`.
 
 ## What changed to get green on VibeLang 0.0.15
 
