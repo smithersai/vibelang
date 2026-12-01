@@ -560,7 +560,9 @@ export const semantic = (
  */
 export type RecallName = "keyword" | "fts" | "semantic"
 
-type RecallNeeds<R> = [R] extends ["semantic"] ? EmbeddingModel.EmbeddingModel : never
+// `"semantic" extends R`, not the reverse: a ranking picked at run time, typed
+// `"keyword" | "semantic"`, may be the semantic one, so it needs the model.
+type RecallNeeds<R> = "semantic" extends R ? EmbeddingModel.EmbeddingModel : never
 
 const rankingOf = (recall: RecallName | Recall | undefined): Effect.Effect<Recall, never, EmbeddingModel.EmbeddingModel> =>
   recall === "semantic"

@@ -89,7 +89,16 @@ const stores: ReadonlyArray<Layer.Layer<Memory.Memory, Memory.MemoryError>> = [
   Memory.sqlite({ filename: "memory.db", recall: "fts" }),
   Memory.postgres({ url: "postgres://localhost/memory", recall: Memory.keyword })
 ]
-void [mergedNeeds, approved, keywordNeeds, semanticNeeds, stores]
+// A ranking chosen at run time may be the semantic one, so the layer needs
+// the model, and running it without one does not compile.
+declare const chosen: "keyword" | "semantic"
+const chosenSqlite = Memory.sqlite({ filename: "memory.db", recall: chosen })
+const chosenPostgres = Memory.postgres({ url: "postgres://localhost/memory", recall: chosen })
+const chosenSqliteNeeds: Same<LayerNeeds<typeof chosenSqlite>, EmbeddingModel.EmbeddingModel> = true
+const chosenPostgresNeeds: Same<LayerNeeds<typeof chosenPostgres>, EmbeddingModel.EmbeddingModel> = true
+const anyName: Same<LayerNeeds<ReturnType<typeof Memory.sqlite<Memory.RecallName>>>, EmbeddingModel.EmbeddingModel> = true
+const ownRanking: Same<LayerNeeds<ReturnType<typeof Memory.sqlite<Memory.Recall>>>, never> = true
+void [mergedNeeds, approved, keywordNeeds, semanticNeeds, stores, chosenSqliteNeeds, chosenPostgresNeeds, anyName, ownRanking]
 const viaStandard = Agent.run({ prompt: "Review", tools: Tools.readOnly, output: Schema.Struct({ approved: Schema.Boolean }) })
 const viaMemory = Agent.run({ prompt: "Review", tools: Memory.tools("agent-reviewer"), output: Schema.Struct({ approved: Schema.Boolean }) })
 void [viaStandard, viaMemory]
