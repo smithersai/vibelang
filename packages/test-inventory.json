@@ -434,7 +434,11 @@
     "runtime/tests/workqueue.test.ts",
     "runtime/tests/experimental-intersection-observer.test.ts",
     "runtime/tests/experimental-mutation-observer.test.ts",
-    "runtime/tests/experimental-response.test.ts"
+    "runtime/tests/experimental-response.test.ts",
+    "runtime/tests/ffi-foreign.test.ts",
+    "runtime/tests/ffi-layout-differential.test.ts",
+    "runtime/tests/ffi-multilang.test.ts",
+    "runtime/tests/ffi-node-backend.test.ts"
   ],
   "vite": [
     "vite/test/cache-watch.property.test.mjs",

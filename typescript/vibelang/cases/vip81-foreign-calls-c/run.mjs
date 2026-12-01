@@ -1,6 +1,8 @@
-// run-seconds: 120 (a 60-second cc build, then a 60-second Bun run)
-// Builds image.c into a shared library and runs the compiled case under Bun:
-// vibelang-runtime/ffi has no Node backend yet (VIP-81, open).
+// run-seconds: 180 (a 60-second cc build, then a 60-second run under each runtime that has an FFI backend)
+// Builds image.c into a shared library and runs the compiled case under each
+// runtime with an FFI backend (VIP-81, open): Bun, and a Node that has the
+// experimental node:ffi builtin. At least one must be present, and they must
+// print the same lines.
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
@@ -23,4 +25,16 @@ import { denied, main } from "./main.js"
 console.log(JSON.stringify(await Effect.runPromise(main())))
 console.log(JSON.stringify(await Effect.runPromise(denied())))
 `)
-process.stdout.write(run("bun", [driver], { cwd: dir, env: { ...process.env, VIBE_FFI_LIBRARY_PATH: out } }))
+const env = { ...process.env, VIBE_FFI_LIBRARY_PATH: out }
+const available = (command, args) => spawnSync(command, args, { timeout: 60_000 }).status === 0
+const outputs = []
+if (available("bun", ["--version"])) outputs.push(["bun", run("bun", [driver], { cwd: dir, env })])
+if (process.allowedNodeEnvironmentFlags.has("--experimental-ffi")) {
+  outputs.push(["node --experimental-ffi", run(process.execPath, ["--experimental-ffi", "--no-warnings", driver], { cwd: dir, env })])
+}
+if (outputs.length === 0) throw new Error("no runtime with an FFI backend: install Bun, or use a Node that has --experimental-ffi")
+for (const [runtime, text] of outputs) {
+  if (text !== outputs[0][1]) throw new Error(`${runtime} printed\n${text}\nbut ${outputs[0][0]} printed\n${outputs[0][1]}`)
+}
+process.stderr.write(`ran under: ${outputs.map(([runtime]) => runtime).join(", ")}\n`)
+process.stdout.write(outputs[0][1])

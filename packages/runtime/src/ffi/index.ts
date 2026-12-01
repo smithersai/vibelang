@@ -56,7 +56,7 @@ const requireBridge = (operation: string): VibeFfiBridge => {
     throw new FfiLoadError({
       path: operation,
       reason: "unsupported-runtime",
-      message: `No zero-dependency Vibe FFI backend available for ${operation}. Run under Bun, vibe run, or install globalThis.__VIBE_FFI_BRIDGE__.`
+      message: `No zero-dependency Vibe FFI backend available for ${operation}. Run under Bun, or under Node started with --experimental-ffi, or install globalThis.__VIBE_FFI_BRIDGE__.`
     })
   }
   return bridge

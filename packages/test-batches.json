@@ -421,6 +421,12 @@
       "runtime/tests/sandbox.test.ts",
       "runtime/tests/secrets-scrub.property.test.ts",
       "runtime/tests/secrets.test.ts"
+    ],
+    [
+      "runtime/tests/ffi-foreign.test.ts",
+      "runtime/tests/ffi-layout-differential.test.ts",
+      "runtime/tests/ffi-multilang.test.ts",
+      "runtime/tests/ffi-node-backend.test.ts"
     ]
   ],
   "vite": [

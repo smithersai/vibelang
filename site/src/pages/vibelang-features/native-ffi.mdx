@@ -5,7 +5,7 @@ description: "A foreign block declares the functions of a C-ABI shared library, 
 
 # Calling native code
 
-> **Open proposal ([VIP-81](https://vibelang.sh/vips/0081-native-ffi)).** Will has not accepted it. The syntax, the runtime API and the codes on this page may change. Today the runtime calls native code under Bun only.
+> **Open proposal ([VIP-81](https://vibelang.sh/vips/0081-native-ffi)).** Will has not accepted it. The syntax, the runtime API and the codes on this page may change. Today the runtime calls native code under Bun, and under Node started with `--experimental-ffi`.
 
 A `foreign` block declares the functions of a C-ABI shared library, and a `@repr("C") schema` declares a struct with C layout. The compiler checks every signature, and the runtime loads the library and calls it with no N-API, no `node-gyp` and no npm dependency. Use it to call C, Zig, Rust or Go code that exports C functions.
 
@@ -88,7 +88,7 @@ An `effect fn` may declare one error class after `!`. The native function then t
 
 ## Limits today
 
-- Only Bun has a backend. Under Node, Deno and `vibe run` a call fails with `FfiLoadError`, reason `"unsupported-runtime"`.
+- Bun has a backend, and so does a Node that has the experimental `node:ffi` builtin and is started with `--experimental-ffi`. Under any other Node, Deno and `vibe run` a call fails with `FfiLoadError`, reason `"unsupported-runtime"`.
 - An `effect fn` runs on the calling thread. The worker pool and the cancellation token of the proposal are not built.
 - `import { f } from "./lib.c" with { type: "ffi" }` is checked against the C, Zig, Rust or Go source, but nothing builds or loads that source yet, so the import fails when the program runs. Declare a `foreign` block over a library you build yourself.
 - Layout assumes a 64-bit target.

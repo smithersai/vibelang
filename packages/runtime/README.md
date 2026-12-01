@@ -310,10 +310,13 @@ acceptance case `stack-depth` uses them to check that loops run in constant stac
 ## Native FFI (VIP-81, open)
 
 `vibelang-runtime/ffi` calls C-ABI shared libraries with no N-API, no
-`node-gyp` and no npm dependency. Under Bun it dispatches through `bun:ffi`.
-Node, Deno and `vibe run` have no backend yet: there a load fails with a typed
+`node-gyp` and no npm dependency. Under Bun it dispatches through `bun:ffi`,
+and under Node through the experimental `node:ffi` builtin, which Node exposes
+only when started with `--experimental-ffi`. Deno, `vibe run` and a Node
+without that flag have no backend yet: there a load fails with a typed
 `FfiLoadError` whose `reason` is `"unsupported-runtime"`, unless the host
-installs `globalThis.__VIBE_FFI_BRIDGE__`.
+installs `globalThis.__VIBE_FFI_BRIDGE__`. Under `node:ffi` a callback is made
+through an open library, so open one with `FFI.dlopen` before `FFI.callback`.
 
 - `FFI.dlopen(path, symbols)` opens a library for the enclosing `Scope` and
   needs `Capability.Ffi`; `FFI.callback(signature, fn)` makes a C-callable
