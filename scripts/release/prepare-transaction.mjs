@@ -67,9 +67,12 @@ export function recover(root) {
   const restored = [], returned = []
   if (!existsSync(join(root, stagingName))) return { restored, returned }
   if (existsSync(journal(root))) {
+    const scratch = join(root, stagingName, "restore")
     for (const { path, before, after } of JSON.parse(readFileSync(journal(root), "utf8"))) {
-      if (!existsSync(join(root, path)) || readFileSync(join(root, path), "utf8") !== after) continue
-      writeFileSync(join(root, path), before)
+      const target = join(root, path)
+      if (!existsSync(target) || readFileSync(target, "utf8") !== after) continue
+      writeFileSync(scratch, before, { mode: statSync(target).mode })
+      renameSync(scratch, target)
       restored.push(path)
     }
   }

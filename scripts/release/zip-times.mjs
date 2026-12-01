@@ -53,6 +53,10 @@ function byName(zip, eocd, count) {
   const starts = entries.map(entry => entry.local).sort((a, b) => a - b)
   // An empty archive's directory offset is the length of whatever precedes it.
   if ((count > 0 ? starts[0] : directory) !== 0) throw new Error("zipFixedTimes: data before the first local header is not supported")
+  for (let i = 0; i < starts.length; i++) {
+    if (starts[i] >= directory) throw new Error("zipFixedTimes: local header offset outside local data is not supported")
+    if (i > 0 && starts[i] === starts[i - 1]) throw new Error("zipFixedTimes: duplicate local header offset is not supported")
+  }
   const end = local => starts.find(start => start > local) ?? directory
   const locals = [], centrals = []
   let offset = 0

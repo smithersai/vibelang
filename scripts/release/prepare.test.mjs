@@ -1,11 +1,12 @@
 // node --test scripts/release/prepare.test.mjs
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { prepare } from "./prepare.mjs"
 
 const repo = fileURLToPath(new URL("../../", import.meta.url))
 const json = value => JSON.stringify(value, null, 2) + "\n"
@@ -238,4 +239,15 @@ test("prepare holds a checkout lock: a second run refuses while one is in progre
   assert.equal(result.status, 1, "the second of two sequential runs sees the finished bump and refuses")
   assert.match(result.stderr, /is not a release ahead of 9\.8\.7/)
   assert.equal(existsSync(join(root, ".vibelang-prepare.lock")), false, "a refused run releases its lock")
+})
+
+test("rollback restores files atomically while preserving executable permissions", { skip: process.platform === "win32" }, t => {
+  const root = fixture(t)
+  const target = join(root, "typescript/tsc/internal/vibelang/identity.go")
+  chmodSync(target, 0o755)
+  assert.throws(() => prepare(root, "9.8.7", path => {
+    if (path !== "typescript/tsc/internal/vibelang/identity.go") throw new Error("simulated crash")
+  }), /simulated crash/)
+  assert.equal(statSync(target).mode & 0o777, 0o755, "file mode survives rollback")
+  assert.match(read(root, "typescript/tsc/internal/vibelang/identity.go"), /const Version = "9\.8\.6"/)
 })
