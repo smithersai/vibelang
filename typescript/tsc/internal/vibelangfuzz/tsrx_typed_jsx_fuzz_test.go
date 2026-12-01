@@ -128,7 +128,24 @@ type tsrxDiffCase struct {
 	controlFlow      string
 }
 
+const tsrxDiffHeader = `import {
+  type HtmlH, type OpenTuiH,
+  makeHtmlComponent, makeOpenTuiComponent,
+  mountNoDeps, provideA, ServiceChild, KeepAliveChild, dialogTrigger
+} from "./ui.js"
+type Msg = "Ok" | "Cancel"
+declare const cond: boolean
+declare const items: ReadonlyArray<{ readonly id: string; readonly label: string }>
+declare const status: "a" | "b"
+declare const dynKey: string
+`
+
+// renderTsrxDiffPair renders tc as a TypeScript builder program and as the
+// TSRX program that must be accepted or rejected with it.
 func renderTsrxDiffPair(tc tsrxDiffCase) (tsCode string, vibexCode string) {
+	if tc.openTui {
+		return renderTsrxOpenTuiPair(tc)
+	}
 	msgExpr := `"Ok" as const`
 	if tc.wrongMsg {
 		msgExpr = `123`
@@ -141,38 +158,6 @@ func renderTsrxDiffPair(tc tsrxDiffCase) (tsCode string, vibexCode string) {
 	if tc.wideKeepAliveKey {
 		keepKey = `dynKey`
 	}
-
-	header := `import {
-  type HtmlH, type OpenTuiH,
-  makeHtmlComponent, makeOpenTuiComponent,
-  mountNoDeps, provideA, ServiceChild, KeepAliveChild, dialogTrigger
-} from "./ui.js"
-type Msg = "Ok" | "Cancel"
-declare const cond: boolean
-declare const items: ReadonlyArray<{ readonly id: string; readonly label: string }>
-declare const status: "a" | "b"
-declare const dynKey: string
-`
-	if tc.openTui {
-		tsElem := fmt.Sprintf(`h.%s`, tc.tag)
-		vbElem := fmt.Sprintf(`<%s />`, tc.tag)
-		if tc.hasChildren {
-			tsElem = fmt.Sprintf(`h.%s.children("hi")`, tc.tag)
-			vbElem = fmt.Sprintf(`<%s>hi</%s>`, tc.tag, tc.tag)
-		}
-		tsCode = header + fmt.Sprintf(`
-const Comp = makeOpenTuiComponent<Msg, any>((h: OpenTuiH<Msg>) => %s)
-mountNoDeps(Comp)
-`, tsElem)
-		vibexCode = header + fmt.Sprintf(`
-const Comp = makeOpenTuiComponent<Msg, any>((h: OpenTuiH<Msg>) => @(h){
-  %s
-})
-mountNoDeps(Comp)
-`, vbElem)
-		return tsCode, vibexCode
-	}
-
 	tsElem := fmt.Sprintf(`h.%s.on("click", %s)`, tc.tag, msgExpr)
 	vbElem := fmt.Sprintf(`<%s on:click={%s} />`, tc.tag, msgExpr)
 	if tc.hasChildren {
@@ -186,40 +171,20 @@ mountNoDeps(Comp)
 	tsKeep := fmt.Sprintf(`h.keepAlive((s) => KeepAliveChild(s, { key: %s }))`, keepKey)
 	vbKeep := fmt.Sprintf(`{h.keepAlive((s) => @{ <KeepAliveChild key={%s} /> })}`, keepKey)
 
-	var tsCF, vbCF string
-	switch tc.controlFlow {
-	case "if":
-		tsCF = `cond ? ServiceChild(h, { key: "c1" }) : h.p.children("none")`
-		vbCF = `@if (cond) { <ServiceChild key="c1" /> } @else { <p>none</p> }`
-	case "for":
-		tsCF = `Array.from(items, (it) => ServiceChild(h, { key: it.id }))`
-		vbCF = `@for (const it of items) { <ServiceChild key={it.id} /> }`
-	case "for-empty":
-		tsCF = `items.length === 0 ? h.p.children("empty") : items.map((it) => ServiceChild(h, { key: it.id }))`
-		vbCF = `@for (const it of items) { <ServiceChild key={it.id} /> } @empty { <p>empty</p> }`
-	case "switch":
-		tsCF = `(() => { switch (status) { case "a": return ServiceChild(h, { key: "a" }); default: return h.span.children("b"); } })()`
-		vbCF = `@switch (status) { @case "a": { <ServiceChild key="a" /> } @default: { <span>b</span> } }`
-	default:
-		tsCF = `ServiceChild(h, { key: "c1" })`
-		vbCF = `<ServiceChild key="c1" />`
-	}
-
-	mountTS := `mountNoDeps(Comp)`
-	mountVB := `mountNoDeps(Comp)`
+	tsCF, vbCF := renderTsrxControlFlow(tc.controlFlow)
+	mount := `mountNoDeps(Comp)`
 	if tc.provideR {
-		mountTS = `mountNoDeps(provideA(Comp))`
-		mountVB = `mountNoDeps(provideA(Comp))`
+		mount = `mountNoDeps(provideA(Comp))`
 	}
 
-	tsCode = header + fmt.Sprintf(`
+	tsCode = tsrxDiffHeader + fmt.Sprintf(`
 const Comp = makeHtmlComponent((h: HtmlH<Msg>) =>
   h.main.class("page").children(%s, %s, %s, %s)
 )
 %s
-`, tsElem, tsTrigger, tsKeep, tsCF, mountTS)
+`, tsElem, tsTrigger, tsKeep, tsCF, mount)
 
-	vibexCode = header + fmt.Sprintf(`
+	vibexCode = tsrxDiffHeader + fmt.Sprintf(`
 const Comp = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
   <main class="page">
     %s
@@ -229,9 +194,50 @@ const Comp = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
   </main>
 })
 %s
-`, vbElem, vbTrigger, vbKeep, vbCF, mountVB)
+`, vbElem, vbTrigger, vbKeep, vbCF, mount)
 
 	return tsCode, vibexCode
+}
+
+// renderTsrxOpenTuiPair renders the OpenTUI host form of tc.
+func renderTsrxOpenTuiPair(tc tsrxDiffCase) (tsCode string, vibexCode string) {
+	tsElem := fmt.Sprintf(`h.%s`, tc.tag)
+	vbElem := fmt.Sprintf(`<%s />`, tc.tag)
+	if tc.hasChildren {
+		tsElem = fmt.Sprintf(`h.%s.children("hi")`, tc.tag)
+		vbElem = fmt.Sprintf(`<%s>hi</%s>`, tc.tag, tc.tag)
+	}
+	tsCode = tsrxDiffHeader + fmt.Sprintf(`
+const Comp = makeOpenTuiComponent<Msg, any>((h: OpenTuiH<Msg>) => %s)
+mountNoDeps(Comp)
+`, tsElem)
+	vibexCode = tsrxDiffHeader + fmt.Sprintf(`
+const Comp = makeOpenTuiComponent<Msg, any>((h: OpenTuiH<Msg>) => @(h){
+  %s
+})
+mountNoDeps(Comp)
+`, vbElem)
+	return tsCode, vibexCode
+}
+
+// renderTsrxControlFlow renders a ServiceChild under the control flow named
+// kind, as a builder expression and as the TSRX directive for it.
+func renderTsrxControlFlow(kind string) (ts string, vibex string) {
+	switch kind {
+	case "if":
+		return `cond ? ServiceChild(h, { key: "c1" }) : h.p.children("none")`,
+			`@if (cond) { <ServiceChild key="c1" /> } @else { <p>none</p> }`
+	case "for":
+		return `Array.from(items, (it) => ServiceChild(h, { key: it.id }))`,
+			`@for (const it of items) { <ServiceChild key={it.id} /> }`
+	case "for-empty":
+		return `items.length === 0 ? h.p.children("empty") : items.map((it) => ServiceChild(h, { key: it.id }))`,
+			`@for (const it of items) { <ServiceChild key={it.id} /> } @empty { <p>empty</p> }`
+	case "switch":
+		return `(() => { switch (status) { case "a": return ServiceChild(h, { key: "a" }); default: return h.span.children("b"); } })()`,
+			`@switch (status) { @case "a": { <ServiceChild key="a" /> } @default: { <span>b</span> } }`
+	}
+	return `ServiceChild(h, { key: "c1" })`, `<ServiceChild key="c1" />`
 }
 
 // TestTsrxTypeSafetyBisimulation verifies across a comprehensive matrix of
