@@ -2,10 +2,11 @@ package nativeemit
 
 import (
 	"fmt"
-	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"strconv"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 )
 
 func (e *nativeEmitter) emitExpr(file *ast.SourceFile, expr *ast.Node) string {
@@ -73,28 +74,52 @@ func (e *nativeEmitter) emitBinaryC(file *ast.SourceFile, be *ast.BinaryExpressi
 	}
 }
 
+// emitTemplateC lowers a template literal to a freshly allocated string
+// that holds every part, so its length is never bounded and no later
+// template overwrites it.
 func (e *nativeEmitter) emitTemplateC(file *ast.SourceFile, te *ast.TemplateExpression) string {
-	ptr := e.fresh("fp")
-	e.line(fmt.Sprintf("char *%s = rt->fmt_buf;", ptr))
+	parts := e.fresh("tp")
+	var items []string
 	if head := te.Head.Text(); head != "" {
-		e.line(fmt.Sprintf("%s = vibe_append_str(%s, %q);", ptr, ptr, head))
+		items = append(items, cQuote(head))
 	}
 	for _, span := range te.TemplateSpans.Nodes {
 		ts := span.AsTemplateSpan()
-		ty := e.inferExprTSType(file, ts.Expression)
-		val := e.emitExpr(file, ts.Expression)
-		switch ty {
-		case "string":
-			e.line(fmt.Sprintf("%s = vibe_append_str(%s, %s);", ptr, ptr, val))
-		default:
-			e.line(fmt.Sprintf("%s = vibe_append_i64(%s, %s);", ptr, ptr, val))
-		}
+		items = append(items, e.cString(file, ts.Expression))
 		if lit := ts.Literal.Text(); lit != "" {
-			e.line(fmt.Sprintf("%s = vibe_append_str(%s, %q);", ptr, ptr, lit))
+			items = append(items, cQuote(lit))
 		}
 	}
-	e.line(fmt.Sprintf("*%s = '\\0';", ptr))
-	return "rt->fmt_buf"
+	if len(items) == 0 {
+		return `""`
+	}
+	e.line(fmt.Sprintf("const char *%s[%d] = { %s };", parts, len(items), strings.Join(items, ", ")))
+	return fmt.Sprintf("vibe_concat(%d, %s)", len(items), parts)
+}
+
+// cString returns a C expression for the JavaScript string form of expr,
+// declaring any scratch buffer it formats into.
+func (e *nativeEmitter) cString(file *ast.SourceFile, expr *ast.Node) string {
+	ty := e.inferExprTSType(file, expr)
+	val := e.emitExpr(file, expr)
+	switch ty {
+	case "string":
+		return val
+	case "boolean":
+		return fmt.Sprintf("((%s) ? \"true\" : \"false\")", val)
+	case "double":
+		buf := e.fresh("db")
+		e.line(fmt.Sprintf("char %s[32];", buf))
+		return fmt.Sprintf("vibe_double_str(%s, %s)", buf, val)
+	}
+	buf := e.fresh("ib")
+	e.line(fmt.Sprintf("char %s[24];", buf))
+	return fmt.Sprintf("vibe_i64_str(%s, (int64_t)(%s))", buf, val)
+}
+
+// cQuote renders s as a C string literal.
+func cQuote(s string) string {
+	return strconv.Quote(s)
 }
 
 func (e *nativeEmitter) emitTryExprC(file *ast.SourceFile, op *ast.Node, insideCatch bool) string {
@@ -292,7 +317,7 @@ func (e *nativeEmitter) emitCallC(file *ast.SourceFile, call *ast.Node) string {
 	case q == "performance.now" && len(call.Arguments()) == 0:
 		return "vibe_now_ms()"
 	case q == "Number" && len(call.Arguments()) == 1:
-		return fmt.Sprintf("vibe_parse_int(%s)", e.emitExpr(file, call.Arguments()[0]))
+		return fmt.Sprintf("vibe_number(%s)", e.emitExpr(file, call.Arguments()[0]))
 	case strings.HasSuffix(q, ".startsWith") && len(call.Arguments()) == 1:
 		recv := e.emitExpr(file, call.Expression().Expression())
 		return fmt.Sprintf("vibe_starts_with(%s, %s)", recv, e.emitExpr(file, call.Arguments()[0]))
@@ -300,22 +325,7 @@ func (e *nativeEmitter) emitCallC(file *ast.SourceFile, call *ast.Node) string {
 		recv := e.emitExpr(file, call.Expression().Expression())
 		return fmt.Sprintf("(%s + (%s))", recv, e.emitExpr(file, call.Arguments()[0]))
 	case q == "console.log":
-		var fmts, args []string
-		for _, a := range call.Arguments() {
-			ty := e.inferExprTSType(file, a)
-			switch ty {
-			case "string":
-				fmts = append(fmts, "%s")
-				args = append(args, e.emitExpr(file, a))
-			case "double":
-				fmts = append(fmts, "%.2f")
-				args = append(args, e.emitExpr(file, a))
-			default:
-				fmts = append(fmts, "%lld")
-				args = append(args, "(long long)("+e.emitExpr(file, a)+")")
-			}
-		}
-		return fmt.Sprintf("printf(%q, %s)", strings.Join(fmts, " ")+"\n", strings.Join(args, ", "))
+		return e.emitConsoleLog(file, call.Arguments())
 	}
 	callee := e.emitExpr(file, call.Expression())
 	var args []string
@@ -323,6 +333,19 @@ func (e *nativeEmitter) emitCallC(file *ast.SourceFile, call *ast.Node) string {
 		args = append(args, e.emitExpr(file, a))
 	}
 	return fmt.Sprintf("%s(%s)", callee, strings.Join(args, ", "))
+}
+
+// emitConsoleLog prints args separated by spaces, each in its JavaScript
+// string form, then a newline.
+func (e *nativeEmitter) emitConsoleLog(file *ast.SourceFile, args []*ast.Node) string {
+	if len(args) == 0 {
+		return "putchar('\\n')"
+	}
+	fmts, vals := make([]string, 0, len(args)), make([]string, 0, len(args))
+	for _, a := range args {
+		fmts, vals = append(fmts, "%s"), append(vals, e.cString(file, a))
+	}
+	return fmt.Sprintf("printf(%q, %s)", strings.Join(fmts, " ")+"\n", strings.Join(vals, ", "))
 }
 
 func (e *nativeEmitter) inferExprTSType(file *ast.SourceFile, expr *ast.Node) string {
