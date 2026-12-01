@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
@@ -44,10 +45,23 @@ func workerPath(mainTSPath, workerBase, workerTS string) string {
 
 // hasAOTCompile reports whether bunBin implements the `bun compile` AOT
 // subcommand. Released Bun builds do not: they answer "Script not found", or
-// run a package script named compile, so the exit status alone proves
-// nothing and the probe requires the subcommand's own usage text.
+// run a package script named compile. The probe runs from an empty directory
+// outside the project, so no project script can run, and it requires the
+// subcommand's own usage text, not just a zero exit status.
 func hasAOTCompile(ctx context.Context, bunBin string) bool {
-	help, err := exec.CommandContext(ctx, bunBin, "compile", "--help").Output()
+	dir, err := os.MkdirTemp("", "vibelang-aot-probe-*")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(dir)
+	if strings.ContainsRune(bunBin, filepath.Separator) {
+		if abs, err := filepath.Abs(bunBin); err == nil {
+			bunBin = abs
+		}
+	}
+	cmd := exec.CommandContext(ctx, bunBin, "compile", "--help")
+	cmd.Dir = dir
+	help, err := cmd.Output()
 	return err == nil && bytes.Contains(help, []byte("Usage: bun compile")) && bytes.Contains(help, []byte("--trim"))
 }
 

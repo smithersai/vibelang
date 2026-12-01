@@ -184,15 +184,7 @@ func printReport(w io.Writer, prog *vibelangaot.Program) {
 }
 
 func buildBun(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.Program, opts Options) error {
-	outPath := opts.OutFile
-	if outPath == "" {
-		base := strings.TrimSuffix(filepath.Base(opts.EntryFile), filepath.Ext(opts.EntryFile))
-		if opts.EmitOnly {
-			outPath = base + ".aot.ts"
-		} else {
-			outPath = base
-		}
-	}
+	outPath := defaultOutPath(opts, ".aot.ts", "")
 	workDir := filepath.Dir(outPath)
 	if !opts.EmitOnly {
 		// Build beside the entry, so Bun resolves npm imports, such as effect
@@ -210,37 +202,75 @@ func buildBun(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.P
 	}
 	workerBase := strings.TrimSuffix(filepath.Base(mainTSPath), ".ts") + ".worker.ts"
 	emitted := bunemit.Emit(prog, bunemit.Options{Threads: opts.Threads, WorkerBaseName: workerBase})
-	if err := refuseSourceOverwrite(prog, outPath, workerPath(mainTSPath, workerBase, emitted.WorkerTS)); err != nil {
+	workerTSPath := workerPath(mainTSPath, workerBase, emitted.WorkerTS)
+	if err := refuseSourceOverwrite(prog, outPath, workerTSPath); err != nil {
 		return err
 	}
 	if err := reportDiagnostics(stderr, aotcheck.CheckGenerated(prog, emitted.MainTS, emitted.WorkerTS)); err != nil {
 		return err
 	}
+	stageDir, err := newStageDir(outPath)
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stageDir)
+	if opts.EmitOnly {
+		return publishEmitted(prog, stageDir, mainTSPath, workerTSPath, emitted)
+	}
+	if err := writeModules(mainTSPath, workerTSPath, emitted); err != nil {
+		return err
+	}
+	staged := stagedOutput{tmp: filepath.Join(stageDir, filepath.Base(outPath)), dest: outPath}
+	if err := runBunCompile(ctx, stdout, stderr, opts, mainTSPath, workerTSPath, staged.tmp); err != nil {
+		return err
+	}
+	return publish(prog, staged)
+}
+
+// defaultOutPath returns -o, or the entry's base name with emitSuffix for
+// --emit-only and buildSuffix otherwise.
+func defaultOutPath(opts Options, emitSuffix, buildSuffix string) string {
+	if opts.OutFile != "" {
+		return opts.OutFile
+	}
+	base := strings.TrimSuffix(filepath.Base(opts.EntryFile), filepath.Ext(opts.EntryFile))
+	if opts.EmitOnly {
+		return base + emitSuffix
+	}
+	return base + buildSuffix
+}
+
+// writeModules writes the emitted modules into the private build directory.
+func writeModules(mainTSPath, workerTSPath string, emitted bunemit.Output) error {
 	if err := os.WriteFile(mainTSPath, []byte(emitted.MainTS), 0o644); err != nil {
 		return err
 	}
-	if emitted.WorkerTS != "" {
-		workerFile := workerPath(mainTSPath, workerBase, emitted.WorkerTS)
-		if err := os.WriteFile(workerFile, []byte(emitted.WorkerTS), 0o644); err != nil {
-			return err
-		}
-	}
-	if opts.EmitOnly {
+	if workerTSPath == "" {
 		return nil
 	}
-	return runBunCompile(ctx, stdout, stderr, opts, mainTSPath, workerPath(mainTSPath, workerBase, emitted.WorkerTS), outPath)
+	return os.WriteFile(workerTSPath, []byte(emitted.WorkerTS), 0o644)
+}
+
+// publishEmitted stages the emitted modules beside their destinations and
+// renames them into place.
+func publishEmitted(prog *vibelangaot.Program, stageDir, mainTSPath, workerTSPath string, emitted bunemit.Output) error {
+	mainOut, err := stageFile(stageDir, mainTSPath, []byte(emitted.MainTS))
+	if err != nil {
+		return err
+	}
+	outputs := []stagedOutput{mainOut}
+	if workerTSPath != "" {
+		workerOut, err := stageFile(stageDir, workerTSPath, []byte(emitted.WorkerTS))
+		if err != nil {
+			return err
+		}
+		outputs = append(outputs, workerOut)
+	}
+	return publish(prog, outputs...)
 }
 
 func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.Program, opts Options) error {
-	outPath := opts.OutFile
-	if outPath == "" {
-		base := strings.TrimSuffix(filepath.Base(opts.EntryFile), filepath.Ext(opts.EntryFile))
-		if opts.EmitOnly {
-			outPath = base + ".aot.c"
-		} else {
-			outPath = base + "-native"
-		}
-	}
+	outPath := defaultOutPath(opts, ".aot.c", "-native")
 	if err := refuseSourceOverwrite(prog, outPath); err != nil {
 		return err
 	}
@@ -251,20 +281,31 @@ func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangao
 		return err
 	}
 	cSource := nativeemit.Emit(prog, nativeemit.Options{Threads: opts.Threads})
-	if opts.EmitOnly {
-		return os.WriteFile(outPath, []byte(cSource), 0o644)
-	}
-	tmpDir, err := os.MkdirTemp("", "vibelang-aot-native-*")
+	stageDir, err := newStageDir(outPath)
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmpDir)
-	cPath := filepath.Join(tmpDir, "main.aot.c")
+	defer os.RemoveAll(stageDir)
+	if opts.EmitOnly {
+		staged, err := stageFile(stageDir, outPath, []byte(cSource))
+		if err != nil {
+			return err
+		}
+		return publish(prog, staged)
+	}
+	cPath := filepath.Join(stageDir, "main.aot.c")
 	if err := os.WriteFile(cPath, []byte(cSource), 0o644); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, cCompiler(), "-O3", "-std=c17", "-pthread", "-Wno-parentheses-equality", "-o", outPath, cPath)
+	staged := stagedOutput{tmp: filepath.Join(stageDir, "out", filepath.Base(outPath)), dest: outPath}
+	if err := os.Mkdir(filepath.Dir(staged.tmp), 0o700); err != nil {
+		return err
+	}
+	cmd := exec.CommandContext(ctx, cCompiler(), "-O3", "-std=c17", "-pthread", "-Wno-parentheses-equality", "-o", staged.tmp, cPath)
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		return err
+	}
+	return publish(prog, staged)
 }
