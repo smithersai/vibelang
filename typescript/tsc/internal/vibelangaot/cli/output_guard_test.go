@@ -105,18 +105,25 @@ func TestEmitOnlyWorkerNeverOverwritesASource(t *testing.T) {
 }
 
 // TestCompileScriptIsNotMistakenForBunAOT checks that a project script named
-// compile, which a released Bun runs for `bun compile --help`, does not make
-// vibelang aot take the Bun AOT branch.
+// compile never runs: the probe runs from an empty directory outside the
+// project, so a released Bun finds no script, and vibelang aot falls back to
+// `bun build --compile`.
 func TestCompileScriptIsNotMistakenForBunAOT(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake Bun is a POSIX shell script")
 	}
 	dir := t.TempDir()
 	log := filepath.Join(dir, "calls.log")
+	ran := filepath.Join(dir, "script-ran")
 	bin := filepath.Join(dir, "bun")
+	// The fake Bun runs the project's compile script whenever it finds a
+	// package.json in its working directory, as a released Bun does.
 	script := `#!/bin/sh
 echo "$*" >> '` + log + `'
-if [ "$1" = "compile" ]; then echo '$ tsc'; exit 0; fi
+if [ "$1" = "compile" ]; then
+  if [ -f package.json ]; then : > '` + ran + `'; echo '$ tsc'; exit 0; fi
+  echo 'error: Script not found "compile"' >&2; exit 1
+fi
 while [ $# -gt 0 ]; do
   if [ "$1" = "--outfile" ]; then shift; : > "$1"; fi
   shift
@@ -126,10 +133,18 @@ done
 		t.Fatal(err)
 	}
 	entry := writeGuardEntry(t)
+	project := filepath.Dir(entry)
+	if err := os.WriteFile(filepath.Join(project, "package.json"), []byte(`{"scripts":{"compile":"tsc"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(project)
 	out := filepath.Join(t.TempDir(), "app")
 	var stdout, stderr bytes.Buffer
 	if err := runAOT(context.Background(), &stdout, &stderr, Options{EntryFile: entry, Target: "bun", OutFile: out, BunBin: bin, Threads: 1, Trim: true}); err != nil {
 		t.Fatalf("runAOT: %v\nstderr: %s", err, stderr.String())
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Fatal("the capability probe ran the project's compile script")
 	}
 	raw, err := os.ReadFile(log)
 	if err != nil {
