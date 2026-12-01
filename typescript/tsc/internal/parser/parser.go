@@ -181,6 +181,7 @@ type Parser struct {
 	// VIP-77 schema brand and where refinement state (vibelang_schema_brand_where.go).
 	vibelangSchemaFieldMode   bool
 	vibelangSchemaDeclName    string
+	vibelangSchemaErrorName   string // the schema error whose body is being parsed: its fields take VIP-77 brand and where
 	vibelangSchemaRefinements map[*ast.Node]*vibelangSchemaRefinement
 
 	// VIP-79 defer statements (vibelang_defer.go).
@@ -403,6 +404,7 @@ func (p *Parser) initializeState(opts ast.SourceFileParseOptions, sourceText str
 	p.vibelangFfiSchemas = nil
 	p.vibelangSchemaFieldMode = false
 	p.vibelangSchemaDeclName = ""
+	p.vibelangSchemaErrorName = ""
 	p.vibelangSchemaRefinements = nil
 	p.languageVariant = getLanguageVariant(p.scriptKind)
 	switch p.scriptKind {
@@ -2002,6 +2004,9 @@ func (p *Parser) parseInitializer() *ast.Expression {
 }
 
 func (p *Parser) parseTypeAnnotation() *ast.TypeNode {
+	if p.isVibeLangFile() && !p.vibelangSchemaFieldMode {
+		return p.parseVibeLangNonSchemaFieldTypeAnnotation() // a misplaced VIP-77 brand or where is EK7701
+	}
 	if p.parseOptional(ast.KindColonToken) {
 		return p.parseType()
 	}
@@ -2401,7 +2406,7 @@ func (p *Parser) parsePropertyDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 	if postfixToken == nil && !p.hasPrecedingLineBreak() {
 		postfixToken = p.parseOptionalToken(ast.KindExclamationToken)
 	}
-	typeNode := p.parseTypeAnnotation()
+	typeNode := p.parseVibeLangClassFieldTypeAnnotation(name)
 	initializer := p.doInContext(ast.NodeFlagsYieldContext|ast.NodeFlagsAwaitContext|ast.NodeFlagsDisallowInContext, false, (*Parser).parseVibeLangClassInitializer)
 	initializer = p.hoistInitializerBody(initializer)
 	if p.isVibeLangFieldComma(typeNode, initializer) {

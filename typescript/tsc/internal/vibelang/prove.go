@@ -317,6 +317,9 @@ func (l *proofLowering) print(node *ast.Node) string {
 	case node.Kind == ast.KindFunctionDeclaration:
 		return fmt.Sprintf("// %s:%d\n%s\n", relativeProofPath(file, l.configDirectory), declarationLine(file, node), l.function(ec, node))
 	case node.Kind == ast.KindTypeAliasDeclaration:
+		if text, ok := l.refinedSchemaAlias(ec, node); ok {
+			return text
+		}
 		alias := node.AsTypeAliasDeclaration()
 		return printProofNode(ec, f.UpdateTypeAliasDeclaration(alias, exportModifier(f), alias.Name(), alias.TypeParameters, alias.Type), file) + "\n"
 	case node.Kind == ast.KindInterfaceDeclaration:
@@ -366,7 +369,7 @@ func (l *proofLowering) function(ec *printer.EmitContext, fn *ast.Node) string {
 	})
 	body := fn.Body()
 	statements := body.Statements()
-	leading := []string{"//@ verify"}
+	leading := append([]string{"//@ verify"}, l.schemaRequires(fn, &formulaEnv{replace: map[*ast.Symbol]string{}, taken: words})...)
 	rest := statements
 	for i, s := range statements {
 		if ast.IsPrologueDirective(s) {
@@ -439,7 +442,7 @@ func (l *proofLowering) theorem(ec *printer.EmitContext, fn *ast.Node) string {
 	comments := proofComments{}
 	env := &formulaEnv{replace: map[*ast.Symbol]string{}, taken: spelledNames(fn)}
 	rest := fn.Body().Statements()
-	leading := []string{"//@ verify"}
+	leading := append([]string{"//@ verify"}, l.schemaRequires(fn, env)...)
 	for len(rest) > 0 {
 		if name, ok := isProofStatement(rest[0]); !ok || name != "assume" {
 			break

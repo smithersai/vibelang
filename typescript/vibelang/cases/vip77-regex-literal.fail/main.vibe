@@ -1,3 +1,7 @@
 // expect: EK7704
 export schema Email = brand string where /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+export schema Code = string where /^[a-z]+$/i
 export const bad = Email.make("not-an-email")
+export const template = Email.make(`also bad`)
+export const digits = Code.make("123")
+export const ok = [Email.make("a@b.com"), Code.make("ABC")]

@@ -1,2 +1,6 @@
 // expect: EK7706
 export schema DupId = brand brand string
+export schema DupTagged = brand "a" brand "b" string
+export schema User {
+  readonly id: brand brand string
+}
