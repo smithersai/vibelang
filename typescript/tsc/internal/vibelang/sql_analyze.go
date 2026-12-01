@@ -40,6 +40,10 @@ type sqlBoundTable struct {
 type sqlScope struct {
 	tables       []sqlBoundTable
 	missingTable bool
+	// parent is the enclosing query's scope: a subquery may name its columns.
+	parent *sqlScope
+	// aliases holds the select list's `AS` names, which ORDER BY and GROUP BY may use.
+	aliases map[string]bool
 }
 
 type sqlProjectedCol struct {
@@ -60,6 +64,8 @@ type sqlAnalyzer struct {
 	holeLocs  []core.TextRange
 	ctes      map[string]*sqlTableSchema
 	diags     []sqlDiag
+	// outer is the scope a subquery under analysis is nested in.
+	outer *sqlScope
 }
 
 func analyzeSqlQuery(c *checker.Checker, db *sqlDbSchema, q *sqlQuery, parseDiags []sqlDiag, holeTypes []*checker.Type, holeLocs []core.TextRange) *sqlAnalysisResult {
@@ -127,7 +133,7 @@ func (a *sqlAnalyzer) analyzeSelect(stmt *sqlSelectStmt) []sqlProjectedCol {
 	if stmt == nil {
 		return nil
 	}
-	scope := &sqlScope{}
+	scope := &sqlScope{parent: a.outer, aliases: sqlSelectAliases(stmt.projections)}
 	if stmt.from != nil {
 		if tbl := a.lookupTable(stmt.from.name, stmt.from.loc); tbl != nil {
 			alias := stmt.from.alias
@@ -146,7 +152,9 @@ func (a *sqlAnalyzer) analyzeSelect(stmt *sqlSelectStmt) []sqlProjectedCol {
 		a.checkConditionExpr(scope, stmt.where)
 	}
 	for _, g := range stmt.groupBy {
-		a.inferExpr(scope, g, nil)
+		if !scope.namesSelectAlias(g) {
+			a.inferExpr(scope, g, nil)
+		}
 	}
 	if stmt.having != nil {
 		a.checkConditionExpr(scope, stmt.having)
@@ -155,7 +163,9 @@ func (a *sqlAnalyzer) analyzeSelect(stmt *sqlSelectStmt) []sqlProjectedCol {
 		if o.nullsSpec && a.db.dialect == "mysql" {
 			a.addDiag(8008, o.nullsLoc, "NULLS FIRST/LAST", a.db.dialect)
 		}
-		a.inferExpr(scope, o.expr, nil)
+		if !scope.namesSelectAlias(o.expr) {
+			a.inferExpr(scope, o.expr, nil)
+		}
 	}
 	if stmt.limit != nil {
 		a.inferExpr(scope, stmt.limit, a.checker.GetNumberType())

@@ -268,29 +268,6 @@ func (p *sqlParser) parseComparisonExpr() *sqlExpr {
 	return left
 }
 
-func (p *sqlParser) parseInExpr(left *sqlExpr, neg bool, _ int) *sqlExpr {
-	op := p.next() // IN
-	if !p.matchPunct("(") {
-		p.addDiag(8001, p.cur().loc, "expected `(` after IN")
-		return left
-	}
-	var args []*sqlExpr
-	for p.cur().kind != sqlTokEOF && !(p.cur().kind == sqlTokPunct && p.cur().text == ")") {
-		e := p.parseExpr()
-		if e == nil {
-			break
-		}
-		args = append(args, e)
-		if !p.matchPunct(",") {
-			break
-		}
-	}
-	if !p.matchPunct(")") {
-		p.addDiag(8001, p.cur().loc, "expected `)` after IN list")
-	}
-	return &sqlExpr{kind: sqlExprIn, opLoc: op.loc, left: left, args: args, negated: neg, loc: core.NewTextRange(left.loc.Pos(), p.peek(-1).loc.End())}
-}
-
 func (p *sqlParser) parseAdditiveExpr() *sqlExpr {
 	left := p.parseMultiplicativeExpr()
 	if left == nil {
@@ -372,6 +349,9 @@ func (p *sqlParser) parsePrimaryExpr() *sqlExpr {
 	case sqlTokPunct:
 		if tok.text == "(" {
 			p.next()
+			if p.isKW("SELECT") {
+				return p.parseSubqueryExpr(tok)
+			}
 			inner := p.parseExpr()
 			if !p.matchPunct(")") {
 				p.addDiag(8001, p.cur().loc, "expected `)` to close parenthesized SQL expression")

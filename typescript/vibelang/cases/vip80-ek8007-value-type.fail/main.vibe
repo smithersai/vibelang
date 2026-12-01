@@ -1,0 +1,29 @@
+// expect: EK8007
+// A number for the string column `name`.
+export schema NoteId = brand string
+export schema UserId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly authorId: UserId
+  readonly title: string
+  readonly score: number
+}
+
+export schema User {
+  readonly id: UserId
+  readonly name: string
+}
+
+export schema database AppDb (dialect: "sqlite") {
+  table notes: Note {
+    primary key (id)
+  }
+  table users: User {
+    primary key (id)
+  }
+}
+
+export effect function run(id: UserId) {
+  return try AppDb.sql`INSERT INTO users (id, name) VALUES (${id}, ${42})`
+}
