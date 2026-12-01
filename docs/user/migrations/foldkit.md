@@ -1,6 +1,6 @@
 # Foldkit on VibeLang
 
-Foldkit is an Elm-inspired UI framework built on Effect: a runtime, a virtual DOM, routing, an accessible component library, devtools, a Vite plugin, a Node host, a documentation website and 33 example apps, each with its own tests. Its migration to VibeLang lives on the `vibe-alpha` branch of [smithersai/foldkit](https://github.com/smithersai/foldkit/tree/vibe-alpha). This page records what moved, which of the project's own test suites run against the migrated code, and how to reproduce every number below.
+Foldkit is an Elm-inspired UI framework built on Effect: a runtime, a virtual DOM, routing, an accessible component library, devtools, a Vite plugin, a Node host, a documentation website and 34 example apps, each with its own tests. Its migration to VibeLang lives on the `vibe-alpha` branch of [smithersai/foldkit](https://github.com/smithersai/foldkit/tree/vibe-alpha). This page records what moved, which of the project's own test suites run against the migrated code, and how to reproduce every number below.
 
 ## The project
 
@@ -22,7 +22,7 @@ Counts are tracked source files under `packages/`, `examples/` and `scripts/` on
 | `packages/devtools`, `devtools-mcp` | 9 | 5,281 | 12 | 1,379 |
 | `packages/typing-game` | 45 | 3,053 | 22 | 323 |
 | `packages/markdown`, `node`, `create-foldkit-app` | 15 | 3,384 | 16 | 414 |
-| `examples/` (33 apps) | 169 | 31,835 | 230 | 6,356 |
+| `examples/` (34 apps) | 169 | 31,835 | 230 | 6,356 |
 | `scripts/` | 3 | 3,014 | 15 | 4,792 |
 | **All source** | **728** | **147,045** | **984** | **40,735** |
 
