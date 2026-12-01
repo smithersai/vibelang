@@ -211,6 +211,9 @@ Code example count: one example per fenced code block in the source body, includ
 - [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md)
 - [TypeScript inside a .vibe file with module declarations](src/vibelang-features/132-module-declarations.md)
 - [JSX in .vibex files](src/vibelang-features/133-vibex.md)
+- [Brands and refinements on schemas](src/vibelang-features/134-schema-brand-where.md)
+- [Declare HTTP APIs with api](src/vibelang-features/135-api-declarations.md)
+- [Clean up with defer](src/vibelang-features/136-defer.md)
 
 ### Experimental
 
@@ -387,6 +390,9 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md) | The `// @vibe` directive: Vibe syntax in a `.ts` file, what stock TypeScript tools see, and its limits |
 | [TypeScript inside a .vibe file with module declarations](src/vibelang-features/132-module-declarations.md) | `module name { … }` declarations: a TypeScript module inside a `.vibe` file, importing from it, and its diagnostics |
 | [JSX in .vibex files](src/vibelang-features/133-vibex.md) | `.vibex` files: JSX with Vibe syntax, the `jsx` compiler options, and where JSX and Vibe forms meet |
+| [Brands and refinements on schemas](src/vibelang-features/134-schema-brand-where.md) | `brand` and `where` on `schema`: nominal types, ranges, regular expressions and predicates, `.make` literal checks, `EK7704` and `EK7705` |
+| [Declare HTTP APIs with api](src/vibelang-features/135-api-declarations.md) | `api` declarations: endpoints, path, query, headers and body, statuses, groups, the Effect `HttpApi` they compile to, `EK7806` |
+| [Clean up with defer](src/vibelang-features/136-defer.md) | `defer` finalizers in effect code: the three forms, their order, the `Scope` they need, `EK7901` to `EK7903` |
 | [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md) | `task` and `workflow` declarations: a task's boundary, its options, where a task may run, and the engine a workflow needs |
 | [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md) | `Experimental.Fuzz` and `Experimental.FuzzSimulation`: feedback-guided fuzzing from a schema, shrunk and replayable findings, a corpus store, and races and deadlocks found by fuzzing fiber schedules |
 | [Spec functions and proofs](src/vibelang-features/121-proofs.md) | Status of VIP-43 and its accepted proof forms |

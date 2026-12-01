@@ -816,6 +816,18 @@ export const sidebar = [
       {
         "text": "JSX in .vibex files",
         "link": "/vibelang-features/133-vibex"
+      },
+      {
+        "text": "Brands and refinements on schemas",
+        "link": "/vibelang-features/134-schema-brand-where"
+      },
+      {
+        "text": "Declare HTTP APIs with api",
+        "link": "/vibelang-features/135-api-declarations"
+      },
+      {
+        "text": "Clean up with defer",
+        "link": "/vibelang-features/136-defer"
       }
     ],
     "collapsed": false
