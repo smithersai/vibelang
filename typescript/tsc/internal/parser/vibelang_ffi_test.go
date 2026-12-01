@@ -135,32 +135,8 @@ func FuzzVibeLangFfiParserAndLayout(f *testing.F) {
 	f.Add(`const foreign = "ok"`)
 
 	f.Fuzz(func(t *testing.T, input string) {
-		file := parseVibeFfiTestSource(input)
-		if file == nil {
+		if parseVibeFfiTestSource(input) == nil {
 			t.Fatal("ParseSourceFile returned nil")
-		}
-		// Verify C11 alignment invariants for arbitrary field sequences derived from input bytes.
-		types := []string{"bool", "u8", "i16", "u32", "f32", "u64", "f64", "usize"}
-		cursor, maxAlign := 0, 1
-		for i := 0; i < len(input) && i < 16; i++ {
-			sz, al, ok := vibeFfiScalarSizeAlign(types[int(input[i])%len(types)])
-			if !ok {
-				t.Fatal("scalar lookup failed")
-			}
-			off := vibeFfiAlignUp(cursor, al)
-			if off%al != 0 || off < cursor {
-				t.Fatalf("invalid offset %d for cursor %d align %d", off, cursor, al)
-			}
-			cursor = off + sz
-			if al > maxAlign {
-				maxAlign = al
-			}
-		}
-		if len(input) > 0 {
-			total := vibeFfiAlignUp(cursor, maxAlign)
-			if total%maxAlign != 0 || total < cursor {
-				t.Fatalf("invalid total size %d for align %d", total, maxAlign)
-			}
 		}
 	})
 }

@@ -119,10 +119,17 @@ func (p *Parser) parseVibeFfiSchemaBody(schemaName string, form *VibeSyntax) ([]
 		p.parseExpected(ast.KindOpenBraceToken)
 		return nil, 0, 1
 	}
+	fields := p.parseVibeFfiSchemaFields(schemaName, form)
+	size, align := vibeFfiLayoutFields(VibeFfiCompilerTarget, fields)
+	return fields, size, align
+}
+
+// parseVibeFfiSchemaFields parses the braced field list of a @repr("C")
+// schema. Offsets are assigned afterwards by vibeFfiLayoutFields.
+func (p *Parser) parseVibeFfiSchemaFields(schemaName string, form *VibeSyntax) []vibeFfiFieldOffset {
 	form.Open = p.tokenRange()
 	p.nextToken()
 	var fields []vibeFfiFieldOffset
-	cursor, maxAlign := 0, 1
 	for p.token != ast.KindCloseBraceToken && p.token != ast.KindEndOfFile {
 		if p.token == ast.KindSemicolonToken || p.token == ast.KindCommaToken {
 			p.nextToken()
@@ -141,17 +148,11 @@ func (p *Parser) parseVibeFfiSchemaBody(schemaName string, form *VibeSyntax) ([]
 		if ft.kind == vibeFfiInvalid {
 			p.reportVibeFfiError(ft.loc, ft.badCode, ft.badMsg)
 		} else {
-			offset := vibeFfiAlignUp(cursor, ft.align)
 			fields = append(fields, vibeFfiFieldOffset{
-				name:   fieldName.Text(),
-				offset: offset,
-				typ:    ft,
-				loc:    core.NewTextRange(fieldStart, p.nodePos()),
+				name: fieldName.Text(),
+				typ:  ft,
+				loc:  core.NewTextRange(fieldStart, p.nodePos()),
 			})
-			cursor = offset + ft.size
-			if ft.align > maxAlign {
-				maxAlign = ft.align
-			}
 		}
 		if p.token == ast.KindSemicolonToken || p.token == ast.KindCommaToken {
 			p.nextToken()
@@ -162,11 +163,7 @@ func (p *Parser) parseVibeFfiSchemaBody(schemaName string, form *VibeSyntax) ([]
 		p.nextToken()
 	}
 	p.parseOptional(ast.KindSemicolonToken)
-	totalSize := 0
-	if len(fields) > 0 {
-		totalSize = vibeFfiAlignUp(cursor, maxAlign)
-	}
-	return fields, totalSize, maxAlign
+	return fields
 }
 
 func (p *Parser) buildVibeFfiSchemaConstExpr(fields []vibeFfiFieldOffset, size, align int, anchor core.TextRange) *ast.Node {

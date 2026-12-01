@@ -3,6 +3,8 @@ package vibelang
 import (
 	"fmt"
 	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/internal/parser"
 )
 
 // VIP-81: Target-aware Vibe ABI v1 / C11 / Rust #[repr(C)] / Zig extern struct
@@ -213,19 +215,9 @@ func ffiSpecSizeAlign(spec FfiTypeSpec, known map[string]FfiStructLayout, ptrSiz
 }
 
 // ffiTargetMaxScalarAlign returns the largest alignment the target C ABI
-// gives a scalar inside a struct. The i386 System V ABI aligns 8-byte
-// integers and doubles to 4 bytes; every other supported ABI, including
-// 32-bit Windows and 32-bit ARM, aligns them to 8.
+// gives a scalar inside a struct, from the rule the parser emits layouts with.
 func ffiTargetMaxScalarAlign(target FfiTarget) int {
-	if target.PointerSize != 4 || strings.Contains(target.Triple, "windows") {
-		return 8
-	}
-	arch, _, _ := strings.Cut(target.Triple, "-")
-	switch arch {
-	case "i386", "i486", "i586", "i686", "x86":
-		return 4
-	}
-	return 8
+	return parser.VibeFfiMaxScalarAlign(parser.VibeFfiTarget{Triple: target.Triple, PointerSize: target.PointerSize})
 }
 
 // ffiStructAlign returns the alignment of a nested struct field, which was
