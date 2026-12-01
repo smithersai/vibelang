@@ -13,7 +13,7 @@ Run every command from the example's own directory after `bun install`.
 | [http-api](http-api/) | A schema-validated HTTP route, tagged `catch { when … }` mapping of conflict and schema errors, and socket-free route tests. | `bun run build`, `bun run start` (serves `PORT`, default 3000), `bun run test` |
 | [file-tree](file-tree/) | A recursive function with a written contract, platform services, a producer, and concurrent reads. | `bun run build`, `bun run start`, `bun run test` |
 | [resilience](resilience/) | Retry schedules, deadlines, races, block-owned fibers, and virtual-time tests. | `bun run build`, `bun run start`, `bun run test` |
-| [approval](approval/) | A durable release workflow that parks on `Experimental.Human.confirm` waits and resumes on `Experimental.Human.answer`. | `bun run build`, `bun run start` |
+| [approval](approval/) | A durable release workflow that parks on `Experimental.Human.confirm` waits and resumes on `Experimental.Human.answer`, in memory or over SQLite; its test kills the parked process and answers from new ones. | `bun run build`, `bun run start`, `bun run test` (after `build`) |
 | [agent-workflow](agent-workflow/) | A durable workflow with three tasks, a retry, a durable timer and a signal wait, over SQLite; its test kills the process and resumes the run. | `bun run build`, `bun run start`, `bun run test` (after `build`) |
 | [agent-loop](agent-loop/) | An agent that reviews a file: `Experimental.Agent.run` with read-only tools and memory, tested against a scripted in-process model. | `bun run build`, `bun run start`, `bun run test` |
 | [pipeline](pipeline/) | A callback stream flowing through Stream operators and a `for try` consumer. | `bun run build`, `bun run start`, `bun run test` |
