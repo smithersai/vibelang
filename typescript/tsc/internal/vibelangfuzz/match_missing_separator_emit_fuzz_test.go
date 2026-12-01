@@ -19,19 +19,23 @@ func TestMatchMissingSeparatorQuoted(t *testing.T) {
 
 // matchSeparatorBodies are arm bodies of each expression kind an arm ends in:
 // the last character before the missing separator is a digit, a quote, a
-// parenthesis, a bracket, a brace, a backtick or a name.
+// parenthesis, a bracket, a brace, a backtick, a name or a regular
+// expression's closing slash or flag.
 func matchSeparatorBodies() []string {
 	return []string{
 		"1", `"text"`, "size(x)", "[x, 1]", "({ value: x })", "`template`", "x", "-1.5e3", "size(x) === 1 ? 2 : 3",
 		"(y: number) => y + 1", "size", "/re/.test(String(x))", "true",
 		"match (size(x)) { when 1: \"one\"; default: \"other\"; }", "x as unknown", "typeof x", "null", "[]",
+		"/re/", "/re/g",
 	}
 }
 
 // matchSeparatorProgram writes a match of the generated arms, each ending in
 // `;`, and removes the separator of one arm. replaced is what stands in its
-// place: nothing, a new line or a comma. at is where EK0701 belongs: the
-// empty range after the arm, or the comma.
+// place: nothing, a new line or a comma, after an optional comment that
+// touches the arm (a regular expression's closing slash then reads as the
+// start of // or /*). at is where EK0701 belongs: the empty range after the
+// arm, or the comma.
 func matchSeparatorProgram(data []byte) (source string, at, end int, key string) {
 	pick := func(i int) int {
 		if i < len(data) {
@@ -45,6 +49,7 @@ func matchSeparatorProgram(data []byte) (source string, at, end int, key string)
 	removed := pick(1) % count
 	replaced := []string{"", "\n", ","}[pick(2)%3]
 	glue := []string{" ", "\n    "}[pick(3)%2]
+	comment := []string{"", "/* c */", "// c\n"}[pick(13)%3]
 	var text strings.Builder
 	text.WriteString("declare function size(value: unknown): number\nexport function probe(x: unknown): unknown {\n  return match (x) {" + glue)
 	for arm := 0; arm < count; arm++ {
@@ -58,7 +63,12 @@ func matchSeparatorProgram(data []byte) (source string, at, end int, key string)
 			text.WriteString(";" + glue)
 			continue
 		}
-		at, end = text.Len(), text.Len()+len(strings.TrimSuffix(replaced, "\n"))
+		at = text.Len()
+		text.WriteString(comment)
+		if replaced == "," {
+			at = text.Len()
+		}
+		end = at + len(strings.TrimSuffix(replaced, "\n"))
 		key = fmt.Sprintf("body:%d", pick(4+arm)%len(bodies))
 		text.WriteString(replaced + glue)
 	}
@@ -78,6 +88,10 @@ func FuzzMatchMissingSeparatorEmit(f *testing.F) {
 			// One arm, then the first, a middle and the last of several.
 			f.Add([]byte{0, 0, byte(form), byte(body), byte(body)})
 			f.Add([]byte{3, byte(body), byte(form), byte(body + form), byte(body), byte(body + 1), byte(body + 2), byte(body + 3), 0, 1, 2, 3, byte(body)})
+			// The arm touches a block or a line comment.
+			for comment := byte(1); comment < 3; comment++ {
+				f.Add([]byte{0, 0, byte(form), byte(body), byte(body), 0, 0, 0, 0, 0, 0, 0, 0, comment})
+			}
 		}
 	}
 	w := NewWorkspace(f)
