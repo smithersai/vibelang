@@ -96,6 +96,8 @@ Two consequences follow, and the rest of this page builds on them:
 
 A task is the unit that the journal records. Put every side effect in a task: network calls, model calls, file writes, the clock, and random numbers.
 
+The journal records a task as one step, and it does not record ordinary code inside the task. A task that a crash interrupts runs its body again from the top. Two kinds of call are the exception. Inside a task, a call of `Experimental.Model` and each tool call that `Experimental.Agent.run` makes are recorded as steps of their own under the task. When the task runs again, each of these calls that finished returns its recorded result, and the call that the crash interrupted runs again. See [Build agents](123-building-agents.md).
+
 ```vibe
 // experimental: builtins
 schema Order { id: string; placedAt: Date; cents: bigint; tags: ReadonlySet<string> }
@@ -127,9 +129,11 @@ A task follows these rules:
 | `idempotencyKey` | A string, or a function of the parameters that returns one | None |
 | `attemptTimeoutMs` | The time limit for one attempt, in milliseconds | None |
 | `cache` | `{ ttlMs?, scope? }`: reuse a successful result for an equal call. Only a `"sealed"` task can cache. | None |
-| `key` | The name the journal stores for the task | `<package name>#<TaskName>` |
+| `key` | The name the journal stores for the task | The declaration's name |
 
-The stored name comes from the `name` field of `package.json` and the declaration's name, so a run stays valid when you move the file. If you rename a task while runs that used it are stored, set `static readonly key` to the old name.
+The stored name is the declaration's name, so a run stays valid when you move the file. `Post.plan` and `Experimental.Durable.runs` print this name, as the samples on this page show. If you rename a task while runs that used it are stored, set `static readonly key` to the old name.
+
+> **Not in this release.** [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) specifies the stored name `<package name>#<Name>`. This release stores the name without the package name, in a package that has a name and in one that has none. If two packages that share one store declare a task or workflow of the same name, give one of them a `key`.
 
 ### Make a task safe to repeat
 
@@ -175,7 +179,6 @@ Do not pass a secret through a durable boundary. The engine refuses a payload, r
 A task with a `retryPolicy` runs again after a typed failure. Without a policy, the failure is recorded and returned to the workflow.
 
 ```vibe
-// run: try main()
 // experimental: builtins
 let calls = 0
 
@@ -198,6 +201,8 @@ export effect function main() {
     try Console.log(try Ask("why"))
   }
 }
+
+await runPromise(main())
 // Output: attempt 1
 // Output: attempt 2
 // Output: attempt 3
@@ -220,7 +225,6 @@ A workflow that waits a week for an approval must not keep a process alive for a
 The following workflow uses a timer and a signal. A signal is a typed value that enters a run from outside, such as a webhook payload.
 
 ```vibe
-// run: try main()
 // experimental: builtins
 schema Payment { cents: number }
 export const paid = Experimental.Durable.signal("paid", Payment)
@@ -244,6 +248,8 @@ export effect function main() {
     try Console.log(try handle.result)
   }
 }
+
+await runPromise(main())
 // Output: A-1 shipped, 1200 cents paid
 ```
 
@@ -256,7 +262,6 @@ Use `Experimental.Durable.sleep` in a workflow, not `sleep`. A plain `sleep` hol
 `Experimental.Human.confirm` parks the run on a yes-or-no question. Each question has a name, which addresses it within the run, and a prompt.
 
 ```vibe
-// run: try main()
 // experimental: builtins
 task Deploy {
   static readonly tier = "irreversible"
@@ -291,6 +296,8 @@ export effect function main() {
     try Console.log(try handle.result)
   }
 }
+
+await runPromise(main())
 // Output: Deploy v1 to production?
 // Output: released v1
 ```
@@ -305,10 +312,9 @@ To bound a run across all of its waits, set `static readonly deadline = "2 days"
 
 ## Resume after a crash
 
-Nothing in a workflow's code handles a crash. To see a run resume, the following program shares one store between two engines. It interrupts the first engine while `Ship` is running, which is what a process that dies looks like to the store, and then runs the same input on a second engine.
+Nothing in a workflow's code handles a crash. To see a run resume, the following program shares one store between two engines. It interrupts the first engine while `Dispatch` is running, which is what a process that dies looks like to the store, and then runs the same input on a second engine.
 
 ```vibe
-// run: try main()
 // experimental: builtins
 let crashing = true
 let shipStarted: Deferred.Deferred<void> | undefined = undefined
@@ -353,6 +359,8 @@ export effect function main() {
     try Console.log(try Shipment("o1"))
   }
 }
+
+await runPromise(main())
 // Output: reserve o1
 // Output: ship o1
 // Output: -- crashed, starting again --
@@ -399,7 +407,6 @@ A parked run does not wake by itself in a process that is not running. Something
 The compiler derives a plan from each workflow: the tasks that its body can reach, each with its declared `tier` and capabilities. Read it from `Workflow.plan` before anything runs, for example to show a reviewer which irreversible steps a run can take.
 
 ```vibe
-// run: try main()
 // experimental: builtins
 task WriteDraft {
   effect call(topic: string): string!never { return `draft about ${topic}` }
@@ -420,22 +427,27 @@ export effect function main() {
     try Console.log(`${node.key}: ${node.tier}`)
   }
 }
+
+await runPromise(main())
 // Output: PublishPost: irreversible
 // Output: WriteDraft: sealed
 ```
 
 The plan lists tasks, not the order or the conditions under which they run. When a run starts, the engine journals a digest of the workflow's plan. A resume under code whose plan has a different digest stops with `Experimental.Durable.PlanChanged`. To continue the work under the changed plan, start a new run.
 
-The digest covers the plan and nothing else: the workflow's key and, for each task in the order in which the body first names it, the task's key, `tier` and capabilities. The following table lists what a change to the workflow does to a run that started before the change.
+The digest covers the plan and nothing else: the workflow's key and the task list. The task list holds each task that the body names, once, in the order in which the body's source text first names it, with the task's key, `tier` and capabilities. A change keeps the digest only when the entire ordered list stays the same. The following table lists what a change to the workflow does to a run that started before the change.
 
 | Change | Digest | Resume of an old run |
 | --- | --- | --- |
 | Add or remove a task, or change a task's `tier`, capabilities or key | Changes | Stops with `PlanChanged` |
-| Swap the first calls of two tasks | Changes | Stops with `PlanChanged` |
-| Move a call into a condition or a loop without changing which task the body names first | Same | Continues under the new code |
-| Call a task one more time, or change the arguments of a call | Same | Continues under the new code |
+| Change the order in which the body first names its tasks, for example by swapping the first calls of two tasks | Changes | Stops with `PlanChanged` |
+| Move a call into a condition, when the entire ordered list stays the same | Same | Continues under the new code |
+| Call a task one more time, when the entire ordered list stays the same | Same | Continues under the new code |
+| Change the arguments of a call | Same | Continues under the new code |
 
-`PlanChanged` does not protect a run from a change in the last two rows. The run continues: it reads the results of its finished steps from the journal and follows the new code from there. Before you deploy such a change, let the runs that are in flight finish.
+One more call of a task can change the list. Suppose that the body calls `A`, `B` and `C` in that order. A second call of `C` after the first one keeps the list `A, B, C`. A call of `C` between `A` and `B` makes the list `A, C, B`, so an old run stops with `PlanChanged`.
+
+`PlanChanged` does not protect a run from a change in the last three rows. The run continues: it reads the results of its finished steps from the journal and follows the new code from there. The journal holds a step's result for the arguments that the step ran with. A call whose arguments changed is a new step and runs, even when the old call had finished, so an outside effect that the old call made can happen a second time. Before you deploy such a change, let the runs that are in flight finish.
 
 > **Not in this release.** [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) specifies a plan that includes the order of steps, branches and waits, compiled from the workflow body. This release derives the task list only.
 
@@ -456,7 +468,6 @@ Every function in the following table reads from the engine's store, so it works
 | `Experimental.Durable.runs({ status?, workflow? })` | The stored runs, oldest first, as a stream. |
 
 ```vibe
-// run: try main()
 // experimental: builtins
 task Greet {
   effect call(name: string): string!never { return `Hello, ${name}` }
@@ -478,6 +489,8 @@ export effect function main() {
     }
   }
 }
+
+await runPromise(main())
 // Output: Hello, Ada
 // Output: 1 RunStarted
 // Output: 2 PlanRecorded
@@ -496,7 +509,6 @@ This release has no command-line tool or dashboard for runs. To list or inspect 
 The following workflow is the shape of a long agent run: three tasks, a retry, a durable timer, a wait for a human review, and one irreversible step at the end. Each task prints one line when it really runs.
 
 ```vibe
-// run: try main()
 // experimental: builtins
 schema Review { reviewer: string; approved: boolean }
 export const reviewed = Experimental.Durable.signal("reviewed", Review)
@@ -568,6 +580,8 @@ export effect function main() {
     try Console.log(`result: ${try handle.result}`)
   }
 }
+
+await runPromise(main())
 // Output:   outline: ship the alpha
 // Output:   research: rate limited
 // Output:   research: 3 sections
@@ -579,7 +593,7 @@ export effect function main() {
 
 The repository holds this workflow as a project that you can kill and resume:
 
-- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/8f6417681e34216cdb8fa1a85e3c8fabfdcc7baf/examples/agent-workflow) keeps its runs in a SQLite file. The link names the commit that the following commands were run against. Its test stops the process with `SIGKILL` three times: while the run waits on the timer, while it waits on the signal, and inside `Publish` after the publication is written. A task that finished before a stop does not run again. `Publish`, which the third stop interrupts, runs a second time, and its destination keeps one publication because it refuses a second delivery under the same idempotency key.
+- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow) keeps its runs in a SQLite file. Its test stops the process with `SIGKILL` three times: while the run waits on the timer, while it waits on the signal, and inside `Publish` after the publication is written. A task that finished before a stop does not run again. `Publish`, which the third stop interrupts, runs a second time, and its destination keeps one publication because it refuses a second delivery under the same idempotency key.
 - [`examples/approval`](https://github.com/smithersai/vibelang/tree/main/examples/approval) parks a release on `Experimental.Human.confirm` for staging and for production.
 
 From `examples/agent-workflow`, with `vibelang` installed:
@@ -596,7 +610,7 @@ Each command prints the run's journal. The second `run` prints the entries that 
 
 ## Start workflows on a schedule
 
-`Experimental.Trigger.cron` declares a schedule for a workflow, and `Experimental.Trigger.layer` runs the scheduler for as long as the program runs. The following program starts `Report` with the input `"#ops"` at 03:00 UTC every day.
+`Experimental.Trigger.cron` declares a schedule for a workflow, and `Experimental.Trigger.layer` runs the scheduler for as long as the program runs. The following program starts `Report` with the input `"#ops"` at 03:00 UTC every day. Each fire starts a new run, although the input is equal every day: the scheduler names a run by the trigger's `id` and the scheduled time, not by the input.
 
 ```vibe
 // experimental: builtins
@@ -645,7 +659,6 @@ The last line starts `main`, and `try never` keeps the scheduler running until y
 `Experimental.WorkQueue` is a durable queue. A task offers an item with `process` and receives the worker's result. A worker layer runs the handler for each item, with a concurrency limit.
 
 ```vibe
-// run: try Console.log(try renderHome())
 // experimental: builtins
 schema RenderJob { page: string }
 
@@ -661,16 +674,18 @@ export workflow Site {
   effect call(page: string) { return try Render(page) }
 }
 
-export effect function renderHome() {
-  const engine = Layer.provideMerge(Site.layer, Experimental.Durable.memory)
-  provide Layer.provideMerge(RendersWorker, Layer.provideMerge(Experimental.WorkQueue.memory, engine)) {
-    return try Site("home")
+export effect function main() {
+  const engine = Layer.provideMerge(Site.layer, Layer.merge(Experimental.Durable.memory, Experimental.WorkQueue.memory))
+  provide Layer.provideMerge(RendersWorker, engine) {
+    try Console.log(try Site("home"))
   }
 }
+
+await runPromise(main())
 // Output: <html>home</html>
 ```
 
-`key` is required: it identifies an item, so a replay of the same offer names the same item instead of adding another. `Experimental.WorkQueue.memory` keeps the queue in this process's memory.
+`key` is required: it identifies an item, so a replay of the same offer names the same item instead of adding another. `Experimental.WorkQueue.memory` keeps the queue in this process's memory. The workflow's layer needs the queue, because `Render` offers to it, so the sample merges the queue with the engine before it provides both to `Site.layer`.
 
 ## The engine in this release
 
