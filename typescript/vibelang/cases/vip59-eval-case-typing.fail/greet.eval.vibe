@@ -1,0 +1,26 @@
+// expect: TS2322
+// VIP-59 rule 3: a case's input is the target's parameter tuple and its
+// expected is the target's success type. Both are inferred, and a wrong case
+// is an ordinary type error.
+
+effect function greet(name: string, times: number) {
+  return `Hello, ${name} x${times}`
+}
+
+export default Experimental.Eval.suite("greet", {
+  target: greet,
+  cases: [
+    { name: "right", input: ["Ada", 1], expected: "Hello, Ada" },
+    { name: "wrong-input", input: [1, 1], expected: "Hello, Ada" },
+    { name: "wrong-expected", input: ["Ada", 1], expected: 5 },
+    { name: "short-input", input: ["Ada"] }
+  ],
+  scorers: [Experimental.Scorer.exact]
+})
+
+// A target is a function that returns an Effect.
+export const plain = Experimental.Eval.suite("plain", {
+  target: (name: string) => name,
+  cases: [{ name: "ada", input: ["Ada"] }],
+  scorers: []
+})

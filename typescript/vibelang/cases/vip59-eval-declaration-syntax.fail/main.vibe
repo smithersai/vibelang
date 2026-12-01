@@ -1,0 +1,11 @@
+// expect: TS1434 EK1101
+// VIP-59 rule 9: no keyword. There is no eval declaration: eval Name { … }
+// does not parse, as in TypeScript.
+
+effect function greet(name: string) {
+  return `Hello, ${name}`
+}
+
+eval Greeting {
+  target: greet
+}
