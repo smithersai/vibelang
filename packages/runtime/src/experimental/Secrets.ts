@@ -37,6 +37,8 @@
  *    the host holds (`SECRETS_PLACEHOLDER_KEY`, at least 32 characters, or
  *    one made for the process), a scope and the name. A new scope gets new
  *    placeholders; the old ones are refused as `unknown_placeholder`.
+ *    Inside a durable run the scope is the run, so a recorded step's
+ *    placeholder still works when the run resumes.
  * 9. **The vault is injected.** {@link Vault} reads `Config.Redacted(name)`
  *    unless a host provides another, such as {@link fixtures} in a test.
  *
@@ -71,6 +73,7 @@ import type { HttpMethod } from "effect/http/HttpMethod"
 import type * as HttpServerRequest from "effect/http/HttpServerRequest"
 import * as HttpServerResponse from "effect/http/HttpServerResponse"
 import * as Url from "effect/http/Url"
+import { WorkflowEngine } from "effect/workflow"
 import * as internal from "./internal/secrets.js"
 
 /**
@@ -463,9 +466,9 @@ export interface EgressOptions {
   /** Hosts a request may reach with no secret. Every other host outside the bindings is refused. */
   readonly allow?: ReadonlyArray<string> | undefined
   /**
-   * The scope placeholders are derived in. Inside a durable run, pass the
-   * run's id so a recorded step's placeholder still works when it resumes.
-   * Absent, each build of the layer gets a fresh scope.
+   * The scope placeholders are derived in. Absent, a layer built inside a
+   * durable run uses the run's id, so a recorded step's placeholder still
+   * works when the run resumes, and any other build gets a fresh scope.
    */
   readonly scope?: string | undefined
 }
@@ -485,6 +488,12 @@ const placeholderKey = Effect.gen(function*() {
   processKey ??= internal.randomHex(32)
   return processKey
 })
+
+// Inside a durable run the scope is the run (VIP-68 rule 8).
+const runScope: Effect.Effect<string> = Effect.map(
+  Effect.serviceOption(WorkflowEngine.WorkflowInstance),
+  Option.match({ onNone: () => internal.randomHex(16), onSome: (instance) => `run:${instance.executionId}` })
+)
 
 const bodiless: ReadonlySet<number> = new Set([204, 205, 304])
 
@@ -620,7 +629,7 @@ export const egress = (
       }
     }
     const key = yield* placeholderKey
-    const scope = options?.scope ?? internal.randomHex(16)
+    const scope = options?.scope ?? (yield* runScope)
     const minter = yield* Effect.promise(() => internal.minter(key))
     const secrets = yield* Effect.forEach(bindings, (binding) =>
       Effect.map(Effect.promise(() => minter.derive(scope, binding.name)), (placeholder): internal.Secret => ({
