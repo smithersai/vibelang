@@ -8,9 +8,11 @@ import * as EffectFileSystem from "effect/FileSystem"
 import type * as Layer from "effect/Layer"
 import type * as PlatformError from "effect/PlatformError"
 import * as Redacted from "effect/Redacted"
+import * as Schema from "effect/Schema"
 import type * as Scope from "effect/Scope"
+import type * as EmbeddingModel from "effect/ai/EmbeddingModel"
 import { Experimental } from "vibelang-runtime"
-import { Crypto, FileSystem } from "vibelang-runtime/experimental"
+import { Agent, Crypto, FileSystem, Memory, Tools } from "vibelang-runtime/experimental"
 import * as CryptoModule from "vibelang-runtime/experimental/Crypto"
 import * as FileSystemModule from "vibelang-runtime/experimental/FileSystem"
 import { ExperimentalBrowserCrypto } from "vibelang-runtime/experimental/platform-browser"
@@ -69,3 +71,25 @@ type Same<A, B> = [A] extends [B] ? [B] extends [A] ? true : false : false
 const leftByEffect = Effect.provide(program, EffectNodeServices.layer)
 const left: Same<Requirements<typeof leftByEffect>, FileSystem.FileSystem | Crypto.Crypto | Scope.Scope> = true
 void left
+
+// The agent modules compose with their requirements visible: a merged
+// toolkit needs what its parts need, and a ranking that embeds needs a model.
+const reviewerTools = Tools.merge(Tools.readOnly, Memory.tools("agent-reviewer"))
+const mergedNeeds: Same<
+  Requirements<typeof reviewerTools>,
+  Requirements<typeof Tools.readOnly> | Memory.Memory
+> = true
+const reviewed = Agent.run({ prompt: "Review", tools: reviewerTools, output: Schema.Struct({ approved: Schema.Boolean }) })
+const approved: Effect.Effect<boolean, unknown, unknown> = Effect.map(reviewed, (result) => result.output.approved)
+type LayerNeeds<T> = T extends Layer.Layer<infer _A, infer _E, infer R> ? R : never
+const keywordNeeds: Same<LayerNeeds<ReturnType<typeof Memory.sqlite<"fts">>>, never> = true
+const semanticNeeds: Same<LayerNeeds<ReturnType<typeof Memory.sqlite<"semantic">>>, EmbeddingModel.EmbeddingModel> = true
+const stores: ReadonlyArray<Layer.Layer<Memory.Memory, Memory.MemoryError>> = [
+  Memory.sqlite({ filename: "memory.db" }),
+  Memory.sqlite({ filename: "memory.db", recall: "fts" }),
+  Memory.postgres({ url: "postgres://localhost/memory", recall: Memory.keyword })
+]
+void [mergedNeeds, approved, keywordNeeds, semanticNeeds, stores]
+const viaStandard = Agent.run({ prompt: "Review", tools: Tools.readOnly, output: Schema.Struct({ approved: Schema.Boolean }) })
+const viaMemory = Agent.run({ prompt: "Review", tools: Memory.tools("agent-reviewer"), output: Schema.Struct({ approved: Schema.Boolean }) })
+void [viaStandard, viaMemory]
