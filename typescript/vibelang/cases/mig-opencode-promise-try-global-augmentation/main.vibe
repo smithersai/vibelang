@@ -1,0 +1,21 @@
+// expect-result: ["TypeError","\"ok\""]
+// Chapter 003, plain code never throws: a Promise.try signature merged into
+// the global PromiseConstructor through declare global in a module
+// declaration file (augment.d.ts) is still the native Promise.try, whose
+// callback's throws reject its Promise.
+function encode(value: object): Promise<string> {
+  return Promise.try(() => JSON.stringify(value))
+}
+
+export effect function main() {
+  const cyclic: Record<string, unknown> = {}
+  cyclic.self = cyclic
+  const rejected = try tryPromise(() =>
+    encode(cyclic).then(
+      () => "resolved",
+      (error: unknown) => error instanceof TypeError ? "TypeError" : "other",
+    )
+  )
+  const encoded = try tryPromise(() => encode("ok" as unknown as object))
+  return [rejected, encoded]
+}
