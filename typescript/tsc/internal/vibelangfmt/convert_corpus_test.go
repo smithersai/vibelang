@@ -46,8 +46,8 @@ func corpusFiles(t testing.TB) []string {
 }
 
 // corpusParseFloor is the fewest corpus files that must parse and so be held
-// to the round trip; 4,196 of 4,498 did when the floor was set.
-const corpusParseFloor = 4100
+// to the round trip; 4,422 of 4,728 did when the floor was set.
+const corpusParseFloor = 4300
 
 // TestConvertRoundTripCorpus holds the VIP-82 round trip on every .vibe and
 // .vibex file of the acceptance corpus that parses: Convert accepts it, the
