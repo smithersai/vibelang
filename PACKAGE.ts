@@ -1917,7 +1917,16 @@ const targets = {
   "docs-site-sources": docsSiteSources,
   "docs-migrate-context": docsMigrateContext,
   "docs-generators": S.Suite({ tests: docsGeneratorTargets }),
-  "docs-check": check("Generated docs, tracked-leak and case-collision checks.", "cd .smithers && bun run docs:check", [], [bun, node, gofmt]),
+  // docs/user/src/setup/docs-freshness.md states what this guarantees. It
+  // compiles every docs, specification and skill code block, so it needs the
+  // compiler and runtime the snippets target uses.
+  "docs-check": check(
+    "Generated docs, docs freshness, site sources, code blocks, tracked-leak and case-collision checks.",
+    "cd .smithers && bun run docs:check",
+    [Typescript.compiler, Packages["runtime-dist"], Packages["compiler-native"]],
+    [bun, node, gofmt],
+    "20m"
+  ),
   "release-changes": check(
     "Validate unreleased release-note entries in docs/user/changes/.",
     "node docs/tools/release-changes.mjs --check",

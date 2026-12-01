@@ -39,6 +39,7 @@ Code example count: one example per fenced code block in the source body, includ
 - [Set up VibeLang](src/setup.md)
 - [What is in the alpha](src/setup/alpha.md)
 - [Source maps](src/setup/source-maps.md)
+- [Docs freshness](src/setup/docs-freshness.md)
 - **Start a project**
   - [New project](src/setup/new-project.md)
   - [Existing project](src/setup/existing-project.md)
@@ -378,7 +379,7 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Onboarding | Start Here | 3 |
 | Onboarding | Learning Path | 5 |
 | Onboarding | Core Concepts | 5 |
-| Setup | Setup and integration | 23 |
+| Setup | Setup and integration | 24 |
 | Guides | Getting Started | 1 |
 | Guides | Error Management | 11 |
 | Guides | Requirements Management | 4 |

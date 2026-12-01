@@ -73,6 +73,15 @@ test("a broken relative link fails", () => {
   assert.deepEqual(problems("relative-links", { [page]: read(page) + "\n`[x](missing-page.md)`\n" }), [])
 })
 
+test("a vibelang.sh link to a missing page, or a skill path to a missing page, fails", () => {
+  const page = "docs/user/src/setup/alpha.md"
+  assert.match(problems("site-urls", { [page]: read(page) + "\nSee https://vibelang.sh/setup/planted-page.\n" }).join("\n"), /setup\/planted-page names no site page/)
+  const skill = "packages/compiler/skills/vibelang/SKILL.md"
+  const planted = read(skill).replace("`error-management/018-retrying`", "`error-management/018-planted`")
+  assert.notEqual(planted, read(skill))
+  assert.match(problems("skill-paths", { [skill]: planted }).join("\n"), /`error-management\/018-planted` names no page/)
+})
+
 test("a stale version or count quoted in prose fails", () => {
   const page = "docs/user/src/setup/alpha.md"
   const old = "0.0.1"

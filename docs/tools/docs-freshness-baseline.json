@@ -21,7 +21,7 @@
     {
       "check": "versions",
       "problem": "README.md: \"Vibe 0.0.14\" quotes 0.0.14, but this compiler is 0.0.15",
-      "owner": "marketing lane, which owns README.md during the alpha release"
+      "owner": "README.md launch copy, which a separate alpha-release change rewrites"
     }
   ]
 }
