@@ -42,6 +42,12 @@ type ProofFunction struct {
 	// a procedure, which it emits as a method. A theorem is transparent in
 	// its lemma form.
 	Transparent bool
+	// Clauses holds the source of each //@ line the lowering wrote for the
+	// function, by the line's kind and in the order written: requires,
+	// ensures, invariant, decreases and assert. vibelang prove maps a Dafny
+	// error at the n-th clause of a kind to the n-th source (Appendix F
+	// "Source locations").
+	Clauses map[string][]*ast.Node
 }
 
 // countObligations counts the //@ assert and //@ ensures lines of lowered,
