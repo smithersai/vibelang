@@ -82,7 +82,13 @@ test("a policy that does not grant the model fails the call with AiError before 
 test("generateObject and streamText ask too, and a denial never falls back to the next seat", async () => {
   const { sent, fetch } = provider(message)
   const stream = denied(await run(Stream.runCollect(LanguageModel.streamText({ prompt: "hi" })), sonnet, fetch, deny))
-  expect(stream.reason._tag).toBe("AuthenticationError")
+  expect(stream.reason).toMatchObject({ _tag: "AuthenticationError", kind: "InsufficientPermissions" })
+  expect(sent).toHaveLength(0)
+  const Verdict = Schema.Struct({ approved: Schema.Boolean })
+  const object = denied(await run(LanguageModel.generateObject({ prompt: "hi", schema: Verdict }), sonnet, fetch, deny))
+  expect(object.reason).toMatchObject({ _tag: "AuthenticationError", kind: "InsufficientPermissions" })
+  expect(object.reason.description).toContain("model:call:claude-sonnet-5-5")
+  expect(sent).toHaveLength(0)
   // The list's second seat is granted, and is still not asked: a refused
   // permission is the program's to see, like a refused key.
   const ordered = Model.use(["anthropic:claude-sonnet-5-5", "openai:gpt-6.1-sol"])
