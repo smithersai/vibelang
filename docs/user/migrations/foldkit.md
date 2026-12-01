@@ -82,12 +82,15 @@ The `vibe` branch was migrated with VibeLang 0.0.13 and Effect 4.1.1. With 0.0.1
 
 This recipe needs Linux x86-64: it packs the compiler as `vibelang-linux-x64` with the Linux x86-64 formatter plugin. Start in an empty directory, with Git, Go, Bun, Node 24 and pnpm 11. The file counts and test results on this page were measured at Foldkit commit `c1d4d3ee09293d770eff3169b9faaab831b0f0bf`; check that commit out, not the moving `vibe-alpha` branch.
 
+Save the block as `reproduce.sh` and run `sh reproduce.sh`. Its first line stops it at the first failing command; the last command exits with the test run's status.
+
 ```sh
-git clone https://github.com/smithersai/vibelang && cd vibelang
+set -eu
+git clone https://github.com/smithersai/vibelang
+cd vibelang
 git checkout 21ea99419129c76bb219dac6757f6efee3bca6cb
 (cd experiments && bun install --frozen-lockfile)
 (cd packages/runtime && bun install --frozen-lockfile)
-ln -sfn "$PWD/experiments/node_modules/effect" packages/runtime/node_modules/effect
 sh scripts/build-vibelang.sh
 typescript/built/local/tsc -p packages/runtime/tsconfig.json
 cd ..
@@ -102,11 +105,14 @@ S=$(mktemp -d)    # private staging; nothing outside it is removed or overwritte
 for p in runtime vite unplugin; do (cd vibelang/packages/$p && npm pack --pack-destination "$T"); done
 # The compiler tarball carries the local dprint plugin zip its manifest names.
 (cd vibelang/packages/compiler && npm pack --pack-destination "$S")
-mkdir "$S/c" && tar xzf "$S/vibelang-0.0.15.tgz" -C "$S/c" && mkdir "$S/c/package/native"
+mkdir "$S/c"
+tar xzf "$S/vibelang-0.0.15.tgz" -C "$S/c"
+mkdir "$S/c/package/native"
 cp vibelang/packages/compiler/native/dprint-plugin-vibelang-linux-x86_64.zip "$S/c/package/native/"
 node -e "const f=process.argv[1],p=require(f);p.files.push('native/dprint-plugin-vibelang-linux-x86_64.zip');require('fs').writeFileSync(f,JSON.stringify(p,null,2))" "$S/c/package/package.json"
 (cd "$S/c/package" && npm pack --pack-destination "$T")
-mkdir -p "$S/n/bin" && cp vibelang/packages/compiler/native/vibelang "$S/n/bin/"
+mkdir -p "$S/n/bin"
+cp vibelang/packages/compiler/native/vibelang "$S/n/bin/"
 echo '{"name":"vibelang-linux-x64","version":"0.0.15","os":["linux"],"cpu":["x64"],"files":["bin"]}' > "$S/n/package.json"
 (cd "$S/n" && npm pack --pack-destination "$T")
 rm -rf "$S"
@@ -116,7 +122,9 @@ cd foldkit
 pnpm install --no-frozen-lockfile    # tarball checksums differ per build
 pnpm -F foldkit -F @foldkit/node -F @foldkit/vite-plugin -F @typing-game/shared build
 pnpm -F @foldkit/ui -F @foldkit/markdown -F @foldkit/devtools -F @foldkit/devtools-mcp -F @foldkit/oxlint-plugin build
-pnpm -r typecheck && pnpm typecheck:scripts && npx vibelang-format --check
+pnpm -r typecheck
+pnpm typecheck:scripts
+npx vibelang-format --check
 pnpm -r --workspace-concurrency=1 --no-bail --filter './examples/*' --filter './packages/*' --filter './packages/typing-game/*' run --if-present test
 ```
 
