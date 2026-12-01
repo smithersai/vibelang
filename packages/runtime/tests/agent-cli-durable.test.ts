@@ -236,7 +236,7 @@ test("rule 8: an internal error from session/load is a CLI failure, and the same
 // A process that meets the failed load and dies before its task ends, as one
 // under a supervisor that restarts it does: the task is asked again.
 const failures: Array<string> = []
-const dyingLayer = (store: Durable.Store, failed: Deferred.Deferred<void>, sessions: string) =>
+const dyingLayer = (store: Durable.Store, failed: Deferred.Deferred<void>, sessions: string, profiles = profilesOf(sessions)) =>
   Flow.toLayer(({ cwd, prompt }) => Fix({ cwd, prompt })).pipe(
     Layer.provide(Fix.toLayer(({ cwd, prompt }) =>
       Agent.cli("coder", { cwd, prompt }).pipe(
@@ -245,7 +245,7 @@ const dyingLayer = (store: Durable.Store, failed: Deferred.Deferred<void>, sessi
         )
       )
     )),
-    Layer.provide(profilesOf(sessions)),
+    Layer.provide(profiles),
     Layer.provideMerge(Durable.layerStore(store)),
     Layer.provide(NodeServices.layer)
   )
@@ -272,6 +272,41 @@ test("rule 8: a load that failed with an internal error is tried again by a late
     expect(log()).toEqual([`new ${made}`])
     // The CLI recovers. The third process loads the session the first made.
     rmSync(join(sessions, "drop"))
+    expect(await once(store, payload, undefined, sessions)).toEqual(
+      Exit.succeed({ summary: "fixedDone.", changed: ["done.txt", "log.txt"] })
+    )
+    expect(log()).toEqual([`new ${made}`, `load ${made}`])
+    expect(lines(join(cwd, "log.txt"))).toBe(1)
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+    rmSync(sessions, { recursive: true, force: true })
+  }
+}, 60_000)
+
+test("rule 8: a load that timed out is tried again by a later run, and loads the same session id", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "vibelang-cli-durable-"))
+  const sessions = mkdtempSync(join(tmpdir(), "vibelang-cli-sessions-"))
+  try {
+    const log = () => readFileSync(join(sessions, "log"), "utf8").trim().split("\n")
+    const store = Durable.makeMemoryStore()
+    const payload = { id: "slow", cwd, prompt: "add the line `ran` to `log.txt`\nwait\nwrite `done.txt` `yes`\nsay `fixed`" }
+    expect(await once(store, payload, () => existsSync(join(cwd, "log.txt")), sessions)).toBe("died")
+    const made = log()[0]!.replace(/^new /, "")
+    // The second process meets a CLI that answers slower than the profile allows, and dies.
+    const slow = Agent.layerCli({
+      coder: { command: process.execPath, args: [agent], startMs: 200, env: { ACP_AGENT_SESSIONS: sessions, ACP_AGENT_DELAY_MS: "2000" } }
+    })
+    failures.length = 0
+    await Effect.runPromise(Effect.gen(function*() {
+      const failed = yield* Deferred.make<void>()
+      const fiber = yield* Effect.forkChild(Effect.exit(Flow.execute(payload).pipe(Effect.provide(dyingLayer(store, failed, sessions, slow)))))
+      yield* Deferred.await(failed)
+      yield* Fiber.interrupt(fiber)
+    }).pipe(Effect.timeout(Duration.seconds(30))))
+    // The caller is told what it was told before: the CLI was not there in time.
+    expect(failures).toEqual(["cli_unavailable"])
+    expect(log()).toEqual([`new ${made}`])
+    // The CLI recovers. The third process loads the session the first made.
     expect(await once(store, payload, undefined, sessions)).toEqual(
       Exit.succeed({ summary: "fixedDone.", changed: ["done.txt", "log.txt"] })
     )

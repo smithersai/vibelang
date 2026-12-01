@@ -292,7 +292,8 @@ const outgoingMessages = 64
  *   with `session_lost`, and a second session is never started, except by
  *   the task's own retry policy. Any other error the CLI answers the load
  *   with, and a connection that closes while the session loads, is
- *   `cli_failed`, not a loss: asking again loads the same session. A process
+ *   `cli_failed`, and a load the CLI does not answer within `startMs` is
+ *   `cli_unavailable`; neither is a loss: asking again loads the same session. A process
  *   that ends after the CLI made a session and before its id was recorded
  *   leaves a session that was never prompted; the resumed run starts a new
  *   one. The transcript is not journaled.
@@ -333,7 +334,15 @@ const CliSessionSchema = /* @__PURE__ */ Schema.Struct({
 // A load of an earlier process's session that failed while the CLI may still
 // have the session. It is journaled apart from the session's own failures,
 // so a later run tries the load again; the caller sees `cli_failed`.
-class CliLoadFailed extends Schema.TaggedError<CliLoadFailed>()("CliLoadFailed", { message: Schema.String }) {}
+// `unavailable` marks a load the CLI did not answer within `startMs`: the
+// caller sees `cli_unavailable`.
+class CliLoadFailed extends Schema.TaggedError<CliLoadFailed>()("CliLoadFailed", {
+  message: Schema.String,
+  unavailable: /* @__PURE__ */ Schema.optional(Schema.Boolean)
+}) {}
+
+const loadFailed = (error: CliLoadFailed): Effect.Effect<never, AgentFailed> =>
+  Effect.fail(cliFailed(error.unavailable === true ? "cli_unavailable" : "cli_failed", error.message))
 
 // A started CLI with a session to prompt.
 interface OpenedCli {
@@ -411,8 +420,11 @@ const openCli = (
     })
     const started = yield* Effect.timeoutOrElse(start, {
       duration: startMs,
-      orElse: () =>
-        Effect.fail(cliFailed("cli_unavailable", `The ${profile} CLI did not start a session within ${startMs} milliseconds.`))
+      // A CLI too slow to load a session it may still have has not lost it.
+      orElse: () => {
+        const message = `The ${profile} CLI did not start a session within ${startMs} milliseconds.`
+        return Effect.fail(load === undefined ? cliFailed("cli_unavailable", message) : new CliLoadFailed({ message, unavailable: true }))
+      }
     })
     // The history the CLI replays while it loads is not this turn's text, so
     // the session's updates are read only once it has loaded.
@@ -532,7 +544,7 @@ const drive = (
         const made = yield* Effect.provideService(openCli(profile, configured, options, startMs, undefined), Scope.Scope, scope)
         fresh = { cli: made, before }
         return { sessionId: made.sessionId, resumable: made.resumable, before: made.resumable ? [...before] : [] }
-      }).pipe(Effect.catchTag("CliLoadFailed", (error) => Effect.fail(cliFailed("cli_failed", error.message))))
+      }).pipe(Effect.catchTag("CliLoadFailed", loadFailed))
     })
     // A load that failed while the CLI may still have the session is not
     // this step's last word: a later run passes over it and loads again.
@@ -552,7 +564,7 @@ const drive = (
         return yield* turn(profile, options, cli, fresh === undefined, before, fs, path)
       })
     })
-    return yield* Effect.catchTag(outcome, "CliLoadFailed", (error) => Effect.fail(cliFailed("cli_failed", error.message)))
+    return yield* Effect.catchTag(outcome, "CliLoadFailed", loadFailed)
   }).pipe(Effect.scoped)
 
 // -----------------------------------------------------------------------------
