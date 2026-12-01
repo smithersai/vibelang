@@ -80,3 +80,4 @@ The docs check (`//:docs-check`) fails when this table is stale or an accepted V
 | [VIP-80](../vips/0080-typesafe-sql.md) | Compile-Time Checked `sql\`...\`` Tagged Template Queries | open | [vibelang-features/typed-sql.md](../../user/src/vibelang-features/typed-sql.md) |
 | [VIP-81](../vips/0081-native-ffi.md) | Built-In Zero-Dependency Multi-Language Native FFI (`vibe:ffi` & `foreign`) | open | [vibelang-features/native-ffi.md](../../user/src/vibelang-features/native-ffi.md) |
 | [VIP-82](../vips/0082-machine-syntax-mode.md) | Machine representation mode and lossless human ↔ machine conversion | accepted | [vibelang-features/benchmarks.md](../../user/src/vibelang-features/benchmarks.md), [vibelang-features/machine-mode.md](../../user/src/vibelang-features/machine-mode.md) |
+| [VIP-83](../vips/0083-project-file-types.md) | Project file types (a project registers an extension and a lowering module) | open | none |

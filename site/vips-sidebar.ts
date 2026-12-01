@@ -327,6 +327,10 @@ export const vipsSidebar = [
           {
             "text": "81. Built-in zero-dependency multi-language native FFI (vibe:ffi & foreign)",
             "link": "/vips/0081-native-ffi"
+          },
+          {
+            "text": "83. Project file types: a project registers an extension and a lowering module",
+            "link": "/vips/0083-project-file-types"
           }
         ]
       }
