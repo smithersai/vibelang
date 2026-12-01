@@ -1,0 +1,5 @@
+schema service Hidden {
+  double(value: number): number!!
+}
+
+export const tags = Array.from(HiddenRpcs.requests.keys())

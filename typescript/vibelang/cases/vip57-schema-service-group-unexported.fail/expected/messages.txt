@@ -1,0 +1,1 @@
+Module '"./stats.vibe"' declares 'HiddenRpcs' locally, but it is not exported.
