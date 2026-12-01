@@ -47,11 +47,14 @@ const isPointerSized = (elem: string): boolean =>
 const elementOf = (spec: string): string => spec.slice(spec.indexOf("<") + 1, spec.lastIndexOf(">")).trim()
 
 /**
- * The element count a `slice<T>` argument advertises to native code: whole
- * elements of the declared `T` inside the view, whatever view type carries
- * the bytes. A view that does not hold a whole number of aligned `T`s, or a
- * `T` the bridge cannot size, is rejected, because a callee that trusts the
- * count would read or write past the view.
+ * The element count a `slice<T>` argument advertises to native code: the
+ * elements of the declared `T` inside the view. The view's own elements must
+ * be `T`'s width (a `DataView` counts as 1-byte elements): a byte view handed
+ * to a `slice<u32>` is refused rather than reinterpreted, because VIP-81 does
+ * not define that reinterpretation and refusing it can be relaxed later while
+ * reinterpreting bytes cannot be taken back. A view that does not hold a whole
+ * number of aligned `T`s, or a `T` the bridge cannot size, is rejected too,
+ * because a callee that trusts the count would read or write past the view.
  *
  * `usize`, `isize` and pointers are as wide as the target's pointer. The
  * compiler types their slices for 8-byte pointers (`BigUint64Array`,
@@ -70,7 +73,7 @@ export const sliceElementCount = (
     throw new TypeError(`Cannot size the element type of ${spec} ${where}; pass a ptr<T> and an explicit length`)
   }
   const viewWidth = (buf as { readonly BYTES_PER_ELEMENT?: number }).BYTES_PER_ELEMENT ?? 1
-  if (isPointerSized(elem) && viewWidth > width) {
+  if (viewWidth !== width) {
     throw new TypeError(
       `A view of ${viewWidth}-byte elements cannot be a ${spec} ${where}: ${elem} is ${width} bytes wide on this target`
     )

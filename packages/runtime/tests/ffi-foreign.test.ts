@@ -102,13 +102,14 @@ describe("VIP-81 foreign block lowering", () => {
     expect(await Effect.runPromise(run.pipe(Effect.provide(Capability.allowAll)))).toEqual([6n, 0n])
     // Two elements were written: a byte count would have run past the view.
     expect([...shorts]).toEqual([0, 7, 7, 0])
-    // A byte view of the same memory is counted in u32 elements: 4, not 16.
+    // A byte view of the same memory is refused, not reinterpreted as u32
+    // elements: VIP-81 defines no such reinterpretation, so the call never reaches C.
     const bytes = new Uint8Array(words.buffer) as unknown as Uint32Array
-    expect(await Effect.runPromise(Effect.sync(() => sum(bytes)).pipe(Effect.provide(Capability.allowAll)))).toBe(1006n)
-    // Seven bytes are not whole u32 elements, so the call never reaches C.
-    const ragged = new Uint8Array(words.buffer, 0, 7) as unknown as Uint32Array
-    const refused = await Effect.runPromiseExit(Effect.sync(() => sum(ragged)).pipe(Effect.provide(Capability.allowAll)))
-    expect(String(refused)).toContain("not a whole number of 4-byte elements")
+    const widened = await Effect.runPromiseExit(Effect.sync(() => sum(bytes)).pipe(Effect.provide(Capability.allowAll)))
+    expect(String(widened)).toContain("u32 is 4 bytes wide")
+    // A u32 view at an offset into the same buffer passes its own two elements.
+    const ragged = new Uint32Array(words.buffer, 4, 2)
+    expect(await Effect.runPromise(Effect.sync(() => sum(ragged)).pipe(Effect.provide(Capability.allowAll)))).toBe(5n)
   })
 
   test("a call without Capability.Ffi is refused before any library is looked for", async () => {

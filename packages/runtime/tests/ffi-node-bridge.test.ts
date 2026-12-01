@@ -106,7 +106,7 @@ describe("VIP-81 node:ffi bridge library bookkeeping", () => {
     expect(libraries.map((library) => library.closed)).toEqual([true, true])
   })
 
-  test("a slice argument is a pointer and its element count, and a view that is not whole elements is refused", () => {
+  test("a slice argument is a pointer and its element count, and a view of another element width is refused", () => {
     const { ffi, calls } = fakeFfi()
     const bridge = createNodeBridge(ffi)
     const opened = bridge.dlopen("liba.so", { sum: { args: ["slice<u32>"], returns: "i32" }, xor: { args: ["mut slice<u8>", "u8"], returns: "i32" } })
@@ -114,7 +114,7 @@ describe("VIP-81 node:ffi bridge library bookkeeping", () => {
     opened.symbols["sum"]!(words)
     opened.symbols["xor"]!(new Uint8Array(5), 1)
     expect(calls).toEqual([[words, 3n], [new Uint8Array(5), 5n, 1]])
-    expect(() => opened.symbols["sum"]!(new Uint8Array(words.buffer, 0, 7))).toThrow("not a whole number of 4-byte elements")
+    expect(() => opened.symbols["sum"]!(new Uint8Array(words.buffer, 0, 8))).toThrow("u32 is 4 bytes wide")
     expect(calls.length).toBe(2)
     opened.close()
   })

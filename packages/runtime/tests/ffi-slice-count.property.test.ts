@@ -62,16 +62,19 @@ const recordingBridge = (spec: string) => {
   return { calls, take: lib.symbols.take! }
 }
 
-test("a 16-byte DataView passed as mut slice<u32> advertises 4 elements", () => {
+test("a 16-byte DataView passed as mut slice<u32> is refused; a Uint32Array over the same bytes advertises 4 elements", () => {
   const { calls, take } = recordingBridge("mut slice<u32>")
   const backing = new ArrayBuffer(32)
-  take(new DataView(backing, 8, 16))
+  expect(() => take(new DataView(backing, 8, 16))).toThrow(TypeError)
+  take(new Uint32Array(backing, 8, 4))
   expect(calls).toEqual([{ ptr: 0x1000 + 8, count: 4n }])
 })
 
-test("a Uint8Array passed as slice<u32> is counted in u32 elements", () => {
+test("a Uint8Array passed as slice<u32> is refused, not reinterpreted as u32 elements", () => {
   const { calls, take } = recordingBridge("slice<u32>")
-  take(new Uint8Array(16))
+  expect(() => take(new Uint8Array(16))).toThrow("u32 is 4 bytes wide")
+  expect(calls).toEqual([])
+  take(new Uint32Array(4))
   expect(calls).toEqual([{ ptr: 0x1000, count: 4n }])
 })
 
@@ -90,7 +93,7 @@ test("a slice of an element type the runtime cannot size is rejected", () => {
 
 test("an empty view passes a null pointer and a zero count", () => {
   const { calls, take } = recordingBridge("slice<u64>")
-  take(new Uint8Array(0))
+  take(new BigUint64Array(0))
   expect(calls).toEqual([{ ptr: 0, count: 0n }])
 })
 
@@ -130,7 +133,8 @@ test("property: the advertised slice never exceeds the view, and unfit views are
         const width = WIDTHS[elem]
         const { calls, take } = recordingBridge(`${mutable ? "mut " : ""}slice<${elem}>`)
         const view = makeView(kind, offset, units)
-        const fits = view.byteLength % width === 0 && view.byteOffset % width === 0
+        // VIP-81 slice width rule: the view's elements must be T's width.
+        const fits = viewWidth[kind] === width && view.byteLength % width === 0 && view.byteOffset % width === 0
         if (!fits) {
           expect(() => take(view)).toThrow(TypeError)
           expect(calls.length).toBe(0)
@@ -260,7 +264,8 @@ test("property: on both bridges and both pointer sizes, the count is the view's 
         const spec = `${mutable ? "mut " : ""}slice<${elem}>`
         const { calls, take } = bridge === "bun" ? recordingBun(spec, pointerSize) : recordingNode(spec, pointerSize)
         const view = makeWideView(kind, offset, units)
-        const splitsElements = pointerSized && wideWidth[kind] > width
+        // Any view whose elements are not T's width on this target is refused.
+        const splitsElements = wideWidth[kind] !== width
         const fits = view.byteLength % width === 0 && view.byteOffset % width === 0
         if (splitsElements || !fits) {
           expect(() => take(view)).toThrow(TypeError)
