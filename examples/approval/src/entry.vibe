@@ -1,5 +1,18 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
 import * as NodeServices from "@effect/platform-node/NodeServices"
-import { main } from "./main.vibe"
+import { command, main, Refused } from "./main.vibe"
 
-NodeRuntime.runMain(Effect.provide(main(), NodeServices.layer))
+// A refused command prints its reason alone on standard error, and any other
+// failure is logged. The failure still reaches `runMain`, which exits with
+// status 1.
+effect function start() {
+  const args = try (try Stdio.Stdio).args
+  if (args.length === 0) return try main()
+  return command(args) catch effect (error) => {
+    if (error instanceof Refused) try Console.error(error.message)
+    else try Effect.logError(error)
+    throw error
+  }
+}
+
+NodeRuntime.runMain(Effect.provide(start(), NodeServices.layer), { disableErrorReporting: true })

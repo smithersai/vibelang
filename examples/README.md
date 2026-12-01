@@ -15,6 +15,7 @@ examples build browser bundles with Vite.
 | [file-tree](file-tree/) | A recursive function with a written contract, platform services, a producer, and concurrent reads. |
 | [resilience](resilience/) | Retry schedules, deadlines, races, block-owned fibers, and virtual-time tests. |
 | [approval](approval/) | A durable release workflow that parks on `Experimental.Human.confirm` waits and resumes on `Experimental.Human.answer`. |
+| [agent-workflow](agent-workflow/) | A durable workflow with three tasks, a retry, a durable timer and a signal wait, over SQLite; its test kills the process inside the timer, on the signal wait and inside the irreversible task, and resumes the run each time. |
 | [pipeline](pipeline/) | A callback stream flowing through Stream operators and a `for try` consumer. |
 | [react-vite](react-vite/) | A React component that runs a VibeLang service lookup through a `ManagedRuntime` and renders its recovered error. |
 | [vue-vite](vue-vite/) | A Vue single-file component over a VibeLang layer whose setup holds the todo list. |
@@ -34,9 +35,11 @@ In foldkit-app or alchemy-stack, `bun run test` checks both versions with one su
 The users, http-api, and resilience
 projects also have `bun run test`; Vitest compiles their `.vibe` sources
 through `vibelang-vite`, with source maps for assertion stacks.
+In approval and agent-workflow, `bun run test` needs `bun run build` first: it starts
+the built program as separate processes, kills them, and resumes the run.
 Run file-tree from its own directory to find the bundled fixtures.
 
-From the repository root, `scripts/check-examples.sh` stages disposable copies with this checkout's compiler, packed runtime and Vite plugin, installs dependencies, and checks every project. It compares the six finite programs with their output fixtures. It runs the available source tests and frontend production builds, and compiles
+From the repository root, `scripts/check-examples.sh` stages disposable copies with this checkout's compiler, packed runtime and Vite plugin, installs dependencies, and checks every project. It compares the seven finite programs with their output fixtures. It runs the available source tests and frontend production builds, and compiles
 http-api without starting its persistent server. Build the local compiler and runtime with
 `sh scripts/setup.sh` before running this repository check. Set `VIBELANG=/path/to/vibelang` to
 select a compiler; otherwise it uses `vibelang` on PATH, then `typescript/built/local/tsc`.
