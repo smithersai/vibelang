@@ -9,6 +9,9 @@
 //   node scripts/check-examples-packed.mjs [--binary <vibelang>] [--report <file.md>] [name ...]
 //   node scripts/check-examples-packed.mjs --tarballs dist-npm/tarballs [--report <file.md>] [name ...]
 //
+// --examples <dir> and --log-root <dir> replace examples/ and
+// .cache/check-examples-packed/; the checker's own test uses them.
+//
 // --tarballs uses the release's own tarballs from scripts/release/make-packages.mjs
 // (its manifest.json) instead of packing, so a release rehearsal can gate on them.
 //
@@ -18,8 +21,8 @@
 // build, test count and result, run result. Each run writes its logs and
 // report.md to its own directory under .cache/check-examples-packed/, printed
 // at the start. A row fails when a project has no test that passes, when its
-// declared start command fails, or when a starter pins a version the release
-// does not ship. The exit status is 1 when any row fails.
+// declared start command fails, or when an example or starter pins a version
+// the release does not ship. The exit status is 1 when any row fails.
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
@@ -31,7 +34,6 @@ import { prepareExample } from "./prepare-examples.mjs"
 import { templateFilter } from "./template-files.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
-const logRoot = join(root, ".cache/check-examples-packed")
 const args = process.argv.slice(2)
 const option = (name) => {
   const index = args.indexOf(name)
@@ -43,6 +45,8 @@ const option = (name) => {
 const binaryArg = option("--binary")
 const tarballsArg = option("--tarballs")
 const reportPath = option("--report")
+const examplesDir = resolve(option("--examples") ?? join(root, "examples"))
+const logRoot = resolve(option("--log-root") ?? join(root, ".cache/check-examples-packed"))
 const selected = new Set(args)
 const binary = resolve(binaryArg ?? [join(root, "packages/compiler/native/vibelang"), join(root, "typescript/built/local/tsc")].find(existsSync) ?? "")
 if (!tarballsArg && !existsSync(binary)) throw new Error("no native compiler; build one or pass --binary")
@@ -179,9 +183,13 @@ async function runProject(name, dir, scripts, p, built) {
 async function checkExample(name, tarballs) {
   const dir = join(scratch, "examples", name)
   const p = project(name, dir)
-  const { "create-vibelang": _, ...packages } = tarballs
-  prepareExample(join(root, "examples", name), dir, packages, effect)
   const row = { name, install: "FAIL", build: "-", test: "-", run: "-" }
+  // An example must pin the versions the release ships before its pins are
+  // pointed at the tarballs, or it would install an older published compiler.
+  const wrong = pinErrors(readJson(join(examplesDir, name, "package.json")), versions)
+  if (wrong.length) { p.note(`pins the release does not ship: ${wrong.join(", ")}\n`); row.install = `FAIL (pins ${wrong.join(", ")})`; return row }
+  const { "create-vibelang": _, ...packages } = tarballs
+  prepareExample(join(examplesDir, name), dir, packages, effect)
   if (!p.run("bun", ["install", "--no-cache"]).ok) return row
   if (!installedCompilerOk(dir)) { row.install = "FAIL (compiler bytes)"; return row }
   row.install = "OK"
@@ -249,7 +257,7 @@ function checkStarter(name, ui, tarballs) {
 
 // Every example the README lists must be installable; a missing directory or
 // manifest is a failed row under its name, not a project silently skipped.
-const discovered = exampleRows(join(root, "examples"), listedExamples(readFileSync(join(root, "examples/README.md"), "utf8")))
+const discovered = exampleRows(examplesDir, listedExamples(readFileSync(join(examplesDir, "README.md"), "utf8")))
 const examples = discovered.names
 const wanted = (name) => selected.size === 0 || selected.has(name)
 for (const name of selected) {
