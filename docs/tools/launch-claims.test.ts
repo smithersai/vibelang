@@ -226,10 +226,13 @@ test("the link check skips /trust only while the trust page's source is absent",
   if (!trustInTree) expect(missingTargets(["/trust"], true)).toEqual(["/trust"])
 })
 
-test("the one-pager labels 151 as a count of guide pages, not as snippet coverage", () => {
-  const row = paragraphs("docs/launch/alpha/one-pager.md").find(line => line.includes("151"))
-  expect(row).toBeDefined()
-  expect(row).not.toMatch(/sample|snippet|check|compile/i)
+// The number of guide pages changes when any lane adds a page (the trust page is one), so the
+// launch files quote the snippet checker's totals and no page count of their own.
+test("the one-pager quotes the snippet checker's totals and no count of guide pages", () => {
+  const onePager = read("docs/launch/alpha/one-pager.md")
+  expect(onePager).not.toMatch(/\| Guide pages \|/)
+  expect(onePager).toContain("| Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |")
+  expect(read("docs/launch/alpha/README.md")).toContain("| 974 guide code samples on 139 pages: 886 compile, 88 are fragments, 0 fail | The `Totals` line of `bun docs/tools/check-snippets.ts --root docs/user`")
 })
 
 test("the one-pager compares Vibe's typed errors with thrown exceptions, which TypeScript can express as return types but does not infer", () => {
@@ -272,7 +275,6 @@ const measuredCounts = {
   "negative cases": cases.filter(name => name.endsWith(".fail")).length,
   "fuzz targets": walk("typescript/tsc/internal/vibelangfuzz").reduce((sum, file) => sum + (read(file).match(/^func Fuzz/gm)?.length ?? 0), 0),
   "VIP documents": entries("docs/design/vips").filter(entry => /^0.*\.md$/.test(entry.name)).length,
-  "guide pages": walk("docs/user/src").filter(file => file.endsWith(".md")).length,
 }
 const grouped = (value: number) => value.toLocaleString("en-US")
 const sources = read("docs/launch/alpha/README.md")
@@ -287,7 +289,6 @@ test("the source table's counts are the counts of this tree", () => {
   expect(sourceTable).toContain(`${grouped(measuredCounts["acceptance cases"])} acceptance cases, ${grouped(measuredCounts["negative cases"])} of them negative`)
   expect(sourceTable).toContain(`${grouped(measuredCounts["fuzz targets"])} fuzz targets`)
   expect(sourceTable).toContain(`${measuredCounts["VIP documents"]} VIP documents`)
-  expect(sourceTable).toContain(`${measuredCounts["guide pages"]} guide pages`)
   const tokens = read("docs/user/src/vibelang-features/117-token-counts.md")
   expect(tokens).toContain("6.7% fewer tokens across 47 pairs in total; VibeLang is longer in 20 pairs.")
   expect(sourceTable).toContain("6.7% fewer tokens across 47 cheat-sheet pairs, longer in 20")
