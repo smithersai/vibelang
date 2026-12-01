@@ -44,6 +44,13 @@
 // has its history does, skips in a loaded session the instructions it had
 // already begun. It appends `new <id>` or `load <id>` to `log` in that
 // directory.
+//
+// ACP_AGENT_DELAY_MS makes it wait that long before it answers initialize,
+// and again before it answers session/new or session/load.
+// ACP_AGENT_SETUP_FILE names a file it writes in the session's cwd while it
+// makes a session, as a CLI that sets itself up does. ACP_AGENT_LOAD_FAULT
+// names a file: while that file exists the process exits when it is asked to
+// load a session, as a CLI whose connection drops does.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { createInterface } from "node:readline"
@@ -185,8 +192,16 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     asked.delete(message.id)
     return done?.(message.error === undefined ? message.result : { error: message.error })
   }
-  const { id, method, params } = message
   if (process.env.ACP_AGENT_MODE === "mute") return
+  const delay = Number(process.env.ACP_AGENT_DELAY_MS ?? 0)
+  if (delay > 0 && ["initialize", "session/new", "session/load"].includes(message.method)) {
+    return void setTimeout(() => handle(message), delay)
+  }
+  handle(message)
+})
+
+const handle = (message) => {
+  const { id, method, params } = message
   if (method === "initialize") {
     return send({
       id,
@@ -201,6 +216,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   if (method === "session/new") {
     const sessionId = kept ? `session-${process.pid}-${nextSession++}` : `session-${nextSession++}`
     sessions.set(sessionId, params.cwd)
+    if (process.env.ACP_AGENT_SETUP_FILE) writeFileSync(resolve(params.cwd, process.env.ACP_AGENT_SETUP_FILE), "set up\n")
     if (kept) {
       mkdirSync(kept, { recursive: true })
       keep(sessionId, { cwd: params.cwd, begun: 0 })
@@ -209,6 +225,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     return send({ id, result: { sessionId } })
   }
   if (method === "session/load" && kept) {
+    if (process.env.ACP_AGENT_LOAD_FAULT && existsSync(process.env.ACP_AGENT_LOAD_FAULT)) process.exit(4)
     if (!existsSync(keptFile(params.sessionId))) return send({ id, error: { code: -32002, message: "Session not found" } })
     const state = JSON.parse(readFileSync(keptFile(params.sessionId), "utf8"))
     sessions.set(params.sessionId, state.cwd)
@@ -226,4 +243,4 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     return waiting.get(params.sessionId)?.()
   }
   if (id !== undefined) send({ id, error: { code: -32601, message: "Method not found" } })
-})
+}
