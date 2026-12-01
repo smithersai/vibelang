@@ -1521,21 +1521,29 @@ func (p *Parser) vibelangSchemaFieldProperties(members []*ast.Node) []*ast.Node 
 func (p *Parser) vibelangSchemaFields(members []*ast.Node, body core.TextRange) *ast.Node {
 	properties := p.vibelangSchemaFieldProperties(members)
 	brace := scanner.SkipTrivia(p.sourceText, body.Pos())
-	// The properties lie between the braces, as a parsed object literal's do:
-	// the printer writes the comments at the list's end before the closing
-	// brace, and after the body come the next declaration's.
-	inside := core.NewTextRange(min(brace+1, body.End()), max(body.End()-1, min(brace+1, body.End())))
-	// The printer writes a comma after the last property when the list ends
-	// past it, as every body with a blank or a line break before its closing
-	// brace does. A body closed right after its last field takes the brace
-	// into the list, so the emitted JavaScript does not depend on that blank.
-	if n := len(properties); n > 0 && properties[n-1].End() >= inside.End() {
-		inside = core.NewTextRange(inside.Pos(), body.End())
-	}
+	inside := p.vibelangSchemaFieldsInside(body, properties)
 	object := p.vibelangSpanning(p.factory.NewObjectLiteralExpression(p.newNodeList(inside, properties), true /*multiLine*/), body)
 	call := p.vibelangSchemaCall("Struct", core.NewTextRange(body.Pos(), min(brace+1, body.End())), object)
 	call.Flags |= ast.NodeFlagsVibeLang
 	return call
+}
+
+// vibelangSchemaFieldsInside returns the range of the property list of a
+// schema body's field object. The properties lie between the braces, as a
+// parsed object literal's do: the printer writes the comments at the list's
+// end before the closing brace, and after the body come the next
+// declaration's. The printer writes a comma after the last property when the
+// list ends past it, as every body with a blank or a line break before its
+// closing brace does. A body closed right after its last field takes the
+// brace into the list, so the emitted JavaScript does not depend on that
+// blank (VIP-82 guarantee 3).
+func (p *Parser) vibelangSchemaFieldsInside(body core.TextRange, properties []*ast.Node) core.TextRange {
+	brace := scanner.SkipTrivia(p.sourceText, body.Pos())
+	inside := core.NewTextRange(min(brace+1, body.End()), max(body.End()-1, min(brace+1, body.End())))
+	if n := len(properties); n > 0 && properties[n-1].End() >= inside.End() {
+		inside = core.NewTextRange(inside.Pos(), body.End())
+	}
+	return inside
 }
 
 // vibelangSchemaPropertyName prevents JavaScript object-literal __proto__
