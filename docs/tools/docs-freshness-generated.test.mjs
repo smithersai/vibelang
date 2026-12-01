@@ -3,25 +3,49 @@
 // need bun and the built compiler (docs/tools/README.md).
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
-import { checkSiteSources, difference, snapshot } from "./check-site-sources.mjs"
+import { checkSiteSources, copyInputs, difference, snapshot } from "./check-site-sources.mjs"
 
 const repository = fileURLToPath(new URL("../../", import.meta.url))
 
-test("a user page edited without regenerating the site fails, and the check leaves the tree as it found it", () => {
-  const source = join(repository, "docs/user/src/setup/alpha.md")
-  const original = readFileSync(source, "utf8")
+test("a user page edited without regenerating the site fails, and a site page with no source fails, in a temporary checkout", () => {
+  // The drift is planted in a copy, so a contributor's edits to the checkout
+  // are never overwritten, even if this test is killed part way.
+  const checkout = copyInputs()
   const before = snapshot()
   try {
-    writeFileSync(source, original + "\nA planted sentence the site does not have.\n")
-    assert.deepEqual(checkSiteSources(), ["site/src/pages/setup/alpha.mdx"])
-    assert.deepEqual(difference(before, snapshot()), [])
+    const page = join(checkout, "docs/user/src/setup/alpha.md")
+    writeFileSync(page, readFileSync(page, "utf8") + "\nA planted sentence the site does not have.\n")
+    writeFileSync(join(checkout, "site/src/pages/setup/planted-orphan.mdx"), "# Planted\n")
+    assert.deepEqual(checkSiteSources(checkout), ["site/src/pages/setup/alpha.mdx", "site/src/pages/setup/planted-orphan.mdx"])
   } finally {
-    writeFileSync(source, original)
+    rmSync(checkout, { recursive: true, force: true })
+  }
+  assert.deepEqual(difference(before, snapshot()), [])
+})
+
+test("the site check never writes to the checkout it reads", () => {
+  // A file a contributor saves under site/src/pages while the check runs
+  // stays, byte for byte: the generator runs in a copy.
+  const checkout = copyInputs()
+  try {
+    const mine = join(checkout, "site/src/pages/setup/alpha.mdx")
+    writeFileSync(mine, "my unsaved edit\n")
+    writeFileSync(join(checkout, "site/src/pages/setup/my-new-page.mdx"), "mine\n")
+    const times = () => [...snapshot(checkout).keys()].map(path => path + " " + statSync(join(checkout, path)).mtimeMs).join("\n")
+    const before = times()
+    const stale = checkSiteSources(checkout)
+    // Not even rewritten with the same bytes: a restore would race an edit.
+    assert.equal(times(), before)
+    assert.ok(stale.includes("site/src/pages/setup/alpha.mdx"), stale.join("\n"))
+    assert.equal(readFileSync(mine, "utf8"), "my unsaved edit\n")
+    assert.equal(readFileSync(join(checkout, "site/src/pages/setup/my-new-page.mdx"), "utf8"), "mine\n")
+  } finally {
+    rmSync(checkout, { recursive: true, force: true })
   }
 })
 
