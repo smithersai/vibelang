@@ -1085,7 +1085,7 @@ ProofBlock = "proof" [no LineTerminator here] Block
 This implementation census records each parser or lowering hook and its specification authority. It does not admit syntax: the productions and prose above remain the independent grammar oracle. A `pending` row has no authority; `support` and `recovery` rows do not add language forms.
 
 \<details>
-\<summary>Parser and lowering hooks (1552 records)\</summary>
+\<summary>Parser and lowering hooks (1554 records)\</summary>
 
 | Hook | Form | Authority | Status | Reason |
 | --- | --- | --- | --- | --- |
@@ -1133,7 +1133,9 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang.go:Parser.vibelangSchemaMember ` | ` admission:schema ` | ` 900-appendices.md#SchemaDeclaration ` | ` support ` | VIP-15 schema mapping |
 | ` parser/vibelang.go:Parser.vibelangSchemaCall ` | ` admission:schema ` | ` 900-appendices.md#SchemaDeclaration ` | ` support ` | VIP-15 schema mapping |
 | ` parser/vibelang.go:Parser.vibelangCalleeAnchor ` | ` admission:declaration-support ` | ` 900-appendices.md#DeclarationStart ` | ` support ` | Declaration dispatch and synthesized node support |
+| ` parser/vibelang.go:Parser.vibelangTightCalleeAnchor ` | ` admission:declaration-support ` | ` 900-appendices.md#DeclarationStart ` | ` support ` | VIP-82 guarantee 3: a callee anchor on the byte before a missing blank |
 | ` parser/vibelang.go:Parser.vibelangSchemaFields ` | ` admission:schema ` | ` 900-appendices.md#SchemaDeclaration ` | ` support ` | VIP-15 schema mapping |
+| ` parser/vibelang.go:Parser.vibelangSchemaFieldsInside ` | ` admission:schema ` | ` 900-appendices.md#SchemaDeclaration ` | ` support ` | VIP-15 schema mapping: the property list ends inside the body brace |
 | ` parser/vibelang.go:Parser.vibelangSchemaProperties ` | ` admission:schema ` | ` 900-appendices.md#SchemaDeclaration ` | ` support ` | VIP-15 schema mapping |
 | ` parser/vibelang.go:Parser.vibelangUnsupportedSchema ` | ` admission:schema ` | ` 900-appendices.md#SchemaDeclaration ` | ` support ` | VIP-15 schema mapping |
 | ` parser/vibelang.go:Parser.vibelangNonFieldSchema ` | ` admission:schema ` | ` 900-appendices.md#SchemaDeclaration ` | ` support ` | VIP-15 and detail 247 retain non-field members for EK1505 |
@@ -1178,11 +1180,11 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_machine.go:Parser.scanStartOfMachineEffectDeclaration ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer ` | ` support ` | VIP-82 machine-mode ef/ef* declaration lookahead |
 | ` parser/vibelang_machine.go:Parser.scanBalancedFunctionHeadHasBodyOrReturn ` | ` admission:effect ` | ` 900-appendices.md#Producer ` | ` support ` | VIP-82 ef* producer head disambiguation from multiplication |
 | ` parser/vibelang_machine.go:Parser.parseMachineEffectDeclaration ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer ` | ` admitted ` | VIP-82 machine-mode ef/ef* function and producer declarations |
-| ` parser/vibelang_machine.go:MachineEffectHead ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer ` | ` support ` | VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces |
-| ` parser/vibelang_machine.go:hasLineBreak ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer ` | ` support ` | VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces |
-| ` parser/vibelang_machine.go:isExpressionOperatorName ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer ` | ` support ` | VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces |
-| ` parser/vibelang_machine.go:onlyExportOrDeclareBefore ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer ` | ` support ` | VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces |
-| ` parser/vibelang_machine.go:vibeLangNodeAt ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer ` | ` support ` | VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces |
+| ` parser/vibelang_machine.go:MachineEffectHead ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction ` | ` support ` | VIP-82 machine-mode head shape the ef/ef* lookahead and converter share |
+| ` parser/vibelang_machine.go:hasLineBreak ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction ` | ` support ` | VIP-82 same-line test for ef and callee anchors |
+| ` parser/vibelang_machine.go:isExpressionOperatorName ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction ` | ` support ` | VIP-82 ef followed by as, satisfies or is continues an expression |
+| ` parser/vibelang_machine.go:onlyExportOrDeclareBefore ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction ` | ` support ` | VIP-82 ef starts a declaration only after export or declare |
+| ` parser/vibelang_machine.go:vibeLangNodeAt ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction ` | ` support ` | VIP-82 innermost written node at a position, leaving out synthesized nodes |
 | ` parser/vibelang_effect.go:Parser.scanStartOfShorthandFunction ` | ` admission:effect ` | ` 900-appendices.md#EffectShorthand ` | ` recovery ` | VIP-1: shorthand recognition only for its specified rejection |
 | ` parser/vibelang_effect.go:Parser.scanStartOfEffectDeclaration ` | ` admission:effect ` | ` 900-appendices.md#EffectFunction `, ` 900-appendices.md#Producer `, ` 900-appendices.md#EffectShorthand ` | ` support ` | Appendix A: EffectFunction, Producer, EffectShorthand; inherited TypeScript helpers and diagnostic recovery retain their stated boundaries |
 | ` parser/vibelang_effect.go:Parser.isStartOfAsyncShorthand ` | ` admission:async-shorthand ` | ` 900-appendices.md#EffectShorthand ` | ` recovery ` | VIP-1: explicitly specified recovery for EK0101; not language admission |
@@ -1594,25 +1596,25 @@ This implementation census records each parser or lowering hook and its specific
 | ` vibelang/lower.go:lowering.visitNode ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
 | ` vibelang/lower.go:lowering.visitCatchLeftValue ` | ` admission:catch ` | ` 900-appendices.md#CatchExpression `, ` 002-running.md ` | ` support ` | VIP-5 (amended 2026-10-29): a try in a catch's left side runs before the catch, which receives the value the left side gives |
 | ` vibelang/lower.go:lowering.visitSourceFile ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.namespaceImport ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.fileName ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.effectName ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.visitThrowStatement ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.runtimeMember ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.succeedByName ` | ` admission:implicit-running ` | ` - ` | ` pending ` | VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy |
-| ` vibelang/lower.go:lowering.runtimeCall ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.visitRunningCall ` | ` admission:implicit-running ` | ` - ` | ` pending ` | VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy |
-| ` vibelang/lower.go:lowering.lowerFunction ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.lowerProgram ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_calls.go:lowering.namespaceImport ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_calls.go:lowering.fileName ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_calls.go:lowering.effectName ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_calls.go:lowering.visitThrowStatement ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_calls.go:lowering.runtimeMember ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_calls.go:lowering.succeedByName ` | ` admission:implicit-running ` | ` - ` | ` pending ` | VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy |
+| ` vibelang/lower_calls.go:lowering.runtimeCall ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_calls.go:lowering.visitRunningCall ` | ` admission:implicit-running ` | ` - ` | ` pending ` | VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy |
+| ` vibelang/lower_functions.go:lowering.lowerFunction ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.lowerProgram ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
 | ` vibelang/frames_lower.go:lowering.lexicalReceiver ` | ` admission:effect-function-support ` | ` 001-functions.md `, ` 002-running.md ` | ` support ` | VIP-1/2: capture lexical `this` without reading it until execution reaches the body read |
-| ` vibelang/lower.go:lowering.generatorOf ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.generatorFrom ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.loweredBody ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.directFunction ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.wrapGenerator ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:functionName ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.visitEffectFunctionDeclaration ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
-| ` vibelang/lower.go:lowering.effectFunctionDeclaration ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.generatorOf ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.generatorFrom ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.loweredBody ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.directFunction ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.wrapGenerator ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:functionName ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.visitEffectFunctionDeclaration ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
+| ` vibelang/lower_functions.go:lowering.effectFunctionDeclaration ` | ` admission:function-lowering ` | ` 001-functions.md ` | ` support ` | Function lowering machinery; legacy implicit conversions below |
 | ` vibelang/match_builtins.go:init ` | ` admission:match-builtins ` | ` 004-match.md ` | ` support ` | VIP-7 fixed built-in matchers |
 | ` vibelang/match_builtins.go:checkBuiltinPatterns ` | ` admission:match-builtins ` | ` 004-match.md ` | ` support ` | VIP-7 fixed built-in matchers |
 | ` vibelang/match_builtins.go:builtinMatcherOf ` | ` admission:match-builtins ` | ` 004-match.md ` | ` support ` | VIP-7 fixed built-in matchers |
@@ -1942,7 +1944,7 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_match_cache.go:VibeLangMatchCacheDeclaration ` | ` admission:match ` | ` 004-match.md `, ` 008-runtime.md ` | ` support ` | VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment |
 | ` parser/vibelang_match_cache.go:VibeLangMatchCacheFinish ` | ` admission:match ` | ` 004-match.md `, ` 008-runtime.md ` | ` support ` | VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment |
 | ` parser/vibelang_match_cache.go:patternUsesIterator ` | ` admission:match ` | ` 004-match.md `, ` 008-runtime.md ` | ` support ` | VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment |
-| ` vibelang/lower.go:bodyStatements ` | ` admission:effect-function-support ` | ` 001-functions.md `, ` 002-running.md ` | ` support ` | VIP-1: callable body helper relocated from retired plain-function lowering |
+| ` vibelang/lower_functions.go:bodyStatements ` | ` admission:effect-function-support ` | ` 001-functions.md `, ` 002-running.md ` | ` support ` | VIP-1: callable body helper relocated from retired plain-function lowering |
 | ` vibelang/trust_lower.go:inCatchingTry ` | ` admission:trusted ` | ` - ` | ` pending ` | Legacy trusted-exception hatch catch-context helper; no accepted VIP grants the trusted API |
 | ` parser/vibelang_do.go:Parser.completionSite ` | ` admission:do ` | ` 900-appendices.md `, ` 002-running.md ` | ` support ` | VIP-2: completion temporary retains the contextual type of the source do-expression site |
 | ` parser/vibelang_do.go:anonymousDoValue ` | ` admission:do ` | ` 900-appendices.md `, ` 002-running.md ` | ` support ` | VIP-2: identify anonymous source values so a do temporary does not infer a new native name |
@@ -2193,7 +2195,7 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_effect.go:Parser.parseVibeLangDeclaredEffectMember ` | ` admission:effect ` | ` 001-functions.md ` | ` recovery ` | VIP-1: retain a written class-member `declare` context while parsing an `effect` method so `EK0108` applies and native ambient recovery is preserved |
 | ` parser/vibelang_match_members.go:advisoryCoverageArm ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` support ` | Literal-discriminant coverage metadata only; preserves executable pattern tests and existing finite-case proofs |
 | ` parser/vibelang_match_members.go:presenceCoverageArm ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` support ` | VIP-7 coverage metadata for a nested object pattern that tests no value; no new syntax and no change to executable pattern tests |
-| ` parser/vibelang_match.go:missingArmSeparator ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` recovery ` | VIP-7: EK0701 for an arm with no separator stands on the arm's last character, so its recovery statement prints as valid JavaScript |
+| ` parser/vibelang_match.go:Parser.missingArmSeparator ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` recovery ` | VIP-7: EK0701 for an arm with no separator stands on the arm's last character, so its recovery statement prints as valid JavaScript |
 | ` parser/vibelang_match.go:VibeLangMatchSeparatorRange ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` recovery ` | VIP-7: where EK0701 is reported, the mistaken comma or the empty range after an arm with no separator |
 | ` parser/vibelang_fiber_context.go:Parser.setVibeLangFiberContext@type-syntax ` | ` admission:fiber-type-name ` | ` 000-intro.md `, ` 900-appendices.md ` | ` support ` | Callable type-parameter lists use the enclosing context; TypeScript clears `Await` and `Yield` in type syntax |
 | ` parser/vibelang.go:Parser.parseVibeLangDeclaration@ambient-custom-declaration ` | ` admission:ambient-custom-declaration ` | ` - ` | ` pending ` | Chapters 003 and 006 define static ambient-custom rejection, but Appendix A's `DeclareDeclaration` omits the explicit `declare error`, `declare schema` and `declare data` forms; the parser retains the native modifiers |
@@ -2256,6 +2258,7 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_tsrx.go:Parser.reportTsrxError ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
 | ` parser/vibelang_tsrx.go:Parser.noteVibeLangTsrxImport ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
 | ` parser/vibelang_tsrx.go:Parser.pushVibeLangTsrxParams ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
+| ` parser/vibelang_tsrx.go:Parser.pushVibeLangKeepAliveCall ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
 | ` parser/vibelang_tsrx.go:isKeepAliveCallee ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
 | ` parser/vibelang_tsrx.go:tsrxFirstParamName ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
 | ` parser/vibelang_tsrx.go:Parser.isStartOfVibeLangTsrx ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
@@ -2337,7 +2340,6 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_tsrx_style.go:isTsrxSpace ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
 | ` parser/vibelang_tsrx_style.go:isTsrxIdentPart ` | ` admission:tsrx-typed-jsx ` | ` - ` | ` pending ` | VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering |
 | ` parser/vibelang.go:Parser.vibelangSchemaBaseOf ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering |
-| ` parser/vibelang.go:Parser.vibelangTightCalleeAnchor ` | ` admission:declaration-support ` | ` 900-appendices.md#DeclarationStart ` | ` support ` | Callee anchor for tight source with no blank before it (VIP-82 guarantee 3) |
 | ` parser/vibelang_schema_brand_where.go:IsSchemaRefinedPipe ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering |
 | ` parser/vibelang_schema_brand_where.go:Parser.parseVibeLangSchemaFieldTypeAnnotation ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering |
 | ` parser/vibelang_schema_brand_where.go:Parser.parseVibeLangSchemaTypeExpr ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering |
@@ -2581,6 +2583,11 @@ This implementation census records each parser or lowering hook and its specific
 | ` vibelang/defer.go:lowering.deferFinalizerEffect ` | ` admission:defer-finalizers ` | ` - ` | ` pending ` | VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering |
 | ` vibelang/defer.go:lowering.visitMaskOrDeferBlock ` | ` admission:defer-finalizers ` | ` - ` | ` pending ` | VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering |
 | ` vibelang/sql_check.go:sqlModeResultType ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker |
+| ` vibelang/sql_decode.go:isSqlColumnOfKind ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker |
+| ` vibelang/sql_decode.go:lowering.sqlDecodeCall ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker |
+| ` vibelang/sql_decode.go:lowering.visitSqlDecodedTag ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker |
+| ` vibelang/sql_decode.go:planSqlDecodes ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker |
+| ` vibelang/sql_decode.go:sqlDecodeOf ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker |
 | ` parser/vibelang_ffi.go:Parser.scanStartOfVibeLangForeign ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi.go:Parser.isStartOfVibeLangForeign ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi.go:Parser.extractVibeLangReprCDecorator ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
@@ -2616,8 +2623,6 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_ffi_types.go:Parser.vibeFfiNumericLit ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_types.go:Parser.vibeFfiIsSimpleNominal ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_types.go:Parser.classifyVibeFfiSimpleName ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
-| ` parser/vibelang_ffi_types.go:Parser.lowerVibeFfiFieldTypeNode ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
-| ` parser/vibelang_ffi_types.go:vibeFfiSliceArray ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi.go:Parser.parseVibeForeignValueType ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_lower.go:vibeFfiSpec ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_lower.go:Parser.vibeFfiString ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
@@ -2625,6 +2630,8 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_ffi_lower.go:isVibeForeignErrorClass ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_lower.go:Parser.buildVibeForeignBinding ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` parser/vibelang_ffi_lower.go:Parser.buildVibeFfiReprCCall ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_types.go:Parser.lowerVibeFfiFieldTypeNode ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
+| ` parser/vibelang_ffi_types.go:vibeFfiSliceArray ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` vibelang/ffi_emit.go:ffiCacheDir ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` vibelang/ffi_emit.go:ffiEmitDiagnostics ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` vibelang/ffi_emit.go:ffiEmitState ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
@@ -2636,11 +2643,6 @@ This implementation census records each parser or lowering hook and its specific
 | ` vibelang/ffi_emit.go:lowering.ffiLibraryReference ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` vibelang/ffi_emit.go:lowering.ffiSourceBinding ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
 | ` vibelang/ffi_emit.go:lowering.visitFfiImport ` | ` admission:native-ffi ` | ` - ` | ` pending ` | VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering |
-| ` vibelang/sql_decode.go:isSqlColumnOfKind ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering |
-| ` vibelang/sql_decode.go:lowering.sqlDecodeCall ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering |
-| ` vibelang/sql_decode.go:lowering.visitSqlDecodedTag ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering |
-| ` vibelang/sql_decode.go:planSqlDecodes ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering |
-| ` vibelang/sql_decode.go:sqlDecodeOf ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering |
 
 \</details>
 

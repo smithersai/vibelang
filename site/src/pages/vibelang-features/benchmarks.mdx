@@ -124,7 +124,7 @@ When those two footguns were removed in `vibe-prime`, pass@1 jumped on `claude-s
 
 ## Method and limits
 
-- **Pinned snapshot (2026-11-28):** VibeLang `0.0.15` (built from checkout), `effect@4.1.6`, `typescript@5.9.3` (`strict: true`, `module: NodeNext`), `o200k_base` via `js-tiktoken 1.0.21`, run on macOS arm64.
+- **Pinned snapshot (2026-11-28):** VibeLang `0.0.15` (built from checkout), `effect@4.1.6`, TypeScript `5.9.3` (`strict: true`, `module: NodeNext`), `o200k_base` via `js-tiktoken 1.0.21`, run on macOS arm64.
 - **No fine-tuning:** VibeLang ran purely via an in-context prompt-cached skill (`4,713` tokens) against TypeScript and Effect patterns deeply represented in model pretraining.
 - **Snapshot variability:** Live model pass rates, thinking tokens, and API latency change with model updates and provider load. Treat the live tables as one dated empirical snapshot (`docs/user/benchmarks/agent-syntax/results.json`), not a permanent guarantee.
 - **Tokenizer scope:** Static token counts use OpenAI's `o200k_base`; other tokenizers produce different exact numbers.
