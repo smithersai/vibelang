@@ -115,43 +115,64 @@ func FuzzSqlBooleanDecode(f *testing.F) {
 	f.Add(uint8(1), []byte{0, 2, 0, 1, 1})
 	w := NewWorkspace(f)
 	f.Fuzz(func(t *testing.T, dialectIndex uint8, data []byte) {
-		if len(data) > 24 {
-			data = data[:24]
-		}
-		dialect := []string{"sqlite", "mysql", "postgres"}[dialectIndex%3]
-		g := &sqlBoolGen{data: data}
-		cols := g.columns()
-		query := g.query(cols, dialect)
-		var fields strings.Builder
-		for _, col := range cols {
-			fields.WriteString("  readonly " + col.name + ": " + col.hostType + "\n")
-		}
-		source := "export schema Item {\n  readonly id: number\n" + fields.String() + "}\n" +
-			"export schema Tag {\n  readonly id: number\n  readonly item: number\n  readonly flag: boolean\n  readonly label: string\n}\n" +
-			"export schema database Db (dialect: \"" + dialect + "\") {\n  table items: Item {\n    primary key (id)\n  }\n  table tags: Tag {\n    primary key (id)\n  }\n}\n" +
-			"export effect function run() {\n  return try Db.sql`" + query.text + "`\n}\n"
-		r, err := w.Compile(t.Context(), Single(source))
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer r.Remove()
-		if errors := r3Errors(r.Diagnostics); len(errors) != 0 {
-			t.Fatalf("%s %q: %v\n%s", dialect, query.text, errors, source)
-		}
-		js := r.Outputs["out/main.js"]
-		var decoded []string
-		match := sqlBooleanDecodeCall.FindStringSubmatch(js)
-		if match != nil && strings.TrimSpace(match[1]) != "" {
-			for _, name := range strings.Split(match[1], ",") {
-				decoded = append(decoded, strings.Trim(strings.TrimSpace(name), `"`))
-			}
-		}
-		want := query.booleans
-		if dialect == "postgres" {
-			want = nil
-		}
-		if (match != nil) != (len(want) != 0) || !slices.Equal(decoded, want) {
-			t.Fatalf("%s %q: the emitted query decodes %v, but its boolean result columns are %v\n%s", dialect, query.text, decoded, want, js)
-		}
+		checkSqlBooleanDecode(t, w, dialectIndex, data)
 	})
+}
+
+// TestSqlBooleanDecodeSweep runs the fuzz target's generator over a fixed
+// deterministic spread of inputs, so a plain `go test` checks more than the
+// seeds.
+func TestSqlBooleanDecodeSweep(t *testing.T) {
+	w := NewWorkspace(t)
+	state := uint32(0x80b0)
+	for range 240 {
+		data := make([]byte, 14)
+		for i := range data {
+			state = state*1664525 + 1013904223
+			data[i] = byte(state >> 16)
+		}
+		checkSqlBooleanDecode(t, w, data[0], data[1:])
+	}
+}
+
+func checkSqlBooleanDecode(t *testing.T, w *Workspace, dialectIndex uint8, data []byte) {
+	t.Helper()
+	if len(data) > 24 {
+		data = data[:24]
+	}
+	dialect := []string{"sqlite", "mysql", "postgres"}[dialectIndex%3]
+	g := &sqlBoolGen{data: data}
+	cols := g.columns()
+	query := g.query(cols, dialect)
+	var fields strings.Builder
+	for _, col := range cols {
+		fields.WriteString("  readonly " + col.name + ": " + col.hostType + "\n")
+	}
+	source := "export schema Item {\n  readonly id: number\n" + fields.String() + "}\n" +
+		"export schema Tag {\n  readonly id: number\n  readonly item: number\n  readonly flag: boolean\n  readonly label: string\n}\n" +
+		"export schema database Db (dialect: \"" + dialect + "\") {\n  table items: Item {\n    primary key (id)\n  }\n  table tags: Tag {\n    primary key (id)\n  }\n}\n" +
+		"export effect function run() {\n  return try Db.sql`" + query.text + "`\n}\n"
+	r, err := w.Compile(t.Context(), Single(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Remove()
+	if errors := r3Errors(r.Diagnostics); len(errors) != 0 {
+		t.Fatalf("%s %q: %v\n%s", dialect, query.text, errors, source)
+	}
+	js := r.Outputs["out/main.js"]
+	var decoded []string
+	match := sqlBooleanDecodeCall.FindStringSubmatch(js)
+	if match != nil && strings.TrimSpace(match[1]) != "" {
+		for _, name := range strings.Split(match[1], ",") {
+			decoded = append(decoded, strings.Trim(strings.TrimSpace(name), `"`))
+		}
+	}
+	want := query.booleans
+	if dialect == "postgres" {
+		want = nil
+	}
+	if (match != nil) != (len(want) != 0) || !slices.Equal(decoded, want) {
+		t.Fatalf("%s %q: the emitted query decodes %v, but its boolean result columns are %v\n%s", dialect, query.text, decoded, want, js)
+	}
 }
