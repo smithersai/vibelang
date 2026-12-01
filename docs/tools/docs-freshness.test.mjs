@@ -247,7 +247,9 @@ test("a second change to a feature the release notes already document fails unti
   const ledger = { ...noted, [ledgerPath]: acknowledge(context(undefined, noted), version, "compiler", { note: "planted-try-fix.md" }) }
   assert.deepEqual(problems("landed-changes", ledger), [])
   assert.match(problems("landed-changes", { ...ledger, [note]: null }).join("\n"), /cites docs\/user\/changes\/planted-try-fix\.md, which is neither pending nor, with its whole text, in/)
-  const folded = read("docs/user/src/setup/release-notes.md").replace(/^(## \d+\.\d+\.\d+ \(unreleased\)\n)/m, "$1\n- A planted try fix that users can see.\n")
+  // A release folds under the top section, whether or not it is still marked unreleased.
+  const folded = read("docs/user/src/setup/release-notes.md").replace(/^(## \d+\.\d+\.\d+(?: \(unreleased\))?\n)/m, "$1\n- A planted try fix that users can see.\n")
+  assert.notEqual(folded, read("docs/user/src/setup/release-notes.md"))
   assert.deepEqual(problems("landed-changes", { ...ledger, [note]: null, "docs/user/src/setup/release-notes.md": folded }), [])
   // An exemption needs a reason.
   const exempt = { ...fixed, [ledgerPath]: acknowledge(context(undefined, fixed), version, "compiler", { exempt: "planted refactor" }) }
@@ -333,7 +335,12 @@ test("a published note must keep its whole text, so a release that drops its las
   const body = `${intro} The planted fix makes X stop crashing on empty input.\n`
   const fixed = { [source]: read(source) + "\n// planted fix A\n", [note]: body }
   const ledger = { ...fixed, [ledgerPath]: acknowledge(context(undefined, fixed), version, "compiler", { note: "planted-two.md" }) }
-  const fold = text => read("docs/user/src/setup/release-notes.md").replace(/^(## \d+\.\d+\.\d+ \(unreleased\)\n)/m, `$1\n- ${text}\n`)
+  const fold = text => {
+    const notes = read("docs/user/src/setup/release-notes.md")
+    const folded = notes.replace(/^(## \d+\.\d+\.\d+(?: \(unreleased\))?\n)/m, `$1\n- ${text}\n`)
+    assert.notEqual(folded, notes)
+    return folded
+  }
   const partial = { ...ledger, [note]: null, "docs/user/src/setup/release-notes.md": fold(intro) }
   assert.match(problems("landed-changes", partial).join("\n"), /cites docs\/user\/changes\/planted-two\.md, which is neither pending nor, with its whole text, in/)
   assert.deepEqual(problems("landed-changes", { ...partial, "docs/user/src/setup/release-notes.md": fold(body.trim()) }), [])
