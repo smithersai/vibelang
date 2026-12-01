@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 const aotNumberAlphabet = "0123456789xXoObBeE+-. aAfF\tIn_9"
@@ -49,7 +50,42 @@ func FuzzAOTNativeNumber(f *testing.F) {
 	})
 }
 
-var aotStringPool = []string{"", "abc", "é", "😀", "a😀b", "xé😀y", "hello world", strings.Repeat("z", 300), "/users/42", "ab"}
+var aotStringPool = []string{"", "abc", "é", "😀", "a😀b", "xé😀y", "hello world", strings.Repeat("z", 300), "/users/42", "ab", "a\x00b"}
+
+// aotSliceSplitsPair reports whether JavaScript's s.slice(start, end) has a
+// non-empty result whose start, or whose end short of the string's end,
+// falls between the two units of a surrogate pair: the one slice the
+// native preview refuses, since UTF-8 cannot hold half a pair.
+func aotSliceSplitsPair(s string, start int, hasEnd bool, end int) bool {
+	units := utf16.Encode([]rune(s))
+	n := len(units)
+	rel := func(i int) int {
+		if i < 0 {
+			return max(i+n, 0)
+		}
+		return min(i, n)
+	}
+	from, to := rel(start), n
+	if hasEnd {
+		to = rel(end)
+	}
+	inside := func(k int) bool { return k > 0 && k < n && utf16.IsSurrogate(rune(units[k])) && units[k] >= 0xDC00 }
+	return to > from && (inside(from) || to != n && inside(to))
+}
+
+// aotRefusedLine returns the index of the first printed line of the string
+// operations body whose slice the native preview refuses, or -1.
+func aotRefusedLine(a, b string, i, j int) int {
+	switch {
+	case aotSliceSplitsPair(a, i, false, 0):
+		return 2
+	case aotSliceSplitsPair(a, i, true, j):
+		return 3
+	case aotSliceSplitsPair(b, j, false, 0) || aotSliceSplitsPair(a, -1, false, 0):
+		return 4
+	}
+	return -1
+}
 
 // FuzzAOTNativeStringOps runs concatenation with strings, numbers and
 // booleans, UTF-16 length, slice with generated indexes, comparisons and
@@ -62,6 +98,7 @@ func FuzzAOTNativeStringOps(f *testing.F) {
 		f.Add(byte(a), byte(a+3), int8(a-5), int8(2-a))
 	}
 	f.Add(byte(3), byte(4), int8(1), int8(-1))
+	f.Add(byte(10), byte(1), int8(0), int8(1))
 	f.Fuzz(func(t *testing.T, ai, bi byte, i, j int8) {
 		a, b := aotStringPool[int(ai)%len(aotStringPool)], aotStringPool[int(bi)%len(aotStringPool)]
 		body := fmt.Sprintf(`  const a = %s
@@ -73,13 +110,21 @@ func FuzzAOTNativeStringOps(f *testing.F) {
   console.log(a.slice(i))
   console.log(a.slice(i, j))
   console.log(b.slice(j) + a.slice(-1))`, aotJSString(a), aotJSString(b), i%8, j%8)
+		if strings.Contains(a+b, "\x00") {
+			if _, unsupported := aotNativeEmit(t, "", body); len(unsupported) == 0 {
+				t.Fatalf("a string holding NUL was not refused:\n%s", body)
+			}
+			return
+		}
 		out, stderr, code := aotNativeRun(t, body, false)
 		want := aotBunEval(t, oracle, body)
+		refused := aotRefusedLine(a, b, int(i%8), int(j%8))
+		lines := strings.SplitAfter(want, "\n")
 		switch {
-		case code == 0 && out == want:
-		case code == 70 && strings.Contains(stderr, "surrogate pair") && strings.HasPrefix(want, out):
+		case refused < 0 && code == 0 && out == want:
+		case refused >= 0 && code == 70 && strings.Contains(stderr, "surrogate pair") && out == strings.Join(lines[:refused], ""):
 		default:
-			t.Fatalf("native exit %d\nnative %q\nbun    %q\nstderr %q\n%s", code, out, want, stderr, body)
+			t.Fatalf("native exit %d (refusal expected at line %d)\nnative %q\nbun    %q\nstderr %q\n%s", code, refused, out, want, stderr, body)
 		}
 	})
 }
@@ -93,6 +138,8 @@ func FuzzAOTNativeDoubles(f *testing.F) {
 	for _, v := range []float64{100, 0.1, 0.3, 1e21, 1e20, 123e-9, 1e-7, 1e-6, -1.5, 5e-324, math.MaxFloat64, 1 << 53, 0.000001234, 123456789012345680000, 2.5e-7, 1.7976931348623157e+300} {
 		f.Add(math.Float64bits(v))
 	}
+	f.Add(uint64(0))
+	f.Add(math.Float64bits(math.Copysign(0, -1)))
 	f.Add(uint64(0x3ff0000000000001))
 	f.Add(uint64(0x4340000000000001))
 	f.Fuzz(func(t *testing.T, bits uint64) {
