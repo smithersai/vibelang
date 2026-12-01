@@ -43,7 +43,7 @@ func (e *bunEmitter) emitExpr(file *ast.SourceFile, expr *ast.Node) string {
 		return "(() => { throw new Error(\"non-exhaustive match\"); })()"
 	case isRunEntry(expr):
 		return e.emitRunEntry(file, expr)
-	case vibelangaot.IsNamedCall(expr, "succeed") && len(expr.Arguments()) == 1:
+	case vibelangaot.IsNamedCall(expr, "succeed") && len(expr.Arguments()) == 1 && !vibelangaot.DeclaresName(expr.Expression()):
 		return e.emitExpr(file, expr.Arguments()[0])
 	case ast.IsCallExpression(expr):
 		return e.emitOrdinaryCall(file, expr)
@@ -158,7 +158,7 @@ func (e *bunEmitter) emitBinary(file *ast.SourceFile, be *ast.BinaryExpression) 
 	opText := scanner.TokenToString(op)
 	if !ast.IsLogicalOrCoalescingBinaryOperator(op) {
 		if ast.IsAssignmentOperator(op) {
-			return fmt.Sprintf("%s %s %s", e.emitExpr(file, be.Left), opText, e.emitExpr(file, be.Right))
+			return e.emitAssign(file, be)
 		}
 		v := e.emitSeq(file, []*ast.Node{be.Left, be.Right})
 		return fmt.Sprintf("%s %s %s", v[0], opText, v[1])
@@ -221,6 +221,10 @@ func (e *bunEmitter) emitRun(file *ast.SourceFile, op *ast.Node, propagate bool)
 	name, v := "", ""
 	if ast.IsCallExpression(op) {
 		args, name = op.Arguments(), vibelangaot.CalleeBaseName(op.Expression())
+		// A function the program declares is not the intrinsic of the same name.
+		if vibelangaot.DeclaresName(op.Expression()) {
+			name = ""
+		}
 	}
 	site, escaped := e.cold[op]
 	left, handler := vibelangaot.CatchExprParts(op)
@@ -389,7 +393,12 @@ func (e *bunEmitter) emitOrdinaryCall(file *ast.SourceFile, call *ast.Node) stri
 }
 
 func (e *bunEmitter) emitNestedArrow(file *ast.SourceFile, arrow *ast.Node) string {
-	params := formatParamsWithTypes(vibelangaot.ExtractParams(file, arrow.Parameters()), nil)
+	decls := vibelangaot.ExtractParams(file, arrow.Parameters())
+	parts := make([]string, len(decls))
+	for i, pr := range decls {
+		parts[i] = paramText(file, pr)
+	}
+	params := strings.Join(parts, ", ")
 	isAsync := ast.GetFunctionFlags(arrow)&ast.FunctionFlagsAsync != 0
 	asyncPrefix := ""
 	if isAsync {

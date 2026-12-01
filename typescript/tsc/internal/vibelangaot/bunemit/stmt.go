@@ -77,17 +77,22 @@ func (e *bunEmitter) emitZeroAllocFail(file *ast.SourceFile, expr *ast.Node) {
 		e.line(fmt.Sprintf("$rt.fail(%s);", e.emitExpr(file, expr)))
 		return
 	}
+	keys, values, calls := make([]string, len(props)), make([]*ast.Node, len(props)), false
+	for i, prop := range props {
+		keys[i], values[i] = vibelangaot.ExtractObjPropKV(file, prop)
+		calls = calls || hasNode(values[i], func(n *ast.Node) bool { return ast.IsCallExpression(n) || n.Kind == ast.KindNewExpression })
+	}
 	stores := make([]string, 0, len(props))
-	for _, prop := range props {
-		k, v := vibelangaot.ExtractObjPropKV(file, prop)
-		val := e.emitExpr(file, v)
-		// A value that calls out could itself fail and catch the same error type.
-		if hasNode(v, func(n *ast.Node) bool { return ast.IsCallExpression(n) || n.Kind == ast.KindNewExpression }) {
+	for i, val := range e.emitSeq(file, values) {
+		// A value that calls out could itself fail and catch the same error
+		// type, or change what another field reads, so every computed value
+		// is taken in source order before the first register is written.
+		if calls && !isLiteral(values[i]) && !strings.HasPrefix(val, "$hold_") {
 			tmp := e.fresh("f")
 			e.line(fmt.Sprintf("const %s = %s;", tmp, val))
 			val = tmp
 		}
-		stores = append(stores, fmt.Sprintf("$rt.err_%s_%s = %s;", ed.Name, k, val))
+		stores = append(stores, fmt.Sprintf("$rt.err_%s_%s = %s;", ed.Name, keys[i], val))
 	}
 	for _, store := range stores {
 		e.line(store)
