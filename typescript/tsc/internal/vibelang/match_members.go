@@ -136,7 +136,7 @@ func presencePatternCovers(c *checker.Checker, arm parser.MatchMemberArm, t *che
 	}
 	t = c.GetReducedType(t)
 	for _, member := range members(t) {
-		if !isFiniteMatchObjectType(member) {
+		if !isFiniteMatchObjectType(member) || admitsPrimitive(c, member) {
 			return false
 		}
 		for _, property := range arm.Properties {
@@ -150,4 +150,16 @@ func presencePatternCovers(c *checker.Checker, arm parser.MatchMemberArm, t *che
 		}
 	}
 	return true
+}
+
+// admitsPrimitive reports whether a primitive value is assignable to the
+// object type t, as "abc" is to { length: number }. The pattern's object test
+// rejects such a value, so t's declared keys prove no match.
+func admitsPrimitive(c *checker.Checker, t *checker.Type) bool {
+	for _, primitive := range []*checker.Type{c.GetStringType(), c.GetNumberType(), c.GetBooleanType(), c.GetBigIntType(), c.GetESSymbolType()} {
+		if c.IsTypeAssignableTo(primitive, t) {
+			return true
+		}
+	}
+	return false
 }

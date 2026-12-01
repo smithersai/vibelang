@@ -1,0 +1,27 @@
+// expect: EK4701 EK4701 EK4701
+// Chapter 004 (Exhaustiveness): a property type that admits a primitive
+// leaves a nested object pattern's arm uncounted. A structural object type
+// admits one when a primitive has every member it declares, so each match
+// here misses the case A (EK4701): the pattern's object test rejects the
+// primitive at run time.
+// "abc" is a { length: number }.
+type Lengthy = { readonly _tag: "A"; readonly inner: { readonly length: number } } | { readonly _tag: "B" }
+export const lengthy = (t: Lengthy) => match (t) {
+  when { _tag: "A", inner: { length } }: 1;
+  when { _tag: "B" }: 2;
+}
+export const text: Lengthy = { _tag: "A", inner: "abc" }
+// 5 is a { toFixed(): string }, through an interface and one level deeper.
+interface Fixed { readonly toFixed: (digits?: number) => string }
+type Deep = { readonly _tag: "A"; readonly inner: { readonly a: Fixed } } | { readonly _tag: "B" }
+export const deep = (t: Deep) => match (t) {
+  when { _tag: "B" }: 2;
+  when { _tag: "A", inner: { a: { let toFixed } } }: 1;
+}
+export const five: Deep = { _tag: "A", inner: { a: 5 } }
+// One member of the property's union admits a string.
+type Either = { readonly _tag: "A"; readonly inner: { readonly length: number } | { readonly length: string } } | { readonly _tag: "B" }
+export const either = (t: Either) => match (t) {
+  when { _tag: "A", inner: { let length } }: 1;
+  when { _tag: "B" }: 2;
+}
