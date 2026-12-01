@@ -1,6 +1,6 @@
 # VIP-70: `Experimental.Fuzz`: fuzzing and deterministic fiber simulation
 
-**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Fuzz` and `Experimental.FuzzSimulation`. Since 2026-11-30 `it.effect.fuzz` is `Experimental.Fuzz.extend(it).effect.fuzz`, because `@effect/vitest` has no `fuzz` of its own.
+**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Fuzz` and `Experimental.FuzzSimulation`. Since 2026-11-30 `it.effect.fuzz` is `Experimental.Fuzz.extend(it).effect.fuzz`, because `@effect/vitest` has no `fuzz` of its own. The [coverage table](reviews/2026-11-30-stdlib-coverage.md) maps each runtime export to its tests, as of 2026-11-30.
 
 ## Will's words
 
