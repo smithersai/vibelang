@@ -97,18 +97,24 @@ effect function draftBeside(file: string, contents: string) {
   }
 }
 
-// Publish's destination: one file per idempotency key, linked into place in
-// one step that fails when the key is already there. A second delivery of a
-// key changes nothing and reads back the first. The file is named by the
+// Where Publish's destination keeps the receipt of `key`: a file named by the
 // SHA-256 of the whole key, so two keys never share a file.
-export effect function deliver(key: string, reviewer: string) {
+effect function receiptFile(key: string) {
   const fs = try FileSystem.FileSystem
   const path = try Path.Path
   const crypto = try Experimental.Crypto.Crypto
   const directory = path.join((try Workspace).directory, "published")
   try Effect.orDie(fs.makeDirectory(directory, { recursive: true }))
   const digest = try Effect.orDie(crypto.digest("SHA-256", new TextEncoder().encode(key)))
-  const file = path.join(directory, `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
+  return path.join(directory, `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
+}
+
+// Publish's destination: one file per idempotency key, linked into place in
+// one step that fails when the key is already there. A second delivery of a
+// key changes nothing and reads back the first.
+export effect function deliver(key: string, reviewer: string) {
+  const fs = try FileSystem.FileSystem
+  const file = try receiptFile(key)
   const draft = try draftBeside(file, try Effect.orDie(Schema.encodeEffect(ReceiptJson)({ key, reviewer })))
   const delivered = Effect.as(fs.link(draft, file), true) catch () => false
   try Effect.orDie(fs.remove(draft))
@@ -117,14 +123,36 @@ export effect function deliver(key: string, reviewer: string) {
   return { delivered, reviewer: stored.reviewer }
 }
 
+// An earlier build keyed a publication by its report alone. A run that build
+// was killed in, after the receipt was linked and before Publish returned,
+// resumes in this one, where a receipt under the new key would be a second
+// publication. So the earlier receipt is looked for first. It names no run:
+// when this is the only stored run with its goal, the receipt is this run's
+// and stands as its delivery. When another run shares the goal, and so the
+// report, the receipt's owner cannot be established; nothing is delivered and
+// the run fails.
+effect function deliveredEarlier(goal: string, report: string) {
+  const fs = try FileSystem.FileSystem
+  const key = `publish:${report}`
+  const file = try receiptFile(key)
+  if (!(try Effect.orDie(fs.exists(file)))) return undefined
+  const stored = try Effect.orDie(Schema.decodeEffect(ReceiptJson)(try Effect.orDie(fs.readFileString(file))))
+  if (stored.key !== key) try Effect.die(`${file} holds the publication of another key`)
+  const sharing = (try Stream.runCollect(Experimental.Durable.runs())).filter((run) => (run.payload as { goal?: unknown }).goal === goal)
+  if (sharing.length !== 1) {
+    throw `${file} is a publication of "${report}" by an earlier build, and ${sharing.length} runs share that goal: which run it belongs to cannot be established, so nothing is published`
+  }
+  return { delivered: false, reviewer: stored.reviewer }
+}
+
 // A task that was killed before it returned has no result in the journal, so
 // the engine runs it again: delivery is at-least-once. Publish cannot be
 // undone, so its destination deduplicates by the idempotency key.
 task Publish {
   static readonly tier = "irreversible"
   static readonly idempotencyKey = (goal: string, cooldownMs: number, report: string, reviewer: string) => publishKey(goal, cooldownMs, report)
-  effect call(goal: string, cooldownMs: number, report: string, reviewer: string): string!never {
-    const receipt = try deliver(publishKey(goal, cooldownMs, report), reviewer)
+  effect call(goal: string, cooldownMs: number, report: string, reviewer: string): string!string {
+    const receipt = (try deliveredEarlier(goal, report)) ?? (try deliver(publishKey(goal, cooldownMs, report), reviewer))
     try record({ task: "Publish", goal, cooldownMs, outcome: receipt.delivered ? "delivered" : "already delivered" })
     if ((try Workspace).fault === "after-publish") {
       try Console.log("fault: stalled after publish")
