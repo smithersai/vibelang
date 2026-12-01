@@ -1,6 +1,8 @@
 // A release parks on its staging approval, its process is killed with
 // SIGKILL, and two later processes answer the questions: the run resumes from
-// the SQLite file each time. Run `bun run build` first.
+// the SQLite file each time. An answer that does not name a waiting release,
+// its open question and `yes` or `no` in full changes nothing and exits
+// nonzero. Run `bun run build` first.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
@@ -36,7 +38,23 @@ const run = (args, killAt) =>
     })
   })
 
+// A refused command exits nonzero, says why, and leaves `version` parked on
+// the same question.
+const refused = async (args, reason, version, prompt) => {
+  const result = await run(args)
+  assert.notEqual(result.code, 0, `${args.join(" ")} must fail\n${result.output}`)
+  assert.equal(result.output, "", `${args.join(" ")} must record nothing`)
+  assert.match(result.errors, reason)
+  if (version === undefined) return
+  const still = await run(["park", version], `parked: ${prompt}`)
+  assert.equal(still.output, `parked: ${prompt}\n`)
+}
+
 try {
+  await refused(["aprove", "v3", "staging", "yes"], /unknown command aprove/)
+  await refused(["park"], /usage: park <version>/)
+  await refused(["answer", "v3", "staging", "yes"], /no release v3 is waiting/)
+
   const parked = await run(["park", "v3"], "parked: deploy v3 to staging")
   assert.equal(parked.signal, "SIGKILL")
   console.log("ok parked on the staging approval, then killed")
@@ -51,14 +69,23 @@ try {
   assert.equal(again.output, "parked: deploy v3 to production\n")
   console.log("ok a restart asks production, not staging, again")
 
+  // The P0 this guards: a missing decision once meant yes, and a typo meant no.
+  const pending = "deploy v3 to production"
+  await refused(["answer", "v3", "production"], /usage: answer <version> <staging\|production> <yes\|no>/, "v3", pending)
+  await refused(["answer", "v3"], /usage: answer/, "v3", pending)
+  await refused(["answer", "v3", "production", "yse"], /the decision must be yes or no, not yse/, "v3", pending)
+  await refused(["answer", "v3", "production", "YES"], /the decision must be yes or no/, "v3", pending)
+  await refused(["answer", "v3", "prodution", "yes"], /the question must be staging or production, not prodution/, "v3", pending)
+  await refused(["answer", "v3", "staging", "yes"], /release v3 is not waiting on staging/, "v3", pending)
+  await refused(["answer", "v4", "production", "yes"], /no release v4 is waiting/, "v3", pending)
+  console.log("ok incomplete, misspelled and misdirected answers are refused and production stays pending")
+
   const production = await run(["answer", "v3", "production", "yes"])
   assert.equal(production.code, 0, production.errors)
   assert.equal(production.output, "answered: production yes\nresult: released v3\n")
   console.log("ok a new process answered production and the release ran")
 
-  const late = await run(["answer", "v3", "production", "no"])
-  assert.equal(late.code, 1)
-  assert.match(late.output + late.errors, /HumanAnswerInvalid/)
+  await refused(["answer", "v3", "production", "no"], /release v3 is not waiting on production/)
   const finished = await run(["park", "v3"])
   assert.equal(finished.output, "result: released v3\n")
   console.log("ok a late answer is refused and the recorded result stands")
