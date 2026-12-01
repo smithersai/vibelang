@@ -57,9 +57,9 @@ Each table takes its columns from a `schema`, so a column's type is the field's 
 
 ## What a query returns
 
-`notesBy` returns `ReadonlyArray<{ readonly id: string; readonly title: string; readonly authorName: string | null }>`. The row has one readonly property per selected column, named by its `AS` alias when it has one. `authorName` is `string | null` because `users` is the optional side of the `LEFT JOIN`. `RIGHT JOIN` and `FULL JOIN` widen their optional sides the same way.
+`notesBy` returns `ReadonlyArray<{ readonly id: string; readonly title: string; readonly authorName: string | null }>`. The row has one readonly property per selected column, named by its `AS` alias when it has one. A column that is computed, such as `COUNT(*)` or `score + 1`, must be named with `AS`: SQLite and MySQL return it under the key `COUNT(*)` and PostgreSQL under `count`, so without a name it is `EK8004`. `authorName` is `string | null` because `users` is the optional side of the `LEFT JOIN`. `RIGHT JOIN` and `FULL JOIN` widen their optional sides the same way.
 
-`COUNT(*)` is a `number`, `SUM`, `MIN`, `MAX` and `AVG` are nullable, and `COALESCE(a, b)` drops the `null` when a later argument cannot be null.
+`COUNT(*)` is a `number`, `SUM`, `MIN`, `MAX` and `AVG` are nullable, and `COALESCE(a, b)` drops the `null` when a later argument cannot be null. `x IN (SELECT c …)` is `boolean | null` when `x` or `c` can be null, as SQL has it: a `NULL` among the rows makes a miss unknown.
 
 `AppDb.sql.one` returns an `Option` of the first row. `AppDb.sql.oneOrFail` returns the row and fails with `Cause.NoSuchElementError` when there is none. A statement without `RETURNING` returns rows with no properties.
 
@@ -78,7 +78,7 @@ For a list of values after `IN`, write `AppDb.sql.in(values)`. The compiler chec
 | `EK8001` | The SQL does not parse. The error points inside the template. |
 | `EK8002` | A table that is neither declared nor a `WITH` name of the query. |
 | `EK8003` | A column its table does not have. |
-| `EK8004` | A bare column name that two joined tables share. Qualify it. Also two result columns with one name, such as `n.id, u.id`: name each with `AS`. |
+| `EK8004` | A bare column name that two joined tables share. Qualify it. Also two result columns with one name, such as `n.id, u.id`, and a computed result column with no name, such as `COUNT(*)`: name each with `AS`. |
 | `EK8005` | A `${…}` hole where SQL takes a name or keyword, a raw list after `IN`, or a hole whose type is not one SQL value, such as an object or a client's SQL fragment. |
 | `EK8006` | A `${…}` value whose type does not fit the column or operator, or an `IN (SELECT …)` whose selected column cannot be compared with the left side. |
 | `EK8007` | An `INSERT` whose values do not match its columns, or that leaves out a required column. |
@@ -88,8 +88,8 @@ The checked grammar is `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `WITH`, the four 
 
 ## Limits today
 
-- Booleans are the only values the compiler converts. Under `"sqlite"` and `"mysql"` a column typed `boolean` is read back as `true` or `false` from the driver's `1` or `0`, and under `"sqlite"` a boolean parameter is bound as `1` or `0`. Every other value arrives as the driver returns it.
-- `COUNT`, `SUM` and `AVG` are typed `number` in every dialect. A PostgreSQL driver that returns `bigint` and `numeric` as strings, as node-postgres does by default, hands you a string there. Cast in SQL (`COUNT(*)::int`) or configure the driver's type parsers.
+- The compiler converts two kinds of value, in the emitted query, by the result column's type. Under `"sqlite"` and `"mysql"` a column typed `boolean` is read back as `true` or `false` from the driver's `1` or `0`, and under `"sqlite"` a boolean parameter is bound as `1` or `0`. Under `"postgres"` and `"mysql"` a column typed `number` is read back as a number when the driver returns a decimal string or a bigint, as node-postgres does for `bigint` and `numeric`: that is what `COUNT`, `SUM` and `AVG` are. A value beyond `Number.MAX_SAFE_INTEGER` loses precision there; cast it to text in SQL to keep every digit. Every other value arrives as the driver returns it.
+- The number conversion is checked against generated driver rows, not against a running PostgreSQL or MySQL server.
 - `naming: "snake_case"` changes what the compiler accepts in SQL. Returning `authorId` for `author_id` is the client's job: configure its row name transform.
 - An optional schema field is typed `T | undefined` in a row, and SQL returns `null`.
 - There is no `sql.and` for building a `WHERE` from parts yet.

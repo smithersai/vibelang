@@ -76,9 +76,9 @@ In a `@repr("C") schema` a pointer-like field holds an address, not a buffer: a 
 import { add_i32 } from "./math.c" with { type: "ffi" }
 ```
 
-The compiler reads the exported functions of a `.c`, `.zig`, `.rs` or `.go` file and checks every call against them (`EK8103`). When it writes the module's JavaScript it builds the source into a shared library under `.vibe/ffi-cache`, with `cc`, `zig build-lib`, `rustc --crate-type cdylib` or `go build -buildmode=c-shared`, and binds each imported name to it. Every emit builds the source again, so the library follows its headers, the files it imports and the toolchain, not only the source file; the library is named by the hash of its own bytes. The bindings are made before the module's first statement runs, wherever the import is written. A source that does not build, or whose toolchain is not installed, is `EK8103` on the import. Checking alone, as an editor does, builds nothing. Add `.vibe/` to `.gitignore`.
+The compiler reads the exported functions of a `.c`, `.zig`, `.rs` or `.go` file and checks every call against them (`EK8103`). When it writes the module's JavaScript it builds the source into a shared library under `.vibe/ffi-cache`, with `cc`, `zig build-lib`, `rustc --crate-type cdylib` or `go build -buildmode=c-shared`, and binds each imported name to it. Every emit builds the source again, so the library follows its headers, the files it imports and the toolchain, not only the source file; the library is named by the hash of its own bytes. The bindings are made before the module's first statement runs, wherever the import is written. A source that does not build, or whose toolchain is not installed, is `EK8103` on the import. So is a name the built library does not export, such as a function the source declares and never defines. Checking alone, as an editor does, builds nothing. Add `.vibe/` to `.gitignore`.
 
-An imported function is called like a `pure fn`: synchronously, under the `Capability.Ffi` of the Effect that calls it.
+Import the functions by name: a default import or `import * as math` is `EK8103`, because a native library has no such value to bind. An imported function is called like a `pure fn`: synchronously, under the `Capability.Ffi` of the Effect that calls it. Its signature belongs to the function, so a copy (`const plus = add_i32`), a property or an argument that holds it is checked at its calls like the import.
 
 ## pure fn and effect fn
 
@@ -94,7 +94,7 @@ An `effect fn` may declare one error class after `!`. The native function then t
 | --- | --- |
 | `EK8101` | A type the ABI cannot pass, such as `Map<string, number>`, in a signature or a `@repr("C") schema`. |
 | `EK8102` | A `@repr("C") schema` field that is recursive or has no fixed size. Use `ptr<T>` or `slice<T>`. |
-| `EK8103` | A call of a function imported with `with { type: "ffi" }` that does not match the native source, a name the source does not export, or a source that does not build. |
+| `EK8103` | A call of a function imported with `with { type: "ffi" }` that does not match the native source, a name the source does not export or define, a default or namespace import, or a source that does not build. |
 | `EK8104` | A `pure fn` that declares an error with `!`. Only an `effect fn` has an error channel. |
 | `EK8105` | An immutable buffer passed to a `mut slice<T>` or `mut ptr<T>` parameter. |
 
@@ -104,6 +104,8 @@ An `effect fn` may declare one error class after `!`. The native function then t
 - An `effect fn` runs on the calling thread. The worker pool and the cancellation token VIP-81 describes are not built.
 - A native source import builds for the machine that compiles it. The emitted module names the built library relative to itself, so ship `.vibe/ffi-cache` beside your output in the same layout, or put the libraries' directory in `VIBE_FFI_LIBRARY_PATH`. Cross-compiling for other targets is not built.
 - The signature of a native source import is read from the text of its exported functions. Parameters are checked; the result is not typed yet, so annotate it where you use it.
+- `.vibe/ffi-cache` keeps every library it has built. Each edit of a native source or of a file it includes adds one, and nothing removes the old ones: delete the directory before a release build so that only the current libraries ship.
+- On macOS the C and Zig builds state the library's install name so that an unchanged source builds the same file. That is not verified on a Mac; a Go source there may get a new library name on every build.
 - A native source import needs ES module output. In a module that compiles to CommonJS, TypeScript rejects the import attribute (`TS2856`).
 - Under `node:ffi` a callback lives in the newest open library. That library stays open, after you close it, until its callbacks are closed.
 - Layout assumes a 64-bit target.

@@ -142,7 +142,7 @@ import { verifyZkProof } from "./prover.go" with { type: "ffi" }
 | --- | --- |
 | Non-ABI-safe type (e.g., JS function, `Map`, unboxed union) in a `foreign` signature or `@repr("C") schema` | `EK8101` |
 | `@repr("C") schema` contains recursive or dynamically-sized field without `ptr<T>`/`slice<T>` | `EK8102` |
-| Signature mismatch between `import ... with { type: "ffi" }` call site and extracted native export | `EK8103` |
+| Signature mismatch between `import ... with { type: "ffi" }` call site and extracted native export, at a call through the import or any value that holds the function; an imported name the source does not define; a default or namespace import of a native source; a source that does not build | `EK8103` |
 | `pure fn` foreign call attempts to declare typed Effect error (`! E`) without `effect fn` | `EK8104` |
 | Passing immutable `Readonly<Uint8Array>` to `mut slice<u8>` / `mut ptr<T>` parameter | `EK8105` |
 | Calling native FFI inside a capability-restricted task/workflow lacking `Capability.Ffi` | `EK5801` |

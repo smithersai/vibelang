@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -199,5 +200,106 @@ func checkFfiSourceImportBindingOrder(t *testing.T, w *Workspace, position, dept
 	}
 	if _, library := ffiEmittedLibrary(t, r.Dir, js); !strings.Contains(library, "vibe-order-marker") {
 		t.Fatalf("%q: the library main.js names is not the one built from the source", native)
+	}
+}
+
+// ffiImportForms are import clauses over a source that defines `add`,
+// declares `ghost` without defining it, and has no `missing`. bound lists
+// the names a supported clause declares; a clause with none is rejected.
+var ffiImportForms = []struct {
+	clause string
+	bound  []string
+	use    string
+}{
+	{"{ add }", []string{"add"}, "add(1, 2)"},
+	{"{ add as plus }", []string{"plus"}, "plus(1, 2)"},
+	{"{ add, add as plus }", []string{"add", "plus"}, "add(1, 2) + plus(3, 4)"},
+	{"* as math", nil, "math.add(1, 2)"},
+	{"math", nil, "math(1, 2)"},
+	{"math, { add }", nil, "add(1, 2)"},
+	{"math, * as all", nil, "all.add(1, 2)"},
+	{"{ ghost }", nil, "ghost(1)"},
+	{"{ add, ghost as spirit }", nil, "add(1, 2) + spirit(1)"},
+	{"{ missing }", nil, "missing()"},
+}
+
+var ffiImportUses = []string{
+	"export const value = %s\n",
+	"export function value() { return %s }\n",
+	"export effect function value() { return %s }\n",
+	"const table = { value: () => %s }\nexport const value = table.value\n",
+}
+
+// FuzzFfiSourceImportClause writes a native source import with a generated
+// clause (named, renamed, namespace, default, mixed, a declared but undefined
+// function, an unknown name) and a use of what it binds, in a generated
+// place. A clause the compiler accepts must leave every name it binds
+// declared in the emitted module, with nothing of the import left to
+// resolve; any other clause is EK8103. Accepting a clause and binding
+// nothing is the reported failure: the emitted call threw ReferenceError.
+func FuzzFfiSourceImportClause(f *testing.F) {
+	startShortBudget(f)
+	f.Add(uint8(3), uint8(0), uint8(0)) // import * as math: the reported case
+	f.Add(uint8(4), uint8(1), uint8(0)) // a default import
+	f.Add(uint8(0), uint8(0), uint8(1))
+	f.Add(uint8(1), uint8(2), uint8(0))
+	f.Add(uint8(2), uint8(3), uint8(1))
+	f.Add(uint8(5), uint8(0), uint8(0))
+	f.Add(uint8(6), uint8(1), uint8(1))
+	f.Add(uint8(7), uint8(0), uint8(0)) // declared, never defined
+	f.Add(uint8(8), uint8(2), uint8(1))
+	f.Add(uint8(9), uint8(0), uint8(0))
+	w := NewWorkspace(f)
+	f.Fuzz(func(t *testing.T, form, use, order uint8) {
+		checkFfiSourceImportClause(t, w, form, use, order)
+	})
+}
+
+func TestFfiSourceImportClauseSweep(t *testing.T) {
+	ffiNeedsCC(t)
+	w := NewWorkspace(t)
+	for form := range ffiImportForms {
+		for use := range ffiImportUses {
+			checkFfiSourceImportClause(t, w, uint8(form), uint8(use), uint8(form+use))
+		}
+	}
+}
+
+func checkFfiSourceImportClause(t *testing.T, w *Workspace, formIndex, useIndex, order uint8) {
+	t.Helper()
+	ffiNeedsCC(t)
+	form := ffiImportForms[int(formIndex)%len(ffiImportForms)]
+	ffiImport := "import " + form.clause + " from \"./math.c\" with { type: \"ffi\" }\n"
+	use := fmt.Sprintf(ffiImportUses[int(useIndex)%len(ffiImportUses)], form.use)
+	source := ffiImport + use
+	if order%2 == 1 {
+		source = use + ffiImport
+	}
+	r, err := w.Compile(t.Context(), Project{Files: map[string]string{
+		"main.vibe": source,
+		"math.c":    "#include <stdint.h>\nint32_t ghost(int32_t a);\nint32_t add(int32_t a, int32_t b) { return a + b; }\n",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Remove()
+	errors := r3Errors(r.Diagnostics)
+	js := r.Outputs["out/main.js"]
+	if len(form.bound) == 0 {
+		if !slices.Contains(errors, "EK8103") {
+			t.Fatalf("`import %s` binds nothing the emitted module could declare, and compiled with %v:\n%s\n%s", form.clause, errors, source, js)
+		}
+		return
+	}
+	if len(errors) != 0 {
+		t.Fatalf("`import %s`: %v\n%s", form.clause, errors, source)
+	}
+	if strings.Contains(js, "math.c") {
+		t.Fatalf("`import %s`: the emitted module still names the native source:\n%s", form.clause, js)
+	}
+	for _, name := range form.bound {
+		if !regexp.MustCompile(`const [^;]*\b` + name + ` = runtime\.\$foreign\(`).MatchString(js) {
+			t.Fatalf("`import %s`: the emitted module never declares %s:\n%s", form.clause, name, js)
+		}
 	}
 }
