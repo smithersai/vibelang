@@ -43,6 +43,10 @@ export effect function postgres(uid: UserId, pattern: string) {
     RETURNING *
   `
   exact<typeof created, { readonly id: UserId; readonly name: string }>(true)
+  // A PostgreSQL driver answers a count (bigint) and a sum (numeric) as
+  // strings; the emitted query turns them into the numbers they are typed.
+  const stats = try AppDb.sql.oneOrFail`SELECT COUNT(*) AS total, SUM(score) AS sum FROM notes`
+  exact<typeof stats, { readonly total: number; readonly sum: number | null }>(true)
 }
 
 export effect function mysql(uid: UserId) {
