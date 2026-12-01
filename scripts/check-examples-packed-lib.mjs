@@ -4,6 +4,7 @@
 // HTTP example is probed, how a starter is created and what its pins must be.
 import { spawn, spawnSync } from "node:child_process"
 import { mkdirSync, readFileSync } from "node:fs"
+import { createServer } from "node:http"
 import { join } from "node:path"
 
 export const strip = (text) => text.replace(/\x1b\[[0-9;]*m/g, "")
@@ -59,12 +60,20 @@ export function runKind({ name, scripts, expectedOutput }) {
 // production build.
 export const viteBuilt = (output) => /✓ built in|built in \d/.test(strip(output))
 
-// probeHttp runs the project's own `bun run start` with PORT=0, waits for that
-// process to log "Listening on http://…:<port>", and posts one valid and one
-// invalid user to that port. Every request is bounded by a timeout, and the
+// freePort asks the system for a port no one is listening on.
+const freePort = () => new Promise((found, failed) => {
+  const server = createServer()
+  server.on("error", failed)
+  server.listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => found(port)) })
+})
+
+// probeHttp runs the project's own `bun run start` with PORT set to a free
+// port, waits for that process to log "Listening on http://…:<port>" for that
+// port, and posts one valid and one invalid user to it. Every request is bounded by a timeout, and the
 // whole process group is killed afterwards.
 export async function probeHttp(dir, env, { startTimeout = 60_000, requestTimeout = 5_000 } = {}) {
-  const child = spawn("bun", ["run", "start"], { cwd: dir, env: { ...env, PORT: "0" }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" })
+  const wanted = await freePort()
+  const child = spawn("bun", ["run", "start"], { cwd: dir, env: { ...env, PORT: String(wanted) }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" })
   let output = ""
   let exited
   const listening = new Promise((found) => {
@@ -85,6 +94,7 @@ export async function probeHttp(dir, env, { startTimeout = 60_000, requestTimeou
   try {
     const port = await listening
     if (port === undefined) return { cell: exited ? `FAIL (start exited ${exited} before listening)` : "FAIL (never listened)", output }
+    if (port !== wanted) return { cell: `FAIL (listened on ${port}, not PORT ${wanted})`, output }
     const created = await post(port, JSON.stringify({ name: "Packed" }))
     const invalid = await post(port, "{}")
     output += `\nPOST /users on ${port} -> ${created}; invalid body -> ${invalid}\n`
