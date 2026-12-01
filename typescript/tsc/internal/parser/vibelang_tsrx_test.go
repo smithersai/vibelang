@@ -256,3 +256,28 @@ const view = (h: any, items: string[]) => @{
 		t.Fatalf("ordinary .map((s) => ...) must keep outer builder h, got:\n%s", out)
 	}
 }
+
+func TestVibeLangTsrxImportOrderDoesNotChangeLowering(t *testing.T) {
+	imp := `import { Html } from "@effect/ui/html"` + "\n"
+	fn := `function view(h) { return @{ <div/> } }` + "\n"
+	fileBefore, before := parseAndPrintVibex(t, imp+fn)
+	fileAfter, after := parseAndPrintVibex(t, fn+imp)
+	if len(fileBefore.Diagnostics()) != 0 || len(fileAfter.Diagnostics()) != 0 {
+		t.Fatalf("unexpected diagnostics: %v / %v", fileBefore.Diagnostics(), fileAfter.Diagnostics())
+	}
+	if !strings.Contains(compactPrint(before), `h.div`) {
+		t.Fatalf("import-first module must use the builder:\n%s", before)
+	}
+	bodyOf := func(out string) string {
+		var kept []string
+		for _, line := range strings.Split(out, "\n") {
+			if !strings.HasPrefix(line, "import ") {
+				kept = append(kept, line)
+			}
+		}
+		return compactPrint(strings.Join(kept, "\n"))
+	}
+	if bodyOf(before) != bodyOf(after) {
+		t.Fatalf("import order changed TSRX lowering:\nimport first:\n%s\nimport last:\n%s", before, after)
+	}
+}

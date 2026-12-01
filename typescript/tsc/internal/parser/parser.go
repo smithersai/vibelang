@@ -165,6 +165,9 @@ type Parser struct {
 
 	// VIP-76 TSRX Typed JSX state (vibelang_tsrx.go).
 	vibelangEffectUiImport bool
+	// vibelangTsrxUndecided records that a TSRX block chose no builder only
+	// because no @effect/ui import had been parsed yet (see reparseForTsrxImport).
+	vibelangTsrxUndecided bool
 	vibelangTsrxParam      string
 	vibelangTsrxBuilder    *ast.Node
 	vibelangTsrxDepth      int
@@ -223,7 +226,11 @@ func ParseSourceFile(opts ast.SourceFileParseOptions, sourceText string, scriptK
 	if p.scriptKind == core.ScriptKindJSON {
 		return p.parseJSONText()
 	}
-	return p.parseSourceFileWorker()
+	file := p.parseSourceFileWorker()
+	if p.vibelangTsrxUndecided && p.vibelangEffectUiImport {
+		return p.reparseForTsrxImport(opts, sourceText, scriptKind)
+	}
+	return file
 }
 
 func (p *Parser) initializeClosures() {

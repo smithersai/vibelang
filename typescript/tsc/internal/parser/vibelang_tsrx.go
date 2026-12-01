@@ -275,10 +275,24 @@ func (p *Parser) resolveTsrxBuilder(explicit *ast.Expression, atRange core.TextR
 	if p.vibelangTsrxBuilder != nil {
 		return p.vibelangTsrxBuilder, nil
 	}
-	if p.vibelangEffectUiImport && (p.vibelangTsrxParam == "h" || p.vibelangTsrxParam == "s") {
-		return p.mIdent(p.vibelangTsrxParam, atRange), nil
+	if p.vibelangTsrxParam == "h" || p.vibelangTsrxParam == "s" {
+		if p.vibelangEffectUiImport {
+			return p.mIdent(p.vibelangTsrxParam, atRange), nil
+		}
+		p.vibelangTsrxUndecided = true
 	}
 	return nil, nil
+}
+
+// reparseForTsrxImport parses the file again with the @effect/ui import known
+// from the start. Builder eligibility is a property of the whole module, so a
+// TSRX block that precedes the import must lower exactly as one that follows it.
+func (p *Parser) reparseForTsrxImport(opts ast.SourceFileParseOptions, sourceText string, scriptKind core.ScriptKind) *ast.SourceFile {
+	*p = Parser{scanner: p.scanner, setParentFromContext: p.setParentFromContext}
+	p.initializeState(opts, sourceText, scriptKind)
+	p.vibelangEffectUiImport = true
+	p.nextToken()
+	return p.parseSourceFileWorker()
 }
 
 // hoistTsrxBuilderExpr binds a complex `@(ctx.h){ ... }` builder expression once.
