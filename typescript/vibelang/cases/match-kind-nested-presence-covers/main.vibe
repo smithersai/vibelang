@@ -1,0 +1,24 @@
+// expect-result: ["s",1,"b","deep",0]
+// Chapter 004 (Exhaustiveness): under a discriminant other than _tag, a
+// nested object pattern that tests no value covers its case when every
+// member of the property's type requires each key it names. Each match here
+// has no default arm and compiles without EK4701.
+type Wide = { readonly kind: "A"; readonly inner: { readonly x: string } | { readonly x: number } } | { readonly kind: "B" }
+const wide = (t: Wide) => match (t) {
+  when { kind: "A", inner: { let x } }: x;
+  when { kind: "B" }: "b";
+}
+
+// The union sits one property further in.
+type Deep = { readonly kind: "A"; readonly a: { readonly inner: { readonly x: string } | { readonly x: number } } } | { readonly kind: "B" }
+const deep = (t: Deep) => match (t) {
+  when { kind: "B" }: 0;
+  when { kind: "A", a: { inner: { let x } } }: x;
+}
+
+export effect function main() {
+  return [
+    wide({ kind: "A", inner: { x: "s" } }), wide({ kind: "A", inner: { x: 1 } }), wide({ kind: "B" }),
+    deep({ kind: "A", a: { inner: { x: "deep" } } }), deep({ kind: "B" }),
+  ]
+}

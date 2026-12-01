@@ -31,6 +31,18 @@ func TestMatchNestedPresencePatternCoverage(t *testing.T) {
 		{"nested-length-object", `type T={readonly _tag:"A";readonly a:{readonly b:{readonly length:number}}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",a:{b:{length}}}:1;when {_tag:"B"}:0;}`, true},
 		{"ten-levels", `type T={readonly _tag:"A";readonly a:{readonly b:{readonly c:{readonly d:{readonly e:{readonly f:{readonly g:{readonly h:{readonly i:{readonly j:{readonly k:number}}}}}}}}}}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",a:{b:{c:{d:{e:{f:{g:{h:{i:{j:{let k}}}}}}}}}}}:k;when {_tag:"B"}:0;}`, false},
 		{"nested-literal", `type T={readonly _tag:"A";readonly a:{readonly b:{readonly c:1|2}}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",a:{b:{c:1}}}:1;when {_tag:"B"}:0;}`, true},
+		// A discriminant other than _tag reads the same rule (literalArmCovers).
+		{"kind-binding", `type T={readonly kind:"A";readonly inner:{readonly x:string}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{let x}}:x;when {kind:"B"}:"b";}`, false},
+		{"kind-union-property", `type T={readonly kind:"A";readonly inner:{readonly x:string}|{readonly x:number}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{let x}}:x;when {kind:"B"}:0;}`, false},
+		{"kind-nested-union-property", `type T={readonly kind:"A";readonly a:{readonly inner:{readonly x:string}|{readonly x:number}}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",a:{inner:{let x}}}:x;when {kind:"B"}:0;}`, false},
+		{"kind-union-missing-key", `type T={readonly kind:"A";readonly inner:{readonly x:string}|{readonly y:number}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{x}}:1;when {kind:"B"}:0;}`, true},
+		{"kind-union-nullable", `type T={readonly kind:"A";readonly inner:{readonly x:string}|{readonly x:number}|null}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{let x}}:1;when {kind:"B"}:0;}`, true},
+		{"kind-union-literal", `type T={readonly kind:"A";readonly inner:{readonly x:string}|{readonly x:number}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{x:1}}:1;when {kind:"B"}:0;}`, true},
+		{"kind-length-object", `type T={readonly kind:"A";readonly inner:{readonly length:number}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{length}}:1;when {kind:"B"}:0;}`, true},
+		{"kind-empty-object", `type T={readonly kind:"A";readonly inner:{}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{}}:1;when {kind:"B"}:0;}`, true},
+		{"kind-method-object", `type T={readonly kind:"A";readonly inner:{toString():string}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{toString}}:1;when {kind:"B"}:0;}`, true},
+		{"kind-nested-length-object", `type T={readonly kind:"A";readonly a:{readonly b:{readonly length:number}}}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",a:{b:{length}}}:1;when {kind:"B"}:0;}`, true},
+		{"kind-union-length-member", `type T={readonly kind:"A";readonly inner:{readonly length:number}|ReadonlyArray<number>}|{readonly kind:"B"};export const f=(t:T)=>match(t){when {kind:"A",inner:{length}}:1;when {kind:"B"}:0;}`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p, f, _, _ := editorProgram(t, tc.source)
