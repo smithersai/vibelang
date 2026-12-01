@@ -149,6 +149,7 @@ int main(void) {
 
 func runLayoutProbeZig(t *testing.T, dir string) string {
 	t.Helper()
+	ffiProbeToolchain(t, "zig")
 	src := `const std = @import("std");
 const ImageHeader = extern struct { width: u32, height: u32, channels: u8 };
 const Packet = extern struct { flag: bool, seq: u32, kind: u8, timestamp: u64, score: f32, weight: f64 };
@@ -177,6 +178,7 @@ pub fn main() void {
 
 func runLayoutProbeRust(t *testing.T, dir string) string {
 	t.Helper()
+	ffiProbeToolchain(t, "rustc")
 	src := `use std::mem::{align_of, offset_of, size_of};
 #[repr(C)] struct ImageHeader { width: u32, height: u32, channels: u8 }
 #[repr(C)] struct Packet { flag: bool, seq: u32, kind: u8, timestamp: u64, score: f32, weight: f64 }
@@ -267,5 +269,14 @@ func TestFfiMultiLangExtractorsAndCompilerCache(t *testing.T) {
 	art2, err := CompileFfiSource(cSrc, cache)
 	if err != nil || art1 != art2 {
 		t.Fatalf("expected deterministic cache hit: %s vs %s err=%v", art1, art2, err)
+	}
+}
+
+// ffiProbeToolchain skips a differential probe whose compiler is not
+// installed, unless VIBELANG_FFI_REQUIRE_TOOLCHAINS=1 demands every probe.
+func ffiProbeToolchain(t *testing.T, tool string) {
+	t.Helper()
+	if _, err := exec.LookPath(tool); err != nil && os.Getenv("VIBELANG_FFI_REQUIRE_TOOLCHAINS") != "1" {
+		t.Skipf("%s is not installed; set VIBELANG_FFI_REQUIRE_TOOLCHAINS=1 to require it", tool)
 	}
 }

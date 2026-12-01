@@ -14,6 +14,8 @@ func TestFfiStructLayoutThirtyTwoBitTargets(t *testing.T) {
 		{"i386-linux-gnu", 4, 12, 4},
 		{"i686-unknown-linux-gnu", 4, 12, 4},
 		{"i686-pc-windows-msvc", 8, 16, 8},
+		{"i686-w64-mingw32", 8, 16, 8},
+		{"i686-pc-win32", 8, 16, 8},
 		{"armv7-unknown-linux-gnueabihf", 8, 16, 8},
 		{"wasm32-unknown-unknown", 8, 16, 8},
 	}

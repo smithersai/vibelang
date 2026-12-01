@@ -43,6 +43,7 @@ export interface StructLayout<F extends StructFieldsSpec = StructFieldsSpec> {
   readonly offsets: { readonly [K in keyof F]: number }
   readonly fields: ReadonlyArray<FieldLayout>
   readonly pointerSize: 4 | 8
+  readonly wideScalarAlign: 4 | 8
 }
 
 export type StructFieldTsType<S extends StructFieldSpec> =
@@ -126,6 +127,33 @@ export const primitiveSizeAlign = (
 }
 
 /**
+ * The alignment of `i64`, `u64` and `f64` inside a struct is the one layout
+ * fact that pointer width does not decide: i386 System V uses 4, while 32-bit
+ * Windows and 32-bit ARM use 8. A 4-byte-pointer layout therefore has to name
+ * it; guessing would read the wrong bytes on one of those targets.
+ */
+const resolveWideScalarAlign = (pointerSize: 4 | 8, wideScalarAlign: 4 | 8 | undefined): 4 | 8 => {
+  if (pointerSize === 8) {
+    if (wideScalarAlign === 4) {
+      throw new RangeError("FFI struct layout: no supported 64-bit ABI aligns 8-byte scalars to 4")
+    }
+    return 8
+  }
+  if (wideScalarAlign === undefined) {
+    throw new RangeError(
+      "FFI struct layout: pointerSize 4 needs wideScalarAlign (4 for i386 System V, 8 for 32-bit Windows and ARM)"
+    )
+  }
+  return wideScalarAlign
+}
+
+const capScalarAlign = (
+  entry: { readonly size: number; readonly align: number },
+  wide: 4 | 8
+): { readonly size: number; readonly align: number } =>
+  entry.align > wide ? { size: entry.size, align: wide } : entry
+
+/**
  * Compute exact C11 / Rust #[repr(C)] / Zig extern struct layout.
  * Guarantees:
  * - Every field offset is aligned to its field alignment (`offset % field.align === 0`)
@@ -134,8 +162,10 @@ export const primitiveSizeAlign = (
  */
 export const computeStructLayout = <F extends StructFieldsSpec>(
   spec: F,
-  pointerSize: 4 | 8 = 8
+  pointerSize: 4 | 8 = 8,
+  wideScalarAlign?: 4 | 8
 ): StructLayout<F> => {
+  const wide = resolveWideScalarAlign(pointerSize, wideScalarAlign)
   let cursor = 0
   let maxAlign = 1
   const fields: Array<FieldLayout> = []
@@ -144,7 +174,7 @@ export const computeStructLayout = <F extends StructFieldsSpec>(
   for (const [name, fieldSpec] of Object.entries(spec)) {
     const { size, align } = isStructCodec(fieldSpec)
       ? { size: fieldSpec.size, align: fieldSpec.align }
-      : primitiveSizeAlign(fieldSpec, pointerSize)
+      : capScalarAlign(primitiveSizeAlign(fieldSpec, pointerSize), wide)
     const offset = alignUp(cursor, align)
     offsets[name] = offset
     fields.push({ name, spec: fieldSpec, offset, size, align })
@@ -158,7 +188,8 @@ export const computeStructLayout = <F extends StructFieldsSpec>(
     align: maxAlign,
     offsets: offsets as { readonly [K in keyof F]: number },
     fields,
-    pointerSize
+    pointerSize,
+    wideScalarAlign: wide
   }
 }
 
@@ -257,11 +288,11 @@ const writeField = (dv: DataView, field: FieldLayout, value: unknown, pointerSiz
 /** Create a zero-copy C-layout struct codec (`FFI.struct`). */
 export const createStructCodec = <const F extends StructFieldsSpec>(
   spec: F,
-  options?: { readonly pointerSize?: 4 | 8; readonly littleEndian?: boolean }
+  options?: { readonly pointerSize?: 4 | 8; readonly wideScalarAlign?: 4 | 8; readonly littleEndian?: boolean }
 ): StructCodec<F> => {
   const pointerSize = options?.pointerSize ?? 8
   const littleEndian = options?.littleEndian ?? true
-  const layout = computeStructLayout(spec, pointerSize)
+  const layout = computeStructLayout(spec, pointerSize, options?.wideScalarAlign)
   const fieldByName = new Map<string, FieldLayout>(layout.fields.map((f) => [f.name, f]))
 
   const view = (buf: Uint8Array | ArrayBuffer, byteOffset = 0): StructView<F> => {
