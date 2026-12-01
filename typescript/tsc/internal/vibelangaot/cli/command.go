@@ -210,6 +210,9 @@ func buildBun(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.P
 	}
 	workerBase := strings.TrimSuffix(filepath.Base(mainTSPath), ".ts") + ".worker.ts"
 	emitted := bunemit.Emit(prog, bunemit.Options{Threads: opts.Threads, WorkerBaseName: workerBase})
+	if err := refuseSourceOverwrite(prog, outPath, workerPath(mainTSPath, workerBase, emitted.WorkerTS)); err != nil {
+		return err
+	}
 	if err := reportDiagnostics(stderr, aotcheck.CheckGenerated(prog, emitted.MainTS, emitted.WorkerTS)); err != nil {
 		return err
 	}
@@ -237,6 +240,9 @@ func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangao
 		} else {
 			outPath = base + "-native"
 		}
+	}
+	if err := refuseSourceOverwrite(prog, outPath); err != nil {
+		return err
 	}
 	// The native backend lowers a subset of what the Bun backend lowers, so a
 	// program the Bun checks reject is rejected here too.

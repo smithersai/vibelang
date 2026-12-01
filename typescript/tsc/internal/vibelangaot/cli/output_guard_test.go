@@ -1,0 +1,142 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+const guardSource = "effect function main(): void {\n  console.log(\"hi\")\n}\nrunPromise(main())\n"
+
+// writeGuardEntry writes a lowerable program and returns its path.
+func writeGuardEntry(t *testing.T) string {
+	t.Helper()
+	entry := filepath.Join(t.TempDir(), "main.vibe")
+	if err := os.WriteFile(entry, []byte(guardSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return entry
+}
+
+// assertSourceIntact checks that the entry still holds its source.
+func assertSourceIntact(t *testing.T, entry string) {
+	t.Helper()
+	raw, err := os.ReadFile(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != guardSource {
+		t.Fatalf("vibelang aot overwrote its input %s with:\n%s", entry, raw)
+	}
+}
+
+// TestOutputNeverOverwritesASource checks that every target and mode refuses
+// an output path naming a loaded source, directly, through a symlink or
+// through a hard link, and leaves the source untouched.
+func TestOutputNeverOverwritesASource(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
+	cases := []struct {
+		name   string
+		opts   Options
+		linkFn func(src, dst string) error
+	}{
+		{name: "bun emit-only", opts: Options{Target: "bun", EmitOnly: true}},
+		{name: "bun emit-only symlink", opts: Options{Target: "bun", EmitOnly: true}, linkFn: os.Symlink},
+		{name: "bun emit-only hard link", opts: Options{Target: "bun", EmitOnly: true}, linkFn: os.Link},
+		{name: "native emit-only", opts: Options{Target: "native", EmitOnly: true, PreviewNative: true}},
+		{name: "native emit-only symlink", opts: Options{Target: "native", EmitOnly: true, PreviewNative: true}, linkFn: os.Symlink},
+		{name: "bun executable", opts: Options{Target: "bun", BunBin: "/nonexistent/bun"}},
+		{name: "native executable", opts: Options{Target: "native", PreviewNative: true}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entry := writeGuardEntry(t)
+			out := entry
+			if tc.linkFn != nil {
+				out = filepath.Join(t.TempDir(), "out.ts")
+				if err := tc.linkFn(entry, out); err != nil {
+					t.Fatal(err)
+				}
+			}
+			opts := tc.opts
+			opts.EntryFile, opts.OutFile, opts.Threads = entry, out, 1
+			var stdout, stderr bytes.Buffer
+			err := runAOT(context.Background(), &stdout, &stderr, opts)
+			if err == nil || !strings.Contains(err.Error(), "would overwrite the source") {
+				t.Fatalf("expected an overwrite refusal, got %v\nstderr: %s", err, stderr.String())
+			}
+			assertSourceIntact(t, entry)
+		})
+	}
+}
+
+// TestEmitOnlyWorkerNeverOverwritesASource checks the Worker module path of
+// a multi-core program, which is derived from -o, against the sources too.
+func TestEmitOnlyWorkerNeverOverwritesASource(t *testing.T) {
+	src, err := os.ReadFile("../../../../../experiments/bench/aot/bench_suite.vibe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	entry := filepath.Join(dir, "main.vibe")
+	helper := filepath.Join(dir, "x.worker.ts")
+	helperSrc := []byte("export const k = 1\n")
+	src = append([]byte("import { k } from \"./x.worker.ts\"\n"), src...)
+	if err := os.WriteFile(entry, src, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(helper, helperSrc, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	err = runAOT(context.Background(), &stdout, &stderr, Options{EntryFile: entry, Target: "bun", EmitOnly: true, OutFile: filepath.Join(dir, "x.ts"), Threads: 4})
+	if err == nil || !strings.Contains(err.Error(), "would overwrite the source") {
+		t.Fatalf("expected an overwrite refusal for the Worker module, got %v\nstderr: %s", err, stderr.String())
+	}
+	if raw, _ := os.ReadFile(helper); !bytes.Equal(raw, helperSrc) {
+		t.Fatal("the Worker module overwrote an imported source")
+	}
+}
+
+// TestCompileScriptIsNotMistakenForBunAOT checks that a project script named
+// compile, which a released Bun runs for `bun compile --help`, does not make
+// vibelang aot take the Bun AOT branch.
+func TestCompileScriptIsNotMistakenForBunAOT(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake Bun is a POSIX shell script")
+	}
+	dir := t.TempDir()
+	log := filepath.Join(dir, "calls.log")
+	bin := filepath.Join(dir, "bun")
+	script := `#!/bin/sh
+echo "$*" >> '` + log + `'
+if [ "$1" = "compile" ]; then echo '$ tsc'; exit 0; fi
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--outfile" ]; then shift; : > "$1"; fi
+  shift
+done
+`
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	entry := writeGuardEntry(t)
+	out := filepath.Join(t.TempDir(), "app")
+	var stdout, stderr bytes.Buffer
+	if err := runAOT(context.Background(), &stdout, &stderr, Options{EntryFile: entry, Target: "bun", OutFile: out, BunBin: bin, Threads: 1, Trim: true}); err != nil {
+		t.Fatalf("runAOT: %v\nstderr: %s", err, stderr.String())
+	}
+	raw, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	if len(calls) != 2 || calls[0] != "compile --help" || !strings.HasPrefix(calls[1], "build --compile ") {
+		t.Fatalf("expected one probe then `bun build --compile`, got:\n%s", raw)
+	}
+}
