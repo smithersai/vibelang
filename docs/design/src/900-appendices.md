@@ -1080,7 +1080,7 @@ ProofBlock = "proof" [no LineTerminator here] Block
 This implementation census records each parser or lowering hook and its specification authority. It does not admit syntax: the productions and prose above remain the independent grammar oracle. A `pending` row has no authority; `support` and `recovery` rows do not add language forms.
 
 <details>
-<summary>Parser and lowering hooks (1503 records)</summary>
+<summary>Parser and lowering hooks (1504 records)</summary>
 
 | Hook | Form | Authority | Status | Reason |
 | --- | --- | --- | --- | --- |
@@ -2357,6 +2357,7 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_schema_brand_where.go:Parser.parseSchemaLeadingDotBound ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering |
 | ` parser/vibelang_schema_brand_where.go:Parser.parseVibeLangTypeAliasType ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): diagnose misplaced brand/where on type aliases (EK7701) |
 | ` parser/vibelang_schema_brand_where.go:Parser.parseVibeLangNonSchemaFieldTypeAnnotation ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): diagnose misplaced brand/where on non-schema fields (EK7701) |
+| ` parser/vibelang_schema_brand_where.go:Parser.parseVibeLangClassFieldTypeAnnotation ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): diagnose misplaced brand/where on class fields (EK7701) |
 | ` vibelang/schema_brand_where.go:filterImpureWhereDiagnostics ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): suppress secondary errors covered by EK7705 |
 | ` vibelang/schema_brand_where.go:impureWhereFilterSpans ` | ` admission:schema-brand-where ` | ` - ` | ` pending ` | VIP-77 (accepted 2026-11-30; specification admission pending): find refined schema spans covering EK7705 |
 | ` parser/vibelang_sql.go:Parser.isStartOfVibeLangSchemaDatabase ` | ` admission:typesafe-sql ` | ` - ` | ` pending ` | VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering |
