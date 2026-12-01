@@ -11,13 +11,24 @@
 //   node docs/tools/docs-freshness.mjs --acknowledge <area> --note <file.md>
 //   node docs/tools/docs-freshness.mjs --acknowledge <area> --exempt "<reason>"
 import { createHash } from "node:crypto"
+import { parseChange } from "./release-changes.mjs"
 
 export const ledgerPath = "docs/tools/release-note-ledger.json"
 const changesDir = "docs/user/changes"
 const notesPath = "docs/user/src/setup/release-notes.md"
 
-const compilerDirectories = ["vibelang", "vibelangestree", "vibelangfmt", "vibelangmapper", "vibelangprotocol", "vibelangwasm"]
-  .map(name => "typescript/tsc/internal/" + name).concat(["typescript/tsc/cmd/tsc"])
+// The compiler ships every non-test source of the Go module, as the native
+// build's file group in typescript/tsc/PACKAGE.ts lists them: a change to
+// configuration parsing (internal/tsoptions) or the checker is as visible as
+// one in internal/vibelang. The fuzz oracle and the mapper's form decision
+// snapshots are excluded there too; PACKAGE.ts is the build file itself.
+const compilerSources = [
+  "typescript/tsc",
+  "!typescript/tsc/internal/vibelangfuzz/",
+  "!typescript/tsc/internal/vibelangmapper/forms_decisions.txt",
+  "!typescript/tsc/internal/vibelangmapper/forms_decisions_approved.txt",
+  "!typescript/tsc/PACKAGE.ts"
+]
 
 // Tests and fixtures do not ship, and build output (ignored by .gitignore:
 // dist/, the compiler's native/ binaries, its dprint plugin, packed
@@ -29,7 +40,7 @@ const shipped = path => !/(?:_test\.go|\.test\.[cm]?[jt]sx?|\.spec\.[cm]?[jt]sx?
 
 /** Each shipped area: the compiler, every public package and each starter template. */
 export function areas(ctx) {
-  const result = { compiler: compilerDirectories }
+  const result = { compiler: compilerSources }
   for (const path of ctx.list("packages", "package.json").filter(path => /^packages\/[^/]+\/package\.json$/.test(path))) {
     const manifest = JSON.parse(ctx.read(path))
     if (!manifest.private) result["package:" + manifest.name] = [path.slice(0, -"/package.json".length)]
@@ -41,13 +52,16 @@ export function areas(ctx) {
 }
 
 /**
- * The digest of an area's shipped files. The release version is replaced by a
+ * The digest of an area's shipped files: those under each listed directory
+ * except paths starting with a `!`-prefixed entry. The release version is replaced by a
  * placeholder, so the version bump of a release is not itself a change.
  */
-export function digest(ctx, directories, version) {
+export function digest(ctx, sources, version) {
   const hash = createHash("sha256")
   const release = new RegExp(`(?<![\\d.])${version.replaceAll(".", "\\.")}(?![\\d.])`, "g")
-  for (const path of directories.flatMap(directory => ctx.list(directory, "")).filter(shipped).sort()) {
+  const excluded = sources.filter(source => source.startsWith("!")).map(source => source.slice(1))
+  const files = sources.filter(source => !source.startsWith("!")).flatMap(directory => ctx.list(directory, ""))
+  for (const path of files.filter(path => shipped(path) && !excluded.some(prefix => path.startsWith(prefix))).sort()) {
     hash.update(path + "\n").update(ctx.read(path).replace(release, "<version>")).update("\n")
   }
   return hash.digest("hex").slice(0, 16)
@@ -55,8 +69,24 @@ export function digest(ctx, directories, version) {
 
 const quoteOf = text => text.trim().replace(/\s+/g, " ").slice(0, 60)
 
-/** A recorded note still covers the change while its file is pending or its text is in the release notes. */
-const noteStands = (ctx, note, published) => ctx.exists(`${changesDir}/${note.file}`) || published.includes(note.quote)
+/** Why `file` is not a pending release note, or undefined when it is one: a nonempty entry parseChange accepts. */
+function pendingNoteProblem(ctx, file) {
+  const path = `${changesDir}/${file}`
+  if (typeof file !== "string" || !ctx.exists(path)) return `${path} does not exist; write the note first`
+  try {
+    parseChange(file, ctx.read(path))
+  } catch (error) {
+    return error.message
+  }
+  return undefined
+}
+
+/**
+ * A recorded note still covers the change while it is a valid pending note,
+ * or once a release has folded its nonempty text into the release notes.
+ */
+const noteStands = (ctx, note, published) => pendingNoteProblem(ctx, note.file) === undefined ||
+  (!ctx.exists(`${changesDir}/${note.file}`) && typeof note.quote === "string" && note.quote.trim() !== "" && published.includes(note.quote))
 
 export function checkLanded(ctx, version) {
   const ledger = JSON.parse(ctx.read(ledgerPath))
@@ -70,24 +100,36 @@ export function checkLanded(ctx, version) {
     if (entry.digest !== digest(ctx, directories, version)) { problems.push(`${area} changed since its last release note or exemption; ${how}`); continue }
     const notes = entry.notes ?? []
     if (notes.length === 0 && !(entry.exempt ?? "").trim()) problems.push(`${ledgerPath}: ${area} names neither a note nor an exemption reason`)
-    for (const note of notes) if (!noteStands(ctx, note, published)) problems.push(`${ledgerPath}: ${area} cites ${changesDir}/${note.file}, which is neither pending nor in ${notesPath}`)
+    for (const note of notes) if (!noteStands(ctx, note, published)) problems.push(`${ledgerPath}: ${area} cites ${changesDir}/${note.file}, which is neither pending nor in ${notesPath} (it is not a nonempty pending note: ${pendingNoteProblem(ctx, note.file)})`)
   }
   for (const area of Object.keys(ledger.areas ?? {})) if (!current[area]) problems.push(`${ledgerPath}: ${area} is no longer a shipped area; remove it`)
   return problems
 }
 
-/** The ledger with one area acknowledged by a pending note or an exemption. */
+/**
+ * The ledger with one area acknowledged by a pending note or an exemption. The
+ * area's earlier notes stay until a release folds them, so acknowledging a
+ * later change never discards coverage for an earlier one.
+ */
 export function acknowledge(ctx, version, area, { note, exempt }) {
   const directories = areas(ctx)[area]
   if (!directories) throw new Error(`unknown area ${area}; areas: ${Object.keys(areas(ctx)).join(", ")}`)
   if (!note === !exempt) throw new Error("pass exactly one of --note <file.md> or --exempt \"<reason>\"")
   const ledger = JSON.parse(ctx.read(ledgerPath))
+  const published = ctx.read(notesPath).replace(/\s+/g, " ")
+  const previous = ledger.areas?.[area] ?? {}
+  // A note a release has folded (its file gone, its text published) is done.
+  const outstanding = (previous.notes ?? []).filter(old => old.file !== note && !(noteStands(ctx, old, published) && !ctx.exists(`${changesDir}/${old.file}`)))
   const entry = { digest: digest(ctx, directories, version) }
   if (note) {
-    const path = `${changesDir}/${note}`
-    if (!ctx.exists(path)) throw new Error(`${path} does not exist; write the note first`)
-    entry.notes = [{ file: note, quote: quoteOf(ctx.read(path)) }]
-  } else entry.exempt = exempt.trim()
+    const problem = pendingNoteProblem(ctx, note)
+    if (problem) throw new Error(problem)
+    entry.notes = [...outstanding, { file: note, quote: quoteOf(ctx.read(`${changesDir}/${note}`)) }]
+  } else {
+    if (!exempt.trim()) throw new Error("--exempt needs a reason")
+    if (outstanding.length) entry.notes = outstanding
+    entry.exempt = exempt.trim()
+  }
   const next = { ...ledger, areas: { ...ledger.areas, [area]: entry } }
   next.areas = Object.fromEntries(Object.entries(next.areas).sort(([left], [right]) => left < right ? -1 : 1))
   return JSON.stringify(next, null, 2) + "\n"
