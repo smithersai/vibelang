@@ -60,6 +60,9 @@ type sqlAnalyzer struct {
 	holeLocs  []core.TextRange
 	ctes      map[string]*sqlTableSchema
 	diags     []sqlDiag
+	// opaque counts inferred subexpressions whose type is any or unknown: a
+	// function or cast the analyzer does not model.
+	opaque int
 }
 
 func analyzeSqlQuery(c *checker.Checker, db *sqlDbSchema, q *sqlQuery, parseDiags []sqlDiag, holeTypes []*checker.Type, holeLocs []core.TextRange) *sqlAnalysisResult {

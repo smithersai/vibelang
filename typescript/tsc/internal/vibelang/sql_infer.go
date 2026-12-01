@@ -12,7 +12,7 @@ import (
 // VIP-80 SQL expression type inference, column resolution, and parameter
 // assignability checks.
 
-func (a *sqlAnalyzer) inferExpr(scope *sqlScope, expr *sqlExpr, expected *checker.Type) *checker.Type {
+func (a *sqlAnalyzer) inferExprKind(scope *sqlScope, expr *sqlExpr, expected *checker.Type) *checker.Type {
 	if expr == nil {
 		return nil
 	}
@@ -52,8 +52,7 @@ func (a *sqlAnalyzer) inferExpr(scope *sqlScope, expr *sqlExpr, expected *checke
 		if expr.pgCast && a.db.dialect != "postgres" {
 			a.addDiag(8008, expr.opLoc, ":: type cast", a.db.dialect)
 		}
-		a.inferExpr(scope, expr.left, nil)
-		return a.sqlCastType(expr.typeName)
+		return a.nullPropagating(a.sqlCastType(expr.typeName), a.inferExpr(scope, expr.left, nil))
 	case sqlExprCase:
 		return a.inferCaseExpr(scope, expr)
 	default:

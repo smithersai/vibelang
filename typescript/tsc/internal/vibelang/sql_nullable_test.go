@@ -2,6 +2,7 @@ package vibelang
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -115,5 +116,96 @@ func TestVibeLangSqlPostgresConditionsMustBeBoolean(t *testing.T) {
 	}
 	if codes := vip80BodyCodes(t, "const r = try LiteDb.sql`SELECT label FROM orders WHERE id`"); len(codes) != 0 {
 		t.Errorf("sqlite accepts a numeric condition, got %v", codes)
+	}
+}
+
+// A cast returns NULL for a NULL operand, so it keeps the operand's nullability.
+func TestVibeLangSqlCastKeepsNullability(t *testing.T) {
+	for _, projection := range []string{"discount::integer + 1", "discount::integer", "CAST(discount AS integer) * 2", "(discount + 1)::numeric"} {
+		query := "const rows = try ShopDb.sql`SELECT " + projection + " AS total FROM orders`\n"
+		if codes := vip80BodyCodes(t, query+"const v: number = rows[0]!.total"); !slices.Contains(codes, 2322) {
+			t.Errorf("%s: expected TS2322 reading a nullable cast as number, got %v", projection, codes)
+		}
+		if codes := vip80BodyCodes(t, query+"const v: number | null = rows[0]!.total"); len(codes) != 0 {
+			t.Errorf("%s: expected the nullable read to check, got %v", projection, codes)
+		}
+	}
+	if codes := vip80BodyCodes(t, "const rows = try ShopDb.sql`SELECT id::integer + 1 AS total FROM orders`\nconst v: number = rows[0]!.total"); len(codes) != 0 {
+		t.Errorf("a cast of a non-null column stays non-null, got %v", codes)
+	}
+}
+
+// A directly interpolated predicate may be a nullable boolean, and NOT of it
+// keeps that nullability.
+func TestVibeLangSqlNullableBooleanHolePredicate(t *testing.T) {
+	compile := func(params, body string) []int32 {
+		codes, _ := vip80ErrorCodes(t, vip80NullablePreamble+"export effect function f("+params+") {\n"+body+"\nreturn 1\n}\n")
+		return codes
+	}
+	if codes := compile("flag: boolean | null", "const r = try ShopDb.sql`SELECT label FROM orders WHERE ${flag}`"); len(codes) != 0 {
+		t.Errorf("WHERE ${boolean | null}: expected no errors, got %v", codes)
+	}
+	if codes := compile("flag: boolean", "const r = try ShopDb.sql`SELECT label FROM orders WHERE ${flag}`"); len(codes) != 0 {
+		t.Errorf("WHERE ${boolean}: expected no errors, got %v", codes)
+	}
+	if codes := compile("flag: string", "const r = try ShopDb.sql`SELECT label FROM orders WHERE ${flag}`"); !slices.Contains(codes, 8006) {
+		t.Errorf("WHERE ${string}: expected EK8006, got %v", codes)
+	}
+	not := "const rows = try ShopDb.sql`SELECT NOT ${flag} AS n FROM orders`\n"
+	if codes := compile("flag: boolean | null", not+"const v: boolean = rows[0]!.n"); !slices.Contains(codes, 2322) {
+		t.Errorf("NOT ${boolean | null} read as boolean: expected TS2322, got %v", codes)
+	}
+	if codes := compile("flag: boolean | null", not+"const v: boolean | null = rows[0]!.n"); len(codes) != 0 {
+		t.Errorf("NOT ${boolean | null} read as boolean | null: expected no errors, got %v", codes)
+	}
+	if codes := compile("flag: boolean", not+"const v: boolean = rows[0]!.n"); len(codes) != 0 {
+		t.Errorf("NOT ${boolean} read as boolean: expected no errors, got %v", codes)
+	}
+}
+
+// A function or cast the analyzer does not model has an unknown type; an
+// assignment built on one is left to the database instead of being rejected.
+func TestVibeLangSqlUnmodelledValuesAreNotRejected(t *testing.T) {
+	good := []string{
+		"UPDATE orders SET label = REPLACE(label, 'a', 'b')",
+		"UPDATE orders SET label = now()",
+		"UPDATE orders SET label = '2024-01-01'::date",
+		"UPDATE orders SET id = ABS(id) + 1",
+		"INSERT INTO orders (id, label, paid, discount, note) VALUES (ABS(1) + 1, REPLACE('a', 'a', 'b'), true, NULL, NULL)",
+	}
+	for _, q := range good {
+		if codes := vip80BodyCodes(t, "const r = try ShopDb.sql`"+q+"`"); len(codes) != 0 {
+			t.Errorf("%s: expected no errors, got %v", q, codes)
+		}
+	}
+	if codes := vip80BodyCodes(t, "const r = try ShopDb.sql`UPDATE orders SET id = discount + 1`"); !slices.Contains(codes, 8007) {
+		t.Errorf("a modelled nullable value is still rejected, got %v", codes)
+	}
+}
+
+// An optional boolean column reads as boolean | undefined and is still a
+// valid PostgreSQL condition.
+func TestVibeLangSqlOptionalBooleanColumnCondition(t *testing.T) {
+	src := `
+export schema Flagged {
+  readonly id: number
+  readonly active?: boolean
+  readonly title?: string
+}
+export schema database FlagDb (dialect: "postgres") {
+  table flagged: Flagged {
+    primary key (id)
+  }
+}
+export effect function f() {
+  const r = try FlagDb.sql` + "`SELECT id FROM flagged WHERE %s`" + `
+  return 1
+}
+`
+	if codes, _ := vip80ErrorCodes(t, strings.Replace(src, "%s", "active", 1)); len(codes) != 0 {
+		t.Errorf("WHERE optional boolean: expected no errors, got %v", codes)
+	}
+	if codes, _ := vip80ErrorCodes(t, strings.Replace(src, "%s", "title", 1)); !slices.Contains(codes, 8008) {
+		t.Errorf("WHERE optional string: expected EK8008, got %v", codes)
 	}
 }

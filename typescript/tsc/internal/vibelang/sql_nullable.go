@@ -21,6 +21,16 @@ func (a *sqlAnalyzer) nullPropagating(result *checker.Type, operands ...*checker
 	return result
 }
 
+// inferExpr infers the host type of a SQL expression and counts the
+// subexpressions whose type the analyzer could not model.
+func (a *sqlAnalyzer) inferExpr(scope *sqlScope, expr *sqlExpr, expected *checker.Type) *checker.Type {
+	t := a.inferExprKind(scope, expr, expected)
+	if t != nil && t.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
+		a.opaque++
+	}
+	return t
+}
+
 // checkConditionExpr infers a WHERE/ON/HAVING/AND/OR/NOT operand and returns
 // its type. PostgreSQL rejects a predicate that is not boolean; a nullable
 // boolean is accepted, and SQLite and MySQL coerce any value.
@@ -29,14 +39,17 @@ func (a *sqlAnalyzer) checkConditionExpr(scope *sqlScope, expr *sqlExpr) *checke
 		return nil
 	}
 	if expr.kind == sqlExprHole {
-		a.checkHoleType(expr.holeIndex, expr.loc, a.checker.GetBooleanType(), 8006, "WHERE/ON condition")
+		a.checkHoleType(expr.holeIndex, expr.loc, a.widenNullable(a.checker.GetBooleanType()), 8006, "WHERE/ON condition")
+		if expr.holeIndex >= 0 && expr.holeIndex < len(a.holeTypes) && a.holeTypes[expr.holeIndex] != nil {
+			return a.holeTypes[expr.holeIndex]
+		}
 		return a.checker.GetBooleanType()
 	}
 	t := a.inferExpr(scope, expr, nil)
 	if a.db.dialect != "postgres" || t == nil || t.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return t
 	}
-	if !a.checker.IsTypeAssignableTo(t, a.widenNullable(a.checker.GetBooleanType())) {
+	if value := stripNullType(a.checker, t); value != nil && !a.checker.IsTypeAssignableTo(value, a.checker.GetBooleanType()) {
 		a.addDiag(8008, expr.loc, fmt.Sprintf("non-boolean condition of type %s", a.checker.TypeToString(t)), a.db.dialect)
 	}
 	return t
@@ -58,7 +71,13 @@ func (a *sqlAnalyzer) checkAssignedValue(scope *sqlScope, col sqlColSchema, expr
 		}
 		return
 	}
+	opaque := a.opaque
 	actual := a.inferExpr(scope, expr, col.typ)
+	if a.opaque != opaque {
+		// Built on a function or cast the analyzer does not model: its type
+		// and nullability are the database's to decide.
+		return
+	}
 	if actual != nil && col.typ != nil && !a.sqlValueCompatible(expr, actual, col.typ) {
 		a.addDiag(8007, expr.loc, fmt.Sprintf("value of type `%s` is not assignable to column `%s` of type `%s`", a.checker.TypeToString(actual), col.sqlName, a.checker.TypeToString(col.typ)))
 	}
