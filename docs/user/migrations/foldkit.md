@@ -48,7 +48,12 @@ Every workspace package's own `test` script, run on `vibe-alpha`. The suites imp
 | `packages/typing-game` client, server | 4, 3 (`node --test`) | 18, 3 | The game's key handling and room protocol |
 | `examples/*` (33 apps with tests) | 99 | 567 | Each app's update logic and scenes |
 
-Altogether 45 suites exit 0: 425 Vitest files with 7,412 passing tests, plus the typing-game server's 3 `node --test` tests. Nothing was skipped or weakened to get there: the skipped tests above are skipped in the project's own sources, and no test file changed on `vibe-alpha`. The earlier migration branch adapted 368 test files, mostly import paths (`./index.js` to `./index.vibe`) and some Effect 4.1 API changes; those edits predate this page and are listed by `git diff b702a5ef vibe -- '*.test.ts'`.
+Altogether 45 suites exit 0: @VITEST@, plus the typing-game server's 3 `node --test` tests. The skipped tests above are skipped in the project's own sources.
+
+What changed in the tests is known for two intervals, and only the second was checked in full:
+
+- From `vibe` to `vibe-alpha` (`df0566bb` to `c1d4d3ee`), no `*.test.*` file changed. One test fixture changed: `examples/charting/src/main.fixture.vibe` now builds the same `2026-06-22T12:00:00Z` date through the example's `throwingCalls.ts` instead of calling `DateTime.makeUnsafe` directly, which plain VibeLang code may not call (VIP-4).
+- From upstream to `vibe` (`b702a5ef` to `df0566bb`), the earlier migration modified 303 `*.test.ts` files and added 66; it deleted none. The modified files were sampled, not reviewed one by one; the sampled edits were import paths (`./index.js` to `./index.vibe`) and Effect 4.1 API changes. This page does not claim that no assertion changed in that interval; the commands under "Reproduce" list every file for review.
 
 ## What changed to get green on VibeLang 0.0.15
 
