@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import * as ts from 'typescript'
 import { patchVocsSearch } from './patch-vocs-search.mjs'
 
 const installed = fileURLToPath(new URL('../node_modules/vocs/', import.meta.url))
@@ -65,6 +66,49 @@ test('applying the patches to upstream Vocs 2.8.5 source is deterministic for so
   assert.equal(map.file, 'Search.js')
   assert.deepEqual(map.sources, ['Search.tsx'])
   assert.equal(map.sourcesContent[0], source)
+})
+
+// An install made before the announcements patch holds the base patch's
+// source and the module and source map the patcher compiled from it then.
+function previousInstall() {
+  const made = fixture()
+  patchVocsSearch(made.root)
+  const expected = made.snapshot()
+  const revDelta = spawnSync('patch', ['-R', '--batch', '--fuzz=0', '-p1', '-d', made.vendor, '-i', deltaPatchFile], { encoding: 'utf8' })
+  assert.equal(revDelta.status, 0, revDelta.stderr || revDelta.stdout)
+  const source = readFileSync(join(made.vendor, files[0]), 'utf8')
+  assert.equal(sha(source), previousSourceHash)
+  const output = ts.transpileModule(source, {
+    fileName: 'Search.tsx',
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
+      jsx: ts.JsxEmit.ReactJSX, sourceMap: true, inlineSources: true,
+      sourceRoot: '../../../src/react/internal', newLine: ts.NewLineKind.LineFeed,
+    },
+  })
+  writeFileSync(join(made.vendor, files[1]), output.outputText)
+  writeFileSync(join(made.vendor, files[2]), output.sourceMapText)
+  return { ...made, expected }
+}
+
+test('an install that holds the previous patch upgrades to the same three files as a clean install', () => {
+  const { root, snapshot, expected } = previousInstall()
+  const before = snapshot()
+  assert.notDeepEqual(before, expected)
+  // The patcher accepts the previous source, module and source map only by
+  // their recorded hashes, so a wrong hash for any of the three throws here.
+  const result = patchVocsSearch(root)
+  assert.equal(result.changed, true)
+  assert.deepEqual(snapshot(), expected)
+  assert.equal(patchVocsSearch(root).changed, false)
+})
+
+for (const index of [1, 2]) test(`a previous install whose ${files[index].split('/').at(-1)} was edited is refused unchanged`, () => {
+  const { root, vendor, snapshot } = previousInstall()
+  writeFileSync(join(vendor, files[index]), readFileSync(join(vendor, files[index]), 'utf8') + '\n// local edit\n')
+  const before = snapshot()
+  assert.throws(() => patchVocsSearch(root), /unexpected changes/)
+  assert.deepEqual(snapshot(), before)
 })
 
 for (const change of ['version', 'source', 'compiled module']) test(`unsupported ${change} changes fail before overwriting vendor files`, () => {
