@@ -176,6 +176,7 @@ const (
 	sqlExprCase
 	sqlExprCast
 	sqlExprStar
+	sqlExprSubquery
 )
 
 type sqlWhenClause struct {
@@ -199,6 +200,8 @@ type sqlExpr struct {
 	negated   bool
 	boolVal   bool
 	pgCast    bool
+	inList    bool
+	subquery  *sqlSelectStmt
 	typeName  string
 	loc       core.TextRange
 }

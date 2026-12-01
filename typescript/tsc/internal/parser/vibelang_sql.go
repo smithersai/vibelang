@@ -378,6 +378,7 @@ func (p *Parser) buildSqlRunnerObject(anchor core.TextRange, metaObj *ast.Node) 
 	extras := p.vibelangSynthesized(p.factory.NewObjectLiteralExpression(p.newNodeList(anchor, []*ast.Node{
 		p.sqlProp(anchor, "one", oneFn),
 		p.sqlProp(anchor, "oneOrFail", oneOrFailFn),
+		p.sqlProp(anchor, "in", p.buildSqlInFn(anchor)),
 		p.sqlProp(anchor, "__vibeSqlMeta", metaObj),
 	}), true), anchor)
 	assign := p.vibelangSynthesized(p.factory.NewPropertyAccessExpression(
@@ -399,7 +400,7 @@ func (p *Parser) buildSqlTagFn(anchor core.TextRange, mode string) *ast.Node {
 		p.vibelangSynthesized(p.factory.NewIdentifier("client"), anchor), nil, nil,
 		p.newNodeList(anchor, []*ast.Node{
 			p.vibelangSynthesized(p.factory.NewIdentifier("strings"), anchor),
-			p.vibelangSynthesized(p.factory.NewSpreadElement(p.vibelangSynthesized(p.factory.NewIdentifier("params"), anchor)), anchor),
+			p.vibelangSynthesized(p.factory.NewSpreadElement(p.buildSqlBoundParams(anchor)), anchor),
 		}), ast.NodeFlagsNone), anchor)
 
 	innerBody := p.buildSqlModeBody(anchor, mode, clientCall)
@@ -411,7 +412,7 @@ func (p *Parser) buildSqlTagFn(anchor core.TextRange, mode string) *ast.Node {
 	useProp := p.vibelangSynthesized(p.factory.NewPropertyAccessExpression(sqlClientTag, nil, p.vibelangSynthesized(p.factory.NewIdentifier("use"), anchor), ast.NodeFlagsNone), anchor)
 	useCall := p.vibelangSynthesized(p.factory.NewCallExpression(useProp, nil, nil, p.newNodeList(anchor, []*ast.Node{clientArrow}), ast.NodeFlagsNone), anchor)
 
-	return p.vibelangSynthesized(p.factory.NewArrowFunction(nil, nil, p.newNodeList(anchor, []*ast.Node{p1, p2}), nil, nil, p.vibelangSynthesized(p.factory.NewToken(ast.KindEqualsGreaterThanToken), anchor), useCall), anchor)
+	return p.vibelangSynthesized(p.factory.NewArrowFunction(nil, p.buildSqlTagTypeParameters(anchor), p.newNodeList(anchor, []*ast.Node{p1, p2}), nil, nil, p.vibelangSynthesized(p.factory.NewToken(ast.KindEqualsGreaterThanToken), anchor), useCall), anchor)
 }
 
 func (p *Parser) buildSqlModeBody(anchor core.TextRange, mode string, clientCall *ast.Node) *ast.Node {
