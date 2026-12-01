@@ -14,6 +14,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 import { checkDiagnosticCodes, checkRetiredCodes, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
+import { checkRetiredForms } from "./docs-freshness-forms.mjs"
 import { acknowledge, checkLanded, ledgerPath } from "./docs-freshness-landed.mjs"
 
 export { compilerCodes, identifiedCodes, renderCodeIndex } from "./docs-freshness-diagnostics.mjs"
@@ -451,6 +452,7 @@ export const checks = [
   { id: "landed-changes", drift: "a change to a shipped area with no pending release note or exemption", run: ctx => checkLanded(ctx, currentVersion(ctx)) },
   { id: "diagnostic-codes", drift: "an EK code the compiler declares with no row that identifies it, or a stale generated code index", run: checkDiagnosticCodes },
   { id: "retired-codes", drift: "a page that still prints a retired EK code", run: checkRetiredCodes },
+  { id: "retired-forms", drift: "a page that shows a retired form in inline code, or a retirement diagnostic the retired-forms registry does not cover", run: checkRetiredForms },
   { id: "cli-config", drift: "a compiler command or configuration key no user page shows", run: checkCliAndConfig },
   { id: "readme-install", drift: "a README install command that names a missing flag, script or file", run: checkReadmeInstall },
   { id: "relative-links", drift: "a broken relative link", run: checkLinks },

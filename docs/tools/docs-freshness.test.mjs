@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url"
 import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, identifiedCodes, renderVipTable, runChecks, selectChecks, switchLabels, vipTablePath } from "./docs-freshness.mjs"
 import { appendixPath, codeMapPath, withoutGoComments, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
 import { writeGenerated } from "./docs-freshness.mjs"
+import { checkRetiredForms } from "./docs-freshness-forms.mjs"
 import { acknowledge, areas, digest, ledgerPath } from "./docs-freshness-landed.mjs"
+import { notForms, retiredForms } from "./retired-forms.mjs"
 
 const clean = context()
 const read = path => clean.read(path)
@@ -416,4 +418,36 @@ test("an inline link destination may hold balanced parentheses", () => {
   assert.deepEqual(problems("relative-links", { [page]: read(page) + link, "docs/user/src/setup/setup(old).md": "# Old\n" }), [])
   assert.match(problems("relative-links", { [page]: read(page) + link }).join("\n"), /broken relative link setup\(old\)\.md/)
   assert.doesNotMatch(problems("relative-links", { [page]: read(page) + link }).join("\n"), /link setup\(old\n|link setup\(old$/m)
+})
+
+test("a user page that teaches a retired form in its prose fails, while its fenced examples stay valid", () => {
+  const page = "docs/user/src/requirements-management/025-services.md"
+  assert.ok(read(page).includes("```vibe"), "the page keeps its compiled fenced examples")
+  const planted = read(page) + "\nTo declare a service, write `service class Users { find(id: string): User }`.\n"
+  assert.match(problems("retired-forms", { [page]: planted }).join("\n"), /025-services\.md: `service class Users \{ find\(id: string\): User \}` writes the retired form `service class` \(EK0909\)/)
+  // In a table cell too.
+  const row = read(page) + "\n| Form | Use |\n| --- | --- |\n| `layer Live: Users { … }` | provides Users |\n"
+  assert.match(problems("retired-forms", { [page]: row }).join("\n"), /writes the retired form `layer Live: Service \{ … \}` \(EK2121\)/)
+  // Saying that the form is retired, or naming its code, describes history.
+  assert.deepEqual(problems("retired-forms", { [page]: read(page) + "\nThe retired `service class Users { }` spelling no longer compiles.\n" }), [])
+  assert.deepEqual(problems("retired-forms", { [page]: read(page) + "\nWriting `service class Users { }` reports EK0909.\n" }), [])
+  // The retired-forms migration page shows retired forms on purpose.
+  const migration = "docs/user/src/setup/migrating-retired-forms.md"
+  assert.deepEqual(problems("retired-forms", { [migration]: read(migration) + "\nWrite `service class Users { }` as `service Users { }`.\n" }), [])
+})
+
+test("a new retirement diagnostic needs a retired form or a reason, and the registry only names live codes", () => {
+  const planted = "package vibelang\n\nvar EK9998 = message(9998, errorCategory, \"planted spelling is retired: write the new one.\")\n"
+  const go = { "typescript/tsc/internal/vibelang/planted.go": planted }
+  assert.match(problems("retired-forms", go).join("\n"), /EK9998 is a retirement diagnostic, but docs\/tools\/retired-forms\.mjs gives it neither/)
+  // A code the migration page names is one too.
+  const migration = "docs/user/src/setup/migrating-retired-forms.md"
+  const named = { ...go, "typescript/tsc/internal/vibelang/planted.go": planted.replace("is retired: write", "changed: write"), [migration]: read(migration) + "\nThe planted form reports `EK9998`.\n" }
+  assert.match(problems("retired-forms", named).join("\n"), /EK9998 is a retirement diagnostic/)
+  assert.deepEqual(problems("retired-forms", { "typescript/tsc/internal/vibelang/planted.go": planted.replace("is retired: write", "changed: write") }), [])
+  // A retired-form entry or a notForms reason for a code the compiler dropped fails.
+  const ctx = context()
+  const forms = [{ code: "EK9997", form: "planted", spelling: "planted-form", program: "" }]
+  assert.match(checkRetiredForms(ctx, forms, notForms).join("\n"), /EK9997 \(`planted`\) is not a code the compiler declares/)
+  assert.match(checkRetiredForms(ctx, retiredForms, { ...notForms, EK0101: "planted" }).join("\n"), /notForms lists EK0101, which is not an active retirement diagnostic/)
 })
