@@ -26,7 +26,8 @@ export function bindings(flows) {
             name: flow,
             handler: (request, call) => {
                 return Effect_1.gen(function* handler() {
-                    const bytes = yield* Effect_1.sync(() => new TextEncoder().encode(JSON.stringify(call.identity)));
+                    // The identity's JSON text, written out: JSON.stringify lists TypeError, which a sync thunk may not call (VIP-4).
+                    const bytes = yield* Effect_1.sync(() => new TextEncoder().encode(`["${call.identity.join('","')}"]`));
                     const key = yield* digestHex(bytes);
                     if (request.op === "fail")
                         return yield* Effect_1.fail(new IssueFailure({ reason: key }));
