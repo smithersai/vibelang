@@ -1,6 +1,8 @@
 // expect: TS2322
+// Two brands over `string` are incompatible, and a raw string is neither.
 export schema NoteId = brand string
 export schema OrgId = brand string
+export schema SharedA = brand "app/Shared" string
 
 export function takeNote(id: NoteId): string {
   return id
@@ -8,3 +10,5 @@ export function takeNote(id: NoteId): string {
 
 declare const orgId: OrgId
 export const bad: NoteId = orgId
+export const raw: NoteId = "n_1"
+export const crossTag: SharedA = orgId
