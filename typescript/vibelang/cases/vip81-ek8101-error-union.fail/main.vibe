@@ -1,0 +1,8 @@
+// expect: EK8101
+// The error after `!` is built from the native out_err, so it names one class.
+error TooSmall { code: number }
+error Corrupt { code: number }
+
+export foreign "c" from "libimage" {
+  effect fn decode(input: slice<u8>): void ! TooSmall | Corrupt
+}

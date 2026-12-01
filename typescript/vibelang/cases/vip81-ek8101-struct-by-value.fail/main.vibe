@@ -1,0 +1,11 @@
+// expect: EK8101
+// A @repr("C") schema crosses a foreign signature behind a pointer, never by value.
+@repr("C")
+export schema Point {
+  readonly x: f64
+  readonly y: f64
+}
+
+export foreign "c" from "libgeo" {
+  pure fn length(p: Point): f64
+}
