@@ -13,33 +13,75 @@ import (
 func (e *nativeEmitter) emitCallC(file *ast.SourceFile, call *ast.Node) string {
 	q := vibelangaot.QualifiedCallee(call.Expression())
 	args := call.Arguments()
+	host := !e.isUserBinding(call.Expression())
 	switch {
-	case q == "performance.now" && len(args) == 0:
+	case !host && ast.IsIdentifier(ast.SkipParentheses(call.Expression())):
+		return e.emitUserCallC(file, call)
+	case host && q == "performance.now" && len(args) == 0:
 		return "vibe_now_ms()"
-	case q == "Number" && len(args) == 1:
+	case host && q == "Number" && len(args) == 1:
 		return e.emitNumberC(file, call, args[0])
-	case q == "console.log":
+	case host && q == "console.log":
 		return e.emitConsoleLog(file, args)
 	case ast.IsPropertyAccessExpression(call.Expression()):
 		return e.emitStringMethodC(file, call)
 	}
+	return e.emitUserCallC(file, call)
+}
+
+// isUserBinding reports whether the callee, or the receiver it is read
+// from, names a function or variable of the program, which a host call of
+// the same spelling (Number, console.log, performance.now) must not replace.
+func (e *nativeEmitter) isUserBinding(callee *ast.Node) bool {
+	callee = ast.SkipParentheses(callee)
+	for ast.IsPropertyAccessExpression(callee) {
+		callee = ast.SkipParentheses(callee.Expression())
+	}
+	if callee.Kind != ast.KindIdentifier {
+		return false
+	}
+	name := callee.Text()
+	_, local := e.localTypes[name]
+	_, svc := e.serviceVars[name]
+	return local || svc || e.isPlainFn(name) || e.prog.EffectFnByName[name] != nil
+}
+
+// emitUserCallC calls a plain function of the program, each argument
+// converted to its parameter's native kind.
+func (e *nativeEmitter) emitUserCallC(file *ast.SourceFile, call *ast.Node) string {
 	name := vibelangaot.CalleeBaseName(call.Expression())
 	if e.prog.EffectFnByName[name] != nil {
 		return e.refuse(file, call, "the native preview runs an effect function only under try or catch")
 	}
-	if !e.isPlainFn(name) {
+	pf := e.prog.PlainFnByName[name]
+	if pf == nil || !ast.IsIdentifier(ast.SkipParentheses(call.Expression())) {
 		return e.refuse(file, call, "the native preview calls only plain functions declared in the program")
 	}
-	return fmt.Sprintf("%s(%s)", name, strings.Join(e.emitOrdered(file, args, false), ", "))
+	return fmt.Sprintf("%s(%s)", name, strings.Join(e.coercedArgs(file, call, pf.Params), ", "))
+}
+
+// coercedArgs emits the arguments of call in source order, each converted
+// to its parameter's native kind. A count that differs from the parameters
+// (an omitted default or a rest) is refused.
+func (e *nativeEmitter) coercedArgs(file *ast.SourceFile, call *ast.Node, params []vibelangaot.ParamDecl) []string {
+	args := call.Arguments()
+	vals := e.emitOrdered(file, args, false)
+	if len(args) != len(params) {
+		e.refuse(file, call, "the native preview calls a function only with one argument per parameter")
+		return vals
+	}
+	for i, a := range args {
+		if params[i].Rest || params[i].Default != nil {
+			e.refuse(file, a, "the native preview has no lowering for a default or rest parameter")
+			continue
+		}
+		vals[i] = e.coerceValue(file, a, vals[i], e.inferExprTSType(file, a), orNumber(params[i].TypeText))
+	}
+	return vals
 }
 
 func (e *nativeEmitter) isPlainFn(name string) bool {
-	for _, pf := range e.prog.PlainFns {
-		if pf.Name == name {
-			return true
-		}
-	}
-	return false
+	return e.prog.PlainFnByName[name] != nil
 }
 
 // emitNumberC lowers Number(x): a string is parsed as JavaScript does, or
@@ -87,7 +129,10 @@ func (e *nativeEmitter) emitConsoleLog(file *ast.SourceFile, args []*ast.Node) s
 	if len(args) == 0 {
 		return "putchar('\\n')"
 	}
-	vals := e.emitOrdered(file, args, true)
+	vals := e.emitOrdered(file, args, false)
+	for i, a := range args {
+		vals[i] = e.stringOf(file, a, e.inferExprTSType(file, a), vals[i], true)
+	}
 	fmts := strings.TrimSuffix(strings.Repeat("%s ", len(vals)), " ") + "\n"
 	return fmt.Sprintf("printf(%q, %s)", fmts, strings.Join(vals, ", "))
 }

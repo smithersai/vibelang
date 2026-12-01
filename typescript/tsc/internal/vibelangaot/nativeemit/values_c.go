@@ -55,6 +55,44 @@ static int64_t vibe_exact_i64(double v) {
   return (int64_t)v;
 }
 
+static const char *vibe_double_log_str(char buf[40], double v) {
+  return (v == 0 && 1.0 / v < 0) ? "-0" : vibe_double_str(buf, v);
+}
+
+static inline bool vibe_truthy_double(double v) { return v == v && v != 0; }
+
+static int32_t vibe_exact_i32(int64_t v) {
+  if (v < INT32_MIN || v > INT32_MAX) {
+    char d[24];
+    vibe_refuse("the parallel kernel value ", vibe_i64_str(d, v));
+  }
+  return (int32_t)v;
+}
+
+static void vibe_arith_refuse(int64_t a, const char *op, int64_t b) {
+  char d[80];
+  snprintf(d, sizeof d, "%lld %s %lld", (long long)a, op, (long long)b);
+  vibe_refuse("the result of ", d);
+}
+
+static inline int64_t vibe_safe_i64(int64_t r, bool overflow, int64_t a, const char *op, int64_t b) {
+  if (__builtin_expect(overflow || r > 9007199254740992LL || r < -9007199254740992LL, 0)) vibe_arith_refuse(a, op, b);
+  return r;
+}
+
+static inline int64_t vibe_add(int64_t a, int64_t b) { int64_t r; bool o = __builtin_add_overflow(a, b, &r); return vibe_safe_i64(r, o, a, "+", b); }
+static inline int64_t vibe_sub(int64_t a, int64_t b) { int64_t r; bool o = __builtin_sub_overflow(a, b, &r); return vibe_safe_i64(r, o, a, "-", b); }
+static inline int64_t vibe_neg(int64_t a) {
+  if (a == 0) vibe_refuse("the negative zero of ", "-0");
+  return -a;
+}
+static inline int64_t vibe_mul(int64_t a, int64_t b) {
+  int64_t r;
+  bool o = __builtin_mul_overflow(a, b, &r);
+  if (r == 0 && (a < 0 || b < 0)) vibe_arith_refuse(a, "*", b);
+  return vibe_safe_i64(r, o, a, "*", b);
+}
+
 static int64_t vibe_div(int64_t a, int64_t b) {
   if (b == 0 || (b == -1 && a == INT64_MIN) || a % b != 0 || (a == 0 && b < 0)) {
     char d[64];

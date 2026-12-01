@@ -24,9 +24,7 @@ func (e *nativeEmitter) emitExpr(file *ast.SourceFile, expr *ast.Node) string {
 	}
 	switch expr.Kind {
 	case ast.KindConditionalExpression:
-		ce := expr.AsConditionalExpression()
-		return fmt.Sprintf("(%s ? %s : %s)", e.emitExpr(file, ce.Condition),
-			e.pureExpr(file, ce.WhenTrue, "a conditional branch"), e.pureExpr(file, ce.WhenFalse, "a conditional branch"))
+		return e.emitConditionalC(file, expr)
 	case ast.KindTemplateExpression:
 		return e.emitTemplateC(file, expr.AsTemplateExpression())
 	case ast.KindNewExpression:
@@ -42,11 +40,11 @@ func (e *nativeEmitter) emitExpr(file *ast.SourceFile, expr *ast.Node) string {
 	case ast.KindPropertyAccessExpression:
 		return e.emitPropertyC(file, expr)
 	case ast.KindElementAccessExpression:
-		if e.inferExprTSType(file, expr.Expression()) != "number[]" {
-			return e.refuse(file, expr, "the native preview indexes only the array a try.all returns")
-		}
-		return fmt.Sprintf("%s[%s]", e.emitExpr(file, expr.Expression()), e.emitExpr(file, expr.AsElementAccessExpression().ArgumentExpression))
+		return e.emitIndexC(file, expr)
 	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
+		if hasNUL(expr.Text()) {
+			return e.refuse(file, expr, refuseNUL)
+		}
 		return cQuote(expr.Text())
 	case ast.KindNumericLiteral:
 		c, _ := numericLiteralC(expr.Text())
@@ -77,8 +75,13 @@ func (e *nativeEmitter) emitTemplateC(file *ast.SourceFile, te *ast.TemplateExpr
 	var parts []*ast.Node
 	var items []string
 	head := te.Head.Text()
+	nul := hasNUL(head)
 	for _, span := range te.TemplateSpans.Nodes {
 		parts = append(parts, span.AsTemplateSpan().Expression)
+		nul = nul || hasNUL(span.AsTemplateSpan().Literal.Text())
+	}
+	if nul {
+		return e.refuse(file, te.AsNode(), refuseNUL)
 	}
 	strs := e.emitOrdered(file, parts, true)
 	if head != "" {
@@ -96,19 +99,45 @@ func (e *nativeEmitter) emitTemplateC(file *ast.SourceFile, te *ast.TemplateExpr
 // cString returns a C expression for the JavaScript string form of expr.
 // Numbers format into a compound-literal buffer, so no setup line is needed.
 func (e *nativeEmitter) cString(file *ast.SourceFile, expr *ast.Node) string {
-	ty := e.inferExprTSType(file, expr)
-	val := e.emitExpr(file, expr)
+	return e.stringOf(file, expr, e.inferExprTSType(file, expr), e.emitExpr(file, expr), false)
+}
+
+// stringOf returns the string form of val, the emitted value of expr of
+// kind ty. forLog selects console.log's form, which alone spells a negative
+// zero double as -0.
+func (e *nativeEmitter) stringOf(file *ast.SourceFile, expr *ast.Node, ty, val string, forLog bool) string {
 	switch ty {
 	case "string":
 		return val
 	case "boolean":
 		return fmt.Sprintf("((%s) ? \"true\" : \"false\")", val)
 	case "double":
+		if forLog {
+			return fmt.Sprintf("vibe_double_log_str((char[40]){0}, %s)", val)
+		}
 		return fmt.Sprintf("vibe_double_str((char[40]){0}, %s)", val)
 	case "number":
 		return fmt.Sprintf("vibe_i64_str((char[24]){0}, (int64_t)(%s))", val)
 	}
 	return e.refuse(file, expr, "the native preview prints only strings, numbers and booleans")
+}
+
+// emitConditionalC lowers c ? a : b with c tested for truthiness. Integer
+// and double branches meet as a double; other mixed kinds are refused.
+func (e *nativeEmitter) emitConditionalC(file *ast.SourceFile, expr *ast.Node) string {
+	ce := expr.AsConditionalExpression()
+	cond := e.condC(file, ce.Condition, "a conditional expression", false)
+	lt, rt := e.inferExprTSType(file, ce.WhenTrue), e.inferExprTSType(file, ce.WhenFalse)
+	l := e.pureExpr(file, ce.WhenTrue, "a conditional branch")
+	r := e.pureExpr(file, ce.WhenFalse, "a conditional branch")
+	switch {
+	case lt == rt:
+	case isNumeric(lt) && isNumeric(rt):
+		l, r = fmt.Sprintf("((double)(%s))", l), fmt.Sprintf("((double)(%s))", r)
+	default:
+		return e.refuse(file, expr, "the native preview lowers a conditional expression only when both branches have the same kind")
+	}
+	return fmt.Sprintf("(%s ? %s : %s)", cond, l, r)
 }
 
 // cQuote renders s as a C string literal. Every byte outside printable
@@ -146,7 +175,7 @@ func (e *nativeEmitter) emitTryExprC(file *ast.SourceFile, op *ast.Node, insideC
 		if ef.NeedsEnv {
 			args = append(args, "env")
 		}
-		args = append(args, e.emitOrdered(file, op.Arguments(), false)...)
+		args = append(args, e.coercedArgs(file, op, ef.Params)...)
 		callStr := fmt.Sprintf("%s(%s)", ef.Name, strings.Join(args, ", "))
 		if !ef.CanFail || insideCatch {
 			return callStr
@@ -175,7 +204,11 @@ func (e *nativeEmitter) emitTryExprC(file *ast.SourceFile, op *ast.Node, insideC
 			if sig != nil && sig.CanFail {
 				args = append(args, "rt")
 			}
-			args = append(args, e.emitOrdered(file, op.Arguments(), false)...)
+			if sig != nil {
+				args = append(args, e.coercedArgs(file, op, sig.Params)...)
+			} else {
+				args = append(args, e.emitOrdered(file, op.Arguments(), false)...)
+			}
 			callStr := fmt.Sprintf("%s_%s(%s)", svcName, method, strings.Join(args, ", "))
 			if sig == nil || !sig.CanFail || insideCatch {
 				return callStr
@@ -292,7 +325,7 @@ func (e *nativeEmitter) emitMatchArmBodyC(file *ast.SourceFile, stmt *ast.Node, 
 func (e *nativeEmitter) emitParallelAllC(file *ast.SourceFile, call *ast.Node) string {
 	k := e.prog.KernelByCallNode[call]
 	if k == nil || len(call.Arguments()) == 0 {
-		return "0"
+		return e.refuse(file, call, "the native preview runs try.all only over calls proven to be a parallel kernel")
 	}
 	arr := ast.SkipParentheses(call.Arguments()[0]).AsArrayLiteralExpression()
 	count := len(arr.Elements.Nodes)
@@ -303,10 +336,10 @@ func (e *nativeEmitter) emitParallelAllC(file *ast.SourceFile, call *ast.Node) s
 		a0, a1 := "0", "0"
 		if ast.IsCallExpression(el) {
 			if len(el.Arguments()) >= 1 {
-				a0 = fmt.Sprintf("(int32_t)(%s)", e.emitExpr(file, el.Arguments()[0]))
+				a0 = fmt.Sprintf("vibe_exact_i32(%s)", e.coerceC(file, el.Arguments()[0], "number"))
 			}
 			if len(el.Arguments()) >= 2 {
-				a1 = fmt.Sprintf("(int32_t)(%s)", e.emitExpr(file, el.Arguments()[1]))
+				a1 = fmt.Sprintf("vibe_exact_i32(%s)", e.coerceC(file, el.Arguments()[1], "number"))
 			}
 		}
 		e.line(fmt.Sprintf("%s[%d] = (VibeTask){ .kernel_id = %d, .a0 = %s, .a1 = %s, .result = 0 };",

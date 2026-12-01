@@ -49,6 +49,9 @@ func (e *nativeEmitter) emitArithmeticC(file *ast.SourceFile, node *ast.Node, be
 	l, r := ops[0], ops[1]
 	switch op := be.OperatorToken.Kind; op {
 	case ast.KindPlusToken, ast.KindMinusToken, ast.KindAsteriskToken:
+		if !dbl {
+			return fmt.Sprintf("%s(%s, %s)", checkedArith[op], l, r)
+		}
 		return fmt.Sprintf("(%s %s %s)", l, scanner.TokenToString(op), r)
 	case ast.KindSlashToken:
 		if dbl {
@@ -112,6 +115,10 @@ func (e *nativeEmitter) emitAssignC(file *ast.SourceFile, node *ast.Node, be *as
 		return fmt.Sprintf("(%s = %s)", e.emitExpr(file, target), e.emitExpr(file, be.Right))
 	case (op == ast.KindPlusEqualsToken || op == ast.KindMinusEqualsToken || op == ast.KindAsteriskEqualsToken) &&
 		(lt == "double" || lt == "number" && rt == "number") && !hasSideEffects(be.Right):
+		if lt == "number" {
+			t := e.emitExpr(file, target)
+			return fmt.Sprintf("(%s = %s(%s, %s))", t, checkedArith[compoundBase[op]], t, e.emitExpr(file, be.Right))
+		}
 		return fmt.Sprintf("(%s %s %s)", e.emitExpr(file, target), scanner.TokenToString(op), e.emitExpr(file, be.Right))
 	}
 	return e.refuse(file, node, refuseOperator)
@@ -146,6 +153,8 @@ func (e *nativeEmitter) emitPrefixC(file *ast.SourceFile, node *ast.Node) string
 	switch {
 	case pe.Operator == ast.KindExclamationToken && (ty == "boolean" || ty == "number"):
 		return fmt.Sprintf("(!%s)", e.emitExpr(file, pe.Operand))
+	case pe.Operator == ast.KindMinusToken && ty == "number" && !(isLiteral(pe.Operand) && !isZeroLiteral(pe.Operand)):
+		return fmt.Sprintf("vibe_neg(%s)", e.emitExpr(file, pe.Operand))
 	case (pe.Operator == ast.KindMinusToken || pe.Operator == ast.KindPlusToken) && isNumeric(ty):
 		return fmt.Sprintf("(%s(%s))", scanner.TokenToString(pe.Operator), e.emitExpr(file, pe.Operand))
 	case pe.Operator == ast.KindTildeToken && isNumeric(ty):
@@ -245,4 +254,20 @@ func cComparison(op ast.Kind) string {
 		return "!="
 	}
 	return scanner.TokenToString(op)
+}
+
+// checkedArith names the C helper that computes an integer + - or * and
+// stops the program when the exact result leaves the range of integers a
+// double holds exactly, or is the negative zero JavaScript would produce.
+var checkedArith = map[ast.Kind]string{
+	ast.KindPlusToken:     "vibe_add",
+	ast.KindMinusToken:    "vibe_sub",
+	ast.KindAsteriskToken: "vibe_mul",
+}
+
+// compoundBase maps a compound assignment to its arithmetic operator.
+var compoundBase = map[ast.Kind]ast.Kind{
+	ast.KindPlusEqualsToken:     ast.KindPlusToken,
+	ast.KindMinusEqualsToken:    ast.KindMinusToken,
+	ast.KindAsteriskEqualsToken: ast.KindAsteriskToken,
 }

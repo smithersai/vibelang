@@ -48,7 +48,7 @@ func (e *nativeEmitter) emitStmt(file *ast.SourceFile, st *ast.Node) {
 	case st.Kind == ast.KindExpressionStatement:
 		e.emitExprStmtC(file, st.Expression())
 	case st.Kind == ast.KindWhileStatement:
-		e.line(fmt.Sprintf("while (%s) {", e.pureExpr(file, st.Expression(), "a while condition")))
+		e.line(fmt.Sprintf("while (%s) {", e.condC(file, st.Expression(), "a while condition", true)))
 		e.emitLoopBody(file, st.AsWhileStatement().Statement)
 	case st.Kind == ast.KindBreakStatement && st.Label() == nil:
 		e.line("break;")
@@ -74,27 +74,12 @@ func (e *nativeEmitter) emitLoopBody(file *ast.SourceFile, body *ast.Node) {
 // error.
 func (e *nativeEmitter) emitFailC(file *ast.SourceFile, expr *ast.Node) {
 	expr = ast.SkipParentheses(expr)
-	var ed *vibelangaot.ErrorDecl
-	var keys []string
-	var vals []*ast.Node
-	if expr.Kind == ast.KindNewExpression {
-		ne := expr.AsNewExpression()
-		ed = e.prog.ErrorByName[vibelangaot.CalleeBaseName(ne.Expression)]
-		if ed != nil && ne.Arguments != nil && len(ne.Arguments.Nodes) == 1 && ne.Arguments.Nodes[0].Kind == ast.KindObjectLiteralExpression {
-			for _, prop := range ne.Arguments.Nodes[0].AsObjectLiteralExpression().Properties.Nodes {
-				if k, v := vibelangaot.ExtractObjPropKV(file, prop); k != "" {
-					keys, vals = append(keys, k), append(vals, v)
-				}
-			}
-		}
-	}
-	if ed == nil {
-		e.refuse(file, expr, "the native preview throws only a declared error constructed with new")
-	}
+	ed, keys, vals := e.errorFields(file, expr)
 	temps := make([]string, len(vals))
 	for i, v := range vals {
 		temps[i] = e.fresh("ef")
-		e.line(fmt.Sprintf("%s %s = %s;", cTypeFor(e.inferExprTSType(file, v)), temps[i], e.emitExpr(file, v)))
+		ty := e.fieldType(ed, keys[i])
+		e.line(fmt.Sprintf("%s %s = %s;", cTypeFor(ty), temps[i], e.coerceC(file, v, ty)))
 	}
 	e.line("rt->failed = 1;")
 	if ed != nil {
@@ -110,6 +95,60 @@ func (e *nativeEmitter) emitFailC(file *ast.SourceFile, expr *ast.Node) {
 	} else {
 		e.line(fmt.Sprintf("return %s;", z))
 	}
+}
+
+// errorFields returns the declared error expr constructs and its fields in
+// source order. Every declared field must be given once by a key: value or
+// shorthand property of one object literal, so no field of the error slot
+// keeps a stale value; any other shape is refused.
+func (e *nativeEmitter) errorFields(file *ast.SourceFile, expr *ast.Node) (*vibelangaot.ErrorDecl, []string, []*ast.Node) {
+	var keys []string
+	var vals []*ast.Node
+	if expr.Kind != ast.KindNewExpression {
+		e.refuse(file, expr, "the native preview throws only a declared error constructed with new")
+		return nil, nil, nil
+	}
+	ne := expr.AsNewExpression()
+	ed := e.prog.ErrorByName[vibelangaot.CalleeBaseName(ne.Expression)]
+	if ed == nil {
+		e.refuse(file, expr, "the native preview throws only a declared error constructed with new")
+		return nil, nil, nil
+	}
+	var props []*ast.Node
+	if ne.Arguments != nil && len(ne.Arguments.Nodes) == 1 && ne.Arguments.Nodes[0].Kind == ast.KindObjectLiteralExpression {
+		props = ne.Arguments.Nodes[0].AsObjectLiteralExpression().Properties.Nodes
+	} else if ne.Arguments != nil && len(ne.Arguments.Nodes) > 0 || len(ed.Fields) > 0 {
+		e.refuse(file, expr, "the native preview constructs an error only from one object literal")
+		return nil, nil, nil
+	}
+	seen := map[string]bool{}
+	for _, prop := range props {
+		k, v := vibelangaot.ExtractObjPropKV(file, prop)
+		if k == "" || v == nil || seen[k] || e.fieldType(ed, k) == "" {
+			e.refuse(file, prop, "the native preview constructs an error only from key: value properties of its declared fields")
+			return nil, nil, nil
+		}
+		seen[k] = true
+		keys, vals = append(keys, k), append(vals, v)
+	}
+	if len(keys) != len(ed.Fields) {
+		e.refuse(file, expr, "the native preview constructs an error only when every declared field is given")
+		return nil, nil, nil
+	}
+	return ed, keys, vals
+}
+
+// fieldType returns the declared type of field name of ed, or "".
+func (e *nativeEmitter) fieldType(ed *vibelangaot.ErrorDecl, name string) string {
+	for _, f := range ed.Fields {
+		if f.Name == name {
+			if f.TypeText == "" {
+				return "number"
+			}
+			return f.TypeText
+		}
+	}
+	return ""
 }
 
 func (e *nativeEmitter) emitVarStmtC(file *ast.SourceFile, st *ast.Node) {
@@ -139,10 +178,10 @@ func (e *nativeEmitter) emitVarStmtC(file *ast.SourceFile, st *ast.Node) {
 			tsTy = vibelangaot.SourceSlice(file, vd.Type)
 		}
 		e.localTypes[name] = tsTy
-		val := e.emitTypedValueC(file, vd.Initializer, tsTy)
-		if initTy := e.inferExprTSType(file, vd.Initializer); tsTy == "number" && initTy == "double" {
-			val = fmt.Sprintf("vibe_exact_i64(%s)", val)
+		if vibelangaot.TryOpKind(vd.Initializer) == "all" {
+			e.arrayLens[name] = allCount(vd.Initializer)
 		}
+		val := e.coerceC(file, vd.Initializer, tsTy)
 		e.line(fmt.Sprintf("%s %s = %s;", cTypeFor(tsTy), name, val))
 	}
 }
@@ -159,7 +198,7 @@ func (e *nativeEmitter) emitReturnStmtC(file *ast.SourceFile, st *ast.Node) {
 			return
 		}
 	}
-	val := e.emitTypedValueC(file, st.Expression(), e.curRetTy)
+	val := e.coerceC(file, st.Expression(), e.curRetTy)
 	e.line(fmt.Sprintf("return %s;", val))
 }
 
@@ -182,7 +221,7 @@ func (e *nativeEmitter) emitZeroAllocScopedC(file *ast.SourceFile, arg *ast.Node
 	e.line(fmt.Sprintf("%s %s = %s;", cTypeFor(e.curRetTy), retVar, cZeroFor(e.curRetTy)))
 	for _, st := range bodyStmts {
 		if st.Kind == ast.KindReturnStatement && st.Expression() != nil {
-			e.line(fmt.Sprintf("%s = %s;", retVar, e.emitTypedValueC(file, st.Expression(), e.curRetTy)))
+			e.line(fmt.Sprintf("%s = %s;", retVar, e.coerceC(file, st.Expression(), e.curRetTy)))
 			continue
 		}
 		e.emitStmt(file, st)
@@ -303,7 +342,7 @@ func (e *nativeEmitter) capture(fn func()) string {
 
 func (e *nativeEmitter) emitIfStmtC(file *ast.SourceFile, st *ast.Node) {
 	ifs := st.AsIfStatement()
-	e.line(fmt.Sprintf("if (%s) {", e.emitExpr(file, ifs.Expression)))
+	e.line(fmt.Sprintf("if (%s) {", e.condC(file, ifs.Expression, "an if condition", false)))
 	e.indent++
 	e.emitStmt(file, ifs.ThenStatement)
 	e.indent--
@@ -336,7 +375,7 @@ func (e *nativeEmitter) emitForStmtC(file *ast.SourceFile, st *ast.Node) {
 	}
 	condStr := ""
 	if fs.Condition != nil {
-		condStr = e.pureExpr(file, fs.Condition, "a for condition")
+		condStr = e.condC(file, fs.Condition, "a for condition", true)
 	}
 	incStr := ""
 	if fs.Incrementor != nil {
@@ -360,9 +399,11 @@ func (e *nativeEmitter) emitTypedValueC(file *ast.SourceFile, expr *ast.Node, ta
 			var inits []string
 			for _, prop := range expr.AsObjectLiteralExpression().Properties.Nodes {
 				k, v := vibelangaot.ExtractObjPropKV(file, prop)
-				if k != "" {
-					inits = append(inits, fmt.Sprintf(".%s = %s", k, e.emitExpr(file, v)))
+				ty := structFieldType(e.structTypes[targetTS], k)
+				if k == "" || v == nil || ty == "" {
+					return e.refuse(file, prop, "the native preview builds a struct only from key: value properties of its fields")
 				}
+				inits = append(inits, fmt.Sprintf(".%s = %s", k, e.coerceC(file, v, ty)))
 			}
 			return fmt.Sprintf("(%s){ %s }", targetTS, strings.Join(inits, ", "))
 		}
@@ -376,10 +417,37 @@ func (e *nativeEmitter) emitNewStructC(file *ast.SourceFile, ne *ast.NewExpressi
 	var inits []string
 	if ne.Arguments != nil {
 		for i, a := range ne.Arguments.Nodes {
-			if i < len(fields) {
-				inits = append(inits, fmt.Sprintf(".%s = %s", fields[i].Name, e.emitExpr(file, a)))
+			if i >= len(fields) {
+				return e.refuse(file, a, "the native preview builds a struct only from one argument per field")
 			}
+			inits = append(inits, fmt.Sprintf(".%s = %s", fields[i].Name, e.coerceC(file, a, orNumber(fields[i].TypeText))))
 		}
 	}
 	return fmt.Sprintf("(%s){ %s }", ty, strings.Join(inits, ", "))
+}
+
+// structFieldType returns the type of field name among fields, or "".
+func structFieldType(fields []vibelangaot.FieldDecl, name string) string {
+	for _, f := range fields {
+		if f.Name == name {
+			return orNumber(f.TypeText)
+		}
+	}
+	return ""
+}
+
+func orNumber(ty string) string {
+	if ty == "" {
+		return "number"
+	}
+	return ty
+}
+
+// allCount returns how many calls the try.all expression runs.
+func allCount(expr *ast.Node) int {
+	call := ast.SkipParentheses(expr)
+	if len(call.Arguments()) == 0 || !ast.IsArrayLiteralExpression(ast.SkipParentheses(call.Arguments()[0])) {
+		return 0
+	}
+	return len(ast.SkipParentheses(call.Arguments()[0]).AsArrayLiteralExpression().Elements.Nodes)
 }
