@@ -262,6 +262,8 @@ Vibe (`vibelang` on npm) is TypeScript with syntax for Effect: `effect` function
 | `Effect.sync`, `Effect.promise` | `try sync(() => count * 2)`, `try promise(() => load())` |
 | `Effect.try`, `Effect.tryPromise` | `try Effect.try({ try: () => JSON.parse(s), catch: (e) => new Bad({ e }) })`, `try tryPromise({ try: (signal) => sdk.get(id, { signal }), catch: (e) => new Bad({ e }) })` |
 | `Effect.withSpan(e, "load")` | `try withSpan(effect { … }, "load")` |
+| `@effect/sql` `sql<Row>` + hand-written row type | `schema database Db (dialect: "sqlite") { table notes: Note { primary key (id) } }`, then ``try Db.sql`SELECT id FROM notes WHERE id = ${id}` `` infers the rows (`.one`: `Option`, `.oneOrFail`: row); `${}` only binds values, lists use `Db.sql.in(xs)` (`EK8001`–`EK8008`; VIP-80, open) |
+| N-API, `bun:ffi` | `@repr("C") schema Hdr { readonly w: u32 }` (`Hdr.alloc()`, `Hdr.read(buf)`); `foreign "c" from "libimg" { pure fn area(h: ptr<Hdr>): u64; effect fn decode(src: slice<u8>, out: mut slice<u8>): void ! DecodeError }`; `provide Capability.allowAll { … }` from `vibelang-runtime/ffi`, Bun only (`EK8101`–`EK8105`; VIP-81, open) |
 | `NodeRuntime.runMain(main.pipe(Effect.provide(NodeServices.layer)))` | `export effect function main() { … }` + top-level `NodeRuntime.runMain(Effect.provide(main(), NodeServices.layer))` or `await runPromise(main())` |
 
 ### Member readonlyness

@@ -774,6 +774,14 @@ export const sidebar = [
         "link": "/vibelang-features/machine-mode"
       },
       {
+        "text": "Typed SQL queries",
+        "link": "/vibelang-features/typed-sql"
+      },
+      {
+        "text": "Calling native code",
+        "link": "/vibelang-features/native-ffi"
+      },
+      {
         "text": "Diagnostic code map",
         "link": "/vibelang-features/diagnostic-code-map"
       },

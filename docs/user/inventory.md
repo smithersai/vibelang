@@ -200,6 +200,8 @@ Code example count: one example per fenced code block in the source body, includ
 - [Benchmarks: humans and agents](src/vibelang-features/benchmarks.md)
 - [Vibe a Lang: ontology & domain DSLs](src/vibelang-features/vibe-a-lang.md)
 - [Human & machine syntax mode](src/vibelang-features/machine-mode.md)
+- [Typed SQL queries](src/vibelang-features/typed-sql.md)
+- [Calling native code](src/vibelang-features/native-ffi.md)
 - [Diagnostic code map](src/vibelang-features/diagnostic-code-map.md)
 - [Imported lint diagnostics](src/vibelang-features/imported-lint-diagnostics.md)
 - [Experimental platform APIs](src/vibelang-features/118-experimental-platform-apis.md)
@@ -360,6 +362,8 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Cheat sheet](src/vibelang-features/115-cheat-sheet.md) | Every VibeLang change beside the Effect code it replaces |
 | [Pattern matching with match and is](src/vibelang-features/116-match-and-is.md) | `match` arms, every pattern kind, Option, Exit, and Result matchers, custom matchers, `is` bindings, exhaustiveness |
 | [Token counts](src/vibelang-features/117-token-counts.md) | Tokens an agent loads: the skill, each page, and each cheat-sheet entry in Effect TypeScript and VibeLang |
+| [Typed SQL queries](src/vibelang-features/typed-sql.md) | Open VIP-80: `schema database`, checked `sql` templates, inferred rows, bound parameters, `EK8001` to `EK8008` |
+| [Calling native code](src/vibelang-features/native-ffi.md) | Open VIP-81: `foreign` blocks, `@repr("C") schema`, the ABI types, `Capability.Ffi`, `EK8101` to `EK8105` |
 | [Diagnostic code map](src/vibelang-features/diagnostic-code-map.md) | Appendix B diagnostic code renumbering and repairs |
 | [Imported lint diagnostics](src/vibelang-features/imported-lint-diagnostics.md) | Imported Effect rule codes, categories and repair messages |
 | [Experimental platform APIs](src/vibelang-features/118-experimental-platform-apis.md) | What VibeLang adds where Effect lacks an API: `Experimental.FileSystem`, `Crypto`, `Process`, `Locks`, `Dns`, `Durable`, `Test`, `Patterns` and pure `Encoding`, their layers and guarantees, and how they leave |
