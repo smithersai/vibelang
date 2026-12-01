@@ -224,6 +224,7 @@ Code example count: one example per fenced code block in the source body, includ
 - [Test agentic programs with Experimental.Test](src/vibelang-features/130-testing-agentic-programs.md)
 - [Schema services and worker imports](src/vibelang-features/126-schema-services-and-workers.md)
 - [Orchestration patterns and PACKAGE.vibe](src/vibelang-features/131-patterns-and-package-vibe.md)
+- [Ahead-of-time compilation](src/vibelang-features/aot.md)
 
 ### For teams
 
@@ -396,6 +397,7 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Test agentic programs with Experimental.Test](src/vibelang-features/130-testing-agentic-programs.md) | `Experimental.Test`: model and machine doubles, crash tests, journal assertions and engine conformance |
 | [Schema services and worker imports](src/vibelang-features/126-schema-services-and-workers.md) | `schema service` declarations and worker imports: one typed boundary for threads and other machines |
 | [Orchestration patterns and PACKAGE.vibe](src/vibelang-features/131-patterns-and-package-vibe.md) | `Experimental.Patterns` orchestration patterns and the `PACKAGE.vibe` build graph |
+| [Ahead-of-time compilation](src/vibelang-features/aot.md) | `vibelang aot`: the supported subset, its diagnostics, the native preview, and measured speedups |
 
 ## Counts by sidebar section
 
@@ -427,9 +429,10 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Guides | Schema | 20 |
 | Guides | Platform | 9 |
 | VibeLang features | Original language guides | 15 |
-| Experimental | Experimental language and library guides | 10 |
+| Experimental | Experimental language and library guides | 11 |
 | For teams | Booking a scoping call and the evidence that the language works | 2 |
 | Specification | Introduction, language chapters and appendices | 11 |
+| **Total** | | **176** |
 | **Total** | | **175** |
 
 ## Counts by upstream directory

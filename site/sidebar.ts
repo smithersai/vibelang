@@ -862,6 +862,10 @@ export const sidebar = [
       {
         "text": "Orchestration patterns and PACKAGE.vibe",
         "link": "/vibelang-features/131-patterns-and-package-vibe"
+      },
+      {
+        "text": "Ahead-of-time compilation",
+        "link": "/vibelang-features/aot"
       }
     ],
     "collapsed": false
