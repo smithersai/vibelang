@@ -1,0 +1,40 @@
+// A language model with no network, for the test and the offline demo: it
+// answers each turn with the next cell of a script, as a real model would
+// write one. Everything after the model is real: the sandbox the cell runs
+// in, the tools it calls, the file system and the memory store.
+
+const cell = (source: string) => "```cell\n" + source + "\n```"
+
+// What a reviewing model writes. The first cell gathers evidence and prints
+// it, so the next turn can see it; the second judges and answers.
+export const reviewerScript = (path: string): readonly string[] => [
+  cell([
+    "var conventions = await tools.recall({ query: \"convention style\" })",
+    `var file = await tools.read({ path: "${path}" })`,
+    "console.log(JSON.stringify({ conventions: conventions.map((row) => row.text), lines: file.totalLines }))"
+  ].join("\n")),
+  cell([
+    "var issues = []",
+    "var banned = conventions.some((row) => row.text.includes(\"never var\"))",
+    "if (banned && /\\bvar\\b/.test(file.content)) issues.push(\"uses var; the team's convention is const or let\")",
+    "await tools.remember({ key: \"last-review\", text: `reviewed ${file.path}: ${issues.length} issues` })",
+    "done({ approved: issues.length === 0, issues })"
+  ].join("\n"))
+]
+
+export const scripted = (replies: readonly string[]) =>
+  Layer.effect(LanguageModel.LanguageModel, effect {
+    let turn = 0
+    return try LanguageModel.make({
+      generateText: () => sync(() => {
+        // The script repeats, so each run of the agent starts at its first cell.
+        const text = replies[turn % replies.length] ?? ""
+        turn += 1
+        return [
+          { type: "text" as const, text },
+          { type: "finish" as const, reason: "stop" as const, usage: { inputTokens: {}, outputTokens: {} } }
+        ]
+      }),
+      streamText: () => Stream.empty
+    })
+  })

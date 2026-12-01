@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 
 const repository = process.env.VIBELANG_CHECK_EXAMPLES_ROOT ?? fileURLToPath(new URL("../", import.meta.url))
-const names = ["hello", "users", "http-api", "file-tree", "resilience", "approval", "pipeline", "react-vite", "vue-vite", "svelte-vite", "foldkit-app", "alchemy-stack", "effect-ui-domains", "effect-ui-uploads", "effect-ui-snake"]
+const names = ["hello", "users", "http-api", "file-tree", "resilience", "approval", "pipeline", "agent-loop", "react-vite", "vue-vite", "svelte-vite", "foldkit-app", "alchemy-stack", "effect-ui-domains", "effect-ui-uploads", "effect-ui-snake"]
 const modes = [
   ["test-present", 0], ["test-absent", 0], ["scripts-empty", 0], ["test-fails", 1],
   ["invalid-json", 1], ["missing-manifest", 1],
