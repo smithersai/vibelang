@@ -2,8 +2,69 @@ package vibelang
 
 import (
 	"slices"
+	"strconv"
 	"testing"
+
+	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
+
+// proveErrors returns what step 1 of vibelang prove reports for the program
+// of sources beyond the ordinary compile: each error of rules 4312 and 4313
+// as code@file:line, in report order.
+func proveErrors(t *testing.T, sources map[string]string) []string {
+	t.Helper()
+	files := computedKeyFiles(false)
+	files["/workspace/x/src/tsconfig.json"] = `{"compilerOptions":{"strict":true,"target":"ESNext","module":"NodeNext"},"include":["*.vibe","*.ts"]}`
+	for name, text := range sources {
+		files["/workspace/x/src/"+name] = text
+	}
+	p := computedKeyProgram(t, files)
+	c, done := p.GetTypeChecker(t.Context())
+	defer done()
+	var found []string
+	for _, d := range VerifiedCodeDiagnostics(p, c, "/workspace/x/src") {
+		if d.Category() == diagnostics.CategoryError {
+			line := scanner.GetECMALineOfPosition(d.File(), d.Pos()) + 1
+			found = append(found, d.Source()+strconv.Itoa(int(d.Code()))+"@"+tspath.GetBaseFileName(d.File().FileName().AsString())+":"+strconv.Itoa(line))
+		}
+	}
+	return found
+}
+
+// proveErrorCodes returns the codes of the errors that step 1 of vibelang
+// prove reports for the program of sources, the ordinary compile's and those
+// of rules 4312 and 4313, sorted and without repeats.
+func proveErrorCodes(t *testing.T, sources map[string]string) []string {
+	t.Helper()
+	codes := proofErrorCodes(t, sources)
+	for _, found := range proveErrors(t, sources) {
+		if code := found[:6]; !slices.Contains(codes, code) {
+			codes = append(codes, code)
+		}
+	}
+	slices.Sort(codes)
+	return codes
+}
+
+// Rules 4312 and 4313 are vibelang prove's: the ordinary compile accepts
+// what it accepted before they had a check, and step 1 of the command
+// rejects the same source.
+func TestVerifiedCodeIsCheckedByProveOnly(t *testing.T) {
+	t.Parallel()
+	sources := map[string]string{"main.vibe": `export function f(xs: number[]): number { proof { assert(xs.length >= 0) }
+xs.push(1); return xs.length }
+interface P { readonly x: number }
+theorem t(a: P, b: P) { assert(a === b || a.x === a.x) }`}
+	if got := proofErrorCodes(t, sources); len(got) != 0 {
+		t.Errorf("the ordinary compile: got %v, want no errors", got)
+	}
+	want := []string{"EK4313@main.vibe:2", "EK4312@main.vibe:4", "EK4312@main.vibe:4"}
+	if got := proveErrors(t, sources); !slices.Equal(got, want) {
+		t.Errorf("vibelang prove, step 1: got %v, want %v", got, want)
+	}
+}
 
 // Appendix F "The verified subset": rules 4312 and 4313 hold for the code a
 // root reaches, and for no other code.
@@ -43,7 +104,7 @@ assert(sum(xs) >= 0 && Math.floor(sum(xs) / 2) <= sum(xs)) }`, nil},
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			got := proofErrorCodes(t, map[string]string{"main.vibe": test.source})
+			got := proveErrorCodes(t, map[string]string{"main.vibe": test.source})
 			if !slices.Equal(got, test.want) {
 				t.Errorf("got %v, want %v", got, test.want)
 			}
@@ -56,7 +117,7 @@ assert(sum(xs) >= 0 && Math.floor(sum(xs) / 2) <= sum(xs)) }`, nil},
 // signature at the call.
 func TestVerifiedCodeAcrossModules(t *testing.T) {
 	t.Parallel()
-	got := proofErrorCodes(t, map[string]string{
+	acrossModules := map[string]string{
 		"lib.vibe":  `export function half(n: number): number { return n / 2 }`,
 		"helper.ts": `export function sortInPlace(xs: number[]): number { return xs.sort().length }`,
 		"main.vibe": `import { half } from "./lib.js"
@@ -64,12 +125,17 @@ import { sortInPlace } from "./helper.js"
 theorem halves(n: number) { assert(half(n) <= n || n < 0) }
 theorem sorts(n: number) { const sorted = sortInPlace([n])
 assert(sorted === 1) }`,
-	})
+	}
+	got := proveErrorCodes(t, acrossModules)
 	if want := []string{"EK4313"}; !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
+	// Both defects are reported, each at the reference in main.vibe.
+	if got, want := proveErrors(t, acrossModules), []string{"EK4313@main.vibe:3", "EK4313@main.vibe:4"}; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
 	// lib.vibe alone declares no root, so its division is ordinary code.
-	if got := proofErrorCodes(t, map[string]string{"lib.vibe": `export function half(n: number): number { return n / 2 }`}); len(got) != 0 {
+	if got := proveErrorCodes(t, map[string]string{"lib.vibe": `export function half(n: number): number { return n / 2 }`}); len(got) != 0 {
 		t.Errorf("got %v, want no errors", got)
 	}
 }
@@ -138,7 +204,7 @@ theorem t(n: number) { assert(f(n) === n) }`, nil},
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			got := proofErrorCodes(t, map[string]string{"main.vibe": test.source})
+			got := proveErrorCodes(t, map[string]string{"main.vibe": test.source})
 			if !slices.Equal(got, test.want) {
 				t.Errorf("got %v, want %v", got, test.want)
 			}
@@ -169,13 +235,13 @@ theorem t(n: number) { assert(half === 2 || n === n) }`, []string{"EK4313"}},
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			got := proofErrorCodes(t, map[string]string{"lib.vibe": lib, "main.vibe": test.source})
+			got := proveErrorCodes(t, map[string]string{"lib.vibe": lib, "main.vibe": test.source})
 			if !slices.Equal(got, test.want) {
 				t.Errorf("got %v, want %v", got, test.want)
 			}
 		})
 	}
-	if got := proofErrorCodes(t, map[string]string{"main.vibe": `const half = Math.floor(5 / 2)
+	if got := proveErrorCodes(t, map[string]string{"main.vibe": `const half = Math.floor(5 / 2)
 function f(n: number): number { return Math.floor(n / 2) }
 theorem t(n: number) { assert(f(n) <= n || n < 0 || half === 2 || Math.floor(n / 2) <= n) }`}); len(got) != 0 {
 		t.Errorf("the standard library's Math.floor: got %v, want no errors", got)

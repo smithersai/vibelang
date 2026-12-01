@@ -211,9 +211,23 @@ func (l *proofLowering) formula(node *ast.Node, env *formulaEnv) string {
 	return file.Text()[scanner.SkipTrivia(file.Text(), node.Pos()):node.End()]
 }
 
+// isCopiedName reports whether name is the lowering-file name of a copied
+// declaration. A reference may reach one through another spelling, an alias
+// or a namespace qualifier, so the declaration that spells the reference
+// need not spell name, and a fresh quantifier index must still avoid it.
+func (l *proofLowering) isCopiedName(name string) bool {
+	for _, copied := range l.names {
+		if copied == name {
+			return true
+		}
+	}
+	return false
+}
+
 // quantifier prints R.every((x, i) => E) as forall(k: nat, ((k < R.length)
 // ==> E”)) and R.some((x, i) => E) as exists(k: nat, ((k < R.length) &&
-// E”)), with R[k] for x and k for i.
+// E”)), with R[k] for x and k for i. k is the first of k0, k1, … that the
+// declaration does not spell and that names no copied declaration.
 func (l *proofLowering) quantifier(call *ast.Node, env *formulaEnv) (string, bool) {
 	callee := call.Expression()
 	if !ast.IsPropertyAccessExpression(callee) || len(call.Arguments()) != 1 {
@@ -232,7 +246,7 @@ func (l *proofLowering) quantifier(call *ast.Node, env *formulaEnv) (string, boo
 	k := ""
 	for i := 0; ; i++ {
 		k = "k" + strconv.Itoa(i)
-		if !env.taken[k] {
+		if !env.taken[k] && !l.isCopiedName(k) {
 			break
 		}
 	}

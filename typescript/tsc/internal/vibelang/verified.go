@@ -6,6 +6,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
@@ -57,14 +58,29 @@ type verifiedCode struct {
 	reported map[string]bool
 	// forms holds the place, file:line, of each VibeLang form reported.
 	forms map[string]bool
+	// found holds the reports, in the order they were made.
+	found []*ast.Diagnostic
 }
 
-// checkVerifiedCode reports rules 4312 and 4313 for the verified code that
-// the roots of file reach.
-func checkVerifiedCode(c *checker.Checker, file *ast.SourceFile) {
+// VerifiedCodeDiagnostics returns rules 4312 and 4313 for the verified code
+// of each module of program with a root, in path order. vibelang prove
+// reports them in step 1. The ordinary compile does not run them: a function
+// that holds a proof block compiled before these rules had a check, and it
+// compiles still.
+func VerifiedCodeDiagnostics(program *compiler.Program, c *checker.Checker, configDirectory string) []*ast.Diagnostic {
+	var found []*ast.Diagnostic
+	for _, file := range sortedVibeFiles(program, configDirectory) {
+		found = append(found, verifiedCodeDiagnostics(c, file)...)
+	}
+	return found
+}
+
+// verifiedCodeDiagnostics returns rules 4312 and 4313 for the verified code
+// that the roots of file reach.
+func verifiedCodeDiagnostics(c *checker.Checker, file *ast.SourceFile) []*ast.Diagnostic {
 	roots := proofRoots(c, file)
 	if len(roots) == 0 {
-		return
+		return nil
 	}
 	v := &verifiedCode{c: c, file: file, via: map[*ast.Node]reachStep{}, reported: map[string]bool{}, forms: map[string]bool{}}
 	for _, root := range roots {
@@ -75,6 +91,7 @@ func checkVerifiedCode(c *checker.Checker, file *ast.SourceFile) {
 	for _, declaration := range v.order {
 		v.declaration(declaration)
 	}
+	return v.found
 }
 
 // reach adds node and every declaration it reaches, as the lowering does
@@ -164,10 +181,12 @@ func (v *verifiedCode) report(declaration *ast.Node, node *ast.Node, m *Message,
 		return
 	}
 	v.reported[key] = true
-	if d := report(v.c, at, m, text); d != nil {
+	atFile := ast.GetSourceFileOfNode(at)
+	if d := newPortDiagnosticAt(optionsFor(v.c, atFile), portSeverity(v.c, atFile, m), atFile, scanner.GetErrorRangeForNode(atFile, at), m, text); d != nil {
 		for _, r := range related {
 			d.AddRelatedInfo(r)
 		}
+		v.found = append(v.found, d)
 	}
 }
 
