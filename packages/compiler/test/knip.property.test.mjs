@@ -86,3 +86,46 @@ test("each export's stub has the JSDoc TypeScript attaches to the export", { ski
     },
   })
 })
+
+// A file may hold module blocks (VIP-40) and import their exports by the block's name, which is
+// no TypeScript statement. t3code's knip run lost every import of 86 web modules to one such line.
+const blockNames = ["throwing", "parse", "check", "platform"]
+const moduleBlocks = fc.uniqueArray(fc.record({
+  name: fc.constantFrom(...blockNames),
+  packages: fc.uniqueArray(fc.constantFrom("effect/Schema", "effect/DateTime", "./local.ts", "../up.vibe"), { maxLength: 3 }),
+  exports: fc.uniqueArray(fc.constantFrom("encode", "decode", "toFixed", "stamp"), { minLength: 1, maxLength: 4 }),
+  form: fc.constantFrom("named", "namespace", "renamed"),
+  before: fc.boolean(),
+}), { minLength: 1, maxLength: 4, selector: (block) => block.name })
+
+function blockSource(blocks) {
+  const lines = ['import { outer } from "./outer.ts"']
+  const uses = ["outer"]
+  blocks.forEach((block, index) => {
+    const body = [
+      ...block.packages.map((specifier, at) => `  import * as P${index}${at} from ${JSON.stringify(specifier)}`),
+      ...block.exports.map((name) => `  export const ${name} = (value: number): string => String(value)`),
+    ]
+    const declaration = [`module ${block.name} {`, ...body, "}"]
+    const local = (name) => `${name}${index}`
+    const statement = block.form === "namespace" ? `import * as ${local("ns")} from ${block.name}`
+      : `import { ${block.exports.map((name) => `${name} as ${local(name)}`).join(", ")} } from ${block.name}`
+    uses.push(block.form === "namespace" ? `${local("ns")}.${block.exports[0]}(1)` : `${local(block.exports[0])}(1)`)
+    lines.push(...(block.before ? [...declaration, statement] : [statement, ...declaration]))
+  })
+  lines.push(`export const all = () => [${uses.join(", ")}]`, "")
+  return lines.join("\n")
+}
+
+test("a module with module blocks compiles to TypeScript that keeps every import of a module", { skip, timeout: 600_000 }, () => {
+  const ts = createRequire(join(modules, "typescript/package.json"))("typescript")
+  fc.assert(fc.property(moduleBlocks, (blocks) => {
+    const output = compile(blockSource(blocks), "src/blocks.vibe")
+    const file = ts.createSourceFile("blocks.ts", output, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+    assert.deepEqual(file.parseDiagnostics.map((d) => d.messageText), [], output)
+    const imported = file.statements.filter(ts.isImportDeclaration).map((node) => node.moduleSpecifier.text).sort()
+    const expected = ["vibelang-runtime", "./outer.ts", ...blocks.flatMap((block) => block.packages)].sort()
+    assert.deepEqual(imported, expected, output)
+    assert.match(output, /^export const all = 0$/m)
+  }), { numRuns: 200, seed: 20261201 })
+})
