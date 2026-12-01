@@ -195,7 +195,9 @@ func buildBun(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.P
 	}
 	workDir := filepath.Dir(outPath)
 	if !opts.EmitOnly {
-		tmpDir, err := os.MkdirTemp("", "vibelang-aot-*")
+		// Build beside the entry, so Bun resolves npm imports, such as effect
+		// for the EffectBridge, from the project's node_modules.
+		tmpDir, err := os.MkdirTemp(filepath.Dir(opts.EntryFile), ".vibelang-aot-*")
 		if err != nil {
 			return err
 		}
