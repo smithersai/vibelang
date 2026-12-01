@@ -1,10 +1,16 @@
 # Why we trust Vibe works
 
-Vibe is TypeScript for agents: it compiles `.vibe` files to plain TypeScript that runs on Effect. This page lists the evidence that the compiler does what the specification says: 4,220 acceptance cases, 3,758 Go test functions, 951 fuzz targets, ten formal models, comparisons against stock TypeScript and Effect, package tests, a release rehearsal on three operating systems, 17 example projects, and four open-source projects whose Effect code was converted to Vibe. It also lists what the evidence does not cover.
+Vibe is TypeScript for agents: it compiles `.vibe` files to plain TypeScript that runs on Effect. This page lists the evidence that the compiler does what the specification says: 4,220 acceptance cases, 3,758 Go test functions, 959 fuzz targets, ten formal models, comparisons against stock TypeScript and Effect, package tests, a release rehearsal on three operating systems, 17 example projects, and four open-source projects whose Effect code was converted to Vibe. It also lists what the evidence does not cover.
 
 Each count that was measured in the repository has the command that produced it. Each command runs from the repository root unless it says otherwise. A result that this page quotes from a migration record, an issue, or a CI run is labelled as quoted and names its source.
 
-The counts and results were measured on December 1, 2026, at commit `49a44436bb26`, the tree prepared for the alpha release, on a Linux x64 machine with 4 CPUs and 12 GB of memory. The compiler at that commit reports version 0.0.15. Some suites fail at this commit. This page reports the failures as measured.
+The counts and results were measured on December 1, 2026 (UTC), on a Linux x64 machine with 4 CPUs and 12 GB of memory. The release branch `alpha/train` moved while this page was written, so the measurements come from three of its commits:
+
+- `49a44436bb26`: the results of the acceptance cases, the Go tests, the formal models, the example projects, and the release rehearsal.
+- `519bed7cd4aa`: the sizes in those rows.
+- `76fe6af79134`: the sizes and results of the fuzz targets, the comparison targets, and the package tests.
+
+The compiler at each of these commits reports version 0.0.15. Some suites fail at each commit. This page reports the failures as measured.
 
 ## Evidence at a glance
 
@@ -14,10 +20,10 @@ The following table summarizes each kind of evidence. "Result" is the outcome of
 | --- | --- | --- | --- |
 | [Acceptance cases](#acceptance-cases) | 4,220 cases | One program: its diagnostics, its output, or its emitted files | 4,144 pass, 12 fail, 21 are pending (expected failures with a named reason) |
 | [Go tests](#go-tests) | 3,758 test functions in 8 packages | One compiler behavior, from Go | Without `vibelangfuzz`: 1,865 pass, 9 fail, 11 skipped. `vibelangfuzz` is in the next row. |
-| [Fuzz targets](#fuzz-targets) | 951 targets, 24,757 saved inputs | One property over generated programs | @@FUZZ_SUMMARY@@ |
+| [Fuzz targets](#fuzz-targets) | 959 targets, 24,757 saved inputs | One property over generated programs | Partly run, 20 minutes per run: 162 of 926 `vibelangfuzz` targets finished, 160 pass and 2 fail. 764 targets were not run. |
 | [Formal models](#formal-models) | 10 models: 6 of proposals VIP-76 to VIP-81, 4 of the ahead-of-time compiler | One property of a model, proved by a solver or a proof checker | All checked: Z3 answers `unsat` to all 44 queries, Lean accepts the 6 files, and the 4 compiler theorems pass Z3 and Dafny |
-| [Comparisons with stock TypeScript and Effect](#comparisons-with-stock-typescript-and-effect) | 429 declaration twins, 198 cases with a stock runner | The same program written both ways gives the same types and the same result | @@CMP_SUMMARY@@ |
-| [Package tests](#package-tests) | 662 test files in 8 packages | One behavior of an npm package | @@PKG_SUMMARY@@ |
+| [Comparisons with stock TypeScript and Effect](#comparisons-with-stock-typescript-and-effect) | 429 declaration twins, 198 cases with a stock runner, 3 fuzz targets | The same program written both ways gives the same types and the same result | All 429 twins and all 198 stock-runner cases pass. The 3 comparison fuzz targets pass on their saved inputs. |
+| [Package tests](#package-tests) | 665 test files in 8 packages | One behavior of an npm package | @@PKG_SUMMARY@@ |
 | [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Quoted: the newest GitHub Actions run on `main`, on December 1, 2026, succeeded on all 3 |
 | [Example projects](#example-projects) | 17 projects | Each project passes the checks that the example script lists for it | 17 of 17 pass their listed checks. 15 run a Vitest suite, 7 also make a production build, and 8 compare program output with a fixture |
 | [Migrated projects](#migrated-projects) | 4 projects, 13,745 `.vibe` and `.vibex` files | The project's own tests pass on the converted code | Quoted from the four migration records: 43,600 tests pass and 75 fail. One failure is an unexplained behavior difference. Six opencode packages do not compile. |
@@ -210,7 +216,7 @@ grep -rhoE '^func Test[A-Za-z0-9_]*' --include='*_test.go' vibelangfuzz | grep -
 
 ## Fuzz targets
 
-A fuzz target is a Go `Fuzz` function. It states a property, and Go's fuzzer generates and mutates programs to find one that breaks the property. The packages hold 951 targets, 921 of them in `vibelangfuzz`. Each target also runs as an ordinary test over its saved inputs: 24,757 files in 835 directories under `vibelangfuzz/testdata/fuzz`, plus inputs that the targets take from the acceptance cases.
+A fuzz target is a Go `Fuzz` function. It states a property, and Go's fuzzer generates and mutates programs to find one that breaks the property. The packages hold 959 targets, 926 of them in `vibelangfuzz`. Each target also runs as an ordinary test over its saved inputs: 24,757 files in 835 directories under `vibelangfuzz/testdata/fuzz`, plus inputs that the targets take from the acceptance cases.
 
 Shared helpers apply the following checks to the programs that a target compiles. Not every target applies every check.
 
@@ -227,14 +233,50 @@ Some targets compare against a second implementation:
 - `FuzzTypeScriptParity` compiles ordinary TypeScript projects with this compiler and with stock TypeScript 7.1.0-beta, and requires the same diagnostics and the same emitted JavaScript, declarations, and source maps. This target checks that the fork did not change how TypeScript files compile.
 - `FuzzDeclarationIdentity` compiles a TypeScript project with stock TypeScript and the same sources as `.vibe` files with this compiler, and requires the same exported names, types, and JSDoc.
 
-A known disagreement between the compiler and the specification is recorded as a pending entry: 745 entries in 37 files under `vibelangfuzz/testdata/pending`. A target that finds only pending disagreements is skipped instead of failed. A pending entry that no longer reproduces fails the run. The 745 entries are known gaps: compiler defects and rules that the compiler does not implement. One gap can appear in more than one entry.
+A known disagreement between the compiler and the specification is recorded as a pending entry: 738 entries in 36 files under `vibelangfuzz/testdata/pending`. A target that finds only pending disagreements is skipped instead of failed. A pending entry that no longer reproduces fails the run. The 738 entries are known gaps: compiler defects and rules that the compiler does not implement. One gap can appear in more than one entry.
 
-@@FUZZ_RESULT@@
+### Result
+
+The fuzz package was run at `76fe6af79134` with the compiler built from that commit, after steps 1 and 2 under [Reproduce it yourself](#reproduce-it-yourself). In short mode, each target replays its saved inputs and generates no new programs. Replaying the whole package takes longer than the 20 minutes that each run was given here, so the package ran in three parts, and part of it did not run.
+
+| Run | Finished | Passed | Failed | Skipped | Not run |
+| --- | --- | --- | --- | --- | --- |
+| The 3 comparison targets, alone | 3 targets | 3 | 0 | 0 | 0 |
+| Every `Fuzz` target, stopped at 19 minutes | 162 targets | 160 | 2 | 0 | 764 targets, from `FuzzEditor` on |
+| Every `Test` function, stopped at 20 minutes | 447 functions | 439 | 3 | 5 | 1,358 functions |
+
+The 162 targets replayed 19,518 saved inputs: 19,370 passed, 37 failed, and 111 were skipped because they match a pending entry. The two failing targets are the following:
+
+- `FuzzCompile` fails on one saved input, `source-map-match-regex-adjacent-comment`. The compiler crashes: `scanner.GetTextOfNodeFromSourceText` slices out of range (`[71:56]`).
+- `FuzzCatchResultOperand` fails on 36 of its 172 inputs. In each, a `catch` recovers a value of type `unknown`, and the target requires the error `EK0502` when that value is used as a `try` operand. The compiler reports no error.
+
+The three failing `Test` functions are the following:
+
+- `TestShortTargetsBudgeted`: 12 fuzz targets have no recorded CPU budget for short mode.
+- `TestVibeSettingsQuoted`: a configuration key that the test quotes from the specification changed.
+- `TestEffectScopeEveryName`: the installed Effect package exports 25 lowercase subpaths, and chapter 5 of the specification lists 23.
+
+The package's 4 subpackages, which include `TestTableAccountsForEveryHook` in `vibelangfuzz/grammaradmission`, were not run.
+
+```sh
+# From typescript/tsc. Each run writes JSON events, and jq counts the finished targets and tests.
+export CGO_ENABLED=0 VIBELANG_FUZZ_REQUIRE=1 VIBELANG_FUZZ_HANG=120s EFFECT_NODE_MODULES=$PWD/../../experiments/node_modules
+go test -short -count=1 -timeout 25m -json ./internal/vibelangfuzz/ \
+  -run '^(FuzzVIPDifferential|FuzzTypeScriptParity|FuzzDeclarationIdentity)$' > cmp.json
+go test -short -count=1 -timeout 19m -json ./internal/vibelangfuzz/ -run '^Fuzz' > fuzz.json
+go test -short -count=1 -timeout 20m -json ./internal/vibelangfuzz/ -run '^Test' > tests.json
+for f in cmp.json fuzz.json tests.json; do
+  echo "$f top level: $(grep '^{' $f | jq -r 'select(.Test and (.Test|contains("/")|not) and (.Action=="pass" or .Action=="fail" or .Action=="skip")) | .Action' | sort | uniq -c | xargs)"
+  echo "$f inputs:    $(grep '^{' $f | jq -r 'select(.Test and (.Test|contains("/")) and (.Action=="pass" or .Action=="fail" or .Action=="skip")) | .Action' | sort | uniq -c | xargs)"
+done
+```
+
+The `Test` run on this page ran the whole package (`go test -short ./internal/vibelangfuzz/` without `-run`) for 20 minutes. Go runs every `Test` function before the first `Fuzz` target, so that run finished `Test` functions only. The `-run '^Test'` line above selects the same functions in the same order.
 
 ```sh
 F=typescript/tsc/internal/vibelangfuzz
 
-# Targets in vibelangfuzz (921) and in all Vibe packages (951)
+# Targets in vibelangfuzz (926) and in all Vibe packages (959)
 grep -hoE '^func Fuzz[A-Za-z0-9_]*' $F/*_test.go $F/*/*_test.go | wc -l
 grep -rhoE '^func Fuzz[A-Za-z0-9_]*' --include='*_test.go' typescript/tsc/internal/vibelang* | wc -l
 
@@ -242,7 +284,7 @@ grep -rhoE '^func Fuzz[A-Za-z0-9_]*' --include='*_test.go' typescript/tsc/intern
 find $F/testdata/fuzz -type f | wc -l
 ls $F/testdata/fuzz | wc -l
 
-# Pending entries (745) and files (37)
+# Pending entries (738) and files (36)
 cat $F/testdata/pending/*.txt | grep -vE '^\s*(#|$)' | wc -l
 ls $F/testdata/pending/*.txt | wc -l
 
@@ -313,7 +355,15 @@ One case uses two helpers, so the rows add up to 199.
 
 **Fuzz targets.** `FuzzVIPDifferential`, `FuzzTypeScriptParity`, and `FuzzDeclarationIdentity` are described in [Fuzz targets](#fuzz-targets).
 
-In the acceptance run described under [Acceptance cases](#acceptance-cases), all 429 declaration-twin cases passed, and all 198 stock-runner cases passed: the 175 that run stock TypeScript during the test and the 23 that compare against recorded results. One of the 198, `cov-ch007-private-error-declarations`, failed in the full run for a missing prerequisite and passed in the second run. @@CMP_FUZZ@@
+In the acceptance run described under [Acceptance cases](#acceptance-cases), all 429 declaration-twin cases passed, and all 198 stock-runner cases passed: the 175 that run stock TypeScript during the test and the 23 that compare against recorded results. One of the 198, `cov-ch007-private-error-declarations`, failed in the full run for a missing prerequisite and passed in the second run. The three comparison fuzz targets were run alone at `76fe6af79134` in short mode, after stock TypeScript 7.1.0-beta was installed by step 2 under [Reproduce it yourself](#reproduce-it-yourself). All three passed:
+
+| Target | Inputs | Passed | Skipped | Why an input was skipped |
+| --- | --- | --- | --- | --- |
+| `FuzzVIPDifferential` | 2,131 | 2,099 | 32 | The input matches a pending VIP-2 entry: 16 programs about `do` parameter defaults, each skipped twice |
+| `FuzzTypeScriptParity` | 440 | 431 | 9 | The input's TypeScript imports a `.vibe` file, or its configuration points outside the project, so stock TypeScript cannot compile it |
+| `FuzzDeclarationIdentity` | 486 | 459 | 27 | The input is not a valid project for one of the two compilers: 12 have sources that cannot be renamed to `.vibe`, 12 report errors as `.vibe`, 2 report errors under stock TypeScript, and 1 has a configuration that points outside the project |
+
+The `cmp.json` line of the command under [Fuzz targets](#fuzz-targets) produces these counts. A skipped input is not compared.
 
 ```sh
 # Outcome of the twin cases and of the stock-runner cases, from the harness output saved in acceptance.log
