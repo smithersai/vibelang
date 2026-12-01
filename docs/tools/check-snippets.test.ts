@@ -277,6 +277,45 @@ test("a line of a template literal or a comment that starts with task or workflo
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test("blankLiterals reads a regex literal as one literal, so a backtick or a comment opener inside it starts nothing", () => {
+  const blanked = (source: string) => blankLiterals(source).replace(/ +/g, " ")
+  // A backtick in a regex is not a template, and `/*` in a regex is not a comment.
+  expect(blanked("const tick = /`/\ntask Deploy { }\n")).toBe("const tick = / /\ntask Deploy { }\n")
+  expect(blanked("const strip = /\\/*$/\nerror Lost { }\n")).toBe("const strip = / /\nerror Lost { }\n")
+  // A slash inside a character class does not end the regex, and flags are code.
+  expect(blanked("const r = /[/`]+/g.test(s)\ntask A { }\n")).toBe("const r = / /g.test(s)\ntask A { }\n")
+  expect(blanked("if (ok) return /`/.test(s)\nworkflow B { }\n")).toBe("if (ok) return / /.test(s)\nworkflow B { }\n")
+  // After a value, a slash divides: nothing between two of them is blanked.
+  expect(blanked("const half = total / 2 / n\nconst q = (a + b) / c[0] / `x`.length\n")).toBe("const half = total / 2 / n\nconst q = (a + b) / c[0] / ` `.length\n")
+  // A slash with no closing slash on its line is not a regex, and blanks nothing past it.
+  expect(blanked("const x = [\n  / 2\n]\ntask C { }\n")).toBe("const x = [\n / 2\n]\ntask C { }\n")
+  const source = "const tick = /`/\nconst strip = /\\/*$/\ntask Deploy { }\n"
+  expect(blankLiterals(source).length).toBe(source.length)
+})
+
+test("a declaration after a regex literal that holds a backtick or a comment opener reaches later blocks", async () => {
+  const root = mkdtempSync(join(tmpdir(), "snippet-regex-test-"))
+  // Reading the backtick as a template, or `/*` as a comment, blanks `task Deploy` and
+  // `error Lost` to the end of the block, and the second block gets no import for them.
+  const page = [
+    "```vibe", "// experimental: builtins", "const tick = /`/", "const strip = /\\/*$/", "task Deploy {", "  effect call(build: string): string!never { return build.replace(tick, '').replace(strip, '') }", "}", "error Lost { }", "```",
+    "```vibe", "// experimental: builtins", "const schemas = Deploy.schemas", "const lost = new Lost()", "```"
+  ].join("\n")
+  try {
+    const blocks = extract(page)
+    const { filenames } = writeProject(join(root, "project"), blocks)
+    const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
+    expect(second).toContain(`import { tick, strip, Deploy, Lost } from "./${filenames.get(blocks[0].number)}"`)
+    mkdirSync(join(root, "pages"))
+    writeFileSync(join(root, "pages", "page.md"), page)
+    const output = join(root, "report.json")
+    const child = Bun.spawn(["bun", join(import.meta.dir, "check-snippets.ts"), "--root", join(root, "pages"), "--compiler", compiler, "--json", output], { stdout: "pipe", stderr: "pipe" })
+    const [stdout, status] = await Promise.all([new Response(child.stdout).text(), child.exited])
+    const report = JSON.parse(readFileSync(output, "utf8"))
+    expect({ status, blocks: report.pages[0].blocks.map((b: { status: string; diagnostics: { code: string; message: string }[] }) => [b.status, b.diagnostics]), stdout: status === 0 ? "" : stdout }).toEqual({ status: 0, blocks: [["ok", []], ["ok", []]], stdout: "" })
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test("repeated captions stay independent and cannot overwrite a named file", () => {
   const blocks = extract("```vibe\n// main.vibe\nconst a = 1\n```\n```vibe\n// main.vibe\nconst a = 2\n```\n```vibe\n// block-1.vibe\nconst b = 3\n```")
   expect([...blockFilenames(blocks).values()]).toEqual(["block-1-2.vibe", "block-2.vibe", "block-1.vibe"])
