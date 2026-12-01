@@ -12,6 +12,7 @@ Run from this directory so `fixtures` resolves to the bundled sample tree:
 bun install
 bun run build
 bun run start
+bun run test
 ```
 
 The ordered output counts lines in the two fixture files.
@@ -24,3 +25,6 @@ const lengths = Effect.forEach(files, (path) => Effect.gen(function* () {
   return { path: paths.relative(root, path), lines: text.trimEnd().split("\n").length }
 }), { concurrency: 4 })
 ```
+
+`bun run test` runs `src/main.test.vibe` from this directory and asserts the
+logged line counts for both fixtures in path order.
