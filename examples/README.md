@@ -15,7 +15,7 @@ examples build browser bundles with Vite.
 | [file-tree](file-tree/) | A recursive function with a written contract, platform services, a producer, and concurrent reads. |
 | [resilience](resilience/) | Retry schedules, deadlines, races, block-owned fibers, and virtual-time tests. |
 | [approval](approval/) | A durable release workflow that parks on `Experimental.Human.confirm` waits and resumes on `Experimental.Human.answer`. |
-| [agent-workflow](agent-workflow/) | A durable workflow with three tasks, a retry, a durable timer and a signal wait, over SQLite; its test kills the process twice and resumes the run. |
+| [agent-workflow](agent-workflow/) | A durable workflow with three tasks, a retry, a durable timer and a signal wait, over SQLite; its test kills the process inside the timer, on the signal wait and inside the irreversible task, and resumes the run each time. |
 | [pipeline](pipeline/) | A callback stream flowing through Stream operators and a `for try` consumer. |
 | [react-vite](react-vite/) | A React component that runs a VibeLang service lookup through a `ManagedRuntime` and renders its recovered error. |
 | [vue-vite](vue-vite/) | A Vue single-file component over a VibeLang layer whose setup holds the todo list. |
