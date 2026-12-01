@@ -47,10 +47,25 @@ const load = <A>(specifier: string): Promise<A> => import(/* @vite-ignore */ spe
 
 const pragmas = ["PRAGMA busy_timeout = 5000", "PRAGMA journal_mode = WAL"]
 
+// Sets the pragmas on a connection that has just opened. One that cannot be
+// set up is closed here: no caller has the handle yet to close it.
+const prepared = <D extends { close(): void }>(db: D, run: (db: D, sql: string) => unknown): D => {
+  try {
+    for (const pragma of pragmas) run(db, pragma)
+  } catch (cause) {
+    try {
+      db.close()
+    } catch {
+      // The setup failure is the one to report.
+    }
+    throw cause
+  }
+  return db
+}
+
 const openBun = async (filename: string): Promise<Database> => {
   const module = await load<{ readonly Database: new(filename: string, options: { readonly create: boolean }) => BunDatabase }>(["bun", "sqlite"].join(":"))
-  const db = new module.Database(filename, { create: true })
-  for (const pragma of pragmas) db.run(pragma)
+  const db = prepared(new module.Database(filename, { create: true }), (opened, sql) => opened.run(sql))
   return {
     all: (sql, params) => db.query(sql).all(...params),
     inTransaction: () => db.inTransaction,
@@ -60,8 +75,7 @@ const openBun = async (filename: string): Promise<Database> => {
 
 const openNode = async (filename: string): Promise<Database> => {
   const module = await load<{ readonly DatabaseSync: new(filename: string) => NodeDatabase }>(["node", "sqlite"].join(":"))
-  const db = new module.DatabaseSync(filename)
-  for (const pragma of pragmas) db.exec(pragma)
+  const db = prepared(new module.DatabaseSync(filename), (opened, sql) => opened.exec(sql))
   let depth = 0
   return {
     all: (sql, params) => {
