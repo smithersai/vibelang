@@ -81,8 +81,10 @@ func (e *bunEmitter) emitZeroAllocFail(file *ast.SourceFile, expr *ast.Node) {
 	for _, prop := range props {
 		k, v := vibelangaot.ExtractObjPropKV(file, prop)
 		val := e.emitExpr(file, v)
-		// A value that calls out could itself fail and catch the same error type.
-		if hasNode(v, func(n *ast.Node) bool { return ast.IsCallExpression(n) || n.Kind == ast.KindNewExpression }) {
+		// Every non-literal value moves into a temp in source order: a later
+		// field may call out, change an earlier field's operands, or fail and
+		// catch the same error type, before the first register is written.
+		if !isLiteral(v) {
 			tmp := e.fresh("f")
 			e.line(fmt.Sprintf("const %s = %s;", tmp, val))
 			val = tmp
