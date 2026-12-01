@@ -377,7 +377,9 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
     // as `schema service` declares a service and its schemas (VIP-57).
     // `ef` / `ef*` are VIP-82 machine-mode effect function declarations.
     // `task` and `workflow` each declare a callable durable value (VIP-55).
-    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+(?:error|data|service)|error|(?:service|control)(?:\s+class)?|layer|schema|data|ef\*?|task|workflow)\s+([A-Za-z_$][\w$]*)/gm)) {
+    // A line of a template literal or a block comment can start with one of
+    // these words too; it declares nothing, so those contents are blanked first.
+    for (const m of blankLiterals(block.source).matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+(?:error|data|service)|error|(?:service|control)(?:\s+class)?|layer|schema|data|ef\*?|task|workflow)\s+([A-Za-z_$][\w$]*)/gm)) {
       names.add(m[2])
       localValues.add(m[2])
       if (m[1]) exported.add(m[2])
@@ -411,6 +413,50 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
     skipLibCheck: true, noEmit: true, types: [...new Set(blocks.flatMap(block => block.types ?? []))], rewriteRelativeImportExtensions: true
   }, ...experimentalSection(blocks), files: blocks.filter(block => !(options.omitFragments && block.fragment)).map(block => filenames.get(block.number)!) }))
   return { filenames, offsets, context }
+}
+
+// The source with the contents of its string literals, template literals and
+// comments replaced by spaces. Offsets and line breaks stay where they were,
+// so a pattern anchored to a line start sees only code. A template's `${}`
+// substitutions are code and are kept.
+export function blankLiterals(source: string): string {
+  const out = source.split("")
+  const blank = (from: number, to: number) => { for (let i = from; i < to && i < out.length; i++) if (out[i] !== "\n") out[i] = " " }
+  // Each entry is an open template; its number is the depth of braces inside the current substitution.
+  const templates: number[] = []
+  let i = 0
+  const template = () => {
+    const start = i
+    while (i < source.length && source[i] !== "`" && !source.startsWith("${", i)) i += source[i] === "\\" ? 2 : 1
+    blank(start, i)
+    if (source[i] === "`") { templates.pop(); i++ } else if (i < source.length) { templates[templates.length - 1] = 1; i += 2 }
+  }
+  while (i < source.length) {
+    const c = source[i]
+    if (source.startsWith("//", i)) {
+      const end = source.indexOf("\n", i)
+      blank(i + 2, end < 0 ? source.length : end)
+      i = end < 0 ? source.length : end
+    } else if (source.startsWith("/*", i)) {
+      const end = source.indexOf("*/", i + 2)
+      blank(i + 2, end < 0 ? source.length : end)
+      i = end < 0 ? source.length : end + 2
+    } else if (c === '"' || c === "'") {
+      const start = ++i
+      while (i < source.length && source[i] !== c && source[i] !== "\n") i += source[i] === "\\" ? 2 : 1
+      blank(start, i)
+      i++
+    } else if (c === "`") {
+      templates.push(0)
+      i++
+      template()
+    } else {
+      if (templates.length && c === "{") templates[templates.length - 1]++
+      i++
+      if (templates.length && c === "}" && --templates[templates.length - 1] === 0) template()
+    }
+  }
+  return out.join("")
 }
 
 // The vibe section a page's program needs: the experimental features its
