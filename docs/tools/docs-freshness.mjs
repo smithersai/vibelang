@@ -294,7 +294,10 @@ function checkLinks(ctx) {
   const problems = []
   for (const path of linkedFiles(ctx)) {
     const text = ctx.read(path).replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1/gm, "").replace(/`[^`\n]+`/g, "")
-    for (const [, raw] of text.matchAll(/\]\(<?([^)\s>#]+)(?:#[^)\s>]*)?>?(?:\s+"[^"]*")?\)/g)) {
+    const inline = [...text.matchAll(/\]\(<?([^)\s>#]+)(?:#[^)\s>]*)?>?(?:\s+"[^"]*")?\)/g)].map(match => match[1])
+    // Reference definitions: `[label]: destination "title"`.
+    const definitions = [...text.matchAll(/^ {0,3}\[[^\]\n]+\]:[ \t]*<?([^\s>#]+)(?:#\S*)?>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm)].map(match => match[1])
+    for (const raw of [...inline, ...definitions]) {
       if (/^(?:[a-z][a-z+.-]*:|\/|#)/i.test(raw)) continue
       const target = normalize(join(dirname(path), decodeURIComponent(raw)))
       if (target.startsWith("..")) { problems.push(`${path}: link ${raw} leaves the repository`); continue }
