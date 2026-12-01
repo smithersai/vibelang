@@ -34,6 +34,7 @@ function fixture(t) {
     "editors/zed/extension.toml": 'id = "vibelang"\nversion = "9.8.6"\n',
     "docs/user/src/setup/alpha.md": "Vibe 9.8.6 (published on npm as `vibelang`) is the official alpha.\n\n| 74 | Implemented in 9.8.6 |\n",
     "docs/user/src/setup/effect-ui.md": '```json\n{\n  "dependencies": { "effect": "4.1.6", "vibelang-runtime": "9.8.4" },\n  "devDependencies": { "vibelang": "9.8.4", "vitest": "5.1.2" }\n}\n```\n',
+    "README.md": "# Vibe\n\n> [!IMPORTANT]\n> Vibe 9.8.4 is in early alpha. Read on.\n\nSince 9.8.4.\n",
     "docs/user/src/setup/release-notes.md": notes,
     "docs/user/changes/README.md": "# Unreleased changes\n",
     "docs/user/changes/a-fix.md": "Users saw a crash. Now it works.\n"
@@ -71,6 +72,7 @@ test("prepare moves the version everywhere a bump edits by hand and keeps releas
   assert.equal(read(root, "editors/zed/extension.toml"), 'id = "vibelang"\nversion = "9.8.7"\n')
   assert.equal(read(root, "docs/user/src/setup/alpha.md"), "Vibe 9.8.7 (published on npm as `vibelang`) is the official alpha.\n\n| 74 | Implemented in 9.8.6 |\n")
   assert.equal(read(root, "docs/user/src/setup/effect-ui.md"), '```json\n{\n  "dependencies": { "effect": "4.1.6", "vibelang-runtime": "9.8.7" },\n  "devDependencies": { "vibelang": "9.8.7", "vitest": "5.1.2" }\n}\n```\n', "the manual-install snippet names the release even when a past bump left it behind")
+  assert.equal(read(root, "README.md"), "# Vibe\n\n> [!IMPORTANT]\n> Vibe 9.8.7 is in early alpha. Read on.\n\nSince 9.8.4.\n", "the README's alpha notice names the release, also when a past bump left it behind")
   const released = read(root, "docs/user/src/setup/release-notes.md")
   assert.match(released, /^## 9\.8\.7\n\n### Features\n\n- New\.\n\n### Bugs fixed since 9\.8\.6\n\n- Users saw a crash\. Now it works\.\n\n## 9\.8\.6\n\n- Old, as in 9\.8\.6\.\n$/m)
   assert.equal(existsSync(join(root, "docs/user/changes/a-fix.md")), false, "folded entries leave docs/user/changes")
