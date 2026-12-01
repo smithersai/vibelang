@@ -49,6 +49,23 @@ export effect function main() {
 
 `Experimental.Durable.memory` keeps state in-process; `layerSql` persists runs in a database across restarts.
 
+## Surviving a restart
+
+Provide `Experimental.Durable.layerSql` over one of Effect's SQL clients, such as `SqliteClient.layer({ filename })` from `@effect/sql-sqlite-node`, in place of `Experimental.Durable.memory`. Nothing else changes. Kill the process at any point and start the program again with the same input: equal input names one run, so the run resumes with no saved run id, finished tasks are read from the journal and not run again, and a timer keeps the wake time it recorded.
+
+Two examples in the repository do this and test it with `SIGKILL`:
+
+- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow): three tasks before an irreversible fourth, a retry, a durable timer and a signal wait.
+- [`examples/approval`](https://github.com/smithersai/vibelang/tree/main/examples/approval): a release that parks on `Experimental.Human.confirm` and resumes when another process calls `Experimental.Human.answer`.
+
+```sh
+node dist/entry.js run "write the release notes"             # kill it while it waits
+node dist/entry.js run "write the release notes"             # resumes the same run
+node dist/entry.js approve "write the release notes" grace   # another process sends the signal
+```
+
+**Which engine runs it.** In this release `task` and `workflow` run on `Experimental.Durable`, VibeLang's own journal over Effect's `WorkflowEngine`, in `vibelang-runtime`. [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) and [VIP-60](https://vibelang.sh/vips/0060-std-durable) specify the reference engine's flow packages instead. That change is not in this release, because the reference engine's published packages do not load on the Effect version VibeLang pins. When it lands, the workflow body is compiled to a plan that can be inspected before a run, and runs recorded by this release's engine are not carried over.
+
 ## Tasks
 
 - **Signature boundary:** Every parameter and an `A!E` return type must be annotated (never write `R`). The body checks against `A` and `E`; services read by the body belong to the task's implementation, not callers. Omit the body to declare a step implemented separately via `Charge.toLayer(effect (order) => …)`.
