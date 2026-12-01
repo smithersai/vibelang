@@ -241,6 +241,10 @@ export const vipsSidebar = [
           {
             "text": "75. Concise tagged catch (e catch { when ... })",
             "link": "/vips/0075-tagged-catch"
+          },
+          {
+            "text": "83. brand declarations, is narrowing, and program-global brands",
+            "link": "/vips/0083-brand-declarations"
           }
         ]
       },
