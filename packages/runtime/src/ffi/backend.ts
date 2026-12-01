@@ -1,9 +1,10 @@
 /**
  * VIP-81: Zero-dependency runtime FFI dispatch backends.
  * - Bun: direct `bun:ffi` fast path (zero N-API, zero node-gyp).
- * - Deno: direct `Deno.dlopen` adapter.
- * - Vibe native / Node: zero-dep `__VIBE_FFI_BRIDGE__` transport (no node_api.h).
+ * - Node: the `node:ffi` builtin, in a Node started with `--experimental-ffi` (backend-node.ts).
+ * - Any host: a `globalThis.__VIBE_FFI_BRIDGE__` it installs. Deno and `vibe run` have no backend of their own yet.
  */
+import { createNodeBridge, type NodeFfiModule } from "./backend-node.js"
 import type {
   CallbackHandle,
   FfiArgType,
@@ -183,6 +184,28 @@ const loadBunFfiSync = (): BunFfiModule | null => {
   return null
 }
 
+let cachedNodeFfi: NodeFfiModule | null | undefined
+let cachedNodeBridge: VibeFfiBridge | undefined
+
+// node:ffi exists only in a Node started with --experimental-ffi. Asking for
+// it by name returns undefined elsewhere, without a warning or a throw.
+const loadNodeFfiSync = (): NodeFfiModule | null => {
+  if (cachedNodeFfi !== undefined) return cachedNodeFfi
+  const g = globalThis as {
+    readonly Bun?: unknown
+    readonly Deno?: unknown
+    readonly process?: { readonly getBuiltinModule?: (id: string) => unknown }
+  }
+  if (g.Bun !== undefined || g.Deno !== undefined) return cachedNodeFfi = null
+  let mod: unknown
+  try {
+    mod = g.process?.getBuiltinModule?.("node:ffi")
+  } catch {
+    mod = undefined
+  }
+  return cachedNodeFfi = typeof mod === "object" && mod !== null && "dlopen" in mod ? mod as NodeFfiModule : null
+}
+
 /** Builds the `bun:ffi` bridge over a loaded module. Exported so tests can drive it with a recording module. */
 export const createBunBridge = (bunFfi: BunFfiModule): VibeFfiBridge => {
   const safePtr = (buf: ArrayBufferView): Pointer => (buf.byteLength === 0 ? 0 : bunFfi.ptr(buf))
@@ -320,5 +343,7 @@ export const resolveBridge = (): VibeFfiBridge | null => {
   if (custom !== undefined) return custom
   const bunFfi = loadBunFfiSync()
   if (bunFfi !== null) return createBunBridge(bunFfi)
+  const nodeFfi = loadNodeFfiSync()
+  if (nodeFfi !== null) return cachedNodeBridge ??= createNodeBridge(nodeFfi)
   return null
 }
