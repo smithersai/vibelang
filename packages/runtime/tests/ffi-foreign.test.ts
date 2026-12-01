@@ -123,6 +123,16 @@ describe("VIP-81 foreign block lowering", () => {
     expect(loaded.code).toBe(-1)
   })
 
+  test("a library named by a file URL, as a native source import is, loads from that file", async () => {
+    const { pathToFileURL } = await import("node:url")
+    const spaced = join(dir, "with space")
+    execFileSync("mkdir", ["-p", spaced])
+    execFileSync("cp", [lib, join(spaced, `libimage.${FFI.suffix}`)])
+    const url = new URL(`./with%20space/libimage.${FFI.suffix}`, pathToFileURL(join(dir, "main.js")))
+    const add = $foreign<(a: number, b: number) => number>(url, "add_i32", ["i32", "i32"], "i32", "pure")
+    expect(await Effect.runPromise(Effect.sync(() => add(40, 2)).pipe(Effect.provide(Capability.allowAll)))).toBe(42)
+  })
+
   test("an effect fn requires Capability.Ffi and maps out_err to its declared error", async () => {
     const fill = $foreign<
       (input: Uint8Array, outHdr: Uint8Array, out: Uint8Array) => Effect.Effect<void, ImageDecodeError | FfiCallError, FfiCapability>

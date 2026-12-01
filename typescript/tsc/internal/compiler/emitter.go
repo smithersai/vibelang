@@ -212,7 +212,7 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 	}
 
 	// build steps of in-tree language extensions
-	for _, diagnostic := range scriptEmitDiagnostics(options, sourceFile) {
+	for _, diagnostic := range scriptEmitDiagnostics(options, sourceFile, string(jsFilePath)) {
 		e.emitterDiagnostics.Add(diagnostic)
 	}
 

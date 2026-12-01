@@ -97,6 +97,6 @@ An `effect fn` may declare one error class after `!`. The native function then t
 
 - Bun has a backend, and so does a Node that has the experimental `node:ffi` builtin and is started with `--experimental-ffi`. Under any other Node, Deno and `vibe run` a call fails with `FfiLoadError`, reason `"unsupported-runtime"`.
 - An `effect fn` runs on the calling thread. The worker pool and the cancellation token VIP-81 describes are not built.
-- A native source import builds for the machine that compiles it, and the emitted module names the built library by its path under `.vibe/ffi-cache`. To run elsewhere, ship those libraries and put their directory in `VIBE_FFI_LIBRARY_PATH`. Cross-compiling for other targets is not built.
+- A native source import builds for the machine that compiles it. The emitted module names the built library relative to itself, so ship `.vibe/ffi-cache` beside your output in the same layout, or put the libraries' directory in `VIBE_FFI_LIBRARY_PATH`. Cross-compiling for other targets is not built.
 - The signature of a native source import is read from the text of its exported functions. Parameters are checked; the result is not typed yet, so annotate it where you use it.
 - Layout assumes a 64-bit target.
