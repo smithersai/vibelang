@@ -135,7 +135,7 @@ With `--run`, the checker emits marked blocks and their dependencies with the
 selected compiler, then runs each entry separately with Node and the linked
 local runtime. It compares stdout exactly, normalizing CRLF to LF and removing
 one final newline from each side; spaces, ordering, and extra lines matter.
-Nonzero exits, execution timeouts (10 seconds by default; set with
+Nonzero exits, execution timeouts (60 seconds by default; set with
 `--timeout milliseconds`), compile errors, and output mismatches fail the check. On POSIX,
 each compiler or execution command owns a process group. Its deadline remains
 active until both output streams close and kills that group, including children
