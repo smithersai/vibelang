@@ -8,7 +8,21 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/microsoft/TypeScript/tsc/internal/parser"
 )
+
+// layoutRank returns the rank of the layout Convert settles on for source,
+// which parses: 0 when the full layout holds, more when Convert fell back.
+func layoutRank(t *testing.T, name, source string, opts ConvertOptions) int {
+	t.Helper()
+	file, forms := parser.ParseVibeLangSyntax(sourceOptions(name), source)
+	_, rank, err := convertLayout(name, source, rewriteSyntaxWords(source, file, forms, opts.To), opts)
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return rank
+}
 
 // corpusFiles returns every .vibe and .vibex file under
 // typescript/vibelang/cases, sorted.
@@ -32,7 +46,7 @@ func corpusFiles(t testing.TB) []string {
 	return files
 }
 
-// CheckRoundTrip reports the first VIP-82 round-trip rule that source breaks,
+// checkRoundTrip reports the first VIP-82 round-trip rule that source breaks,
 // or "" when every rule holds. It returns ok=false when source does not parse
 // (Convert refuses it), which is not a counterexample.
 func checkRoundTrip(name, source string, indent int) (violation string, ok bool) {
@@ -111,13 +125,14 @@ func TestConvertRoundTripCorpus(t *testing.T) {
 		t.Fatalf("the corpus has %d files; expected the whole typescript/vibelang/cases tree", len(files))
 	}
 	for _, indent := range []int{1, 0} {
-		parsed, failed := 0, 0
+		parsed, failed, fallbacks, lossless := 0, 0, 0, 0
 		for _, path := range files {
 			data, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatal(err)
 			}
-			violation, ok := checkRoundTrip(filepath.Base(path), string(data), indent)
+			name, source := filepath.Base(path), string(data)
+			violation, ok := checkRoundTrip(name, source, indent)
 			if !ok {
 				continue
 			}
@@ -127,9 +142,23 @@ func TestConvertRoundTripCorpus(t *testing.T) {
 				if failed <= 40 {
 					t.Errorf("indent=%d %s: %s", indent, path, violation)
 				}
+				continue
+			}
+			toMachine := ConvertOptions{To: ModeMachine, Indent: indent}
+			if layoutRank(t, name, source, toMachine) != 0 || layoutRank(t, name, source, ConvertOptions{To: ModeHuman}) != 0 {
+				fallbacks++
+				t.Errorf("indent=%d %s: the full layout changed the program, so Convert fell back", indent, path)
+			}
+			// Blank lines and the line breaks of a short block are layout the
+			// machine form does not carry, so only a file without them comes
+			// back byte for byte from its own human form.
+			machine, _ := Convert(name, source, toMachine)
+			back, _ := Convert(name, machine, ConvertOptions{To: ModeHuman})
+			if direct, _ := Convert(name, source, ConvertOptions{To: ModeHuman}); back == direct {
+				lossless++
 			}
 		}
-		t.Logf("indent=%d: %d files, %d parse, %d break the round trip", indent, len(files), parsed, failed)
+		t.Logf("indent=%d: %d files, %d parse, %d break the round trip, %d fall back, %d keep every line of their human form", indent, len(files), parsed, failed, fallbacks, lossless)
 		if failed > 40 {
 			t.Errorf("indent=%d: %d more counterexamples not shown", indent, failed-40)
 		}
