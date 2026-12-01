@@ -87,7 +87,7 @@ test("contributing gives a graph command for every check and names the pull requ
   expect(existsSync(join(repository, ".github/workflows/go-cache.yml"))).toBe(false)
   expect(await readFile(join(repository, "scripts/ci.sh"), "utf8")).toContain("smthrs")
   const rows = output.split("## Test your change\n\n")[1]!.split("\n\n")[0]!.split("\n").slice(2)
-  expect(rows).toHaveLength(7)
+  expect(rows).toHaveLength(8)
   for (const row of rows) expect(row).toMatch(/\| `smthrs ci \/\/[^\s`]+` \|$/)
   expect(output).not.toContain(".github/workflows/mq-pregate.yml")
   expect(output).not.toContain("mq-pregate")
