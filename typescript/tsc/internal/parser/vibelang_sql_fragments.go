@@ -53,22 +53,52 @@ func (p *Parser) buildSqlInFn(anchor core.TextRange) *ast.Node {
 // buildSqlBoundParams writes the parameters the client binds:
 //
 //	params.map((param: any) => param != null && param.__vibeSqlIn !== undefined ? client.in(param.__vibeSqlIn) : param)
-func (p *Parser) buildSqlBoundParams(anchor core.TextRange) *ast.Node {
-	anyType := p.vibelangSynthesized(p.factory.NewKeywordTypeNode(ast.KindAnyKeyword), anchor)
-	param := p.vibelangSynthesized(p.factory.NewParameterDeclaration(nil, nil, p.sqlIdent(anchor, "param"), nil, anyType, nil), anchor)
-	token := func(kind ast.Kind) *ast.Node { return p.vibelangSynthesized(p.factory.NewToken(kind), anchor) }
-	binary := func(left *ast.Node, op ast.Kind, right *ast.Node) *ast.Node {
-		return p.vibelangSynthesized(p.factory.NewBinaryExpression(nil, left, nil, token(op), right), anchor)
+//
+// SQLite has no boolean storage class and its drivers refuse to bind one, so
+// a `dialect: "sqlite"` runner binds `true` as 1 and `false` as 0, in a list
+// too. The query's result decodes them back (vibelang/sql_decode.go).
+func (p *Parser) buildSqlBoundParams(anchor core.TextRange, dialect string) *ast.Node {
+	anyType := func() *ast.Node {
+		return p.vibelangSynthesized(p.factory.NewKeywordTypeNode(ast.KindAnyKeyword), anchor)
 	}
-	present := binary(p.sqlIdent(anchor, "param"), ast.KindExclamationEqualsToken, token(ast.KindNullKeyword))
-	isList := binary(p.sqlAccess(anchor, p.sqlIdent(anchor, "param"), vibeSqlInListProperty), ast.KindExclamationEqualsEqualsToken, p.sqlIdent(anchor, "undefined"))
+	param := p.vibelangSynthesized(p.factory.NewParameterDeclaration(nil, nil, p.sqlIdent(anchor, "param"), nil, anyType(), nil), anchor)
+	present := p.sqlBinary(anchor, p.sqlIdent(anchor, "param"), ast.KindExclamationEqualsToken, p.sqlToken(anchor, ast.KindNullKeyword))
+	isList := p.sqlBinary(anchor, p.sqlAccess(anchor, p.sqlIdent(anchor, "param"), vibeSqlInListProperty), ast.KindExclamationEqualsEqualsToken, p.sqlIdent(anchor, "undefined"))
+	list, single := p.sqlAccess(anchor, p.sqlIdent(anchor, "param"), vibeSqlInListProperty), p.sqlIdent(anchor, "param")
+	if dialect == "sqlite" {
+		value := p.vibelangSynthesized(p.factory.NewParameterDeclaration(nil, nil, p.sqlIdent(anchor, "value"), nil, anyType(), nil), anchor)
+		encode := p.sqlArrow(anchor, nil, []*ast.Node{value}, p.sqlBooleanAsInteger(anchor, "value"))
+		list = p.vibelangSynthesized(p.factory.NewCallExpression(p.sqlAccess(anchor, list, "map"), nil, nil, p.newNodeList(anchor, []*ast.Node{encode}), ast.NodeFlagsNone), anchor)
+		single = p.sqlBooleanAsInteger(anchor, "param")
+	}
 	bound := p.vibelangSynthesized(p.factory.NewCallExpression(
-		p.sqlAccess(anchor, p.sqlIdent(anchor, "client"), "in"), nil, nil,
-		p.newNodeList(anchor, []*ast.Node{p.sqlAccess(anchor, p.sqlIdent(anchor, "param"), vibeSqlInListProperty)}), ast.NodeFlagsNone), anchor)
+		p.sqlAccess(anchor, p.sqlIdent(anchor, "client"), "in"), nil, nil, p.newNodeList(anchor, []*ast.Node{list}), ast.NodeFlagsNone), anchor)
 	choice := p.vibelangSynthesized(p.factory.NewConditionalExpression(
-		binary(present, ast.KindAmpersandAmpersandToken, isList), token(ast.KindQuestionToken), bound, token(ast.KindColonToken), p.sqlIdent(anchor, "param")), anchor)
+		p.sqlBinary(anchor, present, ast.KindAmpersandAmpersandToken, isList), p.sqlToken(anchor, ast.KindQuestionToken), bound, p.sqlToken(anchor, ast.KindColonToken), single), anchor)
 	mapper := p.sqlArrow(anchor, nil, []*ast.Node{param}, choice)
 	return p.vibelangSynthesized(p.factory.NewCallExpression(
 		p.sqlAccess(anchor, p.sqlIdent(anchor, "params"), "map"), nil, nil,
 		p.newNodeList(anchor, []*ast.Node{mapper}), ast.NodeFlagsNone), anchor)
+}
+
+func (p *Parser) sqlToken(anchor core.TextRange, kind ast.Kind) *ast.Node {
+	return p.vibelangSynthesized(p.factory.NewToken(kind), anchor)
+}
+
+func (p *Parser) sqlBinary(anchor core.TextRange, left *ast.Node, op ast.Kind, right *ast.Node) *ast.Node {
+	return p.vibelangSynthesized(p.factory.NewBinaryExpression(nil, left, nil, p.sqlToken(anchor, op), right), anchor)
+}
+
+// sqlBooleanAsInteger writes `name === true ? 1 : name === false ? 0 : name`.
+func (p *Parser) sqlBooleanAsInteger(anchor core.TextRange, name string) *ast.Node {
+	number := func(text string) *ast.Node {
+		return p.vibelangSynthesized(p.factory.NewNumericLiteral(text, ast.TokenFlagsNone), anchor)
+	}
+	is := func(kind ast.Kind) *ast.Node {
+		return p.sqlBinary(anchor, p.sqlIdent(anchor, name), ast.KindEqualsEqualsEqualsToken, p.sqlToken(anchor, kind))
+	}
+	conditional := func(test, yes, no *ast.Node) *ast.Node {
+		return p.vibelangSynthesized(p.factory.NewConditionalExpression(test, p.sqlToken(anchor, ast.KindQuestionToken), yes, p.sqlToken(anchor, ast.KindColonToken), no), anchor)
+	}
+	return conditional(is(ast.KindTrueKeyword), number("1"), conditional(is(ast.KindFalseKeyword), number("0"), p.sqlIdent(anchor, name)))
 }

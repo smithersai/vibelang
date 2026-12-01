@@ -288,7 +288,7 @@ func (p *Parser) buildSchemaDatabaseObject(anchor core.TextRange, dialect, namin
 	tablesObj := p.buildSqlTablesObject(anchor, tables)
 	constraintsObj := p.buildSqlConstraintsObject(anchor, tables)
 	metaObj := p.buildSqlMetaObject(anchor, dialect, naming, p.buildSqlTablesObject(anchor, tables))
-	sqlObj := p.buildSqlRunnerObject(anchor, metaObj)
+	sqlObj := p.buildSqlRunnerObject(anchor, dialect, metaObj)
 
 	props := []*ast.Node{
 		p.sqlProp(anchor, "__vibeSqlDb", p.vibelangSynthesized(p.factory.NewToken(ast.KindTrueKeyword), anchor)),
@@ -371,10 +371,10 @@ func (p *Parser) buildSqlMetaObject(anchor core.TextRange, dialect, naming strin
 	return p.vibelangSynthesized(p.factory.NewAsExpression(obj, constType), anchor)
 }
 
-func (p *Parser) buildSqlRunnerObject(anchor core.TextRange, metaObj *ast.Node) *ast.Node {
-	allFn := p.buildSqlTagFn(anchor, "all")
-	oneFn := p.buildSqlTagFn(anchor, "one")
-	oneOrFailFn := p.buildSqlTagFn(anchor, "oneOrFail")
+func (p *Parser) buildSqlRunnerObject(anchor core.TextRange, dialect string, metaObj *ast.Node) *ast.Node {
+	allFn := p.buildSqlTagFn(anchor, dialect, "all")
+	oneFn := p.buildSqlTagFn(anchor, dialect, "one")
+	oneOrFailFn := p.buildSqlTagFn(anchor, dialect, "oneOrFail")
 	extras := p.vibelangSynthesized(p.factory.NewObjectLiteralExpression(p.newNodeList(anchor, []*ast.Node{
 		p.sqlProp(anchor, "one", oneFn),
 		p.sqlProp(anchor, "oneOrFail", oneOrFailFn),
@@ -387,7 +387,7 @@ func (p *Parser) buildSqlRunnerObject(anchor core.TextRange, metaObj *ast.Node) 
 	return p.vibelangSynthesized(p.factory.NewCallExpression(assign, nil, nil, p.newNodeList(anchor, []*ast.Node{allFn, extras}), ast.NodeFlagsNone), anchor)
 }
 
-func (p *Parser) buildSqlTagFn(anchor core.TextRange, mode string) *ast.Node {
+func (p *Parser) buildSqlTagFn(anchor core.TextRange, dialect, mode string) *ast.Node {
 	strType := p.vibelangSynthesized(p.factory.NewTypeReferenceNode(p.vibelangSynthesized(p.factory.NewIdentifier("TemplateStringsArray"), anchor), nil), anchor)
 	unknownArr := p.vibelangSynthesized(p.factory.NewTypeReferenceNode(
 		p.vibelangSynthesized(p.factory.NewIdentifier("ReadonlyArray"), anchor),
@@ -400,7 +400,7 @@ func (p *Parser) buildSqlTagFn(anchor core.TextRange, mode string) *ast.Node {
 		p.vibelangSynthesized(p.factory.NewIdentifier("client"), anchor), nil, nil,
 		p.newNodeList(anchor, []*ast.Node{
 			p.vibelangSynthesized(p.factory.NewIdentifier("strings"), anchor),
-			p.vibelangSynthesized(p.factory.NewSpreadElement(p.buildSqlBoundParams(anchor)), anchor),
+			p.vibelangSynthesized(p.factory.NewSpreadElement(p.buildSqlBoundParams(anchor, dialect)), anchor),
 		}), ast.NodeFlagsNone), anchor)
 
 	innerBody := p.buildSqlModeBody(anchor, mode, clientCall)

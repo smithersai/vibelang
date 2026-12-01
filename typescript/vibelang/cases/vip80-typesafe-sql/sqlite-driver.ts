@@ -41,7 +41,8 @@ export function makeInMemorySqliteLayer(): Layer.Layer<SqlClient.SqlClient> {
           title TEXT NOT NULL,
           body TEXT NOT NULL,
           archived INTEGER NOT NULL,
-          score INTEGER NOT NULL
+          score INTEGER NOT NULL,
+          pinned INTEGER
         );
         INSERT INTO users (id, name) VALUES ('u_1', 'Ada');
       `)

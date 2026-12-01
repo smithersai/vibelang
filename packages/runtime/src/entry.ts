@@ -88,6 +88,7 @@ export const {
   $schemaErrorMatcher,
   $schemaService,
   $select,
+  $sqlBooleans,
   $service,
   $settle,
   $tailResume,
