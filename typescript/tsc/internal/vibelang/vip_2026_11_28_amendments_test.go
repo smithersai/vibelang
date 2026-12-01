@@ -140,76 +140,79 @@ export effect function nestedTryOverCatch(): number!InnerErr {
 	}
 }
 
+// vip5PreservedDiagnosticCases lists the try and catch forms whose earlier
+// diagnostics the VIP-5 amendment of 2026-11-28 keeps.
+var vip5PreservedDiagnosticCases = []struct {
+	name   string
+	source string
+	want   []string
+}{
+	{
+		name:   "fork head keeps EK0505",
+		source: `declare const e: number!string; export effect function f() { return fork e catch () => 0 }`,
+		want:   []string{"EK0505"},
+	},
+	{
+		name:   "join head keeps EK0505",
+		source: `declare const f: Fiber.Fiber<number, string>; export effect function g() { return join f catch () => 0 }`,
+		want:   []string{"EK0505"},
+	},
+	{
+		name:   "compound binary try head keeps EK0505",
+		source: `declare const a: number!string; export effect function f() { return try a + 1 catch () => 0 }`,
+		want:   []string{"EK0505"},
+	},
+	{
+		name:   "unary minus try head keeps EK0505",
+		source: `declare const a: number!string; export effect function f() { return -try a catch () => 0 }`,
+		want:   []string{"EK0505"},
+	},
+	{
+		name:   "try nonEffect catch keeps EK0506 without EK0502",
+		source: `export effect function f() { return try 42 catch () => 0 }`,
+		want:   []string{"EK0506"},
+	},
+	{
+		name:   "try plainCall catch keeps EK0506 without EK0502",
+		source: `function plain(): number { return 42 }; export effect function f() { return try plain() catch () => 0 }`,
+		want:   []string{"EK0506"},
+	},
+	{
+		name:   "malformed catch block keeps EK0509 without EK0505",
+		source: `export effect function f() { return try Effect.fail("x") catch (e) { return 0 } }`,
+		want:   []string{"EK0509"},
+	},
+	{
+		name:   "outside effect try e catch keeps EK0501 and EK0504",
+		source: `declare const e: number!string; export function f() { return try e catch () => 0 }`,
+		want:   []string{"EK0501", "EK0504"},
+	},
+	{
+		name:   "outside effect try (e catch) keeps EK0501 and EK0504",
+		source: `declare const e: number!string; export function f() { return try (e catch () => 0) }`,
+		want:   []string{"EK0501", "EK0504"},
+	},
+	{
+		name:   "non-catch non-Effect try keeps EK0502",
+		source: `export effect function f() { return try 42 }`,
+		want:   []string{"EK0502"},
+	},
+	{
+		name:   "double try over catch keeps EK0502",
+		source: `declare const e: number!string; export effect function f() { return try (try (e catch () => 0)) }`,
+		want:   []string{"EK0502"},
+	},
+	{
+		name:   "parenthesized try on scalar keeps EK0506",
+		source: `declare const e: number!string; export effect function f() { return (try e) catch () => 0 }`,
+		want:   []string{"EK0506"},
+	},
+}
+
 // VIP-5 (2026-11-28): preserved diagnostics for non-idempotent heads,
 // non-Effect operands, malformed handlers, and outside-effect placement.
 func TestVIP5PreservedDiagnostics(t *testing.T) {
-	cases := []struct {
-		name   string
-		source string
-		want   []string
-	}{
-		{
-			name:   "fork head keeps EK0505",
-			source: `declare const e: number!string; export effect function f() { return fork e catch () => 0 }`,
-			want:   []string{"EK0505"},
-		},
-		{
-			name:   "join head keeps EK0505",
-			source: `declare const f: Fiber.Fiber<number, string>; export effect function g() { return join f catch () => 0 }`,
-			want:   []string{"EK0505"},
-		},
-		{
-			name:   "compound binary try head keeps EK0505",
-			source: `declare const a: number!string; export effect function f() { return try a + 1 catch () => 0 }`,
-			want:   []string{"EK0505"},
-		},
-		{
-			name:   "unary minus try head keeps EK0505",
-			source: `declare const a: number!string; export effect function f() { return -try a catch () => 0 }`,
-			want:   []string{"EK0505"},
-		},
-		{
-			name:   "try nonEffect catch keeps EK0506 without EK0502",
-			source: `export effect function f() { return try 42 catch () => 0 }`,
-			want:   []string{"EK0506"},
-		},
-		{
-			name:   "try plainCall catch keeps EK0506 without EK0502",
-			source: `function plain(): number { return 42 }; export effect function f() { return try plain() catch () => 0 }`,
-			want:   []string{"EK0506"},
-		},
-		{
-			name:   "malformed catch block keeps EK0509 without EK0505",
-			source: `export effect function f() { return try Effect.fail("x") catch (e) { return 0 } }`,
-			want:   []string{"EK0509"},
-		},
-		{
-			name:   "outside effect try e catch keeps EK0501 and EK0504",
-			source: `declare const e: number!string; export function f() { return try e catch () => 0 }`,
-			want:   []string{"EK0501", "EK0504"},
-		},
-		{
-			name:   "outside effect try (e catch) keeps EK0501 and EK0504",
-			source: `declare const e: number!string; export function f() { return try (e catch () => 0) }`,
-			want:   []string{"EK0501", "EK0504"},
-		},
-		{
-			name:   "non-catch non-Effect try keeps EK0502",
-			source: `export effect function f() { return try 42 }`,
-			want:   []string{"EK0502"},
-		},
-		{
-			name:   "double try over catch keeps EK0502",
-			source: `declare const e: number!string; export effect function f() { return try (try (e catch () => 0)) }`,
-			want:   []string{"EK0502"},
-		},
-		{
-			name:   "parenthesized try on scalar keeps EK0506",
-			source: `declare const e: number!string; export effect function f() { return (try e) catch () => 0 }`,
-			want:   []string{"EK0506"},
-		},
-	}
-	for _, tc := range cases {
+	for _, tc := range vip5PreservedDiagnosticCases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := errorDiagnosticCodes(t, tc.source)
 			if len(got) != len(tc.want) {
