@@ -95,7 +95,7 @@ effect function storedRelease(version: string) {
 // yes|no` answers that open approval from any later process and reports
 // where the run parks next or how it ended. Answering a release that was
 // never parked is refused and stores nothing.
-effect function step(args: ReadonlyArray<string>) {
+export effect function command(args: ReadonlyArray<string>) {
   const [name, version, approval, answer] = args
   const directory = try Config.String("APPROVAL_DIR")
   try (try FileSystem.FileSystem).makeDirectory(directory, { recursive: true })
@@ -109,7 +109,7 @@ effect function step(args: ReadonlyArray<string>) {
       throw new Refused({ message: "use park <version> or answer <version> <approval> yes|no" })
     }
     const handle = try storedRelease(version)
-    if (handle === undefined) throw new Refused({ message: `no release ${version}; park it first` })
+    if (handle === undefined) throw new Refused({ message: `no release ${version} is waiting: start it with park ${version}` })
     const wait = try openApproval(handle.id)
     if (wait?.name !== approval) throw new Refused({ message: `no open approval ${approval} for ${version}` })
     try Experimental.Human.answer(Release, handle.id, approval, answer === "yes")
@@ -126,7 +126,7 @@ export effect function main() {
   const program = effect {
     const args = try (try Stdio.Stdio).args
     if (args.length === 0) return try demo()
-    return try step(args)
+    return try command(args)
   }
   return program catch effect (error) => {
     if (error instanceof Refused) try Console.error(error.message)
