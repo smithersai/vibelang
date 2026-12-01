@@ -17,7 +17,7 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 - **Standard library modules:** New pages document [`Experimental.Otlp`](../vibelang-features/128-observability.md) (VIP-72), [`Experimental.Sandbox`](../vibelang-features/129-sandboxes.md) (VIP-67), [`Experimental.Test`](../vibelang-features/130-testing-agentic-programs.md) (VIP-71), and [`Experimental.Patterns` and `PACKAGE.vibe`](../vibelang-features/131-patterns-and-package-vibe.md) (VIP-73). The [`Experimental.Fuzz`](../vibelang-features/120-fuzzing.md) page (VIP-70) is brought up to date.
 - **TypeScript consumer example:** The onboarding and "Why Effect" pages now show a TypeScript file that imports and uses a Vibe domain model.
 - **Reproducible token counts:** The token benchmark publishes counts for 30 reference programs, with the script that regenerates them.
-- **Known limitations page removed:** Every limitation that the page listed is closed, so the page is gone. See the first entry under "Bugs fixed since 0.0.15".
+- **Known limitations page removed:** Every limitation that the page listed is closed, so the page is gone. See the entry that begins "Closed the remaining limitations" under "Bugs fixed since 0.0.15".
 - **For teams:** [VibeLang for your team](../business.md) describes how to book a technical scoping call.
 
 ### Site

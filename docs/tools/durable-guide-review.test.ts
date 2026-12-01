@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { extract } from "./check-snippets"
+import { defaultCompiler, extract, linkModules } from "./check-snippets"
 
 const repo = join(import.meta.dir, "../..")
 const features = join(repo, "docs/user/src/vibelang-features")
@@ -25,11 +25,38 @@ test("the retry section limits its restart guarantee to finished attempts", () =
   expect(retries).toContain("idempotency key")
 })
 
-test("the plan section limits PlanChanged to a change of the recorded plan digest", () => {
+// durable-plan-digest.test.ts runs each row of this table against the engine.
+test("the plan section says which changes keep the digest, and that a swap of two first calls does not", () => {
   expect(guide).not.toContain("cannot continue an old run on the changed steps")
+  expect(guide).not.toContain("swapping the order of two calls")
   const plan = guide.slice(guide.indexOf("The plan lists tasks"), guide.indexOf("## Inspect a run"))
-  expect(plan).toContain("keeps the digest")
-  expect(plan).toMatch(/does not stop the resume/)
+  expect(plan).toContain("| Swap the first calls of two tasks | Changes | Stops with `PlanChanged` |")
+  expect(plan).toContain("| Move a call into a condition or a loop without changing which task the body names first | Same | Continues under the new code |")
+  expect(plan).toContain("`PlanChanged` does not protect a run from a change in the last two rows")
+})
+
+test("the SQL fence is promised for journal writes only, with an idempotency key for the effect outside", () => {
+  expect(guide).not.toContain("do not run the same step at once")
+  const sql = guide.slice(guide.indexOf("`layerSql` creates the tables"), guide.indexOf("A parked run does not wake by itself"))
+  expect(sql).toContain("The fence covers journal writes. It does not cover what a task does outside the journal.")
+  expect(sql).toContain("both requests can reach the payment service")
+  expect(sql).toContain("Both processes then send the same key")
+})
+
+test("the cron example starts its scheduler", () => {
+  expect(blockWith("Experimental.Trigger.cron(Report").source).toEndWith("\n}\n\nawait runPromise(main())")
+})
+
+test("the kill-and-resume walkthrough links the commit its commands were run against", () => {
+  expect(guide).toContain("https://github.com/smithersai/vibelang/tree/8f6417681e34216cdb8fa1a85e3c8fabfdcc7baf/examples/agent-workflow")
+  expect(guide).not.toContain("tree/main/examples/agent-workflow")
+})
+
+test("the release notes name the limitations entry by its words, not by its position", () => {
+  const notes = readFileSync(join(repo, "docs/user/src/setup/release-notes.md"), "utf8")
+  expect(notes).not.toContain("See the first entry under")
+  expect(notes).toContain('See the entry that begins "Closed the remaining limitations"')
+  expect(readFileSync(join(repo, "docs/user/changes/remove-known-limitations.md"), "utf8")).toStartWith("Closed the remaining limitations")
 })
 
 test("the first workflow example starts itself, so vibe run prints its output", () => {
@@ -49,24 +76,29 @@ test("every experimental notice gives the whole setting for both config files", 
   }
 })
 
-const compiler = process.env.VIBELANG_BINARY || join(repo, "typescript/built/local/tsc")
+const compiler = defaultCompiler()
 
 // The setting keeps one shape in both files: vibe.config.json takes the same "vibe" object as tsconfig.json.
-test.skipIf(!existsSync(compiler))("the compiler accepts the documented setting in either config file, and not a root experimental key", () => {
+// A missing compiler fails this test: six pages state what it checks.
+test("the compiler accepts the documented setting in either config file, and not a root experimental key", () => {
+  if (!existsSync(compiler)) throw new Error(`No compiler at ${compiler}: build typescript/built/local/tsc or set VIBELANG_BINARY`)
   const root = mkdtempSync(join(tmpdir(), "experimental-shape-"))
-  const options = { compilerOptions: { strict: true, module: "NodeNext", noEmit: true }, include: ["src/**/*.vibe"] }
-  const gated = (files: Record<string, unknown>) => {
+  linkModules(root)
+  const options = { compilerOptions: { strict: true, module: "NodeNext", noEmit: true, skipLibCheck: true, types: [] }, include: ["src/**/*.vibe"] }
+  const compile = (files: Record<string, unknown>) => {
     const dir = mkdtempSync(join(root, "p-"))
     mkdirSync(join(dir, "src"))
     writeFileSync(join(dir, "src/main.vibe"), "task Greet {\n  effect call(name: string): string!never { return name }\n}\n")
     for (const [name, value] of Object.entries(files)) writeFileSync(join(dir, name), JSON.stringify(value))
     const result = Bun.spawnSync([compiler, "--pretty", "false", "-p", dir], { cwd: dir })
-    return (result.stdout.toString() + result.stderr.toString()).includes("EK3013")
+    return { exitCode: result.exitCode, output: result.stdout.toString() + result.stderr.toString() }
   }
   try {
     const documented = { vibe: { experimental: ["builtins"] } }
-    expect(gated({ "tsconfig.json": { ...options, ...documented } })).toBe(false)
-    expect(gated({ "tsconfig.json": options, "vibe.config.json": { ...options, ...documented } })).toBe(false)
-    expect(gated({ "tsconfig.json": options, "vibe.config.json": { ...options, experimental: ["builtins"] } })).toBe(true)
+    expect(compile({ "tsconfig.json": { ...options, ...documented } })).toEqual({ exitCode: 0, output: "" })
+    expect(compile({ "tsconfig.json": options, "vibe.config.json": { ...options, ...documented } })).toEqual({ exitCode: 0, output: "" })
+    const rejected = compile({ "tsconfig.json": options, "vibe.config.json": { ...options, experimental: ["builtins"] } })
+    expect(rejected.exitCode).not.toBe(0)
+    expect(rejected.output).toContain("EK3013")
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

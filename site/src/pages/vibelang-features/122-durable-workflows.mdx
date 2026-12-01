@@ -386,7 +386,9 @@ Install the client that matches your runtime and database, at the Effect version
 | `@effect/sql-sqlite-bun` | SQLite on Bun |
 | `@effect/sql-pg` | PostgreSQL, when more than one machine runs workflows |
 
-`layerSql` creates the tables `durable_runs`, `durable_journal` and `durable_cache` if they are missing. Each engine that loads a run claims it, so two processes over one database do not run the same step at once: the process that lost the run stops at its next write with `Experimental.Durable.FenceLost`.
+`layerSql` creates the tables `durable_runs`, `durable_journal` and `durable_cache` if they are missing. Each engine that loads a run claims it, and the claim fences the run's journal: when a second process claims the run, the first process stops at its next journal write with `Experimental.Durable.FenceLost`. The journal therefore records each step once.
+
+The fence covers journal writes. It does not cover what a task does outside the journal. Suppose that one process has sent a payment request and has not yet journaled `StepCompleted` when a second process claims the run. The second process runs the unfinished step again, and the first process learns that it lost the run only at its next journal write, so both requests can reach the payment service. For a task that changes something outside the program, set `idempotencyKey` and make the task send that key to the destination. Both processes then send the same key, and the destination refuses the second request.
 
 A parked run does not wake by itself in a process that is not running. Something must execute it again: the program on its next start, a scheduler, or the `send` or `answer` call that the run waits for.
 
@@ -421,7 +423,16 @@ export effect function main() {
 
 The plan lists tasks, not the order or the conditions under which they run. When a run starts, the engine journals a digest of the workflow's plan. A resume under code whose plan has a different digest stops with `Experimental.Durable.PlanChanged`. To continue the work under the changed plan, start a new run.
 
-The digest covers the plan and nothing else. A change that keeps the same tasks, such as swapping the order of two calls or moving a call into a different branch, keeps the digest. `PlanChanged` does not stop the resume of an old run under such a change. Before you deploy a change to a workflow's order or conditions, let the runs that are in flight finish.
+The digest covers the plan and nothing else: the workflow's key and, for each task in the order in which the body first names it, the task's key, `tier` and capabilities. The following table lists what a change to the workflow does to a run that started before the change.
+
+| Change | Digest | Resume of an old run |
+| --- | --- | --- |
+| Add or remove a task, or change a task's `tier`, capabilities or key | Changes | Stops with `PlanChanged` |
+| Swap the first calls of two tasks | Changes | Stops with `PlanChanged` |
+| Move a call into a condition or a loop without changing which task the body names first | Same | Continues under the new code |
+| Call a task one more time, or change the arguments of a call | Same | Continues under the new code |
+
+`PlanChanged` does not protect a run from a change in the last two rows. The run continues: it reads the results of its finished steps from the journal and follows the new code from there. Before you deploy such a change, let the runs that are in flight finish.
 
 > **Not in this release.** [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) specifies a plan that includes the order of steps, branches and waits, compiled from the workflow body. This release derives the task list only.
 
@@ -563,7 +574,7 @@ export effect function main() {
 
 The repository holds this workflow as a project that you can kill and resume:
 
-- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow) keeps its runs in a SQLite file. Its test stops the process with `SIGKILL` three times: while the run waits on the timer, while it waits on the signal, and inside `Publish` after the publication is written. A task that finished before a stop does not run again. `Publish`, which the third stop interrupts, runs a second time, and its destination keeps one publication because it refuses a second delivery under the same idempotency key.
+- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/8f6417681e34216cdb8fa1a85e3c8fabfdcc7baf/examples/agent-workflow) keeps its runs in a SQLite file. The link names the commit that the following commands were run against. Its test stops the process with `SIGKILL` three times: while the run waits on the timer, while it waits on the signal, and inside `Publish` after the publication is written. A task that finished before a stop does not run again. `Publish`, which the third stop interrupts, runs a second time, and its destination keeps one publication because it refuses a second delivery under the same idempotency key.
 - [`examples/approval`](https://github.com/smithersai/vibelang/tree/main/examples/approval) parks a release on `Experimental.Human.confirm` for staging and for production.
 
 From `examples/agent-workflow`, with `vibelang` installed:
@@ -572,7 +583,7 @@ From `examples/agent-workflow`, with `vibelang` installed:
 bun install
 bun run build
 node dist/entry.js run "write the release notes"             # press Ctrl-C after the "ClockScheduled Durable.sleep#1" line
-node dist/entry.js run "write the release notes"             # resumes the same run
+node dist/entry.js run "write the release notes"             # resumes the same run; press Ctrl-C after the "StepStarted Durable.signal/reviewed/wait" line
 node dist/entry.js approve "write the release notes" grace   # sends the review; the run publishes and ends
 ```
 
@@ -605,9 +616,11 @@ export effect function main() {
     try never
   }
 }
+
+await runPromise(main())
 ```
 
-This sample is compiled but not run on this page, because it waits for the clock. The following table lists the options of `Experimental.Trigger.cron`.
+The last line starts `main`, and `try never` keeps the scheduler running until you stop the program. This sample is compiled but not run on this page, because it waits for the clock. The following table lists the options of `Experimental.Trigger.cron`.
 
 | Option | Value | Default |
 | --- | --- | --- |
