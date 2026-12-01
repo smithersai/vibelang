@@ -1,6 +1,9 @@
 package vibelang
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import (
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
+)
 
 // Only value-producing branches can pass a literal to an enclosing call.
 // Conditions, logical-and left operands and comma left operands do not.
@@ -54,4 +57,14 @@ func inlineCallbackLiterals(node *ast.Node) []*ast.Node {
 		}
 	}
 	return nil
+}
+
+// isIntrinsicPromiseTry recognizes the native Promise.try signature, whose
+// callback, like the executor, runs at once and rejects the Promise with what
+// it throws (ECMA-262 Promise.try). A user method named try gets nothing.
+func isIntrinsicPromiseTry(c *checker.Checker, decl *ast.Node) bool {
+	return decl != nil && decl.Kind == ast.KindMethodSignature && declarationName(decl) == "try" &&
+		decl.Parent != nil && decl.Parent.Kind == ast.KindInterfaceDeclaration &&
+		declarationName(decl.Parent) == "PromiseConstructor" &&
+		isLibFile(c, ast.GetSourceFileOfNode(decl))
 }
