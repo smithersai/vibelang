@@ -101,7 +101,8 @@ export effect function main() {
   }
 }
 
-// Without Capability.Ffi the library never loads: the call fails with EK5801.
+// Without Capability.Ffi the call fails with EK5801. run.mjs calls this
+// before main(), when nothing has loaded the library, and again after.
 export effect function denied() {
   provide Capability.denyAll {
     const refused = try flip(xor_inplace(new Uint8Array(1), 1))
