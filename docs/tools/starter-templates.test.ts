@@ -10,13 +10,16 @@ const compiler = defaultCompiler()
 const forms = join(repo, "typescript/built/local/vibelang-forms")
 const templates = readdirSync(join(repo, "templates"), { withFileTypes: true }).filter(entry => entry.isDirectory())
 const expected: Record<string, string> = { app: "Hello, VibeLang!\nRecovered from EmptyName\n" }
+// Browser starters print nothing from Node; scripts/check-examples-packed.mjs
+// installs, builds and tests them from the packed create-vibelang.
+const browser = ["effect-ui"]
 
 // No skip on a missing compiler/runtime: the queue must build this checkout.
-test("every template has an exact output contract", () => {
-  expect(templates.map(entry => entry.name).sort()).toEqual(Object.keys(expected).sort())
+test("every template has an exact output contract or is a browser starter", () => {
+  expect(templates.map(entry => entry.name).sort()).toEqual([...Object.keys(expected), ...browser].sort())
 })
 
-for (const { name } of templates) {
+for (const { name } of templates.filter(entry => !browser.includes(entry.name))) {
   test(`starter ${name}: zero diagnostics, zero legacy sites, exact main output and tests`, async () => {
     const temp = mkdtempSync(join(tmpdir(), "starter-forms-"))
     try {
