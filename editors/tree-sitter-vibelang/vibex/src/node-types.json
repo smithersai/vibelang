@@ -12,6 +12,10 @@
         "named": true
       },
       {
+        "type": "api_declaration",
+        "named": true
+      },
+      {
         "type": "class_declaration",
         "named": true
       },
@@ -446,6 +450,10 @@
         "named": true
       },
       {
+        "type": "defer_statement",
+        "named": true
+      },
+      {
         "type": "do_statement",
         "named": true
       },
@@ -737,6 +745,237 @@
           "type": "statement_block",
           "named": true
         },
+        {
+          "type": "type",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "api_base",
+    "named": true,
+    "fields": {
+      "path": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "api_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "api_base",
+          "named": true
+        },
+        {
+          "type": "api_endpoint",
+          "named": true
+        },
+        {
+          "type": "api_group",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "api_declaration",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "api_body",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "api_endpoint",
+    "named": true,
+    "fields": {
+      "inputs": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "api_inputs",
+            "named": true
+          }
+        ]
+      },
+      "method": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "api_method",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "output": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "api_output",
+            "named": true
+          }
+        ]
+      },
+      "path": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "api_group",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "api_endpoint",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "api_input",
+    "named": true,
+    "fields": {
+      "section": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "body",
+            "named": false
+          },
+          {
+            "type": "headers",
+            "named": false
+          },
+          {
+            "type": "path",
+            "named": false
+          },
+          {
+            "type": "query",
+            "named": false
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "api_inputs",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "api_input",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "api_method",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "api_output",
+    "named": true,
+    "fields": {
+      "status": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
         {
           "type": "type",
           "named": true
@@ -1733,6 +1972,21 @@
     }
   },
   {
+    "type": "catch_arms",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "match_arm",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "catch_clause",
     "named": true,
     "fields": {
@@ -1784,6 +2038,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "catch_arms",
+            "named": true
+          },
           {
             "type": "expression",
             "named": true
@@ -2616,6 +2874,42 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "defer_statement",
+    "named": true,
+    "fields": {
+      "argument": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "expression",
+            "named": true
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "statement_block",
+            "named": true
+          }
+        ]
+      },
+      "exit": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -5762,6 +6056,10 @@
           {
             "type": "expression",
             "named": true
+          },
+          {
+            "type": "sequence_expression",
+            "named": true
           }
         ]
       }
@@ -7821,6 +8119,22 @@
     }
   },
   {
+    "type": "schema_brand",
+    "named": true,
+    "fields": {
+      "tag": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "schema_database_body",
     "named": true,
     "fields": {},
@@ -7926,6 +8240,16 @@
           }
         ]
       },
+      "brand": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "schema_brand",
+            "named": true
+          }
+        ]
+      },
       "decorator": {
         "multiple": true,
         "required": false,
@@ -7955,7 +8279,44 @@
             "named": true
           }
         ]
+      },
+      "where": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "schema_where",
+            "named": true
+          }
+        ]
       }
+    }
+  },
+  {
+    "type": "schema_where",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "arrow_function",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "regex",
+          "named": true
+        },
+        {
+          "type": "schema_range",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -8732,7 +9093,28 @@
   {
     "type": "type_annotation",
     "named": true,
-    "fields": {},
+    "fields": {
+      "brand": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "schema_brand",
+            "named": true
+          }
+        ]
+      },
+      "where": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "schema_where",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": false,
       "required": true,
@@ -9402,6 +9784,10 @@
     "named": false
   },
   {
+    "type": "->",
+    "named": false
+  },
+  {
     "type": "-?:",
     "named": false
   },
@@ -9518,6 +9904,34 @@
     "named": false
   },
   {
+    "type": "DELETE",
+    "named": false
+  },
+  {
+    "type": "GET",
+    "named": false
+  },
+  {
+    "type": "HEAD",
+    "named": false
+  },
+  {
+    "type": "OPTIONS",
+    "named": false
+  },
+  {
+    "type": "PATCH",
+    "named": false
+  },
+  {
+    "type": "POST",
+    "named": false
+  },
+  {
+    "type": "PUT",
+    "named": false
+  },
+  {
     "type": "[",
     "named": false
   },
@@ -9562,6 +9976,10 @@
     "named": false
   },
   {
+    "type": "api",
+    "named": false
+  },
+  {
     "type": "as",
     "named": false
   },
@@ -9582,7 +10000,19 @@
     "named": false
   },
   {
+    "type": "base",
+    "named": false
+  },
+  {
+    "type": "body",
+    "named": false
+  },
+  {
     "type": "boolean",
+    "named": false
+  },
+  {
+    "type": "brand",
     "named": false
   },
   {
@@ -9640,6 +10070,10 @@
   },
   {
     "type": "default",
+    "named": false
+  },
+  {
+    "type": "defer",
     "named": false
   },
   {
@@ -9719,12 +10153,20 @@
     "named": false
   },
   {
+    "type": "group",
+    "named": false
+  },
+  {
     "type": "handle",
     "named": false
   },
   {
     "type": "hash_bang_line",
     "named": true
+  },
+  {
+    "type": "headers",
+    "named": false
   },
   {
     "type": "html_character_reference",
@@ -9852,6 +10294,10 @@
     "named": false
   },
   {
+    "type": "path",
+    "named": false
+  },
+  {
     "type": "primary",
     "named": false
   },
@@ -9881,6 +10327,10 @@
   },
   {
     "type": "pure",
+    "named": false
+  },
+  {
+    "type": "query",
     "named": false
   },
   {
@@ -9918,6 +10368,10 @@
   {
     "type": "schema",
     "named": false
+  },
+  {
+    "type": "schema_range",
+    "named": true
   },
   {
     "type": "service",
@@ -10029,6 +10483,10 @@
   },
   {
     "type": "when",
+    "named": false
+  },
+  {
+    "type": "where",
     "named": false
   },
   {

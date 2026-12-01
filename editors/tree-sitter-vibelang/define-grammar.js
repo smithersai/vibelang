@@ -104,6 +104,14 @@ module.exports = function defineVibeLang(base, name) {
       // match(x) stays a call.
       [$.primary_expression, $.match_expression],
       [$.primary_expression, $._property_name, $.match_expression],
+      // defer(x), api.get() and the other words of VIP-77 to VIP-79 stay names.
+      [$.primary_expression, $.defer_statement],
+      [$.primary_expression, $._property_name, $.defer_statement],
+      [$.primary_expression, $.api_declaration],
+      [$.primary_expression, $._property_name, $.api_declaration],
+      [$.primary_expression, $.pattern, $.defer_statement],
+      [$.schema_brand],
+      [$.primary_expression, $.schema_brand],
     ]),
 
     rules: {
@@ -234,7 +242,16 @@ module.exports = function defineVibeLang(base, name) {
       effect_slot_array: $ => prec(1, seq($._effect_slot_primary, '[', ']')),
 
       // Members are readonly unless written mutable (D134, vibelang.go).
-      property_signature: ($, previous) => seq(optional('mutable'), previous),
+      // A schema's field may carry VIP-77's brand and where clauses.
+      property_signature: ($, previous) => seq(optional('mutable'), choice(
+        previous,
+        seq(
+          optional('readonly'),
+          field('name', $._property_name),
+          optional('?'),
+          field('type', alias($._schema_field_type, $.type_annotation)),
+        ),
+      )),
 
       index_signature: ($, previous) => seq(optional('mutable'), previous),
 
@@ -249,6 +266,7 @@ module.exports = function defineVibeLang(base, name) {
         $.schema_database_declaration,
         $.foreign_declaration,
         $.data_declaration,
+        $.api_declaration,
       ),
 
       // error NotFound { id: string }, error Timeout (D126). An error is a
@@ -268,8 +286,17 @@ module.exports = function defineVibeLang(base, name) {
         )),
       )),
 
-      // An error's field may be written mutable (D134).
-      public_field_definition: ($, previous) => seq(optional('mutable'), previous),
+      // An error's field may be written mutable (D134); a schema error's
+      // field may carry VIP-77's brand and where clauses.
+      public_field_definition: ($, previous) => seq(optional('mutable'), choice(
+        previous,
+        seq(
+          optional('readonly'),
+          field('name', $._property_name),
+          optional('?'),
+          field('type', alias($._schema_field_type, $.type_annotation)),
+        ),
+      )),
 
       // service Users { find(id: string): User!NotFound } (D128, D223), and a
       // service of any shape, service Prefix: string or service Search: SearchApi { static
@@ -297,11 +324,18 @@ module.exports = function defineVibeLang(base, name) {
       schema_declaration: $ => prec.right(seq(
         repeat(field('decorator', $.decorator)),
         'schema',
-        // database stays a schema's name where no database name follows it.
-        field('name', choice($._type_identifier, alias('database', $.type_identifier))),
+        // database stays a schema's name where no database name follows it;
+        // schema data { … } and schema data = T declare a schema named data.
+        field('name', choice($._type_identifier, alias('database', $.type_identifier), alias('data', $.type_identifier))),
         optional(choice(
           field('body', $.object_type),
-          seq('=', field('value', $.type), $._semicolon),
+          seq(
+            '=',
+            field('brand', optional($.schema_brand)),
+            field('value', $.type),
+            field('where', optional($.schema_where)),
+            $._semicolon,
+          ),
         )),
       )),
 
@@ -374,11 +408,33 @@ module.exports = function defineVibeLang(base, name) {
         choice($.predefined_type, $._type_identifier, $.generic_type),
       ),
 
+      // schema NoteId = brand string, schema Port = int where 1..65535, and
+      // the same clauses on a schema's field (VIP-77,
+      // vibelang_schema_brand_where.go). A where clause lists ranges, regular
+      // expressions and predicates, joined by &&.
+      schema_brand: $ => seq('brand', field('tag', optional($.string))),
+
+      schema_where: $ => seq('where', $._schema_constraint, repeat(seq('&&', $._schema_constraint))),
+
+      _schema_constraint: $ => choice($.schema_range, $.regex, $.arrow_function, $.identifier),
+
+      schema_range: _ => token(/-?\d[\d_]*(\.\d+)?\.\.<?-?\d[\d_]*(\.\d+)?/),
+
+      _schema_field_type: $ => seq(
+        ':',
+        choice(
+          seq(field('brand', $.schema_brand), $.type, field('where', optional($.schema_where))),
+          seq($.type, field('where', $.schema_where)),
+        ),
+      ),
+
       // data Delivery { Waiting; Sent { tracking: string } } (D307,
       // vibelang_data.go): a tagged union of variants, each a name and, when it
       // has fields, an object type of them. A line break, ;, or , separates
       // variants; the compiler reports the comma (EK1013).
+      // schema data Shape { … } is its serializable twin (VIP-74).
       data_declaration: $ => seq(
+        optional('schema'),
         'data',
         field('name', $._type_identifier),
         field('type_parameters', optional($.type_parameters)),
@@ -392,9 +448,69 @@ module.exports = function defineVibeLang(base, name) {
         field('fields', optional($.object_type)),
       )),
 
+      // api NotesApi { base "/api"; GET "/notes/:id" as get (path: { id: NoteId })
+      // -> Note ! NoteNotFound @ 404; group admin { … } } (VIP-78,
+      // vibelang_api.go). An output is a type, then statuses and error types.
+      api_declaration: $ => seq(
+        'api',
+        field('name', $.identifier),
+        field('body', $.api_body),
+      ),
+
+      api_body: $ => seq('{', repeat(choice($.api_base, $.api_group, $.api_endpoint, ';')), '}'),
+
+      api_base: $ => seq('base', field('path', $.string)),
+
+      api_group: $ => seq(
+        'group',
+        field('name', $.identifier),
+        '{',
+        repeat(choice($.api_endpoint, ';')),
+        '}',
+      ),
+
+      api_endpoint: $ => seq(
+        field('method', $.api_method),
+        field('path', $.string),
+        optional(seq('as', field('name', $.identifier))),
+        field('inputs', optional($.api_inputs)),
+        '->',
+        field('output', $.api_output),
+      ),
+
+      api_method: _ => choice('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'),
+
+      api_inputs: $ => seq('(', commaSep($.api_input), optional(','), ')'),
+
+      api_input: $ => seq(
+        field('section', choice('path', 'query', 'headers', 'body')),
+        ':',
+        field('type', $.type),
+      ),
+
+      api_output: $ => prec.right(seq(
+        $.type,
+        repeat(seq('@', field('status', $.number), optional(seq(choice('!', '|'), $.type)))),
+      )),
+
       // ------------------------------------------------------- Statements
 
-      statement: ($, previous) => choice(previous, $.provide_statement),
+      statement: ($, previous) => choice(previous, $.provide_statement, $.defer_statement),
+
+      // defer cleanup(), defer { … }, defer (exit) { … } (VIP-79,
+      // vibelang_defer.go): a finalizer of the enclosing Effect's scope.
+      defer_statement: $ => choice(
+        prec.dynamic(2, seq(
+          'defer',
+          '(',
+          field('exit', $.identifier),
+          ')',
+          field('body', $.statement_block),
+        )),
+        prec.dynamic(1, seq('defer', field('body', $.statement_block))),
+        // defer(x) stays a call, as it is outside effect code.
+        prec.dynamic(-1, seq('defer', field('argument', $.expression), $._semicolon)),
+      ),
 
       // provide UsersLive { ... }, provide AppLive, Random = seeded { ... }
       // VIP-12 adopts only the provide spelling.
@@ -531,8 +647,12 @@ module.exports = function defineVibeLang(base, name) {
       catch_expression: $ => prec.left('catch', seq(
         field('left', $.expression),
         'catch',
-        field('handler', $.expression),
+        field('handler', choice($.expression, $.catch_arms)),
       )),
+
+      // x catch { when NotFound: guest; default: other } (VIP-75): the arms of
+      // a match over the failure.
+      catch_arms: $ => prec.dynamic(1, seq('{', repeat1($.match_arm), '}')),
 
       // x |> f(%) (D154, vibelang_pipes.go).
       pipe_expression: $ => prec.left('pipe', seq(
@@ -596,7 +716,8 @@ module.exports = function defineVibeLang(base, name) {
       match_arm: $ => seq(
         choice(seq('when', field('pattern', $._match_pattern)), 'default'),
         ':',
-        field('value', $.expression),
+        // An arm's value may be a comma expression: try wait(), "retry".
+        field('value', $._expressions),
         $._semicolon,
       ),
 
@@ -765,6 +886,12 @@ module.exports = function defineVibeLang(base, name) {
         'mutable',
         'using',
         'await',
+        'api',
+        'defer',
+        'brand',
+        'where',
+        'base',
+        'group',
       ),
     },
   });

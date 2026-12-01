@@ -459,3 +459,280 @@ const data = { ok: true }
         (pair
           key: (property_identifier)
           value: (true))))))
+
+================================================================================
+Schema data declarations (VIP-74)
+================================================================================
+
+export schema data Shape {
+  Empty
+  Circle { readonly radius: number }
+  Rectangle { width: number; height?: number }
+}
+schema data { label: string }
+
+--------------------------------------------------------------------------------
+
+(program
+  (export_statement
+    (data_declaration
+      (type_identifier)
+      (data_body
+        (data_variant
+          (property_identifier))
+        (data_variant
+          (property_identifier)
+          (object_type
+            (property_signature
+              (property_identifier)
+              (type_annotation
+                (predefined_type)))))
+        (data_variant
+          (property_identifier)
+          (object_type
+            (property_signature
+              (property_identifier)
+              (type_annotation
+                (predefined_type)))
+            (property_signature
+              (property_identifier)
+              (type_annotation
+                (predefined_type))))))))
+  (schema_declaration
+    (type_identifier)
+    (object_type
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (predefined_type))))))
+
+================================================================================
+Schema brand and where clauses (VIP-77)
+================================================================================
+
+export schema NoteId = brand string
+schema Tagged = brand "app/Tagged" string
+schema Port = int where 1..65535
+schema Ratio = number where 0..<1
+schema Slug = brand string where /^[a-z0-9-]+$/ && (s) => s.length <= 64
+schema User {
+  readonly id: brand string
+  age: int where 0..150
+  bio?: string where isShort
+}
+const brand = 1, where = 2, int = 3
+type Plain = { brand: string; where: number }
+
+--------------------------------------------------------------------------------
+
+(program
+  (export_statement
+    (schema_declaration
+      (type_identifier)
+      (schema_brand)
+      (predefined_type)))
+  (schema_declaration
+    (type_identifier)
+    (schema_brand
+      (string
+        (string_fragment)))
+    (predefined_type))
+  (schema_declaration
+    (type_identifier)
+    (type_identifier)
+    (schema_where
+      (schema_range)))
+  (schema_declaration
+    (type_identifier)
+    (predefined_type)
+    (schema_where
+      (schema_range)))
+  (schema_declaration
+    (type_identifier)
+    (schema_brand)
+    (predefined_type)
+    (schema_where
+      (regex
+        (regex_pattern))
+      (arrow_function
+        (formal_parameters
+          (required_parameter
+            (identifier)))
+        (binary_expression
+          (member_expression
+            (identifier)
+            (property_identifier))
+          (number)))))
+  (schema_declaration
+    (type_identifier)
+    (object_type
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (schema_brand)
+          (predefined_type)))
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (type_identifier)
+          (schema_where
+            (schema_range))))
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (predefined_type)
+          (schema_where
+            (identifier))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (number))
+    (variable_declarator
+      (identifier)
+      (number))
+    (variable_declarator
+      (identifier)
+      (number)))
+  (type_alias_declaration
+    (type_identifier)
+    (object_type
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (predefined_type)))
+      (property_signature
+        (property_identifier)
+        (type_annotation
+          (predefined_type))))))
+
+================================================================================
+Api declarations (VIP-78)
+================================================================================
+
+export api NotesApi {
+  base "/api"
+
+  GET "/notes" as list (query: { q?: string; limit?: int }) -> ReadonlyArray<Note>
+  GET "/notes/:id" as get (path: { id: NoteId }) -> Note ! NoteNotFound @ 404
+  PUT "/notes/:id" as save (path: { id: NoteId }, body: Note,) -> Note @ 200 ! NoteNotFound @ 404 | NoteSaveError @ 422;
+  DELETE "/notes/:id" -> void @ 204
+
+  group health {
+    GET "/health" -> { readonly ok: boolean }
+  }
+}
+const api = { ping: () => "ok" }
+api.ping()
+const base = 1, group = 2
+
+--------------------------------------------------------------------------------
+
+(program
+  (export_statement
+    (api_declaration
+      (identifier)
+      (api_body
+        (api_base
+          (string
+            (string_fragment)))
+        (api_endpoint
+          (api_method)
+          (string
+            (string_fragment))
+          (identifier)
+          (api_inputs
+            (api_input
+              (object_type
+                (property_signature
+                  (property_identifier)
+                  (type_annotation
+                    (predefined_type)))
+                (property_signature
+                  (property_identifier)
+                  (type_annotation
+                    (type_identifier))))))
+          (api_output
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (type_identifier)))))
+        (api_endpoint
+          (api_method)
+          (string
+            (string_fragment))
+          (identifier)
+          (api_inputs
+            (api_input
+              (object_type
+                (property_signature
+                  (property_identifier)
+                  (type_annotation
+                    (type_identifier))))))
+          (api_output
+            (effect_type
+              (type_identifier)
+              (type_identifier))
+            (number)))
+        (api_endpoint
+          (api_method)
+          (string
+            (string_fragment))
+          (identifier)
+          (api_inputs
+            (api_input
+              (object_type
+                (property_signature
+                  (property_identifier)
+                  (type_annotation
+                    (type_identifier)))))
+            (api_input
+              (type_identifier)))
+          (api_output
+            (type_identifier)
+            (number)
+            (type_identifier)
+            (number)
+            (type_identifier)
+            (number)))
+        (api_endpoint
+          (api_method)
+          (string
+            (string_fragment))
+          (api_output
+            (predefined_type)
+            (number)))
+        (api_group
+          (identifier)
+          (api_endpoint
+            (api_method)
+            (string
+              (string_fragment))
+            (api_output
+              (object_type
+                (property_signature
+                  (property_identifier)
+                  (type_annotation
+                    (predefined_type))))))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (object
+        (pair
+          (property_identifier)
+          (arrow_function
+            (formal_parameters)
+            (string
+              (string_fragment)))))))
+  (expression_statement
+    (call_expression
+      (member_expression
+        (identifier)
+        (property_identifier))
+      (arguments)))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (number))
+    (variable_declarator
+      (identifier)
+      (number))))
