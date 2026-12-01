@@ -54,6 +54,7 @@ import * as decisionUnanswered from "./internal/decisionUnanswered.js"
 import * as engineConformance from "./internal/engineConformance.js"
 import * as fixtureLock from "./internal/fixtureLock.js"
 import * as hostConformance from "./internal/hostConformance.js"
+import { refusedByKernel } from "./internal/kernelRefusal.js"
 import * as testHost from "./internal/testHost.js"
 
 /**
@@ -473,16 +474,6 @@ const recordedRequest = (options: LanguageModel.ProviderOptions): RecordedCall["
       },
     toolChoice: options.toolChoice
   }) as RecordedCall["request"]
-
-// A failure the permission kernel caused: the provider never saw the call,
-// so it is not recorded (VIP-71 rule 3). The refusal sits somewhere in the
-// error's chain of causes, as a guard's PlatformError wraps it.
-const refusedByKernel = (error: unknown, depth = 0): boolean => {
-  if (depth > 16 || typeof error !== "object" || error === null) return false
-  const link = error as { readonly _tag?: unknown; readonly reason?: unknown; readonly cause?: unknown }
-  if (link._tag === "PermissionDenied" || link._tag === "PermissionRequired") return true
-  return refusedByKernel(link.reason, depth + 1) || (link.cause !== link.reason && refusedByKernel(link.cause, depth + 1))
-}
 
 const encodeFailure = (error: AiError.AiError): unknown => plain(Schema.encodeSync(AiError.AiError)(error))
 

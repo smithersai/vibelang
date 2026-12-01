@@ -18,6 +18,7 @@ import type * as DecisionModel from "effect/ai/DecisionModel"
 import type * as EmbeddingModel from "effect/ai/EmbeddingModel"
 import type * as LanguageModel from "effect/ai/LanguageModel"
 import * as Capability from "../Capability.js"
+import { kernelRefusalKey } from "./kernelRefusal.js"
 
 /** Asks for `model:call:<model>`; `method` names the call in the failure. */
 export const ask = (model: string, method: string): Effect.Effect<void, AiError.AiError> =>
@@ -27,6 +28,8 @@ export const ask = (model: string, method: string): Effect.Effect<void, AiError.
       method,
       reason: new AiError.AuthenticationError({
         kind: "InsufficientPermissions",
+        // The reason has no cause field: keep the refusal's tag where Test.record reads it.
+        metadata: { [kernelRefusalKey]: error._tag },
         description: error._tag === "PermissionDenied"
           ? `Permission denied for model:call:${model}: ${error.reason}`
           : `Permission required for model:call:${model}; nobody granted it.`
