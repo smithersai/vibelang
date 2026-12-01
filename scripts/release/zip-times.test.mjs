@@ -38,7 +38,8 @@ test("the rewritten archive lists entries by name and unzips to the same files",
 })
 
 // withDescriptors rewrites an archive the way a streaming writer stores it:
-// general-purpose bit 3 set and a signed data descriptor after each entry's data.
+// general-purpose bit 3 set, the local header's CRC and sizes zeroed, and a
+// signed data descriptor after each entry's data that alone carries them.
 function withDescriptors(zip) {
   const eocd = zip.length - 22, count = zip.readUInt16LE(eocd + 10), directory = zip.readUInt32LE(eocd + 16)
   const locals = [], centrals = []
@@ -50,6 +51,7 @@ function withDescriptors(zip) {
     const descriptor = Buffer.alloc(16)
     descriptor.writeUInt32LE(0x08074b50, 0); central.copy(descriptor, 4, 16, 28)
     local.writeUInt16LE(local.readUInt16LE(6) | 8, 6); central.writeUInt16LE(central.readUInt16LE(8) | 8, 8)
+    local.fill(0, 14, 26)
     central.writeUInt32LE(offset, 42)
     locals.push(local, descriptor); centrals.push(central)
     offset += local.length + descriptor.length
@@ -72,6 +74,17 @@ test("a trailing data descriptor moves with its entry", t => {
   assert.deepEqual(execFileSync("unzip", ["-Z1", file], { encoding: "utf8" }).trim().split("\n"), Object.keys(files).sort())
   execFileSync("unzip", ["-q", file, "-d", join(dir, "out")])
   for (const [name, text] of Object.entries(files)) assert.equal(readFileSync(join(dir, "out", name), "utf8"), text)
+  assert.equal(packed.length, streamed.length, "the rewrite keeps every byte")
+  // Each payload is followed by its own descriptor: signature, CRC, sizes.
+  const eocd = packed.length - 22
+  for (let i = 0, at = packed.readUInt32LE(eocd + 16); i < packed.readUInt16LE(eocd + 10); i++) {
+    const local = packed.readUInt32LE(at + 42)
+    assert.equal(packed.readUInt32LE(local + 14), 0, "the local header carries no CRC")
+    const data = local + 30 + packed.readUInt16LE(local + 26) + packed.readUInt16LE(local + 28) + packed.readUInt32LE(at + 20)
+    assert.equal(packed.readUInt32LE(data), 0x08074b50, `descriptor signature after entry ${i}`)
+    assert.equal(Buffer.compare(packed.subarray(data + 4, data + 16), packed.subarray(at + 16, at + 28)), 0, `descriptor CRC and sizes of entry ${i}`)
+    at += 46 + packed.readUInt16LE(at + 28) + packed.readUInt16LE(at + 30) + packed.readUInt16LE(at + 32)
+  }
   assert.equal(Buffer.compare(packed, zipFixedTimes(withDescriptors(zipAt(new Date("2026-11-30T23:59:58Z"), files)))), 0)
 })
 
@@ -85,4 +98,21 @@ test("an archive with bytes after its central directory is refused, not truncate
   assert.throws(() => zipFixedTimes(Buffer.concat([zip.subarray(0, eocd), signature, end])), /between the central directory and its end record/)
   // The same bytes, not counted in the directory size.
   assert.throws(() => zipFixedTimes(Buffer.concat([zip.subarray(0, eocd), signature, zip.subarray(eocd)])), /between the central directory and its end record/)
+})
+
+test("an end record whose directory size alone disagrees with the directory is refused", () => {
+  const zip = Buffer.from(zipAt(new Date("2026-11-08T05:04:40Z"), files))
+  const eocd = zip.length - 22
+  zip.writeUInt32LE(zip.readUInt32LE(eocd + 12) + 2, eocd + 12)
+  assert.throws(() => zipFixedTimes(zip), /between the central directory and its end record/)
+})
+
+test("an empty archive with bytes before its end record is refused, not stripped", () => {
+  const stub = Buffer.from("#!/bin/sh\nexit 0\n")
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt32LE(stub.length, 16)
+  assert.throws(() => zipFixedTimes(Buffer.concat([stub, end])), /data before the first local header/)
+  const empty = Buffer.from(end); empty.writeUInt32LE(0, 16)
+  assert.equal(Buffer.compare(zipFixedTimes(empty), empty), 0, "an empty archive with nothing before it is kept")
 })
