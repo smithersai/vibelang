@@ -1,4 +1,5 @@
-// Pending witnesses for VIP-43. VIP-43 is accepted and unimplemented, so each sentence stays pending until a case proves it.
+// Pending witnesses for VIP-43. The compiler implements VIP-43 since 2026-11-30; each sentence below stays pending until a case cites it,
+// and its reason field keeps the wording of the review that listed it.
 // The few sentences marked as reworded come from the same review and change no compiler behavior; each stays pending until a case cites it.
 import { test } from "bun:test"
 
