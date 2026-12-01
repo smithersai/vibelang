@@ -664,7 +664,9 @@ func (e *encoder) form(form parser.VibeSyntax) error {
 		end := scanner.SkipTrivia(e.source, form.Head.End())
 		// The saved head already contains nested prefixes; do not encode them twice.
 		e.add(edit{pos: form.Head.Pos(), end: end, opaque: true, token: "for", keyword: form.Word.Pos(), stands: e.source[form.Head.Pos():end]})
-	case parser.VibeSyntaxStatement:
+	case parser.VibeSyntaxStatement, parser.VibeSyntaxSchemaRefinement:
+		// A VIP-77 brand or where clause is kept as written: the type it
+		// refines stands as one identifier of the same width.
 		e.opaque(placeholderText, form.Range, "", "", firstLineWidth(e.text(form.Range)))
 	case parser.VibeSyntaxClause:
 		// Written with the try statement's other clauses (clauses).

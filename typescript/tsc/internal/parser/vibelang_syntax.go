@@ -89,6 +89,10 @@ const (
 	// VibeSyntaxSpec is spec before a function (VIP-43): Word, and Range
 	// through the function's end.
 	VibeSyntaxSpec
+	// VibeSyntaxSchemaRefinement is a schema type with a brand, a where clause
+	// or both (VIP-77): Range runs from brand, or else the type, through the
+	// last constraint.
+	VibeSyntaxSchemaRefinement
 )
 
 // VibeSyntax is one recorded VibeLang form. Which fields are set depends on
