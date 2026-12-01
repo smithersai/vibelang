@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createRequire } from "node:module"
-import { emitFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } from "./machine-mode-checks.mjs"
+import { emitFailure, equivalentJsFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } from "./machine-mode-checks.mjs"
 
 const ts = createRequire(import.meta.url)("../../../tools/node_modules/typescript")
 
@@ -47,4 +47,14 @@ test("token comparison ignores layout between tokens and nothing inside a litera
   assert.match(tokenFailure(ts, "const s = `a  ${x}  b`;", "const s = `a ${x} b`;"), /differs/)
   assert.match(tokenFailure(ts, "const r = /a  b/;", "const r = /a b/;"), /differs/)
   assert.match(tokenFailure(ts, "f(1);", "f(1); g();"), /differs/)
+})
+
+test("JS equivalence sets aside layout and trailing commas, and nothing else", () => {
+  assert.equal(equivalentJsFailure(ts, "f({\n    a: 1,\n});\n", "f({ a: 1 });\n"), null)
+  assert.equal(equivalentJsFailure(ts, "const x = [1, 2,];", "const x = [1, 2];"), null)
+  assert.match(equivalentJsFailure(ts, "f({ a: 1, b: 2 });", "f({ a: 1 });"), /differs/)
+  assert.match(equivalentJsFailure(ts, "f(a, b);", "f(a);"), /differs/)
+  assert.match(equivalentJsFailure(ts, 'const s = "a,}";', 'const s = "a}";'), /differs/)
+  assert.match(equivalentJsFailure(ts, "const x = [1, , 2];", "const x = [1, 2];"), /differs/)
+  assert.match(equivalentJsFailure(ts, "const x = [1, ,];", "const x = [1];"), /differs/)
 })

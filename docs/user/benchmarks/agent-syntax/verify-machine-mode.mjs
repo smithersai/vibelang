@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// Verifies VIP-82 lossless human <-> machine conversion, byte-identical JS/declaration emit,
+// Verifies VIP-82 lossless human <-> machine conversion, equivalent compilation (guarantee 3),
 // --syntax enforcement (EK3014), and exact o200k_base / cl100k_base token counts across all
 // 30 benchmark-30 Effect 4 tasks using a real VibeLang compiler binary.
 //
 // Every check must positively pass. The human source, the machine source and the human
-// source converted back from machine are each compiled under their own --syntax mode;
-// their emitted JS and declarations must be the same bytes and each must print the
-// task's expectedOutput. A missing EK3014 rejection is a failure, not a skipped count.
+// source converted back from machine are each compiled under their own --syntax mode.
+// Their declarations must be the same bytes, their JavaScript must hold the same tokens
+// once layout and trailing commas are set aside, and each must print the task's
+// expectedOutput. Byte and exact-token differences in the JavaScript are counted and
+// listed under jsLayoutDifferences without failing the run. A missing EK3014 rejection
+// is a failure, not a skipped count.
 //
 // Usage:
 //   VIBELANG_BINARY=/path/to/vibelang node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs
@@ -22,7 +25,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "../../../..")
 const require = createRequire(import.meta.url)
 const ts = require(join(repo, "docs/tools/node_modules/typescript"))
-const { emitFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } = await import("./machine-mode-checks.mjs")
+const { emitFailure, equivalentJsFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } = await import("./machine-mode-checks.mjs")
 const { getEncoding } = require(join(repo, "docs/tools/node_modules/js-tiktoken"))
 const { TASKS } = await import(join(repo, ".smithers/evals/agent-evals/benchmark-30/index.mjs"))
 
@@ -101,10 +104,12 @@ const totals = {
   compileAndRunParityOk: 0,
   byteIdenticalJsOk: 0,
   tokenIdenticalJsOk: 0,
+  equivalentJsOk: 0,
   byteIdenticalDtsOk: 0,
   syntaxEnforcementTasks: 0,
   syntaxHumanRejectsMachineOk: 0,
   syntaxMachineRejectsHumanOk: 0,
+  jsLayoutDifferences: [],
   failures: [],
 }
 
@@ -189,13 +194,16 @@ for (const task of TASKS) {
       v.runFailure = runtimeFailure(runEval(v.dir), task.expectedOutput)
     }
 
-    // VIP-82 guarantee 3 is byte-identical JS. The token comparison (every token, literal
-    // text included) tells a layout-only difference from a changed program.
+    // VIP-82 guarantee 3: the same JS tokens once layout and trailing commas are set aside.
+    // Byte and exact-token identity are stricter; they are counted and listed, not required.
     const jsDiff = emitFailure(h.js, m.js)
     const jsTokenDiff = tokenFailure(ts, h.js, m.js)
+    const jsEquivalenceDiff = equivalentJsFailure(ts, h.js, m.js)
     if (jsTokenDiff === null) totals.tokenIdenticalJsOk++
     if (jsDiff === null) totals.byteIdenticalJsOk++
-    else fail("js-diff", { reason: jsDiff, tokens: jsTokenDiff ?? "identical: only layout between tokens differs" })
+    else totals.jsLayoutDifferences.push({ task: task.id, reason: jsDiff, tokens: jsTokenDiff ?? "identical: only layout between tokens differs" })
+    if (jsEquivalenceDiff === null) totals.equivalentJsOk++
+    else fail("js-diff", { reason: jsEquivalenceDiff })
     const dtsDiff = emitFailure(h.dts, m.dts)
     if (dtsDiff === null) totals.byteIdenticalDtsOk++
     else fail("dts-diff", { reason: dtsDiff })

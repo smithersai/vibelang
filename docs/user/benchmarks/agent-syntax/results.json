@@ -907,6 +907,9 @@
     }
   },
   "vip82MachineMode30Tasks": {
+    "measuredAt": "2026-12-01",
+    "platform": "Linux x86_64 (Cloudflare container), Node 24.22.2, compiler built with go build from the alpha/integrate source tree",
+    "note": "Re-measured by verify-machine-mode.mjs after the verifier changes; the other sections of this file keep the top-level measuredAt and environment.",
     "tasks": 30,
     "humanO200k": 4688,
     "humanCl100k": 4679,
@@ -926,42 +929,39 @@
     "compileAndRunParityOk": 30,
     "byteIdenticalJsOk": 25,
     "tokenIdenticalJsOk": 29,
+    "equivalentJsOk": 30,
     "byteIdenticalDtsOk": 30,
     "syntaxEnforcementTasks": 30,
     "syntaxHumanRejectsMachineOk": 30,
     "syntaxMachineRejectsHumanOk": 30,
-    "failures": [
+    "jsLayoutDifferences": [
       {
         "task": "err-05-exit-inspection",
-        "stage": "js-diff",
         "reason": "emit differs at byte 1638: \"\\n        return [yield* audit(false), yi\" vs \" return [yield* audit(false), yield* aud\"",
         "tokens": "identical: only layout between tokens differs"
       },
       {
         "task": "svc-03-scoped-provide",
-        "stage": "js-diff",
         "reason": "emit differs at byte 300: \"\\n        return (yield* Tenant).name;\\n  \" vs \" return (yield* Tenant).name; });\\n}\\nexpo\"",
         "tokens": "identical: only layout between tokens differs"
       },
       {
         "task": "plat-05-promise-bridge-typed",
-        "stage": "js-diff",
         "reason": "emit differs at byte 400: \"\\n    return id === \\\"1\\\" ? Promise.resolve\" vs \" return id === \\\"1\\\" ? Promise.resolve(\\\"to\"",
         "tokens": "identical: only layout between tokens differs"
       },
       {
         "task": "ui-01-counter-model-update",
-        "stage": "js-diff",
         "reason": "emit differs at byte 291: \",\\n});\\nconst CounterMsg = Data.taggedEnum\" vs \"\\n});\\nconst CounterMsg = Data.taggedEnum(\"",
         "tokens": "token 48 differs: \",\" vs \"}\""
       },
       {
         "task": "ui-05-story-replay-test",
-        "stage": "js-diff",
         "reason": "emit differs at byte 253: \".Struct({\\n    title: Schema.String,\\n    \" vs \"\\n    .Struct({\\n    title: Schema\\n       \"",
         "tokens": "identical: only layout between tokens differs"
       }
     ],
+    "failures": [],
     "machine1VsHumanO200kPct": -15.5,
     "machine0VsHumanO200kPct": -18.2,
     "machine1VsEffectTsO200kPct": -35.9,

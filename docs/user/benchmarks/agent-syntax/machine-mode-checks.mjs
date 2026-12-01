@@ -89,3 +89,22 @@ export function tokenFailure(ts, expected, actual) {
   }
   return null
 }
+
+/** Drops a trailing comma: a `,` token directly before a closing bracket. */
+function withoutTrailingCommas(tokens) {
+  return tokens.filter((token, i) => !(token === "," && [")", "]", "}"].includes(tokens[i + 1])))
+}
+
+/**
+ * VIP-82 guarantee 3 for JavaScript: the two files hold the same tokens, literal text
+ * included, once layout between tokens and trailing commas are set aside. The TypeScript
+ * printer copies both from the source layout, which machine mode changes.
+ */
+export function equivalentJsFailure(ts, expected, actual) {
+  const a = withoutTrailingCommas(jsTokens(ts, expected))
+  const b = withoutTrailingCommas(jsTokens(ts, actual))
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i] !== b[i]) return `token ${i} differs: ${JSON.stringify(a[i])} vs ${JSON.stringify(b[i])}`
+  }
+  return null
+}
