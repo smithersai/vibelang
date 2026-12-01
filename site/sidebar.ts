@@ -808,6 +808,14 @@ export const sidebar = [
       {
         "text": "Vibe in .ts files with // @vibe",
         "link": "/vibelang-features/127-vibe-in-ts-files"
+      },
+      {
+        "text": "TypeScript inside a .vibe file with module declarations",
+        "link": "/vibelang-features/132-module-declarations"
+      },
+      {
+        "text": "JSX in .vibex files",
+        "link": "/vibelang-features/133-vibex"
       }
     ],
     "collapsed": false
