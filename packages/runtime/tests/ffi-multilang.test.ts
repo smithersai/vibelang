@@ -266,7 +266,19 @@ func main() {}
 `
 
 let workDir = ""
-const libs: Record<"c" | "zig" | "rust" | "go", string> = { c: "", zig: "", rust: "", go: "" }
+const libs: Record<"c" | "zig" | "rust" | "go" | "alt", string> = { c: "", zig: "", rust: "", go: "", alt: "" }
+
+// A language whose compiler is not installed is skipped, and the run says so.
+// VIBELANG_FFI_REQUIRE=1 makes a missing compiler a failure, so a gate that
+// means to cover every language cannot pass by skipping. C is always required.
+const requireAll = process.env["VIBELANG_FFI_REQUIRE"] === "1"
+const toolchain = { c: "cc", zig: "zig", rust: "rustc", go: "go" } as const
+const has = (lang: keyof typeof toolchain): boolean => {
+  if (Bun.which(toolchain[lang]) !== null) return true
+  if (requireAll || lang === "c") throw new Error(`${toolchain[lang]} is required for the ${lang} FFI tests but is not installed`)
+  return false
+}
+const available = { c: has("c"), zig: has("zig"), rust: has("rust"), go: has("go") }
 
 beforeAll(() => {
   workDir = mkdtempSync(join(tmpdir(), "vibe-ffi-multilang-"))
@@ -276,19 +288,27 @@ beforeAll(() => {
   libs.c = join(workDir, `libvibe_c.${ext}`)
   writeFileSync(cFile, C_SRC)
   execFileSync("cc", ["-shared", "-fPIC", "-O2", cFile, "-o", libs.c])
+  // The same library under a second name, for the path-scoped capability test.
+  libs.alt = join(workDir, `libvibe_alt.${ext}`)
+  execFileSync("cc", ["-shared", "-fPIC", "-O2", cFile, "-o", libs.alt])
 
+  if (available.zig) {
   const zigFile = join(workDir, "mod.zig")
   libs.zig = join(workDir, `libvibe_zig.${ext}`)
   writeFileSync(zigFile, ZIG_SRC)
   execFileSync("zig", ["build-lib", "-dynamic", "-OReleaseFast", `-femit-bin=${libs.zig}`, zigFile], {
     cwd: workDir
   })
+  }
 
+  if (available.rust) {
   const rsFile = join(workDir, "mod.rs")
   libs.rust = join(workDir, `libvibe_rs.${ext}`)
   writeFileSync(rsFile, RUST_SRC)
   execFileSync("rustc", ["--crate-type", "cdylib", "-O", rsFile, "-o", libs.rust])
+  }
 
+  if (!available.go) return
   const goDir = join(workDir, "gomod")
   execFileSync("mkdir", ["-p", goDir])
   writeFileSync(join(goDir, "go.mod"), "module vibeffitest\n\ngo 1.22\n")
@@ -305,7 +325,7 @@ afterAll(() => {
 })
 
 describe("VIP-81 zero-dependency multi-language FFI (C + Zig + Rust + Go)", () => {
-  test("differential ABI layout parity across Vibe, C (cc), Zig, Rust, and Go", () => {
+  test("differential ABI layout parity across Vibe, C (cc) and each of Zig, Rust and Go that is installed", () => {
     const Packet = FFI.struct({
       flag: "bool",
       seq: "u32",
@@ -348,6 +368,7 @@ int main(void) {
     expect(execFileSync(cBin, { encoding: "utf8" })).toBe(want)
 
     // Zig (extern struct)
+    if (available.zig) {
     const zSrc = `const std = @import("std");
 const ImageHeader = extern struct { width: u32, height: u32, channels: u8 };
 const Packet = extern struct { flag: bool, seq: u32, kind: u8, timestamp: u64, score: f32, weight: f64 };
@@ -363,8 +384,10 @@ pub fn main() void {
     execFileSync("zig", ["build-exe", `-femit-bin=${zBin}`, zFile], { cwd: workDir })
     const zRes = Bun.spawnSync([zBin])
     expect(zRes.stderr.toString()).toBe(want)
+    }
 
     // Rust (#[repr(C)])
+    if (available.rust) {
     const rSrc = `use std::mem::{align_of, offset_of, size_of};
 #[repr(C)] struct ImageHeader { width: u32, height: u32, channels: u8 }
 #[repr(C)] struct Packet { flag: bool, seq: u32, kind: u8, timestamp: u64, score: f32, weight: f64 }
@@ -379,8 +402,10 @@ fn main() {
     writeFileSync(rFile, rSrc)
     execFileSync("rustc", [rFile, "-o", rBin])
     expect(execFileSync(rBin, { encoding: "utf8" })).toBe(want)
+    }
 
     // Go (unsafe.Sizeof / Alignof / Offsetof)
+    if (!available.go) return
     const gDir = join(workDir, "goprobe")
     execFileSync("mkdir", ["-p", gDir])
     writeFileSync(join(gDir, "go.mod"), "module goprobe\n\ngo 1.22\n")
@@ -444,7 +469,7 @@ func main() {
   })
 
   for (const lang of ["c", "zig", "rust", "go"] as const) {
-    test(`loads and executes real ${lang.toUpperCase()} shared library via Vibe ABI v1`, async () => {
+    test.skipIf(!available[lang])(`loads and executes real ${lang.toUpperCase()} shared library via Vibe ABI v1`, async () => {
       let capturedLib: { isClosed: () => boolean; symbols: { add_i32: (a: number, b: number) => number } } | undefined
 
       const program = Effect.scoped(
@@ -491,7 +516,7 @@ func main() {
   }
 
   for (const lang of ["c", "zig", "rust"] as const) {
-    test(`FFI.callback native-to-JS trampoline + Scope cleanup works with ${lang.toUpperCase()}`, async () => {
+    test.skipIf(!available[lang])(`FFI.callback native-to-JS trampoline + Scope cleanup works with ${lang.toUpperCase()}`, async () => {
       let capturedCb: { isClosed: () => boolean } | undefined
 
       const program = Effect.scoped(
@@ -552,19 +577,19 @@ func main() {
       }
     }
 
-    const allowedOnlyZig = await Effect.runPromiseExit(
-      Effect.scoped(FFI.dlopen(libs.c, SYMBOLS)).pipe(Effect.provide(Capability.allowPaths(["*libvibe_zig*"])))
+    const allowedOnlyAlt = await Effect.runPromiseExit(
+      Effect.scoped(FFI.dlopen(libs.c, SYMBOLS)).pipe(Effect.provide(Capability.allowPaths(["*libvibe_alt*"])))
     )
-    expect(Exit.isFailure(allowedOnlyZig)).toBe(true)
+    expect(Exit.isFailure(allowedOnlyAlt)).toBe(true)
 
-    const allowedZig = await Effect.runPromise(
+    const allowedAlt = await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          const lib = yield* FFI.dlopen(libs.zig, SYMBOLS)
+          const lib = yield* FFI.dlopen(libs.alt, SYMBOLS)
           return lib.symbols.add_i32(5, 7)
         })
-      ).pipe(Effect.provide(Capability.allowPaths(["*libvibe_zig*"])))
+      ).pipe(Effect.provide(Capability.allowPaths(["*libvibe_alt*"])))
     )
-    expect(allowedZig).toBe(12)
+    expect(allowedAlt).toBe(12)
   })
 })

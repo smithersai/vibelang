@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"fmt"
+
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
@@ -103,7 +105,7 @@ func (p *Parser) parseVibeLangReprCSchemaDeclaration(pos int, jsdoc jsdocScanner
 	form.Range = core.NewTextRange(scanner.SkipTrivia(p.sourceText, pos), p.nodePos())
 	p.recordVibeSyntax(form)
 
-	layoutExpr := p.buildVibeFfiSchemaConstExpr(fields, size, align, keyword)
+	layoutExpr := p.buildVibeFfiReprCCall(fields, p.buildVibeFfiSchemaConstExpr(fields, size, align, keyword), keyword)
 	declRange := core.NewTextRange(name.Pos(), layoutExpr.End())
 	decl := p.vibelangSpanning(p.factory.NewVariableDeclaration(name, nil, nil, layoutExpr), declRange)
 	list := p.vibelangSpanning(p.factory.NewVariableDeclarationList(p.newNodeList(declRange, []*ast.Node{decl}), ast.NodeFlagsConst), declRange)
@@ -173,9 +175,7 @@ func (p *Parser) buildVibeFfiSchemaConstExpr(fields []vibeFfiFieldOffset, size, 
 		offsetProps = append(offsetProps, prop)
 	}
 	offsetsObj := p.vibelangSynthesized(p.factory.NewObjectLiteralExpression(p.newNodeList(anchor, offsetProps), false), anchor)
-	reprStr := p.vibelangSynthesized(p.factory.NewStringLiteral("C", ast.TokenFlagsNone), anchor)
 	props := []*ast.Node{
-		p.vibelangSynthesized(p.factory.NewPropertyAssignment(nil, p.mIdent("__vibeRepr", anchor), nil, nil, reprStr), anchor),
 		p.vibelangSynthesized(p.factory.NewPropertyAssignment(nil, p.mIdent("size", anchor), nil, nil, p.vibeFfiNumericLit(size, anchor)), anchor),
 		p.vibelangSynthesized(p.factory.NewPropertyAssignment(nil, p.mIdent("align", anchor), nil, nil, p.vibeFfiNumericLit(align, anchor)), anchor),
 		p.vibelangSynthesized(p.factory.NewPropertyAssignment(nil, p.mIdent("offsets", anchor), nil, nil, offsetsObj), anchor),
@@ -214,10 +214,9 @@ func (p *Parser) parseVibeLangForeignDeclaration(pos int, jsdoc jsdocScannerInfo
 	p.nextToken() // from
 	libNode := p.parseLiteralExpression()
 	form := VibeSyntax{
-		Kind:    VibeSyntaxDeclaration,
-		Name:    VibeSyntaxForeign,
-		Head:    core.NewTextRange(foreignWord.Pos(), libNode.End()),
-		Ambient: true,
+		Kind: VibeSyntaxDeclaration,
+		Name: VibeSyntaxForeign,
+		Head: core.NewTextRange(foreignWord.Pos(), libNode.End()),
 	}
 	if p.token == ast.KindOpenBraceToken {
 		form.Open = p.tokenRange()
@@ -230,7 +229,7 @@ func (p *Parser) parseVibeLangForeignDeclaration(pos int, jsdoc jsdocScannerInfo
 			p.nextToken()
 			continue
 		}
-		if fnDecl := p.parseVibeForeignEntry(isExported, abiNode.Loc); fnDecl != nil {
+		if fnDecl := p.parseVibeForeignEntry(isExported, libNode.Text(), abiNode.Loc); fnDecl != nil {
 			decls = append(decls, fnDecl)
 		} else {
 			p.nextToken()
@@ -269,13 +268,13 @@ func hasVibeExportModifier(modifiers *ast.ModifierList) bool {
 	return false
 }
 
-func (p *Parser) parseVibeForeignEntry(isExported bool, anchor core.TextRange) *ast.Node {
+func (p *Parser) parseVibeForeignEntry(isExported bool, library string, anchor core.TextRange) *ast.Node {
 	entryStart := p.nodePos()
-	mode := "effect"
+	fn := vibeForeignFn{library: library, mode: "effect"}
 	if p.token == ast.KindIdentifier {
 		w := p.scanner.TokenText()
 		if w == "pure" || w == "effect" {
-			mode = w
+			fn.mode = w
 			p.nextToken()
 		}
 	}
@@ -285,44 +284,54 @@ func (p *Parser) parseVibeForeignEntry(isExported bool, anchor core.TextRange) *
 		p.reportVibeFfiError(p.tokenRange(), 8101, "Expected `pure fn` or `effect fn` inside `foreign` block.")
 		return nil
 	}
-	fnName := p.parseBindingIdentifier()
-	params := p.parseVibeForeignParams(fnName.Loc)
-	retType := vibeFfiParsedType{kind: vibeFfiScalar, name: "void", size: 0, align: 1, loc: fnName.Loc}
+	fn.name = p.parseBindingIdentifier()
+	fn.params, fn.args = p.parseVibeForeignParams(fn.name.Loc)
+	fn.ret = vibeFfiParsedType{kind: vibeFfiScalar, name: "void", size: 0, align: 1, loc: fn.name.Loc}
 	if p.token == ast.KindColonToken {
 		p.nextToken()
-		retType = p.parseVibeFfiType("", false)
-		if retType.kind == vibeFfiInvalid {
-			p.reportVibeFfiError(retType.loc, retType.badCode, retType.badMsg)
-		}
+		fn.ret = p.parseVibeForeignValueType()
 	}
-	var errType *ast.Node
 	if p.token == ast.KindExclamationToken {
 		bangLoc := p.tokenRange()
 		p.nextToken()
-		errType = p.parseType()
-		if mode == "pure" {
-			errRange := core.NewTextRange(bangLoc.Pos(), p.nodePos())
+		fn.errType = p.parseType()
+		errRange := core.NewTextRange(bangLoc.Pos(), p.nodePos())
+		if fn.mode == "pure" {
 			p.reportVibeFfiError(errRange, 8104, "`pure fn` foreign call cannot declare typed Effect error (`! E`); use `effect fn` instead (EK8104).")
+		} else if !isVibeForeignErrorClass(fn.errType) {
+			p.reportVibeFfiError(errRange, 8101, "A `foreign` function's error must name one error class, which its `out_err` code and message construct (EK8101).")
 		}
 	}
 	p.parseOptional(ast.KindSemicolonToken)
-	return p.buildVibeForeignFuncDecl(entryStart, isExported, mode, fnName, params, retType, errType, anchor)
+	return p.buildVibeForeignFuncDecl(entryStart, isExported, fn, anchor)
 }
 
-func (p *Parser) parseVibeForeignParams(anchor core.TextRange) *ast.NodeList {
+// parseVibeForeignValueType parses the type of a `foreign` parameter or
+// result. A struct crosses the boundary behind a pointer, never by value.
+func (p *Parser) parseVibeForeignValueType() vibeFfiParsedType {
+	ft := p.parseVibeFfiType("", false)
+	if ft.kind == vibeFfiStruct {
+		ft = vibeFfiParsedType{kind: vibeFfiInvalid, loc: ft.loc, badCode: 8101, badMsg: fmt.Sprintf("@repr(\"C\") schema `%s` cannot cross a `foreign` signature by value; write `ptr<%s>` or `mut ptr<%s>` (EK8101).", ft.name, ft.name, ft.name)}
+	}
+	if ft.kind == vibeFfiInvalid {
+		p.reportVibeFfiError(ft.loc, ft.badCode, ft.badMsg)
+	}
+	return ft
+}
+
+func (p *Parser) parseVibeForeignParams(anchor core.TextRange) (*ast.NodeList, []vibeFfiParsedType) {
 	var params []*ast.Node
+	var args []vibeFfiParsedType
 	if !p.parseExpected(ast.KindOpenParenToken) {
-		return p.newNodeList(anchor, nil)
+		return p.newNodeList(anchor, nil), nil
 	}
 	for p.token != ast.KindCloseParenToken && p.token != ast.KindEndOfFile {
 		pStart := p.nodePos()
 		pName := p.parseBindingIdentifier()
 		var tsType *ast.Node
 		if p.parseExpected(ast.KindColonToken) {
-			ft := p.parseVibeFfiType("", false)
-			if ft.kind == vibeFfiInvalid {
-				p.reportVibeFfiError(ft.loc, ft.badCode, ft.badMsg)
-			}
+			ft := p.parseVibeForeignValueType()
+			args = append(args, ft)
 			tsType = p.lowerVibeFfiTypeNode(ft, pName.Loc)
 		}
 		paramLoc := core.NewTextRange(pStart, p.nodePos())
@@ -335,46 +344,36 @@ func (p *Parser) parseVibeForeignParams(anchor core.TextRange) *ast.NodeList {
 		break
 	}
 	p.parseExpected(ast.KindCloseParenToken)
-	return p.newNodeList(anchor, params)
+	return p.newNodeList(anchor, params), args
 }
 
-func (p *Parser) buildVibeForeignFuncDecl(entryStart int, isExported bool, mode string, name *ast.Node, params *ast.NodeList, ret vibeFfiParsedType, errType *ast.Node, anchor core.TextRange) *ast.Node {
-	var mods []*ast.Node
+func (p *Parser) buildVibeForeignFuncDecl(entryStart int, isExported bool, fn vibeForeignFn, anchor core.TextRange) *ast.Node {
+	var modList *ast.ModifierList
 	if isExported {
-		mods = append(mods, p.vibelangSynthesized(p.factory.NewModifier(ast.KindExportKeyword), anchor))
+		modList = p.newModifierList(anchor, []*ast.Node{p.vibelangSynthesized(p.factory.NewModifier(ast.KindExportKeyword), anchor)})
 	}
-	mods = append(mods, p.vibelangSynthesized(p.factory.NewModifier(ast.KindDeclareKeyword), anchor))
-	modList := p.newModifierList(anchor, mods)
-
-	retNode := p.lowerVibeFfiTypeNode(ret, name.Loc)
-	if mode == "effect" {
-		retNode = p.buildVibeForeignEffectReturn(retNode, errType, name.Loc)
+	name := fn.name
+	retNode := p.lowerVibeFfiTypeNode(fn.ret, name.Loc)
+	if fn.mode == "effect" {
+		retNode = p.buildVibeForeignEffectReturn(retNode, fn.errType, name.Loc)
 	}
-	fnType := p.vibelangSynthesized(p.factory.NewFunctionTypeNode(nil, params, retNode), name.Loc)
-	varDecl := p.vibelangSpanning(p.factory.NewVariableDeclaration(name, nil, fnType, nil), core.NewTextRange(name.Pos(), fnType.End()))
+	fnType := p.vibelangSynthesized(p.factory.NewFunctionTypeNode(nil, fn.params, retNode), name.Loc)
+	binding := p.buildVibeForeignBinding(fn, name.Loc)
+	varDecl := p.vibelangSpanning(p.factory.NewVariableDeclaration(name, nil, fnType, binding), core.NewTextRange(name.Pos(), fnType.End()))
 	declList := p.vibelangSpanning(p.factory.NewVariableDeclarationList(p.newNodeList(varDecl.Loc, []*ast.Node{varDecl}), ast.NodeFlagsConst), varDecl.Loc)
 	stmt := p.factory.NewVariableStatement(modList, declList)
 	p.finishNode(stmt, entryStart)
-	stmt.Flags |= ast.NodeFlagsAmbient
 	return stmt
 }
 
 func (p *Parser) buildVibeForeignEffectReturn(retNode, errType *ast.Node, anchor core.TextRange) *ast.Node {
-	ffiErr := p.vibeFfiTaggedType("FfiCallError", anchor)
+	ffiErr := p.vibeFfiRuntimeType("$FfiCallError", anchor)
 	errChan := ffiErr
 	if errType != nil {
 		union := p.vibelangSynthesized(p.factory.NewUnionTypeNode(p.newNodeList(anchor, []*ast.Node{errType, ffiErr})), anchor)
 		errChan = p.vibelangSynthesized(p.factory.NewParenthesizedTypeNode(union), anchor)
 	}
-	capFfi := p.vibeFfiTaggedType("vibe:ffi/Capability.Ffi", anchor)
+	capFfi := p.vibeFfiRuntimeType("$FfiCapability", anchor)
 	effectRef := p.vibelangSynthesized(p.factory.NewQualifiedName(p.vibelangIntrinsic("Effect", anchor), p.mIdent("Effect", anchor)), anchor)
 	return p.vibelangSynthesized(p.factory.NewTypeReferenceNode(effectRef, p.newNodeList(anchor, []*ast.Node{retNode, errChan, capFfi})), anchor)
-}
-
-func (p *Parser) vibeFfiTaggedType(tag string, anchor core.TextRange) *ast.Node {
-	roMod := p.vibelangSynthesized(p.factory.NewModifier(ast.KindReadonlyKeyword), anchor)
-	mods := p.newModifierList(anchor, []*ast.Node{roMod})
-	strLit := p.vibelangSynthesized(p.factory.NewLiteralTypeNode(p.vibelangSynthesized(p.factory.NewStringLiteral(tag, ast.TokenFlagsNone), anchor)), anchor)
-	prop := p.vibelangSynthesized(p.factory.NewPropertySignatureDeclaration(mods, p.mIdent("_tag", anchor), nil, strLit, nil), anchor)
-	return p.vibelangSynthesized(p.factory.NewTypeLiteralNode(p.newNodeList(anchor, []*ast.Node{prop})), anchor)
 }
