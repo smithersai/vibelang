@@ -20,7 +20,7 @@ The following table summarizes each kind of evidence. "Result" is the outcome of
 | [Package tests](#package-tests) | 645 test files in 8 packages | One behavior of an npm package | @@PKG_SUMMARY@@ |
 | [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Quoted: the newest GitHub Actions run on `main`, on November 30, 2026, succeeded on all 3 |
 | [Example projects](#example-projects) | 17 projects | Each project passes the checks that the example script lists for it | 17 of 17 pass their listed checks. 15 run a Vitest suite, 7 also make a production build, and 8 compare program output with a fixture |
-| [Migrated projects](#migrated-projects) | 4 projects, 13,743 `.vibe` and `.vibex` files | The project's own tests pass on the converted code | @@MIG_SUMMARY@@ |
+| [Migrated projects](#migrated-projects) | 4 projects, 13,745 `.vibe` and `.vibex` files | The project's own tests pass on the converted code | Quoted from the four migration records: 43,600 tests pass and 75 fail. One failure is an unexplained behavior difference. Six opencode packages do not compile. |
 | [Specification review](#specification-review) | 4 reviewers | Each reviewer grades the whole specification A- or better | Quoted: passed October 29, 2026 |
 
 ## Acceptance cases
@@ -313,7 +313,18 @@ One case uses two helpers, so the rows add up to 199.
 
 **Fuzz targets.** `FuzzVIPDifferential`, `FuzzTypeScriptParity`, and `FuzzDeclarationIdentity` are described in [Fuzz targets](#fuzz-targets).
 
-@@CMP_RESULT@@
+In the acceptance run described under [Acceptance cases](#acceptance-cases), all 429 declaration-twin cases passed, and all 198 stock-runner cases passed: the 175 that run stock TypeScript during the test and the 23 that compare against recorded results. One of the 198, `cov-ch007-private-error-declarations`, failed in the full run for a missing prerequisite and passed in the second run. @@CMP_FUZZ@@
+
+```sh
+# Outcome of the twin cases and of the stock-runner cases, from the harness output saved in acceptance.log
+ls -d typescript/vibelang/cases/*/typescript/tsconfig.json | cut -d/ -f4 > twins.txt
+grep -lE 'test/(cov-ch004-twin|vip7-reference|assert-coverage-twin|coverage-stock-twins|cov900-twin|coverage-twin|chapter007-twin)' \
+  typescript/vibelang/cases/*/run.mjs | cut -d/ -f4 > stock.txt
+for f in twins.txt stock.txt; do
+  awk 'NR==FNR {want[$1]; next} /^(ok|FAIL|pending) / {sub(":$","",$2); if ($2 in want) n[$1]++} END {for (k in n) print n[k], k}' \
+    $f acceptance.log
+done
+```
 
 ```sh
 # Declaration twins (429)
@@ -400,13 +411,13 @@ sh examples/frameworks-check.sh
 
 ## Migrated projects
 
-We converted the Effect code of four open-source projects to Vibe. Each conversion lives on the `vibe-alpha` branch of a public fork. The following table counts each branch at the commit that was its head on December 1, 2026, at 05:40 UTC. The branches were still receiving commits on that day.
+We converted the Effect code of four open-source projects to Vibe. Each conversion lives on the `vibe-alpha` branch of a public fork. Each has a record: a page that the conversion's authors wrote, with the commands that they ran. The following table counts each fork at the commit that its record measured.
 
 | Project | Fork and commit | Upstream base | `.vibe` and `.vibex` files | Lines | TypeScript files converted | TypeScript files deleted and not converted | Effect TypeScript sources that remain |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Alchemy | `smithersai/alchemy` at `bbfc1a4912d7` | `d1aeaed9b02e` | 10,310 | 1,359,680 | 10,252 | 0 | 604 |
-| t3code | `smithersai/t3code` at `fa9c0ee7ef8c` | `68495b641b3e` | 1,735 | 634,955 | 1,682 | 1 | 177 |
-| opencode | `smithersai/opencode` at `78661e8c9ee2` | `891a020bcc93` | 961 | 175,176 | 925 | 0 | 115 |
+| Alchemy | `smithersai/alchemy` at `811b4b8aa1d2` | `d1aeaed9b02e` | 10,312 | 1,360,867 | 10,252 | 0 | 604 |
+| t3code | `smithersai/t3code` at `5cddaf364d2c` | `68495b641b3e` | 1,735 | 634,955 | 1,682 | 1 | 177 |
+| opencode | `smithersai/opencode` at `77a4a6d5c8d1` | `891a020bcc93` | 961 | 175,176 | 925 | 0 | 115 |
 | Foldkit | `smithersai/foldkit` at `c1d4d3ee0929` | `b702a5efbb74` | 737 | 148,547 | 727 | 0 | 34 |
 
 The columns mean the following:
@@ -420,46 +431,43 @@ A converted file shows how much code moved. It does not show that the code behav
 
 ### Project tests on the converted code
 
-Each migration has a record: a page that the migration's authors wrote, with the commands that they ran. The records are on branches of this repository that had not merged into the measured commit, so this page names the commit that holds each record. The Foldkit, t3code, and Alchemy rows quote those records. This page did not rerun their tests. The opencode row is a run made for this page.
+The following results are quoted from the four records. This page did not rerun them. The records are on branches of this repository that had not merged into the measured commit, so the table names the commit that holds each record. In every project, the tests are the upstream project's own TypeScript tests, changed to import the `.vibe` modules.
 
-| Project | Source of the result | Converted code under test | Compiler | Suites that ran | Result |
+| Project | Record | Compiler | Suites that ran | Tests passed | Tests failed |
 | --- | --- | --- | --- | --- | --- |
-| Foldkit | Quoted: record at `392251d5ed8a` | Fork commit `c1d4d3ee0929`, the commit counted above | Vibe 0.0.15 built from `21ea99419129`, with Effect 4.1.6 | The `test` script of every workspace package: 45 suites | All 45 suites exit with code 0. 427 Vitest files ran: 7,412 tests passed, 0 failed, and 10 were skipped. 3 `node --test` tests passed. The type check of every package exits with code 0. |
-| t3code | Quoted: record at `e104b952dd7b` | The record names the branch and not a commit. It was committed at 03:19 UTC on December 1, 2026, when the branch head was `517e7fd520a1`, 8 commits before the commit counted above. | Vibe 0.0.15 built from `21ea99419129`, with Effect 4.1.1 | The `test` script of 18 of the workspace's packages | In the 18 packages, 253 Vitest files ran: 2,391 tests passed, 0 failed, and 2 were skipped. The type check of each of the 18 packages exits with code 0. |
-| Alchemy | Quoted: record at `6be6964522fa` | Fork commit `215a4569a3a7`, 4 commits before the commit counted above | The fork's earlier pin, the prerelease `0.0.14-pre.56c503966164`. This is not the release compiler. | The suite of the main package, `packages/alchemy` (`bun alchemy-test`) | In 108 test files, 2,019 tests passed, 20 failed, and 12 were skipped. The record attributes the 20 failures to the test machine: 14 need `docker buildx`, 5 need `lsof`, and 1 expects `chmod 000` to stop the root user from reading a file. `packages/alchemy` type-checks. |
-@@MIG_OPENCODE@@
+| Foldkit | `docs/user/migrations/foldkit.md` at `392251d5ed8a` | Vibe 0.0.15 built from `21ea99419129`, Effect 4.1.6 | The `test` script of every workspace package: 45 suites | 7,415 | 0 |
+| t3code | `t3code.md` at `5a8bc3612978` | Vibe 0.0.15 built from `21ea99419129`, Effect 4.1.1 | The `test` script of 32 packages, including the server and the web, desktop, and mobile apps | 19,486 | 6 |
+| opencode | `opencode.md` at `c0ce27597184` | Vibe 0.0.15 built from `98c3b01289a9` | The `test` script of 16 of the monorepo's packages | 12,654 | 6 |
+| Alchemy | `alchemy.md` at `cb371a373203` | Vibe 0.0.15 built from `e71b1f5852d1` | 6 package suites, including the main `alchemy` package and the local Workers runtime | 4,045 | 63 |
 
-The tests assert the projects' own behavior, and they were written by the projects' authors for the TypeScript code:
+The records explain each failure and each gap:
 
-- **Foldkit.** The runtime loop (update, commands, subscriptions), HTML attributes and events, hydration and server rendering, routing, the update and view of each of 64 UI component test files, each lint rule on valid and invalid fixtures, the Vite plugin's development server and production builds, and the update logic of 33 example apps.
-- **t3code.** Wire schemas and their decoding, shared logic such as semver and JWT handling, the Agent Client Protocol client and transport, model-provider packages, pull-request and diff logic, SSH commands, and a Cloudflare Worker cache.
-- **Alchemy.** The 108 test files of `packages/alchemy/test`: most are in the directories `Cli` (30 files), `Local` (20), `Command` (18), `Util` (12), `Bundle` (9), `State` (8), and `Auth` (8).
+- **Foldkit.** All 45 suites exit with code 0: 7,412 Vitest tests and 3 `node --test` tests pass, and 10 tests are skipped by conditions that exist upstream. The type check of every package exits with code 0. The tests cover the runtime loop, HTML attributes and events, hydration and server rendering, routing, the UI components, the lint rules, the Vite plugin, and 33 example apps.
+- **t3code.** 30 of the 32 suites exit with code 0, and all 33 type checks exit with code 0. Of the 6 failures, the record attributes 3 to the container (the same tests fail on the upstream TypeScript code there) and 2 to a timeout when the whole web suite runs at once. One failure is a behavior difference: a test of `ProjectService` fails on every run of the converted code and passes upstream, and the record states that the cause is not found.
+- **opencode.** 13 of the 16 packages exit with code 0. The record attributes all 6 failures to the test setup: 4 tests assert an empty standard error and see compiler warnings that the Bun loader prints, and 2 tests that the conversion added time out. Six other packages (`simulation`, `server`, `cli`, `tui`, `sdk`, and `stats`) do not compile with Vibe 0.0.15, so their tests did not run. 403 tests were skipped.
+- **Alchemy.** Two of the six suites pass in full. The record attributes 45 of the 63 failures to the container (no Docker, no browser, and tests that run as the root user), 16 to the fork's setup, and 2 to Vibe: the Bun loader prints warnings to standard error, and two tests expect it to be empty. One package's suite hung before any test ran and is not counted. Suites that need cloud credentials did not run.
 
-The Foldkit record also audits the tests themselves. No upstream test file was deleted or renamed, and the 35 lines that skip or restrict a test are identical before and after the conversion. The earlier conversion modified 303 test files. In 294 of them, the only removed lines are import lines. The record's authors read the other 9 in full and did not read the 66 added test files line by line. The t3code record states that no upstream test was changed, skipped, or deleted, and gives no command that checks this.
+The Foldkit and t3code records also examine how the conversion changed the tests. In Foldkit, no upstream test file was deleted or renamed, and the 35 lines that skip or restrict a test are identical before and after. The conversion modified 303 test files: in 294, the only removed lines are import lines, and the authors read the other 9 in full. In t3code, the conversion changed 820 of 1,720 upstream test files and deleted none. In 590, only import paths changed. The other 230 also changed their bodies, and the record states that they were not audited one by one.
 
 ```sh
-# Read a record (the same form works for t3code.md at e104b952dd7b and alchemy.md at 6be6964522fa)
+# Read a record. The same form works for the other three: the file and the commit are in the table.
 git fetch origin alpha/mig-foldkit
 git show 392251d5ed8a:docs/user/migrations/foldkit.md
-
-# Head of a fork branch when a record was committed, and commits since then
-git log -1 --format=%h --before=2026-12-01T03:19:03Z origin/vibe-alpha
-git rev-list --count 517e7fd520a1..fa9c0ee7ef8c
-
-# Alchemy's test files by directory
-git ls-files packages/alchemy/test | sed -E 's#packages/alchemy/test/([^/]+).*#\1#' | sort | uniq -c | sort -rn
 ```
 
 ### What the migrations do not show
 
-- **Not every package was tested.** The Foldkit result covers every workspace package. The t3code result covers 18 packages and leaves out the server, the web, desktop, and mobile apps, and the source-control packages for five hosts. When the record was written, those packages did not type-check with Vibe 0.0.15. Later fork commits say that the server, relay, web, desktop, and mobile packages type-check. No record reports their tests. The Alchemy result covers one package of the monorepo.
-- **The Alchemy result predates the release compiler.** It was measured with a prerelease of 0.0.14. The branch has since moved to a 0.0.15 toolchain, and no test result exists for the commit counted above.
-- **Tests stay in TypeScript.** In all four projects the tests are the upstream TypeScript tests. They import the converted `.vibe` modules.
-- **The conversions needed hand repairs to build with Vibe 0.0.15.** The first conversions used earlier compilers. Version 0.0.15 rejects code that those compilers accepted: a trailing `!` in a type, and calls that can throw from code that does not declare it. The Foldkit record counts 134 errors in one package before its repairs.
-- **Part of each project remains TypeScript.** The table's last column counts Effect sources that were not converted. The Foldkit record lists a published test API of 8 files and 6,706 lines, and 15 of 18 repository scripts.
-- **No fork has continuous integration on the counted commit.** For each of the four commits in the table, GitHub reports 0 check runs, 0 commit statuses, and 0 workflow runs, and each fork has 0 workflow runs on its `vibe-alpha` branch. The results above come from runs on a developer machine or a container, not from a service that a reader can inspect.
-- **Browser tests were not run.** The Foldkit record states that the Playwright suite and the lint and dead-code steps of the project's `check` script were not run.
-- **The tracking issues record more abandoned work than finished work for two projects.** Each project has a tracking issue in `smithersai/vibelang` whose sub-issues are blockers and bugs found during the conversion. On December 1, 2026, all sub-issues were closed. Alchemy (issue 16): 21 completed, 39 closed as not planned. Foldkit (issue 17): 11 completed, 3 not planned. opencode (issue 18): 19 completed, 10 not planned. t3code (issue 19): 38 completed, 45 not planned. An issue closed as not planned was not fixed.
+- **One known behavior difference is unexplained.** The t3code `ProjectService` test fails on the converted code and passes upstream. Until its cause is found, the conversion is not shown to preserve behavior there.
+- **Not every package compiles.** Six opencode packages, including its server and its command-line program, do not compile with Vibe 0.0.15. In Alchemy, one package's suite hung, and the website was not type-checked.
+- **Failures were explained, not removed.** 75 tests fail across the three projects that have failures. The records attribute 64 of them to the test machine or the fork's setup, 6 to compiler warnings on standard error, 4 to timeouts, and 1 to an unknown cause. This page did not check those attributions.
+- **The Bun loader's warnings break tests that expect a silent program.** The loader prints each compiled module's warnings to standard error. This accounts for 4 opencode failures and 2 Alchemy failures, and its cause is in Vibe, not in the projects.
+- **Converted code loads more slowly.** The t3code record measures a module graph that takes longer to import from Vibe source than from TypeScript, which causes its 2 timeouts.
+- **Tests stay in TypeScript, and many were edited.** The t3code conversion changed the bodies of 230 upstream test files, and nobody has audited those changes one by one.
+- **The conversions needed hand repairs to build with Vibe 0.0.15.** The first conversions used earlier compilers. Version 0.0.15 rejects code that those compilers accepted: a trailing `!` in a type, and calls that can throw from code that does not declare it. The Alchemy record counts about 1,100 changed files for this.
+- **Part of each project remains TypeScript.** The first table's last column counts the Effect sources that were not converted. The t3code record counts 2,550 TypeScript files, a third of the source by lines.
+- **No fork has continuous integration on the measured commit.** For each of the four commits in the first table, GitHub reports 0 check runs, 0 commit statuses, and 0 workflow runs, and each fork has 0 workflow runs on its `vibe-alpha` branch. The results come from runs in a container, not from a service that a reader can inspect.
+- **Browser and cloud tests were not run.** The Foldkit record states that its Playwright suite was not run. The Alchemy record states that suites that need cloud credentials were not run.
+- **Many blockers were closed without a fix.** Each project has a tracking issue in `smithersai/vibelang` whose sub-issues are the blockers and bugs that the conversion found. On December 1, 2026, every sub-issue was closed: for Alchemy (issue 16), 21 as completed and 39 as not planned; for Foldkit (issue 17), 11 and 3; for opencode (issue 18), 19 and 10; for t3code (issue 19), 38 and 45. An issue closed as not planned was not fixed.
 - **The conversions are forks.** Each lives in a repository of the `smithersai` organization. This page does not claim that an upstream project uses Vibe.
 
 ### Migrations in this repository
@@ -476,14 +484,14 @@ The migrate flow, the tool that converted the four projects, has a test corpus o
 ### Commands
 
 ```sh
-# Counts of one fork. Run in sh or bash, in a clone of the fork, with the table's commit checked out.
+# Counts of one fork. Run in sh or bash, in a clone of the fork.
 # VIBELANG is a checkout of this repository in which `bun install --frozen-lockfile` ran in docs/tools.
-git checkout bbfc1a4912d7
+git checkout 811b4b8aa1d2
 git ls-tree -r --name-only "$(git merge-base origin/main HEAD)" > /tmp/base.txt   # origin/dev in opencode
 node "$VIBELANG/docs/tools/trust-counts.mjs" fork . --base-files /tmp/base.txt
 
-# Check runs, commit statuses, and workflow runs of a fork commit
-# (the Actions filter needs the full 40-character SHA, which `git rev-parse` prints)
+# Check runs, commit statuses, and workflow runs of that commit, then workflow runs of the branch.
+# The workflow filter needs the full 40-character commit ID, which `git rev-parse` prints.
 sha=$(git rev-parse HEAD)
 gh api "repos/smithersai/alchemy/commits/$sha/check-runs" --jq .total_count
 gh api "repos/smithersai/alchemy/commits/$sha/status" --jq .total_count
