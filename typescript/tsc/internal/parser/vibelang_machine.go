@@ -159,41 +159,20 @@ func (p *Parser) scanStartOfMachineEffectDeclaration() bool {
 }
 
 // scanBalancedFunctionHeadHasBodyOrReturn assumes p.token is '(' or '<' after
-// the declaration name and checks whether balanced type/value parameters are
+// the declaration name and checks whether the type and value parameters are
 // followed by ':' or by '{' on the same line (distinguishing `ef* fn(x) { ... }`
-// from `ef * fn(x);` and from `ef * fn(x)` with a block on the next line).
+// from `ef * fn(x);` and from `ef * fn(x)` with a block on the next line). It
+// parses the parameters as the declaration would, so a parenthesis inside a
+// regular expression, a template or a string of a default value ends nothing.
+// The caller's lookAhead discards what the parse reports.
 func (p *Parser) scanBalancedFunctionHeadHasBodyOrReturn() bool {
-	if p.token == ast.KindLessThanToken {
-		depth := 0
-		for p.token != ast.KindEndOfFile {
-			if p.token == ast.KindLessThanToken {
-				depth++
-			} else if p.token == ast.KindGreaterThanToken {
-				depth--
-				if depth == 0 {
-					p.nextToken()
-					break
-				}
-			}
-			p.nextToken()
-		}
-	}
+	counters := p.markVibeLangCounters()
+	defer p.rewindVibeLangCounters(counters)
+	p.parseTypeParameters()
 	if p.token != ast.KindOpenParenToken {
 		return false
 	}
-	depth := 0
-	for p.token != ast.KindEndOfFile {
-		if p.token == ast.KindOpenParenToken {
-			depth++
-		} else if p.token == ast.KindCloseParenToken {
-			depth--
-			if depth == 0 {
-				p.nextToken()
-				break
-			}
-		}
-		p.nextToken()
-	}
+	p.parseParameters(ParseFlagsYield)
 	// A brace on a later line is a block statement after the multiplication
 	// `ef * fn(x)`, which is what the same text was before VIP-82.
 	return p.token == ast.KindColonToken || p.token == ast.KindOpenBraceToken && !p.hasPrecedingLineBreak()
