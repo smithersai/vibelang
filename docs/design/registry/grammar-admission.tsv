@@ -84,10 +84,15 @@ parser/vibelang_data.go:IsDataDeclaration	admission:data	900-appendices.md#DataD
 parser/vibelang_data.go:DataVariants	admission:data	900-appendices.md#DataDeclaration	support	VIP-16/28 declarations and generated constructors
 parser/vibelang_data.go:IsDataConstructors	admission:data	900-appendices.md#DataDeclaration	support	VIP-16/28 declarations and generated constructors
 parser/vibelang_effect.go:Parser.isVibeLangEffectWord	admission:effect	900-appendices.md#EffectFunction	support	VIP-1 function-kind parsing and recovery
-parser/vibelang_effect.go:Parser.isVibeLangMachineEffectWord	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 contextual machine-mode ef keyword
-parser/vibelang_effect.go:Parser.scanStartOfMachineEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef/ef* declaration lookahead
-parser/vibelang_effect.go:Parser.scanBalancedFunctionHeadHasBodyOrReturn	admission:effect	900-appendices.md#Producer	support	VIP-82 ef* producer head disambiguation from multiplication
-parser/vibelang_effect.go:Parser.parseMachineEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	admitted	VIP-82 machine-mode ef/ef* function and producer declarations
+parser/vibelang_machine.go:Parser.isVibeLangMachineEffectWord	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 contextual machine-mode ef keyword
+parser/vibelang_machine.go:Parser.scanStartOfMachineEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef/ef* declaration lookahead
+parser/vibelang_machine.go:Parser.scanBalancedFunctionHeadHasBodyOrReturn	admission:effect	900-appendices.md#Producer	support	VIP-82 ef* producer head disambiguation from multiplication
+parser/vibelang_machine.go:Parser.parseMachineEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	admitted	VIP-82 machine-mode ef/ef* function and producer declarations
+parser/vibelang_machine.go:MachineEffectHead	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces
+parser/vibelang_machine.go:hasLineBreak	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces
+parser/vibelang_machine.go:isExpressionOperatorName	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces
+parser/vibelang_machine.go:onlyExportOrDeclareBefore	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces
+parser/vibelang_machine.go:vibeLangNodeAt	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef spelling: where ef parses and the long form it replaces
 parser/vibelang_effect.go:Parser.scanStartOfShorthandFunction	admission:effect	900-appendices.md#EffectShorthand	recovery	VIP-1: shorthand recognition only for its specified rejection
 parser/vibelang_effect.go:Parser.scanStartOfEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer,900-appendices.md#EffectShorthand	support	Appendix A: EffectFunction, Producer, EffectShorthand; inherited TypeScript helpers and diagnostic recovery retain their stated boundaries
 parser/vibelang_effect.go:Parser.isStartOfAsyncShorthand	admission:async-shorthand	900-appendices.md#EffectShorthand	recovery	VIP-1: explicitly specified recovery for EK0101; not language admission
@@ -1161,7 +1166,6 @@ parser/vibelang_tagged_catch.go:Parser.taggedCatchStatements	admission:tagged-ca
 parser/vibelang_tsrx.go:Parser.reportTsrxError	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx.go:Parser.noteVibeLangTsrxImport	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx.go:Parser.pushVibeLangTsrxParams	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
-parser/vibelang_tsrx.go:Parser.pushVibeLangKeepAliveCall	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx.go:isKeepAliveCallee	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx.go:tsrxFirstParamName	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx.go:Parser.isStartOfVibeLangTsrx	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
@@ -1183,6 +1187,12 @@ parser/vibelang_tsrx.go:Parser.cloneTsrxBuilder	admission:tsrx-typed-jsx	-	pendi
 parser/vibelang_tsrx.go:Parser.vibelangTsrxEventModifierName	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx.go:Parser.tsrxIIFE	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx.go:Parser.atVibeLangTsrxJsxStart	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.isDirectKeepAliveCallback	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.markVibeLangCounters	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseKeepAliveArgument	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseVibeLangCallArguments	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.rewindVibeLangCounters	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:tsrxAngleDepth	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx_directives.go:Parser.parseTsrxIfExpression	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx_directives.go:Parser.parseTsrxForExpression	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx_directives.go:Parser.parseTsrxForOptions	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
@@ -1237,6 +1247,7 @@ parser/vibelang_tsrx_style.go:tsrxExtractClassSelectors	admission:tsrx-typed-jsx
 parser/vibelang_tsrx_style.go:isTsrxSpace	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang_tsrx_style.go:isTsrxIdentPart	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
 parser/vibelang.go:Parser.vibelangSchemaBaseOf	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang.go:Parser.vibelangTightCalleeAnchor	admission:declaration-support	900-appendices.md#DeclarationStart	support	Callee anchor for tight source with no blank before it (VIP-82 guarantee 3)
 parser/vibelang_schema_brand_where.go:IsSchemaRefinedPipe	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
 parser/vibelang_schema_brand_where.go:Parser.parseVibeLangSchemaFieldTypeAnnotation	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
 parser/vibelang_schema_brand_where.go:Parser.parseVibeLangSchemaTypeExpr	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
@@ -1303,6 +1314,9 @@ parser/vibelang_sql_fragments.go:Parser.sqlArrow	admission:typesafe-sql	-	pendin
 parser/vibelang_sql_fragments.go:Parser.buildSqlTagTypeParameters	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
 parser/vibelang_sql_fragments.go:Parser.buildSqlInFn	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
 parser/vibelang_sql_fragments.go:Parser.buildSqlBoundParams	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlBinary	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlBooleanAsInteger	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlToken	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
 vibelang/sql_analyze.go:analyzeSqlQuery	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
 vibelang/sql_analyze.go:sqlAnalyzer.addDiag	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
 vibelang/sql_analyze.go:sqlAnalyzer.lookupTable	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
@@ -1512,6 +1526,8 @@ parser/vibelang_ffi_types.go:Parser.vibeFfiMutBrandType	admission:native-ffi	-	p
 parser/vibelang_ffi_types.go:Parser.vibeFfiNumericLit	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
 parser/vibelang_ffi_types.go:Parser.vibeFfiIsSimpleNominal	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
 parser/vibelang_ffi_types.go:Parser.classifyVibeFfiSimpleName	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.lowerVibeFfiFieldTypeNode	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:vibeFfiSliceArray	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
 parser/vibelang_ffi.go:Parser.parseVibeForeignValueType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
 parser/vibelang_ffi_lower.go:vibeFfiSpec	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
 parser/vibelang_ffi_lower.go:Parser.vibeFfiString	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
@@ -1519,3 +1535,19 @@ parser/vibelang_ffi_lower.go:Parser.vibeFfiRuntimeType	admission:native-ffi	-	pe
 parser/vibelang_ffi_lower.go:isVibeForeignErrorClass	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
 parser/vibelang_ffi_lower.go:Parser.buildVibeForeignBinding	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
 parser/vibelang_ffi_lower.go:Parser.buildVibeFfiReprCCall	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiCacheDir	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiEmitDiagnostics	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiEmitState	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiImportSource	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiURLPath	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:hasFfiImport	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:init	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.ffiLibrary	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.ffiLibraryReference	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.ffiSourceBinding	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.visitFfiImport	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/sql_decode.go:isSqlColumnOfKind	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+vibelang/sql_decode.go:lowering.sqlDecodeCall	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+vibelang/sql_decode.go:lowering.visitSqlDecodedTag	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+vibelang/sql_decode.go:planSqlDecodes	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+vibelang/sql_decode.go:sqlDecodeOf	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
