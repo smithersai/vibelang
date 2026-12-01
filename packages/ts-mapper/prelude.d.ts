@@ -786,6 +786,23 @@ type $D152DateTimeModels = import("effect/DateTime").Utc | import("effect/DateTi
 type $D152DeferredModels = import("effect/Deferred").Deferred<any, any>;
 type $D152DurationModels = import("effect/Duration").Duration;
 type $D152EffectModels = import("effect/Effect").Effect<any, any, any>;
+type $D152Effect_RequiredCaseKeys<Cases> = {
+    [RK in keyof Cases & string]: {} extends Record<RK, 1> ? never : [
+        Cases
+    ] extends [
+        Record<RK, (...args: Array<any>) => any>
+    ] ? RK : never;
+}[keyof Cases & string];
+type $D152Effect_CaseReturn<Cases> = Cases extends unknown ? ReturnType<Extract<Cases[keyof Cases], (...args: Array<any>) => any>> : never;
+type $D152Effect_UnhandledParent<E, K extends string, Handled extends string> = {} extends Record<K, 1> ? $D152Effect_ExtractTag<E, K> : $D152Effect_IsUnion<K> extends true ? $D152Effect_ExtractTag<E, K> : $D152Effect_ExtractTag<E, K> extends infer P ? P extends {
+    readonly reason: {
+        readonly _tag: string;
+    };
+} ? [
+    $D152Effect_ExcludeReason<P, Handled>
+] extends [
+    never
+] ? never : P : P : never;
 type $D152ExitModels = import("effect/Exit").Success<any, any> | import("effect/Exit").Failure<any, any>;
 type $D152FiberModels = import("effect/Fiber").Fiber<any, any>;
 type $D152HashMapModels = import("effect/HashMap").HashMap<any, any>;
@@ -1867,10 +1884,10 @@ interface $D152Method_catchReasons {
 }[keyof Cases]>;
     "catchReasons"<A, E, R, K extends $D152Effect_Tags<E>, Cases extends {
     [RK in $D152Effect_ReasonTags<$D152Effect_ExtractTag<E, K>>]+?: (reason: $D152Effect_ExtractReason<$D152Effect_ExtractTag<E, K>, RK>, error: $D152Effect_NarrowReason<$D152Effect_ExtractTag<E, K>, RK>) => $D152Effect_Effect<any, any, any>;
-}, A2 = never, E2 = never, R2 = never, Ret extends $D152Effect_Effect<any, any, any> = $D152Effect_Effect<A2, E2, R2>>(this: ($D152Effect_Effect<A, E, R>) & $D152EffectReceiver, errorTag: K, cases: Cases, orElse: (reason: $D152Effect_ExcludeReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, RequiredCaseKeys<Cases>>, error: $D152Effect_OmitReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, RequiredCaseKeys<Cases>>) => Ret): $D152Effect_Effect<A | $D152Effect_Success<Ret | CaseReturn<Cases>>, $D152Effect_ExcludeTag<E, K> | UnhandledParent<E, K, string> | $D152Effect_Error<Ret | CaseReturn<Cases>>, R | $D152Effect_Services<Ret | CaseReturn<Cases>>>;
+}, A2 = never, E2 = never, R2 = never, Ret extends $D152Effect_Effect<any, any, any> = $D152Effect_Effect<A2, E2, R2>>(this: ($D152Effect_Effect<A, E, R>) & $D152EffectReceiver, errorTag: K, cases: Cases, orElse: (reason: $D152Effect_ExcludeReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, $D152Effect_RequiredCaseKeys<Cases>>, error: $D152Effect_OmitReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, $D152Effect_RequiredCaseKeys<Cases>>) => Ret): $D152Effect_Effect<A | $D152Effect_Success<Ret | $D152Effect_CaseReturn<Cases>>, $D152Effect_ExcludeTag<E, K> | $D152Effect_UnhandledParent<E, K, string> | $D152Effect_Error<Ret | $D152Effect_CaseReturn<Cases>>, R | $D152Effect_Services<Ret | $D152Effect_CaseReturn<Cases>>>;
     "catchReasons"<A, E, R, K extends $D152Effect_Tags<E>, Cases extends {
     [RK in $D152Effect_ReasonTags<$D152Effect_ExtractTag<E, K>>]+?: (reason: $D152Effect_ExtractReason<$D152Effect_ExtractTag<E, K>, RK>, error: $D152Effect_NarrowReason<$D152Effect_ExtractTag<E, K>, RK>) => $D152Effect_Effect<any, any, any>;
-}, A2 = never, E2 = never, R2 = never, Ret extends $D152Effect_Effect<any, any, any> = $D152Effect_Effect<A2, E2, R2>>(this: ($D152Effect_Effect<A, E, R>) & $D152EffectReceiver, errorTag: K, cases: Cases, orElse?: ((reason: $D152Effect_ExcludeReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, RequiredCaseKeys<Cases>>, error: $D152Effect_OmitReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, RequiredCaseKeys<Cases>>) => Ret) | undefined): $D152Effect_Effect<A | $D152Effect_Success<Ret | CaseReturn<Cases>>, $D152Effect_ExcludeTag<E, K> | UnhandledParent<E, K, RequiredCaseKeys<Cases>> | $D152Effect_Error<Ret | CaseReturn<Cases>>, R | $D152Effect_Services<Ret | CaseReturn<Cases>>>;
+}, A2 = never, E2 = never, R2 = never, Ret extends $D152Effect_Effect<any, any, any> = $D152Effect_Effect<A2, E2, R2>>(this: ($D152Effect_Effect<A, E, R>) & $D152EffectReceiver, errorTag: K, cases: Cases, orElse?: ((reason: $D152Effect_ExcludeReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, $D152Effect_RequiredCaseKeys<Cases>>, error: $D152Effect_OmitReason<$D152Effect_ExtractTag<$D152Effect_NoInfer<E>, K>, $D152Effect_RequiredCaseKeys<Cases>>) => Ret) | undefined): $D152Effect_Effect<A | $D152Effect_Success<Ret | $D152Effect_CaseReturn<Cases>>, $D152Effect_ExcludeTag<E, K> | $D152Effect_UnhandledParent<E, K, $D152Effect_RequiredCaseKeys<Cases>> | $D152Effect_Error<Ret | $D152Effect_CaseReturn<Cases>>, R | $D152Effect_Services<Ret | $D152Effect_CaseReturn<Cases>>>;
 }
 interface $D152Method_unwrapReason {
     "unwrapReason"<A, E, R, K extends $D152Stream_Effect.TagsWithReason<E>>(this: $D152Stream_Stream<A, E, R>, errorTag: K): $D152Stream_Stream<A, $D152Stream_ExcludeTag<E, K> | $D152Stream_ReasonOf<$D152Stream_ExtractTag<E, K>>, R>;

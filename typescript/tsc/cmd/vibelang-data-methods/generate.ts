@@ -60,6 +60,21 @@ for (const mod of modules) {
    else for(const x of b.elements) add(x.name.text,source,x.propertyName?.text??x.name.text)
   } else if ((ts.isInterfaceDeclaration(s)||ts.isTypeAliasDeclaration(s)||ts.isClassDeclaration(s)||ts.isModuleDeclaration(s)) && s.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword) && s.name) add(s.name.text,'effect/'+mod,s.name.text)
  }
+ // A signature can name a type its module declares without exporting, as
+ // Effect.catchReasons names RequiredCaseKeys: the prelude declares a renamed
+ // copy of each one a copied signature reaches, so no name is left unbound.
+ const localTypes=new Map<string,ts.TypeAliasDeclaration|ts.InterfaceDeclaration>()
+ for(const s of sf.statements) if((ts.isTypeAliasDeclaration(s)||ts.isInterfaceDeclaration(s))&&!s.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)&&!aliases.has(s.name.text)&&!localTypes.has(s.name.text)) localTypes.set(s.name.text,s)
+ const usedLocals=new Set<string>()
+ const renamer=(locals:Set<string>)=>(ctx:ts.TransformationContext)=>(node:ts.Node)=>{
+  const visit=(n:ts.Node):ts.VisitResult<ts.Node>=>{
+   if(ts.isTypePredicateNode(n)&&ts.isIdentifier(n.parameterName)&&n.parameterName.text==='self') return ts.factory.updateTypePredicateNode(n,n.assertsModifier,ts.factory.createThisTypeNode(),n.type?ts.visitNode(n.type,visit) as ts.TypeNode:undefined)
+   if(ts.isIdentifier(n)&&!(n.parent&&ts.isQualifiedName(n.parent)&&n.parent.right===n)&&!(n.parent&&ts.isPropertyAccessExpression(n.parent)&&n.parent.name===n)&&aliases.has(n.text)&&!locals.has(n.text)) return ts.factory.createIdentifier(aliases.get(n.text)!)
+   const local=ts.isIdentifier(n)&&localTypes.has(n.text)&&!locals.has(n.text)&&n.parent&&((ts.isTypeReferenceNode(n.parent)&&n.parent.typeName===n)||(ts.isExpressionWithTypeArguments(n.parent)&&n.parent.expression===n))
+   if(local) {usedLocals.add(n.text);return ts.factory.createIdentifier('$D152'+mod+'_'+n.text)}
+   return ts.visitEachChild(n,visit,ctx)
+  };return ts.visitNode(node,visit)
+ }
  const methods: {name:string,sig:ts.SignatureDeclaration}[]=[]
  const collect=(name:string,n:ts.Node)=>{
   if(ts.isParenthesizedTypeNode(n)) {collect(name,n.type);return}
@@ -151,13 +166,7 @@ for (const mod of modules) {
   for(const {name,sig} of methods) {
    if(own.has(name)||name==='pipe'||name==='toString'||name==='toJSON')continue
    const locals=new Set(sig.typeParameters?.map(t=>t.name.text)??[])
-   const result=ts.transform(sig,[ctx=>node=>{
-    const visit=(n:ts.Node):ts.VisitResult<ts.Node>=>{
-     if(ts.isTypePredicateNode(n)&&ts.isIdentifier(n.parameterName)&&n.parameterName.text==='self') return ts.factory.updateTypePredicateNode(n,n.assertsModifier,ts.factory.createThisTypeNode(),n.type?ts.visitNode(n.type,visit) as ts.TypeNode:undefined)
-     if(ts.isIdentifier(n)&&!(n.parent&&ts.isQualifiedName(n.parent)&&n.parent.right===n)&&!(n.parent&&ts.isPropertyAccessExpression(n.parent)&&n.parent.name===n)&&aliases.has(n.text)&&!locals.has(n.text)) return ts.factory.createIdentifier(aliases.get(n.text)!)
-     return ts.visitEachChild(n,visit,ctx)
-    };return ts.visitNode(node,visit) as typeof node
-   }]).transformed[0] as ts.SignatureDeclaration
+   const result=ts.transform(sig as ts.Node,[renamer(locals)]).transformed[0] as ts.SignatureDeclaration
    const generics=result.typeParameters?.length ? '<'+result.typeParameters.map(t=>print(t,sf)).join(', ')+'>' : ''
    const params=result.parameters.map((p,i)=>i===0?(mod==='Effect'?'this: ('+print(p.type!,sf)+') & $D152EffectReceiver':'this: '+print(p.type!,sf)):print(p,sf)).join(', ')
    if(result.type&&ts.isTypePredicateNode(result.type)&&result.type.type) {
@@ -172,6 +181,12 @@ for (const mod of modules) {
   if(body.length) lines.push(...space.map(s=>`  namespace ${s} {`),`  interface ${node.name.text}${typeParams?'<'+typeParams+'>':''} extends ${body.map(x=>'$D152Method_'+x.slice(9,-2)).join(', ')} {}`,...space.map(()=> '  }'))
  }
  augment.push(`declare module "effect/${mod}" {\n${lines.join('\n')}\n}`)
+ // A Set visits what is added during the loop: copies reach their own locals.
+ for(const name of usedLocals) {
+  const declaration=localTypes.get(name)!
+  const copy=ts.transform(declaration as ts.Node,[renamer(new Set(declaration.typeParameters?.map(t=>t.name.text)??[]))]).transformed[0]
+  modelAliases.push(print(copy,sf).replace(/^(type|interface) \w+/,'$1 $D152'+mod+'_'+name))
+ }
 }
 const marker='// BEGIN GENERATED D252 DATA METHODS'
 const prelude=root+'/packages/ts-mapper/prelude.d.ts'
