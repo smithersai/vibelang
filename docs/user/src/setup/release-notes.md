@@ -4,7 +4,7 @@ VibeLang is v0, so a new version can change the language in breaking ways.
 Before you update, read the notes for every version between yours and the new
 one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
-## 0.0.16 (unreleased)
+## 0.0.16
 
 ### Guides for durable workflows and agents
 
@@ -26,6 +26,16 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 - **Homepage wordmark:** The homepage now paints the full wordmark.
 
 ### Bugs fixed since 0.0.15
+
+- `Experimental.Agent.run` and `Experimental.Agent.stream` rejected every typed toolkit passed as `tools` with `TS2322`, including `Experimental.Tools.readOnly`, `Experimental.Memory.tools(bank)` and a `Toolkit.make(...)` with handlers, so each call needed a cast. The `tools` option now infers the toolkit's own tools, and a typed toolkit, or an Effect that gives one, is accepted as written.
+
+- Closed the remaining limitations that were previously listed on the Known limitations page and removed that page from the documentation: `vibelang/register` now detects CommonJS versus ESM compiler output and keys its compile cache on the resolved package module format and absent ancestor `package.json` files; `EK3013` now enforces the experimental built-ins opt-in across destructuring assignments, computed keys, union/type-parameter/asserted element accesses, derived namespace types, type-only indexed/utility/mapped/conditional queries, `vibelang-runtime/internal` durable helpers, direct file-path imports, and `.ts`/`.js`/`.d.ts`/inline-`module` bridges; `EK4409` now tracks `any` calls through intermediate local variables, mutable assignments, and local object/array containers; and the final stale VIP-4 `compiler-gap` marker in the specification (`JSON.stringify` and `String.prototype.repeat`) is removed.
+
+- `npm create vibelang` on Node 22 failed again with "Cannot read properties of null (reading 'edgesOut')" once Vitest 5.1.0's dependencies moved on npm. Both starters, the three Effect UI examples and the install commands on the installation, existing-project, Foldkit and Effect UI setup pages now pin Vitest 5.1.2, which npm 10 resolves. The Alchemy guide and the other examples keep Vitest 5.0.5, which was not affected.
+
+- A workflow whose task called `Experimental.WorkQueue.process` could not be started with `runPromise`: the compiler reported `EK9211`, "Nothing provides WorkflowInstance", although the engine supplies the run to every task body. A task's layer no longer asks the program for `WorkflowInstance`, so a program that provides the engine and the queue runs as written.
+
+- Typed SQL (VIP-80): a `schema database` declaration names your tables, and a `sql` template tagged with it is checked at compile time for its tables, columns and parameter types, with the row type inferred and every `${…}` value bound, never spliced. Boolean columns read back as `true` and `false` under SQLite and MySQL. Native FFI (VIP-81): a `foreign "c" from "lib"` block declares the functions of a C-ABI shared library, a `@repr("C") schema` declares a struct with C layout, and `import { f } from "./lib.c" with { type: "ffi" }` builds a C, Zig, Rust or Go source and binds its exports; the runtime calls them with no N-API and no added dependency under Bun, and under Node started with `--experimental-ffi`. The diagnostic codes are `EK8001` to `EK8008` and `EK8101` to `EK8105`. See [Typed SQL queries](../vibelang-features/typed-sql.md) and [Calling native code](../vibelang-features/native-ffi.md) for what works today and what does not.
 
 ## 0.0.15
 

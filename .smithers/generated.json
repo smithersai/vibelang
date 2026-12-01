@@ -2,7 +2,7 @@
   "version": 2,
   "flow": "docs",
   "source": ".smithers/flows/docs/flow.ts",
-  "digest": "905ce9bfc88164edc4687b1474afc75a21a3526dbfc7338c9d57b1ae03680fb4",
+  "digest": "de7c1fa36a40090573e87c67b797095419b5b15aea494e5a7b076209d6056bee",
   "inputs": [
     {
       "path": ".smithers/flows/docs/project.ts",
@@ -34,7 +34,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0863a165506d4a3bd3b4c8c2750b1376048c85a0fa11c675b1138d68ac503555"
+      "sha256": "f62779f93bb01c5b2f90418af1bb15efe323f0b89ff25c9a631801df2ac383c7"
     },
     {
       "path": "docs/user/llms-essentials.md",
@@ -47,7 +47,7 @@
   ],
   "outputs": {
     "README.md": {
-      "sha256": "d55f7398e8e9a9889890ce349b24c65f5980d50e5dbad10a49c7b6e065b2c050"
+      "sha256": "e85c0de928f43249348bc8e291d8f2a5aea6df11bcb20a193c7a37f0a0355320"
     },
     "CONTRIBUTING.md": {
       "sha256": "534d39f969d14036fc3d94304a16b95db4e2b43ca2c9834ff7a9dded9ac89246"

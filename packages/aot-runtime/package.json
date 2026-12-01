@@ -1,6 +1,6 @@
 {
   "name": "@vibelang/aot-runtime",
-  "version": "0.0.15",
+  "version": "0.0.16",
   "description": "Zero-Effect-fiber runtime for code compiled by vibelang aot (--target=bun). Implements runtime ABI v1.",
   "license": "MIT",
   "type": "module",
