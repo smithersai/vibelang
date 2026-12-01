@@ -224,8 +224,16 @@ function formatText(text, filePath, style, flags = []) {
     throw new Error(`${requestedPath}: ${error.message}`, { cause: error })
   }
 }
-// discoverable lists every supported source path dprint would format, which is what
-// `--stdin` formats too: it returns a gitignored file's text unchanged.
+// scanned lists the source paths dprint's own scan of pattern finds from cwd. It
+// leaves out what a .gitignore file ignores, as dprint fmt and dprint check do,
+// though formatText would format such a file when asked.
+function scanned(pattern, cwd) {
+  const result = spawnDprint(["output-file-paths", "--config", cachedConfig(defaultStyle, "file.vibe"), pattern], { cwd })
+  if (result.error || result.status !== 0) throw new Error(`listing ${JSON.stringify(pattern)} with dprint: ${result.error?.message ?? result.stderr + result.stdout}`)
+  return new Set(result.stdout.split(/\r?\n/).filter(Boolean))
+}
+// discoverable lists every supported source path dprint would format. formatBatch
+// leaves any other file to formatText.
 function discoverable(config) {
   const result = spawnDprint(["output-file-paths", "--config", config, "**/*.{vibe,vibex,ts,tsx,mts,cts}"])
   return result.status === 0 ? new Set(result.stdout.split(/\r?\n/).filter(Boolean)) : new Set()
@@ -390,7 +398,8 @@ export function formatFiles(args, command = "vibelang-format") {
   const check = flags.includes("--check")
   if (check && flags.includes("--write")) throw new Error(command + ": cannot combine --check and --write. Run " + command + " --help.")
   if (separator >= 0) paths.push(...args.slice(separator + 1))
-  const inputs = paths.length ? paths : ["**/*.{vibe,vibex,ts,tsx,mts,cts}"]
+  const sources = "**/*.{vibe,vibex,ts,tsx,mts,cts}"
+  const inputs = paths.length ? paths : [sources]
   // Validate every explicit input before formatting any file. An ignored match
   // still exists; an empty default scan is also a valid clean project.
   const files = [...new Set(inputs.flatMap(pattern => {
@@ -400,7 +409,12 @@ export function formatFiles(args, command = "vibelang-format") {
     if (paths.length && matches.length === 0 && globSync(pattern).length === 0) {
       throw new Error(command + ": no files match " + JSON.stringify(pattern) + ". Check the path or glob pattern.")
     }
-    return matches
+    // A named file is formatted even when ignored. A directory or glob is a
+    // scan, which skips what a .gitignore file ignores, as dprint's does.
+    const stat = existsSync(pattern) ? statSync(pattern) : undefined
+    if (matches.length === 0 || stat?.isFile()) return matches
+    const found = stat?.isDirectory() ? scanned(sources, resolve(pattern)) : scanned(pattern, process.cwd())
+    return matches.filter(file => found.has(resolve(file)))
   }))].filter(file => /\.vibex?$/.test(file) || fileHasVibeDirective(file))
   if (mode === "machine") {
     const binary = resolveNativeBinary()
@@ -442,7 +456,7 @@ export function formatFiles(args, command = "vibelang-format") {
         // formatText selects the plugin from the source kind, including marked TSX.
         const after = result?.input === source ? result.output : formatText(source, file, repositoryStyle(file))
         if (before === after) {
-          // A gitignored file comes back unchanged without being formatted, so it never counts as clean.
+          // Only a file dprint formatted in the batch counts as clean.
           if (result?.input === before) keys.add(result.key)
           continue
         }

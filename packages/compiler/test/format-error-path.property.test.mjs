@@ -24,9 +24,13 @@ test("formatter failures name the requested file in buffers and batches", { skip
       'const cp = require("node:child_process")',
       'const spawnSync = cp.spawnSync',
       'cp.spawnSync = function (command, args, options) {',
-      '  if (String(args?.[0]).endsWith("bin.cjs")) {',
-      '    if (args[1] === "output-file-paths") return { status: 0, stdout: "", stderr: "" }',
-      '    if (args.includes("--stdin")) return { status: 1, stdout: "", stderr: ' + JSON.stringify(failure) + ' }',
+      // dprint runs as its installed executable or through its bin.cjs.
+      '  const dprint = String(args?.[0]).endsWith("bin.cjs") ? args.slice(1) : /[\\\\/]dprint(?:\\.exe)?$/.test(String(command)) ? args : undefined',
+      '  if (dprint) {',
+      // The batch lists no file, so every file reaches the failing --stdin
+      // run; the command line's glob still scans with dprint.
+      '    if (dprint[0] === "output-file-paths" && dprint.at(-1) !== "branch/*.vibe") return { status: 0, stdout: "", stderr: "" }',
+      '    if (dprint.includes("--stdin")) return { status: 1, stdout: "", stderr: ' + JSON.stringify(failure) + ' }',
       '  }',
       '  return spawnSync.apply(this, arguments)',
       '}',
