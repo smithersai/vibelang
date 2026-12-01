@@ -5,7 +5,7 @@ description: "An agent is a program that asks a language model what to do next, 
 
 # Build agents
 
-> **Experimental.** `Experimental.Memory`, `Experimental.Eval`, `Experimental.Scorer` and `Experimental.Test` need `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json` or `vibe.config.json`. Without it, the compiler reports `EK3013`. A release can change or remove it.
+> **Experimental.** `Experimental.Memory`, `Experimental.Eval`, `Experimental.Scorer` and `Experimental.Test` need `{ "vibe": { "experimental": ["builtins"] } }` in `tsconfig.json` or `vibe.config.json`. Both files take the same `"vibe"` object. Without it, the compiler reports `EK3013`. A release can change or remove it.
 
 An agent is a program that asks a language model what to do next, runs what the model asks for, and repeats until the model gives an answer. This guide builds one in Vibe. It starts with a complete agent that runs offline, then explains each part: the model, the loop, tools, MCP servers, memory, permissions, secrets and evals.
 

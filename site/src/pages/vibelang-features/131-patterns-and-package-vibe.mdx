@@ -5,7 +5,7 @@ description: "Experimental.Patterns names the shapes that agentic programs repea
 
 # Orchestration patterns and PACKAGE.vibe
 
-> **Experimental.** `Experimental.Patterns` needs `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json` or `vibe.config.json`. Without it, the compiler reports `EK3013`. A release can change or remove it.
+> **Experimental.** `Experimental.Patterns` needs `{ "vibe": { "experimental": ["builtins"] } }` in `tsconfig.json` or `vibe.config.json`. Both files take the same `"vibe"` object. Without it, the compiler reports `EK3013`. A release can change or remove it.
 
 `Experimental.Patterns` names the shapes that agentic programs repeat: ask several reviewers and let one decide, draft and revise until a review approves, or undo finished steps when a later step fails. A pattern is a function. It takes its stages as functions that return Effects (descriptions of work that run when you `try` them), and it returns one Effect. Use a pattern when a hand-written loop would restate one of these shapes. `PACKAGE.vibe` is the second subject of this page: a build declaration written as a Vibe module. The design for both is [VIP-73](https://vibelang.sh/vips/0073-std-patterns).
 

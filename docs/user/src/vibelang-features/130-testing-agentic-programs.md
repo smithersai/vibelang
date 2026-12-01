@@ -1,6 +1,6 @@
 # Test agentic programs with Experimental.Test
 
-> **Experimental.** `Experimental.Test` needs `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json` or `vibe.config.json`. Without it, the compiler reports `EK3013`. A release can change or remove it.
+> **Experimental.** `Experimental.Test` needs `{ "vibe": { "experimental": ["builtins"] } }` in `tsconfig.json` or `vibe.config.json`. Both files take the same `"vibe"` object. Without it, the compiler reports `EK3013`. A release can change or remove it.
 
 `Experimental.Test` holds test doubles and assertions for programs that call models, run commands and execute durable workflows. Each double is a layer (a value that supplies services to a program), so a test provides it in place of the production layer and changes no line of the program. Use the module when a test must run with no API key, no network and the same result on every machine. Tests stay `@effect/vitest` tests. The design is [VIP-71](https://vibelang.sh/vips/0071-std-test).
 
