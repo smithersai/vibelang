@@ -41,6 +41,8 @@ type sqlDiag struct {
 	code int32
 	loc  core.TextRange
 	args []any
+	// msg, when set, is the variant of the code's message to report.
+	msg *Message
 }
 
 type sqlStmtKind int

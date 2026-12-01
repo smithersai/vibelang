@@ -67,7 +67,7 @@ Every query needs the `SqlClient` service from `effect/sql` and can fail with `S
 
 ## Values are bound, never spliced
 
-A `${…}` hole is one bound parameter. The client sends the SQL text and the values separately, so a value can never become SQL. A hole is allowed only where SQL takes a value. A table name, a column name, a keyword or a piece of a quoted string is `EK8005`.
+A `${…}` hole is one bound parameter. The client sends the SQL text and the values separately, so a value can never become SQL. A hole is allowed only where SQL takes a value, and its type must be one value: a string, number, bigint, boolean, `Date`, byte array or `null`. An object, such as a fragment a client would splice into the text, is `EK8005` in every position. A table name, a column name, a keyword or a piece of a quoted string is `EK8005`.
 
 For a list of values after `IN`, write `AppDb.sql.in(values)`. The compiler checks the element type against the column, and the client binds every element.
 
@@ -78,9 +78,9 @@ For a list of values after `IN`, write `AppDb.sql.in(values)`. The compiler chec
 | `EK8001` | The SQL does not parse. The error points inside the template. |
 | `EK8002` | A table that is neither declared nor a `WITH` name of the query. |
 | `EK8003` | A column its table does not have. |
-| `EK8004` | A bare column name that two joined tables share. Qualify it. |
-| `EK8005` | A `${…}` hole where SQL takes a name or keyword, or a raw list after `IN`. |
-| `EK8006` | A `${…}` value whose type does not fit the column or operator. |
+| `EK8004` | A bare column name that two joined tables share. Qualify it. Also two result columns with one name, such as `n.id, u.id`: name each with `AS`. |
+| `EK8005` | A `${…}` hole where SQL takes a name or keyword, a raw list after `IN`, or a hole whose type is not one SQL value, such as an object or a client's SQL fragment. |
+| `EK8006` | A `${…}` value whose type does not fit the column or operator, or an `IN (SELECT …)` whose selected column cannot be compared with the left side. |
 | `EK8007` | An `INSERT` whose values do not match its columns, or that leaves out a required column. |
 | `EK8008` | A feature the dialect lacks, such as `ILIKE` under `"sqlite"` or `RETURNING` under `"mysql"`. |
 
@@ -88,7 +88,8 @@ The checked grammar is `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `WITH`, the four 
 
 ## Limits today
 
-- Rows are not decoded. SQLite stores a `boolean` column as `0` or `1`, and that number is what arrives. Decode such columns yourself until the proposal settles how rows are decoded.
+- Booleans are the only values the compiler converts. Under `"sqlite"` and `"mysql"` a column typed `boolean` is read back as `true` or `false` from the driver's `1` or `0`, and under `"sqlite"` a boolean parameter is bound as `1` or `0`. Every other value arrives as the driver returns it.
+- `COUNT`, `SUM` and `AVG` are typed `number` in every dialect. A PostgreSQL driver that returns `bigint` and `numeric` as strings, as node-postgres does by default, hands you a string there. Cast in SQL (`COUNT(*)::int`) or configure the driver's type parsers.
 - `naming: "snake_case"` changes what the compiler accepts in SQL. Returning `authorId` for `author_id` is the client's job: configure its row name transform.
 - An optional schema field is typed `T | undefined` in a row, and SQL returns `null`.
 - There is no `sql.and` for building a `WHERE` from parts yet.

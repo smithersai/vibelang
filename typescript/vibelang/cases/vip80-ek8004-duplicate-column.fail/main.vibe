@@ -1,0 +1,30 @@
+// expect: EK8004
+// Two selected columns with one name would collapse into one property of the
+// row. Each needs its own `AS` name.
+export schema NoteId = brand string
+export schema UserId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly authorId: UserId
+  readonly title: string
+  readonly score: number
+}
+
+export schema User {
+  readonly id: UserId
+  readonly name: string
+}
+
+export schema database AppDb (dialect: "sqlite") {
+  table notes: Note {
+    primary key (id)
+  }
+  table users: User {
+    primary key (id)
+  }
+}
+
+export effect function run() {
+  return try AppDb.sql`SELECT n.id, u.id FROM notes n JOIN users u ON u.id = n.authorId`
+}

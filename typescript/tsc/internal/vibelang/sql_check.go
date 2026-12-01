@@ -99,7 +99,10 @@ func checkSqlQueries(c *checker.Checker, file *ast.SourceFile) {
 
 func reportSqlDiagnostics(c *checker.Checker, file *ast.SourceFile, diags []sqlDiag) {
 	for _, d := range diags {
-		msg := sqlDiagMessage(d.code)
+		msg := d.msg
+		if msg == nil {
+			msg = sqlDiagMessage(d.code)
+		}
 		if msg == nil {
 			continue
 		}

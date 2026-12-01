@@ -49,6 +49,8 @@ type sqlScope struct {
 type sqlProjectedCol struct {
 	name string
 	typ  *checker.Type
+	// loc is where the column is selected, a `*` for the columns it expands to.
+	loc core.TextRange
 }
 
 type sqlAnalysisResult struct {
@@ -106,6 +108,9 @@ func analyzeSqlQuery(c *checker.Checker, db *sqlDbSchema, q *sqlQuery, parseDiag
 		res.projections, res.hasRows = a.analyzeUpdate(q.upd)
 	case sqlStmtDelete:
 		res.projections, res.hasRows = a.analyzeDelete(q.del)
+	}
+	if res.hasRows {
+		a.checkDistinctColumns(res.projections)
 	}
 	res.diags = append(res.diags, a.diags...)
 	return res
@@ -334,7 +339,7 @@ func (a *sqlAnalyzer) resolveProjections(scope *sqlScope, projs []sqlProj) []sql
 		if name == "" {
 			name = a.defaultProjName(scope, p.expr)
 		}
-		out = append(out, sqlProjectedCol{name: name, typ: typ})
+		out = append(out, sqlProjectedCol{name: name, typ: typ, loc: p.loc})
 	}
 	return out
 }
@@ -352,7 +357,7 @@ func (a *sqlAnalyzer) expandStar(scope *sqlScope, qualifier string, loc core.Tex
 			if bt.nullable {
 				t = a.widenNullable(t)
 			}
-			out = append(out, sqlProjectedCol{name: col.vibeName, typ: t})
+			out = append(out, sqlProjectedCol{name: col.vibeName, typ: t, loc: loc})
 		}
 	}
 	if qualifier != "" && !matched {
