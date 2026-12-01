@@ -82,24 +82,7 @@ func checkCall(c *checker.Checker, a *analyzer, file *ast.SourceFile, call *ast.
 		}
 		return
 	}
-	// Chapter 1 (Static rules) and chapter 3 (Code outside the generator):
-	// an effect function's parameter list, a class field initializer and a
-	// static block are not effect code. A call whose throwing is unknown
-	// stays an ordinary call in a field initializer or static block; in an
-	// effect function's or producer's parameter list its thrown type,
-	// unknown, is not never, so it is EK0401 there rather than EK0403.
-	switch home := a.plainHomeOf(call); {
-	case home == nil:
-	case home.Kind == ast.KindPropertyDeclaration && home.Initializer() != nil && ast.IsNodeDescendantOf(call, home.Initializer()),
-		home.Kind == ast.KindClassStaticBlockDeclaration:
-		return // a computed name or decorator keeps its enclosing context
-	case ast.IsFunctionLike(home) && (isMarkedEffect(home) || isProducer(home)) && inParameterListOf(call, home):
-		// Known throws are already owned by the plain-code pass. The
-		// stricter parameter check adds only previously unknown throwing.
-		if (t.kind == trustForeign || t.kind == trustUnknown) && a.knownThrows(call) == nil {
-			d := report(c, callee, foreignCallInEffectParameters, name)
-			note(d, "Compute the value in the body with {0}.", boundaryCall(c, file, "try", call, ""))
-		}
+	if a.checkedInPlainHome(c, file, call, t) {
 		return
 	}
 	// @throws is a contract, not an implicit bridge. Keep explicit trusted
@@ -116,6 +99,43 @@ func checkCall(c *checker.Checker, a *analyzer, file *ast.SourceFile, call *ast.
 	if t.kind == trustTagged && !t.value && len(t.failures) > 0 && a.legacyTrustUsesTag(call) {
 		reportLegacyTrust(c, callee, t)
 	}
+	reportCallTrust(c, file, call, t)
+}
+
+// checkedInPlainHome reports whether call stands where code is not effect
+// code, and reports it there. Chapter 1 (Static rules) and chapter 3 (Code
+// outside the generator): an effect function's parameter list, a class field
+// initializer and a static block are not effect code. A call whose throwing
+// is unknown stays an ordinary call in a field initializer or static block;
+// in an effect function's or producer's parameter list its thrown type,
+// unknown, is not never, so it is EK0401 there rather than EK0403.
+func (a *analyzer) checkedInPlainHome(c *checker.Checker, file *ast.SourceFile, call *ast.Node, t *trust) bool {
+	home := a.plainHomeOf(call)
+	switch {
+	case home == nil:
+		return false
+	case home.Kind == ast.KindPropertyDeclaration && home.Initializer() != nil && ast.IsNodeDescendantOf(call, home.Initializer()),
+		home.Kind == ast.KindClassStaticBlockDeclaration:
+		return true // a computed name or decorator keeps its enclosing context
+	case ast.IsFunctionLike(home) && (isMarkedEffect(home) || isProducer(home)) && inParameterListOf(call, home):
+		// Known throws are already owned by the plain-code pass. The
+		// stricter parameter check adds only previously unknown throwing.
+		if (t.kind == trustForeign || t.kind == trustUnknown) && a.knownThrows(call) == nil {
+			callee := call.Expression()
+			d := report(c, callee, foreignCallInEffectParameters, nodeText(file, callee))
+			note(d, "Compute the value in the body with {0}.", boundaryCall(c, file, "try", call, ""))
+		}
+		return true
+	}
+	return false
+}
+
+// reportCallTrust reports what the trust t of call's callee requires of a
+// call in effect code: a Promise to wait for, a built-in's listed exceptions,
+// an unknown thrown contract (EK0403), or a @throws class out of reach.
+func reportCallTrust(c *checker.Checker, file *ast.SourceFile, call *ast.Node, t *trust) {
+	callee := call.Expression()
+	name := nodeText(file, callee)
 	switch {
 	case (t.kind == trustForeign || t.kind == trustTagged) && t.promise:
 		d := report(c, callee, promiseCall, name)
