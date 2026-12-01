@@ -44,7 +44,7 @@ test("VIP-72: logs, metrics and traces reach an in-process collector as OTLP JSO
   const program = Effect.gen(function*() {
     yield* Effect.logInfo(`triage started with ${SECRET}`)
     yield* Effect.annotateCurrentSpan({ "issue.count": 3, "gen_ai.prompt": "the private notes" })
-    yield* Metric.update(Metric.counter("issues_labeled"), 2)
+    yield* Metric.update(Metric.counter("collector_issues_labeled"), 2)
   }).pipe(Effect.withSpan("triage"))
   const layer = Otlp.layer({
     url: `http://127.0.0.1:${server.port}`,
@@ -85,7 +85,7 @@ test("VIP-72: logs, metrics and traces reach an in-process collector as OTLP JSO
   expect(Object.keys(attributes(triage.attributes))).not.toContain("gen_ai.prompt")
 
   const metrics = of("/v1/metrics").flatMap((b) => b.resourceMetrics).flatMap((r: any) => r.scopeMetrics).flatMap((s: any) => s.metrics)
-  const labeled = metrics.find((m: any) => m.name === "issues_labeled")
+  const labeled = metrics.find((m: any) => m.name === "collector_issues_labeled")
   expect(labeled.sum.dataPoints.map((p: any) => Number(p.asInt ?? p.asDouble))).toContain(2)
 })
 
