@@ -354,24 +354,71 @@ async function deliveryKey(rawBody) {
   return `delivered:${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")}`
 }
 
-// Sinks that an earlier attempt at the same webhook body already reached. Needs
-// the optional INTAKE_DELIVERIES KV binding; without it a retry sends again.
-async function readDelivered(env, key) {
-  if (!env.INTAKE_DELIVERIES) return []
-  try {
-    const stored = JSON.parse((await env.INTAKE_DELIVERIES.get(key)) ?? "[]")
-    return Array.isArray(stored) ? stored.filter((name) => typeof name === "string") : []
-  } catch {
-    return []
+// Sinks each webhook body has reached, kept in this isolate. It deduplicates a
+// retry that lands on the same isolate even when no KV namespace is bound.
+const localDeliveries = new Map()
+const LOCAL_DELIVERIES_MAX = 2000
+
+// Delivery attempts in progress, by delivery key (see serializeDelivery).
+const inFlight = new Map()
+
+function localLedger(key) {
+  const now = Date.now()
+  let ledger = localDeliveries.get(key)
+  if (ledger && ledger.expires <= now) ledger = undefined
+  if (!ledger) {
+    ledger = { names: new Set(), expires: now + DELIVERY_TTL_SECONDS * 1000, writes: Promise.resolve() }
+    if (localDeliveries.size >= LOCAL_DELIVERIES_MAX) localDeliveries.delete(localDeliveries.keys().next().value)
+    localDeliveries.set(key, ledger)
   }
+  return ledger
 }
 
-async function writeDelivered(env, key, names) {
-  if (!env.INTAKE_DELIVERIES || names.length === 0) return
+// Sinks that an earlier attempt at the same webhook body already reached: the
+// ones this isolate recorded, plus the ones in the INTAKE_DELIVERIES KV
+// namespace when it is bound, which other isolates also see.
+async function readDelivered(env, key) {
+  const ledger = localLedger(key)
+  if (env.INTAKE_DELIVERIES) {
+    try {
+      const stored = JSON.parse((await env.INTAKE_DELIVERIES.get(key)) ?? "[]")
+      if (Array.isArray(stored)) for (const name of stored) if (typeof name === "string") ledger.names.add(name)
+    } catch {
+      // An unreadable record costs a duplicate, never a booking.
+    }
+  }
+  return ledger.names
+}
+
+// Records one sink as reached, at once: a retry or an overlapping delivery
+// must see it even if a slower sink is still pending or fails later. Writes
+// for one key are chained so the last write always holds every sink.
+function recordDelivered(env, key, name) {
+  const ledger = localLedger(key)
+  ledger.names.add(name)
+  if (!env.INTAKE_DELIVERIES) return ledger.writes
+  ledger.writes = ledger.writes.then(async () => {
+    try {
+      await env.INTAKE_DELIVERIES.put(key, JSON.stringify([...ledger.names]), { expirationTtl: DELIVERY_TTL_SECONDS })
+    } catch {
+      // Deduplication across isolates is best effort: a lost record costs a duplicate, never a booking.
+    }
+  })
+  return ledger.writes
+}
+
+// Runs one delivery attempt at a time per webhook body within this isolate.
+// An overlapping delivery of the same event waits for the earlier attempt and
+// then sends only what that attempt left undone.
+async function serializeDelivery(key, run) {
+  const previous = inFlight.get(key) ?? Promise.resolve()
+  const current = previous.then(run)
+  const tail = current.catch(() => {})
+  inFlight.set(key, tail)
   try {
-    await env.INTAKE_DELIVERIES.put(key, JSON.stringify(names), { expirationTtl: DELIVERY_TTL_SECONDS })
-  } catch {
-    // Deduplication is best effort: a lost record costs a duplicate, never a booking.
+    return await current
+  } finally {
+    if (inFlight.get(key) === tail) inFlight.delete(key)
   }
 }
 
@@ -381,20 +428,29 @@ async function writeDelivered(env, key, names) {
 async function deliverBooking(env, booking, text, rawBody, fetchImpl) {
   const { tasks, skipped } = planDeliveries(env, booking, text, fetchImpl)
   const key = await deliveryKey(rawBody)
-  const already = await readDelivered(env, key)
-  const pending = tasks.filter(([name]) => !already.includes(name))
-  const results = await Promise.allSettled(pending.map(([, fn]) => fn()))
-  const delivered = tasks.map(([name]) => name).filter((name) => already.includes(name))
-  const failed = []
-  results.forEach((result, i) => {
-    const name = pending[i][0]
-    if (result.status === "fulfilled") delivered.push(name)
-    else failed.push(name)
+  return serializeDelivery(key, async () => {
+    const already = new Set(await readDelivered(env, key))
+    const failedNames = new Set()
+    await Promise.all(
+      tasks
+        .filter(([name]) => !already.has(name))
+        .map(async ([name, send]) => {
+          try {
+            await send()
+          } catch {
+            failedNames.add(name)
+            return
+          }
+          await recordDelivered(env, key, name)
+        }),
+    )
+    const names = tasks.map(([name]) => name)
+    const delivered = names.filter((name) => !failedNames.has(name))
+    const failed = names.filter((name) => failedNames.has(name))
+    const body = { ok: failed.length === 0, event: booking.event, delivered, failed, skipped }
+    if (failed.length > 0) return json({ ...body, retryable: true }, 502)
+    return json(body)
   })
-  if (pending.length > failed.length) await writeDelivered(env, key, delivered)
-  const body = { ok: failed.length === 0, event: booking.event, delivered, failed, skipped }
-  if (failed.length > 0) return json({ ...body, retryable: true }, 502)
-  return json(body)
 }
 
 export async function handleRequest(request, env = {}, fetchImpl = fetch) {

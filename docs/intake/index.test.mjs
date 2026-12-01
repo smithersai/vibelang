@@ -346,3 +346,102 @@ test("POST /webhooks/cal returns 502 for a partial and for a total sink failure"
   )
   assert.equal(allFailed.status, 502)
 })
+
+function twoSinkEnv(secret, extra = {}) {
+  return {
+    CAL_WEBHOOK_SECRET: secret,
+    SLACK_WEBHOOK_URL: "https://hooks.slack.com/services/T/B/X",
+    LINEAR_API_KEY: "lin-key",
+    LINEAR_TEAM_ID: "team-1",
+    ...extra,
+  }
+}
+
+async function signedBooking(secret, uid) {
+  const rawBody = JSON.stringify({
+    triggerEvent: "BOOKING_CREATED",
+    payload: { uid, title: "Scoping", attendees: [{ name: "Ada Lovelace", email: "ada@example.com" }] },
+  })
+  return { rawBody, sig: await signCalPayload(secret, rawBody) }
+}
+
+test("overlapping deliveries of one signed booking reach each sink once", async () => {
+  const secret = "webhook-secret-123"
+  const { rawBody, sig } = await signedBooking(secret, "cal_uid_overlap")
+  const env = twoSinkEnv(secret, { INTAKE_DELIVERIES: memoryKV() })
+  const calls = []
+  let releaseLinear
+  const linearGate = new Promise((resolve) => (releaseLinear = resolve))
+  const mockFetch = async (url) => {
+    const sink = url.includes("slack") ? "slack" : "linear"
+    calls.push(sink)
+    if (sink === "linear") {
+      await linearGate
+      return new Response(JSON.stringify({ data: { issueCreate: { success: true } } }), { status: 200 })
+    }
+    return new Response("ok", { status: 200 })
+  }
+
+  // Both requests are in the worker before Linear answers the first. The pause only gives
+  // the second request time to reach the sinks if nothing holds it back; a slow host can
+  // make this test miss a regression, never fail a correct worker.
+  const first = handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  const second = handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  releaseLinear()
+  const [a, b] = await Promise.all([first, second])
+
+  assert.equal(a.status, 200)
+  assert.equal(b.status, 200)
+  assert.deepEqual((await b.json()).delivered, ["slack", "linear"])
+  assert.deepEqual(calls.sort(), ["linear", "slack"], "the second delivery must wait and then send nothing")
+})
+
+test("each sink is recorded as soon as it succeeds, before slower sinks finish", async () => {
+  const secret = "webhook-secret-123"
+  const { rawBody, sig } = await signedBooking(secret, "cal_uid_persist")
+  const kv = memoryKV()
+  const env = twoSinkEnv(secret, { INTAKE_DELIVERIES: kv })
+  let releaseLinear
+  const linearGate = new Promise((resolve) => (releaseLinear = resolve))
+  const mockFetch = async (url) => {
+    if (url.includes("slack")) return new Response("ok", { status: 200 })
+    await linearGate
+    return new Response("down", { status: 503 })
+  }
+  // Linear is still pending when the record of Slack is written.
+  const recorded = new Promise((resolve) => {
+    const put = kv.put
+    kv.put = async (key, value) => {
+      await put(key, value)
+      resolve()
+    }
+  })
+  const pending = handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  await recorded
+  assert.deepEqual([...kv.store.values()].map((v) => JSON.parse(v)), [["slack"]])
+  releaseLinear()
+  assert.equal((await pending).status, 502)
+})
+
+test("without the KV binding a retry in the same worker still skips sinks that succeeded", async () => {
+  const secret = "webhook-secret-123"
+  const { rawBody, sig } = await signedBooking(secret, "cal_uid_nokv")
+  const env = twoSinkEnv(secret)
+  const calls = []
+  let linearStatus = 401
+  const mockFetch = async (url) => {
+    calls.push(url.includes("slack") ? "slack" : "linear")
+    if (url.includes("api.linear.app")) {
+      return new Response(JSON.stringify({ data: { issueCreate: { success: true } } }), { status: linearStatus })
+    }
+    return new Response("ok", { status: 200 })
+  }
+  assert.equal((await handleRequest(calRequest(rawBody, sig), env, mockFetch)).status, 502)
+  assert.equal((await handleRequest(calRequest(rawBody, sig), env, mockFetch)).status, 502)
+  assert.deepEqual(calls, ["slack", "linear", "linear"], "Slack must not be posted again while Linear keeps failing")
+  linearStatus = 200
+  const done = await handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  assert.equal(done.status, 200)
+  assert.deepEqual((await done.json()).delivered, ["slack", "linear"])
+})

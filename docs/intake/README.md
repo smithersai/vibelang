@@ -14,7 +14,12 @@ Cloudflare Worker mounted on `https://intake.vibelang.sh` handling:
 
 The webhook answers `200` only when every scheduled sink accepted the booking. If any sink fails it answers `502` with `retryable: true` and the lists `delivered`, `failed` and `skipped`, so a sender that retries on HTTP failure redelivers the booking. Attio stores people by email: a booking without one is listed under `skipped` and is neither a delivery nor a failure.
 
-A retry must not post twice to the sinks that already succeeded. Bind a Workers KV namespace as `INTAKE_DELIVERIES` and the worker records, for seven days and keyed by the SHA-256 of the webhook body, which sinks received it; a retry then sends only to the missing ones. Without that binding (`deduplicatesRetries: false` on `/health`) delivery is at least once, and a retry repeats the Telegram, Slack and Linear messages that already went out. The Attio write is an upsert and is safe to repeat.
+A retry must not post twice to the sinks that already succeeded. The worker keys each webhook by the SHA-256 of its body and:
+
+- runs one delivery attempt at a time per webhook within an isolate, so an overlapping delivery of the same booking waits and then sends only what the first attempt left undone;
+- records each sink the moment it succeeds, in the isolate's memory and, when a Workers KV namespace is bound as `INTAKE_DELIVERIES`, in KV for seven days; a retry then sends only to the missing sinks.
+
+Without the KV binding (`deduplicatesRetries: false` on `/health`) the record lives only as long as the isolate, so a retry that reaches a new isolate repeats the Telegram, Slack and Linear messages that already went out. `wrangler.jsonc` binds no namespace yet: create one and bind it before pointing Cal.com at the worker. Even with KV, two deliveries of one booking that land on different isolates at the same moment can both send, because KV cannot lock; closing that needs a Durable Object per booking or idempotency keys on the sinks. The Attio write is an upsert and is safe to repeat.
 
 ## Configure live secrets & DNS
 
