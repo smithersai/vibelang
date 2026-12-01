@@ -42,6 +42,35 @@ test("sqlite: a file that cannot be opened fails the layer with code store", asy
   expect(await codeOf(Memory.recall({ banks: ["global-notes"], query: "x" }), Memory.sqlite({ filename }))).toBe("store")
 })
 
+test("sqlite: a file that opens and cannot be set up fails with code store, and its connection is closed", async () => {
+  // Not a database: SQLite opens it lazily, and the journal mode pragma is
+  // the first statement to read it.
+  const filename = database()
+  writeFileSync(filename, "this file is not a SQLite database, and is longer than its header\n".repeat(64))
+  const close = Database.prototype.close
+  let opened = 0
+  let closed = 0
+  const run = Database.prototype.run
+  const seen = new Set<Database>()
+  Database.prototype.run = function(this: Database, ...args: Parameters<typeof run>) {
+    if (!seen.has(this)) opened += seen.add(this) ? 1 : 0
+    return run.apply(this, args)
+  } as typeof run
+  Database.prototype.close = function(this: Database, ...args: Parameters<typeof close>) {
+    if (seen.has(this)) closed += 1
+    return close.apply(this, args)
+  } as typeof close
+  try {
+    expect(await codeOf(Memory.recall({ banks: ["global-notes"], query: "x" }), Memory.sqlite({ filename }))).toBe("store")
+    expect(await codeOf(Memory.recall({ banks: ["global-notes"], query: "x" }), Memory.sqlite({ filename }))).toBe("store")
+  } finally {
+    Database.prototype.run = run
+    Database.prototype.close = close
+  }
+  expect(opened).toBe(2)
+  expect(closed).toBe(2)
+})
+
 test("sqlite on Node: the same file is read through node:sqlite", async () => {
   const filename = database()
   await run(Memory.remember({ bank: "agent-reviewer", key: "style", text: "prefer early returns" }), Memory.sqlite({ filename }))
