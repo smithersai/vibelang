@@ -15,7 +15,7 @@ import * as Toolkit from "effect/ai/Toolkit"
 import type * as Scope from "effect/Scope"
 import type * as EmbeddingModel from "effect/ai/EmbeddingModel"
 import { Experimental } from "vibelang-runtime"
-import { Agent, Crypto, FileSystem, Memory, Tools } from "vibelang-runtime/experimental"
+import { Agent, Crypto, FileSystem, McpClient, Memory, Tools } from "vibelang-runtime/experimental"
 import * as CryptoModule from "vibelang-runtime/experimental/Crypto"
 import * as FileSystemModule from "vibelang-runtime/experimental/FileSystem"
 import { ExperimentalBrowserCrypto } from "vibelang-runtime/experimental/platform-browser"
@@ -134,3 +134,36 @@ const customKit = Effect.provide(double, double.toLayer({ double: ({ n }) => Eff
 const customRun = Agent.run({ prompt: "Review", tools: customKit, output: Schema.String })
 const customMerge = Tools.merge(Tools.readOnly, customKit)
 void [handled, notHandled, scalarRun, scalarMerge, scalarEffect, notResults, numbersRun, numbersMerge, customRun, customMerge]
+// A handler's Effect and its result stream are fully provided: the agent and
+// the merge run them with no services of the caller's. A toolkit whose
+// handler still needs a service is refused, since nothing would supply it.
+interface Vault {
+  readonly open: string
+}
+declare const vault: Effect.Effect<Vault, never, Vault>
+declare const withVault: <A, E>(effect: Effect.Effect<A, E, Vault>) => Effect.Effect<A, E>
+declare const result: Tool.HandlerResult<Tool.Any>
+const needy = { tools: declared.tools, handle: () => Effect.as(vault, Stream.make(result)) }
+// @ts-expect-error The handler's Effect needs a service nobody provides.
+const notProvided: Agent.HandledToolkit = needy
+// @ts-expect-error The same object is refused as an agent's tools.
+const needyRun = Agent.run({ prompt: "Review", tools: needy, output: Schema.String })
+// @ts-expect-error And as a part of a merged toolkit.
+const needyMerge = Tools.merge(Tools.readOnly, needy)
+const needyStream = { tools: declared.tools, handle: () => Effect.succeed(Stream.fromEffect(Effect.as(vault, result))) }
+// @ts-expect-error The result stream needs a service nobody provides.
+const streamNotProvided: Agent.HandledToolkit = needyStream
+// @ts-expect-error And as a part of a merged toolkit.
+const needyStreamMerge = Tools.merge(Tools.readOnly, needyStream)
+// With its service provided, the same handler is a toolkit.
+const provided: Agent.HandledToolkit = {
+  tools: declared.tools,
+  handle: () => withVault(needy.handle())
+}
+void [notProvided, needyRun, needyMerge, streamNotProvided, needyStreamMerge, provided]
+// The toolkits the runtime gives are provided ones: an MCP server's, and a
+// merge that holds it, are an agent's tools as they are.
+const mcpKit = McpClient.toolkit("docs", { url: "http://127.0.0.1:1/mcp", include: "all" })
+const viaMcp = Agent.run({ prompt: "Review", tools: mcpKit, output: Schema.String })
+const viaMcpMerge = Agent.run({ prompt: "Review", tools: Tools.merge(Tools.readOnly, mcpKit), output: Schema.String })
+void [viaMcp, viaMcpMerge]
