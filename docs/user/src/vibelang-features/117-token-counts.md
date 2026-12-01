@@ -327,16 +327,26 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Diagnostic code map](diagnostic-code-map.md) | 6,300 |
 | [Imported lint diagnostics](imported-lint-diagnostics.md) | 13,000 |
 | [Experimental platform APIs](118-experimental-platform-apis.md) | 36,000 |
-| **All 12 pages** | **89,000** |
+| [Serializable tagged unions with schema data](124-schema-data.md) | 2,300 |
+| [Handle errors by tag with catch](125-tagged-catch.md) | 2,100 |
+| [Vibe in .ts files with // @vibe](127-vibe-in-ts-files.md) | 1,900 |
+| **All 12 pages** | **86,000** |
 
 ### Experimental
 
 | Page | Tokens |
 | --- | ---: |
+| [Durable workflows](122-durable-workflows.md) | 7,100 |
+| [Build agents](123-building-agents.md) | 7,900 |
 | [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,400 |
-| [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 2,300 |
-| [Spec functions and proofs](121-proofs.md) | 2,600 |
-| **All 3 pages** | **6,300** |
+| [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 3,400 |
+| [Spec functions and proofs](121-proofs.md) | 3,400 |
+| [Observability with Experimental.Otlp](128-observability.md) | 3,200 |
+| [Sandboxes with Experimental.Sandbox](129-sandboxes.md) | 3,000 |
+| [Test agentic programs with Experimental.Test](130-testing-agentic-programs.md) | 3,800 |
+| [Schema services and worker imports](126-schema-services-and-workers.md) | 2,800 |
+| [Orchestration patterns and PACKAGE.vibe](131-patterns-and-package-vibe.md) | 3,200 |
+| **All 10 pages** | **39,000** |
 
 ### For teams
 

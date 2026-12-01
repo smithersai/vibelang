@@ -9,6 +9,8 @@ description: "A task is one journaled step of a durable run, and a workflow is a
 
 A `task` is one journaled step of a durable run, and a `workflow` is a deterministic plan over tasks. Both have a class-shaped body with one `effect call` method and `static readonly` options. They run on `Experimental.Durable`, so crashed runs resume where they stopped and finished steps never run twice.
 
+This page is the reference for both declarations. To learn them step by step, with timers, signals, human answers and a crash that resumes, read the [Durable workflows](/vibelang-features/122-durable-workflows) guide.
+
 ```vibe
 schema Issue { number: number; title: string }
 

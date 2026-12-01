@@ -206,12 +206,22 @@ Code example count: one example per fenced code block in the source body, includ
 - [Diagnostic code map](src/vibelang-features/diagnostic-code-map.md)
 - [Imported lint diagnostics](src/vibelang-features/imported-lint-diagnostics.md)
 - [Experimental platform APIs](src/vibelang-features/118-experimental-platform-apis.md)
+- [Serializable tagged unions with schema data](src/vibelang-features/124-schema-data.md)
+- [Handle errors by tag with catch](src/vibelang-features/125-tagged-catch.md)
+- [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md)
 
 ### Experimental
 
+- [Durable workflows](src/vibelang-features/122-durable-workflows.md)
+- [Build agents](src/vibelang-features/123-building-agents.md)
 - [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md)
 - [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md)
 - [Spec functions and proofs](src/vibelang-features/121-proofs.md)
+- [Observability with Experimental.Otlp](src/vibelang-features/128-observability.md)
+- [Sandboxes with Experimental.Sandbox](src/vibelang-features/129-sandboxes.md)
+- [Test agentic programs with Experimental.Test](src/vibelang-features/130-testing-agentic-programs.md)
+- [Schema services and worker imports](src/vibelang-features/126-schema-services-and-workers.md)
+- [Orchestration patterns and PACKAGE.vibe](src/vibelang-features/131-patterns-and-package-vibe.md)
 
 ### For teams
 
@@ -368,9 +378,19 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Diagnostic code map](src/vibelang-features/diagnostic-code-map.md) | Appendix B diagnostic code renumbering and repairs |
 | [Imported lint diagnostics](src/vibelang-features/imported-lint-diagnostics.md) | Imported Effect rule codes, categories and repair messages |
 | [Experimental platform APIs](src/vibelang-features/118-experimental-platform-apis.md) | What VibeLang adds where Effect lacks an API: `Experimental.FileSystem`, `Crypto`, `Process`, `Locks`, `Dns`, `Durable`, `Test`, `Patterns` and pure `Encoding`, their layers and guarantees, and how they leave |
+| [Serializable tagged unions with schema data](src/vibelang-features/124-schema-data.md) | `schema data` declarations: a tagged union with a schema, its variants, matching, encoding and decoding |
+| [Handle errors by tag with catch](src/vibelang-features/125-tagged-catch.md) | `e catch { when Tag: … }`: handling errors by tag, effectful arms, and the errors that stay in the type |
+| [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md) | The `// @vibe` directive: Vibe syntax in a `.ts` file, what stock TypeScript tools see, and its limits |
 | [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md) | `task` and `workflow` declarations: a task's boundary, its options, where a task may run, and the engine a workflow needs |
 | [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md) | `Experimental.Fuzz` and `Experimental.FuzzSimulation`: feedback-guided fuzzing from a schema, shrunk and replayable findings, a corpus store, and races and deadlocks found by fuzzing fiber schedules |
 | [Spec functions and proofs](src/vibelang-features/121-proofs.md) | Status of VIP-43 and its accepted proof forms |
+| [Durable workflows](src/vibelang-features/122-durable-workflows.md) | Guide to durable workflows: tasks, workflows, durable values, retries, timers, signals and human answers, resuming after a crash, the derived plan, and inspecting runs |
+| [Build agents](src/vibelang-features/123-building-agents.md) | Guide to agents: `Experimental.Model`, `Agent`, `Tools`, `McpClient` and `Memory`, capabilities and secrets, and evals with `vibelang eval` |
+| [Observability with Experimental.Otlp](src/vibelang-features/128-observability.md) | `Experimental.Otlp`: logs, metrics and traces over OTLP, scrubbed and bounded |
+| [Sandboxes with Experimental.Sandbox](src/vibelang-features/129-sandboxes.md) | `Experimental.Sandbox`: provisioned machines behind the ordinary platform services |
+| [Test agentic programs with Experimental.Test](src/vibelang-features/130-testing-agentic-programs.md) | `Experimental.Test`: model and machine doubles, crash tests, journal assertions and engine conformance |
+| [Schema services and worker imports](src/vibelang-features/126-schema-services-and-workers.md) | `schema service` declarations and worker imports: one typed boundary for threads and other machines |
+| [Orchestration patterns and PACKAGE.vibe](src/vibelang-features/131-patterns-and-package-vibe.md) | `Experimental.Patterns` orchestration patterns and the `PACKAGE.vibe` build graph |
 
 ## Counts by sidebar section
 
@@ -401,11 +421,11 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Guides | Behaviour | 2 |
 | Guides | Schema | 20 |
 | Guides | Platform | 9 |
-| VibeLang features | Original language guides | 10 |
-| Experimental | Experimental language and library guides | 3 |
+| VibeLang features | Original language guides | 13 |
+| Experimental | Experimental language and library guides | 10 |
 | For teams | Booking a scoping call | 1 |
 | Specification | Introduction, language chapters and appendices | 11 |
-| **Total** | | **162** |
+| **Total** | | **172** |
 
 ## Counts by upstream directory
 
