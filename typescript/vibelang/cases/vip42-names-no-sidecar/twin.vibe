@@ -1,0 +1,3 @@
+export effect function twin() {
+  return 2
+}

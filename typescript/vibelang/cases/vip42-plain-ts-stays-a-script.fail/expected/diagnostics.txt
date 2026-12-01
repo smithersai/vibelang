@@ -1,0 +1,2 @@
+first.ts(3,7): error TS2451
+second.ts(1,7): error TS2451
