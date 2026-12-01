@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // check-trust-page.mjs fails when a user page still holds a template placeholder such as `@@ACC_SUMMARY@@`, or when
-// the site copy of the trust page states a different title, measured commit or count than docs/user/src/trust.md.
+// the body of the site copy of the trust page differs from docs/user/src/trust.md on any line.
 // Both happened on November 30, 2026: the source shipped with 21 placeholders where its results belong, and
 // site/src/pages/trust.mdx still showed an earlier revision's commit and counts.
 //
@@ -16,24 +16,26 @@ export function placeholders(text) {
   return text.split("\n").flatMap((line, index) => [...line.matchAll(placeholder)].map((match) => ({ line: index + 1, token: match[0] })))
 }
 
-/**
- * The facts a copy of the page must repeat besides its title: each 12-digit commit it names, and each number that has a
- * thousands separator. Smaller numbers are left out because a copy can hold them by accident.
- */
-export function facts(source) {
-  const commits = source.match(/`[0-9a-f]{12}`/g) ?? []
-  const counts = source.match(/\b\d{1,3}(?:,\d{3})+\b/g) ?? []
-  return [...new Set([...commits, ...counts])]
+/** A generated page without its front matter and the blank lines after it. */
+export function body(copy) {
+  const match = /^---\n[\s\S]*?\n---\n/.exec(copy)
+  return (match ? copy.slice(match[0].length) : copy).replace(/^\n+/, "")
 }
 
-const titleOf = (text) => /^# (.+)$/m.exec(text)?.[1] ?? ""
-
-/** The facts of source that copy does not hold, and the copy's facts that source does not hold. */
-export function staleFacts(source, copy) {
-  const [mine, theirs] = [facts(source), facts(copy)]
-  const [title, copied] = [titleOf(source), titleOf(copy)]
-  return [...(title === copied ? [] : [`missing # ${title}`, `stale # ${copied}`]), ...mine.filter((fact) => !copy.includes(fact)).map((fact) => `missing ${fact}`),
-    ...theirs.filter((fact) => !source.includes(fact)).map((fact) => `stale ${fact}`)]
+/**
+ * The lines on which the site copy differs from its source, at most `limit` of them. The site generator writes front
+ * matter and then the source unchanged, so every line of the copy's body must equal the same line of the source: a
+ * changed result, a small count and two counts swapped between rows are all reported, as a changed title or commit is.
+ */
+export function staleLines(source, copy, limit = 5) {
+  const [mine, theirs] = [source.replace(/^\n+/, "").split("\n"), body(copy).split("\n")]
+  const found = []
+  for (let index = 0; index < Math.max(mine.length, theirs.length) && found.length < limit; index++) {
+    if (mine[index] === theirs[index]) continue
+    const show = (line) => line === undefined ? "(no line)" : JSON.stringify(line.length > 90 ? line.slice(0, 90) + "..." : line)
+    found.push(`line ${index + 1}: the source has ${show(mine[index])}, the copy has ${show(theirs[index])}`)
+  }
+  return found
 }
 
 function markdownFiles(directory) {
@@ -53,7 +55,7 @@ export function problems(root) {
   }
   const source = fs.readFileSync(path.join(root, "docs/user/src/trust.md"), "utf8")
   const copy = fs.readFileSync(path.join(root, "site/src/pages/trust.mdx"), "utf8")
-  for (const fact of staleFacts(source, copy)) found.push(`site/src/pages/trust.mdx: ${fact} (regenerate it from docs/user/src/trust.md)`)
+  for (const line of staleLines(source, copy)) found.push(`site/src/pages/trust.mdx: ${line} (regenerate it from docs/user/src/trust.md)`)
   return found
 }
 

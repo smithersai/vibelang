@@ -27,9 +27,9 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 
 | What | Number |
 | --- | --- |
-| Acceptance cases in the compiler suite | 4,177 |
-| Of those, programs the compiler must reject | 1,696 |
-| Fuzz targets | 907 |
+| Acceptance cases in the compiler suite | 4,220 |
+| Of those, programs the compiler must reject | 1,716 |
+| Fuzz targets | 921 |
 | Design proposals (VIPs) in the repository | 74 |
 | Guide pages | 151 |
 | Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |
@@ -48,7 +48,7 @@ Vibe's source is 24% smaller in tokens than the same 30 programs in Effect TypeS
 - The site at vibelang.sh: guides, specification, playground and the trust page.
 - Editor support for VS Code, Cursor, Zed and Neovim.
 
-It is an alpha. It is not ready for production, and the language will change in breaking ways. The release rehearsal tests a fresh starter on Linux x64; macOS, Windows and Linux arm64 binaries are built and published.
+It is an alpha. It is not ready for production, and the language will change in breaking ways. The registry rehearsal installs a fresh starter with npm, Bun and pnpm on Linux x64 only. A second rehearsal installs it from packed tarballs on Linux x64, macOS arm64 and Windows x64. The Linux arm64, macOS x64 and Windows arm64 binaries are built and published without a rehearsal.
 
 ## What comes next
 

@@ -69,7 +69,7 @@ Replace this section with the breaking changes first, then the additions and fix
 
 - Node 22.22.3 (22.x), or Node 24.11.1 or later. Bun is optional, at 1.4.2 or later.
 - `effect@^4.1.0`, tested on `effect@4.1.6`.
-- The release rehearsal tests a fresh starter on Linux x64 with npm and Bun. macOS, Windows and Linux arm64 binaries are built and published.
+- The registry rehearsal installs a fresh starter with npm, Bun and pnpm on Linux x64 only. A second rehearsal installs it from packed tarballs on Linux x64, macOS arm64 and Windows x64. The Linux arm64, macOS x64 and Windows arm64 binaries are built and published without a rehearsal.
 
 ### Evidence
 

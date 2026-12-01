@@ -40,9 +40,9 @@ How it works: the compiler is a fork of the TypeScript 7 compiler, and it checks
 
 Why a language anyway: typed errors and durable steps are facts a compiler can check only if it can see them, and a coding agent can read a compile error but not a convention nobody wrote down. The package ships a skill for coding agents that fits every form and rule in 4,722 tokens.
 
-What it is not: production-ready. This is an alpha and the language will change in breaking ways. Durable workflows, capabilities, secrets and evals are experimental and behind an opt-in. The release rehearsal tests a fresh starter on Linux x64 only; macOS, Windows and Linux arm64 binaries are built and published.
+What it is not: production-ready. This is an alpha and the language will change in breaking ways. Durable workflows, capabilities, secrets and evals are experimental and behind an opt-in. The registry rehearsal installs a fresh starter with npm, Bun and pnpm on Linux x64 only. A second rehearsal installs it from packed tarballs on Linux x64, macOS arm64 and Windows x64. The Linux arm64, macOS x64 and Windows arm64 binaries are built and published without a rehearsal.
 
-What's in the repository: 4,177 acceptance cases (1,696 of them check that the compiler rejects a program), 907 fuzz targets, and a specification. https://vibelang.sh/trust lists what is checked and where the evidence is.
+What's in the repository: 4,220 acceptance cases (1,716 of them check that the compiler rejects a program), 921 fuzz targets, and a specification. https://vibelang.sh/trust lists what is checked and where the evidence is.
 
 Try it: `npm create vibelang@latest my-app`, or the playground at https://vibelang.sh/play.
 

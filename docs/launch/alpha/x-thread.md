@@ -56,7 +56,7 @@ npx vibelang agents init
 
 Alpha: not for production, and the language will change. Durable workflows are experimental and need an opt-in.
 
-The repo has 4,177 acceptance cases and 907 fuzz targets. What they prove: https://vibelang.sh/trust
+The repo has 4,220 acceptance cases and 921 fuzz targets. What they prove: https://vibelang.sh/trust
 
 Docs: https://vibelang.sh
 Code: https://github.com/smithersai/vibelang
