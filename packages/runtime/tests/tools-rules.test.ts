@@ -3,9 +3,12 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import * as NodeServices from "@effect/platform-node/NodeServices"
-import { Deferred, Duration, Effect, Exit, Fiber, Layer, Schema } from "effect"
+import { Deferred, Duration, Effect, Exit, Fiber, Layer, Schema, Stream } from "effect"
+import { LanguageModel, Tool, Toolkit } from "effect/ai"
 import { Workflow } from "effect/workflow"
+import * as Agent from "../dist/experimental/Agent.js"
 import * as Durable from "../dist/experimental/Durable.js"
+import * as Memory from "../dist/experimental/Memory.js"
 import * as Tools from "../dist/experimental/Tools.js"
 
 // Experimental.Tools (VIP-64), the parts tools.test.ts leaves out: which
@@ -177,4 +180,55 @@ test("rule 11: inside a task a direct call is a recorded step, and outside one i
     Tools.bash({ command: `echo run >> ${live}; wc -l < ${live}` })
   )
   expect((await run(twice)).stdout.trim()).toBe("2")
+})
+
+// Rule 12: a custom tool is Effect's, and joins the standard set.
+const Shout = Tool.make("shout", { parameters: Schema.Struct({ text: Schema.String }), success: Schema.String })
+const Custom = Toolkit.make(Shout)
+const custom = Custom.pipe(Effect.provide(Custom.toLayer({ shout: ({ text }) => Effect.succeed(text.toUpperCase()) })))
+
+test("rule 12: Tools.merge joins a custom toolkit and a memory toolkit to the standard set, each call reaching its own handler", async () => {
+  const file = join(dir, "merged.txt")
+  writeFileSync(file, "from disk")
+  const store = Memory.makeMemoryStore()
+  const result = await run(Effect.gen(function*() {
+    const kit = yield* Tools.merge(Tools.readOnly, custom, Memory.tools("agent-reviewer"))
+    const last = (name: string, params: unknown) =>
+      Effect.flatMap((kit as any).handle(name, params), (stream: any) => Stream.runCollect(stream)).pipe(
+        Effect.map((results: any) => (Array.from(results).at(-1) as any).result)
+      )
+    yield* last("remember", { key: "style", text: "prefer early returns" })
+    return {
+      names: Object.keys(kit.tools).sort(),
+      read: (yield* last("read", { path: file })).content,
+      shout: yield* last("shout", { text: "hi" }),
+      recall: (yield* last("recall", { query: "returns" })).map((row: any) => row.text)
+    }
+  }).pipe(Effect.provide(Memory.layerStore(store))))
+  expect(result.names).toEqual([...(await names(Tools.readOnly)), "recall", "remember", "shout"].sort())
+  expect(result.read).toBe("from disk")
+  expect(result.shout).toBe("HI")
+  expect(result.recall).toEqual(["prefer early returns"])
+})
+
+test("rule 12: two toolkits that both name a tool do not merge", async () => {
+  const exit = await Effect.runPromiseExit(Effect.provide(Tools.merge(Tools.filesystem, Tools.readOnly), NodeServices.layer) as Effect.Effect<unknown, Tools.ToolError>)
+  expect(Exit.isFailure(exit) && JSON.stringify(exit.cause)).toContain("invalid_input")
+  expect(JSON.stringify(exit)).toContain("read")
+})
+
+test("an agent run takes a merged toolkit", async () => {
+  const model = Layer.effect(LanguageModel.LanguageModel, LanguageModel.make({
+    generateText: () =>
+      Effect.succeed([
+        { type: "text", text: "```cell\nconst loud = await tools.shout({ text: \"ok\" })\nconst listed = await tools.ls({ path: " + JSON.stringify(dir) + " })\ndone({ loud, entries: listed.entries.length > 0 })\n```" },
+        { type: "finish", reason: "stop", usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } } }
+      ] as any),
+    streamText: () => Stream.empty
+  }))
+  const result = await run(Effect.provide(
+    Agent.run({ prompt: "Shout", output: Schema.Struct({ loud: Schema.String, entries: Schema.Boolean }), tools: Tools.merge(Tools.readOnly, custom) }),
+    model
+  ))
+  expect(result.output).toEqual({ loud: "OK", entries: true })
 })

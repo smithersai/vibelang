@@ -56,6 +56,7 @@ import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
 import * as Capability from "./Capability.js"
 import { commandResource } from "./internal/capabilityGuard.js"
 import * as Patch from "./internal/toolsPatch.js"
+import * as merging from "./internal/toolsMerge.js"
 import { recorded } from "./internal/toolsRecord.js"
 import * as Text from "./internal/toolsText.js"
 
@@ -1485,6 +1486,42 @@ export const readOnly = kit(
   "diagnostics",
   "symbols"
 )
+
+type Handled = Toolkit.WithHandler<Record<string, Tool.Any>>
+type Given = Handled | Effect.Effect<Handled, unknown, unknown>
+type ToolsOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? Toolkit.WithHandlerTools<K> : Toolkit.WithHandlerTools<T>
+type ErrorOf<T> = T extends Effect.Effect<infer _K, infer E, infer _R> ? E : never
+type NeedsOf<T> = T extends Effect.Effect<infer _K, infer _E, infer R> ? R : never
+type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools: infer I) => void ? I : never
+
+/**
+ * Joins toolkits that have handlers into one: the standard sets, a custom
+ * `Toolkit` with its handlers provided, `Experimental.McpClient.toolkit`,
+ * `Experimental.Memory.tools`. Each call reaches the handler of the toolkit
+ * that brought the tool. There is still no `Tools.all`: every set is named.
+ *
+ * Fails with `invalid_input` when two toolkits hold a tool of the same name.
+ *
+ * **Example** (Standard tools and memory for one agent)
+ *
+ * ```ts
+ * import { Memory, Tools } from "vibelang-runtime/experimental"
+ *
+ * const tools = Tools.merge(Tools.readOnly, Memory.tools("agent-reviewer"))
+ * ```
+ *
+ * @category toolkits
+ * @since 0.0.15
+ */
+export const merge = <const Toolkits extends ReadonlyArray<Given>>(
+  ...toolkits: Toolkits
+): Effect.Effect<
+  Toolkit.WithHandler<Joined<ToolsOf<Toolkits[number]>> & Record<string, Tool.Any>>,
+  ToolError | ErrorOf<Toolkits[number]>,
+  NeedsOf<Toolkits[number]>
+> =>
+  merging.merge(toolkits, (name) =>
+    new ToolError({ code: "invalid_input", message: `Two toolkits both hold a tool named ${JSON.stringify(name)}.` })) as never
 
 /**
  * Searches with ripgrep (`rg`) through the `ChildProcessSpawner` in context.
