@@ -22,7 +22,7 @@ export effect function inEffect() { return Effect.runSyncExit(Effect.succeed(4))
 
 export const inEffectArrow = effect (xs: ReadonlyArray<number>) => { xs.forEach((x) => { Effect.runFork(Effect.succeed(x)) }) }
 
-export const inBlock = (): void!! => effect { Effect.runSyncExit(Effect.void) } // EK1005; EK4301: the statement discards an Exit, an Effect subtype
+export const inBlock = (): void!! => effect { Effect.runSyncExit(Effect.void) } // EK1005; interim EK4301 (Appendix B, not VIP-43 rule 4301): the statement discards an Exit, an Effect subtype
 
 effect function withCallback(f: () => void) { f() }
 export const viaEffectFunction: void!! = withCallback(() => { Effect.runFork(Effect.void) })
