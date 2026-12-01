@@ -1,6 +1,6 @@
 # VIP-62: `Experimental.Model`: language models and decision models with no SDK
 
-**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Model`, 2026-11-30, with one difference from rule 8: the model client does not retry transport faults itself, so the only retry is the task's `retryPolicy` and retries cannot multiply.
+**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Model`, 2026-11-30. Rule 8 is as written: the model client retries a transport fault at most twice, and not at all inside a task that declares a `retryPolicy`.
 
 ## Will's words
 > Vibelang is meant to have most of the features of durable execution agents etc. built into it. What is that status? Are the VIP open or are VIP missing for things like adding llm calls or jev calls to language sandboxing durable execution etc?

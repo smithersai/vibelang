@@ -43,6 +43,7 @@ import * as WorkflowEngine from "effect/workflow/WorkflowEngine"
 import * as decision from "./internal/decision.js"
 import * as catalog from "./internal/modelCatalog.js"
 import * as permission from "./internal/modelPermission.js"
+import { retrying } from "./internal/modelRetry.js"
 import { StepScope } from "./internal/modelStepScope.js"
 import * as record from "./internal/record.js"
 
@@ -135,12 +136,13 @@ export const parse = (seat: string): Effect.Effect<Seat, ModelUnresolved> => {
 }
 
 // The program's HttpClient when it provides one, otherwise fetch, which every
-// host this runs on has.
+// host this runs on has. Either one retries transport faults within a
+// bound, except inside a task that retries (rule 8).
 const withHttpClient = <A, E>(layer: Layer.Layer<A, E, HttpClient.HttpClient>): Layer.Layer<A, E> =>
   Layer.unwrap(Effect.map(Effect.serviceOption(HttpClient.HttpClient), (client) =>
     Option.isSome(client)
-      ? Layer.provide(layer, Layer.succeed(HttpClient.HttpClient, client.value))
-      : Layer.provide(layer, FetchHttpClient.layer)))
+      ? Layer.provide(layer, Layer.succeed(HttpClient.HttpClient, retrying(client.value)))
+      : Layer.provide(layer, Layer.provide(Layer.effect(HttpClient.HttpClient, Effect.map(Effect.service(HttpClient.HttpClient), retrying)), FetchHttpClient.layer))))
 
 const load = <A>(seat: string, name: string, module: () => Promise<A>): Effect.Effect<A, ModelUnresolved> =>
   Effect.tryPromise({
@@ -646,13 +648,16 @@ export const embed = (seat: string, options: EmbedOptions = {}): Layer.Layer<Emb
  */
 export const jev = "vercel:typesafe-ai/jev"
 
-// The program's HttpClient, or fetch's.
-const httpClient: Effect.Effect<HttpClient.HttpClient> = Effect.flatMap(
-  Effect.serviceOption(HttpClient.HttpClient),
-  (client) =>
-    Option.isSome(client)
-      ? Effect.succeed(client.value)
-      : Effect.provide(Effect.service(HttpClient.HttpClient), FetchHttpClient.layer)
+// The program's HttpClient, or fetch's, with the bounded transport retry.
+const httpClient: Effect.Effect<HttpClient.HttpClient> = Effect.map(
+  Effect.flatMap(
+    Effect.serviceOption(HttpClient.HttpClient),
+    (client) =>
+      Option.isSome(client)
+        ? Effect.succeed(client.value)
+        : Effect.provide(Effect.service(HttpClient.HttpClient), FetchHttpClient.layer)
+  ),
+  retrying
 )
 
 const decisionLayer = (seat: string): Layer.Layer<DecisionModel.DecisionModel, ModelUnresolved> =>
