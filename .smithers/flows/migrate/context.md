@@ -236,7 +236,7 @@ Vibe (`vibelang` on npm) is TypeScript with syntax for Effect: `effect` function
 | `Effect.fail(err)` | `throw err` |
 | `Effect.catch` / `orElseSucceed` | `e catch (err) => …`, `e catch () => v` |
 | `Effect.catch(e, (err) => Effect.gen(…))` | `e catch effect (err) => { … }` |
-| `Effect.catchTag(e, "NotFound", …)` | `e catch effect (err) => match (err) { when NotFound: …; default: throw err; }` |
+| `Effect.catchTag(e, "NotFound", …)` / `catchTags` | `e catch { when NotFound: guest; when Slow(let s): try wait(s), "late" }`: arms are effect code, unmatched errors rethrow, `default:` takes the rest |
 | `Data.TaggedError("E")<{ readonly id: string }>` | `error E { id: string }`, `error Timeout` |
 | `Schema.TaggedError<E>()("E", { id: Schema.String })` | `schema error E { id: string }` |
 | `Context.Service<Users, {...}>()("app/Users")` | `service Users { find(id: string): User!NotFound }` (optional `static readonly key = "app/Users"`, `static readonly defaultValue = () => ({ … })` for `Context.Reference`) |
@@ -245,6 +245,9 @@ Vibe (`vibelang` on npm) is TypeScript with syntax for Effect: `effect` function
 | `Effect.provide(e, [AppLive, Layer.succeed(Users, u)])` | `provide AppLive, Users = u { try a(); try b() }` (statement in Effect code) |
 | `Schema.Struct({ … })` + type | `schema User { id: string; nick?: string; role: "admin" \| "member"; home: Address }` |
 | `Schema.Literals([...])` + type | `schema Code = "a" \| "b"` |
+| `Schema.brand`, `Schema.check` | `schema Id = brand string`, `schema Port = int where 1..65535` (`0..<1`, `/re/`, `(s) => …`, joined by `&&`; also on fields). A literal `Port.make(0)` is `EK7704` |
+| `Schema.TaggedUnion({ … })` + type | `schema data Shape { Empty; Circle { radius: number } }` |
+| `HttpApi` + groups + endpoints | `api NotesApi { base "/api"; PUT "/notes/:id" as save (path: { id: Id }, body: Note) -> Note ! NotFound @ 404; group admin { … } }` (sections `path`/`query`/`headers`/`body`) |
 | `Data.TaggedEnum` + `Data.taggedEnum` | `data Delivery { Waiting; Sent { tracking: string } }`; `Delivery.Waiting()`, `Delivery.Sent({ tracking })`; generic up to 4 type params (`data Outcome<A, E> { … }`) |
 | `Match.value(x)…Match.exhaustive` | `match (x) { when "a": 1; when { _tag: "Sent", let tracking }: tracking; default: 0; }` |
 | `Effect.forkChild(w)`, `forkIn`, `forkScoped`, `forkDetach` | `fork w()`, `fork.in(scope) w()`, `fork.scoped w()` (adds `Scope`), `fork.detached w()` |
@@ -257,6 +260,7 @@ Vibe (`vibelang` on npm) is TypeScript with syntax for Effect: `effect` function
 | `Stream.callback` producer | `effect function* ticks() { yield 1; try sleep("1 second"); yield 2 }` |
 | `Effect.uninterruptibleMask` / `Effect.interruptible` | `uninterruptible { try a(); restore { try b() } }`, `interruptible { try poll() }` |
 | `Effect.scoped` + `acquireRelease` | `try scoped(effect { const r = try acquireRelease(open(), (r) => close(r)); … })` |
+| `Effect.addFinalizer` | `defer try orDie(close())`, `defer { … }`, `defer (exit) { … }`: effect code only, LIFO, adds `Scope`, cannot fail (`EK7903`) |
 | `Effect.ensuring`, `Effect.onExit` | `try ensuring(effect { … }, cleanup)`, `try onExit(effect { … }, (exit) => …)` |
 | `Effect.exit(e)` | `match (try exit(load())) { when Exit.Success(let v): v; when Exit.Failure(let cause): …; }` |
 | `Effect.sync`, `Effect.promise` | `try sync(() => count * 2)`, `try promise(() => load())` |
