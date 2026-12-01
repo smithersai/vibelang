@@ -404,26 +404,32 @@ func (e *nativeEmitter) inferExprTSType(file *ast.SourceFile, expr *ast.Node) st
 			return "double"
 		}
 	case ast.KindCallExpression:
-		if q := vibelangaot.QualifiedCallee(expr.Expression()); q == "performance.now" || q == "Number" && len(expr.Arguments()) == 1 {
-			return "double"
+		return e.inferCallTSType(file, expr)
+	}
+	return "number"
+}
+
+// inferCallTSType infers the TypeScript type of a call's result.
+func (e *nativeEmitter) inferCallTSType(file *ast.SourceFile, expr *ast.Node) string {
+	if q := vibelangaot.QualifiedCallee(expr.Expression()); q == "performance.now" || q == "Number" && len(expr.Arguments()) == 1 {
+		return "double"
+	}
+	name := vibelangaot.CalleeBaseName(expr.Expression())
+	if ef := e.prog.EffectFnByName[name]; ef != nil {
+		if ef.SuccessTy != "" {
+			return ef.SuccessTy
 		}
-		name := vibelangaot.CalleeBaseName(expr.Expression())
-		if ef := e.prog.EffectFnByName[name]; ef != nil {
-			if ef.SuccessTy != "" {
-				return ef.SuccessTy
-			}
-			return vibelangaot.InferReturnType(file, ef.Node)
+		return vibelangaot.InferReturnType(file, ef.Node)
+	}
+	if ast.IsPropertyAccessExpression(expr.Expression()) {
+		// `text.slice(n)` lowers to a pointer into text.
+		if expr.Expression().Name().Text() == "slice" && e.inferExprTSType(file, expr.Expression().Expression()) == "string" {
+			return "string"
 		}
-		if ast.IsPropertyAccessExpression(expr.Expression()) {
-			// `text.slice(n)` lowers to a pointer into text.
-			if expr.Expression().Name().Text() == "slice" && e.inferExprTSType(file, expr.Expression().Expression()) == "string" {
-				return "string"
-			}
-			recv := vibelangaot.SourceSlice(file, expr.Expression().Expression())
-			if svcName, ok := e.serviceVars[recv]; ok {
-				if sig := vibelangaot.FindMethodSig(e.prog.ServiceByName[svcName], expr.Expression().Name().Text()); sig != nil && sig.SuccessTy != "" {
-					return sig.SuccessTy
-				}
+		recv := vibelangaot.SourceSlice(file, expr.Expression().Expression())
+		if svcName, ok := e.serviceVars[recv]; ok {
+			if sig := vibelangaot.FindMethodSig(e.prog.ServiceByName[svcName], expr.Expression().Name().Text()); sig != nil && sig.SuccessTy != "" {
+				return sig.SuccessTy
 			}
 		}
 	}
