@@ -56,9 +56,10 @@ func unsupportedModule(spec string) bool {
 }
 
 // CheckSources reports imports in the program's .vibe files that AOT cannot
-// lower. Imports in .ts files stay: AOT bridges their Effect values.
+// lower, and declarations that shadow a lowered intrinsic. Imports in .ts
+// files stay: AOT bridges their Effect values.
 func CheckSources(prog *vibelangaot.Program) []Diagnostic {
-	var out []Diagnostic
+	out := CheckShadowedIntrinsics(prog)
 	for _, file := range prog.SourceFiles {
 		name := string(file.FileName())
 		if !strings.HasSuffix(name, ".vibe") {
