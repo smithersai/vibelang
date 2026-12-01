@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 )
@@ -52,4 +54,21 @@ func replaceFileAtomic(path string, data []byte, write func(*os.File, []byte) er
 		return err
 	}
 	return os.Rename(tmp.Name(), target)
+}
+
+// convertStdout receives converted source that is not written to a file.
+var convertStdout io.Writer = os.Stdout
+
+// printConverted writes converted source to convertStdout and returns the
+// exit status: 1 when the destination did not take every byte.
+func printConverted(out string) int {
+	n, err := io.WriteString(convertStdout, out)
+	if err == nil && n < len(out) {
+		err = io.ErrShortWrite
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "vibe convert: writing output:", err)
+		return 1
+	}
+	return 0
 }

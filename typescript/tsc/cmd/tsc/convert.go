@@ -133,8 +133,7 @@ func runConvertStdin(flags convertFlags, opts vibelangfmt.ConvertOptions) int {
 		}
 		return 0
 	}
-	os.Stdout.WriteString(out)
-	return 0
+	return printConverted(out)
 }
 
 func runConvertFiles(flags convertFlags, opts vibelangfmt.ConvertOptions) int {
@@ -175,7 +174,9 @@ func runConvertFiles(flags convertFlags, opts vibelangfmt.ConvertOptions) int {
 				return 1
 			}
 		default:
-			os.Stdout.WriteString(after)
+			if code := printConverted(after); code != 0 {
+				return code
+			}
 		}
 	}
 	if dirty > 0 {
