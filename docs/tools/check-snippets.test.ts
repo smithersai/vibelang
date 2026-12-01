@@ -189,6 +189,21 @@ test("a data declaration's name reaches later blocks, as an error declaration's 
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test("a schema data declaration's name, not the word data, reaches later blocks (VIP-74)", () => {
+  const root = mkdtempSync(join(tmpdir(), "snippet-schema-data-test-"))
+  try {
+    const blocks = extract([
+      "```vibe", "export schema data Delivery {", "  Waiting", "  Sent { tracking: string }", "}", "```",
+      "```vibe", "const waiting: Delivery = { _tag: 'Waiting' }", "```"
+    ].join("\n"))
+    const { filenames } = writeProject(join(root, "project"), blocks)
+    const first = readFileSync(join(root, "project", filenames.get(blocks[0].number)!), "utf8")
+    const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
+    expect(second).toContain(`import { Delivery } from "./${filenames.get(blocks[0].number)}"`)
+    expect(first).not.toMatch(/export \{[^}]*\bdata\b/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test("repeated captions stay independent and cannot overwrite a named file", () => {
   const blocks = extract("```vibe\n// main.vibe\nconst a = 1\n```\n```vibe\n// main.vibe\nconst a = 2\n```\n```vibe\n// block-1.vibe\nconst b = 3\n```")
   expect([...blockFilenames(blocks).values()]).toEqual(["block-1-2.vibe", "block-2.vibe", "block-1.vibe"])
