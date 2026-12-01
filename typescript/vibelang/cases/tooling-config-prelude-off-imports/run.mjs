@@ -6,9 +6,12 @@
 import assert from "node:assert/strict"
 import { project, baseOptions } from "../_tooling-witness.mjs"
 
-// The module exports the example's value; a driver prints it.
-const example = 'import { Effect } from "effect"\nexport const result = Effect.runSync(Effect.succeed(42)) // 42\n'
-const bare = "export const result = Effect.runSync(Effect.succeed(42))\n"
+// The module exports the example's value; a driver prints it. The runner
+// stands in a plain try/catch: Effect.runSync may throw, and a call known to
+// throw outside one is EK0401 in a .vibe module (VIP-4).
+const run42 = "(() => { try { return Effect.runSync(Effect.succeed(42)) } catch { return -1 } })()"
+const example = `import { Effect } from "effect"\nexport const result = ${run42} // 42\n`
+const bare = `export const result = ${run42}\n`
 const show = (run, file) => run(process.execPath, ["--input-type=module", "-e", `import(${JSON.stringify("./" + file)}).then(m => console.log(m.result))`]).stdout
 const off = { effectGlobals: false, effectModules: false }
 const printed = text => [...text.matchAll(/^(\S+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/gm)].map(m => [m[2], m[3], m[4], m[5]].join(" "))
@@ -36,7 +39,7 @@ assert.equal(ok.sout, "42\n")
 // Without the import: the same TypeScript diagnostics at the same places.
 const missing = build(bare, off)
 assert.notEqual(missing.v.status, 0)
-assert.deepEqual(printed(missing.v.text), ["1 23 TS2304 Cannot find name 'Effect'.", "1 38 TS2304 Cannot find name 'Effect'."], missing.v.text)
+assert.deepEqual(printed(missing.v.text), ["1 45 TS2304 Cannot find name 'Effect'.", "1 60 TS2304 Cannot find name 'Effect'."], missing.v.text)
 assert.deepEqual(printed(missing.v.text), printed(missing.s.text), missing.s.text)
 
 // With the defaults the import-free module runs; effectModules: false alone
