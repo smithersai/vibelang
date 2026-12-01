@@ -3,7 +3,8 @@ import { Database } from "bun:sqlite"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Cause, Effect, Exit, Layer, ManagedRuntime } from "effect"
+import { Cause, Deferred, Effect, Exit, Fiber, Layer, ManagedRuntime } from "effect"
+import { SqlClient } from "effect/sql"
 import { Memory } from "vibelang-runtime/experimental"
 import { layer as sqlite } from "./fixtures/bun-sqlite-client.ts"
 
@@ -145,3 +146,52 @@ test("memory over SQLite: a failing database fails with code store", async () =>
   expect(errorOf(opening).message).toContain("could not create the memory tables")
 })
 
+
+// VIP-66 `recall: "fts"` over a caller's own SqlClient: the caller may search
+// inside its own transactions, so the index's existence is the database's to
+// say, not this process's to remember.
+const ftsOver = (filename: string) => Memory.layerSql({ recall: Memory.fts }).pipe(Layer.provideMerge(sqlite(filename)))
+const vim = Memory.recall({ banks: ["user-ada"], query: "vim" })
+
+test("fts over layerSql: a first search inside a transaction that rolls back leaves full-text recall working", async () => {
+  const result = await Effect.runPromise(
+    Effect.gen(function*() {
+      const sql = yield* SqlClient.SqlClient
+      yield* Memory.remember({ bank: "user-ada", key: "editor", text: "uses vim" })
+      // The first search builds the index inside the caller's transaction, which then rolls back.
+      const inside = yield* Effect.flip(
+        sql.withTransaction(Effect.flatMap(vim, (rows) => Effect.fail(rows.map((row) => row.text))))
+      )
+      const tables = yield* sql<{ readonly name: string }>`SELECT name FROM sqlite_master WHERE name = 'memory_facts_fts'`
+      return { inside, gone: tables.length === 0, after: (yield* vim).map((row) => row.text), again: (yield* vim).map((row) => row.text) }
+    }).pipe(Effect.provide(ftsOver(database())))
+  )
+  expect(result.inside).toEqual(["uses vim"])
+  expect(result.gone).toBe(true)
+  expect(result.after).toEqual(["uses vim"])
+  expect(result.again).toEqual(["uses vim"])
+})
+
+test("fts over layerSql: a first search inside a transaction and one outside it, started while it holds the connection, both answer", async () => {
+  const result = await Effect.runPromise(
+    Effect.gen(function*() {
+      const sql = yield* SqlClient.SqlClient
+      yield* Memory.remember({ bank: "user-ada", key: "editor", text: "uses vim" })
+      const held = yield* Deferred.make<void>()
+      const go = yield* Deferred.make<void>()
+      const inside = yield* Effect.forkChild(sql.withTransaction(
+        Effect.andThen(Deferred.succeed(held, void 0), Effect.andThen(Deferred.await(go), vim))
+      ))
+      yield* Deferred.await(held)
+      // The search outside starts first and waits for the connection the transaction holds.
+      const outside = yield* Effect.forkChild(vim)
+      yield* Effect.sleep(100)
+      yield* Deferred.succeed(go, void 0)
+      const both = yield* Effect.all([Fiber.join(inside), Fiber.join(outside)]).pipe(
+        Effect.timeoutOrElse({ duration: 5000, orElse: () => Effect.succeed("deadlock" as const) })
+      )
+      return both === "deadlock" ? both : both.map((rows) => rows.map((row) => row.text))
+    }).pipe(Effect.provide(ftsOver(database())))
+  )
+  expect(result).toEqual([["uses vim"], ["uses vim"]])
+}, 30_000)
