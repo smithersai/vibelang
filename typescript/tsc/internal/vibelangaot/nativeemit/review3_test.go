@@ -42,7 +42,9 @@ func TestNativeReview3MatchesJavaScript(t *testing.T) {
   console.log(-z, ` + "`${-z}`" + `, z, -0, 1 / -0)`, "-0 0 0 -0 -Infinity\n"},
 		{"constant-index", "", `console.log(try pair())`, "17\n"},
 		{"index-in-main", "", `const xs = try.all [chunk(0, 1), chunk(1, 1)]
-  console.log(xs[0], xs[1])`, "1 2\n"},
+  let t = 0
+  for (let i = 0; i < 2; i++) { t = t * 10 + xs[i] }
+  console.log(xs[0], xs[1], t)`, "1 2 12\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,13 +59,14 @@ func TestNativeReview3MatchesJavaScript(t *testing.T) {
 // cannot hold exactly stops the program instead of printing a wrong one.
 func TestNativeReview3Stops(t *testing.T) {
 	for name, body := range map[string]string{
-		"double-argument":     "console.log(id(1.5))",
-		"product-past-2^53":   "const a = 94906267\n  console.log(a * a)",
-		"sum-past-2^53":       "const a = 9007199254740992\n  console.log(a + 1)",
-		"double-effect-arg":   "console.log(try bad(performance.now() * 0 + 0.5))",
-		"double-error-field":  "console.log(try badField())",
-		"negative-zero-int":   "const a = 0\n  console.log(-a)",
-		"zero-times-negative": "const a = 0\n  console.log(a * -3)",
+		"double-argument":         "console.log(id(1.5))",
+		"variable-index-past-end": "const xs = try.all [chunk(0, 1), chunk(1, 1)]\n  let i = 1\n  i++\n  console.log(xs[i])",
+		"product-past-2^53":       "const a = 94906267\n  console.log(a * a)",
+		"sum-past-2^53":           "const a = 9007199254740992\n  console.log(a + 1)",
+		"double-effect-arg":       "console.log(try bad(performance.now() * 0 + 0.5))",
+		"double-error-field":      "console.log(try badField())",
+		"negative-zero-int":       "const a = 0\n  console.log(-a)",
+		"zero-times-negative":     "const a = 0\n  console.log(a * -3)",
 	} {
 		t.Run(name, func(t *testing.T) {
 			src := review3Prelude + nativeMain(body)
@@ -80,7 +83,7 @@ func TestNativeReview3Stops(t *testing.T) {
 func TestNativeReview3Refuses(t *testing.T) {
 	for name, body := range map[string]string{
 		"index-past-end":     "console.log(try pair())\n}\neffect function two(): number {\n  const xs = try.all [chunk(0, 1), chunk(1, 1)]\n  return xs[2]",
-		"index-variable":     "console.log(try pair())\n}\neffect function two(i: number): number {\n  const xs = try.all [chunk(0, 1), chunk(1, 1)]\n  return xs[i]",
+		"index-fraction":     "console.log(try pair())\n}\neffect function two(): number {\n  const xs = try.all [chunk(0, 1), chunk(1, 1)]\n  return xs[0.5]",
 		"write-past-end":     "console.log(try pair())\n}\neffect function two(): number {\n  const xs = try.all [chunk(0, 1), chunk(1, 1)]\n  xs[2] = 1\n  return 0",
 		"nul-literal":        "const s = \"a\\0b\"\n  console.log(s.length)",
 		"nul-template":       "const n = 1\n  console.log(`a\\0${n}`)",

@@ -65,8 +65,10 @@ func hasNUL(s string) bool { return strings.IndexByte(s, 0) >= 0 }
 
 const refuseNUL = "the native preview cannot represent a string that holds a NUL character; compile this program with --target=bun"
 
-// emitIndexC lowers xs[k] on a try.all result: k must be an integer literal
-// inside the result, whose length is known, so no access leaves it.
+// emitIndexC lowers xs[k] on a try.all result, whose length is known. An
+// integer literal must lie inside the result; an integer index of any other
+// form is checked when it runs, and one outside the result, where
+// JavaScript reads undefined, stops the program with the runtime refusal.
 func (e *nativeEmitter) emitIndexC(file *ast.SourceFile, expr *ast.Node) string {
 	recv := ast.SkipParentheses(expr.Expression())
 	idx := ast.SkipParentheses(expr.AsElementAccessExpression().ArgumentExpression)
@@ -74,13 +76,19 @@ func (e *nativeEmitter) emitIndexC(file *ast.SourceFile, expr *ast.Node) string 
 	if recv.Kind == ast.KindIdentifier {
 		n, known = e.arrayLens[recv.Text()]
 	}
-	if known && idx.Kind == ast.KindNumericLiteral {
-		if c, isInt := numericLiteralC(idx.Text()); isInt {
-			var k int
-			if _, err := fmt.Sscan(c, &k); err == nil && k >= 0 && k < n {
-				return fmt.Sprintf("%s[%d]", recv.Text(), k)
-			}
+	const refuseIndex = "the native preview indexes only a try.all result, with an integer inside it"
+	switch {
+	case !known:
+		return e.refuse(file, expr, refuseIndex)
+	case idx.Kind == ast.KindNumericLiteral:
+		c, isInt := numericLiteralC(idx.Text())
+		var k int
+		if _, err := fmt.Sscan(c, &k); err != nil || !isInt || k < 0 || k >= n {
+			return e.refuse(file, expr, refuseIndex)
 		}
+		return fmt.Sprintf("%s[%d]", recv.Text(), k)
+	case e.inferExprTSType(file, idx) == "number":
+		return fmt.Sprintf("%s[vibe_index(%s, %d)]", recv.Text(), e.emitExpr(file, idx), n)
 	}
-	return e.refuse(file, expr, "the native preview indexes a try.all result only with an integer literal inside it")
+	return e.refuse(file, expr, refuseIndex)
 }

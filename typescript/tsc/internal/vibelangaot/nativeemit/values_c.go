@@ -69,6 +69,14 @@ static int32_t vibe_exact_i32(int64_t v) {
   return (int32_t)v;
 }
 
+static int64_t vibe_index(int64_t i, int64_t n) {
+  if (i < 0 || i >= n) {
+    char d[24];
+    vibe_refuse("the element at index ", vibe_i64_str(d, i));
+  }
+  return i;
+}
+
 static void vibe_arith_refuse(int64_t a, const char *op, int64_t b) {
   char d[80];
   snprintf(d, sizeof d, "%lld %s %lld", (long long)a, op, (long long)b);
