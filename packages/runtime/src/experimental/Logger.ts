@@ -32,10 +32,10 @@
 import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as Exit from "effect/Exit"
 import * as Layer from "effect/Layer"
 import * as EffectLogger from "effect/Logger"
 import * as References from "effect/References"
+import type * as Scope from "effect/Scope"
 import { WorkflowEngine } from "effect/workflow"
 import * as Durable from "./Durable.js"
 import * as redaction from "./internal/otlpRedaction.js"
@@ -122,25 +122,43 @@ export const record = (options: EffectLogger.Options<unknown>): Record => {
 }
 
 // Each run's journal writes, one after another in the order they were
-// made: the log records, and, under {@link journalStore}, the engine's own
-// writes too. `drain` waits for every write started so far.
+// made: the log records, and the engine's own writes behind them. A write
+// holds a place in its run's line until it ends.
 const appendQueue = (store: Durable.Store) => {
-  const tails = new Map<string, Promise<unknown>>()
-  // Runs `effect` after every write already queued for `run`.
-  const chain = <A, E>(run: string, effect: Effect.Effect<A, E>): Promise<Exit.Exit<A, E>> => {
-    const done = (tails.get(run) ?? Promise.resolve()).then(() => Effect.runPromiseExit(effect))
-    const tail = done.catch(() => undefined)
+  const append = store.append.bind(store)
+  const tails = new Map<string, Promise<void>>()
+  // Takes the next place in `run`'s line. `ready` resolves when every
+  // earlier write has ended; `done` gives the place up.
+  const reserve = (run: string) => {
+    const ready = tails.get(run) ?? Promise.resolve()
+    let done!: () => void
+    const mine = new Promise<void>((resolve) => {
+      done = resolve
+    })
+    const tail = ready.then(() => mine)
     tails.set(run, tail)
     void tail.then(() => {
       if (tails.get(run) === tail) tails.delete(run)
     })
-    return done
+    return { ready, done }
   }
-  // Telemetry never fails the run: a refused record is dropped.
-  const enqueue = (run: string, entry: Record) =>
-    void chain(run, Effect.ignoreCause(store.append(run, [{ eventType, payload: entry }], entry.at)))
+  // A log record has no fiber to wait in, so it is written from a fiber of
+  // its own. Telemetry never fails the run: a refused record is dropped.
+  const enqueue = (run: string, entry: Record) => {
+    const place = reserve(run)
+    const write = Effect.ignoreCause(append(run, [{ eventType, payload: entry }], entry.at))
+    void place.ready.then(() => Effect.runPromiseExit(write)).then(place.done, place.done)
+  }
+  // An engine write runs in the fiber that made it, once the writes before
+  // it have ended. Interrupted while it waits, it gives its place up and
+  // never runs. With nothing queued it runs at once.
   const ordered = <A, E>(run: string, effect: Effect.Effect<A, E>): Effect.Effect<A, E> =>
-    Effect.flatten(Effect.promise(() => chain(run, effect)))
+    Effect.uninterruptibleMask((restore) => {
+      if (!tails.has(run)) return restore(effect)
+      const place = reserve(run)
+      const ready = Effect.callback<void>((resume) => void place.ready.then(() => resume(Effect.void)))
+      return restore(Effect.andThen(ready, effect)).pipe(Effect.ensuring(Effect.sync(place.done)))
+    })
   const drainRun = (run: string) =>
     Effect.promise(async () => {
       while (tails.has(run)) await tails.get(run)
@@ -153,33 +171,94 @@ const appendQueue = (store: Durable.Store) => {
 type Queue = ReturnType<typeof appendQueue>
 
 const queueKey: unique symbol = Symbol.for("vibelang/experimental/Logger/queue")
-const queueOf = (store: Durable.Store): Queue | undefined => (store as { readonly [queueKey]?: Queue })[queueKey]
+interface Installed {
+  readonly queue: Queue
+  users: number
+  readonly restore: () => void
+}
+type Ordered = { -readonly [K in "append" | "commit" | "truncate"]: Durable.Store[K] } & { [queueKey]?: Queue | Installed }
+const isInstalled = (value: Queue | Installed): value is Installed => "users" in value
+const queueOf = (store: Durable.Store): Queue | undefined => {
+  const found = (store as Ordered)[queueKey]
+  return found === undefined ? undefined : isInstalled(found) ? found.queue : found
+}
+
+const orderedWrites = (store: Durable.Store, queue: Queue): Pick<Durable.Store, "append" | "commit" | "truncate"> => {
+  const append = store.append.bind(store)
+  const commit = store.commit.bind(store)
+  const truncate = store.truncate.bind(store)
+  return {
+    commit: (run, entry, at) => queue.ordered(run, commit(run, entry, at)),
+    append: (run, events, at) => queue.ordered(run, append(run, events, at)),
+    truncate: (run, seq, owner, at) => queue.ordered(run, truncate(run, seq, owner, at))
+  }
+}
 
 /**
  * `store`, with its run writes ordered after the log records {@link journal}
- * has queued for the same run. Build the engine over it
- * (`Durable.layerStore(Logger.journalStore(store))`) and a run's step
- * entries and its completion are written only after every record it logged
- * before them, so whoever reads a completed run's history finds its logs.
+ * has queued for the same run. {@link journal} orders the writes of the
+ * store its engine was built over by itself; use this for a store that
+ * cannot be changed in place (a frozen one), building the engine over the
+ * result: `Durable.layerStore(Logger.journalStore(store))`.
  *
  * @category layers
  * @since 0.0.15
  */
 export const journalStore = (store: Durable.Store): Durable.Store => {
   const queue = appendQueue(store)
-  return {
-    ...store,
-    [queueKey]: queue,
-    commit: (run, commit, at) => queue.ordered(run, store.commit(run, commit, at)),
-    append: (run, events, at) => queue.ordered(run, store.append(run, events, at)),
-    truncate: (run, seq, owner, at) => queue.ordered(run, store.truncate(run, seq, owner, at))
-  } as Durable.Store
+  return { ...store, [queueKey]: queue, ...orderedWrites(store, queue) } as Durable.Store
+}
+
+// Orders `store`'s own writes behind the records queued for the same run,
+// in place, so the engine already built over it waits for them. The store
+// gets its writes back when the last layer using it closes. A store that
+// refuses the change (a frozen one) keeps its writes: its records are then
+// only drained at close.
+const install = (store: Durable.Store): Effect.Effect<Queue, never, Scope.Scope> => {
+  const target = store as Ordered
+  const acquire = Effect.sync((): Queue => {
+    const found = target[queueKey]
+    if (found !== undefined && !isInstalled(found)) return found
+    if (found !== undefined) {
+      found.users++
+      return found.queue
+    }
+    const queue = appendQueue(store)
+    const { append, commit, truncate } = target
+    try {
+      Object.assign(target, orderedWrites(store, queue))
+      target[queueKey] = {
+        queue,
+        users: 1,
+        restore: () => {
+          Object.assign(target, { append, commit, truncate })
+          delete target[queueKey]
+        }
+      }
+    } catch {
+      try {
+        Object.assign(target, { append, commit, truncate })
+      } catch {
+        // Frozen: nothing was changed.
+      }
+    }
+    return queue
+  })
+  const release = (queue: Queue) =>
+    Effect.andThen(
+      queue.drain,
+      Effect.sync(() => {
+        const found = target[queueKey]
+        if (found !== undefined && isInstalled(found) && found.queue === queue && --found.users === 0) found.restore()
+      })
+    )
+  return Effect.acquireRelease(acquire, release)
 }
 
 /**
  * Waits until every log record `run` has logged so far is in its journal.
- * Without {@link journal} over a {@link journalStore} there is nothing to
- * wait for.
+ * A run's own steps and its completion already wait for them; this is for
+ * a reader that looks at a run still in flight.
  *
  * @category combinators
  * @since 0.0.15
@@ -206,13 +285,14 @@ const mirror = (enqueue: (run: string, entry: Record) => void) =>
  * journal, beside the program's own loggers. It reads the journal from the
  * `Experimental.Durable` engine around it.
  *
- * A run's records are appended in the order they were logged, and closing
- * the layer waits until every record logged under it has been appended.
- * Over a {@link journalStore} the engine's own writes wait for them too, so
- * each record sits between the steps it was logged between and before the
- * run's completion, whatever the store's speed. Over another store the
- * engine does not wait: a slow store can take a record after a later
- * step's entries, or after the run completes.
+ * A run's records are appended in the order they were logged. While the
+ * layer is open, the engine's writes for a run (each step's entries, the
+ * run's completion) wait for the records that run logged before them, on
+ * every store: a record sits between the steps it was logged between, and
+ * whoever reads a completed run's history finds its last record. An engine
+ * write runs in the fiber that made it, so one interrupted while it waits
+ * is never written. Closing the layer waits until every record logged
+ * under it has been appended.
  *
  * @category layers
  * @since 0.0.15
@@ -220,9 +300,7 @@ const mirror = (enqueue: (run: string, entry: Record) => void) =>
 export const journal: Layer.Layer<never, never, Durable.Durable> = Layer.unwrap(
   Effect.gen(function*() {
     const durable = yield* Durable.Durable
-    const store = durable.internals.store
-    const queue = queueOf(store) ?? appendQueue(store)
-    yield* Effect.addFinalizer(() => queue.drain)
+    const queue = yield* install(durable.internals.store)
     return EffectLogger.layer([mirror(queue.enqueue)], { mergeWithExisting: true })
   })
 )
