@@ -3789,26 +3789,40 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "CHOICE",
+                "type": "SEQ",
                 "members": [
                   {
-                    "type": "STRING",
-                    "value": "async"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "STRING",
+                            "value": "async"
+                          },
+                          {
+                            "type": "STRING",
+                            "value": "effect"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
                   },
                   {
                     "type": "STRING",
-                    "value": "effect"
+                    "value": "function"
                   }
                 ]
               },
               {
-                "type": "BLANK"
+                "type": "STRING",
+                "value": "ef"
               }
             ]
-          },
-          {
-            "type": "STRING",
-            "value": "function"
           },
           {
             "type": "FIELD",
@@ -3921,26 +3935,40 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "CHOICE",
+                "type": "SEQ",
                 "members": [
                   {
-                    "type": "STRING",
-                    "value": "async"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "STRING",
+                            "value": "async"
+                          },
+                          {
+                            "type": "STRING",
+                            "value": "effect"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
                   },
                   {
                     "type": "STRING",
-                    "value": "effect"
+                    "value": "function"
                   }
                 ]
               },
               {
-                "type": "BLANK"
+                "type": "STRING",
+                "value": "ef"
               }
             ]
-          },
-          {
-            "type": "STRING",
-            "value": "function"
           },
           {
             "type": "STRING",
@@ -7706,6 +7734,10 @@
                   {
                     "type": "STRING",
                     "value": "effect"
+                  },
+                  {
+                    "type": "STRING",
+                    "value": "ef"
                   }
                 ]
               },
@@ -8015,6 +8047,10 @@
               ]
             }
           ]
+        },
+        {
+          "type": "STRING",
+          "value": "ef"
         },
         {
           "type": "STRING",
@@ -8685,26 +8721,40 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "CHOICE",
+              "type": "SEQ",
               "members": [
                 {
-                  "type": "STRING",
-                  "value": "async"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "STRING",
+                          "value": "async"
+                        },
+                        {
+                          "type": "STRING",
+                          "value": "effect"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
                 },
                 {
                   "type": "STRING",
-                  "value": "effect"
+                  "value": "function"
                 }
               ]
             },
             {
-              "type": "BLANK"
+              "type": "STRING",
+              "value": "ef"
             }
           ]
-        },
-        {
-          "type": "STRING",
-          "value": "function"
         },
         {
           "type": "FIELD",
@@ -18511,6 +18561,44 @@
     [
       "export_statement",
       "_statement__lhs_expression"
+    ],
+    [
+      "generator_function_declaration",
+      "primary_expression"
+    ],
+    [
+      "generator_function_declaration",
+      "_statement_primary_expression"
+    ],
+    [
+      "generator_function_declaration",
+      "primary_expression",
+      "_statement_primary_expression"
+    ],
+    [
+      "generator_function_declaration",
+      "method_definition",
+      "primary_expression"
+    ],
+    [
+      "generator_function_declaration",
+      "method_definition",
+      "_statement_primary_expression"
+    ],
+    [
+      "generator_function_declaration",
+      "method_definition",
+      "primary_expression",
+      "_statement_primary_expression"
+    ],
+    [
+      "function_declaration",
+      "_property_name",
+      "function_signature"
+    ],
+    [
+      "generator_function_declaration",
+      "_property_name"
     ]
   ],
   "precedences": [

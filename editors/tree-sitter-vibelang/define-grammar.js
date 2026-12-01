@@ -671,6 +671,7 @@ module.exports = function defineVibeLang(base, name) {
       // Words of VibeLang that stay names where no form starts.
       _reserved_identifier: ($, previous) => choice(
         previous,
+        'ef', // the machine form of effect function (VIP-82)
         'error',
         'service',
         'control',
@@ -734,6 +735,19 @@ module.exports = function defineVibeLang(base, name) {
     .map(([name, rule]) => [name, effectModifiers(propertyNames(
       base === 'tsx' && name.includes('jsx') ? jsxMemberNames(rule) : rule,
     ))]));
+
+  // The machine form (VIP-82): ef name(…) and ef* name(…) spell effect function
+  // and effect function*, and ef before a method's name spells effect. ef
+  // stays a name elsewhere (_reserved_identifier).
+  const sequence = rule => rule.type === 'SEQ' ? rule : sequence(rule.content);
+  for (const name of ['function_declaration', 'generator_function_declaration', 'function_signature']) {
+    const members = sequence(rules[name]).members;
+    members.splice(0, 2, choice(seq(members[0], members[1]), 'ef'));
+  }
+  for (const member of sequence(rules.method_definition).members) {
+    const words = member.type === 'CHOICE' && member.members[0].type === 'CHOICE' ? member.members[0].members : [];
+    if (words.some(word => word.value === 'effect')) words.push({type: 'STRING', value: 'ef'});
+  }
 
   const forbidden = new Set(['object', 'function_expression', 'generator_function', 'class']);
   const restricted = new Set(forbidden);
@@ -804,7 +818,8 @@ module.exports = function defineVibeLang(base, name) {
   return grammar(VibeLang, {
     name,
     inline: ($, previous) => previous.concat(variants.filter(name => VibeLang.grammar.inline.includes(name)).map(name => $['_statement_' + name])),
-    conflicts: ($, previous) => previous.concat([[$.export_statement, $._statement__lhs_expression]]).flatMap(list => {
+    // ef * f(x) multiplies, and ef* f(x) { … } declares a producer (VIP-82).
+    conflicts: ($, previous) => previous.concat([[$.export_statement, $._statement__lhs_expression], [$.generator_function_declaration, $.primary_expression], [$.generator_function_declaration, $.method_definition, $.primary_expression], [$.function_declaration, $._property_name, $.function_signature], [$.generator_function_declaration, $._property_name]]).flatMap(list => {
       let combinations = [[]];
       for (const rule of list) {
         const variant = $['_statement_' + rule.name];

@@ -409,7 +409,8 @@ export function f(using: number) { return using + 1 }
       parameters: (formal_parameters
         (required_parameter
           pattern: (identifier)
-          type: (type_annotation (predefined_type))))
+          type: (type_annotation
+            (predefined_type))))
       body: (statement_block
         (return_statement
           (binary_expression
