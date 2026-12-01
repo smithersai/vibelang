@@ -226,3 +226,12 @@ func (tx *lowering) deferFinalizerEffect(node *ast.Node, info *parser.DeferInfo,
 	tx.lexicalReceiver(generator)
 	return tx.wrapGenerator("gen", node, generator)
 }
+
+// visitMaskOrDeferBlock lowers an interruption mask block (primitives.go) or
+// a VIP-79 defer block; visitNode dispatches both from one case.
+func (tx *lowering) visitMaskOrDeferBlock(node *ast.Node) *ast.Node {
+	if word := maskWord(node); word != "" {
+		return tx.visitMaskBlock(node, word)
+	}
+	return tx.visitDeferBlock(node)
+}

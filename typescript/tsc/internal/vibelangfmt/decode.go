@@ -156,25 +156,8 @@ func (d *decoder) ordered() error {
 		}
 		d.replace(start, end, comma)
 	}
-	// The TypeScript formatter needs function, but the source shorthand must
-	// retain its EK0101 diagnostic. Only --fix inserts function permanently.
-	// VIP-82 machine declarations (`ef` / `ef*`) also drop their virtual function.
 	for i, pos := range t.functions {
-		switch d.enc.functions[i] {
-		case "shorthand", "ef":
-			end := pos + len("function")
-			if end < len(d.text) && d.text[end] == ' ' {
-				end++
-			}
-			d.replace(pos, end, "")
-		case "ef*":
-			start := pos
-			if start > 0 && d.text[start-1] == ' ' {
-				start--
-			}
-			end := pos + len("function")
-			d.replace(start, end, "")
-		}
+		d.dropVirtualFunction(d.enc.functions[i], pos) // machine_forms.go
 	}
 	for i, pos := range t.asyncs {
 		if word := d.enc.asyncs[i]; word != "" {

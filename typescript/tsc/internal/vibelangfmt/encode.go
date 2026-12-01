@@ -607,16 +607,7 @@ func (e *encoder) form(form parser.VibeSyntax) error {
 		e.replace(form.Close.Pos(), form.Close.End(), "})")
 	case parser.VibeSyntaxEffect:
 		if form.Open.End() == 0 {
-			// effect/ef before a function or method: async, which TypeScript allows
-			// in each of effect's positions, matched by order. For VIP-82 `ef`/`ef*`
-			// declarations, insert a virtual `function` keyword that decode removes.
-			word := e.text(form.Word)
-			if form.Name == "ef" || form.Name == "ef*" {
-				e.add(edit{pos: form.Word.Pos(), end: form.Word.End(), text: "async ", token: "async", stands: word})
-				e.add(edit{pos: form.Word.End(), end: form.Word.End(), text: "function", token: "function", stands: form.Name})
-				break
-			}
-			e.add(edit{pos: form.Word.Pos(), end: form.Word.End(), text: "async", token: "async", stands: word})
+			e.effectHead(form) // machine_forms.go
 			break
 		}
 		e.expressionBlock(form, block)

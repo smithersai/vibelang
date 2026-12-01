@@ -44,12 +44,26 @@ func TestConvertRefusesOutputThatViolatesTargetMode(t *testing.T) {
 	if err := checkTargetSpelling("a.vibe", "const g = effect () => 1\nconst h = effect { 1 }\n", ModeMachine); err != nil {
 		t.Fatalf("effect arrows and blocks are legal in machine mode: %v", err)
 	}
-	// A line comment cannot be bridged on one line; Convert must either produce
-	// valid machine source or fail, never return the human spelling.
-	out, err := Convert("a.vibe", "effect // why\nfunction f() { return 1 }\n", ConvertOptions{To: ModeMachine})
-	if err == nil {
+}
+
+// A line break after `effect` ends the statement: `effect` is then an
+// identifier expression and the function below it is an ordinary function, so
+// there is no effect declaration to respell. Convert must succeed, keep the
+// text, and produce source the machine mode accepts.
+func TestConvertEffectIdentifierBeforeLineBreakIsNotADeclaration(t *testing.T) {
+	for _, source := range []string{
+		"effect // why\nfunction f() { return 1 }\n",
+		"effect /* a\n b */ function* g() { return 1 }\n",
+	} {
+		out, err := Convert("a.vibe", source, ConvertOptions{To: ModeMachine})
+		if err != nil {
+			t.Fatalf("%q: %v", source, err)
+		}
 		if cerr := checkTargetSpelling("a.vibe", out, ModeMachine); cerr != nil {
-			t.Fatalf("Convert succeeded with forbidden output %q: %v", out, cerr)
+			t.Fatalf("%q: forbidden output %q: %v", source, out, cerr)
+		}
+		if !strings.HasPrefix(out, "effect /") || strings.Contains(out, "ef ") {
+			t.Fatalf("%q: an identifier statement was respelled: %q", source, out)
 		}
 	}
 }
