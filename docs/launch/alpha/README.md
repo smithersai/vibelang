@@ -1,6 +1,6 @@
-# Alpha launch drafts
+# Alpha launch copy
 
-Drafts for the Vibe alpha launch. Each one is a starting point for the owner to rewrite before it is published. Nothing in this directory is published by the site build.
+The copy for the Vibe alpha launch. Each file is published as written, by hand: the site build does not read this directory. `docs/tools/launch-claims.test.ts` runs the programs behind the claims and holds the wording to them.
 
 | File | What it is |
 | --- | --- |
@@ -12,7 +12,7 @@ Drafts for the Vibe alpha launch. Each one is a starting point for the owner to 
 
 ## Where the numbers come from
 
-Every number in these drafts was read from the repository. Recount before publishing.
+Every number in these files was read from the repository with the command beside it.
 
 | Number | Source |
 | --- | --- |
@@ -23,12 +23,13 @@ Every number in these drafts was read from the repository. Recount before publis
 | 974 guide code samples on 139 pages: 886 compile, 88 are fragments, 0 fail | The `Totals` line of `bun docs/tools/check-snippets.ts --root docs/user`, run 2026-12-01. A fragment names something the page doesn't define, so the checker doesn't count it as compiled. |
 | Skill: 4,713 tokens | [Token counts](../../user/src/vibelang-features/117-token-counts.md), written by `bun docs/tools/token-counts.ts --write` |
 | 6.7% fewer tokens across 47 cheat-sheet pairs, longer in 20 | The same page |
-| 6,183, 4,688 and 4,019 tokens across 30 reference tasks | `docs/user/benchmarks/agent-syntax/results.json`, measured 2026-11-28. The file arrives with the machine syntax work (VIP-82). Drop these numbers if that work is not in the release. |
+| 6,183, 4,688 and 4,019 tokens across 30 reference tasks | `docs/user/benchmarks/agent-syntax/results.json`, measured 2026-11-28, read with `jj file show -r alpha/syntax-ui@origin docs/user/benchmarks/agent-syntax/results.json`. The file is on the machine syntax branches (VIP-82), not on this one. Only the one-pager quotes it. |
 
 The counts are sizes, not results: they say how many cases and targets exist, not that a given run passed. Link the trust page for results.
 
-## Before publishing
+## When publishing
 
-- The code samples start with `// experimental: builtins`. The snippet checker reads that line to turn on the opt-in. Remove the line when you paste a sample, and say that `task` and `workflow` need `"vibe": { "experimental": ["builtins"] }`.
-- Replace `VERSION` with the tagged release.
-- Check that `https://vibelang.sh/trust` is live. The home page links `/trust`, so the site build fails its dead-link check until the trust page is in the tree.
+- The code samples start with `// experimental: builtins`. The snippet checker reads that line to turn on the opt-in. It is a comment, so a pasted sample compiles with or without it, once `tsconfig.json` has `"vibe": { "experimental": ["builtins"] }`.
+- Four files link `https://vibelang.sh/trust`. The trust page comes from the `trust-page` branch: publish after the deployed site serves it. The home page links `/trust` too, so the site build fails its dead-link check until that page is in the tree.
+- Crash recovery is claimed for `Experimental.Durable.layerSql` on a SQLite file. `packages/runtime/tests/experimental-durable-sql.test.ts` kills a process mid-run and resumes it there.
+- Durable runs execute on Vibe's journaled engine, `Experimental.Durable`. No file says otherwise.

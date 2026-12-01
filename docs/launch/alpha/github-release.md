@@ -1,8 +1,6 @@
 # GitHub release body
 
-> Draft. Replace `VERSION` with the tagged release, and fill the "Changed since" section from the [release notes](../../user/src/setup/release-notes.md) for that version. Rewrite before publishing.
-
-## Vibe VERSION: TypeScript for agents
+## Vibe alpha: TypeScript for agents
 
 Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency. It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working.
 
@@ -29,7 +27,7 @@ To add Vibe to an existing project, see [Installation](https://vibelang.sh/getti
 
 **Experimental: needs `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json`.** Any release may change or remove these.
 
-- **Durable workflows.** `task` and `workflow` declarations, with durable timers, typed signals and human answers ([guide](https://vibelang.sh/vibelang-features/119-tasks-and-workflows))
+- **Durable workflows.** `task` and `workflow` declarations, with durable timers, typed signals and human answers. Runs execute on Vibe's journaled engine, `Experimental.Durable` ([guide](https://vibelang.sh/vibelang-features/119-tasks-and-workflows))
 - **Capabilities.** A task declares its `tier` and `capabilities`, and the runtime enforces them as a ceiling
 - **Secrets.** `Experimental.Secrets` gives a step a placeholder and puts the value only in an HTTPS request to the secret's bound host
 - **Evals.** `vibe eval` runs `*.eval.vibe` files against a committed baseline ([guide](https://vibelang.sh/vibelang-features/118-experimental-platform-apis#evals-and-scorers))
@@ -61,9 +59,9 @@ export workflow Release {
 
 The package ships an agent skill of 4,713 tokens. Run `npx vibelang agents init` to install it with language-server hooks.
 
-### Changed since PREVIOUS_VERSION
+### Changes
 
-Replace this section with the breaking changes first, then the additions and fixes, from the release notes.
+The [release notes](https://vibelang.sh/setup/release-notes) list each version's breaking changes, additions and fixes.
 
 ### Requirements
 

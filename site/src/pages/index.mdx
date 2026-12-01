@@ -80,7 +80,7 @@ Vibe (published on npm as `vibelang`) is a language for TypeScript developers wh
 
 ### Durable workflows
 
-A `task` is one journaled step, and a `workflow` is a deterministic plan over tasks. This workflow waits up to six hours for a person's answer, then deploys:
+A `task` is one journaled step, and a `workflow` is a deterministic plan over tasks. This workflow waits up to six hours for approval and deploys only if approved:
 
 ```vibe
 task Deploy {
@@ -118,7 +118,7 @@ effect function main() {
 await runPromise(main())
 ```
 
-The program prints `build-42: deployed`. `Experimental.Durable.memory` keeps runs in the process that started them: when it stops, its runs are gone, and no other process can answer them. `Experimental.Durable.layerSql` keeps runs in a database: there, a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run also parks on a durable timer or a typed signal. [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) covers both declarations, and they are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json`.
+The program prints `build-42: deployed`. `Experimental.Durable.memory` keeps runs in the process that started them: when it stops, its runs are gone, and no other process can answer them. `Experimental.Durable.layerSql` keeps runs in a SQL database, and the kill-and-resume tests run it on a SQLite file: there, a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run also parks on a durable timer or a typed signal. [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) covers both declarations, and they are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json`.
 
 ### Typed errors and structured concurrency
 
