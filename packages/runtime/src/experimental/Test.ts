@@ -473,6 +473,16 @@ const recordedRequest = (options: LanguageModel.ProviderOptions): RecordedCall["
     toolChoice: options.toolChoice
   }) as RecordedCall["request"]
 
+// A failure the permission kernel caused: the provider never saw the call,
+// so it is not recorded (VIP-71 rule 3). The refusal sits somewhere in the
+// error's chain of causes, as a guard's PlatformError wraps it.
+const refusedByKernel = (error: unknown, depth = 0): boolean => {
+  if (depth > 16 || typeof error !== "object" || error === null) return false
+  const link = error as { readonly _tag?: unknown; readonly reason?: unknown; readonly cause?: unknown }
+  if (link._tag === "PermissionDenied" || link._tag === "PermissionRequired") return true
+  return refusedByKernel(link.reason, depth + 1) || (link.cause !== link.reason && refusedByKernel(link.cause, depth + 1))
+}
+
 const encodeFailure = (error: AiError.AiError): unknown => plain(Schema.encodeSync(AiError.AiError)(error))
 
 /**
@@ -500,6 +510,7 @@ export interface RecordOptions<E, R> {
  *   answered with is written as `failure`.
  * - Never an interrupted call or a defect: a truncated stream would replay
  *   as an aborted turn.
+ * - Never a call the permission kernel refused: the provider never saw it.
  * - Never a call that holds a credential: the call dies with
  *   {@link CredentialInRecording} and nothing is written.
  *
@@ -574,7 +585,9 @@ export const record = <E, R>(
             } as never)
             : model.generateText(generate as never)
           const answered = yield* (response as Effect.Effect<LanguageModel.GenerateTextResponse<Record<string, Tool.Any>>, AiError.AiError>).pipe(
-            Effect.tapError((error) => save({ request: recordedRequest(request), failure: encodeFailure(error) }))
+            Effect.tapError((error) =>
+              refusedByKernel(error) ? Effect.void : save({ request: recordedRequest(request), failure: encodeFailure(error) })
+            )
           )
           const encode = Schema.encodeSync(Response.Part(toolkit) as unknown as Schema.Codec<unknown, Response.PartEncoded>)
           const parts = answered.content.map((part) => plain(encode(part)) as Response.PartEncoded)
@@ -602,7 +615,9 @@ export const record = <E, R>(
               if (Exit.isSuccess(exit)) return save(stored)
               if (Cause.hasInterrupts(exit.cause) || Cause.hasDies(exit.cause)) return Effect.void
               const error = Cause.findErrorOption(exit.cause)
-              return error._tag === "Some" ? save({ ...stored, failure: encodeFailure(error.value) }) : Effect.void
+              return error._tag === "Some" && !refusedByKernel(error.value)
+                ? save({ ...stored, failure: encodeFailure(error.value) })
+                : Effect.void
             })
           )
         }))
@@ -1212,8 +1227,8 @@ const decisionRequest = (options: DecisionModel.ProviderOptions): RecordedDecisi
  * validated against the caller's definition as a replay would be.
  *
  * It writes a finished call and a typed `AiError` the provider answered
- * with, never an interrupted call, a defect, or a call that holds a
- * credential ({@link CredentialInRecording}). The live layer is built at the
+ * with, never an interrupted call, a defect, a call the permission kernel
+ * refused, or a call that holds a credential ({@link CredentialInRecording}). The live layer is built at the
  * first miss, so a complete recording runs without a key.
  *
  * @category layers
@@ -1248,7 +1263,9 @@ export const recordDecisions = <E, R>(
           const model = yield* live
           const definition = Decision.make({ input: Schema.Json, decisions: request.decisions as never })
           const settled = yield* model.decideSettled(definition, { input: request.state }).pipe(
-            Effect.tapError((error) => save({ request: decisionRequest(request), failure: encodeFailure(error) }))
+            Effect.tapError((error) =>
+              refusedByKernel(error) ? Effect.void : save({ request: decisionRequest(request), failure: encodeFailure(error) })
+            )
           )
           const response: DecisionModel.ProviderResponse = {
             answers: providerAnswers(request.decisions, settled.outcomes as never),
