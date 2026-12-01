@@ -1,0 +1,1 @@
+`npm create vibelang` on Node 22 failed again with "Cannot read properties of null (reading 'edgesOut')" once Vitest 5.1.0's dependencies moved on npm. Both starters and the install commands in these docs now pin Vitest 5.1.2, which npm 10 resolves.
