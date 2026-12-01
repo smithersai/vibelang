@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "vibelang -p .",
-    "start": "node dist/entry.js"
+    "start": "node dist/entry.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "effect": "4.1.6",
@@ -12,7 +13,10 @@
     "vibelang-runtime": "0.0.15"
   },
   "devDependencies": {
-    "vibelang": "0.0.15"
+    "@effect/vitest": "4.1.6",
+    "vitest": "5.0.5",
+    "vibelang": "0.0.15",
+    "vibelang-vite": "0.0.15"
   },
   "overrides": {
     "@effect/platform-node-shared": "4.1.6"
