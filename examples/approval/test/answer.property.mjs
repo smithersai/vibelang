@@ -6,9 +6,11 @@
 // refused, prints nothing and leaves every release on the question it had.
 //
 // fast-check generates sequences of command lines around those shapes and a
-// model of the releases says what each must do. The compiled `command` runs
-// in this process against one SQLite file per sequence, each call with its
-// own engine as a new process would have. Run `bun run build` first.
+// model of the releases says what each must do. The compiled `main`, the
+// program `dist/entry.js` runs, runs in this process with each line as its
+// arguments against one SQLite file per sequence, each call with its own
+// engine as a new process would have. An empty line is the in-memory demo,
+// not a step, so every generated line has a word. Run `bun run build` first.
 import assert from "node:assert/strict"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -19,8 +21,9 @@ import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Layer from "effect/Layer"
+import * as Stdio from "effect/Stdio"
 import fc from "fast-check"
-import { command } from "../dist/main.js"
+import { main } from "../dist/main.js"
 
 const seed = 20261201
 const numRuns = 200
@@ -41,8 +44,12 @@ const run = async (directory, args) => {
     },
     error: (...words) => { errors.push(words.join(" ")) }
   }
-  const services = Layer.mergeAll(NodeServices.layer, ConfigProvider.layer(ConfigProvider.fromEnvRecord({ APPROVAL_DIR: directory })))
-  const program = Effect.match(command(args), {
+  const services = Layer.mergeAll(
+    NodeServices.layer,
+    ConfigProvider.layer(ConfigProvider.fromEnvRecord({ APPROVAL_DIR: directory })),
+    Stdio.layerTest({ args: Effect.succeed(args) })
+  )
+  const program = Effect.match(main(), {
     onFailure: (error) => ({ refused: error?._tag === "Refused" ? error.message : assert.fail(`unexpected failure: ${String(error)}`) }),
     onSuccess: () => ({})
   })
@@ -105,7 +112,7 @@ const line = fc.oneof(
   { weight: 2, arbitrary: fc.tuple(valid, fc.nat(4), word).map(([args, at, extra]) => args.toSpliced(at % (args.length + 1), 0, extra)) },
   // A command that is nearly right, and anything at all.
   { weight: 1, arbitrary: fc.tuple(fc.constantFrom("Answer", "answr", "ANSWER", "approve", "Park", "prak", ""), valid).map(([name, args]) => [name, ...args.slice(1)]) },
-  { weight: 1, arbitrary: fc.array(word, { maxLength: 5 }) }
+  { weight: 1, arbitrary: fc.array(word, { minLength: 1, maxLength: 5 }) }
 )
 
 // Where every release is now, read as a restart reads it. A version no line
@@ -118,7 +125,7 @@ const audit = async (directory, releases, mentioned) => {
   for (const version of mentioned) {
     if (releases.has(version)) continue
     const absent = await run(directory, ["answer", version, "staging", "no"])
-    assert.match(absent.refused ?? "", /^no release .* is waiting/, `a refused line started release ${JSON.stringify(version)}`)
+    assert.equal(absent.refused, `no release ${version}; park it first`, `a refused line started release ${JSON.stringify(version)}`)
   }
 }
 
@@ -138,6 +145,7 @@ const sequence = async (lines) => {
       }
       assert.notEqual(result.refused, undefined, `${said} must be refused, but printed ${JSON.stringify(result.out)}`)
       assert.deepEqual(result.out, [], `${said} is refused and must print nothing`)
+      assert.deepEqual(result.errors, [result.refused], `${said} is refused and must print its reason alone on standard error`)
       assert.deepEqual(releases, before)
       await audit(directory, releases, args.slice(1, 2))
     }
