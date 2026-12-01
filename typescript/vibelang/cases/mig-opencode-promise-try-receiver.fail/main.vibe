@@ -1,0 +1,11 @@
+// expect: EK0401 EK0401
+// Chapter 003, plain code never throws: only a call on the global Promise
+// value whose try signature returns a Promise admits throws in its callback.
+// fake has the native signature (hostile.d.ts) but not the native value, and
+// the hostile try merged into PromiseConstructor returns void.
+export function structural(value: object) {
+  return fake.try(() => JSON.stringify(value))
+}
+export function hostile(text: string) {
+  Promise.try(() => { JSON.parse(text) }, () => {}, "hostile")
+}
