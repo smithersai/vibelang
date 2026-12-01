@@ -14,6 +14,8 @@ Run every command from the example's own directory after `bun install`.
 | [file-tree](file-tree/) | A recursive function with a written contract, platform services, a producer, and concurrent reads. | `bun run build`, `bun run start`, `bun run test` |
 | [resilience](resilience/) | Retry schedules, deadlines, races, block-owned fibers, and virtual-time tests. | `bun run build`, `bun run start`, `bun run test` |
 | [approval](approval/) | A durable release workflow that parks on `Experimental.Human.confirm` waits and resumes on `Experimental.Human.answer`, in memory or over SQLite; its test kills the parked process and answers from new ones. | `bun run build`, `bun run start`, `bun run test` (after `build`) |
+| [agent-workflow](agent-workflow/) | A durable workflow with three tasks, a retry, a durable timer and a signal wait, over SQLite; its test kills the process and resumes the run. | `bun run build`, `bun run start`, `bun run test` (after `build`) |
+| [agent-loop](agent-loop/) | An agent that reviews a file: `Experimental.Agent.run` with read-only tools and memory, tested against a scripted in-process model. | `bun run build`, `bun run start`, `bun run test` |
 | [pipeline](pipeline/) | A callback stream flowing through Stream operators and a `for try` consumer. | `bun run build`, `bun run start`, `bun run test` |
 | [react-vite](react-vite/) | A React component that runs a VibeLang service lookup through a `ManagedRuntime` and renders its recovered error. | `bun run dev`, `bun run test` |
 | [vue-vite](vue-vite/) | A Vue single-file component over a VibeLang layer whose setup holds the todo list. | `bun run dev`, `bun run test` |
@@ -27,7 +29,7 @@ Run every command from the example's own directory after `bun install`.
 Each Node application starts in `src/entry.vibe`, which calls `NodeRuntime.runMain` with its platform services. The exported functions in `src/main.vibe` stay unrun when imported by tests.
 The Node examples' Vitest suites compile their `.vibe` sources through `vibelang-vite`, with source maps for assertion stacks.
 In a frontend example, `bun run test` type-checks with `vibelang`, runs Vitest and makes the production build.
-Run file-tree from its own directory so its bundled fixtures resolve.
+Run file-tree and agent-loop from their own directories so their bundled fixtures resolve.
 
 Each example pins `vibelang`, `vibelang-runtime` and `vibelang-vite` at the version in `packages/compiler/package.json`, the release it ships with; no compiler source build or Go installation is needed once that version is on npm. Before then, check the examples against this checkout with the packed check below, which fails any example pinning another version.
 The seven-day minimum release age exempts the exact dependencies those packages require, including the bundler source-map helpers `magic-string` and `@jridgewell/remapping`. Other dependencies retain the minimum age.
