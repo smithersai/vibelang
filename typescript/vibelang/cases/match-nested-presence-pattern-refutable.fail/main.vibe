@@ -1,4 +1,4 @@
-// expect: EK4701 EK4701 EK4701 EK4701 EK4701
+// expect: EK4701 EK4701 EK4701 EK4701 EK4701 EK4701 EK4701
 // #689, the controls: a nested object pattern that can fail leaves its
 // member uncovered, so each match here misses the case A (EK4701).
 type T = { readonly _tag: "A"; readonly inner: { readonly x: "on" | "off" } } | { readonly _tag: "B" }
@@ -28,5 +28,17 @@ export const nullable = (t: Nullable) => match (t) {
 type Primitive = { readonly _tag: "A"; readonly inner: string } | { readonly _tag: "B" }
 export const primitive = (t: Primitive) => match (t) {
   when { _tag: "A", inner: { length } }: 1;
+  when { _tag: "B" }: 2;
+}
+// A string is a well-typed { length: number }: f({ _tag: "A", inner: "abc" }) compiles.
+type Lengthy = { readonly _tag: "A"; readonly inner: { readonly length: number } } | { readonly _tag: "B" }
+export const lengthy = (t: Lengthy) => match (t) {
+  when { _tag: "A", inner: { length } }: 1;
+  when { _tag: "B" }: 2;
+}
+// Every primitive is a well-typed {}.
+type Anything = { readonly _tag: "A"; readonly inner: {} } | { readonly _tag: "B" }
+export const anything = (t: Anything) => match (t) {
+  when { _tag: "A", inner: {} }: 1;
   when { _tag: "B" }: 2;
 }
