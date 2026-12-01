@@ -217,6 +217,7 @@
 
 ; VIP-1, VIP-2, VIP-5, VIP-18: modern forms, also inside JSX containers.
 "effect" @keyword.coroutine
+"ef" @keyword.coroutine
 
 (try_expression
   "try" @keyword.exception)
