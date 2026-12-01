@@ -241,6 +241,7 @@ vip43-proof-dir/main.vibe
 vip43-proof-import-elision/main.vibe
 vip43-proof-statement-types.fail/main.vibe
 vip43-prove-command/main.vibe
+vip43-source-locations/main.vibe
 vip43-spec-function-erases/main.vibe
 vip43-theorem-erases/main.vibe
 vip43-theorem-prove/clamp.vibe
