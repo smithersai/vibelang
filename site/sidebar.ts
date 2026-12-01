@@ -878,7 +878,7 @@ export const sidebar = [
         "link": "/business"
       },
       {
-        "text": "Why we trust VibeLang works",
+        "text": "Why we trust Vibe works",
         "link": "/trust"
       }
     ],

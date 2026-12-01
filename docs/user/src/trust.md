@@ -18,7 +18,7 @@ The following table summarizes each kind of evidence. "Result" is the outcome of
 | [Formal models](#formal-models) | 10 models: 6 of proposals VIP-76 to VIP-81, 4 of the ahead-of-time compiler | One property of a model, proved by a solver or a proof checker | All checked: Z3 answers `unsat` to all 44 queries, Lean accepts the 6 files, and the 4 compiler theorems pass Z3 and Dafny |
 | [Comparisons with stock TypeScript and Effect](#comparisons-with-stock-typescript-and-effect) | 429 declaration twins, 198 cases with a stock runner | The same program written both ways gives the same types and the same result | @@CMP_SUMMARY@@ |
 | [Package tests](#package-tests) | 662 test files in 8 packages | One behavior of an npm package | @@PKG_SUMMARY@@ |
-| [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Quoted: the newest GitHub Actions run on `main`, on November 30, 2026, succeeded on all 3 |
+| [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Quoted: the newest GitHub Actions run on `main`, on December 1, 2026, succeeded on all 3 |
 | [Example projects](#example-projects) | 17 projects | Each project passes the checks that the example script lists for it | 17 of 17 pass their listed checks. 15 run a Vitest suite, 7 also make a production build, and 8 compare program output with a fixture |
 | [Migrated projects](#migrated-projects) | 4 projects, 13,745 `.vibe` and `.vibex` files | The project's own tests pass on the converted code | Quoted from the four migration records: 43,600 tests pass and 75 fail. One failure is an unexplained behavior difference. Six opencode packages do not compile. |
 | [Specification review](#specification-review) | 4 reviewers | Each reviewer grades the whole specification A- or better | Quoted: passed October 29, 2026 |
@@ -254,7 +254,7 @@ node -p 'require("./packages/ts-mapper/package.json").devDependencies.typescript
 
 The repository holds two groups of machine-checked models. Each model is a small, finite description of one rule, written by hand. A proof shows that the model has the property. It does not show that the compiler implements the model.
 
-**Models of six open proposals.** `docs/design/formal/` holds one SMT-LIB file and one Lean 4 file for each of VIP-76 to VIP-81. Each SMT-LIB file asks the Z3 solver for a counterexample to each theorem, and the theorem holds in the model when Z3 answers `unsat`. Each Lean file states theorems that Lean's kernel checks. All six proposals have the status `open`: Will Cory has not accepted them, and they are not part of the supported alpha.
+**Models of six proposals.** `docs/design/formal/` holds one SMT-LIB file and one Lean 4 file for each of VIP-76 to VIP-81. Each SMT-LIB file asks the Z3 solver for a counterexample to each theorem, and the theorem holds in the model when Z3 answers `unsat`. Each Lean file states theorems that Lean's kernel checks. Will Cory accepted the six proposals on November 30, 2026. The models were written while the proposals were open, and they describe the proposals' rules, not the code that implements them.
 
 | Proposal | What the model covers | SMT-LIB queries | Lean theorems |
 | --- | --- | --- | --- |
@@ -269,9 +269,9 @@ The repository holds two groups of machine-checked models. Each model is a small
 
 On the measurement machine, with Z3 5.4.1 and Dafny 4.11.0 installed:
 
-- **Z3, open proposals.** All 44 queries in the six SMT-LIB files answered `unsat`. The six test scripts that run Z3 passed.
+- **Z3, six proposals.** All 44 queries in the six SMT-LIB files answered `unsat`. The six test scripts that run Z3 passed.
 - **Ahead-of-time compiler.** `go test ./internal/vibelangaot/proofs/` passed in 71 seconds with `VIBELANG_AOT_REQUIRE_Z3=1`, which makes a missing solver a failure instead of a skip. Its tests include `TestZ3ProvesAllObligations`, `TestDafnyVerifies`, the four exhaustive model checks, and `TestMutatedModelsAreRefuted`.
-- **Lean, open proposals.** `lean` 4.36.0 exited with code 0 for each of the six files.
+- **Lean, six proposals.** `lean` 4.36.0 exited with code 0 for each of the six files.
 
 ```sh
 # Models (6 + 6 in docs/design/formal, 4 + 4 in the proofs directory)
@@ -375,7 +375,7 @@ The rehearsal runs on each push to `main`, on each version tag, on pull requests
 
 The release builds compiler binaries for six platforms: macOS, Linux, and Windows, each on arm64 and x64. The rehearsal runs three of the six. The Linux arm64, macOS x64, and Windows arm64 binaries are built and not rehearsed.
 
-The rehearsal needs the three hosted runners, so this page quotes GitHub Actions. The newest run on `main` is [run 46450503117](https://github.com/smithersai/vibelang/actions/runs/46450503117), started by the schedule on November 30, 2026, at commit `c590935b679c`. Its three jobs, `linux-x64`, `darwin-arm64`, and `win32-x64`, each concluded `success`. The run rehearsed `main`. The workflow has no run at the commit that this page measures.
+The rehearsal needs the three hosted runners, so this page quotes GitHub Actions. The newest run on `main` is [run 46594858080](https://github.com/smithersai/vibelang/actions/runs/46594858080), started by a push on December 1, 2026, at 07:00 UTC, at commit `4cf53e9fbe25`. Its three jobs, `linux-x64`, `darwin-arm64`, and `win32-x64`, each concluded `success`. The run rehearsed `main`. The workflow has no run at the commit that this page measures, which holds work that has not reached `main`.
 
 ```sh
 grep -E '^\s+- os:|platform:' .github/workflows/rehearse-matrix.yml
@@ -384,7 +384,7 @@ grep -oE '(darwin|linux|win32)-(arm64|x64)' scripts/release/build-binaries.sh | 
 # Newest rehearsal on main, and its jobs
 gh api 'repos/smithersai/vibelang/actions/workflows/rehearse-matrix.yml/runs?branch=main&per_page=1' \
   --jq '.workflow_runs[0] | [.id, .event, .conclusion, .head_sha, .created_at]'
-gh api repos/smithersai/vibelang/actions/runs/46450503117/jobs --jq '.jobs[] | [.name, .conclusion]'
+gh api repos/smithersai/vibelang/actions/runs/46594858080/jobs --jq '.jobs[] | [.name, .conclusion]'
 ```
 
 ## Example projects
@@ -444,7 +444,7 @@ The records explain each failure and each gap:
 
 - **Foldkit.** All 45 suites exit with code 0: 7,412 Vitest tests and 3 `node --test` tests pass, and 10 tests are skipped by conditions that exist upstream. The type check of every package exits with code 0. The tests cover the runtime loop, HTML attributes and events, hydration and server rendering, routing, the UI components, the lint rules, the Vite plugin, and 33 example apps.
 - **t3code.** 30 of the 32 suites exit with code 0, and all 33 type checks exit with code 0. Of the 6 failures, the record attributes 3 to the container (the same tests fail on the upstream TypeScript code there) and 2 to a timeout when the whole web suite runs at once. One failure is a behavior difference: a test of `ProjectService` fails on every run of the converted code and passes upstream, and the record states that the cause is not found.
-- **opencode.** 13 of the 16 packages exit with code 0. The record attributes all 6 failures to the test setup: 4 tests assert an empty standard error and see compiler warnings that the Bun loader prints, and 2 tests that the conversion added time out. Six other packages (`simulation`, `server`, `cli`, `tui`, `sdk`, and `stats`) do not compile with Vibe 0.0.15, so their tests did not run. 403 tests were skipped.
+- **opencode.** 13 of the 16 packages exit with code 0. Of the 6 failures, 4 are tests that assert an empty standard error and see compiler warnings that the Bun loader prints, which is a Vibe behavior. The record attributes the other 2 to the test setup: they are tests that the conversion added, and they time out. Six other packages (`simulation`, `server`, `cli`, `tui`, `sdk`, and `stats`) do not compile with Vibe 0.0.15, so their tests did not run. 403 tests were skipped.
 - **Alchemy.** Two of the six suites pass in full. The record attributes 45 of the 63 failures to the container (no Docker, no browser, and tests that run as the root user), 16 to the fork's setup, and 2 to Vibe: the Bun loader prints warnings to standard error, and two tests expect it to be empty. One package's suite hung before any test ran and is not counted. Suites that need cloud credentials did not run.
 
 The Foldkit and t3code records also examine how the conversion changed the tests. In Foldkit, no upstream test file was deleted or renamed, and the 35 lines that skip or restrict a test are identical before and after. The conversion modified 303 test files: in 294, the only removed lines are import lines, and the authors read the other 9 in full. In t3code, the conversion changed 820 of 1,720 upstream test files and deleted none. In 590, only import paths changed. The other 230 also changed their bodies, and the record states that they were not audited one by one.
@@ -479,7 +479,7 @@ Two examples hold a small converted program beside its Effect TypeScript origina
 
 In the run described under [Example projects](#example-projects), both suites passed: 10 tests for `foldkit-app` and 4 tests for `alchemy-stack`.
 
-The migrate flow, the tool that converted the four projects, has a test corpus of 429 files in `.smithers/flows/migrate/test/corpus`. Each file records one situation that a conversion met, such as a bundler alias or a source-extension allowlist, and a test of the flow replays it. The files are named for the project that they came from: 122 from opencode, 96 from t3code, 67 from Alchemy, 66 from Foldkit, and 59 from Smithers. The corpus tests the conversion tool. It does not test the converted projects, and this page did not run the flow's tests.
+The migrate flow, the tool that converted the four projects, has a test corpus of 429 files in `.smithers/flows/migrate/test/corpus`. Each file records one situation that a conversion met, such as a bundler alias or a source-extension allowlist, and a test of the flow replays it. 410 of the files are named for the project that they came from: 122 from opencode, 96 from t3code, 67 from Alchemy, 66 from Foldkit, and 59 from Smithers. The other 19 have names that start with no project, such as `setup-compile-layout.json`. The corpus tests the conversion tool. It does not test the converted projects, and this page did not run the flow's tests.
 
 ### Commands
 
@@ -501,10 +501,12 @@ gh api 'repos/smithersai/alchemy/actions/runs?branch=vibe-alpha' --jq .total_cou
 # Sub-issues of a tracking issue, by how they were closed (16 Alchemy, 17 Foldkit, 18 opencode, 19 t3code)
 gh api repos/smithersai/vibelang/issues/16/sub_issues --paginate --jq '.[] | .state + " " + .state_reason' | sort | uniq -c
 
-# In this repository: corpus entries (429), and entries per project
+# In this repository: corpus entries (429), entries per project, and entries named for no project (19)
 find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modules/*' | wc -l
 find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modules/*' \
   | sed -E 's#.*/##; s/-.*//' | sort | uniq -c | sort -rn | head -5
+find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modules/*' \
+  | sed -E 's#.*/##' | grep -cvE '^(opencode|t3code|alchemy|foldkit|smithers)-'
 ```
 
 `trust-counts.mjs fork` prints one JSON object: `vibeFiles`, `vibeLines`, `converted`, `deletedWithoutVibe`, and `effectTypeScriptSources` are the table's columns. It skips `node_modules`, `.repos`, `repos`, `submodules`, and `.vibelang-toolchain` directories.
