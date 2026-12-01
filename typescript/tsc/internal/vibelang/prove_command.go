@@ -435,7 +435,7 @@ func reportDafnyErrors(proofDirectory string, module ProofModule, info lemmaScri
 	lines := strings.Split(string(dfy), "\n")
 	declarations := map[string]ProofDeclaration{}
 	for _, root := range module.Roots {
-		declarations[info.dafnyName(root.Name)] = root
+		declarations[info.dafnyName(root.loweredName())] = root
 	}
 	// A theorem that is not proved names the procedures it knows nothing of.
 	noted := func(at ProofDeclaration, text string) string {

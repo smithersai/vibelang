@@ -236,6 +236,7 @@ vip43-ek4313-trusted-signature.fail/main.vibe
 vip43-ek4313-typescript-forms.fail/main.vibe
 vip43-ek4313-vibelang-forms.fail/main.vibe
 vip43-ek4314-transparent.fail/main.vibe
+vip43-lowering-names/main.vibe
 vip43-proof-dir/main.vibe
 vip43-proof-import-elision/main.vibe
 vip43-proof-statement-types.fail/main.vibe
