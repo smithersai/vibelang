@@ -32,8 +32,9 @@ type lowering struct {
 	matchPropertyCaches map[*ast.Node]*ast.Node
 	bindingSentinel     *ast.IdentifierNode // private lexical-pattern TDZ identity, created once per module
 
-	ffiCache string   // where the native sources of FFI imports are built (ffi_emit.go)
-	ffi      *ffiEmit // this emit's built libraries and output path; nil outside an emit
+	ffiCache    string             // where the native sources of FFI imports are built (ffi_emit.go)
+	ffi         *ffiEmit           // this emit's built libraries and output path; nil outside an emit
+	sqlDecoding map[*ast.Node]bool // SQL template tags whose decode step is being written (sql_decode.go)
 	// ffiBindings holds the bindings of the file's FFI imports, which stand
 	// with the module's imports (ffi_emit.go).
 	ffiBindings []*ast.Node
@@ -111,9 +112,8 @@ func (tx *lowering) visit(node *ast.Node) *ast.Node {
 		defer func() { tx.inEffect = saved }()
 	}
 
-	if columns := tx.plan.sqlBooleans[node]; columns != nil {
-		delete(tx.plan.sqlBooleans, node)
-		return tx.sqlBooleanDecode(tx.visit(node), columns)
+	if columns := tx.plan.sqlBooleans[node]; columns != nil && !tx.sqlDecoding[node] {
+		return tx.visitSqlBooleanTag(node, columns) // VIP-80 (sql_decode.go)
 	}
 	if cache := tx.matchPropertyCaches[node]; cache != nil {
 		return tx.visitCachedPatternRead(node, cache)

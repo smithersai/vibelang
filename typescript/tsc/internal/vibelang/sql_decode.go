@@ -89,3 +89,16 @@ func (tx *lowering) sqlBooleanDecode(tag *ast.Node, columns []string) *ast.Node 
 	}
 	return tx.runtimeCall("$sqlBooleans", tag, f.NewArrayLiteralExpression(f.NewNodeList(names), false))
 }
+
+// visitSqlBooleanTag lowers the tag of a SQL template and wraps it in its
+// decode step. The plan is read, never changed: sqlDecoding marks the tag
+// while its own lowering runs, so every lowering of the plan writes the step.
+func (tx *lowering) visitSqlBooleanTag(tag *ast.Node, columns []string) *ast.Node {
+	if tx.sqlDecoding == nil {
+		tx.sqlDecoding = make(map[*ast.Node]bool)
+	}
+	tx.sqlDecoding[tag] = true
+	lowered := tx.visit(tag)
+	delete(tx.sqlDecoding, tag)
+	return tx.sqlBooleanDecode(lowered, columns)
+}
