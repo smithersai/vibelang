@@ -537,14 +537,14 @@ export const record = <E, R>(
 ): Layer.Layer<LanguageModel.LanguageModel | Recording, PlatformError, FileSystem.FileSystem | Exclude<R, Scope.Scope>> =>
   Layer.effectContext(Effect.gen(function*() {
     const fs = yield* FileSystem.FileSystem
-    const read = Effect.gen(function*() {
-      const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
+    const read = (file: string) => Effect.gen(function*() {
+      const existing = (yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined
       return existing === undefined ? { calls: [] } : yield* Effect.try({
         try: () => decodeFixture(JSON.parse(existing)),
         catch: (error) => error
       }).pipe(Effect.orDie)
     })
-    const state = yield* Ref.make(initialState(yield* read))
+    const state = yield* Ref.make(initialState(yield* read(path)))
     const scope = yield* Effect.scope
     const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
     const live = yield* Effect.cached(
@@ -1268,14 +1268,14 @@ export const recordDecisions = <E, R>(
     DecisionModel.DecisionModel,
     Effect.gen(function*() {
       const fs = yield* FileSystem.FileSystem
-      const read = Effect.gen(function*() {
-        const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
+      const read = (file: string) => Effect.gen(function*() {
+        const existing = (yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined
         return existing === undefined ? { calls: [] } : yield* Effect.try({
           try: () => decodeDecisionFixture(JSON.parse(existing)),
           catch: (error) => error
         }).pipe(Effect.orDie)
       })
-      const tape = decisionTape(yield* read)
+      const tape = decisionTape(yield* read(path))
       const scope = yield* Effect.scope
       const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
       const live = yield* Effect.cached(
@@ -1343,13 +1343,13 @@ const withImages = (state: Schema.Json, images: DecisionModel.ProviderOptions["i
 const appendCall = <Call>(
   fs: FileSystem.FileSystem,
   path: string,
-  read: Effect.Effect<{ readonly calls: ReadonlyArray<Call> }, PlatformError>,
+  read: (file: string) => Effect.Effect<{ readonly calls: ReadonlyArray<Call> }, PlatformError>,
   call: Call,
   commit: Effect.Effect<void>
 ): Effect.Effect<void> =>
   fixtureLock.withFixtureLock(fs, path, (file) =>
     Effect.gen(function*() {
-      const current = yield* read
+      const current = yield* read(file)
       const temporary = `${file}.${globalThis.crypto.randomUUID()}.tmp`
       const contents = `${JSON.stringify({ calls: [...current.calls, call] }, null, 2)}\n`
       yield* fs.writeFileString(temporary, contents).pipe(
@@ -1364,7 +1364,7 @@ const appender = (
   fs: FileSystem.FileSystem,
   path: string,
   tape: DecisionTape,
-  read: Effect.Effect<DecisionFixture, PlatformError>
+  read: (file: string) => Effect.Effect<DecisionFixture, PlatformError>
 ) =>
 (call: RecordedDecision): Effect.Effect<void> => {
   const rule = credentialInText([JSON.stringify(call)])
