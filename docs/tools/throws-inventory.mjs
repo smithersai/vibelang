@@ -205,7 +205,7 @@ export function generateThrowsInventory() {
       if (name === "Promise" || name === "PromiseConstructor")
         for (const callback of callbacks) if (callback.parameter === "executor") callback.admits = "unknown"
       // Promise.try runs its callback at once and rejects with its throw, as the executor does.
-      if (name === "PromiseConstructor.try")
+      if (name === "Promise.try" || name === "PromiseConstructor.try")
         for (const callback of callbacks) if (callback.parameter === "callbackFn") callback.admits = "unknown"
       for (const callback of callbacks) if (rethrows.includes(callback.parameter)) callback.admits = "unknown"
     } else if (leaf === "Schema" && ["decodeUnknownSync", "decodeSync"].includes(name)) {
