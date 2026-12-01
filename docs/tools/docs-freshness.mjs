@@ -156,12 +156,33 @@ const internalFlags = new Map([
   ["--ts-projection", "the vibelang/oxlint plugin calls it"]
 ])
 
+/**
+ * Every quoted label of the case clauses of each `switch <subject> {` in a Go
+ * source, at that switch's own depth, so `case "a", "b":` yields both and a
+ * nested switch yields none.
+ */
+export function switchLabels(source, subject) {
+  const labels = []
+  const lines = source.split("\n")
+  for (let index = 0; index < lines.length; index++) {
+    const head = /^(\t*)switch (.+) \{$/.exec(lines[index])
+    if (!head || head[2] !== subject) continue
+    const indent = head[1]
+    for (let next = index + 1; next < lines.length && lines[next] !== indent + "}"; next++) {
+      if (!lines[next].startsWith(indent + "case ")) continue
+      let clause = lines[next]
+      while (!/:\s*(?:\/\/.*)?$/.test(clause) && next + 1 < lines.length) clause += lines[++next]
+      for (const [, label] of clause.matchAll(/"((?:[^"\\]|\\.)*)"/g)) labels.push(label)
+    }
+  }
+  return labels
+}
+
 /** The commands and flags the `vibelang` executable dispatches on before TypeScript's own options. */
 export function cliCommands(ctx) {
-  const main = ctx.read("typescript/tsc/cmd/tsc/main.go")
-  const native = [...main.matchAll(/^\t\tcase "([^"]+)":/gm)].map(match => match[1])
+  const native = switchLabels(ctx.read("typescript/tsc/cmd/tsc/main.go"), "args[0]")
   const bin = ctx.read("packages/compiler/bin/vibelang")
-  const node = [...bin.matchAll(/process\.argv\[2\] === "([a-z][a-z-]*)"/g)].map(match => match[1])
+  const node = [...bin.matchAll(/process\.argv\[2\] === "([^"]+)"/g)].map(match => match[1])
   return [...new Set([...native, ...node])]
 }
 
@@ -169,9 +190,7 @@ export function cliCommands(ctx) {
 export function configKeys(ctx) {
   const keys = new Set(["vibe", "vibelang"])
   for (const path of ["typescript/tsc/internal/tsoptions/vibe.go", "typescript/tsc/internal/tsoptions/vibelang.go"]) {
-    for (const [, labels] of ctx.read(path).matchAll(/^\t\tcase ((?:"[A-Za-z]+"(?:, )?)+):/gm)) {
-      for (const [, key] of labels.matchAll(/"([A-Za-z]+)"/g)) keys.add(key)
-    }
+    for (const key of switchLabels(ctx.read(path), "key")) keys.add(key)
   }
   return [...keys]
 }
@@ -181,11 +200,11 @@ function checkCliAndConfig(ctx) {
   const problems = []
   for (const command of cliCommands(ctx)) {
     if (internalFlags.has(command)) continue
-    const escaped = command.replace(/[-]/g, "\\-")
+    const escaped = command.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")
     if (!new RegExp(`\\bvibe(?:lang)? ${escaped}(?![\\w-])`).test(docs)) problems.push(`\`vibelang ${command}\` is a command the compiler accepts, but no user page outside the release notes shows it`)
   }
   for (const key of configKeys(ctx)) {
-    if (!new RegExp(`[\`"]${key}[\`"]`).test(docs)) problems.push(`configuration key \`${key}\` is read by the compiler, but no user page outside the release notes names it`)
+    if (!new RegExp(`[\`"]${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\`"]`).test(docs)) problems.push(`configuration key \`${key}\` is read by the compiler, but no user page outside the release notes names it`)
   }
   return problems
 }
