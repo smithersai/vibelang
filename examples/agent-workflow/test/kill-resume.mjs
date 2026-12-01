@@ -1,10 +1,10 @@
-// Kills the workflow's process three times with SIGKILL and resumes it each
-// time: inside the durable timer, on the signal wait, and inside the
-// irreversible Publish task after its publication reached the destination.
-// It asserts that the timer keeps the wake time it recorded, that Draft does
-// not start before it, that no finished task runs again, that Publish
-// delivers once, and that a second goal in the same directory gets its own
-// retry. Run `bun run build` first.
+// Kills the workflow's process with SIGKILL and resumes it: inside the durable
+// timer, on the signal wait, and inside the irreversible Publish task after
+// its publication reached the destination. Each kill waits for the journal
+// line that records the wait, so no assertion depends on how fast a process
+// starts or is scheduled. It asserts the persisted order of events and how
+// often each task ran; exact wake-time arithmetic is held on a controlled
+// clock in typescript/vibelang/cases. Run `bun run build` first.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
@@ -17,14 +17,20 @@ const directory = mkdtempSync(join(tmpdir(), "agent-workflow-"))
 const goal = "write the release notes"
 const other = "plan the launch"
 
-// The lines the tasks of one goal left in effects.log: one per attempt.
-const effects = (goal) =>
-  readFileSync(join(directory, "effects.log"), "utf8").trim().split("\n").filter((line) => line.includes(goal))
-// What Publish's destination holds: one file per idempotency key.
+// What the tasks of one goal left in effects.log, as "<task> <outcome>": one
+// per attempt. Each line is one JSON record, compared by its exact goal.
+const effects = (goal) => {
+  const file = join(directory, "effects.log")
+  if (!existsSync(file)) return []
+  return readFileSync(file, "utf8").split("\n").filter((line) => line !== "").map((line) => JSON.parse(line))
+    .filter((attempt) => attempt.goal === goal).map((attempt) => `${attempt.task} ${attempt.outcome}`)
+}
+// What Publish's destination holds: one receipt per idempotency key.
 const published = () => {
   const destination = join(directory, "published")
   if (!existsSync(destination)) return []
-  return readdirSync(destination).sort().map((name) => readFileSync(join(destination, name), "utf8"))
+  return readdirSync(destination).filter((name) => name.endsWith(".json")).sort()
+    .map((name) => JSON.parse(readFileSync(join(destination, name), "utf8")))
 }
 
 // Runs one process. With `killAt`, sends SIGKILL as soon as output matches
@@ -37,22 +43,18 @@ const run = (args, killAt, env = {}) =>
     })
     let output = ""
     let errors = ""
-    let killedAt
     const timer = setTimeout(() => {
       child.kill("SIGKILL")
       reject(new Error(`timed out: ${args.join(" ")}\n${output}${errors}`))
     }, 30_000)
     child.stdout.on("data", (chunk) => {
       output += chunk
-      if (killAt !== undefined && killedAt === undefined && killAt.test(output)) {
-        killedAt = Date.now()
-        child.kill("SIGKILL")
-      }
+      if (killAt !== undefined && killAt.test(output)) child.kill("SIGKILL")
     })
     child.stderr.on("data", (chunk) => { errors += chunk })
     child.on("close", (code, signal) => {
       clearTimeout(timer)
-      resolve({ output, errors, code, signal, killedAt })
+      resolve({ output, errors, code, signal })
     })
   })
 
@@ -64,19 +66,37 @@ const refused = async (args, reason) => {
   assert.match(result.errors, reason)
 }
 
-// The run's journal: `journal: <seq> <time> <event> [<step>] [until <wake time>]`.
-const journal = async (goal) => {
-  const result = await run(["journal", goal])
-  assert.equal(result.code, 0, result.errors)
-  return result.output.trim().split("\n").map((line) => {
+// Journal lines: `journal: <seq> <time> <event> [<step>] [until <wake time>]`.
+const parse = (output) =>
+  output.split("\n").filter((line) => line.startsWith("journal: ")).map((line) => {
     const [, seq, at, event, step, until] = /^journal: (\d+) (\S+) (\S+)(?: (.*?))??(?: until (\S+))?$/.exec(line) ?? assert.fail(line)
     return { seq: Number(seq), at: Date.parse(at), event, step, wakeAt: until === undefined ? undefined : Date.parse(until) }
   })
+const journal = async (target) => {
+  const result = await run(["journal", target])
+  assert.equal(result.code, 0, result.errors)
+  return parse(result.output)
+}
+// How often the journal records that a task started.
+const starts = (entries, task) => entries.filter((entry) => entry.event === "StepStarted" && entry.step?.startsWith(`${task}/`)).length
+const idOf = (output) => (/^run (\S+)\n/.exec(output) ?? assert.fail(output))[1]
+
+// The journal lines that record a wait. A kill follows the line, so the wait
+// is in the store when the process dies.
+const timerRegistered = /journal: \d+ \S+ ClockScheduled Durable\.sleep#1 until \S+\n/
+const parkedOnReview = /StepStarted Durable\.signal\/reviewed\/wait\n(?:.*\n)*?journal: \d+ \S+ RunSuspended\n/
+
+// Runs `goal` until it is parked on the review, kills it and returns its id.
+const park = async (goal, cooldownMs = "50") => {
+  const result = await run(["run", goal], parkedOnReview, { AGENT_WORKFLOW_COOLDOWN_MS: cooldownMs })
+  assert.equal(result.signal, "SIGKILL", result.output + result.errors)
+  return idOf(result.output)
 }
 
-const notes = `${goal}: context, risks, next steps`
-const beforeTimer = [`outline: ${goal}`, `research: rate limited: ${goal}`, `research: ${notes}`]
-const result = `result: published "Report on ${notes}" (approved by grace)`
+const beforeTimer = ["Outline done", "Research rate limited", "Research done"]
+const beforeReview = [...beforeTimer, "Draft done"]
+const report = (goal) => `Report on ${goal}: context, risks, next steps`
+const result = `result: published "${report(goal)}" (approved by grace)`
 
 try {
   await refused(["rnu", goal], /unknown command rnu/)
@@ -84,80 +104,137 @@ try {
   assert.equal(existsSync(join(directory, "effects.log")), false)
   console.log("ok an unknown or incomplete command exits nonzero and starts nothing")
 
-  // Kill 1: inside the durable timer. The wake time comes from the journal.
-  const first = await run(["run", goal], /waiting: timer until \S+\n/)
+  // Kill 1: inside the durable timer, once the journal holds its wake time.
+  const first = await run(["run", goal], timerRegistered)
   assert.equal(first.signal, "SIGKILL")
-  const [timerLine, wake] = /waiting: timer until (\S+)\n/.exec(first.output)
-  const wakeAt = Date.parse(wake)
-  assert.deepEqual(effects(goal), beforeTimer)
-  assert.ok(Date.now() < wakeAt, "the process must die and restart inside the cooldown for this test to mean anything")
-  console.log(`ok killed inside the durable timer due ${wake}, after one retry of Research`)
+  const timer = parse(first.output).find((entry) => entry.event === "StepStarted" && entry.step === "Durable.sleep#1")
+  assert.ok(Number.isFinite(timer?.wakeAt), first.output)
+  // Draft may already be there if the kill arrived after the wake time.
+  assert.deepEqual(effects(goal).slice(0, 3), beforeTimer)
+  console.log(`ok killed after the durable timer was recorded, due ${new Date(timer.wakeAt).toISOString()}, after one retry of Research`)
 
-  // Kill 2: on the signal wait. The resumed process shows the same wake time.
-  const second = await run(["run", goal], /waiting: event reviewed\n/)
+  // Kill 2: on the signal wait. Whether the second process started before or
+  // after the wake time, the journal must hold the one timer the first
+  // process recorded, then its firing, then Draft, and no finished task twice.
+  const second = await run(["run", goal], parkedOnReview)
   assert.equal(second.signal, "SIGKILL")
-  assert.ok(second.output.includes(timerLine), `the resumed run must wait for the recorded wake time ${wake}\n${second.output}`)
-  assert.deepEqual(effects(goal), [...beforeTimer, `draft: ${notes}`])
+  assert.equal(idOf(second.output), idOf(first.output))
   const entries = await journal(goal)
-  // The wait is recorded once with the wake time the first process printed,
-  // and the engine's clock is scheduled once: recovery neither replaced nor
-  // reset it. The clock is set a moment after the wait is recorded, never before.
-  const waits = entries.filter((entry) => entry.event === "StepStarted" && entry.wakeAt !== undefined)
-  assert.deepEqual(waits.map((entry) => entry.wakeAt), [wakeAt])
-  const clocks = entries.filter((entry) => entry.event === "ClockScheduled")
-  assert.equal(clocks.length, 1, JSON.stringify(clocks))
-  assert.ok(clocks[0].wakeAt >= wakeAt && clocks[0].wakeAt - wakeAt < 250, `the clock is due at ${clocks[0].wakeAt}, the wait at ${wakeAt}`)
-  assert.ok(clocks[0].at < first.killedAt, "the clock was scheduled by the process that was killed")
-  const draft = entries.filter((entry) => entry.event === "StepStarted" && /Draft/.test(entry.step ?? ""))
+  assert.deepEqual(entries.map((entry) => entry.seq), entries.map((_, index) => index + 1))
+  const timers = entries.filter((entry) => entry.event === "StepStarted" && entry.step === "Durable.sleep#1")
+  assert.deepEqual(timers, [timer], "recovery must keep the recorded timer, not record another")
+  // The timer ends by its clock firing, or, in a process that starts after
+  // the wake time, by the engine finding it elapsed.
+  const fired = entries.filter((entry) =>
+    (entry.event === "DeferredDone" && entry.step === "DurableClock/Durable.sleep#1") ||
+    (entry.event === "StepStarted" && entry.step === "Durable.sleep#1/elapsed"))
+  assert.ok(fired.length >= 1, JSON.stringify(entries))
+  const draft = entries.filter((entry) => entry.event === "StepStarted" && entry.step?.startsWith("Draft/"))
   assert.equal(draft.length, 1, JSON.stringify(entries))
-  assert.ok(draft[0].at >= wakeAt, `Draft started at ${draft[0].at}, before the timer was due at ${wakeAt}`)
-  console.log("ok resumed with the recorded wake time, Draft started after it, no finished task ran again; killed on the signal wait")
+  // One-sided bounds, so they hold however late anything ran: nothing is early.
+  for (const end of fired) {
+    assert.ok(timer.seq < end.seq && end.seq < draft[0].seq, "the timer ends between its start and Draft")
+    assert.ok(end.at >= timer.wakeAt, `the timer ended at ${end.at}, before it was due at ${timer.wakeAt}`)
+  }
+  assert.ok(draft[0].at >= timer.wakeAt, `Draft started at ${draft[0].at}, before the timer was due at ${timer.wakeAt}`)
+  assert.deepEqual([starts(entries, "Outline"), starts(entries, "Research"), starts(entries, "Publish")], [1, 2, 0])
+  assert.deepEqual(effects(goal), beforeReview)
+  console.log("ok resumed with the recorded timer, Draft started after it fired, no finished task ran again; killed on the signal wait")
 
+  const typo = "write the release note"
   await refused(["aprove", goal, "grace"], /unknown command aprove/)
-  await refused(["approve", goal], /usage: approve <goal> <reviewer>/)
-  await refused(["approve", "write the release note", "grace"], /no run for "write the release note" is waiting for a review/)
+  await refused(["approve", goal], /usage: approve <goal\|run id> <reviewer>/)
+  await refused(["approve", typo, "grace"], /no run for "write the release note" is waiting for a review/)
+  await refused(["journal", typo], /no run for "write the release note"/)
+  assert.deepEqual(effects(typo), [])
   assert.deepEqual(published(), [])
-  assert.deepEqual(effects("write the release note\n"), [])
-  console.log("ok a misspelled command, a missing reviewer and an unknown goal publish nothing and start nothing")
+  assert.equal(starts(await journal(goal), "Publish"), 0)
+  console.log("ok a misspelled command, a missing reviewer and an unknown goal publish nothing and create no run")
 
   // Kill 3: inside Publish, after the publication reached its destination
   // and before the task returned, so the journal holds no result for it.
   const third = await run(["approve", goal, "grace"], /fault: stalled after publish\n/, { AGENT_WORKFLOW_FAULT: "after-publish" })
   assert.equal(third.signal, "SIGKILL")
-  assert.ok(third.output.includes("  publish: approved by grace\n"), third.output)
+  assert.deepEqual(effects(goal), [...beforeReview, "Publish delivered"])
   const publication = published()
-  assert.equal(publication.length, 1)
+  assert.deepEqual(publication, [{ key: `publish:${report(goal)}`, reviewer: "grace" }])
   console.log("ok killed inside Publish, after its publication was delivered")
 
   // The engine runs the unfinished task again; its destination deduplicates.
   const fourth = await run(["run", goal])
   assert.equal(fourth.code, 0, fourth.errors)
-  assert.ok(fourth.output.includes("  publish: already delivered, approved by grace\n"), fourth.output)
   assert.ok(fourth.output.includes(result), fourth.output)
+  assert.deepEqual(effects(goal), [...beforeReview, "Publish delivered", "Publish already delivered"])
   assert.deepEqual(published(), publication)
-  console.log("ok Publish ran again after the restart and its destination kept one publication")
+  console.log("ok Publish ran a second time after the restart and its destination kept the one publication")
 
   const fifth = await run(["run", goal])
   assert.equal(fifth.code, 0, fifth.errors)
   assert.ok(fifth.output.includes(result), fifth.output)
-  assert.ok(!fifth.output.includes("publish:"), fifth.output)
-  assert.deepEqual(effects(goal), [...beforeTimer, `draft: ${notes}`])
+  assert.deepEqual(effects(goal), [...beforeReview, "Publish delivered", "Publish already delivered"])
   assert.deepEqual(published(), publication)
+  const finished = parse(fifth.output)
+  assert.deepEqual([starts(finished, "Outline"), starts(finished, "Research"), starts(finished, "Draft"), starts(finished, "Publish")], [1, 2, 1, 2])
   console.log("ok the same input joins the finished run and runs no task")
 
   // A second goal in the same directory fails and retries by itself.
-  const sixth = await run(["run", other], /waiting: event reviewed\n/, { AGENT_WORKFLOW_COOLDOWN_MS: "100" })
-  assert.equal(sixth.signal, "SIGKILL")
-  const otherNotes = `${other}: context, risks, next steps`
-  assert.deepEqual(effects(other), [`outline: ${other}`, `research: rate limited: ${other}`, `research: ${otherNotes}`, `draft: ${otherNotes}`])
-  const seventh = await run(["approve", other, "ada"])
-  assert.equal(seventh.code, 0, seventh.errors)
-  assert.ok(seventh.output.includes(`result: published "Report on ${otherNotes}" (approved by ada)`), seventh.output)
+  await park(other)
+  assert.deepEqual(effects(other), beforeReview)
+  const sixth = await run(["approve", other, "ada"])
+  assert.equal(sixth.code, 0, sixth.errors)
+  assert.ok(sixth.output.includes(`result: published "${report(other)}" (approved by ada)`), sixth.output)
+  assert.deepEqual(effects(other), [...beforeReview, "Publish delivered"])
   assert.equal(published().length, 2)
-  assert.deepEqual(effects(goal), [...beforeTimer, `draft: ${notes}`])
   console.log("ok a second goal in the same directory got its own failed attempt and retry")
 
-  console.log("ok Research retried once per goal; no completed task repeated across the tested restarts; each goal was published once")
+  // Two runs share a goal: the cooldown is part of the input. A review by
+  // goal cannot say which one it means, so it is refused; a run id can.
+  const twins = [await park("alpha", "50"), await park("alpha", "60")]
+  assert.notEqual(twins[0], twins[1])
+  await refused(["approve", "alpha", "grace"], new RegExp(`2 runs for "alpha" are waiting for a review; name one by its run id: (${twins[0]}, ${twins[1]}|${twins[1]}, ${twins[0]})`))
+  assert.equal(published().length, 2)
+  assert.deepEqual(effects("alpha").filter((attempt) => attempt.startsWith("Publish")), [])
+  const held = await run(["hold", twins[0], "ada"])
+  assert.equal(held.code, 0, held.errors)
+  assert.ok(held.output.includes(`review: ada held run ${twins[0]}\n`) && held.output.includes("result: held by ada\n"), held.output)
+  assert.equal(published().length, 2)
+  // The held run is finished and takes no second answer. One run is left
+  // parked, so the goal names it again.
+  await refused(["approve", twins[0], "grace"], /no run for "\S+" is waiting for a review/)
+  const approved = await run(["approve", "alpha", "grace"])
+  assert.equal(approved.code, 0, approved.errors)
+  assert.ok(approved.output.includes(`review: grace approved run ${twins[1]}\n`), approved.output)
+  assert.ok(approved.output.includes(`result: published "${report("alpha")}" (approved by grace)`), approved.output)
+  assert.equal(starts(await journal(twins[0]), "Publish"), 0)
+  assert.equal(starts(await journal(twins[1]), "Publish"), 1)
+  assert.equal(published().length, 3)
+  console.log("ok a goal that two parked runs share is refused, and each run is answered by its id")
+
+  // Two keys that differ only in punctuation are two publications.
+  for (const [similar, reviewer] of [["ship-it", "ada"], ["ship it", "grace"]]) {
+    await park(similar)
+    const shipped = await run(["approve", similar, reviewer])
+    assert.equal(shipped.code, 0, shipped.errors)
+    assert.ok(shipped.output.includes(`result: published "${report(similar)}" (approved by ${reviewer})`), shipped.output)
+  }
+  assert.equal(published().length, 5)
+  assert.ok(published().some((receipt) => receipt.key === `publish:${report("ship it")}` && receipt.reviewer === "grace"))
+  console.log("ok two goals whose keys differ only in punctuation were each published")
+
+  // A goal and a reviewer that hold a newline are one record each.
+  const lines = "summarise\nthe incident"
+  await park(lines)
+  assert.deepEqual(effects(lines), beforeReview)
+  const multi = await run(["approve", lines, "grace\nhopper"])
+  assert.equal(multi.code, 0, multi.errors)
+  assert.ok(multi.output.includes(`result: published "${report(lines)}" (approved by grace\nhopper)\n`), multi.output)
+  assert.deepEqual(effects(lines), [...beforeReview, "Publish delivered"])
+  assert.ok(published().some((receipt) => receipt.key === `publish:${report(lines)}` && receipt.reviewer === "grace\nhopper"))
+  assert.equal(published().length, 6)
+  console.log("ok a goal and a reviewer with a newline retried once and were published unchanged")
+
+  assert.deepEqual(effects(goal), [...beforeReview, "Publish delivered", "Publish already delivered"])
+  console.log("ok Research retried once per run; no completed task repeated across the tested restarts; Publish ran twice for the run killed inside it and each key was published once")
 } finally {
   rmSync(directory, { recursive: true, force: true })
 }
