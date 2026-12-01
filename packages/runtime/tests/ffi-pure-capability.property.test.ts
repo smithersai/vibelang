@@ -3,10 +3,11 @@
 // sequences of calls on a few bindings, each call under its own policy, and
 // holds every call that carries a policy to that policy: an earlier
 // authorized call on the same binding authorizes no caller a policy refuses.
-// A call with no policy in scope is refused until the binding has loaded
-// under a capability (VIP-81: the capability is required at load time), and
-// is a plain native call after that. Symbol resolution stays cached: a
-// binding opens its library at most once.
+// A call with no policy in scope is refused too, before and after the binding
+// has loaded under a capability: VIP-81 requires the capability at load time
+// and forbids bypassing VIP-58 capabilities at the FFI boundary, and the
+// runtime checks every pure call (docs/user native-ffi.md). Symbol resolution
+// stays cached: a binding opens its library at most once.
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import fc from "fast-check"
 import * as Effect from "effect/Effect"
@@ -130,8 +131,7 @@ test("a pure foreign call reaches native code only where its caller's Capability
         const before = reached.length
         const result = callUnder(step.policy, () => bindings[step.binding]!(step.a, step.b))
         const seen = { index, step, result: result.kind === "value" ? result : errorFields(result.error), reached: reached.slice(before) }
-        const unscoped = step.policy === "none" || step.policy === "outside"
-        if (unscoped ? authorized.has(spec.key) : authorizes(step.policy, spec.library)) {
+        if (authorizes(step.policy, spec.library)) {
           authorized.add(spec.key)
           const value = spec.symbol === "add_i32" ? step.a + step.b : step.a - step.b
           expect(seen).toEqual({ index, step, result: { kind: "value", value }, reached: [{ key: spec.key, args: [step.a, step.b] }] })
