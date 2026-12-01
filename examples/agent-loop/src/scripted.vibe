@@ -10,7 +10,9 @@ const cell = (source: string) => "```cell\n" + source + "\n```"
 export const reviewerScript = (path: string): readonly string[] => [
   cell([
     "var conventions = await tools.recall({ query: \"convention style\" })",
-    `var file = await tools.read({ path: "${path}" })`,
+    // The path is written as a string literal, so a quote or a backslash in
+    // it stays part of the name.
+    `var file = await tools.read({ path: ${JSON.stringify(path)} })`,
     "console.log(JSON.stringify({ conventions: conventions.map((row) => row.text), lines: file.totalLines }))"
   ].join("\n")),
   cell([
