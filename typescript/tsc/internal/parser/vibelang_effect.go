@@ -75,7 +75,8 @@ func (p *Parser) scanStartOfMachineEffectDeclaration() bool {
 
 // scanBalancedFunctionHeadHasBodyOrReturn assumes p.token is '(' or '<' after
 // the declaration name and checks whether balanced type/value parameters are
-// followed by ':' or '{' (distinguishing `ef* fn(x) { ... }` from `ef * fn(x);`).
+// followed by ':' or by '{' on the same line (distinguishing `ef* fn(x) { ... }`
+// from `ef * fn(x);` and from `ef * fn(x)` with a block on the next line).
 func (p *Parser) scanBalancedFunctionHeadHasBodyOrReturn() bool {
 	if p.token == ast.KindLessThanToken {
 		depth := 0
@@ -108,7 +109,9 @@ func (p *Parser) scanBalancedFunctionHeadHasBodyOrReturn() bool {
 		}
 		p.nextToken()
 	}
-	return p.token == ast.KindOpenBraceToken || p.token == ast.KindColonToken
+	// A brace on a later line is a block statement after the multiplication
+	// `ef * fn(x)`, which is what the same text was before VIP-82.
+	return p.token == ast.KindColonToken || p.token == ast.KindOpenBraceToken && !p.hasPrecedingLineBreak()
 }
 
 // parseMachineEffectDeclaration parses VIP-82 `ef name(...)` and `ef* name(...)`

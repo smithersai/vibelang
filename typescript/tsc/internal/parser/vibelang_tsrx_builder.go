@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -77,7 +78,7 @@ func (p *Parser) lowerTsrxElement(opening *ast.Node, children *ast.NodeList, loc
 		return p.lowerTsrxIntrinsicElement(opening, tag, children, loc)
 	}
 	if isTsrxLowercaseMemberTag(tag) {
-		return p.lowerTsrxMemberPart(tag, children, loc)
+		return p.lowerTsrxMemberPart(opening, tag, children, loc)
 	}
 	return p.lowerTsrxComponentElement(opening, tag, children, loc)
 }
@@ -103,8 +104,16 @@ func (p *Parser) lowerTsrxIntrinsicElement(opening *ast.Node, tag *ast.Node, chi
 }
 
 // lowerTsrxMemberPart lowers `<dialog.trigger><button>...</button></dialog.trigger>`
-// to `dialog.trigger(H.button.children(...))`.
-func (p *Parser) lowerTsrxMemberPart(tag *ast.Node, children *ast.NodeList, loc core.TextRange) *ast.Expression {
+// to `dialog.trigger(H.button.children(...))`. A part call takes children
+// only, so an attribute has nowhere to go: it is EK7611 instead of being
+// dropped with whatever its expression would have run.
+func (p *Parser) lowerTsrxMemberPart(opening *ast.Node, tag *ast.Node, children *ast.NodeList, loc core.TextRange) *ast.Expression {
+	if attrs := opening.Attributes(); attrs != nil {
+		if props := attrs.AsJsxAttributes().Properties; props != nil && len(props.Nodes) != 0 {
+			first := props.Nodes[0]
+			p.reportTsrxError(core.NewTextRange(scanner.SkipTrivia(p.sourceText, first.Pos()), first.End()), 7611, "A lowercase member part `<"+p.sourceText[scanner.SkipTrivia(p.sourceText, tag.Pos()):tag.End()]+">` takes children only; move the attribute to the child element or call the part directly.")
+		}
+	}
 	args := p.tsrxChildExpressions(children)
 	return p.mCall(tag, args, loc)
 }

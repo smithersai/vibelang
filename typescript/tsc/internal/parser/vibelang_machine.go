@@ -18,8 +18,9 @@ import (
 // spelling and no mode rejects it: an arrow, a block, a function expression,
 // a default export, a declaration behind any word but export and declare or
 // named as, satisfies or is, a producer with neither a body nor a return
-// type, a member of a type, a method whose effect sits before a modifier,
-// and a head with a line break between effect and function.
+// type or whose body starts on a later line, a member of a type, a method
+// whose effect sits before a modifier, and a head with a line break between
+// effect and the name.
 func MachineEffectHead(file *ast.SourceFile, form VibeSyntax) (function core.TextRange, ok bool) {
 	text := file.Text()
 	word := form.Word
@@ -39,15 +40,20 @@ func MachineEffectHead(file *ast.SourceFile, form VibeSyntax) (function core.Tex
 			return core.TextRange{}, false
 		}
 		function = core.NewTextRange(s.TokenStart(), s.TokenEnd())
-		// A comment may sit between effect and function; a line break may not,
-		// because ef needs the name on its own line.
-		if strings.ContainsAny(text[word.End():function.Pos()], "\r\n") {
+		// A comment may sit between effect and the name; a line break may
+		// not, on either side of function or of a producer's *, because ef
+		// starts a declaration only with its name on the same line.
+		nameStart := scanner.SkipTrivia(text, node.Name().Pos())
+		if nameStart < word.End() || hasLineBreak(text[word.End():nameStart]) {
 			return core.TextRange{}, false
 		}
-		// ef* f(x) without a body or a return type multiplies ef by f(x)
-		// (scanBalancedFunctionHeadHasBodyOrReturn).
-		if s.Scan() == ast.KindAsteriskToken && node.Body() == nil && node.Type() == nil {
-			return core.TextRange{}, false
+		// ef * f(x) multiplies ef by f(x) unless a return type or, on the
+		// same line, a body follows (scanBalancedFunctionHeadHasBodyOrReturn).
+		if s.Scan() == ast.KindAsteriskToken && node.Type() == nil {
+			body := node.Body()
+			if body == nil || hasLineBreak(text[body.Pos():scanner.SkipTrivia(text, body.Pos())]) {
+				return core.TextRange{}, false
+			}
 		}
 		return function, true
 	case ast.KindMethodDeclaration:
@@ -58,6 +64,11 @@ func MachineEffectHead(file *ast.SourceFile, form VibeSyntax) (function core.Tex
 		return core.TextRange{}, s.TokenStart() == scanner.SkipTrivia(text, node.Name().Pos())
 	}
 	return core.TextRange{}, false
+}
+
+// hasLineBreak reports whether trivia holds a line terminator.
+func hasLineBreak(trivia string) bool {
+	return strings.ContainsAny(trivia, "\r\n\u2028\u2029")
 }
 
 // isExpressionOperatorName reports whether name is as, satisfies or is: after
