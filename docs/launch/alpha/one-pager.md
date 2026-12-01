@@ -37,7 +37,7 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 
 Vibe's source is 24% smaller in tokens than the same 30 programs in Effect TypeScript, and the machine syntax is 35% smaller. That is source size, not model performance: in 22 live tasks with one mid-size model, both Vibe syntaxes passed 22 of 22 within two turns, and on the first turn Vibe passed 20 and the machine syntax 18, against 22 for Effect TypeScript. Against a wider corpus of 47 short cheat-sheet pairs, Vibe is 6.7% smaller and is longer in 20 pairs.
 
-[What Vibe checks, and the evidence](https://vibelang.sh/trust) links each claim to its test.
+[Why we trust VibeLang works](https://vibelang.sh/trust) lists the evidence.
 
 ## What ships tomorrow
 
