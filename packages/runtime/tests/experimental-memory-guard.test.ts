@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
-import { Cause, Deferred, Duration, Effect, Exit, Fiber, Layer, Schema, Stream } from "effect"
+import { Cause, Deferred, Duration, Effect, Exit, Fiber, Layer, Schema } from "effect"
 import { Workflow } from "effect/workflow"
 import { Capability, Durable, Memory } from "vibelang-runtime/experimental"
+import { callTool, type Outcome, record } from "./toolkit-call"
 
 // VIP-66 rule 9: the permissions are `memory:read` and `memory:write`, asked
 // for the bank before any I/O. Rule 10: inside a task, recall is a recorded
@@ -73,12 +74,11 @@ test("a model's memory tools return a refusal to the model as a failure value", 
   const result = await Effect.runPromise(
     Effect.gen(function*() {
       const kit = yield* Memory.tools("agent-reviewer")
-      const stream = yield* (kit as any).handle("remember", { key: "k", text: "t" })
-      return Array.from(yield* Stream.runCollect(stream as Stream.Stream<unknown>)).at(-1)
-    }).pipe(Effect.provide(readOnly), Effect.provide(Memory.layerStore(store))) as Effect.Effect<any>
+      return yield* callTool(kit, "remember", { key: "k", text: "t" })
+    }).pipe(Effect.provide(readOnly), Effect.provide(Memory.layerStore(store))) as Effect.Effect<Outcome>
   )
   expect(result.isFailure).toBe(true)
-  expect(result.result.code).toBe("permission_denied")
+  expect(record(result.result)["code"]).toBe("permission_denied")
 })
 
 // Rule 10. The task recalls, then dies. Before the run resumes, the fact is
