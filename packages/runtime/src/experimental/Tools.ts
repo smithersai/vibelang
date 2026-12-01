@@ -1515,7 +1515,7 @@ type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools
  * ```
  *
  * @category toolkits
- * @since 0.0.15
+ * @since 0.0.16
  */
 export const merge = <const Toolkits extends ReadonlyArray<Given>>(
   ...toolkits: Toolkits

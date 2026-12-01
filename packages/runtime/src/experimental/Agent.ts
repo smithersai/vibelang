@@ -35,6 +35,7 @@ import type * as Tool from "effect/ai/Tool"
 import type * as Toolkit from "effect/ai/Toolkit"
 import * as Acp from "./internal/agentAcp.js"
 import * as Loop from "./internal/agentLoop.js"
+import { recorded } from "./internal/toolsRecord.js"
 
 /**
  * @category type ids
@@ -63,6 +64,8 @@ export const TypeId: TypeId = "~vibelang/experimental/Agent"
  *   with an error, or it sent what the protocol does not allow.
  * - `cli_stopped`: the CLI ended its turn without finishing the task: it
  *   refused, or ran out of tokens or turns.
+ * - `session_lost`: inside a workflow, an earlier process started this CLI
+ *   session and ended before it finished. The session is not run again.
  * - `invalid_options`: {@link run} was given a limit, budget or prompt it
  *   cannot use. No model was asked.
  * - `sandbox_unavailable`: the QuickJS sandbox could not be loaded, or broke.
@@ -80,6 +83,7 @@ export const AgentFailedReason = Schema.Literals([
   "cli_unavailable",
   "cli_failed",
   "cli_stopped",
+  "session_lost",
   "invalid_options",
   "sandbox_unavailable",
   "turns_exhausted",
@@ -276,6 +280,11 @@ const outgoingMessages = 64
  *   with its own tools. Its permission requests are answered by `permission`.
  * - The session is one step. Interrupting it asks the CLI to cancel, gives
  *   it two seconds to end its turn, and ends its process.
+ * - Inside a workflow or one of its tasks, a finished session is recorded: a
+ *   resumed run reads its result and starts no CLI. A session an earlier
+ *   process started and did not finish fails with `session_lost`; it is
+ *   never resumed and never run a second time, except by the task's own
+ *   retry policy. Its transcript is not journaled.
  * - What the CLI writes is untrusted and bounded: a protocol line longer
  *   than 16,777,216 characters ends the session as `cli_failed`, and a CLI
  *   that starts no session within the profile's `startMs` is
@@ -290,6 +299,46 @@ const outgoingMessages = 64
  * @since 0.0.13
  */
 export const cli = (
+  profile: string,
+  options: CliOptions
+): Effect.Effect<
+  CliResult,
+  AgentFailed,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
+> =>
+  Effect.suspend(() => {
+    const request = [profile, options.prompt, options.cwd, options.permission ?? "allow"]
+    // Inside a workflow the session is two recorded steps: that it started,
+    // and how it ended. A resumed run that finds the first without the second
+    // is looking at a session an earlier process did not finish.
+    let startedHere = false
+    const started = recorded({
+      kind: "agent-cli-start",
+      request,
+      success: Schema.Boolean,
+      error: Schema.Never,
+      execute: Effect.sync(() => (startedHere = true))
+    })
+    const session = recorded({
+      kind: "agent-cli",
+      request,
+      success: CliResultSchema,
+      error: AgentFailed,
+      execute: Effect.suspend(() =>
+        startedHere
+          ? drive(profile, options)
+          : Effect.fail(cliFailed(
+            "session_lost",
+            `An earlier process started the ${profile} CLI on this task and ended before the session finished. Its work, if any, is in ${options.cwd}; the session is not run again.`
+          ))
+      )
+    })
+    return Effect.andThen(started, session)
+  })
+
+const CliResultSchema = /* @__PURE__ */ Schema.Struct({ summary: Schema.String, changed: /* @__PURE__ */ Schema.Array(Schema.String) })
+
+const drive = (
   profile: string,
   options: CliOptions
 ): Effect.Effect<
@@ -698,7 +747,7 @@ export const defaultMaxTurns: number = Loop.defaultMaxTurns
  * a `WithHandler<Record<string, Tool.Any>>`; it is a `HandledToolkit`.
  *
  * @category run
- * @since 0.0.15
+ * @since 0.0.16
  */
 export interface HandledToolkit {
   readonly tools: Record<string, Tool.Any>
