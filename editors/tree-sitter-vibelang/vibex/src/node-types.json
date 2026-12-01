@@ -32,6 +32,10 @@
         "named": true
       },
       {
+        "type": "foreign_declaration",
+        "named": true
+      },
+      {
         "type": "function_declaration",
         "named": true
       },
@@ -61,6 +65,10 @@
       },
       {
         "type": "module",
+        "named": true
+      },
+      {
+        "type": "schema_database_declaration",
         "named": true
       },
       {
@@ -2076,6 +2084,21 @@
     }
   },
   {
+    "type": "column_list",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "combined_pattern",
     "named": true,
     "fields": {
@@ -3471,6 +3494,29 @@
     }
   },
   {
+    "type": "ffi_type",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "generic_type",
+          "named": true
+        },
+        {
+          "type": "predefined_type",
+          "named": true
+        },
+        {
+          "type": "type_identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "finally_clause",
     "named": true,
     "fields": {
@@ -3715,6 +3761,188 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "foreign_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "foreign_function",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "foreign_declaration",
+    "named": true,
+    "fields": {
+      "abi": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "foreign_body",
+            "named": true
+          }
+        ]
+      },
+      "library": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "foreign_function",
+    "named": true,
+    "fields": {
+      "error": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "nested_type_identifier",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
+      "mode": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "effect",
+            "named": false
+          },
+          {
+            "type": "pure",
+            "named": false
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "parameters": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "foreign_parameters",
+            "named": true
+          }
+        ]
+      },
+      "return_type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ffi_type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "foreign_key",
+    "named": true,
+    "fields": {
+      "table": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "column_list",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "foreign_parameter",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "ffi_type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "foreign_parameters",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "foreign_parameter",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -7006,6 +7234,21 @@
     "fields": {}
   },
   {
+    "type": "primary_key",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "column_list",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "program",
     "named": true,
     "root": true,
@@ -7578,6 +7821,98 @@
     }
   },
   {
+    "type": "schema_database_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "table_declaration",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "schema_database_declaration",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "schema_database_body",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
+      "options": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "schema_database_options",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "schema_database_option",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "property_identifier",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "schema_database_options",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "schema_database_option",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "schema_declaration",
     "named": true,
     "fields": {
@@ -7587,6 +7922,16 @@
         "types": [
           {
             "type": "object_type",
+            "named": true
+          }
+        ]
+      },
+      "decorator": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "decorator",
             "named": true
           }
         ]
@@ -7952,6 +8297,65 @@
         "types": [
           {
             "type": "parenthesized_expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "table_constraints",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "foreign_key",
+          "named": true
+        },
+        {
+          "type": "primary_key",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "table_declaration",
+    "named": true,
+    "fields": {
+      "constraints": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "table_constraints",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "schema": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "nested_type_identifier",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
             "named": true
           }
         ]
@@ -9223,6 +9627,10 @@
     "named": false
   },
   {
+    "type": "database",
+    "named": false
+  },
+  {
     "type": "debugger",
     "named": false
   },
@@ -9279,7 +9687,15 @@
     "named": false
   },
   {
+    "type": "fn",
+    "named": false
+  },
+  {
     "type": "for",
+    "named": false
+  },
+  {
+    "type": "foreign",
     "named": false
   },
   {
@@ -9360,6 +9776,10 @@
     "named": true
   },
   {
+    "type": "key",
+    "named": false
+  },
+  {
     "type": "keyof",
     "named": false
   },
@@ -9377,6 +9797,10 @@
   },
   {
     "type": "module",
+    "named": false
+  },
+  {
+    "type": "mut",
     "named": false
   },
   {
@@ -9428,6 +9852,10 @@
     "named": false
   },
   {
+    "type": "primary",
+    "named": false
+  },
+  {
     "type": "private",
     "named": false
   },
@@ -9452,11 +9880,19 @@
     "named": false
   },
   {
+    "type": "pure",
+    "named": false
+  },
+  {
     "type": "race",
     "named": false
   },
   {
     "type": "readonly",
+    "named": false
+  },
+  {
+    "type": "references",
     "named": false
   },
   {
@@ -9525,6 +9961,10 @@
   },
   {
     "type": "symbol",
+    "named": false
+  },
+  {
+    "type": "table",
     "named": false
   },
   {

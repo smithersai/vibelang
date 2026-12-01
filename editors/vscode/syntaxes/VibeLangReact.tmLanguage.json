@@ -47,6 +47,12 @@
 					"include": "#vibelang-data-declaration"
 				},
 				{
+					"include": "#vibelang-schema-database"
+				},
+				{
+					"include": "#vibelang-foreign-declaration"
+				},
+				{
 					"include": "#vibelang-schema-alias"
 				},
 				{
@@ -6579,6 +6585,296 @@
 					"name": "keyword.control.switch.ts"
 				}
 			}
+		},
+		"vibelang-schema-database-body": {
+			"name": "meta.block.ts",
+			"begin": "\\{",
+			"beginCaptures": {
+				"0": {
+					"name": "punctuation.definition.block.ts"
+				}
+			},
+			"end": "\\}",
+			"endCaptures": {
+				"0": {
+					"name": "punctuation.definition.block.ts"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"match": "\\b(table)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+					"captures": {
+						"1": {
+							"name": "storage.type.ts"
+						},
+						"2": {
+							"name": "entity.name.type.class.ts"
+						}
+					}
+				},
+				{
+					"match": "\\b(primary|foreign)\\s+(key)\\b",
+					"captures": {
+						"1": {
+							"name": "storage.modifier.ts"
+						},
+						"2": {
+							"name": "storage.modifier.ts"
+						}
+					}
+				},
+				{
+					"name": "storage.modifier.ts",
+					"match": "\\breferences\\b"
+				},
+				{
+					"match": "(:)\\s*([_$[:alpha:]][_$[:alnum:]]*(?:\\.[_$[:alpha:]][_$[:alnum:]]*)*)",
+					"captures": {
+						"1": {
+							"name": "keyword.operator.type.annotation.ts"
+						},
+						"2": {
+							"name": "entity.name.type.ts"
+						}
+					}
+				},
+				{
+					"include": "#vibelang-schema-database-body"
+				},
+				{
+					"name": "punctuation.separator.comma.ts",
+					"match": ","
+				},
+				{
+					"name": "meta.brace.round.ts",
+					"match": "[()]"
+				}
+			]
+		},
+		"vibelang-schema-database": {
+			"name": "meta.class.ts",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(schema)\\s+(database)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.type.class.ts"
+				},
+				"3": {
+					"name": "storage.type.class.ts"
+				},
+				"4": {
+					"name": "entity.name.type.class.ts"
+				}
+			},
+			"end": "(?<=\\})",
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"begin": "\\(",
+					"beginCaptures": {
+						"0": {
+							"name": "meta.brace.round.ts"
+						}
+					},
+					"end": "\\)",
+					"endCaptures": {
+						"0": {
+							"name": "meta.brace.round.ts"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#comment"
+						},
+						{
+							"include": "#string"
+						},
+						{
+							"match": "([_$[:alpha:]][_$[:alnum:]]*)\\s*(:)",
+							"captures": {
+								"1": {
+									"name": "variable.parameter.ts"
+								},
+								"2": {
+									"name": "keyword.operator.type.annotation.ts"
+								}
+							}
+						},
+						{
+							"name": "punctuation.separator.comma.ts",
+							"match": ","
+						},
+						{
+							"name": "meta.brace.round.ts",
+							"match": "[()]"
+						}
+					]
+				},
+				{
+					"include": "#vibelang-schema-database-body"
+				}
+			]
+		},
+		"vibelang-ffi-type": {
+			"patterns": [
+				{
+					"name": "storage.modifier.ts",
+					"match": "\\bmut\\b"
+				},
+				{
+					"name": "support.type.builtin.ts",
+					"match": "\\b(?:ptr|slice)\\b"
+				},
+				{
+					"name": "support.type.primitive.ts",
+					"match": "\\b(?:void|bool|i8|u8|i16|u16|i32|u32|i64|u64|isize|usize|f32|f64|cstring)\\b"
+				},
+				{
+					"name": "punctuation.definition.typeparameters.begin.ts",
+					"match": "<"
+				},
+				{
+					"name": "punctuation.definition.typeparameters.end.ts",
+					"match": ">"
+				},
+				{
+					"name": "keyword.operator.type.effect.ts",
+					"match": "!"
+				},
+				{
+					"name": "keyword.operator.type.annotation.ts",
+					"match": ":"
+				},
+				{
+					"name": "entity.name.type.ts",
+					"match": "[_$[:alpha:]][_$[:alnum:]]*"
+				}
+			]
+		},
+		"vibelang-foreign-declaration": {
+			"name": "meta.namespace.declaration.ts",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(foreign)(?=\\s+[\"'][^\"']*[\"']\\s+from\\b)",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.type.namespace.ts"
+				}
+			},
+			"end": "(?<=\\})",
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"include": "#string"
+				},
+				{
+					"name": "keyword.control.from.ts",
+					"match": "\\bfrom\\b"
+				},
+				{
+					"name": "meta.block.ts",
+					"begin": "\\{",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.block.ts"
+						}
+					},
+					"end": "\\}",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.block.ts"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#comment"
+						},
+						{
+							"match": "\\b(?:(pure)|(effect))\\s+(fn|function)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+							"captures": {
+								"1": {
+									"name": "storage.modifier.ts"
+								},
+								"2": {
+									"name": "storage.modifier.async.ts"
+								},
+								"3": {
+									"name": "storage.type.function.ts"
+								},
+								"4": {
+									"name": "entity.name.function.ts"
+								}
+							}
+						},
+						{
+							"match": "\\b(fn|function)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+							"captures": {
+								"1": {
+									"name": "storage.type.function.ts"
+								},
+								"2": {
+									"name": "entity.name.function.ts"
+								}
+							}
+						},
+						{
+							"name": "meta.parameters.ts",
+							"begin": "\\(",
+							"beginCaptures": {
+								"0": {
+									"name": "punctuation.definition.parameters.begin.ts"
+								}
+							},
+							"end": "\\)",
+							"endCaptures": {
+								"0": {
+									"name": "punctuation.definition.parameters.end.ts"
+								}
+							},
+							"patterns": [
+								{
+									"include": "#comment"
+								},
+								{
+									"match": "([_$[:alpha:]][_$[:alnum:]]*)\\s*(:)",
+									"captures": {
+										"1": {
+											"name": "variable.parameter.ts"
+										},
+										"2": {
+											"name": "keyword.operator.type.annotation.ts"
+										}
+									}
+								},
+								{
+									"name": "punctuation.separator.parameter.ts",
+									"match": ","
+								},
+								{
+									"include": "#vibelang-ffi-type"
+								}
+							]
+						},
+						{
+							"name": "punctuation.terminator.statement.ts",
+							"match": ";"
+						},
+						{
+							"include": "#vibelang-ffi-type"
+						}
+					]
+				}
+			]
 		}
 	}
 }

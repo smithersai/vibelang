@@ -236,3 +236,79 @@ test("contextual declaration keywords stay identifiers before operators, inline 
   assert.equal(has("try { x } handle Approval.approve(r) { }", "handle", "keyword.control.trycatch.ts"), false)
   assert.equal(has("await.all [a(), b()]", "all", "keyword.control.flow.ts"), false)
 })
+
+test("schema database declares tables and their keys (VIP-80)", () => {
+  const source = [
+    "export schema database AppDb (dialect: \"sqlite\", naming: \"snake_case\") {",
+    "  table notes: Note {",
+    "    primary key (id)",
+    "    foreign key (authorId) references users(id)",
+    "  }",
+    "}",
+    "const after = 1"
+  ].join("\n")
+  assert.ok(has(source, "schema", "storage.type.class.ts"))
+  assert.ok(has(source, "database", "storage.type.class.ts"))
+  assert.ok(has(source, "AppDb", "entity.name.type.class.ts"))
+  assert.ok(has(source, "sqlite", "string.quoted.double.ts"))
+  assert.ok(has(source, "table", "storage.type.ts"))
+  assert.ok(has(source, "notes", "entity.name.type.class.ts"))
+  assert.ok(has(source, "Note", "entity.name.type.ts"))
+  for (const word of ["primary", "foreign", "key", "references"]) assert.ok(has(source, word, "storage.modifier.ts"), word)
+  // The declaration ends at its closing brace: what follows is TypeScript again.
+  assert.ok(has(source, "const", "storage.type.ts"))
+  assert.ok(!has(source, "after", "meta.class.ts"))
+  // `database` stays a schema's name where no name follows it.
+  assert.ok(has("schema database { id: string }", "database", "entity.name.type.class.ts"))
+})
+
+test("a checked sql template is a template whose holes are expressions (VIP-80)", () => {
+  const source = "const rows = try AppDb.sql`SELECT id FROM notes WHERE id = ${noteId}`"
+  assert.ok(has(source, "SELECT id FROM notes WHERE id =", "string.template.ts"))
+  assert.ok(has(source, "sql", "entity.name.function.tagged-template.ts"))
+  assert.ok(has(source, "noteId", "meta.template.expression.ts"))
+  assert.ok(has(source, "noteId", "variable.other.readwrite.ts"))
+})
+
+test("a foreign block declares pure and effect functions over ABI types (VIP-81)", () => {
+  const source = [
+    "export foreign \"c\" from \"libimage\" {",
+    "  pure fn image_pixel_count(hdr: ptr<ImageHeader>): u64",
+    "  effect fn image_decode(input: slice<u8>, out_hdr: mut ptr<ImageHeader>): void ! ImageDecodeError",
+    "}",
+    "const after = 1"
+  ].join("\n")
+  assert.ok(has(source, "foreign", "storage.type.namespace.ts"))
+  assert.ok(has(source, "libimage", "string.quoted.double.ts"))
+  assert.ok(has(source, "from", "keyword.control.from.ts"))
+  assert.ok(has(source, "pure", "storage.modifier.ts"))
+  assert.ok(has(source, "effect", "storage.modifier.async.ts"))
+  assert.ok(has(source, "fn", "storage.type.function.ts"))
+  assert.ok(has(source, "image_pixel_count", "entity.name.function.ts"))
+  assert.ok(has(source, "hdr", "variable.parameter.ts"))
+  assert.ok(has(source, "ptr", "support.type.builtin.ts"))
+  assert.ok(has(source, "slice", "support.type.builtin.ts"))
+  assert.ok(has(source, "mut", "storage.modifier.ts"))
+  assert.ok(has(source, "u64", "support.type.primitive.ts"))
+  assert.ok(has(source, "ImageHeader", "entity.name.type.ts"))
+  assert.ok(has(source, "!", "keyword.operator.type.effect.ts"))
+  assert.ok(has(source, "ImageDecodeError", "entity.name.type.ts"))
+  assert.ok(has(source, "const", "storage.type.ts"))
+  assert.ok(!has(source, "after", "meta.namespace.declaration.ts"))
+  // foreign, pure and fn stay ordinary names outside the form.
+  assert.ok(!has("const foreign = 1", "foreign", "storage.type.namespace.ts"))
+  assert.ok(!has("const pure = fn(1)", "pure", "storage.modifier.ts"))
+})
+
+test("@repr(\"C\") decorates a schema, and an FFI import keeps its attribute (VIP-81)", () => {
+  const source = "@repr(\"C\")\nexport schema ImageHeader {\n  readonly width: u32\n}"
+  assert.ok(has(source, "repr", "entity.name.function.ts") || has(source, "repr", "variable.other.readwrite.ts") || has(source, "repr", "meta.decorator.ts"))
+  assert.ok(has(source, "schema", "storage.type.class.ts"))
+  assert.ok(has(source, "ImageHeader", "entity.name.type.class.ts"))
+  assert.ok(has(source, "u32", "entity.name.type.ts"))
+  const ffi = "import { add_i32 } from \"./math.c\" with { type: \"ffi\" }\nconst after = 1"
+  assert.ok(has(ffi, "import", "keyword.control.import.ts"))
+  assert.ok(has(ffi, "./math.c", "string.quoted.double.ts"))
+  assert.ok(has(ffi, "ffi", "string.quoted.double.ts"))
+  assert.ok(has(ffi, "const", "storage.type.ts"))
+})

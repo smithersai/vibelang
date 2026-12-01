@@ -58,6 +58,118 @@ function addEffectModifier(rule) {
       : addEffectModifier(value)]))
 }
 
+// VIP-80 and VIP-81 (both open):
+//   schema database AppDb (dialect: "sqlite") { table notes: Note { primary key (id) } }
+//   foreign "c" from "libimage" { pure fn count(hdr: ptr<Header>): u64; effect fn decode(input: slice<u8>): void ! DecodeError }
+// A checked sql template and `@repr("C") schema` need no rule of their own:
+// they are TypeScript's tagged template and a decorated schema declaration.
+function addSqlAndFfiSyntax(repository) {
+  const string = { include: "#string" }
+  const comment = { include: "#comment" }
+  const punctuation = [
+    { name: "punctuation.separator.comma.ts", match: "," },
+    { name: "meta.brace.round.ts", match: "[()]" }
+  ]
+  // A table, its keys, and the braces that nest them.
+  repository["vibelang-schema-database-body"] = {
+    name: "meta.block.ts",
+    begin: "\\{",
+    beginCaptures: { 0: { name: "punctuation.definition.block.ts" } },
+    end: "\\}",
+    endCaptures: { 0: { name: "punctuation.definition.block.ts" } },
+    patterns: [
+      comment,
+      { match: `\\b(table)\\s+(${name})`, captures: { 1: { name: "storage.type.ts" }, 2: { name: "entity.name.type.class.ts" } } },
+      { match: "\\b(primary|foreign)\\s+(key)\\b", captures: { 1: { name: "storage.modifier.ts" }, 2: { name: "storage.modifier.ts" } } },
+      { name: "storage.modifier.ts", match: "\\breferences\\b" },
+      { match: `(:)\\s*(${name}(?:\\.${name})*)`, captures: { 1: { name: "keyword.operator.type.annotation.ts" }, 2: { name: "entity.name.type.ts" } } },
+      { include: "#vibelang-schema-database-body" },
+      ...punctuation
+    ]
+  }
+  repository["vibelang-schema-database"] = {
+    name: "meta.class.ts",
+    begin: `${start}\\b(schema)\\s+(database)\\s+(${name})`,
+    beginCaptures: {
+      1: { name: "keyword.control.export.ts" },
+      2: { name: "storage.type.class.ts" },
+      3: { name: "storage.type.class.ts" },
+      4: { name: "entity.name.type.class.ts" }
+    },
+    end: "(?<=\\})",
+    patterns: [
+      comment,
+      {
+        begin: "\\(",
+        beginCaptures: { 0: { name: "meta.brace.round.ts" } },
+        end: "\\)",
+        endCaptures: { 0: { name: "meta.brace.round.ts" } },
+        patterns: [comment, string, { match: `(${name})\\s*(:)`, captures: { 1: { name: "variable.parameter.ts" }, 2: { name: "keyword.operator.type.annotation.ts" } } }, ...punctuation]
+      },
+      { include: "#vibelang-schema-database-body" }
+    ]
+  }
+  // The types of Vibe ABI v1: scalars, ptr<T> and slice<T> with an optional mut, and @repr("C") schemas.
+  repository["vibelang-ffi-type"] = {
+    patterns: [
+      { name: "storage.modifier.ts", match: "\\bmut\\b" },
+      { name: "support.type.builtin.ts", match: "\\b(?:ptr|slice)\\b" },
+      { name: "support.type.primitive.ts", match: "\\b(?:void|bool|i8|u8|i16|u16|i32|u32|i64|u64|isize|usize|f32|f64|cstring)\\b" },
+      { name: "punctuation.definition.typeparameters.begin.ts", match: "<" },
+      { name: "punctuation.definition.typeparameters.end.ts", match: ">" },
+      { name: "keyword.operator.type.effect.ts", match: "!" },
+      { name: "keyword.operator.type.annotation.ts", match: ":" },
+      { name: "entity.name.type.ts", match: name }
+    ]
+  }
+  repository["vibelang-foreign-declaration"] = {
+    name: "meta.namespace.declaration.ts",
+    begin: `${start}\\b(foreign)(?=\\s+["'][^"']*["']\\s+from\\b)`,
+    beginCaptures: { 1: { name: "keyword.control.export.ts" }, 2: { name: "storage.type.namespace.ts" } },
+    end: "(?<=\\})",
+    patterns: [
+      comment,
+      string,
+      { name: "keyword.control.from.ts", match: "\\bfrom\\b" },
+      {
+        name: "meta.block.ts",
+        begin: "\\{",
+        beginCaptures: { 0: { name: "punctuation.definition.block.ts" } },
+        end: "\\}",
+        endCaptures: { 0: { name: "punctuation.definition.block.ts" } },
+        patterns: [
+          comment,
+          {
+            match: `\\b(?:(pure)|(effect))\\s+(fn|function)\\s+(${name})`,
+            captures: {
+              1: { name: "storage.modifier.ts" },
+              2: { name: "storage.modifier.async.ts" },
+              3: { name: "storage.type.function.ts" },
+              4: { name: "entity.name.function.ts" }
+            }
+          },
+          { match: `\\b(fn|function)\\s+(${name})`, captures: { 1: { name: "storage.type.function.ts" }, 2: { name: "entity.name.function.ts" } } },
+          {
+            name: "meta.parameters.ts",
+            begin: "\\(",
+            beginCaptures: { 0: { name: "punctuation.definition.parameters.begin.ts" } },
+            end: "\\)",
+            endCaptures: { 0: { name: "punctuation.definition.parameters.end.ts" } },
+            patterns: [
+              comment,
+              { match: `(${name})\\s*(:)`, captures: { 1: { name: "variable.parameter.ts" }, 2: { name: "keyword.operator.type.annotation.ts" } } },
+              { name: "punctuation.separator.parameter.ts", match: "," },
+              { include: "#vibelang-ffi-type" }
+            ]
+          },
+          { name: "punctuation.terminator.statement.ts", match: ";" },
+          { include: "#vibelang-ffi-type" }
+        ]
+      }
+    ]
+  }
+}
+
 export function addVibeLangSyntax(grammar) {
   const { repository } = grammar
   // VIP-39 removed the top-level shorthand declaration; handlers and await.* were retired.
@@ -272,7 +384,8 @@ export function addVibeLangSyntax(grammar) {
     match: `(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))\\b(import)\\s+${specifier}`,
     captures: { 1: { name: "keyword.control.import.ts" }, 2: { name: "entity.name.type.module.ts" } }
   }
-  const vibelangIncludes = ["#vibelang-for-try", "#vibelang-module-import", "#vibelang-error-declaration", "#vibelang-data-declaration", "#vibelang-schema-alias", "#vibelang-type-declaration", "#vibelang-member-declaration", "#vibelang-durable-declaration", "#vibelang-provide", "#vibelang-for-concurrent", "#vibelang-interruption", "#vibelang-fork", "#vibelang-join"]
+  addSqlAndFfiSyntax(repository)
+  const vibelangIncludes = ["#vibelang-for-try", "#vibelang-module-import", "#vibelang-error-declaration", "#vibelang-data-declaration", "#vibelang-schema-database", "#vibelang-foreign-declaration", "#vibelang-schema-alias", "#vibelang-type-declaration", "#vibelang-member-declaration", "#vibelang-durable-declaration", "#vibelang-provide", "#vibelang-for-concurrent", "#vibelang-interruption", "#vibelang-fork", "#vibelang-join"]
   const retiredIncludes = ["#vibelang-handle-clause"]
   const statements = repository.statements.patterns.filter((pattern) => !vibelangIncludes.includes(pattern.include) && !retiredIncludes.includes(pattern.include))
   repository.statements.patterns = [...vibelangIncludes.map((include) => ({ include })), ...statements]
