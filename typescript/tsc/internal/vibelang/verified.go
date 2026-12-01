@@ -149,7 +149,7 @@ func (v *verifiedCode) report(declaration *ast.Node, node *ast.Node, m *Message,
 			return
 		}
 		at = reference
-		text = lowerFirst(what) + " at " + nodePlace(node)
+		text = uncapitalized(what) + " at " + nodePlace(node)
 		if m == EK4313 {
 			text = reference.Text() + " reaches " + text + ", which"
 		} else {
@@ -227,9 +227,9 @@ func nodePlace(node *ast.Node) string {
 	return tspath.GetBaseFileName(file.FileName().AsString()) + ":" + strconv.Itoa(declarationLine(file, node))
 }
 
-// lowerFirst returns text with its first letter in lower case, for a
+// uncapitalized returns text with its first letter in lower case, for a
 // construct's name inside a sentence.
-func lowerFirst(text string) string {
+func uncapitalized(text string) string {
 	if text == "" {
 		return text
 	}

@@ -225,6 +225,7 @@ vip43-ek4309-ensures.fail/main.vibe
 vip43-ek4310-spec-function-use.fail/main.vibe
 vip43-ek4310-theorem-reference.fail/main.vibe
 vip43-ek4311-verification-forms.fail/main.vibe
+vip43-ek4312-bracket-search.fail/main.vibe
 vip43-ek4312-primitive-comparison.fail/main.vibe
 vip43-ek4313-callees.fail/main.vibe
 vip43-ek4313-mutation.fail/main.vibe
@@ -232,10 +233,13 @@ vip43-ek4313-numbers.fail/main.vibe
 vip43-ek4313-reached-module.fail/main.vibe
 vip43-ek4313-reached-types.fail/main.vibe
 vip43-ek4313-reached-variables.fail/main.vibe
+vip43-ek4313-shadowed-math-floor.fail/main.vibe
+vip43-ek4313-trusted-alias.fail/main.vibe
 vip43-ek4313-trusted-signature.fail/main.vibe
 vip43-ek4313-typescript-forms.fail/main.vibe
 vip43-ek4313-vibelang-forms.fail/main.vibe
 vip43-ek4314-transparent.fail/main.vibe
+vip43-lowering-capture/main.vibe
 vip43-lowering-names/main.vibe
 vip43-proof-dir/main.vibe
 vip43-proof-import-elision/main.vibe
@@ -247,6 +251,7 @@ vip43-theorem-erases/main.vibe
 vip43-theorem-prove/clamp.vibe
 vip43-theorem-prove/match.vibe
 vip43-theorem-prove/search.vibe
+vip43-user-collection-names/main.vibe
 vip43-verified-subset-accepted/main.vibe
 vip5-coverage-handler-async-arrow.fail/main.vibe
 vip5-coverage-handler-async-function.fail/main.vibe

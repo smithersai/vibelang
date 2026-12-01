@@ -162,9 +162,9 @@ func (l *proofLowering) copiedSymbols(node *ast.Node) []*ast.Symbol {
 	return symbols
 }
 
-// lowerName returns the lowering-file name of the copied declaration that
+// copiedNameOf returns the lowering-file name of the copied declaration that
 // id, an identifier of the source, names or declares.
-func (l *proofLowering) lowerName(id *ast.Node) (string, bool) {
+func (l *proofLowering) copiedNameOf(id *ast.Node) (string, bool) {
 	if id.Parent == nil || len(l.names) == 0 {
 		return "", false // an identifier the lowering wrote
 	}
@@ -195,7 +195,7 @@ func (l *proofLowering) namespaceMember(node *ast.Node) (string, bool) {
 	if space == nil || space.Flags()&ast.SymbolFlagsAlias == 0 || l.c.SkipAlias(space).Flags()&(ast.SymbolFlagsValueModule|ast.SymbolFlagsNamespaceModule) == 0 {
 		return "", false
 	}
-	return l.lowerName(member)
+	return l.copiedNameOf(member)
 }
 
 // rename returns node, a declaration the lowering prints, with each
@@ -206,7 +206,7 @@ func (l *proofLowering) rename(ec *printer.EmitContext, node *ast.Node) *ast.Nod
 	visitor = ec.NewNodeVisitor(func(n *ast.Node) *ast.Node {
 		switch n.Kind {
 		case ast.KindIdentifier:
-			if name, ok := l.lowerName(n); ok && name != n.Text() && isReferenceOrDeclarationName(n) {
+			if name, ok := l.copiedNameOf(n); ok && name != n.Text() && isReferenceOrDeclarationName(n) {
 				return f.NewIdentifier(name)
 			}
 			return n
@@ -215,7 +215,7 @@ func (l *proofLowering) rename(ec *printer.EmitContext, node *ast.Node) *ast.Nod
 				return f.NewIdentifier(name)
 			}
 		case ast.KindShorthandPropertyAssignment:
-			if name, ok := l.lowerName(n.Name()); ok && name != n.Name().Text() {
+			if name, ok := l.copiedNameOf(n.Name()); ok && name != n.Name().Text() {
 				return f.NewPropertyAssignment(nil /*modifiers*/, n.Name(), nil /*postfixToken*/, nil /*typeNode*/, f.NewIdentifier(name))
 			}
 			return n
