@@ -1,8 +1,7 @@
 package vibelang
 
 import (
-	"strings"
-
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
@@ -18,9 +17,30 @@ var (
 	sqlDuplicateColumn    = EK8004.With("SQL result column `{0}` is selected more than once, so one would replace the other in the row. Give each a distinct name with `AS`.")
 )
 
-// sqlBindableObjects are the object types an Effect SQL client binds as one
-// parameter.
-var sqlBindableObjects = map[string]bool{"Date": true, "Uint8Array": true, "Int8Array": true, "Buffer": true}
+// sqlBindableObjects names the global object types an Effect SQL client
+// binds as one parameter.
+var sqlBindableObjects = []string{"Date", "Uint8Array", "Int8Array", "Buffer"}
+
+// isSqlBindableObject reports whether t is one of the global bindable object
+// types, or a subtype of one. The global declaration decides, never the
+// type's name: a module's own `interface Date` is another type, with none of
+// the built-in's behavior for the driver to bind.
+func (a *sqlAnalyzer) isSqlBindableObject(t *checker.Type) bool {
+	c := a.checker
+	for _, name := range sqlBindableObjects {
+		global := c.GetGlobalSymbol(name, ast.SymbolFlagsType, nil)
+		if global == nil {
+			continue
+		}
+		if t.Symbol() == global {
+			return true
+		}
+		if declared := c.GetDeclaredTypeOfSymbol(global); declared != nil && t.Symbol() != nil && c.IsTypeAssignableTo(t, declared) {
+			return true
+		}
+	}
+	return false
+}
 
 // addDiagMessage reports msg, a variant of an EK80xx message.
 func (a *sqlAnalyzer) addDiagMessage(msg *Message, loc core.TextRange, args ...any) {
@@ -37,16 +57,20 @@ func (a *sqlAnalyzer) holeLoc(holeIdx int, fallback core.TextRange) core.TextRan
 	return fallback
 }
 
-// checkHoleIsValue reports a hole whose type is not one SQL value (EK8005).
-// It runs for every hole in a value position, typed by its context or not:
-// `SELECT ${fragment}` has no column to compare with, and is still refused.
-func (a *sqlAnalyzer) checkHoleIsValue(holeIdx int, loc core.TextRange) {
+// checkHoleIsValue reports a hole whose type is not one SQL value (EK8005)
+// and returns whether the hole is one. It runs for every hole in a value
+// position, typed by its context or not: `SELECT ${fragment}` has no column
+// to compare with, and is still refused.
+func (a *sqlAnalyzer) checkHoleIsValue(holeIdx int, loc core.TextRange) bool {
 	if holeIdx < 0 || holeIdx >= len(a.holeTypes) || a.holeTypes[holeIdx] == nil {
-		return
+		return true
 	}
-	if t := a.holeTypes[holeIdx]; !a.isSqlValueType(t) {
-		a.addDiagMessage(sqlHoleNotValue, a.holeLoc(holeIdx, loc), a.checker.TypeToString(t))
+	t := a.holeTypes[holeIdx]
+	if a.isSqlValueType(t) {
+		return true
 	}
+	a.addDiagMessage(sqlHoleNotValue, a.holeLoc(holeIdx, loc), a.checker.TypeToString(t))
+	return false
 }
 
 func (a *sqlAnalyzer) isSqlValueType(t *checker.Type) bool {
@@ -66,11 +90,7 @@ func (a *sqlAnalyzer) isSqlValueType(t *checker.Type) bool {
 	if c.IsTypeAssignableTo(t, primitives) {
 		return true
 	}
-	name := c.TypeToString(t)
-	if cut := strings.IndexByte(name, '<'); cut >= 0 {
-		name = name[:cut]
-	}
-	return sqlBindableObjects[name]
+	return a.isSqlBindableObject(t)
 }
 
 // checkSubqueryColumn reports `x IN (SELECT y ...)` whose y cannot be

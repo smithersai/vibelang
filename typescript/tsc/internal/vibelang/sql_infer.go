@@ -18,8 +18,7 @@ func (a *sqlAnalyzer) inferExprKind(scope *sqlScope, expr *sqlExpr, expected *ch
 	}
 	switch expr.kind {
 	case sqlExprHole:
-		a.checkHoleIsValue(expr.holeIndex, expr.loc)
-		if expected != nil {
+		if a.checkHoleIsValue(expr.holeIndex, expr.loc) && expected != nil {
 			a.checkHoleType(expr.holeIndex, expr.loc, expected, 8006, "SQL parameter")
 		}
 		if expr.holeIndex >= 0 && expr.holeIndex < len(a.holeTypes) {
