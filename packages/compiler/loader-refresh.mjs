@@ -140,7 +140,8 @@ function wait({ lock, token, failed, fresh }) {
       continue
     }
     if (owner?.token !== undefined) seen = owner.token
-    while (existsSync(lock) && readJson(lock)?.token === owner?.token && Date.now() < deadline) pause(poll)
+    const holding = () => existsSync(lock) && readJson(lock)?.token === owner?.token && !abandoned(lock, owner)
+    while (holding() && Date.now() < deadline) pause(poll)
     if (Date.now() >= deadline) return undefined
     const found = fresh()
     if (found !== undefined) return { found }

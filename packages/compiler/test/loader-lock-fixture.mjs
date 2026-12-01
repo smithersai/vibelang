@@ -15,7 +15,7 @@ const compilerPackage = fileURLToPath(new URL("../", import.meta.url))
 const fakeCompiler = (calls) => `import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
 const args = process.argv.slice(2)
-appendFileSync(${JSON.stringify(calls)}, process.pid + "\\n")
+appendFileSync(${JSON.stringify(calls)}, process.pid + " " + process.env.VIBELANG_COMPILER_PARENT_PID + "\\n")
 const delay = Number(process.env.VIBELANG_TEST_COMPILE_MS || 0)
 if (delay) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay)
 const project = args[args.indexOf("--project") + 1]
@@ -66,13 +66,14 @@ export function loaderProject(modules = 3) {
   values.forEach((value, i) => edit(i, value))
   writeFileSync(join(root, "src/main.vibe"), values.map((_, i) => `import { v${i} } from "./m${i}.vibe"\n`).join("") +
     `export const total = [${values.map((_, i) => `v${i}`).join(", ")}].join(",")\n`)
-  const compiles = () => existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n").length : 0
+  // Each compile, as [compiler pid, pid of the process that ran it].
+  const runs = () => existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n").map((line) => line.split(" ").map(Number)) : []
+  const compiles = (parents) => runs().filter(([, parent]) => parents === undefined || parents.includes(parent)).length
   const expected = () => values.join(",")
   // A killed child leaves its compiler running; stop it before removing the project.
   const stopCompilers = () => {
-    if (!existsSync(calls)) return
-    for (const pid of readFileSync(calls, "utf8").trim().split("\n")) {
-      try { process.kill(Number(pid), "SIGKILL") } catch { /* it finished */ }
+    for (const [pid] of runs()) {
+      try { process.kill(pid, "SIGKILL") } catch { /* it finished */ }
     }
   }
   const cleanup = () => {

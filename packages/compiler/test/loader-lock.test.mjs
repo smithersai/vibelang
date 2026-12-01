@@ -72,6 +72,26 @@ test("a lock whose owner died is taken over", async (t) => {
   assert.equal(existsSync(lock), false)
 })
 
+test("a child already waiting when the lock's owner dies takes the lock over", { timeout: 60_000 }, async (t) => {
+  const app = loaderProject(2)
+  t.after(app.cleanup)
+  await settle()
+  writeLoaderRecord({ project: app.project, compiler: app.compiler })
+  const recorded = app.compiles()
+  app.edit(0, 9)
+  await settle()
+  const holder = startChild(app, { compileMs: 60_000 })
+  const lock = `${refreshedRecordFile(app.project)}.lock`
+  while (!existsSync(lock)) await new Promise((accept) => setTimeout(accept, 10))
+  const waiter = startChild(app)
+  await new Promise((accept) => setTimeout(accept, 300))
+  holder.child.kill("SIGKILL")
+  const run = await waiter.done
+  app.stopCompilers()
+  assert.deepEqual([run.status, run.stdout], [0, app.expected()], run.stderr)
+  assert.equal(app.compiles() - recorded, 2, "the killed holder's compile and the waiter's")
+})
+
 test("children of a project that does not compile each report its error", async (t) => {
   const app = loaderProject(2)
   t.after(app.cleanup)

@@ -188,6 +188,22 @@ caches it, and when any differs it compiles as before. A record only ever
 saves a compile: a stale one costs nothing but the compile.
 `VIBELANG_DISABLE_CACHE=1` turns records off too.
 
+A stale record is compiled once, not once per process. The first
+`vibelang/register` process that finds the record stale takes a lock,
+`<project dir>/.vibelang/loader/<tsconfig name>.json.lock`, compiles, and
+writes a refreshed record beside it,
+`<project dir>/.vibelang/loader/<tsconfig name>.json`. Processes that find the
+lock taken wait for it, then load the refreshed record, so test children
+started together, or each with a `TMPDIR` of its own, share one compile. The
+refreshed record is checked by content like the committed one, so no process
+loads output its sources no longer match; after another edit, the next process
+refreshes it again. A lock whose owner died on this host, or older than ten
+minutes, is taken over. When the compile fails, each waiting process compiles
+on its own and reports the errors. The directory holds a `.gitignore` of its
+own and lies outside `.vibelang/js`, so it is neither committed nor packed. The
+committed record is left as it was: `checkLoaderRecord` still reports it stale
+until you write it again.
+
 A record names each `package.json` its compile read, so a build step that
 rewrites `package.json` files writes its records after that rewrite.
 `checkLoaderRecord` checks a record against the current tree and returns
