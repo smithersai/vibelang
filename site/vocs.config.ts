@@ -40,7 +40,7 @@ export default defineConfig({
   },
   colorScheme: 'light dark',
   description:
-    'Write Effect programs in TypeScript syntax, with typed errors and services the compiler checks.',
+    'Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.',
   ogImageUrl: 'https://vibelang.sh/social-card.png',
   // Vocs renders its /404 route to the published dist/public/404.html.
   head: (path, { frontmatter }) => ({
@@ -63,7 +63,7 @@ export default defineConfig({
       } : {}),
       ogImageWidth: '1200',
       ogImageHeight: '630',
-      ogImageAlt: 'Vibe — Effect, as a language',
+      ogImageAlt: 'Vibe: TypeScript for agents',
     },
   }),
   iconUrl: '/icon.svg',
