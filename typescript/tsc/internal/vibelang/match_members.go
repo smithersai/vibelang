@@ -98,6 +98,12 @@ func memberArmCovers(c *checker.Checker, arm parser.MatchMemberArm, member, tag 
 		if field == nil || field.Flags()&ast.SymbolFlagsOptional != 0 {
 			return false
 		}
+		if property.Nested != nil {
+			if !presencePatternCovers(c, *property.Nested, c.GetTypeOfSymbol(field), 0) {
+				return false
+			}
+			continue
+		}
 		if property.Value == nil {
 			continue
 		}
@@ -111,4 +117,37 @@ func memberArmCovers(c *checker.Checker, arm parser.MatchMemberArm, member, tag 
 		hasTag = true
 	}
 	return hasTag
+}
+
+// presencePatternCovers reports whether every value of t matches arm, an
+// object pattern that tests no value (parser.MatchMemberProperty.Nested):
+// each member of t is an object type that declares every key the pattern
+// names as a required property, and a nested pattern of the same kind covers
+// that property's type (#689).
+//
+//	type T = { _tag: "A"; inner: { x: string } } | { _tag: "B" }
+//	when { _tag: "A", inner: { let x } }: x;    // covers A: inner and inner.x are required
+//
+// A member that may be null, undefined or a primitive fails the pattern's
+// object test, and an optional property may be absent, so neither is covered.
+func presencePatternCovers(c *checker.Checker, arm parser.MatchMemberArm, t *checker.Type, depth int) bool {
+	if t == nil || depth > 8 || len(arm.Alternatives) != 0 || arm.Value != nil {
+		return false
+	}
+	t = c.GetReducedType(t)
+	for _, member := range members(t) {
+		if !isFiniteMatchObjectType(member) {
+			return false
+		}
+		for _, property := range arm.Properties {
+			field := c.GetPropertyOfType(member, property.Key.Text())
+			if property.Computed || property.Value != nil || field == nil || field.Flags()&ast.SymbolFlagsOptional != 0 {
+				return false
+			}
+			if property.Nested != nil && !presencePatternCovers(c, *property.Nested, c.GetTypeOfSymbol(field), depth+1) {
+				return false
+			}
+		}
+	}
+	return true
 }
