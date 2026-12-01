@@ -152,13 +152,16 @@ func FuzzMatchNestedPresenceCoverage(f *testing.F) {
 			}
 			return
 		}
-		if leaf.covers == "no" {
-			Gap(t, matchNestedPresenceTarget, key, "%s: no EK4701, and a well-typed witness fails the pattern\n%s", matchNestedPresenceQuote, source)
-			return
-		}
+		// The accepted program runs on every witness before anything is
+		// recorded, so an unsound acceptance is seen to fail its match.
 		outcome := node.Run(result, "out/main.js", "main")
 		var got []int
-		if outcome.Kind != "success" || json.Unmarshal(outcome.Value, &got) != nil || fmt.Sprint(got) != fmt.Sprint(want) {
+		ran := outcome.Kind == "success" && json.Unmarshal(outcome.Value, &got) == nil && fmt.Sprint(got) == fmt.Sprint(want)
+		if leaf.covers == "no" {
+			Gap(t, matchNestedPresenceTarget, key, "%s: no EK4701, and running the witnesses gave %+v (matched all: %v)\n%s", matchNestedPresenceQuote, outcome, ran, source)
+			return
+		}
+		if !ran {
 			Gap(t, matchNestedPresenceTarget, key, "a match accepted as exhaustive ran to %+v, want %v\n%s", outcome, want, source)
 			return
 		}
