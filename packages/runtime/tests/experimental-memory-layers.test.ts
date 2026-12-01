@@ -187,6 +187,80 @@ test("fts: a writer holding the database during the first search fails that sear
   expect(result.after).toEqual(["uses vim"])
 }, 30_000)
 
+// Another program replaces a fact's row with `INSERT OR REPLACE`. SQLite's
+// `recursive_triggers` is off by default, so the row it deletes on the way
+// fires no delete trigger.
+const replaceFact = (other: Database, key: string, from: string, to: string, rowid?: number) => {
+  other.run("PRAGMA recursive_triggers = OFF")
+  const row = other.query("SELECT * FROM memory_facts WHERE fact_key = ?").get(key) as Record<string, string | number | null>
+  const columns = Object.keys(row)
+  const values = columns.map((column) => column === "value_json" ? String(row[column]).replace(from, to) : row[column])
+  other.run(
+    `INSERT OR REPLACE INTO memory_facts (${rowid === undefined ? "" : "rowid, "}${columns.join(", ")}) VALUES (${rowid === undefined ? "" : "?, "}${columns.map(() => "?").join(", ")})`,
+    rowid === undefined ? values : [rowid, ...values]
+  )
+}
+
+test("fts: a fact another program replaces in place, keeping its rowid, is found by its new text only", async () => {
+  const filename = database()
+  const result = await run(
+    Effect.gen(function*() {
+      yield* Memory.remember({ bank: "user-ada", key: "editor", text: "uses vim" })
+      const first = (yield* Memory.recall({ banks: ["user-ada"], query: "vim" })).map((row) => row.key)
+      const other = new Database(filename)
+      const rowid = (other.query("SELECT rowid FROM memory_facts").get() as { rowid: number }).rowid
+      replaceFact(other, "editor", "vim", "helix", rowid)
+      const kept = (other.query("SELECT rowid FROM memory_facts").get() as { rowid: number }).rowid === rowid
+      other.close()
+      return {
+        first,
+        kept,
+        old: yield* Memory.recall({ banks: ["user-ada"], query: "vim" }),
+        fresh: (yield* Memory.recall({ banks: ["user-ada"], query: "helix" })).map((row) => row.text)
+      }
+    }),
+    Memory.sqlite({ filename, recall: "fts" })
+  )
+  expect(result.first).toEqual(["editor"])
+  expect(result.kept).toBe(true)
+  expect(result.old).toEqual([])
+  expect(result.fresh).toEqual(["uses helix"])
+})
+
+test("fts: a replaced fact that moved to a new rowid leaves nothing for the fact that takes its old rowid to match", async () => {
+  const filename = database()
+  const result = await run(
+    Effect.gen(function*() {
+      yield* Memory.remember({ bank: "user-ada", key: "editor", text: "uses vim" })
+      yield* Memory.remember({ bank: "user-ada", key: "shell", text: "uses fish" })
+      yield* Memory.recall({ banks: ["user-ada"], query: "vim" })
+      const other = new Database(filename)
+      const rowidOf = (key: string) => (other.query("SELECT rowid FROM memory_facts WHERE fact_key = ?").get(key) as { rowid: number }).rowid
+      const old = rowidOf("editor")
+      replaceFact(other, "editor", "vim", "helix")
+      const moved = rowidOf("editor") !== old
+      // An unrelated fact takes the rowid the replaced row had, by a plain insert.
+      other.run(
+        "INSERT INTO memory_facts (rowid, namespace_kind, namespace_id, fact_key, value_json, provenance_json, created_at_ms, updated_at_ms) SELECT ?, namespace_kind, namespace_id, 'pet', replace(value_json, 'uses fish', 'has a cat'), provenance_json, created_at_ms, updated_at_ms FROM memory_facts WHERE fact_key = 'shell'",
+        [old]
+      )
+      const reused = rowidOf("pet") === old
+      other.close()
+      return {
+        moved,
+        reused,
+        vim: yield* Memory.recall({ banks: ["user-ada"], query: "vim" }),
+        now: (yield* Memory.recall({ banks: ["user-ada"], query: "helix cat" })).map((row) => `${row.key}: ${row.text}`).sort()
+      }
+    }),
+    Memory.sqlite({ filename, recall: "fts" })
+  )
+  expect(result.moved).toBe(true)
+  expect(result.reused).toBe(true)
+  expect(result.vim).toEqual([])
+  expect(result.now).toEqual(["editor: uses helix", "pet: has a cat"])
+})
+
 test("fts: a store with no full-text search fails with fts_not_enabled", async () => {
   const layer = Memory.layerStore(Memory.makeMemoryStore(), { recall: Memory.fts })
   const recall = Effect.andThen(Memory.remember({ bank: "global-notes", key: "k", text: "words" }), Memory.recall({ banks: ["global-notes"], query: "words" }))
@@ -273,6 +347,49 @@ test("semantic: a recall keeps the vectors it read when a concurrent recall fill
   }).pipe(Effect.timeout(Duration.seconds(30))))
   expect(result.map((row) => row.key)).toEqual(["transport"])
 }, 40_000)
+
+test("semantic: recalls that fail after their first batch do not grow the vector cache past its bound", async () => {
+  // Each bank holds 70 rows, so a recall embeds two batches: the query and
+  // 63 rows, then 7 rows. While `down`, the second batch fails.
+  const banks = 70
+  const sent: Array<ReadonlyArray<string>> = []
+  let down = true
+  const result = await Effect.runPromise(Effect.gen(function*() {
+    const model = yield* EmbeddingModel.make({
+      embedMany: ({ inputs }) => {
+        sent.push(inputs)
+        return down && !inputs.some((text) => text.startsWith("query "))
+          ? Effect.fail(AiError.make({ module: "Test", method: "embedMany", reason: new AiError.InternalProviderError({ description: "down" }) }))
+          : Effect.succeed({ results: inputs.map(vectorOf), usage: { inputTokens: undefined } })
+      }
+    })
+    const ranking = yield* Effect.provideService(Memory.semantic(), EmbeddingModel.EmbeddingModel, model)
+    const program = Effect.gen(function*() {
+      for (let bank = 0; bank < banks; bank++) {
+        yield* Effect.forEach(
+          Array.from({ length: 70 }, (_, index) => index),
+          (index) => Memory.remember({ bank: `user-u${bank}`, key: `fact-${String(index).padStart(2, "0")}`, text: `car ${bank} ${index}` }),
+          { discard: true }
+        )
+      }
+      const codes: Array<string> = []
+      for (let bank = 0; bank < banks; bank++) {
+        codes.push((yield* Effect.flip(Memory.recall({ banks: [`user-u${bank}`], query: `query car ${bank}` }))).code)
+      }
+      // 70 first batches of 64 texts are 4,480 vectors, more than the 4,096
+      // the cache keeps: the first recall's are the oldest, and are gone.
+      down = false
+      sent.length = 0
+      const rows = yield* Memory.recall({ banks: ["user-u0"], query: "query car 0", maxBytes: 65_536 })
+      return { codes: new Set(codes), rows: rows.length }
+    })
+    return yield* Effect.provide(program, Memory.layerStore(Memory.makeMemoryStore(), { recall: ranking }))
+  }).pipe(Effect.timeout(Duration.seconds(60))))
+  expect([...result.codes]).toEqual(["embedding_unavailable"])
+  expect(result.rows).toBeGreaterThan(0)
+  // Evicted, so asked for again: the query and all 70 rows.
+  expect(sent.flat()).toHaveLength(71)
+}, 90_000)
 
 test("semantic: an embedding model that cannot be reached fails the recall with embedding_unavailable", async () => {
   const layer = Memory.sqlite({ filename: database(), recall: "semantic" }).pipe(Layer.provide(embedding([], () => true)))
