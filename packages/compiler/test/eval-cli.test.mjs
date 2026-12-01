@@ -559,24 +559,41 @@ export default [
 })
 
 test("--update leaves the baseline alone when a scorer was inconclusive", { skip }, (t) => {
-  const { run, exists } = project(t, {
-    "src/judged.eval.vibe": `effect function greet(name: string) {
+  const suite = (scorer) => `effect function greet(name: string) {
   return \`Hello, \${name}\`
 }
 const judge = Experimental.Scorer.make({
   name: "judge",
   version: "1",
-  score: (run: { output: string }) => Effect.fail(\`no judge for \${run.output}\`)
+  score: (run: { output: string }) => ${scorer}
 })
 export default Experimental.Eval.suite("judged", { target: greet, cases: [{ name: "ada", input: ["Ada"] }], scorers: [judge] })
 `
-  })
+  const inconclusive = suite("Effect.fail(\`no judge for \${run.output}\`)")
   assert.ok(vip.includes("The baseline is rewritten only when no case of the file failed, went undecided or had an inconclusive scorer."))
+
+  // Without a baseline, none is written.
+  const fresh = project(t, { "src/judged.eval.vibe": inconclusive })
+  const first = fresh.run(["--update"])
+  assert.equal(first.status, 5, first.text)
+  assert.match(first.stdout, /^judged  ada  judge undecided: /m)
+  assert.match(first.stderr, /baseline not updated: a case failed or went undecided/)
+  assert.equal(fresh.exists("src/judged.eval.baseline.json"), false)
+
+  // With a baseline from a run the judge decided, its bytes stay as they
+  // were: an implementation that deleted or rewrote it would fail here.
+  const { root, run, read, exists } = project(t, { "src/judged.eval.vibe": suite("Effect.succeed(run.output === \"Hello, Ada\" ? 1 : 0)") })
+  const seeded = run(["--update"])
+  assert.equal(seeded.status, 0, seeded.text)
+  const before = read("src/judged.eval.baseline.json")
+  assert.ok(before.length > 0)
+  writeFileSync(join(root, "src/judged.eval.vibe"), inconclusive)
   const result = run(["--update"])
   assert.equal(result.status, 5, result.text)
   assert.match(result.stdout, /^judged  ada  judge undecided: /m)
   assert.match(result.stderr, /baseline not updated: a case failed or went undecided/)
-  assert.equal(exists("src/judged.eval.baseline.json"), false)
+  assert.equal(exists("src/judged.eval.baseline.json"), true, "--update deleted the baseline after an inconclusive scorer")
+  assert.equal(read("src/judged.eval.baseline.json"), before, "--update rewrote the baseline after an inconclusive scorer")
 })
 
 test("the suites of a file share one recording, and a recorded call is claimed once", { skip }, (t) => {

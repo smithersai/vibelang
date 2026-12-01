@@ -5,17 +5,22 @@ let peak = 0
 let interrupted = 0
 
 export schema service Gate {
-  hold(ms: number): number!!
+  hold(together: number, patience: number): number!!
   peak(): number!!
   hang(): void!!
   interrupted(): number!!
 }
 
 export default Layer.succeed(Gate, {
-  hold: effect (ms) => {
+  // A latch, not a timer: a call holds until `together` calls overlap in this
+  // thread, however late the others arrive, and gives up after `patience`
+  // polls of 10 ms. A pool that bounds its calls never reaches `together`.
+  hold: effect (together, patience) => {
     active += 1
     peak = Math.max(peak, active)
-    try sleep(ms)
+    for (let polls = 0; polls < patience && peak < together; polls++) {
+      try sleep("10 millis")
+    }
     active -= 1
     return peak
   },

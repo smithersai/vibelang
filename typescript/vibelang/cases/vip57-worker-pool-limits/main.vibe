@@ -8,11 +8,13 @@ import { ExperimentalNodeRpc } from "vibelang-runtime/experimental/platform-node
 import { Gate } from "./gate.vibe"
 import gateWorker from "./gate.vibe" with { type: "worker" }
 
-// The most calls one thread of the pool ran at once, for three calls made together.
-effect function peakOf(pool: Layer.Layer<Gate, never, Experimental.Rpc.WorkerHost>) {
+// The most calls one thread of the pool ran at once, for three calls made
+// together. Each call holds until `together` calls overlap or `patience`
+// polls pass, so a loaded machine delays the answer and does not change it.
+effect function peakOf(pool: Layer.Layer<Gate, never, Experimental.Rpc.WorkerHost>, together: number, patience: number) {
   provide Layer.provide(pool, ExperimentalNodeRpc.layer) {
     const gate = try Gate
-    const peaks = try.all [gate.hold(150), gate.hold(150), gate.hold(150)]
+    const peaks = try.all [gate.hold(together, patience), gate.hold(together, patience), gate.hold(together, patience)]
     return Math.max(...peaks, try gate.peak())
   }
 }
@@ -32,9 +34,9 @@ effect function interrupt() {
 
 export effect function main() {
   return {
-    serial: try peakOf(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 1 })),
-    together: try peakOf(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 3 })),
-    elastic: try peakOf(Experimental.Rpc.workers(gateWorker, { minSize: 1, maxSize: 2, timeToLive: "1 second", concurrency: 1 })),
+    serial: try peakOf(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 1 }), 2, 30),
+    together: try peakOf(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 3 }), 3, 3000),
+    elastic: try peakOf(Experimental.Rpc.workers(gateWorker, { minSize: 1, maxSize: 2, timeToLive: "1 second", concurrency: 1 }), 2, 30),
     interrupt: try interrupt()
   }
 }
