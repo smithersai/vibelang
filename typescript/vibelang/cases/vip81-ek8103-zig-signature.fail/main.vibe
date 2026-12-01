@@ -1,0 +1,6 @@
+// expect: EK8103
+// The compiler reads the exported signature out of the Zig source, with no
+// toolchain: a call that does not fit it is refused before anything is built.
+import { fast_hash } from "./hash.zig" with { type: "ffi" }
+
+export const result = fast_hash("not a pointer", 3)

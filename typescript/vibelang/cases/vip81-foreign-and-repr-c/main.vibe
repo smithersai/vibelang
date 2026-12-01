@@ -1,8 +1,6 @@
 // expect-clean
-import { add_i32 } from "./math.c" with { type: "ffi" }
-import { fast_hash } from "./hash.zig" with { type: "ffi" }
-import { parse_len } from "./parse.rs" with { type: "ffi" }
-import { verify_go } from "./verify.go" with { type: "ffi" }
+// A `foreign` block, `@repr("C")` schemas and their compile-time layout. The
+// native source imports are in vip81-source-import-calls, which runs them.
 
 error ImageDecodeError {
   readonly code: number
@@ -38,13 +36,10 @@ export const frameSize: 24 = Frame.size
 export const frameAlign: 8 = Frame.align
 
 export effect function useAll(ro: Readonly<Uint8Array>, rw: Uint8Array) {
+  // `foreign` and `pure` stay ordinary names outside a foreign block.
   const foreign = 1
   const pure = 2
-  const sum = add_i32(foreign, pure)
-  const h1 = fast_hash(ro, ro.length)
-  const h2 = parse_len(ro, ro.length)
-  const g = verify_go(10, 20)
   const pixels = image_pixel_count(ro)
   try image_decode(ro, rw, rw)
-  return { sum, h1, h2, g, pixels }
+  return { sum: foreign + pure, pixels }
 }

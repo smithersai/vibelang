@@ -1,6 +1,6 @@
 # Calling native code
 
-> **Open proposal ([VIP-81](https://vibelang.sh/vips/0081-native-ffi)).** Will has not accepted it. The syntax, the runtime API and the codes on this page may change. Today the runtime calls native code under Bun, and under Node started with `--experimental-ffi`.
+> Specified by [VIP-81](https://vibelang.sh/vips/0081-native-ffi). The runtime calls native code under Bun, and under Node started with `--experimental-ffi`.
 
 A `foreign` block declares the functions of a C-ABI shared library, and a `@repr("C") schema` declares a struct with C layout. The compiler checks every signature, and the runtime loads the library and calls it with no N-API, no `node-gyp` and no npm dependency. Use it to call C, Zig, Rust or Go code that exports C functions.
 
@@ -58,10 +58,22 @@ The library name gets the host's suffix, so `"libimage"` is `libimage.so` on Lin
 | `i64` `u64` `isize` `usize` | the 64-bit type | `bigint` |
 | `cstring` | `const char*` | `string` |
 | `ptr<T>`, `mut ptr<T>` | `const T*`, `T*` | a `Uint8Array` over the memory, or an address |
-| `slice<T>`, `mut slice<T>` | a pointer and a `size_t` length, two arguments | a `Uint8Array` |
+| `slice<T>`, `mut slice<T>` | a pointer and a `size_t` element count, two arguments | the typed array of `T`: `Uint8Array` for `u8`, `Uint32Array` for `u32`, `Float64Array` for `f64`, `BigInt64Array` for `i64` |
 | `void` | `void` | a result only |
 
-A slice passes its pointer and its length together, so the native side never has to guess a size. A `mut` parameter needs a buffer you may write: passing a `Readonly<Uint8Array>` is `EK8105`. A `@repr("C") schema` crosses a signature behind `ptr<T>`, never by value.
+A slice passes its pointer and its length together, so the native side never has to guess a size. The length counts elements of `T`, so a slice takes only the typed array of `T`: a `Uint8Array` passed to a `slice<u32>` is a type error, and the runtime refuses a view of another element width. The element is one of `u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`, `usize`, `isize`, `f32` and `f64`; any other is `EK8101`. A `mut` parameter needs a buffer you may write: passing a `Readonly<Uint8Array>` is `EK8105`. A `@repr("C") schema` crosses a signature behind `ptr<T>`, never by value.
+
+In a `@repr("C") schema` a pointer-like field holds an address, not a buffer: a `ptr<T>` or `cstring` field reads and writes as a `bigint`, and a `slice<T>` field as `{ ptr: bigint, len: bigint }`.
+
+## Import a native source
+
+```vibe
+import { add_i32 } from "./math.c" with { type: "ffi" }
+```
+
+The compiler reads the exported functions of a `.c`, `.zig`, `.rs` or `.go` file and checks every call against them (`EK8103`). When it writes the module's JavaScript it builds the source into a shared library under `.vibe/ffi-cache`, with `cc`, `zig build-lib`, `rustc --crate-type cdylib` or `go build -buildmode=c-shared`, and binds each imported name to it. A source that does not build, or whose toolchain is not installed, is `EK8103` on the import. Checking alone, as an editor does, builds nothing. Add `.vibe/` to `.gitignore`.
+
+An imported function is called like a `pure fn`: synchronously, under the `Capability.Ffi` of the Effect that calls it.
 
 ## pure fn and effect fn
 
@@ -77,13 +89,14 @@ An `effect fn` may declare one error class after `!`. The native function then t
 | --- | --- |
 | `EK8101` | A type the ABI cannot pass, such as `Map<string, number>`, in a signature or a `@repr("C") schema`. |
 | `EK8102` | A `@repr("C") schema` field that is recursive or has no fixed size. Use `ptr<T>` or `slice<T>`. |
-| `EK8103` | A call of a function imported with `with { type: "ffi" }` that does not match the native source. |
+| `EK8103` | A call of a function imported with `with { type: "ffi" }` that does not match the native source, a name the source does not export, or a source that does not build. |
 | `EK8104` | A `pure fn` that declares an error with `!`. Only an `effect fn` has an error channel. |
 | `EK8105` | An immutable buffer passed to a `mut slice<T>` or `mut ptr<T>` parameter. |
 
 ## Limits today
 
 - Bun has a backend, and so does a Node that has the experimental `node:ffi` builtin and is started with `--experimental-ffi`. Under any other Node, Deno and `vibe run` a call fails with `FfiLoadError`, reason `"unsupported-runtime"`.
-- An `effect fn` runs on the calling thread. The worker pool and the cancellation token of the proposal are not built.
-- `import { f } from "./lib.c" with { type: "ffi" }` is checked against the C, Zig, Rust or Go source, but nothing builds or loads that source yet, so the import fails when the program runs. Declare a `foreign` block over a library you build yourself.
+- An `effect fn` runs on the calling thread. The worker pool and the cancellation token VIP-81 describes are not built.
+- A native source import builds for the machine that compiles it, and the emitted module names the built library by its path under `.vibe/ffi-cache`. To run elsewhere, ship those libraries and put their directory in `VIBE_FFI_LIBRARY_PATH`. Cross-compiling for other targets is not built.
+- The signature of a native source import is read from the text of its exported functions. Parameters are checked; the result is not typed yet, so annotate it where you use it.
 - Layout assumes a 64-bit target.

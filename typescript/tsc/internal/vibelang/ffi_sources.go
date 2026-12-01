@@ -397,12 +397,23 @@ func CompileFfiSource(sourcePath, cacheDir string) (string, error) {
 	if _, err := os.Stat(outPath); err == nil {
 		return outPath, nil
 	}
-	cmd, err := buildFfiCompileCmd(ext, sourcePath, outPath)
+	// Two files of one program may import the same source and build it at
+	// once: each builds its own file, and the rename that publishes it is atomic.
+	scratch, err := os.MkdirTemp(cacheDir, "build-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(scratch)
+	built := filepath.Join(scratch, filepath.Base(outPath))
+	cmd, err := buildFfiCompileCmd(ext, sourcePath, built)
 	if err != nil {
 		return "", err
 	}
 	if output, err := cmd.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("compile %s failed: %w\n%s", sourcePath, err, string(output))
+		return "", fmt.Errorf("compile %s failed: %w\n%s", sourcePath, err, strings.TrimSpace(string(output)))
+	}
+	if err := os.Rename(built, outPath); err != nil {
+		return "", err
 	}
 	return outPath, nil
 }

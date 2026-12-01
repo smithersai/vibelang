@@ -146,6 +146,11 @@ describe("VIP-81 foreign block lowering", () => {
       expect(resolveForeignLibrary("libimage")).toBe(lib)
       expect(resolveForeignLibrary("libnowhere")).toBe(`libnowhere.${FFI.suffix}`)
       expect(resolveForeignLibrary("./x/libimage.so.1")).toBe("./x/libimage.so.1")
+      // A library the compiler built elsewhere is found by its file name,
+      // and a path that names a file is used as written.
+      expect(resolveForeignLibrary(`/build/host/.vibe/ffi-cache/libimage.${FFI.suffix}`)).toBe(lib)
+      expect(resolveForeignLibrary(lib)).toBe(lib)
+      expect(resolveForeignLibrary("/build/host/libnowhere.so")).toBe("/build/host/libnowhere.so")
     } finally {
       if (saved === undefined) delete process.env["VIBE_FFI_LIBRARY_PATH"]
       else process.env["VIBE_FFI_LIBRARY_PATH"] = saved
