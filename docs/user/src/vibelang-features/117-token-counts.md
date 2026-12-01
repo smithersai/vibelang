@@ -335,7 +335,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 
 | Page | Tokens |
 | --- | ---: |
-| [Durable workflows](122-durable-workflows.md) | 8,100 |
+| [Durable workflows](122-durable-workflows.md) | 8,200 |
 | [Build agents](123-building-agents.md) | 7,900 |
 | [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,400 |
 | [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 3,400 |

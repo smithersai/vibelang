@@ -563,7 +563,7 @@ export effect function main() {
 
 The repository holds this workflow as a project that you can kill and resume:
 
-- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow) keeps its runs in a SQLite file. Its test stops the process with `SIGKILL` while the run waits on the timer, and again while it waits on the signal. A third process delivers the review. Every task runs exactly once across the four processes.
+- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow) keeps its runs in a SQLite file. Its test stops the process with `SIGKILL` three times: while the run waits on the timer, while it waits on the signal, and inside `Publish` after the publication is written. A task that finished before a stop does not run again. `Publish`, which the third stop interrupts, runs a second time, and its destination keeps one publication because it refuses a second delivery under the same idempotency key.
 - [`examples/approval`](https://github.com/smithersai/vibelang/tree/main/examples/approval) parks a release on `Experimental.Human.confirm` for staging and for production.
 
 From `examples/agent-workflow`, with `vibelang` installed:
@@ -571,12 +571,12 @@ From `examples/agent-workflow`, with `vibelang` installed:
 ```sh
 bun install
 bun run build
-node dist/entry.js run "write the release notes"             # press Ctrl-C at "waiting: timer"
+node dist/entry.js run "write the release notes"             # press Ctrl-C after the "ClockScheduled Durable.sleep#1" line
 node dist/entry.js run "write the release notes"             # resumes the same run
-node dist/entry.js approve "write the release notes" grace   # another process sends the review
+node dist/entry.js approve "write the release notes" grace   # sends the review; the run publishes and ends
 ```
 
-The second `run` skips `Outline` and `Research`, whose results are in the journal. No run ID is saved between the commands: the goal is the workflow's input, and equal input names one run.
+Each command prints the run's journal. The second `run` prints the entries that the first one recorded and continues after them: it does not start `Outline` or `Research` again, because their results are in the journal. No run ID is saved between the commands: the goal is the workflow's input, and equal input names one run.
 
 ## Start workflows on a schedule
 
