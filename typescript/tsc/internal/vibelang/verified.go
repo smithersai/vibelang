@@ -90,7 +90,7 @@ func (v *verifiedCode) reach(node *ast.Node, step reachStep) {
 	}
 	var visit func(n *ast.Node) bool
 	visit = func(n *ast.Node) bool {
-		if ast.IsIdentifier(n) && isReferenceName(n) && !isReservedBy(n) && !isProofStatementName(n) {
+		if ast.IsIdentifier(n) && (isReferenceName(n) || isNamespaceMemberName(v.c, n)) && !isReservedBy(n) && !isProofStatementName(n) {
 			if target := reachedDeclaration(v.c, n); target != nil {
 				v.reach(target, reachStep{from: node, at: n})
 			}

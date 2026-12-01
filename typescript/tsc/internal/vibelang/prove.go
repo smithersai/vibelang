@@ -44,6 +44,9 @@ type ProofDeclaration struct {
 	Name string
 	File *ast.SourceFile
 	Node *ast.Node
+	// Lowered is the declaration's name in the lowering file, which differs
+	// from Name when the lowering renamed it (prove_names.go).
+	Lowered string
 	// Line is the 1-based line of the declaration's first token.
 	Line int
 	// Imported is true for a trusted function from a TypeScript or
@@ -134,6 +137,9 @@ type proofLowering struct {
 	configDirectory string
 	reached         map[*ast.Node]bool
 	order           []*ast.Node
+	// names maps each copied declaration's symbol to its name in the
+	// lowering file (prove_names.go).
+	names map[*ast.Symbol]string
 }
 
 // module lowers file, whose roots are roots.
@@ -142,6 +148,9 @@ func (l *proofLowering) module(file *ast.SourceFile, roots []*ast.Node) ProofMod
 	result := ProofModule{Source: source}
 	for _, root := range roots {
 		l.reach(root)
+	}
+	l.assignNames(file)
+	for _, root := range roots {
 		result.Roots = append(result.Roots, l.declaration(root))
 	}
 	slices.SortFunc(l.order, func(a, b *ast.Node) int {
@@ -180,7 +189,11 @@ func (l *proofLowering) declaration(node *ast.Node) ProofDeclaration {
 	if node.Name() != nil {
 		name = node.Name().Text()
 	}
-	return ProofDeclaration{Name: name, File: file, Node: node, Line: declarationLine(file, node), Imported: isTrustedFunction(node) && !isVibeLangFile(file), Note: l.opaqueProcedureNote(node)}
+	lowered := name
+	if symbol := l.c.GetSymbolOfDeclaration(node); symbol != nil && l.names[symbol] != "" {
+		lowered = l.names[symbol]
+	}
+	return ProofDeclaration{Name: name, Lowered: lowered, File: file, Node: node, Line: declarationLine(file, node), Imported: isTrustedFunction(node) && !isVibeLangFile(file), Note: l.opaqueProcedureNote(node)}
 }
 
 // opaqueProcedureNote names the procedures that node, a theorem, calls and
@@ -249,7 +262,7 @@ func (l *proofLowering) reach(node *ast.Node) {
 	}
 	var visit func(n *ast.Node) bool
 	visit = func(n *ast.Node) bool {
-		if ast.IsIdentifier(n) && isReferenceName(n) {
+		if ast.IsIdentifier(n) && (isReferenceName(n) || isNamespaceMemberName(l.c, n)) {
 			if target := reachedDeclaration(l.c, n); target != nil {
 				l.reach(target)
 			}
@@ -273,20 +286,20 @@ func (l *proofLowering) print(node *ast.Node) string {
 		fn := node.AsFunctionDeclaration()
 		declare := f.NewModifierList([]*ast.Node{f.NewModifier(ast.KindDeclareKeyword)})
 		copied := f.UpdateFunctionDeclaration(fn, declare, fn.AsteriskToken, fn.Name(), fn.TypeParameters, fn.Parameters, fn.Type, nil /*fullSignature*/, nil /*body*/)
-		return header + printProofNode(ec, copied, file) + "\n"
+		return header + printProofNode(ec, l.rename(ec, copied), file) + "\n"
 	case isTheorem(node):
 		return fmt.Sprintf("// %s:%d\n%s\n", relativeProofPath(file, l.configDirectory), declarationLine(file, node), l.theorem(ec, node))
 	case node.Kind == ast.KindFunctionDeclaration:
 		return fmt.Sprintf("// %s:%d\n%s\n", relativeProofPath(file, l.configDirectory), declarationLine(file, node), l.function(ec, node))
 	case node.Kind == ast.KindTypeAliasDeclaration:
 		alias := node.AsTypeAliasDeclaration()
-		return printProofNode(ec, f.UpdateTypeAliasDeclaration(alias, exportModifier(f), alias.Name(), alias.TypeParameters, alias.Type), file) + "\n"
+		return printProofNode(ec, l.rename(ec, f.UpdateTypeAliasDeclaration(alias, exportModifier(f), alias.Name(), alias.TypeParameters, alias.Type)), file) + "\n"
 	case node.Kind == ast.KindInterfaceDeclaration:
 		iface := node.AsInterfaceDeclaration()
-		return printProofNode(ec, f.UpdateInterfaceDeclaration(iface, exportModifier(f), iface.Name(), iface.TypeParameters, iface.HeritageClauses, iface.Members), file) + "\n"
+		return printProofNode(ec, l.rename(ec, f.UpdateInterfaceDeclaration(iface, exportModifier(f), iface.Name(), iface.TypeParameters, iface.HeritageClauses, iface.Members)), file) + "\n"
 	case node.Kind == ast.KindVariableStatement:
 		statement := node.AsVariableStatement()
-		return printProofNode(ec, f.UpdateVariableStatement(statement, exportModifier(f), statement.DeclarationList), file) + "\n"
+		return printProofNode(ec, l.rename(ec, f.UpdateVariableStatement(statement, exportModifier(f), statement.DeclarationList)), file) + "\n"
 	}
 	return ""
 }
@@ -349,7 +362,7 @@ func (l *proofLowering) function(ec *printer.EmitContext, fn *ast.Node) string {
 	}
 	decl := fn.AsFunctionDeclaration()
 	copied := f.UpdateFunctionDeclaration(decl, exportModifier(f), decl.AsteriskToken, decl.Name(), decl.TypeParameters, decl.Parameters, decl.Type, nil /*fullSignature*/, f.UpdateBlock(body.AsBlock(), f.NewNodeList(visited), true /*multiLine*/))
-	return comments.render(printProofNode(ec, copied, file))
+	return comments.render(printProofNode(ec, l.rename(ec, copied), file))
 }
 
 // proofComments are the //@ lines of one lowered function, by the name of
@@ -426,7 +439,7 @@ func (l *proofLowering) theorem(ec *printer.EmitContext, fn *ast.Node) string {
 	statements = append(statements, f.NewReturnStatement(f.NewKeywordExpression(ast.KindTrueKeyword)))
 	decl := fn.AsFunctionDeclaration()
 	copied := f.UpdateFunctionDeclaration(decl, exportModifier(f), nil /*asteriskToken*/, decl.Name(), decl.TypeParameters, decl.Parameters, f.NewKeywordTypeNode(ast.KindBooleanKeyword), nil /*fullSignature*/, f.UpdateBlock(fn.Body().AsBlock(), f.NewNodeList(statements), true /*multiLine*/))
-	return comments.render(printProofNode(ec, copied, file))
+	return comments.render(printProofNode(ec, l.rename(ec, copied), file))
 }
 
 // callsProcedure reports whether a hypothesis, constant or assertion of fn,
@@ -593,8 +606,14 @@ func (l *proofLowering) formula(node *ast.Node, env *formulaEnv) string {
 				return text
 			}
 		}
+		if name, ok := l.lowerName(node); ok {
+			return name
+		}
 		return node.Text()
 	case ast.KindPropertyAccessExpression:
+		if name, ok := l.namespaceMember(node); ok {
+			return name
+		}
 		return l.formula(node.Expression(), env) + "." + node.Name().Text()
 	case ast.KindElementAccessExpression:
 		return l.formula(node.Expression(), env) + "[" + l.formula(node.AsElementAccessExpression().ArgumentExpression, env) + "]"
