@@ -81,3 +81,27 @@ func TestReleasedBunRejectsExplain(t *testing.T) {
 		t.Fatalf("expected an --explain error, got %v", err)
 	}
 }
+
+// TestUnlowerableProgramReportsDiagnosticAndWritesNothing checks that a form
+// the Bun backend leaves unlowered fails the command with an AOT diagnostic
+// that points into the .vibe source, and that no output file is written.
+func TestUnlowerableProgramReportsDiagnosticAndWritesNothing(t *testing.T) {
+	tmp := t.TempDir()
+	entry := filepath.Join(tmp, "main.vibe")
+	src := "effect function main(): void {\n  try Console.log(\"hi\")\n}\nrunPromise(main())\n"
+	if err := os.WriteFile(entry, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(tmp, "main.aot.ts")
+	var stdout, stderr bytes.Buffer
+	err := runAOT(context.Background(), &stdout, &stderr, Options{EntryFile: entry, Target: "bun", OutFile: out, EmitOnly: true, Threads: 1})
+	if err == nil {
+		t.Fatal("expected vibelang aot to refuse a program with an unlowered Console call")
+	}
+	if want := entry + ":2:7: error AOT003: vibelang aot cannot lower Console"; !strings.Contains(stderr.String(), want) {
+		t.Fatalf("stderr missing %q:\n%s", want, stderr.String())
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("expected no output file, stat err = %v", err)
+	}
+}

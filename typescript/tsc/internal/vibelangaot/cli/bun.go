@@ -6,7 +6,21 @@ import (
 	"io"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
 )
+
+// reportDiagnostics prints diags to stderr and returns an error when there
+// are any: vibelang aot never writes a program it could not lower.
+func reportDiagnostics(stderr io.Writer, diags []aotcheck.Diagnostic) error {
+	if len(diags) == 0 {
+		return nil
+	}
+	for _, d := range diags {
+		fmt.Fprintln(stderr, d.String())
+	}
+	return fmt.Errorf("%d form(s) cannot be compiled ahead of time; compile this program with vibelang instead", len(diags))
+}
 
 // workerPath returns where the Worker module beside mainTSPath lives, or ""
 // when the program has no multi-core kernels.

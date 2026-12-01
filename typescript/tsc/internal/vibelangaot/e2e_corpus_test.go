@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/bunemit"
 )
 
@@ -164,40 +165,6 @@ var aotCorpusDrivers = map[string]string{
 	"vibelang-parse":                      "console.log(`sum = (${sum.x}, ${sum.y})`);",
 }
 
-// Existing AOT coverage gaps are pinned to their Bun diagnostic. A different
-// error on the same case, and any error on a curated case, still fail the gate.
-const missingPlatform = "Cannot find module '@effect/platform-node/NodeRuntime'"
-
-var corpusKnownErrors = map[string]string{
-	"by-name-top-level-library":           "ReferenceError: Effect is not defined",
-	"entry-main-runner":                   "ReferenceError: Console is not defined",
-	"entry-main-runner-variable":          "ReferenceError: Console is not defined",
-	"experimental-gate-core":              "ReferenceError: Experimental is not defined",
-	"experimental-gate-core-forms":        "Cannot find package 'vibelang-runtime'",
-	"experimental-gate-workflow":          `error: Expected "}" but found "call"`,
-	"iterator-array-custom-close":         "Fiber.runLoop: Not a valid effect",
-	"iterator-binding-default-close":      "error: Unexpected try",
-	"iterator-destructure-default-close":  "error: Unexpected try",
-	"plain-runner-callbacks":              "ReferenceError: Effect is not defined",
-	"prelude-imports-cjs":                 "ReferenceError: Console is not defined",
-	"rewrite-catch-scope":                 `error: Expected "}" but found "=>"`,
-	"rewrite-catch-structural":            `error: Expected ")" but found "=>"`,
-	"rewrite-deep-types":                  missingPlatform,
-	"rewrite-error-generic-comment":       missingPlatform,
-	"rewrite-error-generic-constraint":    missingPlatform,
-	"rewrite-format-import-order":         missingPlatform,
-	"rewrite-import-side-effect":          missingPlatform,
-	"rewrite-import-side-effect-editor":   missingPlatform,
-	"rewrite-import-side-effect-verbatim": missingPlatform,
-	"rewrite-named-service-class":         "ReferenceError: Effect is not defined",
-	"rewrite-provide-order":               missingPlatform,
-	"rewrite-rewrite-comments":            missingPlatform,
-	"rewrite-service-key-effect":          missingPlatform,
-	"rewrite-void-match-arm":              "ReferenceError: Effect is not defined",
-	"vibelang-infer":                      `error: Expected ")" but found "=>"`,
-	"vip82-machine-syntax":                `error: Cannot use "yield" outside a generator function`,
-}
-
 const corpusExactMatchFloor = 5
 const corpusRequiredAutoCase = "effect-slot-comparison"
 
@@ -302,6 +269,11 @@ func checkAOTCorpusCase(t *testing.T, counts *aotCorpusCounts, executable, bun, 
 		skip("module graph", string(probe))
 		return
 	}
+	if _, code, ok := bytes.Cut(probe, []byte("corpus: unsupported form: ")); ok {
+		code, _, _ = bytes.Cut(code, []byte("\n"))
+		skip("diagnostic "+string(code), string(probe))
+		return
+	}
 	if !bytes.Contains(probe, []byte("corpus: emitted\n")) {
 		t.Errorf("%s: missing emission receipt: %s", name, probe)
 		return
@@ -321,11 +293,9 @@ func checkCorpusStdout(t *testing.T, counts *aotCorpusCounts, bun, dir, name str
 		counts.crashes++
 		t.Errorf("%s: abnormal Bun exit: %v\nstdout: %s\nstderr: %s", name, err, stdout, stderr)
 	case err != nil:
+		// A form AOT cannot lower must be a diagnostic, never a failing program.
 		counts.runtimeErrors++
-		pinned := corpusKnownErrors[name]
-		if curated || pinned == "" || !bytes.Contains(stderr, []byte(pinned)) {
-			t.Errorf("%s: runtime_or_syntax_error: %v\n%s", name, err, firstLines(stderr, 8))
-		}
+		t.Errorf("%s: runtime_or_syntax_error: %v\n%s", name, err, firstLines(stderr, 8))
 	default:
 		counts.executed++
 		if bytes.Equal(stdout, want) {
@@ -333,10 +303,7 @@ func checkCorpusStdout(t *testing.T, counts *aotCorpusCounts, bun, dir, name str
 			counts.autoMatched = counts.autoMatched || name == corpusRequiredAutoCase
 		} else {
 			counts.mismatches++
-			// This case currently emits no stdout under AOT.
-			if curated || name != "data-declaration" || len(stdout) != 0 {
-				t.Errorf("%s: stdout_mismatch: got %q, want %q", name, stdout, want)
-			}
+			t.Errorf("%s: stdout_mismatch: got %q, want %q", name, stdout, want)
 		}
 	}
 }
@@ -355,9 +322,17 @@ func runCorpusProbe(t *testing.T, entry, dir, driver string) {
 		t.Fatal(err)
 	}
 	fmt.Println("corpus: analyzed")
+	if diags := aotcheck.CheckSources(prog); len(diags) > 0 {
+		fmt.Printf("corpus: unsupported form: %s\n", diags[0].Code)
+		return
+	}
 	out := bunemit.Emit(prog, bunemit.Options{Threads: 1, WorkerBaseName: e2eWorker})
 	if strings.TrimSpace(out.MainTS) == "" {
 		t.Fatal("emitter produced no TypeScript")
+	}
+	if diags := aotcheck.CheckGenerated(prog, out.MainTS, out.WorkerTS); len(diags) > 0 {
+		fmt.Printf("corpus: unsupported form: %s\n", diags[0].Code)
+		return
 	}
 	fmt.Println("corpus: emitted")
 	if dir != "" {
