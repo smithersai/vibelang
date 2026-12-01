@@ -444,7 +444,7 @@ func checkMatchArmSeparators(file *ast.SourceFile, source string) error {
 	if !file.AsNode().ForEachChild(visit) {
 		return nil
 	}
-	line, column := lineColumn(source, found.Pos())
+	line, column := lineColumn(source, parser.VibeLangMatchSeparatorRange(found).Pos())
 	return fmt.Errorf("vibelang format: %d:%d: each match arm ends in ;, the last one included (EK0701)", line, column)
 }
 
