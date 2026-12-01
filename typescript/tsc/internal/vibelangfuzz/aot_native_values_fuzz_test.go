@@ -22,6 +22,7 @@ var aotSafeInteger = regexp.MustCompile(`^[ \t]*[+]?[0-9]{1,15}[ \t]*$`)
 // must equal JavaScript's, or the program must stop with exit status 70 and
 // a refusal; a plain small integer must never be refused.
 func FuzzAOTNativeNumber(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for _, s := range []string{"0x0x10", "1e100", "-2", " 42 ", "+7", "0b101", "0o17", "1.0", "1.5", "", "-0", "9007199254740993",
 		"0x1fffffffffffff", "0x20000000000001", ".5", "5.", "e5", "1e", "1_000", "Infinity", "0x", "0b2", "-0x10", "1e3", "12e-1",
@@ -93,6 +94,7 @@ func aotRefusedLine(a, b string, i, j int) int {
 // one permitted refusal is a slice that would split a surrogate pair, and
 // it may only end the output.
 func FuzzAOTNativeStringOps(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for a := range aotStringPool {
 		f.Add(byte(a), byte(a+3), int8(a-5), int8(2-a))
@@ -134,6 +136,7 @@ func FuzzAOTNativeStringOps(f *testing.F) {
 // in Bun. The output must be identical: JavaScript's shortest round-trip
 // digits with its fixed and exponential notation thresholds.
 func FuzzAOTNativeDoubles(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for _, v := range []float64{100, 0.1, 0.3, 1e21, 1e20, 123e-9, 1e-7, 1e-6, -1.5, 5e-324, math.MaxFloat64, 1 << 53, 0.000001234, 123456789012345680000, 2.5e-7, 1.7976931348623157e+300} {
 		f.Add(math.Float64bits(v))

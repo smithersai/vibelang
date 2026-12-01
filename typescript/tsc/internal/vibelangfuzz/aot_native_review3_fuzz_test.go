@@ -51,6 +51,7 @@ func aotExactRefusable(a, b int64, op string) bool {
 // zero, stops with the runtime refusal. Before the fix, 50000 * 50000 printed
 // -1794967296 and sums past 2^53 printed values JavaScript cannot produce.
 func FuzzAOTNativeIntArithmetic(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	f.Add(int64(50000), int64(50000), byte(2), byte(0), byte(1), byte(1))
 	f.Add(int64(94906267), int64(94906267), byte(2), byte(1), byte(1), byte(1))
@@ -92,6 +93,7 @@ var aotTruthyValues = []string{
 // Before the fix, an empty string was true and a conditional with an
 // integer first branch printed its double second branch truncated.
 func FuzzAOTNativeTruthiness(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for i := range aotTruthyValues {
 		f.Add(byte(i), byte(i*7), byte(i%4))
@@ -120,6 +122,7 @@ func FuzzAOTNativeTruthiness(f *testing.F) {
 // emitted; any other must print the value and UTF-16 length Bun prints.
 // Before the fix, "a\0b" printed length 1 and compared equal to "a".
 func FuzzAOTNativeNULStrings(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	f.Add([]byte("a\x00b"), byte(0))
 	f.Add([]byte("a\x00b"), byte(1))

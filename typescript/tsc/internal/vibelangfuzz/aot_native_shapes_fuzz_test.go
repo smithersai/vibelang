@@ -16,6 +16,7 @@ import (
 // exactly as Bun runs the same array. Before the fix, xs[2] on a two-element
 // result read past the allocation.
 func FuzzAOTNativeIndex(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for _, s := range [][3]byte{{2, 2, 0}, {2, 1, 1}, {4, 3, 2}, {1, 0, 0}, {3, 255, 0}, {2, 0, 1}, {2, 2, 1}, {2, 255, 3}, {3, 1, 3}} {
 		f.Add(s[0], s[1], s[2])
@@ -63,6 +64,7 @@ func FuzzAOTNativeIndex(f *testing.F) {
 // program's function, as Bun does. Before the fix the native preview
 // replaced Number(4) with the host conversion and printed 4.
 func FuzzAOTNativeHostShadow(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	f.Add(int8(1), int8(4), byte(0))
 	f.Add(int8(-3), int8(0), byte(1))
@@ -108,6 +110,7 @@ function eid(n: number): number { return n }
 // the program with the runtime refusal before that line prints. Before the
 // fix, id(1.5) printed 1.
 func FuzzAOTNativeArgCoercion(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for _, v := range []float64{1.5, 2, 0.5, -3, 1e300, 9007199254740992, 4.000000000000001} {
 		f.Add(math.Float64bits(v), byte(0))

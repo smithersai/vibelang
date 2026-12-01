@@ -104,6 +104,7 @@ func mustGetwd(t *testing.T) string {
 // bytes, a destination that is a source must be refused, and two outputs
 // that share an inode must each receive their own contents.
 func FuzzAOTOutputNeverOverwritesASource(f *testing.F) {
+	startShortBudget(f)
 	if runtime.GOOS == "windows" {
 		f.Skip("symlinks need privileges on Windows")
 	}

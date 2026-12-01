@@ -142,6 +142,7 @@ func aotNativeText(seed []byte, at, n int) string {
 // printed value and its UTF-16 length must equal the Go-computed string:
 // no template may write past a buffer or overwrite an earlier one.
 func FuzzAOTNativeTemplates(f *testing.F) {
+	startShortBudget(f)
 	for _, n := range []int{0, 1, 100, 254, 255, 256, 257, 300, 511, 600} {
 		f.Add(byte(n%7), byte(n), byte(n>>8), []byte("seed"))
 		f.Add(byte(5), byte(n), byte(n>>8), []byte{byte(n), 3, 1})

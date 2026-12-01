@@ -28,6 +28,7 @@ var aotShadowKinds = [...]struct{ decl, call string }{
 // parameter, and calls it. vibelang aot must either report AOT004 or emit a
 // program that prints the reference result 5.
 func FuzzAOTShadowedIntrinsic(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	// The names come from the emitters' own matching code, not from the
 	// shadow check's list, so a name an emitter matches and the list omits

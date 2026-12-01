@@ -89,6 +89,7 @@ function change(): number {
 // generateAOTReviewPair builds. The seeds cover every arrow, target,
 // operator and field order.
 func FuzzAOTReviewShapes(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for shape := range 5 {
 		for mode := range 4 {

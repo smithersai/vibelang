@@ -12,6 +12,7 @@ import (
 // Before the second review's fix the native preview dropped a while loop
 // whole, so its body never ran.
 func FuzzAOTNativeLoops(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	for _, s := range [][4]byte{{0, 3, 0, 9}, {1, 5, 2, 3}, {0, 6, 3, 4}, {1, 0, 1, 1}, {0, 7, 7, 2}} {
 		f.Add(s[0], s[1], s[2], s[3])
@@ -46,6 +47,7 @@ var aotStatefulOperands = []string{"i", "i++", "++i", "(i += 2)", "id(i++)", "id
 // printed value and the final state must be identical: operands evaluate
 // left to right, as JavaScript requires and C does not.
 func FuzzAOTNativeOperandOrder(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	f.Add([]byte{1, 1, 0, 0}, byte(1))
 	f.Add([]byte{3, 1, 4, 2, 5}, byte(2))
