@@ -1217,10 +1217,11 @@ const providerAnswers = (
   decisions: DecisionModel.ProviderOptions["decisions"],
   outcomes: { readonly [name: string]: Result.Result<unknown, Decision.Unanswered> }
 ): DecisionModel.ProviderResponse["answers"] => {
-  const answers: Record<string, DecisionModel.ProviderAnswer> = {}
+  // Null-prototype, so a decision named `__proto__` or `constructor` is an ordinary key.
+  const answers: Record<string, DecisionModel.ProviderAnswer> = Object.create(null)
   for (const [name, decision] of Object.entries(decisions)) {
-    const outcome = outcomes[name]
-    if (outcome === undefined) continue
+    if (!Object.hasOwn(outcomes, name)) continue
+    const outcome = outcomes[name]!
     if (Result.isSuccess(outcome)) {
       const { label: _, ...rest } = outcome.success as { readonly label?: string }
       const answer = decision._tag === "Rate" ? rest : (outcome.success as object)
