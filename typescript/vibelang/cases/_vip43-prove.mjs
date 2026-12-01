@@ -91,7 +91,10 @@ if (!existsSync(dfy) || !existsSync(dfy + ".gen") || readFileSync(dfy, "utf8") =
 writeFileSync(dfy + ".gen", generated)
 const members = readFileSync(dfy, "utf8").split("\\n")
 const failing = members.findIndex((line) => line.startsWith("method ")) + 2
-if (stage === "verify") console.log(dfy + "(" + failing + ",10): Error: a postcondition could not be proved on this return path")
+// As Dafny 4 does: the error stands at the return path, here the line of the
+// method's closing brace, and a Related location line names the ensures.
+const returns = members.findIndex((line, i) => i >= failing && line === "}") + 1
+if (stage === "verify") console.log(dfy + "(" + returns + ",0): Error: a postcondition could not be proved on this return path\\n" + dfy + "(" + failing + ",10): Related location: this is the postcondition that could not be proved")
 if (stage === "resolve") console.log(dfy + "(2,3): Error: unresolved identifier: helper")
 mkdirSync(".lemmascript", { recursive: true })
 appendFileSync(".lemmascript/runs.jsonl", JSON.stringify({ v: 1, cmd: "regen", file, stage, partial: false, failed: stage === "verify" ? ["total"] : [] }) + "\\n")

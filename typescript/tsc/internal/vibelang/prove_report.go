@@ -21,14 +21,14 @@ import (
 // (Appendix F "Source locations"): at the conjunct, proof statement or
 // assertion its clause came from, or else at the name of the declaration
 // whose Dafny member holds its line, with the P.dfy location as related
-// information. info gives each declaration's Dafny name.
+// information. Dafny reports a failed postcondition at the return path and
+// names the ensures line in a Related location line, so a related line of
+// the same declaration gives the clause when the error's own line gives
+// none. info gives each declaration's Dafny name.
 func reportDafnyErrors(proofDirectory string, module ProofModule, info lemmaScriptInfo, output string, report func(*ast.Diagnostic)) {
 	dfy, _ := os.ReadFile(filepath.Join(proofDirectory, filepath.FromSlash(module.Source)+".dfy"))
 	lines := strings.Split(string(dfy), "\n")
-	functions := map[string]ProofFunction{}
-	for _, fn := range module.Functions {
-		functions[info.dafnyName(fn.loweredName())] = fn
-	}
+	functions := dafnyMemberFunctions(module, info)
 	// A theorem that is not proved names the procedures it knows nothing of.
 	noted := func(at ProofDeclaration, text string) string {
 		if at.Note != "" {
@@ -36,42 +36,125 @@ func reportDafnyErrors(proofDirectory string, module ProofModule, info lemmaScri
 		}
 		return text
 	}
-	reported := false
-	for _, line := range strings.Split(output, "\n") {
-		m := dafnyError.FindStringSubmatch(strings.TrimSpace(line))
-		if m == nil {
-			continue
+	// locate maps a location Dafny printed; a location in another file, or
+	// past the end of P.dfy, is in no member.
+	locate := func(l dafnyLocation) (ProofDeclaration, *ast.Node, bool) {
+		clause := dafnyClause{}
+		if isDafnyFileOf(module, l.file) {
+			clause = dafnyClauseAt(lines, l.line)
 		}
-		n, _ := strconv.Atoi(m[2])
-		at, node := dafnyErrorSource(module, functions, dafnyClauseAt(lines, n))
-		d := proveDiagnostic(at.File, node, EK4315, at.Name, noted(at, m[4]))
-		d.AddRelatedInfo(ast.NewExternalDiagnostic(nil, core.TextRange{}, diagnosticSource, diagnostics.CategoryMessage, 0, "Dafny reports this at "+module.Source+".dfy("+m[2]+","+m[3]+")."))
-		report(d)
-		reported = true
+		return dafnyErrorSource(module, functions, clause)
 	}
-	if !reported {
+	errors := dafnyErrors(output)
+	for _, e := range errors {
+		at, node, _ := locate(e.dafnyLocation)
+		for _, related := range e.related {
+			if relatedAt, relatedNode, isClause := locate(related); isClause && relatedAt.Node == at.Node && node == at.Node.Name() {
+				node = relatedNode
+			}
+		}
+		d := proveDiagnostic(at.File, node, EK4315, at.Name, noted(at, e.message))
+		for _, l := range append([]dafnyLocation{e.dafnyLocation}, e.related...) {
+			text := "Dafny reports this at " + l.text + "."
+			if l.message != "" {
+				text = "Dafny relates this to " + l.text + ": " + l.message + "."
+			}
+			d.AddRelatedInfo(ast.NewExternalDiagnostic(nil, core.TextRange{}, diagnosticSource, diagnostics.CategoryMessage, 0, text))
+		}
+		report(d)
+	}
+	if len(errors) == 0 {
 		at := module.Roots[0]
 		report(proveDiagnostic(at.File, at.Node.Name(), EK4315, at.Name, noted(at, firstLine(output))))
 	}
 }
 
+// dafnyLocation is a place Dafny printed: file(line,column). message is the
+// text of a Related location line, and "" for an error's own place.
+type dafnyLocation struct {
+	file    string
+	line    int
+	text    string
+	message string
+}
+
+// dafnyReportedError is one error of Dafny's output with the Related
+// location lines that follow it.
+type dafnyReportedError struct {
+	dafnyLocation
+	message string
+	related []dafnyLocation
+}
+
+// dafnyRelated matches a line that follows a Dafny error and names a second
+// place: P.dfy(L,C): Related location: M.
+var dafnyRelated = regexp.MustCompile(`^(.*\.dfy)\((\d+),(\d+)\): Related location:? ?(.*)$`)
+
+// dafnyErrors returns the errors in output, Dafny's output, in order.
+func dafnyErrors(output string) []dafnyReportedError {
+	var errors []dafnyReportedError
+	place := func(m []string) dafnyLocation {
+		n, _ := strconv.Atoi(m[2])
+		return dafnyLocation{file: m[1], line: n, text: filepath.Base(filepath.FromSlash(m[1])) + "(" + m[2] + "," + m[3] + ")"}
+	}
+	for _, line := range strings.Split(output, "\n") {
+		line = strings.TrimSpace(line)
+		if m := dafnyError.FindStringSubmatch(line); m != nil {
+			errors = append(errors, dafnyReportedError{dafnyLocation: place(m), message: m[4]})
+		} else if m := dafnyRelated.FindStringSubmatch(line); m != nil && len(errors) > 0 {
+			l := place(m)
+			l.message = strings.TrimSuffix(m[4], ".")
+			last := &errors[len(errors)-1]
+			last.related = append(last.related, l)
+		}
+	}
+	return errors
+}
+
+// isDafnyFileOf reports whether file, a path Dafny printed, names module's
+// P.dfy; a line number in any other file says nothing about P.dfy's lines.
+func isDafnyFileOf(module ProofModule, file string) bool {
+	file = filepath.ToSlash(file)
+	name := module.Source + ".dfy"
+	return file == name || strings.HasSuffix(file, "/"+name) || !strings.Contains(module.Source, "/") && filepath.Base(file) == name
+}
+
+// dafnyMemberFunctions maps each Dafny member name that LemmaScript emits
+// for a lowered function of module to that function: the member itself and
+// its postcondition lemma, whose name the audit reads the same way
+// (auditGeneratedDafny).
+func dafnyMemberFunctions(module ProofModule, info lemmaScriptInfo) map[string]ProofFunction {
+	functions := map[string]ProofFunction{}
+	for _, fn := range module.Functions {
+		name := info.dafnyName(fn.loweredName())
+		functions[name] = fn
+		if emitted := info.Dafny.EmittedNames[fn.loweredName()+"_ensures"]; emitted != "" {
+			functions[emitted] = fn
+		}
+	}
+	for _, fn := range module.Functions {
+		if lemma := info.dafnyName(fn.loweredName()) + "_ensures"; functions[lemma].Node == nil {
+			functions[lemma] = fn
+		}
+	}
+	return functions
+}
+
 // dafnyErrorSource returns the declaration and the node a Dafny error at
-// clause maps to. A member that matches no lowered function, such as one of
-// LemmaScript's helpers, maps to the module's first root.
-func dafnyErrorSource(module ProofModule, functions map[string]ProofFunction, clause dafnyClause) (ProofDeclaration, *ast.Node) {
+// clause maps to, and whether the node is the source of the clause. A member
+// that matches no lowered function, such as one of LemmaScript's helpers,
+// maps to the module's first root.
+func dafnyErrorSource(module ProofModule, functions map[string]ProofFunction, clause dafnyClause) (ProofDeclaration, *ast.Node, bool) {
 	fn, ok := functions[clause.member]
 	if !ok {
-		fn, ok = functions[strings.TrimSuffix(clause.member, "_ensures")]
-	}
-	if !ok {
-		return module.Roots[0], module.Roots[0].Node.Name()
+		return module.Roots[0], module.Roots[0].Node.Name(), false
 	}
 	// The n-th line of a kind maps to the n-th line the lowering wrote, when
 	// the member holds as many as the lowering wrote.
 	if sources := fn.Clauses[clause.word]; clause.word != "" && len(sources) == clause.count && clause.index < len(sources) {
-		return fn.ProofDeclaration, sources[clause.index]
+		return fn.ProofDeclaration, sources[clause.index], true
 	}
-	return fn.ProofDeclaration, fn.Node.Name()
+	return fn.ProofDeclaration, fn.Node.Name(), false
 }
 
 // dafnyClause is where a line of a Dafny file stands: the member that holds
@@ -87,10 +170,14 @@ type dafnyClause struct {
 // dafnyClauseWords are the words that start the clauses the lowering writes.
 var dafnyClauseWords = map[string]bool{"requires": true, "ensures": true, "invariant": true, "decreases": true, "assert": true}
 
-// dafnyClauseAt locates line n, 1-based, of lines.
+// dafnyClauseAt locates line n, 1-based, of lines. A line number outside
+// lines is in no member.
 func dafnyClauseAt(lines []string, n int) dafnyClause {
+	if n < 1 || n > len(lines) {
+		return dafnyClause{}
+	}
 	start := -1
-	for i := min(n, len(lines)) - 1; i >= 0; i-- {
+	for i := n - 1; i >= 0; i-- {
 		if dafnyMember.MatchString(lines[i]) {
 			start = i
 			break

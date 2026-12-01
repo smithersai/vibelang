@@ -3415,13 +3415,13 @@ The arguments of proof statements, and the initializers and conditions of `const
 
 Every other form is rule 4311, including `==` and `!=`, `%`, `/` outside `Math.floor`, `null`, `??`, `?.`, template literals, `typeof`, `in`, `instanceof`, `as`, `satisfies`, the non-null `!`, bitwise and shift operators, `**`, assignment, `new`, `this`, any other arrow or function expression, and every VibeLang expression form.
 
-Verified code compares only primitive values (4312). The primitive types are `number`, `bigint`, `string`, `boolean` and `undefined`, their literal types and unions of them; a type parameter is not primitive. `===` and `!==` take primitive operands. `includes`, `indexOf` and `lastIndexOf` are called only on arrays whose element type is primitive. Every `Set` element type and `Map` key type that verified code names is primitive. `==` and `!=` are rule 4312 anywhere in [verified code](#the-verified-subset). JavaScript compares objects and arrays by identity and the prover compares them as values, so without this rule `[[]].includes([])` would prove `true`.
+Verified code compares only primitive values (4312). The primitive types are `number`, `bigint`, `string`, `boolean` and `undefined`, their literal types and unions of them; a type parameter is not primitive. `===` and `!==` take primitive operands. `includes`, `indexOf` and `lastIndexOf` are called only on arrays whose element type is primitive. Every `Set` element type and `Map` key type that verified code names is primitive. A method named in brackets is the same call: `rows["includes"](row)` is `rows.includes(row)`. `Set`, `Map`, `ReadonlySet` and `ReadonlyMap` are the standard library's types; a type a program declares under one of those names is an ordinary type and compares no key. `==` and `!=` are rule 4312 anywhere in [verified code](#the-verified-subset). JavaScript compares objects and arrays by identity and the prover compares them as values, so without this rule `[[]].includes([])` would prove `true`.
 
 `R.every((x, i) => E)` means `E` holds for every element `x` of `R` at index `i`; `R.some` means it holds for at least one. These are the only quantifiers. A theorem's parameters quantify over all values in the model.
 
 #### Numbers
 
-Verified code and verification expressions share one number rule. A numeric literal is an integer whose magnitude is at most `Number.MAX_SAFE_INTEGER`. `/` appears only as the whole argument of `Math.floor`, which LemmaScript lowers to JavaScript's floor division. `%`, `**` and the bitwise and shift operators `&`, `|`, `^`, `~`, `<<`, `>>` and `>>>` are outside the subset. Any other numeric form is rule 4311 in a verification expression and rule 4313 in code. Each excluded form lets a false claim prove through `lemmascript` 0.6.6 and Dafny 4.11.0:
+Verified code and verification expressions share one number rule. A numeric literal is an integer whose magnitude is at most `Number.MAX_SAFE_INTEGER`. `/` appears only as the whole argument of `Math.floor`, which LemmaScript lowers to JavaScript's floor division. `Math.floor` is the standard library's function: a module imported as `Math`, or any other binding of that name, has no such exception. `%`, `**` and the bitwise and shift operators `&`, `|`, `^`, `~`, `<<`, `>>` and `>>>` are outside the subset. Any other numeric form is rule 4311 in a verification expression and rule 4313 in code. Each excluded form lets a false claim prove through `lemmascript` 0.6.6 and Dafny 4.11.0:
 
 | Claim | Why it proves | JavaScript |
 | --- | --- | --- |
@@ -3452,7 +3452,7 @@ A trusted function is a call target that proofs never check:
 - a pure trusted function: a `declare function` with one signature, in a `.vibe` or `.vibex` module;
 - an impure trusted function: a function declaration with one signature, not `async` and not a generator, in a `.ts`, `.tsx`, `.js`, `.jsx` or declaration file, or in a [`module` body](001-functions.md#module-declarations), and reached through an import.
 
-Every array, `Map` and `Set` type in a trusted function's signature, at any depth, is readonly: `readonly T[]`, `ReadonlyArray<T>`, `ReadonlyMap<K, V>` or `ReadonlySet<T>` (4313). TypeScript then rejects a `.ts` implementation that mutates its arguments without a cast (`TS2339`, `TS2542`).
+Every array, `Map` and `Set` type in a trusted function's signature, at any depth, is readonly: `readonly T[]`, `ReadonlyArray<T>`, `ReadonlyMap<K, V>` or `ReadonlySet<T>` (4313). TypeScript then rejects a `.ts` implementation that mutates its arguments without a cast (`TS2339`, `TS2542`). A type alias or interface that the signature names is read through, at any depth: with `type Items = number[]`, a parameter of type `Items` or `readonly Items[]` is rule 4313, reported at the name in the signature.
 
 ```text
 declare function matchesPattern(text: string, pattern: string): boolean
@@ -3474,7 +3474,7 @@ The subset has two layers. VibeLang checks the first in the compiler and the lan
 
 - VibeLang's expression and statement forms: `try` and `catch` expressions, `effect` blocks, `fork`, `join`, `try.all` and its siblings, `for concurrent`, `for try`, interruption blocks, `provide`, `match`, `do` expressions, the pipe operator and throw expressions;
 - classes, `this`, `super`, `new`, `async` functions, `await`, generators, `yield`, `using`, `try` statements, labeled statements, `do … while` loops and JSX;
-- mutation: an assignment, compound assignment, `++`, `--` or `delete` whose target is an element access or a property access, and a call of a standard-library method that changes its receiver: `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` and `copyWithin` on an array, and `set`, `add`, `delete` and `clear` on a `Map` or `Set`. Write `xs.with(i, v)`, a spread or `concat` instead;
+- mutation: an assignment, compound assignment, `++`, `--` or `delete` whose target is an element access or a property access, and a call of a standard-library method that changes its receiver: `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` and `copyWithin` on an array, and `set`, `add`, `delete` and `clear` on a `Map` or `Set`. The target is the whole left operand, a leaf of a destructuring assignment pattern (`[xs[0]] = ys`) or the variable of a `for … of` or `for … in` loop, and the method may be named in brackets (`xs["push"](1)`). Write `xs.with(i, v)`, a spread or `concat` instead;
 - a numeric form outside the [number rule](#numbers);
 - a type assertion (`as`, `<T>E`), `satisfies` and the non-null `!`;
 - `null`, and a reached type that contains `null`. Write `undefined`;
@@ -3707,11 +3707,11 @@ A missing toolchain, a failed proof and a rejected lowering all exit with status
 LemmaScript reports Dafny locations in `P.dfy` and maps nothing back to TypeScript ([LemmaScript SPEC §9](https://github.com/midspiral/LemmaScript/blob/main/SPEC.md#9-not-yet-supported)). `vibelang prove` maps each Dafny error line `P.dfy(L,C): Error: M`, and each `Related location` line that follows it, as follows:
 
 1. The member is the nearest line at or above `L` in `P.dfy` that starts, at column 1, with `function`, `predicate`, `method` or `lemma`, each optionally after `ghost`, `opaque` or `static`; its name is the next identifier after any attributes such as `{:axiom}`.
-2. The declaration is the source declaration whose Dafny name, from `lsc info --typed`, is the member's name, or the member's name without a trailing `_ensures`. A member that matches none, such as one of LemmaScript's helpers, maps to the module's first line.
+2. The declaration is the source declaration whose Dafny name, from `lsc info --typed`, is the member's name, or whose postcondition lemma has it: the name `lsc info --typed` gives for `f_ensures`, or else the Dafny name with a trailing `_ensures`. A member that matches none, such as one of LemmaScript's helpers, maps to the module's first root; so does a location in a file other than `P.dfy`, or on a line `P.dfy` does not have.
 3. If line `L`, after indentation, starts with `requires`, `ensures`, `invariant`, `decreases` or `assert`, and the member has as many lines starting with that word as the lowering emitted lines of that kind for the declaration, the `n`-th such line maps to the source of the `n`-th emitted line: the conjunct, proof statement or assertion it came from. An `ensures` line of a theorem's `_ensures` lemma maps to the theorem's assertion.
-4. Otherwise the error maps to the declaration's name.
+4. Otherwise the error maps to the declaration's name, unless a `Related location` line that follows it maps, by steps 1 to 3, to a clause of the same declaration; the error then maps to that clause. Dafny reports a failed postcondition at the return path and names the `ensures` line this way. A related line of another declaration, such as the `requires` of a callee whose precondition failed at a call, moves nothing.
 
-The diagnostic's message is rule 4315's message followed by Dafny's message `M`; it carries the `P.dfy` location as related information. When a failed theorem calls a procedure that has no `ensures`, the message adds: "`f` is a procedure, so proofs see only its `ensures`".
+The diagnostic's message is rule 4315's message followed by Dafny's message `M`; it carries the `P.dfy` location, and each related location with Dafny's text for it, as related information. When a failed theorem calls a procedure that has no `ensures`, the message adds: "`f` is a procedure, so proofs see only its `ensures`".
 
 #### Hand-written proofs
 

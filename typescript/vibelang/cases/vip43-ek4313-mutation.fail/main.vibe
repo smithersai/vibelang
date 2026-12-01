@@ -1,5 +1,5 @@
 // expect: EK4313
-// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - mutation: an assignment, compound assignment, `++`, `--` or `delete` whose target is an element access or a property access, and a call of a standard-library method that changes its receiver: `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` and `copyWithin` on an array, and `set`, `add`, `delete` and `clear` on a `Map` or `Set`. Write `xs.with(i, v)`, a spread or `concat` instead;
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - mutation: an assignment, compound assignment, `++`, `--` or `delete` whose target is an element access or a property access, and a call of a standard-library method that changes its receiver: `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` and `copyWithin` on an array, and `set`, `add`, `delete` and `clear` on a `Map` or `Set`. The target is the whole left operand, a leaf of a destructuring assignment pattern (`[xs[0]] = ys`) or the variable of a `for … of` or `for … in` loop, and the method may be named in brackets (`xs["push"](1)`). Write `xs.with(i, v)`, a spread or `concat` instead;
 interface Counter { count: number; label?: string }
 export function assigns(xs: number[], counter: Counter): number {
   proof { assume(xs.length > 0) }
@@ -44,4 +44,25 @@ export function allowed(xs: readonly number[]): number {
   }
   const copy = [...xs.with(0, 1), total].concat(xs)
   return copy.length
+}
+// A leaf of a destructuring pattern, a loop variable and a method named in
+// brackets change the same values.
+interface Box { value: number }
+export function patterns(xs: number[], ys: readonly number[], box: Box, key: "pop"): number {
+  proof { assert(xs.length >= 0) }
+  let a = 0;
+  [xs[0]] = [1];
+  ({ a, b: [box.value = 2] } = { a: 1, b: [3] })
+  for (xs[1] of ys) { a = a + 1 }
+  xs["push"](1)
+  xs[key]()
+  return a
+}
+// Destructuring into locals copies.
+export function locals(pair: readonly [number, number]): number {
+  proof { assert(pair.length === 2) }
+  let a = 0
+  let b = 0;
+  [a, b] = pair
+  return a + b
 }
