@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "rootDirs": [".", ".vibe/declarations"],
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
@@ -19,5 +20,6 @@
     "src",
     "ts",
     "test"
-  ]
+  ],
+  "vibe": { "sidecarDir": ".vibe/declarations" }
 }

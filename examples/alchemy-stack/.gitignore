@@ -3,3 +3,5 @@
 # bun.lock would pin the integrity of the local runtime tarball, which
 # changes with every runtime build.
 /bun.lock
+# Declarations the compiler writes for stock TypeScript tools (vibe.sidecarDir).
+/.vibe/
