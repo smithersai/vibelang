@@ -1,0 +1,20 @@
+// expect-clean
+// VIP-81: an import is bound before the module's first statement runs,
+// wherever the source writes it. `operation` reads `add` on the line above
+// its import, so the binding the import lowers to must stand ahead of it.
+// The native file's name holds a `#`, which a URL would read as a fragment,
+// and its value comes from a header, which the build must follow.
+import { Capability } from "vibelang-runtime/ffi"
+
+const operation = add
+export function early(a: number, b: number) {
+  return add(a, b)
+}
+
+import { add, add as plus } from "./math#v2.c" with { type: "ffi" }
+
+export effect function main() {
+  provide Capability.allowAll {
+    return [operation(40, 2), early(1, 1), plus(0, 0)]
+  }
+}

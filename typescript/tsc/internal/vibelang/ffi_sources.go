@@ -34,7 +34,7 @@ type FfiExportedFunc struct {
 }
 
 var (
-	reCExportFunc    = regexp.MustCompile(`(?m)^(?:VIBE_EXPORT\s+|extern\s+"C"\s+)?([A-Za-z_][A-Za-z0-9_\s\*]*?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*[{;]`)
+	reCExportFunc    = regexp.MustCompile(`(?m)^(?:VIBE_EXPORT\s+|extern\s+"C"\s+)?([A-Za-z_][A-Za-z0-9_\s\*]*[\s\*])([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*[{;]`)
 	reZigExportFunc  = regexp.MustCompile(`(?m)\bexport\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:callconv\([^)]*\)\s*)?([A-Za-z0-9_\*\[\]\.\s]+?)\s*\{`)
 	reRustExportFunc = regexp.MustCompile(`(?ms)#\[(?:unsafe\()?no_mangle\)?\]\s*(?:pub\s+)?extern\s+"C"\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:->\s*([A-Za-z0-9_\*\s:<>]+?))?\s*\{`)
 )
@@ -381,22 +381,25 @@ func stripCComments(src string) string {
 }
 
 // CompileFfiSource compiles a .c, .zig, .rs, or .go source file into a
-// content-addressed dynamic library inside cacheDir (no N-API, no node-gyp).
+// dynamic library inside cacheDir (no N-API, no node-gyp) and returns the
+// library's path.
+//
+// Every call builds. What a native source compiles to depends on files the
+// compiler cannot list for every language (C headers, Zig imports, Rust
+// modules, sibling Go files) and on the toolchain, so no key computed from
+// the source file alone can say that an earlier library is still current.
+// The library is named by the hash of its own bytes: an edit anywhere in
+// what it was built from gives the program a new library, and an unchanged
+// build finds the file it would have written already there.
 func CompileFfiSource(sourcePath, cacheDir string) (string, error) {
-	data, err := os.ReadFile(sourcePath)
-	if err != nil {
+	if _, err := os.Stat(sourcePath); err != nil {
 		return "", err
 	}
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		return "", err
 	}
 	ext := strings.ToLower(filepath.Ext(sourcePath))
-	sum := sha256.Sum256(append(data, []byte(ext+":"+runtime.GOOS+":"+runtime.GOARCH)...))
-	stem := strings.TrimSuffix(filepath.Base(sourcePath), ext)
-	outPath := filepath.Join(cacheDir, fmt.Sprintf("lib%s-%s.%s", stem, hex.EncodeToString(sum[:8]), ffiSharedSuffix()))
-	if _, err := os.Stat(outPath); err == nil {
-		return outPath, nil
-	}
+	stem := strings.TrimSuffix(filepath.Base(sourcePath), filepath.Ext(sourcePath))
 	// Two files of one program may import the same source and build it at
 	// once: each builds its own file, and the rename that publishes it is atomic.
 	scratch, err := os.MkdirTemp(cacheDir, "build-")
@@ -404,13 +407,22 @@ func CompileFfiSource(sourcePath, cacheDir string) (string, error) {
 		return "", err
 	}
 	defer os.RemoveAll(scratch)
-	built := filepath.Join(scratch, filepath.Base(outPath))
+	built := filepath.Join(scratch, "lib"+stem+"."+ffiSharedSuffix())
 	cmd, err := buildFfiCompileCmd(ext, sourcePath, built)
 	if err != nil {
 		return "", err
 	}
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("compile %s failed: %w\n%s", sourcePath, err, strings.TrimSpace(string(output)))
+	}
+	library, err := os.ReadFile(built)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(library)
+	outPath := filepath.Join(cacheDir, fmt.Sprintf("lib%s-%s.%s", stem, hex.EncodeToString(sum[:8]), ffiSharedSuffix()))
+	if _, err := os.Stat(outPath); err == nil {
+		return outPath, nil // the same bytes; a running program may have it open
 	}
 	if err := os.Rename(built, outPath); err != nil {
 		return "", err

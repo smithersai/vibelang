@@ -32,7 +32,11 @@ type lowering struct {
 	matchPropertyCaches map[*ast.Node]*ast.Node
 	bindingSentinel     *ast.IdentifierNode // private lexical-pattern TDZ identity, created once per module
 
-	ffiCache string // where the native sources of FFI imports are built (ffi_emit.go)
+	ffiCache string   // where the native sources of FFI imports are built (ffi_emit.go)
+	ffi      *ffiEmit // this emit's built libraries and output path; nil outside an emit
+	// ffiBindings holds the bindings of the file's FFI imports, which stand
+	// with the module's imports (ffi_emit.go).
+	ffiBindings []*ast.Node
 
 	jsx     core.JsxEmit // native .tsx output names follow the project JSX mode
 	rewrite bool         // rewriteRelativeImportExtensions: source specifiers name their output, as in TypeScript
@@ -91,6 +95,7 @@ func newLowering(opts *transformers.TransformOptions, file *ast.SourceFile) *tra
 		frames:              findFrameReferences(file),
 		fresh:               freshNames{file: file},
 		ffiCache:            ffiCacheDir(opts.CompilerOptions, file),
+		ffi:                 ffiEmitState(opts.EmitStates),
 		commonJS:            opts.GetEmitModuleFormatOfFile != nil && opts.GetEmitModuleFormatOfFile(file) == core.ModuleKindCommonJS,
 	}
 	return tx.NewTransformer(tx.visit, opts.Context)
@@ -378,6 +383,7 @@ func (tx *lowering) visitSourceFile(file *ast.SourceFile) *ast.Node {
 			imports[i] = requireNamedImports(&tx.Factory().NodeFactory, declaration)
 		}
 	}
+	imports = append(imports, tx.ffiBindings...) // after the runtime's import, before the source's statements
 	if tx.bindingSentinel != nil {
 		f := tx.Factory()
 		declaration := f.NewVariableDeclaration(tx.bindingSentinel, nil, nil, nil)

@@ -78,3 +78,78 @@ func TestCompileFfiSourceReportsABrokenSource(t *testing.T) {
 		t.Fatalf("a failed build left %d entries in the cache", len(entries))
 	}
 }
+
+// TestCompileFfiSourceFollowsEveryInput: the library follows what the source
+// is built from, not the source file alone. Editing a header gives a library
+// with the header's new value; an unchanged rebuild names the same library.
+func TestCompileFfiSourceFollowsEveryInput(t *testing.T) {
+	if _, err := exec.LookPath("cc"); err != nil {
+		t.Skip("cc is not installed")
+	}
+	dir := t.TempDir()
+	source := filepath.Join(dir, "math.c")
+	header := filepath.Join(dir, "config.h")
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(source, "#include \"config.h\"\nconst char *tag(void) { return TAG; }\n")
+	write(header, "#define TAG \"vibe-tag-one\"\n")
+	cache := filepath.Join(dir, ".vibe", "ffi-cache")
+	build := func() (string, string) {
+		t.Helper()
+		library, err := CompileFfiSource(source, cache)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bytes, err := os.ReadFile(library)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return library, string(bytes)
+	}
+	first, text := build()
+	if !strings.Contains(text, "vibe-tag-one") {
+		t.Fatal("the first library does not hold the header's value")
+	}
+	write(header, "#define TAG \"vibe-tag-two\"\n")
+	second, text := build()
+	if second == first || !strings.Contains(text, "vibe-tag-two") || strings.Contains(text, "vibe-tag-one") {
+		t.Fatalf("after the header changed the build gave %s (was %s); it must hold only the new value", second, first)
+	}
+	if again, _ := build(); again != second {
+		t.Fatalf("an unchanged rebuild gave %s, want %s", again, second)
+	}
+}
+
+// TestFfiURLPath: a path's segments are percent-encoded and its separators kept.
+func TestFfiURLPath(t *testing.T) {
+	for path, want := range map[string]string{
+		"../.vibe/ffi-cache/libmath#v2-0a.so": "../.vibe/ffi-cache/libmath%23v2-0a.so",
+		"cache/lib a?b%c.so":                  "./cache/lib%20a%3Fb%25c.so",
+		"./x/y.so":                            "./x/y.so",
+	} {
+		if got := ffiURLPath(filepath.FromSlash(path)); got != want {
+			t.Errorf("ffiURLPath(%q) = %q, want %q", path, got, want)
+		}
+	}
+}
+
+// TestExtractCExportsPointerReturn: a function whose `*` is written against
+// its name, as C style usually has it, is exported like any other.
+func TestExtractCExportsPointerReturn(t *testing.T) {
+	exports, err := ExtractCExports("const char *tag(void) { return \"x\"; }\nuint8_t* buf(int32_t n);\nint32_t add(int32_t a, int32_t b) { return a + b; }\nstatic int hidden(void) { return 1; }\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"tag": "cstring", "buf": "mut ptr<u8>", "add": "i32"} {
+		if got := exports[name].Return; got != want {
+			t.Errorf("%s returns %q, want %q", name, got, want)
+		}
+	}
+	if _, ok := exports["hidden"]; ok || len(exports) != 3 {
+		t.Errorf("exports are %v, want tag, buf and add", exports)
+	}
+}

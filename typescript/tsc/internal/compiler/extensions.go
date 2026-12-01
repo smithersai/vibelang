@@ -39,8 +39,11 @@ func getHookTransformers(opts *transformers.TransformOptions, sourceFile *ast.So
 // ScriptEmitDiagnosticsHook runs the build steps the JavaScript of sourceFile
 // needs and returns their errors. jsFilePath is where that JavaScript is
 // written. The hook runs once for each file whose JavaScript is written,
-// before the file's transformers, and never for a check alone.
-type ScriptEmitDiagnosticsHook func(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) []*ast.Diagnostic
+// before the file's transformers, and never for a check alone. state is what
+// the hook's package wants its transformer of this one emit to know; it
+// reaches the transformer in TransformOptions.EmitStates and is dropped when
+// the emit of the file ends, however it ends. A nil state is not passed on.
+type ScriptEmitDiagnosticsHook func(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) (state any, diagnostics []*ast.Diagnostic)
 
 var scriptEmitDiagnosticsHooks []ScriptEmitDiagnosticsHook
 
@@ -51,12 +54,15 @@ func RegisterScriptEmitDiagnosticsHook(hook ScriptEmitDiagnosticsHook) {
 	scriptEmitDiagnosticsHooks = append(scriptEmitDiagnosticsHooks, hook)
 }
 
-func scriptEmitDiagnostics(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) []*ast.Diagnostic {
-	var diags []*ast.Diagnostic
+func scriptEmitDiagnostics(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) (states []any, diags []*ast.Diagnostic) {
 	for _, hook := range scriptEmitDiagnosticsHooks {
-		diags = append(diags, hook(options, sourceFile, jsFilePath)...)
+		state, found := hook(options, sourceFile, jsFilePath)
+		if state != nil {
+			states = append(states, state)
+		}
+		diags = append(diags, found...)
 	}
-	return diags
+	return states, diags
 }
 
 var directiveExemptSources []string
