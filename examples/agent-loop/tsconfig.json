@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "noEmitOnError": true,
+    "types": [],
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": [
+    "src/**/*.vibe"
+  ],
+  "vibe": {
+    "experimental": [
+      "builtins"
+    ]
+  }
+}

@@ -28,6 +28,7 @@ import * as ChildProcess from "effect/process/ChildProcess"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import * as Queue from "effect/Queue"
 import * as Schema from "effect/Schema"
+import * as Scope from "effect/Scope"
 import * as Stream from "effect/Stream"
 import type * as AiError from "effect/ai/AiError"
 import type * as LanguageModel from "effect/ai/LanguageModel"
@@ -35,6 +36,7 @@ import type * as Tool from "effect/ai/Tool"
 import type * as Toolkit from "effect/ai/Toolkit"
 import * as Acp from "./internal/agentAcp.js"
 import * as Loop from "./internal/agentLoop.js"
+import { recorded, recordedAgain } from "./internal/toolsRecord.js"
 
 /**
  * @category type ids
@@ -63,6 +65,9 @@ export const TypeId: TypeId = "~vibelang/experimental/Agent"
  *   with an error, or it sent what the protocol does not allow.
  * - `cli_stopped`: the CLI ended its turn without finishing the task: it
  *   refused, or ran out of tokens or turns.
+ * - `session_lost`: inside a workflow, an earlier process started this CLI
+ *   session and ended before it finished, and the CLI cannot load the
+ *   session again. The session is not run a second time.
  * - `invalid_options`: {@link run} was given a limit, budget or prompt it
  *   cannot use. No model was asked.
  * - `sandbox_unavailable`: the QuickJS sandbox could not be loaded, or broke.
@@ -80,6 +85,7 @@ export const AgentFailedReason = Schema.Literals([
   "cli_unavailable",
   "cli_failed",
   "cli_stopped",
+  "session_lost",
   "invalid_options",
   "sandbox_unavailable",
   "turns_exhausted",
@@ -276,12 +282,27 @@ const outgoingMessages = 64
  *   with its own tools. Its permission requests are answered by `permission`.
  * - The session is one step. Interrupting it asks the CLI to cancel, gives
  *   it two seconds to end its turn, and ends its process.
+ * - Inside a workflow or one of its tasks, a finished session is recorded: a
+ *   resumed run reads its result and starts no CLI. The session's id is
+ *   recorded as soon as the CLI has made it and before it is prompted. From
+ *   then on, a session an earlier process started and did not finish is
+ *   loaded again where the CLI's protocol can (`session/load`) and asked to
+ *   continue; where it cannot, or the CLI answers that it no longer has the
+ *   session (JSON-RPC -32002) or no such method (-32601), the step fails
+ *   with `session_lost`, and a second session is never started, except by
+ *   the task's own retry policy. Any other error the CLI answers the load
+ *   with, and a connection that closes while the session loads, is
+ *   `cli_failed`, and a load the CLI does not answer within `startMs` is
+ *   `cli_unavailable`; neither is a loss: asking again loads the same session. A process
+ *   that ends after the CLI made a session and before its id was recorded
+ *   leaves a session that was never prompted; the resumed run starts a new
+ *   one. The transcript is not journaled.
  * - What the CLI writes is untrusted and bounded: a protocol line longer
  *   than 16,777,216 characters ends the session as `cli_failed`, and a CLI
- *   that starts no session within the profile's `startMs` is
- *   `cli_unavailable`.
- * - `changed` is read from `cwd` before and after, not from what the CLI
- *   reports.
+ *   that has not started and made or loaded its session within the
+ *   profile's `startMs`, counted once from its start, is `cli_unavailable`.
+ * - `changed` is read from `cwd` before the CLI starts and after its turn,
+ *   not from what the CLI reports.
  *
  * It fails with {@link AgentFailed}: `profile_unknown`, `cli_unavailable`,
  * `cli_failed` or `cli_stopped`.
@@ -297,28 +318,51 @@ export const cli = (
   AgentFailed,
   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
 > =>
-  Effect.gen(function*() {
-    const profiles = yield* CliProfiles
-    const configured = Object.hasOwn(profiles, profile) ? profiles[profile] : undefined
-    if (configured === undefined) {
-      return yield* cliFailed(
-        "profile_unknown",
-        `No CLI profile named ${JSON.stringify(profile)} is configured on this host. Provide Experimental.Agent.layerCli({ ${
-          JSON.stringify(profile)
-        }: { command } }).`
-      )
-    }
-    const startMs = configured.startMs ?? defaultStartMs
-    if (!Number.isSafeInteger(startMs) || startMs < 1) {
-      return yield* cliFailed(
-        "cli_unavailable",
-        `The ${profile} CLI profile's startMs must be a whole number of milliseconds, at least 1.`
-      )
-    }
-    const fs = yield* FileSystem.FileSystem
-    const path = yield* Path.Path
-    const before = yield* snapshot(fs, path, options.cwd)
+  Effect.suspend(() => drive(profile, options, [profile, options.prompt, options.cwd, options.permission ?? "allow"]))
 
+const CliResultSchema = /* @__PURE__ */ Schema.Struct({ summary: Schema.String, changed: /* @__PURE__ */ Schema.Array(Schema.String) })
+
+// What the journal keeps of a session once the CLI has made it: its id,
+// whether the CLI can load it again and, when it can, the files as they were
+// before it, so `changed` still covers the work an earlier process saw.
+const CliSessionSchema = /* @__PURE__ */ Schema.Struct({
+  sessionId: Schema.String,
+  resumable: Schema.Boolean,
+  before: /* @__PURE__ */ Schema.Array(/* @__PURE__ */ Schema.Tuple([Schema.String, Schema.String]))
+})
+
+// A load of an earlier process's session that failed while the CLI may still
+// have the session. It is journaled apart from the session's own failures,
+// so a later run tries the load again; the caller sees `cli_failed`.
+// `unavailable` marks a load the CLI did not answer within `startMs`: the
+// caller sees `cli_unavailable`.
+class CliLoadFailed extends Schema.TaggedError<CliLoadFailed>()("CliLoadFailed", {
+  message: Schema.String,
+  unavailable: /* @__PURE__ */ Schema.optional(Schema.Boolean)
+}) {}
+
+const loadFailed = (error: CliLoadFailed): Effect.Effect<never, AgentFailed> =>
+  Effect.fail(cliFailed(error.unavailable === true ? "cli_unavailable" : "cli_failed", error.message))
+
+// A started CLI with a session to prompt.
+interface OpenedCli {
+  readonly client: Acp.Client
+  readonly sessionId: string
+  readonly resumable: boolean
+  /** The text the CLI has said in this session since it was opened here. */
+  readonly summary: () => string
+}
+
+// Starts the CLI and gives it a session: a new one, or `load`, a session an
+// earlier process made.
+const openCli = (
+  profile: string,
+  configured: CliProfile,
+  options: CliOptions,
+  startMs: number,
+  load: string | undefined
+): Effect.Effect<OpenedCli, AgentFailed | CliLoadFailed, ChildProcessSpawner.ChildProcessSpawner | Scope.Scope> =>
+  Effect.gen(function*() {
     const child = yield* ChildProcess.make(configured.command, [...(configured.args ?? [])], {
       cwd: options.cwd,
       env: { ...configured.env },
@@ -352,24 +396,80 @@ export const cli = (
         clientInfo: { name: "vibelang-runtime", version: "0" }
       }
     )
-    const session = yield* client.initialize.pipe(
-      Effect.andThen(client.newSession(options.cwd)),
-      Effect.mapError(acpFailed(profile, true)),
-      Effect.timeoutOrElse({
-        duration: startMs,
-        orElse: () =>
-          Effect.fail(cliFailed("cli_unavailable", `The ${profile} CLI did not start a session within ${startMs} milliseconds.`))
-      })
-    )
-    current = session
+    // One deadline covers the whole start: `initialize` and then the session,
+    // made or loaded.
+    const start = Effect.gen(function*() {
+      const initialized = yield* Effect.mapError(client.initialize, acpFailed(profile, true))
+      if (load === undefined) {
+        const sessionId = yield* Effect.mapError(client.newSession(options.cwd), acpFailed(profile, true))
+        return { sessionId, resumable: initialized.loadSession }
+      }
+      if (!initialized.loadSession) return yield* sessionLost(profile, options.cwd)
+      // Only the CLI saying it has no such session, or no such method, says
+      // the session is gone. Any other error it answers, and a connection
+      // that closed or broke while it loaded, says nothing about the
+      // session: it is a failure of this attempt and not a loss.
+      yield* Effect.mapError(
+        client.loadSession(load, options.cwd),
+        (error) =>
+          sessionGone(error)
+            ? sessionLost(profile, options.cwd)
+            : new CliLoadFailed({ message: acpFailed(profile, false)(error).message })
+      )
+      return { sessionId: load, resumable: true }
+    })
+    const started = yield* Effect.timeoutOrElse(start, {
+      duration: startMs,
+      // A CLI too slow to load a session it may still have has not lost it.
+      orElse: () => {
+        const message = `The ${profile} CLI did not start a session within ${startMs} milliseconds.`
+        return Effect.fail(load === undefined ? cliFailed("cli_unavailable", message) : new CliLoadFailed({ message, unavailable: true }))
+      }
+    })
+    // The history the CLI replays while it loads is not this turn's text, so
+    // the session's updates are read only once it has loaded.
+    current = started.sessionId
+    return { client, ...started, summary: () => summary }
+  })
+
+// The JSON-RPC codes that confirm a session cannot be loaded: the protocol's
+// "resource not found" (-32002) and "method not found" (-32601).
+const sessionGone = (error: Acp.AcpError): boolean =>
+  error.code === "remote" && (error.rpcCode === -32002 || error.rpcCode === -32601)
+
+const sessionLost = (profile: string, cwd: string): AgentFailed =>
+  cliFailed(
+    "session_lost",
+    `An earlier process started the ${profile} CLI on this task and ended before the session finished, and the CLI cannot load that session again. Its work, if any, is in ${cwd}; the session is not run again.`
+  )
+
+// What a loaded session is asked: to go on, not to start over.
+const continuation = (prompt: string): string =>
+  `The process driving this session ended before the session finished, and the session was loaded again. Continue the task from where it stopped; do not repeat work that is already done. The task was:\n\n${prompt}`
+
+const CliOutcomeError = /* @__PURE__ */ Schema.Union([AgentFailed, CliLoadFailed])
+
+// One prompt turn of an opened session, and what it left in `cwd`.
+const turn = (
+  profile: string,
+  options: CliOptions,
+  cli: OpenedCli,
+  loaded: boolean,
+  before: Map<string, string>,
+  fs: FileSystem.FileSystem,
+  path: Path.Path
+): Effect.Effect<CliResult, AgentFailed, Scope.Scope> =>
+  Effect.gen(function*() {
+    const session = cli.sessionId
+    const client = cli.client
     // The turn runs on its own fiber, so an interrupted step can ask the CLI
     // to cancel and wait a moment for the turn to end before the scope ends
     // the process.
-    const turn = yield* Effect.forkScoped(client.prompt(session, options.prompt))
-    const stop = yield* Fiber.join(turn).pipe(
+    const running = yield* Effect.forkScoped(client.prompt(session, loaded ? continuation(options.prompt) : options.prompt))
+    const stop = yield* Fiber.join(running).pipe(
       Effect.onInterrupt(() =>
         client.cancel(session).pipe(
-          Effect.andThen(Effect.interruptible(Fiber.await(turn))),
+          Effect.andThen(Effect.interruptible(Fiber.await(running))),
           Effect.timeout(cancelMs),
           Effect.ignore
         )
@@ -380,7 +480,91 @@ export const cli = (
       return yield* cliFailed("cli_stopped", `The ${profile} CLI ended its turn without finishing: ${stop}.`)
     }
     const after = yield* snapshot(fs, path, options.cwd)
-    return { summary: summary.trim(), changed: changedBetween(before, after) }
+    return { summary: cli.summary().trim(), changed: changedBetween(before, after) }
+  })
+
+// The host's profile for a CLI this call is about to start. A call that only
+// reads its recorded steps starts none, and so asks for none: a finished
+// session replays on a host that no longer configures the profile.
+const profileOf = (profile: string): Effect.Effect<{ readonly configured: CliProfile; readonly startMs: number }, AgentFailed> =>
+  Effect.gen(function*() {
+    const profiles = yield* CliProfiles
+    const configured = Object.hasOwn(profiles, profile) ? profiles[profile] : undefined
+    if (configured === undefined) {
+      return yield* cliFailed(
+        "profile_unknown",
+        `No CLI profile named ${JSON.stringify(profile)} is configured on this host. Provide Experimental.Agent.layerCli({ ${
+          JSON.stringify(profile)
+        }: { command } }).`
+      )
+    }
+    const startMs = configured.startMs ?? defaultStartMs
+    if (!Number.isSafeInteger(startMs) || startMs < 1) {
+      return yield* cliFailed(
+        "cli_unavailable",
+        `The ${profile} CLI profile's startMs must be a whole number of milliseconds, at least 1.`
+      )
+    }
+    return { configured, startMs }
+  })
+
+const drive = (
+  profile: string,
+  options: CliOptions,
+  request: ReadonlyArray<string>
+): Effect.Effect<
+  CliResult,
+  AgentFailed,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
+> =>
+  Effect.gen(function*() {
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    // Inside a workflow the session is two recorded steps. The first is
+    // written as soon as the CLI has made the session and before it is
+    // prompted; the second is the session's outcome. A resumed run that reads
+    // the first and not the second is looking at a session an earlier
+    // process did not finish: it loads that session where the CLI can, and
+    // reports it lost where the CLI cannot. It never starts a second one.
+    // The CLI lives as long as this call, not as long as the step that
+    // records its session.
+    const scope = yield* Effect.scope
+    // What this process started, and the files as they were before it did.
+    // A CLI may write while it starts, so the files are read before it is
+    // spawned. Only a session that can be loaded again journals them.
+    let fresh: { readonly cli: OpenedCli; readonly before: Map<string, string> } | undefined
+    const begun = yield* recorded({
+      kind: "agent-cli-session",
+      request,
+      success: CliSessionSchema,
+      error: AgentFailed,
+      execute: Effect.gen(function*() {
+        const { configured, startMs } = yield* profileOf(profile)
+        const before = yield* snapshot(fs, path, options.cwd)
+        const made = yield* Effect.provideService(openCli(profile, configured, options, startMs, undefined), Scope.Scope, scope)
+        fresh = { cli: made, before }
+        return { sessionId: made.sessionId, resumable: made.resumable, before: made.resumable ? [...before] : [] }
+      }).pipe(Effect.catchTag("CliLoadFailed", loadFailed))
+    })
+    // A load that failed while the CLI may still have the session is not
+    // this step's last word: a later run passes over it and loads again.
+    const outcome = recordedAgain({
+      kind: "agent-cli",
+      request,
+      success: CliResultSchema,
+      error: CliOutcomeError,
+      again: (error) => error._tag === "CliLoadFailed",
+      execute: Effect.gen(function*() {
+        if (fresh === undefined && !begun.resumable) return yield* sessionLost(profile, options.cwd)
+        const cli = fresh?.cli ?? (yield* Effect.flatMap(
+          profileOf(profile),
+          ({ configured, startMs }) => openCli(profile, configured, options, startMs, begun.sessionId)
+        ))
+        const before = fresh?.before ?? new Map(begun.before)
+        return yield* turn(profile, options, cli, fresh === undefined, before, fs, path)
+      })
+    })
+    return yield* Effect.catchTag(outcome, "CliLoadFailed", loadFailed)
   }).pipe(Effect.scoped)
 
 // -----------------------------------------------------------------------------
@@ -692,6 +876,33 @@ export const defaultLimits: Limits = Loop.defaultLimits
 export const defaultMaxTurns: number = Loop.defaultMaxTurns
 
 /**
+ * A toolkit with handlers, taken by its shape. Effect's `Toolkit.WithHandler`
+ * is invariant in its tools, so a toolkit of named tools, such as
+ * `Experimental.Tools.readOnly` or `Experimental.Memory.tools(bank)`, is not
+ * a `WithHandler<Record<string, Tool.Any>>`; it is a `HandledToolkit`. The
+ * handler keeps `WithHandler`'s return contract.
+ *
+ * @category run
+ * @since 0.0.16
+ */
+export interface HandledToolkit {
+  readonly tools: Record<string, Tool.Any>
+  /**
+   * Answers one tool call as Effect's `Toolkit.WithHandler` does: an Effect
+   * that gives the stream of the call's results, each a `Tool.HandlerResult`.
+   * Only the tool names are widened; a handler that returns anything else,
+   * or a stream of anything else, is not a toolkit. The Effect and the
+   * stream need no services: a handler provides its own before it is given
+   * to an agent.
+   */
+  readonly handle: (
+    name: never,
+    params: never,
+    toolCallId?: string
+  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown>, AiError.AiError>
+}
+
+/**
  * The options of {@link run} and {@link stream}.
  *
  * @category run
@@ -708,7 +919,7 @@ export interface RunOptions<Output extends Schema.Top, E = never, R = never> {
    * The functions a cell may call: a toolkit with handlers, or an Effect that
    * gives one, such as `Experimental.Tools.filesystem`. None unless set.
    */
-  readonly tools?: Toolkit.WithHandler<Record<string, Tool.Any>> | Effect.Effect<Toolkit.WithHandler<Record<string, Tool.Any>>, E, R> | undefined
+  readonly tools?: HandledToolkit | Effect.Effect<HandledToolkit, E, R> | undefined
   /** Turns before the run fails with `turns_exhausted`. {@link defaultMaxTurns} unless set. */
   readonly maxTurns?: number | undefined
   /** Re-prompts after an answer that fails `output`. 1 unless set. */

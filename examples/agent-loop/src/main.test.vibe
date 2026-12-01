@@ -1,0 +1,51 @@
+import { assert, it } from "@effect/vitest"
+import * as NodeServices from "@effect/platform-node/NodeServices"
+import { bank, review, teach } from "./main.vibe"
+import { reviewerScript, scripted } from "./scripted.vibe"
+
+const path = "fixtures/counter.js"
+
+it.effect("with no convention in memory the agent approves the file", effect () => {
+  provide scripted(reviewerScript(path)), Experimental.Memory.test, NodeServices.layer, FetchHttpClient.layer {
+    const result = try review(path)
+    try Effect.try(() => assert.deepStrictEqual(result.output, { approved: true, issues: [] }))
+    try Effect.try(() => assert.strictEqual(result.turns, 2))
+  }
+})
+
+it.effect("the agent recalls a convention taught earlier and reports the violation", effect () => {
+  provide scripted(reviewerScript(path)), Experimental.Memory.test, NodeServices.layer, FetchHttpClient.layer {
+    try teach("style", "convention: never var; use const or let")
+    const result = try review(path)
+    try Effect.try(() => assert.deepStrictEqual(result.output, {
+      approved: false,
+      issues: ["uses var; the team's convention is const or let"]
+    }))
+  }
+})
+
+it.effect("the agent writes to its own memory bank through its tools", effect () => {
+  provide scripted(reviewerScript(path)), Experimental.Memory.test, NodeServices.layer, FetchHttpClient.layer {
+    try review(path)
+    const rows = try Experimental.Memory.recall({ banks: [bank], query: "reviewed" })
+    try Effect.try(() => assert.deepStrictEqual(rows.map((row) => row.key), ["last-review"]))
+    try Effect.try(() => assert.match(rows[0]?.text ?? "", /counter\.js: 0 issues$/))
+  }
+})
+
+it.effect("a cell cannot reach a tool the reviewer was not handed", effect () => {
+  const cell = "```cell\nvar wrote = typeof tools.write\nvar shell = typeof tools.bash\ndone({ approved: wrote === \"undefined\" && shell === \"undefined\", issues: [] })\n```"
+  provide scripted([cell]), Experimental.Memory.test, NodeServices.layer, FetchHttpClient.layer {
+    const result = try review(path)
+    try Effect.try(() => assert.strictEqual(result.output.approved, true))
+  }
+})
+
+it.effect("the script hands the read tool the file name as given, quotes and backslashes included", effect () => {
+  const odd = "fixtures/counter\"old\\.js"
+  const line = (reviewerScript(odd)[0] ?? "").split("\n").find((text) => text.includes("tools.read")) ?? ""
+  const literal = line.slice(line.indexOf("path: ") + "path: ".length, line.lastIndexOf(" })"))
+  // A JSON string is a JavaScript string literal: reading it back gives the name.
+  const read = try Effect.try(() => JSON.parse(literal) as unknown)
+  try Effect.try(() => assert.strictEqual(read, odd))
+})

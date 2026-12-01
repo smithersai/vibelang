@@ -231,7 +231,8 @@ test("property: a decision is evidence, not permission; no gateway fault yields 
       expect(AiError.isAiError(failure(exit))).toBe(true)
     }
   })
-})
+  // A transport fault is asked again twice, with backoff, before it fails (rule 8).
+}, 60_000)
 
 test("property: valid answers map back exactly", async () => {
   await checkProperty(fc, {

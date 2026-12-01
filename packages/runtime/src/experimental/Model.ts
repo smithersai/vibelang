@@ -42,6 +42,8 @@ import * as Workflow from "effect/workflow/Workflow"
 import * as WorkflowEngine from "effect/workflow/WorkflowEngine"
 import * as decision from "./internal/decision.js"
 import * as catalog from "./internal/modelCatalog.js"
+import * as permission from "./internal/modelPermission.js"
+import { retrying } from "./internal/modelRetry.js"
 import { StepScope } from "./internal/modelStepScope.js"
 import * as record from "./internal/record.js"
 
@@ -134,12 +136,13 @@ export const parse = (seat: string): Effect.Effect<Seat, ModelUnresolved> => {
 }
 
 // The program's HttpClient when it provides one, otherwise fetch, which every
-// host this runs on has.
+// host this runs on has. Either one retries transport faults within a
+// bound, except inside a task that retries (rule 8).
 const withHttpClient = <A, E>(layer: Layer.Layer<A, E, HttpClient.HttpClient>): Layer.Layer<A, E> =>
   Layer.unwrap(Effect.map(Effect.serviceOption(HttpClient.HttpClient), (client) =>
     Option.isSome(client)
-      ? Layer.provide(layer, Layer.succeed(HttpClient.HttpClient, client.value))
-      : Layer.provide(layer, FetchHttpClient.layer)))
+      ? Layer.provide(layer, Layer.succeed(HttpClient.HttpClient, retrying(client.value)))
+      : Layer.provide(layer, Layer.provide(Layer.effect(HttpClient.HttpClient, Effect.map(Effect.service(HttpClient.HttpClient), retrying)), FetchHttpClient.layer))))
 
 const load = <A>(seat: string, name: string, module: () => Promise<A>): Effect.Effect<A, ModelUnresolved> =>
   Effect.tryPromise({
@@ -174,7 +177,22 @@ interface Endpoint {
   readonly apiUrl: string | undefined
 }
 
+// A layer's service, rebuilt by `wrap` when the layer is built.
+const mapService = <S, E, R>(
+  key: Context.Key<S, S>,
+  layer: Layer.Layer<S, E, R>,
+  wrap: (service: S) => S
+): Layer.Layer<S, E, R> =>
+  Layer.effect(key, Effect.map(Layer.build(layer), (built) => wrap(Context.get(built, key)))) as Layer.Layer<S, E, R>
+
+// Every request a seat's model makes asks for `model:call:<modelId>` first.
 const languageLayer = (
+  endpoint: Endpoint
+): Effect.Effect<Layer.Layer<LanguageModel.LanguageModel, never, HttpClient.HttpClient>, ModelUnresolved> =>
+  Effect.map(providerLayer(endpoint), (layer) =>
+    mapService(LanguageModel.LanguageModel, layer, (service) => permission.language(endpoint.model, service)))
+
+const providerLayer = (
   endpoint: Endpoint
 ): Effect.Effect<Layer.Layer<LanguageModel.LanguageModel, never, HttpClient.HttpClient>, ModelUnresolved> => {
   const { apiKey, apiUrl, model, seat } = endpoint
@@ -618,7 +636,9 @@ const embeddingLayer = (
  * @since 0.0.13
  */
 export const embed = (seat: string, options: EmbedOptions = {}): Layer.Layer<EmbeddingModel.EmbeddingModel, ModelUnresolved> =>
-  withHttpClient(Layer.unwrap(Effect.flatMap(resolve(seat), (endpoint) => embeddingLayer(endpoint, options))))
+  withHttpClient(Layer.unwrap(Effect.flatMap(resolve(seat), (endpoint) =>
+    Effect.map(embeddingLayer(endpoint, options), (layer) =>
+      mapService(EmbeddingModel.EmbeddingModel, layer, (service) => permission.embedding(endpoint.model, service))))))
 
 /**
  * The seat {@link decide} asks with no argument: Jev, the evaluation model
@@ -628,13 +648,16 @@ export const embed = (seat: string, options: EmbedOptions = {}): Layer.Layer<Emb
  */
 export const jev = "vercel:typesafe-ai/jev"
 
-// The program's HttpClient, or fetch's.
-const httpClient: Effect.Effect<HttpClient.HttpClient> = Effect.flatMap(
-  Effect.serviceOption(HttpClient.HttpClient),
-  (client) =>
-    Option.isSome(client)
-      ? Effect.succeed(client.value)
-      : Effect.provide(Effect.service(HttpClient.HttpClient), FetchHttpClient.layer)
+// The program's HttpClient, or fetch's, with the bounded transport retry.
+const httpClient: Effect.Effect<HttpClient.HttpClient> = Effect.map(
+  Effect.flatMap(
+    Effect.serviceOption(HttpClient.HttpClient),
+    (client) =>
+      Option.isSome(client)
+        ? Effect.succeed(client.value)
+        : Effect.provide(Effect.service(HttpClient.HttpClient), FetchHttpClient.layer)
+  ),
+  retrying
 )
 
 const decisionLayer = (seat: string): Layer.Layer<DecisionModel.DecisionModel, ModelUnresolved> =>
@@ -644,7 +667,7 @@ const decisionLayer = (seat: string): Layer.Layer<DecisionModel.DecisionModel, M
       const { model, provider, row: provider_ } = yield* row(seat)
       if (provider === "vercel") {
         const apiKey = yield* readKey(seat, provider_.key)
-        return yield* decision.gateway({ client: yield* httpClient, apiKey, model })
+        return permission.decision(model, yield* decision.gateway({ client: yield* httpClient, apiKey, model }))
       }
       const language = Context.get(yield* Layer.build(seatLayer(seat)), LanguageModel.LanguageModel)
       return yield* decision.judge(language, model)

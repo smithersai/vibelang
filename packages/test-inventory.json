@@ -434,7 +434,14 @@
     "runtime/tests/workqueue.test.ts",
     "runtime/tests/experimental-intersection-observer.test.ts",
     "runtime/tests/experimental-mutation-observer.test.ts",
-    "runtime/tests/experimental-response.test.ts"
+    "runtime/tests/experimental-response.test.ts",
+    "runtime/tests/agent-cli-durable.test.ts",
+    "runtime/tests/experimental-memory-guard.test.ts",
+    "runtime/tests/experimental-memory-layers.test.ts",
+    "runtime/tests/mcp-client-rules.test.ts",
+    "runtime/tests/model-permission.test.ts",
+    "runtime/tests/model-retry.test.ts",
+    "runtime/tests/tools-rules.test.ts"
   ],
   "vite": [
     "vite/test/cache-watch.property.test.mjs",
