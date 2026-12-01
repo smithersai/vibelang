@@ -602,11 +602,14 @@ relative links (inline and reference definitions), `https://vibelang.sh/`
 links, `SKILL.md` page paths, and quoted versions and counts. `--only id,id`
 runs some of them and rejects an unknown ID. `--write` regenerates
 `docs/design/generated/vip-user-pages.md` and the code index at the end of
-the diagnostic code map. After changing the compiler, a published package or a
-starter template, write a note in `docs/user/changes/` and run
-`--acknowledge <area> --note <file.md>`, or `--acknowledge <area> --exempt
-"<reason>"` for a change users cannot observe; this records the area's digest
-in `release-note-ledger.json`. `docs/tools/check-site-sources.mjs` regenerates
+the diagnostic code map, and writes nothing unless the map's two markers each
+occur once, in order. A code the compiler stops declaring must leave the
+tables that present it as current. After changing the compiler (any shipped
+source of its Go module), a published package or a starter template, write a
+note in `docs/user/changes/` and run `--acknowledge <area> --note <file.md>`,
+or `--acknowledge <area> --exempt "<reason>"` for a change users cannot
+observe; this records the area's digest in `release-note-ledger.json` and keeps
+the area's earlier pending notes until a release publishes them. `docs/tools/check-site-sources.mjs` regenerates
 the site pages in a temporary copy and fails when the committed ones differ; it
 never writes to the checkout. `docs/tools/check-skill-forms.ts` compiles each
 inline form of `SKILL.md`'s Forms table in the context `skill-forms.ts`
