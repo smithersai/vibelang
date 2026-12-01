@@ -11,6 +11,7 @@ interface FakeLibrary {
 
 const fakeFfi = () => {
   const libraries: Array<FakeLibrary> = []
+  const calls: Array<ReadonlyArray<unknown>> = []
   let nextPointer = 0x1000n
   const unused = (): never => {
     throw new Error("not used by this test")
@@ -34,7 +35,7 @@ const fakeFfi = () => {
             library.callbacks.splice(library.callbacks.indexOf(pointer), 1)
           }
         },
-        functions: Object.fromEntries(Object.keys(symbols).map((name) => [name, () => 0]))
+        functions: Object.fromEntries(Object.keys(symbols).map((name) => [name, (...args: Array<unknown>) => (calls.push(args), 0)]))
       }
     },
     getRawPointer: unused,
@@ -51,7 +52,7 @@ const fakeFfi = () => {
     getFloat32: unused,
     getFloat64: unused
   }
-  return { ffi, libraries }
+  return { ffi, libraries, calls }
 }
 
 const signature = { args: ["i32"], returns: "i32" } as const
@@ -83,5 +84,18 @@ describe("VIP-81 node:ffi bridge library bookkeeping", () => {
     b.close()
     b.close()
     expect(() => bridge.callback(signature, () => 0)).toThrow("open one with FFI.dlopen first")
+  })
+
+  test("a slice argument is a pointer and its element count, and a view of another width is refused", () => {
+    const { ffi, calls } = fakeFfi()
+    const bridge = createNodeBridge(ffi)
+    const opened = bridge.dlopen("liba.so", { sum: { args: ["slice<u32>"], returns: "i32" }, xor: { args: ["mut slice<u8>", "u8"], returns: "i32" } })
+    const words = new Uint32Array([1, 2, 3])
+    opened.symbols["sum"]!(words)
+    opened.symbols["xor"]!(new Uint8Array(5), 1)
+    expect(calls).toEqual([[words, 3n], [new Uint8Array(5), 5n, 1]])
+    expect(() => opened.symbols["sum"]!(new Uint8Array(words.buffer))).toThrow("4 byte(s) wide")
+    expect(calls.length).toBe(2)
+    opened.close()
   })
 })

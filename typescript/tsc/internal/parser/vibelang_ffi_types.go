@@ -120,7 +120,7 @@ func (p *Parser) parseVibeFfiPtrOrSlice(start int, word string, mutable bool) vi
 			kind:    vibeFfiInvalid,
 			loc:     loc,
 			badCode: 8101,
-			badMsg:  fmt.Sprintf("Non-ABI-safe slice element type `%s` in FFI signature (EK8101).", inner),
+			badMsg:  fmt.Sprintf("Non-ABI-safe slice element type `%s` in FFI signature: a slice element is one of u8, i8, u16, i16, u32, i32, u64, i64, usize, isize, f32, f64 (EK8101).", inner),
 		}
 	}
 	return vibeFfiParsedType{kind: vibeFfiSlice, name: "slice", inner: inner, mutable: mutable, size: 16, align: 8, loc: loc}
@@ -143,12 +143,39 @@ func (p *Parser) parseVibeFfiTypeArgText() string {
 	return strings.TrimSpace(p.sourceText[start:p.nodePos()])
 }
 
-func vibeFfiValidSliceElement(elem string) bool {
-	if elem == "void" || elem == "" {
-		return false
+// vibeFfiSliceArray names the typed array a `slice<elem>` parameter takes. A
+// slice crosses as (pointer, element count), so its argument must be a view
+// whose elements are elem: any other view would count the wrong unit. An
+// element with no typed array (`bool`, `cstring`, a struct) has no slice.
+func vibeFfiSliceArray(elem string) string {
+	switch elem {
+	case "u8":
+		return "Uint8Array"
+	case "i8":
+		return "Int8Array"
+	case "u16":
+		return "Uint16Array"
+	case "i16":
+		return "Int16Array"
+	case "u32":
+		return "Uint32Array"
+	case "i32":
+		return "Int32Array"
+	case "f32":
+		return "Float32Array"
+	case "f64":
+		return "Float64Array"
+	case "u64", "usize":
+		return "BigUint64Array"
+	case "i64", "isize":
+		return "BigInt64Array"
+	default:
+		return ""
 	}
-	_, _, ok := vibeFfiScalarSizeAlign(elem)
-	return ok
+}
+
+func vibeFfiValidSliceElement(elem string) bool {
+	return vibeFfiSliceArray(elem) != ""
 }
 
 func (p *Parser) parseVibeFfiNominalType(start int, enclosingSchema string, inStruct bool) vibeFfiParsedType {
@@ -251,7 +278,7 @@ func (p *Parser) lowerVibeFfiTypeNode(ft vibeFfiParsedType, anchor core.TextRang
 	case vibeFfiPtr:
 		return p.lowerVibeFfiPtrType(ft.mutable, anchor)
 	case vibeFfiSlice:
-		return p.lowerVibeFfiSliceType(ft.mutable, anchor)
+		return p.lowerVibeFfiSliceType(ft.mutable, ft.inner, anchor)
 	default:
 		return p.vibelangSynthesized(p.factory.NewKeywordTypeNode(ast.KindUnknownKeyword), anchor)
 	}
@@ -272,15 +299,45 @@ func (p *Parser) lowerVibeFfiScalarType(name string, anchor core.TextRange) *ast
 	}
 }
 
-func (p *Parser) lowerVibeFfiSliceType(mutable bool, anchor core.TextRange) *ast.Node {
-	u8 := p.vibelangSynthesized(p.factory.NewTypeReferenceNode(p.mIdent("Uint8Array", anchor), nil), anchor)
+// lowerVibeFfiSliceType writes the parameter type of a `slice<elem>`: the
+// typed array of elem, `Uint32Array | Readonly<Uint32Array>` for
+// `slice<u32>`, and the array with the mutable brand for `mut slice<u32>`.
+func (p *Parser) lowerVibeFfiSliceType(mutable bool, elem string, anchor core.TextRange) *ast.Node {
+	name := vibeFfiSliceArray(elem)
+	if name == "" {
+		name = "Uint8Array"
+	}
+	array := func() *ast.Node {
+		return p.vibelangSynthesized(p.factory.NewTypeReferenceNode(p.mIdent(name, anchor), nil), anchor)
+	}
 	if !mutable {
-		ro := p.vibelangSynthesized(p.factory.NewTypeReferenceNode(p.mIdent("Readonly", anchor), p.newNodeList(anchor, []*ast.Node{u8})), anchor)
-		u8b := p.vibelangSynthesized(p.factory.NewTypeReferenceNode(p.mIdent("Uint8Array", anchor), nil), anchor)
-		return p.vibelangSynthesized(p.factory.NewUnionTypeNode(p.newNodeList(anchor, []*ast.Node{u8b, ro})), anchor)
+		ro := p.vibelangSynthesized(p.factory.NewTypeReferenceNode(p.mIdent("Readonly", anchor), p.newNodeList(anchor, []*ast.Node{array()})), anchor)
+		return p.vibelangSynthesized(p.factory.NewUnionTypeNode(p.newNodeList(anchor, []*ast.Node{array(), ro})), anchor)
 	}
 	brand := p.vibeFfiMutBrandType("__vibeFfiMutSlice", anchor)
-	return p.vibelangSynthesized(p.factory.NewIntersectionTypeNode(p.newNodeList(anchor, []*ast.Node{u8, brand})), anchor)
+	return p.vibelangSynthesized(p.factory.NewIntersectionTypeNode(p.newNodeList(anchor, []*ast.Node{array(), brand})), anchor)
+}
+
+// lowerVibeFfiFieldTypeNode writes the type a `@repr("C") schema` field has
+// in a value its codec reads and writes. A struct stores an address, so a
+// pointer or C string field is a `bigint` and a slice field is its
+// `{ ptr, len }` pair, where a parameter of the same type takes a buffer.
+func (p *Parser) lowerVibeFfiFieldTypeNode(ft vibeFfiParsedType, anchor core.TextRange) *ast.Node {
+	bigint := func() *ast.Node {
+		return p.vibelangSynthesized(p.factory.NewKeywordTypeNode(ast.KindBigIntKeyword), anchor)
+	}
+	switch {
+	case ft.kind == vibeFfiPtr, ft.kind == vibeFfiScalar && ft.name == "cstring":
+		return bigint()
+	case ft.kind == vibeFfiSlice:
+		member := func(name string) *ast.Node {
+			readonly := p.newModifierList(anchor, []*ast.Node{p.vibelangSynthesized(p.factory.NewModifier(ast.KindReadonlyKeyword), anchor)})
+			return p.vibelangSynthesized(p.factory.NewPropertySignatureDeclaration(readonly, p.mIdent(name, anchor), nil, bigint(), nil), anchor)
+		}
+		return p.vibelangSynthesized(p.factory.NewTypeLiteralNode(p.newNodeList(anchor, []*ast.Node{member("ptr"), member("len")})), anchor)
+	default:
+		return p.lowerVibeFfiTypeNode(ft, anchor)
+	}
 }
 
 func (p *Parser) lowerVibeFfiPtrType(mutable bool, anchor core.TextRange) *ast.Node {

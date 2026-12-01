@@ -15,6 +15,26 @@ uint64_t frame_sizeof(void) { return sizeof(Frame); }
 uint64_t frame_offsetof_header(void) { return offsetof(Frame, header); }
 uint64_t frame_offsetof_pts(void) { return offsetof(Frame, pts); }
 
+// A struct of pointer-sized fields: a pointer, a (ptr, len) slice, a C string.
+typedef struct { const uint8_t* data; struct { const uint8_t* ptr; size_t len; } bytes; const char* label; } Span;
+uint64_t span_sizeof(void) { return sizeof(Span); }
+uint64_t span_offsetof_label(void) { return offsetof(Span, label); }
+
+// Slices of elements wider than a byte: len counts elements, not bytes.
+uint64_t sum_u32(const uint32_t* xs, size_t len) {
+  uint64_t sum = 0;
+  for (size_t i = 0; i < len; i++) sum += xs[i];
+  return sum;
+}
+void scale_f64(double* xs, size_t len, double k) {
+  for (size_t i = 0; i < len; i++) xs[i] *= k;
+}
+int64_t min_i64(const int64_t* xs, size_t len) {
+  int64_t min = xs[0];
+  for (size_t i = 1; i < len; i++) if (xs[i] < min) min = xs[i];
+  return min;
+}
+
 int32_t add_i32(int32_t a, int32_t b) { return a + b; }
 double mul_f64(double a, double b) { return a * b; }
 bool is_even(uint32_t n) { return n % 2 == 0; }
