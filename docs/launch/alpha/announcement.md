@@ -10,7 +10,7 @@ Vibe is TypeScript with a few more declarations. It compiles to JavaScript with 
 
 An agent's program is not a request handler. It calls a model, waits for a tool, waits for a person, and does things that can't be undone. The calls fail. The process restarts while a run is six hours into a wait.
 
-TypeScript has no place to write those facts down. A function's type doesn't say how it fails. A `Promise` has no owner to cancel it. A crash loses everything in memory. Each team rebuilds the missing parts from libraries and conventions, and a coding agent can't see a convention.
+TypeScript's compiler checks few of those facts. It doesn't infer the exceptions a function throws into the function's type. A `Promise` has no owner to cancel it. A crash loses everything in memory. Each team rebuilds the missing parts from libraries and conventions, and a coding agent can't see a convention.
 
 Vibe puts the facts in the language, where the compiler checks them.
 
@@ -36,7 +36,7 @@ export workflow Release {
 }
 ```
 
-On a database-backed engine, a run that crashes resumes where it stopped, and a finished step never runs twice. A run parks on a timer, a typed signal or a person's answer, and wakes when it arrives.
+On a database-backed engine, a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run parks on a timer, a typed signal or a person's answer, and wakes when it arrives.
 
 The compiler holds a workflow to its rules. A workflow that reads the clock, loops, or runs anything but a step or a durable wait does not compile, because none of those replay the same way twice. That work belongs in a task.
 
@@ -50,7 +50,7 @@ The compiler holds a workflow to its rules. A workflow that reads the clock, loo
 
 ## Written for coding agents too
 
-The `vibelang` package ships an agent skill: every form, rule and idiom in 4,722 tokens. `npx vibelang agents init` installs it. Every Vibe diagnostic has a code, so an agent that reads `EK5505` knows the workflow read a clock.
+The `vibelang` package ships an agent skill: every form, rule and idiom in 4,713 tokens. `npx vibelang agents init` installs it. Every Vibe diagnostic has a code, so an agent that reads `EK5505` knows the workflow read a clock.
 
 ## What runs underneath
 

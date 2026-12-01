@@ -34,11 +34,11 @@ export workflow Release {
 }
 ```
 
-On a database-backed engine, a run that crashes resumes where it stopped, and a finished step doesn't run twice. Because the workflow is a declaration and not a library call, the compiler can hold it to the replay rules: reading the clock in a workflow is `EK5505`, a loop is `EK5506`. That work goes in a task.
+On a database-backed engine, a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. Steps are at-least-once: one that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. Because the workflow is a declaration and not a library call, the compiler can hold it to the replay rules: reading the clock in a workflow is `EK5505`, a loop is `EK5506`. That work goes in a task.
 
 How it works: the compiler is a fork of the TypeScript 7 compiler, and it checks `.vibe` and `.ts` files in one program. The runtime is Effect. Every Vibe form is exact sugar for the Effect TypeScript it replaces, and the docs show the two side by side. You don't need to know Effect to use Vibe, and if you'd rather write Effect directly, that is a fine choice: Effect's own docs argue against a language, and we quote that argument at https://vibelang.sh/getting-started/002-why-effect.
 
-Why a language anyway: typed errors and durable steps are facts a compiler can check only if it can see them, and a coding agent can read a compile error but not a convention nobody wrote down. The package ships a skill for coding agents that fits every form and rule in 4,722 tokens.
+Why a language anyway: typed errors and durable steps are facts a compiler can check only if it can see them, and a coding agent can read a compile error but not a convention nobody wrote down. The package ships a skill for coding agents that fits every form and rule in 4,713 tokens.
 
 What it is not: production-ready. This is an alpha and the language will change in breaking ways. Durable workflows, capabilities, secrets and evals are experimental and behind an opt-in. The registry rehearsal installs a fresh starter with npm, Bun and pnpm on Linux x64 only. A second rehearsal installs it from packed tarballs on Linux x64, macOS arm64 and Windows x64. The Linux arm64, macOS x64 and Windows arm64 binaries are built and published without a rehearsal.
 
