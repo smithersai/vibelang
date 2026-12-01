@@ -47,8 +47,10 @@ Under `[+Effect]` (inside `effect` functions, `effect` arrows, `effect` methods,
 DeferStatement :
   defer ( BindingIdentifier ) Block
   defer Block
-  defer Expression ;?
+  defer [lookahead ∉ { ( [ ` + - / /= < ! as satisfies is }] Expression ;?
 ```
+
+The expression form excludes every leading token that can also continue an expression beginning with an identifier named `defer`. `defer(x)`, `defer[0]`, `` defer`t` ``, `defer + 1`, `defer - x`, `defer / 2`, `defer < n` and `defer!` therefore keep their existing meaning inside effect code and register no finalizer, so code that already binds `defer` (for example `import { defer } from "lodash"`) does not change. `defer ++x` and `defer --x` are deferred expressions only when an operand follows on the same line. To defer an expression that starts with one of the excluded tokens, use the block form: write `defer { (conn).close() }`, `defer { -x }` or `defer { [a].forEach(f) }`, not `defer (conn).close()`.
 
 Outside `[+Effect]` (in plain TypeScript/JavaScript functions and `async` functions):
 - `defer` remains an ordinary identifier (`const defer = true`, `defer(x)`).
