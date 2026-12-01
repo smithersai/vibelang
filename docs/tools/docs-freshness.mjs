@@ -4,21 +4,21 @@
 // page docs/user/src/setup/docs-freshness.md states what it guarantees.
 //
 //   node docs/tools/docs-freshness.mjs --check [--only id,id]
-//   node docs/tools/docs-freshness.mjs --write      # regenerate the VIP page table
+//   node docs/tools/docs-freshness.mjs --write      # regenerate the VIP page table and the code map's code index
 //
 // Every check reads through a context, so a test can plant drift as an
 // overlay of file contents without editing the tree (docs-freshness.test.mjs).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
+import { checkDiagnosticCodes, checkRetiredCodes, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
+
+export { compilerCodes, identifiedCodes, renderCodeIndex } from "./docs-freshness-diagnostics.mjs"
 
 export const repository = fileURLToPath(new URL("../../", import.meta.url))
 export const vipTablePath = "docs/design/generated/vip-user-pages.md"
 const baselinePath = "docs/tools/docs-freshness-baseline.json"
 const notesPath = "docs/user/src/setup/release-notes.md"
-const codeMapPath = "docs/user/src/vibelang-features/diagnostic-code-map.md"
-const importedLintPath = "docs/user/src/vibelang-features/imported-lint-diagnostics.md"
-const appendixPath = "docs/design/src/900-appendices.md"
 
 /** A read-only view of the repository with planted contents layered on top. */
 export function context(root = repository, overlay = {}) {
@@ -140,48 +140,6 @@ function checkReleaseNotes(ctx) {
     const named = cites(notes, vip)
     if (!named && !before.has(vip.number)) problems.push(`VIP-${vip.number} is accepted but ${notesPath} and docs/user/changes/ never name it`)
     if (named && before.has(vip.number)) problems.push(`${baselinePath}: VIP-${vip.number} is now in the release notes; remove it from vipsAcceptedBeforeReleaseNotes`)
-  }
-  return problems
-}
-
-// ---------------------------------------------------------------------------
-// Diagnostic codes
-
-const goSources = ctx => ["typescript/tsc/internal", "typescript/tsc/cmd"]
-  .flatMap(directory => ctx.list(directory, ".go"))
-  .filter(path => !path.endsWith("_test.go"))
-
-/** Every EK code the compiler declares in a diagnostics table or names as a string. */
-export function compilerCodes(ctx) {
-  const codes = new Set()
-  for (const path of goSources(ctx)) {
-    const text = ctx.read(path)
-    if (!text.includes("EK")) continue
-    for (const match of text.matchAll(/\b(EK\d{4,})\s*=\s*message\(|"(EK\d{4,})"/g)) codes.add(match[1] ?? match[2])
-  }
-  return codes
-}
-
-const tableCodes = text => new Set(text.split("\n").filter(line => line.startsWith("|")).flatMap(line => line.match(/EK\d{4,}/g) ?? []))
-
-function checkDiagnosticCodes(ctx) {
-  const documented = new Set([appendixPath, codeMapPath, importedLintPath].flatMap(path => [...tableCodes(ctx.read(path))]))
-  return [...compilerCodes(ctx)].sort()
-    .filter(code => !documented.has(code))
-    .map(code => `${code}: the compiler declares it, but no table row in Appendix B, ${codeMapPath} or ${importedLintPath} documents it`)
-}
-
-// A code only the code map's renumbering tables name is retired: other pages
-// that still print it teach a diagnostic the compiler no longer reports.
-function checkRetiredCodes(ctx) {
-  const current = new Set([...compilerCodes(ctx), ...tableCodes(ctx.read(appendixPath)), ...tableCodes(ctx.read(importedLintPath))])
-  const retired = [...tableCodes(ctx.read(codeMapPath))].filter(code => !current.has(code))
-  const historical = new Set([codeMapPath, notesPath, "docs/user/src/setup/migrating-retired-forms.md"])
-  const pages = [...ctx.list("docs/user/src", ".md").filter(path => !historical.has(path)), "README.md", "docs/user/llms-essentials.md", "packages/compiler/skills/vibelang/SKILL.md"]
-  const problems = []
-  for (const path of pages) {
-    const text = ctx.read(path)
-    for (const code of retired) if (new RegExp(`\\b${code}\\b`).test(text)) problems.push(`${path}: names retired diagnostic ${code}; use its current code from ${codeMapPath}`)
   }
   return problems
 }
@@ -396,7 +354,7 @@ export const checks = [
   { id: "vip-pages", drift: "an accepted VIP with no user page, or a stale VIP-to-page table", run: checkVipPages },
   { id: "vip-index", drift: "a VIP missing from, or with another status in, the VIP index", run: checkVipIndex },
   { id: "release-notes", drift: "an accepted VIP the release notes never name", run: checkReleaseNotes },
-  { id: "diagnostic-codes", drift: "an EK code the compiler declares without a documented table row", run: checkDiagnosticCodes },
+  { id: "diagnostic-codes", drift: "an EK code the compiler declares with no row that identifies it, or a stale generated code index", run: checkDiagnosticCodes },
   { id: "retired-codes", drift: "a page that still prints a retired EK code", run: checkRetiredCodes },
   { id: "cli-config", drift: "a compiler command or configuration key no user page shows", run: checkCliAndConfig },
   { id: "readme-install", drift: "a README install command that names a missing flag, script or file", run: checkReadmeInstall },
@@ -430,6 +388,7 @@ function main(argv) {
   const ctx = context()
   if (argv.includes("--write")) {
     writeFileSync(join(repository, vipTablePath), renderVipTable(ctx))
+    writeFileSync(join(repository, codeMapPath), writeCodeMap(ctx))
     return 0
   }
   if (!argv.includes("--check")) {
