@@ -16,6 +16,7 @@ examples build browser bundles with Vite.
 | [resilience](resilience/) | Retry schedules, deadlines, races, block-owned fibers, and virtual-time tests. |
 | [approval](approval/) | A durable release workflow that parks on `Experimental.Human.confirm` waits and resumes on `Experimental.Human.answer`. |
 | [agent-workflow](agent-workflow/) | A durable workflow with three tasks, a retry, a durable timer and a signal wait, over SQLite; its test kills the process inside the timer, on the signal wait and inside the irreversible task, and resumes the run each time. |
+| [agent-loop](agent-loop/) | An agent that reviews a file: `Experimental.Agent.run` over `Experimental.Model`, with `Experimental.Tools.readOnly` and `Experimental.Memory.tools` joined by `Experimental.Tools.merge`, tested against a scripted in-process model. |
 | [pipeline](pipeline/) | A callback stream flowing through Stream operators and a `for try` consumer. |
 | [react-vite](react-vite/) | A React component that runs a VibeLang service lookup through a `ManagedRuntime` and renders its recovered error. |
 | [vue-vite](vue-vite/) | A Vue single-file component over a VibeLang layer whose setup holds the todo list. |
@@ -32,7 +33,7 @@ In a Node example directory, run `bun install`,
 `bun install`, `bun run dev`, or `bun run test` to check and build it.
 In `effect-ui-snake`, run `bun run dev` for the browser or `bun run dev:tui` for the OpenTUI terminal host.
 In foldkit-app or alchemy-stack, `bun run test` checks both versions with one suite.
-The users, http-api, and resilience
+The users, http-api, resilience, and agent-loop
 projects also have `bun run test`; Vitest compiles their `.vibe` sources
 through `vibelang-vite`, with source maps for assertion stacks.
 In approval and agent-workflow, `bun run test` needs `bun run build` first: it starts

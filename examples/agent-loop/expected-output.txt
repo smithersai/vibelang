@@ -1,0 +1,3 @@
+fixtures/counter.js: approved after 2 turns
+fixtures/counter.js: changes requested after 2 turns
+- uses var; the team's convention is const or let
