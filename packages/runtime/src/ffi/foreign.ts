@@ -59,6 +59,15 @@ export const resolveForeignLibrary = (library: string): string => {
   return file
 }
 
+// The file a `file:` URL names. The compiler names the library it built for a
+// native source import by a URL relative to the emitted module.
+const fileOfUrl = (url: URL): string => {
+  const nodeUrl = hostProcess()?.getBuiltinModule?.("node:url") as { readonly fileURLToPath: (url: URL) => string } | undefined
+  if (nodeUrl !== undefined) return nodeUrl.fileURLToPath(url)
+  const file = decodeURIComponent(url.pathname)
+  return /^\/[A-Za-z]:\//.test(file) ? file.slice(1) : file
+}
+
 const requireBridge = (path: string): VibeFfiBridge => {
   const bridge = resolveBridge()
   if (bridge === null) {
@@ -114,14 +123,15 @@ const callError = (symbol: string, cause: unknown): FfiCallError =>
   })
 
 /**
- * One function of a `foreign` block. `mode` is `"pure"` for a synchronous
+ * One function of a `foreign` block. `library` is the block's library name,
+ * or the URL of a library the compiler built for a native source import. `mode` is `"pure"` for a synchronous
  * call on the calling thread and `"effect"` for a call that is an Effect
  * requiring `Capability.Ffi`. `error`, the class written after `!`, makes the
  * native function take a trailing `out_err` and turns a non-zero code into a
  * failure of that class.
  */
 export const $foreign = <T>(
-  library: string,
+  library: string | URL,
   symbol: string,
   args: ReadonlyArray<FfiArgType>,
   returns: FfiReturnType,
@@ -130,7 +140,7 @@ export const $foreign = <T>(
 ): T => {
   let path: string | undefined
   let native: Native | undefined
-  const target = (): string => path ??= resolveForeignLibrary(library)
+  const target = (): string => path ??= resolveForeignLibrary(typeof library === "string" ? library : fileOfUrl(library))
   const bind = (): Native => {
     if (native !== undefined) return native
     const file = target()
