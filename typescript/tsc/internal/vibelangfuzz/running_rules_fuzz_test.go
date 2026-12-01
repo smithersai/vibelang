@@ -219,7 +219,15 @@ func runningRuleDiagnostic(chapter, key, quote string) int32 {
 		if !strings.HasPrefix(line, "|") || !strings.Contains(line, quote) {
 			continue
 		}
-		if match := pattern.FindStringSubmatch(line); match != nil {
+		// The code column is the row's last cell; the rule's prose before it
+		// may cite another code, as the try-catch row's fork example cites
+		// EK1703.
+		cells := strings.Split(strings.TrimSuffix(strings.TrimSpace(line), "|"), "|")
+		match := pattern.FindStringSubmatch(cells[len(cells)-1])
+		if match == nil {
+			match = pattern.FindStringSubmatch(line)
+		}
+		if match != nil {
 			code, _ := strconv.Atoi(match[1])
 			return int32(code)
 		}
