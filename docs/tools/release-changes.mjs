@@ -7,7 +7,7 @@
 //
 //   node docs/tools/release-changes.mjs --check | --check-empty | --fold
 import { assertReleasePublication } from "./release-publication-checks.mjs"
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -91,14 +91,34 @@ export function readReleaseNotes(root = repository) {
   return assembleReleaseNotes(readFileSync(join(root, notesPath), "utf8"), readChanges(root))
 }
 
-// The release step: the entries become part of release-notes.md.
-export function foldChanges(root = repository) {
-  const changes = readChanges(root)
-  if (!changes.length) return changes
-  const target = join(root, notesPath)
-  writeFileSync(target, assembleReleaseNotes(readFileSync(target, "utf8"), changes))
-  for (const change of changes) rmSync(join(root, changesDir, change.name))
-  return changes
+// The release step: the entries become part of release-notes.md. Each entry is
+// first renamed into a staging directory beside docs/user/changes, so the bytes
+// the fold reads are the bytes it deletes: a correction saved at an entry's
+// path while the fold runs is a new file, and stays for the next fold. A fold
+// that fails puts the entries back; one that is killed leaves them in
+// docs/user/changes-folding-*, to be moved back by hand.
+// `onWrite` is called with the notes path before the notes are written.
+export function foldChanges(root = repository, onWrite = () => {}) {
+  if (!readChanges(root).length) return []
+  const directory = join(root, changesDir)
+  const staging = mkdtempSync(directory + "-folding-")
+  const claimed = join(staging, changesDir)
+  mkdirSync(claimed, { recursive: true })
+  try {
+    for (const name of readdirSync(directory)) if (name !== "README.md") renameSync(join(directory, name), join(claimed, name))
+    const changes = readChanges(staging)
+    const target = join(root, notesPath)
+    const assembled = assembleReleaseNotes(readFileSync(target, "utf8"), changes)
+    onWrite(notesPath)
+    writeFileSync(target, assembled)
+    rmSync(staging, { recursive: true })
+    return changes
+  } catch (error) {
+    // Nothing was folded. A claimed entry returns unless a newer save took its path.
+    for (const name of readdirSync(claimed)) if (!existsSync(join(directory, name))) renameSync(join(claimed, name), join(directory, name))
+    rmSync(staging, { recursive: true, force: true })
+    throw error
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
