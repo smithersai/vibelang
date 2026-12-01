@@ -148,7 +148,18 @@ export const createNodeBridge = (ffi: NodeFfiModule, pointerSize: 4 | 8 = hostPo
   // A callback belongs to a library in node:ffi. Callbacks made before any
   // library is open have nowhere to live, so the bridge keeps every open
   // library, oldest first, and a callback lives in the newest one still open.
-  const live: Array<NodeLibrary> = []
+  // Its pointer may have been handed to another library's function, so the
+  // owner outlives its own close: node:ffi closes it when its last callback
+  // is closed.
+  interface Owner {
+    readonly lib: NodeLibrary
+    callbacks: number
+    closed: boolean
+  }
+  const live: Array<Owner> = []
+  const release = (owner: Owner): void => {
+    if (owner.closed && owner.callbacks === 0) owner.lib.close()
+  }
   return {
     name: "node:ffi",
     dlopen: (path: string, symbols: FfiSymbolMap): RawLibraryHandle => {
@@ -163,21 +174,34 @@ export const createNodeBridge = (ffi: NodeFfiModule, pointerSize: 4 | 8 = hostPo
         }
         wrapped[name] = (...callArgs) => unmarshal(ffi, def.returns, native(...marshal(name, def, callArgs, pointerSize)))
       }
-      live.push(opened.lib)
+      const owner: Owner = { lib: opened.lib, callbacks: 0, closed: false }
+      live.push(owner)
       return {
         symbols: wrapped,
         close: () => {
-          const index = live.indexOf(opened.lib)
-          if (index >= 0) live.splice(index, 1)
-          opened.lib.close()
+          if (owner.closed) return
+          owner.closed = true
+          live.splice(live.indexOf(owner), 1)
+          release(owner)
         }
       }
     },
     callback: (def: FfiSymbolDef, fn: (...args: Array<unknown>) => unknown): RawCallbackHandle => {
       const owner = live[live.length - 1]
       if (owner === undefined) throw new Error("node:ffi makes a callback through an open library: open one with FFI.dlopen first")
-      const pointer = owner.registerCallback(signature(def), fn)
-      return { ptr: Number(pointer), close: () => owner.unregisterCallback(pointer) }
+      const pointer = owner.lib.registerCallback(signature(def), fn)
+      owner.callbacks++
+      let open = true
+      return {
+        ptr: Number(pointer),
+        close: () => {
+          if (!open) return
+          open = false
+          owner.lib.unregisterCallback(pointer)
+          owner.callbacks--
+          release(owner)
+        }
+      }
     },
     ptr: (buf) => (buf.byteLength === 0 ? 0 : Number(ffi.getRawPointer(buf as ArrayBufferView))),
     toArrayBuffer: (pointer, byteLength) => ffi.toArrayBuffer(address(pointer), byteLength),
