@@ -86,7 +86,8 @@ kill, that the timer ended and `Draft` started no earlier than its wake time, th
 `Research` retried once and no completed task repeated, and that the two `Publish`
 attempts left one publication. It then checks, in the same directory, that a second goal
 and a second run of one goal each get their own retry, that a goal two parked runs share
-is refused until a run id is given, that the id of a finished run is refused when a
+is refused until a run id is given, that two approved runs of one goal each publish under
+their own key with their own reviewer, that the id of a finished run is refused when a
 parked run has it as its goal, that goals whose keys differ only in punctuation are both
 published, and that a goal and a reviewer containing a newline are recorded and published
 unchanged. Exact wake-time arithmetic is tested on a controlled clock in
