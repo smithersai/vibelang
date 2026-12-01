@@ -13,10 +13,15 @@
 // changelog's <version> section; folds docs/user/changes/ into the release
 // notes; and drops "(unreleased)" from their <version> heading. Release history
 // (notes, changelog entries, "Implemented in" rows) keeps the versions it names.
+//
+// A bump is all or nothing (prepare-transaction.mjs). If a run is killed, delete
+// the .vibelang-prepare.lock it left and run the same command again: it rolls
+// the half-made bump back before it starts.
 import { typescriptShimPatch } from "../../docs/tools/release-docs.mjs"
 import { assembleReleaseNotes, changesDir, notesPath, readChanges } from "../../docs/tools/release-changes.mjs"
 import { compareVersions } from "./plan.mjs"
-import { closeSync, existsSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { apply, claim, recover } from "./prepare-transaction.mjs"
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -26,12 +31,17 @@ const family = String.raw`(?:(?:create-)?vibelang(?:-[a-z0-9-]+)?|@smthrs\/cli-w
 
 /**
  * Moves the checkout at `root` from its compiler version to `version`.
- * @returns {{ from: string, to: string, files: string[], folded: number }}
+ * A bump that was killed part-way is rolled back first, so the same command
+ * can simply be run again.
+ * @param {string} root
+ * @param {string} version
+ * @param {(path: string) => void} [onWrite] called before each file is written
+ * @returns {{ from: string, to: string, files: string[], folded: number, recovered: number }}
  * @throws {Error} when another prepare holds the checkout, `version` is not
  *   ahead of the current version, or the release notes have no
  *   `## <version> (unreleased)` section to finalize.
  */
-export function prepare(root, version) {
+export function prepare(root, version, onWrite) {
   // Two runs that both read the old version before either writes would both
   // bump, and the loser's rollback would undo the winner. The lock serializes
   // them; the second then reads the new version and refuses.
@@ -41,35 +51,42 @@ export function prepare(root, version) {
     if (error.code === "EEXIST") throw new Error(`prepare: another prepare holds ${lock}; delete it if no prepare is running`)
     throw error
   }
-  try { return prepareLocked(root, version) } finally { closeSync(held); rmSync(lock, { force: true }) }
+  try {
+    const undone = recover(root)
+    return { ...prepareLocked(root, version, onWrite), recovered: undone.restored.length + undone.returned.length }
+  } finally { closeSync(held); rmSync(lock, { force: true }) }
 }
 
 /** The file prepare creates exclusively at the checkout root while it runs. */
 export const lockName = ".vibelang-prepare.lock"
 const release = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/
 
-function prepareLocked(root, version) {
+function prepareLocked(root, version, onWrite) {
   const identityPath = "typescript/tsc/internal/vibelang/identity.go"
   const from = /^const Version = "([^"]+)"$/m.exec(read(root, identityPath))?.[1]
   if (!from) throw new Error(identityPath + ": no Version constant")
   if (!release.test(version) || compareVersions(version, from) <= 0) throw new Error(`prepare: ${version} is not a release ahead of ${from}`)
   const heading = new RegExp(String.raw`^## ${escape(version)} \(unreleased\)$`, "m")
   if (!heading.test(read(root, notesPath))) throw new Error(`${notesPath}: no "## ${version} (unreleased)" section to finalize`)
-  // Every edit is planned in memory first, so a malformed file stops the bump
-  // before it writes anything.
-  const changes = readChanges(root)
-  const planned = new Map()
-  const plan = (path, change) => {
-    if (!existsSync(join(root, path))) return
-    const before = planned.get(path)?.after ?? read(root, path), after = change(before)
-    if (after !== before) planned.set(path, { before: planned.get(path)?.before ?? before, after })
-    return after
+  try {
+    // The change entries are claimed before they are read, and every edit is
+    // planned in memory, so a malformed file stops the bump before it writes.
+    const changes = readChanges(claim(root, changesDir, ["README.md"]))
+    const planned = new Map()
+    const plan = (path, change) => {
+      if (!existsSync(join(root, path))) return
+      const before = planned.get(path)?.after ?? read(root, path), after = change(before)
+      if (after !== before) planned.set(path, { before: planned.get(path)?.before ?? before, after })
+      return after
+    }
+    planVersions(root, plan, from, version)
+    plan(notesPath, text => assembleReleaseNotes(text, changes).replace(heading, `## ${version}`))
+    apply(root, planned, onWrite)
+    return { from, to: version, files: [...planned.keys()], folded: changes.length }
+  } catch (error) {
+    try { recover(root) } catch (failure) { error.message += "; the rollback failed too (" + failure.message + "), rerun prepare to finish it" }
+    throw error
   }
-  planVersions(root, plan, from, version)
-  plan(notesPath, text => assembleReleaseNotes(text, changes).replace(heading, `## ${version}`))
-  const removed = changes.map(change => ({ path: join(root, changesDir, change.name), text: read(root, join(changesDir, change.name)) }))
-  apply(root, planned, removed)
-  return { from, to: version, files: [...planned.keys()], folded: changes.length }
 }
 
 // planVersions plans the version moves outside the release notes.
@@ -91,6 +108,8 @@ function planVersions(root, plan, from, version) {
   }
   plan("editors/vscode/CHANGELOG.md", text => text.includes(`\n## ${version}\n`) ? text : text.replace(/\n## /,
     `\n## ${version}\n\n- Updated language server integration for Vibe ${version}; the [Vibe ${version} release notes](https://vibelang.sh/setup/release-notes) list the language and tooling changes.\n\n## `))
+  // The Effect UI guide's manual-install package.json always names the release being made.
+  plan("docs/user/src/setup/effect-ui.md", text => text.replace(new RegExp(String.raw`("${family}"\s*:\s*")\d+\.\d+\.\d+(")`, "g"), `$1${version}$2`))
   plan("docs/user/src/setup/alpha.md", text => text.replace(new RegExp(String.raw`^Vibe ${old} \(published`, "m"), `Vibe ${version} (published`))
 }
 
@@ -100,13 +119,26 @@ function planVersions(root, plan, from, version) {
 // workspaces and the resolved "packages" entries keep their versions.
 function lockPins(manifest) {
   return text => {
-    const open = /"workspaces"\s*:\s*\{\s*""\s*:\s*\{/.exec(text)
-    if (!open) return text
-    const start = open.index + open[0].length, end = closing(text, start)
+    const { start, end } = rootWorkspace(text)
     const workspace = text.slice(start, end).replace(/("(dependencies|devDependencies|peerDependencies|optionalDependencies)"\s*:\s*\{)([^}]*)(\})/g,
       (_, head, section, body, tail) => head + body.replace(new RegExp(String.raw`("(${family})"\s*:\s*")([^"]*)(")`, "g"),
         (match, before, name, _, after) => typeof manifest[section]?.[name] === "string" ? before + manifest[section][name] + after : match) + tail)
     return text.slice(0, start) + workspace + text.slice(end)
+  }
+}
+
+// rootWorkspace returns the body of the "" member of a bun.lock's "workspaces"
+// object, wherever it stands among the other workspaces.
+function rootWorkspace(text) {
+  const open = /"workspaces"\s*:\s*\{/.exec(text)
+  const member = /[\s,]*("(?:[^"\\]|\\.)*")\s*:\s*\{/y
+  for (let at = open ? open.index + open[0].length : text.length; ;) {
+    member.lastIndex = at
+    const key = member.exec(text)
+    if (!key) throw new Error('prepare: a bun.lock has no root ("") workspace to pin')
+    const start = member.lastIndex, end = closing(text, start)
+    if (key[1] === '""') return { start, end }
+    at = end + 1
   }
 }
 
@@ -121,26 +153,6 @@ function closing(text, start) {
     else if (char === "}" && --depth === 0) return at
   }
   throw new Error("prepare: a bun.lock root workspace has no closing brace")
-}
-
-/**
- * Writes the planned files, then removes the folded change entries. If any
- * step fails it restores every file it touched, so a retry starts clean.
- * @param {string} root
- * @param {Map<string, { before: string, after: string }>} planned root-relative paths
- * @param {{ path: string, text: string }[]} removed absolute paths
- */
-export function apply(root, planned, removed) {
-  const done = []
-  try {
-    for (const [path, { before, after }] of planned) { done.push([path, () => writeFileSync(join(root, path), before)]); writeFileSync(join(root, path), after) }
-    for (const { path, text } of removed) { done.push([path, () => writeFileSync(path, text)]); rmSync(path) }
-  } catch (error) {
-    const unrestored = []
-    for (const [path, undo] of done.reverse()) try { undo() } catch { unrestored.push(path) }
-    if (unrestored.length) error.message += "; could not restore " + unrestored.join(", ")
-    throw error
-  }
 }
 
 function shimVersion(text, version) {
@@ -164,6 +176,7 @@ if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(f
   } else {
     try {
       const result = prepare(fileURLToPath(new URL("../../", import.meta.url)), version)
+      if (result.recovered) console.log(`prepare: rolled back an interrupted bump first (${result.recovered} files)`)
       console.log(`prepare: ${result.from} -> ${result.to} in ${result.files.length} files; folded ${result.folded} change entries`)
       console.log("prepare: next, (cd .smithers && bun run docs:generate), then bun run docs:check")
     } catch (error) {
