@@ -525,8 +525,10 @@ export interface RecordOptions<E, R> {
  * fails after 30 seconds under one unchanged holder, naming the lock and the
  * holder's process ID. The live layer is built at
  * the first miss, so a complete recording runs without a key; a live layer
- * that fails to build is a defect. The path is resolved as Effect's
- * `FileSystem` resolves it, from the working directory.
+ * that fails to build is a defect. The path is resolved once, when the
+ * layer is built, from the working directory of that moment: the recorder
+ * reads and writes that file from then on, wherever the working directory
+ * goes.
  *
  * @category layers
  * @since 0.0.13
@@ -537,14 +539,17 @@ export const record = <E, R>(
 ): Layer.Layer<LanguageModel.LanguageModel | Recording, PlatformError, FileSystem.FileSystem | Exclude<R, Scope.Scope>> =>
   Layer.effectContext(Effect.gen(function*() {
     const fs = yield* FileSystem.FileSystem
-    const read = Effect.gen(function*() {
-      const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
-      return existing === undefined ? { calls: [] } : yield* Effect.try({
-        try: () => decodeFixture(JSON.parse(existing)),
-        catch: (error) => error
-      }).pipe(Effect.orDie)
-    })
-    const state = yield* Ref.make(initialState(yield* read))
+    // The fixture is the file `path` names now, wherever the working directory goes later.
+    const fixture = yield* fixtureLock.absolutePath(fs, path)
+    const read = (file: string) =>
+      Effect.gen(function*() {
+        const existing = (yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined
+        return existing === undefined ? { calls: [] } : yield* Effect.try({
+          try: () => decodeFixture(JSON.parse(existing)),
+          catch: (error) => error
+        }).pipe(Effect.orDie)
+      })
+    const state = yield* Ref.make(initialState(yield* read(fixture)))
     const scope = yield* Effect.scope
     const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
     const live = yield* Effect.cached(
@@ -561,7 +566,7 @@ export const record = <E, R>(
           new CredentialInRecording({ rule, message: `the model call holds a credential (${rule}); it was not recorded` })
         )
       }
-      return appendCall(fs, path, read, call, Ref.update(state, (current) => ({
+      return appendCall(fs, fixture, read, call, Ref.update(state, (current) => ({
           calls: [...current.calls, call],
           keys: [...current.keys, recordedKey(call, current.calls.length)],
           used: [...current.used, true]
@@ -1268,14 +1273,17 @@ export const recordDecisions = <E, R>(
     DecisionModel.DecisionModel,
     Effect.gen(function*() {
       const fs = yield* FileSystem.FileSystem
-      const read = Effect.gen(function*() {
-        const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
-        return existing === undefined ? { calls: [] } : yield* Effect.try({
-          try: () => decodeDecisionFixture(JSON.parse(existing)),
-          catch: (error) => error
-        }).pipe(Effect.orDie)
-      })
-      const tape = decisionTape(yield* read)
+      // The fixture is the file `path` names now, wherever the working directory goes later.
+      const fixture = yield* fixtureLock.absolutePath(fs, path)
+      const read = (file: string) =>
+        Effect.gen(function*() {
+          const existing = (yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined
+          return existing === undefined ? { calls: [] } : yield* Effect.try({
+            try: () => decodeDecisionFixture(JSON.parse(existing)),
+            catch: (error) => error
+          }).pipe(Effect.orDie)
+        })
+      const tape = decisionTape(yield* read(fixture))
       const scope = yield* Effect.scope
       const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
       const live = yield* Effect.cached(
@@ -1285,7 +1293,7 @@ export const recordDecisions = <E, R>(
           Effect.orDie
         )
       )
-      const save = appender(fs, path, tape, read)
+      const save = appender(fs, fixture, tape, read)
       const miss: DecisionMiss = (request) =>
         Effect.gen(function*() {
           const model = yield* live
@@ -1343,13 +1351,14 @@ const withImages = (state: Schema.Json, images: DecisionModel.ProviderOptions["i
 const appendCall = <Call>(
   fs: FileSystem.FileSystem,
   path: string,
-  read: Effect.Effect<{ readonly calls: ReadonlyArray<Call> }, PlatformError>,
+  read: (file: string) => Effect.Effect<{ readonly calls: ReadonlyArray<Call> }, PlatformError>,
   call: Call,
   commit: Effect.Effect<void>
 ): Effect.Effect<void> =>
   fixtureLock.withFixtureLock(fs, path, (file) =>
     Effect.gen(function*() {
-      const current = yield* read
+      // The file the lock is on: reread, extended and replaced under one name.
+      const current = yield* read(file)
       const temporary = `${file}.${globalThis.crypto.randomUUID()}.tmp`
       const contents = `${JSON.stringify({ calls: [...current.calls, call] }, null, 2)}\n`
       yield* fs.writeFileString(temporary, contents).pipe(
@@ -1364,7 +1373,7 @@ const appender = (
   fs: FileSystem.FileSystem,
   path: string,
   tape: DecisionTape,
-  read: Effect.Effect<DecisionFixture, PlatformError>
+  read: (file: string) => Effect.Effect<DecisionFixture, PlatformError>
 ) =>
 (call: RecordedDecision): Effect.Effect<void> => {
   const rule = credentialInText([JSON.stringify(call)])
