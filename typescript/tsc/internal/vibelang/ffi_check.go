@@ -1,13 +1,11 @@
 package vibelang
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
 // VIP-81: Static diagnostics for native FFI imports (`with { type: "ffi" }`),
@@ -28,6 +26,7 @@ func init() {
 	registerDiagnostic(EK8104)
 	registerDiagnostic(EK8105)
 	fileChecks = append(fileChecks, checkFfiFile)
+	checker.RegisterExpressionTypeHook(ffiImportExpressionType)
 	checker.RegisterDiagnosticsFilterHook(filterFfiImportDiagnostics)
 }
 
@@ -72,78 +71,18 @@ func filterFfiImportDiagnostics(c *checker.Checker, file *ast.SourceFile, ds []*
 }
 
 func checkFfiFile(c *checker.Checker, file *ast.SourceFile) {
-	imported := collectFfiImports(c, file)
+	reportFfiImports(c, file)
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		if ast.IsCallExpression(node) {
-			checkFfiCallExpression(c, node, imported)
+			checkForeignMutParams(c, node)
+			if fn, ok := ffiNativeFunction(c, node.Expression()); ok {
+				checkNativeImportCallArgs(c, node, fn)
+			}
 		}
 		return node.ForEachChild(visit)
 	}
 	file.AsNode().ForEachChild(visit)
-}
-
-// collectFfiImports maps the binding each FFI import specifier declares to
-// the native function it names. The key is the binding's symbol: a parameter
-// or local of the same name is another symbol, with its own type.
-func collectFfiImports(c *checker.Checker, file *ast.SourceFile) map[*ast.Symbol]FfiExportedFunc {
-	result := make(map[*ast.Symbol]FfiExportedFunc)
-	baseDir := tspath.GetDirectoryPath(string(file.FileName()))
-	for _, stmt := range file.Statements.Nodes {
-		if !isFfiImport(stmt) {
-			continue
-		}
-		specNode := stmt.AsImportDeclaration().ModuleSpecifier
-		if specNode == nil || !ast.IsStringLiteralLike(specNode) {
-			continue
-		}
-		targetPath := filepath.Clean(filepath.Join(baseDir, specNode.Text()))
-		exports, err := ExtractFfiExportsForFile(targetPath)
-		if err != nil {
-			report(c, specNode, EK8103, specNode.Text(), err.Error())
-			continue
-		}
-		bindFfiImportSpecifiers(c, stmt, exports, result)
-	}
-	return result
-}
-
-func bindFfiImportSpecifiers(c *checker.Checker, stmt *ast.Node, exports map[string]FfiExportedFunc, result map[*ast.Symbol]FfiExportedFunc) {
-	clause := stmt.AsImportDeclaration().ImportClause
-	if clause == nil || clause.AsImportClause().NamedBindings == nil {
-		return
-	}
-	named := clause.AsImportClause().NamedBindings
-	if !ast.IsNamedImports(named) || named.AsNamedImports().Elements == nil {
-		return
-	}
-	for _, elem := range named.AsNamedImports().Elements.Nodes {
-		spec := elem.AsImportSpecifier()
-		exportName := spec.Name().Text()
-		if spec.PropertyName != nil {
-			exportName = spec.PropertyName.Text()
-		}
-		fn, ok := exports[exportName]
-		if !ok {
-			report(c, elem, EK8103, exportName, "symbol is not exported by native source")
-			continue
-		}
-		if binding := c.GetSymbolAtLocation(spec.Name()); binding != nil {
-			result[binding] = fn
-		}
-	}
-}
-
-func checkFfiCallExpression(c *checker.Checker, call *ast.Node, imported map[*ast.Symbol]FfiExportedFunc) {
-	callee := call.Expression()
-	if callee != nil && ast.IsIdentifier(callee) && len(imported) != 0 {
-		if binding := c.GetSymbolAtLocation(callee); binding != nil {
-			if fn, ok := imported[binding]; ok {
-				checkNativeImportCallArgs(c, call, fn)
-			}
-		}
-	}
-	checkForeignMutParams(c, call)
 }
 
 func checkNativeImportCallArgs(c *checker.Checker, call *ast.Node, fn FfiExportedFunc) {

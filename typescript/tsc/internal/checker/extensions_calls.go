@@ -23,6 +23,13 @@ func (c *Checker) memberReceiverFromHooks(node *ast.Node, receiver *Type) *Type 
 	return receiver
 }
 
+// NewRestCallSignature returns the signature
+// `(...args: element[]) => returnType`.
+func (c *Checker) NewRestCallSignature(element *Type, returnType *Type) *Signature {
+	rest := c.newParameter("args", c.createArrayType(element))
+	return c.newSignature(SignatureFlagsHasRestParameter, nil /*declaration*/, nil /*typeParameters*/, nil /*thisParameter*/, []*ast.Symbol{rest}, returnType, nil /*resolvedTypePredicate*/, 0 /*minArgumentCount*/)
+}
+
 // NewCallSignature returns the signature `() => returnType`.
 func (c *Checker) NewCallSignature(returnType *Type) *Signature {
 	return c.newSignature(SignatureFlagsNone, nil /*declaration*/, nil /*typeParameters*/, nil /*thisParameter*/, nil /*parameters*/, returnType, nil /*resolvedTypePredicate*/, 0 /*minArgumentCount*/)

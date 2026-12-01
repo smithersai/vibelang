@@ -87,6 +87,11 @@ func computeTrust(c *checker.Checker, call *ast.Node) *trust {
 	}
 	decl := signatureDeclaration(c, call)
 	if decl == nil {
+		if _, native := ffiNativeFunction(c, ast.GetInvokedExpression(call)); native {
+			// VIP-81: a function a native source import binds is VibeLang's
+			// own binding, as a `foreign` block's `pure fn` is.
+			return &trust{kind: trustES}
+		}
 		if sig := c.GetResolvedSignature(call); sig != nil {
 			result := c.GetReturnTypeOfSignature(sig)
 			if result.Flags()&checker.TypeFlagsAny != 0 && result.AsIntrinsicType().IntrinsicName() == "error" {
