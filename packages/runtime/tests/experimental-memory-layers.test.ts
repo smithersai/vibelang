@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { Cause, Effect, Exit, Layer } from "effect"
+import { Cause, Deferred, Duration, Effect, Exit, Fiber, Layer } from "effect"
 import { AiError, EmbeddingModel } from "effect/ai"
 import { TestClock } from "effect/testing"
 import { Memory } from "vibelang-runtime/experimental"
@@ -186,6 +186,41 @@ test("semantic: a row is recalled by meaning, with no word in common, and each t
   expect(calls.flat().filter((text) => text.includes("automobile"))).toHaveLength(1)
   expect(calls.flat()).toHaveLength(5)
 })
+
+test("semantic: a recall keeps the vectors it read when a concurrent recall fills the cache and evicts them", async () => {
+  // The embedding of "slow" waits on a gate, so recall A is suspended holding
+  // a cache hit for its row while recall B embeds enough rows to evict it.
+  const result = await Effect.runPromise(Effect.gen(function*() {
+    const gate = yield* Deferred.make<void>()
+    const waiting = yield* Deferred.make<void>()
+    const model = yield* EmbeddingModel.make({
+      embedMany: ({ inputs }) =>
+        Effect.as(
+          inputs.includes("slow car") ? Effect.andThen(Deferred.succeed(waiting, void 0), Deferred.await(gate)) : Effect.void,
+          { results: inputs.map(vectorOf), usage: { inputTokens: undefined } }
+        )
+    })
+    const ranking = yield* Effect.provideService(Memory.semantic(), EmbeddingModel.EmbeddingModel, model)
+    const store = Memory.makeMemoryStore()
+    const program = Effect.gen(function*() {
+      yield* Memory.remember({ bank: "user-ada", key: "transport", text: "drives an old automobile" })
+      yield* Effect.forEach(
+        Array.from({ length: 4_200 }, (_, index) => index),
+        (index) => Memory.remember({ bank: "user-bob", key: `fact-${index}`, text: `plays chess game ${index}` }),
+        { discard: true }
+      )
+      // The row's vector is cached.
+      yield* Memory.recall({ banks: ["user-ada"], query: "a vehicle" })
+      const slow = yield* Effect.forkChild(Memory.recall({ banks: ["user-ada"], query: "slow car" }))
+      yield* Deferred.await(waiting)
+      yield* Memory.recall({ banks: ["user-bob"], query: "chess", maxBytes: 1_000 })
+      yield* Deferred.succeed(gate, void 0)
+      return yield* Fiber.join(slow)
+    })
+    return yield* Effect.provide(program, Memory.layerStore(store, { recall: ranking }))
+  }).pipe(Effect.timeout(Duration.seconds(30))))
+  expect(result.map((row) => row.key)).toEqual(["transport"])
+}, 40_000)
 
 test("semantic: an embedding model that cannot be reached fails the recall with embedding_unavailable", async () => {
   const layer = Memory.sqlite({ filename: database(), recall: "semantic" }).pipe(Layer.provide(embedding([], () => true)))
