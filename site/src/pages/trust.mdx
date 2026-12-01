@@ -1,11 +1,11 @@
 ---
 title: "Why we trust VibeLang works"
-description: "VibeLang compiles .vibe files to Effect TypeScript. This page lists the evidence that the compiler does what the specification says: 4,030 acceptance cases, 3,604 Go test functions, 932 fuzz..."
+description: "VibeLang compiles .vibe files to JavaScript that runs on Effect, and to TypeScript declarations. This page lists the evidence that the compiler does what the specification says: 4,030 acceptance..."
 ---
 
 # Why we trust VibeLang works
 
-VibeLang compiles `.vibe` files to Effect TypeScript. This page lists the evidence that the compiler does what the specification says: 4,030 acceptance cases, 3,604 Go test functions, 932 fuzz targets, comparisons against stock TypeScript and Effect, package tests, a release rehearsal on three operating systems, 15 example projects, and four open-source projects whose Effect code was converted to VibeLang. It also lists what the evidence does not cover. Every number on this page has the command that produced it. Each command runs from the repository root unless it says otherwise.
+VibeLang compiles `.vibe` files to JavaScript that runs on Effect, and to TypeScript declarations. This page lists the evidence that the compiler does what the specification says: 4,030 acceptance cases, 3,604 Go test functions, 932 fuzz targets, comparisons against stock TypeScript and Effect, package tests, a release rehearsal on three operating systems, 15 example projects, and four open-source projects whose Effect code was converted to VibeLang. It also lists what the evidence does not cover. Every number on this page has the command that produced it. Each command runs from the repository root unless it says otherwise.
 
 The counts and results were measured on December 1, 2026, at commit `21ea99419129` of the `vibe` branch, on a Linux x64 machine with 4 CPUs. The `vibe` branch holds work that has not reached `main`, so it can contain failing cases. This page reports those failures as measured.
 
@@ -20,7 +20,7 @@ The following table summarizes each kind of evidence. "Result" is the outcome of
 | [Fuzz targets](#fuzz-targets) | 932 targets, 24,757 saved inputs | One property over generated programs | Not run |
 | [Comparisons with stock TypeScript and Effect](#comparisons-with-stock-typescript-and-effect) | 425 declaration twins, 198 cases with a stock runner | The same program written both ways gives the same types and the same result | Included in the acceptance run |
 | [Package tests](#package-tests) | 612 test files in 7 packages | One behavior of a published npm package | Not run |
-| [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Not run (runs in CI) |
+| [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Not run (runs in GitHub Actions) |
 | [Example projects](#example-projects) | 15 projects | The project compiles, and its tests and production build pass | 15 of 15 passed |
 | [Migrated projects](#migrated-projects) | 4 projects, 13,742 `.vibe` files | A real Effect codebase compiles as VibeLang | Counted, tests not run |
 | [Specification review](#specification-review) | 4 reviewers | Each reviewer grades the whole specification A- or better | Passed October 29, 2026 (recorded, not re-run) |
@@ -45,7 +45,7 @@ Each case is counted once, in the first row that applies. 27 of the runnable cas
 - Any other file under `expected/` (153 cases) must equal the file at the same path in the compiler's output. These files hold the emitted JavaScript or declarations.
 - A `typescript/` directory (425 cases) holds the Effect TypeScript that the `.vibe` sources replace. See [Comparisons with stock TypeScript and Effect](#comparisons-with-stock-typescript-and-effect).
 
-A case with a `pending` file (21 cases) names a feature that the compiler does not have. The harness runs the case and reports a failed expectation as `pending` instead of `FAIL`. A pending case that passes is reported as `XPASS` and fails the run, so a `pending` file cannot outlive the fix.
+A case with a `pending` file (21 cases) names a rule that the compiler does not enforce or a feature that it lacks. The harness runs the case and reports a failed expectation as `pending` instead of `FAIL`. A pending case that passes is reported as `XPASS` and fails the run, so a `pending` file cannot outlive the fix.
 
 ### Example of a failing case
 
@@ -171,7 +171,7 @@ A fuzz target is a Go `Fuzz` function. It states a property, and Go's fuzzer gen
 The targets check the following properties on every program they compile:
 
 - **Diagnostics.** Every `EK` code is registered in the specification's diagnostic appendix, is not retired, and has its documented severity. Every diagnostic's span lies inside its file.
-- **Determinism.** A second compilation, a compilation that visits files in reverse order, and a compilation that emits before it checks all give the same diagnostics and the same output files.
+- **Determinism.** Compiling the project again, with the files queried in a different order or with output requested before diagnostics, gives the same diagnostics and the same output files.
 - **Output.** A program without errors writes the JavaScript, declarations, and source maps that its configuration asks for. The JavaScript parses and imports only allowed modules. Every runtime helper that it reads is exported by the runtime. Source-map segments point inside the `.vibe` source.
 - **Declarations.** A generated TypeScript file that calls every export of the program type-checks against the emitted declarations, under this compiler and under stock TypeScript 7.1.0-beta.
 - **Formatter.** Formatting does not change the program or its diagnostics, keeps every comment, and gives the same text when it runs twice.
@@ -208,7 +208,7 @@ node -p 'require("./packages/ts-mapper/package.json").devDependencies.typescript
 
 ## Comparisons with stock TypeScript and Effect
 
-A VibeLang program has an Effect TypeScript equivalent that the specification spells out. Three groups of acceptance cases compare a program with its equivalent.
+A VibeLang program has an Effect TypeScript equivalent that the specification spells out. Two groups of acceptance cases and one fuzz target compare a program with its equivalent.
 
 **Declaration twins (425 cases).** A case with a `typescript/` directory holds the Effect TypeScript that its `.vibe` sources replace. The harness compiles both and requires each module to export the same names, the same types (checked in both directions), and the same JSDoc. Both sides compile with this compiler. The comparison against stock TypeScript runs in the `FuzzTypeScriptParity` and `FuzzDeclarationIdentity` fuzz targets, which take these twins as inputs.
 
