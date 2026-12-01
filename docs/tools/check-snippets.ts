@@ -372,7 +372,8 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
     // and `schema data` declares a schema and its type under one name (VIP-74),
     // as `schema service` declares a service and its schemas (VIP-57).
     // `ef` / `ef*` are VIP-82 machine-mode effect function declarations.
-    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+(?:error|data|service)|error|(?:service|control)(?:\s+class)?|layer|schema|data|ef\*?)\s+([A-Za-z_$][\w$]*)/gm)) {
+    // `task` and `workflow` each declare a callable durable value (VIP-55).
+    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+(?:error|data|service)|error|(?:service|control)(?:\s+class)?|layer|schema|data|ef\*?|task|workflow)\s+([A-Za-z_$][\w$]*)/gm)) {
       names.add(m[2])
       localValues.add(m[2])
       if (m[1]) exported.add(m[2])
