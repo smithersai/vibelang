@@ -1,10 +1,12 @@
 package vibelang
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"testing"
 
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
@@ -197,9 +199,37 @@ function f(m: Map<{ readonly n: number }>): number { return m.value.n }
 theorem t(n: number) { assert(f({ value: { n } }) === n) }`, nil},
 		{"the standard library's Map has a primitive key", `function f(m: ReadonlyMap<{ readonly n: number }, number>): number { return m.size }
 theorem t(m: ReadonlyMap<{ readonly n: number }, number>) { assert(f(m) === m.size) }`, []string{"EK4312"}},
-		{"a user method named set is no collection mutator", `interface Map { readonly set: (n: number) => number }
-spec function f(n: number): number { return n }
-theorem t(n: number) { assert(f(n) === n) }`, nil},
+		{"a mutable member inherited through an empty interface", `interface Base { items: number[] }
+interface Box extends Base {}
+declare function consume(box: Box): number
+theorem t(n: number) { assert(consume({ items: [n] }) === consume({ items: [n] })) }`, []string{"EK4313"}},
+		{"an interface that extends Array", `interface Items extends Array<number> {}
+declare function consume(xs: Items): number
+theorem t(xs: Items) { assert(consume(xs) === consume(xs)) }`, []string{"EK4313"}},
+		{"readonly members inherited through an interface", `interface Base { readonly items: readonly number[] }
+interface Box extends Base {}
+interface Items extends ReadonlyArray<number> {}
+declare function consume(box: Box, xs: Items): number
+theorem t(n: number) { assert(consume({ items: [n] }, [n]) === consume({ items: [n] }, [n])) }`, nil},
+		{"a bracket call whose key is a conditional", `export function f(xs: number[], first: boolean): number { proof { assert(xs.length >= 0) }
+xs[first ? "pop" : "shift"]()
+return xs.length }`, []string{"EK4313"}},
+		{"a bracket call whose key has a union type", `export function f(xs: number[], key: "push" | "unshift"): number { proof { assert(xs.length >= 0) }
+xs[key](1)
+return xs.length }`, []string{"EK4313"}},
+		{"a bracket call whose key names a search by identity", `function f(rows: readonly (readonly number[])[], key: "indexOf" | "lastIndexOf"): number { return rows[key]([]) }
+theorem t(n: number) { assert(f([[n]], "indexOf") < 1) }`, []string{"EK4312"}},
+		{"a bracket call whose key names no mutator", `function f(xs: readonly number[], key: "indexOf" | "lastIndexOf"): number { return xs[key](1) }
+theorem t(n: number) { assert(f([n], "indexOf") < 1) }`, nil},
+		{"a constant that hides a module-level let", `let current = 1
+const limit = current
+theorem t(n: number) { assert(n < limit || n >= limit) }`, []string{"EK4313"}},
+		{"a constant built from another constant", `const base = 1
+const limit = base + 1
+const none = undefined
+theorem t(n: number) { assert(n < limit || n >= limit || none === undefined) }`, nil},
+		{"a qualified standard-library Map has a primitive key", `function f(m: globalThis.ReadonlyMap<{ readonly n: number }, number>): number { return m.size }
+theorem t(m: globalThis.ReadonlyMap<{ readonly n: number }, number>) { assert(f(m) === m.size) }`, []string{"EK4312"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -209,6 +239,57 @@ theorem t(n: number) { assert(f(n) === n) }`, nil},
 				t.Errorf("got %v, want %v", got, test.want)
 			}
 		})
+	}
+}
+
+// A declare global block that adds a member to Map or Math leaves them the
+// standard library's: the mutation and key rules still hold, and Math.floor
+// still takes a division.
+func TestVerifiedCodeGlobalAugmentation(t *testing.T) {
+	t.Parallel()
+	got := proveErrors(t, map[string]string{
+		"globals.ts": `export {}
+declare global { interface Map<K, V> { tag?: string } interface ReadonlyMap<K, V> { tag?: string } interface Math { extra?: number } }`,
+		"main.vibe": `export function f(ages: Map<string, number>, n: number): number { proof { assert(n === n) }
+ages.set("a", 1)
+return Math.floor(n / 2) }
+function g(m: ReadonlyMap<{ readonly n: number }, number>): number { return m.size }
+theorem t(m: ReadonlyMap<{ readonly n: number }, number>) { assert(g(m) === m.size) }`,
+	})
+	// f, then the theorem, then g, which the theorem reaches.
+	want := []string{"EK4313@main.vibe:2", "EK4312@main.vibe:5", "EK4312@main.vibe:4"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// mutatorCall names a call of the standard library's set, and not a call of
+// a method named set that a type of the program declares.
+func TestMutatorCallResolvesTheReceiver(t *testing.T) {
+	t.Parallel()
+	files := computedKeyFiles(false)
+	files["/workspace/x/src/tsconfig.json"] = `{"compilerOptions":{"strict":true,"target":"ESNext","module":"NodeNext"},"include":["*.vibe"]}`
+	files["/workspace/x/src/main.vibe"] = `interface Table { set(key: string, value: number): Table; add(n: number): Table; push(n: number): number }
+export function f(own: Table, ages: Map<string, number>, seen: Set<number>, xs: number[]): number {
+  own.set("a", 1); own.add(1); own.push(1); own["set"]("a", 1)
+  ages.set("a", 1); seen.add(1); xs.push(1); ages["set"]("a", 1)
+  return ages.size
+}`
+	p := computedKeyProgram(t, files)
+	c, done := p.GetTypeChecker(t.Context())
+	defer done()
+	got := map[string]bool{}
+	var visit func(n *ast.Node) bool
+	visit = func(n *ast.Node) bool {
+		if ast.IsCallExpression(n) {
+			got[sourceTextOf(n.Expression())] = mutatorCall(c, n) != ""
+		}
+		return n.ForEachChild(visit)
+	}
+	p.GetSourceFile("/workspace/x/src/main.vibe").AsNode().ForEachChild(visit)
+	want := map[string]bool{`own.set`: false, `own.add`: false, `own.push`: false, `own["set"]`: false, `ages.set`: true, `seen.add`: true, `xs.push`: true, `ages["set"]`: true}
+	if !maps.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }
 

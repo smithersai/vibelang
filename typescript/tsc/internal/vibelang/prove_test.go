@@ -330,3 +330,39 @@ theorem nothing(n: number) { assert(zero() === 0 && shadow(n) === n + n) }`,
 		}
 	}
 }
+
+// A declaration of the lowered module that a reference reaches through
+// another spelling, here a re-export under another name, is renamed with
+// N = 0 when a parameter spells its name.
+func TestLowerProofsRenamesItsOwnDeclaration(t *testing.T) {
+	modules := lowerProofsOf(t, map[string]string{
+		"lib.vibe": `export { limit as cap } from "./main.js"`,
+		"main.vibe": `import { cap } from "./lib.js"
+export const limit = 3
+theorem bounded(limit: number) { assert(cap === limit) }`,
+	})
+	if len(modules) != 1 {
+		t.Fatalf("got %d modules, want 1", len(modules))
+	}
+	text := modules[0].Text
+	for _, want := range []string{"export const limit_m0 = 3;", "//@ ensures (limit_m0 === limit)"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("lowering has no %q:\n%s", want, text)
+		}
+	}
+}
+
+// A quantifier index avoids the lowering-file name of every copied
+// declaration: the theorem spells cap, not k0, yet k0 as the index would
+// lower cap === i to k0 === k0.
+func TestLowerProofsIndexAvoidsCopiedNames(t *testing.T) {
+	modules := lowerProofsOf(t, map[string]string{
+		"lib.vibe": `export const k0 = 3`,
+		"main.vibe": `import { k0 as cap } from "./lib.js"
+theorem t(xs: readonly number[]) { assert(xs.every((x, i) => i <= cap)) }`,
+	})
+	text := modules[0].Text
+	if want := "//@ ensures forall(k1: nat, ((k1 < xs.length) ==> (k1 <= k0)))"; !strings.Contains(text, want) {
+		t.Errorf("lowering has no %q:\n%s", want, text)
+	}
+}

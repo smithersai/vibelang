@@ -97,32 +97,51 @@ func (v *verifiedCode) assignedLeaves(declaration *ast.Node, target *ast.Node) {
 	}
 }
 
-// calledMethod returns the receiver and the method name of call when its
-// callee is receiver.name or receiver[key], where key is a string literal or
-// has a string literal type.
-func calledMethod(c *checker.Checker, call *ast.Node) (*ast.Node, string, *ast.Node) {
+// calledMethods returns the receiver of call and the names of the methods
+// it may call when its callee is receiver.name or receiver[key], with the
+// node that names them. A key is a string literal or has a string literal
+// type or a union of them: xs[first ? "pop" : "shift"]() may call either.
+func calledMethods(c *checker.Checker, call *ast.Node) (*ast.Node, []string, *ast.Node) {
 	callee := ast.SkipParentheses(call.Expression())
 	switch {
 	case ast.IsPropertyAccessExpression(callee) && ast.IsIdentifier(callee.Name()):
-		return callee.Expression(), callee.Name().Text(), callee.Name()
+		return callee.Expression(), []string{callee.Name().Text()}, callee.Name()
 	case ast.IsElementAccessExpression(callee):
 		key := ast.SkipParentheses(callee.AsElementAccessExpression().ArgumentExpression)
 		if ast.IsStringLiteralLike(key) {
-			return callee.Expression(), key.Text(), key
+			return callee.Expression(), []string{key.Text()}, key
 		}
-		if t := c.GetTypeAtLocation(key); t != nil && t.Flags()&checker.TypeFlagsStringLiteral != 0 {
-			if name, ok := t.AsLiteralType().Value().(string); ok {
-				return callee.Expression(), name, key
-			}
+		if names := stringLiteralMembers(c.GetTypeAtLocation(key)); len(names) > 0 {
+			return callee.Expression(), names, key
 		}
 	}
-	return nil, "", nil
+	return nil, nil, nil
 }
 
-// mutatorCall names call when it calls a standard-library method that
-// changes its receiver, and returns "" otherwise.
+// stringLiteralMembers returns the strings of t, a string literal type, or
+// of each string literal member of t, a union.
+func stringLiteralMembers(t *checker.Type) []string {
+	switch {
+	case t == nil:
+		return nil
+	case t.Flags()&checker.TypeFlagsUnion != 0:
+		var names []string
+		for _, member := range t.Types() {
+			names = append(names, stringLiteralMembers(member)...)
+		}
+		return names
+	case t.Flags()&checker.TypeFlagsStringLiteral != 0:
+		if name, ok := t.AsLiteralType().Value().(string); ok {
+			return []string{name}
+		}
+	}
+	return nil
+}
+
+// mutatorCall names call when a method it may call is a standard-library
+// method that changes its receiver, and returns "" otherwise.
 func mutatorCall(c *checker.Checker, call *ast.Node) string {
-	receiverNode, method, _ := calledMethod(c, call)
+	receiverNode, methods, _ := calledMethods(c, call)
 	if receiverNode == nil {
 		return ""
 	}
@@ -130,11 +149,13 @@ func mutatorCall(c *checker.Checker, call *ast.Node) string {
 	if receiver == nil {
 		return ""
 	}
-	if arrayMutators[method] && c.IsArrayLikeType(receiver) {
-		return "A call of " + method + ", which changes its array,"
-	}
-	if collectionMutators[method] && isMapOrSet(c, receiver.Symbol()) {
-		return "A call of " + method + ", which changes its " + receiver.Symbol().Name() + ","
+	for _, method := range methods {
+		if arrayMutators[method] && c.IsArrayLikeType(receiver) {
+			return "A call of " + method + ", which changes its array,"
+		}
+		if collectionMutators[method] && isMapOrSet(c, receiver.Symbol()) {
+			return "A call of " + method + ", which changes its " + receiver.Symbol().Name() + ","
+		}
 	}
 	return ""
 }

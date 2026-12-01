@@ -38,40 +38,57 @@ func (v *verifiedCode) trustedType(fn *ast.Node, n *ast.Node, through *ast.Node,
 	case ast.KindArrayType, ast.KindTupleType:
 		mutable = !readonly
 	case ast.KindTypeReference:
-		name := n.AsTypeReferenceNode().TypeName
-		symbol := v.c.GetSymbolAtLocation(name)
-		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
-			symbol = v.c.SkipAlias(symbol)
-		}
-		if isStandardLibrarySymbol(v.c, symbol) {
-			mutable = mutableCollections[symbol.Name()]
-		} else if symbol != nil {
-			at := through
-			if at == nil {
-				at = n
-			}
-			for _, d := range symbol.Declarations() {
-				if (d.Kind == ast.KindTypeAliasDeclaration || d.Kind == ast.KindInterfaceDeclaration) && !seen[d] {
-					seen[d] = true
-					v.trustedDeclaration(fn, d, at, seen)
-				}
-			}
-		}
+		v.trustedReference(fn, n, typeNameLeaf(n.AsTypeReferenceNode().TypeName), through, seen)
 	}
 	if mutable {
-		what := "The mutable collection type " + proofShortText(n)
-		at := n
-		if through != nil {
-			what += ", which the type " + proofShortText(through) + " holds,"
-			at = through
-		}
-		v.report(fn, at, EK4313, what+" in the signature of the trusted function "+fn.Name().Text()+", where a proof assumes no argument changes,")
+		v.mutableCollection(fn, n, through)
 	}
 	under := n.Kind == ast.KindTypeOperator && n.AsTypeOperatorNode().Operator == ast.KindReadonlyKeyword
 	n.ForEachChild(func(child *ast.Node) bool {
 		v.trustedType(fn, child, through, under, seen)
 		return false
 	})
+}
+
+// trustedReference checks n, a type reference or an interface's extends
+// clause element whose name is name: the standard library's Array, Map or
+// Set is mutable, and an alias or interface of the program is read through.
+func (v *verifiedCode) trustedReference(fn *ast.Node, n *ast.Node, name *ast.Node, through *ast.Node, seen map[*ast.Node]bool) {
+	symbol := v.c.GetSymbolAtLocation(name)
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = v.c.SkipAlias(symbol)
+	}
+	if symbol == nil {
+		return
+	}
+	if isStandardLibrarySymbol(v.c, symbol) {
+		if mutableCollections[symbol.Name()] {
+			v.mutableCollection(fn, n, through)
+		}
+		return
+	}
+	at := through
+	if at == nil {
+		at = n
+	}
+	for _, d := range symbol.Declarations() {
+		if (d.Kind == ast.KindTypeAliasDeclaration || d.Kind == ast.KindInterfaceDeclaration) && !seen[d] {
+			seen[d] = true
+			v.trustedDeclaration(fn, d, at, seen)
+		}
+	}
+}
+
+// mutableCollection reports n, a mutable collection type that fn's
+// signature writes or, through the reference through, holds.
+func (v *verifiedCode) mutableCollection(fn *ast.Node, n *ast.Node, through *ast.Node) {
+	what := "The mutable collection type " + proofShortText(n)
+	at := n
+	if through != nil {
+		what += ", which the type " + proofShortText(through) + " holds,"
+		at = through
+	}
+	v.report(fn, at, EK4313, what+" in the signature of the trusted function "+fn.Name().Text()+", where a proof assumes no argument changes,")
 }
 
 // trustedDeclaration reads d, a type alias or interface that the reference
@@ -84,6 +101,19 @@ func (v *verifiedCode) trustedDeclaration(fn *ast.Node, d *ast.Node, at *ast.Nod
 	for _, member := range d.Members() {
 		if t := member.Type(); t != nil {
 			v.trustedType(fn, t, at, false /*readonly*/, seen)
+		}
+	}
+	// The members an interface inherits are its members too: interface Box
+	// extends Base {} holds Base's mutable array, and interface Items
+	// extends Array<number> {} is one.
+	for _, base := range ast.GetExtendsHeritageClauseElements(d) {
+		if base.Kind != ast.KindExpressionWithTypeArguments {
+			v.trustedType(fn, base, at, false /*readonly*/, seen)
+			continue
+		}
+		v.trustedReference(fn, base, base.Expression(), at, seen)
+		for _, argument := range base.TypeArguments() {
+			v.trustedType(fn, argument, at, false /*readonly*/, seen)
 		}
 	}
 }

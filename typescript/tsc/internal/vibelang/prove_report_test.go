@@ -244,10 +244,42 @@ func TestReportDafnyErrorsOutsideTheFile(t *testing.T) {
 		"main.vibe.dfy(4000,1): Error: far out of range\n",
 		// Line 3 of another file is not the ensures line of main.vibe.dfy.
 		"/elsewhere/helper.dfy(3,10): Error: a postcondition could not be proved on this return path\n",
+		// Nor is line 3 of a file of the same name in another directory.
+		"/other/proofs/main.vibe.dfy(3,10): Error: a postcondition could not be proved on this return path\n",
 	} {
 		texts, _ := reportedAt(t, totalSource, totalDafny+"\n\n\n", output)
 		if len(texts) != 1 || texts[0] != "total" {
 			t.Errorf("%q: reported at %q, want the first root's name total", output, texts)
+		}
+	}
+}
+
+// A path Dafny prints names P.dfy when it is that file: its bare name, its
+// path relative to the proof directory, where LemmaScript runs, or its
+// absolute path. A file of the same name in another directory is another
+// file.
+func TestIsDafnyFileOf(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		source, file string
+		want         bool
+	}{
+		{"main.vibe", "main.vibe.dfy", true},
+		{"main.vibe", "./main.vibe.dfy", true},
+		{"main.vibe", "/work/proofs/main.vibe.dfy", true},
+		{"main.vibe", "/work/proofs/../proofs/main.vibe.dfy", true},
+		{"main.vibe", "/other/proofs/main.vibe.dfy", false},
+		{"main.vibe", "other/main.vibe.dfy", false},
+		{"main.vibe", "helper.dfy", false},
+		{"src/a.vibe", "src/a.vibe.dfy", true},
+		{"src/a.vibe", "a.vibe.dfy", true},
+		{"src/a.vibe", "/work/proofs/src/a.vibe.dfy", true},
+		{"src/a.vibe", "/other/src/a.vibe.dfy", false},
+		{"src/a.vibe", "lib/src/a.vibe.dfy", false},
+	}
+	for _, test := range tests {
+		if got := isDafnyFileOf(ProofModule{Source: test.source}, test.file); got != test.want {
+			t.Errorf("%s, %s: got %v, want %v", test.source, test.file, got, test.want)
 		}
 	}
 }
