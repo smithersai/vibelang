@@ -280,7 +280,10 @@ func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangao
 	if err := reportDiagnostics(stderr, aotcheck.CheckGenerated(prog, bun.MainTS, bun.WorkerTS)); err != nil {
 		return err
 	}
-	cSource := nativeemit.Emit(prog, nativeemit.Options{Threads: opts.Threads})
+	cSource, unsupported := nativeemit.Emit(prog, nativeemit.Options{Threads: opts.Threads})
+	if err := reportDiagnostics(stderr, nativeDiagnostics(unsupported)); err != nil {
+		return err
+	}
 	stageDir, err := newStageDir(outPath)
 	if err != nil {
 		return err

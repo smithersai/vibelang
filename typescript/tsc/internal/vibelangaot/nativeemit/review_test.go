@@ -30,7 +30,10 @@ func runNative(t *testing.T, src string) string {
 	}
 	tmp := t.TempDir()
 	cPath, binPath := filepath.Join(tmp, "main.c"), filepath.Join(tmp, "main")
-	csrc := Emit(prog, Options{Threads: 1})
+	csrc, unsupported := Emit(prog, Options{Threads: 1})
+	if len(unsupported) != 0 {
+		t.Fatalf("unsupported: %v", unsupportedMessages(unsupported))
+	}
 	if err := os.WriteFile(cPath, []byte(csrc), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -81,14 +84,14 @@ func TestNativeNumberRefusesNonIntegers(t *testing.T) {
 	}
 	tmp := t.TempDir()
 	cPath, binPath := filepath.Join(tmp, "main.c"), filepath.Join(tmp, "main")
-	if err := os.WriteFile(cPath, []byte(Emit(prog, Options{Threads: 1})), 0o644); err != nil {
+	if err := os.WriteFile(cPath, []byte(mustEmit(t, prog)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.Command("cc", "-std=c17", "-pthread", "-Wno-parentheses-equality", "-o", binPath, cPath).CombinedOutput(); err != nil {
 		t.Fatalf("cc: %v\n%s", err, out)
 	}
 	out, err := exec.Command(binPath).CombinedOutput()
-	if err == nil || !strings.Contains(string(out), "Number(\"abc\")") || strings.Contains(string(out), "-1") {
+	if err == nil || !strings.Contains(string(out), "Number of abc") || strings.Contains(string(out), "-1") {
 		t.Fatalf("expected a refusal naming the input, got err=%v output=%q", err, out)
 	}
 }
@@ -100,4 +103,21 @@ func TestNativeConsoleLogFormats(t *testing.T) {
 	if got, want := runNative(t, src), "\ntrue 1.5\n"; got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
+}
+
+func unsupportedMessages(us []Unsupported) []string {
+	var out []string
+	for _, u := range us {
+		out = append(out, u.Message+": "+vibelangaot.SourceSlice(u.File, u.Node))
+	}
+	return out
+}
+
+func mustEmit(t *testing.T, prog *vibelangaot.Program) string {
+	t.Helper()
+	csrc, unsupported := Emit(prog, Options{Threads: 1})
+	if len(unsupported) != 0 {
+		t.Fatalf("unsupported: %v", unsupportedMessages(unsupported))
+	}
+	return csrc
 }

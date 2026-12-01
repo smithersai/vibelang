@@ -12,6 +12,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/nativeemit"
 )
 
 // reportDiagnostics prints diags to stderr and returns an error when there
@@ -24,6 +25,16 @@ func reportDiagnostics(stderr io.Writer, diags []aotcheck.Diagnostic) error {
 		fmt.Fprintln(stderr, d.String())
 	}
 	return fmt.Errorf("%d form(s) cannot be compiled ahead of time; compile this program with vibelang instead", len(diags))
+}
+
+// nativeDiagnostics turns the forms the native preview refused into AOT005
+// diagnostics.
+func nativeDiagnostics(unsupported []nativeemit.Unsupported) []aotcheck.Diagnostic {
+	diags := make([]aotcheck.Diagnostic, 0, len(unsupported))
+	for _, u := range unsupported {
+		diags = append(diags, aotcheck.NodeDiagnostic(aotcheck.CodeNativeUnsupported, u.File, u.Node, u.Message))
+	}
+	return diags
 }
 
 // cCompiler returns clang when it is on PATH, else cc.

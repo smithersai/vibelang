@@ -47,26 +47,61 @@ func (e *nativeEmitter) emitStmt(file *ast.SourceFile, st *ast.Node) {
 		e.line("}")
 	case st.Kind == ast.KindExpressionStatement:
 		e.emitExprStmtC(file, st.Expression())
+	case st.Kind == ast.KindWhileStatement:
+		e.line(fmt.Sprintf("while (%s) {", e.pureExpr(file, st.Expression(), "a while condition")))
+		e.emitLoopBody(file, st.AsWhileStatement().Statement)
+	case st.Kind == ast.KindBreakStatement && st.Label() == nil:
+		e.line("break;")
+	case st.Kind == ast.KindContinueStatement && st.Label() == nil:
+		e.line("continue;")
+	case st.Kind == ast.KindEmptyStatement:
+	default:
+		e.refuse(file, st, "the native preview has no lowering for this statement; compile this program with --target=bun")
 	}
 }
 
+// emitLoopBody writes body and closes the loop opened by the caller.
+func (e *nativeEmitter) emitLoopBody(file *ast.SourceFile, body *ast.Node) {
+	e.indent++
+	e.emitStmt(file, body)
+	e.indent--
+	e.line("}")
+}
+
+// emitFailC raises the typed error expr. Every field value is evaluated into
+// a temporary, in source order, before the failure flag or any field of the
+// error slot is written, so a try inside a field cannot see a half-raised
+// error.
 func (e *nativeEmitter) emitFailC(file *ast.SourceFile, expr *ast.Node) {
 	expr = ast.SkipParentheses(expr)
-	e.line("rt->failed = 1;")
+	var ed *vibelangaot.ErrorDecl
+	var keys []string
+	var vals []*ast.Node
 	if expr.Kind == ast.KindNewExpression {
 		ne := expr.AsNewExpression()
-		errName := vibelangaot.CalleeBaseName(ne.Expression)
-		if ed := e.prog.ErrorByName[errName]; ed != nil {
-			e.line(fmt.Sprintf("rt->err.tag = ERR_%s;", ed.Name))
-			e.line(fmt.Sprintf("rt->err.u.err_%s.tag = ERR_%s;", ed.Name, ed.Name))
-			if ne.Arguments != nil && len(ne.Arguments.Nodes) == 1 && ne.Arguments.Nodes[0].Kind == ast.KindObjectLiteralExpression {
-				for _, prop := range ne.Arguments.Nodes[0].AsObjectLiteralExpression().Properties.Nodes {
-					k, v := vibelangaot.ExtractObjPropKV(file, prop)
-					if k != "" {
-						e.line(fmt.Sprintf("rt->err.u.err_%s.%s = %s;", ed.Name, k, e.emitExpr(file, v)))
-					}
+		ed = e.prog.ErrorByName[vibelangaot.CalleeBaseName(ne.Expression)]
+		if ed != nil && ne.Arguments != nil && len(ne.Arguments.Nodes) == 1 && ne.Arguments.Nodes[0].Kind == ast.KindObjectLiteralExpression {
+			for _, prop := range ne.Arguments.Nodes[0].AsObjectLiteralExpression().Properties.Nodes {
+				if k, v := vibelangaot.ExtractObjPropKV(file, prop); k != "" {
+					keys, vals = append(keys, k), append(vals, v)
 				}
 			}
+		}
+	}
+	if ed == nil {
+		e.refuse(file, expr, "the native preview throws only a declared error constructed with new")
+	}
+	temps := make([]string, len(vals))
+	for i, v := range vals {
+		temps[i] = e.fresh("ef")
+		e.line(fmt.Sprintf("%s %s = %s;", cTypeFor(e.inferExprTSType(file, v)), temps[i], e.emitExpr(file, v)))
+	}
+	e.line("rt->failed = 1;")
+	if ed != nil {
+		e.line(fmt.Sprintf("rt->err.tag = ERR_%s;", ed.Name))
+		e.line(fmt.Sprintf("rt->err.u.err_%s.tag = ERR_%s;", ed.Name, ed.Name))
+		for i, k := range keys {
+			e.line(fmt.Sprintf("rt->err.u.err_%s.%s = %s;", ed.Name, k, temps[i]))
 		}
 	}
 	z := cZeroFor(e.curRetTy)
@@ -105,6 +140,9 @@ func (e *nativeEmitter) emitVarStmtC(file *ast.SourceFile, st *ast.Node) {
 		}
 		e.localTypes[name] = tsTy
 		val := e.emitTypedValueC(file, vd.Initializer, tsTy)
+		if initTy := e.inferExprTSType(file, vd.Initializer); tsTy == "number" && initTy == "double" {
+			val = fmt.Sprintf("vibe_exact_i64(%s)", val)
+		}
 		e.line(fmt.Sprintf("%s %s = %s;", cTypeFor(tsTy), name, val))
 	}
 }
@@ -184,12 +222,15 @@ func (e *nativeEmitter) emitAcquireObjC(file *ast.SourceFile, varName string, ac
 		if thunk.Kind == ast.KindArrowFunction && thunk.Body() != nil {
 			body := ast.SkipParentheses(thunk.Body())
 			if body.Kind == ast.KindObjectLiteralExpression {
-				e.line(fmt.Sprintf("struct { int64_t handle; bool active; } %s;", varName))
+				e.line(fmt.Sprintf("VibeAcquired %s = {0};", varName))
+				e.localTypes[varName] = "VibeAcquired"
 				for _, prop := range body.AsObjectLiteralExpression().Properties.Nodes {
 					k, v := vibelangaot.ExtractObjPropKV(file, prop)
-					if k != "" {
-						e.line(fmt.Sprintf("%s.%s = %s;", varName, k, e.emitExpr(file, v)))
+					if k != "handle" && k != "active" {
+						e.refuse(file, prop, "the native preview acquires only a { handle, active } object literal")
+						continue
 					}
+					e.line(fmt.Sprintf("%s.%s = %s;", varName, k, e.emitExpr(file, v)))
 				}
 				return
 			}
@@ -205,26 +246,59 @@ func (e *nativeEmitter) emitAcquireObjC(file *ast.SourceFile, varName string, ac
 	e.line(fmt.Sprintf("int64_t %s = %s;", varName, e.emitExpr(file, acq)))
 }
 
+// buildReleaseC returns the C statements of the release function relFn,
+// sync(() => …) over the acquired value varName, emitted like any other
+// statements and bound to the release function's parameter.
 func (e *nativeEmitter) buildReleaseC(file *ast.SourceFile, relFn *ast.Node, varName string) string {
 	relFn = ast.SkipParentheses(relFn)
-	if relFn.Kind == ast.KindArrowFunction && relFn.Body() != nil {
-		paramName := varName
-		if len(relFn.Parameters()) == 1 {
-			paramName = vibelangaot.SourceSlice(file, relFn.Parameters()[0].AsParameterDeclaration().Name())
-		}
-		body := ast.SkipParentheses(relFn.Body())
-		if vibelangaot.IsNamedCall(body, "sync") && len(body.Arguments()) == 1 {
-			inner := ast.SkipParentheses(body.Arguments()[0])
-			if inner.Kind == ast.KindArrowFunction && inner.Body() != nil {
-				txt := vibelangaot.SourceSlice(file, inner.Body())
-				if paramName != varName {
-					txt = strings.ReplaceAll(txt, paramName+".", varName+".")
-				}
-				return txt
+	if relFn.Kind != ast.KindArrowFunction || relFn.Body() == nil || len(relFn.Parameters()) > 1 {
+		return e.refuse(file, relFn, "the native preview releases only with an arrow function over sync")
+	}
+	body := ast.SkipParentheses(relFn.Body())
+	if !vibelangaot.IsNamedCall(body, "sync") || len(body.Arguments()) != 1 {
+		return e.refuse(file, relFn, "the native preview releases only with an arrow function over sync")
+	}
+	inner := ast.SkipParentheses(body.Arguments()[0])
+	if inner.Kind != ast.KindArrowFunction || inner.Body() == nil {
+		return e.refuse(file, relFn, "the native preview releases only with an arrow function over sync")
+	}
+	return e.capture(func() {
+		e.line("{")
+		e.indent++
+		if params := relFn.Parameters(); len(params) == 1 {
+			name := params[0].AsParameterDeclaration().Name()
+			ty := e.localTypes[varName]
+			if ty == "" {
+				ty = "number"
+			}
+			if name.Kind != ast.KindIdentifier {
+				e.refuse(file, name, "the native preview binds a release parameter only to a name")
+			} else if name.Text() != varName {
+				e.localTypes[name.Text()] = ty
+				e.line(fmt.Sprintf("%s %s = %s;", cTypeFor(ty), name.Text(), varName))
 			}
 		}
-	}
-	return fmt.Sprintf("(void)%s;", varName)
+		if inner.Body().Kind == ast.KindBlock {
+			for _, st := range inner.Body().AsBlock().Statements.Nodes {
+				e.emitStmt(file, st)
+			}
+		} else {
+			e.emitExprStmtC(file, inner.Body())
+		}
+		e.indent--
+		e.line("}")
+	})
+}
+
+// capture returns the lines fn writes instead of writing them.
+func (e *nativeEmitter) capture(fn func()) string {
+	saved := e.buf.String()
+	e.buf.Reset()
+	fn()
+	out := strings.TrimSuffix(e.buf.String(), "\n")
+	e.buf.Reset()
+	e.buf.WriteString(saved)
+	return out
 }
 
 func (e *nativeEmitter) emitIfStmtC(file *ast.SourceFile, st *ast.Node) {
@@ -247,25 +321,29 @@ func (e *nativeEmitter) emitForStmtC(file *ast.SourceFile, st *ast.Node) {
 	initStr := ""
 	if fs.Initializer != nil {
 		if fs.Initializer.Kind == ast.KindVariableDeclarationList {
-			d := fs.Initializer.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration()
-			initStr = fmt.Sprintf("int64_t %s = %s", vibelangaot.SourceSlice(file, d.Name()), e.emitExpr(file, d.Initializer))
+			decls := fs.Initializer.AsVariableDeclarationList().Declarations.Nodes
+			d := decls[0].AsVariableDeclaration()
+			if len(decls) != 1 || d.Initializer == nil || d.Name().Kind != ast.KindIdentifier || e.inferExprTSType(file, d.Initializer) != "number" {
+				e.refuse(file, fs.Initializer, "the native preview lowers only a for loop that declares one integer counter")
+			} else {
+				name := vibelangaot.SourceSlice(file, d.Name())
+				initStr = fmt.Sprintf("int64_t %s = %s", name, e.pureExpr(file, d.Initializer, "a for initializer"))
+				e.localTypes[name] = "number"
+			}
 		} else {
-			initStr = e.emitExpr(file, fs.Initializer)
+			initStr = e.pureExpr(file, fs.Initializer, "a for initializer")
 		}
 	}
 	condStr := ""
 	if fs.Condition != nil {
-		condStr = e.emitExpr(file, fs.Condition)
+		condStr = e.pureExpr(file, fs.Condition, "a for condition")
 	}
 	incStr := ""
 	if fs.Incrementor != nil {
-		incStr = e.emitExpr(file, fs.Incrementor)
+		incStr = e.pureExpr(file, fs.Incrementor, "a for incrementor")
 	}
 	e.line(fmt.Sprintf("for (%s; %s; %s) {", initStr, condStr, incStr))
-	e.indent++
-	e.emitStmt(file, fs.Statement)
-	e.indent--
-	e.line("}")
+	e.emitLoopBody(file, fs.Statement)
 }
 
 func (e *nativeEmitter) emitExprStmtC(file *ast.SourceFile, expr *ast.Node) {
