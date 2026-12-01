@@ -74,12 +74,16 @@ const denied = (path: string, symbol: string): FfiLoadError =>
   })
 
 // A `pure fn` is a plain synchronous call, so it has no requirement channel
-// to carry Capability.Ffi. The library load reads the capability from the
-// fiber the call runs on, and is refused where there is none.
-const authorizePureLoad = (path: string, symbol: string): void => {
+// to carry Capability.Ffi. VIP-81 requires the capability at library load
+// time: the first call reads it from the fiber the call runs on, and is
+// refused where there is none. Once the library is loaded, a call on a fiber
+// whose Capability.Ffi refuses the path is still refused, because an earlier
+// caller's load authorizes no caller that carries its own policy. A call
+// with no policy in scope stays a plain native call.
+const authorizePureCall = (path: string, symbol: string, loaded: boolean): void => {
   const fiber = Fiber.getCurrent()
   const capability = fiber === undefined ? undefined : Context.getOrUndefined(fiber.context, FfiCapability)
-  if (capability === undefined || !capability.allows(path)) throw denied(path, symbol)
+  if (capability === undefined ? !loaded : !capability.allows(path)) throw denied(path, symbol)
 }
 
 const VIBE_ERROR_SIZE = 24
@@ -145,7 +149,7 @@ export const $foreign = <T>(
   }
   if (mode === "pure") {
     const pure: Native = (...callArgs) => {
-      if (native === undefined) authorizePureLoad(target(), symbol)
+      authorizePureCall(target(), symbol, native !== undefined)
       return bind()(...callArgs)
     }
     return pure as T
