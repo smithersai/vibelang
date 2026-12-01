@@ -583,7 +583,79 @@ The second `run` skips `Outline` and `Research`, whose results are in the journa
 
 ## Start workflows on a schedule
 
-`Experimental.Trigger.cron` starts a workflow on a cron schedule, and `Experimental.Trigger.webhook` starts one, or delivers a signal, from an HTTP request. `Experimental.WorkQueue` is a durable queue whose items are processed by workers. A trigger records each time it fires, and its `catchUp` option (`"none"`, `"one"` or `"all"`) sets how many missed fires run after a restart. For the options of all three, see [VIP-61](https://vibelang.sh/vips/0061-std-triggers).
+`Experimental.Trigger.cron` declares a schedule for a workflow, and `Experimental.Trigger.layer` runs the scheduler for as long as the program runs. The following program starts `Report` with the input `"#ops"` at 03:00 UTC every day.
+
+```vibe
+// experimental: builtins
+task Summarize {
+  effect call(channel: string): string!never { return `summary for ${channel}` }
+}
+
+export workflow Report {
+  effect call(channel: string) { return try Summarize(channel) }
+}
+
+export effect function main() {
+  const nightly = try Experimental.Trigger.cron(Report, {
+    id: "nightly-report",
+    cron: "0 3 * * *",
+    timezone: "UTC",
+    input: ["#ops"],
+    overlap: "skip",
+    catchUp: "one"
+  })
+  const engine = Layer.provideMerge(Report.layer, Experimental.Durable.memory)
+  provide Layer.provideMerge(Experimental.Trigger.layer([nightly]), Layer.provideMerge(Experimental.Trigger.memory, engine)) {
+    try never
+  }
+}
+```
+
+This sample is compiled but not run on this page, because it waits for the clock. The following table lists the options of `Experimental.Trigger.cron`.
+
+| Option | Value | Default |
+| --- | --- | --- |
+| `id` | A stable name. The trigger's stored state is keyed by it. | Required |
+| `cron` | Five fields: minute, hour, day of month, month, day of week | Required |
+| `timezone` | The IANA zone that the fields are read in | `"UTC"` |
+| `input` | The workflow's arguments, as an array | Required |
+| `overlap` | What a fire does while the last run is still going: `"skip"` drops it, `"buffer-one"` keeps the newest and starts it when the run ends, `"supersede"` cancels the run and starts the new one | `"skip"` |
+| `catchUp` | What the scheduler owes for fires that passed while no scheduler ran: `"none"`, `"one"` (the newest) or `"all"` (the newest `maxCatchUp`) | `"none"` |
+| `enabled` | `false` stops the trigger from starting runs | `true` |
+
+`Experimental.Trigger.memory` keeps trigger state in memory, and `Experimental.Trigger.layerSql` keeps it in a SQL database, so that schedulers on several hosts share one schedule. `Experimental.Trigger.webhook` starts a workflow, or delivers a signal, from a verified HTTP request. For its options, see [VIP-61](https://vibelang.sh/vips/0061-std-triggers).
+
+## Hand work to a queue
+
+`Experimental.WorkQueue` is a durable queue. A task offers an item with `process` and receives the worker's result. A worker layer runs the handler for each item, with a concurrency limit.
+
+```vibe
+// run: try Console.log(try renderHome())
+// experimental: builtins
+schema RenderJob { page: string }
+
+export const Renders = Experimental.WorkQueue.make("Renders", { payload: RenderJob, success: Schema.String, key: (job) => job.page })
+
+export const RendersWorker = Experimental.WorkQueue.worker(Renders, effect (job) => `<html>${job.page}</html>`, { concurrency: 4 })
+
+task Render {
+  effect call(page: string): string!never { return try Experimental.WorkQueue.process(Renders, { page }) }
+}
+
+export workflow Site {
+  effect call(page: string) { return try Render(page) }
+}
+
+export effect function renderHome() {
+  const engine = Layer.provideMerge(Site.layer, Experimental.Durable.memory)
+  provide Layer.provideMerge(RendersWorker, Layer.provideMerge(Experimental.WorkQueue.memory, engine)) {
+    return try Site("home")
+  }
+}
+// Output: <html>home</html>
+```
+
+`key` is required: it identifies an item, so a replay of the same offer names the same item instead of adding another. `Experimental.WorkQueue.memory` keeps the queue in this process's memory.
 
 ## The engine in this release
 

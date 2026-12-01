@@ -336,7 +336,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 
 | Page | Tokens |
 | --- | ---: |
-| [Durable workflows](122-durable-workflows.md) | 7,100 |
+| [Durable workflows](122-durable-workflows.md) | 7,800 |
 | [Build agents](123-building-agents.md) | 7,900 |
 | [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,400 |
 | [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 3,400 |
@@ -346,7 +346,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Test agentic programs with Experimental.Test](130-testing-agentic-programs.md) | 3,800 |
 | [Schema services and worker imports](126-schema-services-and-workers.md) | 2,800 |
 | [Orchestration patterns and PACKAGE.vibe](131-patterns-and-package-vibe.md) | 3,200 |
-| **All 10 pages** | **39,000** |
+| **All 10 pages** | **40,000** |
 
 ### For teams
 
