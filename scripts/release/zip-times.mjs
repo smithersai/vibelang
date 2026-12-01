@@ -51,7 +51,8 @@ function byName(zip, eocd, count) {
   const consumed = entries.reduce((sum, entry) => sum + entry.central.length, directory)
   if (consumed !== eocd || directory + zip.readUInt32LE(eocd + 12) !== eocd) throw new Error("zipFixedTimes: bytes between the central directory and its end record are not supported")
   const starts = entries.map(entry => entry.local).sort((a, b) => a - b)
-  if (count > 0 && starts[0] !== 0) throw new Error("zipFixedTimes: data before the first local header is not supported")
+  // An empty archive's directory offset is the length of whatever precedes it.
+  if ((count > 0 ? starts[0] : directory) !== 0) throw new Error("zipFixedTimes: data before the first local header is not supported")
   const end = local => starts.find(start => start > local) ?? directory
   const locals = [], centrals = []
   let offset = 0
