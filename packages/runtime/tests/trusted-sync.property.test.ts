@@ -151,7 +151,8 @@ test("trusted accepts a union of functions exactly when no member can return a P
     for (const diagnostic of diagnostics) {
       const index = callLine.get(diagnostic.line)
       if (index === undefined) stray.push(diagnostic)
-      else refused.set(index, diagnostic.code)
+      // TS2769 is the same refusal through trusted's overloads: no overload takes the argument.
+      else refused.set(index, diagnostic.code === 2769 ? 2345 : diagnostic.code)
     }
     expect(stray).toEqual([])
     const wrong: Array<{ readonly source: string; readonly expected: number | undefined; readonly received: number | undefined }> = []
