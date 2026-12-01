@@ -241,19 +241,10 @@ export effect function f(id: string): string!NotFound {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, src string) {
-		m, err := Convert("fuzz.vibe", src, ConvertOptions{To: ModeMachine, Indent: 1})
-		if err != nil {
-			return // invalid syntax or unsupported input is safely refused
-		}
-		if err := SameProgram(src, m); err != nil {
-			t.Fatalf("human->machine violated SameProgram: %v\nsrc:\n%s\nm:\n%s", err, src, m)
-		}
-		h, err := Convert("fuzz.vibe", m, ConvertOptions{To: ModeHuman})
-		if err != nil {
-			t.Fatalf("machine->human failed on valid machine output: %v\nm:\n%s", err, m)
-		}
-		if err := SameProgram(src, h); err != nil {
-			t.Fatalf("human->machine->human violated SameProgram: %v\nsrc:\n%s\nh:\n%s", err, src, h)
+		for _, indent := range []int{1, 0} {
+			if _, err := CheckConvertRoundTrip("fuzz.vibe", src, indent); err != nil {
+				t.Fatalf("indent=%d: %v\nsrc:\n%s", indent, err, src)
+			}
 		}
 	})
 }
