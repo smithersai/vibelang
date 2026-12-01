@@ -66,9 +66,17 @@ func (p *Parser) scanStartOfVibeLangDefer() bool {
 	return p.scanDeferExpressionStart()
 }
 
+// scanDeferExpressionStart reports whether the token after `defer` begins a
+// deferred expression. A token that can also continue an expression starting
+// with an identifier named `defer` (a call, an element access, a tagged
+// template, a binary operator, a non-null assertion) keeps that meaning, so
+// existing code that binds `defer` does not change.
 func (p *Parser) scanDeferExpressionStart() bool {
 	switch p.token {
 	case ast.KindAsKeyword, ast.KindSatisfiesKeyword, ast.KindIsKeyword:
+		return false
+	case ast.KindOpenParenToken, ast.KindOpenBracketToken, ast.KindNoSubstitutionTemplateLiteral, ast.KindTemplateHead,
+		ast.KindPlusToken, ast.KindMinusToken, ast.KindSlashToken, ast.KindSlashEqualsToken, ast.KindLessThanToken, ast.KindExclamationToken:
 		return false
 	case ast.KindPlusPlusToken, ast.KindMinusMinusToken:
 		p.nextToken()

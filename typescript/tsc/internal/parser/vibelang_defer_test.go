@@ -134,3 +134,32 @@ effect function f(defer: number) {
 		t.Fatalf("expected 0 defer statements across newline/as, got %d", got)
 	}
 }
+
+// An existing binding named `defer` keeps its meaning inside effect code when
+// the next token continues an expression that starts with that identifier.
+func TestVibeLangDeferIdentifierInsideEffectCode(t *testing.T) {
+	src := `
+import { defer } from "lodash"
+declare const flush: () => void
+declare const x: number
+effect function f() {
+  defer(() => flush())
+  defer()
+  defer[0]
+  defer + 1
+  defer - x
+  defer / x
+  defer < x
+  defer` + "`tag`" + `
+  defer!.name
+  return 1
+}
+`
+	file := parseVibeDeferFile(t, src)
+	if len(file.Diagnostics()) != 0 {
+		t.Fatalf("unexpected parse diagnostics: %v", file.Diagnostics())
+	}
+	if got := len(VibeLangDeferStatements(file)); got != 0 {
+		t.Fatalf("expected 0 defer statements for identifier uses in effect code, got %d", got)
+	}
+}
