@@ -14,8 +14,8 @@ Vibe is a language that compiles to JavaScript with TypeScript declarations. A `
 
 What the language adds:
 
-- **Durable workflows.** `task` and `workflow` declarations. A run survives a crash, waits for a timer, a signal or a person, and never runs a finished step twice. The compiler rejects a workflow that can't replay.
-- **Typed errors.** The compiler infers every failure a function can produce and puts it in the type.
+- **Durable workflows.** `task` and `workflow` declarations. A run waits for a timer, a signal or a person. On the database-backed engine (`Experimental.Durable.layerSql`), a run that crashes resumes where it stopped, and a finished step never runs twice. The in-memory engine is for tests and demos: its runs end with the process. The compiler rejects a workflow that can't replay.
+- **Typed errors.** The compiler infers the expected failures a function can raise and puts them in its type. An exception thrown inside imported TypeScript is not one until the call is wrapped.
 - **Structured concurrency.** Parallel work that is cancelled with its parent.
 - **Capabilities and secrets.** A step declares what it may touch, and holds a placeholder for a secret, never the value.
 - **Evals as a file kind.** `vibe eval` scores `*.eval.vibe` files against a committed baseline and gates CI.
@@ -31,7 +31,7 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 | Of those, programs the compiler must reject | 1,631 |
 | Fuzz targets | 905 |
 | Design proposals (VIPs) in the repository | 67 |
-| Guide pages, whose code samples the docs check compiles | 151 |
+| Guide pages | 151 |
 | Tokens an agent loads to learn the language | 4,722 |
 | Tokens across 30 reference tasks: Effect TypeScript, Vibe, Vibe machine syntax | 6,183, 4,688, 4,019 |
 

@@ -63,8 +63,8 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 
 | Load | Tokens |
 | --- | ---: |
-| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,722 |
-| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,087 |
+| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,713 |
+| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,078 |
 | The skill and the user guide (150 pages) | 540,000 |
 | The user guide alone | 540,000 |
 | The specification (11 chapters) | 290,000 |
@@ -133,8 +133,8 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 
 | Page | Tokens |
 | --- | ---: |
-| **Start Here** | **6,700** |
-| [Welcome](../001-onboarding.md) | 2,300 |
+| **Start Here** | **6,600** |
+| [Welcome](../001-onboarding.md) | 2,200 |
 | [Why VibeLang?](../getting-started/002-why-effect.md) | 2,900 |
 | [A Real Provider, Before and After](../getting-started/real-provider-before-after.md) | 1,500 |
 | **Learning Path** | **11,000** |
@@ -149,13 +149,13 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Sequencing Effects](../getting-started/010-using-generators.md) | 1,200 |
 | [Building Pipelines](../getting-started/011-building-pipelines.md) | 1,500 |
 | [Devtools](../getting-started/012-devtools.md) | 9,100 |
-| **All 13 pages** | **33,000** |
+| **All 13 pages** | **32,000** |
 
 ### Setup
 
 | Page | Tokens |
 | --- | ---: |
-| [Set up VibeLang](../setup.md) | 1,900 |
+| [Set up VibeLang](../setup.md) | 1,800 |
 | [What is in the alpha](../setup/alpha.md) | 3,200 |
 | [Source maps](../setup/source-maps.md) | 920 |
 | **Start a project** | **5,500** |
@@ -354,8 +354,8 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 
 | Page | Tokens |
 | --- | ---: |
-| [VibeLang for your team](../business.md) | 350 |
-| **All 1 pages** | **350** |
+| [VibeLang for your team](../business.md) | 300 |
+| **All 1 pages** | **300** |
 
 ### Specification
 

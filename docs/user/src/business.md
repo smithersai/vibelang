@@ -23,4 +23,4 @@ VibeLang is in early alpha. The language will change in major, breaking ways, an
 
 ## Try it before the call
 
-You don't need a call to evaluate Vibe. [Welcome](001-onboarding.md) walks through a first program, [Set up VibeLang](setup.md) adds it to a new or existing project, and [Durable tasks and workflows](vibelang-features/119-tasks-and-workflows.md) declares a workflow that survives a crash. For a team that already writes Effect, [VibeLang for Effect users](vibelang-features/114-vibelang-for-effect-users.md) explains the rules.
+You don't need a call to evaluate Vibe. [Welcome](001-onboarding.md) walks through a first program, [Set up VibeLang](setup.md) adds it to a new or existing project, and [Durable tasks and workflows](vibelang-features/119-tasks-and-workflows.md) declares a workflow that, on a database-backed engine, resumes after a crash. For a team that already writes Effect, [VibeLang for Effect users](vibelang-features/114-vibelang-for-effect-users.md) explains the rules.
