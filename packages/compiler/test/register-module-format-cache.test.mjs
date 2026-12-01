@@ -105,3 +105,45 @@ test("creating a closer src/package.json with type:module invalidates cache even
   assert.equal(r2.stdout.trim(), "hi!")
   assert.match(r2.stderr, /compiled .*tsconfig\.json/)
 })
+
+test("vibelang/register resolves extensionless relative imports from CommonJS .vibe modules", (t) => {
+  const { root, run } = setupFixture(t, {
+    config: { include: ["src/**/*.vibe"] },
+    initialPackages: { "package.json": { name: "demo" } }
+  })
+  writeFileSync(join(root, "src/lib.vibe"), "import { suffix } from \"./helper\"\nexport effect function greet() { return \"hi\" + try suffix() }\n")
+  settle()
+  const res = run()
+  assert.equal(res.status, 0, res.stderr)
+  assert.equal(res.stdout.trim(), "hi!")
+})
+
+test("vibelang/register detects CommonJS export= even when string literals contain export/import lines", (t) => {
+  const { root, run } = setupFixture(t, {
+    config: { include: ["src/**/*.vibe"] },
+    initialPackages: { "package.json": { name: "demo" } }
+  })
+  writeFileSync(join(root, "src/eq.vibe"), "const msg = `hello\nexport world`;\nexport = msg;\n")
+  writeFileSync(join(root, "entry.mjs"), "import msg from \"./src/eq.vibe\"\nconsole.log(JSON.stringify(msg))\n")
+  settle()
+  const res = run()
+  assert.equal(res.status, 0, res.stderr)
+  assert.equal(res.stdout.trim(), JSON.stringify("hello\nexport world"))
+})
+
+test("packageModuleFormat honors UTF-8 BOM in package.json without spurious cache misses", (t) => {
+  const { root, run } = setupFixture(t, {
+    config: { files: ["src/lib.vibe", "src/helper.vibe"] }
+  })
+  writeFileSync(join(root, "package.json"), "\uFEFF" + JSON.stringify({ name: "demo", type: "module" }))
+  settle()
+  const r1 = run()
+  assert.equal(r1.status, 0, r1.stderr)
+  assert.equal(r1.stdout.trim(), "hi!")
+  assert.match(r1.stderr, /compiled .*tsconfig\.json/)
+
+  const r2 = run()
+  assert.equal(r2.status, 0, r2.stderr)
+  assert.equal(r2.stdout.trim(), "hi!")
+  assert.match(r2.stderr, /from the cache/)
+})

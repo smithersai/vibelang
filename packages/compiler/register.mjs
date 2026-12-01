@@ -172,21 +172,87 @@ const compiledSource = (url) => url.startsWith("file:") && (/\.vibex?$/.test(cle
 // A module whose imports vibelang rewrote: a compiled source or a module declaration's.
 const compiled = (url) => compiledSource(url) || moduleOutput(url) !== undefined
 
+function resolvePath(path, suffix, context, nextResolve) {
+  try {
+    return nextResolve(pathToFileURL(path).href + suffix, context)
+  } catch (error) {
+    // Node's CommonJS resolver accepts filesystem paths, not file: URLs.
+    // Keep ESM's URL spelling (including encoded # and %) and preserve all
+    // other resolver failures rather than retrying them as filesystem paths.
+    if (error?.code !== "MODULE_NOT_FOUND") throw error
+    return nextResolve(path, context)
+  }
+}
+
 // A migrated package's emitted JavaScript, which its `default` export names
 // for consumers without a loader, runs here from its .vibe source.
 function toSource(result, context, nextResolve) {
   if (!result?.url?.startsWith("file:")) return result
   const source = sourceOfEmitted(fileURLToPath(clean(result.url)))
   if (source === undefined) return result
-  try {
-    return nextResolve(pathToFileURL(source).href, context)
-  } catch (error) {
-    // Node's CommonJS resolver accepts filesystem paths, not file: URLs.
-    // Keep ESM's URL spelling (including encoded # and %) and preserve all
-    // other resolver failures rather than retrying them as filesystem paths.
-    if (error?.code !== "MODULE_NOT_FOUND") throw error
-    return nextResolve(source, context)
+  return resolvePath(source, "", context, nextResolve)
+}
+
+// Replaces string/template literal contents and comments with spaces so module
+// format detection cannot be fooled by keywords inside literals or comments.
+function stripCommentsAndStrings(code) {
+  let out = ""
+  const templateDepths = []
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i]
+    const next = code[i + 1]
+    if (ch === "/" && next === "/") {
+      out += "  "
+      i += 2
+      while (i < code.length && code[i] !== "\n") { out += " "; i++ }
+      if (i < code.length) out += "\n"
+      continue
+    }
+    if (ch === "/" && next === "*") {
+      out += "  "
+      i += 2
+      while (i < code.length && !(code[i] === "*" && code[i + 1] === "/")) {
+        out += code[i] === "\n" ? "\n" : " "
+        i++
+      }
+      if (i < code.length) { out += "  "; i++ }
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      const quote = ch
+      out += quote
+      i++
+      while (i < code.length && code[i] !== quote) {
+        if (code[i] === "\\") { out += "  "; i += 2; continue }
+        out += code[i] === "\n" ? "\n" : " "
+        i++
+      }
+      if (i < code.length) out += quote
+      continue
+    }
+    if (ch === "`" || (ch === "}" && templateDepths.length > 0 && templateDepths[templateDepths.length - 1] === 0)) {
+      if (ch === "}") templateDepths.pop()
+      out += ch
+      i++
+      while (i < code.length) {
+        if (code[i] === "\\") { out += "  "; i += 2; continue }
+        if (code[i] === "`") { out += "`"; break }
+        if (code[i] === "$" && code[i + 1] === "{") {
+          templateDepths.push(0)
+          out += "${"
+          i++
+          break
+        }
+        out += code[i] === "\n" ? "\n" : " "
+        i++
+      }
+      continue
+    }
+    if (ch === "{" && templateDepths.length > 0) templateDepths[templateDepths.length - 1]++
+    else if (ch === "}" && templateDepths.length > 0) templateDepths[templateDepths.length - 1]--
+    out += ch
   }
+  return out
 }
 
 // Determines whether emitted compiler output is CommonJS or ESM so Node runs
@@ -194,8 +260,12 @@ function toSource(result, context, nextResolve) {
 function emittedFormat(code, path) {
   if (/\.c[jt]s$/i.test(path)) return "commonjs"
   if (/\.m[jt]s$/i.test(path)) return "module"
+  const plain = stripCommentsAndStrings(code)
   if (/(?:^|\n)Object\.defineProperty\(exports,\s*"__esModule",\s*\{\s*value:\s*true\s*\}\);/.test(code)) return "commonjs"
-  if (/(?:^|\n)module\.exports\s*=/.test(code) && !/(?:^|\n)(?:import|export)\b/.test(code)) return "commonjs"
+  const hasEsm = /(?:^|[;\n])\s*(?:import\s+(?:[\w*{]|["'])|export\s+(?:default\b|const\b|let\b|var\b|function\b|async\s+function\b|class\b|\{|\*))/.test(plain)
+  if (!hasEsm && /(?:^|[;\n])\s*(?:module\.exports\s*=|exports(?:\.[$\w]+|\[)|(?:const|let|var)\s+[\w${},\s:]+\s*=\s*require\s*\(|require\s*\()/.test(plain)) {
+    return "commonjs"
+  }
   return "module"
 }
 
@@ -231,7 +301,7 @@ registerHooks({
       const source = extensionlessImport(dirname(fileURLToPath(parent)), clean(specifier))
       const nativeSource = source && /\.(?:tsx?|jsx?)$/.test(source) && !source.endsWith(".d.ts")
       if (/\.vibex?$/.test(source ?? "") || nativeSource && compiled(parent)) {
-        return resolved(nextResolve(pathToFileURL(source).href + target.search + target.hash, context))
+        return resolved(resolvePath(source, target.search + target.hash, context, nextResolve))
       }
       if ((error.code !== "ERR_MODULE_NOT_FOUND" && error.code !== "MODULE_NOT_FOUND") || !compiled(parent)) throw error
       if (moduleOutput(target.href) !== undefined) return resolved({ url: target.href, format: "module", shortCircuit: true })
@@ -240,12 +310,7 @@ registerHooks({
       for (const replacement of extension === undefined ? [] : sources[extension]) {
         const candidate = path.slice(0, -extension.length) + replacement
         if (existsSync(candidate)) {
-          try {
-            return resolved(nextResolve(pathToFileURL(candidate).href + target.search + target.hash, context))
-          } catch (nextError) {
-            if (nextError?.code !== "MODULE_NOT_FOUND") throw nextError
-            return resolved(nextResolve(candidate, context))
-          }
+          return resolved(resolvePath(candidate, target.search + target.hash, context, nextResolve))
         }
       }
       throw error

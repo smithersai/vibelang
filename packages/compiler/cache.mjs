@@ -582,7 +582,7 @@ function packageModuleFormat(directory) {
   const manifest = nearestFile(directory, "package.json", new Map())
   if (manifest === null) return "commonjs"
   try {
-    return JSON.parse(readFileSync(manifest, "utf8"))?.type === "module" ? "module" : "commonjs"
+    return JSON.parse(readFileSync(manifest, "utf8").replace(/^\uFEFF/, ""))?.type === "module" ? "module" : "commonjs"
   } catch {
     return "commonjs"
   }
