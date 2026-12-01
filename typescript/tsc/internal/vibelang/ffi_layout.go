@@ -167,6 +167,7 @@ func ComputeFfiStructLayout(name string, fields []FfiFieldSpec, known map[string
 			return FfiStructLayout{}, code, fmt.Errorf("field %s: %w", f.Name, err)
 		}
 		fSize, fAlign := ffiSpecSizeAlign(spec, known, ptrSize)
+		fAlign = min(fAlign, max(ffiTargetMaxScalarAlign(target), ffiStructAlign(spec, known)))
 		offset := FfiLayoutAlignUp(cursor, fAlign)
 		offsets[f.Name] = offset
 		laidOut = append(laidOut, FfiFieldLayout{
@@ -209,4 +210,29 @@ func ffiSpecSizeAlign(spec FfiTypeSpec, known map[string]FfiStructLayout, ptrSiz
 	default:
 		return 0, 1
 	}
+}
+
+// ffiTargetMaxScalarAlign returns the largest alignment the target C ABI
+// gives a scalar inside a struct. The i386 System V ABI aligns 8-byte
+// integers and doubles to 4 bytes; every other supported ABI, including
+// 32-bit Windows and 32-bit ARM, aligns them to 8.
+func ffiTargetMaxScalarAlign(target FfiTarget) int {
+	if target.PointerSize != 4 || strings.Contains(target.Triple, "windows") {
+		return 8
+	}
+	arch, _, _ := strings.Cut(target.Triple, "-")
+	switch arch {
+	case "i386", "i486", "i586", "i686", "x86":
+		return 4
+	}
+	return 8
+}
+
+// ffiStructAlign returns the alignment of a nested struct field, which was
+// already computed for the target, and 0 for every other kind.
+func ffiStructAlign(spec FfiTypeSpec, known map[string]FfiStructLayout) int {
+	if spec.Kind != FfiTypeStruct {
+		return 0
+	}
+	return known[spec.Name].Align
 }
