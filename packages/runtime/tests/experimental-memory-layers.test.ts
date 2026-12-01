@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { Database } from "bun:sqlite"
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -134,6 +135,28 @@ test("fts: an expired fact and a superseded note are not recalled, and the answe
   expect(result.capped).toBe(1)
   expect(result.bytes).toBeLessThanOrEqual(90)
 })
+
+test("fts: a writer holding the database during the first search fails that search as a store error, and the next search works", async () => {
+  const filename = database()
+  const fts = Memory.sqlite({ filename, recall: "fts" })
+  const recall = Memory.recall({ banks: ["user-ada"], query: "vim" })
+  const result = await Effect.runPromise(
+    Effect.gen(function*() {
+      yield* Memory.remember({ bank: "user-ada", key: "editor", text: "uses vim" })
+      // Another connection takes the write lock and keeps it past the busy timeout.
+      const other = new Database(filename)
+      other.run("BEGIN IMMEDIATE")
+      other.run("INSERT INTO memory_facts (namespace_kind, namespace_id, fact_key, value_json, provenance_json, created_at_ms, updated_at_ms) VALUES ('user', 'zed', 'k', '{}', '{}', 0, 0)")
+      const locked = yield* Effect.flip(recall)
+      other.run("ROLLBACK")
+      other.close()
+      return { locked, after: (yield* recall).map((row) => row.text) }
+    }).pipe(Effect.provide(fts))
+  )
+  expect(result.locked.code).toBe("store")
+  expect(result.locked.message).toContain("could not search memory")
+  expect(result.after).toEqual(["uses vim"])
+}, 30_000)
 
 test("fts: a store with no full-text search fails with fts_not_enabled", async () => {
   const layer = Memory.layerStore(Memory.makeMemoryStore(), { recall: Memory.fts })
