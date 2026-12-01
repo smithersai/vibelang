@@ -2,6 +2,7 @@ package vibelang
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
 )
 
 // Rule 4313 for what verified code reaches (VIP-43, Appendix F "The verified
@@ -109,7 +110,7 @@ func (v *verifiedCode) reachedConstant(statement *ast.Node) {
 			v.report(statement, d.Name(), EK4313, "A destructured module-level constant")
 			continue
 		}
-		if !isProofPrimitive(v.c.GetTypeAtLocation(d.Name())) || !isConstantExpression(d.Initializer()) {
+		if !isProofPrimitive(v.c.GetTypeAtLocation(d.Name())) || !isConstantExpression(v.c, d.Initializer()) {
 			v.report(statement, d.Name(), EK4313, "The module-level constant "+d.Name().Text()+", whose type is not primitive or whose initializer is not built from literals and other constants,")
 		}
 	}
@@ -117,7 +118,7 @@ func (v *verifiedCode) reachedConstant(statement *ast.Node) {
 
 // isConstantExpression reports whether node is a verification expression
 // over literals and names.
-func isConstantExpression(node *ast.Node) bool {
+func isConstantExpression(c *checker.Checker, node *ast.Node) bool {
 	if node == nil {
 		return false
 	}
@@ -127,25 +128,25 @@ func isConstantExpression(node *ast.Node) bool {
 	case ast.KindNumericLiteral:
 		return isProofInteger(node)
 	case ast.KindParenthesizedExpression:
-		return isConstantExpression(node.Expression())
+		return isConstantExpression(c, node.Expression())
 	case ast.KindPrefixUnaryExpression:
 		unary := node.AsPrefixUnaryExpression()
-		return (unary.Operator == ast.KindExclamationToken || unary.Operator == ast.KindMinusToken) && isConstantExpression(unary.Operand)
+		return (unary.Operator == ast.KindExclamationToken || unary.Operator == ast.KindMinusToken) && isConstantExpression(c, unary.Operand)
 	case ast.KindBinaryExpression:
 		binary := node.AsBinaryExpression()
-		return verificationOperators[binary.OperatorToken.Kind] && isConstantExpression(binary.Left) && isConstantExpression(binary.Right)
+		return verificationOperators[binary.OperatorToken.Kind] && isConstantExpression(c, binary.Left) && isConstantExpression(c, binary.Right)
 	case ast.KindCallExpression:
 		// Math.floor(A / B), the only place / appears.
 		if len(node.Arguments()) != 1 {
 			return false
 		}
-		if division := ast.SkipParentheses(node.Arguments()[0]); ast.IsBinaryExpression(division) && isFloorArgument(division) {
+		if division := ast.SkipParentheses(node.Arguments()[0]); ast.IsBinaryExpression(division) && isFloorArgument(c, division) {
 			binary := division.AsBinaryExpression()
-			return binary.OperatorToken.Kind == ast.KindSlashToken && isConstantExpression(binary.Left) && isConstantExpression(binary.Right)
+			return binary.OperatorToken.Kind == ast.KindSlashToken && isConstantExpression(c, binary.Left) && isConstantExpression(c, binary.Right)
 		}
 	case ast.KindConditionalExpression:
 		conditional := node.AsConditionalExpression()
-		return isConstantExpression(conditional.Condition) && isConstantExpression(conditional.WhenTrue) && isConstantExpression(conditional.WhenFalse)
+		return isConstantExpression(c, conditional.Condition) && isConstantExpression(c, conditional.WhenTrue) && isConstantExpression(c, conditional.WhenFalse)
 	}
 	return false
 }
@@ -221,41 +222,6 @@ func excludedReference(v *verifiedCode, reference *ast.Node) string {
 		}
 	}
 	return ""
-}
-
-// mutableCollections are the standard library's collection types that a
-// trusted function could change through its argument.
-var mutableCollections = map[string]bool{"Array": true, "Map": true, "Set": true}
-
-// trustedSignature checks fn, a trusted function a root reaches: every
-// array, Map and Set type in its signature, at any depth, is readonly, so
-// that TypeScript rejects an implementation that mutates its arguments.
-func (v *verifiedCode) trustedSignature(fn *ast.Node) {
-	var visit func(n *ast.Node, readonly bool) bool
-	visit = func(n *ast.Node, readonly bool) bool {
-		mutable := false
-		switch n.Kind {
-		case ast.KindArrayType, ast.KindTupleType:
-			mutable = !readonly
-		case ast.KindTypeReference:
-			name := n.AsTypeReferenceNode().TypeName
-			mutable = ast.IsIdentifier(name) && mutableCollections[name.Text()]
-		}
-		if mutable {
-			v.report(fn, n, EK4313, "The mutable collection type "+proofShortText(n)+" in the signature of the trusted function "+fn.Name().Text()+", where a proof assumes no argument changes,")
-		}
-		under := n.Kind == ast.KindTypeOperator && n.AsTypeOperatorNode().Operator == ast.KindReadonlyKeyword
-		n.ForEachChild(func(child *ast.Node) bool { return visit(child, under) })
-		return false
-	}
-	for _, parameter := range fn.Parameters() {
-		if t := parameter.Type(); t != nil {
-			visit(t, false)
-		}
-	}
-	if fn.Type() != nil {
-		visit(fn.Type(), false)
-	}
 }
 
 // isCallee reports whether id is the whole callee of a call.

@@ -289,3 +289,44 @@ theorem named(n: number) {
 		}
 	}
 }
+
+// Appendix F "The lowering file": a reference that reaches a copied
+// declaration through another spelling must not be captured by a parameter
+// or local that spells the declaration's name. cap === limit, with cap the
+// imported constant limit and limit a parameter, would otherwise lower to
+// limit === limit and prove a false theorem.
+func TestLowerProofsNamesAvoidCapture(t *testing.T) {
+	modules := lowerProofsOf(t, map[string]string{
+		"lib.vibe": `export const limit = 3
+export function twice(n: number): number { return n + n }
+export default function zero(): number { return 0 }
+export function free(n: number): number { return n }`,
+		"main.vibe": `import zero, { limit as cap, free as loose } from "./lib.js"
+import * as lib from "./lib.js"
+theorem bounded(limit: number) { assert(cap === limit) }
+theorem doubled(twice: number) { assert(lib.twice(twice) === twice + twice) }
+function shadow(n: number): number {
+  const zero = n
+  return zero + loose(n)
+}
+theorem nothing(n: number) { assert(zero() === 0 && shadow(n) === n + n) }`,
+	})
+	text := modules[0].Text
+	for _, want := range []string{
+		"export const limit_m1 = 3;",
+		"//@ ensures (limit_m1 === limit)",
+		"export function twice_m1(n: number): number {",
+		"//@ ensures (twice_m1(twice) === (twice + twice))",
+		// zero and free are reached by their own names, which no local can
+		// stand between, so they keep them.
+		"export function zero(): number {",
+		"//@ ensures (zero() === 0)",
+		"const zero = n;",
+		"return zero + free(n);",
+		"export function free(n: number): number {",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("lowering has no %q:\n%s", want, text)
+		}
+	}
+}

@@ -17,7 +17,11 @@ import (
 // share a name, each one not from the lowered module is renamed to the first
 // of name_mN, name_mN_2, name_mN_3, … that no identifier in the file spells,
 // where N is the 1-based position of its module among the copied modules
-// other than the lowered one, in path order.
+// other than the lowered one, in path order. A copied declaration that a
+// reference reaches through another spelling (an alias, a namespace qualifier
+// or a default import) is renamed the same way when a binding that is not a
+// copied declaration spells its name, so no parameter or local captures the
+// reference; a declaration of the lowered module then takes N = 0.
 
 // assignNames gives each declaration the lowering of file copies its name in
 // the lowering file.
@@ -47,9 +51,11 @@ func (l *proofLowering) assignNames(file *ast.SourceFile) {
 	slices.SortFunc(modules, func(a, b *ast.SourceFile) int {
 		return strings.Compare(relativeProofPath(a, l.configDirectory), relativeProofPath(b, l.configDirectory))
 	})
+	captured := l.capturedNames()
 	for _, symbol := range copied {
 		from := ast.GetSourceFileOfNode(symbol.Declarations()[0])
-		if from == file || len(owners[copiedName(symbol)]) < 2 {
+		shared := from != file && len(owners[copiedName(symbol)]) >= 2
+		if !shared && !captured[symbol] {
 			continue
 		}
 		base := copiedName(symbol) + "_m" + strconv.Itoa(slices.Index(modules, from)+1)
@@ -60,6 +66,57 @@ func (l *proofLowering) assignNames(file *ast.SourceFile) {
 		taken[name] = true
 		l.names[symbol] = name
 	}
+}
+
+// capturedNames returns the copied declarations that a parameter or local
+// would capture if each reference printed the declaration's own name: those
+// some reference reaches through another spelling, and whose name a binding
+// that is no copied declaration spells. A reference that spells the name
+// itself resolves past every such binding already, so its declaration needs
+// no new name.
+func (l *proofLowering) capturedNames() map[*ast.Symbol]bool {
+	indirect := map[*ast.Symbol]bool{}
+	others := map[string]bool{}
+	var visit func(n *ast.Node) bool
+	visit = func(n *ast.Node) bool {
+		if !ast.IsIdentifier(n) {
+			return n.ForEachChild(visit)
+		}
+		symbol := l.resolved(n)
+		if _, copied := l.names[symbol]; !copied {
+			if isReferenceOrDeclarationName(n) {
+				others[n.Text()] = true
+			}
+			return false
+		}
+		if n.Text() != copiedName(symbol) || !isReferenceOrDeclarationName(n) {
+			indirect[symbol] = true // an alias, a default import, or f in M.f
+		}
+		return false
+	}
+	for _, node := range l.order {
+		node.ForEachChild(visit)
+	}
+	captured := map[*ast.Symbol]bool{}
+	for symbol := range indirect {
+		if others[copiedName(symbol)] {
+			captured[symbol] = true
+		}
+	}
+	return captured
+}
+
+// resolved returns the symbol that id, an identifier of the source, names or
+// declares, behind any import alias.
+func (l *proofLowering) resolved(id *ast.Node) *ast.Symbol {
+	symbol := l.c.GetSymbolAtLocation(id)
+	if id.Parent != nil && id.Parent.Kind == ast.KindShorthandPropertyAssignment {
+		symbol = l.c.GetShorthandAssignmentValueSymbol(id.Parent)
+	}
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = l.c.SkipAlias(symbol)
+	}
+	return symbol
 }
 
 // copiedName is the name symbol's declaration writes: a default export's
@@ -111,15 +168,9 @@ func (l *proofLowering) lowerName(id *ast.Node) (string, bool) {
 	if id.Parent == nil || len(l.names) == 0 {
 		return "", false // an identifier the lowering wrote
 	}
-	symbol := l.c.GetSymbolAtLocation(id)
-	if id.Parent.Kind == ast.KindShorthandPropertyAssignment {
-		symbol = l.c.GetShorthandAssignmentValueSymbol(id.Parent)
-	}
+	symbol := l.resolved(id)
 	if symbol == nil {
 		return "", false
-	}
-	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
-		symbol = l.c.SkipAlias(symbol)
 	}
 	name, ok := l.names[symbol]
 	return name, ok
