@@ -12,6 +12,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/execute/tsc"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/bunemit"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/nativeemit"
 )
@@ -145,6 +146,9 @@ func runAOT(ctx context.Context, stdout, stderr io.Writer, opts Options) error {
 	if err != nil {
 		return err
 	}
+	if err := reportDiagnostics(stderr, aotcheck.CheckSources(prog)); err != nil {
+		return err
+	}
 	if opts.ShowReport {
 		printReport(stdout, prog)
 	}
@@ -194,6 +198,9 @@ func buildBun(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.P
 	}
 	workerBase := strings.TrimSuffix(filepath.Base(mainTSPath), ".ts") + ".worker.ts"
 	emitted := bunemit.Emit(prog, bunemit.Options{Threads: opts.Threads, WorkerBaseName: workerBase})
+	if err := reportDiagnostics(stderr, aotcheck.CheckGenerated(prog, emitted.MainTS, emitted.WorkerTS)); err != nil {
+		return err
+	}
 	if err := os.WriteFile(mainTSPath, []byte(emitted.MainTS), 0o644); err != nil {
 		return err
 	}

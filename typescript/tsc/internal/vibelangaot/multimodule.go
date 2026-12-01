@@ -179,6 +179,12 @@ func ModuleSpecifiers(file *ast.SourceFile) []string {
 	return out
 }
 
+// ModuleSpecifierOf returns the string specifier of an import or re-export
+// declaration, or "" for any other statement.
+func ModuleSpecifierOf(stmt *ast.Node) string {
+	return moduleSpecifierOf(stmt)
+}
+
 func moduleSpecifierOf(stmt *ast.Node) string {
 	var spec *ast.Node
 	switch stmt.Kind {
