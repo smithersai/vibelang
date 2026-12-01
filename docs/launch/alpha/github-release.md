@@ -65,7 +65,7 @@ The [release notes](https://vibelang.sh/setup/release-notes) list each version's
 
 ### Requirements
 
-- Node 22.22.3 (22.x), or Node 24.11.1 or later. Bun is optional, at 1.4.2 or later.
+- Node 22.22.3 (22.x), or Node 24.11.1 or later. Bun is optional, at 1.4 or later; running sources with Bun needs 1.4.2 or later.
 - `effect@^4.1.0`, tested on `effect@4.1.6`.
 - The release rehearsal tests a fresh starter on Linux x64 with npm and Bun. macOS, Windows and Linux arm64 binaries are built and published.
 

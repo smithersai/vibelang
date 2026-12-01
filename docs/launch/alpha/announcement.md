@@ -8,7 +8,7 @@ Vibe is TypeScript with a few more declarations. It compiles to JavaScript with 
 
 An agent's program is not a request handler. It calls a model, waits for a tool, waits for a person, and does things that can't be undone. The calls fail. The process restarts while a run is six hours into a wait.
 
-TypeScript's compiler checks few of those facts. It doesn't infer the exceptions a function throws into the function's type. A `Promise` has no owner to cancel it. A crash loses everything in memory. Each team rebuilds the missing parts from libraries and conventions, and a coding agent can't see a convention.
+TypeScript's compiler checks few of those facts. It doesn't infer the exceptions a function throws into the function's type. A `Promise` has no owner to cancel it. A crash loses everything in memory. Teams fill the gaps with conventions, and a coding agent can't see a convention.
 
 Vibe puts the facts in the language, where the compiler checks them.
 
@@ -36,7 +36,7 @@ export workflow Release {
 
 On the SQLite-backed engine (`Experimental.Durable.layerSql` over a SQLite file), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run parks on a timer, a typed signal or a person's answer, and wakes when it arrives.
 
-The compiler holds a workflow to its rules. A workflow that reads the clock, loops, or runs anything but a step or a durable wait does not compile, because none of those replay the same way twice. That work belongs in a task.
+The compiler holds a workflow to its rules. A workflow that reads the clock, loops, or runs anything but a step or a durable wait does not compile, because none of those replay the same way twice.
 
 ## What else the compiler and runtime check
 
@@ -44,15 +44,15 @@ The compiler holds a workflow to its rules. A workflow that reads the clock, loo
 - **Structured concurrency.** `try.all`, `try.race`, `fork` and `for concurrent` run work in parallel. A forked child is interrupted when its parent ends.
 - **Capabilities.** A task declares its `tier` and `capabilities`, and the runtime enforces them as a ceiling.
 - **Secrets.** A step holds a placeholder. The value enters only an HTTPS request to the host the secret is bound to.
-- **Evals.** `vibe eval` finds `*.eval.vibe` files, scores them against a committed baseline and exits with status 1 when a gate fails.
+- **Evals.** `vibe eval` scores `*.eval.vibe` files against a committed baseline and exits with status 1 when a gate fails.
 
 ## Written for coding agents too
 
-The `vibelang` package ships an agent skill: every form, rule and idiom in 4,713 tokens. `npx vibelang agents init` installs it. Every Vibe diagnostic has a code, so an agent that reads `EK5505` knows the workflow read a clock.
+The `vibelang` package ships an agent skill: every form, rule and idiom in 4,713 tokens. `npx vibelang agents init` installs it. Every diagnostic has a code an agent can look up.
 
 ## What runs underneath
 
-Vibe runs on [Effect](https://effect.website). Every Vibe form is exact sugar for the Effect TypeScript it replaces, and the compiler is a fork of the TypeScript 7 compiler. You don't need to know Effect to start. If you already write Effect, the [cheat sheet](https://vibelang.sh/vibelang-features/115-cheat-sheet) puts each form beside the code it replaces.
+Vibe runs on [Effect](https://effect.website). Every Vibe form is exact sugar for the Effect TypeScript it replaces, and the compiler is a fork of the TypeScript 7 compiler. You don't need to know Effect to start. The [cheat sheet](https://vibelang.sh/vibelang-features/115-cheat-sheet) puts each form beside that code.
 
 ## What the alpha is
 
