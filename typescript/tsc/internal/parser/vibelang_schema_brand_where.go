@@ -92,6 +92,7 @@ func (p *Parser) parseVibeLangSchemaFieldTypeAnnotation(fieldName *ast.Node) *as
 // parseVibeLangSchemaTypeExpr parses `[brand ["tag"]] Type [where Constraint (&& Constraint)*]`
 // and records any brand/refinement metadata on the returned TypeNode.
 func (p *Parser) parseVibeLangSchemaTypeExpr(defaultBrand string) *ast.TypeNode {
+	start := scanner.SkipTrivia(p.sourceText, p.nodePos())
 	hasBrand, brandTag, brandLoc := p.parseSchemaBrandPrefix(defaultBrand)
 	typeNode := p.parseType()
 	constraints := p.parseSchemaWhereSuffix()
@@ -102,6 +103,7 @@ func (p *Parser) parseVibeLangSchemaTypeExpr(defaultBrand string) *ast.TypeNode 
 	if len(constraints) > 0 {
 		endPos = constraints[len(constraints)-1].loc.End()
 	}
+	p.recordVibeSyntax(VibeSyntax{Kind: VibeSyntaxSchemaRefinement, Range: core.NewTextRange(start, endPos)})
 	if p.vibelangSchemaRefinements == nil {
 		p.vibelangSchemaRefinements = make(map[*ast.Node]*vibelangSchemaRefinement)
 	}
