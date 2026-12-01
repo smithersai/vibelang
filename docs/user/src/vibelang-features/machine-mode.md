@@ -3,7 +3,7 @@
 VibeLang gives you **one language, one AST, and two lossless surface representations**:
 
 - **Human representation** — standard readable `.vibe` formatted with your repository's `dprint` or Prettier config (`effect function`, `uninterruptible`, 2-space indentation, standard spacing).
-- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation and BPE-tight punctuation spacing, on the same lines as the human form) that parses to the **exact same AST** and compiles to **byte-identical JavaScript and `.d.vibe.ts` declarations**, which the benchmark run below checks on all 30 tasks.
+- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation and BPE-tight punctuation spacing, on the same lines as the human form) that parses to the **exact same AST** and compiles to **byte-identical JavaScript and `.d.vibe.ts` declarations**, which the benchmark run below checks on all 30 tasks. One known difference remains outside those tasks: after the last field of a single-line schema body (`schema A { x: number }`), the emitted `Schema.Struct({ ... })` has a trailing comma in the human form and none in the machine form. The two programs behave the same.
 
 ## Why machine mode stays close to human VibeLang
 
