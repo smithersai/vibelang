@@ -23,7 +23,8 @@ export const merge = <E>(
 ): Effect.Effect<Handled, unknown, unknown> =>
   Effect.gen(function*() {
     const owners = new Map<string, Handled>()
-    const tools: Record<string, Tool.Any> = {}
+    // No prototype: a tool named `__proto__` is an own entry like any other.
+    const tools: Record<string, Tool.Any> = Object.create(null)
     for (const given of toolkits) {
       const toolkit = Effect.isEffect(given) ? yield* given : given
       for (const [name, tool] of Object.entries(toolkit.tools)) {
