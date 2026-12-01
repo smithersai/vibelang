@@ -867,13 +867,15 @@ export interface HandledToolkit {
    * Answers one tool call as Effect's `Toolkit.WithHandler` does: an Effect
    * that gives the stream of the call's results, each a `Tool.HandlerResult`.
    * Only the tool names are widened; a handler that returns anything else,
-   * or a stream of anything else, is not a toolkit.
+   * or a stream of anything else, is not a toolkit. The Effect and the
+   * stream need no services: a handler provides its own before it is given
+   * to an agent.
    */
   readonly handle: (
     name: never,
     params: never,
     toolCallId?: string
-  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown, unknown>, AiError.AiError, unknown>
+  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown>, AiError.AiError>
 }
 
 /**

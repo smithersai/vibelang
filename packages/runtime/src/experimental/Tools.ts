@@ -1489,14 +1489,16 @@ export const readOnly = kit(
 )
 
 // `WithHandler` is invariant in its tools, so a toolkit is taken by shape:
-// the tool names are widened, and the handler keeps its return contract.
+// the tool names are widened, and the handler keeps its return contract. Its
+// Effect and its result stream need no services: a call is dispatched with
+// none of the caller's, so a handler provides its own first.
 interface Handled {
   readonly tools: Record<string, Tool.Any>
   readonly handle: (
     name: never,
     params: never,
     toolCallId?: string
-  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown, unknown>, AiError.AiError, unknown>
+  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown>, AiError.AiError>
 }
 type Given = Handled | Effect.Effect<Handled, unknown, unknown>
 type KitOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? K : T
@@ -1509,6 +1511,8 @@ type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools
  * `Toolkit` with its handlers provided, `Experimental.McpClient.toolkit`,
  * `Experimental.Memory.tools`. Each call reaches the handler of the toolkit
  * that brought the tool. There is still no `Tools.all`: every set is named.
+ * A toolkit's handlers have their services provided already; the services
+ * the merge needs are those of the Effects that give the toolkits.
  *
  * Fails with `invalid_input` when two toolkits hold a tool of the same name.
  *
@@ -1526,7 +1530,8 @@ type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools
 export const merge = <const Toolkits extends ReadonlyArray<Given>>(
   ...toolkits: Toolkits
 ): Effect.Effect<
-  Toolkit.WithHandler<Joined<KitOf<Toolkits[number]>["tools"]> & Record<string, Tool.Any>>,
+  // Every part's handlers are provided, so the joined handler is too.
+  Toolkit.WithHandler<Joined<KitOf<Toolkits[number]>["tools"]> & Record<string, Tool.Any>> & Handled,
   ToolError | ErrorOf<Toolkits[number]>,
   NeedsOf<Toolkits[number]>
 > =>
