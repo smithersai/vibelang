@@ -1496,7 +1496,7 @@ interface Handled {
     name: never,
     params: never,
     toolCallId?: string
-  ) => Effect.Effect<Stream.Stream<unknown, unknown, unknown>, AiError.AiError, unknown>
+  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown, unknown>, AiError.AiError, unknown>
 }
 type Given = Handled | Effect.Effect<Handled, unknown, unknown>
 type KitOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? K : T
