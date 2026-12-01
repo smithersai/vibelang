@@ -22,7 +22,8 @@ export effect function bindings(flows: string[]) {
   return try sync(() => source("issues", flows.filter((flow) => flow.startsWith("issues/")).map((flow) => make({
     name: flow,
     handler: effect (request, call) => {
-      const bytes = try sync(() => new TextEncoder().encode(JSON.stringify(call.identity)))
+      // The identity's JSON text, written out: JSON.stringify lists TypeError, which a sync thunk may not call (VIP-4).
+      const bytes = try sync(() => new TextEncoder().encode(`["${call.identity.join('","')}"]`))
       const key = try digestHex(bytes)
       if (request.op === "fail") throw new IssueFailure({ reason: key })
       return `${flow.slice("issues/".length)}:${request.op}:${key}`
