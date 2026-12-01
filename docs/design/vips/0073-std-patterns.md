@@ -1,6 +1,6 @@
 # VIP-73: `Experimental.Patterns` and `PACKAGE.vibe`: the reference engine's patterns and build graph, written in VibeLang
 
-**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Patterns` (`PACKAGE.vibe` is a build-graph convention requiring no compiler changes). Checked 2026-11-30: every pattern has a behavior test; no `PACKAGE.vibe` build-graph support exists yet.
+**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Patterns` (`PACKAGE.vibe` is a build-graph convention requiring no compiler changes). Checked 2026-11-30: every pattern has a behavior test; no `PACKAGE.vibe` build-graph support exists yet. The [coverage table](reviews/2026-11-30-stdlib-coverage.md) maps each runtime export to its tests, as of 2026-11-30.
 
 ## Will's words
 
