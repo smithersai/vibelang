@@ -1,4 +1,11 @@
 // expect: EK7805
+// VIP-78 §4: a status is an integer in 100..599, and an error's is in 400..599.
+export schema error Nope { readonly why: string }
+
 export api BadStatusApi {
-  GET "/notes" as list -> string @ 999
+  GET "/a" as tooHigh -> string @ 999
+  GET "/b" as tooLow -> string @ 99
+  GET "/c" as fractional -> string @ 200.5
+  GET "/d" as errorSuccess -> string ! Nope @ 200
+  GET "/e" as errorHigh -> string ! Nope @ 404 | Nope @ 600
 }

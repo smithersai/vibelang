@@ -1,0 +1,3 @@
+// expect: EK1605
+// VIP-74: variants are separated by `;`, `,` or a line break.
+export schema data Shape { Empty Circle { readonly radius: number } }

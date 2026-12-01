@@ -1,0 +1,35 @@
+// expect-result: {"tags":["Circle","Empty","Rectangle"],"empty":"Empty","circle":2,"rectangle":[3,null],"separators":["A","B","C"],"rejected":true,"isAnyOf":true,"matched":"round","schemaNamedData":"ok","json":"{\"_tag\":\"Circle\",\"radius\":2}"}
+// VIP-74: `schema data` is the Schema.TaggedUnion that typescript/main.ts
+// writes by hand, with the same declarations. `schema data { … }` without a
+// name on the line still declares an ordinary schema named `data`.
+export schema data Shape {
+  Empty
+  Circle { readonly radius: number }
+  Rectangle { width: number; height?: number }
+}
+
+export schema data Separated { A; B, C }
+
+schema data { readonly label: string }
+
+export effect function main() {
+  const decode = Schema.decodeUnknownEffect(Shape)
+  const empty = try decode({ _tag: "Empty" })
+  const circle = try decode({ _tag: "Circle", radius: 2 })
+  const rectangle = try decode({ _tag: "Rectangle", width: 3 })
+  const rejected = decode({ _tag: "Triangle" }) catch () => "rejected"
+  const encoded = try Schema.encodeEffect(Shape)(circle)
+  const named = try Schema.decodeUnknownEffect(data)({ label: "ok" })
+  return {
+    tags: Object.keys(Shape.cases).sort(),
+    empty: empty._tag,
+    circle: Shape.guards.Circle(circle) ? circle.radius : -1,
+    rectangle: Shape.guards.Rectangle(rectangle) ? [rectangle.width, rectangle.height ?? null] : [],
+    separators: Object.keys(Separated.cases).sort(),
+    rejected: rejected === "rejected",
+    isAnyOf: Shape.isAnyOf(["Circle", "Empty"])(circle),
+    matched: Shape.match(circle, { Empty: () => "none", Circle: () => "round", Rectangle: () => "box" }),
+    schemaNamedData: named.label,
+    json: try Effect.try(() => JSON.stringify(encoded)) catch () => "",
+  }
+}
