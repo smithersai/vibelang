@@ -519,7 +519,11 @@ export interface RecordOptions<E, R> {
  * its own and a rename, under a lock every recorder in the process shares for
  * that path: a crash leaves the old recording or the new one, and two
  * recorders on one file keep both their calls. A call whose write failed is
- * never written later. The live layer is built at
+ * never written later. The lock is a file beside the fixture
+ * (`<path>.lock`), made with a hard link, so the file system must support
+ * `link` and `realPath`. A recorder waiting for it can be interrupted, and
+ * fails after 30 seconds under one unchanged holder, naming the lock and the
+ * holder's process ID. The live layer is built at
  * the first miss, so a complete recording runs without a key; a live layer
  * that fails to build is a defect. The path is resolved as Effect's
  * `FileSystem` resolves it, from the working directory.

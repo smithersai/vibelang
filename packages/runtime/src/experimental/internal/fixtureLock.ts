@@ -10,11 +10,18 @@
 // a token of its own, and is made whole by linking a finished file into
 // place, which fails when the lock exists. A lock is never broken for its
 // age, only when its holder's process has exited, so a holder that stalls
-// keeps it. Breaking a dead holder's lock is itself exclusive: the breaker
+// keeps it. A lock under this process's own ID is a live one: another thread
+// of the process (a worker has the same ID and its own globals) may hold it.
+// Breaking a dead holder's lock is itself exclusive: the breaker
 // first creates `<file>.lock.<token>.break` for the dead token, then rereads
 // the lock and removes it only if it still names that token. A lock path the
 // recorder did not write (a directory, a file of another format) is reported
 // and left as it is. Nothing here removes anything recursively.
+//
+// A waiter can be interrupted, and gives up after `waitMillis` under one
+// unchanged holder: a lock left by a killed recorder whose process ID now
+// belongs to a live process is reported, with the holder named, not waited
+// for forever.
 //
 // The lock is per host: a process ID means nothing on another machine, so
 // recorders on two hosts sharing one directory are not serialized.
@@ -25,8 +32,9 @@ import type { PlatformError } from "effect/PlatformError"
 import * as Semaphore from "effect/Semaphore"
 
 const retryMillis = 5
+const defaultWaitMillis = 30_000
 
-/** A lock path the recorder cannot use: it did not write it, or its breaker died while breaking it. */
+/** A lock path the recorder cannot use: it did not write it, its breaker died while breaking it, or its holder kept it too long. */
 export class FixtureLockError extends Data.TaggedError("FixtureLockError")<{
   readonly path: string
   readonly message: string
@@ -42,6 +50,8 @@ interface Host {
   readonly pid: number | undefined
   readonly alive: (pid: number) => boolean
   readonly windows: boolean
+  /** How long to wait under one unchanged holder before giving up. Thirty seconds when absent. */
+  readonly waitMillis?: number
 }
 
 type Kill = (pid: number, signal: 0) => void
@@ -66,15 +76,14 @@ const alive = (pid: number): boolean => {
 const defaultHost: Host = { pid: nodeProcess?.pid, alive, windows: nodeProcess?.platform === "win32" }
 
 // Shared through the global object, so two copies of this module in one
-// process (a bundle and its source) agree on which locks this process holds.
+// thread (a bundle and its source) serialize on one semaphore per path.
 // Made at the first lock, so importing the runtime changes no global.
 interface Shared {
   readonly semaphores: Map<string, Semaphore.Semaphore>
-  readonly held: Set<string>
 }
 const sharedKey = Symbol.for("vibelang/Test/fixtureLock")
 const shared = (): Shared =>
-  ((globalThis as { [key: symbol]: unknown })[sharedKey] ??= { semaphores: new Map(), held: new Set() }) as Shared
+  ((globalThis as { [key: symbol]: unknown })[sharedKey] ??= { semaphores: new Map() }) as Shared
 
 const semaphore = (path: string): Semaphore.Semaphore => {
   const { semaphores } = shared()
@@ -86,8 +95,14 @@ const semaphore = (path: string): Semaphore.Semaphore => {
   return lock
 }
 
-// Waits on the host's timer, not Effect's clock, so a test clock never stalls a recorder.
-const pause = Effect.promise(() => new Promise<void>((resolve) => setTimeout(resolve, retryMillis)))
+// Waits on the host's timer, not Effect's clock, so a test clock never
+// stalls a recorder. Interrupted, it clears its timer.
+const pause = Effect.callback<void>((resume) => {
+  const timer = setTimeout(() => resume(Effect.void), retryMillis)
+  return Effect.sync(() => clearTimeout(timer))
+})
+
+type Restore = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
 
 /** `path`'s directory and file name, split at the platform's separators. */
 export const splitPath = (path: string, windows: boolean): { readonly directory: string; readonly name: string } => {
@@ -165,13 +180,20 @@ const foreign = (path: string) =>
     message: `${path} is not a lock this recorder wrote; it was left as it is. Remove it if no recorder is running.`
   })
 
-// A holder this process does not hold, under this process's ID, is left by
-// an earlier process that had the same ID or by a fiber that never released.
-const holderAlive = (host: Host, holder: Holder): boolean =>
-  holder.pid === host.pid ? shared().held.has(holder.token) : host.alive(holder.pid)
+// A holder under this process's own ID is alive: this thread or another of
+// the process holds it, or a process that had the ID before left it, which
+// nothing here can tell apart. The wait for it is bounded instead.
+const holderAlive = (host: Host, holder: Holder): boolean => holder.pid === host.pid || host.alive(holder.pid)
+
+const stuck = (lock: string, holder: Holder, waited: number) =>
+  new FixtureLockError({
+    path: lock,
+    message: `${lock} has been held by process ${holder.pid} for over ${waited} ms. ` +
+      `If no recorder is running, a killed one left it: remove ${lock}.`
+  })
 
 // Breaks `dead`'s lock at `lock` if no other breaker has started to.
-const breakLock = (fs: FileSystem.FileSystem, host: Host, lock: string, dead: Holder, me: Holder) =>
+const breakLock = (fs: FileSystem.FileSystem, host: Host, lock: string, dead: Holder, me: Holder, restore: Restore) =>
   Effect.gen(function*() {
     const marker = `${lock}.${dead.token}.break`
     if (yield* create(fs, marker, me)) {
@@ -190,18 +212,34 @@ const breakLock = (fs: FileSystem.FileSystem, host: Host, lock: string, dead: Ho
         })
       )
     }
-    yield* pause
+    yield* restore(pause)
   })
 
-const acquire = (fs: FileSystem.FileSystem, host: Host, lock: string, me: Holder) =>
+// Runs uninterruptibly but for its pauses, wrapped in `restore`: a waiter
+// can be interrupted between attempts, never between making the lock and
+// returning with it.
+const acquire = (fs: FileSystem.FileSystem, host: Host, lock: string, me: Holder, restore: Restore) =>
   Effect.gen(function*() {
+    const limit = host.waitMillis ?? defaultWaitMillis
+    let seen: string | undefined
+    let since = 0
     while (true) {
       if (yield* create(fs, lock, me)) return
       const current = yield* readHolder(fs, lock)
       if (current._tag === "Missing") continue
       if (current._tag === "Foreign") return yield* Effect.fail(foreign(lock))
-      if (holderAlive(host, current.holder)) yield* pause
-      else yield* breakLock(fs, host, lock, current.holder, me)
+      if (!holderAlive(host, current.holder)) {
+        yield* breakLock(fs, host, lock, current.holder, me, restore)
+        continue
+      }
+      // The wait is counted under one holder: a line of recorders taking turns is progress.
+      if (current.holder.token !== seen) {
+        seen = current.holder.token
+        since = Date.now()
+      } else if (Date.now() - since >= limit) {
+        return yield* Effect.fail(stuck(lock, current.holder, limit))
+      }
+      yield* restore(pause)
     }
   })
 
@@ -225,12 +263,12 @@ export const withFixtureLock = <A, E, R>(
   Effect.flatMap(canonicalPath(fs, path, host.windows), (canonical) => {
     const lock = `${canonical}.lock`
     const me: Holder = { vibelangFixtureLock: 1, pid: host.pid ?? 0, token: globalThis.crypto.randomUUID() }
-    // The token counts as held from before the lock exists until after it
-    // is gone, so this process never takes its own lock for a dead one.
     return semaphore(canonical).withPermits(1)(
-      Effect.suspend(() => {
-        shared().held.add(me.token)
-        return Effect.acquireUseRelease(acquire(fs, host, lock, me), () => effect(canonical), () => release(fs, lock, me))
-      }).pipe(Effect.ensuring(Effect.sync(() => shared().held.delete(me.token))))
+      Effect.uninterruptibleMask((restore) =>
+        Effect.andThen(
+          acquire(fs, host, lock, me, restore),
+          Effect.ensuring(restore(effect(canonical)), release(fs, lock, me))
+        )
+      )
     )
   })
