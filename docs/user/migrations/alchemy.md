@@ -18,3 +18,11 @@ at `215a4569`; test results follow once the toolchain built from this repository
 Its own suite (`cd packages/alchemy && bun alchemy-test`): 2,019 passed, 20 failed, 12 skipped
 in 108 files. All 20 failures are environmental: 14 need `docker buildx`, 5 need `lsof`, and one
 expects `chmod 000` to deny reads, which root ignores (it passes as an unprivileged user).
+
+## On VibeLang 0.0.15 built from this repository (in progress)
+
+The fork moved to tarballs built here (`make-packages.mjs --rehearsal`). 0.0.15 enforces the pinned
+built-in throws tables (#430, #433) and rejects the empty requirement slot `A!E!` (TS17019), so
+about 2,000 call sites across the workspace changed; each change is listed by package in the fork's
+`vibe-alpha` commits. Every workspace package project type-checks with `vibelang -p <package>`
+(exit 0), as do 155 of the 157 other projects; `website` needs generated inputs (`docs:gen`).
