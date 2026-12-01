@@ -59,12 +59,22 @@ func inlineCallbackLiterals(node *ast.Node) []*ast.Node {
 	return nil
 }
 
-// isIntrinsicPromiseTry recognizes the native Promise.try signature, whose
+// isIntrinsicPromiseTry recognizes a signature of the native Promise.try: a
+// try method of the global PromiseConstructor, which the standard library
+// declares and a declaration file such as bun-types may merge into. Its
 // callback, like the executor, runs at once and rejects the Promise with what
 // it throws (ECMA-262 Promise.try). A user method named try gets nothing.
 func isIntrinsicPromiseTry(c *checker.Checker, decl *ast.Node) bool {
-	return decl != nil && decl.Kind == ast.KindMethodSignature && declarationName(decl) == "try" &&
-		decl.Parent != nil && decl.Parent.Kind == ast.KindInterfaceDeclaration &&
-		declarationName(decl.Parent) == "PromiseConstructor" &&
-		isLibFile(c, ast.GetSourceFileOfNode(decl))
+	if decl == nil || decl.Kind != ast.KindMethodSignature || declarationName(decl) != "try" {
+		return false
+	}
+	owner := decl.Parent
+	if owner == nil || owner.Kind != ast.KindInterfaceDeclaration || declarationName(owner) != "PromiseConstructor" {
+		return false
+	}
+	file := ast.GetSourceFileOfNode(owner)
+	if file == nil || !file.IsDeclarationFile || ast.IsExternalModule(file) && !isGlobalAugmentation(owner) {
+		return false
+	}
+	return isGlobal(c, c.GetSymbolAtLocation(owner.Name()))
 }
