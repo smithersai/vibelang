@@ -15,19 +15,23 @@
 // Names select examples or the starters (starter-app, starter-ui). The binary
 // defaults to packages/compiler/native/vibelang, then typescript/built/local/tsc;
 // build packages/runtime/dist first. Each project gets one table row: install,
-// build, test count and result, run result. Logs stay in .cache/check-examples-packed/.
-// The exit status is 1 when any row fails.
-import { spawn, spawnSync } from "node:child_process"
+// build, test count and result, run result. Each run writes its logs and
+// report.md to its own directory under .cache/check-examples-packed/, printed
+// at the start. A row fails when a project has no test that passes, when its
+// declared start command fails, or when a starter pins a version the release
+// does not ship. The exit status is 1 when any row fails.
+import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { createStarter, pinErrors, probeHttp, runKind, strip, testCell, viteBuilt } from "./check-examples-packed-lib.mjs"
 import { prepareExample } from "./prepare-examples.mjs"
 import { templateFilter } from "./template-files.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
-const logs = join(root, ".cache/check-examples-packed")
+const logRoot = join(root, ".cache/check-examples-packed")
 const args = process.argv.slice(2)
 const option = (name) => {
   const index = args.indexOf(name)
@@ -53,13 +57,13 @@ const runtimeManifest = readJson(join(root, "packages/runtime/package.json"))
 const effect = runtimeManifest.devDependencies?.effect ?? runtimeManifest.peerDependencies?.effect
 const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex")
 const hashBytes = (bytes) => createHash("sha256").update(bytes).digest("hex")
-const strip = (text) => text.replace(/\x1b\[[0-9;]*m/g, "")
 
 // A clean environment: projects must use the compiler and runtime they install.
 const env = { ...process.env, VIBELANG_DISABLE_CACHE: "1", npm_config_audit: "false", npm_config_fund: "false" }
 for (const name of ["VIBELANG", "VIBELANG_BINARY", "VIBELANG_RUNTIME", "VIBELANG_RUNTIME_DIR", "EFFECT_NODE_MODULES"]) delete env[name]
 
-mkdirSync(logs, { recursive: true })
+mkdirSync(logRoot, { recursive: true })
+const logs = mkdtempSync(join(logRoot, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}-`))
 const scratch = mkdtempSync(join(tmpdir(), "vibelang-packed-"))
 process.on("exit", () => { if (!process.env.KEEP) rmSync(scratch, { recursive: true, force: true }) })
 
@@ -130,95 +134,90 @@ function packAll() {
   }
 }
 
-// vitestCount sums the "Tests  N passed" lines of every Vitest run in the output.
-function vitestCount(output) {
-  let passed = 0, failed = 0, seen = false
-  for (const line of strip(output).split("\n")) {
-    const match = /^\s*Tests\s+(.*)$/.exec(line)
-    if (!match) continue
-    seen = true
-    passed += Number(/(\d+) passed/.exec(match[1])?.[1] ?? 0)
-    failed += Number(/(\d+) failed/.exec(match[1])?.[1] ?? 0)
+// project runs commands in one directory, appends them to its own log and
+// keeps every output in memory, so no verdict reads a file another run shares.
+function project(name, dir) {
+  const log = join(logs, `${name}.log`)
+  writeFileSync(log, "")
+  const outputs = []
+  const run = (command, argv, timeout) => {
+    const result = sh(command, argv, dir, log, timeout)
+    outputs.push(result.output)
+    return result
   }
-  return seen ? `${passed} passed${failed ? `, ${failed} failed` : ""}` : "(test script, no Vitest summary)"
+  const note = (text) => { outputs.push(text); writeFileSync(log, text, { flag: "a" }) }
+  const warned = () => /warning EK\d+/.test(outputs.join("\n"))
+  return { log, run, note, warned, step: (script, timeout) => run("bun", ["run", script], timeout) }
 }
 
-// runHttpApi starts the persistent server and posts one valid and one taken user.
-async function runHttpApi(dir, log) {
-  const child = spawn(process.execPath, ["dist/entry.js"], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] })
-  let output = ""
-  child.stdout.on("data", (chunk) => { output += chunk })
-  child.stderr.on("data", (chunk) => { output += chunk })
-  const post = (name) => fetch("http://127.0.0.1:3000/users", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name })
-  }).then((response) => response.status)
-  try {
-    for (let attempt = 0; attempt < 50; attempt++) {
-      const status = await post("Packed").catch(() => undefined)
-      if (status !== undefined) {
-        const invalid = await fetch("http://127.0.0.1:3000/users", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).then((r) => r.status)
-        writeFileSync(log, `POST /users -> ${status}; invalid body -> ${invalid}\n`, { flag: "a" })
-        return status === 201 && invalid === 400 ? "OK (201, 400)" : `FAIL (${status}, ${invalid})`
-      }
-      await new Promise((done) => setTimeout(done, 200))
-    }
-    return "FAIL (no server)"
-  } finally {
-    child.kill("SIGKILL")
-    writeFileSync(log, output, { flag: "a" })
+function installedCompilerOk(dir) {
+  const installed = join(dir, "node_modules", ...platformName.split("/"), "bin", exe)
+  return existsSync(installed) && sha256(installed) === expectedCompiler
+}
+
+async function runProject(name, dir, scripts, p, built) {
+  const kind = runKind({ name, scripts, expectedOutput: existsSync(join(dir, "expected-output.txt")) })
+  if (kind === "output") {
+    const started = p.run("bun", ["run", "--silent", "start"], 15_000)
+    const expected = readFileSync(join(dir, "expected-output.txt"), "utf8")
+    return started.ok && started.output === expected ? "OK (output matches)" : started.ok ? "FAIL (output differs)" : "FAIL (start)"
   }
+  if (kind === "http") {
+    const probed = await probeHttp(dir, env)
+    p.note(probed.output)
+    return probed.cell
+  }
+  if (kind === "vite") return viteBuilt(built) ? "OK (production build)" : "FAIL (no production build)"
+  if (kind === "start") {
+    const started = p.step("start", 30_000)
+    return started.ok ? "OK (start)" : "FAIL (start)"
+  }
+  return "n/a (no start script: tests only)"
 }
 
 async function checkExample(name, tarballs) {
   const dir = join(scratch, "examples", name)
-  const log = join(logs, `${name}.log`)
-  writeFileSync(log, "")
+  const p = project(name, dir)
   const { "create-vibelang": _, ...packages } = tarballs
   prepareExample(join(root, "examples", name), dir, packages, effect)
   const row = { name, install: "FAIL", build: "-", test: "-", run: "-" }
-  if (!sh("bun", ["install", "--no-cache"], dir, log).ok) return row
-  const installed = join(dir, "node_modules", ...platformName.split("/"), "bin", exe)
-  if (!existsSync(installed) || sha256(installed) !== expectedCompiler) { row.install = "FAIL (compiler bytes)"; return row }
+  if (!p.run("bun", ["install", "--no-cache"]).ok) return row
+  if (!installedCompilerOk(dir)) { row.install = "FAIL (compiler bytes)"; return row }
   row.install = "OK"
   const scripts = readJson(join(dir, "package.json")).scripts ?? {}
-  const step = (script) => sh("bun", ["run", script], dir, log)
+  let built = ""
   if (scripts.build) {
-    const built = step("build")
-    row.build = built.ok ? "OK" : "FAIL"
-    if (!built.ok) return row
+    const result = p.step("build")
+    built += result.output
+    row.build = result.ok ? "OK" : "FAIL"
+    if (!result.ok) return row
   } else {
-    const checked = step("typecheck")
+    const checked = p.step("typecheck")
     row.build = checked.ok ? "OK (typecheck)" : "FAIL (typecheck)"
     if (!checked.ok) return row
   }
-  if (scripts.test) {
-    const tested = step("test")
-    row.test = `${tested.ok ? "OK" : "FAIL"} ${vitestCount(tested.output)}`
-  } else row.test = "none"
-  if (existsSync(join(dir, "expected-output.txt"))) {
-    const started = sh("bun", ["run", "--silent", "start"], dir, log, 15_000)
-    const expected = readFileSync(join(dir, "expected-output.txt"), "utf8")
-    row.run = started.ok && started.output === expected ? "OK (output matches)" : started.ok ? "FAIL (output differs)" : "FAIL"
-  } else if (name === "http-api") {
-    row.run = await runHttpApi(dir, log)
-  } else if (scripts.test?.includes("vite build")) {
-    row.run = /✓ built in|built in \d/.test(strip(readFileSync(log, "utf8"))) ? "OK (production build)" : "FAIL (no production build)"
-  } else row.run = "n/a (library: tests only)"
-  if (/warning EK\d+/.test(readFileSync(log, "utf8"))) row.run += "; FAIL (compiler warning)"
+  const tested = scripts.test ? p.step("test") : { ok: false, output: "" }
+  if (scripts.test?.includes("vite build")) built += tested.output
+  row.test = testCell(scripts.test, tested.ok, tested.output)
+  row.run = await runProject(name, dir, scripts, p, built)
+  if (p.warned()) row.run += "; FAIL (compiler warning)"
   return row
 }
 
+// checkStarter creates a starter with the packed create-vibelang through npm,
+// checks that it pins the versions the release ships, and only then points
+// those pins at the local tarballs.
 function checkStarter(name, ui, tarballs) {
   const dir = join(scratch, name)
-  const log = join(logs, `${name}.log`)
-  writeFileSync(log, "")
+  const p = project(name, scratch)
   const row = { name, install: "FAIL", build: "-", test: "-", run: "-" }
-  const createDir = join(scratch, "create")
-  mkdirSync(createDir, { recursive: true })
-  if (!sh("tar", ["-xzf", tarballs["create-vibelang"], "-C", createDir], scratch, log).ok) return row
-  if (!sh(process.execPath, [join(createDir, "package/bin/create-vibelang.mjs"), dir, "--no-install", ...(ui ? ["--ui"] : [])], scratch, log).ok) return row
+  const created = createStarter(tarballs["create-vibelang"], dir, ui, scratch, env)
+  p.note(created.output)
+  if (!created.ok) { row.install = "FAIL (npm create)"; return row }
   const path = join(dir, "package.json")
   const manifest = readJson(path)
+  const wrong = pinErrors(manifest, versions)
+  if (wrong.length) { p.note(`pins the release does not ship: ${wrong.join(", ")}\n`); row.install = `FAIL (pins ${wrong.join(", ")})`; return row }
   const { "create-vibelang": _, ...packages } = tarballs
   const local = Object.fromEntries(Object.entries(packages).map(([key, file]) => [key, `file:${file}`]))
   for (const section of ["dependencies", "devDependencies"]) {
@@ -226,23 +225,22 @@ function checkStarter(name, ui, tarballs) {
   }
   manifest.overrides = { ...manifest.overrides, ...local }
   writeFileSync(path, JSON.stringify(manifest, null, 2) + "\n")
-  if (!sh("bun", ["install", "--no-cache"], dir, log).ok) return row
-  const installed = join(dir, "node_modules", ...platformName.split("/"), "bin", exe)
-  if (!existsSync(installed) || sha256(installed) !== expectedCompiler) { row.install = "FAIL (compiler bytes)"; return row }
+  const q = project(`${name}-project`, dir)
+  if (!q.run("bun", ["install", "--no-cache"]).ok) return row
+  if (!installedCompilerOk(dir)) { row.install = "FAIL (compiler bytes)"; return row }
   row.install = "OK"
-  const built = sh("bun", ["run", "build"], dir, log)
+  const built = q.step("build")
   row.build = built.ok ? "OK" : "FAIL"
   if (!built.ok) return row
-  const tested = sh("bun", ["run", "test"], dir, log)
-  row.test = `${tested.ok ? "OK" : "FAIL"} ${vitestCount(tested.output)}`
-  if (ui) row.run = /built in/.test(strip(built.output)) ? "OK (production build)" : "FAIL (no production build)"
+  const tested = q.step("test")
+  row.test = testCell("test", tested.ok, tested.output)
+  if (ui) row.run = viteBuilt(built.output) ? "OK (production build)" : "FAIL (no production build)"
   else {
-    const started = sh("bun", ["run", "start"], dir, log, 30_000)
+    const started = q.step("start", 30_000)
     row.run = started.ok && strip(started.output).trim() ? "OK (start)" : "FAIL (start)"
   }
-  const checked = sh("bun", ["run", "check"], dir, log)
-  if (!checked.ok) row.run += "; FAIL (format/lint check)"
-  if (/warning EK\d+/.test(readFileSync(log, "utf8"))) row.run += "; FAIL (compiler warning)"
+  if (!q.step("check").ok) row.run += "; FAIL (format/lint check)"
+  if (q.warned()) row.run += "; FAIL (compiler warning)"
   return row
 }
 
@@ -269,6 +267,14 @@ function releaseTarballs(dir) {
 const tarballs = tarballsArg ? releaseTarballs(resolve(tarballsArg)) : packAll()
 // The installed compiler must be byte-identical to the one packed.
 const expectedCompiler = hashBytes(spawnSync("tar", ["-xOzf", tarballs[platformName], `package/bin/${exe}`], { maxBuffer: 1 << 30 }).stdout)
+// The version each released package ships, read from its own tarball; a
+// starter must pin exactly these before its pins are pointed at the tarballs.
+const versions = Object.fromEntries(["vibelang", "vibelang-runtime", "vibelang-vite"].map((name) => {
+  const manifest = spawnSync("tar", ["-xOzf", tarballs[name], "package/package.json"], { encoding: "utf8" })
+  if (manifest.status !== 0) throw new Error(`${tarballs[name]} holds no package/package.json`)
+  return [name, JSON.parse(manifest.stdout).version]
+}))
+console.log(`check-examples-packed: logs and report in ${logs}`)
 console.log(`check-examples-packed: ${tarballsArg ? "using" : "packed"} ${Object.keys(tarballs).join(", ")} ${version}${tarballsArg ? ` from ${tarballsArg}` : ` with ${binary}`}`)
 const rows = []
 const record = (row) => {
