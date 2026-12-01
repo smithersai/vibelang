@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { orDie } from "effect/Effect";
 import { $catchExpression, $schemaErrorMatcher, TaggedError } from "vibelang-runtime/internal";
 import * as Effect_1 from "effect/Effect";
 import * as runtime from "vibelang-runtime/internal";
@@ -26,8 +28,8 @@ export function bindings(flows) {
             name: flow,
             handler: (request, call) => {
                 return Effect_1.gen(function* handler() {
-                    // The identity's JSON text, written out: JSON.stringify lists TypeError, which a sync thunk may not call (VIP-4).
-                    const bytes = yield* Effect_1.sync(() => new TextEncoder().encode(`["${call.identity.join('","')}"]`));
+                    // JSON.stringify lists TypeError, so it runs inside Effect.try (VIP-4); a throw stays a defect, as in a sync thunk.
+                    const bytes = yield* orDie(Effect.try(() => new TextEncoder().encode(JSON.stringify(call.identity))));
                     const key = yield* digestHex(bytes);
                     if (request.op === "fail")
                         return yield* Effect_1.fail(new IssueFailure({ reason: key }));
