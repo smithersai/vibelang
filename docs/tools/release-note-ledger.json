@@ -1,8 +1,8 @@
 {
   "areas": {
     "compiler": {
-      "digest": "ba112f4a78a1be28",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes."
+      "digest": "1159c4123d1d90a4",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest widened to every shipped compiler source (internal/tsoptions, the checker and the rest of the Go module)."
     },
     "package:create-vibelang": {
       "digest": "4ec59caa3bb44daa",

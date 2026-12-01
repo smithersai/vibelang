@@ -241,6 +241,50 @@ test("a second change to a feature the release notes already document fails unti
   assert.throws(() => acknowledge(clean, version, "nowhere", { exempt: "x" }), /unknown area/)
 })
 
+test("a behavior change anywhere in the shipped compiler sources needs a note, not only in internal/vibelang", () => {
+  const options = "typescript/tsc/internal/tsoptions/vibe.go"
+  assert.match(read(options), /case "proofDir":/)
+  const changed = { [options]: read(options).replace('case "proofDir":', 'case "proofDir", "plantedAlias":') }
+  assert.match(problems("landed-changes", changed).join("\n"), /^compiler changed since its last release note or exemption/m)
+  const checker = "typescript/tsc/internal/checker/checker.go"
+  assert.match(problems("landed-changes", { [checker]: read(checker) + "\n// planted\n" }).join("\n"), /^compiler changed/m)
+  // The fuzz oracle and the build file do not ship in the compiler.
+  const fuzz = "typescript/tsc/internal/vibelangfuzz/planted.go"
+  assert.deepEqual(problems("landed-changes", { [fuzz]: "package vibelangfuzz\n", "typescript/tsc/PACKAGE.ts": read("typescript/tsc/PACKAGE.ts") + "\n" }), [])
+})
+
+test("acknowledging a second change keeps the first change's pending note", () => {
+  const version = currentVersion(clean)
+  const source = "typescript/tsc/internal/vibelang/try.go"
+  const first = { [source]: read(source) + "\n// planted fix A\n", "docs/user/changes/planted-a.md": "Planted fix A that users can see.\n" }
+  const afterA = { ...first, [ledgerPath]: acknowledge(context(undefined, first), version, "compiler", { note: "planted-a.md" }) }
+  const second = { ...afterA, [source]: afterA[source] + "// planted fix B\n", "docs/user/changes/planted-b.md": "Planted fix B that users can see.\n" }
+  for (const how of [{ note: "planted-b.md" }, { exempt: "planted refactor B" }]) {
+    const afterB = { ...second, [ledgerPath]: acknowledge(context(undefined, second), version, "compiler", how) }
+    assert.deepEqual(problems("landed-changes", afterB), [])
+    const entry = JSON.parse(afterB[ledgerPath]).areas.compiler
+    assert.ok(entry.notes.some(note => note.file === "planted-a.md"), JSON.stringify(entry))
+    // Deleting A's note before a release publishes it fails.
+    assert.match(problems("landed-changes", { ...afterB, "docs/user/changes/planted-a.md": null }).join("\n"), /cites docs\/user\/changes\/planted-a\.md, which is neither pending nor in/)
+  }
+})
+
+test("only a nonempty pending note under docs/user/changes can acknowledge a change", () => {
+  const version = currentVersion(clean)
+  const source = "typescript/tsc/internal/vibelang/try.go"
+  const fixed = { [source]: read(source) + "\n// planted\n", "docs/user/changes/planted-empty.md": "  \n" }
+  const ctx = context(undefined, fixed)
+  for (const note of ["../src/setup/alpha.md", "README.md", "planted-empty.md", "missing-note.md", "sub/planted.md"]) {
+    assert.throws(() => acknowledge(ctx, version, "compiler", { note }), Error, note)
+  }
+  // A stored entry gets the same validation.
+  const ledger = JSON.parse(acknowledge(ctx, version, "compiler", { exempt: "planted" }))
+  for (const file of ["../src/setup/alpha.md", "README.md", "planted-empty.md"]) {
+    ledger.areas.compiler = { digest: ledger.areas.compiler.digest, notes: [{ file, quote: "" }] }
+    assert.match(problems("landed-changes", { ...fixed, [ledgerPath]: JSON.stringify(ledger) }).join("\n"), /is not a nonempty pending note|neither pending nor in/, file)
+  }
+})
+
 test("a new public package is a shipped area the ledger must acknowledge", () => {
   const planted = { "packages/planted/package.json": JSON.stringify({ name: "vibelang-planted", version: "0.0.0" }), "packages/planted/index.mjs": "export {}\n" }
   assert.match(problems("landed-changes", planted).join("\n"), /shipped area package:vibelang-planted has no entry/)
