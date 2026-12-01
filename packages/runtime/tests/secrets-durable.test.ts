@@ -38,7 +38,7 @@ interface Process {
   readonly charge: Effect.Effect<void>
 }
 
-const processLayer = (store: Durable.Store, process: Process) =>
+const processLayer = (store: Durable.Store, process: Process, key: string = KEY) =>
   Flow.toLayer(({ id }) => Effect.flatMap(Mint({ id }), (key) => Charge({ key }))).pipe(
     Layer.provide(Mint.toLayer(() => inEgress(Secrets.placeholder("STRIPE_KEY")))),
     Layer.provide(Charge.toLayer(({ key }) =>
@@ -51,7 +51,7 @@ const processLayer = (store: Durable.Store, process: Process) =>
     )),
     Layer.provide(Layer.mergeAll(upstream(process.seen), Secrets.fixtures({ STRIPE_KEY: VALUE }))),
     Layer.provideMerge(Durable.layerStore(store)),
-    Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ SECRETS_PLACEHOLDER_KEY: KEY }))),
+    Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ SECRETS_PLACEHOLDER_KEY: key }))),
     Layer.provide(Logger.layer([Logger.make((options) =>
       void process.logs.push(JSON.stringify([options.message, options.fiber.getRef(References.CurrentLogAnnotations)]))
     )]))
@@ -100,4 +100,22 @@ test("VIP-68 rule 8: two durable runs derive different placeholders for one name
   }
   expect(keys[0]).not.toBe(keys[1])
   expect(keys.every(Secrets.isPlaceholder)).toBe(true)
+})
+
+test("VIP-68 rule 8: a run resumed on a host with another placeholder key cannot use the recorded placeholder", async () => {
+  const store = Durable.makeMemoryStore()
+  const died = Deferred.makeUnsafe<void>()
+  const first: Process = { seen: [], logs: [], charge: Effect.andThen(Deferred.succeed(died, undefined), Effect.never) }
+  const fiber = Effect.runFork(Flow.execute({ id: "k1" }).pipe(Effect.provide(processLayer(store, first))))
+  await Effect.runPromise(Deferred.await(died))
+  await Effect.runPromise(Fiber.interrupt(fiber))
+  // The second host holds a key of its own, as a host without
+  // SECRETS_PLACEHOLDER_KEY does: it makes one for its process.
+  const second: Process = { seen: [], logs: [], charge: Effect.void }
+  const other = "another-placeholder-key-of-at-least-32-characters"
+  const exit = await Effect.runPromiseExit(Flow.execute({ id: "k1" }).pipe(Effect.provide(processLayer(store, second, other))))
+  expect(exit._tag).toBe("Failure")
+  expect(String(exit)).toContain("unknown_placeholder")
+  expect(second.seen).toEqual([])
+  expect(String(exit)).not.toContain(VALUE)
 })

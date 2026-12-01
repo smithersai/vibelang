@@ -38,7 +38,10 @@
  *    one made for the process), a scope and the name. A new scope gets new
  *    placeholders; the old ones are refused as `unknown_placeholder`.
  *    Inside a durable run the scope is the run, so a recorded step's
- *    placeholder still works when the run resumes.
+ *    placeholder still works when the run resumes, on this host or
+ *    another, provided every host that runs it holds the same
+ *    `SECRETS_PLACEHOLDER_KEY`. A host without it makes a key of its own,
+ *    and the run's recorded placeholders are `unknown_placeholder` there.
  * 9. **The vault is injected.** {@link Vault} reads `Config.Redacted(name)`
  *    unless a host provides another, such as {@link fixtures} in a test.
  *
