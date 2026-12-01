@@ -14,11 +14,5 @@
     "65": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced.",
     "68": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced."
   },
-  "knownDrift": [
-    {
-      "check": "versions",
-      "problem": "README.md: \"Vibe 0.0.14\" quotes 0.0.14, but this compiler is 0.0.15",
-      "owner": "README.md launch copy, which a separate alpha-release change rewrites"
-    }
-  ]
+  "knownDrift": []
 }
