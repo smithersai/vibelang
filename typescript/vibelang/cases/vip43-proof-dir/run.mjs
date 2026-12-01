@@ -3,7 +3,6 @@
 // path uses the declaring config's directory, a leading ${configDir} the
 // selected config's, and a wrong type or an empty string is EK3007, also in
 // an extended config.
-// rule-evidence: docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43 | `vibelang prove` proves their roots and runs the audit of [Steps](#steps), step 6.
 // rule-evidence: docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43 | It writes to the proof directory that `vibe.proofDir` names ([Configuration](#configuration)).
 import assert from "node:assert/strict"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"

@@ -1,5 +1,5 @@
 // rule-evidence: docs/design/src/900-appendices.md#source-locations | If line `L`, after indentation, starts with `requires`, `ensures`, `invariant`, `decreases` or `assert`, and the member has as many lines starting with that word as the lowering emitted lines of that kind for the declaration, the `n`-th such line maps to the source of the `n`-th emitted line: the conjunct, proof statement or assertion it came from.
-// rule-evidence: docs/design/src/900-appendices.md#source-locations | Otherwise the error maps to the declaration's name.
+// rule-evidence: docs/design/src/900-appendices.md#source-locations | Dafny reports a failed postcondition at the return path and names the `ensures` line this way.
 spec function sumTo(n: number): number {
   proof {
     assume(0 <= n)

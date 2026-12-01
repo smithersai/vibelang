@@ -1,0 +1,2 @@
+main.vibe(7,21): error EK4313
+main.vibe(9,7): error EK4313

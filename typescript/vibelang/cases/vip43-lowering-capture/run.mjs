@@ -23,6 +23,7 @@ try {
   assert.equal(lowering.includes("(limit === limit)"), false, "the parameter captured the constant")
   assert.equal(lowering.includes("//@ ensures (limit_m1 === limit)"), true)
   assert.equal(lowering.includes("//@ ensures (twice_m1(twice) === (twice + twice))"), true)
+  assert.equal(lowering.includes("//@ ensures forall(k1: nat, ((k1 < xs.length) ==> ((k1 + k0) >= 3)))"), true, "the quantifier index captured the constant k0")
 } finally {
   cleanup()
 }

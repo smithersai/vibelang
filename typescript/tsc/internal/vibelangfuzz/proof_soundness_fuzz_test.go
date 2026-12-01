@@ -26,7 +26,7 @@ import (
 // when the rule that closes it is removed.
 
 const (
-	proofNamesQuote    = "is renamed the same way when a parameter, a local or any other binding that is not a copied declaration spells its name"
+	proofNamesQuote    = "is renamed the same way when a parameter, a local or another binding that is not a copied declaration spells its name"
 	proofIndexQuote    = "that is the lowering-file name of no copied declaration"
 	proofCompareQuote  = "Verified code compares only primitive values (4312)."
 	proofNumberQuote   = "`/` appears only as the whole argument of `Math.floor`"

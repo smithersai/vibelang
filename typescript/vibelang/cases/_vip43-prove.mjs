@@ -12,7 +12,7 @@
 // proved.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -143,4 +143,31 @@ export function proveWorkspace(here) {
     return { status: r.status, text: (r.stdout + r.stderr).split(dir).join("<project>").split(work).join("<work>") }
   }
   return { project, prove, cleanup: () => rmSync(work, { recursive: true, force: true }) }
+}
+
+// The cases of rules 4312 and 4313. Step 1 of vibelang prove reports those
+// two rules and the ordinary compile does not, so the harness first compiles
+// the case's sources without an error, and this then prints each error that
+// vibelang prove reports for the same sources, as file(line,column): error
+// code. No toolchain is installed: the command must stop at step 1.
+export function proveStepOne(here) {
+  const { project, prove, cleanup } = proveWorkspace(here)
+  try {
+    const sources = {}
+    for (const file of readdirSync(here)) {
+      if (/\.(vibe|vibex|ts)$/.test(file) && !file.endsWith(".d.ts")) sources[file] = readFileSync(join(here, file), "utf8")
+    }
+    const r = prove(project("checked", sources, { lemmascript: false }))
+    assert.equal(r.status, 1, r.text)
+    assert.doesNotMatch(r.text, /EK4316/, "vibelang prove went past step 1:\n" + r.text)
+    const errors = []
+    for (const line of r.text.split("\n")) {
+      const found = /^(?:.*<project>\/)?([^\s(]+)\((\d+),(\d+)\): error ([A-Z]+\d+):/.exec(line)
+      if (found) errors.push(found[1] + "(" + found[2] + "," + found[3] + "): error " + found[4])
+    }
+    assert.notEqual(errors.length, 0, r.text)
+    console.log(errors.join("\n"))
+  } finally {
+    cleanup()
+  }
 }
