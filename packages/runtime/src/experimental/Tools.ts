@@ -1487,9 +1487,13 @@ export const readOnly = kit(
   "symbols"
 )
 
-type Handled = Toolkit.WithHandler<Record<string, Tool.Any>>
+// `WithHandler` is invariant in its tools, so a toolkit is taken by shape.
+interface Handled {
+  readonly tools: Record<string, Tool.Any>
+  readonly handle: (name: never, params: never, toolCallId?: string) => unknown
+}
 type Given = Handled | Effect.Effect<Handled, unknown, unknown>
-type ToolsOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? Toolkit.WithHandlerTools<K> : Toolkit.WithHandlerTools<T>
+type KitOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? K : T
 type ErrorOf<T> = T extends Effect.Effect<infer _K, infer E, infer _R> ? E : never
 type NeedsOf<T> = T extends Effect.Effect<infer _K, infer _E, infer R> ? R : never
 type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools: infer I) => void ? I : never
@@ -1516,11 +1520,11 @@ type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools
 export const merge = <const Toolkits extends ReadonlyArray<Given>>(
   ...toolkits: Toolkits
 ): Effect.Effect<
-  Toolkit.WithHandler<Joined<ToolsOf<Toolkits[number]>> & Record<string, Tool.Any>>,
+  Toolkit.WithHandler<Joined<KitOf<Toolkits[number]>["tools"]> & Record<string, Tool.Any>>,
   ToolError | ErrorOf<Toolkits[number]>,
   NeedsOf<Toolkits[number]>
 > =>
-  merging.merge(toolkits, (name) =>
+  merging.merge(toolkits as never, (name) =>
     new ToolError({ code: "invalid_input", message: `Two toolkits both hold a tool named ${JSON.stringify(name)}.` })) as never
 
 /**
