@@ -1,10 +1,26 @@
-// expect: EK0401 EK0401
-// Chapter 003, plain code never throws: only a call on the global Promise
-// value whose try signature returns a Promise admits throws in its callback.
-// fake has the native signature (hostile.d.ts) but not the native value, and
-// the hostile try merged into PromiseConstructor returns void.
+// expect: EK0401 EK0401 EK0401 EK0401 EK0401 EK0401
+// Chapter 003, plain code never throws: only a call written as Promise.try or
+// globalThis.Promise.try on the global values, whose try signature returns a
+// Promise, admits throws in its callback. fake has the native signature
+// (hostile.d.ts) but not the native value; host and a parameter typed as the
+// global object may carry any Promise; a parameter named Promise and a const
+// alias are other values; the hostile try merged into PromiseConstructor
+// returns void.
 export function structural(value: object) {
   return fake.try(() => JSON.stringify(value))
+}
+export function hosted(value: object) {
+  return host.Promise.try(() => JSON.stringify(value))
+}
+export function passed(given: typeof globalThis, value: object) {
+  return given.Promise.try(() => JSON.stringify(value))
+}
+export function shadowed(Promise: PromiseConstructor, value: object) {
+  return Promise.try(() => JSON.stringify(value))
+}
+const P = Promise
+export function aliased(value: object) {
+  return P.try(() => JSON.stringify(value))
 }
 export function hostile(text: string) {
   Promise.try(() => { JSON.parse(text) }, () => {}, "hostile")

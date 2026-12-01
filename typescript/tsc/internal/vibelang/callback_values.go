@@ -102,10 +102,19 @@ func promiseTryReceiver(call *ast.Node) *ast.Node {
 	return nil
 }
 
-// isGlobalPromiseValue reports whether receiver names the global Promise
-// value, as Promise or globalThis.Promise, which the standard library declares.
+// isGlobalPromiseValue reports whether receiver is written as Promise or
+// globalThis.Promise and names the global Promise value the standard library
+// declares. A value only typed as the global object, such as a parameter of
+// type typeof globalThis, may carry any Promise, so host.Promise is not it.
 func isGlobalPromiseValue(c *checker.Checker, receiver *ast.Node) bool {
 	if receiver == nil {
+		return false
+	}
+	switch {
+	case ast.IsIdentifier(receiver):
+	case ast.IsPropertyAccessExpression(receiver) && ast.IsIdentifier(receiver.Name()) &&
+		hostGlobal(c, receiver.Expression()) == "globalThis":
+	default:
 		return false
 	}
 	symbol := c.GetSymbolAtLocation(receiver)
