@@ -1,6 +1,6 @@
 # VIP-72: `Experimental.Otlp`: logs, metrics and traces over OTLP, scrubbed and bounded
 
-**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implementation in progress (`Experimental.Otlp` and `Experimental.Logger`).
+**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Otlp` and `Experimental.Logger` (2026-11-30): `Otlp.layer`, `Otlp.relay`, `Otlp.dropped` and `Logger.journal`, tested against an in-process collector and a durable journal. Rule 7 is partial: each durable step is a span, through Effect's `Activity`; the run and step metrics of the reference engine's `RunMetrics` are not emitted yet.
 
 ## Will's words
 

@@ -1,6 +1,6 @@
 # VIP-71: `Experimental.Test`: doubles, assertions and conformance for agentic programs
 
-**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Test`.
+**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Test`. `Test.recordDecisions`, `Test.plan`, `Test.poisoned` and `Test.conformance.host()` landed 2026-11-30. `Test.poisoned` wraps an effect instead of being a layer, because an Effect layer can add services but cannot hide one.
 
 ## Will's words
 
