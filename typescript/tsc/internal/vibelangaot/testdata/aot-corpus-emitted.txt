@@ -303,6 +303,7 @@ mask-newline-restore
 mask-newline-uninterruptible
 match-and-binding-narrowing
 match-and-capture
+match-arm-missing-semicolon-emit
 match-combinator-fallback
 match-flow-refined-domain
 match-handler-destructure-quickfix
