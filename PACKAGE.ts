@@ -850,7 +850,7 @@ const targets = {
   }),
   "examples-packed": S.Shell.Test({
     summary: "Install, build, test and run every example and both create-vibelang starters from packed local tarballs.",
-    shell: "node scripts/check-examples-packed.mjs --binary $PWD/packages/compiler/native/vibelang",
+    shell: "node --test scripts/check-examples-packed.test.mjs && node scripts/check-examples-packed.mjs --binary $PWD/packages/compiler/native/vibelang",
     data: [tree, Packages["compiler-native"], Packages["runtime-dist"]],
     tools: [bun, node, S.Host.bin("npm"), S.Host.bin("tar")],
     exclusive: true, sandbox: "none", timeout: "30m"
