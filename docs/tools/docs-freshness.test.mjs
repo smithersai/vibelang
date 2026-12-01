@@ -1,0 +1,109 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, renderVipTable, runChecks, vipTablePath } from "./docs-freshness.mjs"
+
+const clean = context()
+const read = path => clean.read(path)
+const problems = (id, overlay) => runChecks(context(undefined, overlay), [id])[0].problems
+const plantedVip = "**Status:** accepted by Will, 2026-12-01.\n\nA planted proposal.\n"
+
+test("every check passes on the clean tree, and the generated VIP table is current", () => {
+  for (const { id, problems } of runChecks(clean)) assert.deepEqual(problems, [], id)
+  assert.equal(read(vipTablePath), renderVipTable(clean))
+})
+
+test("the source parsers still find what they check, so a refactor cannot empty a check", () => {
+  for (const command of ["--lsp", "lint", "prove", "run", "format"]) assert.ok(cliCommands(clean).includes(command), command)
+  for (const key of ["vibe", "vibelang", "diagnostics", "severities", "experimental"]) assert.ok(configKeys(clean).includes(key), key)
+  assert.ok(compilerCodes(clean).size > 200, "compiler diagnostic table")
+  assert.ok(compilerCodes(clean).has("EK0101"))
+})
+
+test("an accepted VIP with no user page fails, and so does a stale VIP table", () => {
+  const vip = { "docs/design/vips/0999-planted.md": "# VIP-999: planted\n\n" + plantedVip }
+  const found = problems("vip-pages", vip)
+  assert.ok(found.some(line => line.includes("VIP-999 is accepted but no page")), found.join("\n"))
+  assert.ok(found.some(line => line.includes(`${vipTablePath} is stale`)), found.join("\n"))
+  assert.ok(problems("vip-pages", { [vipTablePath]: read(vipTablePath).replace("| accepted |", "| denied |") }).length > 0)
+})
+
+test("the VIP index must list every VIP with the status its file records", () => {
+  const index = read("docs/design/vips/README.md")
+  const row = index.split("\n").find(line => line.startsWith("| [1]("))
+  assert.ok(row)
+  assert.match(problems("vip-index", { "docs/design/vips/README.md": index.replace(row + "\n", "") }).join("\n"), /no row for VIP-1\b/)
+  assert.match(problems("vip-index", { "docs/design/vips/README.md": index.replace(row, row.replace("accepted", "denied")) }).join("\n"), /VIP-1 is denied in the index/)
+})
+
+test("an accepted VIP the release notes never name fails, and a baseline entry that is no longer needed fails", () => {
+  assert.match(problems("release-notes", { "docs/design/vips/0999-planted.md": "# VIP-999: planted\n\n" + plantedVip }).join("\n"), /VIP-999 is accepted but/)
+  const notes = read("docs/user/src/setup/release-notes.md") + "\n- VIP-13 planted mention.\n"
+  assert.match(problems("release-notes", { "docs/user/src/setup/release-notes.md": notes }).join("\n"), /VIP-13 is now in the release notes/)
+})
+
+test("an EK code the compiler declares without a documented row fails", () => {
+  const planted = "package vibelang\n\nvar EK9999 = message(9999, errorCategory, \"planted\")\n"
+  assert.match(problems("diagnostic-codes", { "typescript/tsc/internal/vibelang/planted.go": planted }).join("\n"), /EK9999: the compiler declares it/)
+  // A test file may name any code.
+  assert.deepEqual(problems("diagnostic-codes", { "typescript/tsc/internal/vibelang/planted_test.go": planted }), [])
+})
+
+test("a page that prints a retired EK code fails", () => {
+  const page = "docs/user/src/setup/alpha.md"
+  assert.match(problems("retired-codes", { [page]: read(page) + "\nReported as `EK4618`.\n" }).join("\n"), /names retired diagnostic EK4618/)
+})
+
+test("a compiler command or configuration key no page shows fails", () => {
+  const main = read("typescript/tsc/cmd/tsc/main.go").replace('\t\tcase "--lsp":', '\t\tcase "--planted":\n\t\t\treturn 0\n\t\tcase "--lsp":')
+  assert.match(problems("cli-config", { "typescript/tsc/cmd/tsc/main.go": main }).join("\n"), /`vibelang --planted` is a command/)
+  const bin = read("packages/compiler/bin/vibelang").replace('process.argv[2] === "agents"', 'process.argv[2] === "planted") {} else if (process.argv[2] === "agents"')
+  assert.match(problems("cli-config", { "packages/compiler/bin/vibelang": bin }).join("\n"), /`vibelang planted` is a command/)
+  const vibe = read("typescript/tsc/internal/tsoptions/vibe.go").replace('\t\tcase "proofDir":', '\t\tcase "plantedKey":\n\t\tcase "proofDir":')
+  assert.match(problems("cli-config", { "typescript/tsc/internal/tsoptions/vibe.go": vibe }).join("\n"), /configuration key `plantedKey`/)
+})
+
+test("a README install command with a missing flag, script or published file fails", () => {
+  const readme = read("README.md")
+  const cases = [
+    [readme.replace("npm create vibelang@latest my-app -- --ui", "npm create vibelang@latest my-app -- --planted"), /passes --planted/],
+    [readme.replace("npm run test", "npm run planted"), /`npm run planted` runs a script/],
+    [readme.replace("node_modules/vibelang/editor/", "node_modules/vibelang/planted/"), /reads planted\/, which the vibelang package does not publish/],
+    [readme.replace(/You need Node [\d.]+/, "You need Node 20.0.0"), /Node versions it names do not match/]
+  ]
+  for (const [text, expected] of cases) assert.match(problems("readme-install", { "README.md": text }).join("\n"), expected)
+})
+
+test("a broken relative link fails", () => {
+  const page = "docs/user/src/setup/alpha.md"
+  assert.match(problems("relative-links", { [page]: read(page) + "\nSee [the missing page](missing-page.md).\n" }).join("\n"), /broken relative link missing-page\.md/)
+  // Links inside code are not links.
+  assert.deepEqual(problems("relative-links", { [page]: read(page) + "\n`[x](missing-page.md)`\n" }), [])
+})
+
+test("a vibelang.sh link to a missing page, or a skill path to a missing page, fails", () => {
+  const page = "docs/user/src/setup/alpha.md"
+  assert.match(problems("site-urls", { [page]: read(page) + "\nSee https://vibelang.sh/setup/planted-page.\n" }).join("\n"), /setup\/planted-page names no site page/)
+  const skill = "packages/compiler/skills/vibelang/SKILL.md"
+  const planted = read(skill).replace("`error-management/018-retrying`", "`error-management/018-planted`")
+  assert.notEqual(planted, read(skill))
+  assert.match(problems("skill-paths", { [skill]: planted }).join("\n"), /`error-management\/018-planted` names no page/)
+})
+
+test("a stale version or count quoted in prose fails", () => {
+  const page = "docs/user/src/setup/alpha.md"
+  const old = "0.0.1"
+  assert.notEqual(currentVersion(clean), old)
+  assert.match(problems("versions", { [page]: read(page) + `\nInstall vibelang@${old}.\n` }).join("\n"), /quotes 0\.0\.1,/)
+  assert.match(problems("counts", { [page]: read(page).replace("33 accepted VIPs numbered 1 to 41", "34 accepted VIPs numbered 1 to 41") }).join("\n"), /"34 accepted VIPs numbered 1 to 41" is stale; the source of truth says 33/)
+})
+
+test("known drift owned by another lane is reported apart, and fails once fixed so the list only shrinks", () => {
+  const baseline = JSON.parse(read("docs/tools/docs-freshness-baseline.json"))
+  for (const entry of baseline.knownDrift) {
+    assert.ok(checks.some(check => check.id === entry.check), entry.check)
+    assert.ok(entry.owner, "each known drift names the owner who fixes it")
+  }
+  const readme = read("README.md")
+  const fixed = readme.replace(/\bVibe 0\.0\.\d+/, "Vibe " + currentVersion(clean))
+  if (fixed !== readme) assert.match(problems("versions", { "README.md": fixed }).join("\n"), /knownDrift no longer occurs/)
+})

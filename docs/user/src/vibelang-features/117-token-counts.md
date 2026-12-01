@@ -65,8 +65,8 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 | --- | ---: |
 | The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,713 |
 | The skill and the [cheat sheet](115-cheat-sheet.md) | 17,078 |
-| The skill and the user guide (150 pages) | 540,000 |
-| The user guide alone | 540,000 |
+| The skill and the user guide (162 pages) | 590,000 |
+| The user guide alone | 590,000 |
 | The specification (11 chapters) | 290,000 |
 | The decision log, `docs/design/history/DECISIONS.md` | 140,000 |
 
@@ -158,12 +158,13 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Set up VibeLang](../setup.md) | 1,800 |
 | [What is in the alpha](../setup/alpha.md) | 3,200 |
 | [Source maps](../setup/source-maps.md) | 920 |
+| [Docs freshness](../setup/docs-freshness.md) | 1,100 |
 | **Start a project** | **5,500** |
 | [New project](../setup/new-project.md) | 620 |
 | [Existing project](../setup/existing-project.md) | 2,000 |
 | [Migrating retired forms](../setup/migrating-retired-forms.md) | 2,900 |
-| **Build and test** | **8,700** |
-| [vibelang CLI](../setup/vibelang-cli.md) | 6,300 |
+| **Build and test** | **8,800** |
+| [vibelang CLI](../setup/vibelang-cli.md) | 6,400 |
 | [Vite and Vitest](../setup/vite.md) | 2,400 |
 | **Format and lint** | **11,000** |
 | [Format with dprint](../setup/formatting.md) | 1,900 |
@@ -185,7 +186,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [VibeLang in .ts files](../setup/typescript-shim.md) | 1,700 |
 | **Upgrade** | **210,000** |
 | [Release notes](../setup/release-notes.md) | 210,000 |
-| **All 23 pages** | **260,000** |
+| **All 24 pages** | **260,000** |
 
 ### Guides
 
@@ -324,23 +325,34 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Diagnostic code map](diagnostic-code-map.md) | 6,200 |
 | [Imported lint diagnostics](imported-lint-diagnostics.md) | 13,000 |
 | [Experimental platform APIs](118-experimental-platform-apis.md) | 36,000 |
-| **All 9 pages** | **80,000** |
+| [Serializable tagged unions with schema data](124-schema-data.md) | 2,300 |
+| [Handle errors by tag with catch](125-tagged-catch.md) | 2,100 |
+| [Vibe in .ts files with // @vibe](127-vibe-in-ts-files.md) | 1,900 |
+| **All 12 pages** | **86,000** |
 
 ### Experimental
 
 | Page | Tokens |
 | --- | ---: |
-| [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,400 |
-| [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 2,300 |
-| [Spec functions and proofs](121-proofs.md) | 2,600 |
-| **All 3 pages** | **6,300** |
+| [Durable workflows](122-durable-workflows.md) | 7,100 |
+| [Build agents](123-building-agents.md) | 7,900 |
+| [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,900 |
+| [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 3,400 |
+| [Spec functions and proofs](121-proofs.md) | 3,400 |
+| [Observability with Experimental.Otlp](128-observability.md) | 3,200 |
+| [Sandboxes with Experimental.Sandbox](129-sandboxes.md) | 3,000 |
+| [Test agentic programs with Experimental.Test](130-testing-agentic-programs.md) | 3,800 |
+| [Schema services and worker imports](126-schema-services-and-workers.md) | 2,800 |
+| [Orchestration patterns and PACKAGE.vibe](131-patterns-and-package-vibe.md) | 3,200 |
+| **All 10 pages** | **40,000** |
 
 ### For teams
 
 | Page | Tokens |
 | --- | ---: |
 | [VibeLang for your team](../business.md) | 300 |
-| **All 1 pages** | **300** |
+| [Why we trust VibeLang works](../trust.md) | 7,400 |
+| **All 2 pages** | **7,700** |
 
 ### Specification
 

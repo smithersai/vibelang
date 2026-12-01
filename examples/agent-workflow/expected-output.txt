@@ -1,0 +1,9 @@
+  outline: ship the alpha
+  research: rate limited: ship the alpha
+  research: ship the alpha: context, risks, next steps
+waiting: timer
+  draft: ship the alpha: context, risks, next steps
+waiting: event reviewed
+review: ada approved
+  publish: approved by ada
+result: published "Report on ship the alpha: context, risks, next steps" (approved by ada)
