@@ -65,7 +65,7 @@ try {
   check("answering a release that was never parked is refused and stores nothing", () => {
     assert.notEqual(unknown.code, 0)
     assert.equal(unknown.output, "")
-    assert.match(unknown.errors, /no release v3; park it first/)
+    assert.match(unknown.errors, /no release v3 is waiting: start it with park v3/)
     assert.deepEqual(storedRuns(), [])
   })
 
