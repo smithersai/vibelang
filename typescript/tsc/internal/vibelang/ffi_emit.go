@@ -49,6 +49,15 @@ var (
 
 func init() {
 	compiler.RegisterScriptEmitDiagnosticsHook(ffiEmitDiagnostics)
+	compiler.RegisterScriptEmitInputsHook(hasFfiImport)
+}
+
+// hasFfiImport reports whether file imports a native source. Its JavaScript
+// names the library built from that source, the headers it includes and the
+// toolchain, none of which an incremental program watches, so every emit
+// writes it again.
+func hasFfiImport(file *ast.SourceFile) bool {
+	return isVibeLangFile(file) && slices.ContainsFunc(file.Statements.Nodes, isFfiImport)
 }
 
 // ffiCacheDir is `.vibe/ffi-cache` in the project's directory, or beside
@@ -74,7 +83,7 @@ func ffiImportSource(file *ast.SourceFile, stmt *ast.Node) (string, bool) {
 // once per source, and reports the ones that do not build and the imported
 // names the built library does not export.
 func ffiEmitDiagnostics(options *core.CompilerOptions, file *ast.SourceFile, jsFilePath string) (any, []*ast.Diagnostic) {
-	if !isVibeLangFile(file) || !slices.ContainsFunc(file.Statements.Nodes, isFfiImport) {
+	if !hasFfiImport(file) {
 		return nil, nil
 	}
 	emit := &ffiEmit{jsFilePath: jsFilePath, libraries: map[string]string{}}
