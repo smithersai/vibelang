@@ -63,3 +63,43 @@ test("VIP-71: recorded and replayed decisions are unanswered for the live provid
   expect(await decided(Test.recordDecisions(path, { live: provider }).pipe(Layer.provide(NodeFileSystem.layer)))).toBe(failure)
   expect(await decided(Test.decisions(fixture))).toBe(failure)
 })
+
+// Decisions named after `Object.prototype`'s own properties are ordinary names.
+const Prototype = Decision.make({
+  input: Schema.Struct({ title: Schema.String }),
+  decisions: {
+    constructor: Decision.classify({ instructions: "Constructor?", criteria: { yes: null, no: null } }),
+    ["__proto__"]: Decision.classify({ instructions: "Proto?", criteria: { yes: null, no: null } }),
+    toString: Decision.classify({ instructions: "Invalid sibling", criteria: { yes: null, no: null } })
+  } as never
+})
+const prototypeProvider = (protoValid: boolean) => Layer.effect(DecisionModel.DecisionModel, DecisionModel.make({
+  decide: () =>
+    Effect.succeed({
+      answers: JSON.parse(JSON.stringify({ constructor: { _tag: "Classify", label: "yes", probabilities: { yes: 1, no: 0 } } }).replace(
+        "}}}",
+        `}}, "__proto__": ${JSON.stringify(protoValid ? { _tag: "Classify", label: "no", probabilities: { yes: 0, no: 1 } } : { _tag: "Classify", label: "maybe", probabilities: { yes: 0.5, no: 0.5 } })}, "toString": {"_tag": "Classify", "label": "nope", "probabilities": {"yes": 0.5, "no": 0.5}}}`
+      )),
+      usage: { inputTokens: 1, outputTokens: 1 }
+    })
+}))
+const prototypeOutcomes = (layer: Layer.Layer<DecisionModel.DecisionModel, unknown>) =>
+  Effect.runPromise(Effect.provide(DecisionModel.decideSettled(Prototype, input), layer)).then((response) =>
+    Object.fromEntries(Object.keys(response.outcomes).sort().map((name) => {
+      const outcome = Object.getOwnPropertyDescriptor(response.outcomes, name)!.value as Result.Result<unknown, Decision.Unanswered>
+      return [name === "__proto__" ? "proto" : name, Result.isSuccess(outcome) ? "answered" : outcome.failure.reason]
+    }))
+  )
+
+for (const protoValid of [true, false]) {
+  test(`VIP-71: decisions named constructor and __proto__ replay as the live provider settled them (__proto__ ${protoValid ? "answered" : "invalid"})`, async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "vibelang-record-prototype-")), "names.json")
+    const provider = prototypeProvider(protoValid)
+    const direct = await prototypeOutcomes(provider)
+    expect(direct).toEqual({ constructor: "answered", proto: protoValid ? "answered" : "Invalid", toString: "Invalid" })
+    const recorder = Test.recordDecisions(path, { live: provider }).pipe(Layer.provide(NodeFileSystem.layer))
+    expect(await prototypeOutcomes(recorder)).toEqual(direct)
+    const fixture = JSON.parse(readFileSync(path, "utf8")) as Test.DecisionFixture
+    expect(await prototypeOutcomes(Test.decisions(fixture))).toEqual(direct)
+  })
+}

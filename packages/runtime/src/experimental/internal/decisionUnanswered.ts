@@ -24,7 +24,8 @@ const key: unique symbol = Symbol.for("vibelang/Test/unanswered")
 export const ofOutcomes = (
   outcomes: { readonly [name: string]: Result.Result<unknown, Decision.Unanswered> }
 ): { readonly [name: string]: Stored } | undefined => {
-  const out: { [name: string]: Stored } = {}
+  // Null-prototype, so a decision named `__proto__` is kept as a key.
+  const out: { [name: string]: Stored } = Object.create(null)
   for (const [name, outcome] of Object.entries(outcomes)) {
     if (Result.isSuccess(outcome) || outcome.failure.reason === "Refused") continue
     out[name] = { reason: outcome.failure.reason, description: outcome.failure.description }
@@ -76,7 +77,8 @@ export const restoring = (model: DecisionModel.DecisionModel): DecisionModel.Dec
       const { [key]: _, ...rest } = metadata
       const outcomes: Record<string, unknown> = Object.create(null)
       for (const [name, outcome] of Object.entries(response.outcomes)) {
-        const failure = stored[name]
+        // Own entries only: `constructor` must not find `Object.prototype`'s.
+        const failure = Object.hasOwn(stored, name) ? stored[name] : undefined
         outcomes[name] = failure === undefined ? outcome : Result.fail({ _tag: "Unanswered", ...failure })
       }
       return { ...response, outcomes, metadata: rest } as typeof response
