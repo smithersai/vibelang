@@ -385,6 +385,7 @@ The remaining individual subpaths are:
 | `vibelang-runtime/experimental/Sandbox` | Run isolated commands and jobs behind standard platform services (`directory`, `command`, `container`, `kubernetes`, `interpreter`) |
 | `vibelang-runtime/experimental/Secrets` | Resolve secrets at an HTTPS egress proxy using HMAC placeholders and response scrubbing |
 | `vibelang-runtime/experimental/Otlp` | Export scrubbed, bounded logs, metrics, and traces over OTLP |
+| `vibelang-runtime/experimental/Logger` | Mirror a durable run's log records, scrubbed, into its journal (`Logger.journal`) |
 
 ### Open-proposal modules (opt-in)
 
