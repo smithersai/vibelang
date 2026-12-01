@@ -613,11 +613,17 @@ the area's earlier pending notes until a release publishes them. `docs/tools/che
 the site pages in a temporary copy and fails when the committed ones differ; it
 never writes to the checkout. `docs/tools/check-skill-forms.ts` compiles each
 inline form of `SKILL.md`'s Forms table in the context `skill-forms.ts`
-records for it; a new form needs a context there.
+records for it; a new form needs a context there. The `retired-forms` check
+rejects a retired spelling from `retired-forms.mjs` in a page's inline code
+unless the paragraph calls it retired or names its diagnostic, and
+`check-retired-forms.ts` compiles each entry to prove the compiler reports it.
+A new retirement diagnostic needs an entry there or a `notForms` reason. A
+removed package or template keeps its ledger entry, marked `removed`, and the
+ledger digests tracked files only.
 `bun run docs:check` in `.smithers` runs all of them, with the snippet checks over
 `docs/user`, `docs/design/src` and the agent skill. Each check has a planted-drift
-test in `docs-freshness.test.mjs`, `docs-freshness-generated.test.mjs` or
-`check-skill-forms.test.ts`. A drift
+test in `docs-freshness.test.mjs`, `docs-freshness-generated.test.mjs`,
+`check-skill-forms.test.ts` or `check-retired-forms.test.ts`. A drift
 another change will fix goes in `docs-freshness-baseline.json` with its reason;
 an entry that no longer occurs fails, so the list only shrinks.
 [Docs freshness](../user/src/setup/docs-freshness.md) states the guarantee.
