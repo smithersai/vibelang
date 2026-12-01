@@ -1,0 +1,33 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; // Queries against a fork of Ethereum mainnet. Reads come from the live
+// network at the fork block; writes land only in the local copy.
+
+const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+const WETH9 = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+const VITALIK = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045"
+
+export const Stablecoin = __eth.query({ name: "Stablecoin", chain: Mainnet, params: [] }, effect () => {
+  // `Token` is the prelude's ERC-20 object type.
+  return try Token(USDC).load()
+})
+
+export const Wallet = __eth.query({ name: "Wallet", chain: Mainnet, params: [{ name: "owner", type: "Address", optional: true }] }, effect (owner: Address = VITALIK) => {
+  const account = Account(owner)
+  return {
+    ether: Eth.formatEther(try account.balance),
+    nonce: try account.nonce,
+    usdc: Eth.formatUnits(try Token(USDC).read.balanceOf(owner), 6),
+  }
+})
+
+export const WrapOneEther = __eth.query({ name: "WrapOneEther", chain: Mainnet, params: [] }, effect () => {
+  // A state change on the fork: nothing leaves this process.
+  const weth = WETH.at(WETH9)
+  const me = try Eth.sender()
+  const before = try weth.read.balanceOf(me)
+  const receipt = try weth.with({ value: 1000000000000000000n }).write.deposit()
+  return {
+    wrapped: Eth.formatEther((try weth.read.balanceOf(me)) - before),
+    gasUsed: receipt.gasUsed,
+    event: receipt.logs[0]?.event,
+  }
+})

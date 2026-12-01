@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "object",
+      "name": "C6",
+      "line": 1
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

@@ -1,0 +1,16 @@
+// Two mistakes: a misspelt voice the compiler catches, and a schedule the rules reject.
+voice Will {
+  about "Builds compilers."
+}
+thought Idea "a DSL wrote this tweet"
+rubric Careful { slop <= 1 }
+
+tweet Post from Idea {
+  voice Wil
+  rubric Careful
+  stages draft, lint
+}
+schedule Tuesday {
+  post Post
+  at "2026-12-02 09:00 America/Los_Angeles"
+}

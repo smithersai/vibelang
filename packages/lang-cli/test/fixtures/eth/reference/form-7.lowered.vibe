@@ -1,0 +1,5 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; export const C7 = __eth.actionType({ name: "C7", params: ["a", "b"] }, effect (sender: __eth.Address, a: bigint,
+  b: string = "{") => {
+  if (!(a > 0n)) throw new __eth.RequireFailed({ where: "C7", rule: "a > 0n", message: "no" })
+  return `${a} }`
+})

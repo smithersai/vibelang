@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "contract",
+      "name": "Vault",
+      "line": 5
+    },
+    {
+      "kind": "contract",
+      "name": "Auditor",
+      "line": 29
+    },
+    {
+      "kind": "query",
+      "name": "TwoDepositors",
+      "line": 38
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

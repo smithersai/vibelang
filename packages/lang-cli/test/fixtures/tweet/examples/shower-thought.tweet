@@ -1,0 +1,28 @@
+// The smallest useful program: one voice, one thought, one tweet.
+//
+//   vibe-lang run examples/shower-thought.tweet
+//
+// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is
+// ordinary VibeLang and could be left out; `run` composes every exported
+// tweet on its own.
+
+voice Will {
+  handle "@fucory"
+  about "Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week."
+  sounds like "a senior engineer talking to peers, lowercase, dry, specific"
+  never "hashtags", "emoji", "engagement bait", "announcement voice", "we're excited"
+  example "spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache."
+  example "every DSL is a confession about what the team couldn't agree on in plain code."
+  example "the best code review comment i got this year was 'why does this exist'. it didn't, after."
+}
+
+thought Parking {
+  "parking lots are the only place where everyone agrees that the lines are the law"
+  context "noticed while walking to the office. probably about how conventions beat enforcement."
+}
+
+tweet ParkingLines from Parking {
+  voice Will
+  max 240
+  variants 6
+}

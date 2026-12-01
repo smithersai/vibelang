@@ -1,0 +1,65 @@
+$ vibe-lang run cases/host-ledger.eth
+exit 0
+moved 36893488147419103232n in 0x00000000
+alice 999963106511852580896768n
+bob 1000036893488147419103232n
+
+$ vibe-lang run cases/boom.eth
+exit 1
+--- stderr
+file://<scratch>/src/fail.ts:5
+  throw new Error(message)
+        ^
+
+Error: boom from a .eth host line after 7n
+    at failHere (file://<scratch>/src/fail.ts:5:9)
+    at <anonymous> (<scratch>/cases/boom.eth:6:1)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
+
+$ vibe-lang run cases/boom-line1.eth
+exit 1
+--- stderr
+file://<scratch>/src/fail.ts:5
+  throw new Error(message)
+        ^
+
+Error: boom on line one, behind the prelude
+    at failHere (file://<scratch>/src/fail.ts:5:9)
+    at <anonymous> (<scratch>/cases/boom-line1.eth:1:47)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
+
+$ vibe-lang check examples/ledger.eth --no-typecheck --terse
+exit 1
+examples/ledger.eth:1:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code; rewrites not applied.
+examples/ledger.eth:4:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `contract Coin`.
+examples/ledger.eth:13:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `object Holder`.
+examples/ledger.eth:18:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `object CoinToken`.
+examples/ledger.eth:25:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `action Pay`.
+examples/ledger.eth:32:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `query Balances`.
+
+$ vibe-lang compile --stdout cases/boom-line1.eth
+exit 0
+import * as __eth from "../src/index.vibe"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from "../src/index.vibe"; import { failHere } from "../src/index.vibe"; failHere("boom on line one, behind the prelude")
+--- stderr
+cases/boom-line1.eth:1:1 - warning LK0309: this definition uses code-bearing forms or rewriters; install vibelang-lang-code; rewrites not applied.
+
+$ vibe-lang build
+exit 0
+wrote generated/language.json
+wrote package.json
+
+$ vibe-lang build --check
+exit 0
+
+$ vibe-lang registry --check
+exit 0
+registry field ok
+

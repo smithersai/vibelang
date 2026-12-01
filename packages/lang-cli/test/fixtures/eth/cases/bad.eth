@@ -1,0 +1,27 @@
+// One defect of each kind the slice can raise (design 5.6): each line marked
+// below must give exactly one diagnostic once vibelang-lang-code is installed.
+const usdc = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49
+const later = 1.5 days
+
+object Twice {
+  key address
+  prop a: bigint = 1n
+  prop a: bigint = 2n
+}
+
+object Keyless {
+  prop a: bigint = 1n
+}
+
+contract Broken solidity {
+  uint256 public n;
+  // scripted-error: 3:5 ParserError: Expected ';' but got identifier
+}
+
+object Backed {
+  key string
+  implements Broken
+}
+
+query Open {
+  return 1n

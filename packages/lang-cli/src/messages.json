@@ -1,0 +1,16 @@
+{
+ "//": "Message templates of vibe-lang's own errors; %name is replaced by the named value.",
+ "noDefinitionAt": "No language definition at %path.",
+ "noLanguage": "No language `%lang`: not a path, the project's language, or a package in node_modules with a `vibelang` field.",
+ "noDefinition": "No language definition found: pass --lang, add a `vibelang.definition` field to package.json, or write language.ts.",
+ "undeclared": "%bin: command `%name` is not declared in the definition's cli.commands.",
+ "rowDiffers": "%bin: the `%name` command of an extension differs from its row in the command table.",
+ "needsPackage": "\"%name\" needs %home. Install it and retry.",
+ "unknownCommand": "%bin: unknown command `%name`.\n%usage",
+ "registry.noPackage": "There is no package.json beside the language.",
+ "registry.noField": "package.json has no `vibelang` field.",
+ "registry.invalid": "The `vibelang` field: %error.",
+ "registry.name": "The `vibelang` field names `%name`; the definition is `%language`.",
+ "registry.hash": "The `vibelang` field's hash does not match the definition; run `vibe-lang build`.",
+ "registry.missing": "The `vibelang` field names `%path`, which does not exist."
+}

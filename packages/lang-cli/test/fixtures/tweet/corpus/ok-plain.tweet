@@ -1,0 +1,9 @@
+// corpus: ok
+voice Plain {
+  about "Writes one specific thing per post."
+}
+thought Note "the fastest build is the one you skip"
+tweet Short from Note {
+  voice Plain
+  max 200
+}

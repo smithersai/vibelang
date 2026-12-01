@@ -1,0 +1,43 @@
+{
+  "expect": {
+    "code": "LK0307",
+    "path": "$.forms.item.fields.source.loader"
+  },
+  "definition": {
+    "kit": 1,
+    "name": "demo",
+    "extension": ".demo",
+    "codes": "DM",
+    "runtime": {
+      "module": "demo"
+    },
+    "enums": {
+      "Color": [
+        "red",
+        "blue"
+      ]
+    },
+    "forms": {
+      "item": {
+        "type": "Item",
+        "fields": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "color": {
+            "type": "Color"
+          },
+          "count": {
+            "type": "int"
+          },
+          "source": {
+            "key": false,
+            "type": "string",
+            "loader": "solc"
+          }
+        }
+      }
+    }
+  }
+}

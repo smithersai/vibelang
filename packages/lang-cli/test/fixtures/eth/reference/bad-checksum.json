@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "line": 1,
+      "source": "eth",
+      "message": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
+    }
+  ]
+}

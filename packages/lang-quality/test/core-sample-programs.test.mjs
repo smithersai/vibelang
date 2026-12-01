@@ -1,0 +1,46 @@
+// The sampler and mutants for record forms (design 10.10), on both fixture languages.
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { compileDefinition, parse } from "vibelang-lang"
+import { checkOntology } from "../../lang-ontology/src/ontology.mjs"
+import { mutateProgram, sampleProgram } from "../src/sample.mjs"
+
+const fixture = (name) => new URL(`../../lang-cli/test/fixtures/${name}/language.ts`, import.meta.url)
+const tweet = compileDefinition((await import(fixture("tweet").href)).default)
+const eth = compileDefinition((await import(fixture("eth").href)).default)
+
+test("sampled tweet programs parse with no diagnostics and references name earlier declarations of the right type", () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = sampleProgram(tweet, { seed, declarations: 8 })
+    const p = parse(tweet, s.source)
+    assert.deepEqual(p.diagnostics, [], `seed ${seed}:\n${s.source}`)
+    assert.deepEqual(checkOntology(tweet, [p]).diagnostics.filter((d) => d.code === "LK0210" || d.code === "LK0211"), [], `seed ${seed}`)
+    assert.equal(p.declarations.length, 8)
+    assert.deepEqual(s.skipped, [])
+  }
+})
+
+test("the sampler is deterministic", () => {
+  assert.equal(sampleProgram(tweet, { seed: 42 }).source, sampleProgram(tweet, { seed: 42 }).source)
+  assert.notEqual(sampleProgram(tweet, { seed: 42 }).source, sampleProgram(tweet, { seed: 43 }).source)
+})
+
+test("code-bearing forms of the eth slice are listed as skipped, not sampled (code-forms adds them)", () => {
+  const s = sampleProgram(eth, { seed: 1 })
+  assert.deepEqual(s.skipped, ["contract", "object", "action", "query"])
+  assert.equal(s.source, "")
+})
+
+test("every mutant with an expected code raises it", () => {
+  const seen = new Set()
+  for (let seed = 1; seed <= 80; seed++) {
+    const sampled = sampleProgram(tweet, { seed, declarations: 6 })
+    const m = mutateProgram(tweet, sampled, { seed })
+    seen.add(m.kind)
+    if (!m.expect) continue
+    const p = parse(tweet, m.source)
+    const codes = [...p.diagnostics, ...checkOntology(tweet, [p]).diagnostics].map((d) => d.code)
+    assert.ok(codes.includes(m.expect), `seed ${seed} ${m.kind}: expected ${m.expect}, got ${codes.join(", ")}\n${m.source}`)
+  }
+  assert.ok(seen.size >= 6, `mutation kinds seen: ${[...seen].join(", ")}`)
+})

@@ -1,0 +1,42 @@
+{
+  "//": "Written by scripts/lang-kit/eth-reference.mjs --write from eth-lang's built lowerer. Do not edit.",
+  "repository": "evmts/eth-lang",
+  "commit": "2ae397b60c2043a1d64510c713ee90591b7defee",
+  "compiler": {
+    "src/compiler/Compiler.vibe": "0f2c2e32ace5c7c368beaf047202082eee32e252bc2d5c70eae13116c9725f4b",
+    "src/compiler/Lower.vibe": "f9a33e6f5ad51666eb35c39c1464f3d646882cc93d56078ff24c34f0559b7fbe",
+    "src/compiler/Scan.vibe": "88057e888c5780bd1756ab752e0a2371b323bf9f340ede762e426227649b1afb",
+    "src/compiler/Toolchain.ts": "da51d981dcf8529466d400df14d5c9c7d2681c1a82493b68be032e2aab50ab2b"
+  },
+  "inputs": {
+    "inputs/counter.eth": "6c763990f0b1fc4cceefac88cf3561d042691ebe7ccb65c8225d88652011bf4b",
+    "inputs/ontology.eth": "91485d3791c88536aee36054eb080ec2d17de2b61969dceddb3fce7a83371221",
+    "inputs/vault.eth": "22714f1b1b17d416a99e92caa82a53e0a39d824553ce5c07bbdb826a7b55b982",
+    "inputs/mainnet.eth": "1adb76c0399ab9976e940d6a57b527c6595eb8c456b6bc81dc85379273d56e24",
+    "inputs/workflow.eth": "e7d5fc124c596b69d47c98840053c48e5bfc14f1e038f5451c897a1b356c8214",
+    "inputs/form-1.eth": "b037bee452433204bf7644e6cc6f9f30396ff12de75426e9074e282cae629101",
+    "inputs/form-2.eth": "007c11efc3c66c1bbba8ceb7145b8ef2a563c37ddf7dd7465dd602bb66b1394e",
+    "inputs/form-3.eth": "e915d238e14e68f0d14312a3786971e54ad8a89a74dc01b57b20c1612f8d85ee",
+    "inputs/form-4.eth": "842042791cad0de586f8f05374598709ec923fbcfce527c6826d36d640bc40ae",
+    "inputs/form-5.eth": "5c0877ef311cc12f793ee818e9025647ad7cac374c1abaf6a173fa53abeafc6b",
+    "inputs/form-6.eth": "3b9eaa774af667c9190a42b63b72acddd4e710ac52fa5c6b410e9dd858f4471c",
+    "inputs/form-7.eth": "67d383db81cf37afa31120f39cb86109b0c7de093c483ca7321c9551c4e8f4f0",
+    "inputs/form-8.eth": "27ca0caafe4e0a0b234f6d496df7c06014f50c95aeef38d36adf86a743b45bb7",
+    "inputs/form-9.eth": "28b444695bbdf14f774461bc71a0a338dd7789f21f02108859b89dbb49fb765a",
+    "inputs/form-10.eth": "278b59fc8e7659f6d6ecebc1c6fc1e502c2185eeef70b55d811d34a26abdda45",
+    "inputs/bad-checksum.eth": "101e36dc933fcdad2af37905574e2ea1b8e64fde2e71a7fb0c3da9def43b3839",
+    "inputs/bad-days.eth": "eea28dca9d4eca025b5fb4b056f9e602c64613ceaea103bee16b4b56ecc3dc01",
+    "inputs/bad-duplicate-member.eth": "7b84e8aeb1ac94068ebb33cd7b282604c172f942badf2ff4c6c750096fd70d0d",
+    "inputs/bad-missing-key.eth": "b26b0a22cafa52abca280c44a4310087deb266b7b5ba4e0a7c0e68b93f616d01",
+    "inputs/bad-unclosed-body.eth": "b297b53944f46b35536f593f45f713ae4290f92e3ae8c42be6212728dd877d4a",
+    "inputs/bad-solidity-error.eth": "f8cb33c45cc4c28b8a6a4c73faafe21eb09c387578b4109ffbc88ee4349ca63d"
+  },
+  "scripted": {
+    "artifact": {
+      "abi": [],
+      "bytecode": "0x00",
+      "deployedBytecode": "0x00"
+    },
+    "rule": "one artifact per contract name in the sources; `// scripted-error: <line>:<column> <text>` yields that diagnostic"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "line": 1,
+      "source": "eth",
+      "message": "query Open is missing its closing }."
+    }
+  ]
+}

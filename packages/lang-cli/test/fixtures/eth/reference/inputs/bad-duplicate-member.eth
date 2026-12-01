@@ -1,0 +1,5 @@
+object Twice {
+  key address
+  prop a: bigint = 1n
+  prop a: bigint = 2n
+}

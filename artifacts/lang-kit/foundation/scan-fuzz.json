@@ -1,0 +1,12 @@
+{
+  "seed": 20261201,
+  "runs": 240,
+  "oracle": {
+    "programs": 240,
+    "parsed": 240,
+    "rejected": 0,
+    "nodes": 3250,
+    "binary": "vibelang 0.0.15 --estree (findBinary())"
+  },
+  "disagreements": []
+}

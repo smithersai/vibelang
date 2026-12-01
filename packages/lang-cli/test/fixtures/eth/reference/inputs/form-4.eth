@@ -1,0 +1,4 @@
+contract C4 solidity {
+  uint256 public n; // }
+  string s = "}";
+}

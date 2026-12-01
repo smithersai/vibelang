@@ -1,0 +1,2 @@
+// corpus: gap LK0110 a fractional day is not a whole number of seconds
+const later = 1.5 days

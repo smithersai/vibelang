@@ -1,0 +1,42 @@
+// a program
+voice Will {
+  handle "@fucory"
+  about "Builds compilers and dev tools."
+  sounds like "a senior engineer talking to peers"
+  never "hashtags", "emoji"
+  example "every DSL is a confession"
+  example "we deleted the cache"
+}
+
+thought Joke {
+  "my friend joked that a DSL wrote this tweet. so we built the DSL."
+  context "vibelang launch week"
+}
+
+rubric Strict {
+  specificity >= 4
+  slop <= 1
+}
+
+export tweet DslJoke from Joke {
+  voice Will
+  max 240
+  variants 8
+  rubric Strict
+  model "grok-4.3"
+  search x
+}
+
+thread Launch "we shipped a tweet language" {
+  voice Will
+  posts 4
+}
+
+schedule Tuesday {
+  post DslJoke
+  at "2026-12-02 09:00 America/Los_Angeles"
+}
+
+export effect function main() {
+  try Console.log(DslJoke.name)
+}

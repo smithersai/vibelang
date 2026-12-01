@@ -1,0 +1,88 @@
+// An ontology over a token: object types, links between them, and an action
+// with rules. The chain is the datasource; nothing is read until it is asked for.
+
+contract Coin solidity {
+  string public symbol = "COIN";
+  uint8 public decimals = 18;
+  uint256 public totalSupply;
+  address public minter;
+  mapping(address => uint256) public balanceOf;
+  event Transfer(address indexed from, address indexed to, uint256 value);
+
+  constructor(uint256 supply) {
+    minter = msg.sender;
+    totalSupply = supply;
+    balanceOf[msg.sender] = supply;
+    emit Transfer(address(0), msg.sender, supply);
+  }
+
+  function transfer(address to, uint256 amount) external returns (bool) {
+    require(balanceOf[msg.sender] >= amount, "insufficient balance");
+    balanceOf[msg.sender] -= amount;
+    balanceOf[to] += amount;
+    emit Transfer(msg.sender, to, amount);
+    return true;
+  }
+}
+
+object Holder {
+  key address
+  prop ether: bigint = Eth.balance(self.key)
+  prop isContract: boolean = Eth.isContract(self.key)
+}
+
+object CoinToken {
+  key address
+  implements Coin
+  title symbol
+  prop symbol: string = self.read.symbol()
+  prop supply: bigint = self.read.totalSupply()
+  prop supplyText: string = effect {
+    const supply = try self.read.totalSupply()
+    const decimals = try self.read.decimals()
+    return `${Eth.formatUnits(supply, Number(decimals))} ${try self.read.symbol()}`
+  }
+  link minter: Holder = self.read.minter()
+  link recipients: Holder[] = effect {
+    const transfers = try self.events.Transfer()
+    return [...new Set(transfers.map((log) => log.args.to))]
+  }
+}
+
+action Pay on CoinToken (to: Address, amount: bigint) {
+  require amount > 0n else "amount must be positive"
+  require (try self.read.balanceOf(sender)) >= amount else "sender cannot cover the amount"
+  const receipt = try self.write.transfer(to, amount)
+  return { txHash: receipt.txHash, moved: receipt.logs[0]?.args }
+}
+
+query Ledger {
+  const [alice, bob, carol] = try Eth.accounts()
+  const coin = CoinToken(try Coin.deploy(1000 ether))
+
+  // A preview runs the action and rolls the chain back.
+  const preview = try Pay.preview(coin, bob, 250 ether)
+  const afterPreview = try coin.read.balanceOf(bob)
+
+  try Pay(coin, bob, 250 ether)
+  try Pay.as(bob)(coin, carol, 100 ether)
+
+  // Rules reject before anything is sent.
+  const rejected = Pay.as(carol)(coin, alice, 500 ether) catch (e) => `${e._tag}: ${e.message}`
+
+  const minter = try coin.minter
+  const recipients = try coin.recipients
+  return {
+    token: try coin.load(),
+    minter: try minter.load("isContract"),
+    recipients: recipients.map((holder) => holder.key),
+    balances: {
+      alice: Eth.formatEther(try coin.read.balanceOf(alice)),
+      bob: Eth.formatEther(try coin.read.balanceOf(bob)),
+      carol: Eth.formatEther(try coin.read.balanceOf(carol)),
+    },
+    previewMoved: preview.moved,
+    afterPreview,
+    rejected,
+  }
+}

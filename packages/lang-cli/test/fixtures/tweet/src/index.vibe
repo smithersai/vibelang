@@ -1,0 +1,5 @@
+// tweet-fixture runtime: the types, defaults and services the lowered forms and `vibe-lang run` use.
+export * from "./Model.vibe"
+export * from "./Services.vibe"
+export * from "./Program.vibe"
+export { failHere, installFrameProbe } from "./fail.ts"

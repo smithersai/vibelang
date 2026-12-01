@@ -1,0 +1,6 @@
+// The source-map chain under the slice's named prelude (design 7.4): this host
+// line throws, and the frame must name boom.eth, not boom.eth.vibe.
+import { failHere } from "../src/index.vibe"
+
+const amount = 7n
+failHere(`boom from a .eth host line after ${amount}n`)

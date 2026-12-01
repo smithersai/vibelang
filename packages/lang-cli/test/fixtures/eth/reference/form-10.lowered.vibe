@@ -1,0 +1,7 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; const fee = 1500000000000000000n + 30000000000n
+const week = 604800n
+const usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+export const Ledger = __eth.query({ name: "Ledger", chain: Mainnet, params: [{ name: "who", type: "Address", optional: false }, { name: "floor", type: "bigint", optional: true }] }, effect (who: Address, floor: bigint = 1000000000000000000n) => {
+  if (!(floor > 0n)) throw new __eth.RequireFailed({ where: "Ledger", rule: "floor > 0n", message: "floor must be positive" }) // why
+  return `${1000000000000000000n} of ${who}`
+})

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "line": 1,
+      "source": "eth",
+      "message": "1.5 days is not a whole number of seconds."
+    }
+  ]
+}

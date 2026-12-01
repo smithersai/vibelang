@@ -1,0 +1,28 @@
+import * as __tweetfixture from "../src/index.vibe"; // The smallest useful program: one voice, one thought, one tweet.
+//
+//   vibe-lang run examples/shower-thought.tweet
+//
+// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is
+// ordinary VibeLang and could be left out; `run` composes every exported
+// tweet on its own.
+
+export const Will: __tweetfixture.Voice = { name: "Will", handle: "@fucory", about: "Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week.", soundsLike: "a senior engineer talking to peers, lowercase, dry, specific", never: ["hashtags", "emoji", "engagement bait", "announcement voice", "we're excited"], examples: ["spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.", "every DSL is a confession about what the team couldn't agree on in plain code.", "the best code review comment i got this year was 'why does this exist'. it didn't, after."] }
+
+
+
+
+
+
+
+
+
+export const Parking: __tweetfixture.Thought = { name: "Parking", text: "parking lots are the only place where everyone agrees that the lines are the law", context: "noticed while walking to the office. probably about how conventions beat enforcement." }
+
+
+
+
+export const ParkingLines: __tweetfixture.TweetSpec = { name: "ParkingLines", thought: Parking, voice: Will, format: "single", max: 240, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }
+
+
+
+

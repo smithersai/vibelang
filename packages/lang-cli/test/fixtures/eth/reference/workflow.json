@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "contract",
+      "name": "Counter",
+      "line": 6
+    },
+    {
+      "kind": "task",
+      "name": "Bump",
+      "line": 11
+    },
+    {
+      "kind": "workflow",
+      "name": "BumpTwice",
+      "line": 22
+    },
+    {
+      "kind": "query",
+      "name": "RunWorkflow",
+      "line": 30
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

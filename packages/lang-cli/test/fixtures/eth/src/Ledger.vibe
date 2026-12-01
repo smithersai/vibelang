@@ -1,0 +1,38 @@
+// The slice's only service: an in-memory ledger whose amounts are bigints. There is no chain, no network.
+
+export type Address = string
+export type Hex = string
+
+export schema Receipt {
+  txHash: string
+  from: string
+  to: string
+  amount: bigint
+}
+
+export service Ledger {
+  balanceOf(holder: Address): bigint!!
+  transfer(from: Address, to: Address, amount: bigint): Receipt!!
+}
+
+/** Codecs for recording and replaying Ledger calls (design 13.2): bigints survive above 2^64. */
+export const LedgerSchema = {
+  balanceOf: { args: Schema.Tuple([Schema.String]), success: Schema.BigInt },
+  transfer: { args: Schema.Tuple([Schema.String, Schema.String, Schema.BigInt]), success: Receipt },
+}
+
+/** A scripted ledger: every holder starts with `opening` units; transfers move them and return a receipt. */
+export function ledgerScripted(opening: bigint) {
+  const balances = new Map<string, bigint>()
+  let count = 0
+  const balance = (holder: string) => balances.get(holder.toLowerCase()) ?? opening
+  return Layer.succeed(Ledger, {
+    balanceOf: (holder: Address) => sync(() => balance(holder)),
+    transfer: (from: Address, to: Address, amount: bigint) => sync(() => {
+      balances.set(from.toLowerCase(), balance(from) - amount)
+      balances.set(to.toLowerCase(), balance(to) + amount)
+      count += 1
+      return { txHash: `0x${count.toString(16).padStart(64, "0")}`, from: from.toLowerCase(), to: to.toLowerCase(), amount }
+    }),
+  })
+}

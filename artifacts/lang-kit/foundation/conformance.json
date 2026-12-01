@@ -1,0 +1,47 @@
+{
+  "normalisation": "drop the kit's prelude and `__tweetfixture.` prefixes; drop the reference's footer imports",
+  "reference": {
+    "//": "Captured by scripts/lang-kit/tweet-goldens.mjs --write from fucorytweetlang's dist/compiler/Lower.js. Do not edit.",
+    "repository": "roninjin10/fucorytweetlang",
+    "commit": "37a9838413482caadfcabdeda5dc3b4d1269c02e",
+    "lowerer": "2050e4639d4fb577048b3af7e9cd0983ccffd43f2f26ef2e0bef2373345f11de"
+  },
+  "inputs": [
+    {
+      "input": "packages/lang/test/cases/tweet/lower-test.tweet",
+      "kit": "8892d3e2eec7e4e174bca11df8f24f6ea20cacce6123ef0165c8d68550fb569e",
+      "golden": "8892d3e2eec7e4e174bca11df8f24f6ea20cacce6123ef0165c8d68550fb569e",
+      "equal": true,
+      "declarations": 6,
+      "declarationsEqual": true,
+      "preludeLength": 49
+    },
+    {
+      "input": "packages/lang/test/cases/tweet/shower-thought.tweet",
+      "kit": "be3a8173ed4ff9895c7b195430c5c0dcf5b908e481e06c503127dbb8b8f0829f",
+      "golden": "be3a8173ed4ff9895c7b195430c5c0dcf5b908e481e06c503127dbb8b8f0829f",
+      "equal": true,
+      "declarations": 3,
+      "declarationsEqual": true,
+      "preludeLength": 49
+    },
+    {
+      "input": "packages/lang/test/cases/tweet/launch-thread.tweet",
+      "kit": "7d977f83d946631797b7a8068527110e8788743f2138828a6dc105138fb22d76",
+      "golden": "7d977f83d946631797b7a8068527110e8788743f2138828a6dc105138fb22d76",
+      "equal": true,
+      "declarations": 5,
+      "declarationsEqual": true,
+      "preludeLength": 49
+    },
+    {
+      "input": "packages/lang/test/cases/tweet/with-main.tweet",
+      "kit": "2d3eb8bdc252d637e964d3c3931bf911247aeaab8f2ed5cfc8b4738b186667f5",
+      "golden": "2d3eb8bdc252d637e964d3c3931bf911247aeaab8f2ed5cfc8b4738b186667f5",
+      "equal": true,
+      "declarations": 2,
+      "declarationsEqual": true,
+      "preludeLength": 49
+    }
+  ]
+}

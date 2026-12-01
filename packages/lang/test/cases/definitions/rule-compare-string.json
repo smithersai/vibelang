@@ -1,0 +1,51 @@
+{
+  "expect": {
+    "code": "LK0306",
+    "path": "$.ontology.rules.R.require"
+  },
+  "definition": {
+    "kit": 1,
+    "name": "demo",
+    "extension": ".demo",
+    "codes": "DM",
+    "runtime": {
+      "module": "demo"
+    },
+    "enums": {
+      "Color": [
+        "red",
+        "blue"
+      ]
+    },
+    "forms": {
+      "item": {
+        "type": "Item",
+        "fields": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "color": {
+            "type": "Color"
+          },
+          "count": {
+            "type": "int"
+          }
+        }
+      }
+    },
+    "ontology": {
+      "rules": {
+        "R": {
+          "on": "Item",
+          "code": "DM2001",
+          "require": {
+            "path": "label",
+            "gt": 1
+          },
+          "message": "m"
+        }
+      }
+    }
+  }
+}

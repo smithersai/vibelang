@@ -1,0 +1,2 @@
+query Open {
+  return 1n

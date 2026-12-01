@@ -1,0 +1,44 @@
+{
+  "name": "vibelang-lang-dev",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Development loop of the VibeLang language kit: formatter, golden tests, compiler code table and replay.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "codes",
+    "scripts"
+  ],
+  "exports": {
+    "./format": {
+      "types": "./src/format.d.mts",
+      "default": "./src/format.mjs"
+    },
+    "./ext/dev": {
+      "types": "./src/ext/dev.d.mts",
+      "default": "./src/ext/dev.mjs"
+    },
+    "./ext/replay": {
+      "types": "./src/ext/replay.d.mts",
+      "default": "./src/ext/replay.mjs"
+    },
+    "./codes/vibe-codes.json": "./codes/vibe-codes.json",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-cli": "link:../lang-cli"
+  },
+  "devDependencies": {
+    "vibelang": "0.0.15",
+    "vibelang-runtime": "0.0.15",
+    "effect": "4.1.1",
+    "@effect/platform-node": "4.1.1",
+    "fast-check": "4.10.2"
+  }
+}

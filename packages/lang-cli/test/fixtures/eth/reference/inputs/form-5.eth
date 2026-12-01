@@ -1,0 +1,3 @@
+contract C5 vyper {
+  n: public(uint256)  # }
+}

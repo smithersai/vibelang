@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "contract",
+      "name": "Coin",
+      "line": 4
+    },
+    {
+      "kind": "object",
+      "name": "Holder",
+      "line": 28
+    },
+    {
+      "kind": "object",
+      "name": "CoinToken",
+      "line": 34
+    },
+    {
+      "kind": "action",
+      "name": "Pay",
+      "line": 52
+    },
+    {
+      "kind": "query",
+      "name": "Ledger",
+      "line": 59
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

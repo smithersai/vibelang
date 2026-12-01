@@ -1,0 +1,44 @@
+// a program
+export const Will: Voice = { name: "Will", handle: "@fucory", about: "Builds compilers and dev tools.", soundsLike: "a senior engineer talking to peers", never: ["hashtags", "emoji"], examples: ["every DSL is a confession", "we deleted the cache"] }
+
+
+
+
+
+
+
+
+export const Joke: Thought = { name: "Joke", text: "my friend joked that a DSL wrote this tweet. so we built the DSL.", context: "vibelang launch week" }
+
+
+
+
+export const Strict: Rubric = { name: "Strict", gates: [{ dimension: "specificity", op: ">=", value: 4 }, { dimension: "slop", op: "<=", value: 1 }] }
+
+
+
+
+export const DslJoke: TweetSpec = { name: "DslJoke", thought: Joke, voice: Will, format: "single", max: 240, variants: 8, rubric: Strict, model: "grok-4.3", search: ["x"] }
+
+
+
+
+
+
+
+
+export const Launch: TweetSpec = { name: "Launch", thought: { name: "Launch", text: "we shipped a tweet language" }, voice: Will, format: "thread", max: 280, variants: 6, rubric: DEFAULT_RUBRIC, model: DEFAULT_MODEL, search: [], posts: 4 }
+
+
+
+
+export const Tuesday: Scheduled = { name: "Tuesday", spec: DslJoke, at: "2026-12-02 09:00 America/Los_Angeles" }
+
+
+
+
+export effect function main() {
+  try Console.log(DslJoke.name)
+}
+import type { Rubric, Scheduled, Thought, TweetSpec, Voice } from "fucorytweetlang"
+import { DEFAULT_MODEL, DEFAULT_RUBRIC } from "fucorytweetlang"

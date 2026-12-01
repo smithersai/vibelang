@@ -828,6 +828,25 @@ const siteDeploy = S.Shell.Run({
   manual: true, sandbox: "none", timeout: "30m"
 })
 
+// The eleven VibeLang language-kit packages (artifacts/lang-kit, design section 4). Each runs its own
+// test/run.sh against its committed bun.lock and the link: siblings it imports; scripts/ci.sh installs them.
+const langKitTest = (dir: string, summary: string, siblings: ReadonlyArray<string>, extra: ReadonlyArray<ReturnType<typeof S.glob>> = []) =>
+  S.Shell.Test({
+    summary,
+    shell: `sh packages/${dir}/test/run.sh`,
+    data: [
+      S.glob(`packages/${dir}/**`),
+      S.file(`packages/${dir}/bun.lock`),
+      ...siblings.map((sibling) => S.glob(`packages/${sibling}/**`)),
+      S.glob("packages/lang-cli/test/fixtures/**"),
+      S.glob("scripts/lang-kit/**"),
+      ...extra
+    ],
+    tools: [node],
+    sandbox: "none",
+    timeout: "10m"
+  })
+
 const targets = {
   setup: S.Shell.Run({
     summary: "Install the checkout compiler, runtime, starter and editor extension.",
@@ -887,6 +906,17 @@ const targets = {
     sandbox: "none",
     timeout: "1m"
   }),
+  "lang-kit-lang": langKitTest("lang", "Run the language kit core's tests: definitions, the scanner and its compiler oracle, parser, lowering and source maps.", []),
+  "lang-kit-code": langKitTest("lang-code", "Run the language kit's code-bearing forms tests.", ["lang", "lang-cli"]),
+  "lang-kit-ontology": langKitTest("lang-ontology", "Run the language kit's ontology tests.", ["lang", "lang-cli"]),
+  "lang-kit-cli": langKitTest("lang-cli", "Run the language kit CLI tests: check, compile, run with chained source maps, build and the registry check.", ["lang", "lang-ontology", "lang-code", "lang-dev", "lang-quality"]),
+  "lang-kit-dev": langKitTest("lang-dev", "Run the language kit's formatter, golden-test and replay tests.", ["lang", "lang-cli"], [S.glob("packages/runtime/src/**")]),
+  "lang-kit-grammar": langKitTest("lang-grammar", "Run the language kit's grammar export tests.", ["lang", "lang-cli", "lang-quality"]),
+  "lang-kit-editor": langKitTest("lang-editor", "Run the language kit's language-server proxy tests.", ["lang", "lang-cli", "lang-dev"]),
+  "lang-kit-skill": langKitTest("lang-skill", "Run the language kit's SKILL generation tests.", ["lang", "lang-cli"]),
+  "lang-kit-agent": langKitTest("lang-agent", "Run the language kit's context, health and MCP tests.", ["lang", "lang-ontology", "lang-cli", "lang-skill", "lang-grammar", "lang-dev"], [S.glob("packages/runtime/src/**")]),
+  "lang-kit-pages": langKitTest("lang-pages", "Run the language kit's explainer and playground page tests.", ["lang", "lang-ontology", "lang-code", "lang-cli", "lang-skill"]),
+  "lang-kit-quality": langKitTest("lang-quality", "Run the language kit's sampler and quality-suite tests.", ["lang", "lang-cli", "lang-dev", "lang-code"], [S.glob("packages/runtime/src/**")]),
   "schedule-refresh": scheduleRefresh,
   "spec-coverage-census": specCoverageCensus,
   "nightly-fuzz": nightlyFuzz,

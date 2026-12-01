@@ -1,0 +1,545 @@
+{
+  "id": "foundation",
+  "features": [
+    1,
+    2,
+    10,
+    13
+  ],
+  "commands": [
+    {
+      "command": "sh packages/lang/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-code/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-ontology/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-cli/test/run.sh",
+      "exit": 1
+    },
+    {
+      "command": "sh packages/lang-dev/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-grammar/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-editor/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-skill/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-agent/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-pages/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-quality/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-7241.json",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/tweet-goldens.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/definition-schema.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs schema",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs explain LK0101",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 1
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs",
+      "exit": 0
+    },
+    {
+      "command": "cd docs/tools && bun install --frozen-lockfile",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check cases/bad.tweet --json",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check cases/bad.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang run examples/shower-thought.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang run examples/launch-thread.tweet --schedule --live",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang run cases/boom.tweet",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang run cases/boom.tweet (VIBE_LANG_FRAME_PROBE=1)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang run cases/boom-line1.tweet",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang compile --stdout examples/shower-thought.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang compile --out-dir out examples/shower-thought.tweet examples/launch-thread.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang compile examples/with-main.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang registry --check",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check adv/kinds.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check adv/unclosed.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang compile --stdout adv/unclosed.tweet",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check adv/header.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check adv/incr.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang compile --stdout adv/incr.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check nonexist.tweet",
+      "exit": 2
+    },
+    {
+      "command": "vibe-lang compile --stdout nonexist.tweet",
+      "exit": 2
+    },
+    {
+      "command": "vibe-lang check adv/gates.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check adv/empty-rubric.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang compile --stdout adv/empty-rubric.tweet",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check adv/divline.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check adv/regex-comment.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check adv/bom.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check adv/missing-at.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang build --check",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang run cases/host-ledger.eth",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang run cases/boom.eth",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang run cases/boom-line1.eth",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check examples/ledger.eth --no-typecheck --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang compile --stdout cases/boom-line1.eth",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang registry --check",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 28,
+    "pass": 172,
+    "fail": 1,
+    "skipped": []
+  },
+  "perPackage": {
+    "packages/lang": {
+      "exit": 0,
+      "files": 10,
+      "tests": 84,
+      "pass": 84,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-code": {
+      "exit": 0,
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-ontology": {
+      "exit": 0,
+      "files": 2,
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-cli": {
+      "exit": 1,
+      "files": 7,
+      "tests": 41,
+      "pass": 40,
+      "fail": 1,
+      "skipped": []
+    },
+    "packages/lang-dev": {
+      "exit": 0,
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-grammar": {
+      "exit": 0,
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-editor": {
+      "exit": 0,
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-skill": {
+      "exit": 0,
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-agent": {
+      "exit": 0,
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-pages": {
+      "exit": 0,
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-quality": {
+      "exit": 0,
+      "files": 2,
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": []
+    }
+  },
+  "sourceBytes": {
+    "packages/lang": 50412,
+    "packages/lang-code": 0,
+    "packages/lang-ontology": 8612,
+    "packages/lang-cli": 39537,
+    "packages/lang-dev": 0,
+    "packages/lang-grammar": 0,
+    "packages/lang-editor": 0,
+    "packages/lang-skill": 0,
+    "packages/lang-agent": 0,
+    "packages/lang-pages": 0,
+    "packages/lang-quality": 6425
+  },
+  "limit": 40000,
+  "budgets": {
+    "packages/lang": 33000,
+    "packages/lang-cli": 37200,
+    "packages/lang-ontology": 7000,
+    "packages/lang-quality": 4000
+  },
+  "artifacts": [
+    "artifacts/lang-kit/foundation/scan-fuzz.json",
+    "artifacts/lang-kit/foundation/eth-reference.json",
+    "artifacts/lang-kit/foundation/test-runners.txt",
+    "artifacts/lang-kit/foundation/conformance.json",
+    "artifacts/lang-kit/foundation/diagnostics-bad.json",
+    "artifacts/lang-kit/foundation/diagnostics-bad.terse.txt",
+    "artifacts/lang-kit/foundation/recovery.tweet.txt",
+    "artifacts/lang-kit/foundation/run.tweet.txt",
+    "artifacts/lang-kit/foundation/run.eth.txt",
+    "artifacts/lang-kit/foundation/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "deferred: code-forms (lowering of code-bearing forms needs vibelang-lang-code; the definition, scanner dialects, named prelude, frame chain, runtime and eth-lang reference are covered here)"
+  },
+  "featureStatus": [
+    {
+      "feature": 1,
+      "status": "prototype",
+      "reduced": [
+        "code-bearing forms lower only once vibelang-lang-code lands (wave 1); without it they are LK0309 and blank lines",
+        "packages/lang is over the 40 kB footprint limit and needs the split into packages/lang-syntax proposed in contractChanges"
+      ]
+    },
+    {
+      "feature": 2,
+      "status": "prototype",
+      "reduced": [
+        "compile-time graph, LK0210/LK0211 and three-valued rules only; guards, Durable.task actions, conformance and the declared graph are ontology-runtime's (wave 1)",
+        "no `service` lowering (design D23)"
+      ]
+    },
+    {
+      "feature": 10,
+      "status": "full",
+      "reduced": [
+        "explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev, wave 1); until then it exits 2 with that reason"
+      ]
+    },
+    {
+      "feature": 13,
+      "status": "full",
+      "reduced": [
+        "the registry page and its data are registry-site's (wave 1)"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-syntax (new directory) + packages/lang",
+      "change": "Split vibelang-lang: it measures 50412 bytes of source against the 40,000-byte limit (and the 33,000-byte wave-0 budget). Proposal: a new private, zero-dependency, browser-safe package packages/lang-syntax (vibelang-lang-syntax 0.0.1) holding the closed import set scan.mjs, map.mjs, diagnostics.mjs (with the LK00xx/LK01xx texts of messages.json), parse.mjs and lower.mjs (30139 bytes today, leaving room for code-forms' 5 kB); vibelang-lang keeps definition.mjs (+ shape.json, definition-schema.json and the LK03xx texts), registry.mjs, sha256.mjs and sourcemap.mjs (20273 bytes), depends on it with link:../lang-syntax, re-exports it from index.mjs and from a one-line src/scan.mjs, so every import path of design section 10 stays the same and packages/lang/src/registry.mjs stays dependency-free for registry-site. It needs the directory, a PACKAGE.ts target, a runner row, a ci.sh install line, an install.sh and footprint.mjs entry, and code-forms' ownedPaths moved from packages/lang/src/{scan,parse,lower}.mjs to packages/lang-syntax/src/.",
+      "why": "Written readably, the definition validator, multi-error parser, lowerer, three-dialect scanner, position maps, source-map composition and SHA-256 do not fit 40 kB: a differential-checked rewrite of parse.mjs and lower.mjs saved about 600 bytes in the previous round, and handing the code-forms parser additions back to code-forms saved about 1.7 kB in this one. Design D17 and section 3 item 5 name a split as the remedy. A new package directory is outside this package's owned paths, so it is not created here.",
+      "blocking": true
+    },
+    {
+      "path": "packages/lang/src/parse.mjs (code-forms, wave 1)",
+      "change": "The core parser no longer reads header.parts, code:params islands, code:foreign bodies under their dialect, optional pattern groups or the host statements of a code:block body. For a code-bearing form it finds the body (findTopLevel to the first `{` at depth 0, then matchClose in the vibe dialect) and reports no LK0007, so the declaration is LK0309 and blank lines without the plug-in.",
+      "why": "The plan lists these as code-forms' core additions (at most 5 kB over the four core files); the foundation had implemented them early, over its 33 kB budget. Every foundation test, both fixtures and the eth slice's LK0309 lines are unchanged.",
+      "blocking": false
+    },
+    {
+      "path": "design 6.1 (vibe dialect regex preceders)",
+      "change": "Whether a `/` starts a regex is decided by the last code character before it, across blanks, line breaks and comments (a line's trailing `//` comment is found by scanning that line); a line start is no longer a regex preceder by itself. A leading U+FEFF counts as indentation on line 1.",
+      "why": "A line that starts with `/` continues the expression above it (a division) in JavaScript, and `return /* c */ /x/` is a regex; both were misclassified and hid later forms. A BOM hid a form on line 1.",
+      "blocking": false
+    },
+    {
+      "path": "design 9.3 (Unknown) and 8.4 LK0101",
+      "change": "A required field that was not written (already LK0105) is Unknown to the rules instead of Absent; LK0101 in a form with no keyed field appends the keyless pattern field's `error` text instead of an empty key list (messages.json: LK0101 takes %more, new LK0101.keys).",
+      "why": "One defect gave LK0105 and a rule error (TW2202) at the same position, and `rubric R { nonsense <= 3 }` printed `Valid keys: .`.",
+      "blocking": false
+    },
+    {
+      "path": "packages/*/package.json (the eleven)",
+      "change": "Additive: a `files` list covering every exports target and bin; only lang-cli ships test/support and test/fixtures (for ./testing). bun.lock files are unchanged.",
+      "why": "Without it a published package would ship its tests; the fixture README is now the fixture's own text.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli",
+      "change": "Budget: vibelang-lang-cli measures 39537 bytes against its 37,200-byte budget (under the 40,000 limit).",
+      "why": "Loading, check, run with the frame hook, build, the registry check, the dispatcher and seven commands.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-ontology/src/ontology.mjs",
+      "change": "Budget: 8612 bytes against the 7,000-byte budget of ontology.mjs.",
+      "why": "Three-valued evaluation with anchoring, related positions and undecided reporting.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-quality/src/sample.mjs",
+      "change": "Budget: 6425 bytes against the 4,000-byte budget of sample.mjs (before code-forms adds code-bearing forms).",
+      "why": "Nine mutation kinds and a ref-aware sampler.",
+      "blocking": false
+    },
+    {
+      "path": "design 7.4 (run project)",
+      "change": "The run project is written as <root>/.vibelang-run-<pid>.tsconfig.json for the duration of the run (and removed after), not .vibelang/run/tsconfig.json; scaffolded .gitignore files should list `.vibelang-run-*` (scaffold package).",
+      "why": "vibelang/register 0.0.15 (workspaceProject) gives VIBELANG_PROJECT only the modules under that config's own directory, so a config under .vibelang/run cannot own examples/*.tweet.vibe (ERR_VIBELANG_PROJECT).",
+      "blocking": false
+    },
+    {
+      "path": "design 7.2 (key segments)",
+      "change": "An emitted field key (`voice: `) maps to its value token, not to its key token.",
+      "why": "The compiler reports an object-literal property mismatch at the property name; mapping the key to the value gives acceptance test 1's positions (TS2322 17:9, the suppressed TS2741 at 22:14) and TS2552 9:9 of test 3.",
+      "blocking": false
+    },
+    {
+      "path": "design 6 rule 10 and 7.1 (recovery)",
+      "change": "An unclosed `{` (LK0006) or an unreadable header (LK0001) takes the following indented, blank and `}` lines into the broken declaration (instead of only the rest of its line), parses the statements of an unclosed body, and reports no LK0105 for it; a declaration with kit errors is still emitted as a record (so references to it do not become TS2304), and a required field that is absent or wrong there is emitted as `null!`, so the compiler adds no TS2741.",
+      "why": "One defect, one diagnostic (D4): previously the body lines leaked into host text (TS1435) and the record cascaded TS2741 / LK0105.",
+      "blocking": false
+    },
+    {
+      "path": "design 6.1 (vibe dialect regex preceders)",
+      "change": "A `/` after a postfix `++` or `--` is a division; a `/` after `)` starts a regex only when that parenthesis closes the condition of `if`, `while`, `for` or `with`.",
+      "why": "`a++ / 2` was read as a regex that hid every later form; `if (x) /re/` disagreed with the compiler's --estree oracle.",
+      "blocking": false
+    },
+    {
+      "path": "design 8.3 (exit codes)",
+      "change": "`check`, `compile` and `run` given a file that does not exist print `No such file: <path>.` and exit 2 (usage error), before loading the language.",
+      "why": "It used to throw an uncaught ENOENT and exit 1.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-editor/src/lsp/index.d.mts (design 10.6)",
+      "change": "serveLsp's streams are typed structurally (`LspStreams`: input `AsyncIterable<Uint8Array | string>`, output `{ write(chunk) }`) instead of NodeJS.ReadableStream / NodeJS.WritableStream; process.stdin and process.stdout fit.",
+      "why": "lang-editor does not depend on @types/node, so the NodeJS namespace did not type-check; scripts/lang-kit/dts-check.mjs now type-checks every package's declarations on their own.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/index.d.mts, packages/lang-ontology/index.d.mts",
+      "change": "Additive: RunOptions.args (arguments after `--`); evaluatePredicate's optional third parameter `visit`.",
+      "why": "`run <file> -- args` and rule messages that show the deciding values.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/eth (code-forms, wave 1)",
+      "change": "cases/boom.eth throws from host code under the named prelude (and cases/boom-line1.eth on line 1); the throw inside a `query` body and the expected diagnostics of cases/bad.eth need the code-forms plug-in and are left to code-forms, which owns the eth fixture in wave 1.",
+      "why": "Without vibelang-lang-code a code-bearing declaration lowers to blank lines (LK0309).",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": "PACKAGE.ts",
+      "what": "Eleven S.Shell.Test targets lang-kit-lang ... lang-kit-quality (helper langKitTest), each running packages/<dir>/test/run.sh with its lockfile, its link: siblings, the shared fixtures and scripts/lang-kit as data; dev, agent and quality also list packages/runtime/src/**. Not executed here (no smthrs)."
+    },
+    {
+      "path": "scripts/test-runners.test.mjs",
+      "what": "Eleven `runs` rows [packages/<dir>/test/*.test.mjs, packages/<dir>/test/run.sh, test/*.test.mjs]; each matches a test file that exists in wave 0."
+    },
+    {
+      "path": "scripts/ci.sh",
+      "what": "The eleven kit directories join the frozen install loop, followed by `sh scripts/lang-kit/install.sh --link-only --runtime`. The kit pins Effect 4.1.1 (what language repos use) while the repo's runtime develops on 4.1.6 and CI shares one Effect for packages/runtime; --runtime builds packages/runtime with tsc and copies it into packages/lang-cli/node_modules/vibelang-runtime, so an existing runtime target that runs `rm -rf dist` in packages/runtime must not run concurrently with that copy."
+    }
+  ],
+  "notRun": [
+    {
+      "check": "smthrs targets lang-kit-* (PACKAGE.ts)",
+      "reason": "smthrs is not installed on this machine; the targets are checked by reading"
+    },
+    {
+      "check": "uphill footprint metric",
+      "reason": "uphill is not installed; scripts/lang-kit/footprint.mjs implements the same selection and ran"
+    },
+    {
+      "check": "scripts/ci.sh end to end",
+      "reason": "needs smthrs and the Go compiler build; the edited install lines were not executed through ci.sh (the same installs ran through scripts/lang-kit/install.sh --runtime)"
+    },
+    {
+      "check": "scripts/e2e.sh and anything that builds the Go compiler",
+      "reason": "Go is not installed; the published vibelang 0.0.15 is used throughout"
+    },
+    {
+      "check": "solc, vyper and any chain",
+      "reason": "the eth slice's loaders are scripted (as eth-lang's own tests script its Compiler service)"
+    }
+  ],
+  "problems": [
+    "packages/lang-cli/test/run.sh exited 1 (1 failing)",
+    "packages/lang is 50412 bytes of source, over the 40000-byte limit"
+  ]
+}

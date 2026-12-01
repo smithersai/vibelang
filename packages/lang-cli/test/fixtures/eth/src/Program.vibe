@@ -1,0 +1,53 @@
+// The values every program may name without importing (the prelude), the live layer and the run entry.
+import { Ledger, ledgerScripted } from "./Ledger.vibe"
+
+/** A few helpers eth-lang programs reach through `Eth`. */
+export const Eth = {
+  formatUnits: (value: bigint, decimals: number): string => {
+    const text = value.toString().padStart(decimals + 1, "0")
+    const whole = text.slice(0, text.length - decimals)
+    const fraction = text.slice(text.length - decimals).replace(/0+$/, "")
+    return fraction === "" ? whole : `${whole}.${fraction}`
+  },
+  formatEther: (value: bigint): string => Eth.formatUnits(value, 18),
+}
+
+/** Chains a query may name; the slice runs every one of them against the in-memory ledger. */
+export const Local = { name: "local" }
+export const Mainnet = { name: "mainnet" }
+
+export interface LiveOptions {
+  readonly opening?: bigint
+}
+
+/** The layer every program runs under: the scripted ledger, every holder opening with 10^24 units. */
+export function live(options: LiveOptions = {}) {
+  return ledgerScripted(options.opening ?? 1_000_000_000_000_000_000_000_000n)
+}
+
+export interface RunOptions {
+  readonly only?: string
+}
+
+function isEffectValue(value: unknown): value is unknown!unknown!Ledger {
+  return typeof value === "object" && value !== null && Effect.isEffect(value)
+}
+
+/** Runs every exported query (a function with `queryName`) and prints each result; bigints print as decimal text. */
+export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: RunOptions = {}): void!unknown!Ledger {
+  for (const [name, value] of Object.entries(exports)) {
+    if (options.only !== undefined && options.only !== name) continue
+    if (typeof value === "function" && "queryName" in value) {
+      const result = (value as unknown as () => unknown)()
+      const out = isEffectValue(result) ? try result : result
+      try Console.log(`${name}: ${show(out)}`)
+    }
+  }
+}
+
+function show(value: unknown): string {
+  if (typeof value === "bigint") return `${value}n`
+  if (Array.isArray(value)) return `[${value.map(show).join(", ")}]`
+  if (typeof value === "object" && value !== null) return `{ ${Object.entries(value).map(([k, v]) => `${k}: ${show(v)}`).join(", ")} }`
+  return typeof value === "string" ? `"${value}"` : String(value)
+}

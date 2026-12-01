@@ -1,0 +1,454 @@
+{
+  "//": "Every vibe-lang command and flag (design 11.2), with the package that implements it. Usage text, SKILL Commands sections and LK0504 read this table.",
+  "commands": [
+    {
+      "name": "compile",
+      "summary": "Lower language files to VibeLang siblings and their source maps.",
+      "usage": "compile [files...] [--out-dir <dir>] [--stdout] [--runtime <spec>]",
+      "flags": [
+        {
+          "name": "out-dir",
+          "type": "string",
+          "summary": "Write the lowered files under this directory, mirroring their relative paths.",
+          "placeholder": "dir"
+        },
+        {
+          "name": "stdout",
+          "type": "boolean",
+          "summary": "Print the lowering of one file instead of writing it."
+        },
+        {
+          "name": "runtime",
+          "type": "string",
+          "summary": "Import specifier of the runtime module.",
+          "placeholder": "spec"
+        }
+      ],
+      "home": "vibelang-lang-cli"
+    },
+    {
+      "name": "check",
+      "summary": "Lower, check rules and type-check language files with the compiler.",
+      "usage": "check [files...] [--json | --terse] [--strict-rules] [--no-typecheck] [--runtime <spec>]",
+      "flags": [
+        {
+          "name": "json",
+          "type": "boolean",
+          "summary": "Print one JSON object with diagnostics and declarations."
+        },
+        {
+          "name": "terse",
+          "type": "boolean",
+          "summary": "Print one line per diagnostic."
+        },
+        {
+          "name": "strict-rules",
+          "type": "boolean",
+          "summary": "Report rule checks that cannot be decided at compile time (LK0202)."
+        },
+        {
+          "name": "no-typecheck",
+          "type": "boolean",
+          "summary": "Skip the compiler; report kit diagnostics only."
+        },
+        {
+          "name": "runtime",
+          "type": "string",
+          "summary": "Import specifier of the runtime module.",
+          "placeholder": "spec"
+        }
+      ],
+      "home": "vibelang-lang-cli"
+    },
+    {
+      "name": "run",
+      "summary": "Check a program, then run it with source maps that name the language file.",
+      "usage": "run <file> [language run flags] [-- args...]",
+      "flags": [],
+      "home": "vibelang-lang-cli"
+    },
+    {
+      "name": "build",
+      "summary": "Write every generated file of the language; --check lists stale ones.",
+      "usage": "build [--check]",
+      "flags": [
+        {
+          "name": "check",
+          "type": "boolean",
+          "summary": "Compare with disk instead of writing; exit 1 on stale files (LK0402)."
+        }
+      ],
+      "home": "vibelang-lang-cli"
+    },
+    {
+      "name": "schema",
+      "summary": "Print the JSON Schema of the language definition format.",
+      "usage": "schema",
+      "flags": [],
+      "needsLanguage": false,
+      "home": "vibelang-lang-cli"
+    },
+    {
+      "name": "explain",
+      "summary": "Explain a diagnostic code: a kit code, a rule code or a compiler code.",
+      "usage": "explain <code>",
+      "flags": [],
+      "needsLanguage": false,
+      "home": "vibelang-lang-cli"
+    },
+    {
+      "name": "registry",
+      "summary": "Validate the package.json `vibelang` field and the files it names.",
+      "usage": "registry --check",
+      "flags": [
+        {
+          "name": "check",
+          "type": "boolean",
+          "summary": "Validate the field (LK0508)."
+        }
+      ],
+      "home": "vibelang-lang-cli"
+    },
+    {
+      "name": "fmt",
+      "summary": "Format the forms of language files.",
+      "usage": "fmt [files...] [--check | --write] [--vibe]",
+      "flags": [
+        {
+          "name": "check",
+          "type": "boolean",
+          "summary": "Exit 1 when a file would change."
+        },
+        {
+          "name": "write",
+          "type": "boolean",
+          "summary": "Rewrite the files."
+        },
+        {
+          "name": "vibe",
+          "type": "boolean",
+          "summary": "Also format host VibeLang regions."
+        }
+      ],
+      "home": "vibelang-lang-dev"
+    },
+    {
+      "name": "test",
+      "summary": "Compare every example and test case with its golden, then run extension test steps.",
+      "usage": "test [--update] [--live]",
+      "flags": [
+        {
+          "name": "update",
+          "type": "boolean",
+          "summary": "Rewrite goldens and recordings."
+        },
+        {
+          "name": "live",
+          "type": "boolean",
+          "summary": "Use live services when re-recording."
+        }
+      ],
+      "home": "vibelang-lang-dev"
+    },
+    {
+      "name": "grammar",
+      "summary": "Print a grammar derived from the definition.",
+      "usage": "grammar --lark [--profile forms|form:<id>] [--scope <file>] [--exact-limit <n>] [--manifest] | --tree-sitter | --textmate",
+      "flags": [
+        {
+          "name": "lark",
+          "type": "boolean",
+          "summary": "Print the Lark grammar."
+        },
+        {
+          "name": "profile",
+          "type": "string",
+          "summary": "forms, or form:<id> for one form.",
+          "placeholder": "profile"
+        },
+        {
+          "name": "scope",
+          "type": "string",
+          "summary": "Closed-world scope file: type name to declared names.",
+          "placeholder": "file"
+        },
+        {
+          "name": "exact-limit",
+          "type": "number",
+          "summary": "Largest form that gets exact required and at-most-once groups.",
+          "placeholder": "n"
+        },
+        {
+          "name": "manifest",
+          "type": "boolean",
+          "summary": "Print the grammar's manifest instead."
+        },
+        {
+          "name": "tree-sitter",
+          "type": "boolean",
+          "summary": "Print the tree-sitter grammar files."
+        },
+        {
+          "name": "textmate",
+          "type": "boolean",
+          "summary": "Print the TextMate grammar."
+        }
+      ],
+      "home": "vibelang-lang-grammar"
+    },
+    {
+      "name": "lsp",
+      "summary": "Run the language server proxy.",
+      "usage": "lsp --stdio",
+      "flags": [
+        {
+          "name": "stdio",
+          "type": "boolean",
+          "summary": "Speak LSP over stdin and stdout."
+        }
+      ],
+      "home": "vibelang-lang-editor"
+    },
+    {
+      "name": "skill",
+      "summary": "Print, write or check the generated SKILL.md.",
+      "usage": "skill [--check [files...]] [--write] [--lint]",
+      "flags": [
+        {
+          "name": "check",
+          "type": "boolean",
+          "summary": "Check the fenced blocks of the generated skill or the given files."
+        },
+        {
+          "name": "write",
+          "type": "boolean",
+          "summary": "Write generated/skills/<name>/SKILL.md."
+        },
+        {
+          "name": "lint",
+          "type": "boolean",
+          "summary": "Apply the authoring skill's lints."
+        }
+      ],
+      "home": "vibelang-lang-skill"
+    },
+    {
+      "name": "skills",
+      "summary": "Print an installed language's skill, the compiler's skill or an authoring skill.",
+      "usage": "skills get <name> [--json] [--allow-mismatch] | skills list",
+      "flags": [
+        {
+          "name": "json",
+          "type": "boolean",
+          "summary": "Print JSON."
+        },
+        {
+          "name": "allow-mismatch",
+          "type": "boolean",
+          "summary": "Print the skill even when its stamp does not match."
+        }
+      ],
+      "needsLanguage": false,
+      "home": "vibelang-lang-skill"
+    },
+    {
+      "name": "context",
+      "summary": "Print a token-budgeted context slice around one type, action, rule or declaration.",
+      "usage": "context --focus <Thing> [--budget <tokens>] [--json]",
+      "flags": [
+        {
+          "name": "focus",
+          "type": "string",
+          "summary": "Type, action, rule id or code, or declaration name.",
+          "placeholder": "Thing"
+        },
+        {
+          "name": "budget",
+          "type": "number",
+          "summary": "Token budget (default 1500).",
+          "placeholder": "tokens"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "summary": "Print JSON."
+        }
+      ],
+      "home": "vibelang-lang-agent"
+    },
+    {
+      "name": "health",
+      "summary": "Check that documentation, skill and corpus still agree with the definition.",
+      "usage": "health [--json] [--backlog] [--write]",
+      "flags": [
+        {
+          "name": "json",
+          "type": "boolean",
+          "summary": "Print JSON."
+        },
+        {
+          "name": "backlog",
+          "type": "boolean",
+          "summary": "List corpus gaps by code."
+        },
+        {
+          "name": "write",
+          "type": "boolean",
+          "summary": "Write generated/health.json."
+        }
+      ],
+      "home": "vibelang-lang-agent"
+    },
+    {
+      "name": "mcp",
+      "summary": "Serve the language over the Model Context Protocol.",
+      "usage": "mcp [--stdio] [--http <port>] [--run] [--live]",
+      "flags": [
+        {
+          "name": "stdio",
+          "type": "boolean",
+          "summary": "Serve over stdin and stdout."
+        },
+        {
+          "name": "http",
+          "type": "number",
+          "summary": "Serve over HTTP on this port.",
+          "placeholder": "port"
+        },
+        {
+          "name": "run",
+          "type": "boolean",
+          "summary": "Register the run tool."
+        },
+        {
+          "name": "live",
+          "type": "boolean",
+          "summary": "Let the run tool use live services."
+        }
+      ],
+      "home": "vibelang-lang-agent"
+    },
+    {
+      "name": "explainer",
+      "summary": "Print or write the generated explainer page.",
+      "usage": "explainer [--write]",
+      "flags": [
+        {
+          "name": "write",
+          "type": "boolean",
+          "summary": "Write generated/explainer.html."
+        }
+      ],
+      "home": "vibelang-lang-pages"
+    },
+    {
+      "name": "playground",
+      "summary": "Print or write the generated playground page.",
+      "usage": "playground [--write]",
+      "flags": [
+        {
+          "name": "write",
+          "type": "boolean",
+          "summary": "Write generated/playground.html."
+        }
+      ],
+      "home": "vibelang-lang-pages"
+    },
+    {
+      "name": "quality",
+      "summary": "Run the generated quality suite: fuzzing, properties and seeded defects.",
+      "usage": "quality [--seed <n>] [--executions <n>] [--json]",
+      "flags": [
+        {
+          "name": "seed",
+          "type": "number",
+          "summary": "Random seed.",
+          "placeholder": "n"
+        },
+        {
+          "name": "executions",
+          "type": "number",
+          "summary": "Fuzz executions.",
+          "placeholder": "n"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "summary": "Print JSON."
+        }
+      ],
+      "home": "vibelang-lang-quality"
+    },
+    {
+      "name": "bench",
+      "summary": "Time parse, lower and check over the language's files.",
+      "usage": "bench [--rounds <n>] [--json]",
+      "flags": [
+        {
+          "name": "rounds",
+          "type": "number",
+          "summary": "Rounds to time.",
+          "placeholder": "n"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "summary": "Print JSON."
+        }
+      ],
+      "home": "vibelang-lang-quality"
+    },
+    {
+      "name": "defects",
+      "summary": "Print or write one seeded defect per rule code and mutation kind.",
+      "usage": "defects [--write <dir>]",
+      "flags": [
+        {
+          "name": "write",
+          "type": "string",
+          "summary": "Write the defects under this directory.",
+          "placeholder": "dir"
+        }
+      ],
+      "home": "vibelang-lang-quality"
+    },
+    {
+      "name": "eval-file",
+      "summary": "Print or write the generated agent eval file.",
+      "usage": "eval-file [--write <dir>]",
+      "flags": [
+        {
+          "name": "write",
+          "type": "string",
+          "summary": "Write the eval files under this directory.",
+          "placeholder": "dir"
+        }
+      ],
+      "home": "vibelang-lang-quality"
+    },
+    {
+      "name": "replay",
+      "summary": "Run a program with its services replayed from, or recorded to, a fixture.",
+      "usage": "replay <file> [--record --live] [--fixture <path>]",
+      "flags": [
+        {
+          "name": "record",
+          "type": "boolean",
+          "summary": "Record instead of replaying."
+        },
+        {
+          "name": "live",
+          "type": "boolean",
+          "summary": "Record against the live services."
+        },
+        {
+          "name": "fixture",
+          "type": "string",
+          "summary": "Fixture path (default test/replay/<name>.replay.json).",
+          "placeholder": "path"
+        }
+      ],
+      "home": "vibelang-lang-dev"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; // Solidity and Vyper in one file. A Vyper vault holds ether; a Solidity
+// contract reads it. Both are compiled when the file is lowered, and both
+// are typed from their ABIs.
+
+export const Vault = __eth.contract({ name: "Vault", language: "vyper", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export const Auditor = __eth.contract({ name: "Auditor", language: "solidity", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
+
+
+
+
+
+
+
+
+export const TwoDepositors = __eth.query({ name: "TwoDepositors", params: [] }, effect () => {
+  const [alice, bob] = try Eth.accounts()
+  const vault = try Vault.deploy()
+  const auditor = try Auditor.deploy()
+
+  try vault.with({ from: alice, value: 3000000000000000000n }).write.deposit()
+  try vault.with({ from: bob, value: 1000000000000000000n }).write.deposit()
+  try vault.with({ from: alice }).write.withdraw(1000000000000000000n)
+
+  // A revert is a typed failure with its reason decoded.
+  const overdraw = vault.with({ from: bob }).write.withdraw(5000000000000000000n) catch (e) => e.message
+
+  return {
+    total: Eth.formatEther(try vault.read.total()),
+    aliceShareBps: try auditor.read.share(vault.address, alice),
+    vaultBalance: Eth.formatEther(try Eth.balance(vault.address)),
+    deposits: (try vault.events.Deposit()).length,
+    overdraw,
+  }
+})

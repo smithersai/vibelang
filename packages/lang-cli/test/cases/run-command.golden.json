@@ -1,0 +1,9 @@
+[
+  "<node>",
+  "--enable-source-maps",
+  "--import",
+  "<vibelang/register>",
+  "--import",
+  "<vibelang-lang-cli/frames-hook>",
+  "<root>/.vibelang/run/examples/shower-thought.tweet.run.vibe"
+]

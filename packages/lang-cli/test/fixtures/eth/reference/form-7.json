@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "action",
+      "name": "C7",
+      "line": 1
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

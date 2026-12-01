@@ -1,0 +1,18 @@
+{
+  "name": "tweet-fixture",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The shared tweet fixture language of the VibeLang language kit (fucorytweetlang's six forms).",
+  "type": "module",
+  "license": "Apache-2.0",
+  "vibelang": {
+    "kit": 1,
+    "name": "tweet-fixture",
+    "extension": ".tweet",
+    "definition": "language.ts",
+    "language": "generated/language.json",
+    "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+    "compiler": "0.0.15",
+    "health": "generated/health.json"
+  }
+}

@@ -1,0 +1,27 @@
+// A contract written inline, deployed to a fresh chain, and queried.
+
+contract Counter solidity {
+  uint256 public count;
+  event Incremented(address indexed by, uint256 count);
+  error TooHigh(uint256 limit);
+
+  function increment() external returns (uint256) {
+    if (count >= 3) revert TooHigh(3);
+    count += 1;
+    emit Incremented(msg.sender, count);
+    return count;
+  }
+}
+
+query CountAfterTwo {
+  const counter = try Counter.deploy()
+  try counter.write.increment()
+  const second = try counter.write.increment()
+  return {
+    address: counter.address,
+    count: try counter.read.count(),
+    returned: second.result,
+    gasUsed: second.gasUsed,
+    events: (try counter.events.Incremented()).map((log) => log.args.count),
+  }
+}

@@ -1,0 +1,33 @@
+// Queries against a fork of Ethereum mainnet. Reads come from the live
+// network at the fork block; writes land only in the local copy.
+
+const USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
+const WETH9 = 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2
+const VITALIK = 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
+
+query Stablecoin on Mainnet {
+  // `Token` is the prelude's ERC-20 object type.
+  return try Token(USDC).load()
+}
+
+query Wallet on Mainnet (owner: Address = VITALIK) {
+  const account = Account(owner)
+  return {
+    ether: Eth.formatEther(try account.balance),
+    nonce: try account.nonce,
+    usdc: Eth.formatUnits(try Token(USDC).read.balanceOf(owner), 6),
+  }
+}
+
+query WrapOneEther on Mainnet {
+  // A state change on the fork: nothing leaves this process.
+  const weth = WETH.at(WETH9)
+  const me = try Eth.sender()
+  const before = try weth.read.balanceOf(me)
+  const receipt = try weth.with({ value: 1 ether }).write.deposit()
+  return {
+    wrapped: Eth.formatEther((try weth.read.balanceOf(me)) - before),
+    gasUsed: receipt.gasUsed,
+    event: receipt.logs[0]?.event,
+  }
+}

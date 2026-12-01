@@ -1,0 +1,36 @@
+{
+  "name": "vibelang-lang-skill",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Generated SKILL.md for languages built with the VibeLang language kit, and the two authoring skills.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "skills",
+    "index.d.mts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./ext": {
+      "types": "./src/ext.d.mts",
+      "default": "./src/ext.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-cli": "link:../lang-cli"
+  },
+  "devDependencies": {
+    "vibelang": "0.0.15",
+    "fast-check": "4.10.2"
+  }
+}

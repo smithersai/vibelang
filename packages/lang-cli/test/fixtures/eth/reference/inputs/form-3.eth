@@ -1,0 +1,4 @@
+abi C3 {
+  function f(address a) view returns (uint256)
+  event E(uint256 n)
+}

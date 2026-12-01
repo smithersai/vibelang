@@ -1,0 +1,57 @@
+// Solidity and Vyper in one file. A Vyper vault holds ether; a Solidity
+// contract reads it. Both are compiled when the file is lowered, and both
+// are typed from their ABIs.
+
+contract Vault vyper {
+  balances: public(HashMap[address, uint256])
+  total: public(uint256)
+
+  event Deposit:
+      who: indexed(address)
+      amount: uint256
+
+  @external
+  @payable
+  def deposit():
+      assert msg.value > 0, "send some ether"
+      self.balances[msg.sender] += msg.value
+      self.total += msg.value
+      log Deposit(who=msg.sender, amount=msg.value)
+
+  @external
+  def withdraw(amount: uint256):
+      assert self.balances[msg.sender] >= amount, "insufficient balance"
+      self.balances[msg.sender] -= amount
+      self.total -= amount
+      send(msg.sender, amount)
+}
+
+contract Auditor solidity {
+  function share(address vault, address who) external view returns (uint256 bps) {
+    (, bytes memory total) = vault.staticcall(abi.encodeWithSignature("total()"));
+    (, bytes memory mine) = vault.staticcall(abi.encodeWithSignature("balances(address)", who));
+    uint256 t = abi.decode(total, (uint256));
+    return t == 0 ? 0 : abi.decode(mine, (uint256)) * 10000 / t;
+  }
+}
+
+query TwoDepositors {
+  const [alice, bob] = try Eth.accounts()
+  const vault = try Vault.deploy()
+  const auditor = try Auditor.deploy()
+
+  try vault.with({ from: alice, value: 3 ether }).write.deposit()
+  try vault.with({ from: bob, value: 1 ether }).write.deposit()
+  try vault.with({ from: alice }).write.withdraw(1 ether)
+
+  // A revert is a typed failure with its reason decoded.
+  const overdraw = vault.with({ from: bob }).write.withdraw(5 ether) catch (e) => e.message
+
+  return {
+    total: Eth.formatEther(try vault.read.total()),
+    aliceShareBps: try auditor.read.share(vault.address, alice),
+    vaultBalance: Eth.formatEther(try Eth.balance(vault.address)),
+    deposits: (try vault.events.Deposit()).length,
+    overdraw,
+  }
+}

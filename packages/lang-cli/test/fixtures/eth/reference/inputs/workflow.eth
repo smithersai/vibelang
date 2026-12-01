@@ -1,0 +1,35 @@
+// VibeLang's durable `task` and `workflow` forms work in a `.eth` file as they
+// are. A task is one journaled step; a workflow is a deterministic plan over
+// tasks, so a crashed run resumes where it stopped and a finished step never
+// runs twice. Here the steps are contract calls.
+
+contract Counter solidity {
+  uint256 public count;
+  function increment() external returns (uint256) { count += 1; return count; }
+}
+
+task Bump {
+  effect call(address: string, times: number): string!string {
+    const counter = Counter.at(address as Address)
+    let last = 0n
+    for (let i = 0; i < times; i++) {
+      last = (try Effect.mapError(counter.write.increment(), (e) => e.message)).result
+    }
+    return last.toString()
+  }
+}
+
+export workflow BumpTwice {
+  effect call(address: string) {
+    const first = try Bump(address, 2)
+    const second = try Bump(address, 3)
+    return { first, second }
+  }
+}
+
+query RunWorkflow {
+  const counter = try Counter.deploy()
+  provide Layer.provideMerge(BumpTwice.layer, Experimental.Durable.memory) {
+    return try BumpTwice(counter.address)
+  }
+}

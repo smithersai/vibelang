@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "contract",
+      "name": "Counter",
+      "line": 3
+    },
+    {
+      "kind": "query",
+      "name": "CountAfterTwo",
+      "line": 16
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

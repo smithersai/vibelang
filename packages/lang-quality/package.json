@@ -1,0 +1,54 @@
+{
+  "name": "vibelang-lang-quality",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Generated quality suite for languages built with the VibeLang language kit: sampler, mutants, fuzzer, properties and seeded defects.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "index.d.mts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./sample": {
+      "types": "./src/sample.d.mts",
+      "default": "./src/sample.mjs"
+    },
+    "./ext": {
+      "types": "./src/ext.d.mts",
+      "default": "./src/ext.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-cli": "link:../lang-cli"
+  },
+  "peerDependencies": {
+    "vibelang-runtime": "0.0.15",
+    "effect": "^4.1.0",
+    "vibelang-lang-dev": "0.0.1"
+  },
+  "peerDependenciesMeta": {
+    "vibelang-lang-dev": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "vibelang-lang-dev": "link:../lang-dev",
+    "vibelang-lang-code": "link:../lang-code",
+    "vibelang": "0.0.15",
+    "effect": "4.1.1",
+    "vibelang-runtime": "0.0.15",
+    "@effect/platform-node": "4.1.1",
+    "fast-check": "4.10.2"
+  }
+}
