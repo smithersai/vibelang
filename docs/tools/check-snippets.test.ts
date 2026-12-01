@@ -200,6 +200,7 @@ test("a schema data declaration's name, not the word data, reaches later blocks 
     const first = readFileSync(join(root, "project", filenames.get(blocks[0].number)!), "utf8")
     const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
     expect(second).toContain(`import { Delivery } from "./${filenames.get(blocks[0].number)}"`)
+    expect(second).not.toMatch(/import \{[^}]*\bdata\b/)
     expect(first).not.toMatch(/export \{[^}]*\bdata\b/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
@@ -365,6 +366,20 @@ test("runs marked blocks and reports output mismatches, exits, timeouts, and unr
   } finally { rmSync(root, { recursive: true, force: true }) }
 }, runTestLimit)
 
+
+// A block took over 10 s on a loaded host (five did in one full run of the user docs), so a run
+// that names no --timeout must give a block the same deadline as the tests do.
+test("a run without --timeout lets a block take longer than 10 seconds", async () => {
+  const root = mkdtempSync(join(tmpdir(), "snippet-default-timeout-test-"))
+  try {
+    writeFileSync(join(root, "slow.md"), ["```vibe", "export effect function main() {", "  try Effect.sleep(10500)", "  try Console.log('late')", "}", "await runPromise(main())", "// Output: late", "```"].join("\n"))
+    const report = join(root, "report.json")
+    const child = Bun.spawn(["bun", join(import.meta.dir, "check-snippets.ts"), "--root", root, "--compiler", compiler, "--run", "--json", report], { stdout: "pipe", stderr: "pipe" })
+    const [stderr, status] = await Promise.all([new Response(child.stderr).text(), child.exited, new Response(child.stdout).text()])
+    expect({ status, stderr }).toEqual({ status: 0, stderr: "" })
+    expect(JSON.parse(readFileSync(report, "utf8")).pages[0].blocks[0]).toMatchObject({ status: "ok", execution: { stdout: "late\n" } })
+  } finally { rmSync(root, { recursive: true, force: true }) }
+}, runTestLimit)
 
 test("output normalization preserves spaces and extra blank lines", () => {
   expect(normalizeOutput("one\r\ntwo\r\n")).toBe("one\ntwo")
