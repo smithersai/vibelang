@@ -231,7 +231,7 @@ func ParseSourceFile(opts ast.SourceFileParseOptions, sourceText string, scriptK
 	}
 	file := p.parseSourceFileWorker()
 	if p.vibelangTsrxUndecided && p.vibelangEffectUiImport {
-		return p.reparseForTsrxImport(opts, sourceText, scriptKind)
+		return p.reparseForTsrxImport(opts, sourceText, scriptKind, nil)
 	}
 	return file
 }

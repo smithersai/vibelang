@@ -73,7 +73,7 @@ export schema User {
 }
 ```
 
-- `int` inside a `schema` type position lowers to `Schema.Int` (a refined `number` subtype). Outside `schema` declarations, `int` remains an ordinary identifier.
+- `int` inside a `schema` type position lowers to `Schema.Int` (a refined `number` subtype). Outside `schema` declarations, `int` remains an ordinary identifier. Inside a schema type position a bare `int` always means `Schema.Int`: a user schema or type that is itself named `int` cannot be referenced there and must be renamed or aliased. Whether `int` should instead yield to a user declaration of that name is an open decision for the VIP-77 owner.
 - `brand` without an explicit string literal uses the declared schema's name (or `"TypeName.fieldName"` for inline struct fields) as the brand tag. `brand "app/NoteId"` allows an explicit nominal brand key for cross-package identity.
 - Range `a..b` is closed (`a <= x && x <= b`); half-open `a..<b` is `a <= x && x < b`.
 

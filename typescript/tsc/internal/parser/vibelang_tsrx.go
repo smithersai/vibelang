@@ -290,9 +290,13 @@ func (p *Parser) resolveTsrxBuilder(explicit *ast.Expression, atRange core.TextR
 // reparseForTsrxImport parses the file again with the @effect/ui import known
 // from the start. Builder eligibility is a property of the whole module, so a
 // TSRX block that precedes the import must lower exactly as one that follows it.
-func (p *Parser) reparseForTsrxImport(opts ast.SourceFileParseOptions, sourceText string, scriptKind core.ScriptKind) *ast.SourceFile {
+//
+// syntax, when not nil, receives the forms of the second parse, as
+// ParseVibeLangSyntax records them.
+func (p *Parser) reparseForTsrxImport(opts ast.SourceFileParseOptions, sourceText string, scriptKind core.ScriptKind, syntax *[]VibeSyntax) *ast.SourceFile {
 	*p = Parser{scanner: p.scanner, setParentFromContext: p.setParentFromContext}
 	p.initializeState(opts, sourceText, scriptKind)
+	p.vibelangSyntax = syntax
 	p.vibelangEffectUiImport = true
 	p.nextToken()
 	return p.parseSourceFileWorker()
