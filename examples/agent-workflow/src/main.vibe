@@ -101,20 +101,37 @@ effect function draftBeside(file: string, contents: string) {
 // one step that fails when the key is already there. A second delivery of a
 // key changes nothing and reads back the first. The file is named by the
 // SHA-256 of the whole key, so two keys never share a file.
+effect function receiptFile(key: string) {
+  const path = try Path.Path
+  const crypto = try Experimental.Crypto.Crypto
+  const digest = try Effect.orDie(crypto.digest("SHA-256", new TextEncoder().encode(key)))
+  return path.join((try Workspace).directory, "published", `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
+}
+
 export effect function deliver(key: string, reviewer: string) {
   const fs = try FileSystem.FileSystem
   const path = try Path.Path
-  const crypto = try Experimental.Crypto.Crypto
-  const directory = path.join((try Workspace).directory, "published")
-  try Effect.orDie(fs.makeDirectory(directory, { recursive: true }))
-  const digest = try Effect.orDie(crypto.digest("SHA-256", new TextEncoder().encode(key)))
-  const file = path.join(directory, `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
+  const file = try receiptFile(key)
+  try Effect.orDie(fs.makeDirectory(path.dirname(file), { recursive: true }))
   const draft = try draftBeside(file, try Effect.orDie(Schema.encodeEffect(ReceiptJson)({ key, reviewer })))
   const delivered = Effect.as(fs.link(draft, file), true) catch () => false
   try Effect.orDie(fs.remove(draft))
   const stored = try Effect.orDie(Schema.decodeEffect(ReceiptJson)(try Effect.orDie(fs.readFileString(file))))
   if (stored.key !== key) try Effect.die(`${file} holds the publication of another key`)
   return { delivered, reviewer: stored.reviewer }
+}
+
+// The receipt a build before the key change left for `report`: it keyed a
+// publication by the report alone, so it cannot tell which of the runs that
+// share a goal made it. Undefined when there is none.
+effect function legacyReceipt(report: string) {
+  const fs = try FileSystem.FileSystem
+  const key = `publish:${report}`
+  const file = try receiptFile(key)
+  if (!(try Effect.orDie(fs.exists(file)))) return undefined
+  const stored = try Effect.orDie(Schema.decodeEffect(ReceiptJson)(try Effect.orDie(fs.readFileString(file))))
+  if (stored.key !== key) try Effect.die(`${file} holds the publication of another key`)
+  return stored
 }
 
 // A task that was killed before it returned has no result in the journal, so
@@ -124,7 +141,19 @@ task Publish {
   static readonly tier = "irreversible"
   static readonly idempotencyKey = (goal: string, cooldownMs: number, report: string, reviewer: string) => publishKey(goal, cooldownMs, report)
   effect call(goal: string, cooldownMs: number, report: string, reviewer: string): string!never {
-    const receipt = try deliver(publishKey(goal, cooldownMs, report), reviewer)
+    // A run that an earlier build killed inside Publish may have published
+    // under the old key. When no other stored run shares the goal, that
+    // publication is this run's and stands; otherwise its owner cannot be
+    // told, and delivering again could publish one run twice.
+    const earlier = try legacyReceipt(report)
+    if (earlier !== undefined) {
+      const runs = try Stream.runCollect(Experimental.Durable.runs())
+      const sharing = runs.filter((run) => (run.payload as { goal?: unknown }).goal === goal)
+      if (sharing.length > 1) {
+        try Effect.die(`a receipt keyed by the report alone exists for "${goal}", and ${sharing.length} runs share that goal: which one published it cannot be told, so nothing is delivered`)
+      }
+    }
+    const receipt = earlier === undefined ? try deliver(publishKey(goal, cooldownMs, report), reviewer) : { delivered: false, reviewer: earlier.reviewer }
     try record({ task: "Publish", goal, cooldownMs, outcome: receipt.delivered ? "delivered" : "already delivered" })
     if ((try Workspace).fault === "after-publish") {
       try Console.log("fault: stalled after publish")
