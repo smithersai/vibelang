@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/cli"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/namescan"
 )
 
 // aotShadowKinds bind a name to a function that returns its argument plus
@@ -23,15 +23,28 @@ var aotShadowKinds = [...]struct{ decl, call string }{
 	{decl: "effect function apply(%s: (n: number) => number): number { return %[1]s(4) }\n", call: "try apply((n: number) => n + 1)"},
 }
 
-// FuzzAOTShadowedIntrinsic binds every name the AOT backends lower as an
-// intrinsic as a local function, effect function, const, aliased import or
+// FuzzAOTShadowedIntrinsic binds every name the AOT backends match by
+// spelling as a local function, effect function, const, aliased import or
 // parameter, and calls it. vibelang aot must either report AOT004 or emit a
 // program that prints the reference result 5.
 func FuzzAOTShadowedIntrinsic(f *testing.F) {
 	oracle := aotOracleForTest(f)
-	// fork and join are reserved in effect code, where `join(4)` is the join
-	// operator and not a call to the binding, so 5 is not their reference.
-	names := slices.DeleteFunc(aotcheck.LoweredIntrinsicNames(), func(n string) bool { return n == "fork" || n == "join" })
+	// The names come from the emitters' own matching code, not from the
+	// shadow check's list, so a name an emitter matches and the list omits
+	// is generated too. fork and join are reserved in effect code, where
+	// `join(4)` is the join operator and not a call to the binding, and
+	// main is the entry point itself, so 5 is not their reference.
+	matched, err := namescan.MatchedNames("../vibelangaot", "../vibelangaot/bunemit", "../vibelangaot/nativeemit")
+	if err != nil {
+		f.Fatal(err)
+	}
+	var names []string
+	for name := range matched {
+		if name != "fork" && name != "join" && name != "main" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
 	for i := range names {
 		for kind := range len(aotShadowKinds) {
 			f.Add(byte(i), byte(kind))
