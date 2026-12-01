@@ -164,9 +164,22 @@ test("a README install command with a missing flag, script or published file fai
     [readme.replace("npm create vibelang@latest my-app -- --ui", "npm create vibelang@latest my-app -- --ui=bogus"), /passes --ui=bogus, which create-vibelang does not accept/],
     [readme.replace("npm create vibelang@latest my-app -- --ui", "npm create vibelang@latest my-app other -- --ui"), /must name exactly one directory/],
     [readme.replace("bun create vibelang@latest my-app", "bun create vibelang@latest my-app --bogus"), /passes --bogus/],
-    [readme.replace(/You need Node [\d.]+/, "You need Node 20.0.0"), /Node versions it names do not match/]
+    [readme.replace(/You need Node [\d.]+/, "You need Node 20.0.0"), /Node versions it names do not match/],
+    // A shell comment or a blank line ahead of the command does not hide it.
+    [readme.replace("npm create vibelang@latest my-app -- --ui\n", "# Create the app\n\nnpm create vibelang@latest my-app -- --ui=bogus\n"), /passes --ui=bogus, which create-vibelang does not accept/],
+    [readme.replace("bun create vibelang@latest my-app\ncd my-app", "# Create the app\nbun create vibelang@latest my-app # with Bun\ncd other-app"), /`cd other-app` does not enter the created my-app/],
+    [readme.replace("bun run start", "# Start it\nbun run planted # the server"), /`bun run planted` runs a script/]
   ]
   for (const [text, expected] of cases) assert.match(problems("readme-install", { "README.md": text }).join("\n"), expected)
+})
+
+test("a reference definition or inline link in angle brackets may name a file with a space", () => {
+  const page = "docs/user/src/setup/alpha.md"
+  const with_ = text => problems("relative-links", { [page]: read(page) + text, "docs/user/src/setup/planted page.md": "# Planted\n" })
+  assert.match(with_("\nSee [setup][guide].\n\n[guide]: <missing page.md>\n").join("\n"), /broken relative link missing page\.md/)
+  assert.match(with_("\nSee [setup](<missing page.md#part>).\n").join("\n"), /broken relative link missing page\.md/)
+  assert.deepEqual(with_("\nSee [setup][guide].\n\n[guide]: <planted page.md> \"Title\"\n"), [])
+  assert.deepEqual(with_("\nSee [setup](<planted page.md>).\n"), [])
 })
 
 test("a broken relative link fails", () => {

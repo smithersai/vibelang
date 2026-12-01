@@ -214,8 +214,11 @@ function checkCliAndConfig(ctx) {
 // ---------------------------------------------------------------------------
 // README install commands
 
+// The lines of each README `sh` block the shell executes: comments, including
+// a trailing ` # …`, and blank lines are dropped.
 function readmeBlocks(ctx) {
-  return [...ctx.read("README.md").matchAll(/```sh\n([\s\S]*?)```/g)].map(match => match[1].trim().split("\n"))
+  return [...ctx.read("README.md").matchAll(/```sh\n([\s\S]*?)```/g)]
+    .map(match => match[1].split("\n").map(line => line.replace(/(?:^|\s)#.*$/, "").trim()).filter(Boolean))
 }
 
 /**
@@ -264,7 +267,9 @@ function checkReadmeInstall(ctx) {
   const compiler = JSON.parse(ctx.read("packages/compiler/package.json"))
   const problems = []
   for (const lines of readmeBlocks(ctx)) {
-    if (createCommand.test(lines[0])) problems.push(...checkCreateCommand(ctx, lines, usage, create))
+    // Each create command, wherever it stands, with the commands that follow it.
+    const starts = lines.flatMap((line, index) => createCommand.test(line) ? [index] : [])
+    for (const [order, start] of starts.entries()) problems.push(...checkCreateCommand(ctx, lines.slice(start, starts[order + 1]), usage, create))
     for (const line of lines) {
       for (const [, path] of line.matchAll(/node_modules\/vibelang\/([^\s"'`)]+)/g)) {
         if (!publishedPath(ctx, path)) problems.push(`README.md: \`${line}\` reads ${path}, which the vibelang package does not publish`)
@@ -294,10 +299,15 @@ function checkLinks(ctx) {
   const problems = []
   for (const path of linkedFiles(ctx)) {
     const text = ctx.read(path).replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1/gm, "").replace(/`[^`\n]+`/g, "")
-    const inline = [...text.matchAll(/\]\(<?([^)\s>#]+)(?:#[^)\s>]*)?>?(?:\s+"[^"]*")?\)/g)].map(match => match[1])
+    // A destination is `<…>`, which may hold spaces, or a run of non-space
+    // characters; a title may follow it.
+    const title = `(?:[ \\t]+(?:"[^"\\n]*"|'[^'\\n]*'|\\([^)\\n]*\\)))?`
+    const inline = [...text.matchAll(new RegExp(`\\]\\((?:<([^<>\\n]*)>|([^)\\s<][^)\\s]*))${title}[ \\t]*\\)`, "g"))]
     // Reference definitions: `[label]: destination "title"`.
-    const definitions = [...text.matchAll(/^ {0,3}\[[^\]\n]+\]:[ \t]*<?([^\s>#]+)(?:#\S*)?>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm)].map(match => match[1])
-    for (const raw of [...inline, ...definitions]) {
+    const definitions = [...text.matchAll(new RegExp(`^ {0,3}\\[[^\\]\\n]+\\]:[ \\t]*(?:<([^<>\\n]*)>|(\\S+))${title}[ \\t]*$`, "gm"))]
+    for (const match of [...inline, ...definitions]) {
+      const raw = (match[1] ?? match[2]).split("#")[0]
+      if (raw === "") continue
       if (/^(?:[a-z][a-z+.-]*:|\/|#)/i.test(raw)) continue
       const target = normalize(join(dirname(path), decodeURIComponent(raw)))
       if (target.startsWith("..")) { problems.push(`${path}: link ${raw} leaves the repository`); continue }
