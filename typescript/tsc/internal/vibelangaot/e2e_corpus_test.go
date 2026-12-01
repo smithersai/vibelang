@@ -173,6 +173,7 @@ type aotCorpusCounts struct {
 	runtimeErrors, mismatches                                                      int
 	autoMatched                                                                    bool
 	skips                                                                          map[string]int
+	emittedNames                                                                   []string
 }
 
 // TestAOTE2ECorpusCoverage scans all positive stdout cases and pins a runnable subset.
@@ -215,6 +216,7 @@ func TestAOTE2ECorpusCoverage(t *testing.T) {
 			checkAOTCorpusCase(t, &counts, executable, bun, scratch, main, golden, "")
 		}
 	}
+	assertEmittedPin(t, counts.emittedNames)
 	if curated != len(aotCorpusDrivers) {
 		t.Errorf("found %d of %d curated cases", curated, len(aotCorpusDrivers))
 	}
@@ -278,6 +280,7 @@ func checkAOTCorpusCase(t *testing.T, counts *aotCorpusCounts, executable, bun, 
 		t.Errorf("%s: missing emission receipt: %s", name, probe)
 		return
 	}
+	counts.emittedNames = append(counts.emittedNames, name)
 	if dir == "" {
 		counts.noOracle++
 		return
