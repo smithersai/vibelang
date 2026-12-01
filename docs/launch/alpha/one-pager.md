@@ -19,7 +19,7 @@ What the language adds:
 - **Structured concurrency.** Parallel work that is cancelled with its parent.
 - **Capabilities and secrets.** A step declares what it may touch, and holds a placeholder for a secret, never the value.
 - **Evals as a file kind.** `vibe eval` scores `*.eval.vibe` files against a committed baseline and gates CI.
-- **A skill for coding agents.** The package teaches an agent the whole language in 4,713 tokens.
+- **A skill for coding agents.** The package teaches an agent the whole language in 5,201 tokens.
 
 The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an existing open-source TypeScript library, so Vibe uses Effect's fiber scheduler instead of writing its own. Durable runs execute on Vibe's own journaled engine, `Experimental.Durable`, which implements Effect's `WorkflowEngine` interface.
 
@@ -27,12 +27,12 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 
 | What | Number |
 | --- | --- |
-| Acceptance cases in the compiler suite | 4,220 |
-| Of those, programs the compiler must reject | 1,716 |
-| Fuzz targets | 921 |
+| Acceptance cases in the compiler suite | 4,251 |
+| Of those, programs the compiler must reject | 1,767 |
+| Fuzz targets | 951 |
 | Design proposals (VIPs) in the repository | 74 |
 | Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |
-| Tokens an agent loads to learn the language | 4,713 |
+| Tokens an agent loads to learn the language | 5,201 |
 | Token saving against Effect TypeScript across 47 cheat-sheet pairs | 6.7% |
 
 The saving is source size, not model performance: across the 47 short pairs of the cheat sheet, Vibe's source is 6.7% smaller in tokens than the Effect TypeScript it replaces, and it is longer in 20 pairs. The counts are sizes too: they say how many cases and targets exist, and the trust page says what each one proves.

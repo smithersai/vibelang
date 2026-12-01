@@ -48,7 +48,7 @@ For the agent's own safety:
 
 **7**
 
-Coding agents are users too. The package ships a skill with every form, rule and idiom in 4,713 tokens.
+Coding agents are users too. The package ships a skill with every form, rule and idiom in 5,201 tokens.
 
 npx vibelang agents init
 
@@ -56,7 +56,7 @@ npx vibelang agents init
 
 Alpha: not for production. The language will change. Durable workflows are experimental and opt-in.
 
-The repo has 4,220 acceptance cases and 921 fuzz targets. What they prove: https://vibelang.sh/trust
+The repo has 4,251 acceptance cases and 951 fuzz targets. What they prove: https://vibelang.sh/trust
 
 Docs: https://vibelang.sh
 Code: https://github.com/smithersai/vibelang

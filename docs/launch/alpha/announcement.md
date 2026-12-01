@@ -48,7 +48,7 @@ The compiler holds a workflow to its rules. A workflow that reads the clock, loo
 
 ## Written for coding agents too
 
-The `vibelang` package ships an agent skill: every form, rule and idiom in 4,713 tokens. `npx vibelang agents init` installs it. Every diagnostic has a code an agent can look up.
+The `vibelang` package ships an agent skill: every form, rule and idiom in 5,201 tokens. `npx vibelang agents init` installs it. Every diagnostic has a code an agent can look up.
 
 ## What runs underneath
 
@@ -58,7 +58,7 @@ Vibe runs on [Effect](https://effect.website). Every Vibe form is exact sugar fo
 
 The alpha is not ready for production. The language will change in breaking ways. The core language is supported. Durable workflows, capabilities, secrets and evals are experimental and need an opt-in in `tsconfig.json`: `"vibe": { "experimental": ["builtins"] }`.
 
-The repository holds 4,220 acceptance cases, 1,716 of which check that the compiler rejects a program, and 921 fuzz targets. [Why we trust Vibe works](https://vibelang.sh/trust) lists what each one proves.
+The repository holds 4,251 acceptance cases, 1,767 of which check that the compiler rejects a program, and 951 fuzz targets. [Why we trust Vibe works](https://vibelang.sh/trust) lists what each one proves.
 
 ## Try it
 
