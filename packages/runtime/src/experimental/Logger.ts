@@ -35,7 +35,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as EffectLogger from "effect/Logger"
 import * as References from "effect/References"
-import type * as Scope from "effect/Scope"
+import * as Scope from "effect/Scope"
 import { WorkflowEngine } from "effect/workflow"
 import * as Durable from "./Durable.js"
 import * as redaction from "./internal/otlpRedaction.js"
@@ -163,27 +163,41 @@ const appendQueue = (store: Durable.Store) => {
     Effect.promise(async () => {
       while (tails.has(run)) await tails.get(run)
     })
+  // Every write `run` has queued so far, and none made later.
+  const settle = (run: string) => Effect.suspend(() => {
+    const tail = tails.get(run)
+    return tail === undefined ? Effect.void : Effect.promise(() => tail)
+  })
   const drain = Effect.promise(async () => {
     while (tails.size > 0) await Promise.all(tails.values())
   })
-  return { enqueue, ordered, drainRun, drain }
+  return { enqueue, ordered, drainRun, settle, drain }
 }
 type Queue = ReturnType<typeof appendQueue>
 
-const queueKey: unique symbol = Symbol.for("vibelang/experimental/Logger/queue")
+type Write = "append" | "commit" | "truncate"
+const writes: ReadonlyArray<Write> = ["append", "commit", "truncate"]
 interface Installed {
   readonly queue: Queue
   users: number
   readonly restore: () => void
 }
-type Ordered = { -readonly [K in "append" | "commit" | "truncate"]: Durable.Store[K] } & { [queueKey]?: Queue | Installed }
+
+// Which queue orders a store's writes, by store. The store itself carries
+// no mark, so a frozen one is found as well. Every copy of this module in
+// the process shares the table, which is made when the first store needs it.
+const registryKey = Symbol.for("vibelang/experimental/Logger/queues")
+const registry = (): WeakMap<object, Queue | Installed> => {
+  const scope = globalThis as { [registryKey]?: WeakMap<object, Queue | Installed> }
+  return scope[registryKey] ??= new WeakMap()
+}
 const isInstalled = (value: Queue | Installed): value is Installed => "users" in value
 const queueOf = (store: Durable.Store): Queue | undefined => {
-  const found = (store as Ordered)[queueKey]
+  const found = registry().get(store)
   return found === undefined ? undefined : isInstalled(found) ? found.queue : found
 }
 
-const orderedWrites = (store: Durable.Store, queue: Queue): Pick<Durable.Store, "append" | "commit" | "truncate"> => {
+const orderedWrites = (store: Durable.Store, queue: Queue): Pick<Durable.Store, Write> => {
   const append = store.append.bind(store)
   const commit = store.commit.bind(store)
   const truncate = store.truncate.bind(store)
@@ -197,58 +211,96 @@ const orderedWrites = (store: Durable.Store, queue: Queue): Pick<Durable.Store, 
 /**
  * `store`, with its run writes ordered after the log records {@link journal}
  * has queued for the same run. {@link journal} orders the writes of the
- * store its engine was built over by itself; use this for a store that
- * cannot be changed in place (a frozen one), building the engine over the
- * result: `Durable.layerStore(Logger.journalStore(store))`.
+ * store its engine was built over by itself when that store can be changed
+ * in place; use this for one that cannot (a frozen one), building the
+ * engine over the result: `Durable.layerStore(Logger.journalStore(store))`.
+ * Every other operation goes to `store` itself, as `store` would run it.
  *
  * @category layers
  * @since 0.0.15
  */
 export const journalStore = (store: Durable.Store): Durable.Store => {
   const queue = appendQueue(store)
-  return { ...store, [queueKey]: queue, ...orderedWrites(store, queue) } as Durable.Store
+  const ordered: { readonly [key: PropertyKey]: unknown } = orderedWrites(store, queue)
+  const bound = new Map<PropertyKey, unknown>()
+  const read = (key: PropertyKey): unknown => {
+    if (Object.hasOwn(ordered, key)) return ordered[key]
+    const value: unknown = Reflect.get(store, key, store)
+    if (typeof value !== "function") return value
+    // A method keeps `store` as its receiver, wherever the store keeps it.
+    if (!bound.has(key)) bound.set(key, value.bind(store))
+    return bound.get(key)
+  }
+  // The view stands on an object of its own: a frozen store's properties
+  // could not be answered with other values through the store itself.
+  const view = new Proxy({} as Durable.Store, {
+    get: (_, key) => read(key),
+    has: (_, key) => key in store,
+    ownKeys: () => [],
+    set: () => false,
+    defineProperty: () => false,
+    deleteProperty: () => false
+  })
+  registry().set(view, queue)
+  return view
+}
+
+// Puts `ordered` over `target`'s writes, and reports whether the store now
+// answers with them. A store that refuses the change, or accepts it and
+// keeps its own writes, is left as it was.
+const replaceWrites = (target: { -readonly [K in Write]: Durable.Store[K] }, ordered: Pick<Durable.Store, Write>) => {
+  const own = writes.map((key) => [key, Object.getOwnPropertyDescriptor(target, key)] as const)
+  const restore = () => {
+    for (const [key, descriptor] of own) {
+      try {
+        if (descriptor === undefined) delete target[key]
+        else Object.defineProperty(target, key, descriptor)
+      } catch {
+        // The store refuses changes: nothing was changed.
+      }
+    }
+  }
+  try {
+    Object.assign(target, ordered)
+  } catch {
+    // Refused: fall through to the check.
+  }
+  if (writes.every((key) => target[key] === ordered[key])) return restore
+  restore()
+  return undefined
 }
 
 // Orders `store`'s own writes behind the records queued for the same run,
 // in place, so the engine already built over it waits for them. The store
 // gets its writes back when the last layer using it closes. A store that
-// refuses the change (a frozen one) keeps its writes: its records are then
-// only drained at close.
+// refuses the change (a frozen one) keeps its writes; its steps and its
+// completion still wait for the records, in the run's own scope (`mirror`).
 const install = (store: Durable.Store): Effect.Effect<Queue, never, Scope.Scope> => {
-  const target = store as Ordered
   const acquire = Effect.sync((): Queue => {
-    const found = target[queueKey]
+    const queues = registry()
+    const found = queues.get(store)
     if (found !== undefined && !isInstalled(found)) return found
     if (found !== undefined) {
       found.users++
       return found.queue
     }
     const queue = appendQueue(store)
-    const { append, commit, truncate } = target
-    try {
-      Object.assign(target, orderedWrites(store, queue))
-      target[queueKey] = {
-        queue,
-        users: 1,
-        restore: () => {
-          Object.assign(target, { append, commit, truncate })
-          delete target[queueKey]
-        }
+    const restore = replaceWrites(store, orderedWrites(store, queue))
+    queues.set(store, {
+      queue,
+      users: 1,
+      restore: () => {
+        restore?.()
+        queues.delete(store)
       }
-    } catch {
-      try {
-        Object.assign(target, { append, commit, truncate })
-      } catch {
-        // Frozen: nothing was changed.
-      }
-    }
+    })
     return queue
   })
   const release = (queue: Queue) =>
     Effect.andThen(
       queue.drain,
       Effect.sync(() => {
-        const found = target[queueKey]
+        const found = registry().get(store)
         if (found !== undefined && isInstalled(found) && found.queue === queue && --found.users === 0) found.restore()
       })
     )
@@ -266,7 +318,20 @@ const install = (store: Durable.Store): Effect.Effect<Queue, never, Scope.Scope>
 export const drain = (run: string): Effect.Effect<void, never, Durable.Durable> =>
   Effect.flatMap(Effect.service(Durable.Durable), (durable) => queueOf(durable.internals.store)?.drainRun(run) ?? Effect.void)
 
-const mirror = (enqueue: (run: string, entry: Record) => void) =>
+// The step or run a record was logged in ends by closing its scope, before
+// the engine writes its completion. A finalizer there waits for the run's
+// queued records, so the completion follows them on a store whose writes
+// could not be ordered as well. One finalizer serves an instance's records.
+const awaited = new WeakSet<object>()
+const awaitAtClose = (instance: WorkflowEngine.WorkflowInstance["Service"], queue: Queue) => {
+  if (awaited.has(instance)) return
+  awaited.add(instance)
+  const scope = instance.scope
+  if (scope.state._tag === "Closed") return
+  Effect.runSync(Scope.addFinalizer(scope, queue.settle(instance.executionId)))
+}
+
+const mirror = (queue: Queue) =>
   EffectLogger.make((options) => {
     const instance = Context.getOption(options.fiber.context, WorkflowEngine.WorkflowInstance)
     if (instance._tag === "None") return
@@ -277,7 +342,12 @@ const mirror = (enqueue: (run: string, entry: Record) => void) =>
     } catch {
       return
     }
-    enqueue(instance.value.executionId, entry)
+    queue.enqueue(instance.value.executionId, entry)
+    try {
+      awaitAtClose(instance.value, queue)
+    } catch {
+      // The scope closed meanwhile: the record is still appended, unawaited.
+    }
   })
 
 /**
@@ -285,13 +355,21 @@ const mirror = (enqueue: (run: string, entry: Record) => void) =>
  * journal, beside the program's own loggers. It reads the journal from the
  * `Experimental.Durable` engine around it.
  *
- * A run's records are appended in the order they were logged. While the
- * layer is open, the engine's writes for a run (each step's entries, the
- * run's completion) wait for the records that run logged before them, on
- * every store: a record sits between the steps it was logged between, and
- * whoever reads a completed run's history finds its last record. An engine
- * write runs in the fiber that made it, so one interrupted while it waits
- * is never written. Closing the layer waits until every record logged
+ * A run's records are appended in the order they were logged. On every
+ * store, a step's completion waits for the records the step logged and a
+ * run's completion waits for every record the run logged: whoever reads a
+ * completed run's history finds its last record. The step and the run wait
+ * in their own scopes, so the store is not changed for this.
+ *
+ * Over a store that can be changed in place, or a {@link journalStore},
+ * every engine write for a run (each step's entries, the completion) also
+ * waits for the records logged before it, so a record sits between the
+ * steps it was logged between. Such a write runs in the fiber that made it,
+ * so one interrupted while it waits is never written. Over a store that
+ * refuses the change (a frozen one), a record the workflow body logs
+ * outside a step may land after the next step's entries. A record logged
+ * while an engine write for its run is already under way is not ordered
+ * against that write. Closing the layer waits until every record logged
  * under it has been appended.
  *
  * @category layers
@@ -301,6 +379,6 @@ export const journal: Layer.Layer<never, never, Durable.Durable> = Layer.unwrap(
   Effect.gen(function*() {
     const durable = yield* Durable.Durable
     const queue = yield* install(durable.internals.store)
-    return EffectLogger.layer([mirror(queue.enqueue)], { mergeWithExisting: true })
+    return EffectLogger.layer([mirror(queue)], { mergeWithExisting: true })
   })
 )
