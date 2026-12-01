@@ -21,6 +21,8 @@ uint64_t image_pixel_count(const ImageHeader* hdr) {
   return (uint64_t)hdr->width * hdr->height * hdr->channels;
 }
 int32_t add_i32(int32_t a, int32_t b) { return a + b; }
+uint64_t sum_u32(const uint32_t* xs, size_t len) { uint64_t s = 0; for (size_t i = 0; i < len; i++) s += xs[i]; return s; }
+void fill_u16(uint16_t* xs, size_t len, uint16_t v) { for (size_t i = 0; i < len; i++) xs[i] = v; }
 void image_fill(const uint8_t* in, size_t in_len, ImageHeader* out_hdr, uint8_t* out, size_t out_len, VibeError* err) {
   err->code = 0;
   if (out_len < in_len) {
@@ -86,6 +88,24 @@ describe("VIP-81 foreign block lowering", () => {
     expect(Exit.isFailure(denied)).toBe(true)
     const allowed = await Effect.runPromise(Effect.sync(() => add(40, 2)).pipe(Effect.provide(Capability.allowPaths(["*libimage*"]))))
     expect(allowed).toBe(42)
+  })
+
+  test("a slice of wider elements passes its element count, and a view of another width is refused", async () => {
+    const sum = $foreign<(xs: Uint32Array) => bigint>(lib, "sum_u32", ["slice<u32>"], "u64", "pure")
+    const fill = $foreign<(xs: Uint16Array, v: number) => void>(lib, "fill_u16", ["mut slice<u16>", "u16"], "void", "pure")
+    const words = new Uint32Array([1, 2, 3, 1000])
+    const shorts = new Uint16Array(4)
+    const run = Effect.sync(() => {
+      fill(shorts.subarray(1, 3), 7)
+      return [sum(words.subarray(0, 3)), sum(new Uint32Array(0))]
+    })
+    expect(await Effect.runPromise(run.pipe(Effect.provide(Capability.allowAll)))).toEqual([6n, 0n])
+    // Two elements were written: a byte count would have run past the view.
+    expect([...shorts]).toEqual([0, 7, 7, 0])
+    // A byte view of the same memory would send 16 as the count of u32.
+    const bytes = new Uint8Array(words.buffer) as unknown as Uint32Array
+    const refused = await Effect.runPromiseExit(Effect.sync(() => sum(bytes)).pipe(Effect.provide(Capability.allowAll)))
+    expect(String(refused)).toContain("4 byte(s) wide, but the view passed has 1-byte elements")
   })
 
   test("an effect fn requires Capability.Ffi and maps out_err to its declared error", async () => {

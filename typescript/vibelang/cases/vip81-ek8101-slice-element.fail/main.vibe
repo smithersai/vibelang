@@ -1,0 +1,6 @@
+// expect: EK8101
+// A slice passes (pointer, element count), so its element must be a number
+// type with a typed array: `bool` has none.
+export foreign "c" from "libflags" {
+  pure fn count_set(flags: slice<bool>): u64
+}

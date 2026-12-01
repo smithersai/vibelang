@@ -22,7 +22,19 @@ export schema Frame {
   readonly pts: u64
 }
 
+@repr("C")
+export schema Span {
+  readonly data: ptr<u8>
+  readonly bytes: slice<u8>
+  readonly label: cstring
+}
+
 export foreign "c" from "libvip81image" {
+  pure fn span_sizeof(): u64
+  pure fn span_offsetof_label(): u64
+  pure fn sum_u32(xs: slice<u32>): u64
+  pure fn min_i64(xs: slice<i64>): i64
+  effect fn scale_f64(xs: mut slice<f64>, k: f64): void
   pure fn header_sizeof(): u64
   pure fn header_offsetof_channels(): u64
   pure fn frame_sizeof(): u64
@@ -57,7 +69,19 @@ export effect function calls() {
   const filled = ImageHeader.read(header)
   const failure = try flip(image_fill(new Uint8Array([1, 2, 3]), header, new Uint8Array(1)))
 
+  // A slice is (pointer, element count): the three u32 sit before a fourth
+  // the call must not read, and the f64 after the slice must not be scaled.
+  const words = new Uint32Array([1, 2, 3, 1000])
+  const doubles = new Float64Array([1.5, 2.5, 100])
+  try scale_f64(doubles.subarray(0, 2), 2)
+  // A pointer-like field reads back as an address, a slice field as its pair.
+  const span: Span = Span.read(Span.alloc({ data: 0n, bytes: { ptr: 0n, len: 3n }, label: 0n }))
+  const spanData: bigint = span.data
+  const spanLabel: bigint = span.label
+
   return {
+    wideSlices: [String(sum_u32(words.subarray(0, 3))), String(min_i64(new BigInt64Array([5n, -7n, 2n]))), ...doubles],
+    span: [Span.size, Number(span_sizeof()), Span.offsets.label, Number(span_offsetof_label()), String(span.bytes.len), String(spanData), String(spanLabel)],
     // The compiler's layout, the runtime's, and the C compiler's agree.
     layout: [ImageHeader.size, ImageHeader.offsets.channels, Frame.size, Frame.offsets.header, Frame.offsets.pts],
     cLayout: [header_sizeof(), header_offsetof_channels(), frame_sizeof(), frame_offsetof_header(), frame_offsetof_pts()].map(Number),

@@ -190,7 +190,7 @@ func (p *Parser) buildVibeFfiSchemaTypeAlias(name *ast.Node, fields []vibeFfiFie
 	for _, f := range fields {
 		roMod := p.vibelangSynthesized(p.factory.NewModifier(ast.KindReadonlyKeyword), anchor)
 		mods := p.newModifierList(anchor, []*ast.Node{roMod})
-		prop := p.vibelangSynthesized(p.factory.NewPropertySignatureDeclaration(mods, p.mIdent(f.name, anchor), nil, p.lowerVibeFfiTypeNode(f.typ, anchor), nil), anchor)
+		prop := p.vibelangSynthesized(p.factory.NewPropertySignatureDeclaration(mods, p.mIdent(f.name, anchor), nil, p.lowerVibeFfiFieldTypeNode(f.typ, anchor), nil), anchor)
 		members = append(members, prop)
 	}
 	typeLit := p.vibelangSynthesized(p.factory.NewTypeLiteralNode(p.newNodeList(anchor, members)), anchor)
