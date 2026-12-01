@@ -595,15 +595,26 @@ private data and review notes.
 
 `docs/tools/docs-freshness.mjs --check` runs one deterministic check per kind of
 documentation drift: accepted VIPs without a user page or a release-note
-mention, the VIP index, EK codes without a documented row, retired codes still
+mention, the VIP index, changes to a shipped area without a release note or
+exemption, EK codes without a row that identifies them, retired codes still
 printed, undocumented commands and configuration keys, README install commands,
-relative links, `https://vibelang.sh/` links, `SKILL.md` page paths, and quoted
-versions and counts. `--write` regenerates
-`docs/design/generated/vip-user-pages.md`. `docs/tools/check-site-sources.mjs`
-fails when the committed site pages differ from what the sources generate.
-`bun run docs:check` in `.smithers` runs both, with the snippet checks over
+relative links (inline and reference definitions), `https://vibelang.sh/`
+links, `SKILL.md` page paths, and quoted versions and counts. `--only id,id`
+runs some of them and rejects an unknown ID. `--write` regenerates
+`docs/design/generated/vip-user-pages.md` and the code index at the end of
+the diagnostic code map. After changing the compiler, a published package or a
+starter template, write a note in `docs/user/changes/` and run
+`--acknowledge <area> --note <file.md>`, or `--acknowledge <area> --exempt
+"<reason>"` for a change users cannot observe; this records the area's digest
+in `release-note-ledger.json`. `docs/tools/check-site-sources.mjs` regenerates
+the site pages in a temporary copy and fails when the committed ones differ; it
+never writes to the checkout. `docs/tools/check-skill-forms.ts` compiles each
+inline form of `SKILL.md`'s Forms table in the context `skill-forms.ts`
+records for it; a new form needs a context there.
+`bun run docs:check` in `.smithers` runs all of them, with the snippet checks over
 `docs/user`, `docs/design/src` and the agent skill. Each check has a planted-drift
-test in `docs-freshness.test.mjs` or `docs-freshness-generated.test.mjs`. A drift
+test in `docs-freshness.test.mjs`, `docs-freshness-generated.test.mjs` or
+`check-skill-forms.test.ts`. A drift
 another change will fix goes in `docs-freshness-baseline.json` with its reason;
 an entry that no longer occurs fails, so the list only shrinks.
 [Docs freshness](../user/src/setup/docs-freshness.md) states the guarantee.
