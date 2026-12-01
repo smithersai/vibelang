@@ -4,8 +4,8 @@
 // line that records the wait, so no assertion depends on how fast a process
 // starts or is scheduled. The timer of the primary run is an hour long, so
 // it cannot fire in the process that is killed inside it; the process that
-// recovers it runs with its clock moved forward to just before the wake
-// time. It asserts the persisted order of events and how often each task
+// recovers it, and every process after it, runs with its clock moved forward
+// to just before the wake time. It asserts the persisted order of events and how often each task
 // ran; exact wake-time arithmetic is held on a controlled clock in
 // typescript/vibelang/cases. Run `bun run build` first.
 import assert from "node:assert/strict"
@@ -20,6 +20,9 @@ const directory = mkdtempSync(join(tmpdir(), "agent-workflow-"))
 const goal = "write the release notes"
 const other = "plan the launch"
 const hour = 3_600_000
+// The clock of every process from the recovery on, so that time in this
+// directory never runs backwards past a timer that has ended.
+const clock = {}
 
 // What the tasks of one goal left in effects.log, as "<task> <outcome>": one
 // per attempt. Each line is one JSON record, compared by its exact goal and,
@@ -44,7 +47,7 @@ const published = () => {
 const run = (args, killAt, env = {}) =>
   new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [entry, ...args], {
-      env: { ...process.env, AGENT_WORKFLOW_DIR: directory, AGENT_WORKFLOW_COOLDOWN_MS: String(hour), ...env },
+      env: { ...process.env, AGENT_WORKFLOW_DIR: directory, AGENT_WORKFLOW_COOLDOWN_MS: String(hour), ...clock, ...env },
       stdio: ["ignore", "pipe", "pipe"]
     })
     let output = ""
@@ -141,8 +144,8 @@ try {
   // before or after that moment, the journal must hold the one timer the
   // first process recorded, then its firing, then Draft, and no finished
   // task twice.
-  const skew = { AGENT_WORKFLOW_CLOCK_SKEW_MS: String(timer.wakeAt - Date.now() - 1000) }
-  const second = await run(["run", goal], parkedOnReview, skew)
+  clock.AGENT_WORKFLOW_CLOCK_SKEW_MS = String(timer.wakeAt - Date.now() - 1000)
+  const second = await run(["run", goal], parkedOnReview)
   assert.equal(second.signal, "SIGKILL")
   assert.equal(idOf(second.output), idOf(first.output))
   const entries = await journal(goal)
