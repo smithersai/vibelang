@@ -1,0 +1,18 @@
+// expect-clean
+// mig-alchemy (smithersai/alchemy): EK4833 names the ! form it would write.
+// Inside an assertion that drops a channel (EK4810) the span is kept, but the
+// warning still names the form; it printed "write ." with an empty spelling
+// (packages/alchemy/src/Workflows.vibe). A grouped body return type is
+// written without an empty requirement slot: A!E! is TS17019, which
+// packages/alchemy/src/Bundle/Vite.vibe was migrated to.
+import * as Effect from "effect/Effect"
+
+error Gone { id: string }
+
+export function narrowed(program: number!string!unknown) {
+  return program as Effect.Effect<number, string>
+}
+
+export function lookup(id: string): Effect.Effect<number | string, Gone> {
+  return Effect.fail(new Gone({ id }))
+}

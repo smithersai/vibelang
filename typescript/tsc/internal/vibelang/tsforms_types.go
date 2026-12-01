@@ -110,15 +110,6 @@ func effectTypeDiagnostic(c *checker.Checker, file *ast.SourceFile, reference *a
 		return nil
 	}
 
-	// A spelling repair cannot edit inside an assertion whose repair is refused.
-	// Keep the original EK4810 span, including its type and comments (Chapter 7).
-	for parent := reference.Parent; parent != nil; parent = parent.Parent {
-		if ast.IsAsExpression(parent) || ast.IsTypeAssertion(parent) {
-			if _, dropped := assertionDroppedChannel(c, parent); len(dropped) > 0 {
-				return &formRewrite{why: "This type lies inside an assertion that needs an explicit repair (EK4810); its source span is left unchanged."}
-			}
-		}
-	}
 	if reference.Parent != nil && ast.IsHeritageClause(reference.Parent) {
 		return nil // extends Effect.Effect<…> names an interface to extend, which A!E!R is not
 	}
@@ -165,16 +156,32 @@ func effectTypeDiagnostic(c *checker.Checker, file *ast.SourceFile, reference *a
 			text = success + "!!"
 		}
 	}
-	// A body return annotation with one ! infers R. The named Effect's
-	// omitted R instead defaults to never, so keep that contract explicit.
-	if grouped && isBodyReturnAnnotation(reference) && dependencies == "" && errors != "" {
-		text += "!"
-	}
+	// An omitted R is never, as the named Effect's is (VIP-3); A!E! is not
+	// valid syntax (TS17019), so the spelling never ends in an empty slot.
 	if needsBangParentheses(reference) {
 		text = "(" + text + ")"
 	}
 
+	// A spelling repair cannot edit inside an assertion whose repair is refused.
+	// Keep the original EK4810 span, including its type and comments (Chapter 7),
+	// but still name the ! form in the warning.
+	if insideDroppingAssertion(c, reference) {
+		return &formRewrite{description: text, why: "This type lies inside an assertion that needs an explicit repair (EK4810); its source span is left unchanged."}
+	}
 	return &formRewrite{description: text}
+}
+
+// insideDroppingAssertion reports whether reference lies in an assertion
+// that drops a channel of an Effect (EK4810).
+func insideDroppingAssertion(c *checker.Checker, reference *ast.Node) bool {
+	for parent := reference.Parent; parent != nil; parent = parent.Parent {
+		if ast.IsAsExpression(parent) || ast.IsTypeAssertion(parent) {
+			if _, dropped := assertionDroppedChannel(c, parent); len(dropped) > 0 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Use parsed kinds rather than scanning operand text: operator-looking
