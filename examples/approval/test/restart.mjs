@@ -1,22 +1,27 @@
-// Parks a release on its staging approval, kills that process with SIGKILL,
-// and answers each approval from a new process over the same SQLite file:
-// the workflow resumes where it parked, asks for production, and deploys
-// once. Prints one "ok …" line per passing check. Run `bun run build` first.
+// Parks a release on its staging approval, kills that process with SIGKILL
+// while it is held at the parked point (test/hold-parked.mjs), and answers
+// each approval from a new process over the same SQLite file: the workflow
+// resumes where it parked, asks for production, and deploys. Answering a
+// release that was never parked is refused and stores nothing. Prints one
+// "ok …" line per passing check. Run `bun run build` first.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { DatabaseSync } from "node:sqlite"
 
 const entry = fileURLToPath(new URL("../dist/entry.js", import.meta.url))
+const hold = new URL("./hold-parked.mjs", import.meta.url).href
 const directory = mkdtempSync(join(tmpdir(), "approval-"))
 
-// Runs one process. With `killAt`, sends SIGKILL as soon as its output
-// matches; otherwise waits for it to exit by itself.
+// Runs one process. With `killAt`, the process is held once it prints its
+// parked line and gets SIGKILL as soon as its output matches; otherwise the
+// test waits for it to exit by itself.
 const run = (args, killAt) =>
   new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [entry, ...args], {
+    const child = spawn(process.execPath, [...(killAt === undefined ? [] : ["--import", hold]), entry, ...args], {
       env: { ...process.env, APPROVAL_DIR: directory },
       stdio: ["ignore", "pipe", "pipe"]
     })
@@ -42,7 +47,28 @@ const check = (name, body) => {
   console.log(`ok ${name}`)
 }
 
+// The stored runs, read straight from the SQLite file.
+const storedRuns = () => {
+  const file = join(directory, "runs.db")
+  if (!existsSync(file)) return []
+  const db = new DatabaseSync(file, { readOnly: true })
+  try {
+    const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'durable_runs'").get()
+    return table === undefined ? [] : db.prepare("SELECT run FROM durable_runs").all()
+  } finally {
+    db.close()
+  }
+}
+
 try {
+  const unknown = await run(["answer", "v3", "staging", "yes"])
+  check("answering a release that was never parked is refused and stores nothing", () => {
+    assert.notEqual(unknown.code, 0)
+    assert.equal(unknown.output, "")
+    assert.match(unknown.errors, /no release v3; park it first/)
+    assert.deepEqual(storedRuns(), [])
+  })
+
   const parked = await run(["park", "v3"], /^parked: deploy v3 to staging\n/m)
   check("the first process parks on staging and is killed there", () => {
     assert.equal(parked.signal, "SIGKILL", parked.errors)

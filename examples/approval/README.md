@@ -27,10 +27,14 @@ node dist/entry.js answer v3 staging yes    # parked: deploy v3 to production
 node dist/entry.js answer v3 production yes # result: released v3
 ```
 
-`test/restart.mjs` does this with the first process killed by SIGKILL while
-the release is parked, and checks that a later process resumes it, that an
-approval cannot be answered twice, and that a release declined at staging
-never asks for production.
+`answer` looks the release up without starting one, so answering a version
+that was never parked is refused and stores nothing.
+
+`test/restart.mjs` does this with the first process held at its parked line
+(`test/hold-parked.mjs`) and killed there by SIGKILL, and checks that a later
+process resumes it, that an approval cannot be answered twice, that a release
+declined at staging never asks for production, and that answering an unknown
+release is refused.
 
 Features: experimental `task` and `workflow` declarations (`vibe.experimental: ["builtins"]`),
 VIP-56 durable human approval waits (`Experimental.Human.confirm` and
