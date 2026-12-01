@@ -19,7 +19,7 @@
 // and left as it is. Nothing here removes anything recursively.
 //
 // A waiter can be interrupted, and gives up after `waitMillis` under one
-// unchanged holder: a lock left by a killed recorder whose process ID now
+// unchanged holder, or one unchanged breaker of a dead holder's lock: a lock left by a killed recorder whose process ID now
 // belongs to a live process is reported, with the holder named, not waited
 // for forever.
 //
@@ -80,10 +80,16 @@ const defaultHost: Host = { pid: nodeProcess?.pid, alive, windows: nodeProcess?.
 // Made at the first lock, so importing the runtime changes no global.
 interface Shared {
   readonly semaphores: Map<string, Semaphore.Semaphore>
+  waitMillis?: number | undefined
 }
 const sharedKey = Symbol.for("vibelang/Test/fixtureLock")
 const shared = (): Shared =>
   ((globalThis as { [key: symbol]: unknown })[sharedKey] ??= { semaphores: new Map() }) as Shared
+
+/** Sets how long this thread's recorders wait under one unchanged holder. For tests; thirty seconds when unset. */
+export const configure = (options: { readonly waitMillis: number | undefined }): void => {
+  shared().waitMillis = options.waitMillis
+}
 
 const semaphore = (path: string): Semaphore.Semaphore => {
   const { semaphores } = shared()
@@ -120,6 +126,27 @@ const joinPath = (directory: string, name: string, windows: boolean): string => 
   const ends = directory.endsWith("/") || (windows && directory.endsWith("\\"))
   return `${directory}${ends ? "" : separator}${name}`
 }
+
+const isAbsolute = (path: string, windows: boolean): boolean =>
+  path.startsWith("/") || (windows && (path.startsWith("\\") || /^[A-Za-z]:[\\/]/.test(path)))
+
+/**
+ * `path` from the root, as the working directory stands now. A recorder
+ * asks once, when it is built, and reads, locks and replaces that file from
+ * then on: its fixture does not move when the working directory does. A
+ * file system that cannot tell the working directory leaves the path as given.
+ */
+export const absolutePath = (
+  fs: FileSystem.FileSystem,
+  path: string,
+  windows: boolean = defaultHost.windows
+): Effect.Effect<string> =>
+  isAbsolute(path, windows)
+    ? Effect.succeed(path)
+    : Effect.match(Effect.suspend(() => fs.realPath(".")), {
+      onFailure: () => path,
+      onSuccess: (directory) => joinPath(directory, path, windows)
+    })
 
 /** The file's directory, created if missing, then its canonical path. */
 export const canonicalPath = (
@@ -185,26 +212,38 @@ const foreign = (path: string) =>
 // nothing here can tell apart. The wait for it is bounded instead.
 const holderAlive = (host: Host, holder: Holder): boolean => holder.pid === host.pid || host.alive(holder.pid)
 
-const stuck = (lock: string, holder: Holder, waited: number) =>
+const stuck = (lock: string, blocker: Blocker, waited: number) =>
   new FixtureLockError({
     path: lock,
-    message: `${lock} has been held by process ${holder.pid} for over ${waited} ms. ` +
-      `If no recorder is running, a killed one left it: remove ${lock}.`
+    message: blocker.marker === undefined
+      ? `${lock} has been held by process ${blocker.holder.pid} for over ${waited} ms. ` +
+        `If no recorder is running, a killed one left it: remove ${lock}.`
+      : `${lock}, left by a process that exited, has been under removal by process ${blocker.holder.pid} for over ${waited} ms. ` +
+        `If no recorder is running, a killed one left both: remove ${lock} and ${blocker.marker}.`
   })
 
+// What a waiter waits for: the lock's live holder, or the live process
+// that is breaking a dead holder's lock, named by its marker.
+interface Blocker {
+  readonly holder: Holder
+  readonly marker?: string | undefined
+}
+
 // Breaks `dead`'s lock at `lock` if no other breaker has started to.
-const breakLock = (fs: FileSystem.FileSystem, host: Host, lock: string, dead: Holder, me: Holder, restore: Restore) =>
+// Returns the live breaker to wait for when one has.
+const breakLock = (fs: FileSystem.FileSystem, host: Host, lock: string, dead: Holder, me: Holder) =>
   Effect.gen(function*() {
     const marker = `${lock}.${dead.token}.break`
     if (yield* create(fs, marker, me)) {
       const now = yield* readHolder(fs, lock)
       if (now._tag === "Holder" && now.holder.token === dead.token) yield* fs.remove(lock)
       yield* Effect.ignore(fs.remove(marker))
-      return
+      return undefined
     }
     const breaker = yield* readHolder(fs, marker)
+    if (breaker._tag === "Missing") return undefined
     if (breaker._tag === "Foreign") return yield* Effect.fail(foreign(marker))
-    if (breaker._tag === "Holder" && !holderAlive(host, breaker.holder)) {
+    if (!holderAlive(host, breaker.holder)) {
       return yield* Effect.fail(
         new FixtureLockError({
           path: lock,
@@ -212,15 +251,16 @@ const breakLock = (fs: FileSystem.FileSystem, host: Host, lock: string, dead: Ho
         })
       )
     }
-    yield* restore(pause)
+    const blocker: Blocker = { holder: breaker.holder, marker }
+    return blocker
   })
 
 // Runs uninterruptibly but for its pauses, wrapped in `restore`: a waiter
 // can be interrupted between attempts, never between making the lock and
-// returning with it.
+// returning with it. Every pause counts toward the wait's limit.
 const acquire = (fs: FileSystem.FileSystem, host: Host, lock: string, me: Holder, restore: Restore) =>
   Effect.gen(function*() {
-    const limit = host.waitMillis ?? defaultWaitMillis
+    const limit = host.waitMillis ?? shared().waitMillis ?? defaultWaitMillis
     let seen: string | undefined
     let since = 0
     while (true) {
@@ -228,16 +268,17 @@ const acquire = (fs: FileSystem.FileSystem, host: Host, lock: string, me: Holder
       const current = yield* readHolder(fs, lock)
       if (current._tag === "Missing") continue
       if (current._tag === "Foreign") return yield* Effect.fail(foreign(lock))
-      if (!holderAlive(host, current.holder)) {
-        yield* breakLock(fs, host, lock, current.holder, me, restore)
-        continue
-      }
-      // The wait is counted under one holder: a line of recorders taking turns is progress.
-      if (current.holder.token !== seen) {
-        seen = current.holder.token
+      const blocker: Blocker | undefined = holderAlive(host, current.holder)
+        ? { holder: current.holder }
+        : yield* breakLock(fs, host, lock, current.holder, me)
+      if (blocker === undefined) continue
+      // The wait is counted under one holder or breaker: a line of recorders taking turns is progress.
+      const key = `${blocker.marker ?? ""}:${blocker.holder.token}`
+      if (key !== seen) {
+        seen = key
         since = Date.now()
       } else if (Date.now() - since >= limit) {
-        return yield* Effect.fail(stuck(lock, current.holder, limit))
+        return yield* Effect.fail(stuck(lock, blocker, limit))
       }
       yield* restore(pause)
     }
