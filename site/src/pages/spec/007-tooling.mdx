@@ -88,7 +88,7 @@ For example, `"sidecarDir": ".vibe/declarations"` with `"rootDir": "."` uses `"r
 
 ```ts
 import { Effect } from "effect"
-Effect.runSync(Effect.succeed(42)) // 42
+export const result = await Effect.runPromise(Effect.succeed(42)) // 42
 ```
 
 ### Diagnostic settings
