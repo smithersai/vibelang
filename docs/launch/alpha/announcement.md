@@ -42,7 +42,7 @@ The compiler holds a workflow to its rules. A workflow that reads the clock, loo
 
 ## What else the compiler and runtime check
 
-- **Typed errors.** `error` declares a failure and `throw` raises it. The compiler infers every failure a function can produce and puts it in the function's type.
+- **Typed errors.** `error` declares a failure and `throw` raises it. The compiler infers the expected failures a function can raise and puts them in the function's type. An exception thrown inside imported TypeScript is not one until you wrap the call.
 - **Structured concurrency.** `try.all`, `try.race`, `fork` and `for concurrent` run work in parallel. A forked child is interrupted when its parent ends.
 - **Capabilities.** A task declares its `tier` and `capabilities`, and the runtime enforces them as a ceiling.
 - **Secrets.** A step holds a placeholder. The value enters only an HTTPS request to the host the secret is bound to.
