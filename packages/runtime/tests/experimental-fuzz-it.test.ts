@@ -53,3 +53,14 @@ test("VIP-70 rule 10: a falsified property fails the test with the report's mess
   expect(held).toBeGreaterThanOrEqual(Fuzz.testExecutions)
   expect(held).toBeLessThanOrEqual(Fuzz.testExecutions * 2)
 })
+
+test("VIP-70 rule 2: with no maxFindings a run stops at its first finding", async () => {
+  const report = await Effect.runPromise(Fuzz.run(Schema.Int, (n) => (n % 2 === 0 ? n < 1_000_000 && n > -1_000_000 && n % 4 !== 0 : n < 300), {
+    seed: 3,
+    executions: 5_000
+  }))
+  expect(report._tag).toBe("Falsified")
+  if (report._tag !== "Falsified") return
+  expect(report.findings).toHaveLength(1)
+  expect(report.stats.stoppedBy).toBe("Findings")
+})
