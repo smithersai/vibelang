@@ -18,6 +18,51 @@
   "data"
 ] @keyword.type
 
+; schema database and its tables and keys (VIP-80).
+(schema_database_declaration
+  "database" @keyword.type)
+
+(table_declaration
+  "table" @keyword.type
+  name: (identifier) @type)
+
+(primary_key
+  ["primary" "key"] @keyword.modifier)
+
+(foreign_key
+  ["foreign" "key" "references"] @keyword.modifier
+  table: (identifier) @type)
+
+(column_list
+  (identifier) @property)
+
+; foreign blocks over Vibe ABI v1 types (VIP-81).
+(foreign_declaration
+  "foreign" @keyword.type
+  "from" @keyword.import)
+
+(foreign_function
+  ["fn" "function"] @keyword.function
+  name: (identifier) @function)
+
+(foreign_function
+  mode: _ @keyword.modifier)
+
+(foreign_parameter
+  name: (identifier) @variable.parameter)
+
+(ffi_type
+  "mut" @keyword.modifier)
+
+(ffi_type
+  (type_identifier) @type.builtin
+  (#any-of? @type.builtin "bool" "i8" "u8" "i16" "u16" "i32" "u32" "i64" "u64" "isize" "usize" "f32" "f64" "cstring"))
+
+(ffi_type
+  (generic_type
+    name: (type_identifier) @type.builtin
+    (#any-of? @type.builtin "ptr" "slice")))
+
 ; A data declaration's variants (D307), as TypeScript colors enum members.
 (data_variant
   name: (property_identifier) @constant)

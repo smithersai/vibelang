@@ -246,6 +246,8 @@ module.exports = function defineVibeLang(base, name) {
         $.service_declaration,
         $.control_declaration,
         $.schema_declaration,
+        $.schema_database_declaration,
+        $.foreign_declaration,
         $.data_declaration,
       ),
 
@@ -293,13 +295,84 @@ module.exports = function defineVibeLang(base, name) {
       // schema Account { id: string; nickname?: string } (D133), and the alias
       // form schema Code = "a" | "b" (D280).
       schema_declaration: $ => prec.right(seq(
+        repeat(field('decorator', $.decorator)),
         'schema',
-        field('name', $._type_identifier),
+        // database stays a schema's name where no database name follows it.
+        field('name', choice($._type_identifier, alias('database', $.type_identifier))),
         optional(choice(
           field('body', $.object_type),
           seq('=', field('value', $.type), $._semicolon),
         )),
       )),
+
+      // schema database AppDb (dialect: "sqlite") { table notes: Note {
+      // primary key (id) } } (VIP-80, vibelang_sql.go): the tables a checked
+      // sql template is read against.
+      schema_database_declaration: $ => seq(
+        'schema',
+        'database',
+        field('name', $._type_identifier),
+        field('options', optional($.schema_database_options)),
+        field('body', $.schema_database_body),
+      ),
+
+      schema_database_options: $ => seq('(', commaSep($.schema_database_option), ')'),
+
+      schema_database_option: $ => seq(
+        field('name', alias($.identifier, $.property_identifier)),
+        ':',
+        field('value', $.string),
+      ),
+
+      schema_database_body: $ => seq('{', repeat($.table_declaration), '}'),
+
+      table_declaration: $ => seq(
+        'table',
+        field('name', $.identifier),
+        ':',
+        field('schema', choice($._type_identifier, $.nested_type_identifier)),
+        field('constraints', optional($.table_constraints)),
+      ),
+
+      table_constraints: $ => seq('{', repeat(choice($.primary_key, $.foreign_key)), '}'),
+
+      primary_key: $ => seq('primary', 'key', $.column_list),
+
+      foreign_key: $ => seq('foreign', 'key', $.column_list, 'references', field('table', $.identifier), $.column_list),
+
+      column_list: $ => seq('(', commaSep($.identifier), ')'),
+
+      // foreign "c" from "libimage" { pure fn count(hdr: ptr<Header>): u64 }
+      // (VIP-81, vibelang_ffi.go): the functions of a native library, each
+      // pure or effect, over Vibe ABI v1 types.
+      foreign_declaration: $ => seq(
+        'foreign',
+        field('abi', $.string),
+        'from',
+        field('library', $.string),
+        field('body', $.foreign_body),
+      ),
+
+      foreign_body: $ => seq('{', repeat(seq($.foreign_function, optional(';'))), '}'),
+
+      foreign_function: $ => prec.right(seq(
+        field('mode', optional(choice('pure', 'effect'))),
+        choice('fn', 'function'),
+        field('name', $.identifier),
+        field('parameters', $.foreign_parameters),
+        optional(seq(':', field('return_type', $.ffi_type))),
+        optional(seq('!', field('error', choice($._type_identifier, $.nested_type_identifier)))),
+      )),
+
+      foreign_parameters: $ => seq('(', commaSep($.foreign_parameter), ')'),
+
+      foreign_parameter: $ => seq(field('name', $.identifier), ':', field('type', $.ffi_type)),
+
+      // u64, ptr<Header>, mut slice<u8>, void.
+      ffi_type: $ => seq(
+        optional('mut'),
+        choice($.predefined_type, $._type_identifier, $.generic_type),
+      ),
 
       // data Delivery { Waiting; Sent { tracking: string } } (D307,
       // vibelang_data.go): a tagged union of variants, each a name and, when it
@@ -675,6 +748,15 @@ module.exports = function defineVibeLang(base, name) {
         'service',
         'control',
         'schema',
+        'database',
+        'table',
+        'primary',
+        'key',
+        'foreign',
+        'references',
+        'pure',
+        'fn',
+        'mut',
         'data',
         'provide',
         'fork',
