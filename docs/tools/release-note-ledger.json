@@ -1,0 +1,40 @@
+{
+  "areas": {
+    "compiler": {
+      "digest": "47367f2d0e091a0b",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest widened to every shipped compiler source (internal/tsoptions, the checker and the rest of the Go module). 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+    },
+    "package:create-vibelang": {
+      "digest": "4ec59caa3bb44daa",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes."
+    },
+    "package:vibelang": {
+      "digest": "d61e2aa920807c90",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes."
+    },
+    "package:vibelang-runtime": {
+      "digest": "61826cc8d5275ab6",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+    },
+    "package:vibelang-typescript": {
+      "digest": "7c2bfaf6241d177a",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes."
+    },
+    "package:vibelang-unplugin": {
+      "digest": "c6bb7250ee88abcd",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+    },
+    "package:vibelang-vite": {
+      "digest": "6cebfb8a48311e63",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+    },
+    "template:app": {
+      "digest": "2a3c9258a2b1232e",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+    },
+    "template:effect-ui": {
+      "digest": "d59e498df615815d",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+    }
+  }
+}

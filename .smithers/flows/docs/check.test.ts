@@ -103,13 +103,13 @@ test("contributing gives a graph command for every check and names the pull requ
   expect(output).not.toContain("records the results in the pull request")
 })
 
-test("the pull request check reports both graph results and fails if either fails", async () => {
+test("the pull request check reports each graph result, including the docs check, and fails if any fails", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "vibelang-pr-check-"))
   try {
     const bin = join(cwd, ".smithers/node_modules/.bin")
     await mkdir(bin, { recursive: true })
     await writeFile(join(bin, "smthrs"), '#!/bin/sh\n[ "$1" = ci ] && [ "$2" != "$FAIL_LABEL" ]\n', { mode: 0o755 })
-    for (const failed of ["", "//:e2e", "//typescript/vibelang/..."]) {
+    for (const failed of ["", "//:e2e", "//typescript/vibelang/...", "//:docs-check"]) {
       const summary = join(cwd, "summary")
       await writeFile(summary, "")
       const run = spawnSync(process.execPath, [join(smithers, "flows/pr-check/run.ts")], {
@@ -117,7 +117,7 @@ test("the pull request check reports both graph results and fails if either fail
       })
       expect(run.status, run.stderr).toBe(failed ? 1 : 0)
       const report = await readFile(summary, "utf8")
-      for (const label of ["//:e2e", "//typescript/vibelang/..."]) {
+      for (const label of ["//:e2e", "//typescript/vibelang/...", "//:docs-check"]) {
         expect(report).toContain(`- ${label === failed ? "Failed" : "Passed"} \`${label}\``)
       }
     }

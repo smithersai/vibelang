@@ -1,0 +1,32 @@
+import { expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { checkSkillForms, inlineForms, skillPath } from "./check-skill-forms"
+import { formContexts } from "./skill-forms"
+
+const skill = readFileSync(skillPath, "utf8")
+
+test("every inline form in SKILL.md's Forms table compiles in its context", async () => {
+  expect(inlineForms(skill).length).toBeGreaterThan(40)
+  expect(inlineForms(skill)).toContain('schema User { id: string; nick?: string; role: "admin" | "member"; home: Address }')
+  expect(await checkSkillForms(skill)).toEqual([])
+}, 120_000)
+
+test("an inline form the compiler rejects fails, even when its paths and fenced blocks are intact", async () => {
+  // The cell now teaches `await` in effect code, which the compiler rejects.
+  const planted = skill.replace("| `try.all [a(), b()]` (", "| `await a()` (")
+  expect(planted).not.toBe(skill)
+  const contexts = [...formContexts, { form: "await a()", program: "declare function a(): number!!\nexport effect function example() { return %FORM% }\n" }]
+  const problems = await checkSkillForms(planted, undefined, contexts)
+  expect(problems.join("\n")).toMatch(/the form `await a\(\)` does not compile: EK\d+/)
+  // A form that names nothing its context declares is not passed off as a fragment.
+  const missing = skill.replace("| `try.all [a(), b()]` (", "| `try.all [a(), c()]` (")
+  const missingContexts = [...formContexts, { form: "try.all [a(), c()]", program: "declare function a(): number!!\nexport effect function example() { return %FORM% }\n" }]
+  expect((await checkSkillForms(missing, undefined, missingContexts)).join("\n")).toMatch(/`try\.all \[a\(\), c\(\)\]` does not compile: TS2304/)
+}, 120_000)
+
+test("a new form with no context, or a context for a form the table dropped, fails", async () => {
+  const planted = skill.replace("| `try.all [a(), b()]` (", "| `try.all a(), b()` (")
+  const problems = (await checkSkillForms(planted)).join("\n")
+  expect(problems).toMatch(/shows `try\.all a\(\), b\(\)`, which docs\/tools\/skill-forms\.ts gives no context/)
+  expect(problems).toMatch(/`try\.all \[a\(\), b\(\)\]` is no longer in SKILL\.md's Forms table/)
+}, 120_000)
