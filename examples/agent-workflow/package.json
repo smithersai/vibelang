@@ -5,7 +5,7 @@
   "scripts": {
     "build": "vibelang -p .",
     "start": "node dist/entry.js",
-    "test": "node test/kill-resume.mjs"
+    "test": "node test/review-goal.property.mjs && node test/review-run-id.property.mjs && node test/publication-key.property.mjs && node test/legacy-receipt.property.mjs && node test/kill-resume.mjs"
   },
   "dependencies": {
     "effect": "4.1.6",
@@ -14,6 +14,7 @@
     "vibelang-runtime": "0.0.15"
   },
   "devDependencies": {
+    "fast-check": "4.10.2",
     "vibelang": "0.0.15"
   },
   "overrides": {
