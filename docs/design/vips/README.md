@@ -42,7 +42,7 @@ VibeLang ships no quick fixes or codemods of its own before its first release; t
 | [42](0042-vibelang-in-ts-files-open.md) | VibeLang in `.ts` files (`// @vibe`) | accepted 2026-11-23 |
 | [43](0043-theorems.md) | `theorem` and `spec`, proofs in TypeScript's own syntax | accepted 2026-11-07 |
 | [44](0044-durable-values.md) | Durable values | accepted 2026-11-06 |
-| [53](0053-rename-smithersscript-open.md) | Renaming VibeLang → **Vibe** | accepted 2026-11-26 (naming and CLI aliases — no grammar changes) |
+| [53](0053-rename-smithersscript-open.md) | Naming the language Vibe (Go/Golang model) | accepted 2026-11-26 |
 | [55](0055-durable-tasks-workflows.md) | `task` and `workflow`, durable steps and the plan the compiler derives | accepted 2026-11-23 |
 | [56](0056-durable-waits.md) | Durable waits: timers, signals and human answers | accepted 2026-11-23 |
 | [57](0057-workers-remote.md) | `schema service` and worker imports | accepted 2026-11-23 |
