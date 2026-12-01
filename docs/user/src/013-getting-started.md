@@ -1,6 +1,6 @@
 # Getting Started
 
-Get a working VibeLang project running and tested in under two minutes, then see how every piece fits together. ([Welcome](001-onboarding.md) explains the motivation; this page gets code running on your machine.)
+Vibe is TypeScript for agents. Create a project, run it and test it, then see how the pieces fit together. ([Welcome](001-onboarding.md) explains the language; this page gets code running on your machine.)
 
 ## 1. Create and run the starter
 

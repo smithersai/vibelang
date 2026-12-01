@@ -1,6 +1,6 @@
 ---
 name: vibelang
-description: Write, edit or review Vibe / VibeLang (.vibe files), Effect programs in TypeScript syntax. Use for any .vibe file, diff or question about Vibe or VibeLang.
+description: Write, edit or review Vibe / VibeLang (.vibe files), TypeScript for agents on Effect. Use for any .vibe file, diff or question about Vibe or VibeLang.
 ---
 
 # Vibe (VibeLang)

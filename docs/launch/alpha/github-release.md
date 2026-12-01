@@ -1,0 +1,74 @@
+# GitHub release body
+
+## Vibe alpha: TypeScript for agents
+
+Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency. It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working.
+
+> [!WARNING]
+> This is an alpha. The language will change in breaking ways, and it is not suitable for production use.
+
+### Install
+
+```sh
+npm create vibelang@latest my-app
+```
+
+To add Vibe to an existing project, see [Installation](https://vibelang.sh/getting-started/004-installation). Update `vibelang`, `vibelang-runtime` and `vibelang-vite` together.
+
+### What is in the alpha
+
+**Supported: the core language.**
+
+- `effect` functions, `try`, and typed errors with `error`, `throw` and `catch`
+- `service` and `provide` for dependencies
+- `try.all`, `try.race`, `fork` and `for concurrent` for structured concurrency
+- `schema`, `data` and exhaustive `match`
+- One compiler for `.vibe` and `.ts` files, a language server, a formatter and a Vite plugin
+
+**Experimental: needs `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json`.** Any release may change or remove these.
+
+- **Durable workflows.** `task` and `workflow` declarations, with durable timers, typed signals and human answers. Runs execute on Vibe's journaled engine, `Experimental.Durable` ([guide](https://vibelang.sh/vibelang-features/119-tasks-and-workflows))
+- **Capabilities.** A task declares its `tier` and `capabilities`, and the runtime enforces them as a ceiling
+- **Secrets.** `Experimental.Secrets` gives a step a placeholder and puts the value only in an HTTPS request to the secret's bound host
+- **Evals.** `vibe eval` runs `*.eval.vibe` files against a committed baseline ([guide](https://vibelang.sh/vibelang-features/118-experimental-platform-apis#evals-and-scorers))
+- **Agent standard library.** `Experimental.Model`, `Agent`, `Tools`, `McpClient`, `Memory` and `Sandbox`
+
+[What is in the alpha](https://vibelang.sh/setup/alpha) lists the status of every proposal.
+
+### A durable workflow
+
+```vibe
+// experimental: builtins
+task Deploy {
+  static readonly tier = "irreversible"
+  effect call(build: string): string!never {
+    return `${build}: deployed`
+  }
+}
+
+export workflow Release {
+  effect call(build: string) {
+    const approved = try Experimental.Human.confirm("ship", `Ship ${build}?`, { timeout: "6 hours" })
+    if (!approved) return `${build}: held`
+    return try Deploy(build)
+  }
+}
+```
+
+### For coding agents
+
+The package ships an agent skill of 4,713 tokens. Run `npx vibelang agents init` to install it with language-server hooks.
+
+### Changes
+
+The [release notes](https://vibelang.sh/setup/release-notes) list each version's breaking changes, additions and fixes.
+
+### Requirements
+
+- Node 22.22.3 (22.x), or Node 24.11.1 or later. Bun is optional, at 1.4 or later; running sources with Bun needs 1.4.2 or later.
+- `effect@^4.1.0`, tested on `effect@4.1.6`.
+- The release rehearsal tests a fresh starter on Linux x64 with npm and Bun. macOS, Windows and Linux arm64 binaries are built and published.
+
+### Evidence
+
+[Why we trust VibeLang works](https://vibelang.sh/trust) · [Specification](https://vibelang.sh/spec) · [Release notes](https://vibelang.sh/setup/release-notes)

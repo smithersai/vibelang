@@ -1,7 +1,7 @@
 {
   "name": "vibelang",
   "version": "0.0.15",
-  "description": "The Vibe (VibeLang) compiler and language server: a readable syntax for Effect that compiles to JavaScript with TypeScript declarations",
+  "description": "The Vibe (VibeLang) compiler and language server. Vibe is TypeScript for agents: typed errors, structured concurrency and durable workflows, compiled to JavaScript with TypeScript declarations",
   "keywords": [
     "vibe",
     "vibelang",

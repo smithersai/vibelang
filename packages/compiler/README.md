@@ -7,8 +7,8 @@ Features built from open proposals (`task`, `workflow`, and the `Experimental.Du
 need `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json`. Without it the compiler reports `EK3013`.
 [What is in the alpha](https://vibelang.sh/setup/alpha) has the detail. Report a bug in [Issues](https://github.com/smithersai/vibelang/issues/new/choose).
 
-The VibeLang compiler and language server. VibeLang is a readable syntax for
-Effect that compiles to JavaScript with TypeScript declarations: `vibelang` checks `.vibe` and `.ts` files
+The Vibe compiler and language server. Vibe is TypeScript for agents: TypeScript
+syntax plus typed errors, structured concurrency and durable workflows, compiled to JavaScript with TypeScript declarations. `vibelang` checks `.vibe` and `.ts` files
 together and emits JavaScript that runs on Effect 4. Enable `declaration`
 to emit `.d.ts` files. Documentation:
 [vibelang.sh](https://vibelang.sh).

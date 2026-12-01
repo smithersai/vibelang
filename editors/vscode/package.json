@@ -1,7 +1,7 @@
 {
   "name": "vibelang",
   "displayName": "Vibe",
-  "description": "Vibe (VibeLang) language support: the language server, diagnostics with EK codes, hovers with inferred contracts, and syntax highlighting for .vibe and .vibex files.",
+  "description": "Vibe (VibeLang), TypeScript for agents: the language server, diagnostics with EK codes, hovers with inferred contracts, and syntax highlighting for .vibe and .vibex files.",
   "version": "0.0.15",
   "publisher": "vibelang",
   "icon": "icons/vibelang.png",

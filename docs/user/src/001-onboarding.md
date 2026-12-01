@@ -1,6 +1,6 @@
 # Welcome to Vibe
 
-Vibe (published on npm as `vibelang`, like Go/Golang) is a language for building reliable TypeScript in the AI era, built on [Effect](https://effect.website). It gives Effect a simple, readable syntax. The compiler turns it into ordinary Effect code that your team can read and ship, and `.ts` files, npm packages and the rest of the TypeScript ecosystem stay one import away.
+Vibe (published on npm as `vibelang`, like Go/Golang) is TypeScript for agents: typed errors, structured concurrency and durable workflows in TypeScript syntax. It compiles to JavaScript with TypeScript declarations, so `.ts` files, npm packages and the rest of the TypeScript ecosystem stay one import away. [Effect](https://effect.website) is the runtime underneath, and you can start without knowing it.
 
 Here is one program twice: a typed error, a service, a fallback and the layer that provides the service. First in Effect TypeScript, then in Vibe.
 

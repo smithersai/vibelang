@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { blockFilenames, classify, defaultCompiler, experimentalSection, extract, linkModules, markdownPages, normalizeOutput, selectedMarkdownPages, parseDiagnostics, runBlock, writeProject } from "./check-snippets"
+import { blankLiterals, blockFilenames, classify, defaultCompiler, experimentalSection, extract, linkModules, markdownPages, normalizeOutput, selectedMarkdownPages, parseDiagnostics, runBlock, writeProject } from "./check-snippets"
 
 const block = extract('```ts\nconst answer = 42\n```')[0]
 const diagnostic = (code: string, message = "example") => ({ code, message })
@@ -186,6 +186,101 @@ test("a data declaration's name reaches later blocks, as an error declaration's 
     const { filenames } = writeProject(join(root, "project"), blocks)
     const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
     expect(second).toContain(`import { Delivery, Lost } from "./${filenames.get(blocks[0].number)}"`)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test("a task's and a workflow's names reach later blocks, as a service's does (VIP-55)", async () => {
+  const root = mkdtempSync(join(tmpdir(), "snippet-durable-test-"))
+  // `Deploy` has no `export`: the second block compiles only if the project
+  // exports it from the first file as well as importing it into the second.
+  const page = [
+    "```vibe", "// experimental: builtins", "task Deploy {", "  effect call(build: string): string!never { return build }", "}",
+    "export workflow Release {", "  effect call(build: string) { return try Deploy(build) }", "}", "```",
+    "```vibe", "// experimental: builtins", "const layer = Release.layer", "const schemas = Deploy.schemas", "```"
+  ].join("\n")
+  try {
+    const blocks = extract(page)
+    const { filenames } = writeProject(join(root, "project"), blocks)
+    const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
+    expect(second).toContain(`import { Deploy, Release } from "./${filenames.get(blocks[0].number)}"`)
+    mkdirSync(join(root, "pages"))
+    writeFileSync(join(root, "pages", "page.md"), page)
+    const output = join(root, "report.json")
+    const child = Bun.spawn(["bun", join(import.meta.dir, "check-snippets.ts"), "--root", join(root, "pages"), "--compiler", compiler, "--json", output], { stdout: "pipe", stderr: "pipe" })
+    const [stdout, status] = await Promise.all([new Response(child.stdout).text(), child.exited])
+    const report = JSON.parse(readFileSync(output, "utf8"))
+    expect({ status, blocks: report.pages[0].blocks.map((b: { status: string; diagnostics: { code: string; message: string }[] }) => [b.status, b.diagnostics]), stdout: status === 0 ? "" : stdout }).toEqual({ status: 0, blocks: [["ok", []], ["ok", []]], stdout: "" })
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test("blankLiterals keeps code and line breaks and blanks what strings, templates and comments hold", () => {
+  const source = "const a = `x\ntask Deploy ${b ? `y ${c}` : { d: 'task' }.d} z`\n/*\nworkflow Release\n*/\ntask Real { } // task Note\nconst s = \"error Lost\"\n"
+  const blanked = blankLiterals(source)
+  expect(blanked.length).toBe(source.length)
+  expect(blanked.split("\n").length).toBe(source.split("\n").length)
+  expect(blanked.replace(/ +/g, " ")).toBe("const a = ` \n ${b ? ` ${c}` : { d: ' ' }.d} `\n/*\n \n*/\ntask Real { } // \nconst s = \" \"\n")
+})
+
+test("a line of a template literal or a comment that starts with task or workflow declares nothing", async () => {
+  const root = mkdtempSync(join(tmpdir(), "snippet-literal-test-"))
+  // The first block declares only `prompt` and `note`. Reading `task Deploy` and `workflow Release`
+  // as declarations would export two names the file does not define and import them into the second block.
+  const page = [
+    "```vibe", "export const prompt = `", "task Deploy the build to production", "`", "/*", "workflow Release runs every night", "*/", "export const note = 'x'", "```",
+    "```vibe", "const Deploy = prompt.length", "const Release = note.length", "```"
+  ].join("\n")
+  try {
+    const blocks = extract(page)
+    const { filenames } = writeProject(join(root, "project"), blocks)
+    const [first, second] = blocks.map(block => readFileSync(join(root, "project", filenames.get(block.number)!), "utf8"))
+    expect(first).not.toMatch(/export \{[^}]*(Deploy|Release)/)
+    expect(second).toContain(`import { prompt, note } from "./${filenames.get(blocks[0].number)}"`)
+    mkdirSync(join(root, "pages"))
+    writeFileSync(join(root, "pages", "page.md"), page)
+    const output = join(root, "report.json")
+    const child = Bun.spawn(["bun", join(import.meta.dir, "check-snippets.ts"), "--root", join(root, "pages"), "--compiler", compiler, "--json", output], { stdout: "pipe", stderr: "pipe" })
+    const [stdout, status] = await Promise.all([new Response(child.stdout).text(), child.exited])
+    const report = JSON.parse(readFileSync(output, "utf8"))
+    expect({ status, blocks: report.pages[0].blocks.map((b: { status: string; diagnostics: { code: string; message: string }[] }) => [b.status, b.diagnostics]), stdout: status === 0 ? "" : stdout }).toEqual({ status: 0, blocks: [["ok", []], ["ok", []]], stdout: "" })
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test("blankLiterals reads a regex literal as one literal, so a backtick or a comment opener inside it starts nothing", () => {
+  const blanked = (source: string) => blankLiterals(source).replace(/ +/g, " ")
+  // A backtick in a regex is not a template, and `/*` in a regex is not a comment.
+  expect(blanked("const tick = /`/\ntask Deploy { }\n")).toBe("const tick = / /\ntask Deploy { }\n")
+  expect(blanked("const strip = /\\/*$/\nerror Lost { }\n")).toBe("const strip = / /\nerror Lost { }\n")
+  // A slash inside a character class does not end the regex, and flags are code.
+  expect(blanked("const r = /[/`]+/g.test(s)\ntask A { }\n")).toBe("const r = / /g.test(s)\ntask A { }\n")
+  expect(blanked("if (ok) return /`/.test(s)\nworkflow B { }\n")).toBe("if (ok) return / /.test(s)\nworkflow B { }\n")
+  // After a value, a slash divides: nothing between two of them is blanked.
+  expect(blanked("const half = total / 2 / n\nconst q = (a + b) / c[0] / `x`.length\n")).toBe("const half = total / 2 / n\nconst q = (a + b) / c[0] / ` `.length\n")
+  // A slash with no closing slash on its line is not a regex, and blanks nothing past it.
+  expect(blanked("const x = [\n  / 2\n]\ntask C { }\n")).toBe("const x = [\n / 2\n]\ntask C { }\n")
+  const source = "const tick = /`/\nconst strip = /\\/*$/\ntask Deploy { }\n"
+  expect(blankLiterals(source).length).toBe(source.length)
+})
+
+test("a declaration after a regex literal that holds a backtick or a comment opener reaches later blocks", async () => {
+  const root = mkdtempSync(join(tmpdir(), "snippet-regex-test-"))
+  // Reading the backtick as a template, or `/*` as a comment, blanks `task Deploy` and
+  // `error Lost` to the end of the block, and the second block gets no import for them.
+  const page = [
+    "```vibe", "// experimental: builtins", "const tick = /`/", "const strip = /\\/*$/", "task Deploy {", "  effect call(build: string): string!never { return build.replace(tick, '').replace(strip, '') }", "}", "error Lost { }", "```",
+    "```vibe", "// experimental: builtins", "const schemas = Deploy.schemas", "const lost = new Lost()", "```"
+  ].join("\n")
+  try {
+    const blocks = extract(page)
+    const { filenames } = writeProject(join(root, "project"), blocks)
+    const second = readFileSync(join(root, "project", filenames.get(blocks[1].number)!), "utf8")
+    expect(second).toContain(`import { tick, strip, Deploy, Lost } from "./${filenames.get(blocks[0].number)}"`)
+    mkdirSync(join(root, "pages"))
+    writeFileSync(join(root, "pages", "page.md"), page)
+    const output = join(root, "report.json")
+    const child = Bun.spawn(["bun", join(import.meta.dir, "check-snippets.ts"), "--root", join(root, "pages"), "--compiler", compiler, "--json", output], { stdout: "pipe", stderr: "pipe" })
+    const [stdout, status] = await Promise.all([new Response(child.stdout).text(), child.exited])
+    const report = JSON.parse(readFileSync(output, "utf8"))
+    expect({ status, blocks: report.pages[0].blocks.map((b: { status: string; diagnostics: { code: string; message: string }[] }) => [b.status, b.diagnostics]), stdout: status === 0 ? "" : stdout }).toEqual({ status: 0, blocks: [["ok", []], ["ok", []]], stdout: "" })
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 

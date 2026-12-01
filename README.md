@@ -3,11 +3,37 @@
 [![npm](https://img.shields.io/npm/v/vibelang)](https://www.npmjs.com/package/vibelang)
 [![license](https://img.shields.io/badge/license-MIT%20%2B%20Apache--2.0-blue)](#license)
 
-Write [Effect](https://effect.website) programs in TypeScript syntax, with typed errors and services the compiler checks.
+Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.
 
-Published on npm as [`vibelang`](https://www.npmjs.com/package/vibelang) (providing both the `vibe` and `vibelang` commands, like Go/Golang).
+It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working. A `workflow` is a plan of journaled steps. This one waits up to six hours for approval and deploys only if approved. On the SQLite-backed engine (`Experimental.Durable.layerSql` over a SQLite file), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key.
 
-[Playground](https://vibelang.sh/play) · [Effect UI](https://vibelang.sh/setup/effect-ui) · [Get started](https://vibelang.sh) · [Cheat sheet](https://vibelang.sh/vibelang-features/115-cheat-sheet) · [Contribute](CONTRIBUTING.md)
+```vibe
+// experimental: builtins
+task Deploy {
+  static readonly tier = "irreversible"
+  effect call(build: string): string!never {
+    return `${build}: deployed`
+  }
+}
+
+export workflow Release {
+  effect call(build: string) {
+    const approved = try Experimental.Human.confirm("ship", `Ship ${build}?`, { timeout: "6 hours" })
+    if (!approved) return `${build}: held`
+    return try Deploy(build)
+  }
+}
+```
+
+```sh
+npm create vibelang@latest my-app
+```
+
+[Get started](https://vibelang.sh/013-getting-started) · [Durable tasks and workflows](https://vibelang.sh/vibelang-features/119-tasks-and-workflows) · [Why we trust VibeLang works](https://vibelang.sh/trust)
+
+Vibe is published on npm as [`vibelang`](https://www.npmjs.com/package/vibelang), which provides both the `vibe` and `vibelang` commands, like Go and Golang. `task` and `workflow` are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json` to use them.
+
+[Playground](https://vibelang.sh/play) · [Cheat sheet](https://vibelang.sh/vibelang-features/115-cheat-sheet) · [Effect UI](https://vibelang.sh/setup/effect-ui) · [Contribute](CONTRIBUTING.md)
 
 > [!IMPORTANT]
 > Vibe 0.0.14 is in early alpha. The [specification](https://vibelang.sh/spec) describes the accepted VIPs in the supported core. Some accepted features beyond that core are experimental and require an opt-in. See [what is in the alpha](https://vibelang.sh/setup/alpha).
@@ -32,9 +58,22 @@ Published on npm as [`vibelang`](https://www.npmjs.com/package/vibelang) (provid
 
 ## Why Vibe
 
-Compiler-checked soundness, zero-ceremony Effect syntax, and AI-era reliability — built directly on TypeScript 7 and Effect 4. Vibe ships no quick fixes or codemods of its own before its first release. TypeScript's built-in code fixes remain available.
+An agent's program calls models, tools and people. Those calls fail, run for hours and change things that can't be undone. Vibe puts each of those facts in the language, where the compiler checks it for you and for the coding agent that writes the code.
 
-Effect gives you typed failures, dependency injection, concurrency and resource management. Vibe gives those programs direct syntax: an `effect` function returns an Effect, `try` runs one, and its errors and required services stay in its type. Every form is exact sugar for the Effect TypeScript it replaces.
+- **Durable workflows.** A `task` is one journaled step and a `workflow` is a deterministic plan over tasks. A run parks on a timer, a typed signal or a person's answer, and wakes when it arrives. See [Durable tasks and workflows](https://vibelang.sh/vibelang-features/119-tasks-and-workflows).
+- **Typed errors.** `error` declares a failure and `throw` raises it. The compiler infers the expected failures a function can raise and puts them in the function's type, so a caller sees what it must handle. An exception thrown inside imported TypeScript is not an expected failure until you wrap the call with `Effect.try`. See [Expected errors](https://vibelang.sh/error-management/014-expected-errors).
+- **Structured concurrency.** `try.all`, `try.race`, `fork` and `for concurrent` run work in parallel, and a forked child is interrupted when its parent ends. See [Basic concurrency](https://vibelang.sh/concurrency/007-basic-concurrency).
+- **Capabilities and secrets.** A task declares its `tier` and `capabilities`, and the runtime enforces them as a ceiling. With `Experimental.Secrets`, a step holds a placeholder: the value enters only an HTTPS request to the host the secret is bound to.
+- **Evals as a file kind.** `vibe eval` finds `*.eval.vibe` files, scores them against a committed baseline and exits with status 1 when a gate fails. Bundlers refuse to import an eval file. See [Evals and scorers](https://vibelang.sh/vibelang-features/118-experimental-platform-apis#evals-and-scorers).
+- **A skill for coding agents.** The `vibelang` package ships its own agent skill: every form, rule and idiom in fewer than 5,000 tokens ([token counts](https://vibelang.sh/vibelang-features/117-token-counts)). `npx vibelang agents init` installs it. See [Coding agents](https://vibelang.sh/setup/coding-agents).
+
+Durable workflows, capabilities, secrets and evals are experimental in the alpha and need the `builtins` opt-in. [What is in the alpha](https://vibelang.sh/setup/alpha) lists each feature's status.
+
+### TypeScript stays, and Effect runs underneath
+
+A `.vibe` file is TypeScript with a few more declarations. Your `.ts` files, npm packages, types and editor keep working, and the compiler checks `.vibe` and `.ts` files in one program. Vibe ships no quick fixes or codemods of its own before its first release. TypeScript's built-in code fixes remain available.
+
+[Effect](https://effect.website) is the runtime. You don't need to know Effect to start. When you do reach for it, an `effect` function returns an Effect, `try` runs one, and its errors and required services stay in its type. Every form is exact sugar for the Effect TypeScript it replaces, built on TypeScript 7 and Effect 4.
 
 Plain and `async` functions are TypeScript's, so your `.ts` code and npm packages call as they do in TypeScript. The compiler tracks what a function may throw, and Effect code calls one that may throw through Effect's own `Effect.try` ([TypeScript boundaries](https://vibelang.sh/vibelang-features/114-vibelang-for-effect-users#keep-platform-work-in-effect)):
 
@@ -232,4 +271,4 @@ Report a bug in the published packages, with a minimal reproduction, in [Issues]
 
 [MIT](LICENSE), except the TypeScript fork in [`typescript/`](typescript/) and the compiler packages built from it — `vibelang`, `vibelang-<platform>`, `@smthrs/cli-win32-x64`, `@smthrs/cli-win32-arm64`, and `vibelang-typescript` — which use the [Apache License 2.0](typescript/LICENSE.txt) and keep its [notices](typescript/NOTICE.txt).
 
-<sub>2,993 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>3,911 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
