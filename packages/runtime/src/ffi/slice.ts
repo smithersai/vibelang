@@ -6,7 +6,7 @@
  * slices through this one rule.
  */
 
-/** Byte width of each slice element type the bridge can size (64-bit hosts; `bun:ffi` has no 32-bit build). */
+/** Byte width of each slice element type whose size no target changes. */
 const SLICE_ELEMENT_WIDTH: Readonly<Record<string, number>> = {
   bool: 1,
   i8: 1,
@@ -18,18 +18,33 @@ const SLICE_ELEMENT_WIDTH: Readonly<Record<string, number>> = {
   f32: 4,
   i64: 8,
   u64: 8,
-  f64: 8,
-  isize: 8,
-  usize: 8,
-  ptr: 8,
-  cstring: 8
+  f64: 8
 }
 
-const sliceElementWidth = (spec: string): number | undefined => {
-  const elem = spec.slice(spec.indexOf("<") + 1, spec.lastIndexOf(">")).trim()
-  if (elem.startsWith("ptr<") || elem.startsWith("mut ptr")) return 8
-  return SLICE_ELEMENT_WIDTH[elem]
+/** Architectures, as `process.arch` names them, whose C pointers and `size_t` are 4 bytes. */
+const FOUR_BYTE_POINTER_ARCHES: ReadonlySet<string> = new Set([
+  "ia32",
+  "x32",
+  "arm",
+  "mips",
+  "mipsel",
+  "ppc",
+  "s390",
+  "riscv32",
+  "wasm32"
+])
+
+/** The size of a C pointer, and so of `usize` and `isize`, in the running process. */
+export const hostPointerSize = (): 4 | 8 => {
+  const arch = (globalThis as { readonly process?: { readonly arch?: string } }).process?.arch
+  return arch !== undefined && FOUR_BYTE_POINTER_ARCHES.has(arch) ? 4 : 8
 }
+
+const isPointerSized = (elem: string): boolean =>
+  elem === "usize" || elem === "isize" || elem === "ptr" || elem === "cstring" || elem.startsWith("ptr<") ||
+  elem.startsWith("mut ptr")
+
+const elementOf = (spec: string): string => spec.slice(spec.indexOf("<") + 1, spec.lastIndexOf(">")).trim()
 
 /**
  * The element count a `slice<T>` argument advertises to native code: whole
@@ -37,11 +52,28 @@ const sliceElementWidth = (spec: string): number | undefined => {
  * the bytes. A view that does not hold a whole number of aligned `T`s, or a
  * `T` the bridge cannot size, is rejected, because a callee that trusts the
  * count would read or write past the view.
+ *
+ * `usize`, `isize` and pointers are as wide as the target's pointer. The
+ * compiler types their slices for 8-byte pointers (`BigUint64Array`,
+ * `BigInt64Array`). Under a 4-byte pointer a view of 8-byte elements is
+ * rejected: native code would read each element as two.
  */
-export const sliceElementCount = (spec: string, buf: ArrayBufferView, where: string): number => {
-  const width = sliceElementWidth(spec)
+export const sliceElementCount = (
+  spec: string,
+  buf: ArrayBufferView,
+  where: string,
+  pointerSize: 4 | 8 = hostPointerSize()
+): number => {
+  const elem = elementOf(spec)
+  const width = isPointerSized(elem) ? pointerSize : SLICE_ELEMENT_WIDTH[elem]
   if (width === undefined) {
     throw new TypeError(`Cannot size the element type of ${spec} ${where}; pass a ptr<T> and an explicit length`)
+  }
+  const viewWidth = (buf as { readonly BYTES_PER_ELEMENT?: number }).BYTES_PER_ELEMENT ?? 1
+  if (isPointerSized(elem) && viewWidth > width) {
+    throw new TypeError(
+      `A view of ${viewWidth}-byte elements cannot be a ${spec} ${where}: ${elem} is ${width} bytes wide on this target`
+    )
   }
   if (buf.byteLength % width !== 0) {
     throw new TypeError(

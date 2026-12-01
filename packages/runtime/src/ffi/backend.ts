@@ -5,7 +5,7 @@
  * - Any host: a `globalThis.__VIBE_FFI_BRIDGE__` it installs. Deno and `vibe run` have no backend of their own yet.
  */
 import { createNodeBridge, type NodeFfiModule } from "./backend-node.js"
-import { sliceElementCount } from "./slice.js"
+import { hostPointerSize, sliceElementCount } from "./slice.js"
 import type {
   CallbackHandle,
   FfiArgType,
@@ -157,8 +157,12 @@ const loadNodeFfiSync = (): NodeFfiModule | null => {
   return cachedNodeFfi = typeof mod === "object" && mod !== null && "dlopen" in mod ? mod as NodeFfiModule : null
 }
 
-/** Builds the `bun:ffi` bridge over a loaded module. Exported so tests can drive it with a recording module. */
-export const createBunBridge = (bunFfi: BunFfiModule): VibeFfiBridge => {
+/**
+ * Builds the `bun:ffi` bridge over a loaded module. Exported so tests can
+ * drive it with a recording module. `pointerSize` is the target's pointer
+ * width, which sizes `usize`, `isize` and pointer slice elements.
+ */
+export const createBunBridge = (bunFfi: BunFfiModule, pointerSize: 4 | 8 = hostPointerSize()): VibeFfiBridge => {
   const safePtr = (buf: ArrayBufferView): Pointer => (buf.byteLength === 0 ? 0 : bunFfi.ptr(buf))
 
   return {
@@ -195,7 +199,7 @@ export const createBunBridge = (bunFfi: BunFfiModule): VibeFfiBridge => {
               if (!isBufferView(val)) {
                 throw new TypeError(`Expected TypedArray/DataView for ${spec} parameter ${i} of ${name}`)
               }
-              const count = sliceElementCount(spec, val, `parameter ${i} of ${name}`)
+              const count = sliceElementCount(spec, val, `parameter ${i} of ${name}`, pointerSize)
               marshaled.push(safePtr(val), BigInt(count))
             } else if (spec === "cstring") {
               if (val === null || val === undefined) {
