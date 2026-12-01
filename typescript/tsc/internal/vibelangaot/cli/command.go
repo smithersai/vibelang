@@ -211,6 +211,9 @@ func buildBun(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.P
 	if err := reportDiagnostics(stderr, aotcheck.CheckGenerated(prog, emitted.MainTS, emitted.WorkerTS)); err != nil {
 		return err
 	}
+	if err := checkOutputs(prog, outPath, mainTSPath, workerPath(mainTSPath, workerBase, emitted.WorkerTS)); err != nil {
+		return err
+	}
 	if err := os.WriteFile(mainTSPath, []byte(emitted.MainTS), 0o644); err != nil {
 		return err
 	}
@@ -240,6 +243,9 @@ func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangao
 	// program the Bun checks reject is rejected here too.
 	bun := bunemit.Emit(prog, bunemit.Options{Threads: opts.Threads, WorkerBaseName: "main.aot.worker.ts"})
 	if err := reportDiagnostics(stderr, aotcheck.CheckGenerated(prog, bun.MainTS, bun.WorkerTS)); err != nil {
+		return err
+	}
+	if err := checkOutputs(prog, outPath); err != nil {
 		return err
 	}
 	cSource := nativeemit.Emit(prog, nativeemit.Options{Threads: opts.Threads})
