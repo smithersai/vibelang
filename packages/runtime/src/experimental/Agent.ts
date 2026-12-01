@@ -829,14 +829,15 @@ export interface HandledToolkit {
   readonly tools: Record<string, Tool.Any>
   /**
    * Answers one tool call as Effect's `Toolkit.WithHandler` does: an Effect
-   * that gives the stream of the call's results. Only the tool names are
-   * widened; a handler that returns anything else is not a toolkit.
+   * that gives the stream of the call's results, each a `Tool.HandlerResult`.
+   * Only the tool names are widened; a handler that returns anything else,
+   * or a stream of anything else, is not a toolkit.
    */
   readonly handle: (
     name: never,
     params: never,
     toolCallId?: string
-  ) => Effect.Effect<Stream.Stream<unknown, unknown, unknown>, AiError.AiError, unknown>
+  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown, unknown>, AiError.AiError, unknown>
 }
 
 /**
