@@ -48,7 +48,7 @@ type plan struct {
 
 	stable map[*ast.Node]bool // operands a lowering moves that may run anywhere (order.go)
 
-	sqlBooleans map[*ast.Node][]string // SQL template tags, with the boolean result columns a 0-or-1 dialect answers (sql_decode.go)
+	sqlDecodes map[*ast.Node]sqlDecode // SQL template tags, with the result columns their dialect's driver answers as another type (sql_decode.go)
 
 }
 
@@ -90,7 +90,7 @@ func newFilePlan() *plan {
 // checking share the same lowering decisions rather than guessing from tokens.
 func populateFilePlan(c *checker.Checker, file *ast.SourceFile, p *plan) {
 	p.prelude = preludeUses(c, file)
-	p.sqlBooleans = planSqlBooleanColumns(c, file)
+	p.sqlDecodes = planSqlDecodes(c, file)
 	p.planIsBindingTDZ(c, file)
 	a := analyzerFor(c)
 	var visit func(node *ast.Node) bool
