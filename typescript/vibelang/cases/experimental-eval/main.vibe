@@ -23,8 +23,12 @@ const greeting = Experimental.Eval.suite("greet", {
   gate: { min: 1, tolerance: 0 }
 })
 
+// A baseline pairs its records with a run of the same target, which a target's
+// key names before its function name does: the changed target keeps greet's
+// identity, so its lower score at a new step key is a regression. Under
+// another identity both sides would report a missing score instead.
 const rudeGreeting = Experimental.Eval.suite("greet", {
-  target: rude,
+  target: Object.assign(rude, { key: "greet" }),
   cases: [{ name: "ada", input: ["Ada"], expected: "Hello, Ada" }],
   scorers: [polite, Experimental.Scorer.exact]
 })

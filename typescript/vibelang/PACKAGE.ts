@@ -89,6 +89,8 @@ for (const name of cases) {
         S.file("//docs/design/inventory/lint-codes.json"),
         ...workspaceFiles("typescript/tsc/internal/effecttsgo/internal/rules/*.go")
       ] : []),
+      // The case compiles chapter 7's explicit-import example verbatim.
+      ...(name === "tooling-config-prelude-off-imports" ? [S.file("//docs/design/src/007-tooling.md")] : []),
       ...(name === "error-nominal-literal-key-migration" || name === "error-nominal-fieldless-key-migration"
         ? [S.file("error-key-migration.mjs")] : []),
       ...(name.startsWith("member-readonly-migration-") ? [S.file("member-readonly-upgrade.mjs")] : []),

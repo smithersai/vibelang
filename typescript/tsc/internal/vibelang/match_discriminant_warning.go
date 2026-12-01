@@ -36,8 +36,9 @@ func checkLiteralDiscriminantMatch(c *checker.Checker, file *ast.SourceFile, cal
 	if !ok {
 		return
 	}
-	var left []*checker.Type
+	var all, left []*checker.Type
 	for _, candidate := range cases {
+		all = append(all, candidate.typ)
 		covered := finiteLiteralCaseCovered(c, call, candidate.typ)
 		for _, arm := range arms {
 			if literalArmCovers(c, arm, candidate) {
@@ -52,7 +53,10 @@ func checkLiteralDiscriminantMatch(c *checker.Checker, file *ast.SourceFile, cal
 	if len(left) == 0 {
 		return
 	}
-	d := reportAt(c, file, call.Expression().Loc, EK4701, diagnosticUnionText(c, domain, call), diagnosticUnionText(c, c.GetUnionType(left), call))
+	if mistypedArmsStandFor(c, call, domain, all, left, len(left)) {
+		return // TS2367 reports each arm whose literal is no case (#691)
+	}
+	d := reportAt(c, file, call.Expression().Loc, EK4701, matchSubjectText(c, domain, call), matchCasesText(c, c.GetUnionType(left), call))
 	note(d, "Add an arm for each case that is left, or a default arm. Runtime matching is unchanged.")
 }
 
@@ -172,6 +176,10 @@ func literalPatternKey(c *checker.Checker, property parser.MatchMemberProperty) 
 	return checker.GetPropertyNameFromType(key), true
 }
 
+// literalArmCovers reports whether arm matches every value of candidate, one
+// case of a subject told apart by a literal property other than _tag. An
+// object pattern covers only an object type no primitive is assignable to,
+// the rule presencePatternCovers reads under _tag.
 func literalArmCovers(c *checker.Checker, arm parser.MatchMemberArm, candidate *literalMatchCase) bool {
 	if arm.Irrefutable {
 		return true
@@ -191,7 +199,23 @@ func literalArmCovers(c *checker.Checker, arm parser.MatchMemberArm, candidate *
 		}
 		return value != nil && value.Flags()&checker.TypeFlagsUnion == 0 && isLiteralTagType(value) && c.IsTypeAssignableTo(candidate.typ, value)
 	}
-	if len(arm.Properties) == 0 || !isFiniteMatchObjectType(candidate.typ) {
+	if len(arm.Properties) == 0 {
+		return false
+	}
+	if candidate.fields == nil {
+		// A property no case enumerates is covered member by member:
+		// inner: { let x } covers { x: string } | { x: number }.
+		if parts := members(c.GetReducedType(candidate.typ)); len(parts) > 1 {
+			for _, part := range parts {
+				if !literalArmCovers(c, arm, &literalMatchCase{typ: part}) {
+					return false
+				}
+			}
+			return true
+		}
+	}
+	// A string is a well-typed { length: number } and fails the object test.
+	if !isFiniteMatchObjectType(candidate.typ) || admitsPrimitive(c, candidate.typ) {
 		return false
 	}
 	for _, prop := range arm.Properties {

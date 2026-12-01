@@ -1,7 +1,12 @@
 // run-seconds: 120
 // VIP-43: vibe.proofDir, the directory vibelang prove writes to. A relative
 // path uses the declaring config's directory, a leading ${configDir} the
-// selected config's, and a wrong type is EK3007.
+// selected config's, and a wrong type or an empty string is EK3007, also in
+// an extended config.
+// rule-evidence: docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43 | `vibelang prove` proves their roots and runs the audit of [Steps](#steps), step 6.
+// rule-evidence: docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43 | It writes to the proof directory that `vibe.proofDir` names ([Configuration](#configuration)).
+// rule-evidence: docs/design/src/900-appendices.md#configuration | | `vibe.proofDir` | String; default `"proofs"`.
+// rule-evidence: docs/design/src/900-appendices.md#configuration | A relative path uses the declaring config's directory; a leading `${configDir}` uses the selected config's directory.
 import assert from "node:assert/strict"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -67,7 +72,7 @@ try {
   assert.equal(existsSync(join(dir, "shared", "generated")), false)
   console.log("the selected config's proofDir wins: mine/main.vibe.ts")
 
-  // A wrong type is EK3007, and nothing is written.
+  // A wrong type or an empty string is EK3007, and nothing is written.
   for (const value of [3, true, null, ["proofs"], ""]) {
     dir = configured("wrong-" + JSON.stringify(value).replace(/[^a-z0-9]/g, "_"), { proofDir: value })
     r = prove(dir)
@@ -76,6 +81,19 @@ try {
     assert.equal(existsSync(join(dir, "proofs")), false)
   }
   console.log("a proofDir that is not a path string (3, true, null, an array, \"\"): error EK3007")
+
+  // An extended config's value is checked too: with no proofDir of its own,
+  // the selected config reports EK3007 at the extended "" and writes nothing.
+  dir = project("extends-wrong", { "main.vibe": program })
+  mkdirSync(join(dir, "shared"))
+  writeFileSync(join(dir, "shared", "tsconfig.base.json"), JSON.stringify({ vibe: { proofDir: "" } }))
+  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ ...base, extends: "./shared/tsconfig.base.json" }))
+  r = prove(dir)
+  assert.equal(r.status, 1, r.text)
+  assert.match(r.text, /tsconfig\.base\.json\b[^\n]*error EK3007: vibe\.proofDir must be a path string/)
+  assert.equal(existsSync(join(dir, "proofs")), false)
+  assert.equal(existsSync(join(dir, "shared", "proofs")), false)
+  console.log("an extended config's proofDir \"\": error EK3007 in shared/tsconfig.base.json")
 
   // The proof directory checks apply to the configured directory (EK4316).
   dir = configured("foreign", { proofDir: "notes" })

@@ -6,6 +6,6 @@ export effect function spelled(id: string): Effect<string, Missing> {
   return id
 }
 
-export effect function terse(id: string): string!Missing! {
+export effect function terse(id: string): string!Missing {
   return try spelled(id)
 }

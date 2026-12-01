@@ -8,5 +8,5 @@ module text {
 import { clean } from text
 
 export function tidy(input: string) {
-  return sync((input) => clean(input), input)
+  return sync(() => clean(input))
 }

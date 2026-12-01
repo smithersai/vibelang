@@ -10,7 +10,8 @@ import test from "node:test"
 const repository = fileURLToPath(new URL("../../", import.meta.url))
 const cases = ["uninterruptible-using", "conditional-record-environment", "vibelang-config",
   "ambient-schema-data-owner.fail", "tooling-format-lsp-sidecar", "appendix-interim-ek4202-ek4406-unreached"]
-const inputCases = new Set([...cases, "ek4401-fix.fail"])
+// reference-install is no case: it holds the manifest that test/vip7-reference.mjs reads for every twin.
+const inputCases = new Set([...cases, "ek4401-fix.fail", "reference-install"])
 // Do not follow fixture links or installed dependencies while changing modes.
 // Keep executable bits so the copied compiler still runs.
 function permissions(dir, writable) {

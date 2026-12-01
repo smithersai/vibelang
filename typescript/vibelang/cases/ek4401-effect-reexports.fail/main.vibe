@@ -2,8 +2,8 @@
 // VIP-4: a re-export grants no thrown-type contract. @effect/vitest
 // re-exports vitest, so its assert and expect are vitest's declarations,
 // which carry no @throws: each call, and each call of a method on what one
-// returned, throws unknown, as the same functions imported from vitest do,
-// and as the program's own method on a value Option.getOrThrow returned does.
+// returned, throws unknown, as the same vitest imports and the program's own
+// close() on Option.getOrThrow's value do; getOrThrow itself is a known thrower.
 import { Option } from "effect"
 import { assert, expect } from "@effect/vitest"
 import * as EffectVitest from "@effect/vitest"

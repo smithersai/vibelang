@@ -1078,7 +1078,7 @@ ProofBlock = "proof" [no LineTerminator here] Block
 This implementation census records each parser or lowering hook and its specification authority. It does not admit syntax: the productions and prose above remain the independent grammar oracle. A `pending` row has no authority; `support` and `recovery` rows do not add language forms.
 
 <details>
-<summary>Parser and lowering hooks (1152 records)</summary>
+<summary>Parser and lowering hooks (1155 records)</summary>
 
 | Hook | Form | Authority | Status | Reason |
 | --- | --- | --- | --- | --- |
@@ -2176,6 +2176,9 @@ This implementation census records each parser or lowering hook and its specific
 | ` parser/vibelang_effect_misplaced.go:Parser.skipMisplacedEffectParameter ` | ` admission:effect ` | ` 001-functions.md ` | ` recovery ` | VIP-1 modifier placement: read `effect` before a parameter name as TypeScript reads `async`, to report `TS1090`; diagnostic recovery, not language admission |
 | ` parser/vibelang_effect.go:Parser.parseVibeLangDeclaredEffectMember ` | ` admission:effect ` | ` 001-functions.md ` | ` recovery ` | VIP-1: retain a written class-member `declare` context while parsing an `effect` method so `EK0108` applies and native ambient recovery is preserved |
 | ` parser/vibelang_match_members.go:advisoryCoverageArm ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` support ` | Literal-discriminant coverage metadata only; preserves executable pattern tests and existing finite-case proofs |
+| ` parser/vibelang_match_members.go:presenceCoverageArm ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` support ` | VIP-7 coverage metadata for a nested object pattern that tests no value; no new syntax and no change to executable pattern tests |
+| ` parser/vibelang_match.go:missingArmSeparator ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` recovery ` | VIP-7: EK0701 for an arm with no separator stands on the arm's last character, so its recovery statement prints as valid JavaScript |
+| ` parser/vibelang_match.go:VibeLangMatchSeparatorRange ` | ` admission:match ` | ` 900-appendices.md#MatchExpression `, ` 004-match.md ` | ` recovery ` | VIP-7: where EK0701 is reported, the mistaken comma or the empty range after an arm with no separator |
 | ` parser/vibelang_fiber_context.go:Parser.setVibeLangFiberContext@type-syntax ` | ` admission:fiber-type-name ` | ` 000-intro.md `, ` 900-appendices.md ` | ` support ` | Callable type-parameter lists use the enclosing context; TypeScript clears `Await` and `Yield` in type syntax |
 | ` parser/vibelang.go:Parser.parseVibeLangDeclaration@ambient-custom-declaration ` | ` admission:ambient-custom-declaration ` | ` - ` | ` pending ` | Chapters 003 and 006 define static ambient-custom rejection, but Appendix A's `DeclareDeclaration` omits the explicit `declare error`, `declare schema` and `declare data` forms; the parser retains the native modifiers |
 | ` parser/vibelang_match.go:Parser.parseMatchPrimaryPattern@pattern-name-object ` | ` admission:pattern-name-object ` | ` - ` | ` pending ` | VIP-7 pinned `MemberExpressionPattern` has a member or extractor call, never a member followed by `ObjectPattern`; the parser consumes the field list after a name and leaves a static error |
@@ -2830,7 +2833,7 @@ export declare function decodeUnknownSync<T>(s: Schema.Decoder<T>): {
 
 **Outside the supported alpha.** VIP-43 remains outside the alpha's core supported set.
 
-Source: [VIP-43](../vips/0043-theorems.md), accepted 2026-11-07. The rules below are part of the language. The compiler implements spec functions and proof blocks, and reports `EK4302` to `EK4311` and `EK4314` for them. `vibelang prove` proves their roots and reports `EK4315` to `EK4319`, but it does not yet run the audit of [Steps](#steps), step 6, or read `vibe.proofDir`: the proof directory is `proofs` in the selected config's directory. It does not implement theorems yet: it reads `theorem` as an identifier, and it does not yet report rules 4301, 4303, 4308 and 4311 to 4313.
+Source: [VIP-43](../vips/0043-theorems.md), accepted 2026-11-07. The rules below are part of the language. The compiler implements spec functions and proof blocks, and reports `EK4302` to `EK4311` and `EK4314` for them. It also implements theorems, and does not yet report rules 4301, 4312 and 4313. `vibelang prove` proves their roots and runs the audit of [Steps](#steps), step 6. It writes to the proof directory that `vibe.proofDir` names ([Configuration](#configuration)).
 
 A theorem states a fact about plain functions for every input in the [model](#the-trust-boundary). `vibelang prove` proves it by lowering the source to [LemmaScript](https://github.com/midspiral/LemmaScript)'s annotated TypeScript and running LemmaScript's `lsc` with the Dafny verifier. All proof syntax erases: compiled JavaScript and declarations are the same as for the program without it.
 
@@ -3279,7 +3282,7 @@ vibelang prove [-p <project>] [--strict]
 
 | Key | Meaning |
 | --- | --- |
-| `vibe.proofDir` | String; default `"proofs"`. The proof directory. A relative path uses the declaring config's directory; a leading `${configDir}` uses the selected config's directory. A wrong type is `EK3007`. Not implemented yet: until VIP-43 is, the compiler reports any `vibe.proofDir` as an unknown option, `EK3007`. |
+| `vibe.proofDir` | String; default `"proofs"`. The proof directory. A relative path uses the declaring config's directory; a leading `${configDir}` uses the selected config's directory. A wrong type or an empty string is `EK3007`. |
 
 #### Steps
 

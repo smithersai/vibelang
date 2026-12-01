@@ -5,4 +5,5 @@ main.vibe(19,10): error EK0403
 main.vibe(24,10): error EK0403
 main.vibe(24,10): warning EK4818
 main.vibe(29,3): error EK4801
+main.vibe(31,10): error EK0403
 tsconfig.json(15,7): warning EK3009

@@ -3,6 +3,7 @@
 // the lemma and method forms of the lowering, the output, and the audit of
 // step 6: a lost obligation and a different classification (EK4317), and a
 // hand-written assumption (EK4318).
+// rule-evidence: docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43 | It also implements theorems, and does not yet report rules 4301, 4312 and 4313.
 import assert from "node:assert/strict"
 import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
