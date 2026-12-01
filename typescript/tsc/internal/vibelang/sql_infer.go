@@ -44,7 +44,11 @@ func (a *sqlAnalyzer) inferExprKind(scope *sqlScope, expr *sqlExpr, expected *ch
 	case sqlExprIsNull:
 		a.inferExpr(scope, expr.left, nil)
 		return a.checker.GetBooleanType()
-	case sqlExprIn, sqlExprBetween:
+	case sqlExprIn:
+		return a.inferInExpr(scope, expr)
+	case sqlExprSubquery:
+		return a.inferSubqueryExpr(scope, expr)
+	case sqlExprBetween:
 		return a.inferSetMembership(scope, expr)
 	case sqlExprCall:
 		return a.inferCallExpr(scope, expr)
@@ -204,6 +208,9 @@ func (a *sqlAnalyzer) inferCaseExpr(scope *sqlScope, expr *sqlExpr) *checker.Typ
 
 func (a *sqlAnalyzer) resolveQualifiedCol(scope *sqlScope, qual, colName string, loc core.TextRange) *checker.Type {
 	bt := findBoundTable(scope, qual)
+	for outer := scope.parent; bt == nil && outer != nil; outer = outer.parent {
+		bt = findBoundTable(outer, qual)
+	}
 	if bt == nil {
 		a.addDiag(8002, loc, qual)
 		return a.checker.GetUnknownType()
@@ -235,6 +242,9 @@ func (a *sqlAnalyzer) resolveUnqualifiedCol(scope *sqlScope, colName string, loc
 	if len(matched) == 0 {
 		if scope.missingTable {
 			return a.checker.GetUnknownType()
+		}
+		if scope.parent != nil {
+			return a.resolveUnqualifiedCol(scope.parent, colName, loc)
 		}
 		tableList := "current query"
 		if len(scope.tables) == 1 {
