@@ -96,6 +96,8 @@ npx vibe convert --to=human --check src/
 npx vibe convert --to=machine --stdin-filepath src/app.vibe < src/app.vibe
 ```
 
+`vibe --convert` is the same command as `vibe convert` and takes the same options.
+
 You can also switch through the formatter:
 
 ```sh

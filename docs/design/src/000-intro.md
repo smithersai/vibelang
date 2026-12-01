@@ -78,7 +78,7 @@ The compiler is being changed to match the VIPs. Until it does, a VibeLang examp
 
 ## Acceptance and release support
 
-A VIP joins the specification when the maintainer accepts it under the [acceptance rules](../vips/README.md#acceptance). The supported core of alpha 0.0.15 covers the 33 accepted VIPs numbered 1 to 41. Of VIP-44, the alpha supports its schema mappings as an amendment to VIP-15. VIP-43's theorems and proofs and VIP-44's broader durable-value rules sit outside the supported core.
+A VIP joins the specification when the maintainer accepts it under the [acceptance rules](../vips/README.md#acceptance). The supported core of alpha 0.0.16 covers the 33 accepted VIPs numbered 1 to 41. Of VIP-44, the alpha supports its schema mappings as an amendment to VIP-15. VIP-43's theorems and proofs and VIP-44's broader durable-value rules sit outside the supported core.
 
 VIPs 55 through 73 were accepted on 2026-11-23. [Chapter 5](005-services.md#task-and-workflow-declarations) describes the experimental `task` and `workflow` syntax (VIP-55), its capability metadata (VIP-58), and the status of durable waits and worker imports (VIPs 56 and 57). [Chapter 7](007-tooling.md#eval-files-vip-59) records the accepted eval tooling (VIP-59). Implemented compiler features in this set can require the experimental opt-in during alpha rollout. The individual VIPs give the accepted rules and implementation status.
 
