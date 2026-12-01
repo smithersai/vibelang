@@ -76,7 +76,7 @@ yarn add --dev vite@8
 | `effect`, `@effect/platform-node` | Dependency | Effect `^4.1.0` (tested on `4.1.6`) and Node platform |
 | `vibelang` | Dev dependency | Compiler, language server, native binary, and VS Code extension |
 | `vibelang-vite` | Dev dependency | Compiles `.vibe` modules for Vite and Vitest |
-| `vitest`, `@effect/vitest` | Dev dependency | Vitest 5.1.0 and `@effect/vitest` `^4.1.0` |
+| `vitest`, `@effect/vitest` | Dev dependency | Vitest 5.1.2 and `@effect/vitest` `^4.1.0` |
 | `vite` | Dev dependency | Vite 7 or 8 (explicit peer for Yarn) |
 
 Keep `vibelang`, `vibelang-runtime`, and `vibelang-vite` at one version, keep `effect` and `@effect/platform-*` on stable `^4.1.0` releases, and keep optional dependencies enabled so `vibelang` installs its platform binary.

@@ -15,7 +15,7 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - Closed the remaining limitations that were previously listed on the Known limitations page and removed that page from the documentation: `vibelang/register` now detects CommonJS versus ESM compiler output and keys its compile cache on the resolved package module format and absent ancestor `package.json` files; `EK3013` now enforces the experimental built-ins opt-in across destructuring assignments, computed keys, union/type-parameter/asserted element accesses, derived namespace types, type-only indexed/utility/mapped/conditional queries, `vibelang-runtime/internal` durable helpers, direct file-path imports, and `.ts`/`.js`/`.d.ts`/inline-`module` bridges; `EK4409` now tracks `any` calls through intermediate local variables, mutable assignments, and local object/array containers; and the final stale VIP-4 `compiler-gap` marker in the specification (`JSON.stringify` and `String.prototype.repeat`) is removed.
 
-- `npm create vibelang` on Node 22 failed again with "Cannot read properties of null (reading 'edgesOut')" once Vitest 5.1.0's dependencies moved on npm. Both starters and the install commands in these docs now pin Vitest 5.1.2, which npm 10 resolves.
+- `npm create vibelang` on Node 22 failed again with "Cannot read properties of null (reading 'edgesOut')" once Vitest 5.1.0's dependencies moved on npm. Both starters, the three Effect UI examples and the install commands on the installation, existing-project, Foldkit and Effect UI setup pages now pin Vitest 5.1.2, which npm 10 resolves. The Alchemy guide and the other examples keep Vitest 5.0.5, which was not affected.
 
 ## 0.0.15
 
