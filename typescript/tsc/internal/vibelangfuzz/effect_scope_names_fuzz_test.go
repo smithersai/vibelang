@@ -25,7 +25,7 @@ const effectScopeTarget = "FuzzEffectScopeNames"
 const (
 	effectScopeRowsQuote    = "`Effect.M`, where `M` is a module in the table's first two rows, is that module"
 	effectScopeOtherQuote   = "Every other `Effect.x` is the export `x` of `effect/Effect`."
-	effectScopeSubpathQuote = "**Subpath namespaces are in scope:** the namespaces exported by the 23 lowercase subpaths in effect 4.1.1's package `exports`"
+	effectScopeSubpathQuote = "**Subpath namespaces are in scope:** the namespaces exported by the 25 lowercase subpaths in effect 4.1.6's package `exports`"
 	effectScopeClashQuote   = "A name that two subpaths export, or a subpath and the root, is not in scope bare: using it is a compile error (`EK1401`)"
 )
 
@@ -119,8 +119,8 @@ func readEffectScopeNames(t testing.TB, w *Workspace) effectScopeNames {
 		}
 	}
 	slices.Sort(subpaths)
-	if len(subpaths) != 23 {
-		t.Fatalf("effect exports %d lowercase subpaths, and chapter 5 says 23: %v", len(subpaths), subpaths)
+	if len(subpaths) != 25 {
+		t.Fatalf("effect exports %d lowercase subpaths, and chapter 5 says 25: %v", len(subpaths), subpaths)
 	}
 	for _, key := range subpaths {
 		var target string
