@@ -50,6 +50,7 @@ import { WorkflowEngine } from "effect/workflow"
 import type { Workflow } from "effect/workflow"
 import * as Durable from "./Durable.js"
 import * as canonical from "./internal/canonical.js"
+import * as decisionUnanswered from "./internal/decisionUnanswered.js"
 import * as engineConformance from "./internal/engineConformance.js"
 import * as fixtureLock from "./internal/fixtureLock.js"
 import * as hostConformance from "./internal/hostConformance.js"
@@ -1029,6 +1030,8 @@ export interface RecordedDecision {
     readonly id?: string
     readonly modelId?: string
     readonly metadata?: { readonly [key: string]: unknown }
+    /** Decisions the live model left unanswered for a reason other than a refusal, by name. */
+    readonly unanswered?: { readonly [name: string]: decisionUnanswered.Stored }
   }
   readonly failure?: unknown
 }
@@ -1066,7 +1069,11 @@ const DecisionFixtureSchema = Schema.Struct({
       })),
       id: Schema.optional(Schema.String),
       modelId: Schema.optional(Schema.String),
-      metadata: Schema.optional(Schema.Record(Schema.String, Json))
+      metadata: Schema.optional(Schema.Record(Schema.String, Json)),
+      unanswered: Schema.optional(Schema.Record(
+        Schema.String,
+        Schema.Struct({ reason: Schema.Literals(["Missing", "NoDistribution", "Invalid"]), description: Schema.String })
+      ))
     })),
     failure: Schema.optional(Json)
   }))
@@ -1087,7 +1094,8 @@ const canonicalOrUndefined = (value: unknown) => (value === undefined ? undefine
  * provider. It is built with Effect's `DecisionModel.make`, so each recorded
  * answer is validated against the program's decision definition as a
  * provider's would be: a recorded label the definition does not have is
- * `Invalid`, and a `Refusal` answer is refused.
+ * `Invalid`, and a `Refusal` answer is refused. A decision a recording
+ * lists under `response.unanswered` is unanswered for the reason stored there.
  *
  * Each recorded call is claimed once; a request no unclaimed recording
  * matches dies with {@link UnrecordedDecision}. A malformed fixture dies with
@@ -1110,7 +1118,7 @@ export const decisions = (fixture: DecisionFixture): Layer.Layer<DecisionModel.D
           }))
         })
       })
-    )
+    ).pipe(Effect.map(decisionUnanswered.restoring))
   )
 
 interface DecisionKey {
@@ -1182,13 +1190,13 @@ const recordedDecision = (call: RecordedDecision, index: number): Effect.Effect<
     return Effect.die(new InvalidFixture({ message: `calls[${index}] has no response` }))
   }
   const response = call.response
-  return Effect.succeed({
+  return Effect.succeed(decisionUnanswered.attach({
     answers: response.answers as DecisionModel.ProviderResponse["answers"],
     usage: { inputTokens: response.usage?.inputTokens, outputTokens: response.usage?.outputTokens },
     ...(response.id === undefined ? {} : { id: response.id }),
     ...(response.modelId === undefined ? {} : { modelId: response.modelId }),
     ...(response.metadata === undefined ? {} : { metadata: response.metadata as DecisionModel.DecideResponseMetadata })
-  })
+  }, response.unanswered))
 }
 
 /**
@@ -1204,7 +1212,7 @@ export interface RecordDecisionsOptions<E, R> {
 
 // A live model's settled outcome, as the provider answer that replays as it.
 // An answer the live model's validation rejected for another reason than a
-// refusal is not stored, and replays as missing.
+// refusal is stored apart, as its reason (`decisionUnanswered`).
 const providerAnswers = (
   decisions: DecisionModel.ProviderOptions["decisions"],
   outcomes: { readonly [name: string]: Result.Result<unknown, Decision.Unanswered> }
@@ -1290,10 +1298,12 @@ export const recordDecisions = <E, R>(
             ...(settled.modelId === undefined ? {} : { modelId: settled.modelId }),
             ...(Object.keys(settled.metadata).length === 0 ? {} : { metadata: settled.metadata })
           }
-          yield* save({ request: decisionRequest(request), response: plain(response) as RecordedDecision["response"] })
-          return response
+          const unanswered = decisionUnanswered.ofOutcomes(settled.outcomes as never)
+          const recorded = { ...plain(response) as object, ...(unanswered === undefined ? {} : { unanswered }) }
+          yield* save({ request: decisionRequest(request), response: recorded as RecordedDecision["response"] })
+          return decisionUnanswered.attach(response, unanswered)
         })
-      return yield* DecisionModel.make({ supportsImages: true, decide: replayDecide(tape, miss) })
+      return decisionUnanswered.restoring(yield* DecisionModel.make({ supportsImages: true, decide: replayDecide(tape, miss) }))
     })
   )
 
