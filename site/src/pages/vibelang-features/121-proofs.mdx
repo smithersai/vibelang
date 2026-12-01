@@ -179,6 +179,8 @@ A module that fails the audit is not proved, whatever Dafny verified: a hand-wri
 | `EK4309` | `ensures` without a written return type, or without `(r) => Q` |
 | `EK4310` | a reference to a theorem, or running code that uses a spec function |
 | `EK4311` | a proof expression outside the verification expression forms, such as `%`, `/`, a fraction or `==` |
+| `EK4312` | `==` or `!=` in code a proof reaches, or `===`, `includes`, a `Set` or a `Map` key over values that are not primitive |
+| `EK4313` | code a proof reaches outside the verified subset: a VibeLang form, a class, mutation, `%`, a fraction, a cast, `null`, a call of an `effect` function or a method, a function type |
 | `EK4314` | a spec function with a loop, `let`, assignment or a call to a procedure |
 | `EK4315` | Dafny could not prove an obligation |
 | `EK4316` | LemmaScript or Dafny is missing or not the pinned release, or the proof directory holds other files |

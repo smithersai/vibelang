@@ -159,6 +159,10 @@ export const vipsSidebar = [
             "link": "/vips/0044-durable-values"
           },
           {
+            "text": "53. Renaming VibeLang → **Vibe**",
+            "link": "/vips/0053-rename-smithersscript-open"
+          },
+          {
             "text": "55. task and workflow, durable steps and the plan the compiler derives",
             "link": "/vips/0055-durable-tasks-workflows"
           },
@@ -295,10 +299,6 @@ export const vipsSidebar = [
           {
             "text": "37. Effectify the universe",
             "link": "/vips/0037-effectify-the-universe-open"
-          },
-          {
-            "text": "53. Renaming VibeLang → **Vibe**",
-            "link": "/vips/0053-rename-smithersscript-open"
           },
           {
             "text": "54. One consistent model for platform-specific code",

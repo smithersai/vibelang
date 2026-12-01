@@ -5,7 +5,7 @@ description: "VIP-42: VibeLang in .ts files. A VibeLang improvement proposal: th
 
 # VIP-42: VibeLang in `.ts` files
 
-**Status:** accepted by Will, 2026-11-23. Will: "42 I accept". The compiler implements `// @vibe` behind the directive; `vibelang-typescript` delivers the `tsc` replacement package. *(Previously open, 2026-11-05.)*
+**Status:** accepted by Will, 2026-11-23. Will: "42 I accept". The compiler implements `// @vibe` behind the directive; `vibelang-typescript` delivers the `tsc` replacement package. *(Previously open, 2026-11-05.)* Verified 2026-11-30: every Decision rule is implemented and has a passing test, in the `ts-directive-*` and `vip42-*` cases, `TestHasVibeLangDirective` and the `vibelang-typescript` package tests. Three things differ from the text below: the package also exports `./bin/tsc` and `./lib/tsc`; "no option" is tested for the options that exist, not proved for every option; and the prelude question below is still open, while the Recommendation still says the proposal remains open. The formatter and bundler-plugin tests of the directive failed on missing build artifacts in the verification checkout, so those tools are not verified.
 
 **One sentence.** A `.ts`, `.tsx`, `.mts` or `.cts` file whose first line is exactly `// @vibe` is a VibeLang source, so a project that can't rename its files keeps its names, its `tsc` and its editor.
 
