@@ -16,8 +16,23 @@ bun run start
 
 Features: experimental `task` and `workflow` declarations (`vibe.experimental: ["builtins"]`),
 VIP-56 durable human approval waits (`Experimental.Human.confirm` and
-`Experimental.Human.answer`), and `Experimental.Durable.memory` / `waiting` / `spawn`.
+`Experimental.Human.answer`), and `Experimental.Durable.memory` / `layerSql` / `waiting` / `spawn`.
 
-The example runs two durable releases: `v1` approves both staging and
+## Survive a restart
+
+`park` and `answer` keep the run in one SQLite file, `.approval/runs.db`, through
+`Experimental.Durable.layerSql`, so the process that asks and the process that
+answers need not be the same one:
+
+```sh
+node dist/entry.js park v3                    # prints the staging question; kill it with Ctrl-C
+node dist/entry.js answer v3 staging yes      # a new process; the run parks on production
+node dist/entry.js answer v3 production yes   # result: released v3
+```
+
+`bun run test` (after `bun run build`) does this with `SIGKILL` between the steps.
+`APPROVAL_DIR` moves the directory.
+
+`bun run start` runs two durable releases in one process: `v1` approves both staging and
 production and runs `Deploy`, while `v2` approves staging and declines
 production.

@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "build": "vibelang -p .",
-    "start": "node dist/entry.js"
+    "start": "node dist/entry.js",
+    "test": "node test/restart.mjs"
   },
   "dependencies": {
     "effect": "4.1.6",
     "@effect/platform-node": "4.1.6",
+    "@effect/sql-sqlite-node": "4.1.6",
     "vibelang-runtime": "0.0.15"
   },
   "devDependencies": {
