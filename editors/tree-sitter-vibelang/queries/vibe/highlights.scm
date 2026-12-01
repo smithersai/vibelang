@@ -22,6 +22,48 @@
 (data_variant
   name: (property_identifier) @constant)
 
+; brand and where on a schema's type (VIP-77).
+(schema_brand
+  "brand" @keyword.modifier)
+
+(schema_where
+  "where" @keyword)
+
+(schema_range) @number
+
+; api declarations (VIP-78): methods and words as keywords, an endpoint's name
+; as a function, and its input sections as parameters.
+(api_declaration
+  "api" @keyword.type
+  name: (identifier) @type)
+
+(api_base
+  "base" @keyword)
+
+(api_group
+  "group" @keyword
+  name: (identifier) @module)
+
+(api_method) @keyword
+
+(api_endpoint
+  "as" @keyword
+  name: (identifier) @function)
+
+(api_endpoint
+  "->" @operator)
+
+(api_input
+  section: ["path" "query" "headers" "body"] @variable.parameter)
+
+(api_output
+  "@" @operator
+  status: (number) @number)
+
+; defer registers a finalizer (VIP-79).
+(defer_statement
+  "defer" @keyword)
+
 ; Module declarations (D283): module as TypeScript colors its module keyword,
 ; and the name and an identifier module specifier as module names. The body
 ; is TypeScript's statement_block, colored by the inherited queries.
