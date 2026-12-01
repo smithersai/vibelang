@@ -5,11 +5,8 @@
 //
 // Every check must positively pass. The human source, the machine source and the human
 // source converted back from machine are each compiled under their own --syntax mode.
-// Their declarations must be the same bytes, their JavaScript must parse to the same structure
-// with the same tokens once layout and trailing commas are set aside, and each must print the task's
-// expectedOutput. Byte and exact-token differences in the JavaScript are counted and
-// listed under jsLayoutDifferences without failing the run. A missing EK3014 rejection
-// is a failure, not a skipped count.
+// Their declarations and their JavaScript must be the same bytes, and each must print
+// the task's expectedOutput. A missing EK3014 rejection is a failure, not a skipped count.
 //
 // Usage:
 //   node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs            print the summary
@@ -32,7 +29,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "../../../..")
 const require = createRequire(import.meta.url)
 const ts = require(join(repo, "docs/tools/node_modules/typescript"))
-const { emitFailure, equivalentJsFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } = await import("./machine-mode-checks.mjs")
+const { emitFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure } = await import("./machine-mode-checks.mjs")
 const { getEncoding } = require(join(repo, "docs/tools/node_modules/js-tiktoken"))
 const { TASKS } = await import(join(repo, ".smithers/evals/agent-evals/benchmark-30/index.mjs"))
 
@@ -117,13 +114,10 @@ const totals = {
   idempotentHumanOk: 0,
   compileAndRunParityOk: 0,
   byteIdenticalJsOk: 0,
-  tokenIdenticalJsOk: 0,
-  equivalentJsOk: 0,
   byteIdenticalDtsOk: 0,
   syntaxEnforcementTasks: 0,
   syntaxHumanRejectsMachineOk: 0,
   syntaxMachineRejectsHumanOk: 0,
-  jsLayoutDifferences: [],
   failures: [],
 }
 
@@ -224,16 +218,10 @@ for (const task of TASKS) {
       v.runFailure = runtimeFailure(runEval(v.dir), task.expectedOutput)
     }
 
-    // VIP-82 guarantee 3: the same JS tokens once layout and trailing commas are set aside.
-    // Byte and exact-token identity are stricter; they are counted and listed, not required.
+    // VIP-82 guarantee 3: the JavaScript of the two forms is the same bytes.
     const jsDiff = emitFailure(h.js, m.js)
-    const jsTokenDiff = tokenFailure(ts, h.js, m.js)
-    const jsEquivalenceDiff = equivalentJsFailure(ts, h.js, m.js)
-    if (jsTokenDiff === null) totals.tokenIdenticalJsOk++
     if (jsDiff === null) totals.byteIdenticalJsOk++
-    else totals.jsLayoutDifferences.push({ task: task.id, reason: jsDiff, tokens: jsTokenDiff ?? "identical: only layout between tokens differs" })
-    if (jsEquivalenceDiff === null) totals.equivalentJsOk++
-    else fail("js-diff", { reason: jsEquivalenceDiff })
+    else fail("js-diff", { reason: jsDiff })
     const dtsDiff = emitFailure(h.dts, m.dts)
     if (dtsDiff === null) totals.byteIdenticalDtsOk++
     else fail("dts-diff", { reason: dtsDiff })

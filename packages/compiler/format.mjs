@@ -425,6 +425,9 @@ export function formatFiles(args, command = "vibelang-format") {
   let complete = false
   try {
     const binary = mode === "human" ? resolveNativeBinary() : undefined
+    // Without the converter a machine file would pass through dprint with
+    // ef still in it and report success.
+    if (mode === "human" && !binary) throw new Error(command + ": cannot find vibelang native binary for --mode=human")
     for (const file of files) {
       try {
         const before = readFileSync(file, "utf8")

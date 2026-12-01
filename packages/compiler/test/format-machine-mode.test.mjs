@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -12,7 +12,8 @@ import { test } from "node:test"
 const built = fileURLToPath(new URL("../../../typescript/built/local/tsc", import.meta.url))
 const binary = process.env.VIBELANG_BINARY || [fileURLToPath(new URL("../native/vibelang", import.meta.url)), built].find(existsSync)
 const skip = binary ? false : "needs the native compiler: set VIBELANG_BINARY or build typescript/built/local/tsc"
-const launcher = fileURLToPath(new URL("../bin/vibelang", import.meta.url))
+const packageDir = fileURLToPath(new URL("..", import.meta.url)).replace(/[/\\]$/, "")
+const launcher = join(packageDir, "bin", "vibelang")
 
 const human = `export effect function greet(id: string) {
   uninterruptible {
@@ -27,10 +28,15 @@ export effect function* ticks(n: number) {
 }
 `
 const machine = `export ef greet(id:string){
- unint{return id}
+ unint{
+  return id
+ }
 }
+
 export ef* ticks(n:number){
- for(let i=0;i < n;i++){yield i}
+ for(let i=0;i < n;i++){
+  yield i
+ }
 }
 `
 
@@ -82,6 +88,8 @@ test("vibe convert returns the machine file byte for byte through the human form
     return run.stdout
   }
   assert.equal(convert("machine", human), machine)
+  // The machine form keeps every line, so the formatted human file comes back too.
+  assert.equal(convert("human", machine), human)
   const expanded = convert("human", machine)
   assert.equal(convert("machine", expanded), machine)
   assert.equal(convert("human", expanded), expanded)
@@ -103,4 +111,27 @@ test("format rejects an unknown mode", () => project(dir => {
   const result = format(dir, ["--mode=compact", "main.vibe"])
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /invalid --mode "compact"; use human or machine/)
+}))
+
+// Without the native compiler --mode=human cannot convert, and must say so
+// rather than run dprint over a machine file and report success. The package
+// is copied beside a node_modules that lacks the platform compiler, so no
+// binary resolves whatever this checkout has installed.
+test("format --mode=human fails without the native compiler", () => project(dir => {
+  const pkg = join(dir, "pkg")
+  mkdirSync(join(pkg, "node_modules"), { recursive: true })
+  cpSync(packageDir, pkg, { recursive: true, filter: source => !/[/\\](?:node_modules|native|test)(?:[/\\]|$)/.test(source.slice(packageDir.length)) })
+  for (const entry of readdirSync(join(packageDir, "node_modules"))) {
+    if (/^(?:vibelang-|@smthrs$|\.)/.test(entry)) continue
+    symlinkSync(join(packageDir, "node_modules", entry), join(pkg, "node_modules", entry))
+  }
+  writeFileSync(join(dir, "main.vibe"), machine)
+  const env = { ...process.env, VIBELANG_DISABLE_CACHE: "1" }
+  delete env.VIBELANG_BINARY
+  for (const flag of ["--write", "--check"]) {
+    const result = spawnSync(process.execPath, [join(pkg, "bin", "vibelang"), "format", "--mode=human", flag, "main.vibe"], { cwd: dir, encoding: "utf8", env })
+    assert.notEqual(result.status, 0, result.stdout)
+    assert.match(result.stderr, /cannot find vibelang native binary for --mode=human/)
+    assert.equal(readFileSync(join(dir, "main.vibe"), "utf8"), machine)
+  }
 }))
