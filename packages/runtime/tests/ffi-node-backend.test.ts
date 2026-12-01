@@ -13,6 +13,10 @@ import { fileURLToPath } from "node:url"
 const node = Bun.which("node")
 const hasNodeFfi = node !== null &&
   spawnSync(node, ["-e", "process.exit(process.allowedNodeEnvironmentFlags.has('--experimental-ffi') ? 0 : 1)"]).status === 0
+// A newer Node (26.14 here) exposes node:ffi without the flag, so only a Node
+// that lacks the builtin can show the unsupported-runtime failure.
+const plainNodeHasFfi = node !== null &&
+  spawnSync(node, ["--no-warnings", "-e", "process.exit(process.getBuiltinModule('node:ffi') ? 0 : 1)"]).status === 0
 const runtimeFfi = fileURLToPath(new URL("../dist/ffi/index.js", import.meta.url))
 const effectModule = fileURLToPath(new URL("../node_modules/effect/dist/Effect.js", import.meta.url))
 const dataModule = fileURLToPath(new URL("../node_modules/effect/dist/Data.js", import.meta.url))
@@ -140,7 +144,7 @@ describe("VIP-81 node:ffi backend", () => {
     expect(JSON.parse(run.stdout)).toEqual(WANT)
   })
 
-  test.skipIf(node === null)("Node without node:ffi reports a typed unsupported-runtime failure", () => {
+  test.skipIf(node === null || plainNodeHasFfi)("Node without node:ffi reports a typed unsupported-runtime failure", () => {
     const script = `
 import * as Effect from ${JSON.stringify(effectModule)}
 import { Capability, FFI } from ${JSON.stringify(runtimeFfi)}
