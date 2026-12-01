@@ -4,7 +4,7 @@ import { Context, Deferred, Effect, Exit, Layer, Schema, Scope, Stream } from "e
 import { TestClock } from "effect/testing"
 import { WorkflowEngine } from "effect/workflow"
 import { $workflow } from "vibelang-runtime"
-import { Durable, Trigger } from "vibelang-runtime/experimental"
+import { Capability, Durable, Trigger } from "vibelang-runtime/experimental"
 import { checkProperty } from "../../../scripts/testing/property.mjs"
 import { layerCrypto, layerSlowCrypto, settle } from "./support/webcrypto.ts"
 
@@ -56,9 +56,10 @@ const host = (
   return Trigger.layer(triggers, options.layer).pipe(Layer.provideMerge(base))
 }
 
+// A host's scope: closed by the test, or else with the test's own scope.
 const start = (layer: Layer.Layer<any, any>) =>
   Effect.gen(function*() {
-    const scope = yield* Scope.make()
+    const scope = yield* Scope.fork(yield* Effect.scope)
     yield* Layer.buildWithScope(layer, scope)
     return scope
   })
@@ -91,9 +92,13 @@ test("cron refuses a bad expression, zone, input or bound with a TriggerError", 
   expect(await refusal(nightly({ catchUp: "all" }))).toBe("invalid_options maxCatchUp")
   expect(await refusal(nightly({ catchUp: "none", maxCatchUp: 2 }))).toBe("invalid_options maxCatchUp")
   expect(await refusal(nightly({ catchUp: "one", maxCatchUp: 0 }))).toBe("invalid_options maxCatchUp")
-  expect(await refusal(nightly({ catchUp: "all", maxCatchUp: 1001 }))).toBe("invalid_options maxCatchUp")
+  expect(await refusal(nightly({ catchUp: "all", maxCatchUp: Trigger.maxCatchUpLimit + 1 }))).toBe("invalid_options maxCatchUp")
+  expect(Exit.isSuccess(await run(Effect.exit(nightly({ catchUp: "all", maxCatchUp: Trigger.maxCatchUpLimit }))))).toBe(true)
   const ok = await run(nightly({ catchUp: "one", timezone: "Europe/Paris" }))
   expect([ok.overlap, ok.catchUp, ok.maxCatchUp, ok.enabled, ok.timezone]).toEqual(["skip", "one", 1, true, "Europe/Paris"])
+  // VIP-61: with nothing named, the zone is UTC and nothing is caught up.
+  const plain = await run(nightly())
+  expect([plain.timezone, plain.catchUp, plain.maxCatchUp, plain.overlap, plain.enabled]).toEqual(["UTC", "none", 0, "skip", true])
 })
 
 test("layer refuses two triggers with one id", async () => {
@@ -377,4 +382,32 @@ test("property: a declared workflow's trigger takes exactly its parameter tuple"
     numRuns: 40,
     check: tupleInput
   })
+})
+
+test("VIP-61: a trigger grants nothing: a cron-started run has exactly the authority of a run started by hand", async () => {
+  const seen: Array<string> = []
+  const Probe = Durable.workflow("test#Probe", { payload: { by: Schema.String } })
+  const probeLayer = Probe.toLayer(({ by }) =>
+    Effect.gen(function*() {
+      const read = yield* Effect.exit(Capability.check("fs:read:/srv/data/a.txt"))
+      const write = yield* Effect.exit(Capability.check("fs:write:/srv/data/a.txt"))
+      seen.push(`${by} read:${read._tag} write:${write._tag}`)
+    })
+  )
+  const shared = stores()
+  const host = Trigger.layer([Trigger.cron(Probe, { id: "probe", cron: "0 3 * * *", input: { by: "cron" } })]).pipe(
+    Layer.provideMerge(Layer.mergeAll(probeLayer, Trigger.layerRunnerDurable, Trigger.layerStore(shared.triggers)).pipe(
+      Layer.provideMerge(Durable.layerStore(shared.durable))
+    )),
+    Layer.provide(Capability.grantStore({ allow: ["fs:read:/srv/**"], attended: false }))
+  )
+  await run(Effect.gen(function*() {
+    yield* TestClock.setTime(t0)
+    const context = yield* Layer.build(host)
+    yield* advanceTo("2026-01-01T03:00:00Z")
+    yield* Effect.provideContext(Probe.execute({ by: "hand" }), context).pipe(
+      Effect.provide(Capability.grantStore({ allow: ["fs:read:/srv/**"], attended: false }))
+    )
+  }))
+  expect(seen).toEqual(["cron read:Success write:Failure", "hand read:Success write:Failure"])
 })

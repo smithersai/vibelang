@@ -32,6 +32,8 @@ type lowering struct {
 	matchPropertyCaches map[*ast.Node]*ast.Node
 	bindingSentinel     *ast.IdentifierNode // private lexical-pattern TDZ identity, created once per module
 
+	ffiCache string // where the native sources of FFI imports are built (ffi_emit.go)
+
 	jsx     core.JsxEmit // native .tsx output names follow the project JSX mode
 	rewrite bool         // rewriteRelativeImportExtensions: source specifiers name their output, as in TypeScript
 	transformers.Transformer
@@ -88,6 +90,7 @@ func newLowering(opts *transformers.TransformOptions, file *ast.SourceFile) *tra
 		rewrite:             opts.CompilerOptions.RewriteRelativeImportExtensions.IsTrue(),
 		frames:              findFrameReferences(file),
 		fresh:               freshNames{file: file},
+		ffiCache:            ffiCacheDir(opts.CompilerOptions, file),
 		commonJS:            opts.GetEmitModuleFormatOfFile != nil && opts.GetEmitModuleFormatOfFile(file) == core.ModuleKindCommonJS,
 	}
 	return tx.NewTransformer(tx.visit, opts.Context)
@@ -103,6 +106,10 @@ func (tx *lowering) visit(node *ast.Node) *ast.Node {
 		defer func() { tx.inEffect = saved }()
 	}
 
+	if columns := tx.plan.sqlBooleans[node]; columns != nil {
+		delete(tx.plan.sqlBooleans, node)
+		return tx.sqlBooleanDecode(tx.visit(node), columns)
+	}
 	if cache := tx.matchPropertyCaches[node]; cache != nil {
 		return tx.visitCachedPatternRead(node, cache)
 	}
@@ -199,6 +206,8 @@ func (tx *lowering) visitNode(node *ast.Node) *ast.Node {
 		// A platform import names the entry's platform and loads nothing (D312,
 		// entry.go), so it is elided as an import type is.
 		return tx.EmitContext().NewNotEmittedStatement(node)
+	case isFfiImport(node):
+		return tx.visitFfiImport(node) // VIP-81 (ffi_emit.go)
 	case node.Kind == ast.KindImportDeclaration && tx.plan.workers[node] != nil:
 		return tx.visitWorkerImport(node) // VIP-57 (worker_imports.go)
 	case node.Kind == ast.KindImportDeclaration || node.Kind == ast.KindExportDeclaration:
@@ -224,8 +233,8 @@ func (tx *lowering) visitNode(node *ast.Node) *ast.Node {
 	// An interruption block may also own using resources.
 	// Keep its mask outside its Scope region; regionStatements lowers that
 	// region inside the masked closure.
-	case tx.inEffect && maskWord(node) != "":
-		return tx.visitMaskBlock(node, maskWord(node)) // uninterruptible { ... } (primitives.go)
+	case tx.inEffect && (maskWord(node) != "" || isDeferBlock(node)):
+		return tx.visitMaskOrDeferBlock(node) // uninterruptible { ... } or defer ... (defer.go)
 	case tx.inEffect && tx.plan.scoped(node):
 		return tx.visitScoped(node)
 	case tx.plan.chainedCatches[node]:

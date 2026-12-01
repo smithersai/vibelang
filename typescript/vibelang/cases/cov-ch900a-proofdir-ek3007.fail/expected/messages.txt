@@ -1,1 +1,1 @@
-Unknown vibe option proofDir
+vibe.proofDir must be a path string; use a path such as "proofs".

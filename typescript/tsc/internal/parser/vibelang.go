@@ -50,11 +50,21 @@ func (p *Parser) scanStartOfVibeLangDeclaration() bool {
 		// effect function f(), effect f() (vibelang_effect.go); effect export function f() (vibelang_effect_misplaced.go)
 		return p.lookAhead((*Parser).scanStartOfEffectDeclaration) || p.scanStartOfMisplacedEffectDeclaration()
 	}
+	if word == "ef" {
+		// ef f(), ef* f() machine-mode declarations (VIP-82, vibelang_effect.go)
+		return p.lookAhead((*Parser).scanStartOfMachineEffectDeclaration)
+	}
 	if word == "spec" {
 		return p.scanStartOfSpecFunction() // spec function f() (VIP-43, vibelang_proofs.go)
 	}
 	if word == "theorem" {
 		return p.scanStartOfTheorem() // theorem t() (VIP-43, vibelang_proofs.go)
+	}
+	if p.scanner.TokenText() == "api" {
+		return p.scanStartOfVibeLangApi() // VIP-78, vibelang_api.go
+	}
+	if p.lookAhead((*Parser).scanStartOfVibeLangForeign) {
+		return true // foreign "c" from "lib" { ... } (VIP-81, vibelang_ffi.go)
 	}
 	if !isVibeLangDeclarationWord(word) {
 		return false
@@ -97,6 +107,22 @@ func (p *Parser) parseVibeLangDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 		}
 		return p.parseEffectDeclaration(pos, jsdoc, modifiers) // vibelang_effect.go
 	}
+	if word == "ef" {
+		return p.parseMachineEffectDeclaration(pos, jsdoc, modifiers) // VIP-82, vibelang_effect.go
+	}
+	if p.isStartOfVibeLangForeign() {
+		return p.parseVibeLangForeignDeclaration(pos, jsdoc, modifiers) // VIP-81, vibelang_ffi.go
+	}
+	if word == "schema" {
+		if remaining, reprRange, ok := p.extractVibeLangReprCDecorator(modifiers); ok {
+			remaining = p.vibelangDeclarationDecorators(remaining)
+			return p.parseVibeLangReprCSchemaDeclaration(pos, jsdoc, remaining, reprRange) // VIP-81, vibelang_ffi.go
+		}
+	}
+	if p.scanner.TokenText() == "api" {
+		modifiers = p.vibelangDeclarationDecorators(modifiers)
+		return p.parseApiDeclaration(pos, jsdoc, modifiers) // VIP-78, vibelang_api.go
+	}
 	if word == "error" || word == "schema" || word == "service" || word == "data" {
 		modifiers = p.vibelangDeclarationDecorators(modifiers) // TS1206 (vibelang_declaration_decorators.go)
 	}
@@ -125,6 +151,9 @@ func (p *Parser) parseVibeLangDeclaration(pos int, jsdoc jsdocScannerInfo, modif
 		}
 		if p.isStartOfVibeLangSchemaData() {
 			return p.parseSchemaDataDeclaration(pos, jsdoc, modifiers) // VIP-74, vibelang_schema_data.go
+		}
+		if p.isStartOfVibeLangSchemaDatabase() {
+			return p.parseSchemaDatabaseDeclaration(pos, jsdoc, modifiers) // VIP-80, vibelang_sql.go
 		}
 		if p.isStartOfVibeLangSchemaError() {
 			return p.parseErrorDeclaration(pos, jsdoc, modifiers, true /*schema*/) // vibelang_errors.go
@@ -1349,9 +1378,15 @@ func (p *Parser) parseSchemaDeclaration(pos int, jsdoc jsdocScannerInfo, modifie
 	form := VibeSyntax{Kind: VibeSyntaxDeclaration, Name: "schema", Head: core.NewTextRange(keyword.Pos(), name.End()), Ambient: p.isVibeLangAmbientService(modifiers)}
 	if p.token == ast.KindOpenBraceToken {
 		saved := p.vibelangImplicitReadonly
+		savedFieldMode := p.vibelangSchemaFieldMode
+		savedDeclName := p.vibelangSchemaDeclName
 		p.vibelangImplicitReadonly = true // a schema's fields map as written (D134; see Members keep TypeScript's mutability)
+		p.vibelangSchemaFieldMode = true
+		p.vibelangSchemaDeclName = name.Text()
 		literal := p.parseVibeLangFields(schemaFieldSeparatorDiagnostic)
 		p.vibelangImplicitReadonly = saved
+		p.vibelangSchemaFieldMode = savedFieldMode
+		p.vibelangSchemaDeclName = savedDeclName
 		members = literal.AsTypeLiteralNode().Members.Nodes
 		body = literal.Loc
 		form.Open, form.Close = p.blockBraces(literal)
@@ -1410,9 +1445,10 @@ func (p *Parser) vibelangSchemaCall(name string, anchor core.TextRange, argument
 // where its source ends carried the comments after the source, such as the
 // next declaration's JSDoc, and split across lines. Ending where the source's
 // first token starts, on that token's line, it carries neither. With no blank
-// before the token on its line it takes all the trivia before the token, and
-// with no trivia at all the anchor stays, since an empty range reads as a
-// missing node.
+// before the token on its line it takes all the trivia before the token when
+// that trivia is on the token's line and the token's first byte when the
+// token starts its line, and with no trivia at all the anchor stays, since an
+// empty range reads as a missing node.
 func (p *Parser) vibelangCalleeAnchor(anchor core.TextRange) core.TextRange {
 	start := scanner.SkipTrivia(p.sourceText, anchor.Pos())
 	if start > anchor.End() {
@@ -1423,12 +1459,38 @@ func (p *Parser) vibelangCalleeAnchor(anchor core.TextRange) core.TextRange {
 		blanks--
 	}
 	if blanks == start {
+		if hasLineBreak(p.sourceText[anchor.Pos():start]) && start < anchor.End() {
+			// The token starts its line, as every field of a file without
+			// indentation does: the trivia before it holds a line break, which
+			// would split Schema.<name> across lines. The token's first byte
+			// is on its line and carries no comment.
+			return core.NewTextRange(start, start+1)
+		}
 		blanks = anchor.Pos()
 	}
 	if blanks >= start {
-		return anchor
+		return p.vibelangTightCalleeAnchor(anchor, start)
 	}
 	return core.NewTextRange(blanks, start)
+}
+
+// vibelangTightCalleeAnchor is the callee anchor for source whose first token
+// starts at start with no trivia before it, as in schema A{ or count:number.
+// It is the last byte of the token before, which ends on the same line where
+// the callee must end, so the JavaScript does not depend on that missing
+// blank (VIP-82 guarantee 3). The anchor stays when there is no such byte.
+func (p *Parser) vibelangTightCalleeAnchor(anchor core.TextRange, start int) core.TextRange {
+	if start != anchor.Pos() || start == 0 || start >= len(p.sourceText) {
+		return anchor
+	}
+	switch p.sourceText[start-1] {
+	case ' ', '\t', '\n', '\r', '/':
+		return anchor
+	}
+	if p.sourceText[start-1] >= 0x80 {
+		return anchor
+	}
+	return core.NewTextRange(start-1, start)
 }
 
 // vibelangSchemaFields makes Schema.Struct({ ... }) of members, the members of
@@ -1569,6 +1631,13 @@ func (p *Parser) vibelangNonFieldSchema(anchor core.TextRange) *ast.Node {
 
 // vibelangSchemaOf returns the schema expression of typeNode, a field's type.
 func (p *Parser) vibelangSchemaOf(typeNode *ast.Node) *ast.Node {
+	return p.applyVibeLangSchemaRefinement(typeNode, p.vibelangSchemaBaseOf(typeNode))
+}
+
+func (p *Parser) vibelangSchemaBaseOf(typeNode *ast.Node) *ast.Node {
+	if isVibeLangIntType(typeNode) {
+		return p.vibelangSchemaMember(nil, "Int", p.vibelangCalleeAnchor(typeNode.Loc))
+	}
 	switch typeNode.Kind {
 	case ast.KindParenthesizedType:
 		return p.vibelangSchemaOf(typeNode.AsParenthesizedTypeNode().Type)

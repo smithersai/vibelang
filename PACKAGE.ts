@@ -848,6 +848,13 @@ const targets = {
     tools: [bun, node, S.Host.bin("npm")],
     exclusive: true, sandbox: "none", timeout: "30m"
   }),
+  "examples-packed": S.Shell.Test({
+    summary: "Install, build, test and run every example and both create-vibelang starters from packed local tarballs.",
+    shell: "node scripts/check-examples-packed.mjs --binary $PWD/packages/compiler/native/vibelang",
+    data: [tree, Packages["compiler-native"], Packages["runtime-dist"]],
+    tools: [bun, node, S.Host.bin("npm"), S.Host.bin("tar")],
+    exclusive: true, sandbox: "none", timeout: "30m"
+  }),
   "site-build": S.Shell.Run({
     summary: "Build and check the docs site against the published release.",
     shell: "sh scripts/deploy-docs.sh --dry-run",
@@ -1910,7 +1917,16 @@ const targets = {
   "docs-site-sources": docsSiteSources,
   "docs-migrate-context": docsMigrateContext,
   "docs-generators": S.Suite({ tests: docsGeneratorTargets }),
-  "docs-check": check("Generated docs, tracked-leak and case-collision checks.", "cd .smithers && bun run docs:check", [], [bun, node, gofmt]),
+  // docs/user/src/setup/docs-freshness.md states what this guarantees. It
+  // compiles every docs, specification and skill code block, so it needs the
+  // compiler and runtime the snippets target uses.
+  "docs-check": check(
+    "Generated docs, docs freshness, site sources, code blocks, tracked-leak and case-collision checks.",
+    "cd .smithers && bun run docs:check",
+    [Typescript.compiler, Packages["runtime-dist"], Packages["compiler-native"]],
+    [bun, node, gofmt],
+    "20m"
+  ),
   "release-changes": check(
     "Validate unreleased release-note entries in docs/user/changes/.",
     "node docs/tools/release-changes.mjs --check",

@@ -36,7 +36,24 @@
 // initialize with no protocol version, other-version answers with protocol
 // version 2, mute answers nothing and stays alive, and stubborn ignores the
 // signal that asks it to stop.
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+//
+// ACP_AGENT_SESSIONS names a directory, and makes the agent one that can load
+// a session again: it says so at initialize, keeps each session there (its
+// cwd and how many instruction lines it has begun), answers session/load for
+// a session it finds there by replaying what it said, and, as an agent that
+// has its history does, skips in a loaded session the instructions it had
+// already begun. It appends `new <id>` or `load <id>` to `log` in that
+// directory.
+//
+// ACP_AGENT_DELAY_MS makes it wait that long before it answers initialize,
+// and again before it answers session/new or session/load.
+// ACP_AGENT_SETUP_FILE names a file it writes in the session's cwd while it
+// makes a session, as a CLI that sets itself up does. ACP_AGENT_LOAD_FAULT
+// names a file: while that file exists the process exits when it is asked to
+// load a session, as a CLI whose connection drops does; if the file holds
+// `error`, the agent instead answers the load with a JSON-RPC internal error
+// (-32603) and keeps the session, as a CLI whose store is briefly down does.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { createInterface } from "node:readline"
 
@@ -50,6 +67,12 @@ if (process.env.ACP_AGENT_PID_FILE) writeFileSync(process.env.ACP_AGENT_PID_FILE
 const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n")
 const update = (sessionId, body) => send({ method: "session/update", params: { sessionId, update: body } })
 const say = (sessionId, text) => update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text } })
+
+const kept = process.env.ACP_AGENT_SESSIONS
+const keptFile = (sessionId) => resolve(kept, `${sessionId}.json`)
+const keep = (sessionId, state) => kept && writeFileSync(keptFile(sessionId), JSON.stringify(state))
+// How many instruction lines each session had begun when it was loaded.
+const begun = new Map()
 
 const sessions = new Map()
 const asked = new Map()
@@ -76,7 +99,15 @@ const prompt = async (id, sessionId, text) => {
   const cwd = sessions.get(sessionId)
   const end = (stopReason) => send({ id, result: { stopReason } })
   update(sessionId, { sessionUpdate: "user_message_chunk", content: { type: "text", text } })
-  for (const line of text.split("\n")) {
+  // Instruction lines only, so a loaded session's count lines up with the
+  // prompt that asks it to continue, whatever that prompt says around them.
+  const instructions = text.split("\n").filter((line) => line.includes("`") || line === "wait")
+  const done = begun.get(sessionId) ?? 0
+  for (const [index, line] of (kept ? instructions : text.split("\n")).entries()) {
+    if (kept) {
+      if (index < done) continue
+      keep(sessionId, { cwd, begun: index + 1 })
+    }
     let match
     if ((match = /^write `([^`]+)` `([^`]*)`$/.exec(line))) {
       const file = resolve(cwd, match[1])
@@ -163,8 +194,16 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     asked.delete(message.id)
     return done?.(message.error === undefined ? message.result : { error: message.error })
   }
-  const { id, method, params } = message
   if (process.env.ACP_AGENT_MODE === "mute") return
+  const delay = Number(process.env.ACP_AGENT_DELAY_MS ?? 0)
+  if (delay > 0 && ["initialize", "session/new", "session/load"].includes(message.method)) {
+    return void setTimeout(() => handle(message), delay)
+  }
+  handle(message)
+})
+
+const handle = (message) => {
+  const { id, method, params } = message
   if (method === "initialize") {
     return send({
       id,
@@ -172,14 +211,34 @@ createInterface({ input: process.stdin }).on("line", (line) => {
         ? {}
         : {
           protocolVersion: process.env.ACP_AGENT_MODE === "other-version" ? 2 : 1,
-          agentCapabilities: { loadSession: false }
+          agentCapabilities: { loadSession: kept !== undefined }
         }
     })
   }
   if (method === "session/new") {
-    const sessionId = `session-${nextSession++}`
+    const sessionId = kept ? `session-${process.pid}-${nextSession++}` : `session-${nextSession++}`
     sessions.set(sessionId, params.cwd)
+    if (process.env.ACP_AGENT_SETUP_FILE) writeFileSync(resolve(params.cwd, process.env.ACP_AGENT_SETUP_FILE), "set up\n")
+    if (kept) {
+      mkdirSync(kept, { recursive: true })
+      keep(sessionId, { cwd: params.cwd, begun: 0 })
+      appendFileSync(resolve(kept, "log"), `new ${sessionId}\n`)
+    }
     return send({ id, result: { sessionId } })
+  }
+  if (method === "session/load" && kept) {
+    if (process.env.ACP_AGENT_LOAD_FAULT && existsSync(process.env.ACP_AGENT_LOAD_FAULT)) {
+      if (readFileSync(process.env.ACP_AGENT_LOAD_FAULT, "utf8").trim() !== "error") process.exit(4)
+      return send({ id, error: { code: -32603, message: "Internal error" } })
+    }
+    if (!existsSync(keptFile(params.sessionId))) return send({ id, error: { code: -32002, message: "Session not found" } })
+    const state = JSON.parse(readFileSync(keptFile(params.sessionId), "utf8"))
+    sessions.set(params.sessionId, state.cwd)
+    begun.set(params.sessionId, state.begun)
+    appendFileSync(resolve(kept, "log"), `load ${params.sessionId}\n`)
+    // The history, replayed as the protocol asks.
+    say(params.sessionId, "(replayed history)")
+    return send({ id, result: null })
   }
   if (method === "session/prompt") {
     return void prompt(id, params.sessionId, params.prompt.map((part) => part.text ?? "").join(""))
@@ -189,4 +248,4 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     return waiting.get(params.sessionId)?.()
   }
   if (id !== undefined) send({ id, error: { code: -32601, message: "Method not found" } })
-})
+}

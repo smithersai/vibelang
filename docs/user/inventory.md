@@ -39,6 +39,7 @@ Code example count: one example per fenced code block in the source body, includ
 - [Set up VibeLang](src/setup.md)
 - [What is in the alpha](src/setup/alpha.md)
 - [Source maps](src/setup/source-maps.md)
+- [Docs freshness](src/setup/docs-freshness.md)
 - **Start a project**
   - [New project](src/setup/new-project.md)
   - [Existing project](src/setup/existing-project.md)
@@ -197,19 +198,37 @@ Code example count: one example per fenced code block in the source body, includ
 - [Cheat sheet](src/vibelang-features/115-cheat-sheet.md)
 - [Pattern matching with match and is](src/vibelang-features/116-match-and-is.md)
 - [Token counts](src/vibelang-features/117-token-counts.md)
+- [Benchmarks: humans and agents](src/vibelang-features/benchmarks.md)
+- [Vibe a Lang: ontology & domain DSLs](src/vibelang-features/vibe-a-lang.md)
+- [Human & machine syntax mode](src/vibelang-features/machine-mode.md)
+- [Typed SQL queries](src/vibelang-features/typed-sql.md)
+- [Calling native code](src/vibelang-features/native-ffi.md)
 - [Diagnostic code map](src/vibelang-features/diagnostic-code-map.md)
 - [Imported lint diagnostics](src/vibelang-features/imported-lint-diagnostics.md)
 - [Experimental platform APIs](src/vibelang-features/118-experimental-platform-apis.md)
+- [Serializable tagged unions with schema data](src/vibelang-features/124-schema-data.md)
+- [Handle errors by tag with catch](src/vibelang-features/125-tagged-catch.md)
+- [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md)
+- [TypeScript inside a .vibe file with module declarations](src/vibelang-features/132-module-declarations.md)
+- [JSX in .vibex files](src/vibelang-features/133-vibex.md)
 
 ### Experimental
 
+- [Durable workflows](src/vibelang-features/122-durable-workflows.md)
+- [Build agents](src/vibelang-features/123-building-agents.md)
 - [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md)
 - [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md)
 - [Spec functions and proofs](src/vibelang-features/121-proofs.md)
+- [Observability with Experimental.Otlp](src/vibelang-features/128-observability.md)
+- [Sandboxes with Experimental.Sandbox](src/vibelang-features/129-sandboxes.md)
+- [Test agentic programs with Experimental.Test](src/vibelang-features/130-testing-agentic-programs.md)
+- [Schema services and worker imports](src/vibelang-features/126-schema-services-and-workers.md)
+- [Orchestration patterns and PACKAGE.vibe](src/vibelang-features/131-patterns-and-package-vibe.md)
 
 ### For teams
 
 - [VibeLang for your team](src/business.md)
+- [Why we trust Vibe works](src/trust.md)
 
 ### Specification
 
@@ -357,12 +376,26 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Cheat sheet](src/vibelang-features/115-cheat-sheet.md) | Every VibeLang change beside the Effect code it replaces |
 | [Pattern matching with match and is](src/vibelang-features/116-match-and-is.md) | `match` arms, every pattern kind, Option, Exit, and Result matchers, custom matchers, `is` bindings, exhaustiveness |
 | [Token counts](src/vibelang-features/117-token-counts.md) | Tokens an agent loads: the skill, each page, and each cheat-sheet entry in Effect TypeScript and VibeLang |
+| [Typed SQL queries](src/vibelang-features/typed-sql.md) | Open VIP-80: `schema database`, checked `sql` templates, inferred rows, bound parameters, `EK8001` to `EK8008` |
+| [Calling native code](src/vibelang-features/native-ffi.md) | Open VIP-81: `foreign` blocks, `@repr("C") schema`, the ABI types, `Capability.Ffi`, `EK8101` to `EK8105` |
 | [Diagnostic code map](src/vibelang-features/diagnostic-code-map.md) | Appendix B diagnostic code renumbering and repairs |
 | [Imported lint diagnostics](src/vibelang-features/imported-lint-diagnostics.md) | Imported Effect rule codes, categories and repair messages |
 | [Experimental platform APIs](src/vibelang-features/118-experimental-platform-apis.md) | What VibeLang adds where Effect lacks an API: `Experimental.FileSystem`, `Crypto`, `Process`, `Locks`, `Dns`, `Durable`, `Test`, `Patterns` and pure `Encoding`, their layers and guarantees, and how they leave |
+| [Serializable tagged unions with schema data](src/vibelang-features/124-schema-data.md) | `schema data` declarations: a tagged union with a schema, its variants, matching, encoding and decoding |
+| [Handle errors by tag with catch](src/vibelang-features/125-tagged-catch.md) | `e catch { when Tag: … }`: handling errors by tag, effectful arms, and the errors that stay in the type |
+| [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md) | The `// @vibe` directive: Vibe syntax in a `.ts` file, what stock TypeScript tools see, and its limits |
+| [TypeScript inside a .vibe file with module declarations](src/vibelang-features/132-module-declarations.md) | `module name { … }` declarations: a TypeScript module inside a `.vibe` file, importing from it, and its diagnostics |
+| [JSX in .vibex files](src/vibelang-features/133-vibex.md) | `.vibex` files: JSX with Vibe syntax, the `jsx` compiler options, and where JSX and Vibe forms meet |
 | [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md) | `task` and `workflow` declarations: a task's boundary, its options, where a task may run, and the engine a workflow needs |
 | [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md) | `Experimental.Fuzz` and `Experimental.FuzzSimulation`: feedback-guided fuzzing from a schema, shrunk and replayable findings, a corpus store, and races and deadlocks found by fuzzing fiber schedules |
 | [Spec functions and proofs](src/vibelang-features/121-proofs.md) | Status of VIP-43 and its accepted proof forms |
+| [Durable workflows](src/vibelang-features/122-durable-workflows.md) | Guide to durable workflows: tasks, workflows, durable values, retries, timers, signals and human answers, resuming after a crash, the derived plan, inspecting runs, cron triggers and work queues |
+| [Build agents](src/vibelang-features/123-building-agents.md) | Guide to agents: `Experimental.Model`, `Agent`, `Tools`, `McpClient` and `Memory`, capabilities and secrets, and evals with `vibelang eval` |
+| [Observability with Experimental.Otlp](src/vibelang-features/128-observability.md) | `Experimental.Otlp`: logs, metrics and traces over OTLP, scrubbed and bounded |
+| [Sandboxes with Experimental.Sandbox](src/vibelang-features/129-sandboxes.md) | `Experimental.Sandbox`: provisioned machines behind the ordinary platform services |
+| [Test agentic programs with Experimental.Test](src/vibelang-features/130-testing-agentic-programs.md) | `Experimental.Test`: model and machine doubles, crash tests, journal assertions and engine conformance |
+| [Schema services and worker imports](src/vibelang-features/126-schema-services-and-workers.md) | `schema service` declarations and worker imports: one typed boundary for threads and other machines |
+| [Orchestration patterns and PACKAGE.vibe](src/vibelang-features/131-patterns-and-package-vibe.md) | `Experimental.Patterns` orchestration patterns and the `PACKAGE.vibe` build graph |
 
 ## Counts by sidebar section
 
@@ -371,7 +404,7 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Onboarding | Start Here | 3 |
 | Onboarding | Learning Path | 5 |
 | Onboarding | Core Concepts | 5 |
-| Setup | Setup and integration | 23 |
+| Setup | Setup and integration | 24 |
 | Guides | Getting Started | 1 |
 | Guides | Error Management | 11 |
 | Guides | Requirements Management | 4 |
@@ -393,11 +426,11 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Guides | Behaviour | 2 |
 | Guides | Schema | 20 |
 | Guides | Platform | 9 |
-| VibeLang features | Original language guides | 10 |
-| Experimental | Experimental language and library guides | 3 |
-| For teams | Booking a scoping call | 1 |
+| VibeLang features | Original language guides | 15 |
+| Experimental | Experimental language and library guides | 10 |
+| For teams | Booking a scoping call and the evidence that the language works | 2 |
 | Specification | Introduction, language chapters and appendices | 11 |
-| **Total** | | **162** |
+| **Total** | | **175** |
 
 ## Counts by upstream directory
 

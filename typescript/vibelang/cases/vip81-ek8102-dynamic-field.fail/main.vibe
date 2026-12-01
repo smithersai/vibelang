@@ -1,0 +1,7 @@
+// expect: EK8102
+// A string has no fixed size: a @repr("C") field holds it behind ptr<T> or slice<T>.
+@repr("C")
+export schema Named {
+  readonly id: u32
+  readonly name: string
+}

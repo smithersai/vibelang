@@ -1,6 +1,6 @@
 ---
 name: vibelang
-description: Write, edit or review Vibe / VibeLang (.vibe files), Effect programs in TypeScript syntax. Use for any .vibe file, diff or question about Vibe or VibeLang.
+description: Write, edit or review Vibe / VibeLang (.vibe files), TypeScript for agents with typed errors, structured concurrency and durable workflows on Effect. Use for any .vibe file, diff or question about Vibe or VibeLang.
 ---
 
 # Vibe (VibeLang)
@@ -42,7 +42,7 @@ Vibe (`vibelang` on npm) is TypeScript with syntax for Effect: `effect` function
 | `Effect.fail(err)` | `throw err` |
 | `Effect.catch` / `orElseSucceed` | `e catch (err) => …`, `e catch () => v` |
 | `Effect.catch(e, (err) => Effect.gen(…))` | `e catch effect (err) => { … }` |
-| `Effect.catchTag(e, "NotFound", …)` | `e catch effect (err) => match (err) { when NotFound: …; default: throw err; }` |
+| `Effect.catchTag(e, "NotFound", …)` / `catchTags` | `e catch { when NotFound: guest; when Slow(let s): try wait(s), "late" }`: arms are effect code, unmatched errors rethrow, `default:` takes the rest |
 | `Data.TaggedError("E")<{ readonly id: string }>` | `error E { id: string }`, `error Timeout` |
 | `Schema.TaggedError<E>()("E", { id: Schema.String })` | `schema error E { id: string }` |
 | `Context.Service<Users, {...}>()("app/Users")` | `service Users { find(id: string): User!NotFound }` (optional `static readonly key = "app/Users"`, `static readonly defaultValue = () => ({ … })` for `Context.Reference`) |
@@ -51,6 +51,9 @@ Vibe (`vibelang` on npm) is TypeScript with syntax for Effect: `effect` function
 | `Effect.provide(e, [AppLive, Layer.succeed(Users, u)])` | `provide AppLive, Users = u { try a(); try b() }` (statement in Effect code) |
 | `Schema.Struct({ … })` + type | `schema User { id: string; nick?: string; role: "admin" \| "member"; home: Address }` |
 | `Schema.Literals([...])` + type | `schema Code = "a" \| "b"` |
+| `Schema.brand`, `Schema.check` | `schema Id = brand string`, `schema Port = int where 1..65535` (`0..<1`, `/re/`, `(s) => …`, joined by `&&`; also on fields). A literal `Port.make(0)` is `EK7704` |
+| `Schema.TaggedUnion({ … })` + type | `schema data Shape { Empty; Circle { radius: number } }` |
+| `HttpApi` + groups + endpoints | `api NotesApi { base "/api"; PUT "/notes/:id" as save (path: { id: Id }, body: Note) -> Note ! NotFound @ 404; group admin { … } }` (sections `path`/`query`/`headers`/`body`) |
 | `Data.TaggedEnum` + `Data.taggedEnum` | `data Delivery { Waiting; Sent { tracking: string } }`; `Delivery.Waiting()`, `Delivery.Sent({ tracking })`; generic up to 4 type params (`data Outcome<A, E> { … }`) |
 | `Match.value(x)…Match.exhaustive` | `match (x) { when "a": 1; when { _tag: "Sent", let tracking }: tracking; default: 0; }` |
 | `Effect.forkChild(w)`, `forkIn`, `forkScoped`, `forkDetach` | `fork w()`, `fork.in(scope) w()`, `fork.scoped w()` (adds `Scope`), `fork.detached w()` |
@@ -63,11 +66,14 @@ Vibe (`vibelang` on npm) is TypeScript with syntax for Effect: `effect` function
 | `Stream.callback` producer | `effect function* ticks() { yield 1; try sleep("1 second"); yield 2 }` |
 | `Effect.uninterruptibleMask` / `Effect.interruptible` | `uninterruptible { try a(); restore { try b() } }`, `interruptible { try poll() }` |
 | `Effect.scoped` + `acquireRelease` | `try scoped(effect { const r = try acquireRelease(open(), (r) => close(r)); … })` |
+| `Effect.addFinalizer` | `defer try orDie(close())`, `defer { … }`, `defer (exit) { … }`: effect code only, LIFO, adds `Scope`, cannot fail (`EK7903`) |
 | `Effect.ensuring`, `Effect.onExit` | `try ensuring(effect { … }, cleanup)`, `try onExit(effect { … }, (exit) => …)` |
 | `Effect.exit(e)` | `match (try exit(load())) { when Exit.Success(let v): v; when Exit.Failure(let cause): …; }` |
 | `Effect.sync`, `Effect.promise` | `try sync(() => count * 2)`, `try promise(() => load())` |
 | `Effect.try`, `Effect.tryPromise` | `try Effect.try({ try: () => JSON.parse(s), catch: (e) => new Bad({ e }) })`, `try tryPromise({ try: (signal) => sdk.get(id, { signal }), catch: (e) => new Bad({ e }) })` |
 | `Effect.withSpan(e, "load")` | `try withSpan(effect { … }, "load")` |
+| `@effect/sql` `sql<Row>` + hand-written row type | `schema database Db (dialect: "sqlite") { table notes: Note { primary key (id) } }`, then ``try Db.sql`SELECT id FROM notes WHERE id = ${id}` `` infers the rows (`.one`: `Option`, `.oneOrFail`: row); `${}` only binds values, lists use `Db.sql.in(xs)` (`EK8001`–`EK8008`; VIP-80) |
+| N-API, `bun:ffi` | `@repr("C") schema Hdr { readonly w: u32 }` (`Hdr.alloc()`, `Hdr.read(buf)`); `foreign "c" from "libimg" { pure fn area(h: ptr<Hdr>): u64; effect fn decode(src: slice<u8>, out: mut slice<u8>): void ! DecodeError }` (`slice<u32>`: `Uint32Array`); `import { add } from "./math.c" with { type: "ffi" }` builds and binds a `.c`/`.zig`/`.rs`/`.go` source; `provide Capability.allowAll { … }` from `vibelang-runtime/ffi`; Bun, or Node `--experimental-ffi` (`EK8101`–`EK8105`; VIP-81) |
 | `NodeRuntime.runMain(main.pipe(Effect.provide(NodeServices.layer)))` | `export effect function main() { … }` + top-level `NodeRuntime.runMain(Effect.provide(main(), NodeServices.layer))` or `await runPromise(main())` |
 
 ## Member readonlyness
@@ -106,6 +112,8 @@ Paths below are under `https://vibelang.sh/<section/page>`.
 - Data: mapped generic collections require unshadowed TS lib bindings (`EK2109`). `schema` declarations, fields of any schema (`Schema.NumberFromString`), and `Schema.Struct` for struct checks and `optionalKey` (`schema/087-basic-usage`). Tagged unions: `data` (`data-types/073-data`).
 - Matching: `vibelang-features/116-match-and-is`. Producers: `vibelang-features/112-producers`. Handlers (open proposal): `vibelang-features/111-control-operations-and-handlers`.
 - JSX: `.vibex` enables `.tsx` JSX; JSX wins `<` conflicts in expressions (VIP-39).
+- TSRX (VIP-76, `.vibex`): `@{ stmts; <jsx/> }` returns its last template; `@if`/`@else`, `@for (const x of xs; index i; key x.id)`/`@empty`, `@switch`/`@case`, `@try`/`@pending`/`@catch` are template control flow. With an `@effect/ui` import and first parameter `h`, or `@(expr){}`, tags lower to typed builder calls; `s` binds only in a direct `keepAlive((s) => …)` (`EK7601`-`EK7611`).
+- Machine form (VIP-82): `ef f(){}` is `effect function f(){}`, `ef*` is `effect function*`, `ef m(){}` an effect method, `unint{}`/`intr{}` are `uninterruptible{}`/`interruptible{}`; same AST, emit and lines, tighter spacing. Keep the form a file uses. `vibe convert --to=machine|human [--write|--check]` converts losslessly; `vibe.syntax: "human"|"machine"` rejects the other form (`EK3014`) (`vibelang-features/machine-mode`).
 - Platform & TS edges: `platform/105-introduction`, `platform/platform-globals`, `vibelang-features/114-vibelang-for-effect-users`, `vibelang-features/115-cheat-sheet`, `https://vibelang.sh/vips`.
 
 ```vibe

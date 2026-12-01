@@ -76,13 +76,19 @@ var preludeModules = map[string]string{
 	"$Handoff":            runtimeModule,
 	"$schemaErrorMember":  runtimeModule,
 	"$schemaErrorMatcher": runtimeModule,
-	"Control":             runtimeModule,
-	"wire":                runtimeModule,
-	"fork":                runtimeModule,
-	"handle":              runtimeModule,
-	"resume":              runtimeModule,
-	"resumeWith":          runtimeModule,
-	"abandon":             runtimeModule,
+	// What a foreign block and a @repr("C") schema lower to, and the types of a
+	// foreign effect fn's failure and requirement (VIP-81, parser/vibelang_ffi_lower.go).
+	"$foreign":       runtimeModule,
+	"$reprC":         runtimeModule,
+	"$FfiCallError":  runtimeModule,
+	"$FfiCapability": runtimeModule,
+	"Control":        runtimeModule,
+	"wire":           runtimeModule,
+	"fork":           runtimeModule,
+	"handle":         runtimeModule,
+	"resume":         runtimeModule,
+	"resumeWith":     runtimeModule,
+	"abandon":        runtimeModule,
 	// The boundary hatches and the runners that lead back in (D148, hatches.go).
 	"sync":     runtimeModule,
 	"callback": runtimeModule,
@@ -309,13 +315,12 @@ func isMemberNameOf(identifier *ast.Node) bool {
 }
 
 // mayDeclareEffectFunction reports whether file declares a function that
-// may be an Effect function whatever its body does (D500): a function
-// declaration, function expression, arrow function, or method with a body
-// and no return type annotation that is neither async nor a generator. Its
-// type needs effect's Effect interface. A function annotated with A!E!R names
-// effect's Effect, so mayUsePrelude already loads effect for it, and one
-// annotated with a plain type keeps that type. A module block's body is
-// TypeScript.
+// may be an Effect function whatever its body does (D500, VIP-1 2026-11-28):
+// any effect-marked callable (whose bare return annotation wraps to
+// Effect.Effect<T, never, never>) or a function declaration, function
+// expression, arrow function, or method with a body and no return type
+// annotation that is neither async nor a generator. Its type needs effect's
+// Effect interface. A module block's body is TypeScript.
 func mayDeclareEffectFunction(file *ast.SourceFile) bool {
 	var visit func(node *ast.Node) bool
 	visit = func(node *ast.Node) bool {
@@ -323,7 +328,7 @@ func mayDeclareEffectFunction(file *ast.SourceFile) bool {
 		case ast.KindModuleDeclaration:
 			return false
 		case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration:
-			if node.Body() != nil && node.Type() == nil && ast.GetFunctionFlags(node)&(ast.FunctionFlagsAsync|ast.FunctionFlagsGenerator) == 0 {
+			if ast.GetFunctionFlags(node)&(ast.FunctionFlagsAsync|ast.FunctionFlagsGenerator) == 0 && (isMarkedEffect(node) || node.Body() != nil && node.Type() == nil) {
 				return true
 			}
 		}

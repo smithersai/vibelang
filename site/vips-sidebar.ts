@@ -159,6 +159,10 @@ export const vipsSidebar = [
             "link": "/vips/0044-durable-values"
           },
           {
+            "text": "53. Naming the language Vibe (Go/Golang model)",
+            "link": "/vips/0053-rename-smithersscript-open"
+          },
+          {
             "text": "55. task and workflow, durable steps and the plan the compiler derives",
             "link": "/vips/0055-durable-tasks-workflows"
           },
@@ -241,6 +245,34 @@ export const vipsSidebar = [
           {
             "text": "75. Concise tagged catch (e catch { when ... })",
             "link": "/vips/0075-tagged-catch"
+          },
+          {
+            "text": "76. TSRX Typed JSX for @effect/ui (.vibex)",
+            "link": "/vips/0076-tsrx-typed-jsx"
+          },
+          {
+            "text": "77. Nominal brand and refinement where on schema",
+            "link": "/vips/0077-schema-brand-where"
+          },
+          {
+            "text": "78. First-class api declarations (export api Name { ... })",
+            "link": "/vips/0078-api-declarations"
+          },
+          {
+            "text": "79. defer scoped finalizers in effect code",
+            "link": "/vips/0079-defer-finalizers"
+          },
+          {
+            "text": "80. Compile-time checked sql\\...\\ tagged template queries",
+            "link": "/vips/0080-typesafe-sql"
+          },
+          {
+            "text": "81. Built-in zero-dependency multi-language native FFI (vibe:ffi & foreign)",
+            "link": "/vips/0081-native-ffi"
+          },
+          {
+            "text": "82. Machine representation mode and lossless human ↔ machine conversion",
+            "link": "/vips/0082-machine-syntax-mode"
           }
         ]
       },
@@ -291,10 +323,6 @@ export const vipsSidebar = [
           {
             "text": "37. Effectify the universe",
             "link": "/vips/0037-effectify-the-universe-open"
-          },
-          {
-            "text": "53. Renaming VibeLang → **Vibe**",
-            "link": "/vips/0053-rename-smithersscript-open"
           },
           {
             "text": "54. One consistent model for platform-specific code",

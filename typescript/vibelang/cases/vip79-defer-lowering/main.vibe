@@ -1,0 +1,55 @@
+// expect-result: {"sync":["body","sync"],"expression":["body","ran"],"block":["body","b2","b1"],"exit":["body","Success"],"failed":["body","Failure"],"order":["3","2","1"]}
+// VIP-79 §2: each defer form is the Effect.addFinalizer call that
+// typescript/main.ts writes by hand, and adds Scope to the requirements.
+effect function note(log: Array<string>, label: string) {
+  log.push(label)
+}
+
+export error Boom
+
+export effect function syncForm(log: Array<string>) {
+  defer log.push("sync")
+  log.push("body")
+}
+
+export effect function expressionForm(log: Array<string>) {
+  defer try note(log, "ran")
+  log.push("body")
+}
+
+export effect function blockForm(log: Array<string>) {
+  defer {
+    try note(log, "b2")
+    log.push("b1")
+  }
+  log.push("body")
+}
+
+export effect function exitForm(log: Array<string>, fail: boolean): number ! Boom ! Scope.Scope {
+  defer (exit) {
+    log.push(exit._tag)
+  }
+  log.push("body")
+  if (fail) throw new Boom()
+  return 1
+}
+
+export effect function main() {
+  const sync: Array<string> = []
+  try Effect.scoped(syncForm(sync))
+  const expression: Array<string> = []
+  try Effect.scoped(expressionForm(expression))
+  const block: Array<string> = []
+  try Effect.scoped(blockForm(block))
+  const exit: Array<string> = []
+  try Effect.scoped(exitForm(exit, false))
+  const failed: Array<string> = []
+  Effect.scoped(exitForm(failed, true)) catch () => 0
+  const order: Array<string> = []
+  try Effect.scoped(effect {
+    defer order.push("1")
+    defer order.push("2")
+    defer order.push("3")
+  })
+  return { sync, expression, block, exit, failed, order }
+}

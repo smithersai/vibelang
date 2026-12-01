@@ -8,7 +8,13 @@ import (
 // Keep source spans rather than printing mapped codecs back as source types.
 // Data.TaggedEnum payloads already use native TypeScript optional properties.
 func (p *Parser) vibelangOptionalSchema(typ *ast.Node, anchor core.TextRange, tuple bool) *ast.Node {
-	value := p.vibelangSchemaOf(p.vibelangOptionalSchemaType(typ))
+	inner := p.vibelangOptionalSchemaType(typ)
+	if inner != typ && p.vibelangSchemaRefinements != nil {
+		if ref := p.vibelangSchemaRefinements[typ]; ref != nil {
+			p.vibelangSchemaRefinements[inner] = ref
+		}
+	}
+	value := p.vibelangSchemaOf(inner)
 	call := p.vibelangSchemaCall("optional", anchor, value)
 	exact := p.vibelangSchemaCall("optionalKey", anchor, value)
 	// Alternatives share only the argument. Keep its visible parent intact.

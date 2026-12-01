@@ -11,9 +11,32 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 ## 0.0.16 (unreleased)
 
+### Guides for durable workflows and agents
+
+- **Durable workflows guide:** [Durable workflows](/vibelang-features/122-durable-workflows) is a new guide to `task` and `workflow`: durable values, retries, timers, signals and human answers, resuming after a crash, the plan the compiler derives, inspecting a run, cron triggers and work queues. Every sample on the page compiles, and the runnable ones show their real output. The page names the one switch the feature needs, `"vibe": { "experimental": ["builtins"] }`.
+- **Build agents guide:** [Build agents](/vibelang-features/123-building-agents) is a new guide to `Experimental.Model`, `Agent`, `Tools`, `McpClient` and `Memory`, capabilities and secrets, and evals with `*.eval.vibe` files and `vibelang eval`, with one worked agent example.
+
+### Reference pages for every accepted feature
+
+- **Language features:** New pages document [`schema data`](/vibelang-features/124-schema-data) (VIP-74), [tagged `catch`](/vibelang-features/125-tagged-catch) (VIP-75), [`schema service` and worker imports](/vibelang-features/126-schema-services-and-workers) (VIP-57), [`// @vibe` in `.ts` files](/vibelang-features/127-vibe-in-ts-files) (VIP-42), [`module` declarations](/vibelang-features/132-module-declarations) (VIP-40), and [JSX in `.vibex` files](/vibelang-features/133-vibex) (VIP-39). [Spec functions and proofs](/vibelang-features/121-proofs) (VIP-43) is brought up to date.
+- **Standard library modules:** New pages document [`Experimental.Otlp`](/vibelang-features/128-observability) (VIP-72), [`Experimental.Sandbox`](/vibelang-features/129-sandboxes) (VIP-67), [`Experimental.Test`](/vibelang-features/130-testing-agentic-programs) (VIP-71), and [`Experimental.Patterns` and `PACKAGE.vibe`](/vibelang-features/131-patterns-and-package-vibe) (VIP-73). The [`Experimental.Fuzz`](/vibelang-features/120-fuzzing) page (VIP-70) is brought up to date.
+- **TypeScript consumer example:** The onboarding and "Why Effect" pages now show a TypeScript file that imports and uses a Vibe domain model.
+- **Reproducible token counts:** The token benchmark publishes counts for 30 reference programs, with the script that regenerates them.
+- **Known limitations page removed:** Every limitation that the page listed is closed, so the page is gone. See the first entry under "Bugs fixed since 0.0.15".
+- **For teams:** [VibeLang for your team](/business) describes how to book a technical scoping call.
+
+### Site
+
+- **The site follows `main`:** `vibelang.sh` is deployed on each landing on `main`, so the published docs match the released line.
+- **Homepage wordmark:** The homepage now paints the full wordmark.
+
 ### Bugs fixed since 0.0.15
 
+- `Experimental.Agent.run` and `Experimental.Agent.stream` rejected every typed toolkit passed as `tools` with `TS2322`, including `Experimental.Tools.readOnly`, `Experimental.Memory.tools(bank)` and a `Toolkit.make(...)` with handlers, so each call needed a cast. The `tools` option now infers the toolkit's own tools, and a typed toolkit, or an Effect that gives one, is accepted as written.
+
 - Closed the remaining limitations that were previously listed on the Known limitations page and removed that page from the documentation: `vibelang/register` now detects CommonJS versus ESM compiler output and keys its compile cache on the resolved package module format and absent ancestor `package.json` files; `EK3013` now enforces the experimental built-ins opt-in across destructuring assignments, computed keys, union/type-parameter/asserted element accesses, derived namespace types, type-only indexed/utility/mapped/conditional queries, `vibelang-runtime/internal` durable helpers, direct file-path imports, and `.ts`/`.js`/`.d.ts`/inline-`module` bridges; `EK4409` now tracks `any` calls through intermediate local variables, mutable assignments, and local object/array containers; and the final stale VIP-4 `compiler-gap` marker in the specification (`JSON.stringify` and `String.prototype.repeat`) is removed.
+
+- Typed SQL (VIP-80): a `schema database` declaration names your tables, and a `sql` template tagged with it is checked at compile time for its tables, columns and parameter types, with the row type inferred and every `${…}` value bound, never spliced. Boolean columns read back as `true` and `false` under SQLite and MySQL. Native FFI (VIP-81): a `foreign "c" from "lib"` block declares the functions of a C-ABI shared library, a `@repr("C") schema` declares a struct with C layout, and `import { f } from "./lib.c" with { type: "ffi" }` builds a C, Zig, Rust or Go source and binds its exports; the runtime calls them with no N-API and no added dependency under Bun, and under Node started with `--experimental-ffi`. The diagnostic codes are `EK8001` to `EK8008` and `EK8101` to `EK8105`. See [Typed SQL queries](/vibelang-features/typed-sql) and [Calling native code](/vibelang-features/native-ffi) for what works today and what does not.
 
 ## 0.0.15
 

@@ -1,0 +1,24 @@
+{
+  "vipsAcceptedBeforeReleaseNotes": {
+    "13": "Core VIP accepted 2026-10-28, before the release notes named VIPs.",
+    "19": "Core VIP accepted 2026-10-28, before the release notes named VIPs.",
+    "20": "Core VIP accepted 2026-10-28, before the release notes named VIPs.",
+    "23": "Core VIP accepted 2026-10-28, before the release notes named VIPs.",
+    "29": "Core VIP accepted 2026-10-29, before the release notes named VIPs.",
+    "31": "Core VIP accepted 2026-10-29, before the release notes named VIPs.",
+    "44": "Outside the supported core of the alpha; not yet announced.",
+    "61": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced.",
+    "62": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced.",
+    "63": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced.",
+    "64": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced.",
+    "65": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced.",
+    "68": "Built-in set (VIPs 55 to 72), reopened on 2026-11-11; not yet announced."
+  },
+  "knownDrift": [
+    {
+      "check": "versions",
+      "problem": "README.md: \"Vibe 0.0.14\" quotes 0.0.14, but this compiler is 0.0.15",
+      "owner": "README.md launch copy, which a separate alpha-release change rewrites"
+    }
+  ]
+}

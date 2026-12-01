@@ -27,9 +27,12 @@ import { loadSpec } from './spec-docs.mjs'
 
 let SPEC_URL = 'https://vibelang.sh/spec/'
 const EFFECT_DOCS_URL = 'https://effect.website/docs/'
-const KEEP = new Set(['index.mdx', '_root.css', 'play.mdx', 'proposals.mdx', 'spec', 'vips'])
+const KEEP = new Set(['index.mdx', '_root.css', 'play.mdx', 'effect-ui-docs.mdx', 'proposals.mdx', 'spec', 'vips'])
 // Sidebar entries for site-only pages, appended after the inventory's sections.
-const SITE_SIDEBAR = [{ text: 'Proposals', link: '/proposals' }]
+const SITE_SIDEBAR = [
+  { text: 'Effect UI Docs (TSRX)', link: '/effect-ui-docs' },
+  { text: 'Proposals', link: '/proposals' },
+]
 
 const source = process.argv[2]
 if (!source || !fs.existsSync(path.join(source, 'inventory.md'))) {

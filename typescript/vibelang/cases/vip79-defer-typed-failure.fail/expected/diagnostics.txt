@@ -1,0 +1,3 @@
+main.vibe(10,3): error EK7903
+main.vibe(16,3): error EK7903
+main.vibe(20,3): error EK7903

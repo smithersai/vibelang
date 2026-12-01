@@ -25,7 +25,7 @@ const values = ["error", "warning", "suggestion", "off"]
 // main.vibe: EK4701 (error), EK9204 (interim, warning), EK0801 (own warning).
 const own = `error NotFound { id: string }
 error Timeout
-effect function find(id: string): string!(NotFound | Timeout)! {
+effect function find(id: string): string!(NotFound | Timeout) {
   if (id === "missing") throw new NotFound({ id })
   if (id === "slow") throw new Timeout()
   return id

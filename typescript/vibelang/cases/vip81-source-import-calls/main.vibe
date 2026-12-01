@@ -1,0 +1,39 @@
+// expect-clean
+// VIP-81: native sources imported directly. Emitting this module builds
+// math.c with `cc` and verify.go with `go build -buildmode=c-shared` into
+// `.vibe/ffi-cache`, and each imported name becomes a binding over the
+// signature the compiler extracted. run.mjs calls them under each runtime
+// that has an FFI backend.
+import { add_i32, sum_bytes, fill_bytes as fill } from "./math.c" with { type: "ffi" }
+import { verify_go } from "./verify.go" with { type: "ffi" }
+import { Capability } from "vibelang-runtime/ffi"
+
+export effect function calls() {
+  const bytes = new Uint8Array([1, 2, 3, 250])
+  const out = new Uint8Array(3)
+  fill(out, out.length, 7)
+  return {
+    c: [add_i32(40, 2), String(sum_bytes(bytes, bytes.length)), ...out],
+    go: verify_go(10, 20),
+  }
+}
+
+export effect function main() {
+  provide Capability.allowAll {
+    return try calls()
+  }
+}
+
+// An imported native function is a `pure fn`: every call needs the calling
+// fiber's Capability.Ffi, and without it the library is not reached.
+export effect function denied() {
+  provide Capability.denyAll {
+    return try sync(() => {
+      try {
+        return String(add_i32(1, 2))
+      } catch (cause) {
+        return cause instanceof Error && cause.message.includes("EK5801") ? "EK5801" : "another failure"
+      }
+    })
+  }
+}

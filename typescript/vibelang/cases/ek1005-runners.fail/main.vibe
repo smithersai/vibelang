@@ -1,4 +1,4 @@
-// expect: EK1005 EK0404
+// expect: EK1005 EK0404 EK0403
 // D38, VIP-1: a runner may be called only where no fiber runs the code: the
 // module's top level, async and plain functions (VIP-1: a function effect does
 // not mark is plain JavaScript) and the plain callbacks they pass on; elsewhere EK1005.
@@ -41,7 +41,7 @@ register(() => { // a plain function's callback, from the top level (VIP-1)
 })
 
 it.effect("a test", effect () => {
-  it.effect("nested", effect () => try refresh("n"))
+  it.effect("nested", effect () => try refresh("n")) // EK1005; EK0403: the stub has no @throws (VIP-4)
   return try refresh("t")
 })
 

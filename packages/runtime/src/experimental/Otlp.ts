@@ -56,6 +56,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse"
 import * as EffectOtlp from "effect/observability/Otlp"
 import type * as OtlpExporter from "effect/observability/OtlpExporter"
 import * as redaction from "./internal/otlpRedaction.js"
+import * as runMetrics from "./internal/otlpRunMetrics.js"
 import * as transport from "./internal/otlpTransport.js"
 
 /**
@@ -372,7 +373,8 @@ export const layer = (
           })),
           // Effect merges OTEL_RESOURCE_ATTRIBUTES even with explicit options.
           // Keep unvalidated ambient metadata out of every request.
-          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({})))
+          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+          runMetrics.layer
         )
     )
   )

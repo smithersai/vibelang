@@ -10,12 +10,14 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 )
 
-const effectWrittenContainerQuote = "A written return type of an `effect` function that does not resolve to `Effect.Effect<A, E, R>`, an alias included, as TS1064 requires `Promise<T>` for `async` (`any`, `unknown` and `never` are errors)"
+const effectWrittenContainerQuote = "A written return type of an `effect` function that is a union containing an `Effect.Effect` member (such as `number!A \\| string!B` or `number!A \\| string`), a type predicate, or `infer _`"
 
 var effectWrittenAnnotations = []struct{ key, text string }{
-	{"any", "any"}, {"unknown", "unknown"}, {"alias-any", "AnyAlias"}, {"alias-unknown", "UnknownAlias"},
-	{"parenthesized", "(unknown)"}, {"union-any", "number | any"}, {"union-unknown", "number | unknown"},
-	{"intersection-any", "unknown & any"}, {"conditional", "true extends true ? unknown : number"}, {"never", "never"}, {"commented-unknown", "/*contract*/ unknown"}, {"literal-url", "unknown | \"https://example.test\""},
+	{"union-effects", "Effect.Effect<number> | Effect.Effect<string>"},
+	{"union-bang", "(number!!) | (string!TypeError)"},
+	{"union-alias", "UnionAlias"},
+	{"union-mixed-num", "Effect.Effect<number> | number"},
+	{"union-mixed-str", "(number!TypeError) | string"},
 }
 
 func TestEffectWrittenContainerQuoted(t *testing.T) {
@@ -65,7 +67,7 @@ func FuzzEffectWrittenContainer(f *testing.F) {
 			"export const o = { effect f(): %s { return 1 } }",
 			"export class C { effect f(): %s { return 1 } }",
 		}
-		prefix := "import { Effect } from \"effect\"; type AnyAlias = any; type UnknownAlias = unknown;\n"
+		prefix := "import { Effect } from \"effect\"; type UnionAlias = (number!!) | (number!TypeError);\n"
 		compile := func(annotation string) *Result {
 			r, err := w.Compile(context.Background(), Single(prefix+fmt.Sprintf(forms[int(form)%len(forms)], annotation)))
 			if err != nil {
@@ -73,8 +75,8 @@ func FuzzEffectWrittenContainer(f *testing.F) {
 			}
 			return r
 		}
-		// Real containers with any/unknown success types must remain valid.
-		control := compile([]string{"number!!", "any!!", "unknown!!"}[int(form)%3])
+		// Real containers and bare non-Effect return annotations must remain valid.
+		control := compile([]string{"number!!", "any", "unknown", "number"}[int(form)%4])
 		defer control.Remove()
 		if HasError(control.Diagnostics) {
 			t.Fatalf("valid Effect container rejected: %v", Keys(control.Dir, control.Diagnostics))

@@ -14,10 +14,10 @@ export function count(…) {                     vibelang prove
   proof { ensures(… countPrefix(…) …) }   ->  proofs/count.vibe.ts  //@ requires, //@ ensures …
   for (…) { proof { invariant … } … }          lsc regen --backend=dafny, then Dafny, then the audit
 }                                              proved countPrefix, proved count, proved countBounded
-theorem countBounded(…) { assume …  assert … }
+theorem countBounded(…) { const …  assert … }
 ```
 
-A `theorem` states a fact about plain functions for every value of its parameters. A `spec function` exists for proofs only. A `proof { }` block states facts about a plain function at one point of its body: its leading block is the function's contract, and a loop's leading block holds the loop's invariants. All three are checked like plain code and erase: they compile to no JavaScript and no declarations, so a proof never changes what runs. `vibelang prove` checks the facts with [LemmaScript](https://github.com/midspiral/LemmaScript) and Dafny. The rules are in [Appendix F](/spec/900-appendices#appendix-f-theorems-and-proofs-vip-43) of the specification.
+A `theorem` states a fact about plain functions for every value of its parameters. A `spec function` exists for proofs only. A `proof { }` block states facts about a plain function at one point of its body: its leading block is the function's contract, and a loop's leading block holds the loop's invariants. All three are checked like plain code and erase: they compile to no JavaScript and no declarations, so a proof never changes what runs. `vibelang prove` checks the facts with [LemmaScript](https://github.com/midspiral/LemmaScript) and Dafny. The rules are in [Appendix F](/spec/900-appendices#appendix-f-theorems-and-proofs-vip-43) of the specification, and [VIP-43](https://vibelang.sh/vips/0043-theorems) is the proposal.
 
 ## Theorems
 
@@ -93,19 +93,28 @@ spec function countPrefix(xs: readonly boolean[], end: number): number {
 export function count(xs: readonly boolean[]): number {
   proof {
     ensures((r) => r === countPrefix(xs, xs.length))
+    ensures((r) => 0 <= r && r <= xs.length)
   }
   let total = 0
   for (let i = 0; i < xs.length; i++) {
     proof {
       invariant(0 <= i && i <= xs.length)
       invariant(total === countPrefix(xs, i))
+      invariant(0 <= total && total <= i)
       decreases(xs.length - i)
     }
     if (xs[i]) total++
   }
   return total
 }
+
+theorem countBounded(xs: readonly boolean[]) {
+  const n = count(xs)
+  assert(0 <= n && n <= xs.length)
+}
 ```
+
+`count` has a loop, so it is a procedure, and `countBounded` knows only its two `ensures` facts. The compiled `count.js` and `count.d.ts` hold `count` alone: `countPrefix`, the theorem and every proof block erase.
 
 ## Proof statements
 
@@ -121,22 +130,76 @@ A proof block may also hold `const` declarations, `if` statements and blocks. Ou
 
 ## Running the proofs
 
-Install `lemmascript@0.6.6` as a development dependency and put Dafny 4.11.0 on `PATH`, then run `vibelang prove` in the project, or `vibelang prove -p <project>`:
+Install `lemmascript@0.6.6` as a development dependency and put Dafny 4.11.0 on `PATH`. Then run `vibelang prove` in the project. For the module above, saved as `src/count.vibe`, the command prints:
 
 ```text
 $ vibelang prove
-proved  countPrefix  src/count.vibe:1
-proved  count        src/count.vibe:11
-2 proved, 0 not proved, 0 trusted.
+proved  countPrefix   src/count.vibe:1
+proved  count         src/count.vibe:11
+proved  countBounded  src/count.vibe:29
+3 proved, 0 not proved, 0 trusted.
 Model: number is an unbounded integer: NaN, infinities, -0, fractions and the 2^53 limit are outside these proofs.
 Verified by LemmaScript 0.6.6 (MIT, Midspiral, https://github.com/midspiral/LemmaScript) with Dafny 4.11.0.
 ```
 
-A root is a theorem, a spec function or a plain function with a proof block, and `vibelang prove` reports each one as `proved` or `failed`. A function from a `.ts` file is trusted: proofs see its signature, never its body, and `vibelang prove --strict` refuses it. The proofs treat `number` as an unbounded integer, which the `Model:` line says on every run.
+A root is a theorem, a spec function or a plain function with a proof block, and `vibelang prove` reports each one as `proved` or `failed`. The proofs treat `number` as an unbounded integer, which the `Model:` line says on every run.
+
+The command is `vibelang prove [-p <project>] [--strict]`. It takes no file arguments. `-p <project>` (or `--project`) names a directory with a `tsconfig.json`, or a config file. Without it, the command uses the `tsconfig.json` in the current directory or the nearest one above it. `--strict` refuses [trusted functions](#trusted-functions).
+
+The command first checks the program as the compiler does, and stops on an error. It exits with status 0 when every root is proved, and with status 1 otherwise. In a project with no root, it prints `Nothing to prove.` and exits with status 0.
+
+### A proof that fails
+
+When Dafny cannot prove an obligation, the command reports `EK4315` at the declaration and marks the roots as `failed`. This is the run for `src/count.vibe` without the line `invariant(0 <= total && total <= i)`:
+
+```text
+$ vibelang prove
+src/count.vibe(11,17): error EK4315: count is not proved: a postcondition could not be proved on this return path
+failed  countPrefix   src/count.vibe:1
+failed  count         src/count.vibe:11
+failed  countBounded  src/count.vibe:28
+0 proved, 3 not proved, 0 trusted.
+```
+
+The `Model:` and `Verified by` lines follow as in every run. The verdict is for the module. One obligation that fails marks every root of that module as `failed`, and the diagnostic names the declaration to fix.
+
+### Trusted functions
+
+A function from a `.ts` or `.js` file is trusted: proofs see its signature, never its body, and assume nothing about its result.
+
+```ts
+// TypeScript (.ts)
+// helper.ts
+export function double(x: number): number { return x * 2 }
+```
+
+```vibe
+// floor.vibe
+import { double } from "./helper.js"
+
+export function doubleOrZero(x: number): number {
+  proof {
+    ensures((r) => r >= 0)
+  }
+  const doubled = double(x)
+  return doubled < 0 ? 0 : doubled
+}
+```
+
+Every run lists a trusted function on its own line and in the summary. The run for this project starts with these lines:
+
+```text
+$ vibelang prove
+proved  doubleOrZero  src/floor.vibe:3
+trusted double        src/helper.ts:1
+1 proved, 0 not proved, 1 trusted: double.
+```
+
+`vibelang prove --strict` refuses the same project: it reports `EK4319` at `double` in `src/helper.ts` and exits with status 1.
 
 ### The proof directory
 
-`vibelang prove` writes the generated TypeScript and Dafny under `proofs/` beside the project's `tsconfig.json`. `vibe.proofDir` names another directory:
+`vibelang prove` writes the generated TypeScript and Dafny under `proofs/` beside the project's `tsconfig.json`. For a module `P.vibe`, it writes `P.vibe.ts`, the module's functions with LemmaScript's `//@` comments, and LemmaScript writes `P.vibe.dfy.gen` and `P.vibe.dfy` beside it. `vibe.proofDir` names another directory:
 
 ```json
 {
@@ -151,7 +214,7 @@ A root is a theorem, a spec function or a plain function with a proof block, and
 | a path that starts with `${configDir}` | relative to the selected config's directory |
 | not a string | `EK3007` |
 
-The directory belongs to `vibelang prove`: it holds no file of the program and no file the command did not write (`EK4316`). Commit `P.dfy` and `P.dfy.gen`. When Dafny needs help, add lemmas and `assert` steps to `P.dfy`; `lsc regen` merges them into each new generation.
+The directory belongs to `vibelang prove`: it holds no file of the program and no file the command did not write (`EK4316`). Commit `P.vibe.dfy` and `P.vibe.dfy.gen`. When Dafny needs help, add lemmas and `assert` steps to `P.vibe.dfy`; `lsc regen` merges them into each new generation.
 
 ### The audit
 
@@ -161,7 +224,7 @@ A passing Dafny run is not enough, so `vibelang prove` audits what LemmaScript g
 | --- | --- | --- |
 | Obligations | the generated Dafny for a function holds fewer or more `assert` statements and `ensures` clauses than the function states | `EK4317` |
 | Classification | LemmaScript emits a Dafny `function` for a procedure, or a `method` for a function proofs may unfold | `EK4317` |
-| Assumptions | `dafny audit` reports an assumption in `P.dfy` that `P.dfy.gen` does not hold, such as `{:axiom}` or `assume` | `EK4318` |
+| Assumptions | `dafny audit` reports an assumption in `P.vibe.dfy` that `P.vibe.dfy.gen` does not hold, such as `{:axiom}` or `assume` | `EK4318` |
 
 A module that fails the audit is not proved, whatever Dafny verified: a hand-written addition may prove a fact and never assume one.
 
@@ -179,9 +242,18 @@ A module that fails the audit is not proved, whatever Dafny verified: a hand-wri
 | `EK4309` | `ensures` without a written return type, or without `(r) => Q` |
 | `EK4310` | a reference to a theorem, or running code that uses a spec function |
 | `EK4311` | a proof expression outside the verification expression forms, such as `%`, `/`, a fraction or `==` |
+| `EK4312` | `==` or `!=` in code a proof reaches, or `===`, `includes`, a `Set` or a `Map` key over values that are not primitive |
+| `EK4313` | code a proof reaches outside the verified subset: a VibeLang form, a class, mutation, `%`, a fraction, a cast, `null`, a call of an `effect` function or a method, a function type |
 | `EK4314` | a spec function with a loop, `let`, assignment or a call to a procedure |
 | `EK4315` | Dafny could not prove an obligation |
 | `EK4316` | LemmaScript or Dafny is missing or not the pinned release, or the proof directory holds other files |
 | `EK4317` | LemmaScript rejected the generated file, or the audit found a lost obligation or a different classification |
-| `EK4318` | a hand-written `P.dfy` changes a generated line or adds an assumption |
+| `EK4318` | a hand-written `P.vibe.dfy` changes a generated line or adds an assumption |
 | `EK4319` | `--strict` and a trusted function from a `.ts` file |
+
+`vibe` and the editor report `EK4302` to `EK4311` and `EK4314`. `vibelang prove` reports the rest: `EK4312` and `EK4313` before it proves anything, so code a proof reaches still compiles and fails only that command.
+
+## Related pages
+
+- [Fuzzing with Experimental.Fuzz](/vibelang-features/120-fuzzing)
+- [Vibe in .ts files with // @vibe](/vibelang-features/127-vibe-in-ts-files)

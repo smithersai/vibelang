@@ -1,0 +1,26 @@
+// Minimal Effect app for measuring cold startup latency, binary size, and RSS.
+error EmptyName { reason: string }
+
+service Greeter {
+  prefix(): string
+}
+
+const GreeterLive = Layer.succeed(Greeter, {
+  prefix: () => succeed("Hello")
+})
+
+effect function greet(name: string): string!EmptyName!Greeter {
+  if (name === "") throw new EmptyName({ reason: "blank" })
+  const g = try Greeter
+  const p = try g.prefix()
+  return `${p}, ${name}!`
+}
+
+export effect function main(): void!!Greeter {
+  const msg = greet("VibeLang") catch (e) => match (e) {
+    when EmptyName: "fallback";
+  }
+  console.log(msg)
+}
+
+runSync(main())

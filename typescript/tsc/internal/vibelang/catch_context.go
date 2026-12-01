@@ -38,7 +38,11 @@ func catchOperandReturnType(c *checker.Checker, fn *ast.Node, t *checker.Type, _
 	if inlineCatchLeft(fn) {
 		return t // the head produces an Effect, not the catch success value
 	}
-	contextual := c.GetContextualType(call, checker.ContextFlagsNone)
+	target := call
+	if outer := enclosingTryOverCatch(call); outer != nil {
+		target = outer
+	}
+	contextual := c.GetContextualType(target, checker.ContextFlagsNone)
 	if contextual == nil {
 		return t
 	}
@@ -46,4 +50,17 @@ func catchOperandReturnType(c *checker.Checker, fn *ast.Node, t *checker.Type, _
 		return success
 	}
 	return contextual
+}
+
+// enclosingTryOverCatch returns the `$try(...)` call directly wrapping call
+// (through source parentheses) in effect code, or nil (VIP-5, 2026-11-28).
+func enclosingTryOverCatch(call *ast.Node) *ast.Node {
+	n := call
+	for n.Parent != nil && ast.IsParenthesizedExpression(n.Parent) {
+		n = n.Parent
+	}
+	if n.Parent != nil && isTryOverCatch(n.Parent) && tryOperand(n.Parent) == n {
+		return n.Parent
+	}
+	return nil
 }

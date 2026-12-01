@@ -9,7 +9,7 @@ import "slices"
 // writes it Effect.match (VIP-6, internal/effectglobals). A form that reads a
 // new word adds it here; TestVibeLangKeywordsCoverParser fails until it does.
 var VibeLangKeywords = slices.Concat(vibelangDeclarationWords, vibelangMaskWords, []string{
-	"effect",                               // effect functions and blocks (VIP-1, VIP-2)
+	"effect", "ef", // effect functions, methods and blocks (VIP-1, VIP-2, VIP-82)
 	"fork", "join", "select", "concurrent", // the fiber forms (D166-D170, vibelang_fibers.go)
 	"provide", "handle", // provide blocks (D173) and handle statements (D132)
 	"match", "when", "and", "or", "not", // pattern matching (VIP-7, vibelang_match.go)
@@ -21,5 +21,5 @@ var VibeLangKeywords = slices.Concat(vibelangDeclarationWords, vibelangMaskWords
 var vibelangDeclarationWords = []string{"error", "service", "control", "layer", "schema", "data", "task", "workflow"}
 
 // vibelangMaskWords start an interruption block when a block follows on the
-// same line (isVibeLangMaskWord, D180).
-var vibelangMaskWords = []string{"uninterruptible", "restore", "interruptible"}
+// same line (isVibeLangMaskWord, D180; unint/intr machine forms per VIP-82).
+var vibelangMaskWords = []string{"uninterruptible", "restore", "interruptible", "unint", "intr"}

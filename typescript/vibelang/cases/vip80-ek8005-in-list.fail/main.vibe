@@ -1,0 +1,29 @@
+// expect: EK8005
+// A dynamic IN list goes through `AppDb.sql.in(values)`, which binds each element.
+export schema NoteId = brand string
+export schema UserId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly authorId: UserId
+  readonly title: string
+  readonly score: number
+}
+
+export schema User {
+  readonly id: UserId
+  readonly name: string
+}
+
+export schema database AppDb (dialect: "sqlite") {
+  table notes: Note {
+    primary key (id)
+  }
+  table users: User {
+    primary key (id)
+  }
+}
+
+export effect function run(ids: ReadonlyArray<NoteId>) {
+  return try AppDb.sql`SELECT id FROM notes WHERE id IN ${ids}`
+}

@@ -8,8 +8,8 @@ import { test } from "node:test"
 
 const quote = value => "'" + value.replaceAll("'", "'\\''") + "'"
 const source = process.env.VIBELANG_CHECK_EXAMPLES_ROOT ?? fileURLToPath(new URL("../", import.meta.url))
-const names = ["hello", "users", "http-api", "file-tree", "resilience", "approval", "pipeline", "react-vite", "vue-vite", "svelte-vite", "foldkit-app", "alchemy-stack", "effect-ui-domains", "effect-ui-uploads", "effect-ui-snake"]
-const direct = names.slice(0, 7)
+const names = ["hello", "users", "http-api", "file-tree", "resilience", "approval", "pipeline", "agent-loop", "react-vite", "vue-vite", "svelte-vite", "foldkit-app", "alchemy-stack", "effect-ui-domains", "effect-ui-uploads", "effect-ui-snake"]
+const direct = names.slice(0, 8)
 const selections = [
   { name: "native checkout only", native: true, expected: "native" },
   { name: "native checkout before PATH", native: true, path: true, expected: "native" },

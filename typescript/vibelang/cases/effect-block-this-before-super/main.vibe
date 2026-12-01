@@ -7,7 +7,7 @@
 import { runExit } from "./runner.ts"
 
 function shape(outcome: Exit<unknown, unknown>): string {
-  if (outcome is Exit.Success(let value)) return "Success(" + (typeof value === "object" && value !== null ? "instance" : JSON.stringify(value)) + ")"
+  if (outcome is Exit.Success(let value)) return "Success(" + (typeof value === "object" && value !== null ? "instance" : String(value)) + ")"
   return outcome.cause.reasons.map((reason) => reason._tag === "Die" ? "Die(" + (reason.defect instanceof ReferenceError ? "ReferenceError" : String(reason.defect)) + ")" : reason._tag).join("+")
 }
 let keyCalls = 0

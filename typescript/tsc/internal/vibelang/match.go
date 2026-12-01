@@ -95,7 +95,10 @@ func checkExhaustive(c *checker.Checker, file *ast.SourceFile, call *ast.Node) {
 	if left == c.GetErrorType() || left.Flags()&checker.TypeFlagsNever != 0 {
 		return
 	}
-	declaredText, leftText := diagnosticUnionText(c, declared, call), diagnosticUnionText(c, left, call)
+	if mistypedArmsStandFor(c, call, declared, members(left), leftCaseCount(c, call, left)) {
+		return // TS2367 reports each arm whose literal is no case (#691)
+	}
+	declaredText, leftText := matchSubjectText(c, declared, call), matchCasesText(c, left, call)
 	if symbol := c.GetSymbolAtLocation(declaredSubject(c, call.Arguments()[0])); symbol != nil {
 		// A data type's variants by name, Delivery.Sent, not their object types (D307).
 		if names := dataNamesFor(c, symbol, call); names.hasVariants(c, declared) {
@@ -346,7 +349,7 @@ func reportPatternError(c *checker.Checker, file *ast.SourceFile, call *ast.Node
 	at := call.Expression().Loc
 	switch code {
 	case 701:
-		note(reportAt(c, file, at, EK0701), "A new line or a comma does not separate arms.")
+		note(reportAt(c, file, parser.VibeLangMatchSeparatorRange(call), EK0701), "A new line or a comma does not separate arms.")
 	case 705:
 		note(reportAt(c, file, at, EK0705), "Wrap the statement body in braces.")
 	case 707:

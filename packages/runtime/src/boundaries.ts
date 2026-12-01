@@ -47,6 +47,32 @@ export const $errors: unique symbol = Symbol.for("vibelang/errors")
  */
 export type Trusted<F, Errors extends ReadonlyArray<FailureClass<unknown>>> = F & { readonly [$errors]: Errors }
 
+// What trusted accepts: a synchronous function. The first signature keeps a
+// generic impl generic for the caller: its F has no function constraint,
+// which TypeScript would use as a contextual signature and instantiate a
+// generic impl against (T as never). The second types a function literal
+// whose parameters carry no annotation, which needs that contextual signature.
+// Both test the whole F at once ([F], which does not distribute over a
+// union) and then the union of every alternative's result: one alternative
+// that returns a Promise, or is no function, rejects the union.
+type TrustedCallable = (...args: ReadonlyArray<never>) => unknown
+type TrustedResult<F> = F extends (...args: ReadonlyArray<never>) => infer R ? R : never
+type TrustedSync<R> = Extract<R, PromiseLike<unknown> | Effect.Effect<unknown, unknown, unknown>> extends never ? unknown : never
+/**
+ * D514: the type of `trusted` itself, exported so that the entry modules'
+ * declarations can name it. See the comment above for its two signatures.
+ */
+export interface TrustedFunction {
+  <F extends object, const Classes extends ReadonlyArray<FailureClass<unknown>>>(
+    impl: F & ([F] extends [TrustedCallable] ? TrustedSync<TrustedResult<F>> : never),
+    classes: Classes
+  ): Trusted<F, Classes>
+  <F extends TrustedCallable, const Classes extends ReadonlyArray<FailureClass<unknown>>>(
+    impl: F & ([F] extends [TrustedCallable] ? TrustedSync<TrustedResult<F>> : never),
+    classes: Classes
+  ): Trusted<F, Classes>
+}
+
 /**
  * D249, D514: keep a synchronous foreign function's failure contract in its
  * value. The value is one plain function that calls impl with its arguments
@@ -55,12 +81,9 @@ export type Trusted<F, Errors extends ReadonlyArray<FailureClass<unknown>>> = F 
  * trusted call: an instance of a listed class is an expected failure where
  * the call stands, and any other exception is a defect.
  */
-export const trusted = <F extends (...args: ReadonlyArray<never>) => unknown, const Classes extends ReadonlyArray<FailureClass<unknown>>>(
-  impl: F & (Extract<ReturnType<F>, PromiseLike<unknown> | Effect.Effect<unknown, unknown, unknown>> extends never ? unknown : never),
-  classes: Classes
-): Trusted<F, Classes> => {
+export const trusted = ((impl: TrustedCallable, classes: ReadonlyArray<FailureClass<unknown>>): unknown => {
   const call = function (this: unknown, ...args: Array<unknown>) {
     return Reflect.apply(impl, undefined, args)
   }
-  return Object.defineProperty(call, $errors, { value: classes }) as unknown as Trusted<F, Classes>
-}
+  return Object.defineProperty(call, $errors, { value: classes })
+}) as unknown as TrustedFunction

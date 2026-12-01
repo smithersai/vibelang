@@ -34,7 +34,7 @@ export service S32 { static readonly key = "contract/S32"; readonly read(): numb
 export service S33 { static readonly key = "contract/S33"; value!: number }
 export abstract class Native34 { abstract get value(): Missing }
 export abstract class Native35 { abstract set value(next: Missing) }
-export service S36 { static readonly key = "contract/S36"; effect read(): Missing }
+export service S36 { static readonly key = "contract/S36"; effect read(x: Missing): (number!!) | string }
 export service S37 { static readonly key = "contract/S37"; #value: Missing }; abstract class Outside { abstract #value: number }
 export service S38 { static readonly key = "contract/S38"; async read(): Missing!! }
 export service S39 { static readonly key = "contract/S39"; async read(): Promise<Missing> }

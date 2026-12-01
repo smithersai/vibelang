@@ -37,6 +37,119 @@ func (p *Parser) isVibeLangEffectWord() bool {
 	return p.token == ast.KindIdentifier && p.isVibeLangFile() && p.scanner.TokenValue() == "effect"
 }
 
+// isVibeLangMachineEffectWord reports whether the current token is the
+// contextual machine-mode identifier ef in a .vibe file (VIP-82).
+func (p *Parser) isVibeLangMachineEffectWord() bool {
+	return p.token == ast.KindIdentifier && p.isVibeLangFile() && p.scanner.TokenValue() == "ef"
+}
+
+// scanStartOfMachineEffectDeclaration reports whether the current token, ef,
+// starts a VIP-82 machine-form effect function or producer declaration:
+// ef name(...), ef name<...>(...), ef* name(...), or ef* name<...>(...).
+// For ef*, look past the balanced head so multiplication `ef * fn(x);` stays an
+// expression statement unless followed by `{` or `:`.
+func (p *Parser) scanStartOfMachineEffectDeclaration() bool {
+	if !p.isVibeLangMachineEffectWord() {
+		return false
+	}
+	p.nextToken()
+	if p.hasPrecedingLineBreak() {
+		return false
+	}
+	producer := false
+	if p.token == ast.KindAsteriskToken {
+		producer = true
+		p.nextToken()
+		if p.hasPrecedingLineBreak() {
+			return false
+		}
+	}
+	if !p.scanStartOfShorthandFunction() {
+		return false
+	}
+	if !producer {
+		return true
+	}
+	return p.scanBalancedFunctionHeadHasBodyOrReturn()
+}
+
+// scanBalancedFunctionHeadHasBodyOrReturn assumes p.token is '(' or '<' after
+// the declaration name and checks whether balanced type/value parameters are
+// followed by ':' or by '{' on the same line (distinguishing `ef* fn(x) { ... }`
+// from `ef * fn(x);` and from `ef * fn(x)` with a block on the next line).
+func (p *Parser) scanBalancedFunctionHeadHasBodyOrReturn() bool {
+	if p.token == ast.KindLessThanToken {
+		depth := 0
+		for p.token != ast.KindEndOfFile {
+			if p.token == ast.KindLessThanToken {
+				depth++
+			} else if p.token == ast.KindGreaterThanToken {
+				depth--
+				if depth == 0 {
+					p.nextToken()
+					break
+				}
+			}
+			p.nextToken()
+		}
+	}
+	if p.token != ast.KindOpenParenToken {
+		return false
+	}
+	depth := 0
+	for p.token != ast.KindEndOfFile {
+		if p.token == ast.KindOpenParenToken {
+			depth++
+		} else if p.token == ast.KindCloseParenToken {
+			depth--
+			if depth == 0 {
+				p.nextToken()
+				break
+			}
+		}
+		p.nextToken()
+	}
+	// A brace on a later line is a block statement after the multiplication
+	// `ef * fn(x)`, which is what the same text was before VIP-82.
+	return p.token == ast.KindColonToken || p.token == ast.KindOpenBraceToken && !p.hasPrecedingLineBreak()
+}
+
+// parseMachineEffectDeclaration parses VIP-82 `ef name(...)` and `ef* name(...)`
+// into the exact FunctionDeclaration AST node produced by `effect function` /
+// `effect function*`, without recording VibeSyntaxShorthand (EK0101).
+func (p *Parser) parseMachineEffectDeclaration(pos int, jsdoc jsdocScannerInfo, modifiers *ast.ModifierList) *ast.Node {
+	word := p.consumeVibeLangEffectWord()
+	modifiers = p.reportEffectAsyncModifiers(modifiers, word)
+	asteriskToken := p.parseOptionalToken(ast.KindAsteriskToken)
+	var name *ast.Node
+	if modifiers == nil || modifiers.ModifierFlags&ast.ModifierFlagsDefault == 0 || p.isBindingIdentifier() {
+		name = p.parseBindingIdentifier()
+	}
+	signatureFlags := core.IfElse(asteriskToken != nil, ParseFlagsYield, ParseFlagsNone) | core.IfElse(modifiers != nil && modifiers.ModifierFlags&ast.ModifierFlagsAsync != 0, ParseFlagsAwait, ParseFlagsNone)
+	typeParameters := p.parseTypeParameters()
+	defer p.setVibeLangFiberContext(true)()
+	saveContextFlags := p.contextFlags
+	if modifiers != nil && modifiers.ModifierFlags&ast.ModifierFlagsExport != 0 {
+		p.setContextFlags(ast.NodeFlagsAwaitContext, true)
+	}
+	parameters := p.parseParameters(signatureFlags)
+	returnType := p.parseReturnType(ast.KindColonToken, false /*isType*/)
+	popTsrxParams := p.pushVibeLangTsrxParams(parameters)
+	body := p.parseFunctionBlockOrSemicolon(signatureFlags, diagnostics.X_or_expected)
+	popTsrxParams()
+	p.contextFlags = saveContextFlags
+	fn := p.finishNode(p.factory.NewFunctionDeclaration(modifiers, asteriskToken, name, typeParameters, parameters, returnType, nil /*fullSignature*/, body), pos)
+	p.withJSDoc(fn, jsdoc)
+	p.checkJSSyntax(fn)
+	fn.Flags |= ast.NodeFlagsVibeLangEffect
+	kindName := "ef"
+	if asteriskToken != nil {
+		kindName = "ef*"
+	}
+	p.recordVibeSyntax(VibeSyntax{Kind: VibeSyntaxEffect, Name: kindName, Word: word, Range: core.NewTextRange(word.Pos(), fn.End())})
+	return fn
+}
+
 // consumeVibeLangEffectWord consumes effect as a keyword, retaining the
 // Unicode-escape restriction of TypeScript's contextual async keyword.
 // Ordinary identifiers named effect do not use this path.
@@ -262,12 +375,17 @@ func (p *Parser) parseVibeLangEffectBlock() *ast.Node {
 	return arrow
 }
 
-// isStartOfVibeLangEffectMember reports whether the current token, effect,
-// starts an effect method of a class or an object literal: effect followed
+// isStartOfVibeLangEffectMember reports whether the current token, effect or ef,
+// starts an effect method of a class or an object literal: effect/ef followed
 // on the same line by * or by a member name and ( or <.
 func (p *Parser) isStartOfVibeLangEffectMember() bool {
-	return (p.isVibeLangEffectWord() || p.isVibeLangFile() && p.token == ast.KindAsyncKeyword) && p.lookAhead(func(p *Parser) bool {
-		if _, _, ok := p.scanEffectPrefix(true); !ok {
+	return (p.isVibeLangEffectWord() || p.isVibeLangMachineEffectWord() || p.isVibeLangFile() && p.token == ast.KindAsyncKeyword) && p.lookAhead(func(p *Parser) bool {
+		if p.isVibeLangMachineEffectWord() {
+			p.nextToken()
+			if p.hasPrecedingLineBreak() {
+				return false
+			}
+		} else if _, _, ok := p.scanEffectPrefix(true); !ok {
 			return false
 		}
 		if p.token == ast.KindAsteriskToken {
@@ -286,15 +404,23 @@ func (p *Parser) isStartOfVibeLangEffectMember() bool {
 	})
 }
 
-// parseVibeLangEffectMember consumes effect before a method and returns its
-// range; vibelangEffectMember marks the method parsed after it.
+// parseVibeLangEffectMember consumes effect or ef before a method and returns
+// its range; vibelangEffectMember marks the method parsed after it.
 func (p *Parser) parseVibeLangEffectMember() core.TextRange {
+	if p.isVibeLangMachineEffectWord() {
+		return p.consumeVibeLangEffectWord()
+	}
 	return p.parseEffectPrefix(true)
 }
 
 func (p *Parser) vibelangEffectMember(member *ast.Node, word core.TextRange) *ast.Node {
 	if member.Kind != ast.KindMethodDeclaration {
 		p.parseErrorAtRange(word, diagnostics.X_0_expected, "(")
+		return member
+	}
+	if word.End() <= len(p.sourceText) && p.sourceText[word.Pos():word.End()] == "ef" {
+		member.Flags |= ast.NodeFlagsVibeLangEffect
+		p.recordVibeSyntax(VibeSyntax{Kind: VibeSyntaxEffect, Name: "ef-method", Word: word, Range: core.NewTextRange(word.Pos(), member.End())})
 		return member
 	}
 	return p.markEffect(member, word)

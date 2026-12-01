@@ -444,7 +444,7 @@ func checkMatchArmSeparators(file *ast.SourceFile, source string) error {
 	if !file.AsNode().ForEachChild(visit) {
 		return nil
 	}
-	line, column := lineColumn(source, found.Pos())
+	line, column := lineColumn(source, parser.VibeLangMatchSeparatorRange(found).Pos())
 	return fmt.Errorf("vibelang format: %d:%d: each match arm ends in ;, the last one included (EK0701)", line, column)
 }
 
@@ -607,9 +607,7 @@ func (e *encoder) form(form parser.VibeSyntax) error {
 		e.replace(form.Close.Pos(), form.Close.End(), "})")
 	case parser.VibeSyntaxEffect:
 		if form.Open.End() == 0 {
-			// effect before a function: async, which TypeScript allows in each
-			// of effect's positions, matched by order.
-			e.add(edit{pos: form.Word.Pos(), end: form.Word.End(), text: "async", token: "async", stands: e.text(form.Word)})
+			e.effectHead(form) // machine_forms.go
 			break
 		}
 		e.expressionBlock(form, block)
@@ -657,7 +655,9 @@ func (e *encoder) form(form parser.VibeSyntax) error {
 		end := scanner.SkipTrivia(e.source, form.Head.End())
 		// The saved head already contains nested prefixes; do not encode them twice.
 		e.add(edit{pos: form.Head.Pos(), end: end, opaque: true, token: "for", keyword: form.Word.Pos(), stands: e.source[form.Head.Pos():end]})
-	case parser.VibeSyntaxStatement:
+	case parser.VibeSyntaxStatement, parser.VibeSyntaxSchemaRefinement:
+		// A VIP-77 brand or where clause is kept as written: the type it
+		// refines stands as one identifier of the same width.
 		e.opaque(placeholderText, form.Range, "", "", firstLineWidth(e.text(form.Range)))
 	case parser.VibeSyntaxClause:
 		// Written with the try statement's other clauses (clauses).

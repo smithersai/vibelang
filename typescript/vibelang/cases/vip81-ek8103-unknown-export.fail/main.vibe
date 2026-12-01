@@ -1,0 +1,5 @@
+// expect: EK8103
+// The C source exports add_i32 only: importing another name is a signature mismatch.
+import { sub_i32 } from "./math.c" with { type: "ffi" }
+
+export const difference = sub_i32(3, 2)

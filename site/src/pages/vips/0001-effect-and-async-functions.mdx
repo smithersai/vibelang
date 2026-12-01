@@ -118,3 +118,28 @@ D550 (a function's kind inferred from `await` in its body), D541, the form rules
 ### Amendment: recursion depth (2026-11-01)
 
 Plain functions have JavaScript's stack limit; recursion that must be stack-safe is written as an `effect` function. Running a recursive Effect with `try` uses Effect's stack-safe execution, as `yield*` does inside `Effect.gen`. A plain recursion's stack overflow is an implicit `RangeError`; its exact failing depth depends on the runtime. This clarifies VIP-1's ordinary-JavaScript function model and adds no explicit-throw permission.
+
+## Amendment: bare return type annotations on `effect` functions (2026-11-28)
+
+**Status:** accepted by Will, 2026-11-28.
+
+### Benchmark motivation
+
+In the 2026-11-28 cached-skill LLM coding benchmark (342 live trials across `claude-sonnet-5-5`, `claude-haiku-5-5`, and `gpt-6.2-sol` over 22 language-neutral Effect tasks; full reproduction steps in [VIP-5's 2026-11-28 benchmark finding](/vips/0005-try-runs-effects#amendment-idempotent-try-over-catch-2026-11-28) and `docs/user/benchmarks/agent-syntax/`), requiring `: T!!` instead of bare `: T` on infallible `effect` functions (`EK0106`) was the second most frequent compiler footgun (3 of 8 Turn-1 failures in `vibe-toon` on `claude-sonnet-5-5`, 3 of 9 on `gpt-6.2-sol`, plus recurring failures whenever models annotated infallible helpers like `effect function work(n: number): number`). Together with idempotent `try` over `catch` (VIP-5), allowing bare `: T` as `T!!` on `effect` functions drove a Pass@1 jump of **+40 pts** on `gpt-6.2-sol` (50% → 90%, 4/4 Hard, beating Effect 4 TS on total tokens -27%, E2E latency -22%, and cost/pass -12.9%), **+13.7 pts** on `claude-sonnet-5-5` (81.8% → 95.5%), and **+36.4 pts** on `claude-haiku-5-5` (40.9% → 77.3%).
+
+### Decision
+
+On any `effect`-marked function declaration, function expression, arrow function, method, or bodyless overload signature (excluding `effect function*` producers, which return a `Stream` under VIP-21):
+
+```vibe
+effect function double(n: number): number { return n * 2 }       // means number!!, i.e. Effect.Effect<number, never, never>
+effect function log(msg: string): void { try Console.log(msg) }  // means void!!
+effect function load(id: string): User!NotFound { ... }          // explicit Effect type: unchanged
+effect function load(id: string) { ... }                         // omitted annotation: still inferred
+```
+
+- **Bare non-Effect return type `T` → `Effect.Effect<T, never, never>` (`T!!`):** When the written return type `T` of an `effect` function does not resolve to an `Effect.Effect` (and is not a union containing an `Effect.Effect`), the compiler treats `: T` as shorthand for `: T!!` (`Effect.Effect<T, never, never>`). Both the function's exposed signature (including emitted `.d.ts` and `.d.vibe.ts` declarations) and its body check (success channel `T`, error channel `never`, requirement channel `never`) behave identically to writing `: T!!`.
+- **Written Effect types stay unchanged:** If the written return type already resolves to one `Effect.Effect<A, E, R>` (whether spelled `A!E!R`, `A!!`, `Effect.Effect<A, E, R>`, or a type alias for an Effect), it is used verbatim as the function's Effect return type (it is **not** double-wrapped). To return an unrun nested Effect as success data, continue writing `(A!E)!!` or `Effect.Effect<Effect.Effect<A, E>>`.
+- **Unions containing an Effect remain `EK0106`:** A written return annotation that is a union containing at least one `Effect.Effect` member (such as `number!A | string!B` or `number!A | string`) continues to report `EK0106`, matching TypeScript's `TS1064` rejection of `Promise<number> | Promise<string>`.
+- **Ordinary non-Effect unions, primitives, `void`, `unknown`, `any`, `never`:** All wrap cleanly to `Effect.Effect<T, never, never>` (for example `: string | number` becomes `(string | number)!!`, `: unknown` becomes `unknown!!`, `: void` becomes `void!!`).
+- **Omitted annotations & `service` members unchanged:** Leaving out the return annotation on an `effect` function still infers `A`, `E`, and `R` from the body. Bodyless `service` members (VIP-9) without an `effect` modifier keep their exact written return type so synchronous non-Effect service methods (such as `Clock.currentTimeMillisUnsafe(): number`) remain valid.

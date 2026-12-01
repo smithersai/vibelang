@@ -60,23 +60,9 @@ const proveUsage = "Usage: vibelang prove [-p <project>] [--strict]"
 // 0 when every root is proved and no error was reported, or the project has
 // no root, and 1 otherwise.
 func ProveCommand(ctx context.Context, sys tsc.System, args []string) int {
-	project := ""
-	strict := false
-	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "-p", "--project":
-			if i+1 == len(args) {
-				fmt.Fprintln(sys.ErrorWriter(), "vibelang prove: "+args[i]+" needs a project path.\n"+proveUsage)
-				return 1
-			}
-			i++
-			project = args[i]
-		case "--strict":
-			strict = true
-		default:
-			fmt.Fprintln(sys.ErrorWriter(), "vibelang prove: unknown argument "+args[i]+". The command takes no file arguments.\n"+proveUsage)
-			return 1
-		}
+	project, strict, ok := proveArguments(sys, args)
+	if !ok {
+		return 1
 	}
 	configFile, ok := proveConfigFile(sys, project)
 	if !ok {
@@ -85,23 +71,25 @@ func ProveCommand(ctx context.Context, sys tsc.System, args []string) int {
 	parsed, configErrors := tsoptions.GetParsedCommandLineOfConfigFile(configFile, &core.CompilerOptions{}, nil, sys.FS(), nil)
 	report := tsc.CreateDiagnosticReporter(sys, sys.Writer(), parsed.Locale(), parsed.CompilerOptions())
 	failed := false
-	for _, d := range configErrors {
-		report(d)
-		failed = failed || d.Category() == diagnostics.CategoryError
+	reportAll := func(found []*ast.Diagnostic) {
+		for _, d := range found {
+			report(d)
+			failed = failed || d.Category() == diagnostics.CategoryError
+		}
 	}
-	if failed {
+	if reportAll(configErrors); failed {
 		return 1
 	}
 	host := compiler.NewCompilerHost(sys.FS(), sys.DefaultLibraryPath(), nil, nil, nil)
 	program := compiler.NewProgram(compiler.ProgramOptions{Config: parsed, Host: host})
-	// Step 1: check the program as the compiler does.
-	for _, d := range compiler.GetDiagnosticsOfAnyProgram(ctx, program, nil, false, program.GetBindDiagnostics, program.GetSemanticDiagnostics) {
-		report(d)
-		failed = failed || d.Category() == diagnostics.CategoryError
-	}
+	// Step 1: check the program as the compiler does, then rules 4312 and
+	// 4313, which hold for verified code and which only this command checks
+	// (verified.go).
+	reportAll(compiler.GetDiagnosticsOfAnyProgram(ctx, program, nil, false, program.GetBindDiagnostics, program.GetSemanticDiagnostics))
 	c, done := program.GetTypeChecker(ctx)
 	defer done()
 	configDirectory := tspath.GetDirectoryPath(configFile.AsString())
+	reportAll(VerifiedCodeDiagnostics(program, c, configDirectory))
 	modules := LowerProofs(program, c, configDirectory)
 	if strict {
 		for _, module := range modules {
@@ -121,6 +109,59 @@ func ProveCommand(ctx context.Context, sys tsc.System, args []string) int {
 		fmt.Fprintln(sys.Writer(), "Nothing to prove.")
 		return 0
 	}
+	// Steps 3 and 4.
+	toolchain, problem := proveToolchain(program, parsed.CompilerOptions(), configDirectory, modules)
+	if problem != nil {
+		report(problem)
+		return 1
+	}
+	// Steps 5 to 7.
+	proved := map[*ast.Node]bool{}
+	for _, module := range modules {
+		ok := proveModule(ctx, toolchain.lsc, toolchain.proofDirectory, module, func(d *ast.Diagnostic) { report(d) })
+		for _, root := range module.Roots {
+			proved[root.Node] = ok
+		}
+	}
+	return printProofSummary(sys, configDirectory, modules, proved, toolchain.lemmaScriptVersion, toolchain.dafnyVersion)
+}
+
+// proveArguments reads the arguments of vibelang prove: the project path,
+// or "", and whether --strict is set. It prints what is wrong with them and
+// returns false.
+func proveArguments(sys tsc.System, args []string) (project string, strict bool, ok bool) {
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "-p", "--project":
+			if i+1 == len(args) {
+				fmt.Fprintln(sys.ErrorWriter(), "vibelang prove: "+args[i]+" needs a project path.\n"+proveUsage)
+				return "", false, false
+			}
+			i++
+			project = args[i]
+		case "--strict":
+			strict = true
+		default:
+			fmt.Fprintln(sys.ErrorWriter(), "vibelang prove: unknown argument "+args[i]+". The command takes no file arguments.\n"+proveUsage)
+			return "", false, false
+		}
+	}
+	return project, strict, true
+}
+
+// proofToolchain is what steps 3 and 4 of vibelang prove find and write: the
+// pinned LemmaScript and Dafny, and the proof directory with the lowerings.
+type proofToolchain struct {
+	lsc                string
+	lemmaScriptVersion string
+	dafnyVersion       string
+	proofDirectory     string
+}
+
+// proveToolchain runs steps 3 and 4 for modules: it resolves the pinned
+// toolchain and writes the proof directory. It returns rule 4316's
+// diagnostic when either can't be done.
+func proveToolchain(program *compiler.Program, options *core.CompilerOptions, configDirectory string, modules []ProofModule) (proofToolchain, *ast.Diagnostic) {
 	// Step 3: the pinned toolchain.
 	lsc, lemmaScriptVersion, problem := resolveLemmaScript(configDirectory)
 	if problem == "" {
@@ -131,35 +172,23 @@ func ProveCommand(ctx context.Context, sys tsc.System, args []string) int {
 		dafnyVersion, problem = dafnyRelease()
 	}
 	if problem != "" {
-		report(proveDiagnostic(nil, nil, EK4316, problem))
-		return 1
+		return proofToolchain{}, proveDiagnostic(nil, nil, EK4316, problem)
 	}
 	// Step 4: the proof directory. A module outside the config's directory
 	// would write its lowering outside the proof directory.
 	for _, module := range modules {
 		if module.Source == ".." || strings.HasPrefix(module.Source, "../") {
-			report(proveDiagnostic(module.Roots[0].File, module.Roots[0].Node.Name(), EK4316, "the module "+module.Source+", which declares "+module.Roots[0].Name+", is outside the selected config's directory "+configDirectory))
-			return 1
+			return proofToolchain{}, proveDiagnostic(module.Roots[0].File, module.Roots[0].Node.Name(), EK4316, "the module "+module.Source+", which declares "+module.Roots[0].Name+", is outside the selected config's directory "+configDirectory)
 		}
 	}
-	proofDirectory := proofDirectoryOf(parsed.CompilerOptions(), configDirectory)
+	proofDirectory := proofDirectoryOf(options, configDirectory)
 	if problem := checkProofDirectory(program, proofDirectory); problem != "" {
-		report(proveDiagnostic(nil, nil, EK4316, problem))
-		return 1
+		return proofToolchain{}, proveDiagnostic(nil, nil, EK4316, problem)
 	}
-	if err := writeProofDirectory(proofDirectory, parsed.CompilerOptions(), modules); err != nil {
-		report(proveDiagnostic(nil, nil, EK4316, "the proof directory can't be written: "+err.Error()))
-		return 1
+	if err := writeProofDirectory(proofDirectory, options, modules); err != nil {
+		return proofToolchain{}, proveDiagnostic(nil, nil, EK4316, "the proof directory can't be written: "+err.Error())
 	}
-	// Steps 5 to 7.
-	proved := map[*ast.Node]bool{}
-	for _, module := range modules {
-		ok := proveModule(ctx, lsc, proofDirectory, module, func(d *ast.Diagnostic) { report(d) })
-		for _, root := range module.Roots {
-			proved[root.Node] = ok
-		}
-	}
-	return printProofSummary(sys, configDirectory, modules, proved, lemmaScriptVersion, dafnyVersion)
+	return proofToolchain{lsc, lemmaScriptVersion, dafnyVersion, proofDirectory}, nil
 }
 
 // proofDirectoryOf returns the proof directory (Appendix F "Files"):
@@ -425,106 +454,4 @@ func firstDafnyError(text string) string {
 		}
 	}
 	return firstLine(text)
-}
-
-// reportDafnyErrors reports rule 4315 for each Dafny error in output, at the
-// declaration whose Dafny member holds its line (Appendix F "Source
-// locations"). info gives each declaration's Dafny name.
-func reportDafnyErrors(proofDirectory string, module ProofModule, info lemmaScriptInfo, output string, report func(*ast.Diagnostic)) {
-	dfy, _ := os.ReadFile(filepath.Join(proofDirectory, filepath.FromSlash(module.Source)+".dfy"))
-	lines := strings.Split(string(dfy), "\n")
-	declarations := map[string]ProofDeclaration{}
-	for _, root := range module.Roots {
-		declarations[info.dafnyName(root.Name)] = root
-	}
-	// A theorem that is not proved names the procedures it knows nothing of.
-	noted := func(at ProofDeclaration, text string) string {
-		if at.Note != "" {
-			return text + ". " + at.Note
-		}
-		return text
-	}
-	reported := false
-	for _, line := range strings.Split(output, "\n") {
-		m := dafnyError.FindStringSubmatch(strings.TrimSpace(line))
-		if m == nil {
-			continue
-		}
-		at := module.Roots[0]
-		n, _ := strconv.Atoi(m[2])
-		if member := dafnyMemberAt(lines, n); member != "" {
-			if d, ok := declarations[strings.TrimSuffix(member, "_ensures")]; ok {
-				at = d
-			}
-		}
-		report(proveDiagnostic(at.File, at.Node.Name(), EK4315, at.Name, noted(at, m[4])))
-		reported = true
-	}
-	if !reported {
-		at := module.Roots[0]
-		report(proveDiagnostic(at.File, at.Node.Name(), EK4315, at.Name, noted(at, firstLine(output))))
-	}
-}
-
-// dafnyMember matches the first line of a Dafny member.
-var dafnyMember = regexp.MustCompile(`^(?:(?:ghost|opaque|static)\s+)*(?:function|predicate|method|lemma)\s+(?:\{[^}]*\}\s*)*([A-Za-z_][A-Za-z0-9_]*)`)
-
-// dafnyMemberAt returns the name of the member that holds line n, 1-based.
-func dafnyMemberAt(lines []string, n int) string {
-	for i := min(n, len(lines)) - 1; i >= 0; i-- {
-		if m := dafnyMember.FindStringSubmatch(lines[i]); m != nil {
-			return m[1]
-		}
-	}
-	return ""
-}
-
-// printProofSummary prints one line per root and trusted function, the
-// summary, the model and the credit, and returns the exit status.
-func printProofSummary(sys tsc.System, configDirectory string, modules []ProofModule, proved map[*ast.Node]bool, lemmaScript string, dafny string) int {
-	type row struct{ status, name, at string }
-	var rows []row
-	var trusted []string
-	provedCount, failedCount := 0, 0
-	for _, module := range modules {
-		for _, root := range module.Roots {
-			status := "failed"
-			if proved[root.Node] {
-				status = "proved"
-				provedCount++
-			} else {
-				failedCount++
-			}
-			rows = append(rows, row{status, root.Name, relativeProofPath(root.File, configDirectory) + ":" + strconv.Itoa(root.Line)})
-		}
-	}
-	seen := map[*ast.Node]bool{}
-	for _, module := range modules {
-		for _, t := range module.Trusted {
-			if !seen[t.Node] {
-				seen[t.Node] = true
-				trusted = append(trusted, t.Name)
-				rows = append(rows, row{"trusted", t.Name, relativeProofPath(t.File, configDirectory) + ":" + strconv.Itoa(t.Line)})
-			}
-		}
-	}
-	width := 0
-	for _, r := range rows {
-		width = max(width, len(r.name))
-	}
-	w := sys.Writer()
-	for _, r := range rows {
-		fmt.Fprintf(w, "%-8s%-*s%s\n", r.status, width+2, r.name, r.at)
-	}
-	summary := fmt.Sprintf("%d proved, %d not proved, %d trusted", provedCount, failedCount, len(trusted))
-	if len(trusted) > 0 {
-		summary += ": " + strings.Join(trusted, ", ")
-	}
-	fmt.Fprintln(w, summary+".")
-	fmt.Fprintln(w, "Model: number is an unbounded integer: NaN, infinities, -0, fractions and the 2^53 limit are outside these proofs.")
-	fmt.Fprintf(w, "Verified by LemmaScript %s (MIT, Midspiral, https://github.com/midspiral/LemmaScript) with Dafny %s.\n", lemmaScript, dafny)
-	if failedCount > 0 {
-		return 1
-	}
-	return 0
 }

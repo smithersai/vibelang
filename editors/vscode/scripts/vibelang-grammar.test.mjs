@@ -57,6 +57,36 @@ test("interruption blocks have contextual keyword scopes", () => {
   }
 })
 
+test("machine-form mask words have contextual keyword scopes (VIP-82)", () => {
+  const source = "export ef f() { unint { intr { } } }"
+  for (const word of ["unint", "intr"]) {
+    assert.equal(keyword(source, word), true, word)
+    assert.equal(keyword(`export const x = ${word} + 1;`, word), false, word)
+    assert.equal(keyword(`export const x = ${word}(1);`, word), false, word)
+    assert.equal(keyword(`export const x = obj.${word};`, word), false, word)
+  }
+})
+
+test("ef starts a machine-form effect function, producer or method (VIP-82)", () => {
+  const head = (source) => scopes(source, "ef").includes("storage.type.function.ts")
+  for (const source of [
+    "ef findName(id:string):string!NotFound{return id}",
+    "export ef run(){return 1}",
+    "export ef* ticks(n:number){yield n}",
+    "ef pick<T>(x:T){return x}",
+    "class Greeter{\n ef greet(id:string){return id}\n}",
+    "const o={\n ef a(){return 1}\n}"
+  ]) assert.equal(head(source), true, source)
+  for (const source of [
+    "const ef=3",
+    "const y=ef(1)",
+    "const z=obj.ef",
+    "const mul=ef*g.ef(1)",
+    "class C{\n ef(n:number){return n}\n}"
+  ]) assert.equal(head(source), false, source)
+  assert.ok(scopes("export ef run(){return 1}", "run").includes("entity.name.function.ts"))
+})
+
 // The scopes of the first grammar token whose text is word. Shiki merges
 // neighbors of one color, such as function and *, so read its explanation.
 function scopes(source, word) {
@@ -235,4 +265,159 @@ test("contextual declaration keywords stay identifiers before operators, inline 
   assert.equal(has("control Approval { approve(r: string): boolean }", "control", "storage.type.class.ts"), false)
   assert.equal(has("try { x } handle Approval.approve(r) { }", "handle", "keyword.control.trycatch.ts"), false)
   assert.equal(has("await.all [a(), b()]", "all", "keyword.control.flow.ts"), false)
+})
+
+test("schema database declares tables and their keys (VIP-80)", () => {
+  const source = [
+    "export schema database AppDb (dialect: \"sqlite\", naming: \"snake_case\") {",
+    "  table notes: Note {",
+    "    primary key (id)",
+    "    foreign key (authorId) references users(id)",
+    "  }",
+    "}",
+    "const after = 1"
+  ].join("\n")
+  assert.ok(has(source, "schema", "storage.type.class.ts"))
+  assert.ok(has(source, "database", "storage.type.class.ts"))
+  assert.ok(has(source, "AppDb", "entity.name.type.class.ts"))
+  assert.ok(has(source, "sqlite", "string.quoted.double.ts"))
+  assert.ok(has(source, "table", "storage.type.ts"))
+  assert.ok(has(source, "notes", "entity.name.type.class.ts"))
+  assert.ok(has(source, "Note", "entity.name.type.ts"))
+  for (const word of ["primary", "foreign", "key", "references"]) assert.ok(has(source, word, "storage.modifier.ts"), word)
+  // The declaration ends at its closing brace: what follows is TypeScript again.
+  assert.ok(has(source, "const", "storage.type.ts"))
+  assert.ok(!has(source, "after", "meta.class.ts"))
+  // `database` stays a schema's name where no name follows it.
+  assert.ok(has("schema database { id: string }", "database", "entity.name.type.class.ts"))
+})
+
+test("a checked sql template is a template whose holes are expressions (VIP-80)", () => {
+  const source = "const rows = try AppDb.sql`SELECT id FROM notes WHERE id = ${noteId}`"
+  assert.ok(has(source, "SELECT id FROM notes WHERE id =", "string.template.ts"))
+  assert.ok(has(source, "sql", "entity.name.function.tagged-template.ts"))
+  assert.ok(has(source, "noteId", "meta.template.expression.ts"))
+  assert.ok(has(source, "noteId", "variable.other.readwrite.ts"))
+})
+
+test("a foreign block declares pure and effect functions over ABI types (VIP-81)", () => {
+  const source = [
+    "export foreign \"c\" from \"libimage\" {",
+    "  pure fn image_pixel_count(hdr: ptr<ImageHeader>): u64",
+    "  effect fn image_decode(input: slice<u8>, out_hdr: mut ptr<ImageHeader>): void ! ImageDecodeError",
+    "}",
+    "const after = 1"
+  ].join("\n")
+  assert.ok(has(source, "foreign", "storage.type.namespace.ts"))
+  assert.ok(has(source, "libimage", "string.quoted.double.ts"))
+  assert.ok(has(source, "from", "keyword.control.from.ts"))
+  assert.ok(has(source, "pure", "storage.modifier.ts"))
+  assert.ok(has(source, "effect", "storage.modifier.async.ts"))
+  assert.ok(has(source, "fn", "storage.type.function.ts"))
+  assert.ok(has(source, "image_pixel_count", "entity.name.function.ts"))
+  assert.ok(has(source, "hdr", "variable.parameter.ts"))
+  assert.ok(has(source, "ptr", "support.type.builtin.ts"))
+  assert.ok(has(source, "slice", "support.type.builtin.ts"))
+  assert.ok(has(source, "mut", "storage.modifier.ts"))
+  assert.ok(has(source, "u64", "support.type.primitive.ts"))
+  assert.ok(has(source, "ImageHeader", "entity.name.type.ts"))
+  assert.ok(has(source, "!", "keyword.operator.type.effect.ts"))
+  assert.ok(has(source, "ImageDecodeError", "entity.name.type.ts"))
+  assert.ok(has(source, "const", "storage.type.ts"))
+  assert.ok(!has(source, "after", "meta.namespace.declaration.ts"))
+  // foreign, pure and fn stay ordinary names outside the form.
+  assert.ok(!has("const foreign = 1", "foreign", "storage.type.namespace.ts"))
+  assert.ok(!has("const pure = fn(1)", "pure", "storage.modifier.ts"))
+})
+
+test("@repr(\"C\") decorates a schema, and an FFI import keeps its attribute (VIP-81)", () => {
+  const source = "@repr(\"C\")\nexport schema ImageHeader {\n  readonly width: u32\n}"
+  assert.ok(has(source, "repr", "entity.name.function.ts") || has(source, "repr", "variable.other.readwrite.ts") || has(source, "repr", "meta.decorator.ts"))
+  assert.ok(has(source, "schema", "storage.type.class.ts"))
+  assert.ok(has(source, "ImageHeader", "entity.name.type.class.ts"))
+  assert.ok(has(source, "u32", "entity.name.type.ts"))
+  const ffi = "import { add_i32 } from \"./math.c\" with { type: \"ffi\" }\nconst after = 1"
+  assert.ok(has(ffi, "import", "keyword.control.import.ts"))
+  assert.ok(has(ffi, "./math.c", "string.quoted.double.ts"))
+  assert.ok(has(ffi, "ffi", "string.quoted.double.ts"))
+  assert.ok(has(ffi, "const", "storage.type.ts"))
+})
+
+// VIP-74, 75, 77, 78 and 79: each form's words are scoped, and stay
+// identifiers where no form starts.
+function scopesOf(source, word, nth = 0) {
+  const { tokens } = tokenize(highlighter, source, { lang: "VibeLang", theme: "github-light", includeExplanation: "scopeName" })
+  const hits = tokens.flat().flatMap(t => t.explanation ?? []).filter(e => e.content.trim() === word)
+  return (hits[nth]?.scopes ?? []).map(s => s.scopeName)
+}
+
+test("schema data is a tagged union declaration (VIP-74)", () => {
+  const source = "export schema data Shape {\n  Empty\n  Circle { readonly radius: number }\n}"
+  assert.ok(scopesOf(source, "schema").includes("storage.modifier.ts"))
+  assert.ok(scopesOf(source, "data").includes("storage.type.enum.ts"))
+  assert.ok(scopesOf(source, "Shape").includes("entity.name.type.enum.ts"))
+  assert.ok(scopesOf(source, "Circle").includes("variable.other.enummember.ts"))
+  assert.ok(scopesOf("schema data { label: string }", "data").includes("entity.name.type.class.ts"), "schema data { } declares a schema named data")
+})
+
+test("a tagged catch handler's arms are match arms (VIP-75)", () => {
+  const source = "const item = fetchItem(id) catch {\n  when NotFound: \"missing\";\n  default: \"rest\"\n}"
+  assert.ok(scopesOf(source, "catch").includes("keyword.control.trycatch.ts"))
+  assert.ok(scopesOf(source, "when").includes("keyword.control.switch.ts"))
+  const inline = "const user = find(id) catch { when UserNotFound: guest }"
+  assert.ok(scopesOf(inline, "when").includes("keyword.control.switch.ts"))
+  assert.ok(!scopesOf("const o = load() catch () => ({ when: 1 })", "when").includes("keyword.control.switch.ts"))
+})
+
+test("brand and where are schema clauses (VIP-77)", () => {
+  assert.ok(scopesOf("export schema NoteId = brand string", "brand").includes("storage.modifier.ts"))
+  assert.ok(scopesOf('schema Tagged = brand "app/Tagged" string', "brand").includes("storage.modifier.ts"))
+  assert.ok(scopesOf("schema Port = int where 1..65535", "where").includes("keyword.control.where.ts"))
+  const field = "schema User {\n  readonly id: brand string\n  age: int where 0..150\n  slug: string where /^[a-z]+$/ && (s) => s.length <= 64\n}"
+  assert.ok(scopesOf(field, "brand").includes("storage.modifier.ts"))
+  assert.ok(scopesOf(field, "where").includes("keyword.control.where.ts"))
+  assert.ok(scopesOf(field, "where", 1).includes("keyword.control.where.ts"))
+  for (const plain of ["const brand = 1", "const where = brand + 1", "type T = { brand: string; where: number }", "let x: brand = y"]) {
+    for (const word of ["brand", "where"]) {
+      const scopes = scopesOf(plain, word)
+      assert.ok(!scopes.includes("storage.modifier.ts") && !scopes.includes("keyword.control.where.ts"), `${word} in ${plain}: ${scopes}`)
+    }
+  }
+})
+
+test("an api declaration scopes its methods, sections and statuses (VIP-78)", () => {
+  const source = [
+    "export api NotesApi {",
+    '  base "/api"',
+    '  GET "/notes/:id" as get (path: { id: NoteId }) -> Note ! NoteNotFound @ 404',
+    "  group health {",
+    '    DELETE "/health" -> void @ 204',
+    "  }",
+    "}"
+  ].join("\n")
+  assert.ok(scopesOf(source, "api").includes("storage.type.class.ts"))
+  assert.ok(scopesOf(source, "NotesApi").includes("entity.name.type.class.ts"))
+  assert.ok(scopesOf(source, "base").includes("keyword.control.api.ts"))
+  assert.ok(scopesOf(source, "GET").includes("keyword.control.api.ts"))
+  assert.ok(scopesOf(source, "DELETE").includes("keyword.control.api.ts"))
+  assert.ok(scopesOf(source, "group").includes("keyword.control.api.ts"))
+  assert.ok(scopesOf(source, "get").includes("entity.name.function.ts"))
+  assert.ok(scopesOf(source, "path").includes("variable.parameter.ts"))
+  assert.ok(scopesOf(source, "404").includes("constant.numeric.decimal.ts"))
+  assert.ok(scopesOf(source, "204").includes("constant.numeric.decimal.ts"))
+  for (const plain of ['const api = { ping: () => "ok" }', "api.ping()", "const base = 1, group = 2"]) {
+    for (const word of ["api", "base", "group"]) {
+      const scopes = scopesOf(plain, word)
+      assert.ok(!scopes.includes("storage.type.class.ts") && !scopes.includes("keyword.control.api.ts"), `${word} in ${plain}: ${scopes}`)
+    }
+  }
+})
+
+test("defer starts a statement and stays a name elsewhere (VIP-79)", () => {
+  for (const source of ["  defer cleanup()", "  defer try orDie(close())", "  defer { try release(tmp) }", "  defer (exit) {"]) {
+    assert.ok(scopesOf(source, "defer").includes("keyword.control.flow.ts"), source)
+  }
+  for (const source of ["  defer(1)", "const defer = 1", "  defer = next", "  defer.run()", "const x = defer in table"]) {
+    assert.ok(!scopesOf(source, "defer").includes("keyword.control.flow.ts"), source)
+  }
 })

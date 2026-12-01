@@ -1,0 +1,6 @@
+// expect: TS2769
+import { type HtmlH, makeHtmlComponent } from "./ui.js"
+type Msg = "Go"
+export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
+  <button on:click="Wrong">Go</button>
+})

@@ -92,7 +92,7 @@ func holdsTry(node *ast.Node) bool {
 		if found || isFunctionBoundary(n) && !isCalledInPlace(n) && !isCatchLeftFunction(n) {
 			return found
 		}
-		if isTry(n) {
+		if isTry(n) && !isIdempotentCatchTry(n) {
 			found = true
 			return true
 		}

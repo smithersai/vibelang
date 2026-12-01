@@ -1,0 +1,16 @@
+import { ArithmeticLive, checkedDouble } from "./math.vibe"
+import { NegativeInput } from "./errors.vibe"
+import { writeLine } from "./output.ts"
+
+export effect function main(): void!NegativeInput {
+  provide ArithmeticLive {
+    const result = try checkedDouble(21)
+    const recovered = checkedDouble(-3) catch (error) => match (error) {
+      when NegativeInput: error.value;
+    }
+    writeLine(`double: ${result}`)
+    writeLine(`negative input: ${recovered}`)
+  }
+}
+
+await runPromise(main())

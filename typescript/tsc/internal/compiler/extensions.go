@@ -36,6 +36,29 @@ func getHookTransformers(opts *transformers.TransformOptions, sourceFile *ast.So
 	return tx
 }
 
+// ScriptEmitDiagnosticsHook runs the build steps the JavaScript of sourceFile
+// needs and returns their errors. jsFilePath is where that JavaScript is
+// written. The hook runs once for each file whose JavaScript is written,
+// before the file's transformers, and never for a check alone.
+type ScriptEmitDiagnosticsHook func(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) []*ast.Diagnostic
+
+var scriptEmitDiagnosticsHooks []ScriptEmitDiagnosticsHook
+
+// RegisterScriptEmitDiagnosticsHook adds hook to every JavaScript emit. Call
+// it only from the init function of an in-tree package that tsc/cmd/tsc
+// imports; registration is not synchronized.
+func RegisterScriptEmitDiagnosticsHook(hook ScriptEmitDiagnosticsHook) {
+	scriptEmitDiagnosticsHooks = append(scriptEmitDiagnosticsHooks, hook)
+}
+
+func scriptEmitDiagnostics(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) []*ast.Diagnostic {
+	var diags []*ast.Diagnostic
+	for _, hook := range scriptEmitDiagnosticsHooks {
+		diags = append(diags, hook(options, sourceFile, jsFilePath)...)
+	}
+	return diags
+}
+
 var directiveExemptSources []string
 
 // RegisterDirectiveExemptSource exempts diagnostics whose Source is source

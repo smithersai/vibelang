@@ -1,0 +1,63 @@
+// expect-result: {"isApi":true,"identifier":"NotesApi","groups":["NotesApi","admin"],"endpoints":["DELETE /api/notes/:id","GET /api/notes","GET /api/notes/:id","GET /api/stats","HEAD /api/notes/:id","OPTIONS /api/notes","PATCH /api/notes/:id","POST /api/notes","PUT /api/notes/:id"],"statuses":{"get":["200","404"],"save":["200","422"],"remove":["204","404"],"create":["201","422","500"]},"tokenHeader":true}
+// VIP-78 §3 and §5: an api declaration is the Effect HttpApi value that
+// typescript/main.ts builds by hand, with the same declarations.
+import { HttpApi, OpenApi } from "effect/http-api"
+
+export schema NoteId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly title: string
+}
+
+export schema error NoteNotFound {
+  readonly id: NoteId
+}
+
+export schema error NoteSaveError {
+  readonly reason: string
+}
+
+export api NotesApi {
+  base "/api"
+
+  GET     "/notes"     as list   (query: { readonly q?: string; readonly limit?: int }) -> ReadonlyArray<Note>
+  GET     "/notes/:id" as get    (path: { readonly id: NoteId })                         -> Note ! NoteNotFound @ 404
+  PUT     "/notes/:id" as save   (path: { readonly id: NoteId }, body: Note)             -> Note ! NoteSaveError @ 422
+  DELETE  "/notes/:id" as remove (path: { readonly id: NoteId })                         -> void @ 204 ! NoteNotFound @ 404
+  POST    "/notes" (headers: { readonly "x-token": string }, body: Note,) -> Note @ 201 ! NoteSaveError @ 422 | NoteNotFound;
+  PATCH   "/notes/:id" (body: { readonly title: string where (s) => s.length > 0 }) -> Note
+  HEAD    "/notes/:id" -> void
+  OPTIONS "/notes" -> void
+
+  group admin {
+    GET "/stats" -> { readonly notes: int where 0..1000000 }
+  }
+}
+
+export effect function main() {
+  const spec = OpenApi.fromApi(NotesApi)
+  const endpoints: Array<string> = []
+  HttpApi.reflect(NotesApi, {
+    onGroup: () => {},
+    onEndpoint: ({ endpoint }) => {
+      endpoints.push(`${endpoint.method} ${endpoint.path}`)
+    },
+  })
+  const responses = (path: string, method: "get" | "put" | "delete" | "post") =>
+    Object.keys(spec.paths[path]?.[method]?.responses ?? {}).sort()
+  const create = spec.paths["/api/notes"]?.post
+  return {
+    isApi: HttpApi.isHttpApi(NotesApi),
+    identifier: NotesApi.identifier,
+    groups: Object.keys(NotesApi.groups).sort(),
+    endpoints: endpoints.sort(),
+    statuses: {
+      get: responses("/api/notes/{id}", "get"),
+      save: responses("/api/notes/{id}", "put"),
+      remove: responses("/api/notes/{id}", "delete"),
+      create: responses("/api/notes", "post"),
+    },
+    tokenHeader: (create?.parameters ?? []).some((parameter) => parameter.name === "x-token" && parameter.in === "header"),
+  }
+}

@@ -1,0 +1,6 @@
+This match does not handle every case of D: status: "c" is left.
+This match does not handle every case of S: status: "c" is left.
+This match does not handle every case of Tagged: _tag: "B" is left.
+This match does not handle every case of _tag: "A" | _tag: "B": _tag: "B" is left.
+This match does not handle every case of Two: kind: "k1", mode: "m2" is left.
+This comparison appears to be unintentional because the types '"b" | "c"' and '"bb"' have no overlap.

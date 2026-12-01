@@ -22,7 +22,8 @@ export effect function bindings(flows: string[]) {
   return try sync(() => source("issues", flows.filter((flow) => flow.startsWith("issues/")).map((flow) => make({
     name: flow,
     handler: effect (request, call) => {
-      const bytes = try sync(() => new TextEncoder().encode(JSON.stringify(call.identity)))
+      // JSON.stringify lists TypeError, so it runs inside Effect.try (VIP-4); a throw stays a defect, as in a sync thunk.
+      const bytes = try orDie(Effect.try(() => new TextEncoder().encode(JSON.stringify(call.identity))))
       const key = try digestHex(bytes)
       if (request.op === "fail") throw new IssueFailure({ reason: key })
       return `${flow.slice("issues/".length)}:${request.op}:${key}`

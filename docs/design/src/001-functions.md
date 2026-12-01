@@ -1,6 +1,6 @@
 # Functions and Effect types
 
-Sources: [VIP-1](../vips/0001-effect-and-async-functions.md), [VIP-4](../vips/0004-throw.md) (legacy JavaScript), [VIP-3](../vips/0003-effect-type-shorthand.md), [VIP-26](../vips/0026-top-level-and-main.md), [VIP-27](../vips/0027-declaration-output.md), [VIP-40](../vips/0040-module-declarations.md).
+Sources: [VIP-1](../vips/0001-effect-and-async-functions.md), [VIP-4](../vips/0004-throw.md) (legacy JavaScript), [VIP-3](../vips/0003-effect-type-shorthand.md), [VIP-26](../vips/0026-top-level-and-main.md), [VIP-27](../vips/0027-declaration-output.md), [VIP-40](../vips/0040-module-declarations.md), [VIP-82](../vips/0082-machine-syntax-mode.md).
 
 A function's kind is decided by a keyword on the function, never by its body or by a type. There are three kinds:
 
@@ -25,6 +25,7 @@ A function's kind is decided by a keyword on the function, never by its body or 
 - Anywhere else, `effect` is an ordinary identifier, so `Layer.effect(…)` and `const effect = …` keep working. As with `async`, an arrow needs its whole head: `effect(x) => …` is an arrow, and `effect(x)` without `=>` is a call.
 - A decorator list precedes the class modifiers, as for `async` methods; object-literal methods have no decorators. An `effect` function declaration or class method may have bodyless overload signatures wherever TypeScript admits the corresponding `async` signatures, with its ordering, adjacent-implementation, compatibility and semicolon rules. Function expressions, object-literal methods and arrows require bodies. A starred overload signature keeps TypeScript’s `TS1222`, as `async *m(): S;` does; `abstract effect` methods and ambient `effect` declarations are `EK0108`, above. A signature without a return annotation exposes `any`, as a bodyless `async` signature does, with TypeScript’s `TS7010` under `noImplicitAny`. It is not inferred from the implementation; write the Effect type to give the signature a checked contract.
 - `effect function*` declares a producer ([Running Effects](002-running.md#producers)).
+- **Machine representation ([VIP-82](../vips/0082-machine-syntax-mode.md)):** `ef name(…)` is the contextual machine-mode spelling of `effect function name(…)`, `ef* name(…)` is the machine-mode spelling of `effect function* name(…)`, and `ef m(…)` / `ef* m(…)` inside a class or object literal is the machine-mode spelling of `effect m(…)` / `effect* m(…)`. Each parses into the exact same AST node as the human form (and does not trigger `EK0101`). `effect { … }` blocks and `effect (…) => …` arrows keep `effect` in both forms, and `ef` remains an ordinary identifier everywhere else (`const ef = 1`, `ef(x)`, `ef * fn(x)`, `class C { ef() {} }`). Enforcement is controlled by `vibe.syntax` (`"both"` by default; `EK3014` under `"human"` or `"machine"`).
 
 `effect` and `async` on one function or block, in either order, is a compile error (`EK0105`; VIP-1/VIP-2). Both orders parse as an [EffectModifier](900-appendices.md#effectmodifier), so this code is reported instead of a generic syntax error. On a function, remove one modifier. On a block, remove `async`, retaining `effect { B }`; `async { B }` is not admitted. No Effect TypeScript counterpart combines an `Effect.gen` with a Promise-returning `async` function.
 
@@ -126,15 +127,16 @@ class OrdinaryValue { effect(): number { return 1 } }   // a method named effect
 | `effect` and `async` on one function or block | `EK0105` |
 | a recognized `effect` arrow head violating its required head form, a typed or generic bare parameter: `effect x: number!! => x`, `effect <T> x => x`; write the parentheses | `EK0109` |
 | a recognized `effect` modifier on an `abstract` declaration, in an ambient `declare` context, or on an `interface` or type literal member | `EK0108` |
-| A written return type of an `effect` function that does not resolve to `Effect.Effect<A, E, R>`, an alias included, as TS1064 requires `Promise<T>` for `async` (`any`, `unknown` and `never` are errors) | `EK0106` |
+| A written return type of an `effect` function that is a union containing an `Effect.Effect` member (such as `number!A \| string!B` or `number!A \| string`), a type predicate, or `infer _`, as TS1064 rejects a union of Promises for `async`; a bare non-Effect return type `T` (`number`, `void`, `string \| number`, `unknown`, `any`, `never`, etc.) is shorthand for `T!!` (`Effect.Effect<T, never, never>`) (VIP-1, amended 2026-11-28) | `EK0106` |
 | A banned use of `eval`, `Function`, `arguments`, `var` or `with` anywhere in a `.vibe` file, plain functions included, as [Legacy JavaScript](#direct-eval) defines it | `EK0107` |
 
 ```vibe es
 // expect-error: EK0103, EK0106
 effect function main() { return 1 }
-async function a() { await main() }                 // EK0103: write await runPromise(main())
-async function b(x: any) { return await x }         // ok: any is not an Effect for EK0103
-effect function n(): number { return 1 }            // EK0106: write number!! or leave it out
+async function a() { await main() }                         // EK0103: write await runPromise(main())
+async function b(x: any) { return await x }                 // ok: any is not an Effect for EK0103
+effect function n(): number { return 1 }                    // ok (VIP-1, 2026-11-28): shorthand for number!!
+effect function u(): (number!!) | (string!!) { return 1 }   // EK0106: union of Effects
 ```
 
 `new f()` on a `.vibe` function gets TypeScript's own error only, with no VibeLang check (VIP-1, amended).
@@ -292,15 +294,18 @@ A decorator expression on an `effect` method evaluates in its enclosing source c
 
 ### Return types
 
-An `effect` function's return type is an Effect, as an `async` function's is a Promise. It can be written, or left out and inferred:
+An `effect` function's return type is an Effect, as an `async` function's is a Promise. It can be written explicitly as an Effect (`User!NotFound!Users`, `number!!`, `Effect.Effect<A, E, R>`, or an alias), written as a bare non-Effect type `T` as shorthand for `T!!` (`Effect.Effect<T, never, never>`, VIP-1 amended 2026-11-28), or left out and inferred:
 
 ```vibe es
 // fragment
 // User, NotFound, Users, fetchUser, Row and queryDb are declared elsewhere.
-effect function load(id: string): User!NotFound!Users { return try fetchUser(id) }             // written
+effect function load(id: string): User!NotFound!Users { return try fetchUser(id) }             // written Effect
+effect function double(n: number): number { return n * 2 }                                     // bare shorthand: number!!
 effect function load2(id: string) { return try fetchUser(id) }                                 // inferred: the same type
 async function get(q: string): Promise<Row[]> { return await queryDb(q) }                      // as in TypeScript
 ```
+
+When an `effect`-marked function declaration, function expression, arrow function, method, or bodyless overload signature (excluding `effect function*` producers) writes a bare non-Effect return type `T` (primitives, `void`, objects, arrays, ordinary non-Effect unions like `string | number`, `unknown`, `any`, `never`, or type parameters), both its exposed signature (including emitted `.d.ts` and `.d.vibe.ts` declarations) and its body checks treat `: T` identically to `: T!!` (`Effect.Effect<T, never, never>`): returning `T` succeeds, while throwing or requiring a service fails the `E = never` / `R = never` channel contract. Written Effect types are never double-wrapped; unions containing at least one `Effect.Effect` member remain `EK0106`, and bodyless `service` members without `effect` keep their exact written return type.
 
 An inferred type takes its success from what the function returns, a `return` in a parameter default included, and its errors and requirements from the Effects its body runs, exactly as `Effect.gen` infers them. So `g` in [Meaning](#meaning) returns `Effect.Effect<number | null>`. A recursive function whose type can't be inferred gets TypeScript's own TS7022, TS7023 or TS7024, and no VibeLang diagnostic (VIP-1, amended); write the return type:
 

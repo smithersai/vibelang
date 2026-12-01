@@ -1,0 +1,14 @@
+// expect: EK7803
+// VIP-78 §4: within a group an endpoint name and a (method, normalized path)
+// pair are unique, two unnamed routes that derive the same name are
+// ambiguous, and a group name is declared once.
+export api DupRouteApi {
+  GET "/notes/:id" as getOne -> string
+  GET "/notes/:noteId" as getOther -> string
+  GET "/a" as dup -> string
+  POST "/b" as dup -> string
+  GET "/users" -> string
+  GET "/users/:id" -> string
+  group admin { GET "/stats" -> string }
+  group admin { GET "/logs" -> string }
+}

@@ -56,10 +56,7 @@
 					"include": "#vibelang-member-declaration"
 				},
 				{
-					"include": "#vibelang-layer-declaration"
-				},
-				{
-					"include": "#vibelang-handle-clause"
+					"include": "#vibelang-durable-declaration"
 				},
 				{
 					"include": "#vibelang-provide"
@@ -69,6 +66,9 @@
 				},
 				{
 					"include": "#vibelang-interruption"
+				},
+				{
+					"include": "#vibelang-machine-effect"
 				},
 				{
 					"include": "#vibelang-fork"
@@ -260,9 +260,6 @@
 				},
 				{
 					"include": "#vibelang-pipe"
-				},
-				{
-					"include": "#vibelang-await-operation"
 				},
 				{
 					"include": "#vibelang-fork"
@@ -1942,6 +1939,9 @@
 			},
 			"patterns": [
 				{
+					"include": "#vibelang-machine-effect"
+				},
+				{
 					"include": "#comment"
 				},
 				{
@@ -2804,6 +2804,12 @@
 				}
 			},
 			"patterns": [
+				{
+					"include": "#vibelang-machine-effect"
+				},
+				{
+					"include": "#vibelang-match-when"
+				},
 				{
 					"include": "#object-member"
 				}
@@ -5912,7 +5918,7 @@
 					"name": "entity.name.type.alias.ts"
 				}
 			},
-			"end": "(?=\\}|;|^\\s*$|(?:^\\s*(?:error|service|control|schema|layer|abstract|async|effect|(?:\\bawait\\s+(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)\\b)|break|case|catch|class|const|continue|declare|do|else|enum|export|finally|function|for|goto|if|import|interface|let|module|namespace|switch|return|throw|try|type|(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)|var|while)\\b))",
+			"end": "(?=\\}|;|^\\s*$|(?:^\\s*(?:error|service|schema|abstract|async|effect|(?:\\bawait\\s+(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)\\b)|break|case|catch|class|const|continue|declare|do|else|enum|export|finally|function|for|goto|if|import|interface|let|module|namespace|switch|return|throw|try|type|(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)|var|while)\\b))",
 			"patterns": [
 				{
 					"include": "#comment"
@@ -5930,7 +5936,7 @@
 							"name": "keyword.control.intrinsic.ts"
 						}
 					},
-					"end": "(?=\\}|;|^\\s*$|(?:^\\s*(?:error|service|control|schema|layer|abstract|async|effect|(?:\\bawait\\s+(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)\\b)|break|case|catch|class|const|continue|declare|do|else|enum|export|finally|function|for|goto|if|import|interface|let|module|namespace|switch|return|throw|try|type|(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)|var|while)\\b))",
+					"end": "(?=\\}|;|^\\s*$|(?:^\\s*(?:error|service|schema|abstract|async|effect|(?:\\bawait\\s+(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)\\b)|break|case|catch|class|const|continue|declare|do|else|enum|export|finally|function|for|goto|if|import|interface|let|module|namespace|switch|return|throw|try|type|(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)|var|while)\\b))",
 					"patterns": [
 						{
 							"include": "#type"
@@ -5944,7 +5950,7 @@
 							"name": "keyword.operator.assignment.ts"
 						}
 					},
-					"end": "(?=\\}|;|^\\s*$|(?:^\\s*(?:error|service|control|schema|layer|abstract|async|effect|(?:\\bawait\\s+(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)\\b)|break|case|catch|class|const|continue|declare|do|else|enum|export|finally|function|for|goto|if|import|interface|let|module|namespace|switch|return|throw|try|type|(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)|var|while)\\b))",
+					"end": "(?=\\}|;|^\\s*$|(?:^\\s*(?:error|service|schema|abstract|async|effect|(?:\\bawait\\s+(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)\\b)|break|case|catch|class|const|continue|declare|do|else|enum|export|finally|function|for|goto|if|import|interface|let|module|namespace|switch|return|throw|try|type|(?:\\busing(?=\\s+(?!in\\b|of\\b(?!\\s*(?:of\\b|=)))[_$[:alpha:]])\\b)|var|while)\\b))",
 					"patterns": [
 						{
 							"include": "#type"
@@ -5955,7 +5961,7 @@
 		},
 		"vibelang-type-declaration": {
 			"name": "meta.class.ts",
-			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(schema)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(schema)\\s+(?!(?:as|satisfies|is|instanceof|in)\\b)([_$[:alpha:]][_$[:alnum:]]*)",
 			"beginCaptures": {
 				"1": {
 					"name": "keyword.control.export.ts"
@@ -5985,7 +5991,7 @@
 		},
 		"vibelang-error-declaration": {
 			"name": "meta.class.ts",
-			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:(abstract)\\s+)?(?:(schema)\\s+)?\\b(error)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:(abstract)\\s+)?(?:(schema)\\s+)?\\b(error)\\s+(?!(?:as|satisfies|is|instanceof|in)\\b)([_$[:alpha:]][_$[:alnum:]]*)",
 			"beginCaptures": {
 				"1": {
 					"name": "keyword.control.export.ts"
@@ -6125,37 +6131,7 @@
 		},
 		"vibelang-member-declaration": {
 			"name": "meta.class.ts",
-			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(service|control)\\s+(?:(class)\\s+)?([_$[:alpha:]][_$[:alnum:]]*)",
-			"beginCaptures": {
-				"1": {
-					"name": "keyword.control.export.ts"
-				},
-				"2": {
-					"name": "storage.modifier.ts"
-				},
-				"3": {
-					"name": "storage.type.class.ts"
-				},
-				"4": {
-					"name": "entity.name.type.class.ts"
-				}
-			},
-			"end": "(?<=\\})|(?<=[_$[:alnum:]>])(?=\\s*(?:$|;|//))",
-			"patterns": [
-				{
-					"include": "#comment"
-				},
-				{
-					"include": "#type-parameters"
-				},
-				{
-					"include": "#class-or-interface-body"
-				}
-			]
-		},
-		"vibelang-layer-declaration": {
-			"name": "meta.class.ts",
-			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(layer)\\s+([_$[:alpha:]][_$[:alnum:]]*)\\s*:\\s*([_$[:alpha:]][_$[:alnum:]]*(?:\\.[_$[:alpha:]][_$[:alnum:]]*)*)",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(service)\\s+(?!(?:as|satisfies|is|instanceof|in)\\b)([_$[:alpha:]][_$[:alnum:]]*)",
 			"beginCaptures": {
 				"1": {
 					"name": "keyword.control.export.ts"
@@ -6183,14 +6159,6 @@
 				}
 			]
 		},
-		"vibelang-handle-clause": {
-			"match": "\\b(handle)\\s+(?=[_$[:alpha:]][_$[:alnum:]]*\\s*\\.\\s*[_$[:alpha:]][_$[:alnum:]]*\\s*\\()",
-			"captures": {
-				"1": {
-					"name": "keyword.control.trycatch.ts"
-				}
-			}
-		},
 		"vibelang-fork": {
 			"match": "(?<![_$[:alnum:]])(fork)\\s+(?!(?:in|instanceof|as|satisfies)\\b)(?=[_$[:alpha:]{]|this\\b|new\\b|await\\b)",
 			"captures": {
@@ -6207,22 +6175,8 @@
 				}
 			}
 		},
-		"vibelang-await-operation": {
-			"match": "(?<![_$[:alnum:].])(await)\\s*(\\.)\\s*(all|allSettled|race|any)(?![_$[:alnum:]])",
-			"captures": {
-				"1": {
-					"name": "keyword.control.flow.ts"
-				},
-				"2": {
-					"name": "punctuation.accessor.ts"
-				},
-				"3": {
-					"name": "keyword.control.flow.ts"
-				}
-			}
-		},
 		"vibelang-interruption": {
-			"match": "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore)(?=[ \t]*\\{)",
+			"match": "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore|unint|intr)(?=[ \t]*\\{)",
 			"captures": {
 				"1": {
 					"name": "keyword.control.flow.ts"
@@ -6259,12 +6213,7 @@
 					}
 				},
 				{
-					"match": "^\\s*(when)(?=\\s)",
-					"captures": {
-						"1": {
-							"name": "keyword.control.switch.ts"
-						}
-					}
+					"include": "#vibelang-match-when"
 				},
 				{
 					"match": "(?<=[_$[:alnum:])\\]])\\s+(is)(?=\\s+[^\\s=])",
@@ -6350,6 +6299,64 @@
 				},
 				"2": {
 					"name": "entity.name.type.module.ts"
+				}
+			}
+		},
+		"vibelang-durable-declaration": {
+			"name": "meta.class.ts",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(task|workflow)\\s+(?!(?:as|satisfies|is|instanceof|in)\\b)([_$[:alpha:]][_$[:alnum:]]*)(?=\\s*\\{)",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.type.class.ts"
+				},
+				"3": {
+					"name": "entity.name.type.class.ts"
+				},
+				"4": {
+					"name": "entity.name.type.ts"
+				}
+			},
+			"end": "(?<=\\})|(?<=[_$[:alnum:]>])(?=\\s*(?:$|;|//))",
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"include": "#type-parameters"
+				},
+				{
+					"include": "#class-or-interface-body"
+				}
+			]
+		},
+		"vibelang-match-when": {
+			"match": "(?:^|(?<=[{;]))\\s*(when)(?=\\s+(?!:))",
+			"captures": {
+				"1": {
+					"name": "keyword.control.switch.ts"
+				}
+			}
+		},
+		"vibelang-machine-effect": {
+			"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:(\\bdeclare)\\s+)?\\b(ef)(?:(\\*)[ \t]*|[ \t]+)([_$[:alpha:]][_$[:alnum:]]*)(?=[ \t]*[(<])",
+			"captures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.modifier.ts"
+				},
+				"3": {
+					"name": "storage.type.function.ts"
+				},
+				"4": {
+					"name": "keyword.generator.asterisk.ts"
+				},
+				"5": {
+					"name": "entity.name.function.ts"
 				}
 			}
 		}

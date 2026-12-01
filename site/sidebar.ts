@@ -94,6 +94,10 @@ export const sidebar = [
         "link": "/setup/source-maps"
       },
       {
+        "text": "Docs freshness",
+        "link": "/setup/docs-freshness"
+      },
+      {
         "text": "Start a project",
         "collapsed": false,
         "items": [
@@ -762,6 +766,26 @@ export const sidebar = [
         "link": "/vibelang-features/117-token-counts"
       },
       {
+        "text": "Benchmarks: humans and agents",
+        "link": "/vibelang-features/benchmarks"
+      },
+      {
+        "text": "Vibe a Lang: ontology & domain DSLs",
+        "link": "/vibelang-features/vibe-a-lang"
+      },
+      {
+        "text": "Human & machine syntax mode",
+        "link": "/vibelang-features/machine-mode"
+      },
+      {
+        "text": "Typed SQL queries",
+        "link": "/vibelang-features/typed-sql"
+      },
+      {
+        "text": "Calling native code",
+        "link": "/vibelang-features/native-ffi"
+      },
+      {
         "text": "Diagnostic code map",
         "link": "/vibelang-features/diagnostic-code-map"
       },
@@ -772,6 +796,26 @@ export const sidebar = [
       {
         "text": "Experimental platform APIs",
         "link": "/vibelang-features/118-experimental-platform-apis"
+      },
+      {
+        "text": "Serializable tagged unions with schema data",
+        "link": "/vibelang-features/124-schema-data"
+      },
+      {
+        "text": "Handle errors by tag with catch",
+        "link": "/vibelang-features/125-tagged-catch"
+      },
+      {
+        "text": "Vibe in .ts files with // @vibe",
+        "link": "/vibelang-features/127-vibe-in-ts-files"
+      },
+      {
+        "text": "TypeScript inside a .vibe file with module declarations",
+        "link": "/vibelang-features/132-module-declarations"
+      },
+      {
+        "text": "JSX in .vibex files",
+        "link": "/vibelang-features/133-vibex"
       }
     ],
     "collapsed": false
@@ -779,6 +823,14 @@ export const sidebar = [
   {
     "text": "Experimental",
     "items": [
+      {
+        "text": "Durable workflows",
+        "link": "/vibelang-features/122-durable-workflows"
+      },
+      {
+        "text": "Build agents",
+        "link": "/vibelang-features/123-building-agents"
+      },
       {
         "text": "Durable tasks and workflows",
         "link": "/vibelang-features/119-tasks-and-workflows"
@@ -790,6 +842,26 @@ export const sidebar = [
       {
         "text": "Spec functions and proofs",
         "link": "/vibelang-features/121-proofs"
+      },
+      {
+        "text": "Observability with Experimental.Otlp",
+        "link": "/vibelang-features/128-observability"
+      },
+      {
+        "text": "Sandboxes with Experimental.Sandbox",
+        "link": "/vibelang-features/129-sandboxes"
+      },
+      {
+        "text": "Test agentic programs with Experimental.Test",
+        "link": "/vibelang-features/130-testing-agentic-programs"
+      },
+      {
+        "text": "Schema services and worker imports",
+        "link": "/vibelang-features/126-schema-services-and-workers"
+      },
+      {
+        "text": "Orchestration patterns and PACKAGE.vibe",
+        "link": "/vibelang-features/131-patterns-and-package-vibe"
       }
     ],
     "collapsed": false
@@ -800,9 +872,17 @@ export const sidebar = [
       {
         "text": "VibeLang for your team",
         "link": "/business"
+      },
+      {
+        "text": "Why we trust Vibe works",
+        "link": "/trust"
       }
     ],
     "collapsed": false
+  },
+  {
+    "text": "Effect UI Docs (TSRX)",
+    "link": "/effect-ui-docs"
   },
   {
     "text": "Proposals",

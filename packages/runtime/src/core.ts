@@ -33,6 +33,12 @@ export type {
   WorkflowPlan,
   WorkflowPlanTask
 } from "./durable.js"
+// What a `foreign` block and a `@repr("C") schema` lower to (VIP-81).
+export { $foreign, $reprC } from "./ffi/foreign.js"
+export type { $ReprC } from "./ffi/foreign.js"
+export type { FfiCallError as $FfiCallError, FfiCapability as $FfiCapability } from "./ffi/types.js"
+// The decode step of a `schema database` query on SQLite and MySQL (VIP-80).
+export { $sqlBooleans } from "./sql.js"
 export * from "./primitives.js"
 export * from "./match.js"
 export * from "./main.js"

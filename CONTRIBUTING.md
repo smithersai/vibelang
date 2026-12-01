@@ -56,6 +56,7 @@ Preparation installs the pinned build tools and dependencies, shares the Effect 
 | Compiler package | `smthrs ci //packages:compiler-test` |
 | Doc code blocks | `smthrs ci //:snippets` |
 | Examples | `smthrs ci //:examples` |
+| Examples and starters against packed release tarballs | `smthrs ci //:examples-packed` |
 | Continuation kernel | `smthrs ci //:kernel-laws` |
 | These docs | `smthrs ci //:docs-check` |
 
@@ -96,4 +97,4 @@ Start with [good first issues](https://github.com/smithersai/vibelang/issues?q=i
 
 Ask with the [question form](https://github.com/smithersai/vibelang/issues/new?template=question.yml). Report a vulnerability privately, never in an issue: see [SECURITY.md](.github/SECURITY.md).
 
-<sub>2,360 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>2,381 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

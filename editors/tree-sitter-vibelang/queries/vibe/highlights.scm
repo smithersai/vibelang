@@ -18,9 +18,96 @@
   "data"
 ] @keyword.type
 
+; schema database and its tables and keys (VIP-80).
+(schema_database_declaration
+  "database" @keyword.type)
+
+(table_declaration
+  "table" @keyword.type
+  name: (identifier) @type)
+
+(primary_key
+  ["primary" "key"] @keyword.modifier)
+
+(foreign_key
+  ["foreign" "key" "references"] @keyword.modifier
+  table: (identifier) @type)
+
+(column_list
+  (identifier) @property)
+
+; foreign blocks over Vibe ABI v1 types (VIP-81).
+(foreign_declaration
+  "foreign" @keyword.type
+  "from" @keyword.import)
+
+(foreign_function
+  ["fn" "function"] @keyword.function
+  name: (identifier) @function)
+
+(foreign_function
+  mode: _ @keyword.modifier)
+
+(foreign_parameter
+  name: (identifier) @variable.parameter)
+
+(ffi_type
+  "mut" @keyword.modifier)
+
+(ffi_type
+  (type_identifier) @type.builtin
+  (#any-of? @type.builtin "bool" "i8" "u8" "i16" "u16" "i32" "u32" "i64" "u64" "isize" "usize" "f32" "f64" "cstring"))
+
+(ffi_type
+  (generic_type
+    name: (type_identifier) @type.builtin
+    (#any-of? @type.builtin "ptr" "slice")))
+
 ; A data declaration's variants (D307), as TypeScript colors enum members.
 (data_variant
   name: (property_identifier) @constant)
+
+; brand and where on a schema's type (VIP-77).
+(schema_brand
+  "brand" @keyword.modifier)
+
+(schema_where
+  "where" @keyword)
+
+(schema_range) @number
+
+; api declarations (VIP-78): methods and words as keywords, an endpoint's name
+; as a function, and its input sections as parameters.
+(api_declaration
+  "api" @keyword.type
+  name: (identifier) @type)
+
+(api_base
+  "base" @keyword)
+
+(api_group
+  "group" @keyword
+  name: (identifier) @module)
+
+(api_method) @keyword
+
+(api_endpoint
+  "as" @keyword
+  name: (identifier) @function)
+
+(api_endpoint
+  "->" @operator)
+
+(api_input
+  section: ["path" "query" "headers" "body"] @variable.parameter)
+
+(api_output
+  "@" @operator
+  status: (number) @number)
+
+; defer registers a finalizer (VIP-79).
+(defer_statement
+  "defer" @keyword)
 
 ; Module declarations (D283): module as TypeScript colors its module keyword,
 ; and the name and an identifier module specifier as module names. The body
@@ -130,6 +217,7 @@
 
 ; VIP-1, VIP-2, VIP-5, VIP-18: modern forms, also inside JSX containers.
 "effect" @keyword.coroutine
+"ef" @keyword.coroutine
 
 (try_expression
   "try" @keyword.exception)

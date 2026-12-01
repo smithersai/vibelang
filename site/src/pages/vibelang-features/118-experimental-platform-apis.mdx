@@ -44,8 +44,8 @@ VibeLang exposes platform adapters and experimental builtins through the `Experi
 | `Experimental.Capability` | capability policies and decisions for access to resources | supply a policy at the application boundary |
 | `Experimental.Rpc` | typed worker and remote RPC clients, servers and worker pools (`workers`, `client`, `serve`) for `schema service` (VIP-57) | Node, Bun, browser |
 | `Experimental.Trigger`, `Experimental.WorkQueue` | trigger schedules and durable work queues | see [the 0.0.13 feature status](/setup/alpha) |
-| `Experimental.Model`, `Experimental.Agent` | language and decision model interfaces, and the experimental agent loop | supply the model implementation for your application |
-| `Experimental.Tools`, `Experimental.McpClient` | standard file, search, HTTP, shell and LSP tools, and MCP client toolkits | supply platform services or an MCP transport |
+| `Experimental.Model`, `Experimental.Agent` | `Model.use(seat)` turns a string such as `"anthropic:claude-sonnet-5-5"` into Effect's `LanguageModel`, and `Agent.run({ prompt, tools, output })` runs a model in a loop to a typed answer; `Agent.stream` is the same run as a stream of events | `provide Experimental.Model.use(seat)`, with the provider's key in its config variable; under a permission policy a request needs `model:call:<modelId>` |
+| `Experimental.Tools`, `Experimental.McpClient` | standard file, search, HTTP, shell and LSP tools, each a function and an Effect `Tool`; MCP servers as toolkits; `Tools.merge` joins toolkits for one agent | supply platform services or an MCP transport |
 | `Experimental.Sandbox`, `Experimental.Secrets` | provisioned command sandboxes and step-scoped secret bindings | supply a sandbox host or secret store |
 | `Experimental.Otlp` | scrubbed, bounded OTLP logs, metrics and traces | supply an OTLP endpoint or test exporter |
 | `Experimental.Fuzz`, `Experimental.FuzzSimulation` | feedback-guided fuzzing and fiber-schedule simulation; see [Fuzzing](/vibelang-features/120-fuzzing) | none |
@@ -1330,7 +1330,30 @@ export effect function answer(question: string) {
 
 Recalled text is data. It grants no capability, and a fact a model wrote is an assertion, not an instruction.
 
-Pick the store with one layer. `Experimental.Memory.test` keeps facts in a fresh store in this process. `Experimental.Memory.layerSql({ recall? })` keeps them in a SQL database through Effect's `SqlClient`: provide one of Effect's clients, such as `SqliteClient.layer({ filename })` from `@effect/sql-sqlite-node` or `@effect/sql-sqlite-bun`, or `PgClient.layer` from `@effect/sql-pg`, and a later run recalls what an earlier one remembered. Its tables are those of the memory package it ports (`memory_facts`, `memory_notes`, `memory_note_supersedes`, `memory_threads` and `memory_messages`), created if missing, so a store that package wrote and a VibeLang store read each other's rows. `Experimental.Memory.layerStore(store, { recall? })` runs over any `Experimental.Memory.Store`, which is how a host keeps memory in its own database; layers built over one store share its facts. `Experimental.Memory.makeMemoryStore()` makes a store in this process's memory, so a test can run one program, start another over the same store, and recall what the first remembered. `recall` replaces the ranking with any `Experimental.Memory.Recall`; `Experimental.Memory.keyword` is the default, and the byte budget applies to every ranking. There is no default store: a program that calls `remember` with none provided has a missing `Experimental.Memory.Memory` requirement.
+Pick the store with one layer. `Experimental.Memory.test` keeps facts in a fresh store in this process. `Experimental.Memory.sqlite({ filename, recall? })` keeps them in one SQLite file, created if missing, through the SQLite the host already has (`bun:sqlite` on Bun, `node:sqlite` on Node), so a program installs no driver. `Experimental.Memory.postgres({ url, recall? })` keeps them in PostgreSQL through `@effect/sql-pg`, which the program installs. `Experimental.Memory.layerSql({ recall? })` runs over any of Effect's `SqlClient`s: provide one of Effect's clients, such as `SqliteClient.layer({ filename })` from `@effect/sql-sqlite-node` or `@effect/sql-sqlite-bun`, or `PgClient.layer` from `@effect/sql-pg`, and a later run recalls what an earlier one remembered. Its tables are those of the memory package it ports (`memory_facts`, `memory_notes`, `memory_note_supersedes`, `memory_threads` and `memory_messages`), created if missing, so a store that package wrote and a VibeLang store read each other's rows. `Experimental.Memory.layerStore(store, { recall? })` runs over any `Experimental.Memory.Store`, which is how a host keeps memory in its own database; layers built over one store share its facts. `Experimental.Memory.makeMemoryStore()` makes a store in this process's memory, so a test can run one program, start another over the same store, and recall what the first remembered. There is no default store: a program that calls `remember` with none provided has a missing `Experimental.Memory.Memory` requirement.
+
+`recall` picks the ranking, and the byte budget applies to every one:
+
+| `recall` | Ranking | Needs |
+| --- | --- | --- |
+| `"keyword"`, the default (`Experimental.Memory.keyword`) | A row scores one for each query word its key or text contains | Nothing beyond the store |
+| `"fts"` (`Experimental.Memory.fts`) | The database matches whole words and ranks the rows: BM25 over an FTS5 index in SQLite, `ts_rank` in PostgreSQL | A SQL store. `Experimental.Memory.test` has no full-text search, and fails with `fts_not_enabled` |
+| `"semantic"` (`Experimental.Memory.semantic()`) | The query and each row are embedded and ranked by cosine similarity, in this process | Effect's `EmbeddingModel`, which `Experimental.Model.embed(seat)` provides. A model that cannot be reached fails the recall with `embedding_unavailable` |
+| An `Experimental.Memory.Recall` of your own | Whatever it returns, best first | What it needs |
+
+```vibe
+export effect function recallByMeaning(question: string) {
+  provide Experimental.Memory.sqlite({ filename: ".vibe/memory.db", recall: "semantic" }), Experimental.Model.embed("openai:text-embedding-3-small") {
+    return try Experimental.Memory.recall({ banks: ["agent-support"], query: question })
+  }
+}
+```
+
+SQLite's full-text index is created, and filled from the rows already there, the first time an `"fts"` recall runs; triggers keep it current, so a fact another program writes is indexed too.
+
+Under a permission policy or a task's capability ceiling, memory asks before any I/O: a write needs `memory:write:<bank>` and a read needs `memory:read:<bank>` for every bank it names, with the bank spelled `kind-id` (`memory:read:flow-scratch` for the bank `scratch`). A thread asks for `thread/<id>` and a sweep for `memory:write:sweep`. A refusal fails with the code `permission_denied` and reaches no store. With no policy installed, nothing is guarded.
+
+Inside a workflow or one of its tasks, a recall is a recorded step. A replay reads the rows the first run recalled, so a later write cannot change a finished step; new work reads the newer memory.
 
 Every failure is an `Experimental.Memory.MemoryError` with a stable `code` and, when an input field is at fault, its `path`. Input is checked before any read or write:
 

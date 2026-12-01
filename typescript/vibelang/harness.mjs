@@ -493,6 +493,8 @@ function readHeaders(dir) {
   const headers = { codes: undefined, clean: false, result: undefined, entry: undefined, resultFile: undefined }
   for (const name of fs.readdirSync(dir).sort()) {
     if (!/\.(vibex?|ts|mts|cts)$/.test(name) || name.endsWith(".d.ts")) continue
+    // `.vibe` is the compiler's build directory (VIP-81's ffi-cache), not a source.
+    if (fs.statSync(path.join(dir, name)).isDirectory()) continue
     const lines = fs.readFileSync(path.join(dir, name), "utf8").split("\n")
     const codes = /^\/\/ expect:\s*(.*)$/.exec(lines[0])
     if (codes) {
@@ -641,7 +643,7 @@ function caseDirectory(name) {
     verbatimSymlinks: true,
     filter: (file) => {
       const parts = path.relative(source, file).split(path.sep)
-      return parts[0] !== "node_modules" && !parts.some((part) => part === "out" || part === ".cache")
+      return parts[0] !== "node_modules" && !parts.some((part) => part === "out" || part === ".cache" || part === ".vibe")
     },
   })
   makeWritable(dir)
@@ -873,7 +875,7 @@ async function main() {
       if (isolated && result.ok) {
         // Keep fixture inputs until all readers finish, while releasing emits
         // and installs immediately so aggregate runs stay bounded on disk.
-        for (const entry of ["out", "node_modules", ".cache"]) {
+        for (const entry of ["out", "node_modules", ".cache", ".vibe"]) {
           fs.rmSync(path.join(isolatedCasesDir, name, entry), { recursive: true, force: true })
         }
       }
