@@ -23,7 +23,7 @@
   },
   "peerDependencies": {
     "effect": "^4.1.0",
-    "vibelang-runtime": "0.0.15"
+    "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
     "fast-check": "4.10.2",

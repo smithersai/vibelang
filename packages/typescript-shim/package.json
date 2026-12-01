@@ -41,7 +41,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "vibelang": "0.0.15"
+    "vibelang": "0.0.16"
   },
   "engines": {
     "node": "^22.22.3 || >=24.11.1"
