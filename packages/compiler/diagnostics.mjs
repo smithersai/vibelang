@@ -11,16 +11,47 @@ const realpath = (path) => {
 // moduleDeclarationSource, which imports this module.
 const moduleDeclarationSource = (path) => /^(.+\.vibex?)\.[^./\\]+\.jsx?$/.exec(path)?.[1]
 
-const normalize = (path) => realpath(path).replaceAll("\\", "/")
+const slashes = (path) => path.replaceAll("\\", "/")
+const normalize = (path) => slashes(realpath(path))
+
+// A loader asks for each module it loads, against the same compile's files
+// and diagnostics. A program lists every library declaration it reads, and
+// resolving each of them on every load made loading a project with warnings
+// take minutes. A compile's files are compared as written, and resolved,
+// once per compile, only for a diagnostic whose file is not listed as written.
+const listedFiles = new WeakMap()
+const diagnosticPaths = new WeakMap()
+
+const listedOf = (files) => {
+  let listed = listedFiles.get(files)
+  if (listed === undefined) listedFiles.set(files, listed = { written: new Set(files.map(slashes)), resolved: undefined })
+  return listed
+}
+
+const isListed = (listed, files, written, resolved) => {
+  if (listed.written.has(written) || listed.written.has(resolved)) return true
+  listed.resolved ??= new Set(files.map(normalize))
+  return listed.resolved.has(resolved)
+}
+
+const pathsOf = (diagnostics) => {
+  let paths = diagnosticPaths.get(diagnostics)
+  if (paths === undefined) {
+    paths = diagnostics.map((diagnostic) => diagnostic.file ? { written: slashes(diagnostic.file), resolved: normalize(diagnostic.file) } : undefined)
+    diagnosticPaths.set(diagnostics, paths)
+  }
+  return paths
+}
 
 export function diagnosticsForFile(diagnostics, file, files, includeGlobal = true) {
   if (diagnostics.length === 0) return []
   const source = normalize(moduleDeclarationSource(file) ?? file)
-  const listed = includeGlobal ? new Set(files.map(normalize)) : undefined
-  return diagnostics.filter((diagnostic) => {
+  const listed = includeGlobal ? listedOf(files) : undefined
+  const paths = pathsOf(diagnostics)
+  return diagnostics.filter((diagnostic, index) => {
     if (!diagnostic.file) return includeGlobal
-    const path = normalize(diagnostic.file)
-    return path === source || (listed !== undefined && !listed.has(path))
+    const path = paths[index]
+    return path.resolved === source || (listed !== undefined && !isListed(listed, files, path.written, path.resolved))
   })
 }
 
