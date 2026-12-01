@@ -24,6 +24,7 @@ type nativeEmitter struct {
 	serviceVars map[string]string
 	structTypes map[string][]vibelangaot.FieldDecl
 	localTypes  map[string]string
+	arrayLens   map[string]int
 	unsupported []Unsupported
 }
 
@@ -38,6 +39,7 @@ func Emit(prog *vibelangaot.Program, opts Options) (string, []Unsupported) {
 		serviceVars: map[string]string{},
 		structTypes: map[string][]vibelangaot.FieldDecl{},
 		localTypes:  map[string]string{},
+		arrayLens:   map[string]int{},
 	}
 	e.collectStructs()
 	for _, ed := range prog.Errors {
@@ -390,9 +392,9 @@ func (e *nativeEmitter) emitKernelDispatcher() {
 	for _, k := range e.prog.ParallelKernels {
 		ef := e.prog.EffectFnByName[k.CalleeName]
 		if ef != nil && len(ef.Params) >= 2 {
-			e.line(fmt.Sprintf("if (kernel_id == %d) return (int32_t)%s((int64_t)a0, (int64_t)a1);", k.ID, k.CalleeName))
+			e.line(fmt.Sprintf("if (kernel_id == %d) return vibe_exact_i32(%s((int64_t)a0, (int64_t)a1));", k.ID, k.CalleeName))
 		} else {
-			e.line(fmt.Sprintf("if (kernel_id == %d) return (int32_t)%s((int64_t)a0);", k.ID, k.CalleeName))
+			e.line(fmt.Sprintf("if (kernel_id == %d) return vibe_exact_i32(%s((int64_t)a0));", k.ID, k.CalleeName))
 		}
 	}
 	e.line("return 0;")

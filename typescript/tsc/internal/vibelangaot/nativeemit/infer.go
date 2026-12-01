@@ -28,7 +28,12 @@ func (e *nativeEmitter) inferExprTSType(file *ast.SourceFile, expr *ast.Node) st
 	}
 	switch expr.Kind {
 	case ast.KindConditionalExpression:
-		return e.inferExprTSType(file, expr.AsConditionalExpression().WhenTrue)
+		ce := expr.AsConditionalExpression()
+		lt, rt := e.inferExprTSType(file, ce.WhenTrue), e.inferExprTSType(file, ce.WhenFalse)
+		if lt != rt && isNumeric(lt) && isNumeric(rt) {
+			return "double"
+		}
+		return lt
 	case ast.KindStringLiteral, ast.KindTemplateExpression, ast.KindNoSubstitutionTemplateLiteral:
 		return "string"
 	case ast.KindTrueKeyword, ast.KindFalseKeyword:
@@ -101,10 +106,13 @@ func (e *nativeEmitter) inferBinaryType(file *ast.SourceFile, be *ast.BinaryExpr
 
 func (e *nativeEmitter) inferCallType(file *ast.SourceFile, expr *ast.Node) string {
 	q := vibelangaot.QualifiedCallee(expr.Expression())
+	if pf := e.prog.PlainFnByName[q]; pf != nil && pf.ReturnType != "" {
+		return pf.ReturnType
+	}
 	switch {
-	case q == "performance.now":
+	case q == "performance.now" && !e.isUserBinding(expr.Expression()):
 		return "double"
-	case q == "Number" && len(expr.Arguments()) == 1:
+	case q == "Number" && len(expr.Arguments()) == 1 && !e.isUserBinding(expr.Expression()):
 		if ty := e.inferExprTSType(file, expr.Arguments()[0]); ty == "double" {
 			return "double"
 		}
