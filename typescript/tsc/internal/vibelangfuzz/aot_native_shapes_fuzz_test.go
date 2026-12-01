@@ -9,43 +9,49 @@ import (
 )
 
 // FuzzAOTNativeIndex reads and writes a try.all result of a generated
-// length at a generated index, as a literal or a variable. The native
-// preview must run a literal index inside the result exactly as Bun runs
-// the same array, and must refuse every other index when it emits the C.
-// Before the fix, xs[2] on a two-element result read past the allocation.
+// length at a generated index, given as a literal or a variable, under
+// AddressSanitizer. An index outside the result must be refused when the C
+// is emitted (a literal) or stop the program with the runtime refusal before
+// anything prints; an index inside it must never be refused and must run
+// exactly as Bun runs the same array. Before the fix, xs[2] on a two-element
+// result read past the allocation.
 func FuzzAOTNativeIndex(f *testing.F) {
 	oracle := aotOracleForTest(f)
-	for _, s := range [][3]byte{{2, 2, 0}, {2, 1, 1}, {4, 3, 2}, {1, 0, 0}, {3, 255, 0}, {2, 0, 1}} {
+	for _, s := range [][3]byte{{2, 2, 0}, {2, 1, 1}, {4, 3, 2}, {1, 0, 0}, {3, 255, 0}, {2, 0, 1}, {2, 2, 1}, {2, 255, 3}, {3, 1, 3}} {
 		f.Add(s[0], s[1], s[2])
 	}
+	const vibeChunk = "effect function chunk(i: number, n: number): number { return i * 10 + n }\n"
 	f.Fuzz(func(t *testing.T, nRaw, kRaw, form byte) {
 		n, k := 1+int(nRaw)%4, int(int8(kRaw))%6
 		calls := make([]string, n)
 		for i := range calls {
 			calls[i] = fmt.Sprintf("chunk(%d, %d)", i, n)
 		}
+		variable := int(form)%4 == 1 || int(form)%4 == 3
 		access := fmt.Sprintf("xs[%d]", k)
-		if int(form)%3 == 1 {
+		if variable {
 			access = "xs[k]"
 		}
 		use := fmt.Sprintf("  console.log(%s)", access)
-		if int(form)%3 == 2 {
+		if int(form)%4 >= 2 {
 			use = fmt.Sprintf("  %s = 9\n  console.log(xs[0])", access)
 		}
-		decl := fmt.Sprintf("  const k = %d\n", k)
+		decl := fmt.Sprintf("  let k = 0\n  k = %d\n", k)
 		native := decl + "  const xs = try.all [" + strings.Join(calls, ", ") + "]\n" + use
 		reference := decl + "  const xs = [" + strings.Join(calls, ", ") + "]\n" + use
-		_, unsupported := aotNativeEmit(t, "effect function chunk(i: number, n: number): number { return i * 10 + n }\n", native)
-		inside := int(form)%3 != 1 && k >= 0 && k < n
-		if !inside {
-			if len(unsupported) == 0 {
-				t.Fatalf("index %d of %d elements was not refused:\n%s", k, n, native)
+		inside := k >= 0 && k < n
+		if _, unsupported := aotNativeEmit(t, vibeChunk, native); len(unsupported) != 0 {
+			if variable || inside {
+				t.Fatalf("index %d of %d elements was refused: %s\n%s", k, n, unsupported[0].Message, native)
 			}
 			return
 		}
-		out, stderr, code := aotNativeRunWith(t, "effect function chunk(i: number, n: number): number { return i * 10 + n }\n", native, true)
-		want := aotBunEvalWith(t, oracle, "function chunk(i: number, n: number): number { return i * 10 + n }\n", reference)
-		if code != 0 || out != want {
+		out, stderr, code := aotNativeRunWith(t, vibeChunk, native, true)
+		want := aotBunEvalWith(t, oracle, strings.Replace(vibeChunk, "effect ", "", 1), reference)
+		switch {
+		case inside && code == 0 && out == want:
+		case !inside && aotRefusal(stderr, code) && out == "":
+		default:
 			t.Fatalf("native exit %d\nnative %q\nbun    %q\nstderr %q\n%s", code, out, want, stderr, native)
 		}
 	})
