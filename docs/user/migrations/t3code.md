@@ -162,42 +162,44 @@ pnpm run test                                  # every suite
 Count source files and lines (`count.sh`), from the fork's root, at the upstream base and at the measured commit:
 
 ```sh
-cat > /tmp/count.sh <<'SH'
+export S="$(mktemp -d)"    # private staging; the scripts write their lists here
+cat > $S/count.sh <<'SH'
 git ls-files apps packages infra scripts evals \
-  | grep -vE '\.(test|spec)\.|\.d\.ts$|\.gen\.ts$' > /tmp/src.txt
+  | grep -vE '\.(test|spec)\.|\.d\.ts$|\.gen\.ts$' > $S/src.txt
 for g in 'vibe|vibex' 'ts|tsx'; do
-  grep -E "\.($g)\$" /tmp/src.txt > /tmp/g.txt
-  printf '%s files %s lines %s\n' "$g" "$(wc -l < /tmp/g.txt)" \
-    "$(tr '\n' '\0' < /tmp/g.txt | xargs -0 cat | wc -l)"
+  grep -E "\.($g)\$" $S/src.txt > $S/g.txt
+  printf '%s files %s lines %s\n' "$g" "$(wc -l < $S/g.txt)" \
+    "$(tr '\n' '\0' < $S/g.txt | xargs -0 cat | wc -l)"
 done
 SH
-jj new 68495b641b3e5834421b6549751eb65ed66fc6f4 && sh /tmp/count.sh
-jj new 5cddaf364d2c07af1580b6d4eabd991c4b337606 && sh /tmp/count.sh
+jj new 68495b641b3e5834421b6549751eb65ed66fc6f4 && sh $S/count.sh
+jj new 5cddaf364d2c07af1580b6d4eabd991c4b337606 && sh $S/count.sh
 ```
 
 Compare the upstream test files (`testdiff.sh`), run with bash:
 
 ```sh
-cat > /tmp/testdiff.sh <<'SH'
+export S="$(mktemp -d)"    # private staging; the scripts write their lists here
+cat > $S/testdiff.sh <<'SH'
 B=$1 H=$2
 git diff --no-renames --name-only --diff-filter=M "$B" "$H" | grep -E '\.(test|spec)\.' \
-  | grep -vE '^(\.repos|\.github|native)/' > /tmp/changed.txt
-: > /tmp/body.txt
+  | grep -vE '^(\.repos|\.github|native)/' > $S/changed.txt
+: > $S/body.txt
 while read -r f; do
   if ! git show "$B:$f" | cmp -s - <(git show "$H:$f" | sed -E 's/\.vibe(["'"'"'])/.ts\1/g; s/\.vibex(["'"'"'])/.tsx\1/g'); then
-    echo "$f" >> /tmp/body.txt
+    echo "$f" >> $S/body.txt
   fi
-done < /tmp/changed.txt
-echo "changed $(wc -l < /tmp/changed.txt) body $(wc -l < /tmp/body.txt)"
-tr '\n' '\0' < /tmp/body.txt | xargs -0 git diff --no-renames -U0 "$B" "$H" -- > /tmp/body.diff
+done < $S/changed.txt
+echo "changed $(wc -l < $S/changed.txt) body $(wc -l < $S/body.txt)"
+tr '\n' '\0' < $S/body.txt | xargs -0 git diff --no-renames -U0 "$B" "$H" -- > $S/body.diff
 d='^\s*(it|test|describe)(\.[a-zA-Z]+)*\('; a='(expect|assert)(\.[a-zA-Z]+)*\('
 printf 'tests -%s +%s assertions -%s +%s\n' \
-  "$(grep -E '^-' /tmp/body.diff | grep -v '^---' | sed 's/^-//' | grep -cE "$d")" \
-  "$(grep -E '^\+' /tmp/body.diff | grep -v '^+++' | sed 's/^+//' | grep -cE "$d")" \
-  "$(grep -E '^-' /tmp/body.diff | grep -v '^---' | grep -cE "$a")" \
-  "$(grep -E '^\+' /tmp/body.diff | grep -v '^+++' | grep -cE "$a")"
+  "$(grep -E '^-' $S/body.diff | grep -v '^---' | sed 's/^-//' | grep -cE "$d")" \
+  "$(grep -E '^\+' $S/body.diff | grep -v '^+++' | sed 's/^+//' | grep -cE "$d")" \
+  "$(grep -E '^-' $S/body.diff | grep -v '^---' | grep -cE "$a")" \
+  "$(grep -E '^\+' $S/body.diff | grep -v '^+++' | grep -cE "$a")"
 SH
-bash /tmp/testdiff.sh 68495b641b3e5834421b6549751eb65ed66fc6f4 5cddaf364d2c07af1580b6d4eabd991c4b337606
+bash $S/testdiff.sh 68495b641b3e5834421b6549751eb65ed66fc6f4 5cddaf364d2c07af1580b6d4eabd991c4b337606
 for f in A D; do git diff --no-renames --name-only --diff-filter=$f 68495b641b3e 5cddaf364d2c \
   | grep -E '\.(test|spec)\.' | grep -vcE '^(\.repos|\.github|native)/'; done
 git grep -cE '\.skip(If)?\(|context\.skip\(|\.todo\(' 68495b641b3e -- apps/server/src apps/desktop/src packages/shared/src | awk -F: '{s+=$NF} END{print s}'
@@ -206,7 +208,8 @@ git grep -cE '\.skip(If)?\(|context\.skip\(|\.todo\(' 68495b641b3e -- apps/serve
 Count "Reach VibeLang" (`reach.mjs`) at the measured commit, with the table's directories as arguments:
 
 ```sh
-cat > /tmp/reach.mjs <<'JS'
+S=$(mktemp -d)    # private staging for the script
+cat > "$S/reach.mjs" <<'JS'
 // reach.mjs <dir>...: per directory, test files with a relative import that resolves to a .vibe or .vibex module
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
@@ -214,8 +217,12 @@ import { dirname, join } from "node:path"
 const files = execFileSync("git", ["ls-files", ...process.argv.slice(2)], { encoding: "utf8" }).split("\n")
 const tests = files.filter((f) => /\.(test|spec)\./.test(f))
 const spec = /(?:from|import\(|mock\(|vi\.mock\()\s*["'](\.\.?\/[^"']*)["']/g
-const vibe = (p) => /\.vibex?$/.test(p) ? existsSync(p)
-  : [".vibe", ".vibex", "/index.vibe", "/index.vibex"].some((s) => existsSync(p.replace(/\.(ts|tsx|js)$/, "") + s) && !existsSync(p.replace(/\.(ts|tsx|js)$/, "") + ".ts") && !existsSync(p.replace(/\.(ts|tsx|js)$/, "") + ".tsx"))
+const vibe = (p) => {
+  if (/\.vibex?$/.test(p)) return existsSync(p)
+  const base = p.replace(/\.(ts|tsx|js)$/, "")
+  if (existsSync(base + ".ts") || existsSync(base + ".tsx")) return false
+  return [base + ".vibe", base + ".vibex", join(base, "index.vibe"), join(base, "index.vibex")].some((f) => existsSync(f))
+}
 const counts = {}
 for (const t of tests) {
   const hit = [...readFileSync(t, "utf8").matchAll(spec)].some((m) => vibe(join(dirname(t), m[1])))
@@ -224,17 +231,18 @@ for (const t of tests) {
 }
 for (const d of process.argv.slice(2)) console.log(d, counts[d] ?? 0)
 JS
-node /tmp/reach.mjs apps/server apps/web packages/contracts   # and the other rows
+node "$S/reach.mjs" apps/server apps/web packages/contracts   # and the other rows
 ```
 
 Reproduce the upstream `TS7056` with stock TypeScript 5.9.3, outside the workspace, with Effect linked from the vibelang checkout's `experiments/node_modules` (4.1.6; upstream pins 4.0.5):
 
 ```sh
 V="$(cd ../vibelang && pwd)"
-mkdir /tmp/ts7056 && git archive 68495b641b3e packages/contracts tsconfig.base.json | tar -x -C /tmp/ts7056
-mkdir /tmp/ts7056/node_modules && ln -s "$V/experiments/node_modules/effect" /tmp/ts7056/node_modules/effect
-cd /tmp/ts7056/packages/contracts
-echo '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":false,"declaration":true,"emitDeclarationOnly":true,"outDir":"/tmp/ts7056/out","types":[]},"include":["src"],"exclude":["src/**/*.test.ts"]}' > tsconfig.decl.json
+T=$(mktemp -d)    # private staging outside the workspace
+git archive 68495b641b3e packages/contracts tsconfig.base.json | tar -x -C "$T"
+mkdir "$T/node_modules" && ln -s "$V/experiments/node_modules/effect" "$T/node_modules/effect"
+cd "$T/packages/contracts"
+printf '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":false,"declaration":true,"emitDeclarationOnly":true,"outDir":"%s/out","types":[]},"include":["src"],"exclude":["src/**/*.test.ts"]}\n' "$T" > tsconfig.decl.json
 "$V/experiments/node_modules/.bin/tsc" -p tsconfig.decl.json | grep TS7056
 ```
 
