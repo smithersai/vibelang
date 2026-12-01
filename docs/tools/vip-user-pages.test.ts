@@ -45,6 +45,7 @@ export const inventory: Record<number, ReadonlyArray<readonly [page: string, hol
   42: [[`${features}127-vibe-in-ts-files.md`, /\/\/ @vibe/]],
   43: [[`${features}121-proofs.md`, /vibelang prove/]],
   44: [[`${features}122-durable-workflows.md`, /^## Durable values$/m]],
+  53: [["setup/alpha.md", /\*\*Vibe\*\* naming and `vibe` \/ `vibe-format` CLI commands/]],
   55: [[`${features}122-durable-workflows.md`, /^export workflow \w/m], [`${features}119-tasks-and-workflows.md`, /EK5506/]],
   56: [[`${features}122-durable-workflows.md`, /Experimental\.Human\.confirm/]],
   57: [[`${features}126-schema-services-and-workers.md`, /schema service/]],
@@ -65,7 +66,14 @@ export const inventory: Record<number, ReadonlyArray<readonly [page: string, hol
   72: [[`${features}128-observability.md`, /Experimental\.Otlp\./]],
   73: [[`${features}131-patterns-and-package-vibe.md`, /PACKAGE\.vibe/], [`${features}131-patterns-and-package-vibe.md`, /Experimental\.Patterns\./]],
   74: [[`${features}124-schema-data.md`, /^export schema data \w/m]],
-  75: [[`${features}125-tagged-catch.md`, /catch \{\s*\n?\s*when/]]
+  75: [[`${features}125-tagged-catch.md`, /catch \{\s*\n?\s*when/]],
+  76: [["setup/effect-ui.md", /TSRX Typed JSX/], ["setup/effect-ui.md", /`@for \.\.\. @empty`/]],
+  77: [[`${features}134-schema-brand-where.md`, /^export schema \w+ = brand string$/m], [`${features}134-schema-brand-where.md`, / where 1\.\.65535$/m]],
+  78: [[`${features}135-api-declarations.md`, /^export api \w+ \{$/m]],
+  79: [[`${features}136-defer.md`, /^\s+defer \(exit\) \{$/m]],
+  80: [[`${features}typed-sql.md`, /^export schema database \w+/m]],
+  81: [[`${features}native-ffi.md`, /^export foreign "c" from /m], [`${features}native-ffi.md`, /with \{ type: "ffi" \}/]],
+  82: [[`${features}machine-mode.md`, /vibe convert --to=machine/]]
 }
 
 const accepted = () =>

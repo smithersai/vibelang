@@ -72,8 +72,23 @@ In a `@repr("C") schema` a pointer-like field holds an address, not a buffer: a 
 
 ## Import a native source
 
+```c
+// math.c
+#include <stdint.h>
+
+int32_t add_i32(int32_t a, int32_t b) { return a + b; }
+```
+
 ```vibe
+// sum.vibe
+import { Capability } from "vibelang-runtime/ffi"
 import { add_i32 } from "./math.c" with { type: "ffi" }
+
+export effect function sum() {
+  provide Capability.allowAll {
+    return add_i32(2, 3)
+  }
+}
 ```
 
 The compiler reads the exported functions of a `.c`, `.zig`, `.rs` or `.go` file and checks every call against them (`EK8103`). When it writes the module's JavaScript it builds the source into a shared library under `.vibe/ffi-cache`, with `cc`, `zig build-lib`, `rustc --crate-type cdylib` or `go build -buildmode=c-shared`, and binds each imported name to it. Every emit builds the source again, so the library follows its headers, the files it imports and the toolchain, not only the source file; the library is named by the hash of its own bytes. The bindings are made before the module's first statement runs, wherever the import is written. A source that does not build, or whose toolchain is not installed, is `EK8103` on the import. So is a name the built library does not export, such as a function the source declares and never defines. Checking alone, as an editor does, builds nothing. Add `.vibe/` to `.gitignore`.
