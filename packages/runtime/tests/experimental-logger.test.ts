@@ -106,3 +106,29 @@ test("VIP-72 rule 1: a logged value with neither a JSON nor a string form never 
   expect(typeof entry.message[1]).toBe("string")
   expect(typeof entry.annotations.odd).toBe("string")
 })
+
+test("VIP-72: a journal that is slow to take a record keeps a run's records in order, and none is lost when the host shuts down", async () => {
+  const inner = Durable.makeMemoryStore()
+  let held = false
+  // The first log record waits 50 ms behind a barrier; every other write is immediate.
+  const slow: Durable.Store = {
+    ...inner,
+    append: (run, events, at) =>
+      events.some((event) => event.eventType === Logger.eventType) && !held
+        ? Effect.promise(() => {
+          held = true
+          return new Promise<void>((resolve) => setTimeout(resolve, 50))
+        }).pipe(Effect.andThen(inner.append(run, events, at)))
+        : inner.append(run, events, at)
+  }
+  const Chatty = Durable.workflow("logger#Chatty", { payload: { id: Schema.String }, success: Schema.String })
+  const layer = Logger.journal.pipe(Layer.provideMerge(Chatty.toLayer(() =>
+    Effect.logInfo("one").pipe(Effect.andThen(Effect.logInfo("two")), Effect.andThen(Effect.logInfo("three")), Effect.as("done"))
+  ).pipe(Layer.provideMerge(Durable.layerStore(slow)))))
+  // The host's layer closes as soon as the run returns.
+  expect(await Effect.runPromise(Chatty.execute({ id: "c1" }).pipe(Effect.provide(layer)))).toBe("done")
+  expect(held).toBe(true)
+  const run = await Effect.runPromise(Chatty.executionId({ id: "c1" }))
+  const logs = (await history(inner, run)).filter((entry) => entry.eventType === Logger.eventType)
+  expect(logs.map((entry) => (entry.payload as Logger.Record).message)).toEqual([["one"], ["two"], ["three"]])
+})
