@@ -133,6 +133,9 @@ func FuzzVibeLangFfiParserAndLayout(f *testing.F) {
 	f.Add(`@repr("C") schema Rec { next: Rec }`)
 	f.Add(`foreign "c" from "lib" { pure fn bad(x: Map<string, number>): void ! E }`)
 	f.Add(`const foreign = "ok"`)
+	f.Add(`@repr("C") schema H { a: u8 } foreign "c" from "l" { pure fn g(h: H): H }`)
+	f.Add(`foreign "c" from "lib" { effect fn f(h: mut ptr<H>): void ! A | B; effect fn g(): u64 ! ns.E }`)
+	f.Add(`@repr("C") schema Outer { inner: Inner; p: ptr<Outer>; s: mut slice<u16>; c: cstring }`)
 
 	f.Fuzz(func(t *testing.T, input string) {
 		if parseVibeFfiTestSource(input) == nil {
