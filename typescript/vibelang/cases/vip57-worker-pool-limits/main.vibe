@@ -1,4 +1,4 @@
-// expect-result: {"serial":1,"together":3,"elastic":1,"interrupt":{"timedOut":true,"seen":1}}
+// expect-result: {"serial":{"peak":1,"workers":1},"together":{"peak":3,"workers":1},"elastic":{"peak":1,"withinMaxSize":true},"interrupt":{"timedOut":true,"seen":1}}
 // VIP-57, limits and cancellation: a pool bounds its threads (size, or
 // minSize to maxSize with timeToLive) and the calls each runs at once
 // (concurrency). Interrupting the calling fiber sends Rpc's interrupt to the
@@ -8,15 +8,27 @@ import { ExperimentalNodeRpc } from "vibelang-runtime/experimental/platform-node
 import { Gate } from "./gate.vibe"
 import gateWorker from "./gate.vibe" with { type: "worker" }
 
-// The most calls one thread of the pool ran at once, for three calls made
-// together. Each call holds until `together` calls overlap or `patience`
-// polls pass, so a loaded machine delays the answer and does not change it.
-effect function peakOf(pool: Layer.Layer<Gate, never, Experimental.Rpc.WorkerHost>, together: number, patience: number) {
+// For three calls made together: the most calls one thread of the pool ran
+// at once, and the number of threads that ran them. Each call holds until
+// `together` calls have arrived in its thread; a pool that must reach
+// `together` waits without a limit (`patience` -1), so a loaded machine
+// delays the answer and cannot change it. A pool that must not reach it is
+// given `patience` polls to break its bound, and a bound that holds gives the
+// same answer however long that takes.
+effect function heldBy(pool: Layer.Layer<Gate, never, Experimental.Rpc.WorkerHost>, together: number, patience: number) {
   provide Layer.provide(pool, ExperimentalNodeRpc.layer) {
     const gate = try Gate
-    const peaks = try.all [gate.hold(together, patience), gate.hold(together, patience), gate.hold(together, patience)]
-    return Math.max(...peaks, try gate.peak())
+    const held = try.all [gate.hold(together, patience), gate.hold(together, patience), gate.hold(together, patience)]
+    return { peak: Math.max(...held.map((h) => h.peak)), workers: new Set(held.map((h) => h.worker)).size }
   }
+}
+
+// maxSize bounds the threads and concurrency the calls of each. Three calls
+// that each hold for a second ask a pool without the bound for three
+// threads, and per-thread concurrency alone cannot tell two from three.
+effect function elastic() {
+  const held = try heldBy(Experimental.Rpc.workers(gateWorker, { minSize: 1, maxSize: 2, timeToLive: "1 second", concurrency: 1 }), 2, 100)
+  return { peak: held.peak, withinMaxSize: held.workers >= 1 && held.workers <= 2 }
 }
 
 effect function interrupt() {
@@ -34,9 +46,9 @@ effect function interrupt() {
 
 export effect function main() {
   return {
-    serial: try peakOf(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 1 }), 2, 30),
-    together: try peakOf(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 3 }), 3, 3000),
-    elastic: try peakOf(Experimental.Rpc.workers(gateWorker, { minSize: 1, maxSize: 2, timeToLive: "1 second", concurrency: 1 }), 2, 30),
+    serial: try heldBy(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 1 }), 2, 30),
+    together: try heldBy(Experimental.Rpc.workers(gateWorker, { size: 1, concurrency: 3 }), 3, -1),
+    elastic: try elastic(),
     interrupt: try interrupt()
   }
 }
