@@ -9,9 +9,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/vibelang"
 )
 
-var proofCaptureNames = [...]string{"limit", "size", "total", "k"}
+var proofLoweringCaptureNames = [...]string{"limit", "size", "total", "k"}
 
-// FuzzProofLoweringCapture generates modules around a P0 review finding in
+// FuzzProofLoweringImportCapture generates modules around a P0 review finding in
 // the proof lowering: a theorem or a function it reaches refers to an
 // imported constant or function through another spelling (an alias, a
 // namespace qualifier or a default import) while a parameter or a local of
@@ -20,13 +20,13 @@ var proofCaptureNames = [...]string{"limit", "size", "total", "k"}
 // parameter and the prover would certify `limit === limit`. Each reference
 // must still name the copied declaration: the lowered formula spells the
 // parameter exactly as often as the source formula does.
-func FuzzProofLoweringCapture(f *testing.F) {
+func FuzzProofLoweringImportCapture(f *testing.F) {
 	startShortBudget(f)
 	p0Seeds(f.Add, 3, []byte{0, 0, 0, 3}, []byte{1, 1, 1, 5}, []byte{2, 2, 2, 7}, []byte{3, 3, 0, 1})
 	w := NewWorkspace(f)
 	f.Fuzz(func(t *testing.T, seed []byte) {
 		b := &p0Bytes{data: seed}
-		form, spelling, name, value := b.pick(3), b.pick(4), proofCaptureNames[b.pick(len(proofCaptureNames))], 2+b.pick(40)
+		form, spelling, name, value := b.pick(3), b.pick(4), proofLoweringCaptureNames[b.pick(len(proofLoweringCaptureNames))], 2+b.pick(40)
 		lib, imports, ref := proofCaptureLibrary(form, spelling, name, value)
 		var body, formula string // formula is the lowered line that must keep the parameter's count
 		uses := 0
