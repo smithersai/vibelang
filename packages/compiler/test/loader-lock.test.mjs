@@ -102,3 +102,16 @@ test("children of a project that does not compile each report its error", async 
   const runs = await Promise.all(Array.from({ length: 3 }, () => startChild(app, { compileMs: 200 }).done))
   for (const run of runs) assert.match(run.stderr, /ERR_VIBELANG_COMPILE|did not compile[^]*BROKEN/)
 })
+
+test("a project whose directory cannot hold the lock loads as before", async (t) => {
+  const app = loaderProject(2)
+  t.after(app.cleanup)
+  await settle()
+  writeLoaderRecord({ project: app.project, compiler: app.compiler })
+  app.edit(1, 3)
+  await settle()
+  // A file where the directory would be: no process can create the lock.
+  writeFileSync(join(app.root, ".vibelang/loader"), "")
+  const runs = await Promise.all(Array.from({ length: 2 }, () => startChild(app).done))
+  for (const run of runs) assert.deepEqual([run.status, run.stdout], [0, app.expected()], run.stderr)
+})

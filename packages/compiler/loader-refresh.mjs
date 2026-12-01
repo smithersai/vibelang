@@ -84,8 +84,14 @@ function tryLock(lock, token) {
   }
 }
 
+// Writing or removing a lock file never fails a load: a lock left behind is
+// taken over once its owner exits.
+function quietly(work) {
+  try { work() } catch { /* best effort */ }
+}
+
 function release(lock, token) {
-  if (readJson(lock)?.token === token) rmSync(lock, { force: true })
+  if (readJson(lock)?.token === token) quietly(() => rmSync(lock, { force: true }))
 }
 
 function prepare(directory) {
@@ -172,6 +178,6 @@ function hold({ project, record, fresh, compile, debug, failed, token }) {
     }
     return { compiled }
   } finally {
-    if (!recorded) writeFileSync(failed, JSON.stringify({ token }))
+    if (!recorded) quietly(() => writeFileSync(failed, JSON.stringify({ token })))
   }
 }
