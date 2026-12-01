@@ -51,6 +51,12 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do.
 
+- A tagged catch handler (`x catch { when E: ...; default: ... }`) compiled in an earlier 0.0.16 build to a handler that failed with `ReferenceError: $catch1 is not defined` when it ran; it now binds the caught error again. The formatter and `vibe convert` keep a tight schema body's trailing comments outside the schema, indent the later lines of a block comment with the line it starts on, and print a tagged catch handler's head the same whatever precedes its brace, so a file and its machine form emit the same JavaScript. `host.Promise.try(...)` on a value typed `typeof globalThis` gets no callback exemption, and a comment touching a regular-expression match arm's closing slash no longer crashes the checker.
+
+- The `vibelang` prelude's `.catchReasons` method named three helper types (`RequiredCaseKeys`, `CaseReturn` and `UnhandledParent`) that it never declared under Effect 4.1.6, so its parameter and result types did not resolve; the prelude now declares them.
+
+- `vibelang-runtime`'s durable engine copied a frozen store's methods in a way that broke a store written as a class with private fields; it now calls each operation on the store itself, so class stores with private fields keep working.
+
 ## 0.0.15
 
 ### Effect 4.1+ compatibility and Effect UI support
