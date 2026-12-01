@@ -589,5 +589,5 @@ To record the missing calls, add `export const live = Experimental.Model.use("<p
 
 The following pages continue from this guide:
 
-- To make an agent survive a crash and resume where it stopped, run it as a durable workflow. Inside a workflow, every tool call is a recorded step. See [Durable workflows](122-durable-workflows.md).
+- To make an agent survive a crash and resume where it stopped, call `Experimental.Agent.run` inside a task of a durable workflow. The journal then records each call of `Experimental.Model` and each tool call of the agent as a step of that task. If the process dies inside the task, the resume runs the task from the top. Each call that finished returns its recorded result, and its handler does not run again. The call that the crash interrupted has no recorded result, so it runs again and can reach its destination a second time. Give a tool that changes something outside the program an idempotency key that the destination checks. See [Durable workflows](122-durable-workflows.md).
 - For the list of every experimental module and the complete tables of `Experimental.Eval`, `Experimental.Scorer`, `Experimental.Test` and `Experimental.Memory`, see [Experimental platform APIs](118-experimental-platform-apis.md).
