@@ -45,7 +45,8 @@ var unresolvedCodes = []int32{2304, 2307, 2552, 2580, 2581, 2582, 2585, 2591, 25
 
 // CheckGenerated type-checks the generated Bun modules of prog and reports
 // syntax errors and unresolved names. Each is a form the backend did not
-// lower. A name is located in the .vibe source when it occurs there.
+// lower. A name is located in the .vibe source when it occurs there; prog may
+// be nil, and then every diagnostic points into the generated code.
 func CheckGenerated(prog *vibelangaot.Program, mainTS, workerTS string) []Diagnostic {
 	files := map[string]any{
 		checkDir + "/package.json":       `{"type":"module"}`,

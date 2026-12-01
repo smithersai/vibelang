@@ -123,10 +123,13 @@ func skipTrivia(text string, pos int) int {
 	return pos
 }
 
-// sourceFiles returns the .vibe files of prog by name, for mapping generated
-// names back to source.
+// sourceFiles returns the .vibe files of prog, for mapping generated names
+// back to source. A nil prog has none.
 func sourceFiles(prog *vibelangaot.Program) []*ast.SourceFile {
 	var out []*ast.SourceFile
+	if prog == nil {
+		return nil
+	}
 	for _, f := range prog.SourceFiles {
 		if strings.HasSuffix(string(f.FileName()), ".vibe") {
 			out = append(out, f)
