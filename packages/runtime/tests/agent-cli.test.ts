@@ -32,7 +32,13 @@ const profiles = (env: Record<string, string> = {}) =>
     mute: { command: process.execPath, args: [agent], env: { ...env, ACP_AGENT_MODE: "mute" }, startMs: 300 },
     other: { command: process.execPath, args: [agent], env: { ACP_AGENT_MODE: "other-version" } },
     stubborn: { command: process.execPath, args: [agent], env: { ...env, ACP_AGENT_MODE: "stubborn" } },
-    hasty: { command: process.execPath, args: [agent], startMs: 0 }
+    hasty: { command: process.execPath, args: [agent], startMs: 0 },
+    // Each of `initialize` and `session/new` takes this CLI 750 milliseconds:
+    // either is inside the start time, and the two together are not.
+    slow: { command: process.execPath, args: [agent], env: { ACP_AGENT_DELAY_MS: "750" }, startMs: 1000 },
+    patient: { command: process.execPath, args: [agent], env: { ACP_AGENT_DELAY_MS: "750" }, startMs: 10_000 },
+    // A CLI that writes a file in cwd while it makes its session.
+    setup: { command: process.execPath, args: [agent], env: { ACP_AGENT_SETUP_FILE: "setup.txt" } }
   })
 
 const workspace = (files: Record<string, string> = {}): string => {
@@ -252,6 +258,36 @@ test("a CLI that stays alive and never answers is cli_unavailable once its start
   } finally {
     rmSync(cwd, { recursive: true, force: true })
     rmSync(pidFile, { force: true })
+  }
+}, 30_000)
+
+test("the start time is one deadline for initialize and the session together, not one for each", async () => {
+  const cwd = workspace()
+  try {
+    expect(failure(await run(Agent.cli("slow", { cwd, prompt: "write `a.txt` `x`" })))).toMatchObject({
+      _tag: "AgentFailed",
+      reason: "cli_unavailable",
+      message: "The slow CLI did not start a session within 1000 milliseconds."
+    })
+    // The session was never prompted.
+    expect(existsSync(join(cwd, "a.txt"))).toBe(false)
+    // The same CLI, given the time, is a working one.
+    expect(await run(Agent.cli("patient", { cwd, prompt: "write `a.txt` `x`" }))).toEqual(
+      Exit.succeed({ summary: "Done.", changed: ["a.txt"] })
+    )
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}, 30_000)
+
+test("changed includes what the CLI wrote while it started, before its turn", async () => {
+  const cwd = workspace({ "a.txt": "a\n" })
+  try {
+    expect(await run(Agent.cli("setup", { cwd, prompt: "say `nothing to do`" }))).toEqual(
+      Exit.succeed({ summary: "nothing to doDone.", changed: ["setup.txt"] })
+    )
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
   }
 }, 30_000)
 

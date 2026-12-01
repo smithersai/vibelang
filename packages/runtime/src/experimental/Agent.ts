@@ -284,17 +284,22 @@ const outgoingMessages = 64
  *   it two seconds to end its turn, and ends its process.
  * - Inside a workflow or one of its tasks, a finished session is recorded: a
  *   resumed run reads its result and starts no CLI. The session's id is
- *   recorded as soon as the CLI has made it. A session an earlier process
- *   started and did not finish is loaded again where the CLI's protocol can
- *   (`session/load`) and asked to continue; where it cannot, the step fails
- *   with `session_lost`. A second session is never started, except by the
- *   task's own retry policy. The transcript is not journaled.
+ *   recorded as soon as the CLI has made it and before it is prompted. From
+ *   then on, a session an earlier process started and did not finish is
+ *   loaded again where the CLI's protocol can (`session/load`) and asked to
+ *   continue; where it cannot, or the CLI answers that it no longer has the
+ *   session, the step fails with `session_lost`, and a second session is
+ *   never started, except by the task's own retry policy. A connection that
+ *   closes while the session loads is `cli_failed`, not a loss. A process
+ *   that ends after the CLI made a session and before its id was recorded
+ *   leaves a session that was never prompted; the resumed run starts a new
+ *   one. The transcript is not journaled.
  * - What the CLI writes is untrusted and bounded: a protocol line longer
  *   than 16,777,216 characters ends the session as `cli_failed`, and a CLI
- *   that starts no session within the profile's `startMs` is
- *   `cli_unavailable`.
- * - `changed` is read from `cwd` before and after, not from what the CLI
- *   reports.
+ *   that has not started and made or loaded its session within the
+ *   profile's `startMs`, counted once from its start, is `cli_unavailable`.
+ * - `changed` is read from `cwd` before the CLI starts and after its turn,
+ *   not from what the CLI reports.
  *
  * It fails with {@link AgentFailed}: `profile_unknown`, `cli_unavailable`,
  * `cli_failed` or `cli_stopped`.
@@ -384,27 +389,33 @@ const openCli = (
         clientInfo: { name: "vibelang-runtime", version: "0" }
       }
     )
-    const within = <A>(effect: Effect.Effect<A, AgentFailed>) =>
-      Effect.timeoutOrElse(effect, {
-        duration: startMs,
-        orElse: () =>
-          Effect.fail(cliFailed("cli_unavailable", `The ${profile} CLI did not start a session within ${startMs} milliseconds.`))
-      })
-    const initialized = yield* within(Effect.mapError(client.initialize, acpFailed(profile, true)))
-    if (load === undefined) {
-      const sessionId = yield* within(Effect.mapError(client.newSession(options.cwd), acpFailed(profile, true)))
-      current = sessionId
-      return { client, sessionId, resumable: initialized.loadSession, summary: () => summary }
-    }
+    // One deadline covers the whole start: `initialize` and then the session,
+    // made or loaded.
+    const start = Effect.gen(function*() {
+      const initialized = yield* Effect.mapError(client.initialize, acpFailed(profile, true))
+      if (load === undefined) {
+        const sessionId = yield* Effect.mapError(client.newSession(options.cwd), acpFailed(profile, true))
+        return { sessionId, resumable: initialized.loadSession }
+      }
+      if (!initialized.loadSession) return yield* sessionLost(profile, options.cwd)
+      // Only the CLI's own refusal says the session is gone. A connection
+      // that closed or broke while it loaded says nothing about the session,
+      // so it is a failure of this attempt and not a loss.
+      yield* Effect.mapError(
+        client.loadSession(load, options.cwd),
+        (error) => error.code === "remote" ? sessionLost(profile, options.cwd) : acpFailed(profile, false)(error)
+      )
+      return { sessionId: load, resumable: true }
+    })
+    const started = yield* Effect.timeoutOrElse(start, {
+      duration: startMs,
+      orElse: () =>
+        Effect.fail(cliFailed("cli_unavailable", `The ${profile} CLI did not start a session within ${startMs} milliseconds.`))
+    })
     // The history the CLI replays while it loads is not this turn's text, so
     // the session's updates are read only once it has loaded.
-    yield* within(
-      initialized.loadSession
-        ? Effect.mapError(client.loadSession(load, options.cwd), () => sessionLost(profile, options.cwd))
-        : Effect.fail(sessionLost(profile, options.cwd))
-    )
-    current = load
-    return { client, sessionId: load, resumable: true, summary: () => summary }
+    current = started.sessionId
+    return { client, ...started, summary: () => summary }
   })
 
 const sessionLost = (profile: string, cwd: string): AgentFailed =>
@@ -454,7 +465,10 @@ const drive = (
     // The CLI lives as long as this step, not as long as the step that
     // records its session.
     const scope = yield* Effect.scope
-    let opened: OpenedCli | undefined
+    // What this process started, and the files as they were before it did.
+    // A CLI may write while it starts, so the files are read before it is
+    // spawned. Only a session that can be loaded again journals them.
+    let fresh: { readonly cli: OpenedCli; readonly before: Map<string, string> } | undefined
     const begun = yield* recorded({
       kind: "agent-cli-session",
       request,
@@ -463,20 +477,19 @@ const drive = (
       execute: Effect.gen(function*() {
         const before = yield* snapshot(fs, path, options.cwd)
         const made = yield* Effect.provideService(openCli(profile, configured, options, startMs, undefined), Scope.Scope, scope)
-        opened = made
+        fresh = { cli: made, before }
         return { sessionId: made.sessionId, resumable: made.resumable, before: made.resumable ? [...before] : [] }
       })
     })
-    const fresh = opened !== undefined
-    if (!fresh && !begun.resumable) return yield* sessionLost(profile, options.cwd)
-    const cli = opened ?? (yield* openCli(profile, configured, options, startMs, begun.sessionId))
-    const before = fresh && !begun.resumable ? yield* snapshot(fs, path, options.cwd) : new Map(begun.before)
+    if (fresh === undefined && !begun.resumable) return yield* sessionLost(profile, options.cwd)
+    const cli = fresh?.cli ?? (yield* openCli(profile, configured, options, startMs, begun.sessionId))
+    const before = fresh?.before ?? new Map(begun.before)
     const session = cli.sessionId
     const client = cli.client
     // The turn runs on its own fiber, so an interrupted step can ask the CLI
     // to cancel and wait a moment for the turn to end before the scope ends
     // the process.
-    const turn = yield* Effect.forkScoped(client.prompt(session, fresh ? options.prompt : continuation(options.prompt)))
+    const turn = yield* Effect.forkScoped(client.prompt(session, fresh !== undefined ? options.prompt : continuation(options.prompt)))
     const stop = yield* Fiber.join(turn).pipe(
       Effect.onInterrupt(() =>
         client.cancel(session).pipe(
