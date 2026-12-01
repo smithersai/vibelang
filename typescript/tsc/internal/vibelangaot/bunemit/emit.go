@@ -204,7 +204,7 @@ func (e *bunEmitter) emitServiceImplClass(svc *vibelangaot.ServiceDecl) {
 		for i := range svc.Methods {
 			m := &svc.Methods[i]
 			// A real method, not a field: a field would shadow the method a provide site defines.
-			e.line(fmt.Sprintf("%s(%s): %s { throw new Error(%q); }", m.Name, e.methodParams(svc, m, formatParamsWithTypes(m.Params, nil)), cmp.Or(m.SuccessTy, "unknown"), "service "+svc.Name+" is not provided"))
+			e.line(fmt.Sprintf("%s(%s): %s { throw new Error(%q); }", m.Name, e.methodParams(svc, m, formatParamsWithTypes(nil, m.Params, nil)), cmp.Or(m.SuccessTy, "unknown"), "service "+svc.Name+" is not provided"))
 		}
 	}
 	e.indent--
@@ -260,7 +260,7 @@ func (e *bunEmitter) emitServiceMethod(file *ast.SourceFile, svc *vibelangaot.Se
 	if key := svc.Name + "." + name; sig != nil && !e.facts.envMethods[key] && strings.Contains(s.buf.String(), "$env") {
 		e.facts.envMethods[key], e.facts.changed = true, true
 	}
-	params := e.methodParams(svc, sig, formatParamsWithTypes(vibelangaot.ExtractParams(file, fn.Parameters()), sig))
+	params := e.methodParams(svc, sig, formatParamsWithTypes(file, vibelangaot.ExtractParams(file, fn.Parameters()), sig))
 	e.line(fmt.Sprintf("%s(%s): %s {", name, params, retTy))
 	e.buf.WriteString(s.buf.String())
 	e.line("}")
@@ -462,18 +462,19 @@ func declKeyword(dl *ast.VariableDeclarationList) string {
 	return "const"
 }
 
-func formatParamsWithTypes(params []vibelangaot.ParamDecl, sig *vibelangaot.MethodSig) string {
+// formatParamsWithTypes renders a parameter list, taking a missing type from
+// sig and keeping rest, optional and default markers. A nil file drops
+// defaults, which only a declaration's source can render.
+func formatParamsWithTypes(file *ast.SourceFile, params []vibelangaot.ParamDecl, sig *vibelangaot.MethodSig) string {
 	parts := make([]string, 0, len(params))
 	for i, pr := range params {
-		ty := pr.TypeText
-		if ty == "" && sig != nil && i < len(sig.Params) {
-			ty = sig.Params[i].TypeText
+		if pr.TypeText == "" && sig != nil && i < len(sig.Params) {
+			pr.TypeText = sig.Params[i].TypeText
 		}
-		if ty != "" {
-			parts = append(parts, fmt.Sprintf("%s: %s", pr.Name, ty))
-		} else {
-			parts = append(parts, pr.Name)
+		if file == nil {
+			pr.Default = nil
 		}
+		parts = append(parts, paramText(file, pr))
 	}
 	return strings.Join(parts, ", ")
 }

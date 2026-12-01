@@ -158,7 +158,7 @@ func (e *bunEmitter) emitBinary(file *ast.SourceFile, be *ast.BinaryExpression) 
 	opText := scanner.TokenToString(op)
 	if !ast.IsLogicalOrCoalescingBinaryOperator(op) {
 		if ast.IsAssignmentOperator(op) {
-			return fmt.Sprintf("%s %s %s", e.emitExpr(file, be.Left), opText, e.emitExpr(file, be.Right))
+			return e.emitAssign(file, be)
 		}
 		v := e.emitSeq(file, []*ast.Node{be.Left, be.Right})
 		return fmt.Sprintf("%s %s %s", v[0], opText, v[1])
@@ -389,7 +389,7 @@ func (e *bunEmitter) emitOrdinaryCall(file *ast.SourceFile, call *ast.Node) stri
 }
 
 func (e *bunEmitter) emitNestedArrow(file *ast.SourceFile, arrow *ast.Node) string {
-	params := formatParamsWithTypes(vibelangaot.ExtractParams(file, arrow.Parameters()), nil)
+	params := formatParamsWithTypes(file, vibelangaot.ExtractParams(file, arrow.Parameters()), nil)
 	isAsync := ast.GetFunctionFlags(arrow)&ast.FunctionFlagsAsync != 0
 	asyncPrefix := ""
 	if isAsync {
