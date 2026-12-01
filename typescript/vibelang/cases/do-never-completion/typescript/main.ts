@@ -13,23 +13,23 @@ export function outerReceiver(): string {
 export function outerValue(): string {
   stop();
   const value = (() => { return 1 })();
-  return value.toFixed();
+  return String(value.valueOf());
 }
 export function afterReturn(): string {
   return "before";
   const value = (() => { return 1 })();
-  return value.toFixed();
+  return String(value.valueOf());
 }
 
 export function outerEnd(): number {
   stop();
   const value = (() => { return 1 })();
-  value.toFixed();
+  value.valueOf();
 }
 export function returnEnd(): number {
   return 1;
   const value = (() => { return 1 })();
-  value.toFixed();
+  value.valueOf();
 }
 
 export function afterReturnBinding(): unknown {
