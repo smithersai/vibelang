@@ -1,0 +1,50 @@
+// expect: EK4313
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - classes, `this`, `super`, `new`, `async` functions, `await`, generators, `yield`, `using`, `try` statements, labeled statements, `do … while` loops and JSX;
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - a type assertion (`as`, `<T>E`), `satisfies` and the non-null `!`;
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - `null`, and a reached type that contains `null`. Write `undefined`;
+interface Box { readonly value?: number }
+spec function withClass(n: number): number {
+  class Local { readonly n = 1 }
+  return n
+}
+spec function withNew(n: number): number {
+  return new Array<number>(n).length
+}
+function withDoWhile(n: number): number {
+  do { } while (n < 0)
+  return n
+}
+function withLabel(n: number): number {
+  outer: for (const x of [n]) { if (x > 0) break outer }
+  return n
+}
+spec function withTry(n: number): number {
+  try { return n } finally { }
+}
+spec function withAsyncArrow(xs: readonly number[]): number {
+  return xs.map(async (x) => x).length
+}
+spec function withGenerator(n: number): number {
+  const make = function* () { yield n }
+  return n
+}
+spec function withCast(n: number): number {
+  return (n as number) + <number>n
+}
+spec function withSatisfies(n: number): number {
+  return n satisfies number
+}
+spec function withNonNull(box: Box): number {
+  return box.value!
+}
+spec function withNull(n: number): number {
+  return n === null ? 0 : n
+}
+spec function nullType(n: number | null): number {
+  return n === undefined ? 0 : 1
+}
+theorem roots(n: number, box: Box) {
+  const loops = withDoWhile(n)
+  const labels = withLabel(n)
+  assert(withClass(n) + withNew(n) + withTry(n) + loops + labels >= 0 || withAsyncArrow([n]) + withGenerator(n) + withCast(n) + withSatisfies(n) + withNonNull(box) + withNull(n) + nullType(n) >= 0 || n < 0)
+}

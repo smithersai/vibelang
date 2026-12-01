@@ -250,51 +250,13 @@ func (l *proofLowering) reach(node *ast.Node) {
 	var visit func(n *ast.Node) bool
 	visit = func(n *ast.Node) bool {
 		if ast.IsIdentifier(n) && isReferenceName(n) {
-			if target := l.reachedDeclaration(n); target != nil {
+			if target := reachedDeclaration(l.c, n); target != nil {
 				l.reach(target)
 			}
 		}
 		return n.ForEachChild(visit)
 	}
 	node.ForEachChild(visit)
-}
-
-// reachedDeclaration returns the declaration that id names when the
-// lowering copies it: a checked, spec or trusted function, a type alias or
-// interface of a VibeLang module, or a module-level const statement of one.
-func (l *proofLowering) reachedDeclaration(id *ast.Node) *ast.Node {
-	symbol := l.c.GetSymbolAtLocation(id)
-	if symbol == nil {
-		return nil
-	}
-	symbol = l.c.SkipAlias(symbol)
-	for _, d := range symbol.Declarations() {
-		file := ast.GetSourceFileOfNode(d)
-		if file == nil || l.program.IsSourceFileDefaultLibrary(file.PathKey()) {
-			continue
-		}
-		switch d.Kind {
-		case ast.KindFunctionDeclaration:
-			if isTrustedFunction(d) {
-				if len(symbol.Declarations()) == 1 && d.Name() != nil && d.AsFunctionDeclaration().AsteriskToken == nil && !ast.HasSyntacticModifier(d, ast.ModifierFlagsAsync) {
-					return d // a trusted function: one signature, not async or a generator
-				}
-				continue
-			}
-			if isSpecFunction(d) || checkedFunction(l.c, d) != nil {
-				return d
-			}
-		case ast.KindTypeAliasDeclaration, ast.KindInterfaceDeclaration:
-			if isVibeLangFile(file) && d.Parent != nil && d.Parent.Kind == ast.KindSourceFile {
-				return d
-			}
-		case ast.KindVariableDeclaration:
-			if isVibeLangFile(file) && d.Parent != nil && d.Parent.Flags&ast.NodeFlagsConst != 0 && d.Parent.Parent != nil && d.Parent.Parent.Parent != nil && d.Parent.Parent.Parent.Kind == ast.KindSourceFile {
-				return d.Parent.Parent
-			}
-		}
-	}
-	return nil
 }
 
 // print returns node's text in the lowering file.

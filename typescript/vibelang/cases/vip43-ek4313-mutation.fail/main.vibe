@@ -1,0 +1,47 @@
+// expect: EK4313
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - mutation: an assignment, compound assignment, `++`, `--` or `delete` whose target is an element access or a property access, and a call of a standard-library method that changes its receiver: `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` and `copyWithin` on an array, and `set`, `add`, `delete` and `clear` on a `Map` or `Set`. Write `xs.with(i, v)`, a spread or `concat` instead;
+interface Counter { count: number; label?: string }
+export function assigns(xs: number[], counter: Counter): number {
+  proof { assume(xs.length > 0) }
+  xs[0] = 1
+  counter.count += 1
+  xs[0]++
+  --counter.count
+  delete counter.label
+  return xs[0] + counter.count
+}
+export function arrayMethods(xs: number[]): number {
+  proof { assert(xs.length >= 0) }
+  xs.push(1)
+  xs.pop()
+  xs.shift()
+  xs.unshift(2)
+  xs.splice(0, 1)
+  xs.sort()
+  xs.reverse()
+  xs.fill(0)
+  xs.copyWithin(0, 1)
+  return xs.length
+}
+export function collections(seen: Set<number>, ages: Map<string, number>): number {
+  proof { assert(seen.size >= 0) }
+  seen.add(1)
+  seen.delete(1)
+  seen.clear()
+  ages.set("a", 1)
+  ages.delete("a")
+  ages.clear()
+  return seen.size + ages.size
+}
+// Locals change freely, and with, a spread and concat copy.
+export function allowed(xs: readonly number[]): number {
+  proof { ensures((r) => r >= 0 || r < 0) }
+  let total = 0
+  let i = 0
+  while (i < xs.length) {
+    total += xs[i]
+    i++
+  }
+  const copy = [...xs.with(0, 1), total].concat(xs)
+  return copy.length
+}

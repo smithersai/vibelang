@@ -1,0 +1,24 @@
+// expect: EK4313 EK4312
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | A root reaches each function its body, contract or verification expressions call, and, from each reached function, each function that function's body or contract calls, transitively.
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | Rule 4313 reports at the construct, with the root and the chain of calls that reach it as related information.
+import { half, sameBox, wraps } from "./lib.js"
+
+// lib.vibe declares no root, so nothing there is verified code until this
+// module's theorems reach it: the report stands at the reference here.
+theorem halves(n: number) {
+  assume(n >= 0)
+  assert(half(n) <= n)
+}
+theorem boxes(n: number) {
+  assert(sameBox({ value: n }, { value: n }) || wraps(n) >= 0 || n < 0)
+}
+// The same module: the construct, with the chain as related information.
+function local(n: number): number {
+  return inner(n)
+}
+function inner(n: number): number {
+  return n % 3
+}
+theorem chain(n: number) {
+  assert(local(n) < 3 || n < 0)
+}

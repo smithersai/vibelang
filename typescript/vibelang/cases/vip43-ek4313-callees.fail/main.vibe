@@ -1,0 +1,42 @@
+// expect: EK4313
+// rule-evidence: docs/design/src/900-appendices.md#the-verified-subset | - a call whose callee is not a reached checked function, spec function or trusted function, or a method or function of TypeScript's standard library declarations (`xs.slice`, `s.includes`, `Math.max`, …). An `effect` function, an `async` function, a method of a class or object literal, a service member, an arrow bound to a `const`, a function-typed parameter, and Effect's globals are not callable;
+// rule-evidence: docs/design/src/900-appendices.md#interactions | An overloaded function is not a checked or trusted function (4313).
+import { helper, overloaded } from "./helpers.js"
+
+effect function load(n: number) { return n }
+async function later(n: number): Promise<number> { return n }
+function* numbers(n: number) { yield n }
+function pick(n: number): number
+function pick(n: string): number
+function pick(n: number | string): number { return 0 }
+const arrow = (n: number): number => n
+const table = { twice(n: number): number { return n + n } }
+class Counter { static next(n: number): number { return n + 1 } }
+function outer(n: number): number {
+  function inner(m: number): number { return m }
+  proof { assert(n === n) }
+  return inner(n)
+}
+declare function trustedPure(n: number): number
+function plain(n: number): number { return n }
+
+spec function callers(n: number): number {
+  const a = load(n)
+  const b = later(n)
+  const c = numbers(n)
+  const d = succeed(n)
+  return pick(n) + arrow(n) + table.twice(n) + Counter.next(n)
+}
+theorem inProofs(n: number) {
+  const o = overloaded(n)
+  assert(arrow(n) === n || table.twice(n) >= n || o === n)
+}
+// Each of these is callable: a checked function, a spec function, a trusted
+// function, and methods and functions of the standard library.
+spec function allowed(n: number, xs: readonly number[], s: string): number {
+  return plain(n) + trustedPure(n) + Math.max(n, 0) + xs.slice(1).length + xs.map((x) => plain(x)).length + (s.includes("a") ? 1 : 0)
+}
+theorem allowedImport(n: number) {
+  const helped = helper(n)
+  assert(helped === helped)
+}
