@@ -1,0 +1,39 @@
+{
+  "expect": {
+    "code": "LK0305",
+    "path": "$.forms.item.fields.count.default"
+  },
+  "definition": {
+    "kit": 1,
+    "name": "demo",
+    "extension": ".demo",
+    "codes": "DM",
+    "runtime": {
+      "module": "demo"
+    },
+    "enums": {
+      "Color": [
+        "red",
+        "blue"
+      ]
+    },
+    "forms": {
+      "item": {
+        "type": "Item",
+        "fields": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "color": {
+            "type": "Color"
+          },
+          "count": {
+            "type": "int",
+            "default": "many"
+          }
+        }
+      }
+    }
+  }
+}

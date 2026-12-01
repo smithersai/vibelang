@@ -1,0 +1,2 @@
+// Loaded on demand by installFrameProbe: loading any compiled module hands the frame mapper a new source map.
+export const tick = 1

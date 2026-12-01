@@ -1,0 +1,35 @@
+// Grok drafts and Poster publishes. Both live layers are scripted: deterministic, offline, no credentials.
+
+export service Grok {
+  complete(prompt: string): string!!
+}
+
+export service Poster {
+  post(text: string, at: string): string!!
+}
+
+function digest(text: string): string {
+  let hash = 7
+  for (const character of text) hash = (hash * 31 + character.charCodeAt(0)) % 1000003
+  return hash.toString(16)
+}
+
+export const GrokScripted = Layer.succeed(Grok, {
+  complete: (prompt: string) => succeed(`draft ${digest(prompt)}: ${prompt.split("\n")[0].slice(0, 48)}`),
+})
+
+export function posterScripted(dryRun: boolean) {
+  return Layer.succeed(Poster, {
+    post: (text: string, at: string) => succeed(`${dryRun ? "dry-run" : "posted"} ${digest(text + at)} at ${at}`),
+  })
+}
+
+export interface LiveOptions {
+  readonly dryRun?: boolean
+  readonly storePath?: string
+}
+
+/** The layer every program runs under; built lazily so nothing starts before `run` asks for it. */
+export function live(options: LiveOptions = {}) {
+  return Layer.mergeAll(GrokScripted, posterScripted(options.dryRun ?? true))
+}

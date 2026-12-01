@@ -1,0 +1,3 @@
+// corpus: ok
+const week = 7 days
+export const total = week * 2n

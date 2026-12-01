@@ -1,0 +1,4 @@
+chain C2 {
+  id 5
+  rpc "https://x.invalid"
+}

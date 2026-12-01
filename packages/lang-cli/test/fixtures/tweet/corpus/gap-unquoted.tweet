@@ -1,0 +1,5 @@
+// corpus: gap LK0102 unquoted list item
+voice Loose {
+  about "Forgets quotes."
+  never hashtags
+}

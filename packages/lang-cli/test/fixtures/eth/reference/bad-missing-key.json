@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "line": 1,
+      "source": "eth",
+      "message": "object Keyless needs a key line: key address, key hash, key number or key string."
+    }
+  ]
+}

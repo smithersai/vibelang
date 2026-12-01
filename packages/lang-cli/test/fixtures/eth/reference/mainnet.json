@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "query",
+      "name": "Stablecoin",
+      "line": 8
+    },
+    {
+      "kind": "query",
+      "name": "Wallet",
+      "line": 13
+    },
+    {
+      "kind": "query",
+      "name": "WrapOneEther",
+      "line": 22
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

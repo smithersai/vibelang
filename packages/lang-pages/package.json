@@ -1,0 +1,38 @@
+{
+  "name": "vibelang-lang-pages",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Generated explainer and playground pages for languages built with the VibeLang language kit.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "index.d.mts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./ext": {
+      "types": "./src/ext.d.mts",
+      "default": "./src/ext.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-ontology": "link:../lang-ontology",
+    "vibelang-lang-code": "link:../lang-code",
+    "vibelang-lang-cli": "link:../lang-cli",
+    "vibelang-lang-skill": "link:../lang-skill"
+  },
+  "devDependencies": {
+    "vibelang": "0.0.15",
+    "fast-check": "4.10.2"
+  }
+}

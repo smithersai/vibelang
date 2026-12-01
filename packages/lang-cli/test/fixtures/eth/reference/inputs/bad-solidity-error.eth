@@ -1,0 +1,5 @@
+// A scripted Solidity diagnostic at line 3, column 5 of the inline body.
+contract Broken solidity {
+  uint256 public n;
+  // scripted-error: 3:5 ParserError: Expected ';' but got identifier
+}

@@ -1,0 +1,41 @@
+// A thread with a strict rubric, scheduled for Tuesday 9am Pacific (the
+// highest-engagement hour in Buffer's 8.7M-post study), with Grok reading X
+// for live context before drafting.
+//
+//   vibe-lang run examples/launch-thread.tweet --schedule
+//   tweet-fixture publish-due
+
+voice Will {
+  handle "@fucory"
+  about "Builds compilers and developer tools: Tevm, VibeLang, Smithers."
+  sounds like "a senior engineer talking to peers, lowercase, dry, specific"
+  never "hashtags", "emoji", "engagement bait", "announcement voice"
+  example "spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache."
+  example "every DSL is a confession about what the team couldn't agree on in plain code."
+}
+
+thought Origin {
+  "a friend joked on twitter that a DSL composed my tweet. so we made the joke real: fucorytweetlang, a vibelang superset with voice, thought, rubric, tweet, thread and schedule forms. the compiler lowers it to vibelang, grok drafts and judges, smithers runs the workflow."
+  context "launch of github.com/roninjin10/fucorytweetlang. the audience is engineers who already distrust AI-written posts."
+}
+
+rubric Launch {
+  specificity >= 4
+  hook >= 4
+  voice >= 4
+  slop <= 1
+  overall >= 4
+}
+
+thread LaunchThread from Origin {
+  voice Will
+  posts 4
+  variants 4
+  rubric Launch
+  search x
+}
+
+schedule LaunchTuesday {
+  post LaunchThread
+  at "2026-12-02 09:00 America/Los_Angeles"
+}

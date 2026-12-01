@@ -1,0 +1,8 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; export interface C6$Ref extends __eth.ObjectRef<"C6", "address", { a: bigint; b: string }, undefined> { readonly c: __eth.Fx<ReturnType<typeof Account>> } export const C6: __eth.ObjectType<C6$Ref, "address"> = __eth.objectType<C6$Ref, "address">({ name: "C6", key: "address" }, [
+
+  __eth.prop("a", (self: C6$Ref): __eth.PropBody<bigint> => (Eth.balance(self.key))),
+  __eth.prop("b", (self: C6$Ref): __eth.PropBody<string> => (effect {
+    return "}"
+  })),
+  __eth.link("c", () => Account, false, (self: C6$Ref): __eth.LinkBody => (self.key)),
+])

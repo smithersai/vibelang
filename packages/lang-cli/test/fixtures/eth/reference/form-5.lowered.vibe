@@ -1,0 +1,3 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; export const C5 = __eth.contract({ name: "C5", language: "vyper", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
+
+

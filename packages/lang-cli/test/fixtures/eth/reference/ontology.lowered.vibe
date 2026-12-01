@@ -1,0 +1,88 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; // An ontology over a token: object types, links between them, and an action
+// with rules. The chain is the datasource; nothing is read until it is asked for.
+
+export const Coin = __eth.contract({ name: "Coin", language: "solidity", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export interface Holder$Ref extends __eth.ObjectRef<"Holder", "address", { ether: bigint; isContract: boolean }, undefined> {  } export const Holder: __eth.ObjectType<Holder$Ref, "address"> = __eth.objectType<Holder$Ref, "address">({ name: "Holder", key: "address" }, [
+
+  __eth.prop("ether", (self: Holder$Ref): __eth.PropBody<bigint> => (Eth.balance(self.key))),
+  __eth.prop("isContract", (self: Holder$Ref): __eth.PropBody<boolean> => (Eth.isContract(self.key))),
+])
+
+export interface CoinToken$Ref extends __eth.ObjectRef<"CoinToken", "address", { symbol: string; supply: bigint; supplyText: string }, typeof Coin.abi> { readonly minter: __eth.Fx<ReturnType<typeof Holder>>; readonly recipients: __eth.Fx<ReadonlyArray<ReturnType<typeof Holder>>> } export const CoinToken: __eth.ObjectType<CoinToken$Ref, "address"> = __eth.objectType<CoinToken$Ref, "address">({ name: "CoinToken", key: "address", backing: Coin, title: "symbol" }, [
+
+
+
+  __eth.prop("symbol", (self: CoinToken$Ref): __eth.PropBody<string> => (self.read.symbol())),
+  __eth.prop("supply", (self: CoinToken$Ref): __eth.PropBody<bigint> => (self.read.totalSupply())),
+  __eth.prop("supplyText", (self: CoinToken$Ref): __eth.PropBody<string> => (effect {
+    const supply = try self.read.totalSupply()
+    const decimals = try self.read.decimals()
+    return `${Eth.formatUnits(supply, Number(decimals))} ${try self.read.symbol()}`
+  })),
+  __eth.link("minter", () => Holder, false, (self: CoinToken$Ref): __eth.LinkBody => (self.read.minter())),
+  __eth.link("recipients", () => Holder, true, (self: CoinToken$Ref): __eth.LinkBody => (effect {
+    const transfers = try self.events.Transfer()
+    return [...new Set(transfers.map((log) => log.args.to))]
+  })),
+])
+
+export const Pay = __eth.actionType({ name: "Pay", params: ["self", "to", "amount"] }, effect (sender: __eth.Address, self: ReturnType<typeof CoinToken>, to: Address, amount: bigint) => {
+  if (!(amount > 0n)) throw new __eth.RequireFailed({ where: "Pay", rule: "amount > 0n", message: "amount must be positive" })
+  if (!((try self.read.balanceOf(sender)) >= amount)) throw new __eth.RequireFailed({ where: "Pay", rule: "(try self.read.balanceOf(sender)) >= amount", message: "sender cannot cover the amount" })
+  const receipt = try self.write.transfer(to, amount)
+  return { txHash: receipt.txHash, moved: receipt.logs[0]?.args }
+})
+
+export const Ledger = __eth.query({ name: "Ledger", params: [] }, effect () => {
+  const [alice, bob, carol] = try Eth.accounts()
+  const coin = CoinToken(try Coin.deploy(1000000000000000000000n))
+
+  // A preview runs the action and rolls the chain back.
+  const preview = try Pay.preview(coin, bob, 250000000000000000000n)
+  const afterPreview = try coin.read.balanceOf(bob)
+
+  try Pay(coin, bob, 250000000000000000000n)
+  try Pay.as(bob)(coin, carol, 100000000000000000000n)
+
+  // Rules reject before anything is sent.
+  const rejected = Pay.as(carol)(coin, alice, 500000000000000000000n) catch (e) => `${e._tag}: ${e.message}`
+
+  const minter = try coin.minter
+  const recipients = try coin.recipients
+  return {
+    token: try coin.load(),
+    minter: try minter.load("isContract"),
+    recipients: recipients.map((holder) => holder.key),
+    balances: {
+      alice: Eth.formatEther(try coin.read.balanceOf(alice)),
+      bob: Eth.formatEther(try coin.read.balanceOf(bob)),
+      carol: Eth.formatEther(try coin.read.balanceOf(carol)),
+    },
+    previewMoved: preview.moved,
+    afterPreview,
+    rejected,
+  }
+})

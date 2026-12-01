@@ -1,0 +1,34 @@
+{
+  "declarations": [
+    {
+      "kind": "voice",
+      "name": "Will",
+      "line": 8,
+      "exported": true
+    },
+    {
+      "kind": "thought",
+      "name": "Origin",
+      "line": 17,
+      "exported": true
+    },
+    {
+      "kind": "rubric",
+      "name": "Launch",
+      "line": 22,
+      "exported": true
+    },
+    {
+      "kind": "thread",
+      "name": "LaunchThread",
+      "line": 30,
+      "exported": true
+    },
+    {
+      "kind": "schedule",
+      "name": "LaunchTuesday",
+      "line": 38,
+      "exported": true
+    }
+  ]
+}

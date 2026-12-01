@@ -1,0 +1,8 @@
+cases/bad.tweet:9:3 LK0101 `voice` has no `colour`.
+cases/bad.tweet:10:9 LK0102 `never` takes a quoted string; quote it: "hashtags".
+cases/bad.tweet:17:9 TS2322 Type 'number' is not assignable to type '{ name: string; handle?: string | undefined; about: string; soundsLike?: string | undefined; never: readonly string[]; examples: readonly string[]; }'.
+cases/bad.tweet:18:7 TW2101 A single post or thread post holds at most 280 characters; only `format long` goes to 25000.
+cases/bad.tweet:19:12 LK0102 `variants` takes a whole number.
+cases/bad.tweet:22:14 LK0210 `Will` is a Voice; `thought` takes a Thought.
+cases/bad.tweet:27:8 TW2201 Publish is allowed only when the rubric caps `slop`.
+cases/bad.tweet:28:6 TW2202 `at` is a date and time such as "2026-12-02 09:00 America/Los_Angeles".

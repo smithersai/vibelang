@@ -1,0 +1,17 @@
+{
+  "name": "eth-slice",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The shared eth-lang slice of the VibeLang language kit: code-bearing forms, rewriters, a loader service and lazy ontology.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "vibelang": {
+    "kit": 1,
+    "name": "eth-slice",
+    "extension": ".eth",
+    "definition": "language.ts",
+    "language": "generated/language.json",
+    "hash": "d762b9fe70f6e8b8e0fc5d0be7063c424c0b899f38b140639d86c5aa3f55995e",
+    "compiler": "0.0.15"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "declarations": [
+    {
+      "kind": "voice",
+      "name": "Will",
+      "line": 9,
+      "exported": true
+    },
+    {
+      "kind": "thought",
+      "name": "Parking",
+      "line": 19,
+      "exported": true
+    },
+    {
+      "kind": "tweet",
+      "name": "ParkingLines",
+      "line": 24,
+      "exported": true
+    }
+  ]
+}

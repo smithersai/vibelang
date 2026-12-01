@@ -1,0 +1,29 @@
+// seeded defects: each line below should produce exactly one diagnostic
+const NotAVoice: number = 3
+const s = "{"
+/*
+thought Hidden "inside a comment"
+*/
+voice Will {
+  about "x"
+  colour "red"
+  never hashtags
+}
+thought T "say \"hi\" now"
+rubric Loose {
+  hook >= 3
+}
+tweet A from T {
+  voice NotAVoice
+  max 5000
+  variants 2.5
+  rubric Loose
+}
+tweet B from Will {
+  format long
+  max 5000
+}
+schedule S {
+  post A
+  at "tuesday"
+}

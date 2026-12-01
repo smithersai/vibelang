@@ -1,0 +1,4 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; export const C3 = __eth.contract({ name: "C3", language: "abi", abi: [{"type":"function","name":"f","stateMutability":"view","inputs":[{"type":"address","name":"a"}],"outputs":[{"type":"uint256"}]},{"type":"event","name":"E","inputs":[{"type":"uint256","name":"n"}]}] as const })
+
+
+

@@ -1,0 +1,153 @@
+# adv/kinds.tweet
+voice Will {
+  about 3
+}
+schedule S {
+  post Nope
+  at 5
+}
+
+# adv/unclosed.tweet
+voice Open {
+  about "never closed"
+
+thought T "x"
+tweet A from T {
+  voice Open
+}
+
+# adv/header.tweet
+voice Will x {
+  about "x"
+}
+thought T "x"
+
+# adv/incr.tweet
+let a = 1
+export function f() { return a++ / 2 }
+voice Will { about "x" }
+
+# adv/gates.tweet
+rubric R {
+  hook >= banana
+}
+const bad: number = "x"
+tweet X from Nope {
+  variants 3
+}
+
+# adv/empty-rubric.tweet
+rubric R {
+}
+const bad: number = "x"
+
+# adv/divline.tweet
+function f(a: number, b: number): number {
+  return (a + 1
+    / (b)) + g("x/y", 2)
+}
+function g(s: string, n: number): number { return n }
+voice Will {
+  about "x"
+  colour "y"
+}
+
+# adv/regex-comment.tweet
+export function f(s: string) { return /* c */ /["{]/.test(s) }
+voice Will {
+  about "x"
+  colour "y"
+}
+
+# adv/bom.tweet
+﻿voice Will {
+  about "x"
+  colour "y"
+}
+
+# adv/missing-at.tweet
+thought T "x"
+tweet P from T { stages gate }
+schedule S { post P }
+
+$ vibe-lang check adv/kinds.tweet --terse
+exit 1
+adv/kinds.tweet:2:9 LK0102 `about` takes a quoted string.
+adv/kinds.tweet:5:8 TS2304 Cannot find name 'Nope'.
+adv/kinds.tweet:6:6 LK0102 `at` takes a quoted string.
+--- stderr
+3 rule checks could not be decided at compile time; they run as guards. List them with --strict-rules.
+
+$ vibe-lang check adv/unclosed.tweet --terse
+exit 1
+adv/unclosed.tweet:1:12 LK0006 Missing closing brace for `voice Open`.
+
+$ vibe-lang compile --stdout adv/unclosed.tweet
+exit 1
+import * as __tweetfixture from "../src/index.vibe"; export const Open: __tweetfixture.Voice = { name: "Open", about: "never closed", never: [], examples: [] }
+
+
+export const T: __tweetfixture.Thought = { name: "T", text: "x" }
+export const A: __tweetfixture.TweetSpec = { name: "A", thought: T, voice: Open, format: "single", max: 280, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }
+
+
+--- stderr
+adv/unclosed.tweet:1:12 - error LK0006: Missing closing brace for `voice Open`.
+
+$ vibe-lang check adv/header.tweet --terse
+exit 1
+adv/header.tweet:1:12 LK0001 Unexpected `x` after the header of `voice Will`.
+
+$ vibe-lang check adv/incr.tweet
+exit 0
+
+$ vibe-lang compile --stdout adv/incr.tweet
+exit 0
+import * as __tweetfixture from "../src/index.vibe"; let a = 1
+export function f() { return a++ / 2 }
+export const Will: __tweetfixture.Voice = { name: "Will", about: "x", never: [], examples: [] }
+
+$ vibe-lang check nonexist.tweet
+exit 2
+--- stderr
+No such file: nonexist.tweet.
+
+$ vibe-lang compile --stdout nonexist.tweet
+exit 2
+--- stderr
+No such file: nonexist.tweet.
+
+$ vibe-lang check adv/gates.tweet --terse
+exit 1
+adv/gates.tweet:2:11 LK0103 A gate is `<dimension> >= n` or `<dimension> <= n`.
+adv/gates.tweet:4:7 TS2322 Type 'string' is not assignable to type 'number'.
+adv/gates.tweet:5:14 TS2304 Cannot find name 'Nope'.
+
+$ vibe-lang check adv/empty-rubric.tweet --terse
+exit 1
+adv/empty-rubric.tweet:3:7 TS2322 Type 'string' is not assignable to type 'number'.
+
+$ vibe-lang compile --stdout adv/empty-rubric.tweet
+exit 0
+import * as __tweetfixture from "../src/index.vibe"; export const R: __tweetfixture.Rubric = { name: "R", gates: [] }
+
+const bad: number = "x"
+
+$ vibe-lang check adv/divline.tweet --terse
+exit 1
+adv/divline.tweet:8:3 LK0101 `voice` has no `colour`.
+
+$ vibe-lang check adv/regex-comment.tweet --terse
+exit 1
+adv/regex-comment.tweet:4:3 LK0101 `voice` has no `colour`.
+
+$ vibe-lang check adv/bom.tweet --terse
+exit 1
+adv/bom.tweet:3:3 LK0101 `voice` has no `colour`.
+
+$ vibe-lang check adv/missing-at.tweet --terse
+exit 1
+adv/missing-at.tweet:3:10 LK0105 `schedule S` needs `at`.
+--- stderr
+2 rule checks could not be decided at compile time; they run as guards. List them with --strict-rules.
+

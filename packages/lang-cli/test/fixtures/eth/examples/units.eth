@@ -1,0 +1,12 @@
+// The three literal kinds: checksummed addresses, 32-byte hashes, and unit
+// literals that fold to bigints (1.5 ether is allowed; 1.5 days is not).
+
+const fee = 1.5 ether + 30 gwei
+const week = 7 days
+const usdc = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
+const block = 0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6
+
+query Units on Mainnet (who: Address, floor: bigint = 1 ether) {
+  require floor > 0n else "floor must be positive" // why
+  return `${fee} wei, ${week} seconds, ${usdc}, ${block.slice(0, 10)} for ${who} above ${floor}`
+}

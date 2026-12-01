@@ -1,0 +1,45 @@
+// Runs the declarations of a lowered program: one line per declaration.
+import { type Scheduled, type TweetSpec } from "./Model.vibe"
+import { Grok, Poster } from "./Services.vibe"
+
+/** Drafts one post: one Grok call per spec. */
+export effect function compose(spec: TweetSpec): string!!Grok {
+  const grok = try Grok
+  return try grok.complete(`${spec.thought.text}\nvoice: ${spec.voice.name}; format: ${spec.format}; max: ${spec.max}; variants: ${spec.variants}`)
+}
+
+export interface RunOptions {
+  readonly only?: string
+  readonly schedule?: boolean
+  readonly json?: boolean
+}
+
+function kindOf(value: unknown): string {
+  if (typeof value !== "object" || value === null) return "value"
+  if ("spec" in value && "at" in value) return "schedule"
+  if ("thought" in value && "variants" in value) return "tweet"
+  if ("gates" in value) return "rubric"
+  if ("about" in value) return "voice"
+  if ("text" in value) return "thought"
+  return "value"
+}
+
+export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: RunOptions = {}): void!!(Grok | Poster) {
+  for (const [name, value] of Object.entries(exports)) {
+    if (options.only !== undefined && options.only !== name) continue
+    const kind = kindOf(value)
+    if (kind === "tweet") {
+      const text = try compose(value as TweetSpec)
+      const json = Effect.try(() => JSON.stringify({ kind, name, text })) catch () => text
+      try Console.log(options.json === true ? json : `tweet ${name}: ${text}`)
+    } else if (kind === "schedule" && options.schedule === true) {
+      const scheduled = value as Scheduled
+      const text = try compose(scheduled.spec)
+      const poster = try Poster
+      const receipt = try poster.post(text, scheduled.at)
+      try Console.log(`schedule ${name}: ${receipt}`)
+    } else if (kind !== "value") {
+      try Console.log(`${kind} ${name}`)
+    }
+  }
+}

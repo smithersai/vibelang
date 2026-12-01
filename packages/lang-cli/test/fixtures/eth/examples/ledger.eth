@@ -1,0 +1,36 @@
+// A token over the in-memory ledger: an inline contract, an object type with a
+// lazy link, an action with `require` rules, and a query that runs them.
+
+contract Coin solidity {
+  mapping(address => uint256) public balanceOf;
+  function transfer(address to, uint256 amount) external returns (bool) {
+    balanceOf[msg.sender] -= amount;
+    balanceOf[to] += amount;
+    return true;
+  }
+}
+
+object Holder {
+  key address
+  prop balance: bigint = self.read.balanceOf(self.key)
+}
+
+object CoinToken {
+  key address
+  implements Coin
+  prop supply: bigint = 1000 ether
+  link treasury: Holder = "0x00000000000000000000000000000000000000a1"
+}
+
+action Pay on CoinToken (to: Address, amount: bigint) {
+  require amount > 0n else "amount must be positive"
+  require amount <= 500 ether else "a payment is at most 500 ether"
+  const receipt = try self.write.transfer(to, amount)
+  return { moved: receipt }
+}
+
+query Balances on Local () {
+  const coin = CoinToken(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48)
+  const treasury = try coin.treasury
+  return { treasury: try treasury.balance, supply: try coin.supply }
+}

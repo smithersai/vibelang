@@ -1,0 +1,47 @@
+{
+  "name": "vibelang-lang-code",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Code-bearing forms for the VibeLang language kit: islands, rewriters, loaders and effectful lowering.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "index.d.mts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./effect": {
+      "types": "./src/effect.d.mts",
+      "default": "./src/effect.mjs"
+    },
+    "./ext": {
+      "types": "./src/ext.d.mts",
+      "default": "./src/ext.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang"
+  },
+  "peerDependencies": {
+    "effect": "^4.1.0"
+  },
+  "peerDependenciesMeta": {
+    "effect": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "vibelang-lang-cli": "link:../lang-cli",
+    "effect": "4.1.1",
+    "fast-check": "4.10.2"
+  }
+}

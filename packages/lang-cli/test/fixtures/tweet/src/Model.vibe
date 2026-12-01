@@ -1,0 +1,69 @@
+// The data a tweet-fixture program is made of: every form lowers to a plain value of one of these schemas.
+
+export schema Voice {
+  name: string
+  handle?: string
+  about: string
+  soundsLike?: string
+  never: ReadonlyArray<string>
+  examples: ReadonlyArray<string>
+}
+
+export schema Thought {
+  name: string
+  text: string
+  context?: string
+}
+
+export schema Dimension = "specificity" | "hook" | "insight" | "voice" | "clarity" | "slop" | "overall"
+
+export schema Gate {
+  dimension: Dimension
+  op: ">=" | "<="
+  value: Schema.Finite
+}
+
+export schema Rubric {
+  name: string
+  gates: ReadonlyArray<Gate>
+}
+
+export schema Format = "single" | "thread" | "long"
+
+export schema SearchSource = "x" | "web"
+
+export schema Stage = "draft" | "lint" | "judge" | "humanize" | "gate"
+
+export schema TweetSpec {
+  name: string
+  thought: Thought
+  voice: Voice
+  format: Format
+  max: Schema.Int
+  variants: Schema.Int
+  rubric: Rubric
+  model: string
+  search: ReadonlyArray<SearchSource>
+  posts?: Schema.Int
+  stages?: ReadonlyArray<Stage>
+}
+
+export schema Scheduled {
+  name: string
+  spec: TweetSpec
+  at: string
+}
+
+export const DEFAULT_VOICE: Voice = {
+  name: "Default",
+  about: "A careful writer who states one specific thing per post.",
+  never: ["hashtags"],
+  examples: [],
+}
+
+export const DEFAULT_RUBRIC: Rubric = {
+  name: "Default",
+  gates: [{ dimension: "overall", op: ">=", value: 4 }, { dimension: "slop", op: "<=", value: 1 }],
+}
+
+export const DEFAULT_MODEL = "grok-scripted"

@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "contract",
+      "name": "C4",
+      "line": 1
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

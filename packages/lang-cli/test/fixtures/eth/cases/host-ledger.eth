@@ -1,0 +1,17 @@
+// A host-only program: no form, only VibeLang over the slice's Ledger, run under the named prelude.
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
+import { Ledger, live } from "../src/index.vibe"
+
+const alice = "0x00000000000000000000000000000000000000a1"
+const bob = "0x00000000000000000000000000000000000000b0"
+
+export effect function main() {
+  const ledger = try Ledger
+  const big = 36_893_488_147_419_103_232n
+  const receipt = try ledger.transfer(alice, bob, big)
+  try Console.log(`moved ${receipt.amount}n in ${receipt.txHash.slice(0, 10)}`)
+  try Console.log(`alice ${try ledger.balanceOf(alice)}n`)
+  try Console.log(`bob ${try ledger.balanceOf(bob)}n`)
+}
+
+NodeRuntime.runMain(Effect.provide(main(), live()))

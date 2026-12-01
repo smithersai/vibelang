@@ -1,0 +1,32 @@
+// A `.tweet` file is a VibeLang module. Declarations lower to typed constants,
+// so plain VibeLang below can use them: here `main` composes the tweet and
+// prints the draft.
+//
+//   vibe-lang run examples/with-main.tweet
+
+import { compose, live } from "../src/index.vibe"
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
+
+export const Terse: Voice = { name: "Terse", about: "An infrastructure engineer who measures everything and writes like a changelog.", never: ["hashtags", "emoji"], examples: ["p99 went from 840ms to 61ms. the fix was a missing index on org_id. the other 3 weeks were me not believing it."] }
+
+
+
+
+
+export const CacheDelete: TweetSpec = { name: "CacheDelete", thought: { name: "CacheDelete", text: "we made the build 40% faster by deleting the build cache" }, voice: Terse, format: "single", max: 200, variants: 5, rubric: DEFAULT_RUBRIC, model: "grok-4.3", search: [] }
+
+
+
+
+
+
+export effect function main() {
+  provide live({ dryRun: true }) {
+    const draft = try compose(CacheDelete)
+    try Console.log(`main: ${draft}`)
+  }
+}
+
+NodeRuntime.runMain(main())
+import type { TweetSpec, Voice } from "fucorytweetlang"
+import { DEFAULT_RUBRIC } from "fucorytweetlang"

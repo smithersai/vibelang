@@ -1,0 +1,15 @@
+// vibelang-lang-agent/context (design 10.8), implemented by package context.
+import type { LoadedLanguage } from "vibelang-lang-cli"
+export type ContextItemKind = "focus" | "field" | "rule" | "link" | "action" | "synopsis" | "inverse-link" | "instance" | "signature"
+/** `id` is `<kind>:<name>`, e.g. "signature:compose", "instance:DslJoke", "link:TweetSpec.voice". */
+export interface ContextItem { readonly id: string; readonly kind: ContextItemKind; readonly weight: number; readonly tokens: number }
+export interface ContextSlice { readonly text: string; readonly tokens: number; readonly included: readonly ContextItem[]; readonly omitted: readonly ContextItem[] }
+/** `focus` is a type name (including a type declared in source, 9.7), an action name, a rule id or code, or a declared instance name. Deterministic for a given hash and file set. Default budget 1500. */
+export function contextSlice(loaded: LoadedLanguage, options: { readonly focus: string; readonly budget?: number; readonly files?: readonly string[] }): Promise<ContextSlice>
+/**
+ * Exported declarations of the runtime module, as one-line signatures (feature 9). Source: the file named by
+ * `runtime.dev` and the files it re-exports with a relative `export ... from`, one level deep. Top-level export
+ * ranges come from `findBinary() --estree <file>`; the signature is the declaration's source text up to its body
+ * (`{`, `=>` or `=`), whitespace collapsed. Returns [] when `runtime.dev` is not set or the file is missing.
+ */
+export function runtimeSignatures(loaded: LoadedLanguage): Promise<ReadonlyArray<{ readonly name: string; readonly file: string; readonly text: string }>>

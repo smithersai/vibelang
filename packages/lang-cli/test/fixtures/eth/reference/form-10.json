@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "declarations": [
+    {
+      "kind": "query",
+      "name": "Ledger",
+      "line": 4
+    }
+  ],
+  "preludeLength": 291,
+  "warnings": []
+}

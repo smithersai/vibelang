@@ -1,0 +1,8 @@
+object C6 {
+  key address
+  prop a: bigint = Eth.balance(self.key)
+  prop b: string = effect {
+    return "}"
+  }
+  link c: Account = self.key
+}

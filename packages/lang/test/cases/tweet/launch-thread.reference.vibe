@@ -1,0 +1,43 @@
+// A thread with a strict rubric, scheduled for Tuesday 9am Pacific (the
+// highest-engagement hour in Buffer's 8.7M-post study), with Grok reading X
+// for live context before drafting.
+//
+//   vibe-lang run examples/launch-thread.tweet --schedule
+//   tweet-fixture publish-due
+
+export const Will: Voice = { name: "Will", handle: "@fucory", about: "Builds compilers and developer tools: Tevm, VibeLang, Smithers.", soundsLike: "a senior engineer talking to peers, lowercase, dry, specific", never: ["hashtags", "emoji", "engagement bait", "announcement voice"], examples: ["spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.", "every DSL is a confession about what the team couldn't agree on in plain code."] }
+
+
+
+
+
+
+
+
+export const Origin: Thought = { name: "Origin", text: "a friend joked on twitter that a DSL composed my tweet. so we made the joke real: fucorytweetlang, a vibelang superset with voice, thought, rubric, tweet, thread and schedule forms. the compiler lowers it to vibelang, grok drafts and judges, smithers runs the workflow.", context: "launch of github.com/roninjin10/fucorytweetlang. the audience is engineers who already distrust AI-written posts." }
+
+
+
+
+export const Launch: Rubric = { name: "Launch", gates: [{ dimension: "specificity", op: ">=", value: 4 }, { dimension: "hook", op: ">=", value: 4 }, { dimension: "voice", op: ">=", value: 4 }, { dimension: "slop", op: "<=", value: 1 }, { dimension: "overall", op: ">=", value: 4 }] }
+
+
+
+
+
+
+
+export const LaunchThread: TweetSpec = { name: "LaunchThread", thought: Origin, voice: Will, format: "thread", max: 280, variants: 4, rubric: Launch, model: DEFAULT_MODEL, search: ["x"], posts: 4 }
+
+
+
+
+
+
+
+export const LaunchTuesday: Scheduled = { name: "LaunchTuesday", spec: LaunchThread, at: "2026-12-02 09:00 America/Los_Angeles" }
+
+
+
+import type { Rubric, Scheduled, Thought, TweetSpec, Voice } from "fucorytweetlang"
+import { DEFAULT_MODEL } from "fucorytweetlang"

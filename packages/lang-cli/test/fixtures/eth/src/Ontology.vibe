@@ -1,0 +1,128 @@
+// A small copy of eth-lang's lazy ontology constructors (src/runtime/Ontology.vibe), over the in-memory Ledger:
+// an object type is a handle constructor whose properties and links are Effects evaluated on demand.
+import { type Address, Ledger } from "./Ledger.vibe"
+
+export error RequireFailed {
+  where: string
+  rule: string
+  message: string
+}
+
+/** What a property, link or action body may be: an Effect over the Ledger that may fail a `require`. */
+export type Fx<T> = T!RequireFailed!Ledger
+
+export type KeyKind = "address" | "hash" | "number" | "string"
+
+/** What a `prop` body may be: the value, or an Effect of it. */
+export type PropBody<T> = T | Fx<T>
+type LinkKey = string | bigint | { readonly key: unknown }
+/** What a `link` body may be: a key (or object), several, or an Effect of either. */
+export type LinkBody = LinkKey | ReadonlyArray<LinkKey> | Fx<LinkKey | ReadonlyArray<LinkKey>>
+
+/** A contract the slice knows: its name, language and the loader's artifact. */
+export interface ContractDef {
+  readonly name: string
+  readonly language: string
+  readonly abi: ReadonlyArray<unknown>
+  readonly bytecode?: string
+}
+
+interface Members<A> {
+  readonly read: { readonly balanceOf: (holder: Address) => Fx<bigint> }
+  readonly write: { readonly transfer: (to: Address, amount: bigint) => Fx<unknown> }
+  readonly abi: A
+}
+
+/** A reference to one object; every property is an Effect, nothing is read until it is asked for. */
+export type ObjectRef<Name extends string, K extends string, P, A = undefined> = {
+  readonly _eth: "object"
+  readonly type: Name
+  readonly keyField: K
+  readonly key: string
+  readonly toJSON: () => { readonly $type: Name; readonly $key: string }
+} & { readonly [N in keyof P]: Fx<P[N]> } & (A extends undefined ? {} : Members<A>)
+
+export interface PropEntry<R> {
+  readonly kind: "prop"
+  readonly name: string
+  readonly body: (self: R) => unknown
+}
+
+export interface LinkEntry<R> {
+  readonly kind: "link"
+  readonly name: string
+  readonly to: () => unknown
+  readonly many: boolean
+  readonly body: (self: R) => unknown
+}
+
+export function prop<R>(name: string, body: (self: R) => unknown): PropEntry<R> {
+  return { kind: "prop", name, body }
+}
+
+export function link<R>(name: string, to: () => unknown, many: boolean, body: (self: R) => unknown): LinkEntry<R> {
+  return { kind: "link", name, to, many, body }
+}
+
+export interface ObjectType<R, K extends string = string> {
+  (key: string): R
+  readonly typeName: string
+  readonly keyField: K
+  readonly propertyNames: ReadonlyArray<string>
+  readonly linkNames: ReadonlyArray<string>
+}
+
+function isEffect(value: unknown): value is Fx<unknown> {
+  return typeof value === "object" && value !== null && Effect.isEffect(value)
+}
+
+const lifted = (value: unknown): Fx<unknown> => (isEffect(value) ? value : succeed(value))
+
+/** What an `object` form lowers to. */
+export function objectType<R, K extends string>(meta: { readonly name: string; readonly key: K; readonly backing?: ContractDef; readonly title?: string }, entries: ReadonlyArray<PropEntry<R> | LinkEntry<R>>): ObjectType<R, K> {
+  const make = (key: string): R => {
+    const ref: Record<string, unknown> = { _eth: "object", type: meta.name, keyField: meta.key, key, toJSON: () => ({ $type: meta.name, $key: key }) }
+    if (meta.backing !== undefined) {
+      ref["abi"] = meta.backing.abi
+      ref["read"] = { balanceOf: (holder: Address) => effect { return try (try Ledger).balanceOf(holder) } }
+      ref["write"] = { transfer: (to: Address, amount: bigint) => effect { return try (try Ledger).transfer(key, to, amount) } }
+    }
+    const self = ref as R
+    for (const entry of entries) {
+      Object.defineProperty(ref, entry.name, {
+        enumerable: false,
+        get: () => {
+          const value = lifted(entry.body(self))
+          if (entry.kind === "prop") return value
+          return Effect.map(value, (keys) => {
+            const make = entry.to() as (key: string) => unknown
+            return entry.many ? (keys as ReadonlyArray<string>).map((k) => make(String(k))) : make(String(keys))
+          })
+        },
+      })
+    }
+    return self
+  }
+  return Object.assign(make, {
+    typeName: meta.name,
+    keyField: meta.key,
+    propertyNames: entries.filter((e) => e.kind === "prop").map((e) => e.name),
+    linkNames: entries.filter((e) => e.kind === "link").map((e) => e.name),
+  })
+}
+
+/** What an `action` form lowers to: rules run when it is called, before the body. */
+export function actionType<A extends ReadonlyArray<unknown>, T>(meta: { readonly name: string; readonly params: ReadonlyArray<string> }, run: (sender: Address, ...args: A) => Fx<T>) {
+  const call = (...args: A) => run("0x0000000000000000000000000000000000000001", ...args)
+  return Object.assign(call, { actionName: meta.name, params: meta.params, as: (sender: Address) => (...args: A) => run(sender, ...args) })
+}
+
+/** What a `query` form lowers to: a named effect with its parameter specs. */
+export function query<A extends ReadonlyArray<unknown>, T>(meta: { readonly name: string; readonly chain?: unknown; readonly params: ReadonlyArray<{ readonly name: string; readonly type: string; readonly optional: boolean }> }, run: (...args: A) => Fx<T>) {
+  return Object.assign(run, { queryName: meta.name, params: meta.params })
+}
+
+/** What a `contract` form lowers to. */
+export function contract(meta: ContractDef): ContractDef {
+  return meta
+}

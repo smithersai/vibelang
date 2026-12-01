@@ -1,0 +1,27 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; // A contract written inline, deployed to a fresh chain, and queried.
+
+export const Counter = __eth.contract({ name: "Counter", language: "solidity", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
+
+
+
+
+
+
+
+
+
+
+
+
+export const CountAfterTwo = __eth.query({ name: "CountAfterTwo", params: [] }, effect () => {
+  const counter = try Counter.deploy()
+  try counter.write.increment()
+  const second = try counter.write.increment()
+  return {
+    address: counter.address,
+    count: try counter.read.count(),
+    returned: second.result,
+    gasUsed: second.gasUsed,
+    events: (try counter.events.Incremented()).map((log) => log.args.count),
+  }
+})

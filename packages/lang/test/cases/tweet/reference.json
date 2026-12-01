@@ -1,0 +1,6 @@
+{
+  "//": "Captured by scripts/lang-kit/tweet-goldens.mjs --write from fucorytweetlang's dist/compiler/Lower.js. Do not edit.",
+  "repository": "roninjin10/fucorytweetlang",
+  "commit": "37a9838413482caadfcabdeda5dc3b4d1269c02e",
+  "lowerer": "2050e4639d4fb577048b3af7e9cd0983ccffd43f2f26ef2e0bef2373345f11de"
+}

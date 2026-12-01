@@ -1,0 +1,61 @@
+{
+  "name": "vibelang-lang-ontology",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Ontology layer of the VibeLang language kit: the object graph, structure checks and three-valued rules.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "index.d.mts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/ontology.mjs"
+    },
+    "./runtime": {
+      "types": "./src/runtime.d.mts",
+      "default": "./src/runtime.mjs"
+    },
+    "./lazy": {
+      "types": "./src/lazy.d.mts",
+      "default": "./src/lazy.mjs"
+    },
+    "./conformance": {
+      "types": "./src/conformance.d.mts",
+      "default": "./src/conformance.mjs"
+    },
+    "./ext": {
+      "types": "./src/ext.d.mts",
+      "default": "./src/ext.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-cli": "link:../lang-cli"
+  },
+  "peerDependencies": {
+    "effect": "^4.1.0",
+    "vibelang-runtime": "0.0.15"
+  },
+  "peerDependenciesMeta": {
+    "effect": {
+      "optional": true
+    },
+    "vibelang-runtime": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "effect": "4.1.1",
+    "vibelang-runtime": "0.0.15",
+    "vibelang": "0.0.15",
+    "fast-check": "4.10.2"
+  }
+}

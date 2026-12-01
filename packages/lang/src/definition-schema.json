@@ -1,0 +1,1304 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "LanguageDefinition",
+ "type": "object",
+ "properties": {
+  "kit": {
+   "enum": [
+    1
+   ]
+  },
+  "name": {
+   "type": "string"
+  },
+  "extension": {
+   "type": "string"
+  },
+  "doc": {
+   "type": "string"
+  },
+  "codes": {
+   "type": "string"
+  },
+  "runtime": {
+   "type": "object",
+   "properties": {
+    "module": {
+     "type": "string"
+    },
+    "dev": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "module"
+   ],
+   "additionalProperties": false
+  },
+  "exportAll": {
+   "type": "boolean"
+  },
+  "nameField": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "enum": [
+      false
+     ]
+    }
+   ]
+  },
+  "enums": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  },
+  "forms": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "type": {
+      "type": "string"
+     },
+     "doc": {
+      "type": "string"
+     },
+     "extern": {
+      "type": "boolean"
+     },
+     "header": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "inline": {
+        "type": "string"
+       },
+       "parts": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "lead": {
+           "type": "string"
+          },
+          "field": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "field"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     },
+     "positional": {
+      "type": "string"
+     },
+     "body": {
+      "enum": [
+       "required",
+       "optional"
+      ]
+     },
+     "fields": {
+      "type": "object",
+      "additionalProperties": {
+       "$ref": "#/$defs/field"
+      }
+     },
+     "emit": {
+      "anyOf": [
+       {
+        "enum": [
+         "record"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "call": {
+          "type": "string"
+         },
+         "meta": {
+          "type": "string"
+         },
+         "body": {
+          "type": "string"
+         },
+         "prefix": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "call"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "ontology": {
+          "enum": [
+           "object",
+           "action"
+          ]
+         },
+         "backing": {
+          "type": "string"
+         },
+         "lead": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "ontology"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "hook": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "hook"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    },
+    "required": [
+     "type",
+     "fields"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "ontology": {
+   "type": "object",
+   "properties": {
+    "objects": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "doc": {
+        "type": "string"
+       },
+       "fields": {
+        "type": "object",
+        "additionalProperties": {
+         "$ref": "#/$defs/field"
+        }
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    },
+    "rules": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/invariant"
+     }
+    },
+    "actions": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "on": {
+        "type": "string"
+       },
+       "doc": {
+        "type": "string"
+       },
+       "allowedWhen": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/rule"
+        }
+       },
+       "tier": {
+        "enum": [
+         "sealed",
+         "compensable",
+         "irreversible"
+        ]
+       },
+       "capabilities": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "effects": {
+        "type": "object",
+        "properties": {
+         "reads": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "writes": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "on"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "reserved": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "constructors": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "run": {
+   "type": "object",
+   "properties": {
+    "call": {
+     "type": "string"
+    },
+    "provide": {
+     "type": "string"
+    },
+    "options": {
+     "type": "object",
+     "additionalProperties": {
+      "enum": [
+       "string",
+       "boolean",
+       "number"
+      ]
+     }
+    },
+    "provideOptions": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "flag": {
+        "type": "string"
+       },
+       "type": {
+        "enum": [
+         "string",
+         "boolean",
+         "number"
+        ]
+       },
+       "negate": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "flag",
+       "type"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "effects": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "service": {
+          "type": "string"
+         },
+         "schema": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "service",
+         "schema"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    }
+   },
+   "required": [
+    "call"
+   ],
+   "additionalProperties": false
+  },
+  "skill": {
+   "type": "object",
+   "properties": {
+    "budget": {
+     "type": "number"
+    },
+    "donts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "examples": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "prelude": {
+   "type": "object",
+   "properties": {
+    "namespace": {
+     "type": "string"
+    },
+    "values": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "types": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "rewrite": {
+   "type": "object",
+   "properties": {
+    "literals": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "enum": [
+           "unit"
+          ]
+         },
+         "type": {
+          "enum": [
+           "bigint",
+           "number"
+          ]
+         },
+         "units": {
+          "type": "object",
+          "additionalProperties": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "decimals": {
+               "type": "integer"
+              }
+             },
+             "required": [
+              "decimals"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "times": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "times"
+             ],
+             "additionalProperties": false
+            }
+           ]
+          }
+         }
+        },
+        "required": [
+         "kind",
+         "type",
+         "units"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "enum": [
+           "match"
+          ]
+         },
+         "id": {
+          "type": "string"
+         },
+         "match": {
+          "type": "string"
+         },
+         "as": {
+          "type": "string"
+         },
+         "hook": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "id",
+         "match",
+         "as"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    },
+    "statements": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "keyword": {
+        "type": "string"
+       },
+       "forms": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "pattern": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/part"
+        }
+       },
+       "as": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "keyword",
+       "pattern",
+       "as"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "hooks": {
+   "type": "string"
+  },
+  "loaders": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "hook": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "options": {
+      "type": "object",
+      "additionalProperties": {
+       "$ref": "#/$defs/literal"
+      }
+     }
+    },
+    "required": [
+     "hook",
+     "version"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "compiler": {
+   "type": "string"
+  },
+  "cli": {
+   "type": "object",
+   "properties": {
+    "bin": {
+     "type": "string"
+    },
+    "commands": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "summary": {
+        "type": "string"
+       },
+       "usage": {
+        "type": "string"
+       },
+       "subcommands": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "flags": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "summary"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "kit",
+  "name",
+  "extension",
+  "runtime"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "literal": {
+   "anyOf": [
+    {
+     "type": [
+      "string",
+      "number",
+      "boolean"
+     ]
+    },
+    {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/literal"
+     }
+    }
+   ]
+  },
+  "predicate": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "equals": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/literal"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "required": [
+      "path",
+      "equals"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "notEquals": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/literal"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "required": [
+      "path",
+      "notEquals"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "gt": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/literal"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "required": [
+      "path",
+      "gt"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "gte": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/literal"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "required": [
+      "path",
+      "gte"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "lt": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/literal"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "required": [
+      "path",
+      "lt"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "lte": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/literal"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "required": [
+      "path",
+      "lte"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "in": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/literal"
+       }
+      }
+     },
+     "required": [
+      "path",
+      "in"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "exists": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "path",
+      "exists"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "includes": {
+       "$ref": "#/$defs/literal"
+      }
+     },
+     "required": [
+      "path",
+      "includes"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "matches": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "path",
+      "matches"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "some": {
+       "$ref": "#/$defs/predicate"
+      }
+     },
+     "required": [
+      "path",
+      "some"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "every": {
+       "$ref": "#/$defs/predicate"
+      }
+     },
+     "required": [
+      "path",
+      "every"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "count": {
+       "type": "object",
+       "properties": {
+        "equals": {
+         "type": "integer"
+        },
+        "gte": {
+         "type": "integer"
+        },
+        "lte": {
+         "type": "integer"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "path",
+      "count"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "all": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/predicate"
+       }
+      }
+     },
+     "required": [
+      "all"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "any": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/predicate"
+       }
+      }
+     },
+     "required": [
+      "any"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "not": {
+       "$ref": "#/$defs/predicate"
+      }
+     },
+     "required": [
+      "not"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "part": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "type": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ]
+      }
+     },
+     "required": [
+      "name",
+      "type"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "lit": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "lit"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "optional": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/part"
+       }
+      }
+     },
+     "required": [
+      "optional"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "field": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      {
+       "enum": [
+        false
+       ]
+      }
+     ]
+    },
+    "type": {
+     "type": "string"
+    },
+    "list": {
+     "type": "boolean"
+    },
+    "repeat": {
+     "type": "boolean"
+    },
+    "required": {
+     "type": "boolean"
+    },
+    "default": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/literal"
+      },
+      {
+       "type": "object",
+       "properties": {
+        "const": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "const"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "keyword": {
+         "type": "object",
+         "additionalProperties": {
+          "$ref": "#/$defs/literal"
+         }
+        }
+       },
+       "required": [
+        "keyword"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "when": {
+         "type": "object",
+         "additionalProperties": {
+          "$ref": "#/$defs/literal"
+         }
+        },
+        "then": {
+         "$ref": "#/$defs/literal"
+        },
+        "else": {
+         "$ref": "#/$defs/literal"
+        }
+       },
+       "required": [
+        "when",
+        "then",
+        "else"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "pattern": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/part"
+     }
+    },
+    "error": {
+     "type": "string"
+    },
+    "doc": {
+     "type": "string"
+    },
+    "as": {
+     "type": "string"
+    },
+    "collect": {
+     "enum": [
+      "array",
+      "object"
+     ]
+    },
+    "inBody": {
+     "type": "boolean"
+    },
+    "loader": {
+     "type": "string"
+    },
+    "dialect": {
+     "anyOf": [
+      {
+       "enum": [
+        "vibe",
+        "c",
+        "python"
+       ]
+      },
+      {
+       "type": "object",
+       "properties": {
+        "by": {
+         "type": "string"
+        },
+        "of": {
+         "type": "object",
+         "additionalProperties": {
+          "enum": [
+           "vibe",
+           "c",
+           "python"
+          ]
+         }
+        }
+       },
+       "required": [
+        "by",
+        "of"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "role": {
+     "enum": [
+      "key",
+      "backing",
+      "title",
+      "prop",
+      "link",
+      "on",
+      "params",
+      "body"
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "rule": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "when": {
+     "$ref": "#/$defs/predicate"
+    },
+    "require": {
+     "$ref": "#/$defs/predicate"
+    },
+    "at": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "because": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "code",
+    "require",
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "invariant": {
+   "type": "object",
+   "properties": {
+    "on": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    },
+    "when": {
+     "$ref": "#/$defs/predicate"
+    },
+    "require": {
+     "$ref": "#/$defs/predicate"
+    },
+    "at": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "because": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "on",
+    "code",
+    "require",
+    "message"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

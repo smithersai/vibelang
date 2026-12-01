@@ -1,0 +1,1 @@
+import { failHere } from "../src/index.vibe"; failHere("boom on line one, behind the prelude")

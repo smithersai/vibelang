@@ -1,0 +1,205 @@
+{
+  "//": "Kit diagnostic codes (design 8.4). `vibe-lang explain <code>` prints these.",
+  "LK0001": {
+    "title": "Unexpected character in a form",
+    "explain": "A form body holds statements made of words, quoted strings, numbers and the operators the language's patterns use. Any other character is reported where it appears, and the statement is skipped.",
+    "bad": "voice Will {\n  about \"x\" @\n}",
+    "good": "voice Will {\n  about \"x\"\n}"
+  },
+  "LK0002": {
+    "title": "Unterminated string",
+    "explain": "A quoted string must close on the line it opens, or the end of the line ends it. The statement is skipped.",
+    "bad": "voice Will {\n  about \"Builds compilers\n}",
+    "good": "voice Will {\n  about \"Builds compilers\"\n}"
+  },
+  "LK0003": {
+    "title": "Unterminated comment",
+    "explain": "A block comment that opens with slash-star must close with star-slash before the end of the file."
+  },
+  "LK0004": {
+    "title": "Malformed number",
+    "explain": "Numbers are digits with optional underscores and one optional fraction: 280, 1_000, 2.5. Anything glued to a number, such as 1.2.3 or 10px, is reported.",
+    "bad": "tweet T from Idea {\n  max 1.2.3\n}",
+    "good": "tweet T from Idea {\n  max 280\n}"
+  },
+  "LK0005": {
+    "title": "Bare < or >",
+    "explain": "The kit's parser never treats < or > as a bracket or comparison unless the language defines it as an operator. When <= or >= is defined, write that instead.",
+    "bad": "rubric R {\n  slop < 2\n}",
+    "good": "rubric R {\n  slop <= 1\n}"
+  },
+  "LK0006": {
+    "title": "Missing closing brace",
+    "explain": "A form's body opens with { on its header line and must close with a matching }. The declaration is skipped to the end of its line so the rest of the file still checks."
+  },
+  "LK0007": {
+    "title": "Form needs a { body }",
+    "explain": "Unless the form's body is optional, a declaration needs a body in braces after its header.",
+    "bad": "voice Will",
+    "good": "voice Will {\n  about \"Builds compilers.\"\n}"
+  },
+  "LK0008": {
+    "title": "Unterminated template literal or regular expression",
+    "explain": "A template literal or regular expression in a form body never closes."
+  },
+  "LK0101": {
+    "title": "Unknown statement key",
+    "explain": "A statement in a form body starts with a key the form does not have. The message lists the valid keys. Keys may be several words (`sounds like`).",
+    "bad": "voice Will {\n  colour \"red\"\n}",
+    "good": "voice Will {\n  about \"Builds compilers.\"\n}"
+  },
+  "LK0102": {
+    "title": "Wrong value kind, count, or stray tokens",
+    "explain": "After its key a statement takes one value, or for a list field a comma-separated sequence, of the field's kind. A bare word where a string is expected must be quoted; a whole number field rejects fractions; extra tokens are reported at the first one.",
+    "bad": "voice Will {\n  never hashtags\n}",
+    "good": "voice Will {\n  never \"hashtags\"\n}"
+  },
+  "LK0103": {
+    "title": "Pattern statement does not match",
+    "explain": "A pattern statement, such as a rubric gate `slop <= 1`, is matched part by part. The first part that does not match is reported.",
+    "bad": "rubric R {\n  slop = 1\n}",
+    "good": "rubric R {\n  slop <= 1\n}"
+  },
+  "LK0104": {
+    "title": "Non-repeatable field set twice",
+    "explain": "A field that is not marked `repeat` may be written once per declaration.",
+    "bad": "voice Will {\n  about \"a\"\n  about \"b\"\n}",
+    "good": "voice Will {\n  about \"a\"\n}"
+  },
+  "LK0105": {
+    "title": "Required field missing",
+    "explain": "A required field was not written and has no default. The diagnostic is on the declaration's name.",
+    "bad": "voice Will {\n  handle \"@will\"\n}",
+    "good": "voice Will {\n  handle \"@will\"\n  about \"Builds compilers.\"\n}"
+  },
+  "LK0106": {
+    "title": "Inline string on a form that takes none",
+    "explain": "Only forms with `header.inline` accept a quoted string after the declaration name."
+  },
+  "LK0107": {
+    "title": "The file declares or imports the prelude namespace identifier",
+    "explain": "Every lowered file starts with `import * as <namespace> from \"<runtime>\"`. A file may not declare or import that identifier itself; rename the local name."
+  },
+  "LK0108": {
+    "title": "Hook or plug-in output breaks line preservation",
+    "explain": "A form hook or plug-in must emit exactly as many line breaks as the declaration's source span, so line N of the lowered file is line N of the source."
+  },
+  "LK0109": {
+    "title": "A loader failed, rejected, or has no implementation",
+    "explain": "A loader (an external compiler or file reader named in the definition) threw, rejected, or was not provided. The declaration lowers to blank lines."
+  },
+  "LK0110": {
+    "title": "A literal rule rejected a token",
+    "explain": "A literal rewrite rejected the token: a unit literal that is not a whole number of a `times` unit (1.5 days), or a `match` rule whose hook refused it (a bad address checksum)."
+  },
+  "LK0111": {
+    "title": "A file input refused under noFiles",
+    "explain": "Source received from an untrusted channel (the MCP server, the playground) may not name a file in a `from \"./file\"` header."
+  },
+  "LK0201": {
+    "title": "Rule violated and the rule has no code of its own",
+    "explain": "Reserved for hooks: definition rules always carry their own code."
+  },
+  "LK0202": {
+    "title": "Rule undecidable at compile time",
+    "explain": "With --strict-rules, a rule whose value depends on something unknown at compile time (a runtime constant, a reference to an undeclared name, code) is listed. Without the flag such rules are counted and run as guards."
+  },
+  "LK0203": {
+    "title": "Capability pattern rejected",
+    "explain": "An action's capability pattern is not accepted by the runtime's Capability.parsePattern."
+  },
+  "LK0210": {
+    "title": "Reference names a declaration of the wrong type",
+    "explain": "A reference field names a declaration of another type, such as a voice where a thought is expected.",
+    "bad": "tweet T from Will {\n}",
+    "good": "tweet T from Idea {\n}"
+  },
+  "LK0211": {
+    "title": "Duplicate declaration name in a file",
+    "explain": "Two declarations in one file have the same name."
+  },
+  "LK0301": {
+    "title": "Definition shape error",
+    "explain": "The definition does not have the shape of the format. The message names the JSON path and what is expected there."
+  },
+  "LK0302": {
+    "title": "Unknown type name",
+    "explain": "A field, pattern part or rule names a type that is not a primitive, an enum, a form type, an ontology object or a code kind. The message lists the valid names."
+  },
+  "LK0303": {
+    "title": "Duplicate keyword, key, alias or prelude name",
+    "explain": "Keywords are unique across forms, keys and aliases within a form, prelude names within the prelude; the prelude namespace may equal no keyword, enum word or prelude name."
+  },
+  "LK0304": {
+    "title": "Header or positional names a missing or unsuitable field",
+    "explain": "header.from, header.inline, header.parts and positional must name fields of the form; an inline string on a reference needs the referenced form's own header.inline."
+  },
+  "LK0305": {
+    "title": "Default not valid for its field",
+    "explain": "A default must fit the field's type, a keyword default must list every keyword of the form, and a `when` default may only name an earlier field."
+  },
+  "LK0306": {
+    "title": "Rule path, operator or code invalid",
+    "explain": "A rule path must step through fields of the rule's type; list operators need a list and comparisons a number. The message lists the valid fields at the failing step."
+  },
+  "LK0307": {
+    "title": "Unknown hook or loader name",
+    "explain": "A field names a loader the definition does not declare, or a hook is used without a `hooks` module."
+  },
+  "LK0308": {
+    "title": "Rule code duplicated or outside the codes prefix",
+    "explain": "Rule codes are the definition's `codes` prefix followed by four digits, unique in the definition. They never renumber."
+  },
+  "LK0309": {
+    "title": "Code-bearing forms or rewriters need vibelang-lang-code",
+    "explain": "The definition uses code-bearing forms (islands, call, block, object or action emission, hooks) or rewriters. Install vibelang-lang-code; without it each such declaration lowers to blank lines and rewrites are not applied."
+  },
+  "LK0401": {
+    "title": "No language definition found",
+    "explain": "No definition was given with --lang, no package.json names one in its `vibelang` field, and there is no language.ts, language.mjs or language.json in the working directory."
+  },
+  "LK0402": {
+    "title": "Generated file is stale",
+    "explain": "A file under generated/ (or the registry field) differs from what `vibe-lang build` writes now. Run `vibe-lang build` and commit the result."
+  },
+  "LK0403": {
+    "title": "Skill does not match the installed language or compiler",
+    "explain": "The skill's stamp names another language version, definition hash or compiler."
+  },
+  "LK0404": {
+    "title": "Compiler missing or outside the language's compiler range",
+    "explain": "The vibelang compiler could not be found, or its version is outside the definition's `compiler` range."
+  },
+  "LK0501": {
+    "title": "A fenced block failed to check",
+    "explain": "A code block in a Markdown file did not lower or type-check. The position is the Markdown line."
+  },
+  "LK0502": {
+    "title": "A page that must contain checked blocks contains none",
+    "explain": "The page is required to show at least one checked example."
+  },
+  "LK0503": {
+    "title": "SKILL over its token budget",
+    "explain": "The generated SKILL.md is over its token budget. The message lists the token count of each section; nothing is trimmed."
+  },
+  "LK0504": {
+    "title": "Documented command or flag is not in the command table",
+    "explain": "A shell block documents a command, subcommand or flag that neither the kit's command table nor the language's declared commands contain."
+  },
+  "LK0505": {
+    "title": "Marked generated region differs from fresh generation",
+    "explain": "A region of a document marked as generated differs from what the generator produces now."
+  },
+  "LK0506": {
+    "title": "Corpus gap marker is stale",
+    "explain": "A corpus program marked as a known gap now passes. Change its marker to `// corpus: ok`."
+  },
+  "LK0507": {
+    "title": "Extern conformance failed",
+    "explain": "The definition's implied shape of a form disagrees with the runtime's own type, or an enum disagrees with the runtime union of the same name."
+  },
+  "LK0508": {
+    "title": "Registry field invalid or names a missing file",
+    "explain": "The package.json `vibelang` field is not valid, its hash does not match the definition, or a path it names does not exist."
+  }
+}

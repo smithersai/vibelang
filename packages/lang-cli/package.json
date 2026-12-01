@@ -1,0 +1,60 @@
+{
+  "name": "vibelang-lang-cli",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Node side of the VibeLang language kit: load a language, check, compile, run with chained source maps, build, and the vibe-lang bin.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "bin",
+    "src",
+    "index.d.mts",
+    "test/support",
+    "test/fixtures"
+  ],
+  "bin": {
+    "vibe-lang": "./bin/vibe-lang.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./tokens": {
+      "types": "./src/tokens.d.mts",
+      "default": "./src/tokens.mjs"
+    },
+    "./testing": {
+      "types": "./test/support/testing.d.mts",
+      "default": "./test/support/testing.mjs"
+    },
+    "./frames-hook": {
+      "types": "./src/frames-hook.d.mts",
+      "default": "./src/frames-hook.mjs"
+    },
+    "./command-table.json": "./src/command-table.json",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-ontology": "link:../lang-ontology"
+  },
+  "peerDependencies": {
+    "vibelang": "0.0.15"
+  },
+  "devDependencies": {
+    "vibelang-lang-code": "link:../lang-code",
+    "vibelang-lang-dev": "link:../lang-dev",
+    "vibelang-lang-quality": "link:../lang-quality",
+    "vibelang": "0.0.15",
+    "vibelang-runtime": "0.0.15",
+    "effect": "4.1.1",
+    "@effect/platform-node": "4.1.1",
+    "js-tiktoken": "1.0.21",
+    "fast-check": "4.10.2"
+  }
+}

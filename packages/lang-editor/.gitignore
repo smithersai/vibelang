@@ -1,0 +1,15 @@
+# Lowered siblings, their source maps and declaration sidecars of language files used in tests.
+*.tweet.vibe
+*.eth.vibe
+*.ops.vibe
+*.kody.vibe
+*.chat.vibe
+*.vibe.map
+*.tweet.d.ts
+*.eth.d.ts
+*.ops.d.ts
+*.kody.d.ts
+*.chat.d.ts
+.vibelang/
+.vibelang-run-*
+.cache/

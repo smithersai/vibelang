@@ -1,0 +1,4 @@
+query C8 on Mainnet (a: bigint = 1 ether) {
+  const o = { k: [1, 2] } // }
+  return o
+}

@@ -1,0 +1,11 @@
+// The source-map chain (design 7.4): the throw below must be reported at this
+// file's line and column, not at the lowered boom.tweet.vibe.
+import { failHere, installFrameProbe } from "../src/index.vibe"
+
+voice Boom {
+  about "A voice declared above the failing line, so line numbers are not trivially equal."
+  never "hashtags"
+}
+
+await installFrameProbe()
+failHere("boom from a .tweet host line")

@@ -1,0 +1,16 @@
+{
+  "declarations": [
+    {
+      "kind": "voice",
+      "name": "Terse",
+      "line": 10,
+      "exported": true
+    },
+    {
+      "kind": "tweet",
+      "name": "CacheDelete",
+      "line": 16,
+      "exported": true
+    }
+  ]
+}

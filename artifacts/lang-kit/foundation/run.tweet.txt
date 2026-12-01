@@ -1,0 +1,121 @@
+$ vibe-lang run examples/shower-thought.tweet
+exit 0
+thought Parking
+tweet ParkingLines: draft 681a: parking lots are the only place where everyone a
+voice Will
+
+$ vibe-lang run examples/launch-thread.tweet --schedule --live
+exit 0
+rubric Launch
+tweet LaunchThread: draft a6bcc: a friend joked on twitter that a DSL composed my
+schedule LaunchTuesday: posted c408d at 2026-12-02 09:00 America/Los_Angeles
+thought Origin
+voice Will
+
+$ vibe-lang run cases/boom.tweet
+exit 1
+--- stderr
+file://<scratch>/src/fail.ts:5
+  throw new Error(message)
+        ^
+
+Error: boom from a .tweet host line
+    at failHere (file://<scratch>/src/fail.ts:5:9)
+    at <anonymous> (<scratch>/cases/boom.tweet:11:1)
+
+Node.js v24.22.3
+
+$ VIBE_LANG_FRAME_PROBE=1 vibe-lang run cases/boom.tweet
+exit 1
+--- stderr
+frame-probe: file://<scratch>/src/fail.ts:5:9 | file://<scratch>/cases/boom.tweet:11:1
+file://<scratch>/src/fail.ts:5
+  throw new Error(message)
+        ^
+
+Error: boom from a .tweet host line
+    at failHere (file://<scratch>/src/fail.ts:5:9)
+    at file://<scratch>/cases/boom.tweet:11:1
+
+Node.js v24.22.3
+
+$ vibe-lang run cases/boom-line1.tweet
+exit 1
+--- stderr
+file://<scratch>/src/fail.ts:5
+  throw new Error(message)
+        ^
+
+Error: boom on line one, behind the prelude
+    at failHere (file://<scratch>/src/fail.ts:5:9)
+    at <anonymous> (<scratch>/cases/boom-line1.tweet:1:47)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
+
+$ vibe-lang compile --stdout examples/shower-thought.tweet
+exit 0
+import * as __tweetfixture from "../src/index.vibe"; // The smallest useful program: one voice, one thought, one tweet.
+//
+//   vibe-lang run examples/shower-thought.tweet
+//
+// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is
+// ordinary VibeLang and could be left out; `run` composes every exported
+// tweet on its own.
+
+export const Will: __tweetfixture.Voice = { name: "Will", handle: "@fucory", about: "Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week.", soundsLike: "a senior engineer talking to peers, lowercase, dry, specific", never: ["hashtags", "emoji", "engagement bait", "announcement voice", "we're excited"], examples: ["spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.", "every DSL is a confession about what the team couldn't agree on in plain code.", "the best code review comment i got this year was 'why does this exist'. it didn't, after."] }
+
+
+
+
+
+
+
+
+
+export const Parking: __tweetfixture.Thought = { name: "Parking", text: "parking lots are the only place where everyone agrees that the lines are the law", context: "noticed while walking to the office. probably about how conventions beat enforcement." }
+
+
+
+
+export const ParkingLines: __tweetfixture.TweetSpec = { name: "ParkingLines", thought: Parking, voice: Will, format: "single", max: 240, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }
+
+
+
+
+
+$ vibe-lang compile --out-dir out examples/shower-thought.tweet examples/launch-thread.tweet
+exit 0
+examples/shower-thought.tweet -> out/examples/shower-thought.tweet.vibe (3 declarations: voice Will, thought Parking, tweet ParkingLines)
+examples/launch-thread.tweet -> out/examples/launch-thread.tweet.vibe (5 declarations: voice Will, thought Origin, rubric Launch, thread LaunchThread, schedule LaunchTuesday)
+
+$ vibe-lang compile examples/with-main.tweet
+exit 0
+examples/with-main.tweet -> examples/with-main.tweet.vibe (2 declarations: voice Terse, tweet CacheDelete)
+
+$ vibe-lang build
+exit 0
+wrote generated/language.json
+wrote package.json
+
+$ vibe-lang build --check
+exit 0
+
+$ vibe-lang registry --check
+exit 0
+registry field ok
+
+$ find out -type f | sort
+out/examples/launch-thread.tweet.vibe
+out/examples/launch-thread.tweet.vibe.map
+out/examples/shower-thought.tweet.vibe
+out/examples/shower-thought.tweet.vibe.map
+
+# after editing language.ts (variants default 6 -> 5)
+$ vibe-lang build --check
+exit 1
+generated/language.json:1:1 - error LK0402: generated/language.json is stale. Run `vibe-lang build`.
+package.json:1:1 - error LK0402: package.json is stale. Run `vibe-lang build`.
+

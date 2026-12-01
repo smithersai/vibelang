@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "line": 4,
+      "column": 5,
+      "source": "solidity",
+      "message": "ParserError: Expected ';' but got identifier"
+    }
+  ]
+}

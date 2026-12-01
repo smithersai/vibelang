@@ -1,0 +1,35 @@
+{
+  "name": "vibelang-lang-editor",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Editor support for the VibeLang language kit: the LSP proxy and generated client files.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src"
+  ],
+  "exports": {
+    "./lsp": {
+      "types": "./src/lsp/index.d.mts",
+      "default": "./src/lsp/index.mjs"
+    },
+    "./ext": {
+      "types": "./src/ext.d.mts",
+      "default": "./src/ext.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-cli": "link:../lang-cli",
+    "vibelang-lang-dev": "link:../lang-dev"
+  },
+  "devDependencies": {
+    "vibelang": "0.0.15",
+    "fast-check": "4.10.2"
+  }
+}

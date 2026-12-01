@@ -1,0 +1,5 @@
+action C7 (a: bigint,
+  b: string = "{") {
+  require a > 0n else "no"
+  return `${a} }`
+}

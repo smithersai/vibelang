@@ -1,0 +1,35 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; // VibeLang's durable `task` and `workflow` forms work in a `.eth` file as they
+// are. A task is one journaled step; a workflow is a deterministic plan over
+// tasks, so a crashed run resumes where it stopped and a finished step never
+// runs twice. Here the steps are contract calls.
+
+export const Counter = __eth.contract({ name: "Counter", language: "solidity", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
+
+
+
+
+task Bump {
+  effect call(address: string, times: number): string!string {
+    const counter = Counter.at(address as Address)
+    let last = 0n
+    for (let i = 0; i < times; i++) {
+      last = (try Effect.mapError(counter.write.increment(), (e) => e.message)).result
+    }
+    return last.toString()
+  }
+}
+
+export workflow BumpTwice {
+  effect call(address: string) {
+    const first = try Bump(address, 2)
+    const second = try Bump(address, 3)
+    return { first, second }
+  }
+}
+
+export const RunWorkflow = __eth.query({ name: "RunWorkflow", params: [] }, effect () => {
+  const counter = try Counter.deploy()
+  provide Layer.provideMerge(BumpTwice.layer, Experimental.Durable.memory) {
+    return try BumpTwice(counter.address)
+  }
+})

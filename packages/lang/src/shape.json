@@ -1,0 +1,707 @@
+{
+ "//": "Shape tables of the language definition format (design 5.1) and of the package.json `vibelang` registry field (feature 13). The validator reads them; definition-schema.json is derived from `root` and `defs`.",
+ "root": {
+  "obj": {
+   "kit": {
+    "one": [
+     1
+    ]
+   },
+   "name": "string",
+   "extension": "string",
+   "doc?": "string",
+   "codes?": "string",
+   "runtime": {
+    "obj": {
+     "module": "string",
+     "dev?": "string"
+    }
+   },
+   "exportAll?": "boolean",
+   "nameField?": {
+    "or": [
+     "string",
+     {
+      "one": [
+       false
+      ]
+     }
+    ]
+   },
+   "enums?": {
+    "rec": {
+     "arr": "string"
+    }
+   },
+   "forms?": {
+    "rec": {
+     "obj": {
+      "keywords?": {
+       "arr": "string"
+      },
+      "type": "string",
+      "doc?": "string",
+      "extern?": "boolean",
+      "header?": {
+       "obj": {
+        "from?": "string",
+        "inline?": "string",
+        "parts?": {
+         "arr": {
+          "obj": {
+           "lead?": "string",
+           "field": "string"
+          }
+         }
+        }
+       }
+      },
+      "positional?": "string",
+      "body?": {
+       "one": [
+        "required",
+        "optional"
+       ]
+      },
+      "fields": {
+       "rec": {
+        "ref": "field"
+       }
+      },
+      "emit?": {
+       "or": [
+        {
+         "one": [
+          "record"
+         ]
+        },
+        {
+         "obj": {
+          "call": "string",
+          "meta?": "string",
+          "body?": "string",
+          "prefix?": "string"
+         }
+        },
+        {
+         "obj": {
+          "ontology": {
+           "one": [
+            "object",
+            "action"
+           ]
+          },
+          "backing?": "string",
+          "lead?": "string"
+         }
+        },
+        {
+         "obj": {
+          "hook": "string"
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "ontology?": {
+    "obj": {
+     "objects?": {
+      "rec": {
+       "obj": {
+        "key?": "string",
+        "title?": "string",
+        "doc?": "string",
+        "fields?": {
+         "rec": {
+          "ref": "field"
+         }
+        }
+       }
+      }
+     },
+     "rules?": {
+      "rec": {
+       "ref": "invariant"
+      }
+     },
+     "actions?": {
+      "rec": {
+       "obj": {
+        "on": "string",
+        "doc?": "string",
+        "allowedWhen?": {
+         "arr": {
+          "ref": "rule"
+         }
+        },
+        "tier?": {
+         "one": [
+          "sealed",
+          "compensable",
+          "irreversible"
+         ]
+        },
+        "capabilities?": {
+         "arr": "string"
+        },
+        "effects?": {
+         "obj": {
+          "reads?": {
+           "arr": "string"
+          },
+          "writes?": {
+           "arr": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "reserved?": {
+      "arr": "string"
+     },
+     "constructors?": {
+      "rec": "string"
+     }
+    }
+   },
+   "run?": {
+    "obj": {
+     "call": "string",
+     "provide?": "string",
+     "options?": {
+      "rec": {
+       "one": [
+        "string",
+        "boolean",
+        "number"
+       ]
+      }
+     },
+     "provideOptions?": {
+      "rec": {
+       "obj": {
+        "flag": "string",
+        "type": {
+         "one": [
+          "string",
+          "boolean",
+          "number"
+         ]
+        },
+        "negate?": "boolean"
+       }
+      }
+     },
+     "effects?": {
+      "arr": {
+       "or": [
+        "string",
+        {
+         "obj": {
+          "service": "string",
+          "schema": "string"
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "skill?": {
+    "obj": {
+     "budget?": "number",
+     "donts?": {
+      "arr": "string"
+     },
+     "examples?": {
+      "rec": "string"
+     }
+    }
+   },
+   "prelude?": {
+    "obj": {
+     "namespace?": "string",
+     "values?": {
+      "arr": "string"
+     },
+     "types?": {
+      "arr": "string"
+     }
+    }
+   },
+   "rewrite?": {
+    "obj": {
+     "literals?": {
+      "arr": {
+       "or": [
+        {
+         "obj": {
+          "kind": {
+           "one": [
+            "unit"
+           ]
+          },
+          "type": {
+           "one": [
+            "bigint",
+            "number"
+           ]
+          },
+          "units": {
+           "rec": {
+            "or": [
+             {
+              "obj": {
+               "decimals": "integer"
+              }
+             },
+             {
+              "obj": {
+               "times": "string"
+              }
+             }
+            ]
+           }
+          }
+         }
+        },
+        {
+         "obj": {
+          "kind": {
+           "one": [
+            "match"
+           ]
+          },
+          "id": "string",
+          "match": "string",
+          "as": "string",
+          "hook?": "string"
+         }
+        }
+       ]
+      }
+     },
+     "statements?": {
+      "arr": {
+       "obj": {
+        "keyword": "string",
+        "forms?": {
+         "arr": "string"
+        },
+        "pattern": {
+         "arr": {
+          "ref": "part"
+         }
+        },
+        "as": "string"
+       }
+      }
+     }
+    }
+   },
+   "hooks?": "string",
+   "loaders?": {
+    "rec": {
+     "obj": {
+      "hook": "string",
+      "version": "string",
+      "options?": {
+       "rec": "literal"
+      }
+     }
+    }
+   },
+   "compiler?": "string",
+   "cli?": {
+    "obj": {
+     "bin?": "string",
+     "commands?": {
+      "rec": {
+       "obj": {
+        "summary": "string",
+        "usage?": "string",
+        "subcommands?": {
+         "arr": "string"
+        },
+        "flags?": {
+         "arr": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "defs": {
+  "predicate": {
+   "or": [
+    {
+     "obj": {
+      "path": "string",
+      "equals": {
+       "or": [
+        "literal",
+        {
+         "obj": {
+          "path": "string"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "notEquals": {
+       "or": [
+        "literal",
+        {
+         "obj": {
+          "path": "string"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "gt": {
+       "or": [
+        "literal",
+        {
+         "obj": {
+          "path": "string"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "gte": {
+       "or": [
+        "literal",
+        {
+         "obj": {
+          "path": "string"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "lt": {
+       "or": [
+        "literal",
+        {
+         "obj": {
+          "path": "string"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "lte": {
+       "or": [
+        "literal",
+        {
+         "obj": {
+          "path": "string"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "in": {
+       "arr": "literal"
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "exists": "boolean"
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "includes": "literal"
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "matches": "string"
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "some": {
+       "ref": "predicate"
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "every": {
+       "ref": "predicate"
+      }
+     }
+    },
+    {
+     "obj": {
+      "path": "string",
+      "count": {
+       "obj": {
+        "equals?": "integer",
+        "gte?": "integer",
+        "lte?": "integer"
+       }
+      }
+     }
+    },
+    {
+     "obj": {
+      "all": {
+       "arr": {
+        "ref": "predicate"
+       }
+      }
+     }
+    },
+    {
+     "obj": {
+      "any": {
+       "arr": {
+        "ref": "predicate"
+       }
+      }
+     }
+    },
+    {
+     "obj": {
+      "not": {
+       "ref": "predicate"
+      }
+     }
+    }
+   ]
+  },
+  "part": {
+   "or": [
+    {
+     "obj": {
+      "name": "string",
+      "type": {
+       "or": [
+        "string",
+        {
+         "arr": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "obj": {
+      "lit": "string"
+     }
+    },
+    {
+     "obj": {
+      "optional": {
+       "arr": {
+        "ref": "part"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "field": {
+   "obj": {
+    "key?": {
+     "or": [
+      "string",
+      {
+       "arr": "string"
+      },
+      {
+       "one": [
+        false
+       ]
+      }
+     ]
+    },
+    "type?": "string",
+    "list?": "boolean",
+    "repeat?": "boolean",
+    "required?": "boolean",
+    "default?": {
+     "or": [
+      "literal",
+      {
+       "obj": {
+        "const": "string"
+       }
+      },
+      {
+       "obj": {
+        "keyword": {
+         "rec": "literal"
+        }
+       }
+      },
+      {
+       "obj": {
+        "when": {
+         "rec": "literal"
+        },
+        "then": "literal",
+        "else": "literal"
+       }
+      }
+     ]
+    },
+    "pattern?": {
+     "arr": {
+      "ref": "part"
+     }
+    },
+    "error?": "string",
+    "doc?": "string",
+    "as?": "string",
+    "collect?": {
+     "one": [
+      "array",
+      "object"
+     ]
+    },
+    "inBody?": "boolean",
+    "loader?": "string",
+    "dialect?": {
+     "or": [
+      {
+       "one": [
+        "vibe",
+        "c",
+        "python"
+       ]
+      },
+      {
+       "obj": {
+        "by": "string",
+        "of": {
+         "rec": {
+          "one": [
+           "vibe",
+           "c",
+           "python"
+          ]
+         }
+        }
+       }
+      }
+     ]
+    },
+    "role?": {
+     "one": [
+      "key",
+      "backing",
+      "title",
+      "prop",
+      "link",
+      "on",
+      "params",
+      "body"
+     ]
+    }
+   }
+  },
+  "rule": {
+   "obj": {
+    "code": "string",
+    "when?": {
+     "ref": "predicate"
+    },
+    "require": {
+     "ref": "predicate"
+    },
+    "at?": "string",
+    "message": "string",
+    "because?": "string"
+   }
+  },
+  "invariant": {
+   "obj": {
+    "on": "string",
+    "code": "string",
+    "when?": {
+     "ref": "predicate"
+    },
+    "require": {
+     "ref": "predicate"
+    },
+    "at?": "string",
+    "message": "string",
+    "because?": "string"
+   }
+  }
+ },
+ "registry": {
+  "obj": {
+   "kit": {
+    "one": [
+     1
+    ]
+   },
+   "name": "string",
+   "extension": "string",
+   "definition": "path",
+   "language": "path",
+   "hash": "string",
+   "compiler": "string",
+   "skill?": "path",
+   "grammar?": {
+    "obj": {
+     "lark?": "path",
+     "treeSitter?": "path",
+     "textmate?": "path"
+    }
+   },
+   "explainer?": "path",
+   "playground?": "pathOrUrl",
+   "mcp?": {
+    "obj": {
+     "command?": "string",
+     "url?": "url"
+    }
+   },
+   "health?": "pathOrUrl",
+   "repository?": "string"
+  }
+ }
+}

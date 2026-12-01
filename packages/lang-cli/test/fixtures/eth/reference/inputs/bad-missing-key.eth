@@ -1,0 +1,3 @@
+object Keyless {
+  prop a: bigint = 1n
+}

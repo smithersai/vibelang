@@ -1,0 +1,4 @@
+import * as __eth from "eth-lang"; import { Eth, Tevm, Local, Mainnet, Sepolia, Base, Optimism, Arbitrum, ERC20, ERC721, ERC4626, WETH, Account, Token, Block, Reverted, ChainError, RequireFailed, type Address, type Hex, type Receipt, type EventLog, type Instance, type Fx } from "eth-lang"; export const C8 = __eth.query({ name: "C8", chain: Mainnet, params: [{ name: "a", type: "bigint", optional: true }] }, effect (a: bigint = 1000000000000000000n) => {
+  const o = { k: [1, 2] } // }
+  return o
+})

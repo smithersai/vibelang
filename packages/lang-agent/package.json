@@ -1,0 +1,70 @@
+{
+  "name": "vibelang-lang-agent",
+  "private": true,
+  "version": "0.0.1",
+  "description": "What an agent calls at run time for a language built with the VibeLang language kit: context slices, health and the MCP server.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src"
+  ],
+  "exports": {
+    "./context": {
+      "types": "./src/context/index.d.mts",
+      "default": "./src/context/index.mjs"
+    },
+    "./health": {
+      "types": "./src/health/index.d.mts",
+      "default": "./src/health/index.mjs"
+    },
+    "./mcp": {
+      "types": "./src/mcp/index.d.mts",
+      "default": "./src/mcp/index.mjs"
+    },
+    "./ext/context": {
+      "types": "./src/ext/context.d.mts",
+      "default": "./src/ext/context.mjs"
+    },
+    "./ext/health": {
+      "types": "./src/ext/health.d.mts",
+      "default": "./src/ext/health.mjs"
+    },
+    "./ext/mcp": {
+      "types": "./src/ext/mcp.d.mts",
+      "default": "./src/ext/mcp.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "vibelang-lang": "link:../lang",
+    "vibelang-lang-ontology": "link:../lang-ontology",
+    "vibelang-lang-cli": "link:../lang-cli",
+    "vibelang-lang-skill": "link:../lang-skill"
+  },
+  "peerDependencies": {
+    "effect": "^4.1.0",
+    "vibelang-lang-grammar": "0.0.1",
+    "vibelang-lang-dev": "0.0.1"
+  },
+  "peerDependenciesMeta": {
+    "vibelang-lang-grammar": {
+      "optional": true
+    },
+    "vibelang-lang-dev": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "vibelang-lang-grammar": "link:../lang-grammar",
+    "vibelang-lang-dev": "link:../lang-dev",
+    "vibelang": "0.0.15",
+    "effect": "4.1.1",
+    "@effect/platform-node": "4.1.1",
+    "vibelang-runtime": "0.0.15",
+    "fast-check": "4.10.2"
+  }
+}

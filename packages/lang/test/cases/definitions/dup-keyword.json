@@ -1,0 +1,45 @@
+{
+  "expect": {
+    "code": "LK0303",
+    "path": "$.forms.other.keywords"
+  },
+  "definition": {
+    "kit": 1,
+    "name": "demo",
+    "extension": ".demo",
+    "codes": "DM",
+    "runtime": {
+      "module": "demo"
+    },
+    "enums": {
+      "Color": [
+        "red",
+        "blue"
+      ]
+    },
+    "forms": {
+      "item": {
+        "type": "Item",
+        "fields": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "color": {
+            "type": "Color"
+          },
+          "count": {
+            "type": "int"
+          }
+        }
+      },
+      "other": {
+        "keywords": [
+          "item"
+        ],
+        "type": "Other",
+        "fields": {}
+      }
+    }
+  }
+}

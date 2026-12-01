@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "line": 4,
+      "source": "eth",
+      "message": "Twice already has a member named a."
+    }
+  ]
+}
