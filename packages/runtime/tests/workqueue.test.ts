@@ -236,11 +236,16 @@ test("property: every item is delivered at least once and answered once", async 
 const Slow = WorkQueue.make("Slow", { payload: { n: Schema.Number }, success: Schema.Number, key: (job) => String(job.n) })
 const SlowFlow = Durable.workflow("test#SlowFlow", { payload: { n: Schema.Number }, success: Schema.Number })
 
-test("VIP-61: a worker runs at most `concurrency` handlers at once", async () => {
-  // Every handler holds at a barrier until the test releases it, so the
-  // number running is decided by the worker alone, not by timing.
-  const gauge = { active: 0, peak: 0, done: 0 }
-  const results = await run(Effect.gen(function*() {
+// Runs every fiber that can run, in FIFO order, until none is left: the
+// queue's memory store and the engine wait only on latches, never on timers.
+const drainScheduler = Effect.yieldNow.pipe(Effect.repeat({ times: 500 }))
+
+const limitCheck = () => {
+  // Every handler holds at a barrier until the test releases it, and all six
+  // jobs are queued before the worker starts, so the number of handlers
+  // running is decided by the worker alone, not by timing.
+  const gauge = { active: 0, peak: 0, done: 0, offers: 0, takes: 0 }
+  return run(Effect.gen(function*() {
     const barrier = yield* Deferred.make<void>()
     const handler = ({ n }: { readonly n: number }) =>
       Effect.gen(function*() {
@@ -251,25 +256,36 @@ test("VIP-61: a worker runs at most `concurrency` handlers at once", async () =>
         gauge.done++
         return n * 2
       })
-    const queues = yield* Layer.build(PersistedQueue.layerStoreMemory)
+    const memory = yield* Layer.build(PersistedQueue.layerStoreMemory)
+    const store = Context.get(memory, PersistedQueue.PersistedQueueStore)
+    const counted = Layer.succeed(PersistedQueue.PersistedQueueStore, {
+      ...store,
+      offer: (options) => store.offer(options).pipe(Effect.tap(() => Effect.sync(() => void gauge.offers++))),
+      take: (options) => store.take(options).pipe(Effect.tap(() => Effect.sync(() => void gauge.takes++)))
+    })
     const engine = SlowFlow.toLayer(({ n }) => WorkQueue.process(Slow, { n })).pipe(
       Layer.provideMerge(Durable.layerStore(Durable.makeMemoryStore())),
-      Layer.provideMerge(PersistedQueue.layer.pipe(Layer.provide(Layer.succeedContext(queues))))
+      Layer.provideMerge(PersistedQueue.layer.pipe(Layer.provide(counted)))
     )
-    const { context } = yield* start(WorkQueue.worker(Slow, handler, { concurrency: 2 }).pipe(Layer.provideMerge(engine)))
+    const { context } = yield* start(engine)
     const all = yield* Effect.forEach([1, 2, 3, 4, 5, 6], (n) => Effect.provideContext(SlowFlow.execute({ n }), context), {
       concurrency: "unbounded"
     }).pipe(Effect.forkChild)
-    // Two handlers reach the barrier; with six jobs waiting, a worker that
-    // ignored its limit would start a third while they are held.
-    yield* Effect.sleep("5 millis").pipe(Effect.repeat({ until: () => gauge.active >= 2 }))
-    yield* Effect.sleep("300 millis")
-    const held = { active: gauge.active, done: gauge.done }
+    yield* drainScheduler.pipe(Effect.repeat({ until: () => gauge.offers >= 6 }))
+    yield* start(WorkQueue.worker(Slow, handler, { concurrency: 2 }).pipe(Layer.provide(Layer.succeedContext(context))))
+    yield* drainScheduler.pipe(Effect.repeat({ until: () => gauge.active >= 2 }))
+    // Nothing else can run until the barrier opens.
+    yield* drainScheduler
+    const held = { active: gauge.active, takes: gauge.takes, done: gauge.done }
     yield* Deferred.succeed(barrier, undefined)
-    return { held, results: yield* Fiber.join(all) }
+    return { held, results: yield* Fiber.join(all), gauge }
   }))
-  expect(results.held).toEqual({ active: 2, done: 0 })
-  expect(results.results).toEqual([2, 4, 6, 8, 10, 12])
+}
+
+test("VIP-61: a worker runs at most `concurrency` handlers at once", async () => {
+  const { held, results, gauge } = await limitCheck()
+  expect(held).toEqual({ active: 2, takes: 2, done: 0 })
+  expect(results).toEqual([2, 4, 6, 8, 10, 12])
   expect(gauge.done).toBe(6)
   expect(gauge.peak).toBe(2)
 }, 20000)
