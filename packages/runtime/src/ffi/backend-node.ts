@@ -5,7 +5,7 @@
  * without it has no backend.
  */
 import type { FfiReadOps, RawCallbackHandle, RawLibraryHandle, VibeFfiBridge } from "./backend.js"
-import { sliceElementCount } from "./slice.js"
+import { hostPointerSize, sliceElementCount } from "./slice.js"
 import type { CallbackHandle, FfiArgType, FfiReturnType, FfiSymbolDef, FfiSymbolMap, Pointer } from "./types.js"
 
 type NodePointer = bigint
@@ -94,13 +94,13 @@ const pointerArgument = (value: unknown): unknown => {
   return typeof value === "bigint" ? value : BigInt(value as number)
 }
 
-const marshal = (name: string, def: FfiSymbolDef, callArgs: ReadonlyArray<unknown>): Array<unknown> => {
+const marshal = (name: string, def: FfiSymbolDef, callArgs: ReadonlyArray<unknown>, pointerSize: 4 | 8): Array<unknown> => {
   const out: Array<unknown> = []
   def.args.forEach((spec, index) => {
     const value = callArgs[index]
     if (isSlice(spec)) {
       if (!isView(value)) throw new TypeError(`Expected TypedArray/DataView for ${spec} parameter ${index} of ${name}`)
-      const length = sliceElementCount(spec, value, `parameter ${index} of ${name}`)
+      const length = sliceElementCount(spec, value, `parameter ${index} of ${name}`, pointerSize)
       out.push(pointerArgument(value), BigInt(length))
     } else if (isPointer(spec) || spec === "function") {
       out.push(pointerArgument(value))
@@ -125,8 +125,12 @@ const unmarshal = (ffi: NodeFfiModule, returns: FfiReturnType, result: unknown):
   return result
 }
 
-/** The `VibeFfiBridge` over `node:ffi`. Addresses cross the bridge as numbers, as under Bun. */
-export const createNodeBridge = (ffi: NodeFfiModule): VibeFfiBridge => {
+/**
+ * The `VibeFfiBridge` over `node:ffi`. Addresses cross the bridge as numbers,
+ * as under Bun. `pointerSize` is the target's pointer width, which sizes
+ * `usize`, `isize` and pointer slice elements.
+ */
+export const createNodeBridge = (ffi: NodeFfiModule, pointerSize: 4 | 8 = hostPointerSize()): VibeFfiBridge => {
   const address = (pointer: Pointer): NodePointer => BigInt(pointer)
   const read: FfiReadOps = {
     i8: (p, off = 0) => ffi.getInt8(address(p), off),
@@ -157,7 +161,7 @@ export const createNodeBridge = (ffi: NodeFfiModule): VibeFfiBridge => {
           opened.lib.close()
           throw new Error(`Symbol "${name}" not found in "${path}"`)
         }
-        wrapped[name] = (...callArgs) => unmarshal(ffi, def.returns, native(...marshal(name, def, callArgs)))
+        wrapped[name] = (...callArgs) => unmarshal(ffi, def.returns, native(...marshal(name, def, callArgs, pointerSize)))
       }
       live.push(opened.lib)
       return {

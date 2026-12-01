@@ -149,3 +149,133 @@ test("property: the advertised slice never exceeds the view, and unfit views are
     { numRuns: 500, seed: 20261201 }
   )
 })
+
+// `usize` and `isize` are as wide as the target's pointer. The compiler types
+// their slices for 8-byte pointers (BigUint64Array, BigInt64Array); under a
+// 4-byte pointer native code would read each 8-byte element as two, so both
+// bridges size them by the target and refuse a view of wider elements.
+
+import { createNodeBridge, type NodeFfiModule } from "../dist/ffi/backend-node.js"
+
+const pointerElems = ["usize", "isize"] as const
+const allElems = [...elems, "u8", "u32", "u64"] as Array<Elem>
+const wideKinds = [...viewKinds, "BigInt64Array", "Int32Array"] as const
+type WideKind = (typeof wideKinds)[number]
+const wideWidth: Record<WideKind, number> = { ...viewWidth, BigInt64Array: 8, Int32Array: 4 }
+
+const makeWideView = (kind: WideKind, offset: number, units: number): ArrayBufferView => {
+  if (kind !== "BigInt64Array" && kind !== "Int32Array") return makeView(kind, offset, units)
+  const w = wideWidth[kind]
+  const buffer = new ArrayBuffer(offset * w + units * w + 8)
+  return kind === "BigInt64Array" ? new BigInt64Array(buffer, offset * w, units) : new Int32Array(buffer, offset * w, units)
+}
+
+/** The Bun bridge over a recording module, for a target of the given pointer size. */
+const recordingBun = (spec: string, pointerSize: 4 | 8) => {
+  const calls: Array<Recorded> = []
+  const read = () => 0
+  const bridge = createBunBridge(
+    {
+      suffix: "so",
+      dlopen: () => ({
+        symbols: { take: (...args: Array<unknown>) => (calls.push({ ptr: args[0], count: args[1] }), 0) },
+        close: () => {}
+      }),
+      JSCallback: class {
+        readonly ptr = 1
+        close() {}
+      },
+      ptr: (buf: ArrayBufferView) => 0x1000 + buf.byteOffset,
+      toArrayBuffer: () => new ArrayBuffer(0),
+      CString: class {
+        toString() {
+          return ""
+        }
+      },
+      read: { i8: read, u8: read, i16: read, u16: read, i32: read, u32: read, i64: () => 0n, u64: () => 0n, f32: read, f64: read, ptr: read }
+    },
+    pointerSize
+  )
+  const lib = bridge.dlopen("fake", { take: { args: [spec], returns: "u64" } } as never)
+  return { calls, take: lib.symbols.take! }
+}
+
+/** The Node bridge over a recording `node:ffi`, for a target of the given pointer size. */
+const recordingNode = (spec: string, pointerSize: 4 | 8) => {
+  const calls: Array<Recorded> = []
+  const unused = (): never => {
+    throw new Error("not used by this test")
+  }
+  const ffi: NodeFfiModule = {
+    dlopen: () => ({
+      lib: { close: () => {}, registerCallback: unused, unregisterCallback: unused },
+      functions: { take: (...args: Array<unknown>) => (calls.push({ ptr: args[0], count: args[1] }), 0n) }
+    }),
+    getRawPointer: unused,
+    toArrayBuffer: unused,
+    toString: unused,
+    getInt8: unused,
+    getUint8: unused,
+    getInt16: unused,
+    getUint16: unused,
+    getInt32: unused,
+    getUint32: unused,
+    getInt64: unused,
+    getUint64: unused,
+    getFloat32: unused,
+    getFloat64: unused
+  }
+  const lib = createNodeBridge(ffi, pointerSize).dlopen("fake", { take: { args: [spec], returns: "u64" } } as never)
+  return { calls, take: lib.symbols["take"]! }
+}
+
+test("a BigUint64Array passed as slice<usize> under 4-byte pointers never reaches native code", () => {
+  for (const recording of [recordingBun, recordingNode]) {
+    const { calls, take } = recording("slice<usize>", 4)
+    // C would read [1n, 2n] as the four size_t values 1, 0, 2, 0.
+    expect(() => take(new BigUint64Array([1n, 2n]))).toThrow("usize is 4 bytes wide on this target")
+    expect(calls).toEqual([])
+    take(new Uint32Array([1, 2]))
+    expect(calls.map((c) => c.count)).toEqual([2n])
+    const eight = recording("slice<usize>", 8)
+    eight.take(new BigUint64Array([1n, 2n]))
+    expect(eight.calls.map((c) => c.count)).toEqual([2n])
+  }
+})
+
+test("property: on both bridges and both pointer sizes, the count is the view's elements of the declared type", () => {
+  fc.assert(
+    fc.property(
+      fc.constantFrom("bun", "node"),
+      fc.constantFrom<4 | 8>(4, 8),
+      fc.constantFrom(...allElems, ...pointerElems),
+      fc.boolean(),
+      fc.constantFrom(...wideKinds),
+      fc.integer({ min: 0, max: 9 }),
+      fc.integer({ min: 0, max: 40 }),
+      (bridge, pointerSize, elem, mutable, kind, offset, units) => {
+        const pointerSized = elem === "usize" || elem === "isize"
+        // Independent oracle: the C width of the element on this target.
+        const width = pointerSized ? pointerSize : WIDTHS[elem]
+        const spec = `${mutable ? "mut " : ""}slice<${elem}>`
+        const { calls, take } = bridge === "bun" ? recordingBun(spec, pointerSize) : recordingNode(spec, pointerSize)
+        const view = makeWideView(kind, offset, units)
+        const splitsElements = pointerSized && wideWidth[kind] > width
+        const fits = view.byteLength % width === 0 && view.byteOffset % width === 0
+        if (splitsElements || !fits) {
+          expect(() => take(view)).toThrow(TypeError)
+          expect(calls.length).toBe(0)
+          return
+        }
+        take(view)
+        expect(calls.length).toBe(1)
+        expect(calls[0]!.count).toBe(BigInt(view.byteLength / width))
+        // A view typed as the element's own array advertises exactly its length.
+        if (wideWidth[kind] === width && kind !== "DataView") {
+          expect(calls[0]!.count).toBe(BigInt((view as Uint8Array).length))
+        }
+      }
+    ),
+    { numRuns: 1000, seed: 20261201 }
+  )
+})

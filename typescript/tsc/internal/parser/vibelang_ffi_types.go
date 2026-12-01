@@ -143,11 +143,14 @@ func (p *Parser) parseVibeFfiTypeArgText() string {
 	return strings.TrimSpace(p.sourceText[start:p.nodePos()])
 }
 
-// vibeFfiSliceArray names the typed array a `slice<elem>` parameter takes. A
-// slice crosses as (pointer, element count), so its argument must be a view
-// whose elements are elem: any other view would count the wrong unit. An
-// element with no typed array (`bool`, `cstring`, a struct) has no slice.
-func vibeFfiSliceArray(elem string) string {
+// vibeFfiSliceArray names the typed array a `slice<elem>` parameter takes
+// under target. A slice crosses as (pointer, element count), so its argument
+// must be a view whose elements are as wide as elem is in C: any other view
+// would count the wrong unit, or hand native code each element in halves.
+// `usize` and `isize` are as wide as the target's pointer, so their view
+// follows it. An element with no typed array (`bool`, `cstring`, a struct)
+// has no slice.
+func vibeFfiSliceArray(elem string, target VibeFfiTarget) string {
 	switch elem {
 	case "u8":
 		return "Uint8Array"
@@ -165,9 +168,19 @@ func vibeFfiSliceArray(elem string) string {
 		return "Float32Array"
 	case "f64":
 		return "Float64Array"
-	case "u64", "usize":
+	case "u64":
 		return "BigUint64Array"
-	case "i64", "isize":
+	case "i64":
+		return "BigInt64Array"
+	case "usize":
+		if target.PointerSize == 4 {
+			return "Uint32Array"
+		}
+		return "BigUint64Array"
+	case "isize":
+		if target.PointerSize == 4 {
+			return "Int32Array"
+		}
 		return "BigInt64Array"
 	default:
 		return ""
@@ -175,7 +188,7 @@ func vibeFfiSliceArray(elem string) string {
 }
 
 func vibeFfiValidSliceElement(elem string) bool {
-	return vibeFfiSliceArray(elem) != ""
+	return vibeFfiSliceArray(elem, VibeFfiCompilerTarget) != ""
 }
 
 func (p *Parser) parseVibeFfiNominalType(start int, enclosingSchema string, inStruct bool) vibeFfiParsedType {
@@ -303,7 +316,7 @@ func (p *Parser) lowerVibeFfiScalarType(name string, anchor core.TextRange) *ast
 // typed array of elem, `Uint32Array | Readonly<Uint32Array>` for
 // `slice<u32>`, and the array with the mutable brand for `mut slice<u32>`.
 func (p *Parser) lowerVibeFfiSliceType(mutable bool, elem string, anchor core.TextRange) *ast.Node {
-	name := vibeFfiSliceArray(elem)
+	name := vibeFfiSliceArray(elem, VibeFfiCompilerTarget)
 	if name == "" {
 		name = "Uint8Array"
 	}
