@@ -39,7 +39,7 @@ const Flow = Workflow.make("test#CliFlow", {
   idempotencyKey: ({ id }) => id
 })
 
-const flowLayer = (store: Durable.Store, after?: Deferred.Deferred<void>, sessions?: string) =>
+const flowLayer = (store: Durable.Store, after?: Deferred.Deferred<void>, sessions?: string, profiles = profilesOf(sessions)) =>
   Flow.toLayer(({ cwd, prompt }) => Fix({ cwd, prompt })).pipe(
     Layer.provide(Fix.toLayer(({ cwd, prompt }) =>
       Effect.gen(function*() {
@@ -49,7 +49,7 @@ const flowLayer = (store: Durable.Store, after?: Deferred.Deferred<void>, sessio
         return result
       })
     )),
-    Layer.provide(profilesOf(sessions)),
+    Layer.provide(profiles),
     Layer.provideMerge(Durable.layerStore(store)),
     Layer.provide(NodeServices.layer)
   )
@@ -59,12 +59,13 @@ const once = (
   store: Durable.Store,
   payload: { readonly id: string; readonly cwd: string; readonly prompt: string },
   until?: "after-session" | (() => boolean),
-  sessions?: string
+  sessions?: string,
+  profiles?: ReturnType<typeof profilesOf>
 ) =>
   Effect.runPromise(Effect.gen(function*() {
     const after = yield* Deferred.make<void>()
     const fiber = yield* Effect.forkChild(Effect.exit(Flow.execute(payload).pipe(
-      Effect.provide(flowLayer(store, until === "after-session" ? after : undefined, sessions))
+      Effect.provide(flowLayer(store, until === "after-session" ? after : undefined, sessions, profiles))
     )))
     if (until === undefined) return yield* Fiber.join(fiber)
     if (until === "after-session") yield* Deferred.await(after)
@@ -85,6 +86,25 @@ test("rule 8: a finished session is one recorded step: a resumed run reads its r
     expect(await once(store, payload)).toEqual(Exit.succeed({ summary: "fixedDone.", changed: ["log.txt"] }))
     // A second session would have added a second line.
     expect(lines(join(cwd, "log.txt"))).toBe(1)
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}, 60_000)
+
+test("rule 8: a finished session replays its recorded result on a host that no longer has the profile", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "vibelang-cli-durable-"))
+  try {
+    const store = Durable.makeMemoryStore()
+    const payload = { id: "moved", cwd, prompt: "add the line `ran` to `log.txt`\nsay `fixed`" }
+    expect(await once(store, payload, "after-session")).toBe("died")
+    // The resumed host configures no `coder` profile: nothing is started, so none is needed.
+    expect(await once(store, payload, undefined, undefined, Agent.layerCli({}))).toEqual(
+      Exit.succeed({ summary: "fixedDone.", changed: ["log.txt"] })
+    )
+    expect(lines(join(cwd, "log.txt"))).toBe(1)
+    // A call that has to start a CLI still says the profile is unknown.
+    const unknown = await once(store, { ...payload, id: "moved-fresh" }, undefined, undefined, Agent.layerCli({}))
+    expect(unknown !== "died" && Exit.isFailure(unknown) && (Cause.squash(unknown.cause) as Agent.AgentFailed).reason).toBe("profile_unknown")
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

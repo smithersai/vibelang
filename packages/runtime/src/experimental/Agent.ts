@@ -471,15 +471,10 @@ const turn = (
     return { summary: cli.summary().trim(), changed: changedBetween(before, after) }
   })
 
-const drive = (
-  profile: string,
-  options: CliOptions,
-  request: ReadonlyArray<string>
-): Effect.Effect<
-  CliResult,
-  AgentFailed,
-  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
-> =>
+// The host's profile for a CLI this call is about to start. A call that only
+// reads its recorded steps starts none, and so asks for none: a finished
+// session replays on a host that no longer configures the profile.
+const profileOf = (profile: string): Effect.Effect<{ readonly configured: CliProfile; readonly startMs: number }, AgentFailed> =>
   Effect.gen(function*() {
     const profiles = yield* CliProfiles
     const configured = Object.hasOwn(profiles, profile) ? profiles[profile] : undefined
@@ -498,6 +493,19 @@ const drive = (
         `The ${profile} CLI profile's startMs must be a whole number of milliseconds, at least 1.`
       )
     }
+    return { configured, startMs }
+  })
+
+const drive = (
+  profile: string,
+  options: CliOptions,
+  request: ReadonlyArray<string>
+): Effect.Effect<
+  CliResult,
+  AgentFailed,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
+> =>
+  Effect.gen(function*() {
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
     // Inside a workflow the session is two recorded steps. The first is
@@ -519,6 +527,7 @@ const drive = (
       success: CliSessionSchema,
       error: AgentFailed,
       execute: Effect.gen(function*() {
+        const { configured, startMs } = yield* profileOf(profile)
         const before = yield* snapshot(fs, path, options.cwd)
         const made = yield* Effect.provideService(openCli(profile, configured, options, startMs, undefined), Scope.Scope, scope)
         fresh = { cli: made, before }
@@ -535,7 +544,10 @@ const drive = (
       again: (error) => error._tag === "CliLoadFailed",
       execute: Effect.gen(function*() {
         if (fresh === undefined && !begun.resumable) return yield* sessionLost(profile, options.cwd)
-        const cli = fresh?.cli ?? (yield* openCli(profile, configured, options, startMs, begun.sessionId))
+        const cli = fresh?.cli ?? (yield* Effect.flatMap(
+          profileOf(profile),
+          ({ configured, startMs }) => openCli(profile, configured, options, startMs, begun.sessionId)
+        ))
         const before = fresh?.before ?? new Map(begun.before)
         return yield* turn(profile, options, cli, fresh === undefined, before, fs, path)
       })
