@@ -1444,7 +1444,8 @@ const planEdges = (nodes: ReadonlyArray<PlanNode>): ReadonlyArray<PlanEdge> =>
     return Array.isArray(after) ? after.filter((from) => typeof from === "string").map((from): PlanEdge => [from, node.key]) : []
   })
 
-const edgeText = (edges: ReadonlyArray<PlanEdge>) => edges.map(([from, to]) => `${from}->${to}`).sort()
+// Each edge as the JSON of its pair, so no key's text can make two edges equal.
+const edgeText = (edges: ReadonlyArray<PlanEdge>) => edges.map(([from, to]) => JSON.stringify([from, to])).sort()
 
 const readPlan = (plan: unknown, digest: string | null, nodes: ReadonlyArray<PlanNode>): PlanAssertions => {
   const keys = nodes.map((node) => node.key)
@@ -1518,10 +1519,17 @@ export class ServiceRead extends Data.TaggedError("ServiceRead")<{
 }> {}
 
 /**
- * Runs `effect` with every service poisoned: any service read, even of one
- * provided around it, dies with {@link ServiceRead}. A workflow body or a
- * plan that passes under it is pure. References with a default value, such
- * as the log level, keep their defaults.
+ * Runs `effect` with every service hidden: a required service read
+ * (`yield* MyService`, `Effect.service`), even of one provided around it,
+ * dies with {@link ServiceRead}. An optional read (`Effect.serviceOption`)
+ * does not die: it finds no service, as if none were provided, because
+ * Effect's `Context` cannot tell an optional service from a reference with
+ * a default. References with a default value, such as the log level, keep
+ * their defaults.
+ *
+ * So a workflow body or a plan that passes under it needs no service, and
+ * its result cannot depend on the services its caller provides. It does not
+ * prove the body never asks for one optionally.
  *
  * Effect's layers can only add services, never hide one, so the reference
  * engine's poisoned layer is this wrapper.
