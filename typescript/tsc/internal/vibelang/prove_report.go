@@ -40,7 +40,7 @@ func reportDafnyErrors(proofDirectory string, module ProofModule, info lemmaScri
 	// past the end of P.dfy, is in no member.
 	locate := func(l dafnyLocation) (ProofDeclaration, *ast.Node, bool) {
 		clause := dafnyClause{}
-		if isDafnyFileOf(module, l.file) {
+		if isDafnyFileOf(proofDirectory, module, l.file) {
 			clause = dafnyClauseAt(lines, l.line)
 		}
 		return dafnyErrorSource(module, functions, clause)
@@ -112,11 +112,22 @@ func dafnyErrors(output string) []dafnyReportedError {
 }
 
 // isDafnyFileOf reports whether file, a path Dafny printed, names module's
-// P.dfy; a line number in any other file says nothing about P.dfy's lines.
-func isDafnyFileOf(module ProofModule, file string) bool {
-	file = filepath.ToSlash(file)
-	name := module.Source + ".dfy"
-	return file == name || strings.HasSuffix(file, "/"+name) || !strings.Contains(module.Source, "/") && filepath.Base(file) == name
+// P.dfy in proofDirectory; a line number in any other file says nothing
+// about P.dfy's lines. LemmaScript runs in the proof directory, so a
+// relative path is read from there. A bare file name is P.dfy's own when it
+// is its base name, since the run verified one file; an absolute path is
+// P.dfy's only when it is that path, and /other/proofs/main.vibe.dfy is not
+// /work/proofs/main.vibe.dfy.
+func isDafnyFileOf(proofDirectory string, module ProofModule, file string) bool {
+	lowering := filepath.Join(proofDirectory, filepath.FromSlash(module.Source+".dfy"))
+	file = filepath.FromSlash(file)
+	if !strings.ContainsRune(file, filepath.Separator) {
+		return file == filepath.Base(lowering)
+	}
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(proofDirectory, file)
+	}
+	return filepath.Clean(file) == filepath.Clean(lowering)
 }
 
 // dafnyMemberFunctions maps each Dafny member name that LemmaScript emits

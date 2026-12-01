@@ -185,19 +185,21 @@ func isMathFloor(c *checker.Checker, callee *ast.Node) bool {
 	return isStandardLibrarySymbol(c, c.GetSymbolAtLocation(receiver)) && isStandardLibrarySymbol(c, c.GetSymbolAtLocation(callee.Name()))
 }
 
-// isStandardLibrarySymbol reports whether every declaration of symbol is in
-// one of TypeScript's standard library files.
+// isStandardLibrarySymbol reports whether a declaration of symbol is in one
+// of TypeScript's standard library files. A program that augments Map or
+// Math in a declare global block adds a declaration to the standard
+// library's symbol and leaves it the standard library's; a module's own Map
+// or Math is another symbol, with no declaration there.
 func isStandardLibrarySymbol(c *checker.Checker, symbol *ast.Symbol) bool {
-	if symbol == nil || len(symbol.Declarations()) == 0 {
+	if symbol == nil {
 		return false
 	}
 	for _, d := range symbol.Declarations() {
-		file := ast.GetSourceFileOfNode(d)
-		if file == nil || !c.Program().IsSourceFileDefaultLibrary(file.PathKey()) {
-			return false
+		if file := ast.GetSourceFileOfNode(d); file != nil && c.Program().IsSourceFileDefaultLibrary(file.PathKey()) {
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 // isByExpression reports whether n is by, a member of it or a call of one:

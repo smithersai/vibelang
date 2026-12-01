@@ -66,8 +66,15 @@ func (v *verifiedCode) comparison(declaration *ast.Node, n *ast.Node, proof bool
 // searchComparison checks call, a call of declaration: includes, indexOf and
 // lastIndexOf are called only on arrays whose element type is primitive.
 func (v *verifiedCode) searchComparison(declaration *ast.Node, call *ast.Node) {
-	receiverNode, method, at := calledMethod(v.c, call)
-	if method != "includes" && method != "indexOf" && method != "lastIndexOf" {
+	receiverNode, methods, at := calledMethods(v.c, call)
+	method := ""
+	for _, name := range methods {
+		if name == "includes" || name == "indexOf" || name == "lastIndexOf" {
+			method = name
+			break
+		}
+	}
+	if method == "" {
 		return
 	}
 	receiver := v.c.GetTypeAtLocation(receiverNode)
@@ -85,11 +92,15 @@ func (v *verifiedCode) searchComparison(declaration *ast.Node, call *ast.Node) {
 func (v *verifiedCode) collectionKey(declaration *ast.Node, reference *ast.Node) {
 	name := reference.AsTypeReferenceNode().TypeName
 	arguments := reference.TypeArguments()
-	if !ast.IsIdentifier(name) || len(arguments) == 0 || !isStandardLibrarySymbol(v.c, v.c.GetSymbolAtLocation(name)) {
+	symbol := v.c.GetSymbolAtLocation(typeNameLeaf(name))
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = v.c.SkipAlias(symbol)
+	}
+	if len(arguments) == 0 || !isStandardLibrarySymbol(v.c, symbol) {
 		return // a user type named Map or Set compares no key
 	}
 	var part string
-	switch name.Text() {
+	switch symbol.Name() {
 	case "Set", "ReadonlySet":
 		part = "element"
 	case "Map", "ReadonlyMap":
@@ -98,8 +109,17 @@ func (v *verifiedCode) collectionKey(declaration *ast.Node, reference *ast.Node)
 		return
 	}
 	if t := v.c.GetTypeFromTypeNode(arguments[0]); !isProofPrimitive(t) {
-		v.report(declaration, arguments[0], EK4312, "This "+name.Text()+" has the "+part+" type "+v.c.TypeToString(t)+", which is not primitive")
+		v.report(declaration, arguments[0], EK4312, "This "+symbol.Name()+" has the "+part+" type "+v.c.TypeToString(t)+", which is not primitive")
 	}
+}
+
+// typeNameLeaf returns the name that a type reference's name resolves by:
+// the name itself, or ReadonlyMap in globalThis.ReadonlyMap.
+func typeNameLeaf(name *ast.Node) *ast.Node {
+	if name.Kind == ast.KindQualifiedName {
+		return name.AsQualifiedName().Right
+	}
+	return name
 }
 
 // isTheoremType reports whether t is the type of a theorem's name, every

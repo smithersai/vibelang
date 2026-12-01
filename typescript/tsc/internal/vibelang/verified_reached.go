@@ -116,14 +116,40 @@ func (v *verifiedCode) reachedConstant(statement *ast.Node) {
 	}
 }
 
+// isConstantName reports whether id, a name in a constant's initializer,
+// names undefined or a module-level const of a VibeLang module, which the
+// reach walk checks in its turn. A let is no constant: with let current = 1
+// and const limit = current, a proof about limit would be one about a value
+// the program can change before limit is read.
+func isConstantName(c *checker.Checker, id *ast.Node) bool {
+	symbol := c.GetSymbolAtLocation(id)
+	if symbol == nil {
+		return false
+	}
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = c.SkipAlias(symbol)
+	}
+	if id.Text() == "undefined" && isStandardLibrarySymbol(c, symbol) || symbol == c.GetUndefinedSymbol() {
+		return true
+	}
+	d := symbol.ValueDeclaration()
+	if d == nil || d.Kind != ast.KindVariableDeclaration {
+		return false
+	}
+	file := ast.GetSourceFileOfNode(d)
+	return file != nil && isVibeLangFile(file) && moduleConstStatement(d) != nil
+}
+
 // isConstantExpression reports whether node is a verification expression
-// over literals and names.
+// over literals and the names of other constants.
 func isConstantExpression(c *checker.Checker, node *ast.Node) bool {
 	if node == nil {
 		return false
 	}
 	switch node.Kind {
-	case ast.KindIdentifier, ast.KindBigIntLiteral, ast.KindStringLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword:
+	case ast.KindIdentifier:
+		return isConstantName(c, node)
+	case ast.KindBigIntLiteral, ast.KindStringLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword:
 		return true
 	case ast.KindNumericLiteral:
 		return isProofInteger(node)
