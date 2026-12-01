@@ -1,0 +1,99 @@
+{
+  "language": "eth-slice",
+  "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
+  "formatter": "formatProgram (vibelang-lang-dev/format)",
+  "test": "packages/lang-dev/test/recon1-format-eth.test.mjs",
+  "untouchable": "code islands (record parts included), foreign and block bodies, each statement inside a block (host statements and `require` lines), host text between declarations; compared as text before and after",
+  "files": [
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/examples/ledger.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 23
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/examples/units.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 6
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/cases/bad.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 13
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/cases/boom-forms.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 9
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/cases/boom-line1.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 1
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/cases/boom.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 1
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/cases/host-ledger.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 1
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/corpus/gap-days.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 1
+    },
+    {
+      "file": "packages/lang-cli/test/fixtures/eth/corpus/ok-host.eth",
+      "unchanged": true,
+      "idempotent": true,
+      "untouchableIdentical": true,
+      "sameFormsAndHost": true,
+      "untouchableItems": 1
+    }
+  ],
+  "sampled": {
+    "sampler": "vibelang-lang-quality/sample, seeds 1-60, 1-8 declarations",
+    "programs": 60,
+    "parsedClean": 60,
+    "alreadyCanonical": 60,
+    "idempotent": 60,
+    "untouchableIdentical": 60,
+    "spacingNoise": 25,
+    "spacingPrintedBack": 60,
+    "layoutNoise": 60,
+    "layoutKeptAndIdempotent": 60,
+    "untouchableItems": 981
+  },
+  "noise": {
+    "spacing": "gaps inside keyed token statements widened (`key   address`); printed back to the sample",
+    "layout": "header spacing and statement indentation changed; a code-bearing form keeps them as written (cli-dev: only keyed statements of record-like fields are reprinted, in place), so the check is idempotence and untouched text"
+  },
+  "status": "pass"
+}

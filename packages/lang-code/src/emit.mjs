@@ -1,5 +1,5 @@
 // Call, block, record-with-islands and hook emission (design 5.6), flat templates, and the plug-in object.
-import { countNewlines, findTopLevel, quote, splitTopLevel } from "vibelang-lang/scan"
+import { countNewlines, parameters, quote } from "vibelang-lang/scan"
 import { builder, diagnostic, literals, rewrite } from "./rewrite.mjs"
 import { emitAction, emitObject } from "./lazy.mjs"
 
@@ -25,23 +25,8 @@ export function render(template, value) {
   return o
 }
 
-// eth-lang's splitParameters / parseParameters: top-level commas, `<...>` after a word counts as a bracket.
-export function parameters(text) {
-  const out = []
-  let angle = 0, current
-  for (const piece of splitTopLevel(text, ",")) {
-    current = current === undefined ? piece : `${current},${piece}`
-    for (let i = 0; i < piece.length; i++) angle += piece[i] === "<" && /[\w$]/.test(piece[i - 1] ?? "") ? 1 : piece[i] === ">" && angle > 0 && piece[i - 1] !== "=" ? -1 : 0
-    if (angle) continue
-    const t = current.trim(), name = /^[A-Za-z_$][\w$]*/.exec(t)?.[0]
-    current = undefined
-    if (!name) continue
-    const after = t.slice(name.length).trimStart(), eq = findTopLevel(after, 0, (s, i) => s[i] === "=" && s[i + 1] !== ">" && s[i + 1] !== "=")
-    const colon = after.indexOf(":")
-    out.push({ name, type: colon < 0 ? "unknown" : after.slice(colon + 1, eq < 0 ? after.length : eq).trim(), optional: after.startsWith("?") || eq >= 0 })
-  }
-  return out
-}
+// eth-lang's splitParameters / parseParameters, read by the scanner's one parameter reader (shared with declaredOntology).
+export { parameters }
 
 /** A loader's JSON value in a template: an object spreads as `key: <json>` members (arrays and objects `as const`). */
 export function json(value) {

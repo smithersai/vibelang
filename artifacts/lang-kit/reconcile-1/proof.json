@@ -1,0 +1,841 @@
+{
+  "id": "reconcile-1",
+  "features": [
+    1,
+    2,
+    3,
+    4,
+    9,
+    10,
+    11,
+    16
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh --runtime",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-syntax/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-code/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-ontology/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-cli/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-dev/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-grammar/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-editor/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-skill/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-agent/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-pages/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-quality/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/eth-reference.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/engines.py < <eth profile>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter generate",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter build -o <tmp>/parser.so .",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice packages/lang-cli/test/fixtures/eth/examples/ledger.eth",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice packages/lang-cli/test/fixtures/eth/examples/units.eth",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice packages/lang-cli/test/fixtures/eth/cases/host-ledger.eth",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice packages/lang-cli/test/fixtures/eth/corpus/gap-days.eth",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice packages/lang-cli/test/fixtures/eth/corpus/ok-host.eth",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 1>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 2>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 3>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 4>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 6>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 9>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 10>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 11>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 12>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 13>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 15>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 16>",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skill  (in a scratch copy of the eth slice)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skill --check --lint  (in the same copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build  (in the same copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check  (in the same copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skills get eth-slice  (in a consumer project)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skills get eth-slice --json  (in a consumer project)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skills list  (in a consumer project)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang context --focus CoinToken --json  (in a scratch copy of the eth slice)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang replay examples/shower-thought.tweet --record --live  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test --update  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test  (in a scratch copy of the tweet fixture)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang test --update --live  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang replay examples/ledger.eth --record --live  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test --update  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test  (in a scratch copy of the eth fixture)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang test --update --live  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang test  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 84,
+    "pass": 507,
+    "fail": 0,
+    "skipped": []
+  },
+  "perPackage": {
+    "packages/lang-syntax": {
+      "exit": 0,
+      "testFiles": 4,
+      "recon1Files": [
+        "recon1-scan-line-start.test.mjs"
+      ],
+      "tests": 23,
+      "pass": 23,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang": {
+      "exit": 0,
+      "testFiles": 12,
+      "recon1Files": [],
+      "tests": 101,
+      "pass": 101,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-code": {
+      "exit": 0,
+      "testFiles": 10,
+      "recon1Files": [
+        "recon1-params.test.mjs"
+      ],
+      "tests": 84,
+      "pass": 84,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-ontology": {
+      "exit": 0,
+      "testFiles": 11,
+      "recon1Files": [
+        "recon1-ontology-eth.test.mjs"
+      ],
+      "tests": 53,
+      "pass": 53,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-cli": {
+      "exit": 0,
+      "testFiles": 8,
+      "recon1Files": [
+        "recon1-cli-contract.test.mjs"
+      ],
+      "tests": 47,
+      "pass": 47,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-dev": {
+      "exit": 0,
+      "testFiles": 13,
+      "recon1Files": [
+        "recon1-format-eth.test.mjs",
+        "recon1-replay-eth.test.mjs",
+        "recon1-test-hook.test.mjs"
+      ],
+      "tests": 69,
+      "pass": 69,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-grammar": {
+      "exit": 0,
+      "testFiles": 7,
+      "recon1Files": [
+        "recon1-grammar-eth.test.mjs"
+      ],
+      "tests": 30,
+      "pass": 30,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-editor": {
+      "exit": 0,
+      "testFiles": 1,
+      "recon1Files": [],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-skill": {
+      "exit": 0,
+      "testFiles": 9,
+      "recon1Files": [
+        "recon1-skill-eth.test.mjs"
+      ],
+      "tests": 52,
+      "pass": 52,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-agent": {
+      "exit": 0,
+      "testFiles": 5,
+      "recon1Files": [
+        "recon1-context-eth.test.mjs"
+      ],
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-pages": {
+      "exit": 0,
+      "testFiles": 1,
+      "recon1Files": [],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-quality": {
+      "exit": 0,
+      "testFiles": 3,
+      "recon1Files": [],
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/runtime (record and service tests)": {
+      "exit": 0,
+      "testFiles": 5,
+      "tests": 58,
+      "pass": 58,
+      "fail": 0,
+      "skipped": []
+    }
+  },
+  "sourceBytes": {
+    "packages/lang-syntax": 37206,
+    "packages/lang": 20572,
+    "packages/lang-code": 26998,
+    "packages/lang-ontology": 39044,
+    "packages/lang-cli": 39959,
+    "packages/lang-dev": 34579,
+    "packages/lang-grammar": 38264,
+    "packages/lang-editor": 0,
+    "packages/lang-skill": 39503,
+    "packages/lang-agent": 15091,
+    "packages/lang-pages": 0,
+    "packages/lang-quality": 7811
+  },
+  "footprint": {
+    "packages/lang-syntax": {
+      "bytes": 37206,
+      "headroom": 2794
+    },
+    "packages/lang": {
+      "bytes": 20572,
+      "headroom": 19428
+    },
+    "packages/lang-code": {
+      "bytes": 26998,
+      "headroom": 13002
+    },
+    "packages/lang-ontology": {
+      "bytes": 39044,
+      "headroom": 956
+    },
+    "packages/lang-cli": {
+      "bytes": 39959,
+      "headroom": 41
+    },
+    "packages/lang-dev": {
+      "bytes": 34579,
+      "headroom": 5421
+    },
+    "packages/lang-grammar": {
+      "bytes": 38264,
+      "headroom": 1736
+    },
+    "packages/lang-editor": {
+      "bytes": 0,
+      "headroom": 40000
+    },
+    "packages/lang-skill": {
+      "bytes": 39503,
+      "headroom": 497
+    },
+    "packages/lang-agent": {
+      "bytes": 15091,
+      "headroom": 24909
+    },
+    "packages/lang-pages": {
+      "bytes": 0,
+      "headroom": 40000
+    },
+    "packages/lang-quality": {
+      "bytes": 7811,
+      "headroom": 32189
+    }
+  },
+  "artifacts": [
+    "artifacts/lang-kit/reconcile-1/cli-dev/format.eth.json",
+    "artifacts/lang-kit/reconcile-1/grammars/eth.lark",
+    "artifacts/lang-kit/reconcile-1/grammars/eth.lark.manifest.json",
+    "artifacts/lang-kit/reconcile-1/grammars/differential.eth.json",
+    "artifacts/lang-kit/reconcile-1/grammars/tree-sitter-parse.eth.txt",
+    "artifacts/lang-kit/reconcile-1/skill/SKILL.eth.md",
+    "artifacts/lang-kit/reconcile-1/skill/skill-report.eth.json",
+    "artifacts/lang-kit/reconcile-1/skill/skills-get.eth.txt",
+    "artifacts/lang-kit/reconcile-1/context/context.eth.json",
+    "artifacts/lang-kit/reconcile-1/ontology-runtime/lazy.eth.json",
+    "artifacts/lang-kit/reconcile-1/replay/replay.eth.json",
+    "artifacts/lang-kit/reconcile-1/cross-package.txt",
+    "artifacts/lang-kit/reconcile-1/code-forms-compat.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "codeForms": "verified on the eth slice for every wave-1 tool (code-forms-compat.json)",
+  "featureStatus": [
+    {
+      "feature": 1,
+      "status": "full",
+      "reduced": [
+        "formatProgram keeps the header spacing and statement indentation of a code-bearing form as written (only keyed token statements are reprinted)"
+      ]
+    },
+    {
+      "feature": 2,
+      "status": "full",
+      "reduced": [
+        "the generic lazy runtime has no contract binding; a backed object's read/write members come from the language's own runtime"
+      ]
+    },
+    {
+      "feature": 3,
+      "status": "full",
+      "reduced": [
+        "solc and vyper are scripted loaders in every check"
+      ]
+    },
+    {
+      "feature": 4,
+      "status": "full",
+      "reduced": []
+    },
+    {
+      "feature": 9,
+      "status": "full",
+      "reduced": []
+    },
+    {
+      "feature": 10,
+      "status": "full",
+      "reduced": []
+    },
+    {
+      "feature": 11,
+      "status": "full",
+      "reduced": [
+        "tree-sitter: a header value spelled like a form keyword (eth's `abi`) is read as that keyword (stated in the generated grammar.js); Lark and the kit accept it"
+      ]
+    },
+    {
+      "feature": 16,
+      "status": "full",
+      "reduced": [
+        "needs a vibelang-runtime release containing Test.recordService (the shared install uses the checkout build)"
+      ]
+    }
+  ],
+  "contractApplied": [
+    {
+      "from": "foundation",
+      "path": "packages/lang-syntax + packages/lang",
+      "change": "split of vibelang-lang (amendment 5)",
+      "how": "already applied in wave 0; reconcile-1 owns packages/lang-syntax as the split-off half of packages/lang (design 15.3 gives reconcile `packages/lang-*/**`) and lists it in every per-package table here"
+    },
+    {
+      "from": "foundation",
+      "path": "registration of the twelfth kit package",
+      "change": "PACKAGE.ts target, runner row, ci.sh, install.sh, KIT_PACKAGES",
+      "how": "already applied in wave 0; this proof runs and counts all twelve suites, and scripts/test-runners.test.mjs passes with the new recon1-* files"
+    },
+    {
+      "from": "foundation",
+      "path": "design 3 budget table",
+      "change": "35,000 bytes for each half of packages/lang before code-forms",
+      "how": "accepted: lang-syntax 37206 bytes (after code-forms and the shared parameter reader), lang 20572"
+    },
+    {
+      "from": "foundation",
+      "path": "design 6.1",
+      "change": "nested templates past 1,000, `instanceof`/`new`/`delete` regex preceders, `{} / 2`",
+      "how": "accepted as implemented; the line-start look-behind fix below keeps those cases"
+    },
+    {
+      "from": "code-forms",
+      "path": "packages/lang-cli/test/cli-eth.test.mjs",
+      "change": "LK0309 tests lower without the plug-in",
+      "how": "the two tests now lower with the core `lower` for LK0309 and assert the plug-in's output through `check` (no LK0309, every declaration lowered)"
+    },
+    {
+      "from": "code-forms",
+      "path": "packages/lang-cli/test/cli-check.test.mjs",
+      "change": "acceptance 12 with the plug-in installed",
+      "how": "asserts no diagnostics through checkVirtual, the prelude without `Eth`, and the core lowerer's single LK0309 warning"
+    },
+    {
+      "from": "code-forms",
+      "path": "packages/lang-cli/test/fixtures/eth/language.ts + sampler tests",
+      "change": "backticked doc examples on the slice's code fields",
+      "how": "added (one example per code field, nothing else backticked); generated/language.json and the package.json hash regenerated with build's language and registry-field generators; core-sample-programs and code-sample-programs tests updated; the sampler now samples every eth form"
+    },
+    {
+      "from": "code-forms",
+      "path": "packages/lang-cli/index.d.mts PrepareInput",
+      "change": "noFiles",
+      "how": "added (with the reported file name and the shared program in the doc); lowerOne passes CheckOptions.noFiles; vibelang-lang-code/ext still leaves `from \"file\"` inputs to lowerAsync (no ext change was needed to keep its behaviour)"
+    },
+    {
+      "from": "code-forms",
+      "path": "packages/lang-cli/src/project.mjs lowerOne",
+      "change": "pass the program parsed once and the relative file name to prepare",
+      "how": "lowerOne parses once under the reported name, passes { file, program, noFiles } to prepare and the same program to the lowering (test: recon1-cli-contract)"
+    },
+    {
+      "from": "code-forms",
+      "path": "core-scan-single and cli-check acceptance 13 failures",
+      "change": "classifier and diagnostic-regex scans",
+      "how": "lang-grammar verdict.mjs asks the scanner whether a host comment closes; grammar-inputs.mjs reads its mutation alphabet from test/fixtures/grammar/mutation-bytes.json; lang-skill fences.mjs finds `// directive` comments with splitTrailingComment; acceptance 13's pattern now matches line/column capture pairs (a semver `(\\d+)` is not a diagnostic reader), with a self-test, and it scans lang-syntax too"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "packages/lang-code/src/emit.mjs parameters()",
+      "change": "one parameter reader",
+      "how": "moved into vibelang-lang/scan as `parameters` (lang-syntax scan.mjs, typed in scan.d.mts); emit.mjs re-exports it and declared.mjs paramNames maps it; recon1-params.test.mjs checks the lowered actionType meta against declaredOntology on the edge cases"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "packages/lang-ontology/src/ext.mjs",
+      "change": "no enum check for an npm runtime; TS2694 not applicable",
+      "how": "accepted as implemented; the full-extension check of shop.ops still reports LK0507 for a wrong runtime enum (recon1-ontology-eth.test.mjs)"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "diagnostic text (design 5.4 / 9.4)",
+      "change": "`set by default in <form> <Name> at L:C`, labelled related entries",
+      "how": "accepted as implemented"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "lazy runtime",
+      "change": "single-flight per reference, failures not cached",
+      "how": "accepted as implemented and documented"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "packages/lang-ontology/src/ontology.mjs",
+      "change": "LK0102 from declaredOntology and the lowering: keep one",
+      "how": "checkOntology no longer repeats the reserved-member LK0102 (the lowering every declared type needs reports it); declaredOntology still returns it for graph consumers"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "packages/lang-syntax/src/parse.mjs parse-tree facts",
+      "change": "verify on the parsed eth slice",
+      "how": "verified (recon1-ontology-eth.test.mjs) with one correction: a link's optional `[]` is no `op` token of the parse; declaredOntology now reads it between the `to` token and the body as the lowering does, so a `Holder[]` link is `many` in the graph too (it was `false`)"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "packages/lang-ontology/src/runtime.d.mts",
+      "change": "action narrowed to ActionTask (additive exports)",
+      "how": "accepted; dts-check passes"
+    },
+    {
+      "from": "cli-dev",
+      "path": "packages/lang-cli/src/commands/explain.mjs",
+      "change": "load quietly for a code that is not LK, EK or TS",
+      "how": "commands get an additive `quiet` loader; `explain XX0001` outside a language prints only `Unknown code XX0001.` and exits 2 (recon1-cli-contract)"
+    },
+    {
+      "from": "grammars",
+      "path": "packages/lang-syntax/src/scan.mjs before()",
+      "change": "stop the look-behind at index 0",
+      "how": "applied as suggested; recon1-scan-line-start.test.mjs runs each hanging input in a child with a timeout (it failed after 10 s before the fix)"
+    },
+    {
+      "from": "grammars",
+      "path": "packages/lang-grammar index.d.mts / ext.d.mts",
+      "change": "kitVerdict, reservedWords, readScope",
+      "how": "accepted (additive)"
+    },
+    {
+      "from": "skill",
+      "path": "packages/lang-cli/src/commands/build.mjs",
+      "change": "a generator's throw exits 1 with its message",
+      "how": "applied (recon1-cli-contract)"
+    },
+    {
+      "from": "skill",
+      "path": "packages/lang-skill/index.d.mts",
+      "change": "additive exports and fields",
+      "how": "accepted"
+    },
+    {
+      "from": "skill",
+      "path": "design 14 feature 4",
+      "change": "12-hex stamp hash; layout to fit the budget",
+      "how": "accepted; the eth SKILL is within its 2,400-token budget with the same layout"
+    },
+    {
+      "from": "replay",
+      "path": "packages/lang-cli/src/cli.mjs",
+      "change": "parse run.options and provideOptions flags for `replay`",
+      "how": "applied (recon1-cli-contract)"
+    },
+    {
+      "from": "replay",
+      "path": "packages/lang-cli/src/index.mjs",
+      "change": "export driverPath",
+      "how": "applied and declared in index.d.mts"
+    },
+    {
+      "from": "replay",
+      "path": "packages/lang-cli/test/fixtures/{tweet,eth}/tsconfig.json",
+      "change": "\"vibe\": { \"experimental\": [\"builtins\"] }",
+      "how": "applied to both fixtures (the scaffold template is not reconcile-1's; forwarded); the replay tests' `experimental: false` case now strips the opt-in from its tsconfig"
+    },
+    {
+      "from": "replay",
+      "path": "packages/lang-dev/src/ext/replay.d.mts",
+      "change": "optional file and flags",
+      "how": "accepted (additive)"
+    },
+    {
+      "from": "replay",
+      "path": "packages/lang-dev/test/replay-{command,hook}.test.mjs (found here)",
+      "change": "the published-runtime cases",
+      "how": "install.sh --runtime keeps the published 0.0.15 copy at node_modules/.runtime-published (and refreshes .runtime-next); scratchProject takes runtime: \"published\"; the two tests that need a runtime without Test.recordService use it"
+    },
+    {
+      "from": "cli-dev",
+      "path": "packages/lang-dev (design 4.1 budget)",
+      "change": "cli-dev's area over its 20,000-byte budget",
+      "how": "accepted: no split; measured now 34579 bytes, under 40000"
+    },
+    {
+      "from": "replay",
+      "path": "packages/lang-dev (design 4.1 budget)",
+      "change": "the replay area over its 7,000-byte budget",
+      "how": "accepted: no split; measured now 34579 bytes, under 40000"
+    },
+    {
+      "from": "grammars",
+      "path": "packages/lang-grammar (design 4.1 budget)",
+      "change": "37,058 against 22,000",
+      "how": "accepted: no split; measured now 38264 bytes, under 40000"
+    },
+    {
+      "from": "skill",
+      "path": "packages/lang-skill (design 4.1 budget)",
+      "change": "39,168 against 26,000",
+      "how": "accepted: no split; measured now 39503 bytes, under 40000"
+    },
+    {
+      "from": "context",
+      "path": "packages/lang-agent (design 4.1 budget)",
+      "change": "the context area 14,056 against 10,000",
+      "how": "accepted: no split; measured now 15091 bytes, under 40000"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "packages/lang-ontology (design 4.1 budget)",
+      "change": "39,794 against 24,500",
+      "how": "accepted: no split; measured now 39044 bytes, under 40000"
+    }
+  ],
+  "contractRejected": [
+    {
+      "from": "code-forms",
+      "path": "packages/lang-cli/test/fixtures/eth/language.ts + core-definition/core-sample tests",
+      "change": "add eth-lang's `chain` form to the shared slice",
+      "reason": "not applied in reconcile-1: the gate already covers `chain` (2 of 2 inputs equal, re-run above); adding a fifth form to the shared fixture widens what every wave-1 tool was measured on and every per-language artifact here; left to reconcile-2 or the maintainer with design 17 question 10"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "packages/lang-cli/test/support/testing.mjs scratchProject",
+      "change": "an option that installs a kit package as a copy",
+      "reason": "optional and not needed: lang-ontology's own ontologyProject helper does it and is used by the recon1 tests"
+    },
+    {
+      "from": "registry-site",
+      "path": "scripts/root-test-shards.test.mjs",
+      "change": "add site/scripts/languages-docs.test.mjs to the pinned globSync list",
+      "reason": "outside reconcile-1's owned paths; forwarded unchanged (blocking) under contractChanges"
+    },
+    {
+      "from": "replay",
+      "path": "typescript/tsc/internal/vibelangmapper/forms_table.jsonl",
+      "change": "list the new Experimental.Test members",
+      "reason": "outside reconcile-1's owned paths and needs Go; forwarded under needsMaintainerReview"
+    },
+    {
+      "from": "skill",
+      "path": "packages/lang-skill/src/skill/get.mjs",
+      "change": "move to its own package if room is needed",
+      "reason": "not needed: lang-skill is 39503 bytes"
+    },
+    {
+      "from": "foundation",
+      "path": "tweet fixture goldens",
+      "change": "the word Smithers copied from fucorytweetlang",
+      "reason": "nothing to change before publishing; kept under needsMaintainerReview"
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "scripts/root-test-shards.test.mjs",
+      "change": "add \"site/scripts/languages-docs.test.mjs\" to the pinned globSync list of 'file leaves preserve the previous selectors as a disjoint union', after site/scripts/sync-user-docs.test.mjs",
+      "why": "registry-site's request, forwarded unchanged: the file is outside reconcile-1's owned paths",
+      "blocking": true
+    },
+    {
+      "path": "templates/lang/tsconfig.json (scaffold, wave 5)",
+      "change": "add \"vibe\": { \"experimental\": [\"builtins\"] }",
+      "why": "the replay driver imports Test from vibelang-runtime/experimental (EK3013 without it); applied to both fixtures here",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli (reconcile-2)",
+      "change": "lang-cli is at 39959 of 40000 bytes; the next change there needs a split (or more texts moved to messages.json)",
+      "why": "reconcile-1 moved the command texts, usage, driver header and the check project's default compilerOptions to src/messages.json to fit its contract changes",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": "packages/lang-cli/test/fixtures/eth/language.ts",
+      "what": "the shared eth slice's code fields gained doc examples, so its definition hash changed (213c11625360 -> 50d82a8f8c9e); generated/language.json and package.json were regenerated; artifacts of earlier waves that quote the old hash (registry-site/ingest.json) are point-in-time records and were not rewritten"
+    },
+    {
+      "path": "scripts/lang-kit/install.sh",
+      "what": "--runtime now also keeps the published runtime at node_modules/.runtime-published/vibelang-runtime and refreshes .runtime-next; scripts/ci.sh calls `install.sh --link-only --runtime`, so CI gets both"
+    },
+    {
+      "path": "typescript/tsc/internal/vibelangmapper/forms_table.jsonl",
+      "what": "does not list Test.recordService and the other new Experimental.Test members (needs Go; replay's request)"
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/tweet (goldens, README)",
+      "what": "still contain the word copied from fucorytweetlang's goldens; revisit before lang-cli is published (it ships test/fixtures)"
+    },
+    {
+      "path": "Uphill test-file count (at least 10 per package)",
+      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 8, packages/lang-grammar 7, packages/lang-editor 1, packages/lang-skill 9, packages/lang-agent 5, packages/lang-pages 1, packages/lang-quality 3"
+    }
+  ],
+  "notRun": [
+    {
+      "check": "smthrs targets lang-kit-* and the runtime test target",
+      "reason": "smthrs is not installed on this machine; the suites they run ran above"
+    },
+    {
+      "check": "solc, vyper and any chain",
+      "reason": "the eth slice's loaders are scripted in every check, as eth-lang's own tests script its Compiler service"
+    },
+    {
+      "check": "Go compiler rebuild, scripts/e2e.sh",
+      "reason": "Go is not installed; the published vibelang 0.0.15 is used"
+    },
+    {
+      "check": "TextMate tokens of the eth slice",
+      "reason": "not among the deferred eth halves of 15.4; the grammars suite checks TextMate on the tweet fixture"
+    },
+    {
+      "check": "tree-sitter, nvim, VS Code and Zed rendering",
+      "reason": "no editor here; the tree-sitter CLI parsed the files"
+    }
+  ]
+}

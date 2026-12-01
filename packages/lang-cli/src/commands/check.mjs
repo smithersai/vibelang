@@ -1,5 +1,5 @@
 import { formatDiagnostic } from "vibelang-lang"
-import { check } from "../project.mjs"
+import { check, say } from "../project.mjs"
 import { command, inputs } from "./row.mjs"
 
 export default command("check", async ({ io, flags, positionals, load, extensions }) => {
@@ -13,6 +13,6 @@ export default command("check", async ({ io, flags, positionals, load, extension
   const ok = !diagnostics.some((d) => d.category === "error")
   if (flags.json) io.stdout(JSON.stringify({ ok, diagnostics, declarations: result.declarations.map(({ file, kind, form, type, name, line, exported }) => ({ file, kind, form, type, name, line, exported })), undecided: result.undecided, suppressed: result.suppressed }) + "\n")
   else if (diagnostics.length) io.stdout(diagnostics.map((d) => formatDiagnostic(d, flags.terse ? "terse" : "default")).join("\n") + "\n")
-  if (result.undecided > 0 && !flags["strict-rules"]) io.stderr(`${result.undecided} rule checks could not be decided at compile time; they run as guards. List them with --strict-rules.\n`)
+  if (result.undecided > 0 && !flags["strict-rules"]) io.stderr(`${say("undecided", { n: result.undecided })}\n`)
   return ok ? 0 : 1
 })

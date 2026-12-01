@@ -1,5 +1,6 @@
-// The eth slice in wave 0 (acceptance test 14): the definition validates, the runtime compiles, code-bearing
-// declarations are LK0309 without vibelang-lang-code, and the committed reference matches eth-lang's lowerer.
+// The eth slice (acceptance test 14): the definition validates, the runtime compiles, code-bearing declarations are
+// LK0309 without vibelang-lang-code (the core lowerer alone) and lowered with it (reconcile-1: the plug-in is
+// installed), and the committed reference matches eth-lang's lowerer.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
@@ -7,6 +8,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { lower } from "vibelang-lang"
 import { check, loadLanguage } from "../src/index.mjs"
 import { ethFixture, scratchProject } from "./support/testing.mjs"
 
@@ -26,17 +28,26 @@ test("the slice's definition validates and loads its hooks module", async () => 
 
 test("the runtime compiles with the published compiler under a host-only program", async () => {
   const loaded = await loadLanguage({ cwd: eth.root })
+  // vibelang-lang-code is installed (install.sh links it), so the slice's rewriters run and nothing is reported.
   const r = await check(loaded, { files: ["cases/host-ledger.eth"] })
   assert.equal(r.ok, true, JSON.stringify(r.diagnostics))
-  assert.deepEqual(r.diagnostics.map((d) => [d.code, d.category]), [["LK0309", "warning"]])
+  assert.deepEqual(r.diagnostics.map((d) => [d.code, d.category]), [])
+  // Without the plug-in (the core lowerer alone) the same file gets the one rewrites-not-applied warning.
+  const core = lower(loaded.language, readFileSync(join(eth.root, "cases/host-ledger.eth"), "utf8"), { file: "cases/host-ledger.eth" })
+  assert.deepEqual(core.diagnostics.map((d) => [d.code, d.category]), [["LK0309", "warning"]])
 })
 
 test("every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines", async () => {
   const loaded = await loadLanguage({ cwd: eth.root })
+  const core = lower(loaded.language, readFileSync(join(eth.root, "examples/ledger.eth"), "utf8"), { file: "examples/ledger.eth" })
+  assert.deepEqual(core.diagnostics.filter((d) => d.category === "error").map((d) => `${d.code} ${d.line}`), ["LK0309 4", "LK0309 13", "LK0309 18", "LK0309 25", "LK0309 32"])
+  for (const d of core.declarations) assert.equal(core.code.slice(d.lowered.start, d.lowered.end).trim(), "")
+  // With the plug-in installed, `check` lowers every one of them, and none is blank.
   const r = await check(loaded, { files: ["examples/ledger.eth"], typecheck: false })
-  assert.deepEqual(r.diagnostics.filter((d) => d.category === "error").map((d) => `${d.code} ${d.line}`), ["LK0309 4", "LK0309 13", "LK0309 18", "LK0309 25", "LK0309 32"])
+  assert.deepEqual(r.diagnostics.filter((d) => d.category === "error").map((d) => `${d.code} ${d.line}`), [])
   const lowered = Object.values(r.lowered)[0]
-  for (const d of lowered.declarations) assert.equal(lowered.code.slice(d.lowered.start, d.lowered.end).trim(), "")
+  assert.equal(lowered.declarations.length, 5)
+  for (const d of lowered.declarations) assert.notEqual(lowered.code.slice(d.lowered.start, d.lowered.end).trim(), "", d.name)
 })
 
 test("the committed reference holds eth-lang's inputs and outputs, with sha256s that match", () => {

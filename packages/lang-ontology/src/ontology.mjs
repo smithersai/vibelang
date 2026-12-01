@@ -162,8 +162,9 @@ export function checkOntology(language, programs, options = {}) {
     report(program, span, rule.code, `${rule.message}${shown.length ? ` (${[...new Set(shown)].join("; ")})` : ""}`, { rule: id, ...(related.length ? { related } : {}) })
   }
   for (const program of programs) for (const d of program.declarations) for (const rule of language.rules) if (rule.on === d.type) check(rule, program, d)
-  // Object and action types declared in source (9.7): reserved member names (LK0102), a name declared both ways (LK0211).
-  diagnostics.push(...declaredOntology(language, programs).diagnostics.filter((x) => !diagnostics.some((y) => y.code === x.code && y.file === x.file && y.line === x.line && y.column === x.column)))
+  // Types declared in source (9.7): a name declared both ways or twice (LK0211). A reserved member name (LK0102) is
+  // reported by the lowering that every declared type needs (vibelang-lang-code), so `check` reports it once.
+  diagnostics.push(...declaredOntology(language, programs).diagnostics.filter((x) => x.code !== "LK0102" && !diagnostics.some((y) => y.code === x.code && y.file === x.file && y.line === x.line && y.column === x.column)))
   return { diagnostics, undecided }
 }
 

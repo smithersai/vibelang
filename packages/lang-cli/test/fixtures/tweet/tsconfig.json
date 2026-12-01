@@ -11,5 +11,6 @@
     "allowArbitraryExtensions": true,
     "allowImportingTsExtensions": true
   },
+  "vibe": { "experimental": ["builtins"] },
   "include": ["src"]
 }

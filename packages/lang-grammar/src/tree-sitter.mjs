@@ -25,9 +25,12 @@ export function treeSitterGrammar(language) {
   const forms = []
   for (const form of L.forms) {
     const info = S.forms[form.id], id = info.rule
+    // An island (`prop a: T = <code>`) runs on across line breaks here, so in a body with one a key outranks island
+    // text at a line start: `link b: ...` on the next line is the next statement, as the kit's parser reads it.
+    const tight = info.body.some((f) => f.definition.pattern?.some((p) => String(p.type).startsWith("code:")))
     const stmts = info.body.map((f) => {
       const v = f.kind === "pattern" ? parts(f.definition.pattern) : f.list ? `${value(f.kind, f.type)}, repeat(seq(",", ${value(f.kind, f.type)}))` : value(f.kind, f.type)
-      const keys = f.keys.map((k) => k.includes(" ") ? `alias(token(seq(${k.split(" ").map(js).join(", /[ \\t]+/, ")})), $.key)` : word(k))
+      const keys = f.keys.map((k) => k.includes(" ") ? `alias(token(seq(${k.split(" ").map(js).join(", /[ \\t]+/, ")})), $.key)` : tight ? `alias(token(prec(1, seq(${js(k)}, /[ \\t]+/))), $.key)` : word(k))
       const alts = [...(keys.length ? [`seq(${choice(keys)}, ${v})`] : []), ...(!f.keys.length || f === info.positional ? [`seq(${v})`] : [])]
       rules.push(`${id}_${info.rules.get(f)}: $ => ${choice(alts)}`)
       return `$.${id}_${info.rules.get(f)}`
@@ -46,10 +49,13 @@ export function treeSitterGrammar(language) {
     rules.push(`${id}: $ => seq(alias(${kw}, $.keyword), field("name", $.name), ${head.filter(Boolean).map((h) => `${h}, `).join("")}${info.bodyOptional ? `optional(field("body", ${body}))` : `field("body", ${body})`})`)
     forms.push(`$.${id}`)
   }
+  // A header value spelled like a form keyword (eth's `abi`) lexes as that keyword: stated, not hidden (reconcile-1).
+  const words = new Set(L.forms.flatMap((f) => f.keywords)), clash = [...new Set(L.forms.flatMap((f) => (f.definition.header?.parts ?? []).flatMap((p) => L.enums[f.fields.find((x) => x.name === p.field)?.type] ?? []).filter((w) => words.has(w))))]
   const grammar = `// Tree-sitter grammar of ${L.name} (${L.extension} files), derived from its definition by vibelang-lang-grammar.
 // Host VibeLang is opaque \`passthrough\` text, injected as \`vibe\` (queries/injections.scm). Known limit: a form
 // keyword at the start of a line inside a host function body is parsed as a form; the kit's parser tracks bracket
-// depth and this grammar does not.
+// depth and this grammar does not.${clash.length ? `\n// Known limit: a header value spelled like a form keyword (${clash.map((w) => `\`${w}\``).join(", ")}) is read as that keyword, so
+// such a header shows an ERROR node here although the kit's parser and the Lark grammar accept it.` : ""}
 module.exports = grammar({
   name: ${js(name)},
   extras: $ => [/[ \\t\\r\\n\\uFEFF]/, $.comment],

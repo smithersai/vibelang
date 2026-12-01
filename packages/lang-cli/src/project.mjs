@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync,
 import { createRequire } from "node:module"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { lower, positionAt, sha256, sortDiagnostics, sourceMap, toSource, validateDefinition } from "vibelang-lang"
+import { lower, parse, positionAt, sha256, sortDiagnostics, sourceMap, toSource, validateDefinition } from "vibelang-lang"
 import { checkOntology } from "vibelang-lang-ontology"
 import { findBinary } from "vibelang/binary"
 import { compileProjectSync } from "vibelang/project"
@@ -105,11 +105,9 @@ let codePlugin
 export async function lowerFile(loaded, file, source, options = {}) {
   const runtime = runtimeSpecifier(loaded, dirname(resolve(file)), options.runtime)
   const base = { ...options, file: options.file ?? file, runtime, hooks: loaded.hooks }
-  if (loaded.language.needsCode) {
-    try {
-      codePlugin ??= await import("vibelang-lang-code")
-      return await codePlugin.lowerAsync(loaded.language, source, { ...base, services: { loaders: loaded.hooks?.loaders ?? {} } })
-    } catch {}
+  // Only a missing plug-in falls back to the core lowerer (LK0309); an error of the plug-in itself is not hidden.
+  if (loaded.language.needsCode && (codePlugin ??= await import("vibelang-lang-code").catch(() => null))) {
+    return await codePlugin.lowerAsync(loaded.language, source, { ...base, services: { loaders: loaded.hooks?.loaders ?? {} } })
   }
   return lower(loaded.language, source, base)
 }
@@ -135,11 +133,12 @@ function writeSibling(loaded, file, lowered, out) {
 
 // Extensions' prepare steps (loaders), then the lowering of one file.
 async function lowerOne(loaded, file, options, lowerOptions) {
-  const source = readFileSync(file, "utf8"), diagnostics = []
-  let extra = {}
+  // Parsed once, under the file's relative name; prepare and the lowering share the program.
+  const source = readFileSync(file, "utf8"), diagnostics = [], program = parse(loaded.language, source, { ...lowerOptions, hooks: loaded.hooks })
+  let extra = { program }
   for (const ext of options.extensions ?? []) {
     if (!ext.prepare) continue
-    const { diagnostics: d = [], ...rest } = await ext.prepare({ loaded, file, source, program: undefined })
+    const { diagnostics: d = [], ...rest } = await ext.prepare({ loaded, file: lowerOptions.file, source, program, noFiles: lowerOptions.noFiles })
     extra = { ...extra, ...rest, loaded: { ...extra.loaded, ...rest.loaded } }
     diagnostics.push(...d)
   }
@@ -162,10 +161,9 @@ export async function materialize(loaded, files, options = {}) {
 function checkConfig(loaded, dir, files, name = "tsconfig.json") {
   mkdirSync(dir, { recursive: true })
   const base = existsSync(join(loaded.root, "tsconfig.json"))
-  const defaults = { target: "es2022", lib: ["esnext"], module: "nodenext", moduleResolution: "nodenext", strict: true, types: [], skipLibCheck: true }
   const config = {
     ...(base ? { extends: `./${slash(relative(dir, join(loaded.root, "tsconfig.json")))}`.replace(/^\.\/\.\.\//, "../") } : {}),
-    compilerOptions: { ...(base ? {} : defaults), noEmit: true, allowArbitraryExtensions: true, allowImportingTsExtensions: true, rootDir: slash(relative(dir, loaded.root)) || "." },
+    compilerOptions: { ...(base ? {} : M.compilerDefaults), noEmit: true, allowArbitraryExtensions: true, allowImportingTsExtensions: true, rootDir: slash(relative(dir, loaded.root)) || "." },
     include: [],
     files: files.map((f) => slash(relative(dir, f))),
   }

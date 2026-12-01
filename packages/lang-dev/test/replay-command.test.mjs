@@ -119,7 +119,7 @@ test("usage errors exit 2 and a missing recording exits 1, each with a message",
 })
 
 test("with the published vibelang-runtime 0.0.15 the command exits 2 naming the missing Test.recordService", async () => {
-  const root = project("tweet", { runtime: "shared" })
+  const root = project("tweet", { runtime: "published" })
   for (const argv of [["replay", "examples/shower-thought.tweet"], ["replay", "examples/shower-thought.tweet", "--record", "--live"]]) {
     const result = await cli(root, argv)
     assert.equal(result.code, 2)

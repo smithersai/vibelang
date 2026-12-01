@@ -78,6 +78,8 @@ export interface RunOptions {
   /** Arguments passed to the program after a literal `--` (additive). */
   readonly args?: readonly string[]
 }
+/** Where `run` writes the driver of a file: <root>/.vibelang/run/<file>.run.vibe (reconcile-1: exported for replay). */
+export function driverPath(loaded: LoadedLanguage, file: string): string
 /** Text of the generated driver module (7.4, 11.2). Pure. */
 export function driverSource(loaded: LoadedLanguage, options: RunOptions): string
 /** The argv `run` spawns: node, --enable-source-maps, --import <vibelang/register>, --import <frames-hook>, the driver (7.4). Pure given the resolved paths. */
@@ -135,6 +137,8 @@ export interface CommandContext {
   readonly rest: readonly string[]
   /** Loads (and caches) the language chosen by --lang / options / cwd. */
   load(): Promise<LoadedLanguage>
+  /** The same load without printing a load failure (reconcile-1, additive): `explain` of a code that is not LK, EK or TS. */
+  quiet?(): Promise<LoadedLanguage>
   readonly extensions: readonly Extension[]
   /** COMMAND_TABLE plus the language's own commands. The same list whichever extensions are installed. */
   readonly commands: readonly CommandSpec[]
@@ -155,7 +159,11 @@ export interface GeneratorContext {
  */
 export interface Generator { readonly id: string; readonly summary: string; generate(context: GeneratorContext): Promise<readonly GeneratedFile[]> }
 
-export interface PrepareInput { readonly loaded: LoadedLanguage; readonly file: string; readonly source: string; readonly program: Program }
+/**
+ * `file` is the name the lowering reports (relative to the language root, or the name given to checkVirtual);
+ * `program` is parsed once and shared with the lowering; `noFiles` is CheckOptions.noFiles (reconcile-1, additive).
+ */
+export interface PrepareInput { readonly loaded: LoadedLanguage; readonly file: string; readonly source: string; readonly program: Program; readonly noFiles?: boolean }
 /** One step of `vibe-lang test` contributed by an extension (replayed examples, section 13.4). */
 export interface TestStepResult { readonly id: string; readonly ok: boolean; /** Shown on failure: a diff or a message. */ readonly detail?: string }
 export interface Extension {

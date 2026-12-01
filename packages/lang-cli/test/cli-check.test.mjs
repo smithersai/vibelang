@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
+import { lower } from "vibelang-lang"
 import { runs } from "vibelang-lang/scan"
 import { checkVirtual, loadLanguage, main } from "../src/index.mjs"
 import { captureIo, ethFixture, scratchProject, tweetFixture } from "./support/testing.mjs"
@@ -56,9 +57,16 @@ test("acceptance 12: declaring Voice compiles; a line-1 type error maps to the s
 
 test("acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself", async () => {
   const loaded = await loadLanguage({ cwd: eth.root })
-  const r = await checkVirtual(loaded, { "own.eth": "const Eth = { name: \"mine\" }\nexport const label: string = Eth.name\n" })
-  assert.deepEqual(r.diagnostics.map((d) => d.code), ["LK0309"], "only the rewrites-not-applied warning")
+  const source = "const Eth = { name: \"mine\" }\nexport const label: string = Eth.name\n"
+  const r = await checkVirtual(loaded, { "own.eth": source })
+  assert.deepEqual(r.diagnostics.map((d) => d.code), [], "the plug-in is installed, so no diagnostic at all")
   assert.equal(r.ok, true)
+  const lowered = Object.values(r.lowered)[0]
+  assert.match(lowered.code.slice(0, lowered.preludeLength), /import \{ Local, Mainnet, RequireFailed, type Address/)
+  // The core lowerer alone gives only the rewrites-not-applied warning, and omits Eth from the prelude too.
+  const core = lower(loaded.language, source, { file: "own.eth" })
+  assert.deepEqual(core.diagnostics.map((d) => d.code), ["LK0309"])
+  assert.doesNotMatch(core.code.slice(0, core.preludeLength), /\bEth\b/)
 })
 
 test("acceptance 13: compiler output is read only through compileProjectSync / parseOutput", () => {
@@ -69,12 +77,20 @@ test("acceptance 13: compiler output is read only through compileProjectSync / p
   const kit = join(src.pathname, "..", "..")
   const files = []
   const walk = (dir) => { for (const n of readdirSync(dir)) { const p = join(dir, n); if (["node_modules", "test", "fixtures"].includes(n) || n.startsWith(".")) continue; if (statSync(p).isDirectory()) walk(p); else if (/\.mjs$/.test(n)) files.push(p) } }
-  for (const p of ["lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]) walk(join(kit, p))
+  for (const p of ["lang", "lang-syntax", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]) walk(join(kit, p))
   assert.ok(files.length > 10)
   for (const file of files) {
     const text = readFileSync(file, "utf8")
-    for (const r of runs(text).filter((x) => x.kind === "regex")) assert.doesNotMatch(text.slice(r.start, r.end), /\\\(\\d\+,\\d\+\\\)|error \\?[A-Z]|\(\\d\+\)/, `${file} holds a compiler-diagnostic regular expression`)
+    for (const r of runs(text).filter((x) => x.kind === "regex")) assert.doesNotMatch(text.slice(r.start, r.end), DIAGNOSTIC_READER, `${file} holds a compiler-diagnostic regular expression`)
   }
+})
+
+// A compiler-diagnostic reader captures a line and a column next to each other (`file(1,2)`, `file:1:2`) or matches
+// `error TS...`. (reconcile-1: a lone `(\d+)`, as in a semver parser, is not one.)
+const DIAGNOSTIC_READER = /\\\(\\d\+,\\d\+\\\)|error \\?[A-Z]|\(\\d\+\)(,|:|\\\)?,|\\?:)\(\\d\+\)/
+test("acceptance 13's check recognises a diagnostic reader and lets a version parser through", () => {
+  for (const reader of [String.raw`/^(.*)\((\d+),(\d+)\): error (TS\d+): (.*)$/`, String.raw`/(.+):(\d+):(\d+) - error/`, String.raw`/\(\d+,\d+\)/`, String.raw`/(\d+),(\d+)/`]) assert.match(reader, DIAGNOSTIC_READER, reader)
+  for (const other of [String.raw`/^v?(\d+)\.(\d+)\.(\d+)(?:-([\w.-]+))?$/`, String.raw`/^(\d+)$/`]) assert.doesNotMatch(other, DIAGNOSTIC_READER, other)
 })
 
 test("multi-error recovery: wrong-kind required values and an unclosed body give one diagnostic per defect, no compiler cascade", async () => {

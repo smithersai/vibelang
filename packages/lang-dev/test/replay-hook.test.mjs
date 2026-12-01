@@ -81,7 +81,7 @@ test("a missing stdout file fails with the command that records it", async () =>
 })
 
 test("on the published runtime a recorded example fails the hook with what it needs; a language without effects has no steps", async () => {
-  const copy = scratch("tweet", { runtime: "shared", files: { "test/replay/shower-thought.replay.json": read("test/replay/shower-thought.replay.json") } })
+  const copy = scratch("tweet", { runtime: "published", files: { "test/replay/shower-thought.replay.json": read("test/replay/shower-thought.replay.json") } })
   try {
     const shared = await loadLanguage({ cwd: copy.root })
     assert.deepEqual(await extension.tests({ loaded: shared, io: captureIo(copy.root), update: false, live: false }), [

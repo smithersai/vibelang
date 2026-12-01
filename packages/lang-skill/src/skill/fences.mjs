@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join, relative, resolve, sep } from "node:path"
 import { sortDiagnostics } from "vibelang-lang"
+import { splitTrailingComment } from "vibelang-lang/scan"
 import { checkVirtual, LanguageLoadError, loadLanguage } from "vibelang-lang-cli"
 import { countTokens } from "vibelang-lang-cli/tokens"
 import { findBinary } from "vibelang/binary"
@@ -13,6 +14,12 @@ export const slash = (p) => p.split(sep).join("/")
 export const diag = (file, line, column, code, text, category = "error") => ({ file, line, column, category, code, text, origin: "kit" })
 const DIRECTIVES = ["expect-error", "fragment", "continues", "lowered", "file"]
 
+/** A line that is only a `// name` or `// name: value` comment (found by the kit's scanner): [, name, value]. */
+function directive(line) {
+  const [code, comment] = splitTrailingComment(line)
+  return code.trim() ? null : /^\s*([a-z-]+)(?::\s*(.*?))?\s*$/.exec(comment.slice(2))
+}
+
 export function extractFences(markdown, file) {
   const lines = markdown.split("\n"), fences = []
   for (let i = 0; i < lines.length; i++) {
@@ -22,7 +29,7 @@ export function extractFences(markdown, file) {
     let j = i + 1
     while (j < lines.length && !close.test(lines[j])) body.push(lines[j++])
     for (const line of body) {
-      const d = /^\s*\/\/\s*([a-z-]+)(?::\s*(.*?))?\s*$/.exec(line)
+      const d = directive(line)
       if (!d || !DIRECTIVES.includes(d[1])) break
       directives[d[1]] = d[2] || true
     }
@@ -122,7 +129,7 @@ const lines = (l) => l.code.slice(l.preludeLength).split("\n").map((x) => x.trim
 
 /** `// lowered`: its lines, in order, must be lines of the previous language fence's lowering. */
 function loweredFence(fence, before) {
-  const shown = fence.text.split("\n").map((text, k) => ({ text: text.trimEnd(), line: fence.line + 1 + k })).filter((l) => l.text && !/^\s*\/\/\s*lowered$/.test(l.text))
+  const shown = fence.text.split("\n").map((text, k) => ({ text: text.trimEnd(), line: fence.line + 1 + k })).filter((l) => l.text && !(directive(l.text)?.[1] === "lowered" && !directive(l.text)[2]))
   const target = before ? lines(before.lowered) : []
   let at = 0
   const miss = shown.find((l) => {

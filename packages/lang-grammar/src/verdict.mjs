@@ -4,7 +4,7 @@
 // declaration names and references are not reserved words, references name a declaration of `scope` when one is given
 // (closed world), and `form:<id>` holds exactly one declaration of that form.
 import { offsetAt, parse } from "vibelang-lang"
-import { runs } from "vibelang-lang/scan"
+import { runs, skipNonCode } from "vibelang-lang/scan"
 import { reservedWords, shape } from "./shape.mjs"
 
 export function kitVerdict(language, source, options = {}) {
@@ -50,7 +50,8 @@ export function kitVerdict(language, source, options = {}) {
     for (const r of classes) {
       const start = Math.max(r.start, h.start), end = Math.min(r.end, h.end), text = source.slice(start, end)
       if (start >= end) continue
-      if (r.kind === "code" ? /[^ \t\r\n]/.test(text) : r.kind !== "comment" || (text.startsWith("/*") && (text.length < 4 || !text.endsWith("*/")))) {
+      // A comment is allowed only when it closes inside the host slice: the scanner, run on the slice alone, ends it there.
+      if (r.kind === "code" ? /[^ \t\r\n]/.test(text) : r.kind !== "comment" || skipNonCode(`${text}\n`, 0) > text.length) {
         reasons.push(`host text at ${start}`)
         break
       }

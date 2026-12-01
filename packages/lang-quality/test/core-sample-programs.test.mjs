@@ -25,10 +25,16 @@ test("the sampler is deterministic", () => {
   assert.notEqual(sampleProgram(tweet, { seed: 42 }).source, sampleProgram(tweet, { seed: 43 }).source)
 })
 
-test("code-bearing forms of the eth slice are listed as skipped, not sampled (code-forms adds them)", () => {
-  const s = sampleProgram(eth, { seed: 1 })
-  assert.deepEqual(s.skipped, ["contract", "object", "action", "query"])
-  assert.equal(s.source, "")
+test("the eth slice's code fields carry doc examples (reconcile-1), so every code-bearing form is sampled", () => {
+  const seen = new Set()
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = sampleProgram(eth, { seed, declarations: 8 })
+    assert.deepEqual(s.skipped, [])
+    const p = parse(eth, s.source)
+    assert.deepEqual(p.diagnostics, [], s.source)
+    p.declarations.forEach((d) => seen.add(d.form))
+  }
+  assert.deepEqual([...seen].sort(), ["action", "contract", "object", "query"])
 })
 
 test("every mutant with an expected code raises it", () => {

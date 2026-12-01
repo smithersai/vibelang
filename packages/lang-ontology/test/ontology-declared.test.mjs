@@ -152,10 +152,12 @@ test("checkOntology reports the declared graph's diagnostics and evaluates defin
   p.declarations[2].fields.key = { state: "literal", value: "hash", source: "written", spans: [at("address", 0, at("object CoinToken").start)] }
   p.declarations[1].fields.props.records[0].name = { ...p.declarations[1].fields.props.records[0].name, text: "write", value: "write" }
   const r = checkOntology(eth, [p])
-  assert.deepEqual(r.diagnostics.map((d) => `${d.code} ${d.line}:${d.column}`), ["ES2101 8:7", "LK0102 5:8"])
+  // The reserved member name is LK0102 of the lowering (vibelang-lang-code), not repeated here (reconcile-1).
+  assert.deepEqual(r.diagnostics.map((d) => `${d.code} ${d.line}:${d.column}`), ["ES2101 8:7"])
+  assert.deepEqual(declaredOntology(eth, [p]).diagnostics.map((d) => `${d.code} ${d.line}:${d.column}`), ["LK0102 5:8"])
   // An object whose backing names nothing in the program is undecided, not an error.
   p.declarations.splice(0, 1)
-  assert.deepEqual(checkOntology(eth, [p]).diagnostics.map((d) => d.code), ["LK0102"])
+  assert.deepEqual(checkOntology(eth, [p]).diagnostics.map((d) => d.code), [])
 })
 
 test("a language with no lazy forms gets the definition's graph unchanged", () => {

@@ -22,8 +22,8 @@ export function scratchProject(options = {}) {
   if (options.from) cpSync(options.from, root, { recursive: true, filter: (src) => !SKIP.has(src.split(/[\\/]/).pop()) && !generatedSibling(src.split(/[\\/]/).pop()) })
   mkdirSync(join(root, "node_modules"), { recursive: true })
   for (const name of readdirSync(modules)) {
-    if (name === ".runtime-next" || name === ".cache") continue
-    if (name === "vibelang-runtime" && options.runtime === "next") symlinkSync(join(modules, ".runtime-next", "vibelang-runtime"), join(root, "node_modules", name))
+    if (name === ".runtime-next" || name === ".runtime-published" || name === ".cache") continue
+    if (name === "vibelang-runtime" && (options.runtime === "next" || options.runtime === "published")) symlinkSync(join(modules, `.runtime-${options.runtime}`, "vibelang-runtime"), join(root, "node_modules", name))
     else symlinkSync(join(modules, name), join(root, "node_modules", name))
   }
   for (const [path, text] of Object.entries(options.files ?? {})) {

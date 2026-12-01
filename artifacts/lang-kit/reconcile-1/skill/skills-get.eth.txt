@@ -1,0 +1,43 @@
+$ vibe-lang skill --check --lint    # in <language>
+exit 0
+generated/skills/eth-slice/SKILL.md: 8 blocks ok, 0 failed, 0 not checked, 2053 tokens
+generated/skills/eth-slice/SKILL.md: lints clean
+
+$ vibe-lang build    # in <language>
+exit 0
+wrote generated/language.json
+wrote generated/eth-slice.lark
+wrote generated/eth-slice.lark.manifest.json
+wrote generated/tree-sitter/grammar.js
+wrote generated/tree-sitter/tree-sitter.json
+wrote generated/tree-sitter/queries/highlights.scm
+wrote generated/tree-sitter/queries/injections.scm
+wrote generated/syntaxes/eth-slice.tmLanguage.json
+wrote generated/skills/eth-slice/SKILL.md
+wrote package.json
+
+$ vibe-lang build --check    # in <language>
+exit 0
+
+
+$ vibe-lang skills get eth-slice    # in <consumer>  (byte-equal to node_modules/eth-slice/generated/skills/eth-slice/SKILL.md: true; equal to SKILL.eth.md: true)
+exit 0
+<6896 bytes of stdout, sha256 352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0>
+
+$ vibe-lang skills get eth-slice --json    # in <consumer>
+exit 0
+{
+  "language": "eth-slice",
+  "version": "0.0.1",
+  "hash": "50d82a8f8c9e",
+  "vibelang": "0.0.15",
+  "path": "<consumer>/node_modules/eth-slice/generated/skills/eth-slice/SKILL.md",
+  "text": "<6896 bytes, sha256 352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0>"
+}
+
+$ vibe-lang skills list    # in <consumer>
+exit 0
+write-language-skill     authoring
+codebase-to-language     authoring
+vibelang                 compiler   0.0.15
+eth-slice                language   0.0.1
