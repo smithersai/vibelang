@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, identifiedCodes, renderVipTable, runChecks, vipTablePath } from "./docs-freshness.mjs"
+import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, identifiedCodes, renderVipTable, runChecks, switchLabels, vipTablePath } from "./docs-freshness.mjs"
 import { appendixPath, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
 
 const clean = context()
@@ -93,6 +93,18 @@ test("a compiler command or configuration key no page shows fails", () => {
   assert.match(problems("cli-config", { "packages/compiler/bin/vibelang": bin }).join("\n"), /`vibelang planted` is a command/)
   const vibe = read("typescript/tsc/internal/tsoptions/vibe.go").replace('\t\tcase "proofDir":', '\t\tcase "plantedKey":\n\t\tcase "proofDir":')
   assert.match(problems("cli-config", { "typescript/tsc/internal/tsoptions/vibe.go": vibe }).join("\n"), /configuration key `plantedKey`/)
+})
+
+test("a second label on a command's case, or a config key with digits, is still checked", () => {
+  const main = read("typescript/tsc/cmd/tsc/main.go").replace('\t\tcase "--lsp":', '\t\tcase "--lsp", "--language-server":')
+  assert.notEqual(main, read("typescript/tsc/cmd/tsc/main.go"))
+  const found = problems("cli-config", { "typescript/tsc/cmd/tsc/main.go": main }).join("\n")
+  assert.match(found, /`vibelang --language-server` is a command/)
+  assert.doesNotMatch(found, /`vibelang --lsp` is a command/)
+  const vibe = read("typescript/tsc/internal/tsoptions/vibe.go").replace('\t\tcase "proofDir":', '\t\tcase "mode2":\n\t\tcase "proofDir":')
+  assert.match(problems("cli-config", { "typescript/tsc/internal/tsoptions/vibe.go": vibe }).join("\n"), /configuration key `mode2`/)
+  // A label of a switch nested in a case is a value, not a key.
+  assert.deepEqual(switchLabels('\tswitch key {\n\tcase "a",\n\t\t"b":\n\t\tswitch value {\n\t\tcase "nested":\n\t\t}\n\t}\n', "key"), ["a", "b"])
 })
 
 test("a README install command with a missing flag, script or published file fails", () => {
