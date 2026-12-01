@@ -39,8 +39,11 @@ node .smithers/evals/agent-evals/benchmark-30/verify.mjs
 node .smithers/evals/agent-evals/benchmark-30/clanker-study/verify-refs.mjs
 
 # 3. Regenerate the vip82MachineMode30Tasks section of results.json: VIP-82 human <-> machine
-#    conversion, byte-identical round trip and .d.ts, runtime parity, --syntax EK3014 enforcement,
-#    and exact token counts (30/30 tasks). --check fails instead when results.json is stale.
+#    conversion, byte-identical round trip, JS and .d.ts, expected runtime output, --syntax EK3014
+#    enforcement, and exact token counts. --check fails instead when results.json is stale.
+#    Exits 1 today: 5 of 30 tasks emit JavaScript that differs in line layout (see results.json);
+#    --write records the failures all the same.
+#    Unit tests of its checks: node --test docs/user/benchmarks/agent-syntax/machine-mode-checks.test.mjs
 #    The compiler is VIBELANG_BINARY, else packages/compiler/native/vibelang, else typescript/built/local/tsc.
 (cd docs/tools && bun install --frozen-lockfile)
 node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write

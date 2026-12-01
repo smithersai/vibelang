@@ -65,7 +65,7 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 | --- | ---: |
 | The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,844 |
 | The skill and the [cheat sheet](115-cheat-sheet.md) | 17,209 |
-| The skill and the user guide (154 pages) | 560,000 |
+| The skill and the user guide (153 pages) | 550,000 |
 | The user guide alone | 550,000 |
 | The specification (11 chapters) | 310,000 |
 | The decision log, `docs/design/history/DECISIONS.md` | 140,000 |
@@ -321,10 +321,10 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [VibeLang for Effect users](114-vibelang-for-effect-users.md) | 4,700 |
 | [Cheat sheet](115-cheat-sheet.md) | 12,000 |
 | [Pattern matching with match and is](116-match-and-is.md) | 3,900 |
-| [Benchmarks: humans and agents](benchmarks.md) | 4,400 |
+| [Benchmarks: humans and agents](benchmarks.md) | 4,500 |
 | [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 3,000 |
-| [Human & machine syntax mode](machine-mode.md) | 2,100 |
-| [Diagnostic code map](diagnostic-code-map.md) | 6,200 |
+| [Human & machine syntax mode](machine-mode.md) | 2,300 |
+| [Diagnostic code map](diagnostic-code-map.md) | 6,300 |
 | [Imported lint diagnostics](imported-lint-diagnostics.md) | 13,000 |
 | [Experimental platform APIs](118-experimental-platform-apis.md) | 36,000 |
 | **All 12 pages** | **89,000** |

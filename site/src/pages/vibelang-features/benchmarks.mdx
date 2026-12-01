@@ -68,7 +68,7 @@ Using the native compiler's lossless 2-way converter ([Human & machine syntax mo
 | **VIP-82 Machine Mode (`--indent=1`, default)** | **3,938** | **3,922** | **14,744** | **`-16.0%`** | **`-36.3%`** |
 | **VIP-82 Machine Mode (`--indent=0`, flat)** | **3,808** | **3,793** | **14,238** | **`-18.8%`** | **`-38.4%`** |
 
-`node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write` regenerates these rows (`vip82MachineMode30Tasks` in `results.json`) and checks, for all 30 tasks: `30/30` conversion at both indentations, `30/30` idempotence, `30/30` `machine → human → machine` byte for byte, `30/30` byte-identical `.d.ts` declarations, `30/30` runtime parity, and `30/30` `--syntax=human`/`--syntax=machine` `EK3014` enforcement. VIP-82 Machine Mode (`3,938` / `3,808` tokens) matches or beats the Lisp S-expression prototype (`3,939` tokens) while preserving TypeScript expression syntax.
+`node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write` regenerates these rows (`vip82MachineMode30Tasks` in `results.json`) and checks, for all 30 tasks: `30/30` conversion at both indentations, `30/30` idempotence, `30/30` `machine → human → machine` byte for byte, `30/30` byte-identical `.d.ts` declarations, `25/30` byte-identical JavaScript (`29/30` token-identical; the emitted JavaScript follows the line layout of its source, and every task prints its expected output in both forms), `30/30` expected runtime output, and `30/30` `--syntax=human`/`--syntax=machine` `EK3014` enforcement. VIP-82 Machine Mode (`3,938` / `3,808` tokens) matches or beats the Lisp S-expression prototype (`3,939` tokens) while preserving TypeScript expression syntax.
 
 ## Live cached-skill agent trials (342 trials)
 
