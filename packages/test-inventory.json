@@ -109,6 +109,7 @@
     "compiler/test/format-lambda-pipeline.property.test.mjs",
     "compiler/test/format-literal-paths.test.mjs",
     "compiler/test/format-local-platform.property.test.mjs",
+    "compiler/test/format-gitignore.test.mjs",
     "compiler/test/format-missing-input.test.mjs",
     "compiler/test/format-non-vibe-batch.test.mjs",
     "compiler/test/format-npm-plugin.property.test.mjs",

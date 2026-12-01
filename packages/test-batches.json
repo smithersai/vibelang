@@ -25,6 +25,7 @@
       "compiler/test/format-batch.property.test.mjs",
       "compiler/test/format-conditional-returns.property.test.mjs",
       "compiler/test/format-empty-statements.test.mjs",
+      "compiler/test/format-gitignore.test.mjs",
       "compiler/test/format-installed.test.mjs",
       "compiler/test/format-missing-input.test.mjs",
       "compiler/test/format-shorthand.test.mjs"
