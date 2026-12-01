@@ -1,0 +1,14 @@
+// expect: EK0403 EK7903
+// VIP-79 §2: a defer body without `try` is synchronous cleanup, and a call
+// that may throw is checked there as in any effect code (VIP-4).
+export effect function parses(raw: string) {
+  defer JSON.parse(raw)
+  defer {
+    JSON.parse(raw)
+  }
+}
+
+// Clean: the throw becomes a defect, which a finalizer may raise.
+export effect function handled(raw: string) {
+  defer try orDie(Effect.try(() => JSON.parse(raw)))
+}

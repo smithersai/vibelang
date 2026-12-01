@@ -1,0 +1,6 @@
+main.vibe(4,26): error EK7806
+main.vibe(5,28): error EK7806
+main.vibe(6,36): error EK7806
+main.vibe(7,29): error EK7806
+main.vibe(8,33): error EK7806
+main.vibe(9,31): error EK7806
