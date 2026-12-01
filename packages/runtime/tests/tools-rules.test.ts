@@ -10,6 +10,7 @@ import * as Agent from "../dist/experimental/Agent.js"
 import * as Durable from "../dist/experimental/Durable.js"
 import * as Memory from "../dist/experimental/Memory.js"
 import * as Tools from "../dist/experimental/Tools.js"
+import { callTool, list, record } from "./toolkit-call"
 
 // Experimental.Tools (VIP-64), the parts tools.test.ts leaves out: which
 // tools each toolkit holds, a failing test run, every language-server query,
@@ -21,9 +22,9 @@ beforeAll(() => {
 })
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
+const run = <A, E>(effect: Effect.Effect<A, E, unknown>) =>
   Effect.runPromise(Effect.provide(effect, NodeServices.layer) as Effect.Effect<A, E>)
-const names = (kit: Effect.Effect<{ readonly tools: Record<string, unknown> }, never, any>) =>
+const names = (kit: Effect.Effect<{ readonly tools: Record<string, unknown> }, never, unknown>) =>
   run(Effect.map(kit, (made) => Object.keys(made.tools).sort()))
 
 test("each toolkit holds the tools the VIP names, and there is no Tools.all", async () => {
@@ -193,16 +194,13 @@ test("rule 12: Tools.merge joins a custom toolkit and a memory toolkit to the st
   const store = Memory.makeMemoryStore()
   const result = await run(Effect.gen(function*() {
     const kit = yield* Tools.merge(Tools.readOnly, custom, Memory.tools("agent-reviewer"))
-    const last = (name: string, params: unknown) =>
-      Effect.flatMap((kit as any).handle(name, params), (stream: any) => Stream.runCollect(stream)).pipe(
-        Effect.map((results: any) => (Array.from(results).at(-1) as any).result)
-      )
+    const last = (name: string, params: unknown) => Effect.map(callTool(kit, name, params), (outcome) => outcome.result)
     yield* last("remember", { key: "style", text: "prefer early returns" })
     return {
       names: Object.keys(kit.tools).sort(),
-      read: (yield* last("read", { path: file })).content,
+      read: record(yield* last("read", { path: file }))["content"],
       shout: yield* last("shout", { text: "hi" }),
-      recall: (yield* last("recall", { query: "returns" })).map((row: any) => row.text)
+      recall: list(yield* last("recall", { query: "returns" })).map((row) => record(row)["text"])
     }
   }).pipe(Effect.provide(Memory.layerStore(store))))
   expect(result.names).toEqual([...(await names(Tools.readOnly)), "recall", "remember", "shout"].sort())
@@ -234,8 +232,7 @@ test("rule 12: a tool named __proto__ is merged like any other, and its call rea
   const kit = await run(Tools.merge(custom, odd))
   expect(Object.keys(kit.tools).sort()).toEqual(["__proto__", "shout"])
   expect(Object.entries(kit.tools).find(([name]) => name === "__proto__")?.[1]).toBe(Proto)
-  const handle: (name: string, params: Schema.Json) => Effect.Effect<unknown, unknown> = kit.handle
-  await run(handle("__proto__", { text: "hi" }))
+  await run(kit.handle("__proto__", { text: "hi" }))
   expect(calls).toEqual(["__proto__"])
 })
 
@@ -245,7 +242,7 @@ test("an agent run takes a merged toolkit", async () => {
       Effect.succeed([
         { type: "text", text: "```cell\nconst loud = await tools.shout({ text: \"ok\" })\nconst listed = await tools.ls({ path: " + JSON.stringify(dir) + " })\ndone({ loud, entries: listed.entries.length > 0 })\n```" },
         { type: "finish", reason: "stop", usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } } }
-      ] as any),
+      ]),
     streamText: () => Stream.empty
   }))
   const result = await run(Effect.provide(
