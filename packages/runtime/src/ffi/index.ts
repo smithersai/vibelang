@@ -11,7 +11,7 @@
 import * as Effect from "effect/Effect"
 import type * as Scope from "effect/Scope"
 import { detectSuffix, resolveBridge, type FfiReadOps, type VibeFfiBridge } from "./backend.js"
-import { $foreign, $reprC, resolveForeignLibrary, type ForeignErrorClass, type ReprCLayout } from "./foreign.js"
+import { $foreign, $reprC, resolveForeignLibrary, type $ReprC, type ForeignErrorClass, type ReprCLayout } from "./foreign.js"
 import {
   alignUp,
   computeStructLayout,
@@ -272,6 +272,7 @@ export {
 }
 
 export type {
+  $ReprC,
   CallbackHandle,
   FfiArgToTs,
   FfiArgType,

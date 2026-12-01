@@ -179,6 +179,9 @@ export interface ReprCLayout {
   readonly offsets: Readonly<Record<string, number>>
 }
 
+/** The value of a `@repr("C") schema`: its struct codec and the compiler's layout. */
+export type $ReprC<F extends StructFieldsSpec, L extends ReprCLayout> = StructCodec<F> & L & { readonly __vibeRepr: "C" }
+
 /**
  * A `@repr("C") schema`: the struct codec over its fields, carrying the
  * layout the compiler computed. The two layouts are computed independently,
@@ -188,7 +191,7 @@ export interface ReprCLayout {
 export const $reprC = <const F extends StructFieldsSpec, const L extends ReprCLayout>(
   fields: F,
   layout: L
-): StructCodec<F> & L & { readonly __vibeRepr: "C" } => {
+): $ReprC<F, L> => {
   const codec = createStructCodec(fields)
   const offsets: Readonly<Record<string, number>> = codec.offsets
   const same = codec.size === layout.size && codec.align === layout.align &&
@@ -201,5 +204,5 @@ export const $reprC = <const F extends StructFieldsSpec, const L extends ReprCLa
       }`
     )
   }
-  return { ...codec, __vibeRepr: "C" } as StructCodec<F> & L & { readonly __vibeRepr: "C" }
+  return { ...codec, __vibeRepr: "C" } as $ReprC<F, L>
 }

@@ -1,0 +1,86 @@
+// expect-clean
+// VIP-81: a `foreign` block and `@repr("C") schema` values calling real C.
+// run.mjs builds image.c with `cc` and runs this module under Bun, the one
+// runtime with an FFI backend today.
+import { Capability } from "vibelang-runtime/ffi"
+
+error ImageDecodeError {
+  code: number
+}
+
+@repr("C")
+export schema ImageHeader {
+  readonly width: u32
+  readonly height: u32
+  readonly channels: u8
+}
+
+@repr("C")
+export schema Frame {
+  readonly version: u8
+  readonly header: ImageHeader
+  readonly pts: u64
+}
+
+export foreign "c" from "libvip81image" {
+  pure fn header_sizeof(): u64
+  pure fn header_offsetof_channels(): u64
+  pure fn frame_sizeof(): u64
+  pure fn frame_offsetof_header(): u64
+  pure fn frame_offsetof_pts(): u64
+
+  pure fn add_i32(a: i32, b: i32): i32
+  pure fn mul_f64(a: f64, b: f64): f64
+  pure fn is_even(n: u32): bool
+  pure fn sum_bytes(bytes: slice<u8>): u64
+  pure fn image_pixel_count(hdr: ptr<ImageHeader>): u64
+  pure fn frame_pts(frame: ptr<Frame>): u64
+
+  effect fn xor_inplace(buf: mut slice<u8>, key: u8): u64
+  effect fn image_fill(
+    input: slice<u8>,
+    out_hdr: mut ptr<ImageHeader>,
+    out: mut slice<u8>
+  ): void ! ImageDecodeError
+}
+
+export effect function calls() {
+  const header = ImageHeader.alloc({ width: 640, height: 480, channels: 3 })
+  const frame = Frame.alloc({ version: 2, header: { width: 5, height: 1, channels: 1 }, pts: 9007199254740993n })
+  const pixels = image_pixel_count(header)
+
+  const buf = new Uint8Array([0x10, 0x20, 0x30])
+  const xored = try xor_inplace(buf, 0xff)
+
+  const out = new Uint8Array(3)
+  try image_fill(new Uint8Array([1, 2, 3]), header, out)
+  const filled = ImageHeader.read(header)
+  const failure = try flip(image_fill(new Uint8Array([1, 2, 3]), header, new Uint8Array(1)))
+
+  return {
+    // The compiler's layout, the runtime's, and the C compiler's agree.
+    layout: [ImageHeader.size, ImageHeader.offsets.channels, Frame.size, Frame.offsets.header, Frame.offsets.pts],
+    cLayout: [header_sizeof(), header_offsetof_channels(), frame_sizeof(), frame_offsetof_header(), frame_offsetof_pts()].map(Number),
+    scalars: [add_i32(19, 23), mul_f64(3.5, 4), is_even(10), is_even(7)],
+    slice: String(sum_bytes(new Uint8Array([1, 2, 3, 250]))),
+    pixels: String(pixels),
+    framePts: String(frame_pts(frame)),
+    xored: [Number(xored), ...buf],
+    filled: [filled.width, filled.height, filled.channels, ...out],
+    failure: failure._tag === "ImageDecodeError" ? [failure._tag, failure.code, failure.message] : [failure._tag],
+  }
+}
+
+export effect function main() {
+  provide Capability.allowAll {
+    return try calls()
+  }
+}
+
+// Without Capability.Ffi the library never loads: the call fails with EK5801.
+export effect function denied() {
+  provide Capability.denyAll {
+    const refused = try flip(xor_inplace(new Uint8Array(1), 1))
+    return [refused._tag, refused.code]
+  }
+}

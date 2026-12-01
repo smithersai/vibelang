@@ -177,6 +177,7 @@ or runtime references valid in first-release `.vibe` source.
 | `Handoff` | Type of a workflow round's handoff, `W.to(…)` | VIP-55 |
 | `$foreign` | One function of a `foreign "c" from "lib"` block: a lazily loaded native binding, synchronous for `pure fn` and an Effect requiring `Capability.Ffi` for `effect fn` | VIP-81 (open) |
 | `$reprC` | A `@repr("C") schema`: its struct codec, checked against the layout the compiler computed | VIP-81 (open) |
+| `$ReprC` | Type of a `@repr("C") schema` value | VIP-81 (open) |
 | `$FfiCallError` | Type of the failure every `foreign` `effect fn` may raise | VIP-81 (open) |
 | `$FfiCapability` | Type of the `Capability.Ffi` requirement of a `foreign` `effect fn` | VIP-81 (open) |
 | `$try` | `try p` before an Effect value, which the lowering writes as `yield* p` (VIP-5) | — |

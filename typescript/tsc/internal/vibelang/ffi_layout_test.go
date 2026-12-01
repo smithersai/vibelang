@@ -91,29 +91,46 @@ func TestFfiDifferentialAbiLayoutC_Zig_Rust_Go(t *testing.T) {
 	)
 
 	t.Run("C", func(t *testing.T) {
+		requireFfiToolchain(t, "cc")
 		got := runLayoutProbeC(t, tmp)
 		if got != want {
 			t.Fatalf("C ABI mismatch:\nwant:\n%s\ngot:\n%s", want, got)
 		}
 	})
 	t.Run("Zig", func(t *testing.T) {
+		requireFfiToolchain(t, "zig")
 		got := runLayoutProbeZig(t, tmp)
 		if got != want {
 			t.Fatalf("Zig ABI mismatch:\nwant:\n%s\ngot:\n%s", want, got)
 		}
 	})
 	t.Run("Rust", func(t *testing.T) {
+		requireFfiToolchain(t, "rustc")
 		got := runLayoutProbeRust(t, tmp)
 		if got != want {
 			t.Fatalf("Rust ABI mismatch:\nwant:\n%s\ngot:\n%s", want, got)
 		}
 	})
 	t.Run("Go", func(t *testing.T) {
+		requireFfiToolchain(t, "go")
 		got := runLayoutProbeGo(t, tmp)
 		if got != want {
 			t.Fatalf("Go ABI mismatch:\nwant:\n%s\ngot:\n%s", want, got)
 		}
 	})
+}
+
+// requireFfiToolchain skips a differential probe whose compiler is not
+// installed. VIBELANG_FFI_REQUIRE=1 makes a missing compiler a failure, so
+// a gate that means to cover every language cannot pass by skipping.
+func requireFfiToolchain(t *testing.T, tool string) {
+	t.Helper()
+	if _, err := exec.LookPath(tool); err != nil {
+		if os.Getenv("VIBELANG_FFI_REQUIRE") == "1" {
+			t.Fatalf("%s is required by VIBELANG_FFI_REQUIRE=1 but is not installed: %v", tool, err)
+		}
+		t.Skipf("%s is not installed; its ABI layout is not verified here", tool)
+	}
 }
 
 func runLayoutProbeC(t *testing.T, dir string) string {
