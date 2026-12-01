@@ -65,7 +65,7 @@ func (a *sqlAnalyzer) inferInExpr(scope *sqlScope, expr *sqlExpr) *checker.Type 
 		case expr.inList:
 			a.checkInListHole(arg, lt)
 		case arg.kind == sqlExprSubquery:
-			a.inferSubqueryExpr(scope, arg)
+			a.checkSubqueryColumn(lt, a.inferSubqueryExpr(scope, arg), arg.loc)
 		default:
 			operands = append(operands, a.inferExpr(scope, arg, lt))
 		}
@@ -86,6 +86,10 @@ func (a *sqlAnalyzer) checkInListHole(arg *sqlExpr, left *checker.Type) {
 	list := a.checker.GetTypeOfPropertyOfType(a.holeTypes[arg.holeIndex], sqlInListProperty)
 	if list == nil {
 		a.addDiag(8005, loc, "IN list (write `IN ${Db.sql.in(values)}`)")
+		return
+	}
+	if !a.checker.IsArrayLikeType(list) {
+		a.addDiagMessage(sqlInListNotArray, loc, a.checker.TypeToString(list))
 		return
 	}
 	elem := a.checker.GetIndexTypeOfType(list, a.checker.GetNumberType())

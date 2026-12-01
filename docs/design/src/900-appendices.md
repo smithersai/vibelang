@@ -2836,9 +2836,9 @@ The TypeScript-form lint warnings also retain their existing `EK4830`–`EK4837`
 | `EK8001` | malformed SQL inside a checked `sql` template of a `schema database`; the diagnostic points inside the template | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
 | `EK8002` | a checked `sql` template names a table that is neither declared in its `schema database` nor a CTE of the query | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
 | `EK8003` | a checked `sql` template names a column its table does not have | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
-| `EK8004` | an unqualified column in a checked `sql` template that more than one joined table has | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
-| `EK8005` | a `${…}` hole of a checked `sql` template where SQL takes a name or keyword, not a value; a dynamic `IN` list is `Db.sql.in(values)` | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
-| `EK8006` | a `${…}` hole of a checked `sql` template whose type is not assignable to the column or operand it is bound to | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
+| `EK8004` | an unqualified column in a checked `sql` template that more than one joined table has, or two result columns with one name | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
+| `EK8005` | a `${…}` hole of a checked `sql` template where SQL takes a name or keyword, not a value, or whose type is not one SQL value; a dynamic `IN` list is `Db.sql.in(values)` | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
+| `EK8006` | a `${…}` hole of a checked `sql` template whose type is not assignable to the column or operand it is bound to, or an `IN` subquery whose column is not comparable to the left operand | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
 | `EK8007` | an `INSERT` in a checked `sql` template whose values do not match its columns in number or type, or that omits a column that is neither optional nor nullable | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
 | `EK8008` | a checked `sql` template uses a feature its `schema database` dialect lacks, such as `ILIKE` under `"sqlite"` | 80 | [VIP-80](../vips/0080-typesafe-sql.md) |
 | `EK8101` | a type that Vibe ABI v1 cannot pass in a `foreign` signature or a `@repr("C") schema` field, including a `@repr("C") schema` by value in a signature and an error after `!` that is not one class | 81 | [VIP-81](../vips/0081-native-ffi.md) |
