@@ -1341,6 +1341,9 @@ func (p *Parser) parseDeclarationWorker(pos int, jsdoc jsdocScannerInfo, modifie
 	case ast.KindEnumKeyword:
 		return p.parseEnumDeclaration(pos, jsdoc, modifiers)
 	case ast.KindGlobalKeyword, ast.KindModuleKeyword, ast.KindNamespaceKeyword:
+		if p.isVibeLangFile() && p.token == ast.KindGlobalKeyword && p.lookAhead((*Parser).scanStartOfGlobalBrand) {
+			return p.parseBrandDeclaration(pos, jsdoc, modifiers, true /*isGlobal*/) // VIP-83, vibelang_brand.go
+		}
 		if node := p.parseVibeLangModuleDeclaration(pos, jsdoc, modifiers); node != nil {
 			return node // module text { ... } (vibelang_modules.go)
 		}

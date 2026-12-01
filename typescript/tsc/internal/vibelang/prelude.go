@@ -152,6 +152,10 @@ var preludeModules = map[string]string{
 	"$patternError":     runtimeModule,
 	"$duplicateBinding": runtimeModule,
 	"customMatcher":     runtimeModule,
+	// Brand declarations (VIP-83, brand.go).
+	"$brandNominal": runtimeModule,
+	"$brandRefined": runtimeModule,
+	"$brandAll":     runtimeModule,
 }
 
 // implicitRuntimeImport makes a .vibe file that may use the prelude resolve the
@@ -513,7 +517,7 @@ func resolvePreludeName(c *checker.Checker, location *ast.Node, name string, mea
 		}
 	}
 	if !isPreludeName(name) {
-		return nil
+		return resolveGlobalBrand(c, location, name, meaning)
 	}
 	// A namespace lookup of a name written in an expression, such as the
 	// Resource of `Resource.App.stage` in an Effect body, which VibeLang asks
