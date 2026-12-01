@@ -113,7 +113,12 @@ func (l *proofLowering) schemaCheckHypotheses(check *ast.Node, name string, env 
 			return nil
 		}
 		inner := env.with(l.c.GetSymbolOfDeclaration(argument.Parameters()[0]), name)
-		return l.conjuncts(argument.Body(), inner)
+		nodes := conjunctsOf(argument.Body())
+		formulas := make([]string, 0, len(nodes))
+		for _, conjunct := range nodes {
+			formulas = append(formulas, l.formula(conjunct, inner))
+		}
+		return formulas
 	}
 	return nil
 }

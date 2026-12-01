@@ -200,6 +200,11 @@ func excludedReference(v *verifiedCode, reference *ast.Node) string {
 	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = v.c.SkipAlias(symbol)
 	}
+	// VIP-77 section 4: the lowering models a refined schema over number, int
+	// or string as its base type plus requires lines (prove_schema_where.go).
+	if pipe, _ := refinedSchemaOfSymbol(symbol); pipe != nil {
+		return ""
+	}
 	for _, d := range symbol.Declarations() {
 		file := ast.GetSourceFileOfNode(d)
 		if file == nil || v.c.Program().IsSourceFileDefaultLibrary(file.PathKey()) {
