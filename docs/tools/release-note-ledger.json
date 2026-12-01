@@ -1,40 +1,88 @@
 {
   "areas": {
     "compiler": {
-      "digest": "47367f2d0e091a0b",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest widened to every shipped compiler source (internal/tsoptions, the checker and the rest of the Go module). 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+      "digest": "54810d38b97b9ffa",
+      "notes": [
+        {
+          "file": "language-forms.md",
+          "text": "New language forms, each with a reference page. In `.vibex` files, TSRX typed JSX (`@{ … }`, `@if`, `@for … @empty`, `@switch`, `@try`) lowers to `@effect/ui` builder calls before type checking (VIP-76; see [Effect UI](effect-ui.md)). A `schema` declaration or field takes `brand` and `where` clauses that lower to `Schema.brand` and `Schema.check`, and a literal passed to `.make` that breaks a constraint is `EK7704` (VIP-77; see [Brands and refinements on schemas](../vibelang-features/134-schema-brand-where.md)). An `api` declaration compiles to an Effect `HttpApi` with typed endpoints, statuses and groups (VIP-78; see [Declare HTTP APIs with api](../vibelang-features/135-api-declarations.md)). `defer` registers a scoped finalizer in effect code, with `EK7901` to `EK7903` (VIP-79; see [Clean up with defer](../vibelang-features/136-defer.md)). A machine form of the syntax (`ef`, `ef*`, `unint`, `intr`) converts losslessly to and from the human form with `vibe convert --to=machine` and `--to=human`, and the `vibe.syntax` option rejects the other form with `EK3014` (VIP-82; see [Human & machine syntax mode](../vibelang-features/machine-mode.md))."
+        },
+        {
+          "file": "aot-compiler.md",
+          "text": "`vibelang aot` (experimental) compiles a whole `.vibe` program into one standalone Bun executable that does not run Effect's fiber runtime, and reports a form it cannot lower as a diagnostic (`AOT001` to `AOT004`) instead of writing output. The new package `@vibelang/aot-runtime` is the runtime that compiled code imports: its scopes, fibers, cancellation, worker pool and the bridge that runs Effect 4 values. See [Ahead-of-time compilation](../vibelang-features/aot.md)."
+        }
+      ]
+    },
+    "package:@vibelang/aot-runtime": {
+      "digest": "c5227b49bd34b306",
+      "notes": [
+        {
+          "file": "aot-compiler.md",
+          "text": "`vibelang aot` (experimental) compiles a whole `.vibe` program into one standalone Bun executable that does not run Effect's fiber runtime, and reports a form it cannot lower as a diagnostic (`AOT001` to `AOT004`) instead of writing output. The new package `@vibelang/aot-runtime` is the runtime that compiled code imports: its scopes, fibers, cancellation, worker pool and the bridge that runs Effect 4 values. See [Ahead-of-time compilation](../vibelang-features/aot.md)."
+        }
+      ]
     },
     "package:create-vibelang": {
-      "digest": "4ec59caa3bb44daa",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes."
+      "digest": "61b1dd2226ab1ce2",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
     },
     "package:vibelang": {
-      "digest": "d61e2aa920807c90",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes."
+      "digest": "2047f9b1bd83b341",
+      "notes": [
+        {
+          "file": "language-forms.md",
+          "text": "New language forms, each with a reference page. In `.vibex` files, TSRX typed JSX (`@{ … }`, `@if`, `@for … @empty`, `@switch`, `@try`) lowers to `@effect/ui` builder calls before type checking (VIP-76; see [Effect UI](effect-ui.md)). A `schema` declaration or field takes `brand` and `where` clauses that lower to `Schema.brand` and `Schema.check`, and a literal passed to `.make` that breaks a constraint is `EK7704` (VIP-77; see [Brands and refinements on schemas](../vibelang-features/134-schema-brand-where.md)). An `api` declaration compiles to an Effect `HttpApi` with typed endpoints, statuses and groups (VIP-78; see [Declare HTTP APIs with api](../vibelang-features/135-api-declarations.md)). `defer` registers a scoped finalizer in effect code, with `EK7901` to `EK7903` (VIP-79; see [Clean up with defer](../vibelang-features/136-defer.md)). A machine form of the syntax (`ef`, `ef*`, `unint`, `intr`) converts losslessly to and from the human form with `vibe convert --to=machine` and `--to=human`, and the `vibe.syntax` option rejects the other form with `EK3014` (VIP-82; see [Human & machine syntax mode](../vibelang-features/machine-mode.md))."
+        }
+      ]
     },
     "package:vibelang-runtime": {
-      "digest": "61826cc8d5275ab6",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+      "digest": "380071661a24bfec",
+      "notes": [
+        {
+          "file": "runtime-agents-memory-ffi.md",
+          "text": "`vibelang-runtime` fixes for agents, memory, recording and native calls: `Experimental.Agent.cli` records a finished session and replays it, reports a confirmed loss as `session_lost`, and tries a session load that failed or timed out again on a later run; `Experimental.Tools.merge` joins handled toolkits, keeps their tool names and refuses an undeclared tool before any handler runs; `Experimental.Memory.sqlite` and `Experimental.Memory.postgres` recall by full text or meaning (VIP-66), and a rolled-back index setup or a failed embedding batch no longer corrupts later recalls; `Experimental.Test.record` locks its fixture per process by its canonical path, keeps decisions named `constructor` or `__proto__` as ordinary names, and records no call the permission kernel refused; `Logger.journal` writes a run's log records in order, before the engine's writes; `Experimental.Otlp` counts and times durable runs and steps; the model client retries a transport fault within a bound; `trusted` keeps a generic function's type parameters and rejects an asynchronous overload or union member; and the native FFI runtime (VIP-81) checks `Capability.Ffi` on every pure foreign call, refuses a slice view whose element width is not `T`'s, and keeps a `node:ffi` library open while its callbacks live."
+        }
+      ]
     },
     "package:vibelang-typescript": {
-      "digest": "7c2bfaf6241d177a",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes."
+      "digest": "32ad3fbc4815f049",
+      "exempt": "0.0.16 version bump only: the package version (7.1.15 to 7.1.16) and its vibelang pin; no shipped behavior changed."
     },
     "package:vibelang-unplugin": {
       "digest": "c6bb7250ee88abcd",
       "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
     },
     "package:vibelang-vite": {
-      "digest": "6cebfb8a48311e63",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+      "digest": "1bd976d059c0e637",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
     },
     "template:app": {
-      "digest": "2a3c9258a2b1232e",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+      "digest": "25e04ace199bf3cc",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
     },
     "template:effect-ui": {
-      "digest": "d59e498df615815d",
-      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+      "digest": "f468387cc690b8ba",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
     }
   }
 }
