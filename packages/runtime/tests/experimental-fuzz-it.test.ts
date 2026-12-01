@@ -64,3 +64,19 @@ test("VIP-70 rule 2: with no maxFindings a run stops at its first finding", asyn
   expect(report.findings).toHaveLength(1)
   expect(report.stats.stoppedBy).toBe("Findings")
 })
+
+test("VIP-70 rule 10: the extended `it` still registers ordinary tests, and keeps it.effect.fuzz", async () => {
+  // `@effect/vitest`'s `it` is itself a function: `it(name, body)`.
+  const ordinary: Array<string> = []
+  const { it: base, registered } = fakeIt()
+  const callable = Object.assign((name: string, _body: () => void) => void ordinary.push(name), base)
+  const it = Fuzz.extend(callable)
+  it("ordinary test", () => {})
+  expect(ordinary).toEqual(["ordinary test"])
+  it.effect("an effect test", () => Effect.void)
+  it.effect.fuzz("integers are integers", Schema.Int, (n) => Number.isInteger(n), { executions: 10, seed: 1 })
+  expect(registered.map((r) => r.name)).toEqual(["an effect test", "integers are integers"])
+  expect(it.live).toBe("kept")
+  expect(it.effect.skip).toBe("kept")
+  expect(Exit.isSuccess(await Effect.runPromiseExit(registered[1]!.self()))).toBe(true)
+})
