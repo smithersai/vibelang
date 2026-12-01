@@ -1,0 +1,58 @@
+// expect-result: {"output":{"approved":false,"issues":["uses var"]},"turns":2,"remembered":["reviewed 1 issue"]}
+// VIP-63 with VIP-64 and VIP-66: `Experimental.Agent.run` takes the toolkits
+// an agent author has, by their own types: a standard set, a memory toolkit
+// bound to one bank, a custom Effect toolkit, and several joined with
+// `Experimental.Tools.merge`. The model is scripted; the sandbox, the
+// handlers and the memory store are real.
+schema Review { approved: boolean; issues: readonly string[] }
+
+const Lint = Tool.make("lint", { parameters: Schema.Struct({ source: Schema.String }), success: Schema.Array(Schema.String) })
+const Linter = Toolkit.make(Lint)
+const linter = Linter.pipe(Effect.provide(Linter.toLayer({
+  lint: ({ source }) => succeed(source.includes("var ") ? ["uses var"] : [])
+})))
+
+// Each toolkit is accepted on its own. These compile and are never run: the
+// first needs a file system the case does not provide.
+export effect function withStandardTools(path: string) {
+  return try Experimental.Agent.run({ prompt: `Review ${path}`, tools: Experimental.Tools.filesystem, output: Review })
+}
+export effect function withMemoryTools(path: string) {
+  return try Experimental.Agent.run({ prompt: `Review ${path}`, tools: Experimental.Memory.tools("agent-reviewer"), output: Review })
+}
+export effect function withCustomTools(path: string) {
+  return try Experimental.Agent.run({ prompt: `Review ${path}`, tools: linter, output: Review })
+}
+
+const cell = (source: string) => "```cell\n" + source + "\n```"
+const script = [
+  cell("var found = await tools.lint({ source: \"var count = 0\" })\nconsole.log(found.length)"),
+  cell("await tools.remember({ key: \"last\", text: `reviewed ${found.length} issue` })\ndone({ approved: found.length === 0, issues: found })")
+]
+
+const scripted = Layer.effect(LanguageModel.LanguageModel, effect {
+  let turn = 0
+  return try LanguageModel.make({
+    generateText: () => sync(() => {
+      const text = script[turn % script.length] ?? ""
+      turn += 1
+      return [
+        { type: "text" as const, text },
+        { type: "finish" as const, reason: "stop" as const, usage: { inputTokens: {}, outputTokens: {} } }
+      ]
+    }),
+    streamText: () => Stream.empty
+  })
+})
+
+export effect function main() {
+  provide scripted, Experimental.Memory.test {
+    const result = try Experimental.Agent.run({
+      prompt: "Review the snippet.",
+      tools: Experimental.Tools.merge(linter, Experimental.Memory.tools("agent-reviewer")),
+      output: Review
+    })
+    const rows = try Experimental.Memory.recall({ banks: ["agent-reviewer"], query: "reviewed" })
+    return { output: result.output, turns: result.turns, remembered: rows.map((row) => row.text) }
+  }
+}
