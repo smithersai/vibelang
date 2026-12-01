@@ -63,8 +63,8 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 
 | Load | Tokens |
 | --- | ---: |
-| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,960 |
-| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,325 |
+| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 5,381 |
+| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,746 |
 | The skill and the user guide (169 pages) | 610,000 |
 | The user guide alone | 610,000 |
 | The specification (11 chapters) | 310,000 |
@@ -324,9 +324,9 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Pattern matching with match and is](116-match-and-is.md) | 3,900 |
 | [Benchmarks: humans and agents](benchmarks.md) | 4,400 |
 | [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 3,000 |
-| [Human & machine syntax mode](machine-mode.md) | 1,800 |
-| [Typed SQL queries](typed-sql.md) | 1,400 |
-| [Calling native code](native-ffi.md) | 1,400 |
+| [Human & machine syntax mode](machine-mode.md) | 2,200 |
+| [Typed SQL queries](typed-sql.md) | 1,600 |
+| [Calling native code](native-ffi.md) | 1,900 |
 | [Diagnostic code map](diagnostic-code-map.md) | 11,000 |
 | [Imported lint diagnostics](imported-lint-diagnostics.md) | 13,000 |
 | [Experimental platform APIs](118-experimental-platform-apis.md) | 37,000 |
@@ -345,7 +345,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Build agents](123-building-agents.md) | 7,900 |
 | [Durable tasks and workflows](119-tasks-and-workflows.md) | 1,900 |
 | [Fuzzing with Experimental.Fuzz](120-fuzzing.md) | 3,400 |
-| [Spec functions and proofs](121-proofs.md) | 3,500 |
+| [Spec functions and proofs](121-proofs.md) | 3,600 |
 | [Observability with Experimental.Otlp](128-observability.md) | 3,200 |
 | [Sandboxes with Experimental.Sandbox](129-sandboxes.md) | 3,000 |
 | [Test agentic programs with Experimental.Test](130-testing-agentic-programs.md) | 3,800 |
@@ -375,7 +375,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [6. Data](../../../design/src/006-data.md) | 9,900 |
 | [7. Configuration and tooling](../../../design/src/007-tooling.md) | 18,000 |
 | [8. Runtime guarantees](../../../design/src/008-runtime.md) | 8,000 |
-| **Appendices** | **170,000** |
+| **Appendices** | **180,000** |
 | [Grammar, diagnostics, and denied and open VIPs](../../../design/src/900-appendices.md) | 150,000 |
 | [Module resolution matrix](../../../design/src/901-resolution-matrix.md) | 27,000 |
 | **All 11 pages** | **310,000** |

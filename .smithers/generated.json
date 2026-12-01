@@ -2,11 +2,11 @@
   "version": 2,
   "flow": "docs",
   "source": ".smithers/flows/docs/flow.ts",
-  "digest": "adec161c9cbf1f00df062f50fedcc55fc33676f50c073eefe2dbbc5c544c4f2c",
+  "digest": "173d632ae1aa18eb1241fcda83662321a96933b887aa70c7d2bca4c481faeb4f",
   "inputs": [
     {
       "path": ".smithers/flows/docs/project.ts",
-      "sha256": "426cc251943f8ce16939014121eb85bd83738230b7d0533167e81bae7e28516f"
+      "sha256": "47ac0675c727638b6689898aa7b0c38235f6487077e84490d032d90e8b7638c0"
     },
     {
       "path": ".smithers/flows/docs/render.ts",
@@ -26,7 +26,7 @@
     },
     {
       "path": ".smithers/package.json",
-      "sha256": "46ae1ea6d45fcdc7cf616153aec2f186964cecf7665104567c7e13e7231f2883"
+      "sha256": "6ffa1a13e6e0a462e18953d53e6506e21022c5f4303dcd3cd0503a652d013fd9"
     },
     {
       "path": ".smithers/bun.lock",
@@ -34,7 +34,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9fbd90bb52f32640ec4d5498bdd9fa34d98af582adfd684105efb43bfb9c9415"
+      "sha256": "0f7848bed871a01cc9b7c55cc6a2e5d429f14417e87fede9993b0aa3c666fcff"
     },
     {
       "path": "docs/user/llms-essentials.md",
@@ -42,21 +42,21 @@
     },
     {
       "path": "packages/compiler/skills/vibelang/SKILL.md",
-      "sha256": "9f5ecf0883d368a9d8c08939ed9fc4fd3431059a7165e9cd491b47cb8c5d80cd"
+      "sha256": "5b4587a4acd431604405fe7ffa6fb116e8311d3573ff6a0b5384c7b9a41ac202"
     }
   ],
   "outputs": {
     "README.md": {
-      "sha256": "e47b5e98376da53bf53592cfb38492d55b89adbe0135705abb6f828afdea8a44"
+      "sha256": "49505d54bf44c6c71152f5a64415f3bceeefcd435bc0e522f46c06c1ea96acfb"
     },
     "CONTRIBUTING.md": {
-      "sha256": "a31206acf59c0e6123353454bca22e196e030ac94c10456f80414d430487aae1"
+      "sha256": "534d39f969d14036fc3d94304a16b95db4e2b43ca2c9834ff7a9dded9ac89246"
     },
     "MAINTAINERS.md": {
       "sha256": "bed364db23b1e776274f8278b48854a54533fb9ff42c4faafef9d858c9eaa437"
     },
     "AGENTS.md": {
-      "sha256": "21d5bad102d615511c3ea26ec347bd0ec6cc342bc431a9d14891524ae1db840e"
+      "sha256": "cf343a93215653a3a9557f0d143463a5a8ef11bdf9532ae12b41dc3578163f1a"
     },
     "templates/app/AGENTS.md": {
       "sha256": "c7179e8d50c735c6047ec71571084c696bc2bd78d5e7fcf802832e7f48c226a4"
