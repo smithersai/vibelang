@@ -83,8 +83,11 @@ func checkFfiFile(c *checker.Checker, file *ast.SourceFile) {
 	file.AsNode().ForEachChild(visit)
 }
 
-func collectFfiImports(c *checker.Checker, file *ast.SourceFile) map[string]FfiExportedFunc {
-	result := make(map[string]FfiExportedFunc)
+// collectFfiImports maps the binding each FFI import specifier declares to
+// the native function it names. The key is the binding's symbol: a parameter
+// or local of the same name is another symbol, with its own type.
+func collectFfiImports(c *checker.Checker, file *ast.SourceFile) map[*ast.Symbol]FfiExportedFunc {
+	result := make(map[*ast.Symbol]FfiExportedFunc)
 	baseDir := tspath.GetDirectoryPath(string(file.FileName()))
 	for _, stmt := range file.Statements.Nodes {
 		if !isFfiImport(stmt) {
@@ -105,7 +108,7 @@ func collectFfiImports(c *checker.Checker, file *ast.SourceFile) map[string]FfiE
 	return result
 }
 
-func bindFfiImportSpecifiers(c *checker.Checker, stmt *ast.Node, exports map[string]FfiExportedFunc, result map[string]FfiExportedFunc) {
+func bindFfiImportSpecifiers(c *checker.Checker, stmt *ast.Node, exports map[string]FfiExportedFunc, result map[*ast.Symbol]FfiExportedFunc) {
 	clause := stmt.AsImportDeclaration().ImportClause
 	if clause == nil || clause.AsImportClause().NamedBindings == nil {
 		return
@@ -116,8 +119,7 @@ func bindFfiImportSpecifiers(c *checker.Checker, stmt *ast.Node, exports map[str
 	}
 	for _, elem := range named.AsNamedImports().Elements.Nodes {
 		spec := elem.AsImportSpecifier()
-		localName := spec.Name().Text()
-		exportName := localName
+		exportName := spec.Name().Text()
 		if spec.PropertyName != nil {
 			exportName = spec.PropertyName.Text()
 		}
@@ -126,15 +128,19 @@ func bindFfiImportSpecifiers(c *checker.Checker, stmt *ast.Node, exports map[str
 			report(c, elem, EK8103, exportName, "symbol is not exported by native source")
 			continue
 		}
-		result[localName] = fn
+		if binding := c.GetSymbolAtLocation(spec.Name()); binding != nil {
+			result[binding] = fn
+		}
 	}
 }
 
-func checkFfiCallExpression(c *checker.Checker, call *ast.Node, imported map[string]FfiExportedFunc) {
+func checkFfiCallExpression(c *checker.Checker, call *ast.Node, imported map[*ast.Symbol]FfiExportedFunc) {
 	callee := call.Expression()
-	if callee != nil && ast.IsIdentifier(callee) {
-		if fn, ok := imported[callee.Text()]; ok {
-			checkNativeImportCallArgs(c, call, fn)
+	if callee != nil && ast.IsIdentifier(callee) && len(imported) != 0 {
+		if binding := c.GetSymbolAtLocation(callee); binding != nil {
+			if fn, ok := imported[binding]; ok {
+				checkNativeImportCallArgs(c, call, fn)
+			}
 		}
 	}
 	checkForeignMutParams(c, call)
