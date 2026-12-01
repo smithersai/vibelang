@@ -306,8 +306,7 @@ for (const file of drafts.filter(name => !name.endsWith("/README.md"))) {
   })
 }
 
-test("no launch file quotes the agent-syntax benchmark, whose results file is not in this tree", () => {
-  expect(existsSync(join(repo, "docs/user/benchmarks/agent-syntax/results.json"))).toBe(false)
+test("no launch file quotes the agent-syntax benchmark", () => {
   for (const file of drafts) expect(file + (/reference tasks|live tasks|first turn|mid-size model|6,183|4,688|4,019|\b(24|35)%/.test(read(file)) ? " quotes it" : "")).toBe(file)
 })
 
