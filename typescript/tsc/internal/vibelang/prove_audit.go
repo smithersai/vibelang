@@ -149,7 +149,7 @@ func auditGeneratedDafny(functions []ProofFunction, info lemmaScriptInfo, genera
 	members := dafnyMembers(generated)
 	for i := range functions {
 		fn := &functions[i]
-		name := info.dafnyName(fn.loweredName())
+		name := info.dafnyName(fn.nameInLowering())
 		member := members[name]
 		if member == nil {
 			findings = append(findings, proofAuditFinding{fn, auditMissingMember, []any{fn.Name}})
@@ -157,7 +157,7 @@ func auditGeneratedDafny(functions []ProofFunction, info lemmaScriptInfo, genera
 		}
 		held := member.obligations
 		lemmaName := name + "_ensures"
-		if emitted := info.Dafny.EmittedNames[fn.loweredName()+"_ensures"]; emitted != "" {
+		if emitted := info.Dafny.EmittedNames[fn.nameInLowering()+"_ensures"]; emitted != "" {
 			lemmaName = emitted
 		}
 		if lemma := members[lemmaName]; lemma != nil {
@@ -229,7 +229,7 @@ func auditAssumptions(source string, functions []ProofFunction, info lemmaScript
 	for _, added := range addedAssumptions(written, generated) {
 		var at *ProofFunction
 		for i := range functions {
-			if name := info.dafnyName(functions[i].loweredName()); added.member == name || strings.TrimSuffix(added.member, "_ensures") == name {
+			if name := info.dafnyName(functions[i].nameInLowering()); added.member == name || strings.TrimSuffix(added.member, "_ensures") == name {
 				at = &functions[i]
 			}
 		}
@@ -316,8 +316,8 @@ func reportProofAudit(module ProofModule, findings []proofAuditFinding, report f
 	}
 }
 
-// loweredName is d's name in the lowering file, which LemmaScript reads.
-func (d ProofDeclaration) loweredName() string {
+// nameInLowering is d's name in the lowering file, which LemmaScript reads.
+func (d ProofDeclaration) nameInLowering() string {
 	if d.Lowered != "" {
 		return d.Lowered
 	}

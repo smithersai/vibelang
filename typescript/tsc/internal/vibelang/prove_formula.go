@@ -157,7 +157,7 @@ func (l *proofLowering) formula(node *ast.Node, env *formulaEnv) string {
 				return text
 			}
 		}
-		if name, ok := l.lowerName(node); ok {
+		if name, ok := l.copiedNameOf(node); ok {
 			return name
 		}
 		return node.Text()

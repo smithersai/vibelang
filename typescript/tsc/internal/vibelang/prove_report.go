@@ -126,14 +126,14 @@ func isDafnyFileOf(module ProofModule, file string) bool {
 func dafnyMemberFunctions(module ProofModule, info lemmaScriptInfo) map[string]ProofFunction {
 	functions := map[string]ProofFunction{}
 	for _, fn := range module.Functions {
-		name := info.dafnyName(fn.loweredName())
+		name := info.dafnyName(fn.nameInLowering())
 		functions[name] = fn
-		if emitted := info.Dafny.EmittedNames[fn.loweredName()+"_ensures"]; emitted != "" {
+		if emitted := info.Dafny.EmittedNames[fn.nameInLowering()+"_ensures"]; emitted != "" {
 			functions[emitted] = fn
 		}
 	}
 	for _, fn := range module.Functions {
-		if lemma := info.dafnyName(fn.loweredName()) + "_ensures"; functions[lemma].Node == nil {
+		if lemma := info.dafnyName(fn.nameInLowering()) + "_ensures"; functions[lemma].Node == nil {
 			functions[lemma] = fn
 		}
 	}
