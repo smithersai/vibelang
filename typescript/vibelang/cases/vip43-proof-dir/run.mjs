@@ -5,6 +5,8 @@
 // an extended config.
 // rule-evidence: docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43 | `vibelang prove` proves their roots and runs the audit of [Steps](#steps), step 6.
 // rule-evidence: docs/design/src/900-appendices.md#appendix-f-theorems-and-proofs-vip-43 | It writes to the proof directory that `vibe.proofDir` names ([Configuration](#configuration)).
+// rule-evidence: docs/design/src/900-appendices.md#configuration | | `vibe.proofDir` | String; default `"proofs"`.
+// rule-evidence: docs/design/src/900-appendices.md#configuration | A relative path uses the declaring config's directory; a leading `${configDir}` uses the selected config's directory.
 import assert from "node:assert/strict"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
