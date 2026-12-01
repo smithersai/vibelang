@@ -45,6 +45,7 @@ parser/vibelang.go:Parser.vibelangSchemaCall	admission:schema	900-appendices.md#
 parser/vibelang.go:Parser.vibelangCalleeAnchor	admission:declaration-support	900-appendices.md#DeclarationStart	support	Declaration dispatch and synthesized node support
 parser/vibelang.go:Parser.vibelangTightCalleeAnchor	admission:declaration-support	900-appendices.md#DeclarationStart	support	VIP-82 guarantee 3: a callee anchor on the byte before a missing blank
 parser/vibelang.go:Parser.vibelangSchemaFields	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
+parser/vibelang.go:Parser.vibelangSchemaFieldsInside	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping: the property list ends inside the body brace
 parser/vibelang.go:Parser.vibelangSchemaProperties	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
 parser/vibelang.go:Parser.vibelangUnsupportedSchema	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
 parser/vibelang.go:Parser.vibelangNonFieldSchema	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 and detail 247 retain non-field members for EK1505
@@ -505,25 +506,25 @@ vibelang/lower.go:lowering.visitSource	admission:function-lowering	001-functions
 vibelang/lower.go:lowering.visitNode	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
 vibelang/lower.go:lowering.visitCatchLeftValue	admission:catch	900-appendices.md#CatchExpression,002-running.md	support	VIP-5 (amended 2026-10-29): a try in a catch's left side runs before the catch, which receives the value the left side gives
 vibelang/lower.go:lowering.visitSourceFile	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.namespaceImport	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.fileName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.effectName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.visitThrowStatement	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.runtimeMember	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.succeedByName	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
-vibelang/lower.go:lowering.runtimeCall	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.visitRunningCall	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
-vibelang/lower.go:lowering.lowerFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.lowerProgram	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.namespaceImport	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.fileName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.effectName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.visitThrowStatement	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.runtimeMember	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.succeedByName	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
+vibelang/lower_calls.go:lowering.runtimeCall	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.visitRunningCall	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
+vibelang/lower_functions.go:lowering.lowerFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.lowerProgram	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
 vibelang/frames_lower.go:lowering.lexicalReceiver	admission:effect-function-support	001-functions.md,002-running.md	support	VIP-1/2: capture lexical `this` without reading it until execution reaches the body read
-vibelang/lower.go:lowering.generatorOf	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.generatorFrom	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.loweredBody	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.directFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.wrapGenerator	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:functionName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.visitEffectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.effectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.generatorOf	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.generatorFrom	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.loweredBody	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.directFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.wrapGenerator	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:functionName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.visitEffectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.effectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
 vibelang/match_builtins.go:init	admission:match-builtins	004-match.md	support	VIP-7 fixed built-in matchers
 vibelang/match_builtins.go:checkBuiltinPatterns	admission:match-builtins	004-match.md	support	VIP-7 fixed built-in matchers
 vibelang/match_builtins.go:builtinMatcherOf	admission:match-builtins	004-match.md	support	VIP-7 fixed built-in matchers
@@ -853,7 +854,7 @@ parser/vibelang_match_cache.go:VibeLangMatchCacheCondition	admission:match	004-m
 parser/vibelang_match_cache.go:VibeLangMatchCacheDeclaration	admission:match	004-match.md,008-runtime.md	support	VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment
 parser/vibelang_match_cache.go:VibeLangMatchCacheFinish	admission:match	004-match.md,008-runtime.md	support	VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment
 parser/vibelang_match_cache.go:patternUsesIterator	admission:match	004-match.md,008-runtime.md	support	VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment
-vibelang/lower.go:bodyStatements	admission:effect-function-support	001-functions.md,002-running.md	support	VIP-1: callable body helper relocated from retired plain-function lowering
+vibelang/lower_functions.go:bodyStatements	admission:effect-function-support	001-functions.md,002-running.md	support	VIP-1: callable body helper relocated from retired plain-function lowering
 vibelang/trust_lower.go:inCatchingTry	admission:trusted	-	pending	Legacy trusted-exception hatch catch-context helper; no accepted VIP grants the trusted API
 parser/vibelang_do.go:Parser.completionSite	admission:do	900-appendices.md,002-running.md	support	VIP-2: completion temporary retains the contextual type of the source do-expression site
 parser/vibelang_do.go:anonymousDoValue	admission:do	900-appendices.md,002-running.md	support	VIP-2: identify anonymous source values so a do temporary does not infer a new native name
