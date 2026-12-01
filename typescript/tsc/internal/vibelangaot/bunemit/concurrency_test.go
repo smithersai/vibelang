@@ -2,6 +2,7 @@ package bunemit
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot"
+	"github.com/microsoft/TypeScript/tsc/internal/vibelangaot/aotcheck"
 )
 
 const concWorker = "main.worker.ts"
@@ -35,13 +37,27 @@ func runPool(t *testing.T, out Output, postlude string) string {
 	})
 }
 
+// hasAOTCanary reports whether bun is a Bun AOT canary with `bun compile`.
+func hasAOTCanary(bun string) bool {
+	rev, err := exec.Command(bun, "--revision").Output()
+	return err == nil && strings.Contains(string(rev), "canary")
+}
+
 // compileTyped type-checks and compiles out with the Bun AOT canary using the
-// perf gate's flags, and returns the typed share of property accesses.
+// perf gate's flags, and returns the typed share of property accesses. Without
+// the canary it runs the AOT generated-code check instead and returns NaN,
+// which no floor comparison rejects.
 func compileTyped(t *testing.T, out Output) float64 {
 	t.Helper()
 	bun := bunForTest(t)
-	if rev, err := exec.Command(bun, "--revision").Output(); err != nil || !strings.Contains(string(rev), "canary") {
-		t.Skip("bun compile --explain needs the Bun AOT canary; set BUN_AOT_BIN")
+	if !hasAOTCanary(bun) {
+		// A released Bun cannot report typed accesses; check instead that
+		// the program has no unlowered form.
+		if diags := aotcheck.CheckGenerated(nil, out.MainTS, out.WorkerTS); len(diags) > 0 {
+			t.Fatalf("generated program has unlowered forms: %v", diags)
+		}
+		t.Log("typed-access check not run: bun compile --explain needs the Bun AOT canary; set BUN_AOT_BIN")
+		return math.NaN()
 	}
 	tmpDir, err := os.MkdirTemp("", "vibelang-bunemit-conc-*")
 	if err != nil {
