@@ -22,6 +22,8 @@ run("cc", ["-std=c11", "-shared", "-fPIC", "-O2", path.join(dir, "image.c"), "-o
 const driver = path.join(out, "drive.mjs")
 fs.writeFileSync(driver, `import * as Effect from "effect/Effect"
 import { denied, main } from "./main.js"
+// denied() runs first: nothing has loaded the library when it is refused.
+console.log(JSON.stringify(await Effect.runPromise(denied())))
 console.log(JSON.stringify(await Effect.runPromise(main())))
 console.log(JSON.stringify(await Effect.runPromise(denied())))
 `)

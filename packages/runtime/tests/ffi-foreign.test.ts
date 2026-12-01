@@ -108,6 +108,21 @@ describe("VIP-81 foreign block lowering", () => {
     expect(String(refused)).toContain("4 byte(s) wide, but the view passed has 1-byte elements")
   })
 
+  test("a call without Capability.Ffi is refused before any library is looked for", async () => {
+    // No such file exists. A refusal that came after the load would report
+    // library-not-found; the capability answers first, for both kinds of fn.
+    const missing = join(dir, `libnever-built.${FFI.suffix}`)
+    const pure = $foreign<() => number>(missing, "f", [], "i32", "pure")
+    const effect = $foreign<() => Effect.Effect<number, FfiCallError, FfiCapability>>(missing, "f", [], "i32", "effect")
+    const pureExit = await Effect.runPromiseExit(Effect.sync(() => pure()).pipe(Effect.provide(Capability.denyAll)))
+    expect(String(pureExit)).toContain("EK5801")
+    const refused = await Effect.runPromise(Effect.flip(effect()).pipe(Effect.provide(Capability.denyAll)))
+    expect([refused.code, refused.message.includes("not found")]).toEqual([5801, false])
+    // With the capability the same bindings reach the loader, which finds no file.
+    const loaded = await Effect.runPromise(Effect.flip(effect()).pipe(Effect.provide(Capability.allowAll)))
+    expect(loaded.code).toBe(-1)
+  })
+
   test("an effect fn requires Capability.Ffi and maps out_err to its declared error", async () => {
     const fill = $foreign<
       (input: Uint8Array, outHdr: Uint8Array, out: Uint8Array) => Effect.Effect<void, ImageDecodeError | FfiCallError, FfiCapability>

@@ -2,6 +2,8 @@ package parser
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -141,5 +143,89 @@ func FuzzVibeLangFfiParserAndLayout(f *testing.F) {
 		if parseVibeFfiTestSource(input) == nil {
 			t.Fatal("ParseSourceFile returned nil")
 		}
+		checkVibeFfiFuzzedLayout(t, input)
 	})
+}
+
+// checkVibeFfiFuzzedLayout declares a `@repr("C") schema` whose fields the
+// input's bytes choose, parses it, and compares the layout the parser wrote
+// into the lowered `$reprC` call with a reference computed here by counting
+// up to each aligned offset, which shares no code with the parser.
+func checkVibeFfiFuzzedLayout(t *testing.T, input string) {
+	t.Helper()
+	types := []struct {
+		name        string
+		size, align int
+	}{
+		{"bool", 1, 1}, {"u8", 1, 1}, {"i16", 2, 2}, {"u32", 4, 4}, {"f32", 4, 4}, {"u64", 8, 8},
+		{"f64", 8, 8}, {"usize", 8, 8}, {"cstring", 8, 8}, {"ptr<u8>", 8, 8}, {"slice<u16>", 16, 8},
+	}
+	var source strings.Builder
+	source.WriteString("@repr(\"C\") schema Fuzzed {\n")
+	cursor, maxAlign := 0, 1
+	var offsets []int
+	for i := 0; i < len(input) && i < 16; i++ {
+		field := types[int(input[i])%len(types)]
+		for cursor%field.align != 0 {
+			cursor++
+		}
+		offsets = append(offsets, cursor)
+		cursor += field.size
+		maxAlign = max(maxAlign, field.align)
+		source.WriteString("  readonly f" + strconv.Itoa(i) + ": " + field.name + "\n")
+	}
+	if len(offsets) == 0 {
+		return
+	}
+	for cursor%maxAlign != 0 {
+		cursor++
+	}
+	source.WriteString("}\n")
+	file := parseVibeFfiTestSource(source.String())
+	if codes := ffiDiagCodes(file); len(codes) != 0 {
+		t.Fatalf("generated schema reported %v:\n%s", codes, source.String())
+	}
+	size, align, got, ok := vibeFfiLoweredLayout(file.AsNode())
+	if !ok {
+		t.Fatalf("no $reprC layout in the lowered schema:\n%s", source.String())
+	}
+	if size != cursor || align != maxAlign || !slices.Equal(got, offsets) {
+		t.Fatalf("parser layout size=%d align=%d offsets=%v, reference size=%d align=%d offsets=%v:\n%s", size, align, got, cursor, maxAlign, offsets, source.String())
+	}
+}
+
+// vibeFfiLoweredLayout reads `{ size, align, offsets: { ... } }` from the
+// first `$reprC(fields, layout)` call under node.
+func vibeFfiLoweredLayout(node *ast.Node) (size, align int, offsets []int, ok bool) {
+	var layout *ast.Node
+	var visit func(*ast.Node) bool
+	visit = func(n *ast.Node) bool {
+		if ast.IsCallExpression(n) && ast.IsIdentifier(n.Expression()) && n.Expression().Text() == "$reprC" && len(n.Arguments()) == 2 {
+			layout = ast.SkipOuterExpressions(n.Arguments()[1], ast.OEKAssertions)
+			return true
+		}
+		return n.ForEachChild(visit)
+	}
+	node.ForEachChild(visit)
+	if layout == nil || !ast.IsObjectLiteralExpression(layout) {
+		return 0, 0, nil, false
+	}
+	number := func(n *ast.Node) int {
+		value, _ := strconv.Atoi(n.Text())
+		return value
+	}
+	for _, prop := range layout.AsObjectLiteralExpression().Properties.Nodes {
+		assignment := prop.AsPropertyAssignment()
+		switch assignment.Name().Text() {
+		case "size":
+			size = number(assignment.Initializer)
+		case "align":
+			align = number(assignment.Initializer)
+		case "offsets":
+			for _, field := range assignment.Initializer.AsObjectLiteralExpression().Properties.Nodes {
+				offsets = append(offsets, number(field.AsPropertyAssignment().Initializer))
+			}
+		}
+	}
+	return size, align, offsets, true
 }
