@@ -1,0 +1,26 @@
+// expect-result: {"here":[1,2,3],"there":[1,2],"after":4,"label":"worker:x:false","keys":["label"],"caller":"caller"}
+// VIP-57, worker imports: a worker is a separate realm with separate module
+// state. Only the declared inputs and outputs cross the boundary, copied
+// through their schemas: a field the schema does not name is not sent. A
+// service the implementation uses is resolved on the worker's side from its
+// own layer, and nothing is serialized from the caller's environment.
+
+import { ExperimentalNodeRpc } from "vibelang-runtime/experimental/platform-node"
+import { bump, Counter, Prefix } from "./counter.vibe"
+import counterWorker from "./counter.vibe" with { type: "worker" }
+
+export effect function main() {
+  const here = [bump(), bump(), bump()]
+  provide Layer.provide(Experimental.Rpc.workers(counterWorker, { size: 1 }), ExperimentalNodeRpc.layer), Prefix = { value: "caller" } {
+    const counter = try Counter
+    const wide = { label: "a", extra: 1 }
+    return {
+      here,
+      there: [try counter.bump(), try counter.bump()],
+      after: bump(),
+      label: try counter.label({ label: "x" }),
+      keys: try counter.keys(wide),
+      caller: (try Prefix).value
+    }
+  }
+}

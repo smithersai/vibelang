@@ -1,0 +1,8 @@
+// expect: TS2459
+// VIP-57, implementation notes: the group <Name>Rpcs is exported when the
+// service is. The group of a schema service that is not exported is not an
+// export of its module.
+
+import { HiddenRpcs, tags } from "./stats.vibe"
+
+export const used: readonly unknown[] = [HiddenRpcs, tags]

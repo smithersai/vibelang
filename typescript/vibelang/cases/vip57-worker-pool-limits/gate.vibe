@@ -1,0 +1,25 @@
+// Module state of one worker thread: the calls it runs at once, the most it
+// ran at once, and the calls it saw interrupted.
+let active = 0
+let peak = 0
+let interrupted = 0
+
+export schema service Gate {
+  hold(ms: number): number!!
+  peak(): number!!
+  hang(): void!!
+  interrupted(): number!!
+}
+
+export default Layer.succeed(Gate, {
+  hold: effect (ms) => {
+    active += 1
+    peak = Math.max(peak, active)
+    try sleep(ms)
+    active -= 1
+    return peak
+  },
+  peak: effect () => peak,
+  hang: () => Effect.onInterrupt(Effect.never, () => sync(() => { interrupted += 1 })),
+  interrupted: effect () => interrupted
+})
