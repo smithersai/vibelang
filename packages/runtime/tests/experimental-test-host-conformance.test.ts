@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync, realpathSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import * as NodeServices from "@effect/platform-node/NodeServices"
@@ -51,4 +51,27 @@ test("VIP-71: a broken host fails the cases it breaks with ConformanceViolation"
   }
   // The process cases do not depend on the file system and still pass.
   expect(failed.map(([name]) => name)).not.toContain("process/exit-code")
+})
+
+test("VIP-71: the host suite never deletes what it did not create, and two runs sharing a root do not collide", async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "vibe-host-conformance-")))
+  try {
+    // Caller-owned files at the paths the cases are named after.
+    for (const name of Test.conformance.host().map((c) => c.name.replace(/\//g, "-"))) {
+      mkdirSync(join(root, name), { recursive: true })
+      writeFileSync(join(root, name, "keep.txt"), "mine")
+    }
+    const subject = { layer: NodeServices.layer, root }
+    const [first, second] = await Promise.all([runAll(subject), runAll(subject)])
+    for (const results of [first, second]) {
+      expect(results.filter(([, exit]) => Exit.isFailure(exit)).map(([name, exit]) => [name, String(exit)])).toEqual([])
+    }
+    for (const name of Test.conformance.host().map((c) => c.name.replace(/\//g, "-"))) {
+      expect(readFileSync(join(root, name, "keep.txt"), "utf8")).toBe("mine")
+    }
+    // Each run cleans up the directory it made, and only that.
+    expect(readdirSync(root).sort()).toEqual(Test.conformance.host().map((c) => c.name.replace(/\//g, "-")).sort())
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

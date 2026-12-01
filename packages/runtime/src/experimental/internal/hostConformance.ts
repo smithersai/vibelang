@@ -49,7 +49,9 @@ const isPlatformFailure = (exit: Exit.Exit<unknown, unknown>) =>
     reason._tag === "Fail" && PlatformError.isPlatformError(reason.error)
   )
 
-// Each case gets its own directory under the root.
+// Each run of a case makes a fresh directory under the root, which must
+// not exist yet, and removes only that directory when it ends: the suite
+// never deletes what it did not create, and runs sharing a root do not meet.
 const make = (name: string, body: (dir: string, name: string) => Effect.Effect<void, unknown, HostServices>): HostCase => ({
   name,
   run: (host) => {
@@ -57,10 +59,10 @@ const make = (name: string, body: (dir: string, name: string) => Effect.Effect<v
       Effect.gen(function*() {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
-        const dir = path.join(root, name.replace(/\//g, "-"))
-        yield* fs.remove(dir, { recursive: true, force: true }).pipe(Effect.ignore)
-        yield* fs.makeDirectory(dir, { recursive: true })
-        yield* body(dir, name)
+        const dir = path.join(root, `${name.replace(/\//g, "-")}-${globalThis.crypto.randomUUID()}`)
+        yield* fs.makeDirectory(root, { recursive: true })
+        yield* fs.makeDirectory(dir)
+        yield* body(dir, name).pipe(Effect.ensuring(Effect.ignore(fs.remove(dir, { recursive: true }))))
       })
     return program(host.root).pipe(
       Effect.provide(host.layer),
