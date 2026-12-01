@@ -47,7 +47,7 @@ const arrow = effect (n: number): number!Timeout => try noDependencies(n) + 1
 
 type Finder = (id: string) => string!NotFound
 type Maybe = (number!!) | undefined
-type Nested = (number!!)!NotFound!
+type Nested = (number!!)!NotFound
 
 effect function find(finder: Finder, id: string): string!! {
   return finder(id) catch () => "none"

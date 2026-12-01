@@ -54,10 +54,11 @@ class Odd {
 
 type Failure = A.NotFound | B.NotFound | Timeout
 
-function sameName(e: Failure) {
+// toFixed keeps RangeError in its signature, so it runs through Effect.try.
+effect function sameName(e: Failure) {
   return match (e) {
     when A.NotFound: `A ${e.id}`;
-    when Timeout: `timeout ${e.ms.toFixed(1)}`;
+    when Timeout: `timeout ${try Effect.try(() => e.ms.toFixed(1))}`;
   }
 }
 
@@ -136,7 +137,7 @@ export effect function main() {
   const circle = { _tag: "Circle", r: 1 } as unknown as Circle
   const stray = { _tag: "Triangle", r: 1 } as unknown as Circle
   return {
-    sameName: [sameName(new A.NotFound({ id: "a" })), sameName(new Timeout({ ms: 5 })), sameName(new B.NotFound({ id: "b" }))],
+    sameName: [try sameName(new A.NotFound({ id: "a" })), try sameName(new Timeout({ ms: 5 })), try sameName(new B.NotFound({ id: "b" }))],
     sameNameIs: [sameNameIs(new A.NotFound({ id: "a" })), sameNameIs(new Timeout({ ms: 5 })), sameNameIs(new B.NotFound({ id: "b" }))],
     family: [family(new Missing({ code: "m", path: "/p" })), family(new Other({ code: "o" }))],
     shape: [shape(new Circle({ r: 1 })), shape(new Square({ side: 2 })), shape(circle), try settle(Effect.sync(() => shape(stray)))],

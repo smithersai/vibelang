@@ -1,5 +1,6 @@
 // run-seconds: 180 (three stock TypeScript programs in this process)
-// Chapter 004: independent TypeScript 5.9.3 / Effect 4.1.0 type and Exit control.
+// Chapter 004: independent stock type and Exit control, run with the TypeScript
+// and Effect that cases/reference-install/package.json locks.
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
@@ -7,7 +8,24 @@ import os from "node:os"
 import { createRequire } from "node:module"
 import { pathToFileURL } from "node:url"
 import { compareApiIdentity, formatResult } from "../../../scripts/api-identity.mjs"
-import { referenceModules } from "./vip7-reference.mjs"
+import { referenceModules, referenceVersions } from "./vip7-reference.mjs"
+
+// Loads stock TypeScript and Effect from the reference install alone. Both must
+// resolve inside `modules` at the locked versions: a fallback to the runtime's
+// Effect or an ancestor node_modules would make the control compare VibeLang
+// with itself.
+export function referenceToolchain(modules) {
+  const root = fs.realpathSync(modules) + path.sep
+  const require = createRequire(path.join(modules, "package.json"))
+  for (const specifier of ["typescript", "effect/package.json"]) {
+    const resolved = fs.realpathSync(require.resolve(specifier))
+    assert.ok(resolved.startsWith(root), `${specifier} resolved to ${resolved}, outside the stock reference ${modules}`)
+  }
+  const ts = require("typescript")
+  assert.equal(ts.version, referenceVersions.typescript, "stock TypeScript version")
+  assert.equal(require("effect/package.json").version, referenceVersions.effect, "stock Effect version")
+  return { require, ts }
+}
 
 // VIP-27 permits an emitted @throws {never} contract absent from the stock
 // twin. The shared comparison still checks every exported type and authored doc.
@@ -41,10 +59,7 @@ export function assertReferenceTypes(ts, dir, modules, sources = { before: "type
 }
 export async function compare(dir, Effect, expected) {
   const modules = referenceModules(process.env.VIBELANG_MATCH_REFERENCE_NODE_MODULES)
-  const require = createRequire(path.join(modules, "package.json"))
-  const ts = require("typescript")
-  assert.equal(ts.version, "5.9.3")
-  assert.equal(require("effect/package.json").version, "4.1.0")
+  const { require, ts } = referenceToolchain(modules)
   const localModules = path.join(dir, "typescript/node_modules")
   fs.mkdirSync(localModules, { recursive: true })
   const localEffect = path.join(localModules, "effect")

@@ -12,7 +12,7 @@ effect function work() {
 }
 export effect function main() {
   const value = do {
-    const $pipe0: number!Again! = effect { return try work() }
+    const $pipe0: number!Again = effect { return try work() }
     const $pipe1 = policy()
     const $pipe2 = duration()
     try Effect.timeout(effect { return try Effect.retry($pipe0, $pipe1) }, $pipe2)

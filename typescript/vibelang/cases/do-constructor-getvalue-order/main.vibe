@@ -107,7 +107,7 @@ export effect function main() {
   const out: unknown[] = []
   for (const [name, viaDo, viaFn] of pairs) {
     const a = viaDo(), b = viaFn()
-    out.push([name, JSON.stringify(a) === JSON.stringify(b), a])
+    out.push([name, try Effect.orDie(Effect.try({ try: () => JSON.stringify(a) === JSON.stringify(b), catch: (e) => e })), a])
   }
   out.push(["outward", outward()])
   return out

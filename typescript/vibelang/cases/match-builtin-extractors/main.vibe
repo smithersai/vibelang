@@ -2,7 +2,7 @@
 // typed arrays list the subject's elements, Map and Set give the collection,
 // and a function that is no class is called with the subject and a hint.
 export function first(s: number[]) {
-  return match (s) { when Array(let n): n.toFixed(0); default: "other"; }
+  return match (s) { when Array(let n): `${Math.round(n)}`; default: "other"; }
 }
 export function second(s: unknown) {
   return match (s) { when Array(let a, let n, ...): typeof n; default: "none"; }
@@ -27,7 +27,7 @@ function isText(s: unknown, hint: { matchType: string }): s is string {
   return typeof s === "string" && hint.matchType === "boolean"
 }
 export function extracted(s: unknown) {
-  return match (s) { when pair(let n, let hint): n.toFixed(0) + hint; default: "other"; }
+  return match (s) { when pair(let n, let hint): `${Math.round(n)}${hint}`; default: "other"; }
 }
 export function iterated(s: unknown) {
   return match (s) { when spread(let a, let b): a + b; default: 0; }
@@ -41,7 +41,7 @@ class Numeric {
   }
 }
 export function custom(s: unknown) {
-  return match (s) { when Numeric(let n): n.toFixed(0); default: "other"; }
+  return match (s) { when Numeric(let n): `${Math.round(n)}`; default: "other"; }
 }
 // VIP-7 own matcher extraction and predicate return/narrowing; rule: docs/design/vips/0007-match.md#b7fd66168f720810
 // VIP-7 own matcher extraction and predicate return/narrowing; rule: docs/design/vips/0007-match.md#22c723245fa611c2

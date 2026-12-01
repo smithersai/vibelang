@@ -80,7 +80,7 @@ export effect function main() {
     label: error.label,
     first: error.describe(),
     second: error.describe(),
-    json: JSON.stringify(error),
+    json: try Effect.orDie(Effect.try({ try: () => JSON.stringify(error), catch: (e) => e })),
     docs: Validated.docs,
     made: Validated.make("A").code,
     coded: codeOf(error),
