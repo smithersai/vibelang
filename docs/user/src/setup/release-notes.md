@@ -54,6 +54,7 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - `vibelang-runtime`'s durable engine copied a frozen store's methods in a way that broke a store written as a class with private fields; it now calls each operation on the store itself, so class stores with private fields keep working.
 
+- `vibelang-format --check` (and `vibelang format --check`) reported git-ignored files, such as generated `.vibe` files under a `*.gen.vibe` rule, as needing formatting, and `--write` rewrote them, so a project that ignores generated sources failed its format check. The default scan, a directory argument and a glob pattern now skip what a `.gitignore` file ignores, as `dprint check` does; a file named on the command line is still formatted.
 ## 0.0.15
 
 ### Effect 4.1+ compatibility and Effect UI support
