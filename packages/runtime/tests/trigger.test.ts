@@ -92,7 +92,8 @@ test("cron refuses a bad expression, zone, input or bound with a TriggerError", 
   expect(await refusal(nightly({ catchUp: "all" }))).toBe("invalid_options maxCatchUp")
   expect(await refusal(nightly({ catchUp: "none", maxCatchUp: 2 }))).toBe("invalid_options maxCatchUp")
   expect(await refusal(nightly({ catchUp: "one", maxCatchUp: 0 }))).toBe("invalid_options maxCatchUp")
-  expect(await refusal(nightly({ catchUp: "all", maxCatchUp: 1001 }))).toBe("invalid_options maxCatchUp")
+  expect(await refusal(nightly({ catchUp: "all", maxCatchUp: Trigger.maxCatchUpLimit + 1 }))).toBe("invalid_options maxCatchUp")
+  expect(Exit.isSuccess(await run(Effect.exit(nightly({ catchUp: "all", maxCatchUp: Trigger.maxCatchUpLimit }))))).toBe(true)
   const ok = await run(nightly({ catchUp: "one", timezone: "Europe/Paris" }))
   expect([ok.overlap, ok.catchUp, ok.maxCatchUp, ok.enabled, ok.timezone]).toEqual(["skip", "one", 1, true, "Europe/Paris"])
   // VIP-61: with nothing named, the zone is UTC and nothing is caught up.
