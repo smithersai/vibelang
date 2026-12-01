@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { Effect, Layer, Logger as EffectLogger, Schema, Stream } from "effect"
+import { Effect, Fiber, Layer, Logger as EffectLogger, Schema, Stream } from "effect"
 import { Durable } from "vibelang-runtime/experimental"
 import * as Logger from "../src/experimental/Logger.js"
 
@@ -131,4 +131,54 @@ test("VIP-72: a journal that is slow to take a record keeps a run's records in o
   const run = await Effect.runPromise(Chatty.executionId({ id: "c1" }))
   const logs = (await history(inner, run)).filter((entry) => entry.eventType === Logger.eventType)
   expect(logs.map((entry) => (entry.payload as Logger.Record).message)).toEqual([["one"], ["two"], ["three"]])
+})
+
+test("VIP-72: over a journal store, a run whose first log record is held does not step or complete before it is written", async () => {
+  const inner = Durable.makeMemoryStore()
+  let release!: () => void
+  const barrier = new Promise<void>((resolve) => { release = resolve })
+  let reached!: () => void
+  const atBarrier = new Promise<void>((resolve) => { reached = resolve })
+  let held = false
+  // The first log record waits at a barrier the test opens; every other write is immediate.
+  const slow: Durable.Store = {
+    ...inner,
+    append: (run, events, at) =>
+      events.some((event) => event.eventType === Logger.eventType) && !held
+        ? Effect.promise(() => {
+          held = true
+          reached()
+          return barrier
+        }).pipe(Effect.andThen(inner.append(run, events, at)))
+        : inner.append(run, events, at)
+  }
+  const Step = Durable.task("logger#OrderedStep", { payload: { id: Schema.String }, success: Schema.Number })
+  const Ordered = Durable.workflow("logger#Ordered", { payload: { id: Schema.String }, success: Schema.String })
+  const layer = Logger.journal.pipe(Layer.provideMerge(Ordered.toLayer(({ id }) =>
+    Effect.logInfo("before").pipe(Effect.andThen(Step({ id })), Effect.andThen(Effect.logInfo("after")), Effect.as("done"))
+  ).pipe(Layer.provide(Step.toLayer(() => Effect.succeed(1))), Layer.provideMerge(Durable.layerStore(Logger.journalStore(slow))))))
+  const run = await Effect.runPromise(Ordered.executionId({ id: "o1" }))
+  // The logger layer outlives the run, as a long-lived host's does.
+  await Effect.runPromise(Effect.scoped(Effect.gen(function*() {
+    const context = yield* Layer.build(layer)
+    const fiber = yield* Effect.forkChild(Effect.provideContext(Ordered.execute({ id: "o1" }), context))
+    yield* Effect.promise(() => atBarrier)
+    yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    // Held: nothing after the record, neither the step nor the completion, is in the journal.
+    const during = (yield* inner.entries(run)).map((entry) => entry.eventType)
+    expect(during.filter((kind) => kind === "StepCompleted" || kind === "RunCompleted")).toEqual([])
+    expect(fiber.pollUnsafe()).toBeUndefined()
+    release()
+    expect(yield* Fiber.join(fiber)).toBe("done")
+    yield* Effect.provideContext(Logger.drain(run), context)
+    // Completed: every record is in, each where it was logged.
+    const kinds = (yield* inner.entries(run)).map((entry) =>
+      entry.eventType === Logger.eventType ? `log:${(entry.payload as Logger.Record).message[0]}` : entry.eventType
+    )
+    const at = (kind: string) => kinds.indexOf(kind)
+    expect(at("log:before")).toBeGreaterThanOrEqual(0)
+    expect(at("log:before")).toBeLessThan(kinds.findIndex((kind) => kind === "StepCompleted"))
+    expect(kinds.findIndex((kind) => kind === "StepCompleted")).toBeLessThan(at("log:after"))
+    expect(at("log:after")).toBeLessThan(at("RunCompleted"))
+  })))
 })
