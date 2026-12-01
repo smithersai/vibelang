@@ -590,3 +590,20 @@ label, identifies its model and lane, and explicitly states that the decision ma
 be overturned. The hygiene check permits those attribution spans in the chapter
 and its generated page. It continues checking the rule text, other sections,
 private data and review notes.
+
+## Docs freshness
+
+`docs/tools/docs-freshness.mjs --check` runs one deterministic check per kind of
+documentation drift: accepted VIPs without a user page or a release-note
+mention, the VIP index, EK codes without a documented row, retired codes still
+printed, undocumented commands and configuration keys, README install commands,
+relative links, `https://vibelang.sh/` links, `SKILL.md` page paths, and quoted
+versions and counts. `--write` regenerates
+`docs/design/generated/vip-user-pages.md`. `docs/tools/check-site-sources.mjs`
+fails when the committed site pages differ from what the sources generate.
+`bun run docs:check` in `.smithers` runs both, with the snippet checks over
+`docs/user`, `docs/design/src` and the agent skill. Each check has a planted-drift
+test in `docs-freshness.test.mjs` or `docs-freshness-generated.test.mjs`. A drift
+another change will fix goes in `docs-freshness-baseline.json` with its reason;
+an entry that no longer occurs fails, so the list only shrinks.
+[Docs freshness](../user/src/setup/docs-freshness.md) states the guarantee.
