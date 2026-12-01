@@ -1,0 +1,4 @@
+main.vibe(15,43): warning EK4833
+main.vibe(16,15): error EK9202
+main.vibe(19,47): warning EK4853
+main.vibe(20,15): error EK9202
