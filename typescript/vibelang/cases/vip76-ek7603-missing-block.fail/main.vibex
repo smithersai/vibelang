@@ -1,0 +1,11 @@
+// expect: EK7603
+// VIP-76 section 4: @if needs a template block.
+import { type HtmlH, makeHtmlComponent } from "./ui.js"
+type Msg = "Go"
+declare const show: boolean
+declare const items: ReadonlyArray<string>
+export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
+  <main>
+    @if (show) <p>Shown</p>
+  </main>
+})
