@@ -22,8 +22,8 @@ journal: 20 StepStarted Publish/1
 journal: 21 StepCompleted Publish/1
 journal: 22 RunCompleted
 result: published "Report on ship the alpha: context, risks, next steps" (approved by ada)
-attempt: {"task":"Outline","goal":"ship the alpha","outcome":"done"}
-attempt: {"task":"Research","goal":"ship the alpha","outcome":"rate limited"}
-attempt: {"task":"Research","goal":"ship the alpha","outcome":"done"}
-attempt: {"task":"Draft","goal":"ship the alpha","outcome":"done"}
-attempt: {"task":"Publish","goal":"ship the alpha","outcome":"delivered"}
+attempt: {"task":"Outline","goal":"ship the alpha","cooldownMs":1500,"outcome":"done"}
+attempt: {"task":"Research","goal":"ship the alpha","cooldownMs":1500,"outcome":"rate limited"}
+attempt: {"task":"Research","goal":"ship the alpha","cooldownMs":1500,"outcome":"done"}
+attempt: {"task":"Draft","goal":"ship the alpha","cooldownMs":1500,"outcome":"done"}
+attempt: {"task":"Publish","goal":"ship the alpha","cooldownMs":1500,"outcome":"delivered"}
