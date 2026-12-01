@@ -116,3 +116,13 @@ test("an empty archive with bytes before its end record is refused, not stripped
   const empty = Buffer.from(end); empty.writeUInt32LE(0, 16)
   assert.equal(Buffer.compare(zipFixedTimes(empty), empty), 0, "an empty archive with nothing before it is kept")
 })
+
+test("an archive with duplicate local header offsets is refused", () => {
+  const dup = Buffer.from(zipAt(new Date("2026-11-08T05:04:40Z"), files))
+  const eocd = dup.length - 22
+  const directory = dup.readUInt32LE(eocd + 16)
+  const firstLen = 46 + dup.readUInt16LE(directory + 28) + dup.readUInt16LE(directory + 30) + dup.readUInt16LE(directory + 32)
+  // Point the second central header at the first entry's local header offset (0).
+  dup.writeUInt32LE(0, directory + firstLen + 42)
+  assert.throws(() => zipFixedTimes(dup), /duplicate local header offset/)
+})
