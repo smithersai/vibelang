@@ -8,7 +8,7 @@ description: "VibeLang gives you one language, one AST, and two lossless surface
 VibeLang gives you **one language, one AST, and two lossless surface representations**:
 
 - **Human representation** — standard readable `.vibe` formatted with your repository's `dprint` or Prettier config (`effect function`, `uninterruptible`, 2-space indentation, standard spacing).
-- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation, single-line short blocks, and BPE-tight punctuation spacing) that parses to the **exact same AST** and compiles to **byte-identical `.d.vibe.ts` declarations** and JavaScript with the same behaviour. The emitted JavaScript is byte-identical for 25 of the 30 benchmark tasks; in the other 5 the single-line blocks of machine layout change line breaks, and in one of them a trailing comma, in the output. VIP-82 guarantee 3 asks for the same tokens once layout and trailing commas are set aside, which holds for all 30.
+- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation and BPE-tight punctuation spacing, on the same lines as the human form) that parses to the **exact same AST** and compiles to **byte-identical JavaScript and `.d.vibe.ts` declarations**, which the benchmark run below checks on all 30 tasks.
 
 ## Why machine mode stays close to human VibeLang
 
@@ -20,8 +20,8 @@ By keeping TypeScript/Vibe expressions, braces, and single-token keywords (`erro
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Effect 4 TypeScript | 6,183 | 6,165 | 23,982 | `+31.9%` | baseline |
 | Human VibeLang (`.vibe`) | 4,688 | 4,679 | 17,391 | baseline | `-24.2%` |
-| **Machine VibeLang (`--indent=1`, default)** | **3,938** | **3,922** | **14,744** | **`-16.0%`** | **`-36.3%`** |
-| **Machine VibeLang (`--indent=0`, flat)** | **3,808** | **3,793** | **14,238** | **`-18.8%`** | **`-38.4%`** |
+| **Machine VibeLang (`--indent=1`, default)** | **3,960** | **3,944** | **14,878** | **`-15.5%`** | **`-36.0%`** |
+| **Machine VibeLang (`--indent=0`, flat)** | **3,822** | **3,807** | **14,340** | **`-18.5%`** | **`-38.2%`** |
 
 Every number in this table is a field of `vip82MachineMode30Tasks` in `docs/user/benchmarks/agent-syntax/results.json`, which one command regenerates from the 30 `benchmark-30` tasks with the native compiler:
 
@@ -29,7 +29,7 @@ Every number in this table is a field of `vip82MachineMode30Tasks` in `docs/user
 node docs/user/benchmarks/agent-syntax/verify-machine-mode.mjs --write
 ```
 
-The same run checks, for all 30 tasks: `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` `machine → human → machine` returning the machine file byte for byte, `30/30` byte-identical `.d.ts` declarations, `25/30` byte-identical JavaScript (`29/30` token-identical; the emitted JavaScript follows the line layout of its source, and every task prints its expected output in both forms), `30/30` expected runtime output, and `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement. The command exits 1 while any check fails, which today is the JavaScript byte comparison.
+The same run checks, for all 30 tasks: `30/30` `human → machine` (`--indent=1` and `--indent=0`), `30/30` idempotent `machine → machine`, `30/30` `machine → human → machine` returning the machine file byte for byte, `30/30` byte-identical `.d.ts` declarations, `30/30` byte-identical JavaScript, `30/30` expected runtime output, and `30/30` `--syntax=human` and `--syntax=machine` `EK3014` enforcement. The command exits 1 when any check fails; `--check` also fails when `results.json` differs from what it measures.
 
 ## Exact differences between human and machine forms
 
@@ -40,7 +40,7 @@ The same run checks, for all 30 tasks: `30/30` `human → machine` (`--indent=1`
 | Effect producer | `effect function* stream()` | `ef* stream()` |
 | Effect method | `effect m() { ... }` | `ef m(){...}` |
 | Interruption blocks | `uninterruptible { ... }` / `interruptible { ... }` | `unint{...}` / `intr{...}` |
-| Layout & spacing | Standard formatter style | 1-space indent (or `--indent=0`), single-line short blocks, tight punctuation |
+| Layout & spacing | Standard formatter style | 1-space indent (or `--indent=0`), tight punctuation, same lines |
 
 `ef`, `unint`, and `intr` are **strictly contextual**: variables, parameters, properties, and calls named `ef`, `unint`, or `intr` keep their ordinary TypeScript meaning, and TypeScript `module` bodies are never modified.
 
@@ -69,10 +69,12 @@ Machine representation (`69` `o200k_base` tokens, `-19.8%`), exactly as `vibe co
 ```vibe
 // machine.vibe
 error NotFound{id:string}
+
 ef findName(id:string):string!NotFound{
  if(id==="1") return "Ada"
  throw new NotFound({id})
 }
+
 export ef run(){
  const found=findName("1") catch()=>"Guest"
  const fallback=findName("99") catch()=>"Guest"
@@ -111,14 +113,14 @@ npx vibe format --mode=human --write src/
 The machine form and the human form are each a fixed point of their own conversion, and each converts to the other byte for byte:
 
 - `machine → human → machine` returns the machine file exactly.
-- `human → machine → human` returns exactly the human file that `vibe convert --to=human` produces from the machine form.
+- `human → machine → human` returns the human file exactly, for every file `vibe convert --to=human` has formatted.
 - Converting a file to machine form gives the same bytes whether or not it was converted to human form first.
 
-The machine form carries every token, comment and line break of the program. It does not carry blank lines, or the line breaks of a block short enough to sit on one line (one statement of at most 80 bytes), so a hand-formatted file comes back from `human → machine → human` as the same program without them. The compiler holds these rules on every `.vibe` and `.vibex` file of its acceptance corpus that parses (`TestConvertRoundTripCorpus`) and on the fuzz target `FuzzMachineSyntaxRoundTrip`.
+The machine form carries every token, comment and line of the program, blank lines included, and keeps the file's line ending (LF or CRLF). Only indentation and the spacing inside a line change, so nothing is lost in either direction. The compiler holds these rules on every `.vibe` and `.vibex` file of its acceptance corpus that parses (`TestConvertRoundTripCorpus`) and on the fuzz targets `FuzzMachineSyntaxRoundTrip` and `FuzzConvertLayoutRoundTrip`.
 
 `vibe format --mode=human` also runs your repository's `dprint` style over the human form. `dprint` may move line breaks and drop the braces of a one-statement body, so the machine form of a `dprint`-formatted file is the same program but not always the same bytes; `vibe convert --to=human` keeps every line and returns the same bytes.
 
-Some effect functions have one spelling in both forms, because `ef` does not parse there: an `effect function` expression, a default export, an effect function named `as`, `satisfies` or `is`, and a producer with neither a body nor a return type. `vibe convert` leaves them as they are and `vibe.syntax: "machine"` accepts them.
+Some effect functions have one spelling in both forms, because `ef` does not parse there: an `effect function` expression, a default export, an effect function named `as`, `satisfies` or `is`, a producer with no return type whose body is absent or starts on a later line, a head with a comment between `effect` and `function`, and a head with a line break before its name. `vibe convert` leaves them as they are and `vibe.syntax: "machine"` accepts them.
 
 Every conversion runs the compiler's AST-equivalence verifier (`SameProgram`) before emitting or writing a single byte. If a file has syntax errors or the rewrite would alter any AST node, `module` body, or JSDoc/comment attachment, `vibe convert` exits non-zero and leaves the file untouched.
 
@@ -140,7 +142,7 @@ To enforce one representation across a repository in CI, set `vibe.syntax` in `v
 | --- | --- |
 | `"both"` *(default)* | Accepts both human and machine forms with no diagnostic. |
 | `"human"` | Enforces human spellings; reports `EK3014` on `ef`, `ef*`, `unint`, and `intr`. |
-| `"machine"` | Enforces machine spellings; reports `EK3014` on `effect function`, `effect function*`, `uninterruptible`, and `interruptible`. |
+| `"machine"` | Enforces machine spellings; reports `EK3014` on `effect function`, `effect function*`, `uninterruptible`, and `interruptible` wherever the machine spelling exists. |
 
 Override the project setting for a single command with `--syntax`:
 
