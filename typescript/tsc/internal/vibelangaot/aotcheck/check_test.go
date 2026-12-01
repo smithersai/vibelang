@@ -85,21 +85,34 @@ runPromise(main())
 	wantCode(t, diags, CodeUnresolved, "/app/main.vibe:2:7: error AOT003: vibelang aot cannot lower Console")
 }
 
-func TestVibeImportOfEffectIsRejected(t *testing.T) {
-	src := `import { Effect } from "effect"
-export const x = Effect.succeed(1)
+func TestVibeImportOfEffectPlatformIsRejected(t *testing.T) {
+	src := `// entry
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
+effect function main(): void { console.log("hi") }
+NodeRuntime.runMain(main())
 `
 	diags := check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe")
-	wantCode(t, diags, CodeEffectImport, `/app/main.vibe:1:1: error AOT001: vibelang aot does not lower values from "effect"`)
+	wantCode(t, diags, CodeEffectImport, `/app/main.vibe:2:1: error AOT001: vibelang aot does not lower values from "@effect/platform-node/NodeRuntime"`)
+}
+
+func TestBridgedEffectImportIsSupported(t *testing.T) {
+	src := `import { Effect } from "effect"
+effect function main(): number {
+  return try Effect.succeed(41)
+}
+console.log(await runPromise(main()))
+`
+	if diags := check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe"); len(diags) != 0 {
+		t.Fatalf("unexpected diagnostics: %v", diags)
+	}
 }
 
 func TestCorpusGapsBecomeDiagnostics(t *testing.T) {
 	for name, code := range map[string]string{
-		"data-declaration":               CodeUnresolved,
-		"entry-main-runner":              CodeUnresolved,
-		"rewrite-catch-structural":       CodeEffectImport,
-		"iterator-binding-default-close": CodeEffectImport,
-		"rewrite-provide-order":          CodeEffectImport,
+		"data-declaration":         CodeUnresolved,
+		"entry-main-runner":        CodeUnresolved,
+		"rewrite-catch-structural": CodeEffectImport,
+		"rewrite-provide-order":    CodeEffectImport,
 	} {
 		t.Run(name, func(t *testing.T) {
 			diags := checkCase(t, name)
