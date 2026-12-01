@@ -52,6 +52,7 @@ export const tests: readonly (readonly [change: string, command: string])[] = [
   ["Compiler package", "`smthrs ci //packages:compiler-test`"],
   ["Doc code blocks", "`smthrs ci //:snippets`"],
   ["Examples", "`smthrs ci //:examples`"],
+  ["Examples and starters against packed release tarballs", "`smthrs ci //:examples-packed`"],
   ["Continuation kernel", "`smthrs ci //:kernel-laws`"],
   ["These docs", "`smthrs ci //:docs-check`"]
 ];
