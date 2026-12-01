@@ -307,6 +307,11 @@
       "types": "./dist/experimental/Otlp.d.ts",
       "import": "./dist/experimental/Otlp.js",
       "default": "./dist/experimental/Otlp.js"
+    },
+    "./experimental/Logger": {
+      "types": "./dist/experimental/Logger.d.ts",
+      "import": "./dist/experimental/Logger.js",
+      "default": "./dist/experimental/Logger.js"
     }
   },
   "files": [
