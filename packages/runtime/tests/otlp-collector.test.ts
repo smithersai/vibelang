@@ -17,8 +17,17 @@ const LogRecord = Schema.Struct({
   traceId: Schema.optional(Schema.String)
 })
 const Span = Schema.Struct({ name: Schema.String, traceId: Schema.String, attributes: Attributes })
-const DataPoint = Schema.Struct({ asInt: Schema.optional(Schema.Union([Schema.String, Schema.Number])), asDouble: Schema.optional(Schema.Number) })
-const MetricRecord = Schema.Struct({ name: Schema.String, sum: Schema.optional(Schema.Struct({ dataPoints: Schema.Array(DataPoint) })) })
+const DataPoint = Schema.Struct({
+  asInt: Schema.optional(Schema.Union([Schema.String, Schema.Number])),
+  asDouble: Schema.optional(Schema.Number),
+  attributes: Schema.optional(Attributes)
+})
+const HistogramPoint = Schema.Struct({ count: Schema.Union([Schema.String, Schema.Number]), attributes: Schema.optional(Attributes) })
+const MetricRecord = Schema.Struct({
+  name: Schema.String,
+  sum: Schema.optional(Schema.Struct({ dataPoints: Schema.Array(DataPoint) })),
+  histogram: Schema.optional(Schema.Struct({ dataPoints: Schema.Array(HistogramPoint) }))
+})
 const WireBody = Schema.Struct({
   resourceLogs: Schema.optional(Schema.Array(Schema.Struct({
     resource: Resource,
@@ -129,9 +138,8 @@ test("VIP-72 rule 1: a collector that is down fails no step", async () => {
   expect(result).toBe("done")
 })
 
-// Rule 7 is partial (see VIP-72's Status): each durable step is a span, but
-// the run and step metrics are not emitted yet, so a metric label cannot be
-// checked here. The test claims span delivery only.
+// Rule 7: each durable step is a span, and a run and its steps are counted
+// and timed under bounded labels: the workflow or step name and the outcome.
 test("VIP-72 rule 7: each durable step reaches the collector as a span named after the step", async () => {
   received.length = 0
   const Step = Durable.task("otlp#Step", { payload: { n: Schema.Number }, success: Schema.Number })
@@ -145,4 +153,20 @@ test("VIP-72 rule 7: each durable step reaches the collector as a span named aft
   const spans = received.filter((r) => r.path === "/v1/traces")
     .flatMap((r) => r.body.resourceSpans ?? []).flatMap((r) => r.scopeSpans).flatMap((s) => s.spans)
   expect(spans.map((s) => s.name)).toEqual(expect.arrayContaining(["otlp#Step/1", "otlp#Step/2"]))
+  const metrics = received.filter((r) => r.path === "/v1/metrics")
+    .flatMap((r) => r.body.resourceMetrics ?? []).flatMap((r) => r.scopeMetrics).flatMap((s) => s.metrics)
+  // The last export of each metric holds its cumulative value.
+  const last = (name: string) => metrics.filter((m) => m.name === name).at(-1)
+  const points = (name: string) =>
+    (last(name)?.sum?.dataPoints ?? []).map((p) => ({ ...attributes(p.attributes ?? []), value: Number(p.asInt ?? p.asDouble) }))
+  const counts = (name: string) =>
+    (last(name)?.histogram?.dataPoints ?? []).map((p) => ({ ...attributes(p.attributes ?? []), count: Number(p.count) }))
+  expect(points("flows_run_completed")).toEqual([{ workflow: "otlp#Flow", outcome: "success", value: 1 }])
+  expect(points("flows_step_completed")).toEqual([{ step: "otlp#Step", outcome: "success", value: 2 }])
+  expect(counts("flows_run_duration_ms")).toEqual([{ workflow: "otlp#Flow", outcome: "success", count: 1 }])
+  expect(counts("flows_step_duration_ms")).toEqual([{ step: "otlp#Step", outcome: "success", count: 2 }])
+  // A run id is never a label.
+  const run = attributes(spans.find((s) => s.name === "otlp#Step/1")!.attributes).executionId
+  expect(typeof run).toBe("string")
+  expect(JSON.stringify(metrics)).not.toContain(String(run))
 })
