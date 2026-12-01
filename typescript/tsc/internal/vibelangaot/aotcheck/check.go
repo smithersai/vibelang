@@ -14,8 +14,8 @@ import (
 
 // Diagnostic codes reported by vibelang aot.
 const (
-	// CodeEffectImport marks a .vibe import of an Effect or VibeLang runtime
-	// module, whose values AOT cannot lower.
+	// CodeEffectImport marks a .vibe import of an Effect platform package or
+	// the VibeLang runtime, whose runners and services AOT cannot lower.
 	CodeEffectImport = "AOT001"
 	// CodeSyntax marks generated TypeScript that does not parse: AOT copied a
 	// VibeLang form it has no lowering for.
@@ -48,11 +48,11 @@ func (d Diagnostic) String() string {
 	return s
 }
 
-// unsupportedModule reports whether spec names a module whose Effect values
-// the Bun backend cannot lower when a .vibe file imports it.
+// unsupportedModule reports whether spec names a module whose values the Bun
+// backend cannot lower when a .vibe file imports it. The core effect package
+// is supported: `try` runs its Effect values through the EffectBridge.
 func unsupportedModule(spec string) bool {
-	return spec == "effect" || strings.HasPrefix(spec, "effect/") || strings.HasPrefix(spec, "@effect/") ||
-		spec == "vibelang-runtime" || strings.HasPrefix(spec, "vibelang-runtime/")
+	return strings.HasPrefix(spec, "@effect/") || spec == "vibelang-runtime" || strings.HasPrefix(spec, "vibelang-runtime/")
 }
 
 // CheckSources reports imports in the program's .vibe files that AOT cannot

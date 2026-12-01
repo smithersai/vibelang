@@ -339,6 +339,36 @@ func literalConst(stmt *ast.Node) bool {
 	return dl.Flags&ast.NodeFlagsConst != 0
 }
 
+// workerHelpers returns the names of the pure plain functions that the Worker
+// kernels call, directly or through other helpers. Only these are copied into
+// the Worker module: another helper may read state of the main module.
+func (e *bunEmitter) workerHelpers() map[string]bool {
+	used := map[string]bool{}
+	var visit func(n *ast.Node) bool
+	visit = func(n *ast.Node) bool {
+		if n.Kind == ast.KindIdentifier {
+			if pf := e.prog.PlainFnByName[n.Text()]; pf != nil && pf.PureCPU && !used[pf.Name] {
+				used[pf.Name] = true
+				pf.Node.ForEachChild(visit)
+			}
+		}
+		n.ForEachChild(visit)
+		return false
+	}
+	for _, name := range e.plan.fnNames {
+		if ef := e.prog.EffectFnByName[name]; ef != nil && ef.Node != nil {
+			ef.Node.ForEachChild(visit)
+		}
+	}
+	for _, k := range e.prog.ParallelKernels {
+		if pf := e.prog.PlainFnByName[k.CalleeName]; pf != nil && pf.PureCPU && !used[pf.Name] {
+			used[pf.Name] = true
+			pf.Node.ForEachChild(visit)
+		}
+	}
+	return used
+}
+
 // emitBunWorker generates the Worker module: module constants, pure helpers, kernel functions and the dispatch loop.
 func (e *bunEmitter) emitBunWorker() string {
 	w := e.sub()
@@ -353,8 +383,9 @@ func (e *bunEmitter) emitBunWorker() string {
 			w.line(e.text(ast.GetSourceFileOfNode(stmt), stmt))
 		}
 	}
+	helpers := e.workerHelpers()
 	for _, pf := range e.prog.PlainFns {
-		if pf.PureCPU {
+		if helpers[pf.Name] {
 			w.line(e.text(ast.GetSourceFileOfNode(pf.Node), pf.Node))
 		}
 	}
