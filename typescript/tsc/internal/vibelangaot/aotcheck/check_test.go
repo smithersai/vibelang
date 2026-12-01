@@ -120,3 +120,16 @@ func TestCorpusGapsBecomeDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+func TestUnloweredSyntaxIsReported(t *testing.T) {
+	src := `const handlers = {
+  emit: effect (input: number) => { return input + 1 }
+}
+effect function main(): number {
+  return try handlers.emit(1)
+}
+console.log(await runPromise(main()))
+`
+	diags := check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe")
+	wantCode(t, diags, CodeSyntax, "error AOT002: vibelang aot cannot lower this program")
+}
