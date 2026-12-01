@@ -216,6 +216,45 @@ function readmeBlocks(ctx) {
   return [...ctx.read("README.md").matchAll(/```sh\n([\s\S]*?)```/g)].map(match => match[1].trim().split("\n"))
 }
 
+/**
+ * The paths a published `vibelang` package contains: package.json's files
+ * (a directory entry covers what is under it in the checkout) and the files
+ * scripts/release/make-packages.mjs adds when it packs (its `required` list).
+ */
+export function publishedPath(ctx, path) {
+  const compiler = JSON.parse(ctx.read("packages/compiler/package.json"))
+  const pack = ctx.read("scripts/release/make-packages.mjs")
+  const packed = [.../\bname: "vibelang",[\s\S]*?required: \[([^\n]*)\]/.exec(pack)?.[1].matchAll(/"([^"]+)"/g) ?? []].map(match => match[1])
+  if (packed.includes(path)) return true
+  return compiler.files.some(entry => entry === path ? ctx.exists("packages/compiler/" + path) : path.startsWith(entry + "/") && ctx.exists("packages/compiler/" + path))
+}
+
+const createCommand = /^(npm|bun|pnpm|yarn) create vibelang(?:@\S+)?(?:\s|$)/
+
+function checkCreateCommand(ctx, lines, usage, create) {
+  const problems = []
+  if (create.name !== "create-vibelang" || create.private) problems.push("README.md: `create vibelang` needs the public create-vibelang package")
+  const words = lines[0].replace(createCommand, "").trim().split(/\s+/).filter(Boolean)
+  const accepted = new Set([...usage.matchAll(/\[(--?[a-z-]+)\]/g)].map(match => match[1]))
+  const positional = []
+  const flags = []
+  for (const [index, word] of words.entries()) {
+    if (word === "--" && lines[0].startsWith("npm ") && !words.slice(0, index).includes("--")) continue
+    if (word.startsWith("-")) flags.push(word)
+    else positional.push(word)
+  }
+  for (const flag of flags) if (!accepted.has(flag)) problems.push(`README.md: \`${lines[0]}\` passes ${flag}, which create-vibelang does not accept (${usage})`)
+  if (positional.length !== 1) problems.push(`README.md: \`${lines[0]}\` must name exactly one directory (${usage})`)
+  const template = flags.includes("--ui") ? "templates/effect-ui" : "templates/app"
+  const scripts = JSON.parse(ctx.read(template + "/package.json")).scripts ?? {}
+  for (const line of lines.slice(1)) {
+    const run = /^(?:npm|bun|pnpm|yarn) run (\S+)/.exec(line)
+    if (run && typeof scripts[run[1]] !== "string") problems.push(`README.md: \`${line}\` runs a script ${template}/package.json does not define`)
+    if (/^cd /.test(line) && line !== `cd ${positional[0]}`) problems.push(`README.md: \`${line}\` does not enter the created ${positional[0]}`)
+  }
+  return problems
+}
+
 function checkReadmeInstall(ctx) {
   const create = JSON.parse(ctx.read("packages/create-vibelang/package.json"))
   const createBin = ctx.read("packages/create-vibelang/bin/" + Object.values(create.bin ?? { b: "create-vibelang.mjs" })[0].split("/").pop())
@@ -223,22 +262,11 @@ function checkReadmeInstall(ctx) {
   const compiler = JSON.parse(ctx.read("packages/compiler/package.json"))
   const problems = []
   for (const lines of readmeBlocks(ctx)) {
-    const start = /^(npm|bun) create (vibelang)@latest (\S+)(?: --)?((?: --?[a-z-]+)*)$/.exec(lines[0])
-    if (start) {
-      if (create.name !== "create-vibelang" || create.private) problems.push("README.md: `create vibelang` needs the public create-vibelang package")
-      const flags = start[4].trim().split(/\s+/).filter(Boolean)
-      for (const flag of flags) if (!usage.includes(`[${flag}]`)) problems.push(`README.md: \`${lines[0]}\` passes ${flag}, which create-vibelang does not accept (${usage})`)
-      const template = flags.includes("--ui") ? "templates/effect-ui" : "templates/app"
-      const scripts = JSON.parse(ctx.read(template + "/package.json")).scripts ?? {}
-      for (const line of lines.slice(1)) {
-        const run = /^(?:npm|bun) run ([\w:-]+)$/.exec(line)
-        if (run && typeof scripts[run[1]] !== "string") problems.push(`README.md: \`${line}\` runs a script ${template}/package.json does not define`)
-        if (/^cd /.test(line) && line !== `cd ${start[3]}`) problems.push(`README.md: \`${line}\` does not enter the created ${start[3]}`)
-      }
-    }
+    if (createCommand.test(lines[0])) problems.push(...checkCreateCommand(ctx, lines, usage, create))
     for (const line of lines) {
-      const extension = /node_modules\/vibelang\/([^/\s]+)\//.exec(line)
-      if (extension && !compiler.files.includes(extension[1])) problems.push(`README.md: \`${line}\` reads ${extension[1]}/, which the vibelang package does not publish`)
+      for (const [, path] of line.matchAll(/node_modules\/vibelang\/([^\s"'`)]+)/g)) {
+        if (!publishedPath(ctx, path)) problems.push(`README.md: \`${line}\` reads ${path}, which the vibelang package does not publish`)
+      }
     }
   }
   const node = /You need Node ([\d.]+) \(\d+\.x\) or Node ([\d.]+) or later/.exec(ctx.read("README.md"))
