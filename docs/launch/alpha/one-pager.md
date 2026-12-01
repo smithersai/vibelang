@@ -32,6 +32,7 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 | Fuzz targets | 905 |
 | Design proposals (VIPs) in the repository | 67 |
 | Guide pages | 151 |
+| Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |
 | Tokens an agent loads to learn the language | 4,722 |
 | Tokens across 30 reference tasks: Effect TypeScript, Vibe, Vibe machine syntax | 6,183, 4,688, 4,019 |
 
