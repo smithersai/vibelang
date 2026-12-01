@@ -1,9 +1,12 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, identifiedCodes, renderVipTable, runChecks, selectChecks, switchLabels, vipTablePath } from "./docs-freshness.mjs"
-import { appendixPath, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
+import { appendixPath, codeMapPath, withoutGoComments, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
 import { writeGenerated } from "./docs-freshness.mjs"
 import { acknowledge, areas, digest, ledgerPath } from "./docs-freshness-landed.mjs"
 
@@ -241,7 +244,7 @@ test("a second change to a feature the release notes already document fails unti
   const noted = { ...fixed, [note]: "A planted try fix that users can see.\n" }
   const ledger = { ...noted, [ledgerPath]: acknowledge(context(undefined, noted), version, "compiler", { note: "planted-try-fix.md" }) }
   assert.deepEqual(problems("landed-changes", ledger), [])
-  assert.match(problems("landed-changes", { ...ledger, [note]: null }).join("\n"), /cites docs\/user\/changes\/planted-try-fix\.md, which is neither pending nor in/)
+  assert.match(problems("landed-changes", { ...ledger, [note]: null }).join("\n"), /cites docs\/user\/changes\/planted-try-fix\.md, which is neither pending nor, with its whole text, in/)
   const folded = read("docs/user/src/setup/release-notes.md").replace(/^(## \d+\.\d+\.\d+ \(unreleased\)\n)/m, "$1\n- A planted try fix that users can see.\n")
   assert.deepEqual(problems("landed-changes", { ...ledger, [note]: null, "docs/user/src/setup/release-notes.md": folded }), [])
   // An exemption needs a reason.
@@ -278,7 +281,7 @@ test("acknowledging a second change keeps the first change's pending note", () =
     const entry = JSON.parse(afterB[ledgerPath]).areas.compiler
     assert.ok(entry.notes.some(note => note.file === "planted-a.md"), JSON.stringify(entry))
     // Deleting A's note before a release publishes it fails.
-    assert.match(problems("landed-changes", { ...afterB, "docs/user/changes/planted-a.md": null }).join("\n"), /cites docs\/user\/changes\/planted-a\.md, which is neither pending nor in/)
+    assert.match(problems("landed-changes", { ...afterB, "docs/user/changes/planted-a.md": null }).join("\n"), /cites docs\/user\/changes\/planted-a\.md, which is neither pending nor, with its whole text, in/)
   }
 })
 
@@ -293,8 +296,8 @@ test("only a nonempty pending note under docs/user/changes can acknowledge a cha
   // A stored entry gets the same validation.
   const ledger = JSON.parse(acknowledge(ctx, version, "compiler", { exempt: "planted" }))
   for (const file of ["../src/setup/alpha.md", "README.md", "planted-empty.md"]) {
-    ledger.areas.compiler = { digest: ledger.areas.compiler.digest, notes: [{ file, quote: "" }] }
-    assert.match(problems("landed-changes", { ...fixed, [ledgerPath]: JSON.stringify(ledger) }).join("\n"), /is not a nonempty pending note|neither pending nor in/, file)
+    ledger.areas.compiler = { digest: ledger.areas.compiler.digest, notes: [{ file, text: "" }] }
+    assert.match(problems("landed-changes", { ...fixed, [ledgerPath]: JSON.stringify(ledger) }).join("\n"), /is not a nonempty pending note|neither pending nor/, file)
   }
 })
 
@@ -318,4 +321,99 @@ test("the freshness page claims only what the repository establishes: a failing 
   const page = read("docs/user/src/setup/docs-freshness.md")
   assert.doesNotMatch(page, /does not merge|cannot merge|blocks? (?:the |a )?merg/i)
   assert.match(page, /fails the pull request check/)
+})
+
+test("a published note must keep its whole text, so a release that drops its last sentence fails", () => {
+  const version = currentVersion(clean)
+  const source = "typescript/tsc/internal/vibelang/try.go"
+  const note = "docs/user/changes/planted-two.md"
+  const intro = "Planted feature X now has an introduction that runs past sixty characters easily."
+  const body = `${intro} The planted fix makes X stop crashing on empty input.\n`
+  const fixed = { [source]: read(source) + "\n// planted fix A\n", [note]: body }
+  const ledger = { ...fixed, [ledgerPath]: acknowledge(context(undefined, fixed), version, "compiler", { note: "planted-two.md" }) }
+  const fold = text => read("docs/user/src/setup/release-notes.md").replace(/^(## \d+\.\d+\.\d+ \(unreleased\)\n)/m, `$1\n- ${text}\n`)
+  const partial = { ...ledger, [note]: null, "docs/user/src/setup/release-notes.md": fold(intro) }
+  assert.match(problems("landed-changes", partial).join("\n"), /cites docs\/user\/changes\/planted-two\.md, which is neither pending nor, with its whole text, in/)
+  assert.deepEqual(problems("landed-changes", { ...partial, "docs/user/src/setup/release-notes.md": fold(body.trim()) }), [])
+  // A later acknowledgment keeps the partly published note outstanding.
+  const later = { ...partial, [source]: partial[source] + "// planted fix B\n" }
+  const afterB = { ...later, [ledgerPath]: acknowledge(context(undefined, later), version, "compiler", { exempt: "planted refactor B" }) }
+  assert.ok(JSON.parse(afterB[ledgerPath]).areas.compiler.notes.some(entry => entry.file === "planted-two.md"))
+  assert.match(problems("landed-changes", afterB).join("\n"), /planted-two\.md, which is neither pending/)
+})
+
+test("removing a shipped template keeps its ledger entry and needs a note or exemption", () => {
+  const version = currentVersion(clean)
+  const gone = Object.fromEntries(clean.tracked("templates/effect-ui").map(path => [path, null]))
+  assert.ok(gone["templates/effect-ui/package.json"] === null)
+  assert.equal(areas(context(undefined, gone))["template:effect-ui"], undefined)
+  const found = problems("landed-changes", gone).join("\n")
+  assert.match(found, /template:effect-ui no longer ships; its removal needs a release note or exemption/)
+  assert.doesNotMatch(found, /remove it/)
+  const acknowledged = { ...gone, [ledgerPath]: acknowledge(context(undefined, gone), version, "template:effect-ui", { exempt: "planted removal" }) }
+  assert.equal(JSON.parse(acknowledged[ledgerPath]).areas["template:effect-ui"].digest, "removed")
+  assert.deepEqual(problems("landed-changes", acknowledged), [])
+  // The template coming back is a change again.
+  assert.match(problems("landed-changes", { [ledgerPath]: acknowledged[ledgerPath] }).join("\n"), /template:effect-ui changed since/)
+})
+
+test("the compiler digest reads tracked build inputs, so an untracked local binary is not a change", t => {
+  const root = mkdtempSync(join(tmpdir(), "docs-freshness-digest-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const git = (...args) => assert.equal(spawnSync("git", args, { cwd: root, encoding: "utf8" }).status, 0, args.join(" "))
+  git("init", "-q")
+  mkdirSync(join(root, "typescript/tsc/cmd/tsc"), { recursive: true })
+  writeFileSync(join(root, "typescript/tsc/cmd/tsc/main.go"), "package main\n")
+  git("add", "-A")
+  const sources = ["typescript/tsc"]
+  const before = digest(context(root), sources, "9.9.9")
+  writeFileSync(join(root, "typescript/tsc/tsc-local"), "\x7fELF planted binary")
+  assert.equal(digest(context(root), sources, "9.9.9"), before)
+  // A new source counts once it is tracked, as jj tracks it on its next snapshot.
+  writeFileSync(join(root, "typescript/tsc/cmd/tsc/new.go"), "package main\n")
+  git("add", "typescript/tsc/cmd/tsc/new.go")
+  assert.notEqual(digest(context(root), sources, "9.9.9"), before)
+})
+
+test("a retired diagnostic a guide still prints fails after its reference rows are removed too", () => {
+  const declaration = "typescript/tsc/internal/vibelang/declaration_body.go"
+  const registry = "typescript/tsc/internal/core/vibe_diagnostic_registry.go"
+  const drop = text => text.split("\n").filter(line => !line.includes("EK1503")).join("\n")
+  // A comment that still quotes the code declares nothing.
+  const removed = { [declaration]: drop(read(declaration)) + '\n// formerly "EK1503"\n', [registry]: drop(read(registry)) }
+  assert.equal(compilerCodes(context(undefined, removed)).has("EK1503"), false)
+  const tables = { ...removed, [appendixPath]: drop(read(appendixPath)), [codeMapPath]: drop(read(codeMapPath)) }
+  const regenerated = { ...tables, [codeMapPath]: writeCodeMap(context(undefined, tables)) }
+  assert.doesNotMatch(regenerated[codeMapPath] + read("docs/tools/diagnostic-retired-codes.json"), /EK1503/)
+  assert.deepEqual(problems("diagnostic-codes", regenerated), [])
+  const page = "docs/user/src/setup/alpha.md"
+  assert.match(problems("retired-codes", { ...regenerated, [page]: read(page) + "\nReported as `EK1503`.\n" }).join("\n"), /alpha\.md: names retired diagnostic EK1503/)
+  assert.deepEqual(problems("retired-codes", regenerated), [])
+})
+
+test("Go comments are blanked before codes are read, while string literals stay", () => {
+  const source = 'var a = "https://x" // "EK0001"\n/* "EK0002"\n*/ var b = `//EK0003` + "\\"EK0004" + \'"\'\n'
+  const code = withoutGoComments(source)
+  assert.equal(code.split("\n").length, source.split("\n").length)
+  assert.doesNotMatch(code, /EK0001|EK0002/)
+  assert.match(code, /"https:\/\/x"/)
+  assert.match(code, /`\/\/EK0003`/)
+  assert.match(code, /EK0004/)
+})
+
+test("a README script that runs before `cd` into the created app fails", () => {
+  const readme = read("README.md")
+  const planted = readme.replace("npm create vibelang@latest my-app -- --ui\ncd my-app\n", "npm create vibelang@latest my-app -- --ui\n")
+  assert.notEqual(planted, readme)
+  assert.match(problems("readme-install", { "README.md": planted }).join("\n"), /`npm run dev` runs outside the created my-app/)
+  const late = readme.replace("bun create vibelang@latest my-app\ncd my-app\nbun run start", "bun create vibelang@latest my-app\nbun run start\ncd my-app")
+  assert.match(problems("readme-install", { "README.md": late }).join("\n"), /`bun run start` runs outside the created my-app/)
+})
+
+test("an inline link destination may hold balanced parentheses", () => {
+  const page = "docs/user/src/setup/alpha.md"
+  const link = "\nSee [setup](setup(old).md) and [part](setup(old).md#top).\n"
+  assert.deepEqual(problems("relative-links", { [page]: read(page) + link, "docs/user/src/setup/setup(old).md": "# Old\n" }), [])
+  assert.match(problems("relative-links", { [page]: read(page) + link }).join("\n"), /broken relative link setup\(old\)\.md/)
+  assert.doesNotMatch(problems("relative-links", { [page]: read(page) + link }).join("\n"), /link setup\(old\n|link setup\(old$/m)
 })

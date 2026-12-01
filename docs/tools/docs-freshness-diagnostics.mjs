@@ -17,23 +17,53 @@ const goSources = ctx => ["typescript/tsc/internal", "typescript/tsc/cmd"]
   .filter(path => !path.endsWith("_test.go"))
 
 /**
+ * Go source with its comments blanked: `//` and block comments become spaces,
+ * while interpreted, raw and rune literals stay, so `"https://…"` survives and
+ * `// formerly "EK1503"` declares nothing. Newlines are kept so line-anchored
+ * patterns still match.
+ */
+export function withoutGoComments(source) {
+  let out = ""
+  for (let index = 0; index < source.length;) {
+    const char = source[index]
+    if (char === "/" && source[index + 1] === "/") {
+      while (index < source.length && source[index] !== "\n") { out += " "; index++ }
+    } else if (char === "/" && source[index + 1] === "*") {
+      const close = source.indexOf("*/", index + 2)
+      const stop = close < 0 ? source.length : close + 2
+      out += source.slice(index, stop).replace(/[^\n]/g, " ")
+      index = stop
+    } else if (char === "`") {
+      const close = source.indexOf("`", index + 1)
+      const stop = close < 0 ? source.length : close + 1
+      out += source.slice(index, stop)
+      index = stop
+    } else if (char === "\"" || char === "'") {
+      let stop = index + 1
+      while (stop < source.length && source[stop] !== char && source[stop] !== "\n") stop += source[stop] === "\\" ? 2 : 1
+      out += source.slice(index, stop + 1)
+      index = stop + 1
+    } else { out += char; index++ }
+  }
+  return out
+}
+
+/**
  * Every EK code the compiler declares in a diagnostics table or names as a
- * string, and the mapper's numbered `Code… = 9005` constants. These are the
- * active codes; documentation never makes a code current.
+ * string outside a comment, and the mapper's numbered `Code… = 9005`
+ * constants. These are the active codes; documentation never makes a code
+ * current.
  */
 export function compilerCodes(ctx) {
   const codes = new Set()
   for (const path of goSources(ctx)) {
-    const text = ctx.read(path)
+    const text = withoutGoComments(ctx.read(path))
     for (const match of text.matchAll(/\b(EK\d{4,})\s*=\s*message\(|"(EK\d{4,})"/g)) codes.add(match[1] ?? match[2])
     if (!path.startsWith("typescript/tsc/internal/vibelangmapper/")) continue
     for (const match of text.matchAll(/^\s*(?:const\s+)?Code[A-Z]\w*\s*=\s*(\d{4})\b/gm)) codes.add("EK" + match[1])
   }
   return codes
 }
-
-/** Every EK code a table row names anywhere, including descriptions. */
-export const tableCodes = text => new Set(text.split("\n").filter(line => line.startsWith("|")).flatMap(line => line.match(/EK\d{4,}/g) ?? []))
 
 /**
  * The EK codes named in the identifying (first) column of a table whose
@@ -116,16 +146,20 @@ const withoutRetirement = (text, code) => text
   .replace(new RegExp(`\\b(?:old|former|retired)\\s+\`?${code}\`?`, "g"), "")
   .replace(new RegExp(`\`?${code}\`?\\s+(?:is|was|has been)\\s+retired\\b`, "g"), "")
 
+// Every EK identifier a checked page prints is compared with the compiler's
+// active codes, so a code the compiler dropped is caught whether or not any
+// table or diagnostic-retired-codes.json still lists it. The code map, the
+// release notes and the retired-forms migration page are historical: they
+// name retired codes on purpose.
 export function checkRetiredCodes(ctx) {
   const current = compilerCodes(ctx)
-  const recorded = JSON.parse(ctx.read(retiredPath))
-  const retired = [...new Set([...tableCodes(ctx.read(codeMapPath)), ...recorded])].filter(code => !current.has(code))
   const historical = new Set([codeMapPath, notesPath, "docs/user/src/setup/migrating-retired-forms.md"])
   const pages = [...ctx.list("docs/user/src", ".md").filter(path => !historical.has(path)), "README.md", "docs/user/llms-essentials.md", "packages/compiler/skills/vibelang/SKILL.md"]
   const problems = []
   for (const path of pages) {
     const text = ctx.read(path)
-    for (const code of retired) if (new RegExp(`\\b${code}\\b`).test(withoutRetirement(text, code))) problems.push(`${path}: names retired diagnostic ${code}; use its current code from ${codeMapPath}`)
+    const named = [...new Set(text.match(/\bEK\d{4,}\b/g) ?? [])].filter(code => !current.has(code)).sort()
+    for (const code of named) if (new RegExp(`\\b${code}\\b`).test(withoutRetirement(text, code))) problems.push(`${path}: names retired diagnostic ${code}; use its current code from ${codeMapPath}`)
   }
   return problems
 }
