@@ -217,6 +217,28 @@ test("rule 12: two toolkits that both name a tool do not merge", async () => {
   expect(JSON.stringify(exit)).toContain("read")
 })
 
+test("rule 12: a tool named __proto__ is merged like any other, and its call reaches its handler", async () => {
+  const Proto = Tool.make("__proto__", { parameters: Schema.Struct({ text: Schema.String }), success: Schema.String })
+  // The toolkit an MCP server or a hand-built object can give: the tool is an
+  // own enumerable entry of `tools`.
+  const tools: Record<string, Tool.Any> = Object.defineProperty({}, "__proto__", { value: Proto, enumerable: true, writable: true, configurable: true })
+  const calls: Array<string> = []
+  const odd = {
+    tools,
+    handle: (name: string) =>
+      Effect.sync(() => {
+        calls.push(name)
+        return Stream.empty
+      })
+  }
+  const kit = await run(Tools.merge(custom, odd))
+  expect(Object.keys(kit.tools).sort()).toEqual(["__proto__", "shout"])
+  expect(Object.entries(kit.tools).find(([name]) => name === "__proto__")?.[1]).toBe(Proto)
+  const handle: (name: string, params: Schema.Json) => Effect.Effect<unknown, unknown> = kit.handle
+  await run(handle("__proto__", { text: "hi" }))
+  expect(calls).toEqual(["__proto__"])
+})
+
 test("an agent run takes a merged toolkit", async () => {
   const model = Layer.effect(LanguageModel.LanguageModel, LanguageModel.make({
     generateText: () =>
