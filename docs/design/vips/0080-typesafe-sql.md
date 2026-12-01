@@ -93,9 +93,11 @@ const created = try AppDb.sql.oneOrFail`
 3. **Interpolated parameter type checking:** Every `${expr}` hole is checked against the inferred SQL context type (e.g., `WHERE n.authorId = ${noteId}` rejects passing a `NoteId` where `UserId` is expected!).
 4. **Exact row-type inference:**
    - `SELECT a, b AS alias` infers `{ readonly a: T1; readonly alias: T2 }`.
+   - A result column that is not a plain column (`COUNT(*)`, `score + 1`, a subquery) must be named with `AS` (`EK8004`): drivers disagree on the key such a column gets (`COUNT(*)` on SQLite and MySQL, `count` on PostgreSQL). So must two result columns that would share one name. A subquery used as a value needs no name.
    - `LEFT JOIN` / `RIGHT JOIN` / `FULL JOIN` automatically widens nullable side columns to `T | null`.
-   - Null-propagating operators (arithmetic, comparisons, `LIKE`, `||`, `IN`, `BETWEEN`, `NOT`, `AND`/`OR`) keep the nullability of their operands: `discount + 1` over a nullable `discount` infers `number | null`.
+   - Null-propagating operators (arithmetic, comparisons, `LIKE`, `||`, `IN`, `BETWEEN`, `NOT`, `AND`/`OR`) keep the nullability of their operands: `discount + 1` over a nullable `discount` infers `number | null`. `x IN (SELECT c ...)` counts `c` among its operands: a `NULL` among the rows makes a miss `NULL`.
    - Standard SQL aggregates (`COUNT(*) -> number`, `SUM(col) -> number | null`, `COALESCE(a, b)` non-null narrowing) are typed natively.
+   - The emitted query converts what a driver answers in another representation, by the result column's type: `0`/`1` to `boolean` under `"sqlite"` and `"mysql"`, and the decimal strings PostgreSQL and MySQL drivers answer for `bigint` and `numeric` values (`COUNT`, `SUM`, `AVG`) to `number`.
 5. **SQL-injection prevention by construction:** Raw string interpolation into SQL keywords, table names, or column names is rejected (`EK8005`). Every `${expr}` lowers exclusively to a bound parameter passed to `@effect/sql`'s `SqlClient` (`$1`, `?`, etc.). Dynamic query fragments require explicit safe combinators (`sql.in(values)`, `sql.and(predicates)`).
 6. **Camel/snake column mapping:** Optional `naming: "snake_case"` on `schema database` maps `author_id` in SQL to `authorId` in Vibe `schema` automatically.
 
@@ -123,7 +125,7 @@ Effect.flatMap(SqlClient.SqlClient, (sql) =>
 | Malformed SQL syntax inside checked `sql\`...\`` | `EK8001` |
 | Unknown table or CTE reference | `EK8002` |
 | Unknown column reference | `EK8003` |
-| Ambiguous column name across joined tables | `EK8004` |
+| Ambiguous column name across joined tables, two result columns with one name, or a computed result column without `AS` | `EK8004` |
 | Interpolated `${expr}` in non-value SQL position (identifier/table/keyword) | `EK8005` |
 | Interpolated `${expr}` type incompatible with SQL column/operator type | `EK8006` |
 | `INSERT` column list and `VALUES` arity or type mismatch, missing non-default `NOT NULL` column, or an `UPDATE ... SET` value that violates the column type or nullability | `EK8007` |

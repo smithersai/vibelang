@@ -408,7 +408,7 @@ func CompileFfiSource(sourcePath, cacheDir string) (string, error) {
 	}
 	defer os.RemoveAll(scratch)
 	built := filepath.Join(scratch, "lib"+stem+"."+ffiSharedSuffix())
-	cmd, err := buildFfiCompileCmd(ext, sourcePath, built)
+	cmd, err := buildFfiCompileCmd(runtime.GOOS, ext, sourcePath, built)
 	if err != nil {
 		return "", err
 	}
@@ -441,12 +441,29 @@ func ffiSharedSuffix() string {
 	}
 }
 
-func buildFfiCompileCmd(ext, sourcePath, outPath string) (*exec.Cmd, error) {
+// buildFfiCompileCmd is the toolchain invocation that builds sourcePath into
+// the shared library outPath on goos.
+//
+// On macOS the linker records a library's install name inside it and takes
+// the output path when none is given. outPath is in a scratch directory with
+// a random name, so the name is stated: a library is named by the hash of
+// its bytes, and an unchanged source must build the same bytes. rustc states
+// `@rpath/<file name>` itself; a Go c-shared library is left to Go's linker.
+func buildFfiCompileCmd(goos, ext, sourcePath, outPath string) (*exec.Cmd, error) {
+	installName := "@rpath/" + filepath.Base(outPath)
 	switch ext {
 	case ".c":
-		return exec.Command("cc", "-shared", "-fPIC", "-O2", sourcePath, "-o", outPath), nil
+		args := []string{"-shared", "-fPIC", "-O2", sourcePath, "-o", outPath}
+		if goos == "darwin" {
+			args = append(args, "-Wl,-install_name,"+installName)
+		}
+		return exec.Command("cc", args...), nil
 	case ".zig":
-		return exec.Command("zig", "build-lib", "-dynamic", "-OReleaseFast", "-femit-bin="+outPath, sourcePath), nil
+		args := []string{"build-lib", "-dynamic", "-OReleaseFast", "-femit-bin=" + outPath}
+		if goos == "darwin" {
+			args = append(args, "-install_name="+installName)
+		}
+		return exec.Command("zig", append(args, sourcePath)...), nil
 	case ".rs":
 		return exec.Command("rustc", "--crate-type", "cdylib", "-O", sourcePath, "-o", outPath), nil
 	case ".go":

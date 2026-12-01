@@ -4,9 +4,44 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
+
+// ffiTestNeeds skips a test that builds with tool where it is not
+// installed; VIBELANG_FFI_REQUIRE=1 makes that a failure.
+func ffiTestNeeds(t *testing.T, tool string) {
+	t.Helper()
+	if _, err := exec.LookPath(tool); err != nil {
+		if os.Getenv("VIBELANG_FFI_REQUIRE") == "1" {
+			t.Fatalf("%s is required to build native FFI sources but is not installed", tool)
+		}
+		t.Skipf("%s is not installed", tool)
+	}
+}
+
+// TestBuildFfiCompileCmdStatesTheInstallName: on macOS the C and Zig builds
+// state the library's install name, so the scratch directory's random name
+// is not in the library's bytes; elsewhere they pass no such flag.
+func TestBuildFfiCompileCmdStatesTheInstallName(t *testing.T) {
+	out := filepath.Join("cache", "build-123456", "libmath.dylib")
+	for ext, flag := range map[string]string{".c": "-Wl,-install_name,@rpath/libmath.dylib", ".zig": "-install_name=@rpath/libmath.dylib"} {
+		darwin, err := buildFfiCompileCmd("darwin", ext, "math"+ext, out)
+		if err != nil || !slices.Contains(darwin.Args, flag) {
+			t.Errorf("darwin %s build is %v (%v), want %s", ext, darwin, err, flag)
+		}
+		for _, arg := range darwin.Args {
+			if strings.Contains(arg, "install_name") && strings.Contains(arg, "build-123456") {
+				t.Errorf("darwin %s build names the scratch directory in the install name: %s", ext, arg)
+			}
+		}
+		linux, err := buildFfiCompileCmd("linux", ext, "math"+ext, out)
+		if err != nil || slices.ContainsFunc(linux.Args, func(arg string) bool { return strings.Contains(arg, "install_name") }) {
+			t.Errorf("linux %s build is %v (%v), want no install name", ext, linux, err)
+		}
+	}
+}
 
 // TestCompileFfiSourceBuildsEachLanguage builds one source per language with
 // the toolchain `vibe build` invokes and checks that the library exports the
@@ -21,12 +56,7 @@ func TestCompileFfiSourceBuildsEachLanguage(t *testing.T) {
 	}
 	for _, source := range sources {
 		t.Run(source.file, func(t *testing.T) {
-			if _, err := exec.LookPath(source.tool); err != nil {
-				if os.Getenv("VIBELANG_FFI_REQUIRE") == "1" {
-					t.Fatalf("%s is required to build %s but is not installed", source.tool, source.file)
-				}
-				t.Skipf("%s is not installed", source.tool)
-			}
+			ffiTestNeeds(t, source.tool)
 			dir := t.TempDir()
 			path := filepath.Join(dir, source.file)
 			if err := os.WriteFile(path, []byte(source.text), 0o644); err != nil {
@@ -48,6 +78,9 @@ func TestCompileFfiSourceBuildsEachLanguage(t *testing.T) {
 			if entries, _ := os.ReadDir(cache); len(entries) != 1 {
 				t.Fatalf("the cache holds %d entries after a build, want only the library", len(entries))
 			}
+			if defined, ok := ffiLibraryExports(library); !ok || !defined[source.symbol] {
+				t.Fatalf("%s is not read as exporting %s: %v (readable %v)", library, source.symbol, defined, ok)
+			}
 			if _, err := exec.LookPath("nm"); err != nil {
 				return
 			}
@@ -62,9 +95,7 @@ func TestCompileFfiSourceBuildsEachLanguage(t *testing.T) {
 // TestCompileFfiSourceReportsABrokenSource: a source that does not compile
 // is an error that carries the compiler's message, and leaves no library.
 func TestCompileFfiSourceReportsABrokenSource(t *testing.T) {
-	if _, err := exec.LookPath("cc"); err != nil {
-		t.Skip("cc is not installed")
-	}
+	ffiTestNeeds(t, "cc")
 	dir := t.TempDir()
 	path := filepath.Join(dir, "broken.c")
 	if err := os.WriteFile(path, []byte("int add(int a, int b) { return a + ; }\n"), 0o644); err != nil {
@@ -83,9 +114,7 @@ func TestCompileFfiSourceReportsABrokenSource(t *testing.T) {
 // is built from, not the source file alone. Editing a header gives a library
 // with the header's new value; an unchanged rebuild names the same library.
 func TestCompileFfiSourceFollowsEveryInput(t *testing.T) {
-	if _, err := exec.LookPath("cc"); err != nil {
-		t.Skip("cc is not installed")
-	}
+	ffiTestNeeds(t, "cc")
 	dir := t.TempDir()
 	source := filepath.Join(dir, "math.c")
 	header := filepath.Join(dir, "config.h")
@@ -151,5 +180,27 @@ func TestExtractCExportsPointerReturn(t *testing.T) {
 	}
 	if _, ok := exports["hidden"]; ok || len(exports) != 3 {
 		t.Errorf("exports are %v, want tag, buf and add", exports)
+	}
+}
+
+// TestFfiLibraryExportsDefinedOnly: a function the source only declares is
+// not among the library's exports, and a static one is not visible.
+func TestFfiLibraryExportsDefinedOnly(t *testing.T) {
+	ffiTestNeeds(t, "cc")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "math.c")
+	if err := os.WriteFile(path, []byte("int ghost(int a);\nstatic int hidden(void) { return 1; }\nint add(int a, int b) { return a + b + hidden(); }\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	library, err := CompileFfiSource(path, filepath.Join(dir, "cache"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defined, ok := ffiLibraryExports(library)
+	if !ok || !defined["add"] || defined["ghost"] || defined["hidden"] {
+		t.Fatalf("exports are %v (readable %v), want add and neither ghost nor hidden", defined, ok)
+	}
+	if _, ok := ffiLibraryExports(path); ok {
+		t.Fatal("a C source was read as a library")
 	}
 }
