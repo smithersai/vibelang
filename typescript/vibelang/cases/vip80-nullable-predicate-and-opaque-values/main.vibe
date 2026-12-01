@@ -1,0 +1,32 @@
+export schema Order {
+  readonly id: number
+  readonly label: string
+  readonly paid: boolean
+  readonly discount: number | null
+}
+export schema database ShopDb (dialect: "postgres") {
+  table orders: Order {
+    primary key (id)
+  }
+}
+// A directly interpolated predicate may be a nullable boolean, and NOT of it
+// stays nullable.
+export effect function filtered(flag: boolean | null) {
+  const rows = try ShopDb.sql`SELECT label, NOT ${flag} AS inverted FROM orders WHERE ${flag}`
+  const inverted: boolean | null = rows[0]!.inverted
+  return inverted
+}
+// A cast keeps its operand's nullability in both directions.
+export effect function totals() {
+  const rows = try ShopDb.sql`SELECT id::integer + 1 AS next, discount::integer AS whole FROM orders`
+  const next: number = rows[0]!.next
+  const whole: number | null = rows[0]!.whole
+  return [next, whole] as const
+}
+// Values built on functions and casts the analyzer does not model are left
+// to the database.
+export effect function touch() {
+  try ShopDb.sql`UPDATE orders SET label = REPLACE(label, 'a', 'b'), id = ABS(id) + 1`
+  try ShopDb.sql`UPDATE orders SET label = '2024-01-01'::date`
+  return 1
+}
