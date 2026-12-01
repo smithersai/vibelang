@@ -209,6 +209,8 @@ Code example count: one example per fenced code block in the source body, includ
 - [Serializable tagged unions with schema data](src/vibelang-features/124-schema-data.md)
 - [Handle errors by tag with catch](src/vibelang-features/125-tagged-catch.md)
 - [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md)
+- [TypeScript inside a .vibe file with module declarations](src/vibelang-features/132-module-declarations.md)
+- [JSX in .vibex files](src/vibelang-features/133-vibex.md)
 
 ### Experimental
 
@@ -381,6 +383,8 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | [Serializable tagged unions with schema data](src/vibelang-features/124-schema-data.md) | `schema data` declarations: a tagged union with a schema, its variants, matching, encoding and decoding |
 | [Handle errors by tag with catch](src/vibelang-features/125-tagged-catch.md) | `e catch { when Tag: … }`: handling errors by tag, effectful arms, and the errors that stay in the type |
 | [Vibe in .ts files with // @vibe](src/vibelang-features/127-vibe-in-ts-files.md) | The `// @vibe` directive: Vibe syntax in a `.ts` file, what stock TypeScript tools see, and its limits |
+| [TypeScript inside a .vibe file with module declarations](src/vibelang-features/132-module-declarations.md) | `module name { … }` declarations: a TypeScript module inside a `.vibe` file, importing from it, and its diagnostics |
+| [JSX in .vibex files](src/vibelang-features/133-vibex.md) | `.vibex` files: JSX with Vibe syntax, the `jsx` compiler options, and where JSX and Vibe forms meet |
 | [Durable tasks and workflows](src/vibelang-features/119-tasks-and-workflows.md) | `task` and `workflow` declarations: a task's boundary, its options, where a task may run, and the engine a workflow needs |
 | [Fuzzing with Experimental.Fuzz](src/vibelang-features/120-fuzzing.md) | `Experimental.Fuzz` and `Experimental.FuzzSimulation`: feedback-guided fuzzing from a schema, shrunk and replayable findings, a corpus store, and races and deadlocks found by fuzzing fiber schedules |
 | [Spec functions and proofs](src/vibelang-features/121-proofs.md) | Status of VIP-43 and its accepted proof forms |
@@ -421,11 +425,11 @@ These original pages supplement the 110 mirrored Effect pages. They have no upst
 | Guides | Behaviour | 2 |
 | Guides | Schema | 20 |
 | Guides | Platform | 9 |
-| VibeLang features | Original language guides | 13 |
+| VibeLang features | Original language guides | 15 |
 | Experimental | Experimental language and library guides | 10 |
 | For teams | Booking a scoping call | 1 |
 | Specification | Introduction, language chapters and appendices | 11 |
-| **Total** | | **172** |
+| **Total** | | **174** |
 
 ## Counts by upstream directory
 
