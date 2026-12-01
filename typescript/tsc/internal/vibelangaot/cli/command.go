@@ -18,17 +18,20 @@ import (
 
 const aotUsage = `Usage: vibelang aot <entry.vibe> [options]
 
-Compile VibeLang (.vibe) programs ahead of time with Effect fiber elimination
+Experimental. Compile VibeLang (.vibe) programs ahead of time with Effect fiber elimination
 and multi-core Effect threading.
 
 Options:
   --target=bun|native   Compilation target (default: bun)
   -o, --outfile <path>  Output executable (or emitted source with --emit-only)
   --emit-only           Write generated TypeScript/C23 without invoking bun/clang
-  --bun <path>          Path to Bun binary supporting 'bun compile' (default: $BUN_AOT_BIN or bun)
+  --bun <path>          Path to Bun (default: $BUN_AOT_BIN or bun). A Bun AOT build
+                        with 'bun compile' gets --trim and --explain; a released
+                        Bun builds with 'bun build --compile'
   --threads <N>         Worker thread count for multi-core Effect pool (default: 8; 1 disables pool)
   --no-trim             Disable --trim when invoking bun compile
-  --explain[=<mode>]    Pass --explain to bun compile (text, json, guards, allocations)
+  --explain[=<mode>]    Pass --explain to bun compile (text, json, guards, allocations;
+                        needs a Bun AOT build)
   --report              Print static Effect-elimination analysis summary`
 
 // Options holds parsed CLI arguments for `vibelang aot`.
@@ -195,29 +198,15 @@ func buildBun(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.P
 		return err
 	}
 	if emitted.WorkerTS != "" {
-		workerPath := filepath.Join(filepath.Dir(mainTSPath), workerBase)
-		if err := os.WriteFile(workerPath, []byte(emitted.WorkerTS), 0o644); err != nil {
+		workerFile := workerPath(mainTSPath, workerBase, emitted.WorkerTS)
+		if err := os.WriteFile(workerFile, []byte(emitted.WorkerTS), 0o644); err != nil {
 			return err
 		}
 	}
 	if opts.EmitOnly {
 		return nil
 	}
-	cmdArgs := []string{"compile", mainTSPath, "--outfile", outPath, "--disallow-code-generation-from-strings=strict"}
-	if opts.Trim {
-		cmdArgs = append(cmdArgs, "--trim")
-	}
-	if opts.Explain != "" {
-		if opts.Explain == "text" {
-			cmdArgs = append(cmdArgs, "--explain")
-		} else {
-			cmdArgs = append(cmdArgs, "--explain="+opts.Explain)
-		}
-	}
-	cmd := exec.CommandContext(ctx, opts.BunBin, cmdArgs...)
-	cmd.Stdout = stdout
-	cmd.Stderr = stderr
-	return cmd.Run()
+	return runBunCompile(ctx, stdout, stderr, opts, mainTSPath, workerPath(mainTSPath, workerBase, emitted.WorkerTS), outPath)
 }
 
 func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangaot.Program, opts Options) error {
