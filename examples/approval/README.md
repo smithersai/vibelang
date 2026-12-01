@@ -12,34 +12,30 @@ From this directory, with `vibelang` on `PATH`:
 bun install
 bun run build
 bun run start
+bun run test
 ```
+
+`bun run start` runs both releases in one process on the in-memory store.
+With `APPROVAL_DIR` set, each process takes one durable step over the SQLite
+file `$APPROVAL_DIR/runs.db`, so a release outlives the process that started
+it:
+
+```sh
+export APPROVAL_DIR=.approval
+node dist/entry.js park v3                  # parked: deploy v3 to staging
+node dist/entry.js answer v3 staging yes    # parked: deploy v3 to production
+node dist/entry.js answer v3 production yes # result: released v3
+```
+
+`test/restart.mjs` does this with the first process killed by SIGKILL while
+the release is parked, and checks that a later process resumes it, that an
+approval cannot be answered twice, and that a release declined at staging
+never asks for production.
 
 Features: experimental `task` and `workflow` declarations (`vibe.experimental: ["builtins"]`),
 VIP-56 durable human approval waits (`Experimental.Human.confirm` and
-`Experimental.Human.answer`), and `Experimental.Durable.memory` / `layerSql` / `waiting` / `spawn`.
+`Experimental.Human.answer`), and `Experimental.Durable.memory` / `layerSql` / `waiting` / `spawn` / `run`.
 
-## Survive a restart
-
-`park` and `answer` keep the run in one SQLite file, `.approval/runs.db`, through
-`Experimental.Durable.layerSql`, so the process that asks and the process that
-answers need not be the same one:
-
-```sh
-node dist/entry.js park v3                    # prints the staging question; kill it with Ctrl-C
-node dist/entry.js answer v3 staging yes      # a new process; the run parks on production
-node dist/entry.js answer v3 production yes   # result: released v3
-```
-
-An answer approves or declines a release, so nothing in it has a default. `answer` needs
-a version, `staging` or `production`, and `yes` or `no`, each spelled in full, and the
-release must be parked on that question. Anything else, such as `answer v3 production`,
-`answer v3 production yse` or an unknown command, prints the reason, records nothing,
-starts nothing and exits with status 1.
-
-`bun run test` (after `bun run build`) does this with `SIGKILL` between the steps, and
-checks that each refused answer leaves the same question pending.
-`APPROVAL_DIR` moves the directory.
-
-`bun run start` runs two durable releases in one process: `v1` approves both staging and
+The example runs two durable releases: `v1` approves both staging and
 production and runs `Deploy`, while `v2` approves staging and declines
 production.

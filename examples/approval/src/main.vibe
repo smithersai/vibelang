@@ -46,7 +46,8 @@ export effect function reviewRelease(version: string, stagingApproved: boolean, 
   return try handle.result
 }
 
-export effect function main() {
+// Both releases in one process, on the in-memory store.
+effect function demo() {
   provide Layer.provideMerge(Release.layer, Experimental.Durable.memory) {
     const approved = try reviewRelease("v1", true, true)
     try Console.log(`approved: ${approved}`)
@@ -55,74 +56,67 @@ export effect function main() {
   }
 }
 
-// The same workflow over one SQLite file, so a parked run outlives its process.
-const durable = (directory: string) =>
-  Layer.provideMerge(Release.layer, Layer.provide(Experimental.Durable.layerSql, SqliteClient.layer({ filename: `${directory}/runs.db` })))
-
-// Reports the question the run is parked on, or its result once it has one:
-// true when the run has finished.
-effect function report(version: string) {
-  const handle = try Experimental.Durable.spawn(Release, { version })
-  while (true) {
-    const done = try handle.poll
-    if (Option.isSome(done)) {
-      try Console.log(`result: ${try handle.result}`)
-      return true
-    }
-    const wait = (try Experimental.Durable.waiting(handle.id)).find((wait) => wait.reason === "approval")
-    if (wait !== undefined) {
-      try Console.log(`parked: ${(wait.request as Experimental.Human.Question).prompt}`)
-      return false
-    }
-    try Effect.sleep("2 millis")
-  }
-}
-
-// A command line the program does not act on: nothing is recorded and the
+// A command line the program does not act on: it answers nothing and the
 // process exits nonzero.
 export error Refused { message: string }
 
-const usage = "usage: park <version> | answer <version> <staging|production> <yes|no>"
-
-// The stored release for `version` that is parked on `question`. It reads the
-// store and starts nothing, so a mistyped version cannot begin a release.
-effect function parkedOn(version: string, question: string) {
-  const releases = (try Stream.runCollect(Experimental.Durable.runs())).filter((run) => (run.payload as { version?: unknown }).version === version)
-  if (releases.length === 0) throw new Refused({ message: `no release ${version} is waiting: start it with park ${version}` })
-  for (const release of releases) {
-    const waits = try Experimental.Durable.waiting(release.run)
-    if (waits.some((wait) => wait.reason === "approval" && wait.name === question)) return release.run
-  }
-  throw new Refused({ message: `release ${version} is not waiting on ${question}` })
+// The approval this release is parked on now, if any.
+effect function openApproval(run: string, except?: string) {
+  const waits = try Experimental.Durable.waiting(run)
+  return waits.find((wait) => wait.reason === "approval" && wait.name !== except)
 }
 
-// `park <version>` starts the release and stays until it is killed, as a
-// server would. `answer <version> <staging|production> <yes|no>` runs in a new
-// process: equal input names the same run (VIP-44), so no run id is saved
-// anywhere. An answer approves or declines a release, so every word of it is
-// required and nothing has a default.
-export effect function command(args: ReadonlyArray<string>) {
-  const [name, version, question, decision] = args
-  if (name !== "park" && name !== "answer") throw new Refused({ message: `unknown command ${name}: ${usage}` })
-  if (name === "park" && (version === undefined || args.length !== 2)) throw new Refused({ message: "usage: park <version>" })
-  if (name === "answer") {
-    if (version === undefined || question === undefined || decision === undefined || args.length !== 4) {
-      throw new Refused({ message: "usage: answer <version> <staging|production> <yes|no>" })
+const prompt = (wait: Experimental.Durable.Waiting) => (wait.request as Experimental.Human.Question).prompt
+
+// Waits until the run parks on its next approval or finishes, and says which.
+effect function settle(run: string, answered?: string) {
+  const parked = effect {
+    while (true) {
+      const wait = try openApproval(run, answered)
+      if (wait !== undefined) return `parked: ${prompt(wait)}`
+      try Effect.sleep("2 millis")
     }
-    if (question !== "staging" && question !== "production") throw new Refused({ message: `the question must be staging or production, not ${question}` })
-    if (decision !== "yes" && decision !== "no") throw new Refused({ message: `the decision must be yes or no, not ${decision}` })
   }
-  const fs = try FileSystem.FileSystem
-  const directory = try Config.withDefault(Config.String("APPROVAL_DIR"), ".approval")
-  try fs.makeDirectory(directory, { recursive: true })
-  provide durable(directory) {
-    if (name === "park") {
-      if (try report(version)) return
-      return try Effect.never
+  const finished = effect { return `result: ${try Experimental.Durable.run(Release, run).result}` }
+  return try.race [finished, parked]
+}
+
+// One step of a release kept in `${directory}/runs.db`, so it outlives the
+// process: `park <version>` starts the release (equal input names one run,
+// VIP-44) and reports the approval it parks on; `answer <version> <name>
+// yes|no` answers that open approval from any later process and reports
+// where the run parks next or how it ended.
+effect function step(args: ReadonlyArray<string>) {
+  const [name, version, approval, answer] = args
+  const directory = try Config.String("APPROVAL_DIR")
+  try (try FileSystem.FileSystem).makeDirectory(directory, { recursive: true })
+  const store = Layer.provide(Experimental.Durable.layerSql, SqliteClient.layer({ filename: `${directory}/runs.db` }))
+  provide Layer.provideMerge(Release.layer, store) {
+    if (name === "park" && version !== undefined && args.length === 2) {
+      const handle = try Experimental.Durable.spawn(Release, { version })
+      return try Console.log(try settle(handle.id))
     }
-    const run = try parkedOn(version, question)
-    try Experimental.Human.answer(Release, run, question, decision === "yes")
-    try Console.log(`answered: ${question} ${decision}`)
-    try report(version)
+    if (name !== "answer" || version === undefined || approval === undefined || (answer !== "yes" && answer !== "no") || args.length !== 4) {
+      throw new Refused({ message: "use park <version> or answer <version> <approval> yes|no" })
+    }
+    const handle = try Experimental.Durable.spawn(Release, { version })
+    const wait = try openApproval(handle.id)
+    if (wait?.name !== approval) throw new Refused({ message: `no open approval ${approval} for ${version}` })
+    try Experimental.Human.answer(Release, handle.id, approval, answer === "yes")
+    try Console.log(`answered: ${approval} ${answer}`)
+    try Console.log(try settle(handle.id, approval))
+  }
+}
+
+// With no arguments, the in-memory demo; otherwise one durable step, which
+// needs APPROVAL_DIR. A refused command prints its reason alone on standard
+// error and any other failure is logged; either still exits with status 1.
+export effect function main() {
+  const args = try (try Stdio.Stdio).args
+  if (args.length === 0) return try demo()
+  return step(args) catch effect (error) => {
+    if (error instanceof Refused) try Console.error(error.message)
+    else try Effect.logError(error)
+    throw error
   }
 }
