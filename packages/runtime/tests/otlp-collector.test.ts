@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
-import { Effect, Layer, Metric } from "effect"
+import { Effect, Layer, Metric, Schema } from "effect"
+import { Durable } from "vibelang-runtime/experimental"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as Otlp from "../src/experimental/Otlp.js"
 
@@ -97,4 +98,22 @@ test("VIP-72 rule 1: a collector that is down fails no step", async () => {
     layer
   ))
   expect(result).toBe("done")
+})
+
+test("VIP-72 rule 7: each durable step reaches the collector as a span named after the step, with no run id in a metric label", async () => {
+  received.length = 0
+  const Step = Durable.task("otlp#Step", { payload: { n: Schema.Number }, success: Schema.Number })
+  const Flow = Durable.workflow("otlp#Flow", { payload: { n: Schema.Number }, success: Schema.Number })
+  const engine = Flow.toLayer(({ n }) => Effect.flatMap(Step({ n }), (m) => Step({ n: m }))).pipe(
+    Layer.provide(Step.toLayer(({ n }) => Effect.succeed(n + 1))),
+    Layer.provideMerge(Durable.layerStore(Durable.makeMemoryStore()))
+  )
+  const otlp = Otlp.layer({ url: `http://127.0.0.1:${server.port}`, service: "flow" }).pipe(Layer.provide(FetchHttpClient.layer))
+  expect(await Effect.runPromise(Flow.execute({ n: 1 }).pipe(Effect.provide(Layer.merge(engine, otlp))))).toBe(3)
+  const run = await Effect.runPromise(Flow.executionId({ n: 1 }))
+  const spans = received.filter((r) => r.path === "/v1/traces")
+    .flatMap((r) => r.body.resourceSpans).flatMap((r: any) => r.scopeSpans).flatMap((s: any) => s.spans)
+  expect(spans.map((s: any) => s.name)).toEqual(expect.arrayContaining(["otlp#Step/1", "otlp#Step/2"]))
+  const metrics = JSON.stringify(received.filter((r) => r.path === "/v1/metrics").map((r) => r.body))
+  expect(metrics).not.toContain(run)
 })
