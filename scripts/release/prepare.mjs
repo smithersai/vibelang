@@ -16,7 +16,7 @@
 import { typescriptShimPatch } from "../../docs/tools/release-docs.mjs"
 import { assembleReleaseNotes, changesDir, notesPath, readChanges } from "../../docs/tools/release-changes.mjs"
 import { compareVersions } from "./plan.mjs"
-import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -27,14 +27,32 @@ const family = String.raw`(?:(?:create-)?vibelang(?:-[a-z0-9-]+)?|@smthrs\/cli-w
 /**
  * Moves the checkout at `root` from its compiler version to `version`.
  * @returns {{ from: string, to: string, files: string[], folded: number }}
- * @throws {Error} when `version` is not ahead of the current version, or the
- *   release notes have no `## <version> (unreleased)` section to finalize.
+ * @throws {Error} when another prepare holds the checkout, `version` is not
+ *   ahead of the current version, or the release notes have no
+ *   `## <version> (unreleased)` section to finalize.
  */
 export function prepare(root, version) {
+  // Two runs that both read the old version before either writes would both
+  // bump, and the loser's rollback would undo the winner. The lock serializes
+  // them; the second then reads the new version and refuses.
+  const lock = join(root, lockName)
+  let held
+  try { held = openSync(lock, "wx") } catch (error) {
+    if (error.code === "EEXIST") throw new Error(`prepare: another prepare holds ${lock}; delete it if no prepare is running`)
+    throw error
+  }
+  try { return prepareLocked(root, version) } finally { closeSync(held); rmSync(lock, { force: true }) }
+}
+
+/** The file prepare creates exclusively at the checkout root while it runs. */
+export const lockName = ".vibelang-prepare.lock"
+const release = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/
+
+function prepareLocked(root, version) {
   const identityPath = "typescript/tsc/internal/vibelang/identity.go"
   const from = /^const Version = "([^"]+)"$/m.exec(read(root, identityPath))?.[1]
   if (!from) throw new Error(identityPath + ": no Version constant")
-  if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, from) <= 0) throw new Error(`prepare: ${version} is not a release ahead of ${from}`)
+  if (!release.test(version) || compareVersions(version, from) <= 0) throw new Error(`prepare: ${version} is not a release ahead of ${from}`)
   const heading = new RegExp(String.raw`^## ${escape(version)} \(unreleased\)$`, "m")
   if (!heading.test(read(root, notesPath))) throw new Error(`${notesPath}: no "## ${version} (unreleased)" section to finalize`)
   // Every edit is planned in memory first, so a malformed file stops the bump
@@ -76,18 +94,33 @@ function planVersions(root, plan, from, version) {
   plan("docs/user/src/setup/alpha.md", text => text.replace(new RegExp(String.raw`^Vibe ${old} \(published`, "m"), `Vibe ${version} (published`))
 }
 
-// lockPins sets each release-family workspace pin in a bun.lock to the value
-// the (already planned) manifest gives it, so a pin a past bump missed catches
-// up. Resolved "packages" entries keep the versions they resolved.
+// lockPins sets each release-family pin in each dependency section of a
+// bun.lock's root workspace to the value the same section of the (already
+// planned) manifest gives it, so a pin a past bump missed catches up. Other
+// workspaces and the resolved "packages" entries keep their versions.
 function lockPins(manifest) {
-  const wanted = Object.assign({}, ...["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].map(key => manifest[key] ?? {}))
   return text => {
-    const split = text.indexOf('\n  "packages"')
-    const head = split < 0 ? text : text.slice(0, split)
-    const pinned = head.replace(new RegExp(String.raw`("(${family})"\s*:\s*")([^"]*)(")`, "g"),
-      (match, open, name, _, close) => typeof wanted[name] === "string" ? open + wanted[name] + close : match)
-    return pinned + (split < 0 ? "" : text.slice(split))
+    const open = /"workspaces"\s*:\s*\{\s*""\s*:\s*\{/.exec(text)
+    if (!open) return text
+    const start = open.index + open[0].length, end = closing(text, start)
+    const workspace = text.slice(start, end).replace(/("(dependencies|devDependencies|peerDependencies|optionalDependencies)"\s*:\s*\{)([^}]*)(\})/g,
+      (_, head, section, body, tail) => head + body.replace(new RegExp(String.raw`("(${family})"\s*:\s*")([^"]*)(")`, "g"),
+        (match, before, name, _, after) => typeof manifest[section]?.[name] === "string" ? before + manifest[section][name] + after : match) + tail)
+    return text.slice(0, start) + workspace + text.slice(end)
   }
+}
+
+// closing returns the index of the brace that closes the object whose body
+// starts at `start`, skipping braces inside strings.
+function closing(text, start) {
+  let depth = 1
+  for (let at = start; at < text.length; at++) {
+    const char = text[at]
+    if (char === '"') { at++; while (at < text.length && text[at] !== '"') at += text[at] === "\\" ? 2 : 1 }
+    else if (char === "{") depth++
+    else if (char === "}" && --depth === 0) return at
+  }
+  throw new Error("prepare: a bun.lock root workspace has no closing brace")
 }
 
 /**
