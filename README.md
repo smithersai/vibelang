@@ -29,7 +29,7 @@ export workflow Release {
 npm create vibelang@latest my-app
 ```
 
-[Get started](https://vibelang.sh/013-getting-started) · [Durable tasks and workflows](https://vibelang.sh/vibelang-features/119-tasks-and-workflows) · [Why we trust VibeLang works](https://vibelang.sh/trust)
+[Get started](https://vibelang.sh/013-getting-started) · [Durable tasks and workflows](https://vibelang.sh/vibelang-features/119-tasks-and-workflows) · [Why we trust Vibe works](https://vibelang.sh/trust)
 
 Vibe is published on npm as [`vibelang`](https://www.npmjs.com/package/vibelang), which provides both the `vibe` and `vibelang` commands, like Go and Golang. `task` and `workflow` are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json` to use them.
 

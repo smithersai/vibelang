@@ -27,10 +27,10 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 
 | What | Number |
 | --- | --- |
-| Acceptance cases in the compiler suite | 4,033 |
-| Of those, programs the compiler must reject | 1,631 |
-| Fuzz targets | 905 |
-| Design proposals (VIPs) in the repository | 67 |
+| Acceptance cases in the compiler suite | 4,177 |
+| Of those, programs the compiler must reject | 1,696 |
+| Fuzz targets | 907 |
+| Design proposals (VIPs) in the repository | 74 |
 | Guide pages | 151 |
 | Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |
 | Tokens an agent loads to learn the language | 4,722 |
@@ -38,7 +38,7 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 
 Vibe's source is 24% smaller in tokens than the same 30 programs in Effect TypeScript, and the machine syntax is 35% smaller. That is source size, not model performance: in 22 live tasks with one mid-size model, both Vibe syntaxes passed 22 of 22 within two turns, and on the first turn Vibe passed 20 and the machine syntax 18, against 22 for Effect TypeScript. Against a wider corpus of 47 short cheat-sheet pairs, Vibe is 6.7% smaller and is longer in 20 pairs.
 
-[Why we trust VibeLang works](https://vibelang.sh/trust) lists the evidence.
+[Why we trust Vibe works](https://vibelang.sh/trust) lists the evidence.
 
 ## What ships tomorrow
 

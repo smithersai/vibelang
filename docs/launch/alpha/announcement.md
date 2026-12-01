@@ -60,7 +60,7 @@ Vibe runs on [Effect](https://effect.website). Every Vibe form is exact sugar fo
 
 The alpha is not ready for production. The language will change in breaking ways. The core language is supported. Durable workflows, capabilities, secrets and evals are experimental and need an opt-in in `tsconfig.json`.
 
-The repository holds 4,033 acceptance cases, 1,631 of which check that the compiler rejects a program, and 905 fuzz targets. [Why we trust VibeLang works](https://vibelang.sh/trust) lists what each one proves.
+The repository holds 4,177 acceptance cases, 1,696 of which check that the compiler rejects a program, and 907 fuzz targets. [Why we trust Vibe works](https://vibelang.sh/trust) lists what each one proves.
 
 ## Try it
 
