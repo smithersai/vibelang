@@ -232,3 +232,33 @@ test("property: every item is delivered at least once and answered once", async 
     check: deliveredAtLeastOnce
   })
 }, 60000)
+
+const Slow = WorkQueue.make("Slow", { payload: { n: Schema.Number }, success: Schema.Number, key: (job) => String(job.n) })
+const SlowFlow = Durable.workflow("test#SlowFlow", { payload: { n: Schema.Number }, success: Schema.Number })
+
+test("VIP-61: a worker runs at most `concurrency` handlers at once", async () => {
+  const gauge = { active: 0, peak: 0, done: 0 }
+  const handler = ({ n }: { readonly n: number }) =>
+    Effect.gen(function*() {
+      gauge.active++
+      gauge.peak = Math.max(gauge.peak, gauge.active)
+      yield* Effect.sleep("20 millis")
+      gauge.active--
+      gauge.done++
+      return n * 2
+    })
+  const results = await run(Effect.gen(function*() {
+    const queues = yield* Layer.build(PersistedQueue.layerStoreMemory)
+    const engine = SlowFlow.toLayer(({ n }) => WorkQueue.process(Slow, { n })).pipe(
+      Layer.provideMerge(Durable.layerStore(Durable.makeMemoryStore())),
+      Layer.provideMerge(PersistedQueue.layer.pipe(Layer.provide(Layer.succeedContext(queues))))
+    )
+    const { context } = yield* start(WorkQueue.worker(Slow, handler, { concurrency: 2 }).pipe(Layer.provideMerge(engine)))
+    return yield* Effect.forEach([1, 2, 3, 4, 5, 6], (n) => Effect.provideContext(SlowFlow.execute({ n }), context), {
+      concurrency: "unbounded"
+    })
+  }))
+  expect(results).toEqual([2, 4, 6, 8, 10, 12])
+  expect(gauge.done).toBe(6)
+  expect(gauge.peak).toBe(2)
+}, 20000)
