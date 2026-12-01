@@ -112,7 +112,13 @@ test("a README install command with a missing flag, script or published file fai
   const cases = [
     [readme.replace("npm create vibelang@latest my-app -- --ui", "npm create vibelang@latest my-app -- --planted"), /passes --planted/],
     [readme.replace("npm run test", "npm run planted"), /`npm run planted` runs a script/],
-    [readme.replace("node_modules/vibelang/editor/", "node_modules/vibelang/planted/"), /reads planted\/, which the vibelang package does not publish/],
+    [readme.replace("node_modules/vibelang/editor/", "node_modules/vibelang/planted/"), /reads planted\/vibelang\.vsix, which the vibelang package does not publish/],
+    // A published directory does not vouch for a file it lacks.
+    [readme.replace("node_modules/vibelang/editor/vibelang.vsix", "node_modules/vibelang/editor/missing-file"), /reads editor\/missing-file, which the vibelang package does not publish/],
+    // An argument the recognizer does not expect is rejected, not skipped.
+    [readme.replace("npm create vibelang@latest my-app -- --ui", "npm create vibelang@latest my-app -- --ui=bogus"), /passes --ui=bogus, which create-vibelang does not accept/],
+    [readme.replace("npm create vibelang@latest my-app -- --ui", "npm create vibelang@latest my-app other -- --ui"), /must name exactly one directory/],
+    [readme.replace("bun create vibelang@latest my-app", "bun create vibelang@latest my-app --bogus"), /passes --bogus/],
     [readme.replace(/You need Node [\d.]+/, "You need Node 20.0.0"), /Node versions it names do not match/]
   ]
   for (const [text, expected] of cases) assert.match(problems("readme-install", { "README.md": text }).join("\n"), expected)
