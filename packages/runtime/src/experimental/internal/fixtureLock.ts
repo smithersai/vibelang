@@ -67,16 +67,17 @@ const defaultHost: Host = { pid: nodeProcess?.pid, alive, windows: nodeProcess?.
 
 // Shared through the global object, so two copies of this module in one
 // process (a bundle and its source) agree on which locks this process holds.
-const shared = (globalThis as { [key: symbol]: unknown })[Symbol.for("vibelang/Test/fixtureLock")] ??= {
-  semaphores: new Map<string, Semaphore.Semaphore>(),
-  held: new Set<string>()
-}
-const { held, semaphores } = shared as {
+// Made at the first lock, so importing the runtime changes no global.
+interface Shared {
   readonly semaphores: Map<string, Semaphore.Semaphore>
   readonly held: Set<string>
 }
+const sharedKey = Symbol.for("vibelang/Test/fixtureLock")
+const shared = (): Shared =>
+  ((globalThis as { [key: symbol]: unknown })[sharedKey] ??= { semaphores: new Map(), held: new Set() }) as Shared
 
 const semaphore = (path: string): Semaphore.Semaphore => {
+  const { semaphores } = shared()
   let lock = semaphores.get(path)
   if (lock === undefined) {
     lock = Semaphore.makeUnsafe(1)
@@ -167,7 +168,7 @@ const foreign = (path: string) =>
 // A holder this process does not hold, under this process's ID, is left by
 // an earlier process that had the same ID or by a fiber that never released.
 const holderAlive = (host: Host, holder: Holder): boolean =>
-  holder.pid === host.pid ? held.has(holder.token) : host.alive(holder.pid)
+  holder.pid === host.pid ? shared().held.has(holder.token) : host.alive(holder.pid)
 
 // Breaks `dead`'s lock at `lock` if no other breaker has started to.
 const breakLock = (fs: FileSystem.FileSystem, host: Host, lock: string, dead: Holder, me: Holder) =>
@@ -228,8 +229,8 @@ export const withFixtureLock = <A, E, R>(
     // is gone, so this process never takes its own lock for a dead one.
     return semaphore(canonical).withPermits(1)(
       Effect.suspend(() => {
-        held.add(me.token)
+        shared().held.add(me.token)
         return Effect.acquireUseRelease(acquire(fs, host, lock, me), () => effect(canonical), () => release(fs, lock, me))
-      }).pipe(Effect.ensuring(Effect.sync(() => held.delete(me.token))))
+      }).pipe(Effect.ensuring(Effect.sync(() => shared().held.delete(me.token))))
     )
   })
