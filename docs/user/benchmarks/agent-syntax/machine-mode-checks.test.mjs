@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createRequire } from "node:module"
-import { emitFailure, hasMachineForm, rejectionFailure, runtimeFailure, tokenFailure } from "./machine-mode-checks.mjs"
+import { emitFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } from "./machine-mode-checks.mjs"
 
 const ts = createRequire(import.meta.url)("../../../tools/node_modules/typescript")
 
@@ -26,10 +26,19 @@ test("a runtime result is compared with the fixture, not with another run", () =
   assert.match(runtimeFailure({ status: 1, stdout: "", stderr: "boom" }, expected), /exited 1/)
 })
 
-test("machine forms are detected only when conversion changed the source", () => {
-  assert.equal(hasMachineForm("effect function f() {}", "ef f(){}"), true)
-  assert.equal(hasMachineForm("const ef = 1", "const ef = 1"), false)
-  assert.equal(hasMachineForm("const a = 1", "const a=1"), false)
+test("mode-specific forms are read from the human tokens, never from literal text or converter output", () => {
+  assert.equal(hasHumanOnlyForm(ts, "effect function f() {}"), true)
+  assert.equal(hasHumanOnlyForm(ts, "export effect function* f(): string!NotFound { yield 1 }"), true)
+  assert.equal(hasHumanOnlyForm(ts, "export effect function run() {\n  const a = try load()\n  return a\n}"), true)
+  assert.equal(hasHumanOnlyForm(ts, "const f = effect () => { uninterruptible { g() } }"), true)
+  assert.equal(hasHumanOnlyForm(ts, "const f = effect () => { interruptible { g() } }"), true)
+  // A string that happens to spell a machine word is not a machine form.
+  assert.equal(hasHumanOnlyForm(ts, 'const label = "ef"'), false)
+  assert.equal(hasHumanOnlyForm(ts, 'const label = "effect function f() {}"'), false)
+  assert.equal(hasHumanOnlyForm(ts, "const label = `effect function ${name} uninterruptible {`"), false)
+  assert.equal(hasHumanOnlyForm(ts, "// effect function f() {}\n/* uninterruptible { } */\nconst a = 1"), false)
+  assert.equal(hasHumanOnlyForm(ts, "const effect = 1; const uninterruptible = 2; f(effect, uninterruptible)"), false)
+  assert.equal(hasHumanOnlyForm(ts, "const g = effect () => 1\nconst h = effect { 1 }"), false)
 })
 
 test("token comparison ignores layout between tokens and nothing inside a literal", () => {

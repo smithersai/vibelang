@@ -35,9 +35,33 @@ export function runtimeFailure(run, expectedOutput) {
   return null
 }
 
-/** True when the machine source holds a spelling that differs from the human one. */
-export function hasMachineForm(human, machine) {
-  return machine !== human && /\b(?:ef|unint|intr)\b/.test(machine)
+/**
+ * True when the human source holds a form the machine mode forbids: `effect function`,
+ * `effect function*`, `uninterruptible {` or `interruptible {`. The forms are read from the
+ * tokens of the human source alone, so text inside a string, template or comment never
+ * counts and the result does not depend on what the converter printed.
+ */
+export function hasHumanOnlyForm(ts, human) {
+  const file = ts.createSourceFile("main.ts", human, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TS)
+  const tokens = []
+  const visit = (node) => {
+    const children = node.getChildren(file)
+    if (children.length === 0) {
+      if (node.getWidth(file) > 0) tokens.push(node)
+      return
+    }
+    children.forEach(visit)
+  }
+  visit(file)
+  tokens.sort((a, b) => a.getStart(file) - b.getStart(file))
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    if (tokens[i].kind !== ts.SyntaxKind.Identifier) continue
+    const word = tokens[i].getText(file)
+    const next = tokens[i + 1].kind
+    if (word === "effect" && next === ts.SyntaxKind.FunctionKeyword) return true
+    if ((word === "uninterruptible" || word === "interruptible") && next === ts.SyntaxKind.OpenBraceToken) return true
+  }
+  return false
 }
 
 /** The exact text of every token of a JavaScript file: only layout between tokens is dropped. */

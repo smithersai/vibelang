@@ -22,7 +22,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "../../../..")
 const require = createRequire(import.meta.url)
 const ts = require(join(repo, "docs/tools/node_modules/typescript"))
-const { emitFailure, hasMachineForm, rejectionFailure, runtimeFailure, tokenFailure } = await import("./machine-mode-checks.mjs")
+const { emitFailure, hasHumanOnlyForm, rejectionFailure, runtimeFailure, tokenFailure } = await import("./machine-mode-checks.mjs")
 const { getEncoding } = require(join(repo, "docs/tools/node_modules/js-tiktoken"))
 const { TASKS } = await import(join(repo, ".smithers/evals/agent-evals/benchmark-30/index.mjs"))
 
@@ -214,9 +214,10 @@ for (const task of TASKS) {
       if (backDts === null && back.runFailure === null) totals.roundTripHumanOk++
     }
 
-    // --syntax enforcement: every file with a convertible form must be rejected with EK3014
-    // under the other mode. A compiler that accepts it fails the check.
-    if (hasMachineForm(human, machine1)) {
+    // --syntax enforcement: every task whose human source holds a mode-specific form must be
+    // rejected with EK3014 under the other mode. The form is read from the human tokens, so a
+    // converter that skips a rewrite cannot remove a task from this check.
+    if (hasHumanOnlyForm(ts, human)) {
       totals.syntaxEnforcementTasks++
       const humanRejects = rejectionFailure(runBin(["-p", "tsconfig.json", "--noEmit", "--syntax=human"], { cwd: m.dir }))
       if (humanRejects === null) totals.syntaxHumanRejectsMachineOk++
