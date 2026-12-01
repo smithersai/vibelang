@@ -32,6 +32,7 @@
 import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 import * as Layer from "effect/Layer"
 import * as EffectLogger from "effect/Logger"
 import * as References from "effect/References"
@@ -120,24 +121,71 @@ export const record = (options: EffectLogger.Options<unknown>): Record => {
     : { ...out, cause: redaction.redactText(Cause.pretty(options.cause)) }
 }
 
-// Each run's records, appended one after another in the order they were
-// logged. `drain` waits for every append started so far.
+// Each run's journal writes, one after another in the order they were
+// made: the log records, and, under {@link journalStore}, the engine's own
+// writes too. `drain` waits for every write started so far.
 const appendQueue = (store: Durable.Store) => {
-  const tails = new Map<string, Promise<void>>()
-  const enqueue = (run: string, entry: Record) => {
-    const append = Effect.ignoreCause(store.append(run, [{ eventType, payload: entry }], entry.at))
-    // Telemetry never fails the run: a refused record is dropped.
-    const tail = (tails.get(run) ?? Promise.resolve()).then(() => Effect.runPromise(append)).catch(() => undefined)
+  const tails = new Map<string, Promise<unknown>>()
+  // Runs `effect` after every write already queued for `run`.
+  const chain = <A, E>(run: string, effect: Effect.Effect<A, E>): Promise<Exit.Exit<A, E>> => {
+    const done = (tails.get(run) ?? Promise.resolve()).then(() => Effect.runPromiseExit(effect))
+    const tail = done.catch(() => undefined)
     tails.set(run, tail)
     void tail.then(() => {
       if (tails.get(run) === tail) tails.delete(run)
     })
+    return done
   }
+  // Telemetry never fails the run: a refused record is dropped.
+  const enqueue = (run: string, entry: Record) =>
+    void chain(run, Effect.ignoreCause(store.append(run, [{ eventType, payload: entry }], entry.at)))
+  const ordered = <A, E>(run: string, effect: Effect.Effect<A, E>): Effect.Effect<A, E> =>
+    Effect.flatten(Effect.promise(() => chain(run, effect)))
+  const drainRun = (run: string) =>
+    Effect.promise(async () => {
+      while (tails.has(run)) await tails.get(run)
+    })
   const drain = Effect.promise(async () => {
     while (tails.size > 0) await Promise.all(tails.values())
   })
-  return { enqueue, drain }
+  return { enqueue, ordered, drainRun, drain }
 }
+type Queue = ReturnType<typeof appendQueue>
+
+const queueKey: unique symbol = Symbol.for("vibelang/experimental/Logger/queue")
+const queueOf = (store: Durable.Store): Queue | undefined => (store as { readonly [queueKey]?: Queue })[queueKey]
+
+/**
+ * `store`, with its run writes ordered after the log records {@link journal}
+ * has queued for the same run. Build the engine over it
+ * (`Durable.layerStore(Logger.journalStore(store))`) and a run's step
+ * entries and its completion are written only after every record it logged
+ * before them, so whoever reads a completed run's history finds its logs.
+ *
+ * @category layers
+ * @since 0.0.15
+ */
+export const journalStore = (store: Durable.Store): Durable.Store => {
+  const queue = appendQueue(store)
+  return {
+    ...store,
+    [queueKey]: queue,
+    commit: (run, commit, at) => queue.ordered(run, store.commit(run, commit, at)),
+    append: (run, events, at) => queue.ordered(run, store.append(run, events, at)),
+    truncate: (run, seq, owner, at) => queue.ordered(run, store.truncate(run, seq, owner, at))
+  } as Durable.Store
+}
+
+/**
+ * Waits until every log record `run` has logged so far is in its journal.
+ * Without {@link journal} over a {@link journalStore} there is nothing to
+ * wait for.
+ *
+ * @category combinators
+ * @since 0.0.15
+ */
+export const drain = (run: string): Effect.Effect<void, never, Durable.Durable> =>
+  Effect.flatMap(Effect.service(Durable.Durable), (durable) => queueOf(durable.internals.store)?.drainRun(run) ?? Effect.void)
 
 const mirror = (enqueue: (run: string, entry: Record) => void) =>
   EffectLogger.make((options) => {
@@ -160,9 +208,11 @@ const mirror = (enqueue: (run: string, entry: Record) => void) =>
  *
  * A run's records are appended in the order they were logged, and closing
  * the layer waits until every record logged under it has been appended.
- * The engine does not wait for them: with a store that takes a record at
- * once it sits between the steps it was logged between, and with a slower
- * store it can land after a later step's entries.
+ * Over a {@link journalStore} the engine's own writes wait for them too, so
+ * each record sits between the steps it was logged between and before the
+ * run's completion, whatever the store's speed. Over another store the
+ * engine does not wait: a slow store can take a record after a later
+ * step's entries, or after the run completes.
  *
  * @category layers
  * @since 0.0.15
@@ -170,7 +220,8 @@ const mirror = (enqueue: (run: string, entry: Record) => void) =>
 export const journal: Layer.Layer<never, never, Durable.Durable> = Layer.unwrap(
   Effect.gen(function*() {
     const durable = yield* Durable.Durable
-    const queue = appendQueue(durable.internals.store)
+    const store = durable.internals.store
+    const queue = queueOf(store) ?? appendQueue(store)
     yield* Effect.addFinalizer(() => queue.drain)
     return EffectLogger.layer([mirror(queue.enqueue)], { mergeWithExisting: true })
   })
