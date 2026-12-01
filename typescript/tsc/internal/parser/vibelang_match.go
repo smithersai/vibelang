@@ -130,6 +130,30 @@ type matchError struct {
 	at     core.TextRange
 }
 
+// missingArmSeparatorDetail marks the $patternError(701) of an arm that ends
+// without any separator: the error is the empty range after the arm.
+const missingArmSeparatorDetail = "missing"
+
+// missingArmSeparator is EK0701 for an arm that ends at end with no ; after
+// it. No token stands for the error, and a synthesized node at an empty range
+// is a missing node, which prints as nothing: the statement would emit as
+// `();`. So its nodes stand on the arm's last character, and the detail says
+// the error itself is the empty range after it (VibeLangMatchSeparatorRange).
+func missingArmSeparator(end int) matchError {
+	return matchError{701, missingArmSeparatorDetail, core.NewTextRange(max(end-1, 0), end)}
+}
+
+// VibeLangMatchSeparatorRange returns where EK0701 is for call, a
+// $patternError(701) call the parser wrote: the mistaken comma, or the empty
+// range after an arm that has no separator at all.
+func VibeLangMatchSeparatorRange(call *ast.Node) core.TextRange {
+	at := call.Expression().Loc
+	if args := call.Arguments(); len(args) > 1 && args[1].Kind == ast.KindStringLiteral && args[1].Text() == missingArmSeparatorDetail {
+		return core.NewTextRange(at.End(), at.End())
+	}
+	return at
+}
+
 // isInfo is an is expression whose pattern binds names, kept so the if or
 // while statement whose condition holds it can bring the bindings into scope.
 type isInfo struct {
@@ -351,7 +375,7 @@ func (p *Parser) parseVibeLangMatchWith(async *ast.Node, pos int) *ast.Node {
 			info.errors = append(info.errors, matchError{701, "", p.tokenRange()})
 			p.nextToken()
 		default:
-			info.errors = append(info.errors, matchError{701, "", core.NewTextRange(arm.end, arm.end)})
+			info.errors = append(info.errors, missingArmSeparator(arm.end))
 		}
 		info.arms = append(info.arms, arm)
 		form.Arms = append(form.Arms, armForm)

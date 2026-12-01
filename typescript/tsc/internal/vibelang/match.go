@@ -346,7 +346,7 @@ func reportPatternError(c *checker.Checker, file *ast.SourceFile, call *ast.Node
 	at := call.Expression().Loc
 	switch code {
 	case 701:
-		note(reportAt(c, file, at, EK0701), "A new line or a comma does not separate arms.")
+		note(reportAt(c, file, parser.VibeLangMatchSeparatorRange(call), EK0701), "A new line or a comma does not separate arms.")
 	case 705:
 		note(reportAt(c, file, at, EK0705), "Wrap the statement body in braces.")
 	case 707:
