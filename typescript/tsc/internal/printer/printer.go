@@ -5119,7 +5119,13 @@ func (p *Printer) emitListItems(
 		} else {
 			commentsPos = previousSibling.End()
 		}
-		p.emitLeadingComments(commentsPos, false /*elided*/)
+		// A parsed list ends before its parent's closing token. A list that a
+		// VibeLang form spans to its parent's end (a schema body closed right
+		// after its last field) has only the comments after the parent there,
+		// which belong to what follows.
+		if parentEnd < 0 || commentsPos < parentEnd {
+			p.emitLeadingComments(commentsPos, false /*elided*/)
+		}
 	}
 
 	// Decrease the indent, if requested.

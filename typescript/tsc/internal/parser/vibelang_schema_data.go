@@ -208,7 +208,6 @@ func (p *Parser) parseSchemaDataVariantSeparator() {
 // schema data variant following VIP-15 schema field mapping rules.
 func (p *Parser) vibelangSchemaVariantFields(members []*ast.Node, body core.TextRange) *ast.Node {
 	properties := p.vibelangSchemaFieldProperties(members)
-	brace := scanner.SkipTrivia(p.sourceText, body.Pos())
-	inside := core.NewTextRange(min(brace+1, body.End()), max(body.End()-1, min(brace+1, body.End())))
+	inside := p.vibelangSchemaFieldsInside(body, properties)
 	return p.vibelangSpanning(p.factory.NewObjectLiteralExpression(p.newNodeList(inside, properties), true), body)
 }
