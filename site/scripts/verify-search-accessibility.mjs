@@ -62,7 +62,7 @@ try {
       )
       await input.fill('scope')
       await page.getByRole('option').first().waitFor()
-      await status.filter({ hasText: /results? for "scope"/ }).waitFor({ state: 'attached' })
+      await status.filter({ hasText: /^\d+ results? for "scope"$/ }).waitFor({ state: 'attached' })
       const first = await activeResult()
       assert.equal(await status.textContent(), `${first.ids.length} ${first.ids.length === 1 ? 'result' : 'results'} for "scope"`)
       if (width >= 640) {
@@ -79,7 +79,7 @@ try {
       checks.push('jump and regular results track keyboard selection with unique IDs')
       await input.fill('retry')
       await page.getByRole('option').filter({ hasText: /retry/i }).first().waitFor()
-      await status.filter({ hasText: /results? for "retry"/ }).waitFor({ state: 'attached' })
+      await status.filter({ hasText: /^\d+ results? for "retry"$/ }).waitFor({ state: 'attached' })
       const retryState = await activeResult()
       assert.equal(await status.textContent(), `${retryState.ids.length} ${retryState.ids.length === 1 ? 'result' : 'results'} for "retry"`)
       checks.push('changed results retain a valid selected descendant and announce updated count')
