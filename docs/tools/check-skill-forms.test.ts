@@ -11,6 +11,11 @@ test("every inline form in SKILL.md's Forms table compiles in its context", asyn
   expect(await checkSkillForms(skill)).toEqual([])
 }, 120_000)
 
+test("a code span opened by two backticks is one form, with its padding spaces stripped", () => {
+  const table = "\n## Forms\n\n| Effect | Vibe |\n| --- | --- |\n| `sql` | `schema Db`, then `` try Db.sql`SELECT 1` `` infers rows (`.one`) |\n"
+  expect(inlineForms(table)).toEqual(["schema Db", "try Db.sql`SELECT 1`", ".one"])
+})
+
 test("an inline form the compiler rejects fails, even when its paths and fenced blocks are intact", async () => {
   // The cell now teaches `await` in effect code, which the compiler rejects.
   const planted = skill.replace("| `try.all [a(), b()]` (", "| `await a()` (")
@@ -29,4 +34,13 @@ test("a new form with no context, or a context for a form the table dropped, fai
   const problems = (await checkSkillForms(planted)).join("\n")
   expect(problems).toMatch(/shows `try\.all a\(\), b\(\)`, which docs\/tools\/skill-forms\.ts gives no context/)
   expect(problems).toMatch(/`try\.all \[a\(\), b\(\)\]` is no longer in SKILL\.md's Forms table/)
+}, 120_000)
+
+test("a diagnostic code in the table is checked against the compiler's declared codes, not compiled", async () => {
+  // EK7601 is a code the parser reports without declaring it in the registry.
+  const planted = skill.replace("| `try.all [a(), b()]` (", "| `try.all [a(), b()]` (`EK7601`, `EK8001`) (")
+  expect(planted).not.toBe(skill)
+  const problems = (await checkSkillForms(planted)).join("\n")
+  expect(problems).toMatch(/cites `EK7601`, which the compiler's code registry does not declare/)
+  expect(problems).not.toMatch(/EK8001/)
 }, 120_000)
