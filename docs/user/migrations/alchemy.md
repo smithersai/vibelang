@@ -11,3 +11,10 @@ at `215a4569`; test results follow once the toolchain built from this repository
 | --- | ---: | ---: |
 | `.vibe` / `.vibex` | 10,309 | 1,359,501 |
 | TypeScript (`.ts`, `.tsx`, without `.d.ts`) | 7,966 | 1,074,446 |
+
+## Baseline on the fork's pinned toolchain (0.0.14-pre.56c503966164)
+
+`packages/alchemy` type-checks (`vibelang -p packages/alchemy/tsconfig.json --noEmit`, exit 0).
+Its own suite (`cd packages/alchemy && bun alchemy-test`): 2,019 passed, 20 failed, 12 skipped
+in 108 files. All 20 failures are environmental: 14 need `docker buildx`, 5 need `lsof`, and one
+expects `chmod 000` to deny reads, which root ignores (it passes as an unprivileged user).
