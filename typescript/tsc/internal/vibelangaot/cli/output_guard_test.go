@@ -116,12 +116,14 @@ func TestCompileScriptIsNotMistakenForBunAOT(t *testing.T) {
 	log := filepath.Join(dir, "calls.log")
 	ran := filepath.Join(dir, "script-ran")
 	bin := filepath.Join(dir, "bun")
-	// The fake Bun runs the project's compile script whenever it finds a
-	// package.json in its working directory, as a released Bun does.
+	// The fake Bun runs the compile script of the nearest package.json at or
+	// above its working directory, as a released Bun does.
 	script := `#!/bin/sh
 echo "$*" >> '` + log + `'
 if [ "$1" = "compile" ]; then
-  if [ -f package.json ]; then : > '` + ran + `'; echo '$ tsc'; exit 0; fi
+  d="$PWD"
+  while [ "$d" != / ] && [ ! -f "$d/package.json" ]; do d=$(dirname "$d"); done
+  if grep -q compile "$d/package.json" 2>/dev/null; then : > '` + ran + `'; echo '$ tsc'; exit 0; fi
   echo 'error: Script not found "compile"' >&2; exit 1
 fi
 while [ $# -gt 0 ]; do
@@ -139,6 +141,12 @@ done
 	}
 	t.Chdir(project)
 	out := filepath.Join(t.TempDir(), "app")
+	// A temporary directory inside the project, common in CI, puts the
+	// probe directory under the project's package.json.
+	if err := os.Mkdir(filepath.Join(project, "tmp"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMPDIR", filepath.Join(project, "tmp"))
 	var stdout, stderr bytes.Buffer
 	if err := runAOT(context.Background(), &stdout, &stderr, Options{EntryFile: entry, Target: "bun", OutFile: out, BunBin: bin, Threads: 1, Trim: true}); err != nil {
 		t.Fatalf("runAOT: %v\nstderr: %s", err, stderr.String())

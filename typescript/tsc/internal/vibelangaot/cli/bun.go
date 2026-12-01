@@ -56,8 +56,8 @@ func workerPath(mainTSPath, workerBase, workerTS string) string {
 
 // hasAOTCompile reports whether bunBin implements the `bun compile` AOT
 // subcommand. Released Bun builds do not: they answer "Script not found", or
-// run a package script named compile. The probe runs from an empty directory
-// outside the project, so no project script can run, and it requires the
+// run a package script named compile. The probe runs from a directory of its
+// own holding an empty package.json, so no project script can run, and it requires the
 // subcommand's own usage text, not just a zero exit status.
 func hasAOTCompile(ctx context.Context, bunBin string) bool {
 	dir, err := os.MkdirTemp("", "vibelang-aot-probe-*")
@@ -65,6 +65,12 @@ func hasAOTCompile(ctx context.Context, bunBin string) bool {
 		return false
 	}
 	defer os.RemoveAll(dir)
+	// Bun resolves scripts from the nearest package.json at or above its
+	// working directory; an empty one here stops the search, even when the
+	// temporary directory sits inside a project.
+	if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte("{}\n"), 0o600); err != nil {
+		return false
+	}
 	if strings.ContainsRune(bunBin, filepath.Separator) {
 		if abs, err := filepath.Abs(bunBin); err == nil {
 			bunBin = abs
