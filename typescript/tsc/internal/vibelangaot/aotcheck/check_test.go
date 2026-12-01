@@ -133,3 +133,48 @@ console.log(await runPromise(main()))
 	diags := check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe")
 	wantCode(t, diags, CodeSyntax, "error AOT002: vibelang aot cannot lower this program")
 }
+
+// TestShadowedIntrinsicIsReported checks that a user function named like a
+// lowered intrinsic is refused: the Bun backend would compile a call to it
+// as the intrinsic, so `succeed(4)` returned 4 instead of the user's 5.
+func TestShadowedIntrinsicIsReported(t *testing.T) {
+	for name, src := range map[string]string{
+		"function": "function succeed(n: number): number { return n + 1 }\neffect function main(): number {\n  return succeed(4)\n}\nconsole.log(runSync(main()))\n",
+		"const":    "const fail = (n: number): number => n\neffect function main(): number {\n  return fail(4)\n}\nconsole.log(runSync(main()))\n",
+		"param":    "effect function main(sync: (n: number) => number): number {\n  return sync(4)\n}\nconsole.log(runSync(main((n) => n + 1)))\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			diags := check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe")
+			wantCode(t, diags, CodeShadowedIntrinsic, "/app/main.vibe:")
+		})
+	}
+}
+
+// TestEffectImportDoesNotShadow checks that importing Effect from the
+// effect package binds the intrinsic and is not reported.
+func TestEffectImportDoesNotShadow(t *testing.T) {
+	src := "import { Effect } from \"effect\"\neffect function main(): number {\n  return try Effect.succeed(4)\n}\nconsole.log(runSync(main()))\n"
+	for _, d := range check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe") {
+		if d.Code == CodeShadowedIntrinsic {
+			t.Fatalf("unexpected %v", d)
+		}
+	}
+}
+
+// TestUnresolvedNameSkipsCommentsAndStrings checks that the diagnostic for an
+// unlowered name points at its first use in code, not at a comment or string
+// that mentions it.
+func TestUnresolvedNameSkipsCommentsAndStrings(t *testing.T) {
+	src := "// uses Console for output\nconst label = \"Console\"\neffect function main(): void {\n  try Console.log(label)\n}\nrunPromise(main())\n"
+	diags := check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe")
+	wantCode(t, diags, CodeUnresolved, "/app/main.vibe:4:7:")
+}
+
+// TestBunHostGlobalsResolve checks that Bun globals outside lib.dom, such as
+// setImmediate, are not reported as unlowered names.
+func TestBunHostGlobalsResolve(t *testing.T) {
+	src := "effect function main(): void {\n  const h = setImmediate(() => console.log(\"x\"))\n  clearImmediate(h)\n}\nrunPromise(main())\n"
+	if diags := check(t, map[string]string{"/app/main.vibe": src}, "/app/main.vibe"); len(diags) != 0 {
+		t.Fatalf("unexpected diagnostics: %v", diags)
+	}
+}

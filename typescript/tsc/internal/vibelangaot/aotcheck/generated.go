@@ -32,6 +32,9 @@ declare function require(id: string): any
 declare const module: any
 declare const __dirname: string
 declare const __filename: string
+declare const global: typeof globalThis
+declare function setImmediate(callback: (...args: any[]) => void, ...args: any[]): any
+declare function clearImmediate(handle: any): void
 `
 
 const checkConfig = `{"compilerOptions":{"target":"ESNext","module":"ESNext","moduleResolution":"bundler",` +
@@ -113,18 +116,25 @@ func generatedDiagnostic(prog *vibelangaot.Program, name string, file *ast.Sourc
 	}
 }
 
-// locateName finds the first whole-word occurrence of ident in prog's .vibe
-// sources.
+// locateName finds the first identifier ident in prog's .vibe sources. It
+// walks the syntax tree, so a mention in a comment or string never matches.
 func locateName(prog *vibelangaot.Program, ident string) (Diagnostic, bool) {
-	word := regexp.MustCompile(`(^|[^A-Za-z0-9_$.])` + regexp.QuoteMeta(ident) + `($|[^A-Za-z0-9_$])`)
 	for _, f := range sourceFiles(prog) {
 		text := f.Text()
-		if loc := word.FindStringIndex(text); loc != nil {
-			start := loc[0]
-			if start < len(text) && text[start] != ident[0] {
-				start++
+		first := -1
+		var walk func(n *ast.Node) bool
+		walk = func(n *ast.Node) bool {
+			if n.Kind == ast.KindIdentifier && n.Flags&ast.NodeFlagsReparsed == 0 && n.Text() == ident {
+				if pos := skipTrivia(text, n.Pos()); first < 0 || pos < first {
+					first = pos
+				}
 			}
-			line, col := lineColumn(text, start)
+			n.ForEachChild(walk)
+			return false
+		}
+		f.AsNode().ForEachChild(walk)
+		if first >= 0 {
+			line, col := lineColumn(text, first)
 			return Diagnostic{File: string(f.FileName()), Line: line, Column: col, Snippet: lineText(text, line)}, true
 		}
 	}
