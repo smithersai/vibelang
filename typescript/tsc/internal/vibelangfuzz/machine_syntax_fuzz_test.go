@@ -67,18 +67,15 @@ var machineSyntaxSeeds = []string{
 	"export schema Code = string where /^(?:a|b){2,4}$/\nexport schema Pair = string where /^a, b$/\n",
 }
 
-var (
-	layoutDeclarations = []string{
-		"const a = 1",
-		"effect function f(n: number) {\n  return n\n}",
-		"export effect function* ticks(n: number) {\n  yield n\n}",
-		"class C {\n  effect m() {\n    return 1\n  }\n}",
-		"effect function g() {\n  uninterruptible {\n    return 1\n  }\n}",
-		"if (a) {\n  b()\n}",
-		"// note\nlet b = [\n  1,\n\n  2,\n]",
-	}
-	layoutEndings = []string{"\n", "\r\n"}
-)
+var layoutDeclarations = []string{
+	"const a = 1",
+	"effect function f(n: number) {\n  return n\n}",
+	"export effect function* ticks(n: number) {\n  yield n\n}",
+	"class C {\n  effect m() {\n    return 1\n  }\n}",
+	"effect function g() {\n  uninterruptible {\n    return 1\n  }\n}",
+	"if (a) {\n  b()\n}",
+	"// note\nlet b = [\n  1,\n\n  2,\n]",
+}
 
 // FuzzConvertLayoutRoundTrip generates formatted human files, declarations
 // and short blocks separated by any number of blank lines in either line
