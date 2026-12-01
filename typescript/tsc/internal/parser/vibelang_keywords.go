@@ -14,11 +14,12 @@ var VibeLangKeywords = slices.Concat(vibelangDeclarationWords, vibelangMaskWords
 	"provide", "handle", // provide blocks (D173) and handle statements (D132)
 	"match", "when", "and", "or", "not", // pattern matching (VIP-7, vibelang_match.go)
 	"spec", "proof", // spec functions and proof blocks (VIP-43, vibelang_proofs.go)
+	"where", // brand refinement predicate (VIP-83, vibelang_brand.go)
 })
 
 // vibelangDeclarationWords start a VibeLang declaration when an identifier
 // follows on the same line (isVibeLangDeclarationWord).
-var vibelangDeclarationWords = []string{"error", "service", "control", "layer", "schema", "data", "task", "workflow"}
+var vibelangDeclarationWords = []string{"error", "service", "control", "layer", "schema", "data", "task", "workflow", "brand"}
 
 // vibelangMaskWords start an interruption block when a block follows on the
 // same line (isVibeLangMaskWord, D180).

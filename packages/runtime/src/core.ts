@@ -34,6 +34,7 @@ export type {
   WorkflowPlanTask
 } from "./durable.js"
 export * from "./primitives.js"
+export * from "./brand.js"
 export * from "./match.js"
 export * from "./main.js"
 export * as Effect from "effect/Effect"
