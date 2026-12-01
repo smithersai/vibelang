@@ -23,7 +23,7 @@ Experimental. Compile VibeLang (.vibe) programs ahead of time with Effect fiber 
 and multi-core Effect threading.
 
 Options:
-  --target=bun|native   Compilation target (default: bun)
+  --target=bun|native   Compilation target (default: bun; native needs --preview-native)
   -o, --outfile <path>  Output executable (or emitted source with --emit-only)
   --emit-only           Write generated TypeScript/C23 without invoking bun/clang
   --bun <path>          Path to Bun (default: $BUN_AOT_BIN or bun). A Bun AOT build
@@ -33,7 +33,9 @@ Options:
   --no-trim             Disable --trim when invoking bun compile
   --explain[=<mode>]    Pass --explain to bun compile (text, json, guards, allocations;
                         needs a Bun AOT build)
-  --report              Print static Effect-elimination analysis summary`
+  --report              Print static Effect-elimination analysis summary
+  --preview-native      Allow --target=native, a preview without a differential
+                        oracle (uses clang, else cc)`
 
 // Options holds parsed CLI arguments for `vibelang aot`.
 type Options struct {
@@ -46,6 +48,9 @@ type Options struct {
 	Trim       bool
 	Explain    string
 	ShowReport bool
+	// PreviewNative opts in to --target=native, which has no differential
+	// oracle and is verified only on the benchmark fixtures.
+	PreviewNative bool
 }
 
 // Command executes `vibelang aot` and returns the process exit status.
@@ -120,6 +125,8 @@ func parseOptions(args []string) (Options, error) {
 			opts.Explain = strings.TrimPrefix(arg, "--explain=")
 		case arg == "--report":
 			opts.ShowReport = true
+		case arg == "--preview-native":
+			opts.PreviewNative = true
 		case strings.HasPrefix(arg, "-"):
 			return opts, fmt.Errorf("unknown flag %q", arg)
 		default:
@@ -136,6 +143,9 @@ func parseOptions(args []string) (Options, error) {
 }
 
 func runAOT(ctx context.Context, stdout, stderr io.Writer, opts Options) error {
+	if opts.Target == vibelangaot.TargetNative && !opts.PreviewNative {
+		return fmt.Errorf("--target=native is a preview without a differential oracle and may miscompile programs outside the benchmark fixtures; pass --preview-native to use it")
+	}
 	absEntry, err := filepath.Abs(opts.EntryFile)
 	if err != nil {
 		return err
@@ -226,6 +236,12 @@ func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangao
 			outPath = base + "-native"
 		}
 	}
+	// The native backend lowers a subset of what the Bun backend lowers, so a
+	// program the Bun checks reject is rejected here too.
+	bun := bunemit.Emit(prog, bunemit.Options{Threads: opts.Threads, WorkerBaseName: "main.aot.worker.ts"})
+	if err := reportDiagnostics(stderr, aotcheck.CheckGenerated(prog, bun.MainTS, bun.WorkerTS)); err != nil {
+		return err
+	}
 	cSource := nativeemit.Emit(prog, nativeemit.Options{Threads: opts.Threads})
 	if opts.EmitOnly {
 		return os.WriteFile(outPath, []byte(cSource), 0o644)
@@ -239,7 +255,7 @@ func buildNative(ctx context.Context, stdout, stderr io.Writer, prog *vibelangao
 	if err := os.WriteFile(cPath, []byte(cSource), 0o644); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, "clang", "-O3", "-std=c17", "-pthread", "-Wno-parentheses-equality", "-o", outPath, cPath)
+	cmd := exec.CommandContext(ctx, cCompiler(), "-O3", "-std=c17", "-pthread", "-Wno-parentheses-equality", "-o", outPath, cPath)
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 	return cmd.Run()

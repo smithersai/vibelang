@@ -22,6 +22,14 @@ func reportDiagnostics(stderr io.Writer, diags []aotcheck.Diagnostic) error {
 	return fmt.Errorf("%d form(s) cannot be compiled ahead of time; compile this program with vibelang instead", len(diags))
 }
 
+// cCompiler returns clang when it is on PATH, else cc.
+func cCompiler() string {
+	if _, err := exec.LookPath("clang"); err == nil {
+		return "clang"
+	}
+	return "cc"
+}
+
 // workerPath returns where the Worker module beside mainTSPath lives, or ""
 // when the program has no multi-core kernels.
 func workerPath(mainTSPath, workerBase, workerTS string) string {

@@ -58,8 +58,12 @@ func TestNativeEmitAndExecuteE2E(t *testing.T) {
 			t.Fatalf("native C missing %q", want)
 		}
 	}
-	if _, err := exec.LookPath("clang"); err != nil {
-		t.Skip("clang not available; skipping native binary execution")
+	cc := "clang"
+	if _, err := exec.LookPath(cc); err != nil {
+		cc = "cc"
+		if _, err := exec.LookPath(cc); err != nil {
+			t.Skip("neither clang nor cc is available; skipping native binary execution")
+		}
 	}
 	tmp := t.TempDir()
 	cPath := filepath.Join(tmp, "e2e.c")
@@ -67,8 +71,8 @@ func TestNativeEmitAndExecuteE2E(t *testing.T) {
 	if err := os.WriteFile(cPath, []byte(csrc), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("clang", "-O3", "-std=c17", "-pthread", "-Wno-parentheses-equality", "-o", binPath, cPath).CombinedOutput(); err != nil {
-		t.Fatalf("clang failed: %v\n%s", err, out)
+	if out, err := exec.Command(cc, "-O3", "-std=c17", "-pthread", "-Wno-parentheses-equality", "-o", binPath, cPath).CombinedOutput(); err != nil {
+		t.Fatalf("%s failed: %v\n%s", cc, err, out)
 	}
 	out, err := exec.Command(binPath).CombinedOutput()
 	if err != nil {
