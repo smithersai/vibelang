@@ -52,6 +52,7 @@ import type { Workflow } from "effect/workflow"
 import * as Durable from "./Durable.js"
 import * as canonical from "./internal/canonical.js"
 import * as engineConformance from "./internal/engineConformance.js"
+import * as hostConformance from "./internal/hostConformance.js"
 import * as testHost from "./internal/testHost.js"
 
 /**
@@ -1506,9 +1507,37 @@ export type ConformanceCase = engineConformance.ConformanceCase
  */
 export const conformance: {
   readonly engine: () => ReadonlyArray<ConformanceCase>
+  readonly host: () => ReadonlyArray<HostCase>
 } = {
-  engine: () => engineConformance.engineCases
+  engine: () => engineConformance.engineCases,
+  host: () => hostConformance.hostCases
 }
+
+/**
+ * A host bundle a conformance suite certifies: a layer providing
+ * `FileSystem`, `Path` and `ChildProcessSpawner`, and an absolute directory
+ * the cases may create and write under.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export type HostSubject = hostConformance.HostSubject
+
+/**
+ * A black-box host case: a name and an Effect that runs it against a host,
+ * failing with {@link ConformanceViolation}.
+ *
+ * `conformance.host()` is ten cases: `filesystem/round-trip`,
+ * `filesystem/directories`, `filesystem/stat`, `filesystem/rename`,
+ * `filesystem/remove`, `filesystem/not-found`, `path/posix`,
+ * `process/stdout` (`echo hello`), `process/exit-code` (`false`) and
+ * `process/missing-binary`. {@link host} passes them with those two
+ * commands scripted.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export type HostCase = hostConformance.HostCase
 
 // -----------------------------------------------------------------------------
 // Model server
