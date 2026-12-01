@@ -35,6 +35,7 @@ export type {
 } from "./durable.js"
 // What a `foreign` block and a `@repr("C") schema` lower to (VIP-81).
 export { $foreign, $reprC } from "./ffi/foreign.js"
+export type { $ReprC } from "./ffi/foreign.js"
 export type { FfiCallError as $FfiCallError, FfiCapability as $FfiCapability } from "./ffi/types.js"
 export * from "./primitives.js"
 export * from "./match.js"
