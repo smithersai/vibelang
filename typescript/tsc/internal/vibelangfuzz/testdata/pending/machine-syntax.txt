@@ -1,0 +1,3 @@
+# The machine-syntax area's gaps: FuzzMachineFormEmitsSameJavaScript.
+# target                            key                                 owner     what is missing
+FuzzMachineFormEmitsSameJavaScript  feature:schema-body-trailing-comma  compiler  VIP-82 section 4 guarantee 3: `schema A { x: number }` emits `Schema.Struct({ x: Schema.Number, })` and `schema A{x:number}` emits it without the comma, because vibelangSchemaFields ends the property list at the closing brace and the printer reads a blank before it as a trailing comma; the fix changes the JavaScript of every schema body

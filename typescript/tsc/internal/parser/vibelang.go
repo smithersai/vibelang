@@ -1445,9 +1445,10 @@ func (p *Parser) vibelangSchemaCall(name string, anchor core.TextRange, argument
 // where its source ends carried the comments after the source, such as the
 // next declaration's JSDoc, and split across lines. Ending where the source's
 // first token starts, on that token's line, it carries neither. With no blank
-// before the token on its line it takes all the trivia before the token, and
-// with no trivia at all the anchor stays, since an empty range reads as a
-// missing node.
+// before the token on its line it takes all the trivia before the token when
+// that trivia is on the token's line and the token's first byte when the
+// token starts its line, and with no trivia at all the anchor stays, since an
+// empty range reads as a missing node.
 func (p *Parser) vibelangCalleeAnchor(anchor core.TextRange) core.TextRange {
 	start := scanner.SkipTrivia(p.sourceText, anchor.Pos())
 	if start > anchor.End() {
@@ -1458,6 +1459,13 @@ func (p *Parser) vibelangCalleeAnchor(anchor core.TextRange) core.TextRange {
 		blanks--
 	}
 	if blanks == start {
+		if hasLineBreak(p.sourceText[anchor.Pos():start]) && start < anchor.End() {
+			// The token starts its line, as every field of a file without
+			// indentation does: the trivia before it holds a line break, which
+			// would split Schema.<name> across lines. The token's first byte
+			// is on its line and carries no comment.
+			return core.NewTextRange(start, start+1)
+		}
 		blanks = anchor.Pos()
 	}
 	if blanks >= start {
