@@ -318,7 +318,9 @@ beforeAll(() => {
     cwd: goDir,
     env: { ...process.env, CGO_ENABLED: "1" }
   })
-})
+  // Four native toolchains build here; a cold Go or Rust build takes far
+  // longer than the default 5-second hook timeout.
+}, 300_000)
 
 afterAll(() => {
   if (workDir) rmSync(workDir, { recursive: true, force: true })
@@ -427,7 +429,8 @@ func main() {
 }
 `)
     expect(execFileSync("go", ["run", "."], { cwd: gDir, encoding: "utf8" })).toBe(want)
-  })
+    // Each installed toolchain compiles and runs a probe program here.
+  }, 300_000)
 
   test("C11 struct layout invariants match exact ABI offsets", () => {
     expect(ImageHeader.size).toBe(12)
