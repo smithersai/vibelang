@@ -1,0 +1,32 @@
+// expect: EK4701 EK4701 EK4701 EK4701 EK4701
+// #689, the controls: a nested object pattern that can fail leaves its
+// member uncovered, so each match here misses the case A (EK4701).
+type T = { readonly _tag: "A"; readonly inner: { readonly x: "on" | "off" } } | { readonly _tag: "B" }
+// A literal can fail.
+export const literal = (t: T) => match (t) {
+  when { _tag: "A", inner: { x: "on" } }: 1;
+  when { _tag: "B" }: 2;
+}
+// A guard can fail.
+export const guarded = (t: T) => match (t) {
+  when { _tag: "A", inner: { let x } } and if (x === "on"): 1;
+  when { _tag: "B" }: 2;
+}
+// An optional property may be absent.
+type Optional = { readonly _tag: "A"; readonly inner: { readonly x?: string } } | { readonly _tag: "B" }
+export const optional = (t: Optional) => match (t) {
+  when { _tag: "A", inner: { let x } }: x;
+  when { _tag: "B" }: "b";
+}
+// null is no object.
+type Nullable = { readonly _tag: "A"; readonly inner: { readonly x: string } | null } | { readonly _tag: "B" }
+export const nullable = (t: Nullable) => match (t) {
+  when { _tag: "A", inner: { let x } }: x;
+  when { _tag: "B" }: "b";
+}
+// Neither is a string, though it has a length.
+type Primitive = { readonly _tag: "A"; readonly inner: string } | { readonly _tag: "B" }
+export const primitive = (t: Primitive) => match (t) {
+  when { _tag: "A", inner: { length } }: 1;
+  when { _tag: "B" }: 2;
+}
