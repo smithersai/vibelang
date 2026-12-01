@@ -1,6 +1,6 @@
 # VIP-65: `Experimental.McpClient`: MCP servers as toolkits, on Effect's client and server
 
-**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implementation in progress (`Experimental.McpClient`).
+**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.McpClient`, 2026-11-30: `McpClient.toolkit` over stdio and Streamable HTTP, with `McpClient.select`, `McpClient.descriptorOf` and `McpClient.McpError`.
 
 ## Will's words
 
