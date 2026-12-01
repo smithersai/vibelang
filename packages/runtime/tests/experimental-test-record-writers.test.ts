@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Effect, Exit, FileSystem, Layer } from "effect"
+import { Effect, Exit, FileSystem, Layer, Stream } from "effect"
 import { NodeFileSystem } from "@effect/platform-node"
 import { LanguageModel } from "effect/ai"
 import { Test } from "vibelang-runtime/experimental"
@@ -11,7 +11,8 @@ import { Test } from "vibelang-runtime/experimental"
 // records to the same file, and never a call whose own write failed.
 
 const echo = Layer.effect(LanguageModel.LanguageModel, LanguageModel.make({
-  generateText: (options) => Effect.sync(() => [{ type: "text", text: `seen ${options.prompt.content.length}` }])
+  generateText: (options) => Effect.sync(() => [{ type: "text" as const, text: `seen ${options.prompt.content.length}` }]),
+  streamText: () => Stream.die("unused")
 }))
 
 const ask = (prompt: string) => LanguageModel.generateText({ prompt })

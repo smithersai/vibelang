@@ -4,6 +4,7 @@ import { Effect, Exit, Layer } from "effect"
 import * as AiError from "effect/ai/AiError"
 import * as Decision from "effect/ai/Decision"
 import * as DecisionModel from "effect/ai/DecisionModel"
+import type * as LanguageModel from "effect/ai/LanguageModel"
 import { Eval, Scorer, Test } from "vibelang-runtime/experimental"
 import { checkProperty } from "../../../scripts/testing/property.mjs"
 
@@ -79,7 +80,7 @@ test("the seat, the decision and the passing labels are the scorer's identity", 
   expect(Scorer.decide(helpful, { model: seat, layer }).scorerKey).not.toBe(base.scorerKey)
   expect(Scorer.decide(helpful, { model: seat, layer }).scorerKey).not.toBe(Scorer.rubric(
     [{ id: "helpful", question: "Helpful?", low: "no", high: "yes" }],
-    { model: seat, layer: Layer.empty as any }
+    { model: seat, layer: Layer.empty as unknown as Layer.Layer<LanguageModel.LanguageModel> }
   ).scorerKey)
 })
 
@@ -91,11 +92,11 @@ test("a decision scorer with no judge, no usable decision or bad passing labels 
   expect(Scorer.decide(verdict, { model: seat, layer, pass: ["maybe"] }).problem).toContain("\"maybe\"")
   expect(Scorer.decide(verdict, { model: seat, layer, pass: ["correct", "wrong", "unclear"] }).problem).toContain("failing")
   expect(Scorer.decide(helpful, { model: seat, layer, pass: ["yes"] }).problem).toContain("only to a classify")
-  expect(Scorer.decide(Decision.locate({ image: "photo", instructions: "Find the face" }) as any, { model: seat, layer }).problem)
+  expect(Scorer.decide(Decision.locate({ image: "photo", instructions: "Find the face" }) as unknown as Scorer.Graded, { model: seat, layer }).problem)
     .toContain("locate")
-  expect(Scorer.decide({ _tag: "Probability", instructions: () => "x" } as any, { model: seat, layer }).problem).toContain("plain data")
-  expect(Scorer.decide(helpful, { model: seat, layer: "not a layer" } as any).problem).toContain("DecisionModel")
-  expect(Scorer.decide(null as any, null as any).problem).toBeDefined()
+  expect(Scorer.decide({ _tag: "Probability", instructions: () => "x" } as unknown as Scorer.Graded, { model: seat, layer }).problem).toContain("plain data")
+  expect(Scorer.decide(helpful, { model: seat, layer: "not a layer" } as unknown as Scorer.DecideOptions<never, never>).problem).toContain("DecisionModel")
+  expect(Scorer.decide(null as unknown as Scorer.Graded, null as unknown as Scorer.DecideOptions<never, never>).problem).toBeDefined()
   const refused = await grade(Scorer.decide(verdict, { model: seat, layer }), "Hello")
   expect(JSON.stringify(refused)).toContain("invalid_declaration")
 })

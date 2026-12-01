@@ -7,11 +7,40 @@ import * as Otlp from "../src/experimental/Otlp.js"
 // VIP-72: logs, metrics and traces reach a real OTLP/HTTP collector, in this
 // process, over the network, as OTLP JSON. The test reads the wire payload.
 
+// The part of the OTLP JSON wire format these tests read, decoded.
+const KeyValue = Schema.Struct({ key: Schema.String, value: Schema.Record(Schema.String, Schema.Unknown) })
+const Attributes = Schema.Array(KeyValue)
+const Resource = Schema.Struct({ attributes: Attributes })
+const LogRecord = Schema.Struct({
+  body: Schema.Struct({ stringValue: Schema.optional(Schema.String) }),
+  severityNumber: Schema.Number,
+  traceId: Schema.optional(Schema.String)
+})
+const Span = Schema.Struct({ name: Schema.String, traceId: Schema.String, attributes: Attributes })
+const DataPoint = Schema.Struct({ asInt: Schema.optional(Schema.Union([Schema.String, Schema.Number])), asDouble: Schema.optional(Schema.Number) })
+const MetricRecord = Schema.Struct({ name: Schema.String, sum: Schema.optional(Schema.Struct({ dataPoints: Schema.Array(DataPoint) })) })
+const WireBody = Schema.Struct({
+  resourceLogs: Schema.optional(Schema.Array(Schema.Struct({
+    resource: Resource,
+    scopeLogs: Schema.Array(Schema.Struct({ logRecords: Schema.Array(LogRecord) }))
+  }))),
+  resourceSpans: Schema.optional(Schema.Array(Schema.Struct({
+    resource: Resource,
+    scopeSpans: Schema.Array(Schema.Struct({ spans: Schema.Array(Span) }))
+  }))),
+  resourceMetrics: Schema.optional(Schema.Array(Schema.Struct({
+    resource: Resource,
+    scopeMetrics: Schema.Array(Schema.Struct({ metrics: Schema.Array(MetricRecord) }))
+  })))
+})
+const decodeBody = Schema.decodeUnknownSync(WireBody)
+
 interface Received {
   readonly path: string
   readonly contentType: string | null
   readonly authorization: string | null
-  readonly body: any
+  readonly raw: unknown
+  readonly body: typeof WireBody.Type
 }
 
 const received: Array<Received> = []
@@ -26,7 +55,7 @@ beforeAll(() => {
         path: new URL(request.url).pathname,
         contentType: request.headers.get("content-type"),
         authorization: request.headers.get("authorization"),
-        body: await request.json()
+        ...(await request.json().then((raw: unknown) => ({ raw, body: decodeBody(raw) })))
       })
       return new Response("{}", { status: 200, headers: { "content-type": "application/json" } })
     }
@@ -36,7 +65,7 @@ afterAll(() => server.stop(true))
 
 const SECRET = "ghp_ABCDEFGHIJKLMNOPQRSTUVWX"
 
-const attributes = (list: ReadonlyArray<{ key: string; value: Record<string, unknown> }>) =>
+const attributes = (list: typeof Attributes.Type) =>
   Object.fromEntries(list.map(({ key, value }) => [key, Object.values(value)[0]]))
 
 test("VIP-72: logs, metrics and traces reach an in-process collector as OTLP JSON", async () => {
@@ -60,33 +89,33 @@ test("VIP-72: logs, metrics and traces reach an in-process collector as OTLP JSO
     expect(request.contentType).toContain("application/json")
     expect(request.authorization).toBe("Bearer collector-token-123456")
   }
-  const wire = JSON.stringify(received.map((r) => r.body))
+  const wire = JSON.stringify(received.map((r) => r.raw))
   expect(wire).not.toContain(SECRET)
   expect(wire).not.toContain("the private notes")
 
   const of = (path: string) => received.filter((r) => r.path === path).map((r) => r.body)
 
-  const logs = of("/v1/logs").flatMap((body) => body.resourceLogs)
-  expect(attributes(logs[0].resource.attributes)).toMatchObject({
+  const logs = of("/v1/logs").flatMap((body) => body.resourceLogs ?? [])
+  expect(attributes(logs[0]!.resource.attributes)).toMatchObject({
     "service.name": "triage",
     "service.version": "1.2.3",
     "deployment.environment": "test"
   })
-  const records = logs.flatMap((r: any) => r.scopeLogs).flatMap((s: any) => s.logRecords)
-  const started = records.find((r: any) => String(r.body.stringValue).startsWith("triage started"))
+  const records = logs.flatMap((r) => r.scopeLogs).flatMap((s) => s.logRecords)
+  const started = records.find((r) => String(r.body.stringValue).startsWith("triage started"))!
   expect(started.body.stringValue).toBe("triage started with [REDACTED]")
   expect(started.severityNumber).toBe(9) // OTLP INFO
   expect(started.traceId).toMatch(/^[0-9a-f]{32}$/)
 
-  const spans = of("/v1/traces").flatMap((b) => b.resourceSpans).flatMap((r: any) => r.scopeSpans).flatMap((s: any) => s.spans)
-  const triage = spans.find((s: any) => s.name === "triage")
+  const spans = of("/v1/traces").flatMap((b) => b.resourceSpans ?? []).flatMap((r) => r.scopeSpans).flatMap((s) => s.spans)
+  const triage = spans.find((s) => s.name === "triage")!
   expect(triage.traceId).toBe(started.traceId)
   expect(attributes(triage.attributes)["issue.count"]).toBe(3)
   expect(Object.keys(attributes(triage.attributes))).not.toContain("gen_ai.prompt")
 
-  const metrics = of("/v1/metrics").flatMap((b) => b.resourceMetrics).flatMap((r: any) => r.scopeMetrics).flatMap((s: any) => s.metrics)
-  const labeled = metrics.find((m: any) => m.name === "collector_issues_labeled")
-  expect(labeled.sum.dataPoints.map((p: any) => Number(p.asInt ?? p.asDouble))).toContain(2)
+  const metrics = of("/v1/metrics").flatMap((b) => b.resourceMetrics ?? []).flatMap((r) => r.scopeMetrics).flatMap((s) => s.metrics)
+  const labeled = metrics.find((m) => m.name === "collector_issues_labeled")!
+  expect(labeled.sum!.dataPoints.map((p) => Number(p.asInt ?? p.asDouble))).toContain(2)
 })
 
 test("VIP-72 rule 1: a collector that is down fails no step", async () => {
@@ -100,7 +129,10 @@ test("VIP-72 rule 1: a collector that is down fails no step", async () => {
   expect(result).toBe("done")
 })
 
-test("VIP-72 rule 7: each durable step reaches the collector as a span named after the step, with no run id in a metric label", async () => {
+// Rule 7 is partial (see VIP-72's Status): each durable step is a span, but
+// the run and step metrics are not emitted yet, so a metric label cannot be
+// checked here. The test claims span delivery only.
+test("VIP-72 rule 7: each durable step reaches the collector as a span named after the step", async () => {
   received.length = 0
   const Step = Durable.task("otlp#Step", { payload: { n: Schema.Number }, success: Schema.Number })
   const Flow = Durable.workflow("otlp#Flow", { payload: { n: Schema.Number }, success: Schema.Number })
@@ -110,10 +142,7 @@ test("VIP-72 rule 7: each durable step reaches the collector as a span named aft
   )
   const otlp = Otlp.layer({ url: `http://127.0.0.1:${server.port}`, service: "flow" }).pipe(Layer.provide(FetchHttpClient.layer))
   expect(await Effect.runPromise(Flow.execute({ n: 1 }).pipe(Effect.provide(Layer.merge(engine, otlp))))).toBe(3)
-  const run = await Effect.runPromise(Flow.executionId({ n: 1 }))
   const spans = received.filter((r) => r.path === "/v1/traces")
-    .flatMap((r) => r.body.resourceSpans).flatMap((r: any) => r.scopeSpans).flatMap((s: any) => s.spans)
-  expect(spans.map((s: any) => s.name)).toEqual(expect.arrayContaining(["otlp#Step/1", "otlp#Step/2"]))
-  const metrics = JSON.stringify(received.filter((r) => r.path === "/v1/metrics").map((r) => r.body))
-  expect(metrics).not.toContain(run)
+    .flatMap((r) => r.body.resourceSpans ?? []).flatMap((r) => r.scopeSpans).flatMap((s) => s.spans)
+  expect(spans.map((s) => s.name)).toEqual(expect.arrayContaining(["otlp#Step/1", "otlp#Step/2"]))
 })
