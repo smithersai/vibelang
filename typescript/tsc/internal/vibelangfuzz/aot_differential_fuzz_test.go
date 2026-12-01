@@ -151,6 +151,7 @@ func TestAOTDifferentialMatrix(t *testing.T) {
 
 // FuzzAOTDifferential compares Bun AOT execution with Effect 4 for bounded programs.
 func FuzzAOTDifferential(f *testing.F) {
+	startShortBudget(f)
 	oracle := aotOracleForTest(f)
 	f.Add([]byte{})
 	for scenario := range aotPairs {
