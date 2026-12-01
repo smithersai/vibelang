@@ -102,3 +102,18 @@ void [mergedNeeds, approved, keywordNeeds, semanticNeeds, stores, chosenSqliteNe
 const viaStandard = Agent.run({ prompt: "Review", tools: Tools.readOnly, output: Schema.Struct({ approved: Schema.Boolean }) })
 const viaMemory = Agent.run({ prompt: "Review", tools: Memory.tools("agent-reviewer"), output: Schema.Struct({ approved: Schema.Boolean }) })
 void [viaStandard, viaMemory]
+// A handler answers a call with an Effect that gives the result stream. An
+// object with real declarations and a handler that returns a scalar is not a
+// toolkit, for an agent or for a merge.
+declare const declared: Effect.Success<typeof Tools.readOnly>
+const scalar = { tools: declared.tools, handle: () => 42 }
+const handled: Agent.HandledToolkit = declared
+// @ts-expect-error The handler returns a number, not an Effect of a result stream.
+const notHandled: Agent.HandledToolkit = scalar
+// @ts-expect-error The same object is refused as an agent's tools.
+const scalarRun = Agent.run({ prompt: "Review", tools: scalar, output: Schema.String })
+// @ts-expect-error And as a part of a merged toolkit.
+const scalarMerge = Tools.merge(Tools.readOnly, scalar)
+// @ts-expect-error An Effect that gives such an object is refused too.
+const scalarEffect = Agent.run({ prompt: "Review", tools: Effect.succeed(scalar), output: Schema.String })
+void [handled, notHandled, scalarRun, scalarMerge, scalarEffect]

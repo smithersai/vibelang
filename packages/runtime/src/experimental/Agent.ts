@@ -744,14 +744,24 @@ export const defaultMaxTurns: number = Loop.defaultMaxTurns
  * A toolkit with handlers, taken by its shape. Effect's `Toolkit.WithHandler`
  * is invariant in its tools, so a toolkit of named tools, such as
  * `Experimental.Tools.readOnly` or `Experimental.Memory.tools(bank)`, is not
- * a `WithHandler<Record<string, Tool.Any>>`; it is a `HandledToolkit`.
+ * a `WithHandler<Record<string, Tool.Any>>`; it is a `HandledToolkit`. The
+ * handler keeps `WithHandler`'s return contract.
  *
  * @category run
  * @since 0.0.16
  */
 export interface HandledToolkit {
   readonly tools: Record<string, Tool.Any>
-  readonly handle: (name: never, params: never, toolCallId?: string) => unknown
+  /**
+   * Answers one tool call as Effect's `Toolkit.WithHandler` does: an Effect
+   * that gives the stream of the call's results. Only the tool names are
+   * widened; a handler that returns anything else is not a toolkit.
+   */
+  readonly handle: (
+    name: never,
+    params: never,
+    toolCallId?: string
+  ) => Effect.Effect<Stream.Stream<unknown, unknown, unknown>, AiError.AiError, unknown>
 }
 
 /**
