@@ -94,7 +94,7 @@ test("a decision scorer with no judge, no usable decision or bad passing labels 
   expect(Scorer.decide(Decision.locate({ image: "photo", instructions: "Find the face" }) as any, { model: seat, layer }).problem)
     .toContain("locate")
   expect(Scorer.decide({ _tag: "Probability", instructions: () => "x" } as any, { model: seat, layer }).problem).toContain("plain data")
-  expect(Scorer.decide(helpful, { model: seat } as any).problem).toContain("DecisionModel")
+  expect(Scorer.decide(helpful, { model: seat, layer: "not a layer" } as any).problem).toContain("DecisionModel")
   expect(Scorer.decide(null as any, null as any).problem).toBeDefined()
   const refused = await grade(Scorer.decide(verdict, { model: seat, layer }), "Hello")
   expect(JSON.stringify(refused)).toContain("invalid_declaration")
