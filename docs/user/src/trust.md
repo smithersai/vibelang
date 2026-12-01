@@ -13,13 +13,13 @@ The following table summarizes each kind of evidence. "Result" is the outcome of
 | Evidence | Size | What one item checks | Result |
 | --- | --- | --- | --- |
 | [Acceptance cases](#acceptance-cases) | 4,177 cases | One program: its diagnostics, its output, or its emitted files | 4,144 pass, 12 fail, 21 are pending (expected failures with a named reason) |
-| [Go tests](#go-tests) | 3,727 test functions in 8 packages | One compiler behavior, from Go | @@GO_SUMMARY@@ |
+| [Go tests](#go-tests) | 3,727 test functions in 8 packages | One compiler behavior, from Go | Without `vibelangfuzz`: 1,865 pass, 9 fail, 11 skipped. `vibelangfuzz` is in the next row. |
 | [Fuzz targets](#fuzz-targets) | 936 targets, 24,757 saved inputs | One property over generated programs | @@FUZZ_SUMMARY@@ |
-| [Formal models](#formal-models) | 10 models: 6 of open proposals, 4 of the ahead-of-time compiler | One property of a model, proved by a solver or a proof checker | @@FORMAL_SUMMARY@@ |
+| [Formal models](#formal-models) | 10 models: 6 of open proposals, 4 of the ahead-of-time compiler | One property of a model, proved by a solver or a proof checker | All checked: Z3 answers `unsat` to all 44 queries, Lean accepts the 6 files, and the 4 compiler theorems pass Z3 and Dafny |
 | [Comparisons with stock TypeScript and Effect](#comparisons-with-stock-typescript-and-effect) | 429 declaration twins, 198 cases with a stock runner | The same program written both ways gives the same types and the same result | @@CMP_SUMMARY@@ |
 | [Package tests](#package-tests) | 645 test files in 8 packages | One behavior of an npm package | @@PKG_SUMMARY@@ |
 | [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Quoted: the newest GitHub Actions run on `main`, on November 30, 2026, succeeded on all 3 |
-| [Example projects](#example-projects) | 17 projects | Each project passes the checks that the example script lists for it | @@EX_SUMMARY@@ |
+| [Example projects](#example-projects) | 17 projects | Each project passes the checks that the example script lists for it | 17 of 17 pass their listed checks. 15 run a Vitest suite, 7 also make a production build, and 8 compare program output with a fixture |
 | [Migrated projects](#migrated-projects) | 4 projects, 13,743 `.vibe` and `.vibex` files | The project's own tests pass on the converted code | @@MIG_SUMMARY@@ |
 | [Specification review](#specification-review) | 4 reviewers | Each reviewer grades the whole specification A- or better | Quoted: passed October 29, 2026 |
 
@@ -171,7 +171,30 @@ The compiler is a Go program in `typescript/tsc`. Its Vibe packages hold 3,727 `
 
 For example, `TestDeclarationEmitInParallel` in `vibelang/declarations_test.go` compiles a project of many files and emits their declarations in parallel. Run with Go's race detector, it fails when two declaration transforms read and write the checker's maps at the same time.
 
-@@GO_RESULT@@
+On the measurement machine, `go test` ran every package. The following table lists what each run reported. The `vibelangfuzz` row is in [Fuzz targets](#fuzz-targets).
+
+| Package | Passed | Failed | Skipped | Notes |
+| --- | --- | --- | --- | --- |
+| `vibelang` | 1,213 | 1 | 1 | `go test` stopped the package at a 90-minute limit with 117 functions unfinished. A second run of those 117 passed all of them in 7 minutes. The counts add the two runs. |
+| `vibelangmapper` | 341 | 7 | 1 | |
+| `vibelangfmt` | 102 | 1 | 0 | With `VIBELANG_DPRINT` set to a dprint binary. Without it, 17 tests skip. |
+| `vibelangaot` | 74 | 0 | 9 | The 9 skipped tests need a Bun build with ahead-of-time compilation (`BUN_AOT_BIN`), which the machine did not have. |
+| `vibelangestree` | 64 | 0 | 0 | |
+| `vibelangprotocol` | 64 | 0 | 0 | |
+| `vibelangwasm` | 7 | 0 | 0 | |
+
+In total, 1,865 test functions passed, 9 failed, and 11 were skipped. The two tests that run under the race detector, `TestDeclarationEmitInParallel` and `TestLoweringInParallel`, passed.
+
+The 9 failures are the following:
+
+- `vibelang`, `TestServiceRejectedContractIndependentControls`: one subtest expects three error codes for a rejected `service` contract and the compiler reports two.
+- `vibelangmapper`, `TestNativeEffectValuePrelude` and `TestStockProjectionGoldens`: stock TypeScript reports `TS2304` for three names that the generated `prelude.d.ts` uses and does not declare.
+- `vibelangfmt`, `TestFormatDocsCorpus`: the formatter's parser rejects the first code block of the guide page `123-building-agents.md`.
+- `vibelangmapper`, `TestFormDiagnosticsMatchesProjection`: for another code block of the same page, the mapper's two paths disagree. The projection reports diagnostic 9006 and the editor path reports nothing.
+- `vibelangmapper`, `TestCorpusPlans`: the mapper produces overlapping edits for the acceptance case `vip78-ek7801-malformed-path.fail`.
+- `vibelangmapper`, `TestEmbeddedTableHeader`: a generated table was built from version 0.0.14 of the runtime's declarations, and the test requires 0.0.15.
+- `vibelangmapper`, `TestStockTypeScriptPinHasOneSource`: a guide page writes a TypeScript version number that the test allows in one file only.
+- `vibelangmapper`, `TestProjectionScalesNearLinearly`: a timing test. Doubling the input took 2.82 times as long, and the limit is 2.5. The other tests ran on the same 4 CPUs at the same time.
 
 ```sh
 # Test functions per package
@@ -244,7 +267,11 @@ The repository holds two groups of machine-checked models. Each model is a small
 
 **Models of the ahead-of-time compiler.** `typescript/tsc/internal/vibelangaot/proofs/` holds four theorems about the runtime interface of the experimental `vibelang aot` command: error-slot isolation, last-in, first-out scope unwinding, sendability between workers, and a bound on native stack depth. Each theorem has an SMT-LIB file and a Dafny file. Go tests in the same directory run Z3 and Dafny on them, check each model exhaustively up to a small size, and mutate each SMT-LIB file to confirm that a broken model is refuted.
 
-@@FORMAL_RESULT@@
+On the measurement machine, with Z3 5.4.1 and Dafny 4.11.0 installed:
+
+- **Z3, open proposals.** All 44 queries in the six SMT-LIB files answered `unsat`. The six test scripts that run Z3 passed.
+- **Ahead-of-time compiler.** `go test ./internal/vibelangaot/proofs/` passed in 71 seconds with `VIBELANG_AOT_REQUIRE_Z3=1`, which makes a missing solver a failure instead of a skip. Its tests include `TestZ3ProvesAllObligations`, `TestDafnyVerifies`, the four exhaustive model checks, and `TestMutatedModelsAreRefuted`.
+- **Lean, open proposals.** `lean` 4.36.0 exited with code 0 for each of the six files.
 
 ```sh
 # Models (6 + 6 in docs/design/formal, 4 + 4 in the proofs directory)
@@ -355,9 +382,14 @@ The `examples/` directory holds 17 projects. The script `scripts/check-examples.
 
 | Projects | Check |
 | --- | --- |
-@@EX_TABLE@@
+| `react-vite`, `vue-vite`, `svelte-vite`, `effect-ui-domains`, `effect-ui-uploads`, `effect-ui-snake` (6) | The project's `test` script: a type check with the compiler, the project's Vitest suite, and a production build with Vite |
+| `foldkit-app` (1) | The same three steps. The Vitest suite runs against the Vibe version and the Effect TypeScript original. |
+| `alchemy-stack` (1) | A type check with the compiler, then one Vitest suite against both versions. Nothing is deployed. |
+| `hello`, `users`, `file-tree`, `resilience`, `pipeline`, `agent-loop` (6) | The project compiles, its Vitest suite passes, and the compiled program prints exactly `expected-output.txt` |
+| `agent-workflow`, `approval` (2) | The project compiles. A test script starts the compiled program, stops the process, and starts it again to check that the durable run resumes. The program's output equals `expected-output.txt`. |
+| `http-api` (1) | The project compiles and its Vitest suite passes. The suite calls the routes without opening a socket. The check does not start the server. |
 
-@@EX_RESULT@@
+On the measurement machine, `scripts/check-examples.sh` printed `OK` for all 17 projects and exited with code 0, with the compiler built from the checkout. `examples/frameworks-check.sh`, which checks `react-vite`, `vue-vite`, and `svelte-vite` against the published packages that they pin, also printed `OK` for all three.
 
 ```sh
 ls -d examples/*/ | wc -l
@@ -437,7 +469,9 @@ Two examples hold a small converted program beside its Effect TypeScript origina
 - `examples/foldkit-app`: a Foldkit counter and todo list with one HTTP command. `src/main.vibe` is the Vibe version and `ts/main.ts` is the original.
 - `examples/alchemy-stack`: an Alchemy stack with a Cloudflare Worker over an R2 bucket. `src/` is the Vibe version and `ts/` is the original. The tests use an in-memory bucket and deploy nothing.
 
-@@MIG_INREPO@@
+In the run described under [Example projects](#example-projects), both suites passed: 10 tests for `foldkit-app` and 4 tests for `alchemy-stack`.
+
+The migrate flow, the tool that converted the four projects, has a test corpus of 429 files in `.smithers/flows/migrate/test/corpus`. Each file records one situation that a conversion met, such as a bundler alias or a source-extension allowlist, and a test of the flow replays it. The files are named for the project that they came from: 122 from opencode, 96 from t3code, 67 from Alchemy, 66 from Foldkit, and 59 from Smithers. The corpus tests the conversion tool. It does not test the converted projects, and this page did not run the flow's tests.
 
 ### Commands
 
@@ -488,4 +522,48 @@ grep -n 'passed this gate' docs/design/vips/README.md
 
 ## Reproduce it yourself
 
-@@REPRO@@
+The steps below are the ones that produced the results on this page. They need Git, Go 1.26, Node.js 24, Bun 1.4, and npm on Linux or macOS, in `sh` or `bash`. The acceptance run took 71 minutes on the measurement machine. It copies the runtime package into each case directory: after the first 927 cases, the case directories held 6.4 GB. The measurement run deleted `typescript/vibelang/cases/*/node_modules` as cases finished.
+
+```sh
+git clone https://github.com/smithersai/vibelang
+cd vibelang
+git checkout 49a44436bb26
+
+# 1. Build the compiler and the runtime
+(cd experiments && bun install --frozen-lockfile)
+(cd packages/runtime && bun install --frozen-lockfile)
+(cd typescript/tsc && go build -trimpath -o ../built/local/tsc ./cmd/tsc)
+ln -sfn "$PWD/experiments/node_modules/effect" packages/runtime/node_modules/effect
+typescript/built/local/tsc -p packages/runtime/tsconfig.json
+
+# 2. Install what the cases and package tests read: package dependencies, stock TypeScript 7,
+#    the native compiler package, the formatter plugin file, and stock TypeScript 5.9.3 with Effect 4.1.6
+sh scripts/ci.sh --prepare-only
+mkdir -p packages/compiler/native
+cp typescript/built/local/tsc packages/compiler/native/vibelang
+packages/compiler/native/vibelang --write-dprint-plugin packages/compiler
+R=typescript/vibelang/.cache/stock-reference
+mkdir -p $R && cp typescript/vibelang/cases/reference-install/package*.json $R/
+(cd $R && npm ci --ignore-scripts --no-audit --no-fund)
+
+# 3. Acceptance cases. Expected last line, from the two runs described under "Acceptance cases":
+#    4177 cases: 4144 ok, 12 FAIL, 21 pending, 0 XPASS
+(cd typescript && EFFECT_NODE_MODULES=$PWD/../experiments/node_modules VIBELANG_RUNTIME=$PWD/../packages/runtime \
+  node vibelang/harness.mjs)
+
+# 4. Go tests, one package at a time. Step 5 covers vibelangfuzz.
+(cd typescript/tsc && for p in vibelangprotocol vibelangwasm vibelangestree vibelangfmt vibelangmapper vibelang vibelangaot; do
+  go test -count=1 -timeout 90m ./internal/$p/...
+done)
+
+# 5. Fuzz targets over their saved inputs, and the tests of the fuzz package
+(cd typescript/tsc && CGO_ENABLED=0 VIBELANG_FUZZ_REQUIRE=1 VIBELANG_FUZZ_HANG=120s \
+  EFFECT_NODE_MODULES=$PWD/../../experiments/node_modules go test -short -count=1 -timeout 240m ./internal/vibelangfuzz/...)
+
+# 6. Example projects
+VIBELANG=$PWD/typescript/built/local/tsc VIBELANG_BINARY=$PWD/typescript/built/local/tsc sh scripts/check-examples.sh
+```
+
+Step 2 copies the compiler by hand because `scripts/build-vibelang.sh`, the script that normally builds it, stops at this commit: its first step is a Go test, `TestTableAccountsForEveryHook`, which fails. See [What is not yet proven](#what-is-not-yet-proven).
+
+To run one acceptance case, pass a part of its name: `node vibelang/harness.mjs --verbose vip74-schema-data-exhaustive`. To let the fuzzer generate new programs for one target instead of replaying saved inputs, run `go test ./internal/vibelangfuzz/ -run '^$' -fuzz '^FuzzVIPDifferential$' -fuzztime 60s` from `typescript/tsc`.
