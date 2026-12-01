@@ -71,6 +71,7 @@ VibeLang ships no quick fixes or codemods of its own before its first release; t
 | [80](0080-typesafe-sql.md) | Compile-time checked `sql\`...\`` tagged template queries | accepted 2026-11-30 |
 | [81](0081-native-ffi.md) | Built-in zero-dependency multi-language native FFI (`vibe:ffi` & `foreign`) | accepted 2026-11-30 |
 | [82](0082-machine-syntax-mode.md) | Machine representation mode and lossless human ↔ machine conversion | accepted 2026-11-28 |
+| [83](0083-brand-declarations.md) | `brand` declarations, `is` narrowing, and program-global brands | accepted 2026-12-01 |
 
 ## Acceptance
 
