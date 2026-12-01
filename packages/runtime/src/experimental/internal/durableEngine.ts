@@ -154,15 +154,32 @@ const indexEntries = (
 // The store the engine works through. A store that cannot be changed in
 // place (a frozen one) is copied into an object the engine owns, so a layer
 // that orders the engine's writes (`Logger.journal`) changes the engine's
-// object and never the caller's.
+// object and never the caller's. The copy holds every operation the store
+// answers, its own and its prototypes', each called on the store itself: a
+// class's methods read private fields that only the store has.
 const owned = (supplied: Store): Store => {
   if (Object.isExtensible(supplied)) return supplied
-  const copy: Store = Object.create(Object.getPrototypeOf(supplied))
-  for (const key of Reflect.ownKeys(supplied)) {
-    const descriptor = Object.getOwnPropertyDescriptor(supplied, key)!
-    Object.defineProperty(copy, key, "value" in descriptor
-      ? { ...descriptor, writable: true, configurable: true }
-      : { ...descriptor, configurable: true })
+  const copy: Store = Object.create(null)
+  for (let from: object | null = supplied; from !== null && from !== Object.prototype; from = Object.getPrototypeOf(from)) {
+    for (const key of Reflect.ownKeys(from)) {
+      if (key === "constructor" || Object.hasOwn(copy, key)) continue
+      const descriptor = Object.getOwnPropertyDescriptor(from, key)!
+      if (!("value" in descriptor)) {
+        Object.defineProperty(copy, key, {
+          get: () => Reflect.get(supplied, key, supplied),
+          enumerable: descriptor.enumerable ?? false,
+          configurable: true
+        })
+        continue
+      }
+      const value: unknown = descriptor.value
+      Object.defineProperty(copy, key, {
+        value: typeof value === "function" ? value.bind(supplied) : value,
+        writable: true,
+        enumerable: true,
+        configurable: true
+      })
+    }
   }
   return copy
 }
