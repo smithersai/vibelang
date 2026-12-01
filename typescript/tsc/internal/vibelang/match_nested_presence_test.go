@@ -25,6 +25,11 @@ func TestMatchNestedPresencePatternCoverage(t *testing.T) {
 		{"optional-property", `type T={readonly _tag:"A";readonly inner:{readonly x?:string}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",inner:{let x}}:x;when {_tag:"B"}:"b";}`, true},
 		{"nullable-property", `type T={readonly _tag:"A";readonly inner:{readonly x:string}|null}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",inner:{let x}}:x;when {_tag:"B"}:"b";}`, true},
 		{"primitive-property", `type T={readonly _tag:"A";readonly inner:string}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",inner:{length}}:1;when {_tag:"B"}:0;}`, true},
+		{"length-object", `type T={readonly _tag:"A";readonly inner:{readonly length:number}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",inner:{length}}:1;when {_tag:"B"}:0;}`, true},
+		{"empty-object", `type T={readonly _tag:"A";readonly inner:{}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",inner:{}}:1;when {_tag:"B"}:0;}`, true},
+		{"method-object", `type T={readonly _tag:"A";readonly inner:{toString():string}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",inner:{toString}}:1;when {_tag:"B"}:0;}`, true},
+		{"nested-length-object", `type T={readonly _tag:"A";readonly a:{readonly b:{readonly length:number}}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",a:{b:{length}}}:1;when {_tag:"B"}:0;}`, true},
+		{"ten-levels", `type T={readonly _tag:"A";readonly a:{readonly b:{readonly c:{readonly d:{readonly e:{readonly f:{readonly g:{readonly h:{readonly i:{readonly j:{readonly k:number}}}}}}}}}}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",a:{b:{c:{d:{e:{f:{g:{h:{i:{j:{let k}}}}}}}}}}}:k;when {_tag:"B"}:0;}`, false},
 		{"nested-literal", `type T={readonly _tag:"A";readonly a:{readonly b:{readonly c:1|2}}}|{readonly _tag:"B"};export const f=(t:T)=>match(t){when {_tag:"A",a:{b:{c:1}}}:1;when {_tag:"B"}:0;}`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

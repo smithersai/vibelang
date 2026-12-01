@@ -1,6 +1,7 @@
 package vibelang
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -121,9 +122,9 @@ func matchSubjectText(c *checker.Checker, declared *checker.Type, call *ast.Node
 //
 //	match (s) { when { status: "a" }: 1; when { status: "bb" }: 2; }   // "bb" is no status
 //
-// TypeScript reports that comparison (TS2367). The case the arm was meant to
-// cover is then left, and EK4701 beside TS2367 would name it as if no arm
-// stood for it, so the match reports the comparison alone (#691).
+// TypeScript reports that comparison (TS2367). It reports none against null
+// or undefined, nor for a signed zero, which is no === test, so those
+// literals are not counted here.
 func armMatchesNoCase(c *checker.Checker, arm parser.MatchMemberArm, domain *checker.Type) bool {
 	if len(arm.Alternatives) != 0 {
 		for _, alternative := range arm.Alternatives {
@@ -138,11 +139,11 @@ func armMatchesNoCase(c *checker.Checker, arm parser.MatchMemberArm, domain *che
 		if value == nil && property.Pattern != nil {
 			value = property.Pattern.Value
 		}
-		if value == nil || property.Computed {
+		if value == nil || property.Computed || parser.IsSignedNumberZero(value) {
 			continue
 		}
 		written := c.GetTypeAtLocation(value)
-		if written == nil || written.Flags()&checker.TypeFlagsUnion != 0 || !isLiteralTagType(written) {
+		if written == nil || written.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0 || !isLiteralTagType(written) {
 			continue
 		}
 		declares, admits := false, false
@@ -161,16 +162,45 @@ func armMatchesNoCase(c *checker.Checker, arm parser.MatchMemberArm, domain *che
 	return false
 }
 
-// matchHasMistypedArm reports whether an arm of the match that call, a
-// $noMatch call, ends matches no case of domain (armMatchesNoCase).
-func matchHasMistypedArm(c *checker.Checker, call *ast.Node, domain *checker.Type) bool {
+// mistypedArmsStandFor reports whether the match that call, a $noMatch call,
+// ends has at least as many arms that match no case of domain
+// (armMatchesNoCase) as it leaves cases. Each case left then has a mistyped
+// arm that was meant to cover it: EK4701 beside TS2367 would name that case
+// as if no arm stood for it, so the match reports the comparisons alone
+// (#691). A case beyond those has no arm at all and stays EK4701:
+//
+//	type S = { status: "a" } | { status: "b" } | { status: "c" }
+//	match (s) { when { status: "a" }: 1; when { status: "bb" }: 2; }   // TS2367, and EK4701 for b and c
+func mistypedArmsStandFor(c *checker.Checker, call *ast.Node, domain *checker.Type, left int) bool {
+	mistyped := 0
 	for _, arm := range parser.MatchMemberArms(call) {
-		if armMatchesNoCase(c, arm, domain) {
-			return true
-		}
-		if arm.Advisory != nil && armMatchesNoCase(c, *arm.Advisory, domain) {
-			return true
+		if armMatchesNoCase(c, arm, domain) || arm.Advisory != nil && armMatchesNoCase(c, *arm.Advisory, domain) {
+			mistyped++
 		}
 	}
-	return false
+	return mistyped != 0 && mistyped >= left
+}
+
+// leftCaseCount counts the cases of left, what the arms of call, a $noMatch
+// call, leave of a tagged union: one for each member, and for a member whose
+// _tag is itself a union, one for each tag no arm covers.
+func leftCaseCount(c *checker.Checker, call *ast.Node, left *checker.Type) int {
+	arms := parser.MatchMemberArms(call)
+	count := 0
+	for _, member := range members(left) {
+		var tag *checker.Type
+		if isFiniteMatchObjectType(member) {
+			tag = c.GetTypeOfPropertyOfType(member, "_tag")
+		}
+		if tag == nil || !isLiteralTagType(tag) || tag.Flags()&checker.TypeFlagsUnion == 0 {
+			count++
+			continue
+		}
+		for _, tagCase := range members(tag) {
+			if !slices.ContainsFunc(arms, func(arm parser.MatchMemberArm) bool { return memberArmCovers(c, arm, member, tagCase) }) {
+				count++
+			}
+		}
+	}
+	return count
 }

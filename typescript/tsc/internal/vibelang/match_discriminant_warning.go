@@ -52,8 +52,8 @@ func checkLiteralDiscriminantMatch(c *checker.Checker, file *ast.SourceFile, cal
 	if len(left) == 0 {
 		return
 	}
-	if matchHasMistypedArm(c, call, domain) {
-		return // TS2367 reports the arm whose literal is no case (#691)
+	if mistypedArmsStandFor(c, call, domain, len(left)) {
+		return // TS2367 reports each arm whose literal is no case (#691)
 	}
 	d := reportAt(c, file, call.Expression().Loc, EK4701, matchSubjectText(c, domain, call), matchCasesText(c, c.GetUnionType(left), call))
 	note(d, "Add an arm for each case that is left, or a default arm. Runtime matching is unchanged.")

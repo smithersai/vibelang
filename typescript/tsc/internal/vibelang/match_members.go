@@ -99,7 +99,7 @@ func memberArmCovers(c *checker.Checker, arm parser.MatchMemberArm, member, tag 
 			return false
 		}
 		if property.Nested != nil {
-			if !presencePatternCovers(c, *property.Nested, c.GetTypeOfSymbol(field), 0) {
+			if !presencePatternCovers(c, *property.Nested, c.GetTypeOfSymbol(field)) {
 				return false
 			}
 			continue
@@ -121,22 +121,25 @@ func memberArmCovers(c *checker.Checker, arm parser.MatchMemberArm, member, tag 
 
 // presencePatternCovers reports whether every value of t matches arm, an
 // object pattern that tests no value (parser.MatchMemberProperty.Nested):
-// each member of t is an object type that declares every key the pattern
-// names as a required property, and a nested pattern of the same kind covers
-// that property's type (#689).
+// each member of t is an object type no primitive is assignable to, it
+// declares every key the pattern names as a required property, and a nested
+// pattern of the same kind covers that property's type (#689). The walk is as
+// deep as the pattern is written.
 //
 //	type T = { _tag: "A"; inner: { x: string } } | { _tag: "B" }
 //	when { _tag: "A", inner: { let x } }: x;    // covers A: inner and inner.x are required
 //
 // A member that may be null, undefined or a primitive fails the pattern's
 // object test, and an optional property may be absent, so neither is covered.
-func presencePatternCovers(c *checker.Checker, arm parser.MatchMemberArm, t *checker.Type, depth int) bool {
-	if t == nil || depth > 8 || len(arm.Alternatives) != 0 || arm.Value != nil {
+// A string is a well-typed { length: number }, and any primitive is a {}, so
+// such a structural type is not covered either.
+func presencePatternCovers(c *checker.Checker, arm parser.MatchMemberArm, t *checker.Type) bool {
+	if t == nil || len(arm.Alternatives) != 0 || arm.Value != nil {
 		return false
 	}
 	t = c.GetReducedType(t)
 	for _, member := range members(t) {
-		if !isFiniteMatchObjectType(member) {
+		if !isFiniteMatchObjectType(member) || admitsPrimitive(c, member) {
 			return false
 		}
 		for _, property := range arm.Properties {
@@ -144,10 +147,21 @@ func presencePatternCovers(c *checker.Checker, arm parser.MatchMemberArm, t *che
 			if property.Computed || property.Value != nil || field == nil || field.Flags()&ast.SymbolFlagsOptional != 0 {
 				return false
 			}
-			if property.Nested != nil && !presencePatternCovers(c, *property.Nested, c.GetTypeOfSymbol(field), depth+1) {
+			if property.Nested != nil && !presencePatternCovers(c, *property.Nested, c.GetTypeOfSymbol(field)) {
 				return false
 			}
 		}
 	}
 	return true
+}
+
+// admitsPrimitive reports whether a string, number, bigint, boolean or symbol
+// is assignable to t, as each is to {} and a string is to { length: number }.
+func admitsPrimitive(c *checker.Checker, t *checker.Type) bool {
+	for _, primitive := range []*checker.Type{c.GetStringType(), c.GetNumberType(), c.GetBigIntType(), c.GetBooleanType(), c.GetESSymbolType()} {
+		if c.IsTypeAssignableTo(primitive, t) {
+			return true
+		}
+	}
+	return false
 }

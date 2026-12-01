@@ -1,4 +1,4 @@
-// expect-result: ["x","b","Ada","none",7,0,"present"]
+// expect-result: ["x","b","Ada","none",7,0,"present",10]
 // #689, chapter 004 (Exhaustiveness): an object pattern on a property that
 // tests no value cannot fail when the property's type is an object type that
 // requires each key it names, so the arm covers the member its tag names.
@@ -30,11 +30,19 @@ const wide = (t: Wide) => match (t) {
   when { _tag: "B" }: "absent";
 }
 
+// Ten levels: the walk is as deep as the pattern is written.
+type Ten = { readonly _tag: "A"; readonly a: { readonly b: { readonly c: { readonly d: { readonly e: { readonly f: { readonly g: { readonly h: { readonly i: { readonly j: { readonly k: number } } } } } } } } } } } | { readonly _tag: "B" }
+const ten = (t: Ten) => match (t) {
+  when { _tag: "A", a: { b: { c: { d: { e: { f: { g: { h: { i: { j: { let k } } } } } } } } } } }: k;
+  when { _tag: "B" }: 0;
+}
+
 export effect function main() {
   return [
     h({ _tag: "A", inner: { x: "x" } }), h({ _tag: "B" }),
     name(Option.some({ persona: "Ada" })), name(Option.none()),
     deep({ _tag: "A", a: { b: { c: 7 } } }), deep({ _tag: "B" }),
     wide({ _tag: "A", inner: { x: 1 } }),
+    ten({ _tag: "A", a: { b: { c: { d: { e: { f: { g: { h: { i: { j: { k: 10 } } } } } } } } } } }),
   ]
 }
