@@ -32,6 +32,7 @@ test("trusted: calls run at once, this-free, preserve parameters and return valu
   expect(["x", "yz"].map(trusted((s: string) => s.length, []))).toEqual([1, 2])
 })
 
+// bun erases types: tests/trusted-types.property.test.ts compiles these with tsc.
 test("trusted: a generic impl keeps its own type parameters for the caller", () => {
   function isOf<T>(value: unknown, sample: T): value is T { return typeof value === typeof sample }
   const safe = trusted(isOf, [])
