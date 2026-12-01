@@ -1,6 +1,6 @@
 export error MissingUser { id: string }
 
-export effect function findUser(id: string): string!MissingUser! {
+export effect function findUser(id: string): string!MissingUser {
   if (id === "") throw new MissingUser({ id })
   return id
 }

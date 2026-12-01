@@ -436,14 +436,14 @@ try {
 
   await check("hover: a .vibe function shows its inferred contract", async () => {
     const shown = await hover("src/main.vibe", "lookup(id")
-    assert(shown.includes("function lookup(id: number): string!NotFound!"), `got ${JSON.stringify(shown)}`)
+    assert(shown.includes("function lookup(id: number): string!NotFound\n"), `got ${JSON.stringify(shown)}`)
   })
 
   await check("hover: a contract written Effect<...> shows in the ! form, as one written in the ! form does", async () => {
     const spelled = await hover("src/spellings.vibe", "spelled(id: string)")
-    assert(spelled.includes("function spelled(id: string): string!Missing!"), `got ${JSON.stringify(spelled)}`)
+    assert(spelled.includes("function spelled(id: string): string!Missing\n"), `got ${JSON.stringify(spelled)}`)
     const terse = await hover("src/spellings.vibe", "terse(id: string)")
-    assert(terse.includes("function terse(id: string): string!Missing!"), `got ${JSON.stringify(terse)}`)
+    assert(terse.includes("function terse(id: string): string!Missing\n"), `got ${JSON.stringify(terse)}`)
     const items = await diagnostics("src/spellings.vibe")
     assert(items.length === 1 && items[0].source === "EK" && items[0].code === 4856 && items[0].severity === 2,
       "expected the bare alias migration warning only: " + JSON.stringify(items))
@@ -452,19 +452,19 @@ try {
       "alias diagnostic span " + JSON.stringify(items[0].range))
   })
 
-  await check("hover: wrapper arrows may capture locals and legacy direct calls list their inputs", async () => {
-    const shown = await hover("src/hatch-outside.vibe", "sync((t)")
-    assert(shown.includes("capture surrounding locals (VIP-6)") && shown.includes("Inputs, which fill its first parameters: `text`."), `hover ${shown}`)
+  await check("hover: a wrapper arrow may capture locals, and lists no inputs (VIP-6 retired hatch inputs)", async () => {
+    const shown = await hover("src/hatch-outside.vibe", "sync(()")
+    assert(shown.includes("capture surrounding locals (VIP-6)") && !shown.includes("Inputs, which fill its first parameters"), `hover ${shown}`)
   })
 
   await check("hover: an exported .vibe function shows the contract its callee's failure flows into", async () => {
     const shown = await hover("src/main.vibe", "main()", { offset: 1 })
-    assert(shown.includes("function main(): void!NotFound!"), `got ${JSON.stringify(shown)}`)
+    assert(shown.includes("function main(): void!NotFound\n"), `got ${JSON.stringify(shown)}`)
   })
 
   await check("hover: a call that runs shows the callee's contract and the success value", async () => {
     const shown = await hover("src/main.vibe", "lookup(1)")
-    assert(shown.includes("function lookup(id: number): string!NotFound!"), `got ${JSON.stringify(shown)}`)
+    assert(shown.includes("function lookup(id: number): string!NotFound\n"), `got ${JSON.stringify(shown)}`)
     assert(/Runs here and returns `string`/.test(shown), `no success value in ${JSON.stringify(shown)}`)
   })
 
@@ -777,7 +777,7 @@ try {
 
   await check("hover: a function with a ! contract shows it in the ! form", async () => {
     const shown = await hover("src/declarations.vibe", "findUser(id: string)")
-    assert(shown.includes("function findUser(id: string): string!MissingUser!"), `got ${JSON.stringify(shown)}`)
+    assert(shown.includes("function findUser(id: string): string!MissingUser\n"), `got ${JSON.stringify(shown)}`)
   })
 
   await check("hover: an error declaration's name is a class", async () => {
@@ -792,7 +792,7 @@ try {
 
   await check("hover: a service member call shows its contract in the ! form", async () => {
     const shown = await hover("src/declarations.vibe", "balance(id)")
-    assert(shown.includes("balance(id: string): number!MissingUser!"), `got ${JSON.stringify(shown)}`)
+    assert(shown.includes("balance(id: string): number!MissingUser\n"), `got ${JSON.stringify(shown)}`)
   })
 
   await check("definition: a service member call goes to the member in the service declaration", async () => {
@@ -814,7 +814,7 @@ try {
 
   await check("hover: a provide block removes the services its layer provides", async () => {
     const shown = await hover("src/declarations.vibe", "balanceWith(id: string)")
-    assert(shown.includes("function balanceWith(id: string): number!MissingUser!"), `got ${JSON.stringify(shown)}`)
+    assert(shown.includes("function balanceWith(id: string): number!MissingUser\n"), `got ${JSON.stringify(shown)}`)
   })
 
   await check("hover: a provider's key names the service the provide block receives", async () => {
