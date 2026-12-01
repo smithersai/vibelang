@@ -31,7 +31,7 @@ func TestAOTE2EMultiModuleAndFixtures(t *testing.T) {
 		compile             bool
 	}{
 		{"hello", "hello.vibe", "Hello, VibeLang!\n", true},
-		{"bench_suite", "bench_suite.vibe", "", false},
+		{"bench_suite", "bench_suite.vibe", "", true},
 		{"multi-mod", "interop-fixtures/multi-mod/entry.vibe", "double: 42\nnegative input: -3\n", true},
 	}
 	for _, fixture := range fixtures {
@@ -88,11 +88,9 @@ func assertCompiledFixture(t *testing.T, bun, main, want string) {
 	if isBunCrash(stderr) || (err != nil && !bytes.Contains(stderr, []byte(`Script not found "compile"`))) {
 		t.Fatalf("probing Bun compile: %v\n%s", err, stderr)
 	}
-	if !bytes.Contains(help, []byte("Usage: bun compile")) || !bytes.Contains(help, []byte("--trim")) {
-		if os.Getenv("BUN_AOT_BIN") != "" || os.Getenv("BUN_AOT") != "" {
-			t.Fatal("configured Bun has no compile command")
-		}
-		t.Skip("standalone compilation requires a Bun AOT build; set BUN_AOT_BIN")
+	aot := bytes.Contains(help, []byte("Usage: bun compile")) && bytes.Contains(help, []byte("--trim"))
+	if !aot && (os.Getenv("BUN_AOT_BIN") != "" || os.Getenv("BUN_AOT") != "") {
+		t.Fatal("configured Bun has no compile command")
 	}
 	dir, err := os.MkdirTemp("", "vibelang-aot-go-bin-")
 	if err != nil {
@@ -107,8 +105,28 @@ func assertCompiledFixture(t *testing.T, bun, main, want string) {
 	if filepath.Separator == '\\' {
 		executable += ".exe"
 	}
-	mustRunE2E(t, dir, 90*time.Second, bun, "compile", "--trim", main, "--outfile", executable)
-	assertStdout(t, mustRunE2E(t, dir, 15*time.Second, executable), []byte(want))
+	if aot {
+		mustRunE2E(t, dir, 90*time.Second, bun, "compile", "--trim", main, "--outfile", executable)
+	} else {
+		// A released Bun has no `bun compile`; `vibelang aot` falls back to
+		// `bun build --compile`, which needs the Worker module as an entry point.
+		args := []string{"build", "--compile", main}
+		if worker := filepath.Join(filepath.Dir(main), e2eWorker); fileExists(worker) {
+			args = append(args, worker)
+		}
+		mustRunE2E(t, dir, 90*time.Second, bun, append(args, "--outfile", executable)...)
+	}
+	stdout := mustRunE2E(t, dir, 60*time.Second, executable)
+	if want == "" {
+		assertBenchChecksums(t, stdout)
+		return
+	}
+	assertStdout(t, stdout, []byte(want))
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 var benchOutputRow = regexp.MustCompile(`^(.+?) +ms= \d+(?:\.\d+)?(?:[eE][+-]?\d+)? ns/op= \d+(?:\.\d+)?(?:[eE][+-]?\d+)? (sample= \S+ chk= -?\d+(?: released= \d+)?)$`)
