@@ -1,6 +1,6 @@
 # VIP-63: `Experimental.Agent`: the agent loop, model-written scripts and coding-agent CLIs
 
-**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Runtime provides `Agent.cli`, `Agent.layerCli`, `Agent.detect`, and the internal QuickJS cell interpreter (`Experimental.Agent`); public agent loop completion queued.
+**Status:** accepted by Will, 2026-11-23 — **standard library only (no compiler or language changes)**. Will: "58 I accept. I accept every other language proposal but ones that don't require a change to the language and are purely library functions that don't require compiler changes at all should be marked as such". Implemented in the runtime as `Experimental.Agent`, 2026-11-30: `Agent.run` and `Agent.stream` (the cell loop over Effect's `LanguageModel`, with `LanguageModel.streamText` behind `Agent.stream`), `Agent.cli` with `Agent.layerCli`, and `Agent.detect`. The loop takes Effect toolkits with handlers directly, so the port has no `FlowBinding` adapter. Inside a task `Agent.cli` records a finished session as one step, and reports a session a crash cut short as `session_lost`; it does not yet resume one through the CLI's `session/load` (rule 8).
 
 ## Will's words
 
