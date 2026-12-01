@@ -200,7 +200,7 @@ func validateOneSchemaCheck(c *checker.Checker, arg *ast.Node, schemaName string
 			return false
 		}
 		patText, re, ok := extractRegexPattern(chk.Arguments()[0])
-		if ok && !re.MatchString(strVal) {
+		if ok && staticRegexSubject(strVal, patText) && !re.MatchString(strVal) {
 			report(c, arg, EK7704, strconv.Quote(strVal), schemaName, patText)
 			return true
 		}
@@ -239,19 +239,11 @@ func extractRegexPattern(node *ast.Node) (string, *regexp.Regexp, bool) {
 	if !strings.HasPrefix(raw, "/") || lastSlash <= 0 {
 		return "", nil, false
 	}
-	body := raw[1:lastSlash]
-	flags := raw[lastSlash+1:]
-	prefix := ""
-	if strings.ContainsRune(flags, 'i') {
-		prefix += "(?i)"
+	prefix, ok := staticRegexPrefix(raw[1:lastSlash], raw[lastSlash+1:])
+	if !ok {
+		return "", nil, false
 	}
-	if strings.ContainsRune(flags, 'm') {
-		prefix += "(?m)"
-	}
-	if strings.ContainsRune(flags, 's') {
-		prefix += "(?s)"
-	}
-	re, err := regexp.Compile(prefix + body)
+	re, err := regexp.Compile(prefix + raw[1:lastSlash])
 	if err != nil {
 		return "", nil, false
 	}

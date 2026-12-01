@@ -1,0 +1,27 @@
+// expect-result: {"nbsp":true,"verticalTab":true,"classBracket":true,"unicodeFlag":true,"lookahead":true,"foldedCase":true}
+// VIP-77 §3: EK7704 is for a literal that provably violates the regex. Where
+// ECMAScript and the compiler's regex engine read a pattern or a character
+// differently, the literal stays a runtime check, and each one here passes it.
+export schema Spaced = string where /^a\sb$/
+export schema ClassBracket = string where /^[[:alpha:]]+$/
+export schema Astral = string where /^.$/u
+export schema Ahead = string where /^(?=a)\w+$/
+export schema Folded = string where /^ſ$/i
+
+const nbsp = Spaced.make("a b")
+const verticalTab = Spaced.make("a\vb")
+const classBracket = ClassBracket.make("a]")
+const unicodeFlag = Astral.make("😀")
+const lookahead = Ahead.make("abc")
+const foldedCase = Folded.make("ſ")
+
+export effect function main() {
+  return {
+    nbsp: nbsp.length === 3,
+    verticalTab: verticalTab.length === 3,
+    classBracket: classBracket === "a]",
+    unicodeFlag: unicodeFlag.length === 2,
+    lookahead: lookahead === "abc",
+    foldedCase: foldedCase.length === 1,
+  }
+}
