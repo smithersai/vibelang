@@ -14,7 +14,7 @@ const notes = "# Release notes\n\n## 9.8.7 (unreleased)\n\n### Features\n\n- New
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "vibelang-prepare-"))
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const path of ["scripts/release/prepare.mjs", "scripts/release/plan.mjs", "docs/tools/release-docs.mjs", "docs/tools/release-changes.mjs", "docs/tools/release-publication-checks.mjs"]) {
+  for (const path of ["scripts/release/prepare.mjs", "scripts/release/prepare-transaction.mjs", "scripts/release/plan.mjs", "docs/tools/release-docs.mjs", "docs/tools/release-changes.mjs", "docs/tools/release-publication-checks.mjs"]) {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     cpSync(join(repo, path), join(root, path))
   }
@@ -33,6 +33,7 @@ function fixture(t) {
     "editors/zed/Cargo.toml": '[package]\nname = "vibelang"\nversion = "9.8.6"\n',
     "editors/zed/extension.toml": 'id = "vibelang"\nversion = "9.8.6"\n',
     "docs/user/src/setup/alpha.md": "Vibe 9.8.6 (published on npm as `vibelang`) is the official alpha.\n\n| 74 | Implemented in 9.8.6 |\n",
+    "docs/user/src/setup/effect-ui.md": '```json\n{\n  "dependencies": { "effect": "4.1.6", "vibelang-runtime": "9.8.4" },\n  "devDependencies": { "vibelang": "9.8.4", "vitest": "5.1.2" }\n}\n```\n',
     "docs/user/src/setup/release-notes.md": notes,
     "docs/user/changes/README.md": "# Unreleased changes\n",
     "docs/user/changes/a-fix.md": "Users saw a crash. Now it works.\n"
@@ -69,6 +70,7 @@ test("prepare moves the version everywhere a bump edits by hand and keeps releas
   assert.equal(read(root, "editors/zed/Cargo.toml"), '[package]\nname = "vibelang"\nversion = "9.8.7"\n')
   assert.equal(read(root, "editors/zed/extension.toml"), 'id = "vibelang"\nversion = "9.8.7"\n')
   assert.equal(read(root, "docs/user/src/setup/alpha.md"), "Vibe 9.8.7 (published on npm as `vibelang`) is the official alpha.\n\n| 74 | Implemented in 9.8.6 |\n")
+  assert.equal(read(root, "docs/user/src/setup/effect-ui.md"), '```json\n{\n  "dependencies": { "effect": "4.1.6", "vibelang-runtime": "9.8.7" },\n  "devDependencies": { "vibelang": "9.8.7", "vitest": "5.1.2" }\n}\n```\n', "the manual-install snippet names the release even when a past bump left it behind")
   const released = read(root, "docs/user/src/setup/release-notes.md")
   assert.match(released, /^## 9\.8\.7\n\n### Features\n\n- New\.\n\n### Bugs fixed since 9\.8\.6\n\n- Users saw a crash\. Now it works\.\n\n## 9\.8\.6\n\n- Old, as in 9\.8\.6\.\n$/m)
   assert.equal(existsSync(join(root, "docs/user/changes/a-fix.md")), false, "folded entries leave docs/user/changes")
@@ -134,17 +136,63 @@ test("a bump that fails late leaves the checkout untouched, so the same command 
   assert.match(read(root, "typescript/tsc/internal/vibelang/identity.go"), /const Version = "9\.8\.7"/)
 })
 
-test("apply restores what it wrote when a later write fails", async t => {
+const load = root => import(join(root, "scripts/release/prepare.mjs"))
+
+test("a write that fails part-way restores the files already written and returns every claimed change entry", async t => {
   const root = fixture(t)
-  const { apply } = await import(join(root, "scripts/release/prepare.mjs"))
+  writeFileSync(join(root, "docs/user/changes/b-fix.md"), "Users saw a hang. Now it ends.\n")
+  const { prepare } = await load(root)
   const before = tree(root)
-  const planned = new Map([
-    ["packages/compiler/package.json", { before: read(root, "packages/compiler/package.json"), after: "changed\n" }],
-    ["editors/zed/Cargo.toml/not-a-directory", { before: "", after: "x" }]
-  ])
-  const removed = [{ path: join(root, "docs/user/changes/a-fix.md"), text: read(root, "docs/user/changes/a-fix.md") }]
-  assert.throws(() => apply(root, planned, removed), /ENOTDIR/)
-  assert.deepEqual(tree(root), before)
+  let writes = 0
+  assert.throws(() => prepare(root, "9.8.7", path => {
+    if (++writes < 3) return
+    assert.match(read(root, "typescript/tsc/internal/vibelang/identity.go"), /9\.8\.7/, "earlier files were already written")
+    assert.equal(existsSync(join(root, "docs/user/changes/a-fix.md")), false, "the entries were already claimed")
+    throw new Error("disk full writing " + path)
+  }), /disk full writing/)
+  assert.deepEqual(tree(root), before, "both entries and every written file are back, and no staging is left")
+  assert.equal(run(root, "9.8.7").status, 0)
+})
+
+test("a change entry saved while the bump runs survives: the bump folds and deletes only the bytes it claimed", async t => {
+  const root = fixture(t)
+  const { prepare } = await load(root)
+  const entry = join(root, "docs/user/changes/a-fix.md")
+  let saved = false
+  prepare(root, "9.8.7", () => { if (!saved) { saved = true; writeFileSync(entry, "Users saw a crash on Windows. Now it works.\n") } })
+  assert.match(read(root, "docs/user/src/setup/release-notes.md"), /- Users saw a crash\. Now it works\.\n/, "the notes hold the wording the bump read")
+  assert.equal(readFileSync(entry, "utf8"), "Users saw a crash on Windows. Now it works.\n", "the correction is still in the checkout")
+  assert.equal(existsSync(join(root, ".vibelang-prepare")), false)
+})
+
+test("a bump killed between two writes is rolled back by the next run, which then completes", t => {
+  for (const killAt of [1, 2, 9]) {
+    const root = fixture(t)
+    const before = tree(root)
+    const script = `import { prepare } from ${JSON.stringify(join(root, "scripts/release/prepare.mjs"))}
+      let writes = 0
+      prepare(${JSON.stringify(root)}, "9.8.7", () => { if (++writes === ${killAt}) process.kill(process.pid, "SIGKILL") })`
+    const killed = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" })
+    assert.equal(killed.signal, "SIGKILL", killed.stderr)
+    if (killAt > 1) {
+      assert.match(read(root, "typescript/tsc/internal/vibelang/identity.go"), /const Version = "9\.8\.7"/, "the identity moved before the kill")
+      assert.equal(read(root, "editors/zed/extension.toml"), 'id = "vibelang"\nversion = "9.8.6"\n', "later files did not")
+    }
+    assert.equal(existsSync(join(root, "docs/user/changes/a-fix.md")), false, "the entry was claimed when the process died")
+    rmSync(join(root, ".vibelang-prepare.lock"))
+    // A refused run still rolls the interrupted bump back.
+    assert.equal(run(root, "9.8.6").status, 1)
+    assert.deepEqual(tree(root), before, "kill at write " + killAt)
+    spawnSync(process.execPath, ["--input-type=module", "-e", script])
+    rmSync(join(root, ".vibelang-prepare.lock"))
+    const result = run(root, "9.8.7")
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /rolled back an interrupted bump first/)
+    assert.equal(JSON.parse(read(root, "packages/typescript-shim/package.json")).version, "7.1.8007")
+    assert.match(read(root, "docs/user/src/setup/release-notes.md"), /^## 9\.8\.7\n[^]*- Users saw a crash\. Now it works\.\n/m)
+    assert.equal(existsSync(join(root, "docs/user/changes/a-fix.md")), false)
+    assert.equal(existsSync(join(root, ".vibelang-prepare")), false)
+  }
 })
 
 test("prepare runs when its checkout is reached through a symlink", t => {
@@ -162,13 +210,13 @@ test("each lockfile section of the root workspace follows its own manifest secti
   const root = fixture(t)
   mkdirSync(join(root, "packages/vite"))
   writeFileSync(join(root, "packages/vite/package.json"), json({ name: "vibelang-vite", version: "9.8.6", devDependencies: { vibelang: "9.8.6" }, peerDependencies: { vibelang: "^9.8.6" } }))
-  writeFileSync(join(root, "packages/vite/bun.lock"), '{\n  "workspaces": {\n    "": {\n      "name": "vibelang-vite",\n      "devDependencies": {\n        "vibelang": "9.8.6",\n      },\n      "peerDependencies": {\n        "vibelang": "^9.8.6",\n      },\n    },\n    "fixtures/app": {\n      "dependencies": {\n        "vibelang": "1.0.0",\n      },\n    },\n  },\n  "packages": {\n    "vibelang": ["vibelang@9.8.6", "", {}],\n  }\n}\n')
+  writeFileSync(join(root, "packages/vite/bun.lock"), '{\n  "workspaces": {\n    "fixtures/app": {\n      "name": "a } brace in a string",\n      "dependencies": {\n        "vibelang": "1.0.0",\n      },\n    },\n    "": {\n      "name": "vibelang-vite",\n      "devDependencies": {\n        "vibelang": "9.8.6",\n      },\n      "peerDependencies": {\n        "vibelang": "^9.8.6",\n      },\n    },\n  },\n  "packages": {\n    "vibelang": ["vibelang@9.8.6", "", {}],\n  }\n}\n')
   const result = run(root, "9.8.7")
   assert.equal(result.status, 0, result.stderr)
   const lock = read(root, "packages/vite/bun.lock")
   assert.match(lock, /"devDependencies": \{\n        "vibelang": "9\.8\.7",/, "the exact development pin moves")
   assert.match(lock, /"peerDependencies": \{\n        "vibelang": "\^9\.8\.6",/, "the peer range keeps the manifest's range")
-  assert.match(lock, /"fixtures\/app": \{\n      "dependencies": \{\n        "vibelang": "1\.0\.0",/, "another workspace keeps its own pin")
+  assert.match(lock, /"dependencies": \{\n        "vibelang": "1\.0\.0",/, "another workspace keeps its own pin, also when it is listed before the root")
   assert.match(lock, /"vibelang@9\.8\.6"/)
 })
 

@@ -47,4 +47,4 @@ packages/compiler/test/source-maps/.prepared/
 /artifacts/vip53-vibe-rename-plan.html
 .uphill/
 # scripts/release/prepare.mjs holds this while it runs
-/.vibelang-prepare.lock
+/.vibelang-prepare*
