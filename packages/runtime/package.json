@@ -350,6 +350,7 @@
     "@effect/platform-browser": "4.1.6",
     "@effect/platform-bun": "4.1.6",
     "@effect/platform-node": "4.1.6",
+    "@effect/sql-pg": "4.1.6",
     "@types/node": "26.6.5",
     "effect": "4.1.6",
     "fast-check": "4.10.2",

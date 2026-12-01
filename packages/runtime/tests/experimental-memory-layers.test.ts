@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test"
 import { Database } from "bun:sqlite"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -251,11 +251,110 @@ test("semantic: an embedding model that cannot be reached fails the recall with 
   expect(await codeOf(recall, layer)).toBe("embedding_unavailable")
 })
 
-test("postgres: without its driver the layer fails with code store, and the failure does not quote the url", async () => {
+// A project that has the runtime and everything it needs installed except
+// the PostgreSQL driver: the runtime's built files are copied, so the driver
+// is looked for in this project and not beside the runtime's own sources.
+const projectWithoutDriver = () => {
+  const project = mkdtempSync(join(scratch, "no-driver-"))
+  const packageDir = fileURLToPath(new URL("..", import.meta.url))
+  const modules = join(project, "node_modules")
+  mkdirSync(join(modules, "vibelang-runtime"), { recursive: true })
+  cpSync(join(packageDir, "package.json"), join(modules, "vibelang-runtime", "package.json"))
+  cpSync(join(packageDir, "dist"), join(modules, "vibelang-runtime", "dist"), { recursive: true })
+  const link = (from: string, to: string) => {
+    for (const name of readdirSync(from)) {
+      if (name.startsWith(".")) continue
+      if (name.startsWith("@")) {
+        mkdirSync(join(to, name), { recursive: true })
+        link(join(from, name), join(to, name))
+      } else if (name !== "sql-pg") symlinkSync(join(from, name), join(to, name), "dir")
+    }
+  }
+  link(join(packageDir, "node_modules"), modules)
+  writeFileSync(join(project, "package.json"), '{"type":"module"}')
+  return project
+}
+
+test("postgres: without its driver the layer fails with code store and says what to install, and does not quote the url", async () => {
+  const project = projectWithoutDriver()
+  expect(existsSync(join(project, "node_modules", "@effect", "sql-pg"))).toBe(false)
+  writeFileSync(join(project, "main.mjs"), `
+import { Cause, Effect } from "effect"
+import { Memory } from "vibelang-runtime/experimental"
+const layer = Memory.postgres({ url: "postgres://ada:hunter2@127.0.0.1:1/memory" })
+const exit = await Effect.runPromiseExit(Effect.provide(Memory.recall({ banks: ["global-notes"], query: "x" }), layer))
+const error = exit._tag === "Failure" ? Cause.findErrorOption(exit.cause) : undefined
+console.log(JSON.stringify({ code: error?.value?.code, message: error?.value?.message, exit: JSON.stringify(exit) }))
+`)
+  const result = await spawnBounded(["node", "--no-warnings", "main.mjs"], { cwd: project })
+  expect(String(result.stderr)).toBe("")
+  const seen = JSON.parse(String(result.stdout)) as { readonly code: string; readonly message: string; readonly exit: string }
+  expect(seen.code).toBe("store")
+  expect(seen.message).toBe("Memory.postgres needs @effect/sql-pg: install it beside vibelang-runtime")
+  expect(seen.exit).not.toContain("hunter2")
+}, 60_000)
+
+test("postgres: with the driver, a server that refuses the connection fails with code store, and the failure does not quote the url", async () => {
   const layer = Memory.postgres({ url: "postgres://ada:hunter2@127.0.0.1:1/memory" })
   const exit = await Effect.runPromiseExit(Effect.provide(Memory.recall({ banks: ["global-notes"], query: "x" }), layer))
-  expect(Exit.isFailure(exit)).toBe(true)
-  const error = Cause.findErrorOption((exit as Exit.Failure<never, Memory.MemoryError>).cause)
-  expect(error._tag === "Some" && error.value.code).toBe("store")
+  if (Exit.isSuccess(exit)) throw new Error("expected a failure")
+  const error = Cause.findErrorOption(exit.cause)
+  if (error._tag === "None") throw new Error(Cause.pretty(exit.cause))
+  expect(error.value.code).toBe("store")
+  // The driver connects on first use, so the first statement meets the refusal.
+  expect(error.value.message).toStartWith("could not create the memory tables")
+  expect(error.value.message).not.toContain("needs @effect/sql-pg")
   expect(JSON.stringify(exit)).not.toContain("hunter2")
-})
+  expect(Cause.pretty(exit.cause)).not.toContain("hunter2")
+}, 60_000)
+
+// A real PostgreSQL server, named by VIBELANG_TEST_POSTGRES_URL. The test is
+// skipped, and reported as skipped, when the variable is not set.
+const postgresUrl = process.env["VIBELANG_TEST_POSTGRES_URL"]
+
+test.skipIf(postgresUrl === undefined || postgresUrl === "")(
+  "postgres: a later connection recalls what an earlier one remembered, by keyword and by full text",
+  async () => {
+    const bank = `user-pg${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`
+    const other = `${bank}b`
+    const keywordLayer = Memory.postgres({ url: postgresUrl! })
+    const ftsLayer = Memory.postgres({ url: postgresUrl!, recall: "fts" })
+    await run(
+      Effect.gen(function*() {
+        yield* Memory.remember({ bank, key: "editor", text: "uses vim" })
+        yield* Memory.remember({ bank, key: "deploy", text: "deploy on Tuesday after the deploy checklist; a deploy needs two approvals" })
+        yield* Memory.remember({ bank, key: "once", text: "we deploy rarely, and mostly we write long documents about the weather and other topics that pad this row out" })
+        yield* Memory.remember({ bank, key: "lunch", text: "the team eats lunch near the deployment office" })
+        yield* Memory.remember({ bank: other, key: "editor", text: "uses vim too" })
+        yield* Memory.note(bank, "the vault holds the token", { id: `${bank}-old` })
+        yield* Memory.note(bank, "the keychain holds the token", { id: `${bank}-new`, supersedes: `${bank}-old` })
+        yield* Memory.remember({ bank, key: "editor", text: "uses helix" })
+      }),
+      keywordLayer
+    )
+    // A second layer is a second connection pool, as a later process has.
+    const result = await run(
+      Effect.gen(function*() {
+        return {
+          deploy: (yield* Memory.recall({ banks: [bank], query: "deploy" })).map((row) => row.key),
+          replaced: yield* Memory.recall({ banks: [bank], query: "vim" }),
+          fresh: (yield* Memory.recall({ banks: [bank], query: "helix" })).map((row) => `${row.bank}/${row.text}`),
+          otherBank: (yield* Memory.recall({ banks: [other], query: "vim" })).map((row) => row.text),
+          token: (yield* Memory.recall({ banks: [bank], query: "token" })).map((row) => row.text),
+          punctuation: yield* Memory.recall({ banks: [bank], query: "'; DROP TABLE memory_facts; --" })
+        }
+      }),
+      ftsLayer
+    )
+    // Whole words: "deployment" is not "deploy". The row that says it more ranks first.
+    expect(result.deploy).toEqual(["deploy", "once"])
+    expect(result.replaced).toEqual([])
+    expect(result.fresh).toEqual([`${bank}/uses helix`])
+    expect(result.otherBank).toEqual(["uses vim too"])
+    expect(result.token).toEqual(["the keychain holds the token"])
+    expect(result.punctuation).toEqual([])
+    const keyword = await run(Memory.recall({ banks: [bank], query: "helix" }), keywordLayer)
+    expect(keyword.map((row) => row.text)).toEqual(["uses helix"])
+  },
+  60_000
+)
