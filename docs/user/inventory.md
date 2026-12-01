@@ -229,7 +229,7 @@ Code example count: one example per fenced code block in the source body, includ
 ### For teams
 
 - [VibeLang for your team](src/business.md)
-- [Why we trust VibeLang works](src/trust.md)
+- [Why we trust Vibe works](src/trust.md)
 
 ### Specification
 

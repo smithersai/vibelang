@@ -73,4 +73,4 @@ Replace this section with the breaking changes first, then the additions and fix
 
 ### Evidence
 
-[Why we trust VibeLang works](https://vibelang.sh/trust) · [Specification](https://vibelang.sh/spec) · [Release notes](https://vibelang.sh/setup/release-notes)
+[Why we trust Vibe works](https://vibelang.sh/trust) · [Specification](https://vibelang.sh/spec) · [Release notes](https://vibelang.sh/setup/release-notes)

@@ -42,7 +42,7 @@ Why a language anyway: typed errors and durable steps are facts a compiler can c
 
 What it is not: production-ready. This is an alpha and the language will change in breaking ways. Durable workflows, capabilities, secrets and evals are experimental and behind an opt-in. The release rehearsal tests a fresh starter on Linux x64 only; macOS, Windows and Linux arm64 binaries are built and published.
 
-What's in the repository: 4,033 acceptance cases (1,631 of them check that the compiler rejects a program), 905 fuzz targets, and a specification. https://vibelang.sh/trust lists what is checked and where the evidence is.
+What's in the repository: 4,177 acceptance cases (1,696 of them check that the compiler rejects a program), 907 fuzz targets, and a specification. https://vibelang.sh/trust lists what is checked and where the evidence is.
 
 Try it: `npm create vibelang@latest my-app`, or the playground at https://vibelang.sh/play.
 

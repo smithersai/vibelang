@@ -16,9 +16,9 @@ Every number in these drafts was read from the repository. Recount before publis
 
 | Number | Source |
 | --- | --- |
-| 4,033 acceptance cases, 1,631 of them negative | `ls -d typescript/vibelang/cases/*/ \| wc -l` and `ls -d typescript/vibelang/cases/*.fail/ \| wc -l` |
-| 905 fuzz targets | `grep -rh '^func Fuzz' typescript/tsc/internal/vibelangfuzz \| wc -l` |
-| 67 VIP documents | `ls docs/design/vips/0*.md \| wc -l` |
+| 4,177 acceptance cases, 1,696 of them negative | `ls -d typescript/vibelang/cases/*/tsconfig.json \| wc -l`, and `kinds.failing` in the output of `node docs/tools/trust-counts.mjs cases`: the cases whose source starts with `// expect: <codes>`. The `.fail` directory suffix is not the definition; see the [trust page](../../user/src/trust.md#acceptance-cases). |
+| 907 fuzz targets | `grep -rh '^func Fuzz' typescript/tsc/internal/vibelangfuzz \| wc -l` |
+| 74 VIP documents | `ls docs/design/vips/0*.md \| wc -l` |
 | 151 guide pages | `find docs/user/src -name '*.md' \| wc -l`. It counts every page, with or without a code sample. |
 | 974 guide code samples on 139 pages: 886 compile, 88 are fragments, 0 fail | The `Totals` line of `bun docs/tools/check-snippets.ts --root docs/user`, run 2026-12-01. A fragment names something the page doesn't define, so the checker doesn't count it as compiled. |
 | Skill: 4,722 tokens | [Token counts](../../user/src/vibelang-features/117-token-counts.md), written by `bun docs/tools/token-counts.ts --write` |

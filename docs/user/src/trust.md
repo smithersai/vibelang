@@ -20,7 +20,7 @@ The following table summarizes each kind of evidence. "Result" is the outcome of
 | [Package tests](#package-tests) | 645 test files in 8 packages | One behavior of an npm package | @@PKG_SUMMARY@@ |
 | [Release rehearsal](#release-rehearsal) | 3 operating systems | Install from packed tarballs, then build, start, test, lint, and format a new project | Quoted: the newest GitHub Actions run on `main`, on November 30, 2026, succeeded on all 3 |
 | [Example projects](#example-projects) | 17 projects | Each project passes the checks that the example script lists for it | @@EX_SUMMARY@@ |
-| [Migrated projects](#migrated-projects) | 4 projects, 13,742 `.vibe` files | The project's own tests pass on the converted code | @@MIG_SUMMARY@@ |
+| [Migrated projects](#migrated-projects) | 4 projects, 13,743 `.vibe` and `.vibex` files | The project's own tests pass on the converted code | @@MIG_SUMMARY@@ |
 | [Specification review](#specification-review) | 4 reviewers | Each reviewer grades the whole specification A- or better | Quoted: passed October 29, 2026 |
 
 ## Acceptance cases
@@ -341,12 +341,12 @@ sh examples/frameworks-check.sh
 
 ## Migrated projects
 
-We converted the Effect code of four open-source projects to Vibe. Each conversion lives on the `vibe-alpha` branch of a public fork. The following table counts each branch at the commit that was its head on December 1, 2026.
+We converted the Effect code of four open-source projects to Vibe. Each conversion lives on the `vibe-alpha` branch of a public fork. The following table counts each branch at the commit that was its head on December 1, 2026, at 05:40 UTC. The branches were still receiving commits on that day.
 
 | Project | Fork and commit | Upstream base | `.vibe` and `.vibex` files | Lines | TypeScript files converted | TypeScript files deleted and not converted | Effect TypeScript sources that remain |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Alchemy | `smithersai/alchemy` at `215a4569a3a7` | `d1aeaed9b02e` | 10,309 | 1,359,501 | 10,252 | 0 | 604 |
-| t3code | `smithersai/t3code` at `8f54c4c33b79` | `68495b641b3e` | 1,735 | 634,133 | 1,682 | 1 | 177 |
+| Alchemy | `smithersai/alchemy` at `bbfc1a4912d7` | `d1aeaed9b02e` | 10,310 | 1,359,680 | 10,252 | 0 | 604 |
+| t3code | `smithersai/t3code` at `fa9c0ee7ef8c` | `68495b641b3e` | 1,735 | 634,955 | 1,682 | 1 | 177 |
 | opencode | `smithersai/opencode` at `78661e8c9ee2` | `891a020bcc93` | 961 | 175,176 | 925 | 0 | 115 |
 | Foldkit | `smithersai/foldkit` at `c1d4d3ee0929` | `b702a5efbb74` | 737 | 148,547 | 727 | 0 | 34 |
 
@@ -381,14 +381,17 @@ Two examples hold a small converted program beside its Effect TypeScript origina
 ```sh
 # Counts of one fork. Run in sh or bash, in a clone of the fork, with the table's commit checked out.
 # VIBELANG is a checkout of this repository in which `bun install --frozen-lockfile` ran in docs/tools.
-git checkout 215a4569a3a7
+git checkout bbfc1a4912d7
 git ls-tree -r --name-only "$(git merge-base origin/main HEAD)" > /tmp/base.txt   # origin/dev in opencode
 node "$VIBELANG/docs/tools/trust-counts.mjs" fork . --base-files /tmp/base.txt
 
 # Check runs, commit statuses, and workflow runs of a fork commit
-gh api repos/smithersai/alchemy/commits/215a4569a3a7/check-runs --jq .total_count
-gh api repos/smithersai/alchemy/commits/215a4569a3a7/status --jq .total_count
-gh api 'repos/smithersai/alchemy/actions/runs?head_sha=215a4569a3a7a0a0a0a0' --jq .total_count
+# (the Actions filter needs the full 40-character SHA, which `git rev-parse` prints)
+sha=$(git rev-parse HEAD)
+gh api "repos/smithersai/alchemy/commits/$sha/check-runs" --jq .total_count
+gh api "repos/smithersai/alchemy/commits/$sha/status" --jq .total_count
+gh api "repos/smithersai/alchemy/actions/runs?head_sha=$sha" --jq .total_count
+gh api 'repos/smithersai/alchemy/actions/runs?branch=vibe-alpha' --jq .total_count
 
 # Sub-issues of a tracking issue, by how they were closed (16 Alchemy, 17 Foldkit, 18 opencode, 19 t3code)
 gh api repos/smithersai/vibelang/issues/16/sub_issues --paginate --jq '.[] | .state + " " + .state_reason' | sort | uniq -c
