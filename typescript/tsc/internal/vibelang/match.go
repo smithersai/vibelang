@@ -95,7 +95,7 @@ func checkExhaustive(c *checker.Checker, file *ast.SourceFile, call *ast.Node) {
 	if left == c.GetErrorType() || left.Flags()&checker.TypeFlagsNever != 0 {
 		return
 	}
-	if mistypedArmsStandFor(c, call, declared, leftCaseCount(c, call, left)) {
+	if mistypedArmsStandFor(c, call, declared, members(left), leftCaseCount(c, call, left)) {
 		return // TS2367 reports each arm whose literal is no case (#691)
 	}
 	declaredText, leftText := matchSubjectText(c, declared, call), matchCasesText(c, left, call)
