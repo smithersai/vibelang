@@ -15,7 +15,8 @@ import type * as Arr from "effect/Array"
 import * as Cause from "effect/Cause"
 import type * as Context from "effect/Context"
 import type * as Duration from "effect/Duration"
-import type * as Effect from "effect/Effect"
+import * as Data from "effect/Data"
+import * as Effect from "effect/Effect"
 import type * as Exit from "effect/Exit"
 import * as Formatter from "effect/Formatter"
 import * as Internal from "./internal/fuzz/engine.js"
@@ -786,3 +787,112 @@ const describeFailure = (failure: Failure<unknown>): string => {
       return "deadlock: no runnable fiber and no pending timer"
   }
 }
+
+// -----------------------------------------------------------------------------
+// it.effect.fuzz (VIP-70 rule 10)
+// -----------------------------------------------------------------------------
+
+/**
+ * The execution budget of `it.effect.fuzz` when its options set no budget.
+ *
+ * @category testing
+ * @since 0.0.15
+ */
+export const testExecutions = 1_000
+
+/**
+ * A falsified, exhausted or unreplayable fuzz run in a test: the message is
+ * {@link formatReport}'s.
+ *
+ * @category testing
+ * @since 0.0.15
+ */
+export class FuzzTestFailed extends Data.TaggedError("FuzzTestFailed")<{
+  readonly message: string
+  readonly report: Report<unknown, unknown>
+}> {}
+
+/**
+ * The `it` that {@link extend} accepts: anything with `@effect/vitest`'s
+ * `it.effect(name, self, timeout?)`.
+ *
+ * @category testing
+ * @since 0.0.15
+ */
+export interface EffectIt {
+  readonly effect: (name: string, self: () => Effect.Effect<unknown, unknown>, timeout?: number) => void
+}
+
+/**
+ * `it.effect.fuzz(name, input, property, options?, timeout?)`: an Effect
+ * test that runs {@link run} and fails with {@link FuzzTestFailed} unless
+ * the report passes.
+ *
+ * @category testing
+ * @since 0.0.15
+ */
+export interface FuzzTest {
+  <S extends Schema.Constraint, E = never, R = never>(
+    name: string,
+    schema: S,
+    property: (value: S["Type"]) => boolean | Effect.Effect<boolean, E, R>,
+    options?: Options,
+    timeout?: number
+  ): void
+  <A, E = never, R = never>(
+    name: string,
+    arbitrary: Arbitrary.Arbitrary<A>,
+    property: (value: A) => boolean | Effect.Effect<boolean, E, R>,
+    options?: Options,
+    timeout?: number
+  ): void
+}
+
+/**
+ * `it` with `it.effect.fuzz`, which runs a property under the fuzzer for a
+ * bounded number of executions: the options' budget, or
+ * {@link testExecutions} when they set none of `executions`, `duration` and
+ * `plateau`. Everything else on `it` and `it.effect` is kept, and both stay
+ * callable: `it(name, body)` still registers an ordinary test.
+ *
+ * ```ts
+ * import { it as vitest } from "@effect/vitest"
+ * const it = Experimental.Fuzz.extend(vitest)
+ * it.effect.fuzz("parses what it prints", Doc, (doc) => parse(print(doc)) == doc)
+ * ```
+ *
+ * @category testing
+ * @since 0.0.15
+ */
+export const extend = <It extends EffectIt>(it: It): It & { readonly effect: It["effect"] & { readonly fuzz: FuzzTest } } => {
+  const fuzz = ((
+    name: string,
+    input: Schema.Constraint | Arbitrary.Arbitrary<unknown>,
+    property: (value: unknown) => boolean | Effect.Effect<boolean, unknown, unknown>,
+    options?: Options,
+    timeout?: number
+  ) =>
+    it.effect(name, () => {
+      const bounded = options?.executions !== undefined || options?.duration !== undefined || options?.plateau !== undefined
+      const budget: Options = bounded ? options ?? {} : { ...options, executions: testExecutions }
+      // A property's requirements are the test's to provide, as with any `it.effect` body.
+      return Effect.flatMap(
+        (run as (i: unknown, p: unknown, o: Options) => Effect.Effect<Report<unknown, unknown>, FuzzError>)(input, property, budget),
+        (report) => {
+          const message = formatReport(report)
+          return message === undefined ? Effect.void : Effect.fail(new FuzzTestFailed({ message, report }))
+        }
+      )
+    }, timeout)) as FuzzTest
+  // Proxies, not copies: `it` and `it.effect` are functions with properties,
+  // and a copy would lose the call.
+  const effect = withProperty(it.effect, "fuzz", fuzz)
+  return withProperty(it, "effect", effect) as It & { readonly effect: It["effect"] & { readonly fuzz: FuzzTest } }
+}
+
+// `target` with one more property, still callable when `target` is.
+const withProperty = <T extends object>(target: T, key: string, value: unknown): T =>
+  new Proxy(target, {
+    get: (self, property, receiver) => (property === key ? value : Reflect.get(self, property, receiver)),
+    has: (self, property) => property === key || Reflect.has(self, property)
+  })
