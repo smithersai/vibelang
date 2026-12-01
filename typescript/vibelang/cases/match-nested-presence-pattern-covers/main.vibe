@@ -1,0 +1,40 @@
+// expect-result: ["x","b","Ada","none",7,0,"present"]
+// #689, chapter 004 (Exhaustiveness): an object pattern on a property that
+// tests no value cannot fail when the property's type is an object type that
+// requires each key it names, so the arm covers the member its tag names.
+// Each match here has no default arm and compiles without EK4701.
+type T = { readonly _tag: "A"; readonly inner: { readonly x: string } } | { readonly _tag: "B" }
+const h = (t: T) => match (t) {
+  when { _tag: "A", inner: { let x } }: x;
+  when { _tag: "B" }: "b";
+}
+
+type P = { readonly persona: string }
+const name = (o: Option.Option<P>) => match (o) {
+  when { _tag: "Some", value: { let persona } }: persona;
+  when { _tag: "None" }: "none";
+}
+
+// Two levels, in the last arm: its tests stay, as checks (D405).
+type Deep = { readonly _tag: "A"; readonly a: { readonly b: { readonly c: number } } } | { readonly _tag: "B" }
+const deep = (t: Deep) => match (t) {
+  when { _tag: "B" }: 0;
+  when { _tag: "A", a: { b: { let c } } }: c;
+}
+
+// A key the pattern only requires, on a property whose type is a union of
+// object types that all require it.
+type Wide = { readonly _tag: "A"; readonly inner: { readonly x: string } | { readonly x: number } } | { readonly _tag: "B" }
+const wide = (t: Wide) => match (t) {
+  when { _tag: "A", inner: { x } }: "present";
+  when { _tag: "B" }: "absent";
+}
+
+export effect function main() {
+  return [
+    h({ _tag: "A", inner: { x: "x" } }), h({ _tag: "B" }),
+    name(Option.some({ persona: "Ada" })), name(Option.none()),
+    deep({ _tag: "A", a: { b: { c: 7 } } }), deep({ _tag: "B" }),
+    wide({ _tag: "A", inner: { x: 1 } }),
+  ]
+}
