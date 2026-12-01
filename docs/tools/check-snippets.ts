@@ -411,7 +411,8 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
 // The source with the contents of its string literals, template literals and
 // comments replaced by spaces. Offsets and line breaks stay where they were,
 // so a pattern anchored to a line start sees only code. A template's `${}`
-// substitutions are code and are kept.
+// substitutions are code and are kept. A regex literal is one literal too:
+// a backtick, a quote or `/*` inside it opens nothing.
 export function blankLiterals(source: string): string {
   const out = source.split("")
   const blank = (from: number, to: number) => { for (let i = from; i < to && i < out.length; i++) if (out[i] !== "\n") out[i] = " " }
@@ -424,9 +425,35 @@ export function blankLiterals(source: string): string {
     blank(start, i)
     if (source[i] === "`") { templates.pop(); i++ } else if (i < source.length) { templates[templates.length - 1] = 1; i += 2 }
   }
+  // The index of the last code character that is not white space, or -1. A
+  // slash after a value divides; anywhere else it opens a regex literal.
+  let last = -1
+  const afterValue = () => {
+    if (last < 0) return false
+    const word = /[\w$]+$/.exec(source.slice(Math.max(0, last - 16), last + 1))?.[0]
+    if (word) return !regexKeywords.has(word)
+    return ")]`\"'".includes(source[last])
+  }
+  // The index after the regex literal that opens at `from`, or -1 when the
+  // line holds no closing slash, so the slash is an operator.
+  const regexEnd = (from: number) => {
+    let inClass = false
+    for (let j = from + 1; j < source.length && source[j] !== "\n"; j++) {
+      if (source[j] === "\\") j++
+      else if (source[j] === "[") inClass = true
+      else if (source[j] === "]") inClass = false
+      else if (source[j] === "/" && !inClass) return j + 1
+    }
+    return -1
+  }
   while (i < source.length) {
     const c = source[i]
-    if (source.startsWith("//", i)) {
+    const end = c === "/" && !source.startsWith("//", i) && !source.startsWith("/*", i) && !afterValue() ? regexEnd(i) : -1
+    if (end > 0) {
+      blank(i + 1, end - 1)
+      last = end - 1
+      i = end
+    } else if (source.startsWith("//", i)) {
       const end = source.indexOf("\n", i)
       blank(i + 2, end < 0 ? source.length : end)
       i = end < 0 ? source.length : end
@@ -438,19 +465,25 @@ export function blankLiterals(source: string): string {
       const start = ++i
       while (i < source.length && source[i] !== c && source[i] !== "\n") i += source[i] === "\\" ? 2 : 1
       blank(start, i)
+      last = Math.min(i, source.length - 1)
       i++
     } else if (c === "`") {
       templates.push(0)
       i++
       template()
+      last = i - 1
     } else {
+      if (c.trim() !== "") last = i
       if (templates.length && c === "{") templates[templates.length - 1]++
       i++
-      if (templates.length && c === "}" && --templates[templates.length - 1] === 0) template()
+      if (templates.length && c === "}" && --templates[templates.length - 1] === 0) { template(); last = i - 1 }
     }
   }
   return out.join("")
 }
+
+// A slash after one of these words opens a regex literal: the word ends no value.
+const regexKeywords = new Set(["return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw", "case", "do", "else", "yield", "await", "try"])
 
 // The vibe section a page's program needs: the experimental features its
 // blocks name, or none.
