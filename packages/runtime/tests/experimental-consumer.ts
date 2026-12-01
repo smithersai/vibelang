@@ -9,6 +9,9 @@ import type * as Layer from "effect/Layer"
 import type * as PlatformError from "effect/PlatformError"
 import * as Redacted from "effect/Redacted"
 import * as Schema from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Tool from "effect/ai/Tool"
+import * as Toolkit from "effect/ai/Toolkit"
 import type * as Scope from "effect/Scope"
 import type * as EmbeddingModel from "effect/ai/EmbeddingModel"
 import { Experimental } from "vibelang-runtime"
@@ -116,4 +119,18 @@ const scalarRun = Agent.run({ prompt: "Review", tools: scalar, output: Schema.St
 const scalarMerge = Tools.merge(Tools.readOnly, scalar)
 // @ts-expect-error An Effect that gives such an object is refused too.
 const scalarEffect = Agent.run({ prompt: "Review", tools: Effect.succeed(scalar), output: Schema.String })
-void [handled, notHandled, scalarRun, scalarMerge, scalarEffect]
+// A stream is not enough: its elements are the toolkit's results. A handler
+// whose stream gives numbers is refused in the same three places.
+const numbers = { tools: declared.tools, handle: () => Effect.succeed(Stream.make(42)) }
+// @ts-expect-error The stream gives numbers, not tool results.
+const notResults: Agent.HandledToolkit = numbers
+// @ts-expect-error The same object is refused as an agent's tools.
+const numbersRun = Agent.run({ prompt: "Review", tools: numbers, output: Schema.String })
+// @ts-expect-error And as a part of a merged toolkit.
+const numbersMerge = Tools.merge(Tools.readOnly, numbers)
+// A custom Effect toolkit with its handlers is still one.
+const double = Toolkit.make(Tool.make("double", { parameters: Schema.Struct({ n: Schema.Number }), success: Schema.Number }))
+const customKit = Effect.provide(double, double.toLayer({ double: ({ n }) => Effect.succeed(n * 2) }))
+const customRun = Agent.run({ prompt: "Review", tools: customKit, output: Schema.String })
+const customMerge = Tools.merge(Tools.readOnly, customKit)
+void [handled, notHandled, scalarRun, scalarMerge, scalarEffect, notResults, numbersRun, numbersMerge, customRun, customMerge]
