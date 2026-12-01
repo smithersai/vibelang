@@ -50,7 +50,9 @@
 // ACP_AGENT_SETUP_FILE names a file it writes in the session's cwd while it
 // makes a session, as a CLI that sets itself up does. ACP_AGENT_LOAD_FAULT
 // names a file: while that file exists the process exits when it is asked to
-// load a session, as a CLI whose connection drops does.
+// load a session, as a CLI whose connection drops does; if the file holds
+// `error`, the agent instead answers the load with a JSON-RPC internal error
+// (-32603) and keeps the session, as a CLI whose store is briefly down does.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { createInterface } from "node:readline"
@@ -225,7 +227,10 @@ const handle = (message) => {
     return send({ id, result: { sessionId } })
   }
   if (method === "session/load" && kept) {
-    if (process.env.ACP_AGENT_LOAD_FAULT && existsSync(process.env.ACP_AGENT_LOAD_FAULT)) process.exit(4)
+    if (process.env.ACP_AGENT_LOAD_FAULT && existsSync(process.env.ACP_AGENT_LOAD_FAULT)) {
+      if (readFileSync(process.env.ACP_AGENT_LOAD_FAULT, "utf8").trim() !== "error") process.exit(4)
+      return send({ id, error: { code: -32603, message: "Internal error" } })
+    }
     if (!existsSync(keptFile(params.sessionId))) return send({ id, error: { code: -32002, message: "Session not found" } })
     const state = JSON.parse(readFileSync(keptFile(params.sessionId), "utf8"))
     sessions.set(params.sessionId, state.cwd)

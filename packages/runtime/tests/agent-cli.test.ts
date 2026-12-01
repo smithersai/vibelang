@@ -5,7 +5,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import * as NodeServices from "@effect/platform-node/NodeServices"
-import { Cause, Effect, Exit, Fiber, Layer, Stream } from "effect"
+import { Cause, Effect, Exit, Fiber, Layer, Queue, Sink, Stream } from "effect"
+import { ChildProcessSpawner } from "effect/process"
+import { TestClock } from "effect/testing"
 import { Agent } from "vibelang-runtime/experimental"
 import * as Acp from "../dist/experimental/internal/agentAcp.js"
 import { checkProperty } from "../../../scripts/testing/property.mjs"
@@ -33,10 +35,6 @@ const profiles = (env: Record<string, string> = {}) =>
     other: { command: process.execPath, args: [agent], env: { ACP_AGENT_MODE: "other-version" } },
     stubborn: { command: process.execPath, args: [agent], env: { ...env, ACP_AGENT_MODE: "stubborn" } },
     hasty: { command: process.execPath, args: [agent], startMs: 0 },
-    // Each of `initialize` and `session/new` takes this CLI 750 milliseconds:
-    // either is inside the start time, and the two together are not.
-    slow: { command: process.execPath, args: [agent], env: { ACP_AGENT_DELAY_MS: "750" }, startMs: 1000 },
-    patient: { command: process.execPath, args: [agent], env: { ACP_AGENT_DELAY_MS: "750" }, startMs: 10_000 },
     // A CLI that writes a file in cwd while it makes its session.
     setup: { command: process.execPath, args: [agent], env: { ACP_AGENT_SETUP_FILE: "setup.txt" } }
   })
@@ -261,20 +259,76 @@ test("a CLI that stays alive and never answers is cli_unavailable once its start
   }
 }, 30_000)
 
+// A CLI whose answers the test sends, on a clock the test moves: no phase's
+// length depends on how busy the machine is.
+const clockedCli = Effect.gen(function*() {
+  const requests = yield* Queue.unbounded<{ readonly id: number; readonly method: string }>()
+  const answers = yield* Queue.unbounded<Uint8Array>()
+  const decoder = new TextDecoder()
+  let pending = ""
+  const spawner = ChildProcessSpawner.make(() =>
+    Effect.succeed(ChildProcessSpawner.makeHandle({
+      pid: ChildProcessSpawner.ProcessId(1),
+      exitCode: Effect.never,
+      isRunning: Effect.succeed(true),
+      kill: () => Effect.void,
+      stdin: Sink.forEach((chunk: Uint8Array) =>
+        Effect.suspend(() => {
+          pending += decoder.decode(chunk, { stream: true })
+          const lines = pending.split("\n")
+          pending = lines.pop() ?? ""
+          return Queue.offerAll(requests, lines.filter((line) => line !== "").map((line) => JSON.parse(line)))
+        })
+      ),
+      stdout: Stream.fromQueue(answers),
+      stderr: Stream.never,
+      all: Stream.never,
+      getInputFd: () => Sink.drain,
+      getOutputFd: () => Stream.empty,
+      unref: Effect.succeed(Effect.void)
+    }))
+  )
+  // Waits for the CLI to be asked `method`, lets `ms` pass, then answers.
+  const answerAfter = (method: string, ms: number, result: unknown) =>
+    Effect.gen(function*() {
+      const asked = yield* Queue.take(requests)
+      expect(asked.method).toBe(method)
+      yield* TestClock.adjust(ms)
+      yield* Queue.offer(answers, new TextEncoder().encode(`${JSON.stringify({ jsonrpc: "2.0", id: asked.id, result })}\n`))
+    })
+  return { spawner, answerAfter }
+})
+
+const clocked = (cwd: string, sessionMs: number) =>
+  Effect.runPromise(Effect.gen(function*() {
+    const { answerAfter, spawner } = yield* clockedCli
+    const fiber = yield* Effect.forkChild(Effect.exit(
+      Agent.cli("clocked", { cwd, prompt: "anything" }).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+        Effect.provide(Agent.layerCli({ clocked: { command: "clocked-cli", startMs: 1000 } }))
+      )
+    ))
+    yield* answerAfter("initialize", 600, { protocolVersion: 1 })
+    yield* answerAfter("session/new", sessionMs, { sessionId: "s1" })
+    // A start that ran out of time never prompts; one inside it does.
+    const prompted = yield* Effect.forkChild(answerAfter("session/prompt", 0, { stopReason: "end_turn" }))
+    const exit = yield* Fiber.join(fiber)
+    yield* Fiber.interrupt(prompted)
+    return exit
+  }).pipe(Effect.provide(Layer.merge(NodeServices.layer, TestClock.layer()))))
+
 test("the start time is one deadline for initialize and the session together, not one for each", async () => {
   const cwd = workspace()
   try {
-    expect(failure(await run(Agent.cli("slow", { cwd, prompt: "write `a.txt` `x`" })))).toMatchObject({
+    // Each phase takes 600 of the 1,000 milliseconds, so either alone is
+    // inside the start time; together they take 1,200.
+    expect(failure(await clocked(cwd, 600))).toMatchObject({
       _tag: "AgentFailed",
       reason: "cli_unavailable",
-      message: "The slow CLI did not start a session within 1000 milliseconds."
+      message: "The clocked CLI did not start a session within 1000 milliseconds."
     })
-    // The session was never prompted.
-    expect(existsSync(join(cwd, "a.txt"))).toBe(false)
-    // The same CLI, given the time, is a working one.
-    expect(await run(Agent.cli("patient", { cwd, prompt: "write `a.txt` `x`" }))).toEqual(
-      Exit.succeed({ summary: "Done.", changed: ["a.txt"] })
-    )
+    // 600 and then 399: the whole start is inside the time, and the session runs.
+    expect(await clocked(cwd, 399)).toEqual(Exit.succeed({ summary: "", changed: [] }))
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

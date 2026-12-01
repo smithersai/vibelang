@@ -189,3 +189,76 @@ test("rule 8: a connection that closes while the session loads is a CLI failure,
     rmSync(sessions, { recursive: true, force: true })
   }
 }, 60_000)
+
+test("rule 8: an internal error from session/load is a CLI failure, and the same session loads once the CLI recovers", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "vibelang-cli-durable-"))
+  const sessions = mkdtempSync(join(tmpdir(), "vibelang-cli-sessions-"))
+  try {
+    const log = () => readFileSync(join(sessions, "log"), "utf8").trim().split("\n")
+    const store = Durable.makeMemoryStore()
+    const payload = { id: "errored", cwd, prompt: "add the line `ran` to `log.txt`\nwait\nwrite `done.txt` `yes`\nsay `fixed`" }
+    expect(await once(store, payload, () => existsSync(join(cwd, "log.txt")), sessions)).toBe("died")
+    const made = log()[0]!.replace(/^new /, "")
+    // The CLI still has the session and answers the load with -32603.
+    writeFileSync(join(sessions, "drop"), "error")
+    const errored = await once(store, payload, undefined, sessions)
+    if (errored === "died" || Exit.isSuccess(errored)) throw new Error(`expected a failure, got ${JSON.stringify(errored)}`)
+    const error = Cause.squash(errored.cause) as Agent.AgentFailed
+    expect(error.reason).toBe("cli_failed")
+    expect(error.message).toBe("The coder CLI's session broke: session/load ended remote (-32603).")
+    expect(log()).toEqual([`new ${made}`])
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+    rmSync(sessions, { recursive: true, force: true })
+  }
+}, 60_000)
+
+// A process that meets the failed load and dies before its task ends, as one
+// under a supervisor that restarts it does: the task is asked again.
+const failures: Array<string> = []
+const dyingLayer = (store: Durable.Store, failed: Deferred.Deferred<void>, sessions: string) =>
+  Flow.toLayer(({ cwd, prompt }) => Fix({ cwd, prompt })).pipe(
+    Layer.provide(Fix.toLayer(({ cwd, prompt }) =>
+      Agent.cli("coder", { cwd, prompt }).pipe(
+        Effect.tapError((error) =>
+          Effect.andThen(Effect.sync(() => void failures.push(error.reason)), Effect.andThen(Deferred.succeed(failed, void 0), Effect.never))
+        )
+      )
+    )),
+    Layer.provide(profilesOf(sessions)),
+    Layer.provideMerge(Durable.layerStore(store)),
+    Layer.provide(NodeServices.layer)
+  )
+
+test("rule 8: a load that failed with an internal error is tried again by a later run, and loads the same session id", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "vibelang-cli-durable-"))
+  const sessions = mkdtempSync(join(tmpdir(), "vibelang-cli-sessions-"))
+  try {
+    const log = () => readFileSync(join(sessions, "log"), "utf8").trim().split("\n")
+    const store = Durable.makeMemoryStore()
+    const payload = { id: "recovers", cwd, prompt: "add the line `ran` to `log.txt`\nwait\nwrite `done.txt` `yes`\nsay `fixed`" }
+    expect(await once(store, payload, () => existsSync(join(cwd, "log.txt")), sessions)).toBe("died")
+    const made = log()[0]!.replace(/^new /, "")
+    // The second process meets a CLI that answers the load with -32603, and dies.
+    writeFileSync(join(sessions, "drop"), "error")
+    failures.length = 0
+    await Effect.runPromise(Effect.gen(function*() {
+      const failed = yield* Deferred.make<void>()
+      const fiber = yield* Effect.forkChild(Effect.exit(Flow.execute(payload).pipe(Effect.provide(dyingLayer(store, failed, sessions)))))
+      yield* Deferred.await(failed)
+      yield* Fiber.interrupt(fiber)
+    }).pipe(Effect.timeout(Duration.seconds(30))))
+    expect(failures).toEqual(["cli_failed"])
+    expect(log()).toEqual([`new ${made}`])
+    // The CLI recovers. The third process loads the session the first made.
+    rmSync(join(sessions, "drop"))
+    expect(await once(store, payload, undefined, sessions)).toEqual(
+      Exit.succeed({ summary: "fixedDone.", changed: ["done.txt", "log.txt"] })
+    )
+    expect(log()).toEqual([`new ${made}`, `load ${made}`])
+    expect(lines(join(cwd, "log.txt"))).toBe(1)
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+    rmSync(sessions, { recursive: true, force: true })
+  }
+}, 60_000)

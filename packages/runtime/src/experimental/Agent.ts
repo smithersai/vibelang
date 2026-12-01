@@ -36,7 +36,7 @@ import type * as Tool from "effect/ai/Tool"
 import type * as Toolkit from "effect/ai/Toolkit"
 import * as Acp from "./internal/agentAcp.js"
 import * as Loop from "./internal/agentLoop.js"
-import { recorded } from "./internal/toolsRecord.js"
+import { recorded, recordedAgain } from "./internal/toolsRecord.js"
 
 /**
  * @category type ids
@@ -288,9 +288,11 @@ const outgoingMessages = 64
  *   then on, a session an earlier process started and did not finish is
  *   loaded again where the CLI's protocol can (`session/load`) and asked to
  *   continue; where it cannot, or the CLI answers that it no longer has the
- *   session, the step fails with `session_lost`, and a second session is
- *   never started, except by the task's own retry policy. A connection that
- *   closes while the session loads is `cli_failed`, not a loss. A process
+ *   session (JSON-RPC -32002) or no such method (-32601), the step fails
+ *   with `session_lost`, and a second session is never started, except by
+ *   the task's own retry policy. Any other error the CLI answers the load
+ *   with, and a connection that closes while the session loads, is
+ *   `cli_failed`, not a loss: asking again loads the same session. A process
  *   that ends after the CLI made a session and before its id was recorded
  *   leaves a session that was never prompted; the resumed run starts a new
  *   one. The transcript is not journaled.
@@ -315,16 +317,7 @@ export const cli = (
   AgentFailed,
   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
 > =>
-  Effect.suspend(() => {
-    const request = [profile, options.prompt, options.cwd, options.permission ?? "allow"]
-    return recorded({
-      kind: "agent-cli",
-      request,
-      success: CliResultSchema,
-      error: AgentFailed,
-      execute: drive(profile, options, request)
-    })
-  })
+  Effect.suspend(() => drive(profile, options, [profile, options.prompt, options.cwd, options.permission ?? "allow"]))
 
 const CliResultSchema = /* @__PURE__ */ Schema.Struct({ summary: Schema.String, changed: /* @__PURE__ */ Schema.Array(Schema.String) })
 
@@ -336,6 +329,11 @@ const CliSessionSchema = /* @__PURE__ */ Schema.Struct({
   resumable: Schema.Boolean,
   before: /* @__PURE__ */ Schema.Array(/* @__PURE__ */ Schema.Tuple([Schema.String, Schema.String]))
 })
+
+// A load of an earlier process's session that failed while the CLI may still
+// have the session. It is journaled apart from the session's own failures,
+// so a later run tries the load again; the caller sees `cli_failed`.
+class CliLoadFailed extends Schema.TaggedError<CliLoadFailed>()("CliLoadFailed", { message: Schema.String }) {}
 
 // A started CLI with a session to prompt.
 interface OpenedCli {
@@ -354,7 +352,7 @@ const openCli = (
   options: CliOptions,
   startMs: number,
   load: string | undefined
-): Effect.Effect<OpenedCli, AgentFailed, ChildProcessSpawner.ChildProcessSpawner | Scope.Scope> =>
+): Effect.Effect<OpenedCli, AgentFailed | CliLoadFailed, ChildProcessSpawner.ChildProcessSpawner | Scope.Scope> =>
   Effect.gen(function*() {
     const child = yield* ChildProcess.make(configured.command, [...(configured.args ?? [])], {
       cwd: options.cwd,
@@ -398,12 +396,16 @@ const openCli = (
         return { sessionId, resumable: initialized.loadSession }
       }
       if (!initialized.loadSession) return yield* sessionLost(profile, options.cwd)
-      // Only the CLI's own refusal says the session is gone. A connection
-      // that closed or broke while it loaded says nothing about the session,
-      // so it is a failure of this attempt and not a loss.
+      // Only the CLI saying it has no such session, or no such method, says
+      // the session is gone. Any other error it answers, and a connection
+      // that closed or broke while it loaded, says nothing about the
+      // session: it is a failure of this attempt and not a loss.
       yield* Effect.mapError(
         client.loadSession(load, options.cwd),
-        (error) => error.code === "remote" ? sessionLost(profile, options.cwd) : acpFailed(profile, false)(error)
+        (error) =>
+          sessionGone(error)
+            ? sessionLost(profile, options.cwd)
+            : new CliLoadFailed({ message: acpFailed(profile, false)(error).message })
       )
       return { sessionId: load, resumable: true }
     })
@@ -418,6 +420,11 @@ const openCli = (
     return { client, ...started, summary: () => summary }
   })
 
+// The JSON-RPC codes that confirm a session cannot be loaded: the protocol's
+// "resource not found" (-32002) and "method not found" (-32601).
+const sessionGone = (error: Acp.AcpError): boolean =>
+  error.code === "remote" && (error.rpcCode === -32002 || error.rpcCode === -32601)
+
 const sessionLost = (profile: string, cwd: string): AgentFailed =>
   cliFailed(
     "session_lost",
@@ -427,6 +434,42 @@ const sessionLost = (profile: string, cwd: string): AgentFailed =>
 // What a loaded session is asked: to go on, not to start over.
 const continuation = (prompt: string): string =>
   `The process driving this session ended before the session finished, and the session was loaded again. Continue the task from where it stopped; do not repeat work that is already done. The task was:\n\n${prompt}`
+
+const CliOutcomeError = /* @__PURE__ */ Schema.Union([AgentFailed, CliLoadFailed])
+
+// One prompt turn of an opened session, and what it left in `cwd`.
+const turn = (
+  profile: string,
+  options: CliOptions,
+  cli: OpenedCli,
+  loaded: boolean,
+  before: Map<string, string>,
+  fs: FileSystem.FileSystem,
+  path: Path.Path
+): Effect.Effect<CliResult, AgentFailed, Scope.Scope> =>
+  Effect.gen(function*() {
+    const session = cli.sessionId
+    const client = cli.client
+    // The turn runs on its own fiber, so an interrupted step can ask the CLI
+    // to cancel and wait a moment for the turn to end before the scope ends
+    // the process.
+    const running = yield* Effect.forkScoped(client.prompt(session, loaded ? continuation(options.prompt) : options.prompt))
+    const stop = yield* Fiber.join(running).pipe(
+      Effect.onInterrupt(() =>
+        client.cancel(session).pipe(
+          Effect.andThen(Effect.interruptible(Fiber.await(running))),
+          Effect.timeout(cancelMs),
+          Effect.ignore
+        )
+      ),
+      Effect.mapError(acpFailed(profile, false))
+    )
+    if (stop !== "end_turn") {
+      return yield* cliFailed("cli_stopped", `The ${profile} CLI ended its turn without finishing: ${stop}.`)
+    }
+    const after = yield* snapshot(fs, path, options.cwd)
+    return { summary: cli.summary().trim(), changed: changedBetween(before, after) }
+  })
 
 const drive = (
   profile: string,
@@ -457,12 +500,13 @@ const drive = (
     }
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
-    // Inside a workflow the session is its own recorded step within this
-    // one, written as soon as the CLI has made it and before it is prompted.
-    // A resumed run that reads it is looking at a session an earlier process
-    // did not finish: it loads that session where the CLI can, and reports
-    // it lost where the CLI cannot. It never starts a second one.
-    // The CLI lives as long as this step, not as long as the step that
+    // Inside a workflow the session is two recorded steps. The first is
+    // written as soon as the CLI has made the session and before it is
+    // prompted; the second is the session's outcome. A resumed run that reads
+    // the first and not the second is looking at a session an earlier
+    // process did not finish: it loads that session where the CLI can, and
+    // reports it lost where the CLI cannot. It never starts a second one.
+    // The CLI lives as long as this call, not as long as the step that
     // records its session.
     const scope = yield* Effect.scope
     // What this process started, and the files as they were before it did.
@@ -479,32 +523,24 @@ const drive = (
         const made = yield* Effect.provideService(openCli(profile, configured, options, startMs, undefined), Scope.Scope, scope)
         fresh = { cli: made, before }
         return { sessionId: made.sessionId, resumable: made.resumable, before: made.resumable ? [...before] : [] }
+      }).pipe(Effect.catchTag("CliLoadFailed", (error) => Effect.fail(cliFailed("cli_failed", error.message))))
+    })
+    // A load that failed while the CLI may still have the session is not
+    // this step's last word: a later run passes over it and loads again.
+    const outcome = recordedAgain({
+      kind: "agent-cli",
+      request,
+      success: CliResultSchema,
+      error: CliOutcomeError,
+      again: (error) => error._tag === "CliLoadFailed",
+      execute: Effect.gen(function*() {
+        if (fresh === undefined && !begun.resumable) return yield* sessionLost(profile, options.cwd)
+        const cli = fresh?.cli ?? (yield* openCli(profile, configured, options, startMs, begun.sessionId))
+        const before = fresh?.before ?? new Map(begun.before)
+        return yield* turn(profile, options, cli, fresh === undefined, before, fs, path)
       })
     })
-    if (fresh === undefined && !begun.resumable) return yield* sessionLost(profile, options.cwd)
-    const cli = fresh?.cli ?? (yield* openCli(profile, configured, options, startMs, begun.sessionId))
-    const before = fresh?.before ?? new Map(begun.before)
-    const session = cli.sessionId
-    const client = cli.client
-    // The turn runs on its own fiber, so an interrupted step can ask the CLI
-    // to cancel and wait a moment for the turn to end before the scope ends
-    // the process.
-    const turn = yield* Effect.forkScoped(client.prompt(session, fresh !== undefined ? options.prompt : continuation(options.prompt)))
-    const stop = yield* Fiber.join(turn).pipe(
-      Effect.onInterrupt(() =>
-        client.cancel(session).pipe(
-          Effect.andThen(Effect.interruptible(Fiber.await(turn))),
-          Effect.timeout(cancelMs),
-          Effect.ignore
-        )
-      ),
-      Effect.mapError(acpFailed(profile, false))
-    )
-    if (stop !== "end_turn") {
-      return yield* cliFailed("cli_stopped", `The ${profile} CLI ended its turn without finishing: ${stop}.`)
-    }
-    const after = yield* snapshot(fs, path, options.cwd)
-    return { summary: cli.summary().trim(), changed: changedBetween(before, after) }
+    return yield* Effect.catchTag(outcome, "CliLoadFailed", (error) => Effect.fail(cliFailed("cli_failed", error.message)))
   }).pipe(Effect.scoped)
 
 // -----------------------------------------------------------------------------
