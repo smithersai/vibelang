@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, renderVipTable, runChecks, vipTablePath } from "./docs-freshness.mjs"
+import { checks, cliCommands, compilerCodes, configKeys, context, currentVersion, identifiedCodes, renderVipTable, runChecks, vipTablePath } from "./docs-freshness.mjs"
+import { appendixPath, codeMapPath, writeCodeMap } from "./docs-freshness-diagnostics.mjs"
 
 const clean = context()
 const read = path => clean.read(path)
@@ -50,11 +51,34 @@ test("an accepted VIP the release notes never name fails, and a baseline entry t
   assert.match(problems("release-notes", { ...overlay, "docs/user/src/setup/release-notes.md": notes }).join("\n"), /VIP-999 is now in the release notes/)
 })
 
-test("an EK code the compiler declares without a documented row fails", () => {
+test("an EK code the compiler declares without a row that identifies it fails", () => {
   const planted = "package vibelang\n\nvar EK9999 = message(9999, errorCategory, \"planted\")\n"
-  assert.match(problems("diagnostic-codes", { "typescript/tsc/internal/vibelang/planted.go": planted }).join("\n"), /EK9999: the compiler declares it/)
+  const go = { "typescript/tsc/internal/vibelang/planted.go": planted }
+  assert.match(problems("diagnostic-codes", go).join("\n"), /EK9999: the compiler declares it, but no row of Appendix B/)
+  // A mention in another code's description is not an entry.
+  const appendix = read(appendixPath).replace(/^(\| `EK0101` \|[^\n]*?)\|$/m, "$1 See also EK9999. |")
+  const codeMap = read(codeMapPath).replace(/^(\| `EK1503` \|[^\n]*?)\|$/m, "$1 See also EK9999. |")
+  assert.notEqual(appendix, read(appendixPath))
+  assert.notEqual(codeMap, read(codeMapPath))
+  const mentioned = problems("diagnostic-codes", { ...go, [appendixPath]: appendix, [codeMapPath]: codeMap }).join("\n")
+  assert.match(mentioned, /EK9999: the compiler declares it, but no row of Appendix B/)
+  assert.match(mentioned, /code index is stale/)
   // A test file may name any code.
   assert.deepEqual(problems("diagnostic-codes", { "typescript/tsc/internal/vibelang/planted_test.go": planted }), [])
+})
+
+test("deleting a code's row from the diagnostic code map fails even while Appendix B still describes it", () => {
+  const row = read(codeMapPath).split("\n").find(line => line.startsWith("| `EK1503` |"))
+  assert.ok(row)
+  assert.ok(identifiedCodes(read(appendixPath), true).has("EK1503"))
+  const deleted = { [codeMapPath]: read(codeMapPath).replace(row + "\n", "") }
+  assert.match(problems("diagnostic-codes", deleted).join("\n"), /EK1503: the compiler declares it, but no row of docs\/user\/src\/vibelang-features\/diagnostic-code-map\.md/)
+  // Regenerating lists it in the code index, so the user page keeps an entry.
+  const regenerated = { [codeMapPath]: writeCodeMap(context(undefined, deleted)) }
+  assert.match(regenerated[codeMapPath], /^\| `EK1503` \| \[Appendix B\]/m)
+  assert.deepEqual(problems("diagnostic-codes", regenerated), [])
+  // A renumbering table's "Previous code" column documents nothing.
+  assert.equal(identifiedCodes("| Previous code | Current code |\n| --- | --- |\n| `EK1503` | `EK0101` |\n").size, 0)
 })
 
 test("a page that prints a retired EK code fails", () => {
