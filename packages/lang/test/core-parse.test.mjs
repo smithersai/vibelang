@@ -72,6 +72,14 @@ test("recovery: an unclosed body takes its indented lines, so one defect gives o
   assert.deepEqual(p.host, [{ start: 36, end: 37 }, { start: 50, end: 51 }])
 })
 
+test("an unterminated `/*` that hides a body's `}` is LK0003 at the comment, not LK0006 (design 8.4)", () => {
+  assert.deepEqual(parse(tweet, "voice Will {\n  about \"x\" /* says little\n}\n").diagnostics.map(at), ["LK0003 2:13"])
+  assert.deepEqual(parse(tweet, "voice Will {\n  /* says\n  about \"x\"\n}\n").diagnostics.map(at), ["LK0003 2:3"])
+  // The body is unclosed for its own reason: the comment after it does not change that.
+  assert.deepEqual(parse(tweet, "voice Will {\n  about \"x\"\n/* trailing").diagnostics.map(at), ["LK0006 1:12"])
+  assert.deepEqual(parse(tweet, "voice Will {\n  about \"x\" /* closed */\n}\n").diagnostics.map(at), [])
+})
+
 test("recovery: an unreadable header skips the body below it without asking for its fields", () => {
   const p = parse(tweet, "voice Will x {\n  about \"x\"\n}\nthought T \"x\"\n")
   assert.deepEqual(p.diagnostics.map(at), ["LK0001 1:12"])

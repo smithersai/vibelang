@@ -1,11 +1,11 @@
 # C: produced by node scripts/lang-kit/e2e.mjs; <scratch X> are temporary copies, deleted after the run.
 
 $ node packages/create-vibelang/bin/create-vibelang.mjs <scratch C>/demo --lang demo --no-install --no-git    # in <scratch C>
-exit 0 (expected 0, 48 ms)
-Created /private<tmp>/vibe-lang-18rECq/demo with VibeLang 0.0.15 (language demo, .demo files).
+exit 0 (expected 0, 65 ms)
+Created /private<tmp>/vibe-lang-pBt3wx/demo with VibeLang 0.0.15 (language demo, .demo files).
 
 Next steps:
-  cd /private<tmp>/vibe-lang-18rECq/demo
+  cd /private<tmp>/vibe-lang-pBt3wx/demo
   bun install
   bun run build    write generated/ from language.ts (commit it)
   bun run test     check generated/, type-check, compare goldens, replay test/replay, check the SKILL
@@ -20,7 +20,7 @@ VibeLang is v0. The language will change in major, breaking ways. It is not suit
 $ ln -s ../node_modules node_modules    # in <scratch C>/demo: the kit install of packages/lang-cli/node_modules (scratchProject links)
 
 $ bun run build    # in <scratch C>/demo
-exit 0 (expected 0, 761 ms)
+exit 0 (expected 0, 1432 ms)
 wrote generated/language.json
 wrote generated/conformance.vibe
 wrote generated/demo.lark
@@ -44,7 +44,7 @@ wrote package.json
 $ vibe-lang build
 
 $ bun run test    # vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write    # in <scratch C>/demo
-exit 0 (expected 0, 4641 ms)
+exit 0 (expected 0, 7694 ms)
 ok   examples/hello.demo
 ok   replay:hello
 test: 1 golden passed, 0 failed; 1 extension step passed, 0 failed.
@@ -54,7 +54,7 @@ health demo: passing; 19 claims checked; corpus 1 (1 ok, 0 gaps, 0 pending, 0 fa
 $ vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write
 
 $ vibe-lang run examples/hello.demo    # in <scratch C>/demo
-exit 0 (expected 0, 779 ms)
+exit 0 (expected 0, 1330 ms)
 greet Ada: Hello, Ada Lovelace!
 greet Grace: Good day, Grace Hopper. Good day, Grace Hopper.
 

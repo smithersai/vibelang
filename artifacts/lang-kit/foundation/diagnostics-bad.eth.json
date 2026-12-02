@@ -1,0 +1,135 @@
+{
+  "command": "vibe-lang check cases/bad.eth --json",
+  "exit": 1,
+  "ok": false,
+  "diagnostics": [
+    {
+      "file": "cases/bad.eth",
+      "line": 3,
+      "column": 14,
+      "endLine": 3,
+      "endColumn": 56,
+      "category": "error",
+      "code": "LK0110",
+      "text": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check.",
+      "origin": "kit"
+    },
+    {
+      "file": "cases/bad.eth",
+      "line": 4,
+      "column": 15,
+      "endLine": 4,
+      "endColumn": 23,
+      "category": "error",
+      "code": "LK0110",
+      "text": "1.5 days is not a whole number of seconds.",
+      "origin": "kit"
+    },
+    {
+      "file": "cases/bad.eth",
+      "line": 9,
+      "column": 8,
+      "endLine": 9,
+      "endColumn": 9,
+      "category": "error",
+      "code": "LK0104",
+      "text": "`Twice` already has a member named `a`.",
+      "origin": "kit"
+    },
+    {
+      "file": "cases/bad.eth",
+      "line": 12,
+      "column": 8,
+      "endLine": 12,
+      "endColumn": 15,
+      "category": "error",
+      "code": "LK0105",
+      "text": "`object Keyless` needs `key`.",
+      "origin": "kit"
+    },
+    {
+      "file": "cases/bad.eth",
+      "line": 18,
+      "column": 5,
+      "endLine": 18,
+      "endColumn": 5,
+      "category": "error",
+      "code": "SOL",
+      "text": "ParserError: Expected ';' but got identifier",
+      "origin": "loader",
+      "loader": "solidity"
+    },
+    {
+      "file": "cases/bad.eth",
+      "line": 22,
+      "column": 7,
+      "endLine": 22,
+      "endColumn": 13,
+      "category": "error",
+      "code": "ES2101",
+      "text": "An object that implements a contract is keyed by address. (`key` is \"string\")",
+      "origin": "kit",
+      "rule": "BackedByAddress"
+    },
+    {
+      "file": "cases/bad.eth",
+      "line": 26,
+      "column": 12,
+      "endLine": 26,
+      "endColumn": 13,
+      "category": "error",
+      "code": "LK0006",
+      "text": "Missing closing brace for `query Open`.",
+      "origin": "kit"
+    }
+  ],
+  "declarations": [
+    {
+      "file": "cases/bad.eth",
+      "kind": "object",
+      "form": "object",
+      "type": "ObjectType",
+      "name": "Twice",
+      "line": 6,
+      "exported": true
+    },
+    {
+      "file": "cases/bad.eth",
+      "kind": "object",
+      "form": "object",
+      "type": "ObjectType",
+      "name": "Keyless",
+      "line": 12,
+      "exported": true
+    },
+    {
+      "file": "cases/bad.eth",
+      "kind": "contract",
+      "form": "contract",
+      "type": "ContractDef",
+      "name": "Broken",
+      "line": 16,
+      "exported": true
+    },
+    {
+      "file": "cases/bad.eth",
+      "kind": "object",
+      "form": "object",
+      "type": "ObjectType",
+      "name": "Backed",
+      "line": 21,
+      "exported": true
+    },
+    {
+      "file": "cases/bad.eth",
+      "kind": "query",
+      "form": "query",
+      "type": "Query",
+      "name": "Open",
+      "line": 26,
+      "exported": true
+    }
+  ],
+  "undecided": 0,
+  "suppressed": 4
+}

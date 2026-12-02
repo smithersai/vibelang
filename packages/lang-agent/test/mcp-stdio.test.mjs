@@ -51,8 +51,11 @@ for (const lang of ["tweet", "eth"]) {
     test("a from-file input over MCP reads no file", async () => {
       const r = await server.call("check", { source: FROM_FILE[lang] })
       assert.equal(r.json.ok, false)
-      if (lang === "eth") assert.deepEqual(r.json.diagnostics.map(at), ["LK0111 1:10"])
-      else assert.ok(!r.json.diagnostics.some((d) => d.code === "LK0109"), "no loader ran")
+      if (lang === "eth") {
+        assert.deepEqual(r.json.diagnostics.map(at), ["LK0111 1:10"])
+        // The header as the caller wrote it: the server's directories are not shown to an untrusted caller.
+        assert.match(r.json.diagnostics[0].text, /^`from "\.\/x\.sol"` is not available here/)
+      } else assert.ok(!r.json.diagnostics.some((d) => d.code === "LK0109"), "no loader ran")
     })
 
     test("explain: a kit code and a rule code of the language; an unknown code is an error result", async () => {

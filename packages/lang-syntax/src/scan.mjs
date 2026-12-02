@@ -144,6 +144,12 @@ export function runs(t, dialect = "vibe") {
   return out
 }
 
+/** Start of a block comment at or after `from` that never closes (it hides the rest of `t`); -1 when there is none. */
+export function unclosedComment(t, from = 0, dialect = "vibe") {
+  const r = runs(t.slice(from), dialect).at(-1), s = from + (r?.start ?? 0)
+  return r?.kind === "comment" && t[s] === "/" && t[s + 1] === "*" && t.indexOf("*" + "/", s + 2) < 0 ? s : -1
+}
+
 export function findTopLevel(t, from, find) {
   let d = 0
   const at = eachCode(t, Math.max(0, from), "vibe", (i) => (d === 0 && find(t, i)) || (d += delta(t[i])) < 0)

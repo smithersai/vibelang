@@ -1,5 +1,5 @@
 // The form parser (design 6, 5.6). Never throws; recovers per statement and declaration (D4).
-import { findTopLevel, matchClose, runs, skipNonCode } from "./scan.mjs"
+import { findTopLevel, matchClose, runs, skipNonCode, unclosedComment } from "./scan.mjs"
 import { kitDiagnostic, say } from "./diagnostics.mjs"
 import { positionAt } from "./map.mjs"
 
@@ -100,7 +100,12 @@ export function parse(L, source, options = {}) {
     if (source[open] === "{") {
       const close = matchClose(source, open, dialect)
       if (close >= 0) (body = { start: open, end: close + 1 }), (end = close + 1), fx ? written.set(fx.name, { values: [isl(open + 1, close, "foreign", dialect)] }) : (plugin ? codeStatements : statementsOf)(open + 1, close)
-      else report("LK0006", open, open + 1, say("LK0006", { decl })), (noBody = true), plugin ? skip() : statementsOf(open + 1, skip())
+      else {
+        // A block comment that never closes hides the `}`: it is the defect (LK0003) when the body closes without its line.
+        const s = unclosedComment(source, open, dialect)
+        s > 0 && matchClose(source.slice(0, s) + source.slice(lineEnd(s)), open, dialect) > 0 ? report("LK0003", s, s + 2, say("LK0003")) : report("LK0006", open, open + 1, say("LK0006", { decl }))
+        ;(noBody = true), plugin ? skip() : statementsOf(open + 1, skip())
+      }
     } else if (open < n && !"\r\n".includes(source[open]) && !(t = token(open)).comment) report("LK0001", open, t.end, say("LK0001.after", { text: source.slice(open, t.end), decl })), skip(), (noBody = true)
     else if (def.body !== "optional") report("LK0007", keywordSpan.start, nameSpan.end, say("LK0007", { decl })), (noBody = true)
 

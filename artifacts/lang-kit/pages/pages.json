@@ -111,10 +111,10 @@
         "file": "artifacts/lang-kit/pages/playground.tweet.html",
         "command": "vibe-lang playground",
         "exit": 0,
-        "bytes": 73386,
-        "sha256": "0840b4648c4b601db946f36c94240527fa0efa8ff41301133dede5f051ab5465",
+        "bytes": 73693,
+        "sha256": "8b3ceae6005da7cec69c6521a3392ab68ad699a04a35cff69fc5b402a7004de6",
         "bundle": {
-          "bytes": 52221,
+          "bytes": 52528,
           "built": "bun build --target browser --format esm --minify",
           "codePlugin": false,
           "hooks": "none",
@@ -334,10 +334,10 @@
         "file": "artifacts/lang-kit/pages/playground.eth.html",
         "command": "vibe-lang playground",
         "exit": 0,
-        "bytes": 90405,
-        "sha256": "fd7db022c90ba9f546411fe52c3789281a8c95a09684e90dd038761af77dcfa8",
+        "bytes": 92169,
+        "sha256": "58c564ec9c578464eee399760eb233533d136c9abbecde4dba2282162182009f",
         "bundle": {
-          "bytes": 71706,
+          "bytes": 73470,
           "built": "bun build --target browser --format esm --minify",
           "codePlugin": true,
           "hooks": "bundled",
@@ -434,7 +434,7 @@
             "SOL 18:5 ParserError: Expected ';' but got identifier"
           ],
           "contract Coin from \"./Coin.sol\"": [
-            "LK0111 1:10 `from \"Coin.sol\"` is not available here: the source is untrusted. Write it inline."
+            "LK0111 1:10 `from \"./Coin.sol\"` is not available here: the source is untrusted. Write it inline."
           ]
         },
         "browser": {

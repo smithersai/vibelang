@@ -22,141 +22,141 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 822
+      "ms": 516
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 4423
+      "ms": 2861
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 8092
+      "ms": 5952
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 13073
+      "ms": 8599
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 17737
+      "ms": 14460
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 62216
+      "ms": 30561
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 5552
+      "ms": 3193
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 16304
+      "ms": 5856
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 31814
+      "ms": 11116
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 108389
+      "ms": 50424
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 9985
+      "ms": 4945
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 70605
+      "ms": 33212
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 46628
+      "ms": 21552
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 25998
+      "ms": 13028
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 4206
+      "ms": 2780
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 1735
+      "ms": 692
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 107
+      "ms": 67
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 6282
+      "ms": 3466
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 281
+      "ms": 168
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 109
+      "ms": 57
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 16076
+      "ms": 8259
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 3611
+      "ms": 2399
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 253
+      "ms": 158
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 1193
+      "ms": 532
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 3533
+      "ms": 1788
     }
   ],
   "tests": {
-    "files": 118,
-    "pass": 819,
+    "files": 119,
+    "pass": 829,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-syntax": 37206,
+    "packages/lang-syntax": 37938,
     "packages/lang": 25465,
-    "packages/lang-code": 28809,
+    "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
-    "packages/lang-cli": 39999,
+    "packages/lang-cli": 39978,
     "packages/lang-dev": 39280,
     "packages/lang-grammar": 38264,
     "packages/lang-editor": 32543,
@@ -316,9 +316,16 @@
       "feature": 10,
       "status": "full",
       "reduced": [
-        "foundation: explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev, wave 1); until then it exits 2 with that reason",
+        "foundation: explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev); without it explain exits 2 with that reason",
+        "foundation: --terse keeps each message's first sentence only, as design 8.2 specifies: repair hints (Did you mean, valid keys, a rule's evidence) are in the default and --json output",
+        "foundation: compiler (TS) diagnostics carry a start position only: vibelang 0.0.15 reports no end",
+        "foundation: the eth slice's SOL diagnostic comes from the slice's scripted solidity loader, not a real solc",
         "cli-dev: TS codes explain with TypeScript's message template and category only; TypeScript publishes no longer text",
-        "`TS` codes explain with TypeScript's message template only"
+        "cli-dev: Bad/Good examples: every code whose repair is an edit of a program has one, LK0109 (a failing loader, Bad checked with files allowed) included, checked by packages/lang-cli/test/cli-diagnostics.test.mjs; LK0506 (a corpus program's marker) is checked by health (packages/lang-agent/test/health-corpus.test.mjs) and LK0508 (package.json) by registry --check. None for LK0108 (raised on a program, but the repair is in the hook or plug-in that emitted the wrong number of line breaks), LK0201 (reserved, never raised), LK0203 and LK03xx (reported on the language definition), LK040x (the project: definition, generated files, skill, compiler), LK0501-LK0505 and LK0507 (documents, extern conformance)",
+        "`TS` codes explain with TypeScript's message template only",
+        "`--terse` keeps the first sentence; repair hints are in the default and `--json` output",
+        "compiler diagnostics have no end position",
+        "the eth slice's solc is scripted"
       ]
     },
     {

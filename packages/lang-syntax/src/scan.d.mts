@@ -9,6 +9,8 @@ export function openDepth(text: string, dialect?: DialectName): number
 /** Every maximal run of the text with its class, in order, covering the text exactly once. A template's `${ }` hole is a "code" run inside it. */
 export interface Run { readonly start: number; readonly end: number; readonly kind: "code" | "string" | "template" | "comment" | "regex" }
 export function runs(text: string, dialect?: DialectName): readonly Run[]
+/** Start of a block comment at or after `from` that never closes, so it hides the rest of `text`; -1 when there is none. */
+export function unclosedComment(text: string, from?: number, dialect?: DialectName): number
 /** First index >= from, at depth 0 in code, where `find` holds; -1 otherwise. */
 export function findTopLevel(text: string, from: number, find: (text: string, index: number) => boolean): number
 export function splitTopLevel(text: string, separator: string, dialect?: DialectName): readonly string[]

@@ -14,13 +14,15 @@
   },
   "LK0003": {
     "title": "Unterminated comment",
-    "explain": "A block comment that opens with slash-star must close with star-slash before the end of the file."
+    "explain": "A block comment that opens with slash-star in a form body never closes with star-slash, so it hides the rest of the file, the form's closing brace included. It is reported at the comment instead of LK0006.",
+    "bad": "voice Will {\n  about \"Builds compilers.\" /* says little\n}",
+    "good": "voice Will {\n  about \"Builds compilers.\" /* says little */\n}"
   },
   "LK0004": {
     "title": "Malformed number",
     "explain": "Numbers are digits with optional underscores and one optional fraction: 280, 1_000, 2.5. Anything glued to a number, such as 1.2.3 or 10px, is reported.",
-    "bad": "tweet T from Idea {\n  max 1.2.3\n}",
-    "good": "tweet T from Idea {\n  max 280\n}"
+    "bad": "thought Idea \"Compilers are just translators.\"\ntweet T from Idea {\n  max 1.2.3\n}",
+    "good": "thought Idea \"Compilers are just translators.\"\ntweet T from Idea {\n  max 280\n}"
   },
   "LK0005": {
     "title": "Bare < or >",
@@ -30,7 +32,9 @@
   },
   "LK0006": {
     "title": "Missing closing brace",
-    "explain": "A form's body opens with { on its header line and must close with a matching }. The declaration is skipped to the end of its line so the rest of the file still checks."
+    "explain": "A form's body opens with { on its header line and must close with a matching }. The declaration is skipped to the end of its line so the rest of the file still checks.",
+    "bad": "voice Will {\n  about \"Builds compilers.\"",
+    "good": "voice Will {\n  about \"Builds compilers.\"\n}"
   },
   "LK0007": {
     "title": "Form needs a { body }",
@@ -40,7 +44,9 @@
   },
   "LK0008": {
     "title": "Unterminated template literal or regular expression",
-    "explain": "A template literal or regular expression in a form body never closes."
+    "explain": "A template literal or regular expression in a form body never closes.",
+    "bad": "voice Will {\n  about `Builds compilers.\n}",
+    "good": "voice Will {\n  about `Builds compilers.`\n}"
   },
   "LK0101": {
     "title": "Unknown statement key",
@@ -51,13 +57,13 @@
   "LK0102": {
     "title": "Wrong value kind, count, or stray tokens",
     "explain": "After its key a statement takes one value, or for a list field a comma-separated sequence, of the field's kind. A bare word where a string is expected must be quoted; a whole number field rejects fractions; extra tokens are reported at the first one.",
-    "bad": "voice Will {\n  never hashtags\n}",
-    "good": "voice Will {\n  never \"hashtags\"\n}"
+    "bad": "voice Will {\n  about \"Builds compilers.\"\n  never hashtags\n}",
+    "good": "voice Will {\n  about \"Builds compilers.\"\n  never \"hashtags\"\n}"
   },
   "LK0103": {
     "title": "Pattern statement does not match",
     "explain": "A pattern statement, such as a rubric gate `slop <= 1`, is matched part by part. The first part that does not match is reported.",
-    "bad": "rubric R {\n  slop = 1\n}",
+    "bad": "rubric R {\n  slop <= high\n}",
     "good": "rubric R {\n  slop <= 1\n}"
   },
   "LK0104": {
@@ -74,11 +80,15 @@
   },
   "LK0106": {
     "title": "Inline string on a form that takes none",
-    "explain": "Only forms with `header.inline` accept a quoted string after the declaration name."
+    "explain": "Only forms with `header.inline` accept a quoted string after the declaration name.",
+    "bad": "voice Will \"Builds compilers.\" {\n  about \"Builds compilers.\"\n}",
+    "good": "voice Will {\n  about \"Builds compilers.\"\n}"
   },
   "LK0107": {
     "title": "The file declares or imports the prelude namespace identifier",
-    "explain": "Every lowered file starts with `import * as <namespace> from \"<runtime>\"`. A file may not declare or import that identifier itself; rename the local name."
+    "explain": "Every lowered file starts with `import * as <namespace> from \"<runtime>\"`. A file may not declare or import that identifier itself; rename the local name.",
+    "bad": "const __tweetfixture = 1\nvoice Will {\n  about \"Builds compilers.\"\n}",
+    "good": "const tweetfixture = 1\nvoice Will {\n  about \"Builds compilers.\"\n}"
   },
   "LK0108": {
     "title": "Hook or plug-in output breaks line preservation",
@@ -86,15 +96,21 @@
   },
   "LK0109": {
     "title": "A loader failed, rejected, or has no implementation",
-    "explain": "A loader (an external compiler or file reader named in the definition) threw, rejected, or was not provided. The declaration lowers to blank lines."
+    "explain": "A loader (an external compiler or file reader named in the definition) threw, rejected, or was not provided. The declaration lowers to blank lines. The examples are of the eth slice, whose `abi` loader reads the JSON file a `from` header names.",
+    "bad": "abi Token from \"./missing.json\"",
+    "good": "abi Token {\n  function totalSupply() view returns (uint256)\n}"
   },
   "LK0110": {
     "title": "A literal rule rejected a token",
-    "explain": "A literal rewrite rejected the token: a unit literal that is not a whole number of a `times` unit (1.5 days), or a `match` rule whose hook refused it (a bad address checksum)."
+    "explain": "A literal rewrite rejected the token: a unit literal that is not a whole number of a `times` unit (1.5 days), or a `match` rule whose hook refused it (a bad address checksum).",
+    "bad": "const later = 1.5 days",
+    "good": "const later = 36 hours"
   },
   "LK0111": {
     "title": "A file input refused under noFiles",
-    "explain": "Source received from an untrusted channel (the MCP server, the playground) may not name a file in a `from \"./file\"` header."
+    "explain": "Source received from an untrusted channel (the MCP server, the playground) may not name a file in a `from \"./file\"` header.",
+    "bad": "contract Token from \"./Token.sol\"",
+    "good": "contract Token solidity {\n  uint256 public n;\n}"
   },
   "LK0201": {
     "title": "Rule violated and the rule has no code of its own",
@@ -102,7 +118,9 @@
   },
   "LK0202": {
     "title": "Rule undecidable at compile time",
-    "explain": "With --strict-rules, a rule whose value depends on something unknown at compile time (a runtime constant, a reference to an undeclared name, code) is listed. Without the flag such rules are counted. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, and evaluateRules for any value (a form hook can lower each declaration to a call that does)."
+    "explain": "With --strict-rules, a rule whose value depends on something unknown at compile time (a runtime constant, a reference to an undeclared name, code) is listed. Without the flag such rules are counted. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, and evaluateRules for any value (a form hook can lower each declaration to a call that does).",
+    "bad": "schedule S {\n  post Later\n  at \"2026-12-02 09:00 America/Los_Angeles\"\n}",
+    "good": "thought T \"Compilers are just translators.\"\nrubric R {\n  slop <= 1\n}\ntweet Later from T {\n  rubric R\n}\nschedule S {\n  post Later\n  at \"2026-12-02 09:00 America/Los_Angeles\"\n}"
   },
   "LK0203": {
     "title": "Capability pattern rejected",
@@ -111,12 +129,14 @@
   "LK0210": {
     "title": "Reference names a declaration of the wrong type",
     "explain": "A reference field names a declaration of another type, such as a voice where a thought is expected.",
-    "bad": "tweet T from Will {\n}",
-    "good": "tweet T from Idea {\n}"
+    "bad": "voice Will {\n  about \"Builds compilers.\"\n}\ntweet T from Will {\n}",
+    "good": "thought Idea \"Compilers are just translators.\"\ntweet T from Idea {\n}"
   },
   "LK0211": {
     "title": "Duplicate declaration name in a file",
-    "explain": "Two declarations in one file have the same name."
+    "explain": "Two declarations in one file have the same name.",
+    "bad": "voice Will {\n  about \"Builds compilers.\"\n}\nvoice Will {\n  about \"Writes docs.\"\n}",
+    "good": "voice Will {\n  about \"Builds compilers.\"\n}\nvoice Ada {\n  about \"Writes docs.\"\n}"
   },
   "LK0301": {
     "title": "Definition shape error",
@@ -192,7 +212,9 @@
   },
   "LK0506": {
     "title": "Corpus gap marker is stale",
-    "explain": "A corpus program marked as a known gap now passes. Change its marker to `// corpus: ok`."
+    "explain": "Line 1 of a corpus program must carry a `// corpus: ok`, `// corpus: gap <CODE> <reason>` or `// corpus: pending <reason>` marker. `health` reports a missing marker, a gap whose code is missing or not upper case, a gap that fails with another code, and a gap that now passes (change its marker to `// corpus: ok`). The examples are corpus programs.",
+    "bad": "// corpus: gap LK0105 a voice without about\nvoice Will {\n  about \"Builds compilers.\"\n}",
+    "good": "// corpus: ok\nvoice Will {\n  about \"Builds compilers.\"\n}"
   },
   "LK0507": {
     "title": "Extern conformance failed",
@@ -200,6 +222,8 @@
   },
   "LK0508": {
     "title": "Registry field invalid or names a missing file",
-    "explain": "The package.json `vibelang` field is not valid, its hash does not match the definition, or a path it names does not exist."
+    "explain": "The package.json `vibelang` field is not valid, its hash does not match the definition, or a path it names does not exist. The examples below are package.json fragments.",
+    "bad": "{ \"vibelang\": { \"name\": \"Tweet Fixture\" } }",
+    "good": "{ \"vibelang\": { \"name\": \"tweet-fixture\" } }"
   }
 }

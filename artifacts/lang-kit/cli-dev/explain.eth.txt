@@ -1,0 +1,198 @@
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain LK0110
+LK0110: A literal rule rejected a token
+
+A literal rewrite rejected the token: a unit literal that is not a whole number of a `times` unit (1.5 days), or a `match` rule whose hook refused it (a bad address checksum).
+
+Bad:
+  const later = 1.5 days
+
+Good:
+  const later = 36 hours
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain LK0104
+LK0104: Non-repeatable field set twice
+
+A field that is not marked `repeat` may be written once per declaration.
+
+Bad:
+  voice Will {
+    about "a"
+    about "b"
+  }
+
+Good:
+  voice Will {
+    about "a"
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain LK0105
+LK0105: Required field missing
+
+A required field was not written and has no default. The diagnostic is on the declaration's name.
+
+Bad:
+  voice Will {
+    handle "@will"
+  }
+
+Good:
+  voice Will {
+    handle "@will"
+    about "Builds compilers."
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain SOL
+SOL: Solidity compiler error
+
+Reported by the `solidity` loader (solc 0.8.30), which compiles the body of a `contract` written in Solidity, wrapped as `pragma solidity ^0.8.20; contract <Name> {<body>}`. The text is the compiler's own message; the position is moved from the compiled text to the language file. In this slice the loader is scripted: it reports the error a `// scripted-error: <line>:<column> <text>` comment in the body asks for, and compiles anything else.
+
+Bad:
+  contract Token solidity {
+    uint256 public n
+    // scripted-error: 2:19 ParserError: Expected ';' but got '}'
+  }
+
+Good:
+  contract Token solidity {
+    uint256 public n;
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain ES2101
+ES2101: An object that implements a contract is keyed by address.
+
+Rule BackedByAddress on ObjectType.
+
+Rule:
+  {
+    "when": {
+      "path": "backing",
+      "exists": true
+    },
+    "require": {
+      "path": "key",
+      "equals": "address"
+    }
+  }
+
+Fails:
+  action ActionType1 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  action ActionType2 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  contract ContractDef3 {
+    uint256 public total;
+  }
+  
+  object ObjectType4 {
+    key hash
+    implements ContractDef3
+  }
+  
+
+Passes:
+  action ActionType1 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  action ActionType2 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  contract ContractDef3 {
+    uint256 public total;
+  }
+  
+  object ObjectType4 {
+    key address
+    implements ContractDef3
+  }
+  
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain LK0006
+LK0006: Missing closing brace
+
+A form's body opens with { on its header line and must close with a matching }. The declaration is skipped to the end of its line so the rest of the file still checks.
+
+Bad:
+  voice Will {
+    about "Builds compilers."
+
+Good:
+  voice Will {
+    about "Builds compilers."
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain VYP
+VYP: Vyper compiler error
+
+Reported by the `vyper` loader (vyper 0.4.3), which compiles the body of a `contract` whose language is `vyper`. The text is the compiler's own message; the position is moved from the compiled text to the language file. In this slice the loader is scripted: it reports the error a `// scripted-error: <line>:<column> <text>` comment in the body asks for, and compiles anything else.
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain ABI
+ABI: Not a human-readable ABI
+
+Reported by the `abi` loader: a line of an `abi` body is not a human-readable signature (function, event, error, constructor, fallback or receive), or the file named by `from` is not a JSON ABI.
+
+Bad:
+  abi Token {
+    function balanceOf(address owner) view returns
+  }
+
+Good:
+  abi Token {
+    function balanceOf(address owner) view returns (uint256)
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain LK0003
+LK0003: Unterminated comment
+
+A block comment that opens with slash-star in a form body never closes with star-slash, so it hides the rest of the file, the form's closing brace included. It is reported at the comment instead of LK0006.
+
+Bad:
+  voice Will {
+    about "Builds compilers." /* says little
+  }
+
+Good:
+  voice Will {
+    about "Builds compilers." /* says little */
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain LK0109
+LK0109: A loader failed, rejected, or has no implementation
+
+A loader (an external compiler or file reader named in the definition) threw, rejected, or was not provided. The declaration lowers to blank lines. The examples are of the eth slice, whose `abi` loader reads the JSON file a `from` header names.
+
+Bad:
+  abi Token from "./missing.json"
+
+Good:
+  abi Token {
+    function totalSupply() view returns (uint256)
+  }
+[exit 0]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/eth explain XYZ
+Unknown code XYZ.
+[exit 2]
+
+$ vibe-lang --lang packages/lang-cli/test/fixtures/tweet check --json --terse
+check: --json and --terse are exclusive; pass one of them.
+[exit 2]
+

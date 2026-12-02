@@ -60,7 +60,9 @@ export async function lowerAsync(language, source, options) {
     const fail = (r, code, text) => ((loaded[`${r.declaration}.${r.field}`] = { value: undefined, failed: true }), diagnostics.push(diagnostic(program, code, at(r.declaration).start, at(r.declaration).end, text)))
     for (const r of loaderRequests(language, program, { file: rest.file, root: rest.root })) {
       if (`${r.declaration}.${r.field}` in loaded) continue
-      if (r.path !== undefined && rest.noFiles) { fail(r, "LK0111", `\`from "${r.path}"\` is not available here: the source is untrusted. Write it inline.`); continue }
+      // The header as written: the resolved path would show an untrusted caller the server's directories.
+      const from = program.declarations.find((d) => d.name === r.declaration)?.header.from?.value ?? r.path
+      if (r.path !== undefined && rest.noFiles) { fail(r, "LK0111", `\`from "${from}"\` is not available here: the source is untrusted. Write it inline.`); continue }
       const run = services?.loaders?.[r.loader]
       if (!run) { fail(r, "LK0109", `The loader \`${r.loader}\` has no implementation.`); continue }
       try {

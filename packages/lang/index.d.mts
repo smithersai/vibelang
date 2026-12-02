@@ -610,4 +610,6 @@ export interface Hooks {
   readonly loaders?: Readonly<Record<string, (input: LoaderInput) => LoaderOutput | Promise<LoaderOutput>>>
   /** Literal hooks of `rewrite.literals` `match` rules (the eth slice's `checksum`). */
   readonly literals?: Readonly<Record<string, (text: string) => { readonly text?: string; readonly error?: string }>>
+  /** The loaders' and hooks' own diagnostic codes (a loader's `SOL`), keyed in upper case; `vibe-lang explain` prints them. */
+  readonly codes?: Readonly<Record<string, { readonly title: string; readonly explain: string; readonly bad?: string; readonly good?: string }>>
 }

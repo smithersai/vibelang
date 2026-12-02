@@ -66,6 +66,11 @@ test("noFiles: a from-file input is LK0111 and its loader is never called", asyn
   const l = await lowerAsync(eth, "contract F from \"./F.sol\"\nconst x = 1\n", { noFiles: true, hooks, services: { loaders: { solidity: () => (called++, { value: { abi: [] } }) } } })
   assert.equal(called, 0)
   assert.deepEqual(l.diagnostics.map(at), ["LK0111 1:10"])
+  // The message quotes the header as written, never the resolved path (an untrusted caller is not shown the server's
+  // directories, and a repair loop finds the text it has to replace).
+  assert.match(l.diagnostics[0].text, /^`from "\.\/F\.sol"` is not available here/)
+  const rooted = await lowerAsync(eth, "contract F from \"./F.sol\"\n", { noFiles: true, hooks, file: "src/x.eth", root: "/srv/secret" })
+  assert.deepEqual(rooted.diagnostics.map((d) => d.text), [l.diagnostics[0].text])
   assert.equal(l.code.slice(l.preludeLength), "\nconst x = 1\n")
   const allowed = await lowerAsync(eth, "contract F from \"./F.sol\"\n", { hooks, services: { loaders: { solidity: (input) => (called++, { value: { abi: [], path: input.path } }) } } })
   assert.equal(called, 1)

@@ -13,15 +13,10 @@ registerHooks({
   load(url, context, nextLoad) {
     const result = nextLoad(url, context)
     if (!url.startsWith("file:") || !url.endsWith(".vibe")) return result
-    const mapPath = `${fileURLToPath(url)}.map`
-    if (!existsSync(mapPath) || result.source === undefined) return result
-    const source = String(result.source)
-    const at = source.lastIndexOf(INLINE)
-    if (at < 0) return result
-    const outer = JSON.parse(Buffer.from(source.slice(at + INLINE.length).trim(), "base64").toString("utf8"))
-    const inner = JSON.parse(readFileSync(mapPath, "utf8"))
-    const language = pathToFileURL(join(dirname(mapPath), inner.sources[0])).href
-    const composed = composeSourceMaps(outer, { ...inner, sources: [language] })
+    const mapPath = `${fileURLToPath(url)}.map`, source = String(result.source), at = source.lastIndexOf(INLINE)
+    if (!existsSync(mapPath) || result.source === undefined || at < 0) return result
+    const outer = JSON.parse(Buffer.from(source.slice(at + INLINE.length).trim(), "base64").toString("utf8")), inner = JSON.parse(readFileSync(mapPath, "utf8"))
+    const composed = composeSourceMaps(outer, { ...inner, sources: [pathToFileURL(join(dirname(mapPath), inner.sources[0])).href] })
     frames.rememberSourceMap(url, composed)
     return { ...result, source: `${source.slice(0, at)}${INLINE}${Buffer.from(JSON.stringify(composed)).toString("base64")}\n` }
   },

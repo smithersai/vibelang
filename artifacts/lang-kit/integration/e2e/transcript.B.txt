@@ -3,10 +3,10 @@
 ## tweet (VIBELANG_BINARY = the published native binary found by findBinary())
 
 $ node packages/compiler/bin/vibelang lang check examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet    # in <scratch tweet> (built in part A)
-exit 0 (expected 0, 669 ms)
+exit 0 (expected 0, 988 ms)
 
 $ node packages/compiler/bin/vibelang lang check --terse    # in <scratch tweet> (built in part A)
-exit 1 (expected 1, 691 ms)
+exit 1 (expected 1, 1055 ms)
 cases/bad.tweet:9:3 LK0101 `voice` has no `colour`.
 cases/bad.tweet:10:9 LK0102 `never` takes a quoted string; quote it: "hashtags".
 cases/bad.tweet:17:9 TS2322 Type 'number' is not assignable to type '{ name: string; handle?: string | undefined; about: string; soundsLike?: string | undefined; never: readonly string[]; examples: readonly string[]; }'.
@@ -20,11 +20,11 @@ cases/typo.tweet:14:8 TW2203 A scheduled post must run the gate stage.
 corpus/gap-unquoted.tweet:4:9 LK0102 `never` takes a quoted string; quote it: "hashtags".
 
 $ node packages/compiler/bin/vibelang health    # in <scratch tweet> (built in part A)
-exit 0 (expected 0, 2178 ms)
+exit 0 (expected 0, 3199 ms)
 health tweet-fixture: passing; 15 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)
 
 $ node packages/compiler/bin/vibelang context --focus TweetSpec    # in <scratch tweet> (built in part A)
-exit 0 (expected 0, 535 ms)
+exit 0 (expected 0, 836 ms)
 context TweetSpec (type) in tweet-fixture cb9ddb240fee, budget 1500 tokens
 
 type TweetSpec (form tweet: tweet, thread; key name): One post (tweet) or a chain of self-replies (thread) composed from a thought.
@@ -40,7 +40,7 @@ type TweetSpec (form tweet: tweet, thread; key name): One post (tweet) or a chai
 ... (18 more lines, 2874 bytes, sha256 3fe2763f39e3be06)
 
 $ node packages/compiler/bin/vibelang explain LK0101    # in <scratch tweet> (built in part A)
-exit 0 (expected 0, 198 ms)
+exit 0 (expected 0, 288 ms)
 LK0101: Unknown statement key
 
 A statement in a form body starts with a key the form does not have. The message lists the valid keys. Keys may be several words (`sounds like`).
@@ -56,7 +56,7 @@ Good:
 ... (1 more lines, 275 bytes, sha256 803ace4527d4fc2d)
 
 $ node packages/compiler/bin/vibelang skills get tweet-fixture    # in <scratch tweet> (built in part A)
-exit 0 (expected 0, 196 ms)
+exit 0 (expected 0, 310 ms)
 ---
 name: tweet-fixture
 description: "Write and check .tweet files of tweet-fixture, a VibeLang superset. Compose, judge and schedule posts on X from shower thoughts."
@@ -68,7 +68,7 @@ description: "Write and check .tweet files of tweet-fixture, a VibeLang superset
 ... (155 more lines, 6404 bytes, sha256 e31a4ea4a597a0f5)
 
 $ node packages/compiler/bin/vibelang skills get vibelang    # in <scratch tweet> (built in part A)
-exit 0 (expected 0, 38 ms)
+exit 0 (expected 0, 55 ms)
 ---
 name: vibelang
 description: Write, edit or review Vibe / VibeLang (.vibe files), Effect programs in TypeScript syntax. Use for any .vibe file, diff or question about Vibe or VibeLang.
@@ -80,10 +80,10 @@ description: Write, edit or review Vibe / VibeLang (.vibe files), Effect program
 ## eth (VIBELANG_BINARY = the published native binary found by findBinary())
 
 $ node packages/compiler/bin/vibelang lang check examples/ledger.eth examples/units.eth    # in <scratch eth> (built in part A)
-exit 0 (expected 0, 393 ms)
+exit 0 (expected 0, 589 ms)
 
 $ node packages/compiler/bin/vibelang lang check --terse    # in <scratch eth> (built in part A)
-exit 1 (expected 1, 454 ms)
+exit 1 (expected 1, 733 ms)
 cases/bad.eth:3:14 LK0110 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address.
 cases/bad.eth:4:15 LK0110 1.5 days is not a whole number of seconds.
 cases/bad.eth:9:8 LK0104 `Twice` already has a member named `a`.
@@ -106,11 +106,11 @@ reference/inputs/form-2.eth:2:3 TS1434 Unexpected keyword or identifier.
 reference/inputs/form-2.eth:3:3 TS1434 Unexpected keyword or identifier.
 
 $ node packages/compiler/bin/vibelang health    # in <scratch eth> (built in part A)
-exit 0 (expected 0, 1722 ms)
+exit 0 (expected 0, 2985 ms)
 health eth-slice: passing; 22 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)
 
 $ node packages/compiler/bin/vibelang context --focus CoinToken    # in <scratch eth> (built in part A)
-exit 0 (expected 0, 542 ms)
+exit 0 (expected 0, 836 ms)
 context CoinToken (type) in eth-slice 50d82a8f8c9e, budget 1500 tokens
 
 type CoinToken (declared in source; key address; backing Coin)
@@ -126,7 +126,7 @@ signature LedgerSchema (src/Ledger.vibe): export const LedgerSchema
 ... (1 more lines, 650 bytes, sha256 f4efe8366e9a555c)
 
 $ node packages/compiler/bin/vibelang explain LK0101    # in <scratch eth> (built in part A)
-exit 0 (expected 0, 226 ms)
+exit 0 (expected 0, 288 ms)
 LK0101: Unknown statement key
 
 A statement in a form body starts with a key the form does not have. The message lists the valid keys. Keys may be several words (`sounds like`).
@@ -142,7 +142,7 @@ Good:
 ... (1 more lines, 275 bytes, sha256 803ace4527d4fc2d)
 
 $ node packages/compiler/bin/vibelang skills get eth-slice    # in <scratch eth> (built in part A)
-exit 0 (expected 0, 205 ms)
+exit 0 (expected 0, 326 ms)
 ---
 name: eth-slice
 description: "Write and check .eth files of eth-slice, a VibeLang superset. Contracts, ledger queries and an ontology over an in-memory ledger, after eth-lang."
@@ -154,7 +154,7 @@ description: "Write and check .eth files of eth-slice, a VibeLang superset. Cont
 ... (150 more lines, 6906 bytes, sha256 5525a14c96ee8e8f)
 
 $ node packages/compiler/bin/vibelang skills get vibelang    # in <scratch eth> (built in part A)
-exit 0 (expected 0, 35 ms)
+exit 0 (expected 0, 59 ms)
 ---
 name: vibelang
 description: Write, edit or review Vibe / VibeLang (.vibe files), Effect programs in TypeScript syntax. Use for any .vibe file, diff or question about Vibe or VibeLang.
