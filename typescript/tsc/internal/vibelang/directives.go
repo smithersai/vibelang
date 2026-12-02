@@ -62,6 +62,9 @@ func directiveCategory(file *ast.SourceFile, pos int, m *Message, category diagn
 			}
 			var commentNamed, commentWildcard string
 			for field := range strings.FieldsSeq(strings.TrimSuffix(strings.TrimSpace(text[offset:end]), "*/")) {
+				if field == "--" {
+					break // reason prose follows "--"
+				}
 				code, value, ok := strings.Cut(field, ":")
 				// Punctuation ends a category, so a reason can follow it as prose:
 				// EK4801:off: why, EK4801:off, EK4818:error.

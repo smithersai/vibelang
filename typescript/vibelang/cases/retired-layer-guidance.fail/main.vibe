@@ -17,5 +17,5 @@ layer Legacy: Counter {
 }
 
 export const eager = NativeLayer.succeed(Counter, { value: 1 })
-export const deferred = NativeLayer.effect(Counter, Effect.succeed({ value: 1 }))
+export const deferred = NativeLayer.effect(Counter, effect { return { value: 1 } })
 export const captured: Layer = Layer
