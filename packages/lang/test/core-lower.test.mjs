@@ -70,6 +70,17 @@ test("segments are sorted and disjoint; keys map to their values and names to th
   assert.equal(code.slice(back.offset, back.offset + 3), "\"a\"")
 })
 
+test("a source span emitted twice maps to its verbatim copy: a name goes to the constant, not the quoted `name`", () => {
+  const source = "voice Will {\n  about \"x\"\n  never \"small\"\n}\n"
+  const l = lower(tweet, source), name = source.indexOf("Will"), word = source.indexOf("\"small\"")
+  assert.equal(l.segments.filter(([, , ss, se]) => name >= ss && name < se).length, 2, "the name is emitted as the constant and as `name: \"Will\"`")
+  const to = toLowered(l, name + 2)
+  assert.equal(to.offset, l.code.indexOf("const Will") + 8)
+  assert.equal(toLowered(l, toSource(l, to.offset).offset).offset, to.offset)
+  // `never: ` is anchored to the first value and has its length; the value itself is the verbatim copy.
+  assert.equal(l.code.slice(toLowered(l, word).offset, toLowered(l, word).offset + 7), "\"small\"")
+})
+
 test("the width offset: a position on line 1 maps to the source column minus the prelude width", () => {
   const source = "const n: number = \"s\"\nvoice Will { about \"x\" }\n"
   const l = lower(tweet, source)

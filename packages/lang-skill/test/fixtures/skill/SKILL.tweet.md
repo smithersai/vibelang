@@ -138,7 +138,7 @@ schedule LaunchTuesday {
 
 Run as `tweet-fixture <command>` (or `vibe-lang <command>`).
 
-`compile [files...] --out-dir --stdout --runtime`, `check [files...] --json --terse --strict-rules --no-typecheck --runtime`, `run <file> --only --schedule --json --live --store`, `build --check`, `schema`, `explain <code>`, `registry --check`, `fmt [files...] --check --write --vibe`, `test --update --live`, `grammar --lark --profile --scope --exact-limit --manifest --tree-sitter --textmate`, `lsp --stdio`, `skill --check --write --lint --json`, `skills get|list --json --allow-mismatch`, `context --focus --budget --json`, `health --json --backlog --write`, `mcp --stdio --http --run --live`, `explainer --write`, `playground --write`, `quality --seed --executions --json`, `bench --rounds --json`, `defects --write`, `eval-file --write`, `replay <file> --record --live --fixture`
+`compile [files...] --out-dir --stdout --runtime`, `check [files...] --json --terse --strict-rules --no-typecheck --runtime`, `run <file> --only --schedule --json --live --store`, `build --check`, `schema`, `explain <code>`, `registry --check`, `fmt [files...] --check --write --vibe`, `test --update --live`, `grammar --lark --profile --scope --exact-limit --manifest --tree-sitter --textmate`, `lsp --stdio`, `skill --check --write --lint --json`, `skills get|list --json --allow-mismatch`, `context --focus --budget --json`, `health --json --backlog --write`, `mcp --stdio --http --run --live`, `explainer --write`, `playground --write`, `quality --seed --executions --programs --json`, `bench --rounds --json`, `defects --write`, `eval-file --write --model --record`, `replay <file> --record --live --fixture`
 
 Domain commands of `tweet-fixture`:
 
@@ -160,4 +160,4 @@ Domain commands of `tweet-fixture`:
 - Do not invent keys; a form accepts only the keys listed for it (LK0101).
 - Do not write `never hashtags`; list items are quoted strings.
 
-<!-- vibe-lang skill tweet-fixture@0.0.1 hash:cb9ddb240fee vibelang:0.0.15 kit:0.0.1 text:bab822463768 -->
+<!-- vibe-lang skill tweet-fixture@0.0.1 hash:cb9ddb240fee vibelang:0.0.15 kit:0.0.1 text:e671d9060ff4 -->

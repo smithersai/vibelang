@@ -8,63 +8,16 @@ import { test } from "node:test"
 import fc from "fast-check"
 import { findBinary } from "vibelang/binary"
 import { matchClose, quote, runs, skipNonCode, findTopLevel, openDepth, splitTopLevel, splitTrailingComment } from "../src/scan.mjs"
+import { scanGenerator } from "../src/scan-gen.mjs"
 
 const SEED = 20261201
 const RUNS = Number(process.env.LANG_KIT_SCAN_FUZZ_RUNS ?? 240)
 
-const P = (text, kind) => ({ text, kind })
-const stringAtom = fc.tuple(fc.constantFrom("\"", "'"), fc.array(fc.constantFrom("a", "}", "{", "//", "/*", "*/", "${", "\\\"", "\\'", "\\n", " ", "`", "x", "\\\\"), { maxLength: 6 }))
-  .map(([q, parts]) => [P(`${q}${parts.join("")}${q}`, "string")])
-const regexAtom = fc.tuple(fc.array(fc.constantFrom("a", "[/]", "\\/", "}", "{", "x+", "[}{]", "\"", "'", "`", "b?"), { minLength: 1, maxLength: 4 }), fc.constantFrom("", "g", "gi", "u"))
-  .map(([parts, flags]) => [P(`/${parts.join("")}/${flags}`, "regex")])
-const lineComment = fc.array(fc.constantFrom("note", " ", "}", "{", "\"", "'", "`", "/*", "${"), { maxLength: 5 }).map((p) => [P(`// ${p.join("")}`, "comment")])
-const blockComment = fc.array(fc.constantFrom("c", " ", "}", "{", "\"", "'", "`", "//", "\n"), { maxLength: 5 }).map((p) => [P(`/* ${p.join("")} */`, "comment")])
-const templateAtom = fc.letrec((tie) => ({
-  tpl: fc.tuple(fc.array(fc.constantFrom("t", " ", "}", "{", "\\`", "'", "\"", "//"), { maxLength: 3 }), fc.array(tie("hole"), { maxLength: 2 }))
-    .map(([text, holes]) => {
-      const out = [P(`\`${text.join("")}`, "template")]
-      for (const hole of holes) out.push(P("${", "template"), ...hole, P(`}${text.join("")}`, "template"))
-      out.push(P("`", "template"))
-      return out
-    }),
-  hole: fc.oneof(
-    { depthSize: "small" },
-    fc.constantFrom("x", " y ", "1 + 2", "a < b").map((t) => [P(t, "code")]),
-    stringAtom.map((s) => [P(" ", "code"), ...s, P(" ", "code")]),
-    stringAtom.map((s) => [P("{ k: ", "code"), ...s, P(" }", "code")]),
-    tie("tpl"),
-  ),
-})).tpl
-
-let n = 0
-const name = () => `v${++n}`
-const code = (t) => P(t, "code")
-const statement = fc.oneof(
-  stringAtom.map((s) => [code(`const ${name()} = `), ...s, code(";\n")]),
-  templateAtom.map((t) => [code(`const ${name()} = `), ...t, code(";\n")]),
-  regexAtom.map((r) => [code(`const ${name()} = `), ...r, code(";\n")]),
-  fc.constant(0).map(() => [code(`const ${name()} = a / b / c;\n`)]),
-  fc.constant(0).map(() => [code(`const ${name()} = a\n  / b + (c\n  / d);\n`)]),
-  fc.tuple(lineComment, stringAtom).map(([c, s]) => [code(`const ${name()} = a `), ...c, code("\n  / b + "), ...s, code(";\n")]),
-  fc.tuple(blockComment, regexAtom).map(([c, r]) => [code(`function ${name()}() { return `), ...c, code(" "), ...r, code(" }\n")]),
-  fc.tuple(blockComment, stringAtom).map(([c, s]) => [code(`const ${name()} = a `), ...c, code(" / b + "), ...s, code(";\n")]),
-  lineComment.map((c) => [...c, code("\n")]),
-  blockComment.map((c) => [...c, code(` const ${name()} = 1;\n`)]),
-  fc.tuple(regexAtom, stringAtom).map(([r, s]) => [code("f("), ...r, code(", "), ...s, code(");\n")]),
-  fc.tuple(regexAtom, regexAtom).map(([r, s]) => [code(`const ${name()} = x ? `), ...r, code(" : "), ...s, code(";\n")]),
-  regexAtom.map((r) => [code(`const ${name()} = typeof `), ...r, code(";\n")]),
-  regexAtom.map((r) => [code(`const ${name()} = [1, `), ...r, code("];\n")]),
-  regexAtom.map((r) => [code(`const ${name()} = !`), ...r, code(".test(s);\n")]),
-  regexAtom.map((r) => [...r, code(".test(s);\n")]),
-  regexAtom.map((r) => [code(`function ${name()}() { return `), ...r, code(" }\n")]),
-  stringAtom.map((s) => [code("if (a < b && c > d) { g("), ...s, code(") }\n")]),
-  fc.constant(0).map(() => [code(`const ${name()} = 0x1f + 12n + 1.5 + 1_000 >> 2 <= 3;\n`)]),
-  stringAtom.map((s) => [code(`const ${name()} = (x) => ({ k: `), ...s, code(" });\n")]),
-  fc.tuple(stringAtom, blockComment).map(([s, c]) => [code(`const ${name()} = [ ( { a: [1, (2)], b: `), ...s, code(", "), ...c, code(" } ) ];\n")]),
-)
-const program = fc.array(statement, { minLength: 1, maxLength: 8 }).map((stmts) => {
-  const pieces = stmts.flat()
-  return { text: pieces.map((p) => p.text).join(""), pieces }
+// The generator is vibelang-lang/scan-gen (shared with the quality suite's scanner property), driven by a fixed-length
+// list of choices so fast-check shrinks a failure toward the simplest atoms (choice 0).
+const program = fc.array(fc.nat(), { minLength: 256, maxLength: 256 }).map((xs) => {
+  let i = 0
+  return scanGenerator((k) => (i < xs.length ? xs[i++] % k : 0)).program()
 })
 
 function expectedRuns(pieces) {

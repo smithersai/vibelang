@@ -134,8 +134,8 @@
     }
   ],
   "tests": {
-    "files": 117,
-    "pass": 710,
+    "files": 120,
+    "pass": 758,
     "fail": 0,
     "skipped": []
   },
@@ -155,8 +155,8 @@
       "testFiles": 12,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 103,
-      "pass": 103,
+      "tests": 107,
+      "pass": 107,
       "fail": 0,
       "skipped": []
     },
@@ -184,13 +184,13 @@
     },
     "packages/lang-cli": {
       "exit": 0,
-      "testFiles": 9,
+      "testFiles": 10,
       "uphillMinimum": 10,
       "recon2Files": [
         "recon2-full-build.test.mjs"
       ],
-      "tests": 49,
-      "pass": 49,
+      "tests": 61,
+      "pass": 61,
       "fail": 0,
       "skipped": []
     },
@@ -206,11 +206,11 @@
     },
     "packages/lang-grammar": {
       "exit": 0,
-      "testFiles": 7,
+      "testFiles": 8,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 30,
-      "pass": 30,
+      "tests": 40,
+      "pass": 40,
       "fail": 0,
       "skipped": []
     },
@@ -221,8 +221,8 @@
       "recon2Files": [
         "recon2-lsp.test.mjs"
       ],
-      "tests": 33,
-      "pass": 33,
+      "tests": 34,
+      "pass": 34,
       "fail": 0,
       "skipped": []
     },
@@ -233,20 +233,20 @@
       "recon2Files": [
         "recon2-skill-cause.test.mjs"
       ],
-      "tests": 65,
-      "pass": 65,
+      "tests": 66,
+      "pass": 66,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-agent": {
       "exit": 0,
-      "testFiles": 17,
+      "testFiles": 18,
       "uphillMinimum": 10,
       "recon2Files": [
         "recon2-health-mcp.test.mjs"
       ],
-      "tests": 90,
-      "pass": 90,
+      "tests": 102,
+      "pass": 102,
       "fail": 0,
       "skipped": []
     },
@@ -255,8 +255,8 @@
       "testFiles": 4,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 42,
-      "pass": 42,
+      "tests": 46,
+      "pass": 46,
       "fail": 0,
       "skipped": []
     },
@@ -268,8 +268,8 @@
         "recon2-evaluator.test.mjs",
         "recon2-explain.test.mjs"
       ],
-      "tests": 50,
-      "pass": 50,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": []
     },
@@ -283,67 +283,67 @@
     }
   },
   "sourceBytes": {
-    "packages/lang-syntax": 37206,
-    "packages/lang": 25465,
-    "packages/lang-code": 28809,
+    "packages/lang-syntax": 39473,
+    "packages/lang": 27832,
+    "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
-    "packages/lang-cli": 39962,
-    "packages/lang-dev": 39099,
-    "packages/lang-grammar": 38264,
+    "packages/lang-cli": 39978,
+    "packages/lang-dev": 39280,
+    "packages/lang-grammar": 39995,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 39995,
-    "packages/lang-agent": 39909,
-    "packages/lang-pages": 27991,
-    "packages/lang-quality": 38427
+    "packages/lang-skill": 40000,
+    "packages/lang-agent": 39962,
+    "packages/lang-pages": 28496,
+    "packages/lang-quality": 39949
   },
   "footprint": {
     "packages/lang-syntax": {
-      "bytes": 37206,
-      "headroom": 2794
+      "bytes": 39473,
+      "headroom": 527
     },
     "packages/lang": {
-      "bytes": 25465,
-      "headroom": 14535
+      "bytes": 27832,
+      "headroom": 12168
     },
     "packages/lang-code": {
-      "bytes": 28809,
-      "headroom": 11191
+      "bytes": 29022,
+      "headroom": 10978
     },
     "packages/lang-ontology": {
       "bytes": 39658,
       "headroom": 342
     },
     "packages/lang-cli": {
-      "bytes": 39962,
-      "headroom": 38
+      "bytes": 39978,
+      "headroom": 22
     },
     "packages/lang-dev": {
-      "bytes": 39099,
-      "headroom": 901
+      "bytes": 39280,
+      "headroom": 720
     },
     "packages/lang-grammar": {
-      "bytes": 38264,
-      "headroom": 1736
+      "bytes": 39995,
+      "headroom": 5
     },
     "packages/lang-editor": {
       "bytes": 32543,
       "headroom": 7457
     },
     "packages/lang-skill": {
-      "bytes": 39995,
-      "headroom": 5
+      "bytes": 40000,
+      "headroom": 0
     },
     "packages/lang-agent": {
-      "bytes": 39909,
-      "headroom": 91
+      "bytes": 39962,
+      "headroom": 38
     },
     "packages/lang-pages": {
-      "bytes": 27991,
-      "headroom": 12009
+      "bytes": 28496,
+      "headroom": 11504
     },
     "packages/lang-quality": {
-      "bytes": 38427,
-      "headroom": 1573
+      "bytes": 39949,
+      "headroom": 51
     }
   },
   "testFiles": {
@@ -368,9 +368,9 @@
       "meets": true
     },
     "packages/lang-cli": {
-      "files": 9,
+      "files": 10,
       "uphillMinimum": 10,
-      "meets": false
+      "meets": true
     },
     "packages/lang-dev": {
       "files": 13,
@@ -378,7 +378,7 @@
       "meets": true
     },
     "packages/lang-grammar": {
-      "files": 7,
+      "files": 8,
       "uphillMinimum": 10,
       "meets": false
     },
@@ -393,7 +393,7 @@
       "meets": true
     },
     "packages/lang-agent": {
-      "files": 17,
+      "files": 18,
       "uphillMinimum": 10,
       "meets": true
     },
@@ -459,7 +459,16 @@
     {
       "feature": 12,
       "status": "full",
-      "reduced": []
+      "reduced": [
+        "the agent eval against a real model is not run (notRun); `vibe-lang eval-file --write <dir> --record` records the reference answers over a scripted LanguageModel and writes the baseline, and `vibelang eval --live` asks the generated `live` export",
+        "position round trip: `toLowered(toSource(p)) === p` holds exactly on every lowered offset of a verbatim segment (lowered text equal to its source text); in a segment that differs from its source (an emitted key, a quoted name) lowered offsets map many-to-one, so only that `toSource(p)` lies inside the segment's source span is checked",
+        "the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build was hardened after the defects, and the repository is read only); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
+        "seeded rule defects are whole sampled programs (about four declarations), not minimized, to stay within the 40 kB source limit",
+        "the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
+        "the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
+        "`defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
+        "the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first"
+      ]
     },
     {
       "feature": 15,
@@ -484,7 +493,7 @@
       "from": "foundation",
       "path": "design 3 budget table",
       "change": "35,000 bytes for each half of packages/lang before code-forms",
-      "how": "accepted (reconcile-1); lang-syntax now 37206, lang 25465"
+      "how": "accepted (reconcile-1); lang-syntax now 39473, lang 27832"
     },
     {
       "from": "foundation",
@@ -508,7 +517,7 @@
       "from": "cli-dev",
       "path": "lang-dev budget; explain quiet load",
       "change": "two changes",
-      "how": "accepted / applied by reconcile-1; lang-dev now 39099 bytes"
+      "how": "accepted / applied by reconcile-1; lang-dev now 39280 bytes"
     },
     {
       "from": "grammars",
@@ -526,7 +535,7 @@
       "from": "context",
       "path": "lang-agent context budget",
       "change": "14,056 against 10,000",
-      "how": "accepted; lang-agent as a whole is 39909 bytes, under 40000"
+      "how": "accepted; lang-agent as a whole is 39962 bytes, under 40000"
     },
     {
       "from": "replay",
@@ -574,13 +583,13 @@
       "from": "mcp",
       "path": "packages/lang-agent footprint",
       "change": "plan a split",
-      "how": "no split needed now: static tables of health (shell fence languages, section ids) and mcp (protocol list, empty recording) moved into their text.json, and health's position matching was replaced by the skill's cause; lang-agent is 39909 bytes"
+      "how": "no split needed now: static tables of health (shell fence languages, section ids) and mcp (protocol list, empty recording) moved into their text.json, and health's position matching was replaced by the skill's cause; lang-agent is 39962 bytes"
     },
     {
       "from": "pages",
       "path": "packages/lang-pages budget; additive index.d.mts; bundle notes",
       "change": "three changes",
-      "how": "accepted; lang-pages is 27991 bytes. pages' footprint failure (lang-agent 40,520 during wave 3) no longer reproduces: footprint.mjs exits 0"
+      "how": "accepted; lang-pages is 28496 bytes. pages' footprint failure (lang-agent 40,520 during wave 3) no longer reproduces: footprint.mjs exits 0"
     },
     {
       "from": "quality",
@@ -592,7 +601,7 @@
       "from": "quality",
       "path": "packages/lang-quality footprint",
       "change": "39,960 of 40,000",
-      "how": "resolved by the line above: lang-quality is 38427 bytes; no split"
+      "how": "resolved by the line above: lang-quality is 39949 bytes; no split"
     },
     {
       "from": "quality",
@@ -616,7 +625,7 @@
       "from": "quality",
       "path": "design section 14 feature 12 (round trip)",
       "change": "state the property as source -> lowered -> source",
-      "how": "accepted as quality implemented it (its README states the property); the design document is not a repository file"
+      "how": "superseded by the feature 12 audit: toLowered now maps a span emitted twice to its verbatim copy, so the quality suite checks `toLowered(toSource(p)) === p` itself on every verbatim position (artifacts/lang-kit/quality/proof.json)"
     },
     {
       "from": "launcher",
@@ -636,13 +645,13 @@
       "from": "health",
       "path": "packages/lang-skill/src/skill/fences.mjs commandProblems / extractFences",
       "change": "read `VAR=value` prefixes, `\\` continuations and indented fences",
-      "reason": "lang-skill is 39995 of 40000 bytes; moving health's reader there does not fit without a split, and health already reports a superset of skill --check. Forwarded under contractChanges"
+      "reason": "lang-skill is 40000 of 40000 bytes; moving health's reader there does not fit without a split, and health already reports a superset of skill --check. Forwarded under contractChanges"
     },
     {
       "from": "mcp",
       "path": "packages/lang-cli/src/run.mjs RunOptions",
       "change": "noFiles and a timeout so the MCP run tool can call run()",
-      "reason": "optional; lang-cli is 39962 of 40000 bytes, so any addition needs a package split (a new target, runner row and CI line, outside reconcile-2's owned paths). The MCP run tool keeps its own driver steps"
+      "reason": "optional; lang-cli is 39978 of 40000 bytes, so any addition needs a package split (a new target, runner row and CI line, outside reconcile-2's owned paths). The MCP run tool keeps its own driver steps"
     },
     {
       "from": "quality",
@@ -708,7 +717,7 @@
     },
     {
       "path": "packages/lang-cli (any later package)",
-      "change": "lang-cli is 39962 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
+      "change": "lang-cli is 39978 of 40000 bytes and lang-agent 39962; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
       "why": "both were cut close to the limit by waves 1 to 3",
       "blocking": false
     },
@@ -750,7 +759,7 @@
     },
     {
       "path": "Uphill test-file count (at least 10 per package)",
-      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 9, packages/lang-grammar 7, packages/lang-editor 7, packages/lang-pages 4"
+      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-grammar 8, packages/lang-editor 7, packages/lang-pages 4"
     }
   ],
   "notRun": [

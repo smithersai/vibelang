@@ -147,7 +147,7 @@ const contractApplied = [
   { ...by("quality", "packages/lang-cli remapping / lang-code spans", "a dangling `implements` reference reported once, on its line"), how: "applied: lang-code lazy.mjs gives both lowered copies of a backing name the file does not declare a kind-1 segment to the reference token; lang-cli check drops a compiler diagnostic that repeats one already reported with the same code at the same exact source position (counted in `suppressed`, documented in index.d.mts). recon2-implements.test.mjs: TS2304 7:14 once (it was 5:8 twice). A name the file declares keeps no segment, so the echo of a contract whose loader failed stays suppressed in cases/bad.eth" },
   { ...by("quality", "packages/lang/test/core-scan-single.test.mjs (D26)", "fails on lang-editor clients and lang-agent health"), how: "applied: the VS Code language configuration (comment syntax, brackets, pairs) moved to lang-editor/src/clients/language-configuration.json (generated files byte-identical); health reads the `// corpus:` marker with splitTrailingComment from vibelang-lang/scan (recon2-health-mcp.test.mjs: a marker after code on line 1 is LK0506)" },
   { ...by("quality", "packages/lang-quality/index.d.mts", "additive runQuality/fuzz exports"), how: "accepted" },
-  { ...by("quality", "design section 14 feature 12 (round trip)", "state the property as source -> lowered -> source"), how: "accepted as quality implemented it (its README states the property); the design document is not a repository file" },
+  { ...by("quality", "design section 14 feature 12 (round trip)", "state the property as source -> lowered -> source"), how: "superseded by the feature 12 audit: toLowered now maps a span emitted twice to its verbatim copy, so the quality suite checks `toLowered(toSource(p)) === p` itself on every verbatim position (artifacts/lang-kit/quality/proof.json)" },
   { ...by("launcher", "packages/compiler/bin/vibelang, packages/test-inventory.json", "launcher branches; inventory row"), how: "no contract change requested; package-test-inventory.test.mjs passes above" },
 ]
 const contractRejected = [
@@ -164,6 +164,8 @@ const contractRejected = [
 ]
 
 // 5. The proof.
+const quality12 = JSON.parse(readFileSync(at("artifacts/lang-kit/quality/proof.json"), "utf8")).featureStatus.find((f) => f.feature === 12) ?? {}
+if (!quality12.reduced) problems.push("artifacts/lang-kit/quality/proof.json has no feature 12 status")
 for (const name of ["full-build.tweet.json", "full-build.eth.json", "explain.TW2201.tweet.txt", "explain.ES2101.eth.txt"]) if (!existsSync(join(ROOT, "artifacts/lang-kit", ID, name))) problems.push(`artifact ${name} is missing`)
 const kitPackages = Object.entries(perPackage).filter(([p]) => p.startsWith("packages/lang"))
 const shortfall = kitPackages.filter(([, v]) => v.testFiles < UPHILL_TEST_FILES).map(([p, v]) => `${p} ${v.testFiles}`)
@@ -179,7 +181,8 @@ const proof = {
     { feature: 1, status: "full", reduced: ["a compiler diagnostic that names a declaration whose loader failed is still reported at the referencing declaration's name (inexact) unless that declaration has its own kit error; only names the file does not declare map to the reference"] },
     { feature: 7, status: "full", reduced: ["the MCP skill tool now renders with the language's own bin, as build does (it used `vibe-lang` and so differed from generated SKILL.md)"] },
     { feature: 8, status: "full", reduced: [] },
-    { feature: 12, status: "full", reduced: [] },
+    // Feature 12's reductions are the quality package's own, read from its proof (they were listed as none here).
+    { feature: 12, status: "full", reduced: quality12.reduced ?? [] },
     { feature: 15, status: "full", reduced: [] },
   ],
   contractApplied, contractRejected,

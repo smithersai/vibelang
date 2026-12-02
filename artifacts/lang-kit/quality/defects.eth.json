@@ -99,7 +99,6 @@
       "base": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key address\n  implements ContractDef1\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
       "mutant": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key address\n  implements MissingObjectType4\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
       "got": [
-        "TS2304",
         "TS2304"
       ],
       "ok": true

@@ -10,10 +10,12 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { lower, parse } from "vibelang-lang"
 import { runs } from "vibelang-lang/scan"
+import { scanGenerator } from "vibelang-lang/scan-gen"
 import { loadLanguage } from "vibelang-lang-cli"
 import { fixtures } from "vibelang-lang-cli/testing"
 import { fileStore, fuzzParser, fuzzStructure, structured } from "../src/index.mjs"
 import { fuzzTarget, loweringProblem, mutatedText } from "../src/fuzz.mjs"
+import { rng } from "../src/sample.mjs"
 
 const tweet = await loadLanguage({ cwd: fixtures().tweet }), eth = await loadLanguage({ cwd: fixtures().eth })
 
@@ -40,6 +42,15 @@ test("structured programs are what they say: pieces join to the text, and the ki
   }
   const all = Array.from({ length: 60 }, (_, s) => structured(tweet.language, [s, Array.from({ length: 8 }, (_, k) => [(s + k) % 11, s + k])]).text).join("\n")
   for (const atom of ["/*", "//", "`", "/g.test(s)", "voice Fake9 {", "a / b / c"]) assert.ok(all.includes(atom), atom)
+})
+
+test("host text comes from the scanner fuzz test's own generator (vibelang-lang/scan-gen), with the language's header in it", () => {
+  for (let salt = 0; salt < 40; salt++) {
+    const r = rng(salt + 1), want = scanGenerator((n) => Math.floor(r() * n), { header: "voice Fake9 {" }).statement()
+    const got = structured(tweet.language, [salt, [[0, salt]]])
+    assert.equal(got.text, (want[0].kind === "regex" ? ";" : "") + want.map((x) => x.text).join(""))
+    assert.deepEqual(got.decls, [])
+  }
 })
 
 test("loweringProblem catches an out-of-range diagnostic, overlapping segments and a changed line count", () => {

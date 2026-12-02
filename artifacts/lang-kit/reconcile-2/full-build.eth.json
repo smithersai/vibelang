@@ -40,18 +40,18 @@
       },
       {
         "path": "generated/eth-slice.lark",
-        "bytes": 3436,
-        "sha256": "93100da66007cd31b401851cb4566961f8ba8d9d919d10668addd38ce5158bd5"
+        "bytes": 106495,
+        "sha256": "62b4e50ffa0a3ce0f2332ae3f685c67d5c4fe5f9aaecb2eecaaf3e1674f6ff98"
       },
       {
         "path": "generated/eth-slice.lark.manifest.json",
-        "bytes": 1922,
-        "sha256": "545ff061a3fad6a7c9a4e6b1f307131a53eb73e52d634d2faecd16a03e31e22b"
+        "bytes": 4722,
+        "sha256": "52e7ba78c0374c798adaa3afac26fc1108451bfcf462d32fe71592ab468f8424"
       },
       {
         "path": "generated/tree-sitter/grammar.js",
-        "bytes": 3828,
-        "sha256": "86cf52943930031f4fc3bb5a411b07fd9f45e7c719ad8fbacc4a51075d8d54db"
+        "bytes": 3798,
+        "sha256": "e5b9db572cfc3470a4352bc074d93d6f1391de2639c034466c3e6335322bc028"
       },
       {
         "path": "generated/tree-sitter/tree-sitter.json",
@@ -105,18 +105,18 @@
       },
       {
         "path": "generated/skills/eth-slice/SKILL.md",
-        "bytes": 6906,
-        "sha256": "5525a14c96ee8e8f16b013ac92c88ad1f03995e055ea25aec476a84cc8acf2f7"
+        "bytes": 6934,
+        "sha256": "40271f134b6e7bbb1a243918c7c9c8c7b29c9bf587c760d45f216edb77e474f5"
       },
       {
         "path": "generated/explainer.html",
-        "bytes": 24593,
-        "sha256": "b1d45cc27ebede26e108c0a8c7125640deff1523548d249cec0ae31630f9edb7"
+        "bytes": 24598,
+        "sha256": "5710b199f0ec97c81a5ce88a076a6cd51b912f45571631c970210cbe9f84add8"
       },
       {
         "path": "generated/playground.html",
-        "bytes": 90129,
-        "sha256": "b0f6b627385b1574e926f305f04f593a5af193ca2bd58298cb55bc2bb5d8fa5e"
+        "bytes": 92706,
+        "sha256": "0f2c531d0b2abc836dc0dd497f1ae5a3591ace7fb0a87029ecfa4aa52e3a4054"
       },
       {
         "path": "package.json",

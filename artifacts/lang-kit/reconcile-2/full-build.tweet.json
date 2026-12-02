@@ -50,8 +50,8 @@
       },
       {
         "path": "generated/tweet-fixture.lark.manifest.json",
-        "bytes": 2261,
-        "sha256": "598698c29df4865c5afc0afbdd8132bbf7e9865b3d2a9ec7442a8349bdaa0104"
+        "bytes": 2498,
+        "sha256": "ed1be2116dc501fda8549d9f3a379b407615cb0dec6469b867797315d4974d13"
       },
       {
         "path": "generated/tree-sitter/grammar.js",
@@ -110,18 +110,18 @@
       },
       {
         "path": "generated/skills/tweet-fixture/SKILL.md",
-        "bytes": 6404,
-        "sha256": "e31a4ea4a597a0f535a2fd1b766a4ea1bb99979b040275a4faffa5a95ef468d6"
+        "bytes": 6432,
+        "sha256": "b816a2ffba0fa013f5e8bd1833c694eba31f506a0a07fd0190ac35239785b7e3"
       },
       {
         "path": "generated/explainer.html",
-        "bytes": 32563,
-        "sha256": "7df84dc168ad7b86d71f6ddbdb84cec05d7fe785f886f1dd74ce2166e10aae82"
+        "bytes": 32568,
+        "sha256": "d98b1ed03f5b0a053dae838c31448d934e4ef1d1106650eef7fd0135879597a8"
       },
       {
         "path": "generated/playground.html",
-        "bytes": 73114,
-        "sha256": "e2696fe3038a880ffc91661bfa731a7ccda859de176d25b5dfc9844c264c9195"
+        "bytes": 74230,
+        "sha256": "fae5d6762228a03e3a1a5c89e32d40aed50d845ce9b2fc0efeb924dacc023d8c"
       },
       {
         "path": "package.json",

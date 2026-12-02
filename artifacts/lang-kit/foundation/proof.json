@@ -56,7 +56,7 @@
       "exit": 0
     },
     {
-      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-89296.json",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-78478.json",
       "exit": 0
     },
     {
@@ -257,8 +257,8 @@
     }
   ],
   "tests": {
-    "files": 119,
-    "pass": 740,
+    "files": 120,
+    "pass": 758,
     "fail": 0,
     "skipped": []
   },
@@ -274,8 +274,8 @@
     "packages/lang": {
       "exit": 0,
       "files": 12,
-      "tests": 104,
-      "pass": 104,
+      "tests": 107,
+      "pass": 107,
       "fail": 0,
       "skipped": []
     },
@@ -313,17 +313,17 @@
     },
     "packages/lang-grammar": {
       "exit": 0,
-      "files": 7,
-      "tests": 30,
-      "pass": 30,
+      "files": 8,
+      "tests": 40,
+      "pass": 40,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-editor": {
       "exit": 0,
       "files": 7,
-      "tests": 33,
-      "pass": 33,
+      "tests": 34,
+      "pass": 34,
       "fail": 0,
       "skipped": []
     },
@@ -354,25 +354,25 @@
     "packages/lang-quality": {
       "exit": 0,
       "files": 11,
-      "tests": 50,
-      "pass": 50,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": []
     }
   },
   "sourceBytes": {
-    "packages/lang-syntax": 37938,
-    "packages/lang": 25465,
+    "packages/lang-syntax": 39473,
+    "packages/lang": 27832,
     "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
     "packages/lang-cli": 39978,
     "packages/lang-dev": 39280,
-    "packages/lang-grammar": 38264,
+    "packages/lang-grammar": 39995,
     "packages/lang-editor": 32543,
     "packages/lang-skill": 40000,
     "packages/lang-agent": 39962,
     "packages/lang-pages": 28496,
-    "packages/lang-quality": 38427
+    "packages/lang-quality": 39949
   },
   "limit": 40000,
   "budgets": {
@@ -437,7 +437,7 @@
   "contractChanges": [
     {
       "path": "packages/lang-syntax (new package) + packages/lang (amendment 5)",
-      "change": "Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: 37938 bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: 25465 bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.",
+      "change": "Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: 39473 bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: 27832 bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.",
       "why": "Wave 0 measured vibelang-lang at 50,412 bytes against the 40,000-byte limit; the maintainer authorised the split (amendment 5). code-forms now owns packages/lang-syntax/src/{scan,parse,lower}.mjs instead of the packages/lang copies.",
       "blocking": false
     },
@@ -491,7 +491,7 @@
     },
     {
       "path": "packages/lang-quality/src/sample.mjs",
-      "change": "Budget: 38427 bytes against the 4,000-byte budget of sample.mjs (before code-forms adds code-bearing forms).",
+      "change": "Budget: 39949 bytes against the 4,000-byte budget of sample.mjs (before code-forms adds code-bearing forms).",
       "why": "Nine mutation kinds and a ref-aware sampler.",
       "blocking": false
     },
