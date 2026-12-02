@@ -38,8 +38,10 @@ export function toSource(lowered, p) {
 }
 
 export function toLowered(lowered, p) {
-  const off = at(lowered.program.source, p)
-  const hit = lowered.segments.findLast(([, , ss, se]) => off >= ss && off < se)
+  const off = at(lowered.program.source, p), src = lowered.program.source
+  // A span emitted twice (a name as the constant and as its quoted `name`) maps to the verbatim copy.
+  const hits = lowered.segments.filter(([, , ss, se]) => off >= ss && off < se)
+  const hit = hits.findLast(([gs, ge, ss, se]) => lowered.code.slice(gs, ge) === src.slice(ss, se)) ?? hits.at(-1)
   if (hit) return result(lowered.code, hit[4] === 0 ? hit[0] + (off - hit[2]) : Math.min(hit[1], hit[0] + (off - hit[2])), true)
   const d = lowered.program.declarations.find((x) => off >= x.start && off < x.end)
   const index = d && lowered.declarations.find((x) => x.name === d.name && x.line === d.line)

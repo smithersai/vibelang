@@ -15,7 +15,7 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 test("vibelang-lang depends only on vibelang-lang-syntax, through a link: edge", () => {
   assert.deepEqual(pkg.dependencies, { "vibelang-lang-syntax": "link:../lang-syntax" })
   assert.deepEqual(pkg.devDependencies, { "fast-check": "4.10.2", vibelang: "0.0.15" })
-  assert.deepEqual(Object.keys(pkg.exports), [".", "./codes.json", "./scan", "./package.json"])
+  assert.deepEqual(Object.keys(pkg.exports), [".", "./codes.json", "./scan", "./scan-gen", "./package.json"])
 })
 
 test("the entry re-exports the syntax half by identity and keeps every section-10 export", () => {

@@ -5,7 +5,7 @@
     "programs": 240,
     "parsed": 240,
     "rejected": 0,
-    "nodes": 3250,
+    "nodes": 3676,
     "binary": "vibelang 0.0.15 --estree (findBinary())"
   },
   "disagreements": []

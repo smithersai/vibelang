@@ -5,16 +5,39 @@ const OPEN = "([{", CLOSE = ")]}"
 const delta = (c) => OPEN.includes(c) - CLOSE.includes(c)
 const eol = (t, i) => (t.indexOf("\n", i) + 1 || t.length + 1) - 1
 
+// The block comment [start, end) that offset s of t is inside, or undefined: one forward scan per text, extended on
+// demand and kept for the last few texts. A nested ask past the scan (a `/` in a template hole ahead of it) is
+// answered from the nearest `/*` before s and the first `*/` after it.
+const scans = new Map()
+function blockAt(t, s) {
+  let c = scans.get(t), lo = 0
+  if (!c) (scans.size > 7 && scans.clear(), scans.set(t, (c = { at: 0, spans: [], busy: false })))
+  if (s >= c.at && c.busy) {
+    const o = t.lastIndexOf("/*", s - 2), e = t.indexOf("*" + "/", o + 2) + 2 || t.length
+    return o >= 0 && e > s ? [o, e] : undefined
+  }
+  for (c.busy = true; c.at <= s; ) {
+    const k = c.at, e = skipNonCode(t, k)
+    if (e > k && t.startsWith("/*", k)) c.spans.push([k, e])
+    c.at = Math.max(e, k + 1)
+  }
+  c.busy = false
+  for (let hi = c.spans.length, m; lo < hi; ) c.spans[(m = (lo + hi) >> 1)][0] < s ? (lo = m + 1) : (hi = m)
+  return lo > 0 && c.spans[lo - 1][1] > s ? c.spans[lo - 1] : undefined
+}
+
 // The last code character before i, across blanks, line breaks and comments (a line's `//` comment is found by
-// scanning that line alone); -1 at the start. So `a\n / 2` divides and `return /* c */ /x/` is a regex.
+// scanning that line alone, from the end of a block comment it starts inside); -1 at the start. So `a\n / 2`
+// divides, `return /* c */ /x/` is a regex, and a `*/` that ends a regex or sits in a line comment is no close.
 function before(t, i) {
-  for (let j = i - 1; j >= 0; j--) {
+  for (let j = i - 1, b; j >= 0; j--) {
     const c = t[j]
-    if (c === "/" && t[j - 1] === "*") j = t.lastIndexOf("/*", j - 2)
+    if (c === "/" && t[j - 1] === "*" && (b = blockAt(t, j))) j = b[0]
     else if (c === "\n") {
-      const s = j > 0 ? t.lastIndexOf("\n", j - 1) + 1 : 0
-      j = s + splitTrailingComment(t.slice(s, j))[0].length
-    } else if (!" \t\r﻿".includes(c)) return j
+      const s = j > 0 ? t.lastIndexOf("\n", j - 1) + 1 : 0, line = t.slice(s, j)
+      const from = line.includes("*" + "/") && (b = blockAt(t, s)) ? Math.min(b[1] - s, line.length) : 0
+      j = s + from + splitTrailingComment(line.slice(from))[0].length
+    } else if (!" \t\r\ufeff".includes(c)) return j
   }
   return -1
 }

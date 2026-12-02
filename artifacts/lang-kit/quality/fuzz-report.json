@@ -49,7 +49,7 @@
         "ok": true
       },
       "position-round-trip": {
-        "runs": 1744,
+        "runs": 3100,
         "ok": true
       }
     },
@@ -83,7 +83,7 @@
         "ok": true
       },
       "position-round-trip": {
-        "runs": 2180,
+        "runs": 2918,
         "ok": true
       }
     }
@@ -105,6 +105,28 @@
         "ok": true
       }
     ]
+  },
+  "unrecorded": {
+    "tweet": {
+      "exit": 0,
+      "replays": [],
+      "skipped": [
+        {
+          "property": "replays",
+          "reason": "no example has a recording under test/replay"
+        }
+      ]
+    },
+    "eth": {
+      "exit": 0,
+      "replays": [],
+      "skipped": [
+        {
+          "property": "replays",
+          "reason": "no example has a recording under test/replay"
+        }
+      ]
+    }
   },
   "control": {
     "ran": true,
@@ -132,8 +154,8 @@
           },
           {
             "signature": "PropertyError:CommentContext",
-            "message": "expected Thought1@1; got error: {\"_id\":\"Cause\",\"reasons\":[{\"_tag\":\"Fail\",\"error\":{\"line\":1,\"message\":\"Unexpected trailing tokens after thought Thought1.\",\"_tag\":\"TweetSyntaxError\"}}]}",
-            "input": "thought Thought1 \"measure\" /* //\n}\nvoice Fake9 { */\n"
+            "message": "expected Rubric1@1, Thought2@5; got error: {\"_id\":\"Cause\",\"reasons\":[{\"_tag\":\"Fail\",\"error\":{\"line\":5,\"message\":\"Unexpected trailing tokens after thought Thought2.\",\"_tag\":\"TweetSyntaxError\"}}]}",
+            "input": "rubric Rubric1 {\n  overall >= 3\n  slop >= 4.9\n}\nthought Thought2 \"compiler\" /* \nvoice Fake9 { */\n"
           }
         ]
       },
@@ -150,24 +172,24 @@
         ],
         "findings": [
           {
-            "signature": "PropertyError:CommentContext",
+            "signature": "PropertyError:Other",
             "message": "expected none; got error: {\"_id\":\"Cause\",\"reasons\":[{\"_tag\":\"Fail\",\"error\":{\"line\":2,\"message\":\"Missing closing brace.\",\"_tag\":\"TweetSyntaxError\"}}]}",
-            "input": "/* \nvoice Fake9 {\"` */\n"
+            "input": "const v1 = `\"\nvoice Fake9 {{${x}\"\nvoice Fake9 {{${a < b}\"\nvoice Fake9 {{`;\n"
           },
           {
-            "signature": "PropertyError:Other",
-            "message": "expected Thought1@2; got none",
-            "input": "const h1 = `\\${'{${ \"'/*{\" }\\`\\${`\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
+            "signature": "PropertyError:CommentContext",
+            "message": "expected Thought1@1, Rubric2@2; got Thought1@1",
+            "input": "thought Thought1 \"measure\" // }voice Fake9 {`'\"\nrubric Rubric2 {\n}\n"
           },
           {
             "signature": "PropertyError:BraceInString",
             "message": "expected Thought1@2; got none",
-            "input": "const h1 = \"{*/\"\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
+            "input": "const v1 = \"xx// a${\";\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
           },
           {
             "signature": "PropertyError:TemplateContext",
             "message": "expected Thought1@2; got none",
-            "input": "const h1 = `//${ \"`\" }{'`\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
+            "input": "const v1 = `{\"`;\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
           }
         ]
       }

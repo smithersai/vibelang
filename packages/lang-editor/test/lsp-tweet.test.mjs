@@ -75,6 +75,12 @@ test("definition on a reference goes to the declaration; references find every u
   assert.deepEqual(refs.filter((r) => r.uri === uri).map((r) => at(r.range)).sort(), ["25:9", "9:7"])
 })
 
+test("hover on a declaration's name is the compiler's answer for its constant, not for its quoted `name` field", async () => {
+  const hover = await client.result("textDocument/hover", { textDocument: { uri: client.uri("examples/shower-thought.tweet") }, position: pos(9, 8) })
+  assert.match(hover?.contents.value ?? "", /const Will: \{/)
+  assert.equal(at(hover.range), "9:7")
+})
+
 test("completion offers the form's keys at a statement start, enum words after an enum key and names after a reference key", async () => {
   const rel = "lsp/complete.tweet", uri = client.uri(rel)
   let text = client.open(rel)

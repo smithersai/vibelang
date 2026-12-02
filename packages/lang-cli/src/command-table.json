@@ -362,7 +362,7 @@
     {
       "name": "quality",
       "summary": "Run the generated quality suite: fuzzing, properties and seeded defects.",
-      "usage": "quality [--seed <n>] [--executions <n>] [--json]",
+      "usage": "quality [--seed <n>] [--executions <n>] [--programs <n>] [--json]",
       "flags": [
         {
           "name": "seed",
@@ -374,6 +374,12 @@
           "name": "executions",
           "type": "number",
           "summary": "Fuzz executions.",
+          "placeholder": "n"
+        },
+        {
+          "name": "programs",
+          "type": "number",
+          "summary": "Sampled programs per whole-program property (default 6).",
           "placeholder": "n"
         },
         {
@@ -419,14 +425,25 @@
     },
     {
       "name": "eval-file",
-      "summary": "Print or write the generated agent eval file.",
-      "usage": "eval-file [--write <dir>]",
+      "summary": "Print or write the generated agent eval, its cases and its reference recorder.",
+      "usage": "eval-file [--write <dir>] [--model <seat>] [--record]",
       "flags": [
         {
           "name": "write",
           "type": "string",
           "summary": "Write the eval files under this directory.",
           "placeholder": "dir"
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "summary": "The model seat of the eval's `live` export (default anthropic:claude-sonnet-5-5).",
+          "placeholder": "seat"
+        },
+        {
+          "name": "record",
+          "type": "boolean",
+          "summary": "With --write: record the reference answers (no model) and write the baseline."
         }
       ],
       "home": "vibelang-lang-quality"

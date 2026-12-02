@@ -1,9 +1,9 @@
-// vibelang-lang-quality/ext: `quality`, `bench`, `defects` and `eval-file`, each its COMMAND_TABLE row plus `run`.
-import { mkdirSync, writeFileSync } from "node:fs"
-import { dirname, resolve } from "node:path"
+// vibelang-lang-quality/ext: `quality`, `bench`, `defects` and `eval-file`, each a COMMAND_TABLE row plus `run`.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { dirname, join, relative, resolve } from "node:path"
 import TABLE from "vibelang-lang-cli/command-table.json" with { type: "json" }
 import { seededDefects } from "./defects.mjs"
-import { bench, evalFiles, fill, passed, runQuality } from "./quality.mjs"
+import { bench, evalFiles, fill, passed, recordReference, runQuality } from "./quality.mjs"
 import TEXT from "./text.json" with { type: "json" }
 
 const row = (name, run) => ({ ...TABLE.commands.find((c) => c.name === name), run })
@@ -16,10 +16,10 @@ const emit = (io, dir, files, what) => {
 const tally = (name, xs) => `${name}: ${xs.filter((x) => x.ok).length}/${xs.length} ok${xs.filter((x) => !x.ok).map((x) => `\n  ${JSON.stringify(x)}`).join("")}`
 
 const quality = row("quality", async ({ io, flags, load }) => {
-  const loaded = await load(), r = await runQuality(loaded, { seed: flags.seed ?? 1, executions: flags.executions ?? 200 }), ok = passed(r)
+  const loaded = await load(), r = await runQuality(loaded, { seed: flags.seed ?? 1, executions: flags.executions ?? 200, programs: flags.programs }), ok = passed(r)
   const props = Object.entries(r.properties).map(([property, p]) => ({ property, ...p }))
   io.stdout(flags.json ? json(r) : `${[`quality ${loaded.language.name}, seed ${r.seed}: ${ok ? "ok" : "FAILED"}`, `fuzz: ${r.fuzz.executions} executions, ${r.fuzz.findings.length} findings`, ...r.fuzz.findings,
-    tally("properties", props), tally("defects", r.defects), tally("replays", r.replays), ...r.skipped.map((s) => `not run: ${s.property} (${s.reason})`)].join("\n")}\n`)
+    tally("properties", props), tally("defects", r.defects), ...(r.replays.length ? [tally("replays", r.replays)] : []), ...r.skipped.map((s) => `not run: ${s.property} (${s.reason})`)].join("\n")}\n`)
   return ok ? 0 : 1
 })
 
@@ -40,6 +40,12 @@ const defects = row("defects", async ({ io, flags, load }) => {
   return 0
 })
 
-const evalFile = row("eval-file", async ({ io, flags, load }) => (emit(io, flags.write, evalFiles(await load()), "the eval file and its cases"), 0))
+const evalFile = row("eval-file", async ({ io, flags, load }) => {
+  if (flags.record && typeof flags.write !== "string") return io.stderr("eval-file --record needs --write <dir>.\n"), 2
+  const loaded = await load(), files = evalFiles(loaded, { model: flags.model }), at = resolve(io.cwd, flags.write ?? ".")
+  if (typeof flags.write === "string" && !existsSync(join(at, "tsconfig.json"))) files["tsconfig.json"] = fill(TEXT.evalTsconfig, { file: relative(at, join(loaded.root, "tsconfig.json")) })
+  emit(io, flags.write, files, "the eval files")
+  return flags.record ? recordReference(loaded, at, io) : 0
+})
 
 export const extension = { id: "quality", commands: [quality, benchmark, defects, evalFile] }

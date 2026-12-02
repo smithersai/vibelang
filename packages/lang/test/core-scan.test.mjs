@@ -103,6 +103,21 @@ test("a `/` that starts a line continues the expression above it, as in JavaScri
   assert.deepEqual(kinds("x = 1;\n/* c */\n/re/.test(s)"), ["code:x = 1;\n", "comment:/* c */", "code:\n", "regex:/re/", "code:.test(s)"])
 })
 
+test("the line above a `/` is read from where its block comment closes (found by the shared generator, scan-gen)", () => {
+  // The line ` */ /\// }` read on its own would start a regex at `*/` and a line comment at `//`.
+  assert.deepEqual(kinds("function f() { return /* c\n */ /\\// }\n/a/.test(s);\n"), ["code:function f() { return ", "comment:/* c\n */", "code: ", "regex:/\\//", "code: }\n", "regex:/a/", "code:.test(s);\n"])
+  assert.deepEqual(kinds("x = /* c\n */ a // (\n/ 2"), ["code:x = ", "comment:/* c\n */", "code: a ", "comment:// (", "code:\n/ 2"])
+})
+
+test("a `*/` in a line comment, a string or at the end of a regex is not a block comment's close", () => {
+  // Only a line that starts inside an open block comment is read from its first `*/`.
+  assert.deepEqual(kinds("total = count // */\n/ 2"), ["code:total = count ", "comment:// */", "code:\n/ 2"])
+  assert.deepEqual(kinds("y = a // closes */ here (\n/ 2"), ["code:y = a ", "comment:// closes */ here (", "code:\n/ 2"])
+  assert.deepEqual(kinds('x = "*/" // (\n/ 2'), ["code:x = ", 'string:"*/"', "code: ", "comment:// (", "code:\n/ 2"])
+  assert.deepEqual(kinds("x = /a*/ // (\n/ 2"), ["code:x = ", "regex:/a*/", "code: ", "comment:// (", "code:\n/ 2"])
+  assert.deepEqual(kinds("x = /* a */ b /* c\n */ // (\n/re/.test(s)"), ["code:x = ", "comment:/* a */", "code: b ", "comment:/* c\n */", "code: ", "comment:// (", "code:\n/re/.test(s)"])
+})
+
 test("a regex after a block comment is a regex: what precedes the comment decides", () => {
   assert.deepEqual(kinds("function f(s) { return /* c */ /[\"{]/.test(s) }"), ["code:function f(s) { return ", "comment:/* c */", "code: ", "regex:/[\"{]/", "code:.test(s) }"])
   assert.deepEqual(kinds("y = a /* c */ / 2"), ["code:y = a ", "comment:/* c */", "code: / 2"])

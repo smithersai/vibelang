@@ -29,13 +29,18 @@ export interface QualityReport {
 export function runQuality(loaded: LoadedLanguage, options: { readonly seed: number; readonly executions: number; readonly programs: number; readonly context?: KitContext }): Promise<QualityReport>
 export interface BenchReport { readonly files: number; readonly rounds: number; readonly parseMs: number; readonly lowerMs: number; readonly checkMs: number }
 export function bench(loaded: LoadedLanguage, options?: { readonly rounds?: number }): Promise<BenchReport>
-/** Text of the generated `<name>.eval.vibe` and of its cases file (feature 12). Pure. */
-export function evalFiles(loaded: LoadedLanguage, options?: { readonly seed?: number }): Readonly<Record<string, string>>
+/**
+ * Text of the generated `<name>.eval.vibe` and of its cases file (feature 12). Pure. Additive (feature 12 audit): also
+ * `<name>.eval.record.mjs`, which records the reference answers over a scripted model and writes the baseline, and
+ * `options.model`, the seat of the eval's `live` export (default "anthropic:claude-sonnet-5-5").
+ */
+export function evalFiles(loaded: LoadedLanguage, options?: { readonly seed?: number; readonly model?: string }): Readonly<Record<string, string>>
 
 // ── additions of package quality (additive; design 15.2 rule 3) ──────────────────────────────────────────────────
 /**
  * What runQuality returns beyond QualityReport: the seed, the problems behind each failing property, and the checks
- * that could not run (`format-idempotent` and `replays` need vibelang-lang-dev). `options.programs` defaults to 6 and
+ * that could not run (`format-idempotent` and `replays` need vibelang-lang-dev; `replays` is also not run when no
+ * example has a recording, rather than passing with nothing checked). `options.programs` defaults to 6 and
  * `options.corpus` (the Fuzz.Store directory, default `<root>/test/corpus/fuzz`) may be given; both are optional
  * fields read at run time, so the declared signature above is unchanged.
  */

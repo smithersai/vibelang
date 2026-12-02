@@ -1,4 +1,4 @@
-// Deterministic sampler and mutants (design 10.10); browser-safe, imports only vibelang-lang.
+// Sampler and mutants (10.10); deterministic, browser-safe, imports only vibelang-lang.
 import { parse } from "vibelang-lang"
 
 export const rng = (s) => () => {
@@ -96,18 +96,16 @@ export function mutateProgram(language, sampled, options) {
       "swap-tokens": stmts.filter((x) => x.s.values.length > 1 || (x.s.key.length === 1 && x.s.values.length === 1)),
     }[kind]
     if (!c.length) continue
-    const { d, s, f } = pick(c), v = s.values[0], k = s.key[0]
-    const line = (at) => [src.lastIndexOf("\n", at - 1) + 1, src.indexOf("\n", at) + 1]
-    if (kind === "misspell-key") return { kind, expect: "LK0101", source: splice(k.start, k.end, `${k.text}zz`) }
-    if (kind === "drop-required") return { kind, expect: "LK0105", source: splice(...line(s.start), "") }
-    if (kind === "bad-enum") return { kind, expect: "LK0102", source: splice(v.start, v.end, "notaword") }
-    if (kind === "wrong-kind") return { kind, expect: "LK0102", source: splice(v.start, v.end, f.kind === "string" ? "42" : '"42"') }
-    if (kind === "duplicate-key") return { kind, expect: "LK0104", source: splice(line(s.start)[1], line(s.start)[1], src.slice(...line(s.start))) }
-    if (kind === "dangling-ref") return { kind, source: splice(v.start, v.end, `Missing${d.name}`) }
-    if (kind === "wrong-ref-type") return { kind, expect: "LK0210", source: splice(v.start, v.end, program.declarations.find((x) => x.type !== f.type).name) }
-    if (kind === "delete-token") return { kind, source: splice(v.start, v.end, "") }
-    const [x, y] = s.values.length > 1 ? s.values : [k, v]
-    return { kind, source: src.slice(0, x.start) + src.slice(y.start, y.end) + src.slice(x.end, y.start) + src.slice(x.start, x.end) + src.slice(y.end) }
+    const { d, s, f } = pick(c), v = s.values[0], k = s.key[0], line = (at) => [src.lastIndexOf("\n", at - 1) + 1, src.indexOf("\n", at) + 1], end = line(s.start)[1]
+    const [x, y] = s.values.length > 1 ? s.values : [k, v], at = (text, z = v) => splice(z.start, z.end, text)
+    const [expect, source] = {
+      "misspell-key": ["LK0101", () => at(`${k.text}zz`, k)], "drop-required": ["LK0105", () => splice(...line(s.start), "")],
+      "bad-enum": ["LK0102", () => at("notaword")], "wrong-kind": ["LK0102", () => at(f.kind === "string" ? "42" : '"42"')],
+      "duplicate-key": ["LK0104", () => splice(end, end, src.slice(...line(s.start)))], "dangling-ref": [, () => at(`Missing${d.name}`)],
+      "wrong-ref-type": ["LK0210", () => at(program.declarations.find((x) => x.type !== f.type).name)], "delete-token": [, () => at("")],
+      "swap-tokens": [, () => src.slice(0, x.start) + src.slice(y.start, y.end) + src.slice(x.end, y.start) + src.slice(x.start, x.end) + src.slice(y.end)],
+    }[kind]
+    return { kind, ...(expect && { expect }), source: source() }
   }
   return { kind: kinds[0], source: src }
 }

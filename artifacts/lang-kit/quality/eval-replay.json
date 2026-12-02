@@ -10,94 +10,16 @@
       "output": ""
     },
     "recording": {
-      "how": "Test.record over a scripted LanguageModel layer (LanguageModel.make answering each prompt with its reference program)",
+      "command": "vibe-lang eval-file --write evals --record",
+      "how": "vibe-lang eval-file --write evals --record: <name>.eval.record.mjs runs the suite under Test.record over a scripted LanguageModel layer (LanguageModel.make answering each prompt with its reference program), then vibelang eval --update",
       "credentials": "none: the scripted layer answers each prompt with the case's reference program; no network",
       "exit": 0,
       "calls": 13,
-      "scores": [
-        {
-          "case": "TW2101",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "TW2201",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "TW2202",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "TW2203",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "misspell-key",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "drop-required",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "bad-enum",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "wrong-kind",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "duplicate-key",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "dangling-ref",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "wrong-ref-type",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "delete-token",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "swap-tokens",
-          "scores": [
-            1
-          ]
-        }
-      ]
+      "output": "wrote the eval files under evals\n[{\"case\":\"TW2101\",\"scores\":[1]},{\"case\":\"TW2201\",\"scores\":[1]},{\"case\":\"TW2202\",\"scores\":[1]},{\"case\":\"TW2203\",\"scores\":[1]},{\"case\":\"misspell-key\",\"scores\":[1]},{\"case\":\"drop-required\",\"scores\":[1]},{\"case\":\"bad-enum\",\"scores\":[1]},{\"case\":\"wrong-kind\",\"scores\":[1]},{\"case\":\"duplicate-key\",\"scores\":[1]},{\"case\":\"dangling-ref\",\"scores\":[1]},{\"case\":\"wrong-ref-type\",\"scores\":[1]},{\"case\":\"delete-token\",\"scores\":[1]},{\"case\":\"swap-tokens\",\"scores\":[1]}]\ntweet-fixture-repair  TW2101  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  TW2201  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  TW2202  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  TW2203  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  misspell-key  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  drop-required  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  bad-enum  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  wrong-kind  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  duplicate-key  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  dangling-ref  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  wrong-ref-type  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  delete-token  checks-clean 1.00  (no baseline)\ntweet-fixture-repair  swap-tokens  checks-clean 1.00  (no baseline)\nwrote tweet-fixture.eval.baseline.json\n1 suite, 13 cases, 0 regressed. 0 model calls."
     },
     "baseline": {
-      "command": "vibelang eval --update",
-      "exit": 0
+      "command": "vibelang eval --update (run by the generated recorder)",
+      "written": true
     },
     "replay": {
       "command": "vibelang eval",
@@ -120,88 +42,16 @@
       "output": ""
     },
     "recording": {
-      "how": "Test.record over a scripted LanguageModel layer (LanguageModel.make answering each prompt with its reference program)",
+      "command": "vibe-lang eval-file --write evals --record",
+      "how": "vibe-lang eval-file --write evals --record: <name>.eval.record.mjs runs the suite under Test.record over a scripted LanguageModel layer (LanguageModel.make answering each prompt with its reference program), then vibelang eval --update",
       "credentials": "none: the scripted layer answers each prompt with the case's reference program; no network",
       "exit": 0,
       "calls": 12,
-      "scores": [
-        {
-          "case": "ES2101",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "misspell-key",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "drop-required",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "bad-enum",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "wrong-kind",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "duplicate-key",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "dangling-ref",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "wrong-ref-type",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "delete-token",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "swap-tokens",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "literal:address",
-          "scores": [
-            1
-          ]
-        },
-        {
-          "case": "literal:unit",
-          "scores": [
-            1
-          ]
-        }
-      ]
+      "output": "wrote the eval files under evals\n[{\"case\":\"ES2101\",\"scores\":[1]},{\"case\":\"misspell-key\",\"scores\":[1]},{\"case\":\"drop-required\",\"scores\":[1]},{\"case\":\"bad-enum\",\"scores\":[1]},{\"case\":\"wrong-kind\",\"scores\":[1]},{\"case\":\"duplicate-key\",\"scores\":[1]},{\"case\":\"dangling-ref\",\"scores\":[1]},{\"case\":\"wrong-ref-type\",\"scores\":[1]},{\"case\":\"delete-token\",\"scores\":[1]},{\"case\":\"swap-tokens\",\"scores\":[1]},{\"case\":\"literal:address\",\"scores\":[1]},{\"case\":\"literal:unit\",\"scores\":[1]}]\neth-slice-repair  ES2101  checks-clean 1.00  (no baseline)\neth-slice-repair  misspell-key  checks-clean 1.00  (no baseline)\neth-slice-repair  drop-required  checks-clean 1.00  (no baseline)\neth-slice-repair  bad-enum  checks-clean 1.00  (no baseline)\neth-slice-repair  wrong-kind  checks-clean 1.00  (no baseline)\neth-slice-repair  duplicate-key  checks-clean 1.00  (no baseline)\neth-slice-repair  dangling-ref  checks-clean 1.00  (no baseline)\neth-slice-repair  wrong-ref-type  checks-clean 1.00  (no baseline)\neth-slice-repair  delete-token  checks-clean 1.00  (no baseline)\neth-slice-repair  swap-tokens  checks-clean 1.00  (no baseline)\neth-slice-repair  literal:address  checks-clean 1.00  (no baseline)\neth-slice-repair  literal:unit  checks-clean 1.00  (no baseline)\nwrote eth-slice.eval.baseline.json\n1 suite, 12 cases, 0 regressed. 0 model calls."
     },
     "baseline": {
-      "command": "vibelang eval --update",
-      "exit": 0
+      "command": "vibelang eval --update (run by the generated recorder)",
+      "written": true
     },
     "replay": {
       "command": "vibelang eval",

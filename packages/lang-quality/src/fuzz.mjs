@@ -1,4 +1,4 @@
-// The parser fuzzer (feature 12) on Experimental.Fuzz, targets `parser` and `structure`.
+// Fuzz targets `parser` and `structure` (feature 12) on Experimental.Fuzz.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import * as Arbitrary from "effect/Arbitrary"
@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { lower, parse, sha256 } from "vibelang-lang"
 import { runs } from "vibelang-lang/scan"
+import { scanGenerator } from "vibelang-lang/scan-gen"
 import * as Fuzz from "vibelang-runtime/experimental/Fuzz"
 import A from "./atoms.json" with { type: "json" }
 import { mutateProgram, rng, sampleProgram } from "./sample.mjs"
@@ -70,14 +71,13 @@ export async function fuzzParser(loaded, options) {
 
 export function structured(L, [seed, items]) {
   const sampled = parse(L, sampleProgram(L, { seed, declarations: 6 }).source), pool = [...sampled.declarations], pieces = [], decls = []
-  const kw = `${L.forms[0]?.keywords[0] ?? "form"} Fake9 {`
-  let line = 1, n = 0
+  const header = `${L.forms[0]?.keywords[0] ?? "form"} Fake9 {`
+  let line = 1
   const put = (text, kind = "code") => text && ((line += nl(text) - 1), pieces.at(-1)?.[1] === kind ? (pieces.at(-1)[0] += text) : pieces.push([text, kind]))
   for (const [k, salt] of items) {
-    const r = rng(salt + 1), atom = (set) => Array.from({ length: 1 + Math.floor(r() * 3) }, () => set[Math.floor(r() * set.length)]).join("").replaceAll("KW", kw)
-    const block = (multi) => `/* ${atom(A.comment.filter((x) => multi || !x.includes("\n")))} */`, kind = A.kinds[k], id = ++n
-    const comment = (multi) => (r() < 0.5 ? `// ${atom(A.line)}` : block(multi))
-    if (A.host[kind]) for (const [t, cls] of A.host[kind]) put(t.replace(/\{(\w+)\}/g, (_, x) => (x === "n" ? id : x === "block" ? block(true) : x === "comment" ? comment(false) : atom(A[x]))), cls)
+    const r = rng(salt + 1), g = scanGenerator((n) => Math.floor(r() * n), { header }), kind = A.kinds[k], comment = (multi) => g.atom(multi && r() < 0.5 ? "block" : "line")[0].text
+    // A regex starting a line divides the line above (as in JavaScript): `;` first.
+    if (kind === "host") g.statement().forEach((x, i) => (!i && x.kind === "regex" && put(";"), put(x.text, x.kind)))
     else if (pool.length) {
       const d = pool.shift(), full = sampled.source.slice(d.start, d.end), tail = kind === "trailing" || (kind === "bare" && r() < 0.5)
       const bare = (kind === "bare" || (tail && r() < 0.5)) && d.body && L.forms.find((f) => f.id === d.form).definition.body === "optional" && sampled.source.slice(d.start, d.body.start).trimEnd()

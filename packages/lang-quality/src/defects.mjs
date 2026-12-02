@@ -1,4 +1,4 @@
-// Seeded defects (10.10). Rules are read three-valued by the ontology's own interpreter (evaluatePredicate).
+// Seeded defects (10.10); rules are read three-valued by the ontology's evaluatePredicate.
 import { parse } from "vibelang-lang"
 import { ABSENT as AB, RESOLVE as R, UNKNOWN as U, evaluatePredicate as evaluate, plainPath as walk } from "vibelang-lang-ontology"
 import { runs } from "vibelang-lang/scan"
@@ -55,7 +55,7 @@ function editor(L, source) {
     }
     return want === !("notEquals" in p) ? lit : w?.find((x) => !same(x, lit)) ?? (f.kind === "string" ? `${lit}x` : num(lit) ? n + 1 : "x")
   }
-  // A ref names an earlier declaration (TS2448 otherwise); `lift` moves a later one up when that is safe.
+  // A ref names an earlier declaration (else TS2448); `lift` moves a later one up when safe.
   const earlier = (x, to) => decl(x)?.end <= decl(to).start
   const movable = (x, to) => st.program.declarations.every((y) => y.start < decl(to).start || y === x || !new RegExp(`\\b${y.name}\\b`).test(src().slice(x.start, x.end)))
   const lift = (x, to, t = src(), a = lineOf(x.start)[0], b = lineOf(x.end - 1)[1], at = lineOf(decl(to).start)[0]) => earlier(x.name, to) || set(t.slice(0, at) + t.slice(a, b) + "\n" + t.slice(at, a) + t.slice(b + (t[b] === "\n")))

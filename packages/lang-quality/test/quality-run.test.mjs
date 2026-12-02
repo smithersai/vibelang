@@ -7,7 +7,7 @@ import { test } from "node:test"
 import { loadLanguage, main } from "vibelang-lang-cli"
 import { captureIo, fixtures, scratchProject } from "vibelang-lang-cli/testing"
 import { passed, runQuality } from "../src/index.mjs"
-import { formatIdempotent, lowerTypecheck, rename, roundTrip } from "../src/quality.mjs"
+import { estree, formatIdempotent, lowerTypecheck, rename, roundTrip } from "../src/quality.mjs"
 
 const EXAMPLES = { tweet: ["shower-thought.tweet", "launch-thread.tweet"], eth: ["ledger.eth"] }
 
@@ -66,6 +66,21 @@ test("the whole-program properties on their own: typecheck, format, round trip",
       p.cleanup()
     }
   }
+})
+
+test("lower-then-typecheck's fast parse oracle: `--estree` reports a lowering the compiler cannot parse", () => {
+  assert.deepEqual(estree("ok.tweet.vibe", "export const ok = { name: \"x\" }\n"), [])
+  const bad = estree("bad.tweet.vibe", "export const broken = )( 1\n")
+  assert.equal(bad.length, 1)
+  assert.match(bad[0], /^bad\.tweet\.vibe --estree: .*Expression expected/)
+})
+
+test("position round trip is exact: toLowered(toSource(p)) === p on every verbatim position, a declaration's name included", async () => {
+  const loaded = await loadLanguage({ cwd: fixtures().tweet }), rt = await roundTrip(loaded, { seed: 1, programs: 2 })
+  assert.ok(rt.ok, JSON.stringify(rt.problems))
+  const { lowerFile } = await import("vibelang-lang-cli"), { toLowered, toSource } = await import("vibelang-lang")
+  const low = await lowerFile(loaded, `${loaded.root}/rt.tweet`, "voice Will {\n  about \"x\"\n}\n", { noFiles: true }), at = low.code.indexOf("const Will") + 6
+  assert.equal(toLowered(low, toSource(low, at).offset).offset, at, "the constant's name, not the quoted `name` field")
 })
 
 test("rename suffixes whole identifiers only", async () => {

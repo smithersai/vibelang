@@ -11,10 +11,10 @@ kit; see `packages/lang-cli` for the `vibe-lang` command. License: Apache-2.0.
 The commands come from `vibelang-lang-quality/ext`, each equal to its row of the kit's command table:
 
 ```sh
-vibe-lang quality [--seed <n>] [--executions <n>] [--json]   # fuzzing, properties, seeded defects, replays; exit 1 on any failure
-vibe-lang bench [--rounds <n>] [--json]                      # best of N rounds of parse, lower and check over examples/ and corpus/
-vibe-lang defects [--write <dir>]                            # one seeded defect per rule code, mutation kind and literal rule
-vibe-lang eval-file [--write <dir>]                          # the generated agent eval and its cases
+vibe-lang quality [--seed <n>] [--executions <n>] [--programs <n>] [--json]  # fuzzing, properties, seeded defects, replays; exit 1 on any failure
+vibe-lang bench [--rounds <n>] [--json]                       # best of N rounds of parse, lower and check over examples/ and corpus/
+vibe-lang defects [--write <dir>]                             # one seeded defect per rule code, mutation kind and literal rule
+vibe-lang eval-file [--write <dir>] [--model <seat>] [--record]  # the generated agent eval, its cases and its reference recorder
 ```
 
 With this package installed, `vibe-lang explain <rule code>` also prints a failing and a passing program for the rule.
@@ -26,27 +26,31 @@ With this package installed, `vibe-lang explain <rule code>` also prints a faili
   code-bearing language, `lowerAsync` with scripted loaders, and checks that none throws, that every diagnostic and
   declaration offset is in range, that segments are ordered and do not overlap, and that the lowered text has the
   source's line count. Inputs use a string codec, so a saved failure replays as a value.
-- **Scanner and structure property.** Target `structure` (twice the executions) builds programs from tagged atoms
-  (strings, comments, template literals, regular expressions and division holding braces, quotes and header-like
-  text) around sampled declarations, some without their optional body, some with a comment after or inside them.
+- **Scanner and structure property.** Target `structure` (twice the executions) puts sampled declarations, some
+  without their optional body, some with a comment after or inside them, between host statements made by the scanner
+  fuzz test's own generator (`vibelang-lang/scan-gen`: strings, comments, template literals with holes, regular
+  expressions and division holding braces, quotes and the language's header line `<keyword> Fake9 {`). A statement
+  that starts with a regular expression gets a `;` first: after `thought T "x"` a line starting with `/` divides, as
+  it would in JavaScript.
   Every declaration's line and the class of every inserted character are known by construction; each sampled
   declaration is classified by `runs` on its own text (D26: the scanner is the only classifier). `runs` on the whole
   program and the parser must agree exactly, so the text around a declaration may not change how it is read.
 - **Corpus.** Both targets keep what they learn in a file-backed `Fuzz.Store` under `test/corpus/fuzz/` of the
   language (one JSON file per entry), so failures stay as regression inputs.
-- **Lower-then-typecheck.** Sampled programs, edited until every rule holds, are lowered and type-checked together in
-  one `checkVirtual` invocation, which must report nothing (a lowering the compiler cannot parse shows up there as
-  TS1xxx diagnostics).
+- **Lower-then-typecheck.** Sampled programs (6, or `--programs <n>`), edited until every rule holds, are lowered; each
+  lowering must parse with the published compiler's `--estree` (the fast parse oracle), and all of them are then
+  type-checked together in one `checkVirtual` invocation, which must report nothing.
 - **Format.** With `vibelang-lang-dev` installed, `formatProgram` is idempotent and keeps declarations and field
   states, on sampled and structured programs.
-- **Position round trip.** For every lowered offset in a segment whose two sides have equal length, mapping to the
-  source, back to the lowered text and to the source again returns the same source offset. (Mapping a lowered offset
-  out and back can land on another copy of the same source text: the kit emits a declaration's name twice, as the
-  constant and as its `name` field, and both map to the name in the source.)
+- **Position round trip.** `toLowered(toSource(p)) === p` for every lowered offset `p` in a segment whose lowered text
+  is a verbatim copy of its source text. A source span emitted more than once (a declaration's name, as the constant
+  and as its quoted `name` field) maps to its verbatim copy, the constant. In the other segments (an emitted key, a
+  quoted name), `toSource(p)` lies inside the segment's source span.
 - **Seeded defects** (`seededDefects`, also used by `explain` and `defects`), checked with the real `check`: each
   base reports nothing and each mutant reports only its expected code.
 - **Replays.** With `vibelang-lang-dev` installed, every example that has a recording under `test/replay/` replays
-  to its recorded stdout.
+  to its recorded stdout. When no example has a recording, `replays` is listed as not run rather than passing with
+  nothing checked; record one with `vibe-lang replay <example> --record --live`.
 
 ## Seeded defects
 
@@ -62,20 +66,28 @@ program with `mutateProgram`. For each literal rule that can reject a token (a `
 hook), it adds one host line with a token the rule accepts, and one it rejects (`LK0110`).
 
 `defects --write <dir>` writes one task per defect in the shape of an agent-eval task: `task.json` (`prompt`,
-`test`, `files`, `reference`), the defective program, the reference program and a check script.
+`test`, `files`, `reference`), the defective program, the reference program and a check script. The check runs
+`check` with the project's own `vibelang-lang-cli`, else with a `vibe-lang` on `PATH`; with neither it says so and
+exits 2, so a missing checker is not read as a failed repair.
 
 ## The agent eval
 
-`evalFiles(loaded)` returns `<name>.eval.vibe` and `<name>.eval.cases.json`. The eval file is an
-`Experimental.Eval.suite` whose cases are the seeded defects, whose target asks a `LanguageModel` for the repaired
-program, and whose scorer gives 1 when the answer checks clean, with a gate of `min: 1`. It imports its cases as JSON,
-so the project that type-checks it needs `resolveJsonModule`. `vibelang eval` replays the recording beside it and
-calls no model; recording against a model needs a `live` export.
+`evalFiles(loaded, { model })` returns `<name>.eval.vibe`, `<name>.eval.cases.json` and `<name>.eval.record.mjs`. The
+eval file is an `Experimental.Eval.suite` whose cases are the seeded defects, whose target asks a `LanguageModel` for
+the repaired program, and whose scorer gives 1 when the answer checks clean, with a gate of `min: 1`. It exports
+`live = Experimental.Model.use("<seat>")`, the model `vibelang eval --live` asks (`--model <seat>`, default
+`anthropic:claude-sonnet-5-5`), so a run against a model needs no edit. It imports its cases as JSON, so
+`eval-file --write <dir>` also writes `<dir>/tsconfig.json` (extending the language's own, with `resolveJsonModule`,
+including `*.eval.vibe`) when the directory has none.
 
-The package's own tests exercise it without a model: the eval file type-checks with the published compiler, a
-recording is made with `Test.record` over a scripted `LanguageModel` that answers each case with its reference
-program, `vibelang eval --update` writes the baseline from that replay, `vibelang eval` exits 0, and after one
-recorded answer is changed to the defective program it exits 1.
+`vibelang eval` replays the recording beside the eval file and calls no model, and fails without a baseline.
+`eval-file --write <dir> --record` makes both with no model and no credentials: `<name>.eval.record.mjs` runs the
+suite once under `Test.record` over a scripted `LanguageModel` that answers each case with its reference program
+(every case scores 1; calls the recording already holds are replayed), then runs `vibelang eval --update`. A real
+model's answers replace it through `vibelang eval --live`.
+
+The package's own tests run that command on both fixtures, type-check the eval file with the published compiler,
+check that `vibelang eval` exits 0, and that it exits 1 after one recorded answer is changed to the defective program.
 
 ## The fuzzer control
 

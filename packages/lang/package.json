@@ -23,6 +23,10 @@
       "types": "./src/scan.d.mts",
       "default": "./src/scan.mjs"
     },
+    "./scan-gen": {
+      "types": "./src/scan-gen.d.mts",
+      "default": "./src/scan-gen.mjs"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {

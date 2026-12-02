@@ -1,18 +1,5 @@
 {
-  "//": "Fragments and host atoms of the quality fuzzer (src/fuzz.mjs). `KW` becomes a header line of the language's first keyword. Each fragment list holds only text valid where it is put: `string` inside a double-quoted string, `line` inside a line comment, `comment` inside a block comment, `template` in template text, `regex` in a regular expression body. A host atom is a list of [template, scanner class] pieces: {n} is the atom's number, {comment} a line or one-line block comment, {block} a block comment that may span lines, and any other {name} a run of that fragment list.",
-  "kinds": ["string", "line", "block", "template", "regex", "divide", "decl", "bare", "trailing", "body", "bare"],
-  "host": {
-    "string": [["const h{n} = ", "code"], ["\"{string}\"", "string"], ["\n", "code"]],
-    "line": [["// {line}", "comment"], ["\n", "code"]],
-    "block": [["{block}", "comment"], ["\n", "code"]],
-    "template": [["const h{n} = ", "code"], ["`{template}${", "template"], [" ", "code"], ["\"{string}\"", "string"], [" ", "code"], ["}{template}`", "template"], ["\n", "code"]],
-    "regex": [["const h{n} = ", "code"], ["/{regex}/g", "regex"], [".test(s)\n", "code"]],
-    "divide": [["const h{n} = a / b / c ", "code"], ["{comment}", "comment"], ["\n", "code"]]
-  },
-  "string": ["{", "}", "x", " ", "KW", "//", "/*", "*/", "${", "\\\"", "'", "`", "\\\\", "\\n"],
-  "line": ["{", "}", "x", " ", "KW", "\"", "'", "`", "/*", "*/", "${"],
-  "comment": ["{", "}", "x", " ", "\nKW", "\n", "\"", "'", "`", "//", "${", "\n}"],
-  "template": ["{", "}", "x", " ", "\nKW", "\n", "\\`", "\\${", "'", "\"", "//", "/*", "\n}"],
-  "regex": ["x", "\\{", "[{}]", "\"", "'", "`", "[/]", "\\/", " ", "a+", "\\}"],
+  "//": "Atoms of the quality fuzzer (src/fuzz.mjs). `kinds` are the items of a structured program: `host` is one host statement of the scanner fuzz test's generator (vibelang-lang/scan-gen, with the language's header line in its strings, comments and templates), the others place a sampled declaration (`bare` without its optional body, `trailing` with a comment after it, `body` with a comment inside it). `raw` is the alphabet of the parser target's raw-text mutations.",
+  "kinds": ["host", "host", "host", "host", "host", "host", "decl", "bare", "trailing", "body", "bare"],
   "raw": ["{", "}", "\"", "'", "`", "//", "/*", "*/", "${", "\\", "\n", "\r\n", "\t", " ", ";", ",", "<", ">", "<=", "=", ":", "(", ")", "[", "]", "x", "0", "1.5", "1_000", "-", "@", "#", "\u0000", "\u00e9", "\ud83d\ude00", "\ud800", "\u2028", "\ufeff", "export ", "from ", "true", "\"unterminated", "/* open", "`${", "voice", "tweet", "thread", "rubric", "schedule", "thought", "contract", "object", "action", "query", "require x else \"m\"", "1 ether", "1.5 days", "0xAbC", "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"]
 }
