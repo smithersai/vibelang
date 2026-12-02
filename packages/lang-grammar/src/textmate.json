@@ -1,0 +1,129 @@
+{
+ "//": "The fixed parts of every generated TextMate grammar (textmate.mjs), kept as data: the shared repository entries and the pieces of each form's entry.",
+ "repository": {
+  "comment": {
+   "patterns": [
+    {
+     "name": "comment.line.double-slash.ts",
+     "match": "//.*$"
+    },
+    {
+     "name": "comment.block.ts",
+     "begin": "/\\*",
+     "end": "\\*/"
+    }
+   ]
+  },
+  "string": {
+   "patterns": [
+    {
+     "name": "string.quoted.double.ts",
+     "begin": "\"",
+     "end": "\"|$",
+     "patterns": [
+      {
+       "name": "constant.character.escape.ts",
+       "match": "\\\\."
+      }
+     ]
+    },
+    {
+     "name": "string.quoted.single.ts",
+     "begin": "'",
+     "end": "'|$",
+     "patterns": [
+      {
+       "name": "constant.character.escape.ts",
+       "match": "\\\\."
+      }
+     ]
+    },
+    {
+     "name": "string.template.ts",
+     "begin": "`",
+     "end": "`",
+     "patterns": [
+      {
+       "name": "constant.character.escape.ts",
+       "match": "\\\\."
+      }
+     ]
+    }
+   ]
+  },
+  "value": {
+   "patterns": [
+    {
+     "include": "#comment"
+    },
+    {
+     "include": "#string"
+    },
+    {
+     "name": "constant.numeric.decimal.ts",
+     "match": "-?\\b[0-9][0-9_]*(\\.[0-9]+)?(?![\\w$])"
+    },
+    {
+     "name": "constant.language.boolean.ts",
+     "match": "\\b(true|false)(?![\\w$])"
+    }
+   ]
+  }
+ },
+ "parts": {
+  "prop": {
+   "1": {
+    "name": "variable.other.property.ts"
+   }
+  },
+  "form": {
+   "beginCaptures": {
+    "1": {
+     "name": "storage.modifier.ts"
+    },
+    "2": {
+     "name": "storage.type.ts"
+    },
+    "3": {
+     "name": "entity.name.type.ts"
+    }
+   },
+   "end": "(?<=\\})|$"
+  },
+  "from": {
+   "1": {
+    "name": "keyword.control.from.ts"
+   },
+   "2": {
+    "name": "entity.name.type.ts"
+   }
+  },
+  "parens": {
+   "begin": "\\(",
+   "end": "\\)",
+   "patterns": [
+    {
+     "include": "source.vibe"
+    }
+   ]
+  },
+  "block": {
+   "begin": "\\{",
+   "end": "\\}",
+   "beginCaptures": {
+    "0": {
+     "name": "punctuation.definition.block.ts"
+    }
+   },
+   "endCaptures": {
+    "0": {
+     "name": "punctuation.definition.block.ts"
+    }
+   }
+  },
+  "word": {
+   "name": "variable.other.readwrite.ts",
+   "match": "[A-Za-z_$][\\w$]*"
+  }
+ }
+}

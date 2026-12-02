@@ -1,8 +1,10 @@
 // Proof of the `grammars` work package (design 15.2, feature 11): runs the lang-grammar suite, re-runs the Lark
-// differential with both engines, copies the committed differential, and writes the tweet grammar, its manifest,
-// tree-sitter parse trees of the examples and TextMate tokens, all from what really ran. Exits non-zero when a test
-// fails, an engine was skipped, the committed differential has no inputs or a disagreement, tree-sitter finds an
-// ERROR or MISSING node, or lang-grammar is over 40 kB (D25).
+// differential with both engines (the tweet fixture and the eth slice), copies the committed differential, samples
+// programs from llguidance's token mask and asks the kit about each (soundness), and writes the tweet and eth
+// grammars, their manifests, tree-sitter parse trees of the examples and TextMate tokens, all from what really ran.
+// Exits non-zero when a test fails, an engine was skipped, the committed differential has no inputs or a
+// disagreement, the kit rejects a sampled program, tree-sitter finds an ERROR or MISSING node, or lang-grammar is
+// over 40 kB (D25).
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
@@ -46,16 +48,50 @@ else {
   artifacts.push(writeArtifact(ID, "differential.json", readFileSync(committedPath, "utf8")))
 }
 
-// 3. The tweet grammar and manifest as `build` writes them.
-const { compileDefinition } = await imp("vibelang-lang")
-const { tweetFixture } = await imp("vibelang-lang-cli/testing")
+// 3. The tweet and eth grammars and manifests as `build` writes them.
+const { compileDefinition, parse } = await imp("vibelang-lang")
+const { ethFixture, tweetFixture } = await imp("vibelang-lang-cli/testing")
 const { extension } = await import(join(PKG, "src/ext.mjs"))
-const { textmateGrammar } = await import(join(PKG, "src/index.mjs"))
+const { kitVerdict, larkGrammar, textmateGrammar } = await import(join(PKG, "src/index.mjs"))
 const root = tweetFixture(), L = compileDefinition((await import(join(root, "language.ts"))).default)
 const loaded = { language: L, root, definitionPath: join(root, "language.ts") }
-const generated = async (id) => extension.generators.find((g) => g.id === id).generate({ loaded })
+const generated = async (id, from = loaded) => extension.generators.find((g) => g.id === id).generate({ loaded: from })
 const [lark, manifest] = await generated("lark")
 artifacts.push(writeArtifact(ID, "tweet.lark", lark.content), writeArtifact(ID, "tweet.lark.manifest.json", manifest.content))
+const ethRoot = ethFixture(), E = compileDefinition((await import(join(ethRoot, "language.ts"))).default)
+const [ethLark, ethManifest] = await generated("lark", { language: E, root: ethRoot, definitionPath: join(ethRoot, "language.ts") })
+artifacts.push(writeArtifact(ID, "eth.lark", ethLark.content), writeArtifact(ID, "eth.lark.manifest.json", ethManifest.content))
+
+// 3b. Soundness for constrained decoding: programs finished under llguidance's token mask (byte tokenizer, random
+// choices, test/fixtures/grammar/sample.py), each judged by kitVerdict. Every one must be accepted. kitVerdict leaves
+// out what the manifest lists as not enforced (LK0105 everywhere, LK0104 in forms over the exact limit), so the
+// parser's own errors on the accepted programs are counted too, and each must be one of those two codes.
+let soundness
+if (existsSync(python)) {
+  const words = ["require ", ' else "m"', "return ", "typeof ", " in ", "/x/", "/a*/", "${", "++", ")", " / ", "x.", "/* c */", "// c\n", "`", "prop ", "link "]
+  soundness = {
+    sampler: "packages/lang-grammar/test/fixtures/grammar/sample.py (byte tokenizer; random allowed bytes, structural bytes weighted up, and now and then a whole word from `words` when the mask allows it)",
+    verdict: "kitVerdict (forms profile): the parser's errors minus the manifest's notEnforced codes (LK0105 for required fields in every form; LK0104 for at-most-once fields in forms over the exact limit, such as the tweet form at the default limit of 6), plus the profile's limits. kitAccepted counts that verdict; parserNotEnforced counts accepted programs the parser itself rejects, by code.",
+    words, runs: [],
+  }
+  for (const [lang, Lg, seeds] of [["eth-slice", E, [1, 2, 3, 4]], ["tweet-fixture", L, [1, 2]]]) for (const seed of seeds) {
+    const job = join(mkdtempSync(join(tmpdir(), "lang-grammar-sample-")), "job.json")
+    writeFileSync(job, JSON.stringify({ grammar: larkGrammar(Lg).text, n: 150, seed, words }))
+    const r = record(runCommand(`${python} ${join(PKG, "test/fixtures/grammar/sample.py")} < ${job}`, { echo: false }), `packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/sample.py < <${lang} forms grammar, n 150, seed ${seed}>`)
+    rmSync(dirname(job), { recursive: true, force: true })
+    if (r.exit !== 0) { problems.push(`sample.py exited ${r.exit} for ${lang} seed ${seed}: ${r.stderr.trim().slice(0, 300)}`); continue }
+    const { sources, llguidanceVersion } = JSON.parse(r.stdout), rejected = sources.map((s) => [s, kitVerdict(Lg, s)]).filter(([, v]) => !v.accept)
+    soundness.llguidanceVersion = llguidanceVersion
+    const parserNotEnforced = {}
+    for (const s of sources.filter((x) => kitVerdict(Lg, x).accept)) for (const code of new Set(parse(Lg, s).diagnostics.filter((d) => d.category === "error").map((d) => d.code))) parserNotEnforced[code] = (parserNotEnforced[code] ?? 0) + 1
+    soundness.runs.push({ language: lang, profile: "forms", seed, requested: 150, finished: sources.length, kitAccepted: sources.length - rejected.length, kitRejected: rejected.map(([s, v]) => ({ source: s, reasons: v.reasons })), parserNotEnforced })
+    if (rejected.length) problems.push(`the kit rejects ${rejected.length} of ${sources.length} programs llguidance finished (${lang}, seed ${seed})`)
+    const stray = Object.keys(parserNotEnforced).filter((c) => c !== "LK0104" && c !== "LK0105")
+    if (stray.length) problems.push(`the parser rejects programs kitVerdict accepts with codes the manifest does not list as not enforced: ${stray.join(", ")} (${lang}, seed ${seed})`)
+    if (sources.length < 30) problems.push(`only ${sources.length} sampled programs finished (${lang}, seed ${seed})`)
+  }
+  artifacts.push(writeArtifact(ID, "soundness.json", soundness))
+} else notRun.push({ check: "constrained sampling under llguidance's mask", reason: "the grammar venv is absent" })
 
 // 4. tree-sitter: generate, build and parse every example.
 const examples = readdirSync(join(root, "examples")).filter((f) => f.endsWith(".tweet")).sort()
@@ -130,9 +166,9 @@ if (runners.exit !== 0) notRun.push({ check: "scripts/test-runners.test.mjs", re
 
 notRun.push(
   { check: "lang-kit-grammar smthrs target", reason: "smthrs is not installed on this machine (design 16); the suite it runs (packages/lang-grammar/test/run.sh) ran above" },
-  { check: "the eth slice's Lark grammar, manifest and tree-sitter parse as proof artifacts", reason: "deferred to reconcile-1 (design 15.2 rule 7): the kit parser reads islands only after code-forms lands in the same wave" },
+  { check: "the eth slice's tree-sitter parse as a proof artifact", reason: "written by reconcile-1 (reconcile-1/grammars/tree-sitter-parse.eth.txt); the eth tree-sitter test runs in the suite above" },
   { check: "VS Code, Zed and nvim rendering of the TextMate and tree-sitter grammars", reason: "no editor is installed here; vscode-textmate and the tree-sitter CLI were used instead" },
-  { check: "decoding against a model tokenizer", reason: "llguidance ran with its byte tokenizer only; no model or tokenizer file is used" },
+  { check: "decoding with a model and its tokenizer", reason: "needs a live model; llguidance ran with its byte tokenizer, and the soundness sampling above stands in for a decoder" },
 )
 const lc = (g) => g.inputs.length
 const proof = {
@@ -141,16 +177,19 @@ const proof = {
   tests: { files: files.length, pass: suite.counts.pass, fail: suite.counts.fail, skipped: suite.counts.skipped },
   sourceBytes: { "packages/lang-grammar": bytes },
   artifacts: [...artifacts, "artifacts/lang-kit/grammars/proof.json"],
-  languages: { tweet: "covered", eth: "deferred: reconcile-1" },
+  languages: { tweet: "covered", eth: "covered" },
   featureStatus: [
-    { feature: 11, status: "full", reduced: ["exact required/at-most-once groups only for forms with at most 6 non-repeat fields (the tweet form is listed in the manifest)", "islands and foreign bodies are opaque balanced text", "no decoding against a model tokenizer", "the eth slice's grammar and differential inputs are produced by reconcile-1"] },
+    { feature: 11, status: "full", reduced: ["exact required/at-most-once groups only for forms with at most 6 non-repeat fields by default (the tweet form is listed in the manifest; --exact-limit 9 makes it exact)", "code is read as the kit's scanner and parser read it, not parsed as VibeLang; the manifest's `restricted` lists what the kit accepts and the grammar does not", "no profile covers host VibeLang between declarations (design: the profiles are forms and form:<id>)", "no decoding with a model and its tokenizer; soundness is shown by sampling under llguidance's mask with a byte tokenizer, judged by kitVerdict, which leaves out what the manifest lists as not enforced (LK0105, and LK0104 over the exact limit)"] },
     { feature: 1, status: "full", reduced: ["tree-sitter and TextMate checked with the tree-sitter CLI and vscode-textmate, not in an editor", "a form keyword at a line start inside a host function body is parsed as a form by tree-sitter (stated in grammar.js)"] },
   ],
-  differential: committed && { grammars: grammars.map((g) => ({ label: g.label, inputs: lc(g), accept: g.inputs.filter((i) => i.kit === "accept").length, reject: g.inputs.filter((i) => i.kit === "reject").length, disagreements: g.disagreements.length })), larkVersion: committed.larkVersion, llguidanceVersion: committed.llguidanceVersion, grammarSha256: committed.grammarSha256, grammarBytes: committed.grammarBytes, exact: committed.exact },
+  soundness: soundness && soundness.runs.map(({ kitRejected, ...r }) => ({ ...r, kitRejected: kitRejected.length })),
+  differential: committed && { grammars: grammars.map((g) => ({ label: g.label, language: g.language ?? committed.language, inputs: lc(g), accept: g.inputs.filter((i) => i.kit === "accept").length, reject: g.inputs.filter((i) => i.kit === "reject").length, disagreements: g.disagreements.length })), larkVersion: committed.larkVersion, llguidanceVersion: committed.llguidanceVersion, grammarSha256: committed.grammarSha256, grammarBytes: committed.grammarBytes, exact: committed.exact },
   contractChanges: [
-    { path: "packages/lang-syntax/src/scan.mjs", change: "In before(), stop the backward scan at index 0: when the walk reaches a line break at index 0, `t.lastIndexOf(\"\\n\", j - 1)` with j - 1 = -1 finds that same line break, so j is reset to 1 and the loop never ends. Use `j > 0 ? t.lastIndexOf(\"\\n\", j - 1) + 1 : 0`.", why: "parse(language, \"\\n/x/\\n\") and runs(\"\\n/re/\\n\") never return (found by the grammar differential; kitVerdict classifies host text over the whole source and the byte mutants skip sources that start with a line break to stay clear of it). A source file that starts with a blank line followed by a regex-position slash hangs every kit command.", blocking: false },
-    { path: "design 4.1 source budgets (lang-grammar)", change: `lang-grammar measures ${bytes} bytes against a 22,000-byte budget: lark.mjs, tree-sitter.mjs, textmate.mjs and ext.mjs as budgeted plus verdict.mjs (kitVerdict), shape.mjs (shared form analysis) and scripts/grammar-inputs.mjs (the differential's node half), which the budget did not list. Static terminals, manifest texts and fixed tree-sitter rules are already JSON.`, why: "Recorded as design 4.1 asks; the package is under the 40,000-byte limit.", blocking: false },
-    { path: "packages/lang-grammar/index.d.mts, src/ext.d.mts", change: "Additive exports: kitVerdict and reservedWords from vibelang-lang-grammar, readScope from vibelang-lang-grammar/ext. No foundation signature changed.", why: "The differential's kit verdict and the CLI's --scope reader are reusable by mcp (the `grammar` tool) and reconcile-1.", blocking: false },
+    { path: "packages/lang-syntax/src/scan.mjs", change: "In before(), stop the backward scan at index 0: when the walk reaches a line break at index 0, `t.lastIndexOf(\"\\n\", j - 1)` with j - 1 = -1 finds that same line break, so j is reset to 1 and the loop never ends. Use `j > 0 ? t.lastIndexOf(\"\\n\", j - 1) + 1 : 0`.", why: "parse(language, \"\\n/x/\\n\") and runs(\"\\n/re/\\n\") never returned (found by the grammar differential). reconcile-1 applied the fix; the byte mutants no longer skip sources that start with a line break.", blocking: false },
+    { path: "packages/lang-syntax/src/parse.mjs (foreign-body dialect)", change: "A foreign body whose dialect field is left at its default is scanned as VibeLang: the dialect comes from the written header value only (`dl.of[written.get(dl.by)?.values[0].text]`), so `contract C {` is read as VibeLang although `language` defaults to solidity (dialect c). Consider falling back to the field's default.", why: "Found by constrained sampling (a backtick in a default-dialect contract body opened a template). The grammar follows the parser as it is, and says so in the manifest.", blocking: false },
+    { path: "design 4.1 source budgets (lang-grammar)", change: `lang-grammar measures ${bytes} bytes against a 22,000-byte budget: lark.mjs, tree-sitter.mjs, textmate.mjs and ext.mjs as budgeted plus island.mjs (code islands), verdict.mjs (kitVerdict) and shape.mjs (shared form analysis), which the budget did not list. Static tables are JSON (lark.json: terminals, island tokens and transitions, manifest and CLI texts; tree-sitter.json; textmate.json). The differential's node half moved from scripts/grammar-inputs.mjs to test/fixtures/grammar/inputs.mjs, beside the Python engines it feeds; it is test tooling, not package source.`, why: "Recorded as design 4.1 asks; the package is under the 40,000-byte limit.", blocking: false },
+    { path: "packages/lang-grammar/index.d.mts, src/ext.d.mts", change: "Additive exports: kitVerdict and reservedWords from vibelang-lang-grammar, readScope from vibelang-lang-grammar/ext, and GrammarManifest.restricted (what the kit accepts and the grammar does not). No foundation signature changed.", why: "The differential's kit verdict and the CLI's --scope reader are reusable by mcp (the `grammar` tool) and reconcile-1; `restricted` makes the grammar's stricter side as explicit as `notEnforced` makes its looser side.", blocking: false },
+    { path: "design 5.6 table (Lark islands)", change: "Islands are no longer opaque balanced terminals: they are read as the kit's scanner and parser read them (regex or division, strings, comments, template holes, block statements and statement keywords, pattern literals, foreign dialects).", why: "Opaque islands accepted programs the kit rejects (LK0007, LK0101, LK0103, LK0006), so the grammar was unsound for constrained decoding (feature 11 audit).", blocking: false },
   ],
   needsMaintainerReview: [],
   notRun,

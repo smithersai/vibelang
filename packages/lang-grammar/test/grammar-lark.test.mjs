@@ -86,12 +86,13 @@ test("scope closes the world: references become the scope's literals and unscope
   assert.equal(kitVerdict(tweet, "tweet T from Parking { voice Nobody }\n", { scope }).accept, false)
 })
 
-test("code-bearing forms: islands are opaque terminals, a foreign body is listed, a hook form is left out", () => {
+test("code-bearing forms: islands are balanced code up to the next literal, a foreign body is listed, a hook form is left out", () => {
   const { text, manifest } = larkGrammar(eth)
-  assert.match(text, /^_isl: /m)
-  assert.match(text, /^_ISLT: /m)
-  assert.ok(rule(text, "object_props").includes("_islt"), "a code:type part is a type island")
-  assert.ok(rule(text, "query").includes('"(" _isl? ")"'), "code:params header parts are balanced parens")
+  // prop <word> : <type island ending before the `=`> = <expression island>, with blanks only between the parts.
+  const props = /^object_props: "prop" _WS WORD _WS\? ":" (_i\d+)_ixs "=" (_i\d+)_ixs$/.exec(rule(text, "object_props"))
+  assert.ok(props && props[1] !== props[2], "a code:type part is its own island, ended by the `=` literal")
+  assert.match(rule(text, `${props[1]}_x`), /"\(" _i\d+_x\? "\)"/, "brackets inside an island are balanced")
+  assert.ok(/"\(" _i\d+_x\? "\)"/.test(rule(text, "query")), "code:params header parts are balanced parens")
   const kinds = Object.fromEntries(manifest.notEnforced.filter((n) => n.form).map((n) => [`${n.form}:${n.kind}`, n.detail]))
   assert.match(kinds["contract:foreign"], /artifact/)
   for (const form of ["object", "action", "query"]) assert.ok(kinds[`${form}:host`], form)

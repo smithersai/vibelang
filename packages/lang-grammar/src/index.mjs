@@ -1,5 +1,4 @@
-// vibelang-lang-grammar (design 10.6): Lark, tree-sitter and TextMate grammars derived from one definition, and the
-// kit verdict the Lark differential compares the engines with.
+// vibelang-lang-grammar (design 10.6): Lark, tree-sitter and TextMate grammars of a definition, and kitVerdict.
 export { larkGrammar } from "./lark.mjs"
 export { treeSitterGrammar } from "./tree-sitter.mjs"
 export { textmateGrammar } from "./textmate.mjs"

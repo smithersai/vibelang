@@ -1,0 +1,322 @@
+[
+ {
+  "id": "query-plain",
+  "source": "query W {\n  return 1\n}\n"
+ },
+ {
+  "id": "nested-block",
+  "source": "query W on Local () {\n  if (x) { return 1 }\n  return 2\n}\n"
+ },
+ {
+  "id": "template-hole",
+  "source": "query W on Local () {\n  const t = `a ${x} b`\n  return t\n}\n"
+ },
+ {
+  "id": "template-object-hole",
+  "source": "query W on Local () {\n  const t = `a ${ {b: 1}.b } c`\n  return t\n}\n"
+ },
+ {
+  "id": "regex-with-brace",
+  "source": "query W on Local () {\n  const r = /}/\n  return r\n}\n"
+ },
+ {
+  "id": "comment-with-brace",
+  "source": "query W on Local () {\n  // a } in a comment\n  return 1\n}\n"
+ },
+ {
+  "id": "division",
+  "source": "query W on Local () {\n  return 1 / 2\n}\n"
+ },
+ {
+  "id": "comparisons",
+  "source": "query W on Local () {\n  return a < b && c > d\n}\n"
+ },
+ {
+  "id": "bare-string-statement",
+  "source": "query W on Local () {\n  \"\"\n}\n"
+ },
+ {
+  "id": "bare-number-statement",
+  "source": "query W on Local () {\n  5\n}\n"
+ },
+ {
+  "id": "require-address",
+  "source": "action A on X (to: Address) {\n  require to != 0x0000000000000000000000000000000000000000 else \"zero\"\n}\n"
+ },
+ {
+  "id": "object-literal-close",
+  "source": "query W on Local () {\n  return { a: 1 }}\n"
+ },
+ {
+  "id": "solidity-string-brace",
+  "source": "contract C solidity {\n  string s = \"}\";\n}\n"
+ },
+ {
+  "id": "vyper-hash-comment",
+  "source": "contract C vyper {\n  x: public(uint256) # }\n}\n"
+ },
+ {
+  "id": "vyper-floor-division",
+  "source": "contract C vyper {\n  x: uint256 // 2 }\n}\n"
+ },
+ {
+  "id": "generic-type-commas",
+  "source": "object H {\n  key address\n  prop p: Map<string, bigint> = new Map()\n}\n"
+ },
+ {
+  "id": "ternary",
+  "source": "object H {\n  key address\n  prop p: bigint = a > b ? 1n : 2n\n}\n"
+ },
+ {
+  "id": "two-props-one-line",
+  "source": "object H {\n  key address\n  prop p: bigint = x; prop q: bigint = y\n}\n"
+ },
+ {
+  "id": "function-type",
+  "source": "object H {\n  key address\n  prop p: (a: string) => void = f\n}\n"
+ },
+ {
+  "id": "type-ending-lt",
+  "source": "object H {\n  key address\n  prop p: A< = 1\n}\n"
+ },
+ {
+  "id": "type-lt-eq-separator",
+  "source": "object H {\n  key address\n  prop p: A<= 1\n}\n"
+ },
+ {
+  "id": "comment-before-prop-name",
+  "source": "object H {\n  key address\n  prop /*c*/ p: A = 1\n}\n"
+ },
+ {
+  "id": "link-list-no-blank",
+  "source": "object H {\n  key address\n  link a: H[]= 1\n}\n"
+ },
+ {
+  "id": "link-list",
+  "source": "object H {\n  key address\n  link a: H[] = x\n}\n"
+ },
+ {
+  "id": "query-no-body",
+  "source": "query Q\n"
+ },
+ {
+  "id": "action-no-body",
+  "source": "action A\n"
+ },
+ {
+  "id": "require-without-else",
+  "source": "action A on X () {\n  require x\n}\n"
+ },
+ {
+  "id": "require-paren-else",
+  "source": "query Q {\n  require (a)else \"m\"\n}\n"
+ },
+ {
+  "id": "require-dot-else",
+  "source": "query Q {\n  require a.else \"m\"\n}\n"
+ },
+ {
+  "id": "require-tight-message",
+  "source": "query Q {\n  require a else\"m\" // c\n}\n"
+ },
+ {
+  "id": "require-stray-token",
+  "source": "query Q {\n  require a else \"m\" x\n}\n"
+ },
+ {
+  "id": "nested-require-without-else",
+  "source": "query Q {\n  if (a) {\n    require b\n  }\n}\n"
+ },
+ {
+  "id": "nested-require",
+  "source": "query Q {\n  if (a) {\n    require b else \"m\"\n  }\n}\n"
+ },
+ {
+  "id": "require-in-arrow-body",
+  "source": "query Q {\n  f(() => { require b })\n}\n"
+ },
+ {
+  "id": "division-on-next-line",
+  "source": "query Q {\n  x = a\n  /}/\n}\n"
+ },
+ {
+  "id": "return-regex",
+  "source": "query Q {\n  return /x/\n}\n"
+ },
+ {
+  "id": "paren-then-slash",
+  "source": "query Q {\n  return (a) / 2\n}\n"
+ },
+ {
+  "id": "increment-then-slash",
+  "source": "query Q {\n  return a++ / 2\n}\n"
+ },
+ {
+  "id": "regex-star-then-slash",
+  "source": "query Q {\n  return /a*/ / 2\n}\n"
+ },
+ {
+  "id": "comment-with-inner-open",
+  "source": "query Q {\n  return x /* a /* b */ / 2\n}\n"
+ },
+ {
+  "id": "template-trailing-dollar",
+  "source": "query Q {\n  return `${a}${b}$`\n}\n"
+ },
+ {
+  "id": "unclosed-string",
+  "source": "query Q {\n  const s = \"abc\n}\n"
+ },
+ {
+  "id": "unclosed-regex",
+  "source": "query Q {\n  const r = /abc\n}\n"
+ },
+ {
+  "id": "require-as-host-word",
+  "source": "query Q {\n  require\n  require.x\n  x.require y\n}\n"
+ },
+ {
+  "id": "minus-statement",
+  "source": "query Q {\n  -1\n}\n"
+ },
+ {
+  "id": "nested-minus-string-number",
+  "source": "query Q {\n  if (a) {\n  -1; \"x\"; 2\n  }\n}\n"
+ },
+ {
+  "id": "params-regex-template",
+  "source": "query Q on Local (a = /x/, b = `${c}`) {}\n"
+ },
+ {
+  "id": "c-comments-and-division",
+  "source": "contract C {\n  /* { */ a / b; c //}\n}\n"
+ },
+ {
+  "id": "vyper-triple-strings",
+  "source": "contract C vyper {\n  '''}''' \"\"\"x\"\"\"\n}\n"
+ },
+ {
+  "id": "vyper-empty-string",
+  "source": "contract C vyper {\n  x = \"\"\n}\n"
+ },
+ {
+  "id": "abi-signature",
+  "source": "abi C {\n  function f() external;\n}\n"
+ },
+ {
+  "id": "contract-no-body",
+  "source": "contract C solidity\n"
+ },
+ {
+  "id": "contract-from-file",
+  "source": "contract C from \"c.sol\"\n"
+ },
+ {
+  "id": "in-regex",
+  "source": "query Q {\n  return x in /y/\n}\n"
+ },
+ {
+  "id": "dot-in-division",
+  "source": "query Q {\n  return a.in / 2\n}\n"
+ },
+ {
+  "id": "optional-chain-division",
+  "source": "query Q {\n  return a.b?.c / 2\n}\n"
+ },
+ {
+  "id": "non-null",
+  "source": "query Q {\n  return a!\n}\n"
+ },
+ {
+  "id": "abi-backtick-then-query",
+  "source": "abi C abi {\n  x `y\n}\nquery Q {\n}\n"
+ },
+ {
+  "id": "default-dialect-is-vibe",
+  "source": "contract C {\n  x `y\n}\n"
+ },
+ {
+  "id": "vyper-regex-like",
+  "source": "contract C vyper {\n  x = a /} b\n}\n"
+ },
+ {
+  "id": "require-nested-in-template-hole",
+  "source": "query Q {\n  log(`${f(() => { require x })}`)\n}\n"
+ },
+ {
+  "id": "keyword-regex",
+  "source": "query Q {\n  return typeof /}/\n}\n"
+ },
+ {
+  "id": "statement-starts-with-division",
+  "source": "query Q {\n  return a\n  / 2\n}\n"
+ },
+ {
+  "id": "statement-starts-with-regex-like-division",
+  "source": "query Q {\n  const r = a\n  /x/.test(b)\n}\n"
+ },
+ {
+  "id": "statement-starts-with-divide-assign",
+  "source": "query Q {\n  return a\n  /=2\n}\n"
+ },
+ {
+  "id": "statement-division-after-line-comment",
+  "source": "query Q {\n  return a // c\n  / 2\n}\n"
+ },
+ {
+  "id": "statement-division-after-block-comment",
+  "source": "query Q {\n  return a /* c */\n  / 2\n}\n"
+ },
+ {
+  "id": "action-statement-starts-with-division",
+  "source": "action A on H () {\n  x = a\n  /b\n}\n"
+ },
+ {
+  "id": "braces-statement-starts-with-division",
+  "source": "query Q {\n  return {a: b\n  / 2}\n}\n"
+ },
+ {
+  "id": "arrow-body-statement-starts-with-division",
+  "source": "query Q {\n  f(() => {\n a\n / 2 })\n}\n"
+ },
+ {
+  "id": "division-after-require-statement",
+  "source": "query Q {\n  require x else \"m\"\n  / 2\n}\n"
+ },
+ {
+  "id": "comment-then-division-on-next-line",
+  "source": "query Q {\n  return a\n  /* c */ / 2\n}\n"
+ },
+ {
+  "id": "paren-division-on-next-line",
+  "source": "query Q {\n  return (a\n  / 2)\n}\n"
+ },
+ {
+  "id": "template-hole-division-on-next-line",
+  "source": "query Q {\n  return `${a\n  / 2}`\n}\n"
+ },
+ {
+  "id": "require-braces-division-on-next-line",
+  "source": "query Q {\n  require f({\n a\n / 2 }) else \"m\"\n}\n"
+ },
+ {
+  "id": "semicolon-then-regex",
+  "source": "query Q {\n  return a;\n  /x/.test(b)\n}\n"
+ },
+ {
+  "id": "contract-division-on-next-line",
+  "source": "contract C {\n  x = a\n  / 2\n}\n"
+ },
+ {
+  "id": "regex-then-slash",
+  "source": "query Q {\n  x = /x//c\n}\n"
+ },
+ {
+  "id": "regex-then-regex",
+  "source": "query Q {\n  x = /a*//x/\n}\n"
+ },
+ {
+  "id": "regex-blank-division",
+  "source": "query Q {\n  x = /x/ / 2\n}\n"
+ }
+]

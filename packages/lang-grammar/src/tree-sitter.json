@@ -13,5 +13,22 @@
   "number: $ => /-?[0-9][0-9_]*(\\.[0-9]+)?/",
   "string: $ => token(choice(seq('\"', repeat(choice(/[^\"\\\\\\n]/, /\\\\(.|\\n)/)), '\"'), seq(\"'\", repeat(choice(/[^'\\\\\\n]/, /\\\\(.|\\n)/)), \"'\"), seq(\"`\", repeat(choice(/[^`\\\\]/, /\\\\(.|\\n)/)), \"`\")))",
   "comment: $ => token(choice(seq(\"//\", /[^\\n]*/), seq(\"/*\", /[^*]*\\*+([^/*][^*]*\\*+)*/, \"/\")))"
- ]
+ ],
+ "head": "// Tree-sitter grammar of %name (%ext files), derived from its definition by vibelang-lang-grammar.\n// Host VibeLang is opaque `passthrough` text, injected as `vibe` (queries/injections.scm). Known limit: a form\n// keyword at the start of a line inside a host function body is parsed as a form; the kit's parser tracks bracket\n// depth and this grammar does not.",
+ "clash": "\n// Known limit: a header value spelled like a form keyword (%words) is read as that keyword, so\n// such a header shows an ERROR node here although the kit's parser and the Lark grammar accept it.",
+ "injections": "; Host text, islands and code blocks are VibeLang; foreign bodies are left alone.\n((passthrough) @injection.content\n  (#set! injection.language \"vibe\")\n  (#set! injection.combined))\n",
+ "highlights": {
+  "-keyword": "(keyword) @keyword",
+  "key": "(key) @property",
+  "-name": "(_ name: (name) @type)",
+  "-variable": "(name) @variable",
+  "string": "(string) @string",
+  "number": "(number) @number",
+  "boolean": "(boolean) @boolean",
+  "enum_value": "(enum_value) @constant",
+  "operator": "(operator) @operator",
+  "-comment": "(comment) @comment"
+ },
+ "config": "{\"grammars\": [{\"name\": \"%name\", \"camelcase\": \"%camel\", \"scope\": \"source.%lang\", \"path\": \".\", \"file-types\": [\"%ext\"], \"highlights\": [\"queries/highlights.scm\"], \"injections\": [\"queries/injections.scm\"], \"injection-regex\": \"%re\"}], \"metadata\": {\"version\": \"0.0.1\", \"license\": \"Apache-2.0\", \"description\": \"Tree-sitter grammar of %lang, derived from its definition.\"}}",
+ "highlightsHead": "; Highlights of %name, derived from its definition by vibelang-lang-grammar."
 }

@@ -20,8 +20,8 @@
  "kitVerdict": "kitVerdict from vibelang-lang-grammar: the kit parser's errors minus what the manifest lists as not enforced, with the profile's limits (host text only blanks and closed comments, no reserved word as a name or reference, references inside the scope when one is given, form:<id> exactly one declaration)",
  "counts": {
   "inputs": 281,
-  "accept": 123,
-  "reject": 158,
+  "accept": 118,
+  "reject": 163,
   "byOrigin": {
    "byte": 120,
    "fixture": 9,
@@ -945,38 +945,56 @@
   {
    "id": "mutant-swap-tokens-01",
    "origin": "mutateProgram",
-   "source": "voice Voice1 {\n  about \"voice plain\"\n  sounds like \"draft compiler measure measure\"\n  never \"thread thread cache draft\", \"thread launch small\", \"ship launch small\"\n  never \"thread small small\", \"small ship\"\n  example \"cache draft\"\n}\n\nvoice Voice2 {\n  about \"plain voice plain\"\n  never \"plain delete\", \"compiler measure delete compiler\"\n  example \"cache\", \"cache\"\n}\n\nthought Thought3 \"small measure\" {\n}\n\nthought Thought4 \"small fast cache voice\" {\n  context \"compiler fast small\"\n}\n\nthread TweetSpec5 from Thought4 {\n  format long\n  variants 226\n  model \"thread plain delete measure\"\n}\n\nrubric Rubric6 {\n}\n",
-   "kit": "accept",
-   "lark": "accept",
-   "llguidance": "accept"
+   "source": "voice Voice1 {\n  \"voice plain\" about\n  sounds like \"draft compiler measure measure\"\n  never \"thread launch small\", \"thread thread cache draft\", \"ship launch small\"\n  never \"thread small small\", \"small ship\"\n  example \"cache draft\"\n}\n\nvoice Voice2 {\n  about \"plain voice plain\"\n  never \"plain delete\", \"compiler measure delete compiler\"\n  example \"cache\", \"cache\"\n}\n\nthought Thought3 \"small measure\" {\n}\n\nthought Thought4 \"small fast cache voice\" {\n  context \"compiler fast small\"\n}\n\nthread TweetSpec5 from Thought4 {\n  format long\n  variants 226\n  model \"thread plain delete measure\"\n}\n\nrubric Rubric6 {\n}\n",
+   "kit": "reject",
+   "lark": "reject",
+   "llguidance": "reject",
+   "firstRejectedByte": 17,
+   "larkRejectedAt": 17,
+   "kitReasons": [
+    "LK0101 2:3",
+    "LK0105 Voice1.about"
+   ]
   },
   {
    "id": "mutant-swap-tokens-02",
    "origin": "mutateProgram",
-   "source": "thought Thought1 \"compiler launch\" {\n  context \"delete fast\"\n}\n\nvoice Voice2 {\n  handle \"small\"\n  about \"compiler delete\"\n}\n\nthought Thought3 \"voice launch launch\" {\n}\n\nvoice Voice4 {\n  about \"compiler compiler thread launch\"\n  sounds like \"draft draft\"\n  never \"fast launch delete voice\", \"thread\"\n  example \"measure\"\n  example \"ship measure measure\", \"small\", \"delete fast plain\"\n}\n\nthought Thought5 \"measure\" {\n  context \"cache thread plain\"\n}\n\nrubric Rubric6 {\n}\n",
-   "kit": "accept",
-   "lark": "accept",
-   "llguidance": "accept"
+   "source": "thought Thought1 \"compiler launch\" {\n  context \"delete fast\"\n}\n\nvoice Voice2 {\n  handle \"small\"\n  \"compiler delete\" about\n}\n\nthought Thought3 \"voice launch launch\" {\n}\n\nvoice Voice4 {\n  about \"compiler compiler thread launch\"\n  sounds like \"draft draft\"\n  never \"thread\", \"fast launch delete voice\"\n  example \"measure\"\n  example \"ship measure measure\", \"small\", \"delete fast plain\"\n}\n\nthought Thought5 \"measure\" {\n  context \"cache thread plain\"\n}\n\nrubric Rubric6 {\n}\n",
+   "kit": "reject",
+   "lark": "reject",
+   "llguidance": "reject",
+   "firstRejectedByte": 98,
+   "larkRejectedAt": 98,
+   "kitReasons": [
+    "LK0101 7:3",
+    "LK0105 Voice2.about"
+   ]
   },
   {
    "id": "mutant-swap-tokens-03",
    "origin": "mutateProgram",
-   "source": "thought Thought1 \"plain thread fast launch\" {\n  context \"measure cache plain compiler\"\n}\n\nvoice Voice2 {\n  handle \"compiler\"\n  about \"compiler\"\n  never \"ship plain voice cache\", \"delete thread draft fast\", \"launch thread compiler ship\"\n  never \"plain\", \"cache small small\"\n}\n\nvoice Voice3 {\n  about \"small measure\"\n  sounds like \"fast draft\"\n  never \"cache plain\", \"compiler compiler delete measure\", \"cache ship\"\n  example \"voice\"\n}\n\nvoice Voice4 {\n  handle \"measure launch\"\n  about \"thread small plain\"\n  sounds like \"thread\"\n  never \"voice delete\"\n  never \"fast draft\", \"thread plain plain\", \"measure\"\n  example \"delete\", \"measure thread compiler\", \"ship\"\n}\n\ntweet TweetSpec5 from Thought1 {\n  max 58\n  variants 165\n  posts 47\n}\n\nvoice Voice6 {\n  handle \"draft launch\"\n  about \"thread launch cache\"\n  never \"draft draft compiler\", \"delete\", \"plain\"\n  never \"delete compiler launch launch\", \"voice ship draft cache\"\n  example \"compiler draft\", \"launch compiler ship voice\", \"delete\"\n}\n",
-   "kit": "accept",
-   "lark": "accept",
-   "llguidance": "accept"
+   "source": "thought Thought1 \"plain thread fast launch\" {\n  \"measure cache plain compiler\" context\n}\n\nvoice Voice2 {\n  handle \"compiler\"\n  about \"compiler\"\n  never \"delete thread draft fast\", \"ship plain voice cache\", \"launch thread compiler ship\"\n  never \"plain\", \"cache small small\"\n}\n\nvoice Voice3 {\n  about \"small measure\"\n  sounds like \"fast draft\"\n  never \"cache plain\", \"compiler compiler delete measure\", \"cache ship\"\n  example \"voice\"\n}\n\nvoice Voice4 {\n  handle \"measure launch\"\n  about \"thread small plain\"\n  sounds like \"thread\"\n  never \"voice delete\"\n  never \"fast draft\", \"thread plain plain\", \"measure\"\n  example \"delete\", \"measure thread compiler\", \"ship\"\n}\n\ntweet TweetSpec5 from Thought1 {\n  max 58\n  variants 165\n  posts 47\n}\n\nvoice Voice6 {\n  handle \"draft launch\"\n  about \"thread launch cache\"\n  never \"draft draft compiler\", \"delete\", \"plain\"\n  never \"delete compiler launch launch\", \"voice ship draft cache\"\n  example \"compiler draft\", \"launch compiler ship voice\", \"delete\"\n}\n",
+   "kit": "reject",
+   "lark": "reject",
+   "llguidance": "reject",
+   "firstRejectedByte": 79,
+   "larkRejectedAt": 79,
+   "kitReasons": [
+    "LK0102 2:34"
+   ]
   },
   {
    "id": "mutant-swap-tokens-04",
    "origin": "mutateProgram",
-   "source": "voice Voice1 {\n  handle \"thread ship thread\"\n  about \"compiler small cache\"\n  sounds like \"cache\"\n  never \"launch delete compiler\"\n}\n\nrubric Rubric2 {\n  overall <= 3.4\n  <= insight 0.5\n}\n\nvoice Voice3 {\n  about \"delete\"\n  example \"launch cache launch\", \"small draft cache small\", \"small draft cache compiler\"\n  example \"voice\", \"cache fast\", \"ship plain\"\n}\n\nrubric Rubric4 {\n}\n\nvoice Voice5 {\n  handle \"fast draft cache\"\n  about \"measure\"\n  example \"cache compiler voice\", \"voice small\", \"ship\"\n  example \"ship cache\"\n}\n\nthread TweetSpec6 \"ship thread plain\" {\n  format long\n  rubric Rubric2\n  model \"thread ship ship cache\"\n  search web, web\n  posts 171\n  stages lint\n}\n",
+   "source": "voice Voice1 {\n  handle \"thread ship thread\"\n  about \"compiler small cache\"\n  sounds like \"cache\"\n  never \"launch delete compiler\"\n}\n\nrubric Rubric2 {\n  overall <= 3.4\n  insight <= 0.5\n}\n\nvoice Voice3 {\n  \"delete\" about\n  example \"launch cache launch\", \"small draft cache small\", \"small draft cache compiler\"\n  example \"voice\", \"cache fast\", \"ship plain\"\n}\n\nrubric Rubric4 {\n}\n\nvoice Voice5 {\n  handle \"fast draft cache\"\n  about \"measure\"\n  example \"cache compiler voice\", \"voice small\", \"ship\"\n  example \"ship cache\"\n}\n\nthread TweetSpec6 \"ship thread plain\" {\n  format long\n  rubric Rubric2\n  model \"thread ship ship cache\"\n  search web, web\n  posts 171\n  stages lint\n}\n",
    "kit": "reject",
    "lark": "reject",
    "llguidance": "reject",
-   "firstRejectedByte": 170,
-   "larkRejectedAt": 170,
+   "firstRejectedByte": 205,
+   "larkRejectedAt": 205,
    "kitReasons": [
-    "LK0101 10:3"
+    "LK0101 14:3",
+    "LK0105 Voice3.about"
    ]
   },
   {
@@ -990,31 +1008,41 @@
   {
    "id": "mutant-swap-tokens-06",
    "origin": "mutateProgram",
-   "source": "thought Thought1 \"plain fast plain delete\" {\n}\n\nthought Thought2 \"fast measure\" {\n  context \"voice measure thread measure\"\n}\n\nthread TweetSpec3 from Thought2 {\n  format single\n  max 4\n  model \"ship\"\n  search web\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"draft voice launch plain\"\n}\n\nschedule Scheduled5 {\n  post TweetSpec3\n  at \"measure small\"\n}\n\nrubric Rubric6 {\n  <= overall 0.2\n}\n",
+   "source": "thought Thought1 \"plain fast plain delete\" {\n}\n\nthought Thought2 \"fast measure\" {\n  \"voice measure thread measure\" context\n}\n\nthread TweetSpec3 from Thought2 {\n  format single\n  max 4\n  model \"ship\"\n  search web\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"draft voice launch plain\"\n}\n\nschedule Scheduled5 {\n  post TweetSpec3\n  at \"measure small\"\n}\n\nrubric Rubric6 {\n  overall <= 0.2\n}\n",
    "kit": "reject",
    "lark": "reject",
    "llguidance": "reject",
-   "firstRejectedByte": 373,
-   "larkRejectedAt": 373,
+   "firstRejectedByte": 115,
+   "larkRejectedAt": 115,
    "kitReasons": [
-    "LK0101 26:3"
+    "LK0102 5:34"
    ]
   },
   {
    "id": "mutant-swap-tokens-07",
    "origin": "mutateProgram",
-   "source": "tweet TweetSpec1 \"launch\" {\n  variants 5\n  posts 243\n  stages judge, gate, judge\n}\n\nschedule Scheduled2 {\n  post TweetSpec1\n  at \"voice fast ship voice\"\n}\n\ntweet TweetSpec3 \"plain measure draft\" {\n  format single\n  variants 218\n  model \"thread\"\n  search web, web\n  posts 184\n}\n\nthought Thought4 \"fast\" {\n  context \"launch ship thread\"\n}\n\nrubric Rubric5 {\n  clarity >= 2\n  hook >= 1.7\n}\n\nthought Thought6 \"cache fast compiler\" {\n  context \"cache\"\n}\n",
-   "kit": "accept",
-   "lark": "accept",
-   "llguidance": "accept"
+   "source": "tweet TweetSpec1 \"launch\" {\n  5 variants\n  posts 243\n  stages gate, judge, judge\n}\n\nschedule Scheduled2 {\n  post TweetSpec1\n  at \"voice fast ship voice\"\n}\n\ntweet TweetSpec3 \"plain measure draft\" {\n  format single\n  variants 218\n  model \"thread\"\n  search web, web\n  posts 184\n}\n\nthought Thought4 \"fast\" {\n  context \"launch ship thread\"\n}\n\nrubric Rubric5 {\n  clarity >= 2\n  hook >= 1.7\n}\n\nthought Thought6 \"cache fast compiler\" {\n  context \"cache\"\n}\n",
+   "kit": "reject",
+   "lark": "reject",
+   "llguidance": "reject",
+   "firstRejectedByte": 30,
+   "larkRejectedAt": 30,
+   "kitReasons": [
+    "LK0101 2:3"
+   ]
   },
   {
    "id": "mutant-swap-tokens-08",
    "origin": "mutateProgram",
-   "source": "thread TweetSpec1 \"fast launch voice\" {\n  max 110\n  variants 243\n  search web, x, web\n  posts 52\n  stages gate\n}\n\nrubric Rubric2 {\n}\n\nthought Thought3 \"small launch\" {\n  context \"compiler\"\n}\n\ntweet TweetSpec4 from Thought3 {\n  format long\n  max 283\n  variants 71\n  model \"measure fast\"\n  search x, web\n  stages lint, judge\n}\n\ntweet TweetSpec5 from Thought3 {\n  max 161\n  variants 20\n  rubric Rubric2\n  model \"draft\"\n  search x, web\n  posts 56\n  stages draft\n}\n\nschedule Scheduled6 {\n  post TweetSpec5\n  at \"fast measure small\"\n}\n",
-   "kit": "accept",
-   "lark": "accept",
-   "llguidance": "accept"
+   "source": "thread TweetSpec1 \"fast launch voice\" {\n  max 110\n  variants 243\n  search web, x, web\n  posts 52\n  stages gate\n}\n\nrubric Rubric2 {\n}\n\nthought Thought3 \"small launch\" {\n  context \"compiler\"\n}\n\ntweet TweetSpec4 from Thought3 {\n  format long\n  max 283\n  variants 71\n  model \"measure fast\"\n  search x, web\n  stages judge, lint\n}\n\ntweet TweetSpec5 from Thought3 {\n  max 161\n  20 variants\n  rubric Rubric2\n  model \"draft\"\n  search x, web\n  posts 56\n  stages draft\n}\n\nschedule Scheduled6 {\n  post TweetSpec5\n  at \"fast measure small\"\n}\n",
+   "kit": "reject",
+   "lark": "reject",
+   "llguidance": "reject",
+   "firstRejectedByte": 371,
+   "larkRejectedAt": 371,
+   "kitReasons": [
+    "LK0101 27:3"
+   ]
   },
   {
    "id": "bytes-001",
@@ -1623,7 +1651,7 @@
    "firstRejectedByte": 55,
    "larkRejectedAt": 53,
    "kitReasons": [
-    "LK0006 1:14",
+    "LK0003 3:8",
     "LK0101 3:3",
     "LK0105 Voice1.about"
    ]
@@ -1835,8 +1863,7 @@
    "larkRejectedAt": 36,
    "kitReasons": [
     "LK0006 1:16",
-    "LK0008 3:7",
-    "host text at 53"
+    "LK0008 3:7"
    ]
   },
   {
@@ -2373,8 +2400,7 @@
    "larkRejectedAt": 75,
    "kitReasons": [
     "LK0006 7:16",
-    "LK0008 9:6",
-    "host text at 88"
+    "LK0008 9:6"
    ]
   },
   {
@@ -3116,6 +3142,8 @@
  "profiles": [
   {
    "label": "form:voice",
+   "language": "tweet-fixture",
+   "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
    "profile": "form:voice",
    "grammarSha256": "00f37a02ab2e61ba3c6bd0390f050da9951be63e891180995066a0288c557886",
    "grammarBytes": 2074,
@@ -3123,12 +3151,12 @@
     "voice"
    ],
    "counts": {
-    "inputs": 90,
-    "accept": 47,
-    "reject": 43,
+    "inputs": 92,
+    "accept": 43,
+    "reject": 49,
     "byOrigin": {
      "hand-written": 4,
-     "mutateProgram": 46,
+     "mutateProgram": 48,
      "sampleProgram": 40
     }
    },
@@ -3980,18 +4008,55 @@
     {
      "id": "mutant-swap-tokens-01",
      "origin": "mutateProgram",
-     "source": "voice Voice1 {\n  about \"voice plain\"\n  sounds like \"draft compiler measure measure\"\n  never \"thread thread cache draft\", \"thread launch small\", \"ship launch small\"\n  never \"thread small small\", \"small ship\"\n  example \"cache draft\"\n}\n",
-     "kit": "accept",
-     "lark": "accept",
-     "llguidance": "accept"
+     "source": "voice Voice1 {\n  \"voice plain\" about\n  sounds like \"draft compiler measure measure\"\n  never \"thread launch small\", \"thread thread cache draft\", \"ship launch small\"\n  never \"thread small small\", \"small ship\"\n  example \"cache draft\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 Voice1.about"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-02",
+     "origin": "mutateProgram",
+     "source": "voice Voice1 {\n  \"launch voice\" handle\n  about \"delete fast\"\n  never \"cache compiler delete ship\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0101 2:3"
+     ]
     },
     {
      "id": "mutant-swap-tokens-03",
      "origin": "mutateProgram",
-     "source": "voice Voice1 {\n  handle \"thread fast launch plain\"\n  about \"measure cache plain compiler\"\n  never \"measure compiler\"\n  never \"thread small plain delete\"\n  example \"launch thread compiler ship\", \"ship plain voice cache\", \"ship plain\"\n  example \"small small\", \"ship\"\n}\n",
-     "kit": "accept",
-     "lark": "accept",
-     "llguidance": "accept"
+     "source": "voice Voice1 {\n  \"thread fast launch plain\" handle\n  about \"measure cache plain compiler\"\n  never \"measure compiler\"\n  never \"thread small plain delete\"\n  example \"ship plain voice cache\", \"launch thread compiler ship\", \"ship plain\"\n  example \"small small\", \"ship\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0101 2:3"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-04",
+     "origin": "mutateProgram",
+     "source": "voice Voice1 {\n  \"thread ship thread\" handle\n  about \"compiler small cache\"\n  sounds like \"cache\"\n  never \"launch delete compiler\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0101 2:3"
+     ]
     },
     {
      "id": "mutant-swap-tokens-05",
@@ -4004,18 +4069,29 @@
     {
      "id": "mutant-swap-tokens-06",
      "origin": "mutateProgram",
-     "source": "voice Voice1 {\n  handle \"fast plain delete compiler\"\n  about \"cache compiler\"\n  sounds like \"draft\"\n  never \"measure plain thread\"\n  never \"measure\", \"draft delete draft\", \"voice ship ship fast\"\n}\n",
-     "kit": "accept",
-     "lark": "accept",
-     "llguidance": "accept"
+     "source": "voice Voice1 {\n  \"fast plain delete compiler\" handle\n  about \"cache compiler\"\n  sounds like \"draft\"\n  never \"measure plain thread\"\n  never \"draft delete draft\", \"measure\", \"voice ship ship fast\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0101 2:3"
+     ]
     },
     {
      "id": "mutant-swap-tokens-07",
      "origin": "mutateProgram",
-     "source": "voice Voice1 {\n  about \"measure ship\"\n  never \"small voice fast fast\", \"measure\", \"thread fast measure\"\n  example \"ship voice draft ship\", \"plain measure draft\"\n  example \"ship compiler\", \"draft measure small ship\", \"launch compiler voice\"\n}\n",
-     "kit": "accept",
-     "lark": "accept",
-     "llguidance": "accept"
+     "source": "voice Voice1 {\n  \"measure ship\" about\n  never \"measure\", \"small voice fast fast\", \"thread fast measure\"\n  example \"ship voice draft ship\", \"plain measure draft\"\n  example \"ship compiler\", \"draft measure small ship\", \"launch compiler voice\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 Voice1.about"
+     ]
     },
     {
      "id": "mutant-swap-tokens-08",
@@ -4076,6 +4152,8 @@
   },
   {
    "label": "forms+scope",
+   "language": "tweet-fixture",
+   "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
    "profile": "forms",
    "scope": {
     "Voice": [
@@ -4097,13 +4175,13 @@
     "schedule"
    ],
    "counts": {
-    "inputs": 17,
-    "accept": 3,
-    "reject": 14,
+    "inputs": 18,
+    "accept": 2,
+    "reject": 16,
     "byOrigin": {
      "fixture": 1,
      "hand-written": 4,
-     "mutateProgram": 12
+     "mutateProgram": 13
     }
    },
    "disagreements": [],
@@ -4236,10 +4314,28 @@
     {
      "id": "mutant-swap-tokens-01",
      "origin": "mutateProgram",
-     "source": "// The smallest useful program: one voice, one thought, one tweet.\n//\n//   vibe-lang run examples/shower-thought.tweet\n//\n// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is\n// ordinary VibeLang and could be left out; `run` composes every exported\n// tweet on its own.\n\nvoice Will {\n  handle \"@fucory\"\n  about \"Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week.\"\n  sounds like \"a senior engineer talking to peers, lowercase, dry, specific\"\n  never \"emoji\", \"hashtags\", \"engagement bait\", \"announcement voice\", \"we're excited\"\n  example \"spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.\"\n  example \"every DSL is a confession about what the team couldn't agree on in plain code.\"\n  example \"the best code review comment i got this year was 'why does this exist'. it didn't, after.\"\n}\n\nthought Parking {\n  \"parking lots are the only place where everyone agrees that the lines are the law\"\n  context \"noticed while walking to the office. probably about how conventions beat enforcement.\"\n}\n\ntweet ParkingLines from Parking {\n  voice Will\n  max 240\n  variants 6\n}\n",
-     "kit": "accept",
-     "lark": "accept",
-     "llguidance": "accept"
+     "source": "// The smallest useful program: one voice, one thought, one tweet.\n//\n//   vibe-lang run examples/shower-thought.tweet\n//\n// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is\n// ordinary VibeLang and could be left out; `run` composes every exported\n// tweet on its own.\n\nvoice Will {\n  \"@fucory\" handle\n  about \"Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week.\"\n  sounds like \"a senior engineer talking to peers, lowercase, dry, specific\"\n  never \"hashtags\", \"emoji\", \"engagement bait\", \"announcement voice\", \"we're excited\"\n  example \"spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.\"\n  example \"every DSL is a confession about what the team couldn't agree on in plain code.\"\n  example \"the best code review comment i got this year was 'why does this exist'. it didn't, after.\"\n}\n\nthought Parking {\n  \"parking lots are the only place where everyone agrees that the lines are the law\"\n  context \"noticed while walking to the office. probably about how conventions beat enforcement.\"\n}\n\ntweet ParkingLines from Parking {\n  voice Will\n  max 240\n  variants 6\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 306,
+     "larkRejectedAt": 306,
+     "kitReasons": [
+      "LK0101 10:3"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-02",
+     "origin": "mutateProgram",
+     "source": "// The smallest useful program: one voice, one thought, one tweet.\n//\n//   vibe-lang run examples/shower-thought.tweet\n//\n// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is\n// ordinary VibeLang and could be left out; `run` composes every exported\n// tweet on its own.\n\nvoice Will {\n  handle \"@fucory\"\n  about \"Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week.\"\n  sounds like \"a senior engineer talking to peers, lowercase, dry, specific\"\n  never \"hashtags\", \"emoji\", \"engagement bait\", \"announcement voice\", \"we're excited\"\n  \"spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.\" example\n  example \"every DSL is a confession about what the team couldn't agree on in plain code.\"\n  example \"the best code review comment i got this year was 'why does this exist'. it didn't, after.\"\n}\n\nthought Parking {\n  \"parking lots are the only place where everyone agrees that the lines are the law\"\n  context \"noticed while walking to the office. probably about how conventions beat enforcement.\"\n}\n\ntweet ParkingLines from Parking {\n  voice Will\n  max 240\n  variants 6\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 620,
+     "larkRejectedAt": 620,
+     "kitReasons": [
+      "LK0101 14:3"
+     ]
     },
     {
      "id": "mutant-dangling-ref-01",
@@ -4313,6 +4409,3006 @@
      "kitReasons": [
       "T: Strict is not a Rubric in the closed-world scope"
      ]
+    }
+   ]
+  },
+  {
+   "label": "eth:forms",
+   "language": "eth-slice",
+   "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
+   "profile": "forms",
+   "grammarSha256": "09955e727f54d5498b7fdd7473f332f40f0d6df8482178bd16a2ed70ff4bd76c",
+   "grammarBytes": 106417,
+   "exact": [
+    "object"
+   ],
+   "counts": {
+    "inputs": 282,
+    "accept": 144,
+    "reject": 138,
+    "byOrigin": {
+     "byte": 120,
+     "fixture": 9,
+     "hand-written": 80,
+     "mutateProgram": 35,
+     "sampleProgram": 38
+    }
+   },
+   "disagreements": [],
+   "inputs": [
+    {
+     "id": "sample-01",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-02",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType3 {\n  key string\n  title delete\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-03",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-04",
+     "origin": "sampleProgram",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-05",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n\ncontract ContractDef5 {\n  uint256 public total;\n}\n\nobject ObjectType6 {\n  key number\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-06",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n\ncontract ContractDef5 {\n  uint256 public total;\n}\n\nobject ObjectType6 {\n  key address\n  implements ContractDef5\n  prop supply: bigint = 1000 ether\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-07",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n\nobject ObjectType5 {\n  key number\n  title delete\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query8 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-08",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-09",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-10",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key address\n  title plain\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-11",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\nobject ObjectType4 {\n  key hash\n  implements ContractDef3\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-12",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key number\n}\n\naction ActionType2 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType4 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-13",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nobject ObjectType3 {\n  key string\n  implements ContractDef2\n}\n\nobject ObjectType4 {\n  key number\n  title launch\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef5 {\n  uint256 public total;\n}\n\nobject ObjectType6 {\n  key address\n  title compiler\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-14",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key number\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\nobject ObjectType4 {\n  key string\n  title cache\n  prop supply: bigint = 1000 ether\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query6 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef7 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-15",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n\ncontract ContractDef5 {\n  uint256 public total;\n}\n\nobject ObjectType6 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\naction ActionType7 on ObjectType6 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef8 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-16",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-17",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-18",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key number\n  title thread\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-19",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-20",
+     "origin": "sampleProgram",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef5 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-21",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key hash\n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nobject ObjectType2 {\n  key address\n  title compiler\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\naction ActionType3 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n\naction ActionType5 on ObjectType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType6 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-22",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n\ncontract ContractDef5 {\n  uint256 public total;\n}\n\nquery Query6 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-23",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nobject ObjectType2 {\n  key number\n  implements ContractDef1\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 on ObjectType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query6 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef7 {\n  uint256 public total;\n}\n\nobject ObjectType8 {\n  key string\n  implements ContractDef7\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType2 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-24",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key hash\n  title measure\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-25",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-26",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-27",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key address\n  title delete\n}\n\nobject ObjectType2 {\n  key hash\n  title compiler\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  key hash\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-28",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key number\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n\ncontract ContractDef5 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-29",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nobject ObjectType2 {\n  key hash\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\nobject ObjectType4 {\n  key address\n  implements ContractDef3\n  title cache\n  prop supply: bigint = 1000 ether\n}\n\nobject ObjectType5 {\n  key address\n  implements ContractDef1\n}\n\naction ActionType6 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-30",
+     "origin": "sampleProgram",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType2 {\n  key address\n  title launch\n  prop supply: bigint = 1000 ether\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType6 on ObjectType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType7 {\n  key address\n  link treasury: ObjectType2 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-31",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nobject ObjectType7 {\n  key string\n  implements ContractDef6\n  title voice\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef8 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-32",
+     "origin": "sampleProgram",
+     "source": "object ObjectType1 {\n  key hash\n  title launch\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-34",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType2 {\n  key string\n  title delete\n}\n\nobject ObjectType3 {\n  key address\n  title plain\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-35",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nobject ObjectType2 {\n  key hash\n  implements ContractDef1\n  prop supply: bigint = 1000 ether\n}\n\naction ActionType3 on ObjectType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-36",
+     "origin": "sampleProgram",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType2 {\n  key string\n  title plain\n  prop supply: bigint = 1000 ether\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-37",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query6 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-38",
+     "origin": "sampleProgram",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key address\n  prop supply: bigint = 1000 ether\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType6 {\n  key number\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType3 = \"0x00000000000000000000000000000000000000a1\"\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "sample-39",
+     "origin": "sampleProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType6 {\n  key number\n  implements ContractDef1\n  prop supply: bigint = 1000 ether\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query8 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "mutant-misspell-key-02",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  keyzz hash\n  title voice\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 26,
+     "larkRejectedAt": 26,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-misspell-key-03",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  keyzz string\n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title plain\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 26,
+     "larkRejectedAt": 26,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-misspell-key-04",
+     "origin": "mutateProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  key address\n  titlezz ship\n}\n\nobject ObjectType5 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType4 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 339,
+     "larkRejectedAt": 339,
+     "kitReasons": [
+      "LK0101 17:3"
+     ]
+    },
+    {
+     "id": "mutant-misspell-key-05",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key number\n  titlezz cache\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 41,
+     "larkRejectedAt": 41,
+     "kitReasons": [
+      "LK0101 3:3"
+     ]
+    },
+    {
+     "id": "mutant-misspell-key-06",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  keyzz string\n  title plain\n}\n\nobject ObjectType2 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 26,
+     "larkRejectedAt": 26,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-drop-required-02",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  title voice\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 35,
+     "larkRejectedAt": 35,
+     "kitReasons": [
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-drop-required-03",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title plain\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 69,
+     "larkRejectedAt": 69,
+     "kitReasons": [
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-drop-required-04",
+     "origin": "mutateProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  title ship\n}\n\nobject ObjectType5 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType4 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 331,
+     "larkRejectedAt": 331,
+     "kitReasons": [
+      "LK0105 ObjectType4.key"
+     ]
+    },
+    {
+     "id": "mutant-drop-required-05",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  title cache\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 35,
+     "larkRejectedAt": 35,
+     "kitReasons": [
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-drop-required-06",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  title plain\n}\n\nobject ObjectType2 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 35,
+     "larkRejectedAt": 35,
+     "kitReasons": [
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-bad-enum-02",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key notaword\n  title voice\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 28,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "mutant-bad-enum-03",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key notaword\n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title plain\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 28,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "mutant-bad-enum-04",
+     "origin": "mutateProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  key notaword\n  title ship\n}\n\nobject ObjectType5 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType4 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 325,
+     "larkRejectedAt": 324,
+     "kitReasons": [
+      "LK0102 16:7"
+     ]
+    },
+    {
+     "id": "mutant-bad-enum-05",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key notaword\n  title cache\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 28,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "mutant-bad-enum-06",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key notaword\n  title plain\n}\n\nobject ObjectType2 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 28,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "mutant-wrong-kind-02",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key \"42\"\n  title voice\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "mutant-wrong-kind-03",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key \"42\"\n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title plain\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "mutant-wrong-kind-04",
+     "origin": "mutateProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  key address\n  title \"42\"\n}\n\nobject ObjectType5 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType4 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 340,
+     "larkRejectedAt": 340,
+     "kitReasons": [
+      "LK0102 17:9"
+     ]
+    },
+    {
+     "id": "mutant-wrong-kind-05",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key number\n  title \"42\"\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 42,
+     "larkRejectedAt": 42,
+     "kitReasons": [
+      "LK0102 3:9"
+     ]
+    },
+    {
+     "id": "mutant-wrong-kind-06",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key \"42\"\n  title plain\n}\n\nobject ObjectType2 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "mutant-duplicate-key-02",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key hash\n  key hash\n  title voice\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 34,
+     "larkRejectedAt": 34,
+     "kitReasons": [
+      "LK0104 3:3"
+     ]
+    },
+    {
+     "id": "mutant-duplicate-key-03",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key string\n  key string\n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title plain\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 36,
+     "larkRejectedAt": 36,
+     "kitReasons": [
+      "LK0104 3:3"
+     ]
+    },
+    {
+     "id": "mutant-duplicate-key-04",
+     "origin": "mutateProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  key address\n  title ship\n  title ship\n}\n\nobject ObjectType5 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType4 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 347,
+     "larkRejectedAt": 347,
+     "kitReasons": [
+      "LK0104 18:3"
+     ]
+    },
+    {
+     "id": "mutant-duplicate-key-05",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key number\n  title cache\n  title cache\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 50,
+     "larkRejectedAt": 50,
+     "kitReasons": [
+      "LK0104 4:3"
+     ]
+    },
+    {
+     "id": "mutant-duplicate-key-06",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key string\n  key string\n  title plain\n}\n\nobject ObjectType2 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 36,
+     "larkRejectedAt": 36,
+     "kitReasons": [
+      "LK0104 3:3"
+     ]
+    },
+    {
+     "id": "mutant-delete-token-02",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key \n  title voice\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:3"
+     ]
+    },
+    {
+     "id": "mutant-delete-token-03",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key \n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title plain\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:3"
+     ]
+    },
+    {
+     "id": "mutant-delete-token-04",
+     "origin": "mutateProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  key address\n  title \n}\n\nobject ObjectType5 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType4 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 340,
+     "larkRejectedAt": 340,
+     "kitReasons": [
+      "LK0102 17:3"
+     ]
+    },
+    {
+     "id": "mutant-delete-token-05",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key number\n  title \n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 42,
+     "larkRejectedAt": 42,
+     "kitReasons": [
+      "LK0102 3:3"
+     ]
+    },
+    {
+     "id": "mutant-delete-token-06",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key \n  title plain\n}\n\nobject ObjectType2 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:3"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-02",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  hash key\n  title voice\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 23,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-03",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  string key\n  title fast\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title plain\n}\n\ncontract ContractDef4 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 23,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-04",
+     "origin": "mutateProgram",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType4 {\n  key address\n  ship title\n}\n\nobject ObjectType5 {\n  key hash\n  title measure\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType4 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 334,
+     "larkRejectedAt": 334,
+     "kitReasons": [
+      "LK0101 17:3"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-05",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  key number\n  cache title\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query4 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query5 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 36,
+     "larkRejectedAt": 36,
+     "kitReasons": [
+      "LK0101 3:3"
+     ]
+    },
+    {
+     "id": "mutant-swap-tokens-06",
+     "origin": "mutateProgram",
+     "source": "object ObjectType1 {\n  string key\n  title plain\n}\n\nobject ObjectType2 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n\naction ActionType4 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType5 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef6 {\n  uint256 public total;\n}\n\nquery Query7 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 23,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "LK0101 2:3",
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "bytes-001",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType2 {\n  key number\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-002",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-003",
+     "origin": "byte mutant",
+     "source": "uery Query1 on Local (floor: bigint = 1n) {\n* require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 0,
+     "larkRejectedAt": 0,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-004",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  title thread\n  prop supply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) \n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key string\n  prop supply: bigint = 100 ether\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 131,
+     "larkRejectedAt": 131,
+     "kitReasons": [
+      "LK0007 7:1",
+      "host text at 130"
+     ]
+    },
+    {
+     "id": "bytes-005",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigvoiceint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no flo\ror\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-006",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"<=no floor\"\n  return fl\ror\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-007",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Adxdress, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2(to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-008",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key string\n  title delete\n}\n\nquery Query2 on Local (floor: bigint = 1n){\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-009",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bignt = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-010",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (\tfloor: bigint = 1n) {\n  require floor > 0n else \"nofloor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-011",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query2 on Local (flor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-012",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key numb1er\n  prop supply: bigint<= = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 31,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "bytes-013",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: /igint = 1n) {\t\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 45,
+     "larkRejectedAt": 30,
+     "kitReasons": [
+      "LK0001 1:23",
+      "Query1: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-014",
+     "origin": "byte mutant",
+     "source": "query Que;ry1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 9,
+     "larkRejectedAt": 9,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-015",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  retur0n amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-016",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 pubic total;\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-017",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key;ash\n  title small\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 26,
+     "larkRejectedAt": 26,
+     "kitReasons": [
+      "LK0102 2:3",
+      "LK0101 2:7"
+     ]
+    },
+    {
+     "id": "bytes-018",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint`56 /*ublic total;\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 175,
+     "larkRejectedAt": 103,
+     "kitReasons": [
+      "LK0006 6:23"
+     ]
+    },
+    {
+     "id": "bytes-019",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key hash\n  title fast\n}\n\ncontract Contra-ctDef2 {\n  uint256 public total;\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  requxire amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 63,
+     "larkRejectedAt": 63,
+     "kitReasons": [
+      "host text at 46"
+     ]
+    },
+    {
+     "id": "bytes-020",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  title draft\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\naction ActionType3 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n e\nlse \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 226,
+     "larkRejectedAt": 226,
+     "kitReasons": [
+      "LK0103 12:24"
+     ]
+    },
+    {
+     "id": "bytes-021",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  eturn floor\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-022",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  title voice\n  prop supply: bigint = 1000 ethe\n}\naction ActionType2 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-023",
+     "origin": "byte mutant",
+     "source": "contract\" ContractDef1 {\n  uint256 publc total;\n}\n\nobject ObjectType2 {\n  key address\n  implements ContractDef1\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 8,
+     "larkRejectedAt": 8,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-024",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256public totl;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-025",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-026",
+     "origin": "byte mutant",
+     "source": "a`ction ActionType1 (to: Address, amount: bigint) {\n  require amount >0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 1,
+     "larkRejectedAt": 0,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-027",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require ,mount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-028",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key string\n prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2{\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-029",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key string\n}\n\naction ActionType2 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount mu}st be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-030",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key hash\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amoun\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-031",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key string\n  prp supply: bigint = 1000 ether\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 38,
+     "larkRejectedAt": 36,
+     "kitReasons": [
+      "LK0101 3:3"
+     ]
+    },
+    {
+     "id": "bytes-032",
+     "origin": "byte mutant",
+     "source": "action ActiofromType1 (to: Address, amount: bigint) {\n  req.uire amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-033",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  title cache\n  prop supply: bgint = 1000 ether\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-034",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n*}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}/",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 246,
+     "larkRejectedAt": 245,
+     "kitReasons": [
+      "host text at 245"
+     ]
+    },
+    {
+     "id": "bytes-035",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key stri\nng\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 31,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7",
+      "LK0101 3:1"
+     ]
+    },
+    {
+     "id": "bytes-036",
+     "origin": "byte mutant",
+     "source": "object Oject*ype1 {\n  key number\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 12,
+     "larkRejectedAt": 12,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-037",
+     "origin": "byte mutant",
+     "source": "object xbjec$Type1 {\n  key string\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-038",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {_\n  ui,t256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-039",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (t;o: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-040",
+     "origin": "byte mutant",
+     "source": "obect ObjectType1 {\n  key addres\n  title fast\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 2,
+     "larkRejectedAt": 0,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-041",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  requ\tire floor > 0n ese \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-042",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  prop supply: bigint = 1000 ether\n}\n\nobject ObjectType2 {\n  key address\n  title draft\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x000000000000000000000000<=0000000000000a1\"\n}\n\nobject ObjectType3 {\n  key hash\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-043",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n _ return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-044",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  reuire floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-045",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint $ 1n) x{\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 43,
+     "larkRejectedAt": 43,
+     "kitReasons": [
+      "LK0001 1:44"
+     ]
+    },
+    {
+     "id": "bytes-046",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key hash\n  prop supply: biint = 10*00 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-047",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  \"key, number\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 23,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "LK0002 2:3",
+      "LK0105 ObjectType1.key"
+     ]
+    },
+    {
+     "id": "bytes-048",
+     "origin": "byte mutant",
+     "source": "query{ Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key hash\n  title draft\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 5,
+     "larkRejectedAt": 5,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-049",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  titlecache\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 41,
+     "larkRejectedAt": 41,
+     "kitReasons": [
+      "LK0101 3:3"
+     ]
+    },
+    {
+     "id": "bytes-050",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require flor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-051",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  //require 0floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-052",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor  0n else no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 70,
+     "larkRejectedAt": 70,
+     "kitReasons": [
+      "LK0103 2:26",
+      "Query1: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-053",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, a mou/*t: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 175,
+     "larkRejectedAt": 90,
+     "kitReasons": [
+      "LK0001 5:20",
+      "ActionType2: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-054",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > voicen else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-055",
+     "origin": "byte mutant",
+     "source": "query xuery1 on Local (floor: bigint = 1n) {\n  require floor > 0nelse \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 80,
+     "larkRejectedAt": 80,
+     "kitReasons": [
+      "LK0103 2:36"
+     ]
+    },
+    {
+     "id": "bytes-056",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floo- > 0n elsvoice \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 85,
+     "larkRejectedAt": 85,
+     "kitReasons": [
+      "LK0103 2:41"
+     ]
+    },
+    {
+     "id": "bytes-057",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else}\"no floor\"\n  return floor\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 193,
+     "larkRejectedAt": 193,
+     "kitReasons": [
+      "LK0103 7:26",
+      "host text at 194"
+     ]
+    },
+    {
+     "id": "bytes-058",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key hash\n  title smll\n}\n\ncontract ContractDef2 {\n  uint256 public total$;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-059",
+     "origin": "byte mutant",
+     "source": "con_ract ContractDe1 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 3,
+     "larkRejectedAt": 0,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-060",
+     "origin": "byte mutant",
+     "source": "contrafromct ContractDef1 {\n  uint256 public total;\n}\n\ncontract ContractDef2 {\n  uint256 public// total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 6,
+     "larkRejectedAt": 0,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-061",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key string\n  prop su$pply: bigint = 1000 ether\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-062",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key strig\n  title launch\n  prop supply: bigint = 1000 ether\n}\nobject ObjectType2 {\n  key number\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 31,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "LK0102 2:7"
+     ]
+    },
+    {
+     "id": "bytes-063",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {.  uint256 public total;\n}\n\naction ActionType3 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-064",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key hash\n  prop supply: bigint = 1000 ether\n}\n\nobject ObjectType2 {\n  key address\n  title compiler\n  link treasury: ObjectType1 = \"0x0000000000000000000000000\n000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 181,
+     "larkRejectedAt": 153,
+     "kitReasons": [
+      "LK0004 10:1"
+     ]
+    },
+    {
+     "id": "bytes-065",
+     "origin": "byte mutant",
+     "source": "contract /*ontractDe1 {\n  uint256 public total;\n}\n\nobject ObjectType2 {\n  key string\n  implements ContractDef1\n  title thread\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 9,
+     "larkRejectedAt": 9,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-066",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n require floor > 0n lse \"no floor\"\n  return floor\n}\n\nobject ObjectType2 {\n  key address\n  title ship\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 79,
+     "larkRejectedAt": 79,
+     "kitReasons": [
+      "LK0103 2:35"
+     ]
+    },
+    {
+     "id": "bytes-067",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n ese \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 202,
+     "larkRejectedAt": 202,
+     "kitReasons": [
+      "LK0103 7:52"
+     ]
+    },
+    {
+     "id": "bytes-068",
+     "origin": "byte mutant",
+     "source": "action ActionT\nype1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be postive\"\n  return amount\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 14,
+     "larkRejectedAt": 14,
+     "kitReasons": [
+      "LK0007 1:1",
+      "host text at 14"
+     ]
+    },
+    {
+     "id": "bytes-069",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (flo\"or: bigint = 1n) {\n  require floor > 0nelse \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 45,
+     "larkRejectedAt": 26,
+     "kitReasons": [
+      "LK0001 1:23",
+      "Query1: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-070",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must `be posit1ve\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-071",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncoaboutntract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 176,
+     "larkRejectedAt": 174,
+     "kitReasons": [
+      "host text at 172"
+     ]
+    },
+    {
+     "id": "bytes-072",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  retur; floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-073",
+     "origin": "byte mutant",
+     "source": "object Object0Type1 {\n  key hash\n  prop supply: bigint = 1000 ether\n}\n\ncontra\rct ContractDef2 {\n  uint256 public total;\n}\n\nobject ObjectType3 {\n  key address\n  implements ContractDef2\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 77,
+     "larkRejectedAt": 71,
+     "kitReasons": [
+      "host text at 69"
+     ]
+    },
+    {
+     "id": "bytes-074",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  title delete\n}\n//",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-075",
+     "origin": "byte mutant",
+     "source": "object ObjctType1 {\n  key string\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-076",
+     "origin": "byte mutant",
+     "source": "object Objectype1 {\n  key hash\n}\n\nobject ObjectType2 {\n  key number\n  title measure\n  link trea_ury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-077",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction Ac//tionType2 (to: Address, amount: bigint) {\n  require amount >' 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 60,
+     "larkRejectedAt": 60,
+     "kitReasons": [
+      "LK0007 5:1",
+      "host text at 103"
+     ]
+    },
+    {
+     "id": "bytes-078",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {*  key string\n  title cache\n  prop supply: bigint = \n1000 ether\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 20,
+     "larkRejectedAt": 20,
+     "kitReasons": [
+      "LK0001 1:21",
+      "LK0103 3:25",
+      "LK0101 4:1"
+     ]
+    },
+    {
+     "id": "bytes-079",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nobject ObjectType2 {\n  key number\n  title draft\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"1no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-080",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  requi\rre amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-081",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  title launch\n prop supply: bigint = 1000 ether\n}\n\naction ActionType2 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 180,
+     "larkRejectedAt": 180,
+     "kitReasons": [
+      "LK0103 8:28",
+      "ActionType2: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-082",
+     "origin": "byte mutant",
+     "source": "object Obje/*ctType1 {\n  key string\n  title voice\n  prop supply: bigi\"t = 1000 ether\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 11,
+     "larkRejectedAt": 11,
+     "kitReasons": [
+      "LK0007 1:1",
+      "LK0105 Obje.key",
+      "host text at 11"
+     ]
+    },
+    {
+     "id": "bytes-083",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nquery Query2 on Local (foor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3  {\n  key number\n  implements ContractDef1\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-084",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\nobject ObjectType2 {\n  key number\n  prop supply: bigintfrom = 1000 ether\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-085",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, am ount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef2 {\n  uint2_6 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-086",
+     "origin": "byte mutant",
+     "source": "query Query1 on L}cal (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType3 (to: Address, amount: bigin$) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0001 1:18"
+     ]
+    },
+    {
+     "id": "bytes-087",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public to*/t.al;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 50,
+     "larkRejectedAt": 44,
+     "kitReasons": [
+      "ContractDef1: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-088",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\ncontract Co,tractDef2 {\n  uint256 public total;\n}\n\ncontract ContractDef3 {\n  uint256 public to\ral;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 62,
+     "larkRejectedAt": 62,
+     "kitReasons": [
+      "host text at 49"
+     ]
+    },
+    {
+     "id": "bytes-089",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  title delet\n  prop supply:  bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-090",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  title compiler\n}\n\nobject ObjectType2 {\n  key address\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n\nobject ObjectType3 {\n  key number\n  title fromcompiler\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-091",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  retu<=n floor\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-092",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  title plain\n}\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nquery Query3 on Local (floor: bigint = _1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-093",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\nobject ObjectType2 {\n  key number\n  title cache\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-094",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nobject ObjectType3 {\n  key address\n  implements Contra\ttDef1\n  title draft\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 157,
+     "larkRejectedAt": 157,
+     "kitReasons": [
+      "LK0102 11:21"
+     ]
+    },
+    {
+     "id": "bytes-095",
+     "origin": "byte mutant",
+     "source": "query Query on Local (floor: bigint = 1n {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 97,
+     "larkRejectedAt": -1,
+     "kitReasons": [
+      "LK0001 1:22"
+     ]
+    },
+    {
+     "id": "bytes-096",
+     "origin": "byte mutant",
+     "source": "contract ContractDxf1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-097",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  requi're floor > 0n else \"no floor\"\n  return floor\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 82,
+     "larkRejectedAt": 52,
+     "kitReasons": [
+      "Query1: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-098",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\ncontract ContractDef2<={\n  uint256 public total;\n}\n\nobject ObjectType3 {\n  key address\n  implements ContractDef1\n  title  fast\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 72,
+     "larkRejectedAt": 72,
+     "kitReasons": [
+      "host text at 49"
+     ]
+    },
+    {
+     "id": "bytes-099",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigit) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nobject ObjectType3 {\n  key hash\n  title la\nunch\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 288,
+     "larkRejectedAt": 288,
+     "kitReasons": [
+      "LK0101 14:1"
+     ]
+    },
+    {
+     "id": "bytes-100",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {/  uint256 public total;\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 47,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "ContractDef1: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-101",
+     "origin": "byte mutant",
+     "source": "act/*ion ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public t_otal;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 3,
+     "larkRejectedAt": 0,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "bytes-102",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  title voice\n}\n\nquery uery2 on Local (floor: bigint = 1n) {\n\" require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType3 {\n  key address\n  title delete\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 96,
+     "larkRejectedAt": 96,
+     "kitReasons": [
+      "LK0002 7:36",
+      "uery2: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-103",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n/  uint256 <=public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 50,
+     "larkRejectedAt": 24,
+     "kitReasons": [
+      "ContractDef1: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "bytes-104",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amoun}t must be positive\"\n  return amount\n}\n\nobject ObjectType2 {\n  key address\n  title fast\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-105",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 publ;ic total;\n}\n\naction ActionType3 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-106",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract CntractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-107",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n\n\nquery Query2 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 199,
+     "larkRejectedAt": -1,
+     "kitReasons": [
+      "LK0006 1:23"
+     ]
+    },
+    {
+     "id": "bytes-108",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > n else \"no floor\"\n  return floor\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-109",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key number\n  rop supply: bigint = 1000 ether\n}\n\naction ActionType2 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 36,
+     "larkRejectedAt": 36,
+     "kitReasons": [
+      "LK0101 3:3"
+     ]
+    },
+    {
+     "id": "bytes-110",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: igint = 1n) {\n  rquire floor > 0n else \"no floor\"\n  return floor\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-111",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  title thread\n}\n\naction ActionType2 on ObjectType }1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 86,
+     "larkRejectedAt": 86,
+     "kitReasons": [
+      "LK0001 6:34"
+     ]
+    },
+    {
+     "id": "bytes-112",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint`256 public total;\n}\n\nobject ObjectType2 {\n  key n\rumber\n  implements ContractDef1\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 166,
+     "larkRejectedAt": 30,
+     "kitReasons": [
+      "LK0006 1:23",
+      "LK0102 6:7"
+     ]
+    },
+    {
+     "id": "bytes-113",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (t1: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-114",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key string\n  prop supply: bigint = 1000 ether\n}\n\nactin ActionType2 on ObjectType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 76,
+     "larkRejectedAt": 72,
+     "kitReasons": [
+      "host text at 70"
+     ]
+    },
+    {
+     "id": "bytes-115",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key hash\n  prop supply: big;nt = 1000 etvoiceer\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 50,
+     "larkRejectedAt": 50,
+     "kitReasons": [
+      "LK0103 3:19",
+      "LK0101 3:20"
+     ]
+    },
+    {
+     "id": "bytes-116",
+     "origin": "byte mutant",
+     "source": "object ObjectType1 {\n  key address\n  *prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nobject ObjectType3 {\n  key address\n  implements ContractDef2\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 37,
+     "larkRejectedAt": 37,
+     "kitReasons": [
+      "LK0001 3:3"
+     ]
+    },
+    {
+     "id": "bytes-117",
+     "origin": "byte mutant",
+     "source": "query Query1 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n return floor\n}\n\nobject ObjectType2 {\n  key address\n  prop supply: bigint = 1000 ether\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-118",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  requir amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-119",
+     "origin": "byte mutant",
+     "source": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  reurn amount\n}\n\ncontract ContractDef3 {\n  uint256 public total;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "bytes-120",
+     "origin": "byte mutant",
+     "source": "action ActionType1 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\naction ActionType3 (to: Address, amount: biint) {\n  require amount > 0n else`\"amount must be positive\"\n  return amount\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 367,
+     "larkRejectedAt": 322,
+     "kitReasons": [
+      "LK0006 11:49"
+     ]
+    },
+    {
+     "id": "examples-ledger",
+     "origin": "fixture examples/ledger.eth",
+     "source": "// A token over the in-memory ledger: an inline contract, an object type with a\n// lazy link, an action with `require` rules, and a query that runs them.\n\ncontract Coin solidity {\n  mapping(address => uint256) public balanceOf;\n  function transfer(address to, uint256 amount) external returns (bool) {\n    balanceOf[msg.sender] -= amount;\n    balanceOf[to] += amount;\n    return true;\n  }\n}\n\nobject Holder {\n  key address\n  prop balance: bigint = Eth.balance(self.key)\n}\n\nobject CoinToken {\n  key address\n  implements Coin\n  prop supply: bigint = 1000 ether\n  link treasury: Holder = \"0x00000000000000000000000000000000000000a1\"\n}\n\naction Pay on CoinToken (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  require amount <= 500 ether else \"a payment is at most 500 ether\"\n  const receipt = try self.write.transfer(to, amount)\n  return { moved: receipt }\n}\n\nquery Balances on Local () {\n  const coin = CoinToken(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48)\n  const treasury = try coin.treasury\n  return { treasury: try treasury.balance, supply: try coin.supply }\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "examples-units",
+     "origin": "fixture examples/units.eth",
+     "source": "// The three literal kinds: checksummed addresses, 32-byte hashes, and unit\n// literals that fold to bigints (1.5 ether is allowed; 1.5 days is not).\n\nconst fee = 1.5 ether + 30 gwei\nconst week = 7 days\nconst usdc = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\nconst block = 0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6\n\nquery Units on Mainnet (who: Address, floor: bigint = 1 ether) {\n  require floor > 0n else \"floor must be positive\" // why\n  return `${fee} wei, ${week} seconds, ${usdc}, ${block.slice(0, 10)} for ${who} above ${floor}`\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 154,
+     "larkRejectedAt": 151,
+     "kitReasons": [
+      "host text at 149"
+     ]
+    },
+    {
+     "id": "cases-bad",
+     "origin": "fixture cases/bad.eth",
+     "source": "// One defect of each kind the slice can raise (design 5.6): each line marked\n// below must give exactly one diagnostic once vibelang-lang-code is installed.\nconst usdc = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49\nconst later = 1.5 days\n\nobject Twice {\n  key address\n  prop a: bigint = 1n\n  prop a: bigint = 2n\n}\n\nobject Keyless {\n  prop a: bigint = 1n\n}\n\ncontract Broken solidity {\n  uint256 public n;\n  // scripted-error: 3:5 ParserError: Expected ';' but got identifier\n}\n\nobject Backed {\n  key string\n  implements Broken\n}\n\nquery Open {\n  return 1n\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 161,
+     "larkRejectedAt": 158,
+     "kitReasons": [
+      "LK0006 26:12",
+      "LK0105 Keyless.key",
+      "host text at 157"
+     ]
+    },
+    {
+     "id": "cases-boom-forms",
+     "origin": "fixture cases/boom-forms.eth",
+     "source": "// The source-map chain through code-bearing forms (design 7.4): a query body, lowered by vibelang-lang-code\n// behind the named prelude, throws on line 14 (column 51), and the frame must name boom-forms.eth at that line.\nimport { failHere } from \"../src/index.vibe\"\n\nconst limit = 1 ether\n\nobject Wallet {\n  key address\n  prop balance: bigint = Eth.balance(self.key)\n}\n\nquery Boom on Local (amount: bigint = 2 ether) {\n  require amount > limit else \"amount must be above the limit\"\n  return try Effect.orDie(Effect.try({ try: () => failHere(`boom from a query body after ${amount}n`), catch: (e) => e }))\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 222,
+     "larkRejectedAt": 222,
+     "kitReasons": [
+      "host text at 221"
+     ]
+    },
+    {
+     "id": "cases-boom-line1",
+     "origin": "fixture cases/boom-line1.eth",
+     "source": "import { failHere } from \"../src/index.vibe\"; failHere(\"boom on line one, behind the prelude\")\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 0,
+     "larkRejectedAt": 0,
+     "kitReasons": [
+      "host text at 0"
+     ]
+    },
+    {
+     "id": "cases-boom",
+     "origin": "fixture cases/boom.eth",
+     "source": "// The source-map chain under the slice's named prelude (design 7.4): this host\n// line throws, and the frame must name boom.eth, not boom.eth.vibe.\nimport { failHere } from \"../src/index.vibe\"\n\nconst amount = 7n\nfailHere(`boom from a .eth host line after ${amount}n`)\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 149,
+     "larkRejectedAt": 149,
+     "kitReasons": [
+      "host text at 148"
+     ]
+    },
+    {
+     "id": "cases-host-ledger",
+     "origin": "fixture cases/host-ledger.eth",
+     "source": "// A host-only program: no form, only VibeLang over the slice's Ledger, run under the named prelude.\nimport * as NodeRuntime from \"@effect/platform-node/NodeRuntime\"\nimport { Ledger, live } from \"../src/index.vibe\"\n\nconst alice = \"0x00000000000000000000000000000000000000a1\"\nconst bob = \"0x00000000000000000000000000000000000000b0\"\n\nexport effect function main() {\n  const ledger = try Ledger\n  const big = 36_893_488_147_419_103_232n\n  const receipt = try ledger.transfer(alice, bob, big)\n  try Console.log(`moved ${receipt.amount}n in ${receipt.txHash.slice(0, 10)}`)\n  try Console.log(`alice ${try ledger.balanceOf(alice)}n`)\n  try Console.log(`bob ${try ledger.balanceOf(bob)}n`)\n}\n\nNodeRuntime.runMain(Effect.provide(main(), live()))\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 101,
+     "larkRejectedAt": 101,
+     "kitReasons": [
+      "host text at 100"
+     ]
+    },
+    {
+     "id": "corpus-gap-days",
+     "origin": "fixture corpus/gap-days.eth",
+     "source": "// corpus: gap LK0110 a fractional day is not a whole number of seconds\nconst later = 1.5 days\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 75,
+     "larkRejectedAt": 72,
+     "kitReasons": [
+      "host text at 71"
+     ]
+    },
+    {
+     "id": "corpus-ok-host",
+     "origin": "fixture corpus/ok-host.eth",
+     "source": "// corpus: ok\nconst week = 7 days\nexport const total = week * 2n\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 17,
+     "larkRejectedAt": 14,
+     "kitReasons": [
+      "host text at 13"
+     ]
+    },
+    {
+     "id": "edge-query-plain",
+     "origin": "hand-written edge case",
+     "source": "query W {\n  return 1\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-nested-block",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  if (x) { return 1 }\n  return 2\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-template-hole",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  const t = `a ${x} b`\n  return t\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-template-object-hole",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  const t = `a ${ {b: 1}.b } c`\n  return t\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-regex-with-brace",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  const r = /}/\n  return r\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-comment-with-brace",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  // a } in a comment\n  return 1\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-division",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  return 1 / 2\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-comparisons",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  return a < b && c > d\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-bare-string-statement",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  \"\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 24,
+     "larkRejectedAt": 24,
+     "kitReasons": [
+      "LK0101 2:3"
+     ]
+    },
+    {
+     "id": "edge-bare-number-statement",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  5\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 24,
+     "larkRejectedAt": 24,
+     "kitReasons": [
+      "LK0101 2:3"
+     ]
+    },
+    {
+     "id": "edge-require-address",
+     "origin": "hand-written edge case",
+     "source": "action A on X (to: Address) {\n  require to != 0x0000000000000000000000000000000000000000 else \"zero\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-object-literal-close",
+     "origin": "hand-written edge case",
+     "source": "query W on Local () {\n  return { a: 1 }}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-solidity-string-brace",
+     "origin": "hand-written edge case",
+     "source": "contract C solidity {\n  string s = \"}\";\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-vyper-hash-comment",
+     "origin": "hand-written edge case",
+     "source": "contract C vyper {\n  x: public(uint256) # }\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-vyper-floor-division",
+     "origin": "hand-written edge case",
+     "source": "contract C vyper {\n  x: uint256 // 2 }\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 39,
+     "larkRejectedAt": 39,
+     "kitReasons": [
+      "host text at 38"
+     ]
+    },
+    {
+     "id": "edge-generic-type-commas",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  prop p: Map<string, bigint> = new Map()\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-ternary",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  prop p: bigint = a > b ? 1n : 2n\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-two-props-one-line",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  prop p: bigint = x; prop q: bigint = y\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-function-type",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  prop p: (a: string) => void = f\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-type-ending-lt",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  prop p: A< = 1\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-type-lt-eq-separator",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  prop p: A<= 1\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 40,
+     "larkRejectedAt": 40,
+     "kitReasons": [
+      "LK0103 3:16"
+     ]
+    },
+    {
+     "id": "edge-comment-before-prop-name",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  prop /*c*/ p: A = 1\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 32,
+     "larkRejectedAt": 32,
+     "kitReasons": [
+      "LK0103 3:8"
+     ]
+    },
+    {
+     "id": "edge-link-list-no-blank",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  link a: H[]= 1\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 38,
+     "larkRejectedAt": 38,
+     "kitReasons": [
+      "LK0103 3:12"
+     ]
+    },
+    {
+     "id": "edge-link-list",
+     "origin": "hand-written edge case",
+     "source": "object H {\n  key address\n  link a: H[] = x\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-query-no-body",
+     "origin": "hand-written edge case",
+     "source": "query Q\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 7,
+     "larkRejectedAt": 7,
+     "kitReasons": [
+      "LK0007 1:1"
+     ]
+    },
+    {
+     "id": "edge-action-no-body",
+     "origin": "hand-written edge case",
+     "source": "action A\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 8,
+     "larkRejectedAt": 8,
+     "kitReasons": [
+      "LK0007 1:1"
+     ]
+    },
+    {
+     "id": "edge-require-without-else",
+     "origin": "hand-written edge case",
+     "source": "action A on X () {\n  require x\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 30,
+     "larkRejectedAt": 30,
+     "kitReasons": [
+      "LK0103 2:12"
+     ]
+    },
+    {
+     "id": "edge-require-paren-else",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  require (a)else \"m\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-require-dot-else",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  require a.else \"m\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-require-tight-message",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  require a else\"m\" // c\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-require-stray-token",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  require a else \"m\" x\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 31,
+     "larkRejectedAt": 31,
+     "kitReasons": [
+      "LK0103 2:22"
+     ]
+    },
+    {
+     "id": "edge-nested-require-without-else",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  if (a) {\n    require b\n  }\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 34,
+     "larkRejectedAt": 34,
+     "kitReasons": [
+      "LK0103 3:14"
+     ]
+    },
+    {
+     "id": "edge-nested-require",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  if (a) {\n    require b else \"m\"\n  }\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-require-in-arrow-body",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  f(() => { require b })\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 32,
+     "larkRejectedAt": 32,
+     "kitReasons": [
+      "LK0103 2:23"
+     ]
+    },
+    {
+     "id": "edge-division-on-next-line",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  x = a\n  /}/\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 21,
+     "larkRejectedAt": 20,
+     "kitReasons": [
+      "Q: code outside the grammar's islands",
+      "host text at 22"
+     ]
+    },
+    {
+     "id": "edge-return-regex",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return /x/\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-paren-then-slash",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return (a) / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 24,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-increment-then-slash",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a++ / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 24,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-regex-star-then-slash",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return /a*/ / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 25,
+     "larkRejectedAt": 24,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-comment-with-inner-open",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return x /* a /* b */ / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 22,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-template-trailing-dollar",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return `${a}${b}$`\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-unclosed-string",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  const s = \"abc\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 26,
+     "larkRejectedAt": 22,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-unclosed-regex",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  const r = /abc\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 26,
+     "larkRejectedAt": 22,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-require-as-host-word",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  require\n  require.x\n  x.require y\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-minus-statement",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  -1\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 12,
+     "larkRejectedAt": 12,
+     "kitReasons": [
+      "LK0101 2:3"
+     ]
+    },
+    {
+     "id": "edge-nested-minus-string-number",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  if (a) {\n  -1; \"x\"; 2\n  }\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-params-regex-template",
+     "origin": "hand-written edge case",
+     "source": "query Q on Local (a = /x/, b = `${c}`) {}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-c-comments-and-division",
+     "origin": "hand-written edge case",
+     "source": "contract C {\n  /* { */ a / b; c //}\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-vyper-triple-strings",
+     "origin": "hand-written edge case",
+     "source": "contract C vyper {\n  '''}''' \"\"\"x\"\"\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-vyper-empty-string",
+     "origin": "hand-written edge case",
+     "source": "contract C vyper {\n  x = \"\"\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 25,
+     "kitReasons": [
+      "C: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-abi-signature",
+     "origin": "hand-written edge case",
+     "source": "abi C {\n  function f() external;\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-contract-no-body",
+     "origin": "hand-written edge case",
+     "source": "contract C solidity\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-contract-from-file",
+     "origin": "hand-written edge case",
+     "source": "contract C from \"c.sol\"\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-in-regex",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return x in /y/\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-dot-in-division",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a.in / 2\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-optional-chain-division",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a.b?.c / 2\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-non-null",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a!\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-abi-backtick-then-query",
+     "origin": "hand-written edge case",
+     "source": "abi C abi {\n  x `y\n}\nquery Q {\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-default-dialect-is-vibe",
+     "origin": "hand-written edge case",
+     "source": "contract C {\n  x `y\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 22,
+     "larkRejectedAt": 17,
+     "kitReasons": [
+      "LK0006 1:12"
+     ]
+    },
+    {
+     "id": "edge-vyper-regex-like",
+     "origin": "hand-written edge case",
+     "source": "contract C vyper {\n  x = a /} b\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 30,
+     "larkRejectedAt": 30,
+     "kitReasons": [
+      "host text at 29"
+     ]
+    },
+    {
+     "id": "edge-require-nested-in-template-hole",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  log(`${f(() => { require x })}`)\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 39,
+     "larkRejectedAt": 39,
+     "kitReasons": [
+      "LK0103 2:30"
+     ]
+    },
+    {
+     "id": "edge-keyword-regex",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return typeof /}/\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-statement-starts-with-division",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a\n  / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 24,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-statement-starts-with-regex-like-division",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  const r = a\n  /x/.test(b)\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 26,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-statement-starts-with-divide-assign",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a\n  /=2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 24,
+     "larkRejectedAt": 23,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-statement-division-after-line-comment",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a // c\n  / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 29,
+     "larkRejectedAt": 28,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-statement-division-after-block-comment",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a /* c */\n  / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 32,
+     "larkRejectedAt": 31,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-action-statement-starts-with-division",
+     "origin": "hand-written edge case",
+     "source": "action A on H () {\n  x = a\n  /b\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 30,
+     "larkRejectedAt": 29,
+     "kitReasons": [
+      "A: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-braces-statement-starts-with-division",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return {a: b\n  / 2}\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 28,
+     "larkRejectedAt": 27,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-arrow-body-statement-starts-with-division",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  f(() => {\n a\n / 2 })\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 27,
+     "larkRejectedAt": 26,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-division-after-require-statement",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  require x else \"m\"\n  / 2\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 34,
+     "larkRejectedAt": 33,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-comment-then-division-on-next-line",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a\n  /* c */ / 2\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-paren-division-on-next-line",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return (a\n  / 2)\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-template-hole-division-on-next-line",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return `${a\n  / 2}`\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-require-braces-division-on-next-line",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  require f({\n a\n / 2 }) else \"m\"\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-semicolon-then-regex",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  return a;\n  /x/.test(b)\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-contract-division-on-next-line",
+     "origin": "hand-written edge case",
+     "source": "contract C {\n  x = a\n  / 2\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
+    },
+    {
+     "id": "edge-regex-then-slash",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  x = /x//c\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 20,
+     "larkRejectedAt": 19,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-regex-then-regex",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  x = /a*//x/\n}\n",
+     "kit": "reject",
+     "lark": "reject",
+     "llguidance": "reject",
+     "firstRejectedByte": 21,
+     "larkRejectedAt": 20,
+     "kitReasons": [
+      "Q: code outside the grammar's islands"
+     ]
+    },
+    {
+     "id": "edge-regex-blank-division",
+     "origin": "hand-written edge case",
+     "source": "query Q {\n  x = /x/ / 2\n}\n",
+     "kit": "accept",
+     "lark": "accept",
+     "llguidance": "accept"
     }
    ]
   }

@@ -1,7 +1,7 @@
 {
   "id": "integration",
   "producedBy": "node scripts/lang-kit/proof/integration.mjs",
-  "commit": "f1765fc62c45a20685edc279382d9ce2204eac97",
+  "commit": "8fe99b808d883f266e6aa470b2cb36a71025b840",
   "ok": true,
   "problems": [],
   "e2e": {
@@ -1319,7 +1319,7 @@
             "foundation": "covered (foundation -> code-forms)",
             "code-forms": "covered (code-forms)",
             "cli-dev": "covered (reconcile-1/cli-dev)",
-            "grammars": "covered (reconcile-1/grammars)",
+            "grammars": "covered (grammars)",
             "lsp": "covered (lsp)",
             "scaffold": "not applicable: the subject is a third, scaffolded language (templates/lang), run under two names (demo; my-lang with .ml) and from the packaged layout",
             "launcher": "covered (launcher)",
@@ -2075,7 +2075,15 @@
           "exists": true
         },
         {
+          "path": "artifacts/lang-kit/grammars/soundness.json",
+          "exists": true
+        },
+        {
           "path": "artifacts/lang-kit/grammars/tweet.lark.manifest.json",
+          "exists": true
+        },
+        {
+          "path": "artifacts/lang-kit/grammars/eth.lark.manifest.json",
           "exists": true
         },
         {
@@ -2094,7 +2102,7 @@
         "eth": {
           "state": "covered",
           "byPackage": {
-            "grammars": "covered (reconcile-1/grammars)",
+            "grammars": "covered (grammars)",
             "reconcile-1": "covered (reconcile-1)"
           }
         }
@@ -2118,14 +2126,15 @@
         }
       ],
       "reduced": [
-        "grammars: exact required/at-most-once groups only for forms with at most 6 non-repeat fields (the tweet form is listed in the manifest)",
-        "grammars: islands and foreign bodies are opaque balanced text",
-        "grammars: no decoding against a model tokenizer",
-        "grammars: the eth slice's grammar and differential inputs are produced by reconcile-1",
+        "grammars: exact required/at-most-once groups only for forms with at most 6 non-repeat fields by default (the tweet form is listed in the manifest; --exact-limit 9 makes it exact)",
+        "grammars: code is read as the kit's scanner and parser read it, not parsed as VibeLang; the manifest's `restricted` lists what the kit accepts and the grammar does not",
+        "grammars: no profile covers host VibeLang between declarations (design: the profiles are forms and form:<id>)",
+        "grammars: no decoding with a model and its tokenizer; soundness is shown by sampling under llguidance's mask with a byte tokenizer, judged by kitVerdict, which leaves out what the manifest lists as not enforced (LK0105, and LK0104 over the exact limit)",
         "reconcile-1: tree-sitter: a header value spelled like a form keyword (eth's `abi`) is read as that keyword (stated in the generated grammar.js); Lark and the kit accept it",
-        "exactness only for small forms",
-        "islands are opaque terminals",
-        "no decoding against a model tokenizer"
+        "exactness only for small forms by default",
+        "code is read as the kit's scanner reads it, not parsed as VibeLang; the manifest lists what the grammar refuses that the kit accepts",
+        "no profile for host code between declarations",
+        "no decoding with a model and its tokenizer"
       ],
       "problems": []
     },
@@ -2564,8 +2573,8 @@
     "packages/lang-grammar": {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "tests": 30,
-      "pass": 30,
+      "tests": 40,
+      "pass": 40,
       "fail": 0,
       "skipped": 0
     },
@@ -2690,10 +2699,10 @@
       "meetsTestFileMinimum": true
     },
     "packages/lang-grammar": {
-      "bytes": 38264,
+      "bytes": 39995,
       "limit": 40000,
-      "headroom": 1736,
-      "testFiles": 7,
+      "headroom": 5,
+      "testFiles": 8,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": false
     },
@@ -2742,127 +2751,127 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 516
+      "ms": 486
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2861
+      "ms": 2680
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 5952
+      "ms": 5509
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 8599
+      "ms": 7376
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 14460
+      "ms": 12863
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 30561
+      "ms": 28465
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 3193
+      "ms": 14270
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 5856
+      "ms": 5603
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 11116
+      "ms": 9460
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 50424
+      "ms": 45413
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 4945
+      "ms": 4543
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 33212
+      "ms": 30662
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 21552
+      "ms": 20163
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 13028
+      "ms": 12017
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2780
+      "ms": 2396
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 692
+      "ms": 665
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 67
+      "ms": 49
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3466
+      "ms": 3358
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 168
+      "ms": 165
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 57
+      "ms": 60
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 8259
+      "ms": 7802
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2399
+      "ms": 2101
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 158
+      "ms": 105
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 532
+      "ms": 502
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1788
+      "ms": 1772
     }
   ],
   "docs": {
@@ -2950,78 +2959,18 @@
     "worktree": [
       {
         "status": "M",
-        "path": "artifacts/lang-kit/cli-dev/proof.json",
+        "path": "artifacts/lang-kit/grammars/differential.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/code-forms/loaders.json",
+        "path": "artifacts/lang-kit/grammars/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/code-forms/proof.json",
+        "path": "artifacts/lang-kit/grammars/tweet.lark.manifest.json",
         "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/code-forms/run.eth.txt",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/foundation/proof.json",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/foundation/test-runners.txt",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/health/proof.json",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e.json",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/mcp.tweet.jsonl",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.A.eth.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.A.tweet.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.B.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.C.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.D.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.E.txt",
-        "owner": "integration"
       },
       {
         "status": "M",
@@ -3045,137 +2994,112 @@
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/mcp/proof.json",
+        "path": "artifacts/lang-kit/reconcile-1/grammars/differential.eth.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/ontology-runtime/hook.json",
+        "path": "artifacts/lang-kit/reconcile-1/grammars/eth.lark",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/ontology-runtime/lang-cli-suite.json",
+        "path": "artifacts/lang-kit/reconcile-1/grammars/eth.lark.manifest.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/pages.json",
+        "path": "artifacts/lang-kit/reconcile-1/grammars/tree-sitter-parse.eth.txt",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/playground.eth.html",
+        "path": "artifacts/lang-kit/reconcile-1/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/playground.tweet.html",
+        "path": "packages/lang-grammar/README.md",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-agent/test/health-corpus.test.mjs",
+        "path": "packages/lang-grammar/index.d.mts",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-agent/test/mcp-stdio.test.mjs",
+        "path": "packages/lang-grammar/scripts/grammar-differential.py",
+        "owner": "not integration's"
+      },
+      {
+        "status": "D",
+        "path": "packages/lang-grammar/scripts/grammar-inputs.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-cli/src/build.mjs",
+        "path": "packages/lang-grammar/src/ext.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-cli/src/commands/check.mjs",
+        "path": "packages/lang-grammar/src/index.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-cli/src/commands/explain.mjs",
+        "path": "packages/lang-grammar/src/lark.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-cli/src/frames-hook.mjs",
+        "path": "packages/lang-grammar/src/lark.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-cli/src/messages.json",
+        "path": "packages/lang-grammar/src/shape.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-cli/test/cases/bad.json",
+        "path": "packages/lang-grammar/src/textmate.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-cli/test/fixtures/eth/language.hooks.mjs",
+        "path": "packages/lang-grammar/src/tree-sitter.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-code/src/loaders.mjs",
+        "path": "packages/lang-grammar/src/tree-sitter.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-code/test/loader-requests.test.mjs",
+        "path": "packages/lang-grammar/src/verdict.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-ontology/test/ontology-check.test.mjs",
+        "path": "packages/lang-grammar/test/cases/grammar/differential.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-syntax/src/messages.json",
-        "owner": "reconcile-1 (uncommitted working-tree change, present before integration started)"
-      },
-      {
-        "status": "M",
-        "path": "packages/lang-syntax/src/parse.mjs",
-        "owner": "reconcile-1 (uncommitted working-tree change, present before integration started)"
-      },
-      {
-        "status": "M",
-        "path": "packages/lang-syntax/src/scan.d.mts",
-        "owner": "reconcile-1 (uncommitted working-tree change, present before integration started)"
-      },
-      {
-        "status": "M",
-        "path": "packages/lang-syntax/src/scan.mjs",
-        "owner": "reconcile-1 (uncommitted working-tree change, present before integration started)"
-      },
-      {
-        "status": "M",
-        "path": "packages/lang/index.d.mts",
+        "path": "packages/lang-grammar/test/grammar-differential.test.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang/src/codes.json",
+        "path": "packages/lang-grammar/test/grammar-lark.test.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang/test/core-parse.test.mjs",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "scripts/lang-kit/proof/cli-dev.mjs",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "scripts/lang-kit/proof/foundation.mjs",
+        "path": "scripts/lang-kit/proof/grammars.mjs",
         "owner": "not integration's"
       },
       {
@@ -3185,37 +3109,17 @@
       },
       {
         "status": "??",
-        "path": "artifacts/lang-kit/cli-dev/explain.eth.txt",
+        "path": "artifacts/lang-kit/grammars/eth.lark",
         "owner": "not integration's"
       },
       {
         "status": "??",
-        "path": "artifacts/lang-kit/foundation/diagnostics-bad.eth.json",
+        "path": "artifacts/lang-kit/grammars/eth.lark.manifest.json",
         "owner": "not integration's"
       },
       {
         "status": "??",
-        "path": "artifacts/lang-kit/foundation/diagnostics-bad.eth.terse.txt",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/cases/bad.eth.default.txt",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/cases/bad.eth.json",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/cases/bad.eth.terse.txt",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/cli-diagnostics.test.mjs",
+        "path": "artifacts/lang-kit/grammars/soundness.json",
         "owner": "not integration's"
       },
       {
@@ -3241,6 +3145,36 @@
       {
         "status": "??",
         "path": "packages/lang-cli/test/fixtures/tweet/src/index.d.ts",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-grammar/src/island.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-grammar/src/textmate.json",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-grammar/test/fixtures/grammar/edges.eth.json",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-grammar/test/fixtures/grammar/inputs.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-grammar/test/fixtures/grammar/sample.py",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-grammar/test/grammar-islands.test.mjs",
         "owner": "not integration's"
       }
     ]
@@ -3313,8 +3247,8 @@
     },
     {
       "from": "grammars",
-      "check": "the eth slice's Lark grammar, manifest and tree-sitter parse as proof artifacts",
-      "reason": "deferred to reconcile-1 (design 15.2 rule 7): the kit parser reads islands only after code-forms lands in the same wave"
+      "check": "the eth slice's tree-sitter parse as a proof artifact",
+      "reason": "written by reconcile-1 (reconcile-1/grammars/tree-sitter-parse.eth.txt); the eth tree-sitter test runs in the suite above"
     },
     {
       "from": "grammars",
@@ -3323,8 +3257,8 @@
     },
     {
       "from": "grammars",
-      "check": "decoding against a model tokenizer",
-      "reason": "llguidance ran with its byte tokenizer only; no model or tokenizer file is used"
+      "check": "decoding with a model and its tokenizer",
+      "reason": "needs a live model; llguidance ran with its byte tokenizer, and the soundness sampling above stands in for a decoder"
     },
     {
       "from": "skill",
@@ -3809,7 +3743,7 @@
     {
       "from": "reconcile-1",
       "path": "Uphill test-file count (at least 10 per package)",
-      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 9, packages/lang-grammar 7, packages/lang-editor 7, packages/lang-pages 4",
+      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-grammar 8, packages/lang-editor 7, packages/lang-pages 4",
       "mergeBlocking": false
     },
     {

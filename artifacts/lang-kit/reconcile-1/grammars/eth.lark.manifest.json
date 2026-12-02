@@ -10,12 +10,12 @@
     {
       "form": "contract",
       "kind": "foreign",
-      "detail": "artifact: a body in another language; only balanced brackets are required, not its own strings and comments."
+      "detail": "artifact: a body in another language, read with that dialect's strings, comments and brackets only (the dialect a header part names; VibeLang when it is left at its default, as the parser reads it)."
     },
     {
       "form": "object",
       "kind": "host",
-      "detail": "props, links: code is opaque balanced text; it is not parsed as VibeLang and rewriters are not modelled."
+      "detail": "props, links: code, tokenised as the kit's scanner reads it (strings, comments, regular expressions, brackets and, in a block, its statements and statement keywords), but not parsed as VibeLang: expressions, types and rewritten literals are not checked."
     },
     {
       "form": "object",
@@ -25,7 +25,7 @@
     {
       "form": "action",
       "kind": "host",
-      "detail": "params, run: code is opaque balanced text; it is not parsed as VibeLang and rewriters are not modelled."
+      "detail": "params, run: code, tokenised as the kit's scanner reads it (strings, comments, regular expressions, brackets and, in a block, its statements and statement keywords), but not parsed as VibeLang: expressions, types and rewritten literals are not checked."
     },
     {
       "form": "action",
@@ -35,7 +35,7 @@
     {
       "form": "query",
       "kind": "host",
-      "detail": "params, run: code is opaque balanced text; it is not parsed as VibeLang and rewriters are not modelled."
+      "detail": "params, run: code, tokenised as the kit's scanner reads it (strings, comments, regular expressions, brackets and, in a block, its statements and statement keywords), but not parsed as VibeLang: expressions, types and rewritten literals are not checked."
     },
     {
       "kind": "reference",
@@ -51,5 +51,31 @@
       "detail": "ES2101 BackedByAddress on ObjectType: An object that implements a contract is keyed by address."
     }
   ],
-  "bytes": 3358
+  "restricted": [
+    {
+      "kind": "name",
+      "detail": "Declaration names and references are not reserved words (abi, action, contract, export, from, object, on, query), which the parser accepts in some places."
+    },
+    {
+      "form": "contract",
+      "kind": "code",
+      "detail": "artifact: code keeps to the grammar's islands: strings and regular expressions close on their line; a regex has only the flags dgimsuvy and no word or dividing slash right after it; a block comment holds no `/*`; no slash follows `)`, `++`, `--` or a regex ending in `*`; a block statement does not start with a dividing slash; a statement with a code pattern has no comment before it on its line; a Python string is not empty."
+    },
+    {
+      "form": "object",
+      "kind": "code",
+      "detail": "props, links: code keeps to the grammar's islands: strings and regular expressions close on their line; a regex has only the flags dgimsuvy and no word or dividing slash right after it; a block comment holds no `/*`; no slash follows `)`, `++`, `--` or a regex ending in `*`; a block statement does not start with a dividing slash; a statement with a code pattern has no comment before it on its line; a Python string is not empty."
+    },
+    {
+      "form": "action",
+      "kind": "code",
+      "detail": "params, run: code keeps to the grammar's islands: strings and regular expressions close on their line; a regex has only the flags dgimsuvy and no word or dividing slash right after it; a block comment holds no `/*`; no slash follows `)`, `++`, `--` or a regex ending in `*`; a block statement does not start with a dividing slash; a statement with a code pattern has no comment before it on its line; a Python string is not empty."
+    },
+    {
+      "form": "query",
+      "kind": "code",
+      "detail": "params, run: code keeps to the grammar's islands: strings and regular expressions close on their line; a regex has only the flags dgimsuvy and no word or dividing slash right after it; a block comment holds no `/*`; no slash follows `)`, `++`, `--` or a regex ending in `*`; a block statement does not start with a dividing slash; a statement with a code pattern has no comment before it on its line; a Python string is not empty."
+    }
+  ],
+  "bytes": 106417
 }

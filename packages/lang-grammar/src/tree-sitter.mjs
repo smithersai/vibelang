@@ -1,5 +1,5 @@
-// Standalone tree-sitter grammar (design D12, feature 1): one rule per form, statement rules from the fields, and
-// host text as opaque `passthrough` lines injected as `vibe`. It does not extend the VibeLang base grammar.
+// Standalone tree-sitter grammar (design D12, feature 1): a rule per form, statement rules from the fields, host
+// text as `passthrough` lines injected as `vibe`.
 import FIXED from "./tree-sitter.json" with { type: "json" }
 import { shape } from "./shape.mjs"
 
@@ -25,8 +25,8 @@ export function treeSitterGrammar(language) {
   const forms = []
   for (const form of L.forms) {
     const info = S.forms[form.id], id = info.rule
-    // An island (`prop a: T = <code>`) runs on across line breaks here, so in a body with one a key outranks island
-    // text at a line start: `link b: ...` on the next line is the next statement, as the kit's parser reads it.
+    // An island runs on across line breaks, so a key at a line start outranks island text: `link b: ...` on the next
+    // line is the next statement, as the kit's parser reads it.
     const tight = info.body.some((f) => f.definition.pattern?.some((p) => String(p.type).startsWith("code:")))
     const stmts = info.body.map((f) => {
       const v = f.kind === "pattern" ? parts(f.definition.pattern) : f.list ? `${value(f.kind, f.type)}, repeat(seq(",", ${value(f.kind, f.type)}))` : value(f.kind, f.type)
@@ -51,11 +51,8 @@ export function treeSitterGrammar(language) {
   }
   // A header value spelled like a form keyword (eth's `abi`) lexes as that keyword: stated, not hidden (reconcile-1).
   const words = new Set(L.forms.flatMap((f) => f.keywords)), clash = [...new Set(L.forms.flatMap((f) => (f.definition.header?.parts ?? []).flatMap((p) => L.enums[f.fields.find((x) => x.name === p.field)?.type] ?? []).filter((w) => words.has(w))))]
-  const grammar = `// Tree-sitter grammar of ${L.name} (${L.extension} files), derived from its definition by vibelang-lang-grammar.
-// Host VibeLang is opaque \`passthrough\` text, injected as \`vibe\` (queries/injections.scm). Known limit: a form
-// keyword at the start of a line inside a host function body is parsed as a form; the kit's parser tracks bracket
-// depth and this grammar does not.${clash.length ? `\n// Known limit: a header value spelled like a form keyword (${clash.map((w) => `\`${w}\``).join(", ")}) is read as that keyword, so
-// such a header shows an ERROR node here although the kit's parser and the Lark grammar accept it.` : ""}
+  const say = (k, v) => FIXED[k].replace(/%(\w+)/g, (_, x) => v[x])
+  const grammar = `${say("head", { name: L.name, ext: L.extension })}${clash.length ? say("clash", { words: clash.map((w) => `\`${w}\``).join(", ") }) : ""}
 module.exports = grammar({
   name: ${js(name)},
   extras: $ => [/[ \\t\\r\\n\\uFEFF]/, $.comment],
@@ -66,13 +63,8 @@ module.exports = grammar({
 })
 `
   const has = (node) => grammar.includes(`$.${node})`) || grammar.includes(`$.${node},`)
-  const highlights = [`; Highlights of ${L.name}, derived from its definition by vibelang-lang-grammar.`, "(keyword) @keyword", has("key") && "(key) @property", "(_ name: (name) @type)", "(name) @variable",
-    has("string") && "(string) @string", has("number") && "(number) @number", has("boolean") && "(boolean) @boolean", has("enum_value") && "(enum_value) @constant", has("operator") && "(operator) @operator", "(comment) @comment"].filter(Boolean).join("\n") + "\n"
-  const injections = `; Host text, islands and code blocks are VibeLang; foreign bodies are left alone.
-((passthrough) @injection.content
-  (#set! injection.language "vibe")
-  (#set! injection.combined))
-`
-  const config = { grammars: [{ name, camelcase: name.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(""), scope: `source.${L.name}`, path: ".", "file-types": [ext], highlights: ["queries/highlights.scm"], injections: ["queries/injections.scm"], "injection-regex": `^(${rx(L.name)}|${rx(ext)})$` }], metadata: { version: "0.0.1", license: "Apache-2.0", description: `Tree-sitter grammar of ${L.name}, derived from its definition.` } }
-  return { "grammar.js": grammar, "tree-sitter.json": JSON.stringify(config, null, 2) + "\n", "queries/highlights.scm": highlights, "queries/injections.scm": injections }
+  // A highlight is kept when its node is in the grammar (always for `-`).
+  const highlights = [say("highlightsHead", { name: L.name }), ...Object.entries(FIXED.highlights).filter(([n]) => n[0] === "-" || has(n)).map(([, h]) => h)].join("\n") + "\n"
+  const config = JSON.parse(say("config", { name, camel: name.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(""), lang: L.name, ext, re: JSON.stringify(`^(${rx(L.name)}|${rx(ext)})$`).slice(1, -1) }))
+  return { "grammar.js": grammar, "tree-sitter.json": JSON.stringify(config, null, 2) + "\n", "queries/highlights.scm": highlights, "queries/injections.scm": FIXED.injections }
 }

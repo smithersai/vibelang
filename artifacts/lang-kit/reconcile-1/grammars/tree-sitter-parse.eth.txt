@@ -28,7 +28,7 @@ exit 0, ERROR/MISSING nodes: 0
   (object [12, 0] - [15, 1]
     (keyword [12, 0] - [12, 7])
     name: (name [12, 7] - [12, 13])
-    body: (object_body [12, 13] - [15, 1]
+    body: (object_body [12, 14] - [15, 1]
       (object_key [13, 2] - [13, 13]
         (key [13, 2] - [13, 6])
         (enum_value [13, 6] - [13, 13]))
@@ -46,7 +46,7 @@ exit 0, ERROR/MISSING nodes: 0
   (object [17, 0] - [22, 1]
     (keyword [17, 0] - [17, 7])
     name: (name [17, 7] - [17, 16])
-    body: (object_body [17, 16] - [22, 1]
+    body: (object_body [17, 17] - [22, 1]
       (object_key [18, 2] - [18, 13]
         (key [18, 2] - [18, 6])
         (enum_value [18, 6] - [18, 13]))
@@ -73,11 +73,11 @@ exit 0, ERROR/MISSING nodes: 0
   (action [24, 0] - [29, 1]
     (keyword [24, 0] - [24, 7])
     name: (name [24, 7] - [24, 10])
-    (key [24, 10] - [24, 13])
+    (key [24, 11] - [24, 13])
     (name [24, 14] - [24, 23])
-    (code_parens [24, 23] - [24, 53]
+    (code_parens [24, 24] - [24, 53]
       (passthrough [24, 25] - [24, 52]))
-    body: (code_block [24, 53] - [29, 1]
+    body: (code_block [24, 54] - [29, 1]
       (passthrough [24, 55] - [25, 27])
       (string [25, 27] - [25, 52])
       (passthrough [25, 52] - [26, 35])
@@ -92,10 +92,10 @@ exit 0, ERROR/MISSING nodes: 0
   (query [31, 0] - [35, 1]
     (keyword [31, 0] - [31, 6])
     name: (name [31, 6] - [31, 14])
-    (key [31, 14] - [31, 17])
+    (key [31, 15] - [31, 17])
     (name [31, 18] - [31, 23])
-    (code_parens [31, 23] - [31, 26])
-    body: (code_block [31, 26] - [35, 1]
+    (code_parens [31, 24] - [31, 26])
+    body: (code_block [31, 27] - [35, 1]
       (passthrough [31, 28] - [32, 24])
       (code_parens [32, 24] - [32, 68]
         (passthrough [32, 25] - [32, 67]))
@@ -116,11 +116,11 @@ exit 0, ERROR/MISSING nodes: 0
   (query [8, 0] - [11, 1]
     (keyword [8, 0] - [8, 6])
     name: (name [8, 6] - [8, 11])
-    (key [8, 11] - [8, 14])
+    (key [8, 12] - [8, 14])
     (name [8, 15] - [8, 22])
-    (code_parens [8, 22] - [8, 62]
+    (code_parens [8, 23] - [8, 62]
       (passthrough [8, 24] - [8, 61]))
-    body: (code_block [8, 62] - [11, 1]
+    body: (code_block [8, 63] - [11, 1]
       (passthrough [8, 64] - [9, 26])
       (string [9, 26] - [9, 50])
       (passthrough [9, 50] - [9, 51])
@@ -166,9 +166,9 @@ exit 0, ERROR/MISSING nodes: 0
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
+    (code_parens [0, 19] - [0, 48]
       (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
+    body: (code_block [0, 49] - [3, 1]
       (passthrough [0, 50] - [1, 27])
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0]))))
@@ -179,18 +179,18 @@ exit 0, ERROR/MISSING nodes: 0
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
+    (code_parens [0, 19] - [0, 48]
       (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
+    body: (code_block [0, 49] - [3, 1]
       (passthrough [0, 50] - [1, 27])
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
   (action [5, 0] - [8, 1]
     (keyword [5, 0] - [5, 7])
     name: (name [5, 7] - [5, 18])
-    (code_parens [5, 18] - [5, 48]
+    (code_parens [5, 19] - [5, 48]
       (passthrough [5, 20] - [5, 47]))
-    body: (code_block [5, 48] - [8, 1]
+    body: (code_block [5, 49] - [8, 1]
       (passthrough [5, 50] - [6, 27])
       (string [6, 27] - [6, 52])
       (passthrough [6, 52] - [8, 0]))))
@@ -201,9 +201,9 @@ exit 0, ERROR/MISSING nodes: 0
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
+    (code_parens [0, 19] - [0, 48]
       (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
+    body: (code_block [0, 49] - [3, 1]
       (passthrough [0, 50] - [1, 27])
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
@@ -222,11 +222,11 @@ exit 0, ERROR/MISSING nodes: 0
   (query [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 6])
     name: (name [0, 6] - [0, 12])
-    (key [0, 12] - [0, 15])
+    (key [0, 13] - [0, 15])
     (name [0, 16] - [0, 21])
-    (code_parens [0, 21] - [0, 42]
+    (code_parens [0, 22] - [0, 42]
       (passthrough [0, 23] - [0, 41]))
-    body: (code_block [0, 42] - [3, 1]
+    body: (code_block [0, 43] - [3, 1]
       (passthrough [0, 44] - [1, 26])
       (string [1, 26] - [1, 36])
       (passthrough [1, 36] - [3, 0])))
@@ -241,11 +241,11 @@ exit 0, ERROR/MISSING nodes: 0
   (query [13, 0] - [16, 1]
     (keyword [13, 0] - [13, 6])
     name: (name [13, 6] - [13, 12])
-    (key [13, 12] - [13, 15])
+    (key [13, 13] - [13, 15])
     (name [13, 16] - [13, 21])
-    (code_parens [13, 21] - [13, 42]
+    (code_parens [13, 22] - [13, 42]
       (passthrough [13, 23] - [13, 41]))
-    body: (code_block [13, 42] - [16, 1]
+    body: (code_block [13, 43] - [16, 1]
       (passthrough [13, 44] - [14, 26])
       (string [14, 26] - [14, 36])
       (passthrough [14, 36] - [16, 0]))))
@@ -256,27 +256,27 @@ exit 0, ERROR/MISSING nodes: 0
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
+    (code_parens [0, 19] - [0, 48]
       (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
+    body: (code_block [0, 49] - [3, 1]
       (passthrough [0, 50] - [1, 27])
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
   (action [5, 0] - [8, 1]
     (keyword [5, 0] - [5, 7])
     name: (name [5, 7] - [5, 18])
-    (code_parens [5, 18] - [5, 48]
+    (code_parens [5, 19] - [5, 48]
       (passthrough [5, 20] - [5, 47]))
-    body: (code_block [5, 48] - [8, 1]
+    body: (code_block [5, 49] - [8, 1]
       (passthrough [5, 50] - [6, 27])
       (string [6, 27] - [6, 52])
       (passthrough [6, 52] - [8, 0])))
   (action [10, 0] - [13, 1]
     (keyword [10, 0] - [10, 7])
     name: (name [10, 7] - [10, 18])
-    (code_parens [10, 18] - [10, 48]
+    (code_parens [10, 19] - [10, 48]
       (passthrough [10, 20] - [10, 47]))
-    body: (code_block [10, 48] - [13, 1]
+    body: (code_block [10, 49] - [13, 1]
       (passthrough [10, 50] - [11, 27])
       (string [11, 27] - [11, 52])
       (passthrough [11, 52] - [13, 0])))
@@ -295,9 +295,9 @@ exit 0, ERROR/MISSING nodes: 0
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
+    (code_parens [0, 19] - [0, 48]
       (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
+    body: (code_block [0, 49] - [3, 1]
       (passthrough [0, 50] - [1, 27])
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
@@ -308,11 +308,11 @@ exit 0, ERROR/MISSING nodes: 0
   (query [9, 0] - [12, 1]
     (keyword [9, 0] - [9, 6])
     name: (name [9, 6] - [9, 12])
-    (key [9, 12] - [9, 15])
+    (key [9, 13] - [9, 15])
     (name [9, 16] - [9, 21])
-    (code_parens [9, 21] - [9, 42]
+    (code_parens [9, 22] - [9, 42]
       (passthrough [9, 23] - [9, 41]))
-    body: (code_block [9, 42] - [12, 1]
+    body: (code_block [9, 43] - [12, 1]
       (passthrough [9, 44] - [10, 26])
       (string [10, 26] - [10, 36])
       (passthrough [10, 36] - [12, 0])))
@@ -327,7 +327,7 @@ exit 0, ERROR/MISSING nodes: 0
   (object [22, 0] - [26, 1]
     (keyword [22, 0] - [22, 7])
     name: (name [22, 7] - [22, 18])
-    body: (object_body [22, 18] - [26, 1]
+    body: (object_body [22, 19] - [26, 1]
       (object_key [23, 2] - [23, 13]
         (key [23, 2] - [23, 6])
         (enum_value [23, 6] - [23, 13]))
@@ -354,9 +354,9 @@ exit 0, ERROR/MISSING nodes: 0
   (action [4, 0] - [7, 1]
     (keyword [4, 0] - [4, 7])
     name: (name [4, 7] - [4, 18])
-    (code_parens [4, 18] - [4, 48]
+    (code_parens [4, 19] - [4, 48]
       (passthrough [4, 20] - [4, 47]))
-    body: (code_block [4, 48] - [7, 1]
+    body: (code_block [4, 49] - [7, 1]
       (passthrough [4, 50] - [5, 27])
       (string [5, 27] - [5, 52])
       (passthrough [5, 52] - [7, 0])))
@@ -371,7 +371,7 @@ exit 0, ERROR/MISSING nodes: 0
   (object [17, 0] - [21, 1]
     (keyword [17, 0] - [17, 7])
     name: (name [17, 7] - [17, 18])
-    body: (object_body [17, 18] - [21, 1]
+    body: (object_body [17, 19] - [21, 1]
       (object_key [18, 2] - [18, 12]
         (key [18, 2] - [18, 6])
         (enum_value [18, 6] - [18, 12]))
@@ -394,11 +394,11 @@ exit 0, ERROR/MISSING nodes: 0
   (query [27, 0] - [30, 1]
     (keyword [27, 0] - [27, 6])
     name: (name [27, 6] - [27, 12])
-    (key [27, 12] - [27, 15])
+    (key [27, 13] - [27, 15])
     (name [27, 16] - [27, 21])
-    (code_parens [27, 21] - [27, 42]
+    (code_parens [27, 22] - [27, 42]
       (passthrough [27, 23] - [27, 41]))
-    body: (code_block [27, 42] - [30, 1]
+    body: (code_block [27, 43] - [30, 1]
       (passthrough [27, 44] - [28, 26])
       (string [28, 26] - [28, 36])
       (passthrough [28, 36] - [30, 0]))))
@@ -413,9 +413,9 @@ exit 0, ERROR/MISSING nodes: 0
   (action [4, 0] - [7, 1]
     (keyword [4, 0] - [4, 7])
     name: (name [4, 7] - [4, 18])
-    (code_parens [4, 18] - [4, 48]
+    (code_parens [4, 19] - [4, 48]
       (passthrough [4, 20] - [4, 47]))
-    body: (code_block [4, 48] - [7, 1]
+    body: (code_block [4, 49] - [7, 1]
       (passthrough [4, 50] - [5, 27])
       (string [5, 27] - [5, 52])
       (passthrough [5, 52] - [7, 0])))
@@ -430,11 +430,11 @@ exit 0, ERROR/MISSING nodes: 0
   (query [17, 0] - [20, 1]
     (keyword [17, 0] - [17, 6])
     name: (name [17, 6] - [17, 12])
-    (key [17, 12] - [17, 15])
+    (key [17, 13] - [17, 15])
     (name [17, 16] - [17, 21])
-    (code_parens [17, 21] - [17, 42]
+    (code_parens [17, 22] - [17, 42]
       (passthrough [17, 23] - [17, 41]))
-    body: (code_block [17, 42] - [20, 1]
+    body: (code_block [17, 43] - [20, 1]
       (passthrough [17, 44] - [18, 26])
       (string [18, 26] - [18, 36])
       (passthrough [18, 36] - [20, 0])))
@@ -445,7 +445,7 @@ exit 0, ERROR/MISSING nodes: 0
   (object [26, 0] - [30, 1]
     (keyword [26, 0] - [26, 7])
     name: (name [26, 7] - [26, 18])
-    body: (object_body [26, 18] - [30, 1]
+    body: (object_body [26, 19] - [30, 1]
       (object_key [27, 2] - [27, 12]
         (key [27, 2] - [27, 6])
         (enum_value [27, 6] - [27, 12]))
@@ -464,11 +464,11 @@ exit 0, ERROR/MISSING nodes: 0
   (action [32, 0] - [35, 1]
     (keyword [32, 0] - [32, 7])
     name: (name [32, 7] - [32, 18])
-    (key [32, 18] - [32, 21])
+    (key [32, 19] - [32, 21])
     (name [32, 22] - [32, 33])
-    (code_parens [32, 33] - [32, 63]
+    (code_parens [32, 34] - [32, 63]
       (passthrough [32, 35] - [32, 62]))
-    body: (code_block [32, 63] - [35, 1]
+    body: (code_block [32, 64] - [35, 1]
       (passthrough [32, 65] - [33, 27])
       (string [33, 27] - [33, 52])
       (passthrough [33, 52] - [35, 0]))))
@@ -487,20 +487,20 @@ exit 0, ERROR/MISSING nodes: 0
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
+    (code_parens [0, 19] - [0, 48]
       (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
+    body: (code_block [0, 49] - [3, 1]
       (passthrough [0, 50] - [1, 27])
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
   (query [5, 0] - [8, 1]
     (keyword [5, 0] - [5, 6])
     name: (name [5, 6] - [5, 12])
-    (key [5, 12] - [5, 15])
+    (key [5, 13] - [5, 15])
     (name [5, 16] - [5, 21])
-    (code_parens [5, 21] - [5, 42]
+    (code_parens [5, 22] - [5, 42]
       (passthrough [5, 23] - [5, 41]))
-    body: (code_block [5, 42] - [8, 1]
+    body: (code_block [5, 43] - [8, 1]
       (passthrough [5, 44] - [6, 26])
       (string [6, 26] - [6, 36])
       (passthrough [6, 36] - [8, 0]))))
@@ -511,18 +511,18 @@ exit 0, ERROR/MISSING nodes: 0
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
+    (code_parens [0, 19] - [0, 48]
       (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
+    body: (code_block [0, 49] - [3, 1]
       (passthrough [0, 50] - [1, 27])
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
   (action [5, 0] - [8, 1]
     (keyword [5, 0] - [5, 7])
     name: (name [5, 7] - [5, 18])
-    (code_parens [5, 18] - [5, 48]
+    (code_parens [5, 19] - [5, 48]
       (passthrough [5, 20] - [5, 47]))
-    body: (code_block [5, 48] - [8, 1]
+    body: (code_block [5, 49] - [8, 1]
       (passthrough [5, 50] - [6, 27])
       (string [6, 27] - [6, 52])
       (passthrough [6, 52] - [8, 0])))
@@ -537,40 +537,40 @@ exit 0, ERROR/MISSING nodes: 0
   (object [0, 0] - [2, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    body: (object_body [0, 18] - [2, 1]
+    body: (object_body [0, 19] - [2, 1]
       (object_key [1, 2] - [1, 12]
         (key [1, 2] - [1, 6])
         (enum_value [1, 6] - [1, 12]))))
   (action [4, 0] - [7, 1]
     (keyword [4, 0] - [4, 7])
     name: (name [4, 7] - [4, 18])
-    (key [4, 18] - [4, 21])
+    (key [4, 19] - [4, 21])
     (name [4, 22] - [4, 33])
-    (code_parens [4, 33] - [4, 63]
+    (code_parens [4, 34] - [4, 63]
       (passthrough [4, 35] - [4, 62]))
-    body: (code_block [4, 63] - [7, 1]
+    body: (code_block [4, 64] - [7, 1]
       (passthrough [4, 65] - [5, 27])
       (string [5, 27] - [5, 52])
       (passthrough [5, 52] - [7, 0])))
   (query [9, 0] - [12, 1]
     (keyword [9, 0] - [9, 6])
     name: (name [9, 6] - [9, 12])
-    (key [9, 12] - [9, 15])
+    (key [9, 13] - [9, 15])
     (name [9, 16] - [9, 21])
-    (code_parens [9, 21] - [9, 42]
+    (code_parens [9, 22] - [9, 42]
       (passthrough [9, 23] - [9, 41]))
-    body: (code_block [9, 42] - [12, 1]
+    body: (code_block [9, 43] - [12, 1]
       (passthrough [9, 44] - [10, 26])
       (string [10, 26] - [10, 36])
       (passthrough [10, 36] - [12, 0])))
   (action [14, 0] - [17, 1]
     (keyword [14, 0] - [14, 7])
     name: (name [14, 7] - [14, 18])
-    (key [14, 18] - [14, 21])
+    (key [14, 19] - [14, 21])
     (name [14, 22] - [14, 33])
-    (code_parens [14, 33] - [14, 63]
+    (code_parens [14, 34] - [14, 63]
       (passthrough [14, 35] - [14, 62]))
-    body: (code_block [14, 63] - [17, 1]
+    body: (code_block [14, 64] - [17, 1]
       (passthrough [14, 65] - [15, 27])
       (string [15, 27] - [15, 52])
       (passthrough [15, 52] - [17, 0]))))

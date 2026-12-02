@@ -22,6 +22,30 @@
       "exit": 0
     },
     {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/sample.py < <eth-slice forms grammar, n 150, seed 1>",
+      "exit": 0
+    },
+    {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/sample.py < <eth-slice forms grammar, n 150, seed 2>",
+      "exit": 0
+    },
+    {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/sample.py < <eth-slice forms grammar, n 150, seed 3>",
+      "exit": 0
+    },
+    {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/sample.py < <eth-slice forms grammar, n 150, seed 4>",
+      "exit": 0
+    },
+    {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/sample.py < <tweet-fixture forms grammar, n 150, seed 1>",
+      "exit": 0
+    },
+    {
+      "command": "packages/lang-grammar/.cache/venv/bin/python packages/lang-grammar/test/fixtures/grammar/sample.py < <tweet-fixture forms grammar, n 150, seed 2>",
+      "exit": 0
+    },
+    {
       "command": "tree-sitter generate",
       "exit": 0
     },
@@ -63,35 +87,38 @@
     }
   ],
   "tests": {
-    "files": 6,
-    "pass": 26,
+    "files": 8,
+    "pass": 40,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-grammar": 37058
+    "packages/lang-grammar": 39995
   },
   "artifacts": [
     "artifacts/lang-kit/grammars/differential.json",
     "artifacts/lang-kit/grammars/tweet.lark",
     "artifacts/lang-kit/grammars/tweet.lark.manifest.json",
+    "artifacts/lang-kit/grammars/eth.lark",
+    "artifacts/lang-kit/grammars/eth.lark.manifest.json",
+    "artifacts/lang-kit/grammars/soundness.json",
     "artifacts/lang-kit/grammars/tree-sitter-parse.tweet.txt",
     "artifacts/lang-kit/grammars/textmate-tokens.json",
     "artifacts/lang-kit/grammars/proof.json"
   ],
   "languages": {
     "tweet": "covered",
-    "eth": "deferred: reconcile-1"
+    "eth": "covered"
   },
   "featureStatus": [
     {
       "feature": 11,
       "status": "full",
       "reduced": [
-        "exact required/at-most-once groups only for forms with at most 6 non-repeat fields (the tweet form is listed in the manifest)",
-        "islands and foreign bodies are opaque balanced text",
-        "no decoding against a model tokenizer",
-        "the eth slice's grammar and differential inputs are produced by reconcile-1"
+        "exact required/at-most-once groups only for forms with at most 6 non-repeat fields by default (the tweet form is listed in the manifest; --exact-limit 9 makes it exact)",
+        "code is read as the kit's scanner and parser read it, not parsed as VibeLang; the manifest's `restricted` lists what the kit accepts and the grammar does not",
+        "no profile covers host VibeLang between declarations (design: the profiles are forms and form:<id>)",
+        "no decoding with a model and its tokenizer; soundness is shown by sampling under llguidance's mask with a byte tokenizer, judged by kitVerdict, which leaves out what the manifest lists as not enforced (LK0105, and LK0104 over the exact limit)"
       ]
     },
     {
@@ -103,27 +130,102 @@
       ]
     }
   ],
+  "soundness": [
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 1,
+      "requested": 150,
+      "finished": 57,
+      "kitAccepted": 57,
+      "parserNotEnforced": {},
+      "kitRejected": 0
+    },
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 2,
+      "requested": 150,
+      "finished": 61,
+      "kitAccepted": 61,
+      "parserNotEnforced": {},
+      "kitRejected": 0
+    },
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 3,
+      "requested": 150,
+      "finished": 61,
+      "kitAccepted": 61,
+      "parserNotEnforced": {},
+      "kitRejected": 0
+    },
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 4,
+      "requested": 150,
+      "finished": 65,
+      "kitAccepted": 65,
+      "parserNotEnforced": {},
+      "kitRejected": 0
+    },
+    {
+      "language": "tweet-fixture",
+      "profile": "forms",
+      "seed": 1,
+      "requested": 150,
+      "finished": 117,
+      "kitAccepted": 117,
+      "parserNotEnforced": {
+        "LK0104": 1
+      },
+      "kitRejected": 0
+    },
+    {
+      "language": "tweet-fixture",
+      "profile": "forms",
+      "seed": 2,
+      "requested": 150,
+      "finished": 108,
+      "kitAccepted": 108,
+      "parserNotEnforced": {},
+      "kitRejected": 0
+    }
+  ],
   "differential": {
     "grammars": [
       {
         "label": "forms",
+        "language": "tweet-fixture",
         "inputs": 281,
-        "accept": 123,
-        "reject": 158,
+        "accept": 118,
+        "reject": 163,
         "disagreements": 0
       },
       {
         "label": "form:voice",
-        "inputs": 90,
-        "accept": 47,
-        "reject": 43,
+        "language": "tweet-fixture",
+        "inputs": 92,
+        "accept": 43,
+        "reject": 49,
         "disagreements": 0
       },
       {
         "label": "forms+scope",
-        "inputs": 17,
-        "accept": 3,
-        "reject": 14,
+        "language": "tweet-fixture",
+        "inputs": 18,
+        "accept": 2,
+        "reject": 16,
+        "disagreements": 0
+      },
+      {
+        "label": "eth:forms",
+        "language": "eth-slice",
+        "inputs": 282,
+        "accept": 144,
+        "reject": 138,
         "disagreements": 0
       }
     ],
@@ -142,19 +244,31 @@
     {
       "path": "packages/lang-syntax/src/scan.mjs",
       "change": "In before(), stop the backward scan at index 0: when the walk reaches a line break at index 0, `t.lastIndexOf(\"\\n\", j - 1)` with j - 1 = -1 finds that same line break, so j is reset to 1 and the loop never ends. Use `j > 0 ? t.lastIndexOf(\"\\n\", j - 1) + 1 : 0`.",
-      "why": "parse(language, \"\\n/x/\\n\") and runs(\"\\n/re/\\n\") never return (found by the grammar differential; kitVerdict classifies host text over the whole source and the byte mutants skip sources that start with a line break to stay clear of it). A source file that starts with a blank line followed by a regex-position slash hangs every kit command.",
+      "why": "parse(language, \"\\n/x/\\n\") and runs(\"\\n/re/\\n\") never returned (found by the grammar differential). reconcile-1 applied the fix; the byte mutants no longer skip sources that start with a line break.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-syntax/src/parse.mjs (foreign-body dialect)",
+      "change": "A foreign body whose dialect field is left at its default is scanned as VibeLang: the dialect comes from the written header value only (`dl.of[written.get(dl.by)?.values[0].text]`), so `contract C {` is read as VibeLang although `language` defaults to solidity (dialect c). Consider falling back to the field's default.",
+      "why": "Found by constrained sampling (a backtick in a default-dialect contract body opened a template). The grammar follows the parser as it is, and says so in the manifest.",
       "blocking": false
     },
     {
       "path": "design 4.1 source budgets (lang-grammar)",
-      "change": "lang-grammar measures 37058 bytes against a 22,000-byte budget: lark.mjs, tree-sitter.mjs, textmate.mjs and ext.mjs as budgeted plus verdict.mjs (kitVerdict), shape.mjs (shared form analysis) and scripts/grammar-inputs.mjs (the differential's node half), which the budget did not list. Static terminals, manifest texts and fixed tree-sitter rules are already JSON.",
+      "change": "lang-grammar measures 39995 bytes against a 22,000-byte budget: lark.mjs, tree-sitter.mjs, textmate.mjs and ext.mjs as budgeted plus island.mjs (code islands), verdict.mjs (kitVerdict) and shape.mjs (shared form analysis), which the budget did not list. Static tables are JSON (lark.json: terminals, island tokens and transitions, manifest and CLI texts; tree-sitter.json; textmate.json). The differential's node half moved from scripts/grammar-inputs.mjs to test/fixtures/grammar/inputs.mjs, beside the Python engines it feeds; it is test tooling, not package source.",
       "why": "Recorded as design 4.1 asks; the package is under the 40,000-byte limit.",
       "blocking": false
     },
     {
       "path": "packages/lang-grammar/index.d.mts, src/ext.d.mts",
-      "change": "Additive exports: kitVerdict and reservedWords from vibelang-lang-grammar, readScope from vibelang-lang-grammar/ext. No foundation signature changed.",
-      "why": "The differential's kit verdict and the CLI's --scope reader are reusable by mcp (the `grammar` tool) and reconcile-1.",
+      "change": "Additive exports: kitVerdict and reservedWords from vibelang-lang-grammar, readScope from vibelang-lang-grammar/ext, and GrammarManifest.restricted (what the kit accepts and the grammar does not). No foundation signature changed.",
+      "why": "The differential's kit verdict and the CLI's --scope reader are reusable by mcp (the `grammar` tool) and reconcile-1; `restricted` makes the grammar's stricter side as explicit as `notEnforced` makes its looser side.",
+      "blocking": false
+    },
+    {
+      "path": "design 5.6 table (Lark islands)",
+      "change": "Islands are no longer opaque balanced terminals: they are read as the kit's scanner and parser read them (regex or division, strings, comments, template holes, block statements and statement keywords, pattern literals, foreign dialects).",
+      "why": "Opaque islands accepted programs the kit rejects (LK0007, LK0101, LK0103, LK0006), so the grammar was unsound for constrained decoding (feature 11 audit).",
       "blocking": false
     }
   ],
@@ -165,16 +279,16 @@
       "reason": "smthrs is not installed on this machine (design 16); the suite it runs (packages/lang-grammar/test/run.sh) ran above"
     },
     {
-      "check": "the eth slice's Lark grammar, manifest and tree-sitter parse as proof artifacts",
-      "reason": "deferred to reconcile-1 (design 15.2 rule 7): the kit parser reads islands only after code-forms lands in the same wave"
+      "check": "the eth slice's tree-sitter parse as a proof artifact",
+      "reason": "written by reconcile-1 (reconcile-1/grammars/tree-sitter-parse.eth.txt); the eth tree-sitter test runs in the suite above"
     },
     {
       "check": "VS Code, Zed and nvim rendering of the TextMate and tree-sitter grammars",
       "reason": "no editor is installed here; vscode-textmate and the tree-sitter CLI were used instead"
     },
     {
-      "check": "decoding against a model tokenizer",
-      "reason": "llguidance ran with its byte tokenizer only; no model or tokenizer file is used"
+      "check": "decoding with a model and its tokenizer",
+      "reason": "needs a live model; llguidance ran with its byte tokenizer, and the soundness sampling above stands in for a decoder"
     }
   ],
   "codeForms": "specified, verified by reconcile-1",

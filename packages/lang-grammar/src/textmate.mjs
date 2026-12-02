@@ -1,5 +1,6 @@
-// TextMate grammar `source.<name>` (design D12, feature 1): the forms with TypeScript scope names, then
-// `source.vibe` for everything else. Code-bearing bodies are handed to `source.vibe` as well.
+// TextMate grammar `source.<name>` (design D12, feature 1): the forms with TypeScript scope names; code bodies and
+// everything else go to `source.vibe`.
+import FIXED from "./textmate.json" with { type: "json" }
 import { shape } from "./shape.mjs"
 
 const rx = (s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")
@@ -8,38 +9,25 @@ const AFTER = "(?![\\w$])"
 
 export function textmateGrammar(language) {
   const L = language, S = shape(L), forms = []
-  const repository = {
-    comment: { patterns: [{ name: "comment.line.double-slash.ts", match: "//.*$" }, { name: "comment.block.ts", begin: "/\\*", end: "\\*/" }] },
-    string: { patterns: [
-      { name: "string.quoted.double.ts", begin: "\"", end: "\"|$", patterns: [{ name: "constant.character.escape.ts", match: "\\\\." }] },
-      { name: "string.quoted.single.ts", begin: "'", end: "'|$", patterns: [{ name: "constant.character.escape.ts", match: "\\\\." }] },
-      { name: "string.template.ts", begin: "`", end: "`", patterns: [{ name: "constant.character.escape.ts", match: "\\\\." }] },
-    ] },
-    value: { patterns: [
-      { include: "#comment" }, { include: "#string" },
-      { name: "constant.numeric.decimal.ts", match: `-?\\b[0-9][0-9_]*(\\.[0-9]+)?${AFTER}` },
-      { name: "constant.language.boolean.ts", match: `\\b(true|false)${AFTER}` },
-      { name: "keyword.operator.ts", match: words(L.operators) || "(?!)" },
-    ] },
-  }
+  const repository = structuredClone(FIXED.repository), P = FIXED.parts
+  repository.value.patterns.push({ name: "keyword.operator.ts", match: words(L.operators) || "(?!)" })
   for (const form of L.forms) {
     const info = S.forms[form.id], keys = form.fields.flatMap((f) => f.keys), enums = [...new Set(form.fields.flatMap((f) => [f.type, ...(f.definition.pattern ?? []).map((p) => p.type)]).filter((t) => typeof t === "string" && L.enums[t]).flatMap((t) => L.enums[t]))]
     const body = info.opaque !== undefined ? [{ include: "source.vibe" }] : [
-      ...(keys.length ? [{ match: `^\\s*(${words(keys)})${AFTER}`, captures: { 1: { name: "variable.other.property.ts" } } }, { match: `;\\s*(${words(keys)})${AFTER}`, captures: { 1: { name: "variable.other.property.ts" } } }] : []),
+      ...(keys.length ? [{ match: `^\\s*(${words(keys)})${AFTER}`, captures: P.prop }, { match: `;\\s*(${words(keys)})${AFTER}`, captures: P.prop }] : []),
       ...(enums.length ? [{ name: "variable.other.constant.ts", match: `\\b(${words(enums)})${AFTER}` }] : []),
       { include: "#value" },
-      ...(info.islands.length ? [{ include: "source.vibe" }] : [{ name: "variable.other.readwrite.ts", match: "[A-Za-z_$][\\w$]*" }]),
+      ...(info.islands.length ? [{ include: "source.vibe" }] : [P.word]),
     ]
     repository[`form-${info.rule}`] = {
       begin: `^\\s*(?:(export)\\s+)?(${words(form.keywords)})\\s+([A-Za-z_$][\\w$]*)${AFTER}`,
-      beginCaptures: { 1: { name: "storage.modifier.ts" }, 2: { name: "storage.type.ts" }, 3: { name: "entity.name.type.ts" } },
-      end: "(?<=\\})|$",
+      ...P.form,
       patterns: [
         { include: "#comment" },
-        { match: `\\b(${words(["from", ...info.parts.map((p) => p.lead).filter(Boolean)])})\\s+([A-Za-z_$][\\w$]*)`, captures: { 1: { name: "keyword.control.from.ts" }, 2: { name: "entity.name.type.ts" } } },
+        { match: `\\b(${words(["from", ...info.parts.map((p) => p.lead).filter(Boolean)])})\\s+([A-Za-z_$][\\w$]*)`, captures: P.from },
         { include: "#string" },
-        ...(info.parts.length ? [{ include: "#value" }, { begin: "\\(", end: "\\)", patterns: [{ include: "source.vibe" }] }] : []),
-        { begin: "\\{", end: "\\}", beginCaptures: { 0: { name: "punctuation.definition.block.ts" } }, endCaptures: { 0: { name: "punctuation.definition.block.ts" } }, patterns: body },
+        ...(info.parts.length ? [{ include: "#value" }, P.parens] : []),
+        { ...P.block, patterns: body },
       ],
     }
     forms.push({ include: `#form-${info.rule}` })

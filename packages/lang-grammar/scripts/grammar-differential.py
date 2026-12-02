@@ -1,8 +1,8 @@
 """Grammar differential, part 1 (design feature 11): the kit parser, lark (Earley) and llguidance must agree.
 
-Runs scripts/grammar-inputs.mjs (the Lark grammar of each profile, its sha256 and the kit's verdict on sampled
-programs, syntactic mutants, the fixture's files and hand-written edge cases), then asks lark 1.3.1 and llguidance
-1.3.0 for their verdicts on every input. With --write it writes test/cases/grammar/differential.json, which is
+Runs test/fixtures/grammar/inputs.mjs (the Lark grammar of each profile, its sha256 and the kit's verdict on sampled
+programs, syntactic and byte mutants, the fixture's files and hand-written edge cases, for the tweet fixture and the
+eth slice), then asks lark 1.3.1 and llguidance 1.3.0 for their verdicts on every input. With --write it writes test/cases/grammar/differential.json, which is
 committed and read by test/grammar-differential.test.mjs (part 2, no Python).
 
   sh packages/lang-grammar/scripts/grammar-venv.sh
@@ -21,6 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACKAGE = os.path.dirname(HERE)
 OUT = os.path.join(PACKAGE, "test", "cases", "grammar", "differential.json")
+INPUTS = os.path.join(PACKAGE, "test", "fixtures", "grammar", "inputs.mjs")
 
 try:
     import lark
@@ -82,7 +83,7 @@ def run_profile(profile, tokenizer):
 def main(argv):
     write = "--write" in argv
     try:
-        made = subprocess.run(["node", os.path.join(HERE, "grammar-inputs.mjs")], cwd=PACKAGE, capture_output=True, text=True, check=False)
+        made = subprocess.run(["node", INPUTS], cwd=PACKAGE, capture_output=True, text=True, check=False)
     except FileNotFoundError:
         sys.stderr.write("grammar-differential: node is not installed\n")
         return 3
@@ -102,7 +103,7 @@ def main(argv):
         failures += ["%s: %s kit=%s lark=%s llguidance=%s" % (profile["label"], r["id"], r["kit"], r["lark"], r["llguidance"]) for r in rows if r["id"] in disagreements]
         manifest = profile["manifest"]
         profiles.append({
-            "label": profile["label"], "profile": profile["profile"], **({"scope": profile["scope"]} if "scope" in profile else {}), "grammarSha256": profile["grammarSha256"], "grammarBytes": manifest["bytes"], "exact": manifest["exact"],
+            "label": profile["label"], "language": profile["language"], "hash": profile["hash"], "profile": profile["profile"], **({"scope": profile["scope"]} if "scope" in profile else {}), "grammarSha256": profile["grammarSha256"], "grammarBytes": manifest["bytes"], "exact": manifest["exact"],
             "counts": {"inputs": len(rows), "accept": sum(r["kit"] == "accept" for r in rows), "reject": sum(r["kit"] == "reject" for r in rows),
                        "byOrigin": {o: sum(r["origin"].split(" ")[0] == o for r in rows) for o in sorted({r["origin"].split(" ")[0] for r in rows})}},
             "disagreements": disagreements, "inputs": rows,
