@@ -70,6 +70,14 @@ func resolveContentMapperManifest(fs vfs.FS, containingFile tspath.RootedFilePat
 	}
 	compilerOptions, _ := cm.CompilerOptions.GetValue()
 	dynamicConfig, _ := cm.DynamicConfig.GetValue()
+	capabilities, capabilitiesValid := cm.Capabilities.GetValue()
+	if cm.Capabilities.IsPresent() && !capabilitiesValid {
+		return contentmapper.Manifest{}, packageDirectory, ast.NewCompilerDiagnostic(
+			diagnostics.Compiler_option_0_requires_a_value_of_type_1,
+			"typescript.contentMapper.capabilities",
+			"string[]",
+		)
+	}
 	outputExtensions, valid := cm.OutputExtensions.GetValue()
 	if cm.OutputExtensions.IsPresent() && !valid {
 		return contentmapper.Manifest{}, packageDirectory, ast.NewCompilerDiagnostic(
@@ -96,5 +104,5 @@ func resolveContentMapperManifest(fs vfs.FS, containingFile tspath.RootedFilePat
 			)
 		}
 	}
-	return contentmapper.Manifest{Name: name, Version: version, Exec: exec, CompilerOptions: compilerOptions, DynamicConfig: dynamicConfig, DefaultOutputExtensions: outputExtensions}, packageDirectory, nil
+	return contentmapper.Manifest{Name: name, Version: version, Exec: exec, CompilerOptions: compilerOptions, DynamicConfig: dynamicConfig, DefaultOutputExtensions: outputExtensions, Capabilities: capabilities}, packageDirectory, nil
 }

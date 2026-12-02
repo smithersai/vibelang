@@ -414,6 +414,9 @@ func (p *Program) ReuseProgram(
 	createModuleResolver func(module.ResolverOptions) module.Resolver,
 ) (*Program, *ast.SourceFile, bool) {
 	oldFile := p.filesByPath[changedFilePath]
+	if p.contentMapperDirectiveChanged(oldFile, newHost) {
+		return nil, nil, false
+	}
 	var newFile *ast.SourceFile
 	var oldSupplementalFiles []*ast.SourceFile
 	var newSupplementalFiles []*ast.SourceFile
@@ -1684,6 +1687,7 @@ func (p *Program) getBindAndCheckDiagnosticsWithChecker(ctx context.Context, fil
 		}
 	}
 	filtered = applyContentMapperDiagnosticDirectives(sourceFile, filtered)
+	filtered = p.applyContentMapperCheckFile(ctx, fileChecker, sourceFile, filtered)
 	return filtered
 }
 
@@ -2065,6 +2069,7 @@ func (p *Program) Emit(ctx context.Context, options EmitOptions) *EmitResult {
 			host, done := newEmitHost(ctx, p, sourceFile)
 			defer done()
 			emitter.host = host
+			emitter.writeFile = p.wrapContentMapperEmitWriteFile(sourceFile, host, options.WriteFile)
 
 			// take an unused writer
 			writer := writerPool.Get().(printer.EmitTextWriter)

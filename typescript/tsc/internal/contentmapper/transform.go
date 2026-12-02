@@ -103,6 +103,7 @@ func ParseResult(parseOptions ast.SourceFileParseOptions, content string, mapper
 		SpanMap:                 result.Mappings,
 		DiagnosticDirectives:    result.DiagnosticDirectives,
 		SupplementalSourceFiles: files.Supplemental,
+		EmitsScript:             mapper.HasCapability(CapabilityEmit),
 	})
 	for i, file := range files.Supplemental {
 		supplemental := result.Supplemental[i]

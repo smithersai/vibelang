@@ -1,0 +1,3063 @@
+diff --git a/internal/ast/ast.go b/internal/ast/ast.go
+index f2ddfb8e..a12652f5 100644
+--- a/internal/ast/ast.go
++++ b/internal/ast/ast.go
+@@ -2594,6 +2594,7 @@ type ContentMapperSourceFileInfo struct {
+ 	DiagnosticDirectives    []MappedDiagnosticDirective
+ 	SupplementalSourceFiles []*SourceFile
+ 	CanonicalSourceFile     *SourceFile
++	EmitsScript             bool
+ 	// EmbeddedModule is set on the file that holds a module declaration's body,
+ 	// a supplemental file of the VibeLang file that declares it (vibelang_modules.go).
+ 	EmbeddedModule *EmbeddedModule
+@@ -2622,6 +2623,10 @@ func (node *SourceFile) DiagnosticDirectives() []MappedDiagnosticDirective {
+ 	return node.contentMapperInfo.DiagnosticDirectives
+ }
+ 
++func (node *SourceFile) ContentMapperEmitsScript() bool {
++	return node.contentMapperInfo != nil && node.contentMapperInfo.EmitsScript
++}
++
+ // SupplementalSourceFiles returns the additional outputs produced from this canonical source file.
+ func (node *SourceFile) SupplementalSourceFiles() []*SourceFile {
+ 	if node.contentMapperInfo == nil {
+diff --git a/internal/compiler/contentmapper_ext.go b/internal/compiler/contentmapper_ext.go
+new file mode 100644
+index 00000000..d6ae27d2
+--- /dev/null
++++ b/internal/compiler/contentmapper_ext.go
+@@ -0,0 +1,541 @@
++package compiler
++
++import (
++	"context"
++	"strings"
++	"sync"
++
++	"github.com/microsoft/TypeScript/tsc/internal/ast"
++	"github.com/microsoft/TypeScript/tsc/internal/astnav"
++	"github.com/microsoft/TypeScript/tsc/internal/checker"
++	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
++	"github.com/microsoft/TypeScript/tsc/internal/core"
++	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
++	"github.com/microsoft/TypeScript/tsc/internal/locale"
++	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
++	"github.com/microsoft/TypeScript/tsc/internal/tspath"
++)
++
++// shouldApplyContentMapper reports whether opts should be routed through mapper.
++// For directive-gated mappers, declaration files are never intercepted and source files
++// without the required leading directive fall back to normal parsing.
++func (p *fileLoader) shouldApplyContentMapper(opts ast.SourceFileParseOptions, mapper *contentmapper.Mapper) (apply bool, exists bool) {
++	if mapper == nil {
++		return false, true
++	}
++	if mapper.Directive == "" {
++		return true, true
++	}
++	if opts.FileName.IsDeclarationFile() {
++		return false, true
++	}
++	content, ok := p.host.FS().ReadFile(opts.FileName)
++	if !ok {
++		return false, false
++	}
++	return contentmapper.HasDirective(content, mapper.Directive), true
++}
++
++// contentMapperDirectiveChanged reports whether a file edited during incremental reuse
++// transitioned into or out of a directive-gated content mapper, requiring a full rebuild.
++func (p *Program) contentMapperDirectiveChanged(oldFile *ast.SourceFile, newHost CompilerHost) bool {
++	if oldFile == nil || oldFile.FileName().IsDeclarationFile() {
++		return false
++	}
++	mapper := p.opts.Config.GetContentMapperForFileName(oldFile.FileName())
++	if mapper == nil || mapper.Directive == "" {
++		return false
++	}
++	content, ok := newHost.FS().ReadFile(oldFile.FileName())
++	if !ok {
++		return oldFile.ContentMapper() != ""
++	}
++	hasDirective := contentmapper.HasDirective(content, mapper.Directive)
++	wasMapped := oldFile.ContentMapper() != ""
++	return hasDirective != wasMapped
++}
++
++// applyContentMapperCheckFile runs the opt-in post-check content mapper hook for files
++// produced by a mapper declaring the "check" capability.
++func (p *Program) applyContentMapperCheckFile(
++	ctx context.Context,
++	fileChecker *checker.Checker,
++	sourceFile *ast.SourceFile,
++	diags []*ast.Diagnostic,
++) []*ast.Diagnostic {
++	if sourceFile.ContentMapper() == "" {
++		return diags
++	}
++	mapper := p.GetContentMapper(sourceFile)
++	if mapper == nil || !mapper.HasCapability(contentmapper.CapabilityCheck) {
++		return diags
++	}
++	project := p.ContentMapperProject()
++	if project == nil {
++		return diags
++	}
++
++	spanMap := sourceFile.SpanMap()
++	checkDiags := make([]contentmapper.CheckDiagnostic, 0, len(diags))
++	for i, d := range diags {
++		if d.File() != sourceFile {
++			continue
++		}
++		var start, length, virtualStart, virtualLength int
++		if d.Source() != "" {
++			start = d.Pos()
++			length = d.Len()
++		} else {
++			virtualStart = d.Pos()
++			virtualLength = d.Len()
++			if spanMap != nil {
++				origRange, _ := spanMap.VirtualToOriginalSpan(d.Loc())
++				start = origRange.Pos()
++				length = origRange.Len()
++			} else {
++				start = d.Pos()
++				length = d.Len()
++			}
++		}
++		checkDiags = append(checkDiags, contentmapper.CheckDiagnostic{
++			Index:         i,
++			Code:          d.Code(),
++			Source:        d.Source(),
++			Start:         start,
++			Length:        length,
++			VirtualStart:  virtualStart,
++			VirtualLength: virtualLength,
++			MessageText:   d.Localize(locale.Default),
++			Category:      diagnosticCategoryString(d.Category()),
++		})
++	}
++
++	var checkerMu sync.Mutex
++	queryHandler := func(_ context.Context, params contentmapper.QueryTypeParams) (contentmapper.QueryTypeResult, error) {
++		checkerMu.Lock()
++		defer checkerMu.Unlock()
++		return p.executeContentMapperTypeQuery(fileChecker, sourceFile, params), nil
++	}
++
++	sourceFiles := p.SourceFiles()
++	projectFileNames := make([]string, 0, len(sourceFiles))
++	for _, sf := range sourceFiles {
++		if sf == nil || p.IsSourceFileDefaultLibrary(sf.PathKey()) {
++			continue
++		}
++		projectFileNames = append(projectFileNames, sf.FileName().AsString())
++	}
++
++	res, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
++		FileName:         sourceFile.FileName(),
++		OriginalText:     sourceFile.OriginalText(),
++		Diagnostics:      checkDiags,
++		ProjectFileNames: projectFileNames,
++	}, queryHandler)
++	if err != nil {
++		return append(diags, ast.NewDiagnostic(
++			sourceFile,
++			core.NewTextRange(0, 0),
++			diagnostics.The_content_mapper_0_failed_to_transform_this_file,
++			mapper.DiagnosticName(),
++		))
++	}
++
++	diagSource := res.DiagnosticSource
++	if diagSource == "" {
++		diagSource = mapper.DiagnosticName()
++	}
++
++	var result []*ast.Diagnostic
++	if len(res.ReplaceDiagnostics) > 0 {
++		replacements := make(map[int]*contentmapper.CheckFileDiagnostic, len(res.ReplaceDiagnostics))
++		for _, rep := range res.ReplaceDiagnostics {
++			if rep.Index >= 0 && rep.Index < len(diags) && diags[rep.Index].File() == sourceFile {
++				replacements[rep.Index] = rep.Replacement
++			}
++		}
++		result = make([]*ast.Diagnostic, 0, len(diags)+len(res.Diagnostics))
++		for i, d := range diags {
++			if rep, replaced := replacements[i]; replaced {
++				if rep != nil {
++					result = append(result, newCheckFileExternalDiagnostic(sourceFile, diagSource, *rep))
++				}
++				continue
++			}
++			result = append(result, d)
++		}
++	} else {
++		result = diags
++	}
++
++	for _, d := range res.Diagnostics {
++		result = append(result, newCheckFileExternalDiagnostic(sourceFile, diagSource, d))
++	}
++	return result
++}
++
++func newCheckFileExternalDiagnostic(sourceFile *ast.SourceFile, diagSource string, d contentmapper.CheckFileDiagnostic) *ast.Diagnostic {
++	diag := ast.NewExternalDiagnostic(
++		sourceFile,
++		core.NewTextRange(d.Start, d.Start+d.Length),
++		diagSource,
++		parseDiagnosticCategory(d.Category),
++		d.Code,
++		d.MessageText,
++	)
++	if len(d.Fixes) > 0 {
++		contentmapper.SetDiagnosticFixes(diag, d.Fixes)
++	}
++	return diag
++}
++
++func parseDiagnosticCategory(category string) diagnostics.Category {
++	switch strings.ToLower(category) {
++	case "warning":
++		return diagnostics.CategoryWarning
++	case "suggestion":
++		return diagnostics.CategorySuggestion
++	case "message":
++		return diagnostics.CategoryMessage
++	default:
++		return diagnostics.CategoryError
++	}
++}
++
++func (p *Program) executeContentMapperTypeQuery(
++	c *checker.Checker,
++	defaultFile *ast.SourceFile,
++	params contentmapper.QueryTypeParams,
++) contentmapper.QueryTypeResult {
++	targetFile := defaultFile
++	if params.FileName != "" && params.FileName != defaultFile.FileName().AsString() {
++		if candidate := p.GetSourceFile(tspath.ToRootedFilePath(params.FileName, p.BaseDirectory())); candidate != nil {
++			targetFile = candidate
++		}
++	}
++	if targetFile == nil {
++		return contentmapper.QueryTypeResult{}
++	}
++
++	virtualOffset, ok := resolveContentMapperQueryOffset(targetFile, params.Offset, params.OriginalOffset)
++	if !ok {
++		return contentmapper.QueryTypeResult{}
++	}
++	node := findContentMapperQueryNode(targetFile, virtualOffset)
++	if node == nil {
++		return contentmapper.QueryTypeResult{}
++	}
++
++	switch params.Kind {
++	case contentmapper.QueryTypeKindTypeAtOffset:
++		t := c.GetTypeAtLocation(node)
++		if t == nil {
++			return contentmapper.QueryTypeResult{}
++		}
++		return contentmapper.QueryTypeResult{
++			Found:      true,
++			TypeString: c.TypeToString(t),
++		}
++
++	case contentmapper.QueryTypeKindSymbolAtOffset:
++		sym := c.GetSymbolAtLocation(node)
++		if sym == nil {
++			return contentmapper.QueryTypeResult{}
++		}
++		res := contentmapper.QueryTypeResult{
++			Found:      true,
++			SymbolName: sym.Name(),
++		}
++		if t := c.GetTypeOfSymbolAtLocation(sym, node); t != nil {
++			res.TypeString = c.TypeToString(t)
++		}
++		return res
++
++	case contentmapper.QueryTypeKindCallSignatureAtOffset:
++		callNode := ast.FindAncestor(node, ast.IsCallLikeExpression)
++		if callNode == nil {
++			return contentmapper.QueryTypeResult{}
++		}
++		sig := c.GetResolvedSignature(callNode)
++		if sig == nil {
++			return contentmapper.QueryTypeResult{}
++		}
++		res := contentmapper.QueryTypeResult{
++			Found:      true,
++			TypeString: c.SignatureToStringEx(sig, callNode, checker.TypeFormatFlagsNone, nil),
++		}
++		if retType := c.GetReturnTypeOfSignature(sig); retType != nil {
++			res.ReturnTypeString = c.TypeToString(retType)
++		}
++		return res
++
++	case contentmapper.QueryTypeKindIsAssignableTo:
++		srcType := c.GetTypeAtLocation(node)
++		if srcType == nil {
++			return contentmapper.QueryTypeResult{}
++		}
++		var targetType *checker.Type
++		if params.TargetTypeName != "" {
++			targetType = resolveNamedType(c, node, params.TargetTypeName)
++		} else {
++			targetOffset, ok := resolveContentMapperQueryOffset(targetFile, params.TargetOffset, params.OriginalOffset)
++			if !ok {
++				return contentmapper.QueryTypeResult{}
++			}
++			targetNode := findContentMapperQueryNode(targetFile, targetOffset)
++			if targetNode == nil {
++				return contentmapper.QueryTypeResult{}
++			}
++			targetType = c.GetTypeAtLocation(targetNode)
++		}
++		if targetType == nil {
++			return contentmapper.QueryTypeResult{}
++		}
++		assignable := c.IsTypeAssignableTo(srcType, targetType)
++		return contentmapper.QueryTypeResult{
++			Found:      true,
++			TypeString: c.TypeToString(srcType),
++			Assignable: &assignable,
++		}
++
++	default:
++		return contentmapper.QueryTypeResult{}
++	}
++}
++
++func resolveContentMapperQueryOffset(sourceFile *ast.SourceFile, offset int, isOriginal bool) (int, bool) {
++	if offset < 0 {
++		return 0, false
++	}
++	if !isOriginal {
++		if offset > len(sourceFile.Text()) {
++			return 0, false
++		}
++		return offset, true
++	}
++	spanMap := sourceFile.SpanMap()
++	if spanMap == nil {
++		if offset > len(sourceFile.Text()) {
++			return 0, false
++		}
++		return offset, true
++	}
++	positions := spanMap.OriginalToVirtualPositions(core.TextPos(offset), spanmap.FeatureAll)
++	if len(positions) > 0 {
++		pos := int(positions[0].Position)
++		if pos >= 0 && pos <= len(sourceFile.Text()) {
++			return pos, true
++		}
++	}
++	// Fallback ignoring feature bits if the segment explicitly restricted language-service features.
++	for _, seg := range spanMap.Segments() {
++		if core.TextPos(offset) >= seg.OriginalStart && core.TextPos(offset) <= seg.OriginalEnd {
++			var pos int
++			if seg.Kind == spanmap.KindVerbatim {
++				pos = int(seg.VirtualStart + (core.TextPos(offset) - seg.OriginalStart))
++			} else {
++				pos = int(seg.VirtualStart)
++			}
++			if pos >= 0 && pos <= len(sourceFile.Text()) {
++				return pos, true
++			}
++		}
++	}
++	return 0, false
++}
++
++func findContentMapperQueryNode(sourceFile *ast.SourceFile, offset int) *ast.Node {
++	node := astnav.GetTouchingPropertyName(sourceFile, offset)
++	if node == nil || node == sourceFile.AsNode() {
++		node = astnav.GetTokenAtPosition(sourceFile, offset)
++	}
++	if node == nil || node == sourceFile.AsNode() {
++		return nil
++	}
++	return node
++}
++
++func resolveNamedType(c *checker.Checker, location *ast.Node, name string) *checker.Type {
++	switch name {
++	case "any":
++		return c.GetAnyType()
++	case "unknown":
++		return c.GetUnknownType()
++	case "never":
++		return c.GetNeverType()
++	case "void":
++		return c.GetVoidType()
++	case "undefined":
++		return c.GetUndefinedType()
++	case "null":
++		return c.GetNullType()
++	case "boolean":
++		return c.GetBooleanType()
++	case "number":
++		return c.GetNumberType()
++	case "string":
++		return c.GetStringType()
++	case "bigint":
++		return c.GetBigIntType()
++	case "symbol":
++		return c.GetESSymbolType()
++	case "object":
++		return c.GetNonPrimitiveType()
++	}
++	if sym := c.ResolveName(name, location, ast.SymbolFlagsType, false /*excludeGlobals*/); sym != nil {
++		if t := c.GetDeclaredTypeOfSymbol(sym); t != nil {
++			return t
++		}
++	}
++	if sym := c.ResolveName(name, location, ast.SymbolFlagsValue, false /*excludeGlobals*/); sym != nil {
++		return c.GetTypeOfSymbolAtLocation(sym, location)
++	}
++	return nil
++}
++
++func diagnosticCategoryString(category diagnostics.Category) string {
++	switch category {
++	case diagnostics.CategoryWarning:
++		return "warning"
++	case diagnostics.CategoryError:
++		return "error"
++	case diagnostics.CategorySuggestion:
++		return "suggestion"
++	case diagnostics.CategoryMessage:
++		return "message"
++	default:
++		return "error"
++	}
++}
++
++// wrapContentMapperEmitWriteFile wraps base for a source file whose content mapper declares
++// the "emit" capability, intercepting emitted JS and declaration artifacts (and paired .map
++// files) through transformEmit before writing. For all other files, base is returned unchanged.
++func (p *Program) wrapContentMapperEmitWriteFile(sourceFile *ast.SourceFile, host EmitHost, base WriteFile) WriteFile {
++	if sourceFile.ContentMapper() == "" {
++		return base
++	}
++	mapper := p.GetContentMapper(sourceFile)
++	if mapper == nil || !mapper.HasCapability(contentmapper.CapabilityEmit) {
++		return base
++	}
++	project := p.ContentMapperProject()
++	if project == nil {
++		return base
++	}
++
++	writeUnderlying := func(fileName tspath.RootedFilePath, text string, data *WriteFileData) error {
++		if base != nil {
++			return base(fileName, text, data)
++		}
++		return host.WriteFile(fileName, text)
++	}
++
++	var (
++		hasPendingMap  bool
++		pendingMapPath tspath.RootedFilePath
++		pendingMapText string
++		pendingMapData *WriteFileData
++	)
++	flushPendingMap := func() error {
++		if !hasPendingMap {
++			return nil
++		}
++		mapPath, mapText, mapData := pendingMapPath, pendingMapText, pendingMapData
++		hasPendingMap = false
++		pendingMapPath = ""
++		pendingMapText = ""
++		pendingMapData = nil
++		return writeUnderlying(mapPath, mapText, mapData)
++	}
++
++	return func(fileName tspath.RootedFilePath, text string, data *WriteFileData) error {
++		if strings.HasSuffix(fileName.AsString(), ".map") {
++			if err := flushPendingMap(); err != nil {
++				return err
++			}
++			hasPendingMap = true
++			pendingMapPath = fileName
++			pendingMapText = text
++			pendingMapData = data
++			return nil
++		}
++
++		kind, ok := classifyTransformEmitKind(fileName)
++		if !ok {
++			if err := flushPendingMap(); err != nil {
++				return err
++			}
++			return writeUnderlying(fileName, text, data)
++		}
++
++		var pairedMapPath tspath.RootedFilePath
++		var pairedMapText string
++		var pairedMapData *WriteFileData
++		hasPairedMap := hasPendingMap && pendingMapPath == fileName.AppendSuffix(".map")
++		if hasPairedMap {
++			pairedMapPath = pendingMapPath
++			pairedMapText = pendingMapText
++			pairedMapData = pendingMapData
++			hasPendingMap = false
++			pendingMapPath = ""
++			pendingMapText = ""
++			pendingMapData = nil
++		} else if err := flushPendingMap(); err != nil {
++			return err
++		}
++
++		res, err := project.TransformEmit(mapper, contentmapper.TransformEmitRequest{
++			FileName:       sourceFile.FileName(),
++			OutputFileName: fileName,
++			Kind:           kind,
++			Text:           text,
++			SourceMap:      pairedMapText,
++		})
++		if err != nil {
++			return err
++		}
++		if res == nil {
++			if hasPairedMap {
++				if err := writeUnderlying(pairedMapPath, pairedMapText, pairedMapData); err != nil {
++					return err
++				}
++			}
++			return writeUnderlying(fileName, text, data)
++		}
++
++		if res.SourceMap != "" {
++			mapPath := pairedMapPath
++			mapData := pairedMapData
++			if !hasPairedMap {
++				mapPath = fileName.AppendSuffix(".map")
++				mapData = &WriteFileData{SourceFile: sourceFile}
++			}
++			if err := writeUnderlying(mapPath, res.SourceMap, mapData); err != nil {
++				return err
++			}
++		} else if hasPairedMap {
++			if err := writeUnderlying(pairedMapPath, pairedMapText, pairedMapData); err != nil {
++				return err
++			}
++		}
++		return writeUnderlying(fileName, res.Text, data)
++	}
++}
++
++func classifyTransformEmitKind(fileName tspath.RootedFilePath) (contentmapper.TransformEmitKind, bool) {
++	name := fileName.AsString()
++	switch {
++	case strings.HasSuffix(name, tspath.ExtensionDts),
++		strings.HasSuffix(name, tspath.ExtensionDmts),
++		strings.HasSuffix(name, tspath.ExtensionDcts):
++		return contentmapper.TransformEmitKindDTS, true
++	case strings.HasSuffix(name, tspath.ExtensionJs),
++		strings.HasSuffix(name, tspath.ExtensionMjs),
++		strings.HasSuffix(name, tspath.ExtensionCjs),
++		strings.HasSuffix(name, tspath.ExtensionJsx):
++		return contentmapper.TransformEmitKindJS, true
++	default:
++		return "", false
++	}
++}
+diff --git a/internal/compiler/contentmapper_ext_test.go b/internal/compiler/contentmapper_ext_test.go
+new file mode 100644
+index 00000000..f513d69a
+--- /dev/null
++++ b/internal/compiler/contentmapper_ext_test.go
+@@ -0,0 +1,819 @@
++package compiler_test
++
++import (
++	"context"
++	"fmt"
++	"io"
++	"net"
++	"slices"
++	"strings"
++	"sync"
++	"testing"
++
++	"github.com/microsoft/TypeScript/tsc/internal/ast"
++	"github.com/microsoft/TypeScript/tsc/internal/bundled"
++	"github.com/microsoft/TypeScript/tsc/internal/compiler"
++	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
++	"github.com/microsoft/TypeScript/tsc/internal/core"
++	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
++	"github.com/microsoft/TypeScript/tsc/internal/ipc"
++	"github.com/microsoft/TypeScript/tsc/internal/json"
++	"github.com/microsoft/TypeScript/tsc/internal/locale"
++	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
++	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
++	"github.com/microsoft/TypeScript/tsc/internal/tspath"
++	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
++	"gotest.tools/v3/assert"
++)
++
++type extTestMapperServer struct {
++	mu          sync.Mutex
++	conn        ipc.Conn
++	onTransform func(p contentmapper.TransformParams) (contentmapper.TransformResult, error)
++	onCheck     func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error)
++	onEmit      func(ctx context.Context, p contentmapper.TransformEmitParams) (any, error)
++}
++
++func (s *extTestMapperServer) HandleRequest(ctx context.Context, method string, params json.Value) (any, error) {
++	switch method {
++	case contentmapper.MethodInitialize:
++		return contentmapper.InitializeResult{
++			PositionEncoding: contentmapper.PositionEncodingUTF8,
++			DiagnosticSource: "ext",
++		}, nil
++	case contentmapper.MethodOpenProject:
++		return contentmapper.OpenProjectResult{}, nil
++	case contentmapper.MethodCloseProject:
++		return nil, nil
++	case contentmapper.MethodTransform:
++		var p contentmapper.TransformParams
++		if err := json.Unmarshal(params, &p); err != nil {
++			return nil, err
++		}
++		return s.onTransform(p)
++	case contentmapper.MethodCheckFile:
++		var p contentmapper.CheckFileParams
++		if err := json.Unmarshal(params, &p); err != nil {
++			return nil, err
++		}
++		s.mu.Lock()
++		conn := s.conn
++		s.mu.Unlock()
++		return s.onCheck(ctx, conn, p)
++	case contentmapper.MethodTransformEmit:
++		var p contentmapper.TransformEmitParams
++		if err := json.Unmarshal(params, &p); err != nil {
++			return nil, err
++		}
++		return s.onEmit(ctx, p)
++	default:
++		return nil, fmt.Errorf("unexpected method %s", method)
++	}
++}
++
++func (s *extTestMapperServer) HandleNotification(ctx context.Context, method string, params json.Value) error {
++	return nil
++}
++
++func newExtTestHost(t *testing.T, server *extTestMapperServer) contentmapper.Host {
++	t.Helper()
++	spawner := contentmapper.SpawnerFunc(func(command []string, dir string, stderr io.Writer) (io.ReadWriteCloser, error) {
++		clientEnd, serverEnd := net.Pipe()
++		serverConn := ipc.NewAsyncConn(serverEnd, server)
++		server.mu.Lock()
++		server.conn = serverConn
++		server.mu.Unlock()
++		go func() {
++			_ = serverConn.Run(t.Context())
++			_ = serverEnd.Close()
++		}()
++		return clientEnd, nil
++	})
++	return contentmapper.NewHost(t.Context(), spawner, locale.Default)
++}
++
++func identitySpanMapJSON(t *testing.T, content string) json.Value {
++	t.Helper()
++	raw, err := spanmap.New([]spanmap.Segment{{
++		VirtualStart:  0,
++		VirtualEnd:    core.TextPos(len(content)),
++		OriginalStart: 0,
++		OriginalEnd:   core.TextPos(len(content)),
++		Kind:          spanmap.KindVerbatim,
++		Features:      spanmap.FeatureAll,
++	}}).Marshal()
++	assert.NilError(t, err)
++	return json.Value(raw)
++}
++
++func TestContentMapperDirectiveTsConfigParsing(t *testing.T) {
++	t.Parallel()
++
++	t.Run("allows native extensions when directive is set and parses capabilities", func(t *testing.T) {
++		t.Parallel()
++		fs := vfstest.FromMap(map[string]string{
++			"/project/tsconfig.json": `{
++				"contentMappers": [
++					{ "package": "ext-mapper", "extensions": [".ts", ".tsx"], "directive": "@custom" }
++				]
++			}`,
++			"/project/node_modules/ext-mapper/package.json": `{
++				"name": "ext-mapper",
++				"version": "1.2.3",
++				"typescript": {
++					"contentMapper": {
++						"exec": ["node", "index.js"],
++						"capabilities": ["check", "emit"]
++					}
++				}
++			}`,
++			"/project/a.ts": "export const a = 1;",
++		}, tspath.CaseSensitive)
++
++		parsed, diags := tsoptions.GetParsedCommandLineOfConfigFile("/project/tsconfig.json", &core.CompilerOptions{RunExternalCode: core.TSTrue}, nil, fs, nil)
++		assert.Equal(t, len(diags), 0)
++		assert.Equal(t, len(parsed.Errors), 0)
++		assert.Equal(t, len(parsed.ContentMappers()), 1)
++		mapper := parsed.ContentMappers()[0]
++		assert.Equal(t, mapper.Directive, "@custom")
++		assert.DeepEqual(t, mapper.Extensions, []string{".ts", ".tsx"})
++		assert.DeepEqual(t, mapper.Capabilities, []string{"check", "emit"})
++		assert.Assert(t, mapper.HasCapability(contentmapper.CapabilityCheck))
++		assert.Assert(t, mapper.HasCapability(contentmapper.CapabilityEmit))
++	})
++
++	t.Run("rejects native extensions without directive", func(t *testing.T) {
++		t.Parallel()
++		fs := vfstest.FromMap(map[string]string{
++			"/project/tsconfig.json": `{
++				"contentMappers": [
++					{ "package": "ext-mapper", "extensions": [".ts"] }
++				]
++			}`,
++			"/project/node_modules/ext-mapper/package.json": `{
++				"name": "ext-mapper",
++				"version": "1.0.0",
++				"typescript": { "contentMapper": { "exec": ["node", "index.js"] } }
++			}`,
++			"/project/a.ts": "export const a = 1;",
++		}, tspath.CaseSensitive)
++
++		parsed, _ := tsoptions.GetParsedCommandLineOfConfigFile("/project/tsconfig.json", &core.CompilerOptions{RunExternalCode: core.TSTrue}, nil, fs, nil)
++		assert.Assert(t, slices.ContainsFunc(parsed.Errors, func(d *ast.Diagnostic) bool {
++			return d.Code() == 18066
++		}))
++	})
++
++	t.Run("rejects declaration and json extensions even with directive", func(t *testing.T) {
++		t.Parallel()
++		fs := vfstest.FromMap(map[string]string{
++			"/project/tsconfig.json": `{
++				"contentMappers": [
++					{ "package": "ext-mapper", "extensions": [".d.ts", ".json"], "directive": "@custom" }
++				]
++			}`,
++			"/project/node_modules/ext-mapper/package.json": `{
++				"name": "ext-mapper",
++				"version": "1.0.0",
++				"typescript": { "contentMapper": { "exec": ["node", "index.js"] } }
++			}`,
++			"/project/a.ts": "export const a = 1;",
++		}, tspath.CaseSensitive)
++
++		parsed, _ := tsoptions.GetParsedCommandLineOfConfigFile("/project/tsconfig.json", &core.CompilerOptions{RunExternalCode: core.TSTrue}, nil, fs, nil)
++		var ts18066 int
++		for _, d := range parsed.Errors {
++			if d.Code() == 18066 {
++				ts18066++
++			}
++		}
++		assert.Equal(t, ts18066, 2)
++	})
++
++	t.Run("rejects invalid directive and capabilities values", func(t *testing.T) {
++		t.Parallel()
++		fs := vfstest.FromMap(map[string]string{
++			"/project/tsconfig.json": `{
++				"contentMappers": [
++					{ "package": "ext-mapper", "extensions": [".ts"], "directive": "   " }
++				]
++			}`,
++			"/project/a.ts": "export const a = 1;",
++		}, tspath.CaseSensitive)
++		parsed, _ := tsoptions.GetParsedCommandLineOfConfigFile("/project/tsconfig.json", &core.CompilerOptions{RunExternalCode: core.TSTrue}, nil, fs, nil)
++		assert.Assert(t, len(parsed.Errors) > 0)
++
++		fs2 := vfstest.FromMap(map[string]string{
++			"/project/tsconfig.json": `{
++				"contentMappers": [
++					{ "package": "ext-mapper", "extensions": [".ts"], "directive": "@custom" }
++				]
++			}`,
++			"/project/node_modules/ext-mapper/package.json": `{
++				"name": "ext-mapper",
++				"version": "1.0.0",
++				"typescript": {
++					"contentMapper": {
++						"exec": ["node", "index.js"],
++						"capabilities": "check"
++					}
++				}
++			}`,
++			"/project/a.ts": "export const a = 1;",
++		}, tspath.CaseSensitive)
++		parsed2, _ := tsoptions.GetParsedCommandLineOfConfigFile("/project/tsconfig.json", &core.CompilerOptions{RunExternalCode: core.TSTrue}, nil, fs2, nil)
++		assert.Assert(t, len(parsed2.Errors) > 0)
++		assert.Equal(t, len(parsed2.ContentMappers()), 0)
++	})
++}
++
++func TestContentMapperDirectiveGatedTSAndReuse(t *testing.T) {
++	t.Parallel()
++	if !bundled.Embedded {
++		t.Skip("bundled files are not embedded")
++	}
++
++	var mu sync.Mutex
++	var transformed []string
++	server := &extTestMapperServer{
++		onTransform: func(p contentmapper.TransformParams) (contentmapper.TransformResult, error) {
++			mu.Lock()
++			transformed = append(transformed, p.FileName)
++			mu.Unlock()
++			virtual := strings.ReplaceAll(p.Content, `"MAGIC"`, "42")
++			virtual = strings.ReplaceAll(virtual, "123", `"hi"`)
++			return contentmapper.TransformResult{
++				MappedOutput: contentmapper.MappedOutput{
++					Text:      virtual,
++					Extension: ".ts",
++					Mappings:  json.Value("[]"),
++				},
++			}, nil
++		},
++	}
++
++	cmHost := newExtTestHost(t, server)
++	defer cmHost.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{
++			Package:    "ext-mapper",
++			Extensions: []string{".ts"},
++			Directive:  "@custom",
++		},
++		Manifest: contentmapper.Manifest{
++			Name:    "ext-mapper",
++			Version: "1.0.0",
++			Exec:    []string{"node", "mapper.js"},
++		},
++	}
++
++	fs := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/mapped.ts":   "// @custom\nexport const answer: number = \"MAGIC\";\n",
++		"/src/prologue.ts": "\"use strict\";\n\"@custom\";\nexport const greeting: string = 123;\n",
++		"/src/stock.ts":    "export const plain: number = 1;\n// @custom\n",
++		"/src/types.d.ts":  "// @custom\nexport declare const ambient: number;\n",
++	}, tspath.CaseSensitive))
++
++	options := &core.CompilerOptions{
++		SkipLibCheck:     core.TSTrue,
++		Module:           core.ModuleKindESNext,
++		ModuleResolution: core.ModuleResolutionKindBundler,
++	}
++	config := tsoptions.NewParsedCommandLine(
++		options,
++		testFileNames("/src/mapped.ts", "/src/prologue.ts", "/src/stock.ts", "/src/types.d.ts"),
++		nil,
++		"/",
++		fs.CaseSensitivity(),
++	)
++	config.ParsedConfig.ContentMappers = []*contentmapper.Mapper{mapper}
++
++	project := cmHost.Project(contentmapper.ProjectSpec{
++		ConfigFileName:  "/tsconfig.json",
++		Mappers:         []*contentmapper.Mapper{mapper},
++		CompilerOptions: options,
++	})
++	defer project.Close()
++
++	program := compiler.NewProgram(compiler.ProgramOptions{
++		Config:         config,
++		Host:           compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, project),
++		SingleThreaded: core.TSTrue,
++	})
++
++	assert.Equal(t, len(program.GetSemanticDiagnostics(t.Context(), nil)), 0)
++	assert.Assert(t, program.GetSourceFile("/src/mapped.ts").ContentMapper() != "")
++	assert.Assert(t, program.GetSourceFile("/src/prologue.ts").ContentMapper() != "")
++	assert.Equal(t, program.GetSourceFile("/src/stock.ts").ContentMapper(), "")
++	assert.Equal(t, program.GetSourceFile("/src/types.d.ts").ContentMapper(), "")
++	slices.Sort(transformed)
++	assert.DeepEqual(t, transformed, []string{"/src/mapped.ts", "/src/prologue.ts"})
++
++	// Verify ReuseProgram rejects in-place reuse when a file transitions into or out of the directive.
++	fsRemoved := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/mapped.ts":   "export const answer: number = 42;\n",
++		"/src/prologue.ts": "\"use strict\";\n\"@custom\";\nexport const greeting: string = 123;\n",
++		"/src/stock.ts":    "export const plain: number = 1;\n",
++		"/src/types.d.ts":  "// @custom\nexport declare const ambient: number;\n",
++	}, tspath.CaseSensitive))
++	reusedProg, _, reused := program.ReuseProgram(
++		program.PathKeyForFileName("/src/mapped.ts"),
++		compiler.NewCompilerHost(fsRemoved, bundled.LibPath(), nil, nil, project),
++		nil,
++		nil,
++	)
++	assert.Assert(t, !reused && reusedProg == nil)
++
++	fsAdded := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/mapped.ts":   "// @custom\nexport const answer: number = \"MAGIC\";\n",
++		"/src/prologue.ts": "\"use strict\";\n\"@custom\";\nexport const greeting: string = 123;\n",
++		"/src/stock.ts":    "// @custom\nexport const plain: number = 1;\n",
++		"/src/types.d.ts":  "// @custom\nexport declare const ambient: number;\n",
++	}, tspath.CaseSensitive))
++	reusedProg, _, reused = program.ReuseProgram(
++		program.PathKeyForFileName("/src/stock.ts"),
++		compiler.NewCompilerHost(fsAdded, bundled.LibPath(), nil, nil, project),
++		nil,
++		nil,
++	)
++	assert.Assert(t, !reused && reusedProg == nil)
++}
++
++func TestContentMapperCheckFileAndQueryTypeEndToEnd(t *testing.T) {
++	t.Parallel()
++	if !bundled.Embedded {
++		t.Skip("bundled files are not embedded")
++	}
++
++	const source = `// @custom
++const num = 42;
++function greet(name: string): boolean { return name.length > 0; }
++const called = greet("world");
++const suppressed: number = "suppress_me";
++const rewritten: string = 999;
++`
++	const virtualPrefix = "/*shifted*/\n"
++	virtualText := virtualPrefix + source
++
++	// Offsets in original source.
++	numOrigOffset := strings.Index(source, "num")
++	greetDeclVirtualOffset := len(virtualPrefix) + strings.Index(source, "greet(")
++	greetCallVirtualOffset := len(virtualPrefix) + strings.Index(source, `greet("world")`)
++	calledOrigOffset := strings.Index(source, "called")
++
++	callQuery := func(ctx context.Context, conn ipc.Conn, params contentmapper.QueryTypeParams) (contentmapper.QueryTypeResult, error) {
++		raw, err := conn.Call(ctx, contentmapper.MethodQueryType, params)
++		if err != nil {
++			return contentmapper.QueryTypeResult{}, err
++		}
++		var res contentmapper.QueryTypeResult
++		return res, json.Unmarshal(raw, &res)
++	}
++
++	server := &extTestMapperServer{
++		onTransform: func(p contentmapper.TransformParams) (contentmapper.TransformResult, error) {
++			mappings, err := spanmap.New([]spanmap.Segment{{
++				VirtualStart:  core.TextPos(len(virtualPrefix)),
++				VirtualEnd:    core.TextPos(len(virtualPrefix) + len(p.Content)),
++				OriginalStart: 0,
++				OriginalEnd:   core.TextPos(len(p.Content)),
++				Kind:          spanmap.KindVerbatim,
++				Features:      spanmap.FeatureAll,
++			}}).Marshal()
++			if err != nil {
++				return contentmapper.TransformResult{}, err
++			}
++			return contentmapper.TransformResult{
++				MappedOutput: contentmapper.MappedOutput{
++					Text:      virtualPrefix + p.Content,
++					Extension: ".ts",
++					Mappings:  json.Value(mappings),
++				},
++			}, nil
++		},
++		onCheck: func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error) {
++			typeRes, err := callQuery(ctx, conn, contentmapper.QueryTypeParams{
++				FileName:       p.FileName,
++				ProjectHandle:  p.ProjectHandle,
++				Kind:           contentmapper.QueryTypeKindTypeAtOffset,
++				Offset:         numOrigOffset,
++				OriginalOffset: true,
++			})
++			if err != nil {
++				return nil, err
++			}
++			symRes, err := callQuery(ctx, conn, contentmapper.QueryTypeParams{
++				FileName:      p.FileName,
++				ProjectHandle: p.ProjectHandle,
++				Kind:          contentmapper.QueryTypeKindSymbolAtOffset,
++				Offset:        greetDeclVirtualOffset,
++			})
++			if err != nil {
++				return nil, err
++			}
++			callRes, err := callQuery(ctx, conn, contentmapper.QueryTypeParams{
++				FileName:      p.FileName,
++				ProjectHandle: p.ProjectHandle,
++				Kind:          contentmapper.QueryTypeKindCallSignatureAtOffset,
++				Offset:        greetCallVirtualOffset,
++			})
++			if err != nil {
++				return nil, err
++			}
++			assignNumRes, err := callQuery(ctx, conn, contentmapper.QueryTypeParams{
++				FileName:       p.FileName,
++				ProjectHandle:  p.ProjectHandle,
++				Kind:           contentmapper.QueryTypeKindIsAssignableTo,
++				Offset:         numOrigOffset,
++				OriginalOffset: true,
++				TargetTypeName: "number",
++			})
++			if err != nil {
++				return nil, err
++			}
++			assignStrRes, err := callQuery(ctx, conn, contentmapper.QueryTypeParams{
++				FileName:       p.FileName,
++				ProjectHandle:  p.ProjectHandle,
++				Kind:           contentmapper.QueryTypeKindIsAssignableTo,
++				Offset:         numOrigOffset,
++				OriginalOffset: true,
++				TargetTypeName: "string",
++			})
++			if err != nil {
++				return nil, err
++			}
++			assignBoolOffsetRes, err := callQuery(ctx, conn, contentmapper.QueryTypeParams{
++				FileName:       p.FileName,
++				ProjectHandle:  p.ProjectHandle,
++				Kind:           contentmapper.QueryTypeKindIsAssignableTo,
++				Offset:         numOrigOffset,
++				OriginalOffset: true,
++				TargetOffset:   calledOrigOffset,
++			})
++			if err != nil {
++				return nil, err
++			}
++
++			var replacements []contentmapper.DiagnosticReplacement
++			for _, d := range p.Diagnostics {
++				if d.Code != 2322 {
++					continue
++				}
++				if strings.Contains(d.MessageText, "Type 'string' is not assignable to type 'number'") {
++					replacements = append(replacements, contentmapper.DiagnosticReplacement{
++						Index:       d.Index,
++						Replacement: nil, // suppress
++					})
++				} else if strings.Contains(d.MessageText, "Type 'number' is not assignable to type 'string'") {
++					replacements = append(replacements, contentmapper.DiagnosticReplacement{
++						Index: d.Index,
++						Replacement: &contentmapper.CheckFileDiagnostic{
++							Code:        9002,
++							Start:       d.Start,
++							Length:      d.Length,
++							Category:    "warning",
++							MessageText: "custom rewritten mismatch",
++							Fixes: []contentmapper.DiagnosticFix{{
++								Description: "stringify value",
++								Edits: []contentmapper.TextEdit{{
++									Start:   strings.Index(source, "999"),
++									Length:  3,
++									NewText: `"999"`,
++								}},
++							}},
++						},
++					})
++				}
++			}
++
++			summary := fmt.Sprintf("type=%s sym=%s ret=%s num=%v str=%v boolOffset=%v",
++				typeRes.TypeString,
++				symRes.SymbolName,
++				callRes.ReturnTypeString,
++				assignNumRes.Assignable != nil && *assignNumRes.Assignable,
++				assignStrRes.Assignable != nil && *assignStrRes.Assignable,
++				assignBoolOffsetRes.Assignable != nil && *assignBoolOffsetRes.Assignable,
++			)
++			return contentmapper.CheckFileResult{
++				Diagnostics: []contentmapper.CheckFileDiagnostic{
++					{
++						Code:        9001,
++						Start:       numOrigOffset,
++						Length:      3,
++						MessageText: summary,
++					},
++					{
++						Code:        9003,
++						Start:       calledOrigOffset,
++						Length:      6,
++						Category:    "suggestion",
++						MessageText: "consider explicit type",
++					},
++				},
++				ReplaceDiagnostics: replacements,
++			}, nil
++		},
++	}
++
++	cmHost := newExtTestHost(t, server)
++	defer cmHost.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{
++			Package:    "ext-mapper",
++			Extensions: []string{".ts"},
++			Directive:  "@custom",
++		},
++		Manifest: contentmapper.Manifest{
++			Name:         "ext-mapper",
++			Version:      "1.0.0",
++			Exec:         []string{"node", "mapper.js"},
++			Capabilities: []string{contentmapper.CapabilityCheck},
++		},
++	}
++
++	fs := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/app.ts": source,
++	}, tspath.CaseSensitive))
++	options := &core.CompilerOptions{
++		SkipLibCheck:     core.TSTrue,
++		Module:           core.ModuleKindESNext,
++		ModuleResolution: core.ModuleResolutionKindBundler,
++	}
++	config := tsoptions.NewParsedCommandLine(options, testFileNames("/src/app.ts"), nil, "/", fs.CaseSensitivity())
++	config.ParsedConfig.ContentMappers = []*contentmapper.Mapper{mapper}
++
++	project := cmHost.Project(contentmapper.ProjectSpec{
++		ConfigFileName:  "/tsconfig.json",
++		Mappers:         []*contentmapper.Mapper{mapper},
++		CompilerOptions: options,
++	})
++	defer project.Close()
++
++	program := compiler.NewProgram(compiler.ProgramOptions{
++		Config:         config,
++		Host:           compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, project),
++		SingleThreaded: core.TSTrue,
++	})
++
++	file := program.GetSourceFile("/src/app.ts")
++	assert.Equal(t, file.Text(), virtualText)
++
++	diags := program.GetSemanticDiagnostics(t.Context(), file)
++	assert.Equal(t, len(diags), 3)
++
++	byCode := map[int32]*ast.Diagnostic{}
++	for _, d := range diags {
++		assert.Equal(t, d.Source(), "ext")
++		byCode[d.Code()] = d
++	}
++
++	d9001 := byCode[9001]
++	assert.Assert(t, d9001 != nil)
++	assert.Equal(t, d9001.Category(), diagnostics.CategoryError)
++	assert.Equal(t, d9001.Localize(locale.Default), "type=42 sym=greet ret=boolean num=true str=false boolOffset=false")
++	assert.Equal(t, d9001.Pos(), numOrigOffset)
++	assert.Equal(t, d9001.Len(), 3)
++	assert.Assert(t, contentmapper.GetDiagnosticFixes(d9001) == nil)
++
++	d9002 := byCode[9002]
++	assert.Assert(t, d9002 != nil)
++	assert.Equal(t, d9002.Category(), diagnostics.CategoryWarning)
++	assert.Equal(t, d9002.Localize(locale.Default), "custom rewritten mismatch")
++	assert.Equal(t, d9002.Pos(), strings.Index(source, "rewritten"))
++	assert.DeepEqual(t, contentmapper.GetDiagnosticFixes(d9002), []contentmapper.DiagnosticFix{{
++		Description: "stringify value",
++		Edits: []contentmapper.TextEdit{{
++			Start:   strings.Index(source, "999"),
++			Length:  3,
++			NewText: `"999"`,
++		}},
++	}})
++
++	d9003 := byCode[9003]
++	assert.Assert(t, d9003 != nil)
++	assert.Equal(t, d9003.Category(), diagnostics.CategorySuggestion)
++	assert.Equal(t, d9003.Localize(locale.Default), "consider explicit type")
++	assert.Equal(t, d9003.Pos(), calledOrigOffset)
++	assert.Equal(t, d9003.Len(), 6)
++}
++
++func TestContentMapperCheckFileProjectFileNamesEviction(t *testing.T) {
++	t.Parallel()
++	if !bundled.Embedded {
++		t.Skip("bundled files are not embedded")
++	}
++
++	var mu sync.Mutex
++	var observedSnapshots [][]string
++
++	server := &extTestMapperServer{
++		onTransform: func(p contentmapper.TransformParams) (contentmapper.TransformResult, error) {
++			return contentmapper.TransformResult{
++				MappedOutput: contentmapper.MappedOutput{
++					Text:      p.Content,
++					Extension: ".ts",
++					Mappings:  identitySpanMapJSON(t, p.Content),
++				},
++			}, nil
++		},
++		onCheck: func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error) {
++			mu.Lock()
++			snapshot := slices.Clone(p.ProjectFileNames)
++			slices.Sort(snapshot)
++			observedSnapshots = append(observedSnapshots, snapshot)
++			mu.Unlock()
++			return contentmapper.CheckFileResult{}, nil
++		},
++	}
++
++	cmHost := newExtTestHost(t, server)
++	defer cmHost.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{
++			Package:    "ext-mapper",
++			Extensions: []string{".ts"},
++			Directive:  "@custom",
++		},
++		Manifest: contentmapper.Manifest{
++			Name:         "ext-mapper",
++			Version:      "1.0.0",
++			Exec:         []string{"node", "mapper.js"},
++			Capabilities: []string{contentmapper.CapabilityCheck},
++		},
++	}
++
++	options := &core.CompilerOptions{
++		SkipLibCheck:     core.TSTrue,
++		Module:           core.ModuleKindESNext,
++		ModuleResolution: core.ModuleResolutionKindBundler,
++	}
++	project := cmHost.Project(contentmapper.ProjectSpec{
++		ConfigFileName:  "/tsconfig.json",
++		Mappers:         []*contentmapper.Mapper{mapper},
++		CompilerOptions: options,
++	})
++	defer project.Close()
++
++	// Program 1: /src/a.ts imports /src/b.ts so both files are in the program.
++	fs1 := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/a.ts": "// @custom\nimport { b } from \"./b\";\nexport const a = b + 1;\n",
++		"/src/b.ts": "export const b = 2;\n",
++	}, tspath.CaseSensitive))
++	config1 := tsoptions.NewParsedCommandLine(options, testFileNames("/src/a.ts"), nil, "/", fs1.CaseSensitivity())
++	config1.ParsedConfig.ContentMappers = []*contentmapper.Mapper{mapper}
++	prog1 := compiler.NewProgram(compiler.ProgramOptions{
++		Config:         config1,
++		Host:           compiler.NewCompilerHost(fs1, bundled.LibPath(), nil, nil, project),
++		SingleThreaded: core.TSTrue,
++	})
++	assert.Equal(t, len(prog1.GetSemanticDiagnostics(t.Context(), prog1.GetSourceFile("/src/a.ts"))), 0)
++
++	// Program 2 (via UpdateProgram): /src/a.ts drops the import and /src/b.ts is deleted.
++	fs2 := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/a.ts": "// @custom\nexport const a = 1;\n",
++	}, tspath.CaseSensitive))
++	prog2, _, _ := prog1.UpdateProgram(
++		prog1.PathKeyForFileName("/src/a.ts"),
++		compiler.NewCompilerHost(fs2, bundled.LibPath(), nil, nil, project),
++		nil,
++		nil,
++	)
++	assert.Equal(t, len(prog2.GetSemanticDiagnostics(t.Context(), prog2.GetSourceFile("/src/a.ts"))), 0)
++
++	assert.DeepEqual(t, observedSnapshots, [][]string{
++		{"/src/a.ts", "/src/b.ts"},
++		{"/src/a.ts"},
++	})
++}
++
++func TestContentMapperTransformEmitEndToEnd(t *testing.T) {
++	t.Parallel()
++	if !bundled.Embedded {
++		t.Skip("bundled files are not embedded")
++	}
++
++	var mu sync.Mutex
++	var emitCalls []string
++
++	server := &extTestMapperServer{
++		onTransform: func(p contentmapper.TransformParams) (contentmapper.TransformResult, error) {
++			return contentmapper.TransformResult{
++				MappedOutput: contentmapper.MappedOutput{
++					Text:      p.Content,
++					Extension: ".ts",
++					Mappings:  identitySpanMapJSON(t, p.Content),
++				},
++			}, nil
++		},
++		onEmit: func(ctx context.Context, p contentmapper.TransformEmitParams) (any, error) {
++			mu.Lock()
++			emitCalls = append(emitCalls, fmt.Sprintf("%s:%s", p.Kind, p.OutputFileName))
++			mu.Unlock()
++
++			if strings.HasSuffix(p.FileName, "/passthrough.ts") {
++				return nil, nil
++			}
++			if p.Kind == contentmapper.TransformEmitKindJS {
++				return &contentmapper.TransformEmitResult{
++					Text:      "/*transformed-js*/\n" + p.Text,
++					SourceMap: `{"version":3,"file":"transformed.js","custom":true}`,
++				}, nil
++			}
++			return &contentmapper.TransformEmitResult{
++				Text: "/*transformed-dts*/\n" + p.Text,
++			}, nil
++		},
++	}
++
++	cmHost := newExtTestHost(t, server)
++	defer cmHost.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{
++			Package:    "ext-mapper",
++			Extensions: []string{".ts"},
++			Directive:  "@custom",
++		},
++		Manifest: contentmapper.Manifest{
++			Name:         "ext-mapper",
++			Version:      "1.0.0",
++			Exec:         []string{"node", "mapper.js"},
++			Capabilities: []string{contentmapper.CapabilityEmit},
++		},
++	}
++
++	fs := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/transformed.ts": "// @custom\nexport const a: number = 1;\n",
++		"/src/passthrough.ts": "// @custom\nexport const b: string = \"ok\";\n",
++		"/src/plain.ts":       "export const c: boolean = true;\n",
++	}, tspath.CaseSensitive))
++
++	options := &core.CompilerOptions{
++		SkipLibCheck:     core.TSTrue,
++		Module:           core.ModuleKindESNext,
++		ModuleResolution: core.ModuleResolutionKindBundler,
++		Declaration:      core.TSTrue,
++		SourceMap:        core.TSTrue,
++		OutDir:           "/dist",
++		RootDir:          "/src",
++	}
++	config := tsoptions.NewParsedCommandLine(
++		options,
++		testFileNames("/src/transformed.ts", "/src/passthrough.ts", "/src/plain.ts"),
++		nil,
++		"/",
++		fs.CaseSensitivity(),
++	)
++	config.ParsedConfig.ContentMappers = []*contentmapper.Mapper{mapper}
++
++	project := cmHost.Project(contentmapper.ProjectSpec{
++		ConfigFileName:  "/tsconfig.json",
++		Mappers:         []*contentmapper.Mapper{mapper},
++		CompilerOptions: options,
++	})
++	defer project.Close()
++
++	program := compiler.NewProgram(compiler.ProgramOptions{
++		Config:         config,
++		Host:           compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, project),
++		SingleThreaded: core.TSTrue,
++	})
++
++	written := map[string]string{}
++	emitRes := program.Emit(t.Context(), compiler.EmitOptions{
++		WriteFile: func(fileName tspath.RootedFilePath, text string, data *compiler.WriteFileData) error {
++			written[fileName.AsString()] = text
++			return nil
++		},
++	})
++	assert.Equal(t, len(emitRes.Diagnostics), 0)
++	assert.Assert(t, !emitRes.EmitSkipped)
++
++	// Modified mapped file.
++	assert.Assert(t, strings.HasPrefix(written["/dist/transformed.js"], "/*transformed-js*/\n"))
++	assert.Equal(t, written["/dist/transformed.js.map"], `{"version":3,"file":"transformed.js","custom":true}`)
++	assert.Assert(t, strings.HasPrefix(written["/dist/transformed.d.ts"], "/*transformed-dts*/\n"))
++
++	// Null passthrough mapped file retains stock emit and stock source map.
++	assert.Assert(t, strings.Contains(written["/dist/passthrough.js"], `export const b = "ok";`))
++	assert.Assert(t, !strings.HasPrefix(written["/dist/passthrough.js"], "/*transformed-js*/"))
++	assert.Assert(t, strings.Contains(written["/dist/passthrough.js.map"], `"version":3`))
++	assert.Assert(t, strings.Contains(written["/dist/passthrough.d.ts"], "export declare const b: string;"))
++
++	// Stock .ts file without directive emits normally and never invokes transformEmit.
++	assert.Assert(t, strings.Contains(written["/dist/plain.js"], "export const c = true;"))
++	assert.Assert(t, strings.Contains(written["/dist/plain.js.map"], `"version":3`))
++	assert.Assert(t, strings.Contains(written["/dist/plain.d.ts"], "export declare const c: boolean;"))
++
++	// Verify transformEmit was only called for the two directive-mapped files (js + dts each).
++	slices.Sort(emitCalls)
++	assert.DeepEqual(t, emitCalls, []string{
++		"dts:/dist/passthrough.d.ts",
++		"dts:/dist/transformed.d.ts",
++		"js:/dist/passthrough.js",
++		"js:/dist/transformed.js",
++	})
++}
+diff --git a/internal/compiler/contentmapper_test.go b/internal/compiler/contentmapper_test.go
+index 31b8f831..b3290c62 100644
+--- a/internal/compiler/contentmapper_test.go
++++ b/internal/compiler/contentmapper_test.go
+@@ -37,6 +37,14 @@ func (r fakeContentMapperHost) Transform(mapper *contentmapper.Mapper, request c
+ 	return r.transform(request.FileName.AsString(), request.Content)
+ }
+ 
++func (r fakeContentMapperHost) CheckFile(*contentmapper.Mapper, contentmapper.CheckFileRequest, contentmapper.TypeQueryHandler) (contentmapper.CheckFileResult, error) {
++	return contentmapper.CheckFileResult{}, nil
++}
++
++func (r fakeContentMapperHost) TransformEmit(*contentmapper.Mapper, contentmapper.TransformEmitRequest) (*contentmapper.TransformEmitResult, error) {
++	return nil, nil
++}
++
+ func newContentMapperProgram(t *testing.T, contentMapperProject contentmapper.Project, files map[string]string, rootFiles []string) *compiler.Program {
+ 	return newContentMapperProgramWithOptions(t, contentMapperProject, files, rootFiles, &core.CompilerOptions{
+ 		SkipLibCheck:     core.TSTrue,
+diff --git a/internal/compiler/emitter.go b/internal/compiler/emitter.go
+index 4d2e945c..3b8f059d 100644
+--- a/internal/compiler/emitter.go
++++ b/internal/compiler/emitter.go
+@@ -514,7 +514,7 @@ func sourceFileMayBeEmitted(sourceFile *ast.SourceFile, host SourceFileMayBeEmit
+ 	// Runtime output for content-mapped files is owned by the external content mapper or build tool. Only
+ 	// include them in the emit set when their transformed TypeScript can produce declarations. A VibeLang
+ 	// module declaration's body is the exception: it emits JavaScript of its own (D403).
+-	if sourceFile.ContentMapper() != "" && sourceFile.EmbeddedModule() == nil && !forceDtsEmit && !options.GetEmitDeclarations() {
++	if sourceFile.ContentMapper() != "" && !sourceFile.ContentMapperEmitsScript() && sourceFile.EmbeddedModule() == nil && !forceDtsEmit && !options.GetEmitDeclarations() {
+ 		return false
+ 	}
+ 
+diff --git a/internal/compiler/fileloader.go b/internal/compiler/fileloader.go
+index ccd3ad09..6096069e 100644
+--- a/internal/compiler/fileloader.go
++++ b/internal/compiler/fileloader.go
+@@ -439,6 +439,13 @@ func (p *fileLoader) parseSourceFile(t *parseTask) *ast.SourceFile {
+ // files are silently substituted with empty files. It returns nil only if the file cannot be read.
+ func (p *fileLoader) parseContentMappedFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
+ 	mapper := p.opts.Config.GetContentMapperForFileName(opts.FileName)
++	apply, exists := p.shouldApplyContentMapper(opts, mapper)
++	if !exists {
++		return nil
++	}
++	if !apply {
++		return p.host.GetSourceFile(opts)
++	}
+ 	label := mapper.DiagnosticName()
+ 	transformIdentity := p.getContentMapperTransformIdentity(mapper)
+ 	if p.contentMapperUnavailable(mapper) {
+diff --git a/internal/compiler/program.go b/internal/compiler/program.go
+index 6f6f8aa3..5a2f0d6c 100644
+--- a/internal/compiler/program.go
++++ b/internal/compiler/program.go
+@@ -414,6 +414,9 @@ func (p *Program) ReuseProgram(
+ 	createModuleResolver func(module.ResolverOptions) module.Resolver,
+ ) (*Program, *ast.SourceFile, bool) {
+ 	oldFile := p.filesByPath[changedFilePath]
++	if p.contentMapperDirectiveChanged(oldFile, newHost) {
++		return nil, nil, false
++	}
+ 	var newFile *ast.SourceFile
+ 	var oldSupplementalFiles []*ast.SourceFile
+ 	var newSupplementalFiles []*ast.SourceFile
+@@ -1684,6 +1687,7 @@ func (p *Program) getBindAndCheckDiagnosticsWithChecker(ctx context.Context, fil
+ 		}
+ 	}
+ 	filtered = applyContentMapperDiagnosticDirectives(sourceFile, filtered)
++	filtered = p.applyContentMapperCheckFile(ctx, fileChecker, sourceFile, filtered)
+ 	return filtered
+ }
+ 
+@@ -2065,6 +2069,7 @@ func (p *Program) Emit(ctx context.Context, options EmitOptions) *EmitResult {
+ 			host, done := newEmitHost(ctx, p, sourceFile)
+ 			defer done()
+ 			emitter.host = host
++			emitter.writeFile = p.wrapContentMapperEmitWriteFile(sourceFile, host, options.WriteFile)
+ 
+ 			// take an unused writer
+ 			writer := writerPool.Get().(printer.EmitTextWriter)
+diff --git a/internal/contentmapper/contentmapper.go b/internal/contentmapper/contentmapper.go
+index d799a4d5..48f3a0db 100644
+--- a/internal/contentmapper/contentmapper.go
++++ b/internal/contentmapper/contentmapper.go
+@@ -33,6 +33,7 @@ var ErrProjectUnavailable = errors.New("content mapper project is unavailable")
+ type Definition struct {
+ 	Package    string   `json:"package"`
+ 	Extensions []string `json:"extensions"`
++	Directive  string   `json:"directive,omitempty"`
+ 	// OutputExtensions contains the resolved mapping after applying manifest defaults and project overrides.
+ 	OutputExtensions map[string]string `json:"outputExtensions,omitzero"`
+ 	Options          json.Value        `json:"options,omitempty"`
+@@ -48,6 +49,7 @@ type Manifest struct {
+ 	CompilerOptions         []string
+ 	DynamicConfig           bool
+ 	DefaultOutputExtensions map[string]string
++	Capabilities            []string
+ }
+ 
+ // Mapper is a resolved content mapper: its tsconfig Definition combined with the Manifest resolved from
+@@ -128,6 +130,7 @@ func (m *Mapper) Equals(other *Mapper) bool {
+ 	return m.Package == other.Package &&
+ 		(m.Extensions == nil) == (other.Extensions == nil) &&
+ 		slices.Equal(m.Extensions, other.Extensions) &&
++		m.Directive == other.Directive &&
+ 		(m.Definition.OutputExtensions == nil) == (other.Definition.OutputExtensions == nil) &&
+ 		maps.Equal(m.Definition.OutputExtensions, other.Definition.OutputExtensions) &&
+ 		(m.Options == nil) == (other.Options == nil) &&
+@@ -141,6 +144,8 @@ func (m *Mapper) Equals(other *Mapper) bool {
+ 		m.DynamicConfig == other.DynamicConfig &&
+ 		(m.Manifest.DefaultOutputExtensions == nil) == (other.Manifest.DefaultOutputExtensions == nil) &&
+ 		maps.Equal(m.Manifest.DefaultOutputExtensions, other.Manifest.DefaultOutputExtensions) &&
++		(m.Capabilities == nil) == (other.Capabilities == nil) &&
++		slices.Equal(m.Capabilities, other.Capabilities) &&
+ 		m.PackageDirectory == other.PackageDirectory &&
+ 		m.ContributionID == other.ContributionID
+ }
+@@ -165,6 +170,14 @@ func (m *Mapper) TransformIdentity(options *core.CompilerOptions) xxh3.Uint128 {
+ 		buf = append(buf, 0)
+ 		buf = append(buf, outputExtensionsJSON...)
+ 	}
++	if m.Directive != "" {
++		buf = append(buf, 0, 'd', ':')
++		buf = append(buf, m.Directive...)
++	}
++	if len(m.Capabilities) > 0 {
++		buf = append(buf, 0, 'c', ':')
++		buf = append(buf, strings.Join(m.Capabilities, ",")...)
++	}
+ 	return xxh3.Hash128(buf)
+ }
+ 
+diff --git a/internal/contentmapper/ext_directive.go b/internal/contentmapper/ext_directive.go
+new file mode 100644
+index 00000000..76418431
+--- /dev/null
++++ b/internal/contentmapper/ext_directive.go
+@@ -0,0 +1,289 @@
++package contentmapper
++
++import (
++	"strings"
++	"unicode"
++	"unicode/utf8"
++
++	"github.com/microsoft/TypeScript/tsc/internal/tspath"
++)
++
++var directiveAllowedExtensions = []string{
++	tspath.ExtensionTs,
++	tspath.ExtensionTsx,
++	tspath.ExtensionMts,
++	tspath.ExtensionCts,
++	tspath.ExtensionJs,
++	tspath.ExtensionJsx,
++	tspath.ExtensionMjs,
++	tspath.ExtensionCjs,
++}
++
++// IsDirectiveAllowedExtension reports whether extension is a native TS/JS implementation
++// extension that may be registered by a directive-gated content mapper.
++func IsDirectiveAllowedExtension(extension string) bool {
++	for _, allowed := range directiveAllowedExtensions {
++		if strings.EqualFold(extension, allowed) {
++			return true
++		}
++	}
++	return false
++}
++
++// HasDirective performs a fast header-only scan of content to determine whether a leading
++// comment or directive-prologue string literal matches directive.
++//
++// It skips an optional UTF-8 BOM, optional shebang (#!...), leading whitespace, leading
++// line/block comments, and leading string-literal prologue statements (e.g. "use strict";),
++// stopping immediately at the first non-directive code token.
++//
++// A match occurs if:
++//   - a leading directive prologue string literal equals directive, or
++//   - a leading line or block comment's trimmed text equals directive or starts with
++//     directive followed by whitespace.
++func HasDirective(content, directive string) bool {
++	if strings.TrimSpace(directive) == "" || len(content) == 0 {
++		return false
++	}
++
++	i := 0
++	// Skip optional UTF-8 BOM.
++	if strings.HasPrefix(content, "\xef\xbb\xbf") {
++		i = 3
++	}
++	// Skip optional shebang line at the start of the file.
++	if i+1 < len(content) && content[i] == '#' && content[i+1] == '!' {
++		i += 2
++		for i < len(content) {
++			if isLineBreakAt(content, i) {
++				i = skipLineBreak(content, i)
++				break
++			}
++			i++
++		}
++	}
++
++	for i < len(content) {
++		i = skipWhitespace(content, i)
++		if i >= len(content) {
++			return false
++		}
++
++		c := content[i]
++
++		// Line comment: //...
++		if c == '/' && i+1 < len(content) && content[i+1] == '/' {
++			start := i + 2
++			end := start
++			for end < len(content) && !isLineBreakAt(content, end) {
++				end++
++			}
++			if matchDirectiveComment(content[start:end], directive) {
++				return true
++			}
++			i = skipLineBreak(content, end)
++			continue
++		}
++
++		// Block comment: /* ... */
++		if c == '/' && i+1 < len(content) && content[i+1] == '*' {
++			start := i + 2
++			end := strings.Index(content[start:], "*/")
++			var body string
++			if end < 0 {
++				body = content[start:]
++				i = len(content)
++			} else {
++				body = content[start : start+end]
++				i = start + end + 2
++			}
++			if matchDirectiveComment(body, directive) {
++				return true
++			}
++			continue
++		}
++
++		// String-literal directive prologue statement: "..." or '...'
++		if c == '"' || c == '\'' {
++			lit, nextIdx, ok := scanPrologueStringLiteral(content, i)
++			if !ok {
++				return false
++			}
++			// Verify the string literal is a standalone directive prologue statement
++			// (terminated by ';', line break, EOF, or line/multiline comment), not part
++			// of a larger expression such as `"@dir" + x` or `"@dir".length`.
++			afterStmt, isPrologue := consumePrologueTerminator(content, nextIdx)
++			if !isPrologue {
++				return false
++			}
++			if lit == directive {
++				return true
++			}
++			i = afterStmt
++			continue
++		}
++
++		// Any other token starts the file body; stop scanning.
++		return false
++	}
++	return false
++}
++
++func matchDirectiveComment(body, directive string) bool {
++	trimmed := strings.TrimSpace(body)
++	if !strings.HasPrefix(trimmed, directive) {
++		return false
++	}
++	if len(trimmed) == len(directive) {
++		return true
++	}
++	r, _ := utf8.DecodeRuneInString(trimmed[len(directive):])
++	return unicode.IsSpace(r)
++}
++
++func scanPrologueStringLiteral(content string, start int) (string, int, bool) {
++	quote := content[start]
++	i := start + 1
++	hasEscape := false
++	for i < len(content) {
++		c := content[i]
++		if c == quote {
++			if hasEscape {
++				// Directive prologues with escape sequences are skipped without matching,
++				// matching ECMAScript directive prologue rules, while continuing scan.
++				return "", i + 1, true
++			}
++			return content[start+1 : i], i + 1, true
++		}
++		if c == '\\' {
++			hasEscape = true
++			i++
++			if i >= len(content) {
++				return "", 0, false
++			}
++			if content[i] == '\r' && i+1 < len(content) && content[i+1] == '\n' {
++				i += 2
++			} else {
++				_, size := utf8.DecodeRuneInString(content[i:])
++				i += size
++			}
++			continue
++		}
++		if c == '\n' || c == '\r' {
++			return "", 0, false
++		}
++		i++
++	}
++	return "", 0, false
++}
++
++func consumePrologueTerminator(content string, i int) (int, bool) {
++	sawLineBreak := false
++	for i < len(content) {
++		c := content[i]
++		if c == ';' {
++			return i + 1, true
++		}
++		if c == ' ' || c == '\t' || c == '\v' || c == '\f' {
++			i++
++			continue
++		}
++		if isLineBreakAt(content, i) {
++			return skipLineBreak(content, i), true
++		}
++		if c == '/' && i+1 < len(content) && content[i+1] == '/' {
++			// Line comment ends the line, so ASI terminates the directive statement.
++			// Leave the comment unconsumed so the outer loop can also inspect it.
++			return i, true
++		}
++		if c == '/' && i+1 < len(content) && content[i+1] == '*' {
++			end := strings.Index(content[i+2:], "*/")
++			if end < 0 {
++				return len(content), true
++			}
++			body := content[i+2 : i+2+end]
++			if containsLineBreak(body) {
++				sawLineBreak = true
++			}
++			i = i + 2 + end + 2
++			if sawLineBreak {
++				return i, true
++			}
++			continue
++		}
++		if c >= 0x80 {
++			r, size := utf8.DecodeRuneInString(content[i:])
++			if r == '\u2028' || r == '\u2029' {
++				return i + size, true
++			}
++			if unicode.IsSpace(r) || r == '\ufeff' {
++				i += size
++				continue
++			}
++		}
++		return i, sawLineBreak
++	}
++	return i, true
++}
++
++func skipWhitespace(content string, i int) int {
++	for i < len(content) {
++		c := content[i]
++		if c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\v' || c == '\f' {
++			i++
++			continue
++		}
++		if c >= 0x80 {
++			r, size := utf8.DecodeRuneInString(content[i:])
++			if unicode.IsSpace(r) || r == '\ufeff' {
++				i += size
++				continue
++			}
++		}
++		break
++	}
++	return i
++}
++
++func isLineBreakAt(content string, i int) bool {
++	c := content[i]
++	if c == '\n' || c == '\r' {
++		return true
++	}
++	if c >= 0x80 {
++		r, _ := utf8.DecodeRuneInString(content[i:])
++		return r == '\u2028' || r == '\u2029'
++	}
++	return false
++}
++
++func skipLineBreak(content string, i int) int {
++	if i >= len(content) {
++		return i
++	}
++	if content[i] == '\r' {
++		if i+1 < len(content) && content[i+1] == '\n' {
++			return i + 2
++		}
++		return i + 1
++	}
++	if content[i] == '\n' {
++		return i + 1
++	}
++	if content[i] >= 0x80 {
++		r, size := utf8.DecodeRuneInString(content[i:])
++		if r == '\u2028' || r == '\u2029' {
++			return i + size
++		}
++	}
++	return i
++}
++
++func containsLineBreak(s string) bool {
++	for i := 0; i < len(s); i++ {
++		if isLineBreakAt(s, i) {
++			return true
++		}
++	}
++	return false
++}
+diff --git a/internal/contentmapper/ext_protocol.go b/internal/contentmapper/ext_protocol.go
+new file mode 100644
+index 00000000..78bfa30b
+--- /dev/null
++++ b/internal/contentmapper/ext_protocol.go
+@@ -0,0 +1,517 @@
++package contentmapper
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"runtime"
++	"slices"
++	"sync"
++	"weak"
++
++	"github.com/microsoft/TypeScript/tsc/internal/ast"
++	"github.com/microsoft/TypeScript/tsc/internal/json"
++	"github.com/microsoft/TypeScript/tsc/internal/tspath"
++)
++
++// Opt-in capability names declared in package.json under typescript.contentMapper.capabilities.
++const (
++	CapabilityCheck = "check"
++	CapabilityEmit  = "emit"
++)
++
++// Extended content mapper protocol method names.
++const (
++	MethodCheckFile     = "checkFile"
++	MethodQueryType     = "queryType"
++	MethodTransformEmit = "transformEmit"
++)
++
++// HasCapability reports whether the manifest declares the named opt-in capability.
++func (m *Manifest) HasCapability(cap string) bool {
++	return m != nil && slices.Contains(m.Capabilities, cap)
++}
++
++// CheckDiagnostic describes a compiler or external diagnostic passed to a mapper's checkFile hook.
++// Start and Length are in original-source coordinates (using the mapper's negotiated position encoding).
++// VirtualStart and VirtualLength carry the corresponding virtual-source span when available.
++type CheckDiagnostic struct {
++	Index         int    `json:"index"`
++	Code          int32  `json:"code"`
++	Source        string `json:"source,omitempty"`
++	Start         int    `json:"start"`
++	Length        int    `json:"length"`
++	VirtualStart  int    `json:"virtualStart,omitempty"`
++	VirtualLength int    `json:"virtualLength,omitempty"`
++	MessageText   string `json:"messageText"`
++	Category      string `json:"category"`
++}
++
++// TextEdit describes a replacement range in original-source coordinates.
++// When FileName is empty, the edit applies to the file being checked.
++type TextEdit struct {
++	FileName string `json:"fileName,omitempty"`
++	Start    int    `json:"start"`
++	Length   int    `json:"length"`
++	NewText  string `json:"newText"`
++}
++
++// DiagnosticFix describes an auto-fix code action attached to a CheckFileDiagnostic.
++type DiagnosticFix struct {
++	Description string     `json:"description"`
++	Edits       []TextEdit `json:"edits"`
++}
++
++// CheckFileDiagnostic is a diagnostic returned by checkFile (either new or a replacement),
++// supporting optional Category ("error" | "warning" | "suggestion", defaulting to "error")
++// and ESLint-style auto-fixes.
++type CheckFileDiagnostic struct {
++	MessageText string          `json:"messageText"`
++	Start       int             `json:"start"`
++	Length      int             `json:"length"`
++	Code        int32           `json:"code"`
++	Category    string          `json:"category,omitempty"`
++	Fixes       []DiagnosticFix `json:"fixes,omitempty"`
++}
++
++// CheckFileRequest carries the inputs for a host-to-mapper checkFile call.
++type CheckFileRequest struct {
++	FileName         tspath.RootedFilePath
++	OriginalText     string
++	Diagnostics      []CheckDiagnostic
++	ProjectFileNames []string
++}
++
++// CheckFileParams is the wire parameter object for the checkFile request.
++type CheckFileParams struct {
++	FileName         string            `json:"fileName"`
++	ProjectHandle    string            `json:"projectHandle"`
++	Diagnostics      []CheckDiagnostic `json:"diagnostics"`
++	ProjectFileNames []string          `json:"projectFileNames,omitempty"`
++}
++
++// DiagnosticReplacement instructs the host to suppress (Replacement == nil) or rewrite
++// (Replacement != nil) the diagnostic at Index from CheckFileParams.Diagnostics.
++type DiagnosticReplacement struct {
++	Index       int                  `json:"index"`
++	Replacement *CheckFileDiagnostic `json:"replacement"`
++}
++
++// CheckFileResult is the mapper's response to checkFile.
++type CheckFileResult struct {
++	Diagnostics        []CheckFileDiagnostic   `json:"diagnostics,omitempty"`
++	ReplaceDiagnostics []DiagnosticReplacement `json:"replaceDiagnostics,omitempty"`
++	// DiagnosticSource is populated by the host from the mapper's negotiated initialize response.
++	DiagnosticSource string `json:"-"`
++}
++
++var (
++	diagnosticFixesMu sync.RWMutex
++	diagnosticFixes   = make(map[weak.Pointer[ast.Diagnostic]][]DiagnosticFix)
++)
++
++// SetDiagnosticFixes associates auto-fixes with an external diagnostic.
++// Entries are keyed weakly so they are reclaimed automatically when diag is garbage-collected.
++func SetDiagnosticFixes(diag *ast.Diagnostic, fixes []DiagnosticFix) {
++	if diag == nil || len(fixes) == 0 {
++		return
++	}
++	wp := weak.Make(diag)
++	cloned := cloneDiagnosticFixes(fixes)
++	diagnosticFixesMu.Lock()
++	diagnosticFixes[wp] = cloned
++	diagnosticFixesMu.Unlock()
++	runtime.AddCleanup(diag, func(key weak.Pointer[ast.Diagnostic]) {
++		diagnosticFixesMu.Lock()
++		delete(diagnosticFixes, key)
++		diagnosticFixesMu.Unlock()
++	}, wp)
++}
++
++// GetDiagnosticFixes returns a copy of the auto-fixes associated with diag, or nil if none.
++func GetDiagnosticFixes(diag *ast.Diagnostic) []DiagnosticFix {
++	if diag == nil {
++		return nil
++	}
++	wp := weak.Make(diag)
++	diagnosticFixesMu.RLock()
++	fixes := diagnosticFixes[wp]
++	diagnosticFixesMu.RUnlock()
++	if len(fixes) == 0 {
++		return nil
++	}
++	return cloneDiagnosticFixes(fixes)
++}
++
++func cloneDiagnosticFixes(fixes []DiagnosticFix) []DiagnosticFix {
++	out := make([]DiagnosticFix, len(fixes))
++	for i, fix := range fixes {
++		out[i] = DiagnosticFix{
++			Description: fix.Description,
++			Edits:       slices.Clone(fix.Edits),
++		}
++	}
++	return out
++}
++
++// QueryTypeKind identifies the type-checker query performed by a reverse queryType request.
++type QueryTypeKind string
++
++const (
++	QueryTypeKindTypeAtOffset          QueryTypeKind = "typeAtOffset"
++	QueryTypeKindSymbolAtOffset        QueryTypeKind = "symbolAtOffset"
++	QueryTypeKindCallSignatureAtOffset QueryTypeKind = "callSignatureAtOffset"
++	QueryTypeKindIsAssignableTo        QueryTypeKind = "isAssignableTo"
++)
++
++// QueryTypeParams is the wire parameter object for a mapper-to-host queryType callback.
++// Offset (and TargetOffset when TargetTypeName is empty) are in virtual-source coordinates by
++// default, or original-source coordinates when OriginalOffset is true (mapped via SpanMap).
++type QueryTypeParams struct {
++	FileName       string        `json:"fileName"`
++	ProjectHandle  string        `json:"projectHandle"`
++	Kind           QueryTypeKind `json:"kind"`
++	Offset         int           `json:"offset"`
++	OriginalOffset bool          `json:"originalOffset,omitempty"`
++	TargetOffset   int           `json:"targetOffset,omitempty"`
++	TargetTypeName string        `json:"targetTypeName,omitempty"`
++}
++
++// QueryTypeResult is the host's response to a queryType request.
++type QueryTypeResult struct {
++	Found            bool   `json:"found"`
++	TypeString       string `json:"typeString,omitempty"`
++	SymbolName       string `json:"symbolName,omitempty"`
++	ReturnTypeString string `json:"returnTypeString,omitempty"`
++	Assignable       *bool  `json:"assignable,omitempty"`
++}
++
++// TypeQueryHandler answers reverse queryType requests from a mapper during an active checkFile call.
++type TypeQueryHandler func(ctx context.Context, params QueryTypeParams) (QueryTypeResult, error)
++
++// TransformEmitKind identifies the kind of emitted output passed to transformEmit.
++type TransformEmitKind string
++
++const (
++	TransformEmitKindJS  TransformEmitKind = "js"
++	TransformEmitKindDTS TransformEmitKind = "dts"
++)
++
++// TransformEmitRequest carries the inputs for a host-to-mapper transformEmit call.
++type TransformEmitRequest struct {
++	FileName       tspath.RootedFilePath
++	OutputFileName tspath.RootedFilePath
++	Kind           TransformEmitKind
++	Text           string
++	SourceMap      string
++}
++
++// TransformEmitParams is the wire parameter object for the transformEmit request.
++type TransformEmitParams struct {
++	FileName       string            `json:"fileName"`
++	ProjectHandle  string            `json:"projectHandle"`
++	OutputFileName string            `json:"outputFileName"`
++	Kind           TransformEmitKind `json:"kind"`
++	Text           string            `json:"text"`
++	SourceMap      string            `json:"sourceMap,omitempty"`
++}
++
++// TransformEmitResult is the mapper's response to transformEmit. A nil pointer (JSON null)
++// instructs the host to keep the emitted output untouched.
++type TransformEmitResult struct {
++	Text      string `json:"text"`
++	SourceMap string `json:"sourceMap,omitempty"`
++}
++
++type queryHandlerKey struct {
++	projectHandle string
++	fileName      string
++}
++
++type activeQueryHandler struct {
++	fn               TypeQueryHandler
++	positionEncoding PositionEncoding
++	originalText     string
++}
++
++// hostRequestHandler handles incoming JSON-RPC requests initiated by a mapper process.
++// It dispatches MethodQueryType to the active CheckFile handler registered for the request's
++// (projectHandle, fileName) and rejects all other methods identically to rejectHandler.
++type hostRequestHandler struct {
++	mu       sync.RWMutex
++	handlers map[queryHandlerKey][]*activeQueryHandler
++}
++
++func newHostRequestHandler() *hostRequestHandler {
++	return &hostRequestHandler{
++		handlers: make(map[queryHandlerKey][]*activeQueryHandler),
++	}
++}
++
++func (h *hostRequestHandler) register(projectHandle, fileName string, entry *activeQueryHandler) func() {
++	key := queryHandlerKey{projectHandle: projectHandle, fileName: fileName}
++	h.mu.Lock()
++	h.handlers[key] = append(h.handlers[key], entry)
++	h.mu.Unlock()
++	return func() {
++		h.mu.Lock()
++		defer h.mu.Unlock()
++		list := h.handlers[key]
++		for i, candidate := range list {
++			if candidate == entry {
++				list = slices.Delete(list, i, i+1)
++				break
++			}
++		}
++		if len(list) == 0 {
++			delete(h.handlers, key)
++		} else {
++			h.handlers[key] = list
++		}
++	}
++}
++
++func (h *hostRequestHandler) lookup(projectHandle, fileName string) *activeQueryHandler {
++	h.mu.RLock()
++	defer h.mu.RUnlock()
++	if list := h.handlers[queryHandlerKey{projectHandle: projectHandle, fileName: fileName}]; len(list) > 0 {
++		return list[len(list)-1]
++	}
++	// Fallback: if the mapper omitted fileName or queried a sibling file within the same active
++	// project handle, route to the unique active checkFile handler for that project handle.
++	var match *activeQueryHandler
++	for key, list := range h.handlers {
++		if key.projectHandle == projectHandle && len(list) > 0 {
++			if match != nil {
++				return nil
++			}
++			match = list[len(list)-1]
++		}
++	}
++	return match
++}
++
++func (h *hostRequestHandler) HandleRequest(ctx context.Context, method string, params json.Value) (any, error) {
++	if method != MethodQueryType {
++		return nil, fmt.Errorf("content mapper sent an unexpected request: %s", method)
++	}
++	var p QueryTypeParams
++	if err := json.Unmarshal(params, &p); err != nil {
++		return nil, fmt.Errorf("invalid queryType params: %w", err)
++	}
++	entry := h.lookup(p.ProjectHandle, p.FileName)
++	if entry == nil || entry.fn == nil {
++		return nil, fmt.Errorf("no active checkFile handler for project %q file %q", p.ProjectHandle, p.FileName)
++	}
++	if p.OriginalOffset && entry.positionEncoding == PositionEncodingUTF16 && entry.originalText != "" {
++		origPos, err := newPositionNormalizer(entry.originalText, entry.positionEncoding)
++		if err != nil {
++			return nil, err
++		}
++		offset, err := origPos.normalize(p.Offset)
++		if err != nil {
++			return nil, fmt.Errorf("invalid queryType offset: %w", err)
++		}
++		p.Offset = offset
++		if p.Kind == QueryTypeKindIsAssignableTo && p.TargetTypeName == "" {
++			targetOffset, err := origPos.normalize(p.TargetOffset)
++			if err != nil {
++				return nil, fmt.Errorf("invalid queryType targetOffset: %w", err)
++			}
++			p.TargetOffset = targetOffset
++		}
++	}
++	return entry.fn(ctx, p)
++}
++
++func (h *hostRequestHandler) HandleNotification(ctx context.Context, method string, params json.Value) error {
++	return nil
++}
++
++// CheckFile invokes the mapper's post-check hook for a mapped source file, routing any reverse
++// queryType requests on the same JSON-RPC connection to queryHandler for the duration of the call.
++func (p *projectLease) CheckFile(mapper *Mapper, request CheckFileRequest, queryHandler TypeQueryHandler) (CheckFileResult, error) {
++	p.host.lifecycleMu.RLock()
++	defer p.host.lifecycleMu.RUnlock()
++	p.host.mu.Lock()
++	entry := p.host.projects[p.entries[mapper]]
++	if entry == nil {
++		p.host.mu.Unlock()
++		return CheckFileResult{}, errors.New("content mapper project is closed")
++	}
++	if err := p.host.openProjectLocked(p.host.ctx, entry); err != nil {
++		p.host.mu.Unlock()
++		return CheckFileResult{}, err
++	}
++	handle := entry.projectHandle
++	p.host.mu.Unlock()
++	return p.host.checkFile(mapper, request, handle, queryHandler)
++}
++
++func (h *host) checkFile(mapper *Mapper, request CheckFileRequest, projectHandle string, queryHandler TypeQueryHandler) (CheckFileResult, error) {
++	if projectHandle == "" {
++		return CheckFileResult{}, errors.New("content mapper project handle is required")
++	}
++	conn, positionEncoding, diagnosticSource, err := h.connFor(mapper)
++	if err != nil {
++		return CheckFileResult{}, err
++	}
++	if queryHandler != nil && h.queryHandlers != nil {
++		unregister := h.queryHandlers.register(projectHandle, request.FileName.AsString(), &activeQueryHandler{
++			fn:               queryHandler,
++			positionEncoding: positionEncoding,
++			originalText:     request.OriginalText,
++		})
++		defer unregister()
++	}
++
++	wireDiagnostics := encodeCheckDiagnostics(request.Diagnostics, request.OriginalText, positionEncoding)
++	raw, err := conn.Call(h.ctx, MethodCheckFile, CheckFileParams{
++		FileName:         request.FileName.AsString(),
++		ProjectHandle:    projectHandle,
++		Diagnostics:      wireDiagnostics,
++		ProjectFileNames: request.ProjectFileNames,
++	})
++	if err != nil {
++		return CheckFileResult{}, err
++	}
++	if len(raw) == 0 || string(raw) == "null" {
++		return CheckFileResult{DiagnosticSource: diagnosticSource}, nil
++	}
++	return decodeCheckFileResult(raw, request.FileName.AsString(), request.OriginalText, positionEncoding, diagnosticSource)
++}
++
++func encodeCheckDiagnostics(diags []CheckDiagnostic, originalText string, encoding PositionEncoding) []CheckDiagnostic {
++	if len(diags) == 0 {
++		return []CheckDiagnostic{}
++	}
++	if encoding != PositionEncodingUTF16 || originalText == "" {
++		return diags
++	}
++	posMap := ast.ComputePositionMap(originalText)
++	encoded := make([]CheckDiagnostic, len(diags))
++	for i, d := range diags {
++		start := posMap.UTF8ToUTF16(min(max(d.Start, 0), len(originalText)))
++		end := posMap.UTF8ToUTF16(min(max(d.Start+d.Length, 0), len(originalText)))
++		d.Start = start
++		d.Length = max(end-start, 0)
++		encoded[i] = d
++	}
++	return encoded
++}
++
++func decodeCheckFileResult(raw json.Value, fileName string, originalText string, positionEncoding PositionEncoding, diagnosticSource string) (CheckFileResult, error) {
++	var res CheckFileResult
++	if err := json.Unmarshal(raw, &res); err != nil {
++		return CheckFileResult{}, err
++	}
++	res.DiagnosticSource = diagnosticSource
++
++	var originalPositions *positionNormalizer
++	if originalText != "" || positionEncoding == PositionEncodingUTF16 {
++		var err error
++		originalPositions, err = newPositionNormalizer(originalText, positionEncoding)
++		if err != nil {
++			return CheckFileResult{}, err
++		}
++	}
++
++	normalizeRange := func(startPtr, lengthPtr *int, useOriginalPositions bool, label string) error {
++		start, length := *startPtr, *lengthPtr
++		if start < 0 || length < 0 || start > int(^uint(0)>>1)-length {
++			return fmt.Errorf("invalid content mapper %s range [%d, %d)", label, start, start+length)
++		}
++		if useOriginalPositions && originalPositions != nil {
++			normStart, err := originalPositions.normalize(start)
++			if err != nil {
++				return fmt.Errorf("invalid content mapper %s start: %w", label, err)
++			}
++			normEnd, err := originalPositions.normalize(start + length)
++			if err != nil {
++				return fmt.Errorf("invalid content mapper %s end: %w", label, err)
++			}
++			*startPtr = normStart
++			*lengthPtr = normEnd - normStart
++		}
++		return nil
++	}
++
++	normalizeDiag := func(d *CheckFileDiagnostic) error {
++		if err := normalizeRange(&d.Start, &d.Length, true, "diagnostic"); err != nil {
++			return err
++		}
++		for i := range d.Fixes {
++			for j := range d.Fixes[i].Edits {
++				edit := &d.Fixes[i].Edits[j]
++				sameFile := edit.FileName == "" || edit.FileName == fileName
++				if err := normalizeRange(&edit.Start, &edit.Length, sameFile, "fix edit"); err != nil {
++					return err
++				}
++			}
++		}
++		return nil
++	}
++
++	for i := range res.Diagnostics {
++		if err := normalizeDiag(&res.Diagnostics[i]); err != nil {
++			return CheckFileResult{}, err
++		}
++	}
++	for i := range res.ReplaceDiagnostics {
++		if res.ReplaceDiagnostics[i].Replacement != nil {
++			if err := normalizeDiag(res.ReplaceDiagnostics[i].Replacement); err != nil {
++				return CheckFileResult{}, err
++			}
++		}
++	}
++	return res, nil
++}
++
++// TransformEmit invokes the mapper's post-emit hook for an emitted JS or declaration artifact.
++// A nil result indicates the emitted output should be written unchanged.
++func (p *projectLease) TransformEmit(mapper *Mapper, request TransformEmitRequest) (*TransformEmitResult, error) {
++	p.host.lifecycleMu.RLock()
++	defer p.host.lifecycleMu.RUnlock()
++	p.host.mu.Lock()
++	entry := p.host.projects[p.entries[mapper]]
++	if entry == nil {
++		p.host.mu.Unlock()
++		return nil, errors.New("content mapper project is closed")
++	}
++	if err := p.host.openProjectLocked(p.host.ctx, entry); err != nil {
++		p.host.mu.Unlock()
++		return nil, err
++	}
++	handle := entry.projectHandle
++	p.host.mu.Unlock()
++	return p.host.transformEmit(mapper, request, handle)
++}
++
++func (h *host) transformEmit(mapper *Mapper, request TransformEmitRequest, projectHandle string) (*TransformEmitResult, error) {
++	if projectHandle == "" {
++		return nil, errors.New("content mapper project handle is required")
++	}
++	conn, _, _, err := h.connFor(mapper)
++	if err != nil {
++		return nil, err
++	}
++	raw, err := conn.Call(h.ctx, MethodTransformEmit, TransformEmitParams{
++		FileName:       request.FileName.AsString(),
++		ProjectHandle:  projectHandle,
++		OutputFileName: request.OutputFileName.AsString(),
++		Kind:           request.Kind,
++		Text:           request.Text,
++		SourceMap:      request.SourceMap,
++	})
++	if err != nil {
++		return nil, err
++	}
++	if len(raw) == 0 || string(raw) == "null" {
++		return nil, nil
++	}
++	var res TransformEmitResult
++	if err := json.Unmarshal(raw, &res); err != nil {
++		return nil, err
++	}
++	return &res, nil
++}
+diff --git a/internal/contentmapper/ext_test.go b/internal/contentmapper/ext_test.go
+new file mode 100644
+index 00000000..15676828
+--- /dev/null
++++ b/internal/contentmapper/ext_test.go
+@@ -0,0 +1,491 @@
++package contentmapper_test
++
++import (
++	"context"
++	"fmt"
++	"io"
++	"net"
++	"sync"
++	"testing"
++
++	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
++	"github.com/microsoft/TypeScript/tsc/internal/core"
++	"github.com/microsoft/TypeScript/tsc/internal/ipc"
++	"github.com/microsoft/TypeScript/tsc/internal/json"
++	"github.com/microsoft/TypeScript/tsc/internal/locale"
++	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
++	"gotest.tools/v3/assert"
++)
++
++func TestHasDirective(t *testing.T) {
++	t.Parallel()
++
++	cases := []struct {
++		name      string
++		content   string
++		directive string
++		want      bool
++	}{
++		{name: "empty content", content: "", directive: "@custom", want: false},
++		{name: "empty directive", content: "// @custom\n", directive: "", want: false},
++		{name: "whitespace directive", content: "// @custom\n", directive: "   ", want: false},
++
++		// Line comments
++		{name: "line comment exact", content: "// @custom\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "line comment no space", content: "//@custom\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "line comment trailing text", content: "// @custom strict=true\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "line comment crlf", content: "// @custom\r\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "line comment prefix mismatch", content: "// @custom2\nexport const x = 1;", directive: "@custom", want: false},
++		{name: "line comment middle text", content: "// note: @custom\nexport const x = 1;", directive: "@custom", want: false},
++		{name: "triple slash not matched", content: "/// @custom\nexport const x = 1;", directive: "@custom", want: false},
++
++		// Block comments
++		{name: "block comment exact", content: "/* @custom */\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "block comment tight", content: "/*@custom*/export const x = 1;", directive: "@custom", want: true},
++		{name: "block comment trailing info", content: "/* @custom opt */\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "block comment multiline", content: "/*\n  @custom\n*/\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "block comment prefix mismatch", content: "/* @customized */\nexport const x = 1;", directive: "@custom", want: false},
++		{name: "block comment middle text", content: "/* license @custom */\nexport const x = 1;", directive: "@custom", want: false},
++
++		// Directive prologue string literals
++		{name: "double quoted semicolon", content: "\"@custom\";\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "single quoted semicolon", content: "'@custom';\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "double quoted ASI newline", content: "\"@custom\"\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "double quoted EOF", content: "\"@custom\"", directive: "@custom", want: true},
++		{name: "after use strict", content: "\"use strict\";\n\"@custom\";\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "comment after use strict", content: "\"use strict\";\n// @custom\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "directive with trailing line comment", content: "\"@custom\" // ok\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "use strict followed by line comment directive", content: "\"use strict\" // @custom\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "string prologue prefix mismatch", content: "\"@custom2\";\nexport const x = 1;", directive: "@custom", want: false},
++		{name: "string expression concat", content: "\"@custom\" + \"!\";\nexport const x = 1;", directive: "@custom", want: false},
++		{name: "string expression member", content: "\"@custom\".length;\nexport const x = 1;", directive: "@custom", want: false},
++		{name: "escaped string not prologue match", content: "\"\\u0040custom\";\nexport const x = 1;", directive: "@custom", want: false},
++
++		// BOM, shebang, multiple leading comments
++		{name: "bom + line comment", content: "\xef\xbb\xbf// @custom\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "shebang + line comment", content: "#!/usr/bin/env node\n// @custom\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "bom + shebang + license + strict + directive", content: "\xef\xbb\xbf#!/usr/bin/env tsx\n/* MIT License */\n// author\n'use strict';\n\"@custom\";\nexport const x = 1;", directive: "@custom", want: true},
++		{name: "unicode line separator", content: "// header\u2028// @custom\u2029export const x = 1;", directive: "@custom", want: true},
++
++		// Code before directive stops scan
++		{name: "after const", content: "const x = 1;\n// @custom\n", directive: "@custom", want: false},
++		{name: "after import", content: "import \"./a\";\n\"@custom\";\n", directive: "@custom", want: false},
++		{name: "after empty statement", content: ";\n// @custom\n", directive: "@custom", want: false},
++		{name: "inside string value", content: "const d = \"@custom\";\n", directive: "@custom", want: false},
++		{name: "parenthesized string", content: "(\"@custom\");\n", directive: "@custom", want: false},
++	}
++
++	for _, tc := range cases {
++		t.Run(tc.name, func(t *testing.T) {
++			t.Parallel()
++			assert.Equal(t, contentmapper.HasDirective(tc.content, tc.directive), tc.want)
++		})
++	}
++}
++
++func TestIsDirectiveAllowedExtension(t *testing.T) {
++	t.Parallel()
++
++	for _, ext := range []string{".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".TS", ".TSX"} {
++		assert.Assert(t, contentmapper.IsDirectiveAllowedExtension(ext), "expected %q allowed", ext)
++	}
++	for _, ext := range []string{".d.ts", ".d.mts", ".d.cts", ".json", ".vue", "", "ts"} {
++		assert.Assert(t, !contentmapper.IsDirectiveAllowedExtension(ext), "expected %q disallowed", ext)
++	}
++}
++
++func TestMapperDirectiveAndCapabilitiesEqualityAndIdentity(t *testing.T) {
++	t.Parallel()
++
++	var nilManifest *contentmapper.Manifest
++	assert.Assert(t, !nilManifest.HasCapability(contentmapper.CapabilityCheck))
++
++	base := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{
++			Package:    "ext-mapper",
++			Extensions: []string{".ts"},
++		},
++		Manifest: contentmapper.Manifest{
++			Name:    "ext-mapper",
++			Version: "1.0.0",
++			Exec:    []string{"node", "mapper.js"},
++		},
++	}
++	assert.Assert(t, !base.HasCapability(contentmapper.CapabilityCheck))
++	assert.Assert(t, !base.HasCapability(contentmapper.CapabilityEmit))
++
++	withDirective := *base
++	withDirective.Directive = "@custom"
++	assert.Assert(t, !base.Equals(&withDirective))
++	assert.Assert(t, base.TransformIdentity(&core.CompilerOptions{}) != withDirective.TransformIdentity(&core.CompilerOptions{}))
++
++	withCaps := *base
++	withCaps.Capabilities = []string{contentmapper.CapabilityCheck, contentmapper.CapabilityEmit}
++	assert.Assert(t, withCaps.HasCapability(contentmapper.CapabilityCheck))
++	assert.Assert(t, withCaps.HasCapability(contentmapper.CapabilityEmit))
++	assert.Assert(t, !base.Equals(&withCaps))
++	assert.Assert(t, base.TransformIdentity(&core.CompilerOptions{}) != withCaps.TransformIdentity(&core.CompilerOptions{}))
++
++	// Nil vs empty slice capabilities remain distinct in Equals.
++	emptyCaps := *base
++	emptyCaps.Capabilities = []string{}
++	assert.Assert(t, !base.Equals(&emptyCaps))
++}
++
++type bidirectionalExtMapper struct {
++	encoding   contentmapper.PositionEncoding
++	connMu     sync.Mutex
++	conn       ipc.Conn
++	onCheck    func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error)
++	onEmit     func(ctx context.Context, p contentmapper.TransformEmitParams) (any, error)
++}
++
++func (m *bidirectionalExtMapper) setConn(c ipc.Conn) {
++	m.connMu.Lock()
++	m.conn = c
++	m.connMu.Unlock()
++}
++
++func (m *bidirectionalExtMapper) getConn() ipc.Conn {
++	m.connMu.Lock()
++	defer m.connMu.Unlock()
++	return m.conn
++}
++
++func (m *bidirectionalExtMapper) HandleRequest(ctx context.Context, method string, params json.Value) (any, error) {
++	switch method {
++	case contentmapper.MethodInitialize:
++		enc := m.encoding
++		if enc == "" {
++			enc = contentmapper.PositionEncodingUTF8
++		}
++		return contentmapper.InitializeResult{
++			PositionEncoding: enc,
++			DiagnosticSource: "ext",
++		}, nil
++	case contentmapper.MethodOpenProject:
++		return contentmapper.OpenProjectResult{}, nil
++	case contentmapper.MethodCloseProject:
++		return nil, nil
++	case contentmapper.MethodTransform:
++		var p contentmapper.TransformParams
++		if err := json.Unmarshal(params, &p); err != nil {
++			return nil, err
++		}
++		mappings, err := spanmap.New([]spanmap.Segment{{
++			VirtualEnd:  core.TextPos(len(p.Content)),
++			OriginalEnd: core.TextPos(len(p.Content)),
++			Kind:        spanmap.KindVerbatim,
++		}}).Marshal()
++		if err != nil {
++			return nil, err
++		}
++		return contentmapper.TransformResult{
++			MappedOutput: contentmapper.MappedOutput{
++				Text:      p.Content,
++				Extension: ".ts",
++				Mappings:  json.Value(mappings),
++			},
++		}, nil
++	case contentmapper.MethodCheckFile:
++		var p contentmapper.CheckFileParams
++		if err := json.Unmarshal(params, &p); err != nil {
++			return nil, err
++		}
++		return m.onCheck(ctx, m.getConn(), p)
++	case contentmapper.MethodTransformEmit:
++		var p contentmapper.TransformEmitParams
++		if err := json.Unmarshal(params, &p); err != nil {
++			return nil, err
++		}
++		return m.onEmit(ctx, p)
++	default:
++		return nil, fmt.Errorf("unexpected method %s", method)
++	}
++}
++
++func (m *bidirectionalExtMapper) HandleNotification(ctx context.Context, method string, params json.Value) error {
++	return nil
++}
++
++func spawnBidirectionalMapper(t *testing.T, handler *bidirectionalExtMapper) contentmapper.Spawner {
++	t.Helper()
++	return contentmapper.SpawnerFunc(func(command []string, dir string, stderr io.Writer) (io.ReadWriteCloser, error) {
++		clientEnd, serverEnd := net.Pipe()
++		serverConn := ipc.NewAsyncConn(serverEnd, handler)
++		handler.setConn(serverConn)
++		go func() {
++			_ = serverConn.Run(t.Context())
++			_ = serverEnd.Close()
++		}()
++		return clientEnd, nil
++	})
++}
++
++func TestCheckFileBidirectionalQueryTypeAndTransformEmit(t *testing.T) {
++	t.Parallel()
++
++	var receivedCheckParams contentmapper.CheckFileParams
++	mapperImpl := &bidirectionalExtMapper{
++		onCheck: func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error) {
++			receivedCheckParams = p
++
++			// Issue two concurrent reverse queryType calls over the same JSON-RPC connection.
++			var wg sync.WaitGroup
++			var res1, res2 contentmapper.QueryTypeResult
++			var err1, err2 error
++			wg.Add(2)
++			go func() {
++				defer wg.Done()
++				raw, err := conn.Call(ctx, contentmapper.MethodQueryType, contentmapper.QueryTypeParams{
++					FileName:      p.FileName,
++					ProjectHandle: p.ProjectHandle,
++					Kind:          contentmapper.QueryTypeKindTypeAtOffset,
++					Offset:        10,
++				})
++				if err != nil {
++					err1 = err
++					return
++				}
++				err1 = json.Unmarshal(raw, &res1)
++			}()
++			go func() {
++				defer wg.Done()
++				raw, err := conn.Call(ctx, contentmapper.MethodQueryType, contentmapper.QueryTypeParams{
++					FileName:       p.FileName,
++					ProjectHandle:  p.ProjectHandle,
++					Kind:           contentmapper.QueryTypeKindIsAssignableTo,
++					Offset:         10,
++					TargetTypeName: "string",
++				})
++				if err != nil {
++					err2 = err
++					return
++				}
++				err2 = json.Unmarshal(raw, &res2)
++			}()
++			wg.Wait()
++			if err1 != nil {
++				return nil, err1
++			}
++			if err2 != nil {
++				return nil, err2
++			}
++			// Verify unknown reverse request is rejected.
++			if _, unexpectedErr := conn.Call(ctx, "unknownMethod", nil); unexpectedErr == nil {
++				return nil, fmt.Errorf("expected unknownMethod to be rejected")
++			}
++
++			return contentmapper.CheckFileResult{
++				Diagnostics: []contentmapper.CheckFileDiagnostic{{
++					Code:        7001,
++					Start:       0,
++					Length:      5,
++					Category:    "warning",
++					MessageText: fmt.Sprintf("queried=%s assignable=%v", res1.TypeString, *res2.Assignable),
++					Fixes: []contentmapper.DiagnosticFix{{
++						Description: "replace header",
++						Edits: []contentmapper.TextEdit{
++							{Start: 0, Length: 5, NewText: "// ok"},
++							{FileName: "/repo/other.ts", Start: 2, Length: 3, NewText: "bar"},
++						},
++					}},
++				}},
++				ReplaceDiagnostics: []contentmapper.DiagnosticReplacement{
++					{Index: 0, Replacement: nil},
++					{Index: 1, Replacement: &contentmapper.CheckFileDiagnostic{
++						Code:        7002,
++						Start:       6,
++						Length:      4,
++						Category:    "suggestion",
++						MessageText: "rewritten error",
++					}},
++				},
++			}, nil
++		},
++		onEmit: func(ctx context.Context, p contentmapper.TransformEmitParams) (any, error) {
++			if p.Kind == contentmapper.TransformEmitKindDTS && p.Text == "keep" {
++				return nil, nil
++			}
++			return &contentmapper.TransformEmitResult{
++				Text:      "/*banner*/\n" + p.Text,
++				SourceMap: `{"version":3}`,
++			}, nil
++		},
++	}
++
++	host := contentmapper.NewHost(t.Context(), spawnBidirectionalMapper(t, mapperImpl), locale.Default)
++	defer host.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{
++			Package:    "ext-mapper",
++			Extensions: []string{".ts"},
++			Directive:  "@custom",
++		},
++		Manifest: contentmapper.Manifest{
++			Name:         "ext-mapper",
++			Version:      "1.0.0",
++			Exec:         []string{"node", "mapper.js"},
++			Capabilities: []string{contentmapper.CapabilityCheck, contentmapper.CapabilityEmit},
++		},
++	}
++
++	project := host.Project(contentmapper.ProjectSpec{
++		ConfigFileName:  "/repo/tsconfig.json",
++		Mappers:         []*contentmapper.Mapper{mapper},
++		CompilerOptions: &core.CompilerOptions{},
++	})
++	defer project.Close()
++
++	// Exercise CheckFile + reverse queryType.
++	trueVal := true
++	checkRes, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
++		FileName:         "/repo/a.ts",
++		OriginalText:     "// @custom\nconst x = 1;",
++		ProjectFileNames: []string{"/repo/a.ts", "/repo/b.ts"},
++		Diagnostics: []contentmapper.CheckDiagnostic{
++			{Index: 0, Code: 2322, Start: 11, Length: 5, MessageText: "err0", Category: "error"},
++			{Index: 1, Code: 2345, Start: 17, Length: 1, MessageText: "err1", Category: "error"},
++		},
++	}, func(_ context.Context, params contentmapper.QueryTypeParams) (contentmapper.QueryTypeResult, error) {
++		switch params.Kind {
++		case contentmapper.QueryTypeKindTypeAtOffset:
++			return contentmapper.QueryTypeResult{Found: true, TypeString: "number"}, nil
++		case contentmapper.QueryTypeKindIsAssignableTo:
++			return contentmapper.QueryTypeResult{Found: true, TypeString: "number", Assignable: &trueVal}, nil
++		default:
++			return contentmapper.QueryTypeResult{}, nil
++		}
++	})
++	assert.NilError(t, err)
++	assert.Equal(t, len(receivedCheckParams.Diagnostics), 2)
++	assert.DeepEqual(t, receivedCheckParams.ProjectFileNames, []string{"/repo/a.ts", "/repo/b.ts"})
++	assert.Equal(t, checkRes.DiagnosticSource, "ext")
++	assert.Equal(t, len(checkRes.Diagnostics), 1)
++	assert.Equal(t, checkRes.Diagnostics[0].Code, int32(7001))
++	assert.Equal(t, checkRes.Diagnostics[0].Category, "warning")
++	assert.Equal(t, checkRes.Diagnostics[0].MessageText, "queried=number assignable=true")
++	assert.DeepEqual(t, checkRes.Diagnostics[0].Fixes, []contentmapper.DiagnosticFix{{
++		Description: "replace header",
++		Edits: []contentmapper.TextEdit{
++			{Start: 0, Length: 5, NewText: "// ok"},
++			{FileName: "/repo/other.ts", Start: 2, Length: 3, NewText: "bar"},
++		},
++	}})
++	assert.Equal(t, len(checkRes.ReplaceDiagnostics), 2)
++	assert.Assert(t, checkRes.ReplaceDiagnostics[0].Replacement == nil)
++	assert.Equal(t, checkRes.ReplaceDiagnostics[1].Replacement.Code, int32(7002))
++	assert.Equal(t, checkRes.ReplaceDiagnostics[1].Replacement.Category, "suggestion")
++
++	// Exercise TransformEmit (modified JS + null passthrough for DTS).
++	jsRes, err := project.TransformEmit(mapper, contentmapper.TransformEmitRequest{
++		FileName:       "/repo/a.ts",
++		OutputFileName: "/repo/a.js",
++		Kind:           contentmapper.TransformEmitKindJS,
++		Text:           "export const x = 1;\n",
++	})
++	assert.NilError(t, err)
++	assert.Assert(t, jsRes != nil)
++	assert.Equal(t, jsRes.Text, "/*banner*/\nexport const x = 1;\n")
++	assert.Equal(t, jsRes.SourceMap, `{"version":3}`)
++
++	dtsRes, err := project.TransformEmit(mapper, contentmapper.TransformEmitRequest{
++		FileName:       "/repo/a.ts",
++		OutputFileName: "/repo/a.d.ts",
++		Kind:           contentmapper.TransformEmitKindDTS,
++		Text:           "keep",
++	})
++	assert.NilError(t, err)
++	assert.Assert(t, dtsRes == nil)
++}
++
++func TestCheckFileUTF16PositionNormalization(t *testing.T) {
++	t.Parallel()
++
++	// "😀" is 4 UTF-8 bytes and 2 UTF-16 code units.
++	const original = "// 😀\nconst x = 1;"
++	// Byte offset of 'c' in "const": len("// ") = 3, len("😀") = 4, len("\n") = 1 => byte 8.
++	// UTF-16 offset of 'c': 3 + 2 + 1 = 6.
++	var observedQueryOffset int
++	var observedWireDiagStart int
++
++	mapperImpl := &bidirectionalExtMapper{
++		encoding: contentmapper.PositionEncodingUTF16,
++		onCheck: func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error) {
++			observedWireDiagStart = p.Diagnostics[0].Start
++			raw, err := conn.Call(ctx, contentmapper.MethodQueryType, contentmapper.QueryTypeParams{
++				FileName:       p.FileName,
++				ProjectHandle:  p.ProjectHandle,
++				Kind:           contentmapper.QueryTypeKindTypeAtOffset,
++				Offset:         6, // UTF-16 offset of 'c'
++				OriginalOffset: true,
++			})
++			if err != nil {
++				return nil, err
++			}
++			var q contentmapper.QueryTypeResult
++			if err := json.Unmarshal(raw, &q); err != nil {
++				return nil, err
++			}
++			return contentmapper.CheckFileResult{
++				Diagnostics: []contentmapper.CheckFileDiagnostic{{
++					Code:        8001,
++					Start:       6, // UTF-16 offset of "const"
++					Length:      5,
++					MessageText: q.TypeString,
++					Fixes: []contentmapper.DiagnosticFix{{
++						Description: "change to let",
++						Edits: []contentmapper.TextEdit{{
++							Start:   6, // UTF-16 offset of "const"
++							Length:  5,
++							NewText: "let",
++						}},
++					}},
++				}},
++			}, nil
++		},
++	}
++
++	host := contentmapper.NewHost(t.Context(), spawnBidirectionalMapper(t, mapperImpl), locale.Default)
++	defer host.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{Package: "utf16-mapper", Extensions: []string{".ts"}, Directive: "@u"},
++		Manifest: contentmapper.Manifest{
++			Name:         "utf16-mapper",
++			Version:      "1.0.0",
++			Exec:         []string{"node", "mapper.js"},
++			Capabilities: []string{contentmapper.CapabilityCheck},
++		},
++	}
++	project := host.Project(contentmapper.ProjectSpec{
++		ConfigFileName:  "/repo/tsconfig.json",
++		Mappers:         []*contentmapper.Mapper{mapper},
++		CompilerOptions: &core.CompilerOptions{},
++	})
++	defer project.Close()
++
++	res, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
++		FileName:     "/repo/a.ts",
++		OriginalText: original,
++		Diagnostics: []contentmapper.CheckDiagnostic{{
++			Index:       0,
++			Code:        2322,
++			Start:       8, // UTF-8 byte offset of "const"
++			Length:      5,
++			MessageText: "type mismatch",
++			Category:    "error",
++		}},
++	}, func(_ context.Context, params contentmapper.QueryTypeParams) (contentmapper.QueryTypeResult, error) {
++		observedQueryOffset = params.Offset
++		return contentmapper.QueryTypeResult{Found: true, TypeString: "number"}, nil
++	})
++	assert.NilError(t, err)
++	assert.Equal(t, observedWireDiagStart, 6) // converted to UTF-16 for mapper
++	assert.Equal(t, observedQueryOffset, 8)   // normalized back to UTF-8 for checker
++	assert.Equal(t, res.Diagnostics[0].Start, 8)
++	assert.Equal(t, res.Diagnostics[0].Length, 5)
++	assert.Equal(t, res.Diagnostics[0].Fixes[0].Edits[0].Start, 8)
++	assert.Equal(t, res.Diagnostics[0].Fixes[0].Edits[0].Length, 5)
++}
+diff --git a/internal/contentmapper/host.go b/internal/contentmapper/host.go
+index beef743f..9d22c637 100644
+--- a/internal/contentmapper/host.go
++++ b/internal/contentmapper/host.go
+@@ -287,6 +287,10 @@ type Project interface {
+ 	Diagnostics() []OptionDiagnostic
+ 	// Transform transforms one content-mapped source file using mapper in this project's configuration.
+ 	Transform(mapper *Mapper, request Request) (result Result, err error)
++	// CheckFile runs the mapper's post-check hook on a mapped source file, routing reverse queryType callbacks to queryHandler.
++	CheckFile(mapper *Mapper, request CheckFileRequest, queryHandler TypeQueryHandler) (CheckFileResult, error)
++	// TransformEmit runs the mapper's post-emit hook on an emitted JS or declaration artifact.
++	TransformEmit(mapper *Mapper, request TransformEmitRequest) (*TransformEmitResult, error)
+ 	// Close releases this project reference and closes mapper project handles when no references remain.
+ 	Close() error
+ }
+diff --git a/internal/contentmapper/hostimpl.go b/internal/contentmapper/hostimpl.go
+index 0aec1f87..dfab00d6 100644
+--- a/internal/contentmapper/hostimpl.go
++++ b/internal/contentmapper/hostimpl.go
+@@ -233,6 +233,7 @@ type host struct {
+ 	projects      map[string]*projectEntry
+ 	projectLeases map[string]*projectLease
+ 	nextProjectID uint64
++	queryHandlers *hostRequestHandler
+ }
+ 
+ type projectEntry struct {
+@@ -492,7 +493,8 @@ func NewHost(ctx context.Context, spawner Spawner, diagnosticLocale locale.Local
+ func NewHostWithOptions(ctx context.Context, spawner Spawner, diagnosticLocale locale.Locale, options HostOptions) Host {
+ 	logger := options.Logger
+ 	timing := &timingCollector{mappers: make(map[string]*mapperTimingCollector)}
+-	return newWithDial(ctx, diagnosticLocale, timing, func(ctx context.Context, mapper *Mapper, diagnosticLocale locale.Locale) (ipc.Conn, io.Closer, PositionEncoding, string, error) {
++	requestHandler := newHostRequestHandler()
++	h := newWithDial(ctx, diagnosticLocale, timing, func(ctx context.Context, mapper *Mapper, diagnosticLocale locale.Locale) (ipc.Conn, io.Closer, PositionEncoding, string, error) {
+ 		if len(mapper.Exec) == 0 {
+ 			return nil, nil, "", "", fmt.Errorf("content mapper %q declares no command to run", mapper.Package)
+ 		}
+@@ -518,7 +520,7 @@ func NewHostWithOptions(ctx context.Context, spawner Spawner, diagnosticLocale l
+ 		if logger != nil {
+ 			protocol = &loggingProtocol{Protocol: protocol, mapperName: diagnosticName, logger: logger}
+ 		}
+-		conn := ipc.NewAsyncConnWithProtocol(rwc, protocol, rejectHandler{})
++		conn := ipc.NewAsyncConnWithProtocol(rwc, protocol, requestHandler)
+ 		go func() {
+ 			_ = conn.Run(ctx)
+ 			_ = rwc.Close()
+@@ -550,6 +552,8 @@ func NewHostWithOptions(ctx context.Context, spawner Spawner, diagnosticLocale l
+ 		}
+ 		return conn, rwc, positionEncoding, diagnosticSource, nil
+ 	})
++	h.queryHandlers = requestHandler
++	return h
+ }
+ 
+ func newWithDial(ctx context.Context, diagnosticLocale locale.Locale, timing *timingCollector, dial dialFunc) *host {
+diff --git a/internal/contentmapper/transform.go b/internal/contentmapper/transform.go
+index 886c89cb..87d272c9 100644
+--- a/internal/contentmapper/transform.go
++++ b/internal/contentmapper/transform.go
+@@ -103,6 +103,7 @@ func ParseResult(parseOptions ast.SourceFileParseOptions, content string, mapper
+ 		SpanMap:                 result.Mappings,
+ 		DiagnosticDirectives:    result.DiagnosticDirectives,
+ 		SupplementalSourceFiles: files.Supplemental,
++		EmitsScript:             mapper.HasCapability(CapabilityEmit),
+ 	})
+ 	for i, file := range files.Supplemental {
+ 		supplemental := result.Supplemental[i]
+diff --git a/internal/execute/incremental/buildinfo_contentmapper_test.go b/internal/execute/incremental/buildinfo_contentmapper_test.go
+index 8ff10941..e98e569d 100644
+--- a/internal/execute/incremental/buildinfo_contentmapper_test.go
++++ b/internal/execute/incremental/buildinfo_contentmapper_test.go
+@@ -95,6 +95,14 @@ func (p fakeContentMapperProject) Transform(*contentmapper.Mapper, contentmapper
+ 	return contentmapper.Result{}, nil
+ }
+ 
++func (p fakeContentMapperProject) CheckFile(*contentmapper.Mapper, contentmapper.CheckFileRequest, contentmapper.TypeQueryHandler) (contentmapper.CheckFileResult, error) {
++	return contentmapper.CheckFileResult{}, nil
++}
++
++func (p fakeContentMapperProject) TransformEmit(*contentmapper.Mapper, contentmapper.TransformEmitRequest) (*contentmapper.TransformEmitResult, error) {
++	return nil, nil
++}
++
+ func (p fakeContentMapperProject) Close() error { return nil }
+ 
+ func TestDynamicContentMapperIdentities(t *testing.T) {
+diff --git a/internal/outputpaths/outputpaths.go b/internal/outputpaths/outputpaths.go
+index 5cf52e45..2df9a4e1 100644
+--- a/internal/outputpaths/outputpaths.go
++++ b/internal/outputpaths/outputpaths.go
+@@ -63,7 +63,7 @@ func GetOutputPathsFor(sourceFile *ast.SourceFile, options *core.CompilerOptions
+ 	// A content mapper or build tool owns a mapped file's runtime output, except
+ 	// a VibeLang module declaration's body: it is a JavaScript module of its own,
+ 	// beside its file's (D403).
+-	ownsScript := sourceFile.ContentMapper() == "" || sourceFile.EmbeddedModule() != nil
++	ownsScript := sourceFile.ContentMapper() == "" || sourceFile.ContentMapperEmitsScript() || sourceFile.EmbeddedModule() != nil
+ 	if ownsScript && (force.Js || options.EmitDeclarationOnly != core.TSTrue) && !isJsonEmittedToSameLocation {
+ 		paths.jsFilePath = ownOutputFilePath
+ 		if !ast.IsJsonSourceFile(sourceFile) {
+@@ -107,7 +107,7 @@ func ForEachEmittedFile(
+ }
+ 
+ func GetOutputJSFileName(inputFileName tspath.RootedFilePath, options *core.CompilerOptions, host OutputPathsHost) tspath.RootedFilePath {
+-	if options.EmitDeclarationOnly.IsTrue() || isContentMappedFileName(inputFileName, host) {
++	if options.EmitDeclarationOnly.IsTrue() || (isContentMappedFileName(inputFileName, host) && !tspath.HasTSFileExtension(inputFileName.AsString()) && !tspath.HasJSFileExtension(inputFileName.AsString())) {
+ 		return ""
+ 	}
+ 	outputFileName := GetOutputJSFileNameWorker(inputFileName, options, host)
+@@ -191,7 +191,7 @@ func ChangeToDeclarationExtension(path tspath.RootedFilePath, host OutputPathsHo
+ 	if rewritten, ok := path.RewriteExtension(host.ContentMapperExtensionRewrites(), host.CaseSensitivity()); ok {
+ 		return changeToDeclarationExtension(rewritten)
+ 	}
+-	if extension := path.LongestExtension(host.ContentMapperExtensions(), tspath.CaseSensitive); extension != "" {
++	if extension := path.LongestExtension(host.ContentMapperExtensions(), tspath.CaseSensitive); extension != "" && !tspath.HasTSFileExtension(path.AsString()) && !tspath.HasJSFileExtension(path.AsString()) {
+ 		return path.RemoveExtension(extension).AppendSuffix(".d" + extension + ".ts")
+ 	}
+ 	return changeToDeclarationExtension(path)
+diff --git a/internal/packagejson/packagejson.go b/internal/packagejson/packagejson.go
+index 5251e876..c199b96a 100644
+--- a/internal/packagejson/packagejson.go
++++ b/internal/packagejson/packagejson.go
+@@ -119,6 +119,7 @@ type ContentMapperFields struct {
+ 	CompilerOptions  Expected[[]string]          `json:"compilerOptions"`
+ 	DynamicConfig    Expected[bool]              `json:"dynamicConfig"`
+ 	OutputExtensions Expected[map[string]string] `json:"outputExtensions"`
++	Capabilities     Expected[[]string]          `json:"capabilities"`
+ }
+ 
+ type typeScriptFields struct {
+diff --git a/internal/tsoptions/contentmappers.go b/internal/tsoptions/contentmappers.go
+index d05bfa3b..0b3b1873 100644
+--- a/internal/tsoptions/contentmappers.go
++++ b/internal/tsoptions/contentmappers.go
+@@ -70,6 +70,14 @@ func resolveContentMapperManifest(fs vfs.FS, containingFile tspath.RootedFilePat
+ 	}
+ 	compilerOptions, _ := cm.CompilerOptions.GetValue()
+ 	dynamicConfig, _ := cm.DynamicConfig.GetValue()
++	capabilities, capabilitiesValid := cm.Capabilities.GetValue()
++	if cm.Capabilities.IsPresent() && !capabilitiesValid {
++		return contentmapper.Manifest{}, packageDirectory, ast.NewCompilerDiagnostic(
++			diagnostics.Compiler_option_0_requires_a_value_of_type_1,
++			"typescript.contentMapper.capabilities",
++			"string[]",
++		)
++	}
+ 	outputExtensions, valid := cm.OutputExtensions.GetValue()
+ 	if cm.OutputExtensions.IsPresent() && !valid {
+ 		return contentmapper.Manifest{}, packageDirectory, ast.NewCompilerDiagnostic(
+@@ -96,5 +104,5 @@ func resolveContentMapperManifest(fs vfs.FS, containingFile tspath.RootedFilePat
+ 			)
+ 		}
+ 	}
+-	return contentmapper.Manifest{Name: name, Version: version, Exec: exec, CompilerOptions: compilerOptions, DynamicConfig: dynamicConfig, DefaultOutputExtensions: outputExtensions}, packageDirectory, nil
++	return contentmapper.Manifest{Name: name, Version: version, Exec: exec, CompilerOptions: compilerOptions, DynamicConfig: dynamicConfig, DefaultOutputExtensions: outputExtensions, Capabilities: capabilities}, packageDirectory, nil
+ }
+diff --git a/internal/tsoptions/parsedoptions_test.go b/internal/tsoptions/parsedoptions_test.go
+index 3bfd5dc5..c087785c 100644
+--- a/internal/tsoptions/parsedoptions_test.go
++++ b/internal/tsoptions/parsedoptions_test.go
+@@ -32,8 +32,12 @@ func TestParsedOptionsEquality(t *testing.T) {
+ 				{Path: "/project", OriginalPath: "../project", Circular: true}, nil,
+ 			},
+ 			ContentMappers: []*contentmapper.Mapper{{
+-				Package: "mapper", Extensions: []string{".vue"}, Options: []byte(`{"setting":true}`),
+-				Name: "mapper", Version: "1", Exec: []string{"node", "mapper.js"}, CompilerOptions: []string{"target"}, DynamicConfig: true,
++				Definition: contentmapper.Definition{
++					Package: "mapper", Extensions: []string{".vue"}, Directive: "@directive", Options: []byte(`{"setting":true}`),
++				},
++				Manifest: contentmapper.Manifest{
++					Name: "mapper", Version: "1", Exec: []string{"node", "mapper.js"}, CompilerOptions: []string{"target"}, DynamicConfig: true, Capabilities: []string{"check"},
++				},
+ 				PackageDirectory: "/node_modules/mapper", ContributionID: "extension",
+ 			}, nil},
+ 		}
+@@ -88,6 +92,7 @@ func TestParsedOptionsEquality(t *testing.T) {
+ 		}},
+ 		{"mapper package", func(p *ParsedOptions) { p.ContentMappers[0].Package = "other" }},
+ 		{"mapper extension", func(p *ParsedOptions) { p.ContentMappers[0].Extensions[0] = ".other" }},
++		{"mapper directive", func(p *ParsedOptions) { p.ContentMappers[0].Directive = "@other" }},
+ 		{"mapper output extension", func(p *ParsedOptions) { p.ContentMappers[0].Definition.OutputExtensions[".vue"] = ".js" }},
+ 		{"mapper options", func(p *ParsedOptions) { p.ContentMappers[0].Options = []byte(`{}`) }},
+ 		{"mapper name", func(p *ParsedOptions) { p.ContentMappers[0].Name = "other" }},
+@@ -96,6 +101,7 @@ func TestParsedOptionsEquality(t *testing.T) {
+ 		{"mapper compiler options", func(p *ParsedOptions) { p.ContentMappers[0].CompilerOptions[0] = "jsx" }},
+ 		{"mapper dynamic config", func(p *ParsedOptions) { p.ContentMappers[0].DynamicConfig = false }},
+ 		{"manifest output extension", func(p *ParsedOptions) { p.ContentMappers[0].Manifest.DefaultOutputExtensions[".vue"] = ".cjs" }},
++		{"manifest capabilities", func(p *ParsedOptions) { p.ContentMappers[0].Manifest.Capabilities[0] = "emit" }},
+ 		{"mapper directory", func(p *ParsedOptions) { p.ContentMappers[0].PackageDirectory = "/other" }},
+ 		{"mapper contribution", func(p *ParsedOptions) { p.ContentMappers[0].ContributionID = "other" }},
+ 		{"nil mapper", func(p *ParsedOptions) { p.ContentMappers[0] = nil }},
+diff --git a/internal/tsoptions/parsinghelpers.go b/internal/tsoptions/parsinghelpers.go
+index 7562506d..e7aa8aa5 100644
+--- a/internal/tsoptions/parsinghelpers.go
++++ b/internal/tsoptions/parsinghelpers.go
+@@ -171,6 +171,13 @@ func parseContentMapper(value any) (*contentmapper.Mapper, []*ast.Diagnostic) {
+ 	} else {
+ 		errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.extensions", "string[]"))
+ 	}
++	if directive, ok := v.Get("directive"); ok {
++		if str, isString := directive.(string); isString && strings.TrimSpace(str) != "" {
++			mapper.Directive = str
++		} else {
++			errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.directive", "string"))
++		}
++	}
+ 	if outputExtensions, ok := v.Get("outputExtensions"); ok && outputExtensions != nil {
+ 		if values, isStringMap := parseStringStringMapStrict(outputExtensions); isStringMap {
+ 			mapper.Definition.OutputExtensions = values
+diff --git a/internal/tsoptions/tsconfigparsing.go b/internal/tsoptions/tsconfigparsing.go
+index fa7f802b..1f8df039 100644
+--- a/internal/tsoptions/tsconfigparsing.go
++++ b/internal/tsoptions/tsconfigparsing.go
+@@ -1388,7 +1388,7 @@ func parseJsonConfigFileContentWorker(
+ 				errors = append(errors, setContentMapperDiagnosticLocation(ast.NewCompilerDiagnostic(diagnostics.Content_mapper_file_extension_0_must_begin_with_a, ext), contentMapperSourceFile, extNode))
+ 			case strings.ContainsAny(ext, "/\\"):
+ 				errors = append(errors, setContentMapperDiagnosticLocation(ast.NewCompilerDiagnostic(diagnostics.Content_mapper_extension_0_must_not_contain_path_separators, ext), contentMapperSourceFile, extNode))
+-			case contentmapper.HasReservedSourceExtension(ext):
++			case contentmapper.HasReservedSourceExtension(ext) && (mapper.Directive == "" || !contentmapper.IsDirectiveAllowedExtension(ext)):
+ 				errors = append(errors, setContentMapperDiagnosticLocation(ast.NewCompilerDiagnostic(diagnostics.Content_mapper_file_extension_0_is_a_built_in_extension_and_cannot_be_registered_by_a_content_mapper, ext), contentMapperSourceFile, extNode))
+ 			default:
+ 				if _, seen := seenContentMapperExtensions[canonicalExt]; seen {
