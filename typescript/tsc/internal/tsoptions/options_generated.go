@@ -16,6 +16,8 @@ func parseCompilerOptions(key string, value any, allOptions *core.CompilerOption
 	switch key {
 	case "vibelang":
 		allOptions.VibeLang = parseVibeLangOptions(value)
+	case "emitTransforms":
+		allOptions.EmitTransforms = parseEmitTransformConfigs(value)
 	case "allowJs":
 		allOptions.AllowJs = ParseTristate(value)
 	case "allowArbitraryExtensions":
@@ -436,6 +438,7 @@ func CompilerOptionsAffectEmit(oldOptions *core.CompilerOptions, newOptions *cor
 		return true
 	}
 	return !oldOptions.VibeLang.EffectiveEquals(newOptions.VibeLang) ||
+		!core.EmitTransformConfigsEqual(oldOptions.EmitTransforms, newOptions.EmitTransforms) ||
 		oldOptions.AssumeChangesOnlyAffectDirectDependencies != newOptions.AssumeChangesOnlyAffectDirectDependencies ||
 		oldOptions.EmitBOM != newOptions.EmitBOM ||
 		oldOptions.EmitDecoratorMetadata != newOptions.EmitDecoratorMetadata ||
@@ -677,6 +680,11 @@ func mergeCompilerOptionFields(targetOptions, sourceOptions *core.CompilerOption
 		targetOptions.VibeLang = nil
 	} else if sourceOptions.VibeLang != nil {
 		targetOptions.VibeLang = sourceOptions.VibeLang
+	}
+	if explicitNullFields.Has("emitTransforms") {
+		targetOptions.EmitTransforms = nil
+	} else if sourceOptions.EmitTransforms != nil {
+		targetOptions.EmitTransforms = sourceOptions.EmitTransforms
 	}
 	if explicitNullFields.Has("allowJs") {
 		targetOptions.AllowJs = core.TSUnknown
@@ -1374,6 +1382,9 @@ func serializeCompilerOptions(options *core.CompilerOptions, configFilePath tspa
 	result := collections.NewOrderedMapWithSizeHint[string, any](32)
 	if options.VibeLang != nil {
 		result.Set("vibelang", serializeVibeLangOptions(options.VibeLang))
+	}
+	if options.EmitTransforms != nil {
+		result.Set("emitTransforms", options.EmitTransforms)
 	}
 	if options.AllowJs == core.TSTrue || options.AllowJs == core.TSFalse {
 		result.Set("allowJs", options.AllowJs == core.TSTrue)

@@ -24,7 +24,9 @@ type CompilerOptions struct {
 	// Effect holds the parsed @effect/language-service plugin configuration.
 	Effect *etscore.EffectPluginOptions
 	// VibeLang is compilerOptions.vibelang. It is added by hand, not generated.
-	VibeLang                                  *VibeLangOptions                          `json:"vibelang,omitzero"`
+	VibeLang *VibeLangOptions `json:"vibelang,omitzero"`
+	// EmitTransforms configures post-check emit transform plugins in tsconfig.json.
+	EmitTransforms []EmitTransformConfig `json:"emitTransforms,omitzero"`
 	AllowJs                                   Tristate                                  `json:"allowJs,omitzero"`
 	AllowArbitraryExtensions                  Tristate                                  `json:"allowArbitraryExtensions,omitzero"`
 	AllowImportingTsExtensions                Tristate                                  `json:"allowImportingTsExtensions,omitzero"`
@@ -174,6 +176,7 @@ func (options *CompilerOptions) Clone() *CompilerOptions {
 	return &CompilerOptions{
 		Effect:                     options.Effect,
 		VibeLang:                   options.VibeLang,
+		EmitTransforms:             options.EmitTransforms,
 		AllowJs:                    options.AllowJs,
 		AllowArbitraryExtensions:   options.AllowArbitraryExtensions,
 		AllowImportingTsExtensions: options.AllowImportingTsExtensions,
@@ -319,6 +322,9 @@ func (options *CompilerOptions) Equals(other *CompilerOptions) bool {
 		return false
 	}
 	if !options.VibeLang.Equals(other.VibeLang) {
+		return false
+	}
+	if !EmitTransformConfigsEqual(options.EmitTransforms, other.EmitTransforms) {
 		return false
 	}
 	if !reflect.DeepEqual(options.Effect, other.Effect) {

@@ -94,6 +94,10 @@ func TestGeneratedCompilerOptionParsingAndClone(t *testing.T) {
 				plugin := &collections.OrderedMap[string, any]{}
 				plugin.Set("name", "plugin")
 				input, expected = []any{plugin}, []core.PluginImport{{Name: "plugin"}}
+			case field.Type == reflect.TypeFor[[]core.EmitTransformConfig]():
+				transform := &collections.OrderedMap[string, any]{}
+				transform.Set("name", "transform")
+				input, expected = []any{transform}, []core.EmitTransformConfig{{Name: "transform"}}
 			case field.Type == reflect.TypeFor[*collections.OrderedMap[string, []string]]():
 				paths := &collections.OrderedMap[string, any]{}
 				paths.Set("@/*", []any{"src/*"})
@@ -206,6 +210,8 @@ func TestCompilerOptionsEquality(t *testing.T) {
 			values = append(values, reflect.ValueOf([]string{"a", "b"}), reflect.ValueOf([]string{"a", "b"}), reflect.ValueOf([]string{"b", "a"}))
 		case reflect.TypeFor[[]core.PluginImport]():
 			values = append(values, reflect.ValueOf([]core.PluginImport{{Name: "a"}}), reflect.ValueOf([]core.PluginImport{{Name: "a"}}), reflect.ValueOf([]core.PluginImport{{Name: "b"}}))
+		case reflect.TypeFor[[]core.EmitTransformConfig]():
+			values = append(values, reflect.ValueOf([]core.EmitTransformConfig{{Name: "a"}}), reflect.ValueOf([]core.EmitTransformConfig{{Name: "a"}}), reflect.ValueOf([]core.EmitTransformConfig{{Name: "b"}}))
 		}
 		reflect.ValueOf(allOptions).Elem().FieldByIndex(field.Index).Set(values[len(values)-1])
 		t.Run(field.Name, func(t *testing.T) {

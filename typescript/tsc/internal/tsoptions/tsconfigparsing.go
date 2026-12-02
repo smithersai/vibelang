@@ -124,6 +124,7 @@ func parseOwnConfigOfJsonSourceFile(
 	var extendedConfigPaths []tspath.RootedFilePath
 	var rootCompilerOptions []*ast.PropertyName
 	var vibeOptions *core.VibeLangOptions
+	var topLevelEmitTransforms []core.EmitTransformConfig
 	var vibeSeverityDiagnostics map[string]*ast.Diagnostic
 	var errors []*ast.Diagnostic
 	onPropertySet := func(
@@ -200,6 +201,13 @@ func parseOwnConfigOfJsonSourceFile(
 					if value != nil {
 						compilerOptions.ParseOption(vibelang.Name, value)
 					}
+				} else if emitOpt := CompilerNameMap.Get(keyText); emitOpt != nil && emitOpt.Name == "emitTransforms" {
+					var emitErrors []*ast.Diagnostic
+					value, emitErrors = convertJsonOption(emitOpt, value, basePath, propertyAssignment, propertyAssignment.Initializer, sourceFile)
+					propertySetErrors = append(propertySetErrors, emitErrors...)
+					if value != nil {
+						topLevelEmitTransforms = parseEmitTransformConfigs(value)
+					}
 				} else if core.Find(optionsForCompiler, func(option *CommandLineOption) bool { return option.Name == keyText }) != nil {
 					rootCompilerOptions = append(rootCompilerOptions, propertyAssignment.Name())
 				}
@@ -218,6 +226,9 @@ func parseOwnConfigOfJsonSourceFile(
 	errors = append(errors, err...)
 	if vibeOptions != nil {
 		compilerOptions.VibeLang = core.MergeVibeSettings(vibeOptions, compilerOptions.VibeLang)
+	}
+	if topLevelEmitTransforms != nil && compilerOptions.EmitTransforms == nil {
+		compilerOptions.EmitTransforms = topLevelEmitTransforms
 	}
 	if jsonObject, ok := json.(*collections.OrderedMap[string, any]); len(rootCompilerOptions) != 0 && ok && !jsonObject.Has("compilerOptions") {
 		errors = append(errors, CreateDiagnosticForNodeInSourceFile(
@@ -348,6 +359,8 @@ func validateJsonOptionValue(
 		}
 	case extraValidationVibeLang:
 		errors = append(errors, validateVibeLangOptions(val, valueExpression, sourceFile)...)
+	case extraValidationEmitTransform:
+		errors = append(errors, validateEmitTransformConfig(val, valueExpression, sourceFile)...)
 	}
 
 	if len(errors) > 0 {
@@ -891,6 +904,13 @@ func parseOwnConfigOfJson(
 		vibeSeverityDiagnostics = severityDiagnostics
 		options.VibeLang = core.MergeVibeSettings(vibeOptions, options.VibeLang)
 		errors = append(errors, vibeErrors...)
+	}
+	if value, exists := json.Get("emitTransforms"); exists && options.EmitTransforms == nil {
+		converted, emitErrors := convertJsonOption(CommandLineCompilerOptionsMap.Get("emitTransforms"), value, basePath, nil, nil, nil)
+		errors = append(errors, emitErrors...)
+		if converted != nil {
+			options.EmitTransforms = parseEmitTransformConfigs(converted)
+		}
 	}
 	typeAcquisition, err2 := convertTypeAcquisitionFromJsonWorker(json.GetOrZero("typeAcquisition"), basePath, configFileName)
 	errors = append(append(errors, err...), err2...)

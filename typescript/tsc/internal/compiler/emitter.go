@@ -4,7 +4,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/binder"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/emitplugin"
 	"github.com/microsoft/TypeScript/tsc/internal/outputpaths"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/sourcemap"
@@ -242,7 +242,7 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 	// create a printer to print the nodes
 	printer := printer.NewPrinter(printerOptions, printHandlers, emitContext)
 
-	e.printSourceFile(emitContext, jsFilePath, sourceMapFilePath, sourceFile, printer, options, shouldEmitSourceMaps(options, sourceFile))
+	e.printSourceFile(emitContext, jsFilePath, sourceMapFilePath, sourceFile, printer, options, shouldEmitSourceMaps(options, sourceFile), emitplugin.OutputKindJS)
 }
 
 func (e *emitter) emitDeclarationFile(emitResolver printer.EmitResolver, sourceFile *ast.SourceFile, declarationFilePath tspath.RootedFilePath, declarationMapPath tspath.RootedFilePath) {
@@ -320,7 +320,7 @@ func (e *emitter) emitDeclarationFile(emitResolver printer.EmitResolver, sourceF
 		MapRoot:    options.MapRoot,
 		// Explicitly do not pass through either inline option.
 	}
-	e.printSourceFile(emitContext, declarationFilePath, declarationMapPath, sourceFile, printer, declarationMapOptions, shouldEmitSourceMaps(declarationMapOptions, sourceFile))
+	e.printSourceFile(emitContext, declarationFilePath, declarationMapPath, sourceFile, printer, declarationMapOptions, shouldEmitSourceMaps(declarationMapOptions, sourceFile), emitplugin.OutputKindDTS)
 }
 
 // originalMapSource is the source a content-mapped file's source maps name:
@@ -344,7 +344,7 @@ func (s *originalMapSource) FileName() tspath.RootedFilePath { return s.fileName
 func (s *originalMapSource) Text() string                    { return s.text }
 func (s *originalMapSource) ECMALineMap() []core.TextPos     { return s.lineMap }
 
-func (e *emitter) printSourceFile(emitContext *printer.EmitContext, jsFilePath tspath.RootedFilePath, sourceMapFilePath tspath.RootedFilePath, sourceFile *ast.SourceFile, printer_ *printer.Printer, mapOptions *core.CompilerOptions, shouldEmitSourceMaps bool) {
+func (e *emitter) printSourceFile(emitContext *printer.EmitContext, jsFilePath tspath.RootedFilePath, sourceMapFilePath tspath.RootedFilePath, sourceFile *ast.SourceFile, printer_ *printer.Printer, mapOptions *core.CompilerOptions, shouldEmitSourceMaps bool, outputKind emitplugin.OutputKind) {
 	// !!! sourceMapGenerator
 	options := e.host.Options()
 	var sourceMapGenerator *sourcemap.Generator
@@ -389,35 +389,19 @@ func (e *emitter) printSourceFile(emitContext *printer.EmitContext, jsFilePath t
 
 		// Write the source map
 		if sourceMapFilePath != "" {
-			sourceMap := sourceMapGenerator.String()
-			err := e.writeText(sourceMapFilePath, sourceMap, &WriteFileData{SourceFile: e.sourceFile})
-			if err != nil {
-				e.emitterDiagnostics.Add(ast.NewCompilerDiagnostic(diagnostics.Could_not_write_file_0_Colon_1, jsFilePath, err.Error()))
-			} else {
-				e.emitResult.EmittedFiles = append(e.emitResult.EmittedFiles, sourceMapFilePath)
-			}
+			e.writeTransformedOutput(sourceMapFilePath, emitplugin.OutputKindSourceMap, sourceMapGenerator.String(), &WriteFileData{SourceFile: e.sourceFile}, false, jsFilePath)
 		}
 	} else {
 		e.writer.WriteLine()
 	}
 
 	// Write the output file
-	text := e.writer.String()
-	if options.EmitBOM.IsTrue() {
-		text = stringutil.AddUTF8ByteOrderMark(text)
-	}
 	data := &WriteFileData{
 		SourceMapUrlPos: sourceMapUrlPos,
 		Diagnostics:     e.emitterDiagnostics.GetDiagnostics(),
 		SourceFile:      e.sourceFile,
 	}
-	err := e.writeText(jsFilePath, text, data)
-	skippedDtsWrite := data.SkippedDtsWrite
-	if err != nil {
-		e.emitterDiagnostics.Add(ast.NewCompilerDiagnostic(diagnostics.Could_not_write_file_0_Colon_1, jsFilePath, err.Error()))
-	} else if !skippedDtsWrite {
-		e.emitResult.EmittedFiles = append(e.emitResult.EmittedFiles, jsFilePath)
-	}
+	e.writeTransformedOutput(jsFilePath, outputKind, e.writer.String(), data, options.EmitBOM.IsTrue(), "")
 
 	// Reset state
 	e.writer.Clear()

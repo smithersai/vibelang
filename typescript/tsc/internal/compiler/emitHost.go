@@ -33,6 +33,7 @@ var _ EmitHost = (*emitHost)(nil)
 // NOTE: emitHost operations must be thread-safe
 type emitHost struct {
 	program         *Program
+	checker         *checker.Checker
 	newEmitResolver func(*printer.EmitContext) *checker.EmitResolver
 }
 
@@ -40,6 +41,7 @@ func newEmitHost(ctx context.Context, program *Program, file *ast.SourceFile) (*
 	checker, done := program.GetTypeCheckerForFile(ctx, file)
 	return &emitHost{
 		program:         program,
+		checker:         checker,
 		newEmitResolver: checker.NewEmitResolver,
 	}, done
 }

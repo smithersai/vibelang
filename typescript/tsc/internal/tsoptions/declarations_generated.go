@@ -253,6 +253,13 @@ var optionsForCompiler = []*CommandLineOption{
 		Category:        diagnostics.Language_and_Environment,
 		extraValidation: extraValidationVibeLang,
 	},
+	// emitTransforms is added by hand, not generated; see emittransforms.go.
+	{
+		Name:           "emitTransforms",
+		Kind:           CommandLineOptionTypeList,
+		IsTSConfigOnly: true,
+		Category:       diagnostics.Emit,
+	},
 	{
 		Name:                     "all",
 		Kind:                     CommandLineOptionTypeBoolean,
@@ -1022,6 +1029,11 @@ var commandLineOptionElements = map[string]*CommandLineOption{
 	"plugins": {
 		Name: "plugin",
 		Kind: CommandLineOptionTypeObject,
+	},
+	"emitTransforms": {
+		Name:            "emitTransforms",
+		Kind:            CommandLineOptionTypeObject,
+		extraValidation: extraValidationEmitTransform,
 	},
 	"references": {
 		Name: "references",

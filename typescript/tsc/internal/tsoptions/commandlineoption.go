@@ -118,6 +118,8 @@ const extraValidationLocale extraValidation = "locale"
 
 const extraValidationVibeLang extraValidation = "vibelang"
 
+const extraValidationEmitTransform extraValidation = "emitTransform"
+
 func (o *CommandLineOption) DeprecatedKeys() *collections.Set[string] {
 	if o.Kind != CommandLineOptionTypeEnum {
 		return nil
