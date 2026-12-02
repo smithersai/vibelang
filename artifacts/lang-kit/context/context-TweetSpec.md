@@ -27,5 +27,5 @@ action publish on Scheduled (via Scheduled.spec; tier irreversible; capabilities
   allowed when TW2203: spec.stages is absent or spec.stages includes "gate". A scheduled post must run the gate stage.
   also TW2202 on other fields
 
-omitted: 10 items (signature:TweetSpec, signature:compose, inverse-link:Scheduled.spec, instance:B, instance:Post, instance:Short, instance:LaunchThread, instance:ParkingLines, instance:CacheDelete, synopsis:tweet)
+omitted: 7 items (signature:TweetSpec, signature:compose, inverse-link:Scheduled.spec, instance:CacheDelete, instance:LaunchThread, instance:ParkingLines, synopsis:tweet)
 ```

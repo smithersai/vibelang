@@ -108,6 +108,52 @@ test("`files` restricts the declared instances", async () => {
   assert.deepEqual(ids(s.included).filter((i) => i.startsWith("instance:")), ["instance:ParkingLines"])
 })
 
+// Feature 9 audit: declarations of one name in several files were mixed up, test inputs (cases/, corpus/) crowded out
+// the examples, instances were ordered by file path, and one omitted item read "1 items".
+test("test inputs under cases/ and corpus/ are not the project's instances unless named in `files`", async () => {
+  const s = await slice("Voice", 100_000), inst = ids(s.included).filter((i) => i.startsWith("instance:"))
+  assert.deepEqual(inst, ["instance:Terse", "instance:Will@examples/launch-thread.tweet:8", "instance:Will@examples/shower-thought.tweet:9"])
+  assert.ok(!s.text.includes("cases/") && !s.text.includes("corpus/"), s.text)
+  const small = await slice("Voice", 400)
+  assert.ok(ids(small.included).includes("instance:Terse"), ids(small.included).join(", "))
+  const given = await slice("Voice", 100_000, ["cases/boom-line1.tweet", "examples/with-main.tweet"])
+  assert.deepEqual(ids(given.included).filter((i) => i.startsWith("instance:")), ["instance:Behind", "instance:Terse"])
+  assert.equal((await slice("B", 1500, ["cases/bad.tweet"])).included[0].id, "focus:B")
+})
+
+test("a name shared by declarations in several files: the focus must say which, and references stay in their file", async () => {
+  await assert.rejects(slice("Will"), (e) => e.code === "ambiguous-focus" && e.message === "`Will` names 2 declarations: Will@examples/launch-thread.tweet:8, Will@examples/shower-thought.tweet:9. Pass one of them as the focus.")
+  const launch = await slice("Will@examples/launch-thread.tweet:8"), shower = await slice("instance:Will@examples/shower-thought.tweet:9")
+  const instances = (x) => ids(x.included).filter((i) => i.startsWith("instance:"))
+  assert.deepEqual(instances(launch), ["instance:LaunchThread"], "only LaunchThread names this Will")
+  assert.deepEqual(instances(shower), ["instance:ParkingLines"], "only ParkingLines names this Will")
+  assert.ok(launch.text.includes("instance Will (examples/launch-thread.tweet:8):\nvoice Will {\n  handle \"@fucory\"\n  about \"Builds compilers and developer tools: Tevm, VibeLang, Smithers.\"\n"))
+  // With the test inputs given too, each file's Will keeps its own referrers: typo.tweet's only tweet misspells it
+  // (`voice Wil`), and B's `from Will` in bad.tweet names that file's broken Will, not another file's.
+  const files = ["cases/bad.tweet", "cases/typo.tweet", "examples/launch-thread.tweet", "examples/shower-thought.tweet"]
+  assert.deepEqual(instances(await slice("Will@cases/typo.tweet:2", 1500, files)), [])
+  assert.deepEqual(instances(await slice("B", 1500, files)), [])
+  assert.deepEqual(instances(await slice("Will@examples/launch-thread.tweet:8", 1500, files)), ["instance:LaunchThread"])
+  await assert.rejects(slice("Will@examples/launch-thread.tweet:9"), (e) => e.code === "unknown-focus")
+  await assert.rejects(slice("instance:TweetSpec"), (e) => e.code === "unknown-focus", "instance: names declarations only")
+})
+
+test("instances of equal weight are ranked by their form in definition order, then by name, not by file", async () => {
+  const instances = async (focus, files) => ids((await slice(focus, 100_000, files)).included).filter((i) => i.startsWith("instance:"))
+  assert.deepEqual(await instances("TweetSpec"), ["instance:CacheDelete", "instance:LaunchThread", "instance:ParkingLines"])
+  const all = ["cases/bad.tweet", "cases/boom-line1.tweet", "cases/boom.tweet", "cases/typo.tweet", "corpus/ok-plain.tweet", "examples/launch-thread.tweet", "examples/shower-thought.tweet", "examples/with-main.tweet"]
+  assert.deepEqual(await instances("Voice", all), ["instance:Behind", "instance:Boom", "instance:Plain", "instance:Terse", "instance:Will@cases/typo.tweet:2", "instance:Will@examples/launch-thread.tweet:8", "instance:Will@examples/shower-thought.tweet:9"])
+  assert.deepEqual(await instances("Thought", all), ["instance:Idea", "instance:Note", "instance:Origin", "instance:Parking", "instance:T"])
+})
+
+test("one omitted item reads `1 item`", async () => {
+  const full = await slice("TweetSpec", 100_000)
+  let budget = full.tokens, s = full
+  while (s.omitted.length === 0) s = await slice("TweetSpec", --budget)
+  assert.equal(s.omitted.length, 1)
+  assert.equal(lastLine(s.text), `omitted: 1 item (${s.omitted[0].id})`)
+})
+
 test("the output is byte-stable across runs and equal to the committed slice", async () => {
   const a = await slice("TweetSpec", 600), b = await slice("TweetSpec", 600)
   assert.equal(a.text, b.text)

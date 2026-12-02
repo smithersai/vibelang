@@ -16,7 +16,8 @@ export interface LoadedLanguage {
  * Resolution order: `definition` (a value, a path, or a file URL); `lang` (a path, or the `vibelang.name` of the
  * project or of a package in <cwd>/node_modules); the nearest package.json with `vibelang.definition`;
  * ./language.ts, ./language.mjs, ./language.json in cwd. `.ts` is imported with Node's type stripping.
- * A `{definition, hash}` JSON file (generated/language.json) is accepted. Rejects with LanguageLoadError.
+ * A `{definition, hash}` JSON file (generated/language.json) is accepted. Rejects with LanguageLoadError (LK0401
+ * also when the definition module's own imports, such as vibelang-lang, do not resolve).
  */
 export function loadLanguage(options?: { readonly cwd?: string; readonly lang?: string; readonly definition?: LanguageDefinition | string | URL }): Promise<LoadedLanguage>
 export class LanguageLoadError extends Error { readonly diagnostics: readonly Diagnostic[] }

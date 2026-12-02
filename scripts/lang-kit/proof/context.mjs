@@ -66,11 +66,34 @@ const checks = {
   "60: only the focus, then the omitted list": budgets[60].included.length === 1 && budgets[60].lastLine.startsWith(`omitted: ${budgets[60].omitted.length} items (`),
   "lower budgets keep a prefix of the higher budgets' items": [60, 400, 600].every((b, i) => budgets[b].included.every((x, k) => budgets[[400, 600, 1500][i]].included[k]?.id === x.id)),
 }
+// 2b. The feature 9 audit's gaps, through the bin: a name declared in two files, test inputs under cases/ and corpus/,
+// the order of instances, files given after the flags.
+const raw = (args) => {
+  const r = runCommand(`node ${bin} ${args}`, { cwd: fixture, echo: false })
+  commands.push({ command: `(cd packages/lang-cli/test/fixtures/tweet && vibe-lang ${args})`, exit: r.exit })
+  return r
+}
+const instances = (args) => JSON.parse(cli(`${args} --json`).stdout).included.filter((i) => i.kind === "instance").map((i) => i.id)
+const ambiguous = raw("context --focus Will")
+const audit = {
+  "context --focus Will": { exit: ambiguous.exit, stderr: scrub(ambiguous.stderr).trim() },
+  "context --focus Will@examples/launch-thread.tweet:8": instances("context --focus Will@examples/launch-thread.tweet:8"),
+  "context --focus instance:Will@examples/shower-thought.tweet:9": instances("context --focus instance:Will@examples/shower-thought.tweet:9"),
+  "context --focus Voice": instances("context --focus Voice"),
+  "context --focus TweetSpec examples/shower-thought.tweet": instances("context --focus TweetSpec examples/shower-thought.tweet"),
+}
+Object.assign(checks, {
+  "a name two files declare (Will) exits 2 and names both": ambiguous.exit === 2 && /Will@examples\/launch-thread\.tweet:8, Will@examples\/shower-thought\.tweet:9/.test(ambiguous.stderr),
+  "Will@examples/launch-thread.tweet:8: only LaunchThread refers to it": JSON.stringify(audit["context --focus Will@examples/launch-thread.tweet:8"]) === JSON.stringify(["instance:LaunchThread"]),
+  "instance:Will@examples/shower-thought.tweet:9: only ParkingLines refers to it": JSON.stringify(audit["context --focus instance:Will@examples/shower-thought.tweet:9"]) === JSON.stringify(["instance:ParkingLines"]),
+  "Voice: no instance from cases/ or corpus/, ranked by name": JSON.stringify(audit["context --focus Voice"]) === JSON.stringify(["instance:Terse", "instance:Will@examples/launch-thread.tweet:8", "instance:Will@examples/shower-thought.tweet:9"]),
+  "files after the flags restrict the instances": JSON.stringify(audit["context --focus TweetSpec examples/shower-thought.tweet"]) === JSON.stringify(["instance:ParkingLines"]),
+})
 for (const [name, ok] of Object.entries(checks)) if (!ok) problems.push(`check failed: ${name}`)
 artifacts.push(writeArtifact(ID, "context.tweet.json", {
   language: "tweet-fixture", hash: loaded.language.hash, focus: "TweetSpec", tokenizer: "js-tiktoken 1.0.21 o200k_base (vibelang-lang-cli/tokens)",
   runtimeSignatures: { source: `${loaded.language.definition.runtime.dev} and its relative re-exports, read with findBinary() --estree`, count: sig.signatures.length, items: sig.signatures },
-  budgets, checks,
+  budgets, audit, checks,
 }))
 if (!existsSync(join(ROOT, "artifacts/lang-kit/context/context-TweetSpec.md")) || !existsSync(join(ROOT, "artifacts/lang-kit/context/context.tweet.json"))) problems.push("a named artifact is missing")
 
@@ -86,6 +109,12 @@ writeProof(ID, {
   featureStatus: [{ feature: 9, status: "full", reduced: ["eth slice (focus CoinToken, a type declared in source, with its props, links, Pay and the Ledger signatures) is produced by reconcile-1: it needs the island parser code-forms adds in wave 1"] }],
   contractChanges: area > 10_000 ? [{ path: "packages/lang-agent/src/context/** and src/ext/context.mjs", change: `source budget of the context area: ${area} bytes measured against the 10,000 of design 4.1 (lang-agent total ${bytes} of 40,000)`, why: "the slice builder (graph, five focus kinds, predicate printer, synopsis, budgeted prefix) and the --estree signature reader do not fit 10 kB without dropping a feature; health and mcp keep their 26 kB", blocking: false }] : [],
   needsMaintainerReview: [],
+  // Gaps of the feature 9 audit left open, each with why.
+  deferred: [
+    { gap: "`vibe context` with the published vibelang 0.0.15 answers TS5023; the kit packages are unpublished", reason: "needs publishing the kit and a compiler release with the launcher change (D14); the launcher proof records the checkout spelling" },
+    { gap: "eth slice: action parameters print without types, props and links without their bodies, and code that names CoinToken (query Balances) is not listed", reason: `a capability beyond design 9.7 (the graph keeps parameter names only) that does not fit: packages/lang-agent is ${bytes} of 40,000 bytes after the audit's bug fixes; more growth needs a package split` },
+    { gap: "ranking keeps the longest prefix that fits, so a small item after one that does not fit is dropped", reason: "design feature 9 says add items in order until the budget; skipping ahead would break the nested, weight-ordered slices the tests hold, so it is a design decision for Will" },
+  ],
   notRun: [
     { check: "eth slice context (context.eth.json)", reason: "deferred to reconcile-1 (design 15.2 rule 7): the eth fixture's CoinToken is a type declared in source and needs the island parser and declaredOntology's declared part, both landing in wave 1 in other packages" },
     ...(others.length ? [{ check: "node scripts/lang-kit/footprint.mjs exit 0", reason: `exits ${footprint.exit} because ${others.join(", ")} (owned by other packages in this wave) is over 40,000 bytes; packages/lang-agent is ${bytes}` }] : []),

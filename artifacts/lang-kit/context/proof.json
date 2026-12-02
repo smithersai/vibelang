@@ -18,7 +18,7 @@
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node scripts/lang-kit/dts-check.mjs",
@@ -47,26 +47,46 @@
     {
       "command": "(cd packages/lang-cli/test/fixtures/tweet && vibe-lang context --focus TweetSpec --budget 1500 --json)",
       "exit": 0
+    },
+    {
+      "command": "(cd packages/lang-cli/test/fixtures/tweet && vibe-lang context --focus Will)",
+      "exit": 2
+    },
+    {
+      "command": "(cd packages/lang-cli/test/fixtures/tweet && vibe-lang context --focus Will@examples/launch-thread.tweet:8 --json)",
+      "exit": 0
+    },
+    {
+      "command": "(cd packages/lang-cli/test/fixtures/tweet && vibe-lang context --focus instance:Will@examples/shower-thought.tweet:9 --json)",
+      "exit": 0
+    },
+    {
+      "command": "(cd packages/lang-cli/test/fixtures/tweet && vibe-lang context --focus Voice --json)",
+      "exit": 0
+    },
+    {
+      "command": "(cd packages/lang-cli/test/fixtures/tweet && vibe-lang context --focus TweetSpec examples/shower-thought.tweet --json)",
+      "exit": 0
     }
   ],
   "tests": {
     "files": 3,
-    "pass": 20,
+    "pass": 26,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-agent": 14056
+    "packages/lang-agent": 39962
   },
   "areaBytes": {
-    "packages/lang-agent/src/context/** + src/ext/context.mjs": 14056,
+    "packages/lang-agent/src/context/** + src/ext/context.mjs": 14773,
     "budget": 10000
   },
   "packageSuite": {
     "command": "sh packages/lang-agent/test/run.sh",
     "exit": 0,
-    "tests": 24,
-    "pass": 24,
+    "tests": 101,
+    "pass": 101,
     "fail": 0,
     "skipped": []
   },
@@ -91,20 +111,30 @@
   "contractChanges": [
     {
       "path": "packages/lang-agent/src/context/** and src/ext/context.mjs",
-      "change": "source budget of the context area: 14056 bytes measured against the 10,000 of design 4.1 (lang-agent total 14056 of 40,000)",
+      "change": "source budget of the context area: 14773 bytes measured against the 10,000 of design 4.1 (lang-agent total 39962 of 40,000)",
       "why": "the slice builder (graph, five focus kinds, predicate printer, synopsis, budgeted prefix) and the --estree signature reader do not fit 10 kB without dropping a feature; health and mcp keep their 26 kB",
       "blocking": false
     }
   ],
   "needsMaintainerReview": [],
+  "deferred": [
+    {
+      "gap": "`vibe context` with the published vibelang 0.0.15 answers TS5023; the kit packages are unpublished",
+      "reason": "needs publishing the kit and a compiler release with the launcher change (D14); the launcher proof records the checkout spelling"
+    },
+    {
+      "gap": "eth slice: action parameters print without types, props and links without their bodies, and code that names CoinToken (query Balances) is not listed",
+      "reason": "a capability beyond design 9.7 (the graph keeps parameter names only) that does not fit: packages/lang-agent is 39962 of 40,000 bytes after the audit's bug fixes; more growth needs a package split"
+    },
+    {
+      "gap": "ranking keeps the longest prefix that fits, so a small item after one that does not fit is dropped",
+      "reason": "design feature 9 says add items in order until the budget; skipping ahead would break the nested, weight-ordered slices the tests hold, so it is a design decision for Will"
+    }
+  ],
   "notRun": [
     {
       "check": "eth slice context (context.eth.json)",
       "reason": "deferred to reconcile-1 (design 15.2 rule 7): the eth fixture's CoinToken is a type declared in source and needs the island parser and declaredOntology's declared part, both landing in wave 1 in other packages"
-    },
-    {
-      "check": "node scripts/lang-kit/footprint.mjs exit 0",
-      "reason": "exits 1 because packages/lang-skill (owned by other packages in this wave) is over 40,000 bytes; packages/lang-agent is 14056"
     }
   ]
 }

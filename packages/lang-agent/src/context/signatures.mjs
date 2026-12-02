@@ -1,4 +1,4 @@
-// Runtime signatures (10.8, feature 9): exports of `runtime.dev` and its relative re-exports (one level), by `--estree`.
+// Runtime signatures (10.8, feature 9); see index.d.mts.
 import { spawnSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, relative, resolve } from "node:path"
@@ -15,17 +15,17 @@ function estree(file, source) {
   return out.ast.body
 }
 
+const one = (s) => s.replace(/\s+/g, " ").trim()
+
 /** The declaration's text up to its body (`{`, `=>` or `=`), whitespace collapsed; a service keeps its members. */
 function header(source, node, d) {
   const init = d.declarations?.[0]?.init, at = ((/Function/.test(init?.type) && init.body) || d.body || init || d.typeAnnotation)?.range?.[0]
   const text = source.slice(node.range[0], at ?? node.range[1]), cut = at ? -1 : findTopLevel(text, 0, (t, i) => t[i] === "{" || t[i] === "=")
-  const head = text.slice(0, cut < 0 ? undefined : cut).replace(/\s+/g, " ").trim().replace(/\s*=>?$/, "")
-  // A service keeps its members (what declared bodies call: `Ledger.transfer(...)`).
-  const members = /^export service /.test(head) ? (d.body?.body ?? []).map((m) => source.slice(...m.range).replace(/\s+/g, " ").trim()) : []
+  const head = one(text.slice(0, cut < 0 ? undefined : cut)).replace(/\s*=>?$/, "")
+  const members = /^export service /.test(head) ? (d.body?.body ?? []).map((m) => one(source.slice(...m.range))) : []
   return members.length ? `${head} { ${members.join("; ")} }` : head
 }
 
-/** `{ signatures, reason? }`: `reason` says why some or all signatures could not be read. Never rejects. */
 export async function signatureSource(loaded) {
   const dev = loaded.language.definition.runtime?.dev, main = dev && resolve(loaded.root, dev)
   if (!dev || !existsSync(main)) return { signatures: [], reason: dev ? `${dev} does not exist` : "runtime.dev is not set" }
