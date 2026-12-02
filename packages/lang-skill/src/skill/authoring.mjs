@@ -1,9 +1,8 @@
-// The two authoring skills (feature 5) and the `SK` lints of `skill --lint`; the ids are the ones write-language-skill documents.
+// The two authoring skills (feature 5) and the `SK` lints of `skill --lint`, with the ids write-language-skill documents.
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { diag, extractFences, say } from "./fences.mjs"
+import { diag, extractFences, say, T } from "./fences.mjs"
 import { skillStamp } from "./render.mjs"
-import T from "./text.json" with { type: "json" }
 
 export const AUTHORING = ["write-language-skill", "codebase-to-language"]
 export const LINTS = T.lints
@@ -13,7 +12,7 @@ export function authoringSkill(name) {
   return readFileSync(authoringSkills()[name], "utf8")
 }
 
-/** SK lints of one page: SK02 needs `fresh` (the text generation produces now); `definitionLints` adds SK03 to SK05. */
+/** SK lints of one page: SK02 needs `fresh` (what generation produces now); `definitionLints` adds SK03 to SK05. */
 export function lintPage(loaded, file, text, options) {
   const out = [], defn = loaded.language.definition, ex = options.examples ?? {}
   const lint = (line, code, key, v, category) => out.push({ ...diag(file, line, 1, code, `${say(key, v)}\n${LINTS[code]}`, category) })

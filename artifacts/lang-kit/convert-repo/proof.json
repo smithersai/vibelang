@@ -67,7 +67,7 @@
           "resumed": false,
           "summary": "report.md and explainer.html written (3 forms, 1 example)"
         },
-        "ms": 6315
+        "ms": 6357
       },
       "resumed": {
         "exit": "success",
@@ -76,7 +76,7 @@
           "resumed": true,
           "summary": "report.md and explainer.html written (3 forms, 1 example)"
         },
-        "ms": 6
+        "ms": 5
       },
       "refused": {
         "exit": "failure",

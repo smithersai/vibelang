@@ -80,7 +80,41 @@ test("skills get vibelang --json names the language, this package's version, the
     const unknown = launch(["skills", "get", "vibelang", "--latest"], { cwd: p.root, native: p.native })
     assert.equal(unknown.status, 2)
     assert.equal(unknown.stdout, "")
-    assert.match(unknown.stderr, /^Usage: vibelang skills get vibelang \[--json\]\n$/)
+    assert.equal(unknown.stderr, usage)
+  } finally { p.cleanup() }
+})
+
+const usage = "Usage: vibelang skills get vibelang [--json] [--allow-mismatch]\n  Prints the skill of this compiler; it always matches, so --allow-mismatch has no effect.\n"
+
+test("skills get vibelang --help lists every option it accepts, --allow-mismatch included", () => {
+  const p = project({ kit: false })
+  try {
+    for (const flag of ["--help", "-h"]) {
+      const help = launch(["skills", "get", "vibelang", flag], { cwd: p.root, native: p.native })
+      assert.equal(help.status, 0, help.stderr)
+      assert.equal(help.stdout, usage)
+    }
+    const allowed = launch(["skills", "get", "vibelang", "--allow-mismatch"], { cwd: p.root, native: p.native, encoding: "buffer" })
+    assert.equal(allowed.status, 0, allowed.stderr.toString())
+    assert.ok(allowed.stdout.equals(readFileSync(skillPath)), "--allow-mismatch prints the same bytes")
+  } finally { p.cleanup() }
+})
+
+test("skills get vibelang prints the launcher's own skill even when the working directory installs a different vibelang", () => {
+  // After a compiler bump the checkout's skill and a project's installed vibelang
+  // can differ; `vibe skills get vibelang` answers for the compiler that runs.
+  const p = project({ kit: true })
+  try {
+    const own = join(p.root, "node_modules", "vibelang")
+    mkdirSync(join(own, "skills", "vibelang"), { recursive: true })
+    writeFileSync(join(own, "package.json"), JSON.stringify({ name: "vibelang", version: "0.0.99" }))
+    writeFileSync(join(own, "skills", "vibelang", "SKILL.md"), "# a different vibelang\n")
+    const result = launch(["skills", "get", "vibelang"], { cwd: p.root, native: p.native, encoding: "buffer" })
+    assert.equal(result.status, 0, result.stderr.toString())
+    assert.ok(result.stdout.equals(readFileSync(skillPath)), "stdout is the launcher's packaged skill, not the working directory's")
+    const json = JSON.parse(launch(["skills", "get", "vibelang", "--json"], { cwd: p.root, native: p.native }).stdout)
+    assert.equal(json.version, packageVersion)
+    assert.equal(json.path, realpathSync(skillPath))
   } finally { p.cleanup() }
 })
 

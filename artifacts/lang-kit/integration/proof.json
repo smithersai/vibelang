@@ -22,132 +22,132 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 479
+      "ms": 483
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2814
+      "ms": 2874
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 5513
+      "ms": 5722
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 7829
+      "ms": 8126
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 9626
+      "ms": 10113
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 29350
+      "ms": 36310
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 2750
+      "ms": 4081
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 5934
+      "ms": 9946
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 10560
+      "ms": 16994
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 37213
+      "ms": 67809
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 4677
+      "ms": 8181
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 31742
+      "ms": 59258
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 20811
+      "ms": 33031
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 12633
+      "ms": 16155
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2815
+      "ms": 2711
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 619
+      "ms": 775
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 51
+      "ms": 54
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3101
+      "ms": 3948
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 170
+      "ms": 181
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 58
+      "ms": 67
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 8087
+      "ms": 8862
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2332
+      "ms": 2544
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 62
+      "ms": 157
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 486
+      "ms": 566
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1815
+      "ms": 1986
     }
   ],
   "tests": {
     "files": 117,
-    "pass": 795,
+    "pass": 799,
     "fail": 0,
     "skipped": []
   },
@@ -160,7 +160,7 @@
     "packages/lang-dev": 39099,
     "packages/lang-grammar": 38264,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 39817,
+    "packages/lang-skill": 39995,
     "packages/lang-agent": 39909,
     "packages/lang-pages": 27991,
     "packages/lang-quality": 38427
@@ -416,7 +416,7 @@
     },
     {
       "path": "packages/lang-cli (any later package)",
-      "change": "lang-cli is 39994 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
+      "change": "lang-cli is 39962 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
       "why": "both were cut close to the limit by waves 1 to 3 (from reconcile-2)",
       "blocking": false
     },

@@ -1,4 +1,4 @@
-// Examples for the generated skill: pinned, else the shortest clean declaration of the form under examples/. Never synthesised.
+// Examples for the generated skill: pinned, else the form's shortest clean declaration under examples/. Never synthesised.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
 import { check, lowerFile } from "vibelang-lang-cli"
@@ -6,7 +6,7 @@ import { slash } from "./fences.mjs"
 
 const trim = (text) => text.replace(/^(?:[ \t]*\n)+/, "").trimEnd()
 
-/** The declaration and, transitively, the declarations of its file it references (references, inline headers, pattern words), in source order. */
+/** The declaration and, transitively, the ones of its file it references (by name, inline header or pattern word), in source order. */
 export function closure(program, declaration) {
   const byName = new Map(program.declarations.map((d) => [d.name, d])), seen = new Set([declaration.name]), queue = [declaration]
   const visit = (s) => s?.state === "ref" ? s.names : s?.state === "inline" ? Object.values(s.fields).flatMap(visit) : s?.state === "records" ? s.records.flatMap((r) => Object.values(r).filter((v) => v.kind === "word").map((v) => v.text)) : []
@@ -35,7 +35,7 @@ export async function harvestExamples(loaded) {
     if (d) out[form] = example(form, slash(path), l, d)
   }
   const missing = language.forms.filter((f) => !out[f.id])
-  // One type-checked pass over the example files; a declaration is clean when no error lies in it or in what it references.
+  // One type-checked pass over the examples; a declaration is clean when neither it nor what it references has an error.
   const result = missing.length && files.length ? await check(loaded, { files }) : { lowered: {} }
   for (const form of missing) {
     let best
@@ -52,7 +52,7 @@ export async function harvestExamples(loaded) {
   return Object.fromEntries(language.forms.filter((f) => out[f.id]).map((f) => [f.id, out[f.id]]))
 }
 
-/** One example per rewrite rule (5.6), from the lowerings of examples/: a rewritten token (kind-1 segment) or a rewritten statement line. */
+/** One example per rewrite rule (5.6) from the lowerings of examples/: a rewritten token (kind-1 segment) or statement line. */
 export async function literalExamples(loaded, options = {}) {
   const rw = loaded.language.definition.rewrite ?? {}, rules = [...(rw.literals ?? []), ...(rw.statements ?? [])], found = []
   const test = (rule) => new RegExp(rule.kind === "unit" ? `^[0-9][0-9_]*(\\.[0-9]+)?[ \\t]+(${Object.keys(rule.units).join("|")})$` : `^(?:${rule.match})$`)

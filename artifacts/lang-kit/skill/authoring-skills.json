@@ -44,11 +44,11 @@
   "skills": {
     "write-language-skill": {
       "path": "packages/lang-skill/skills/write-language-skill/SKILL.md",
-      "tokens": 1221,
+      "tokens": 1234,
       "limit": 2500,
       "check": {
         "tweet": {
-          "tokens": 1221,
+          "tokens": 1234,
           "failures": [],
           "lints": [],
           "blocks": [
@@ -85,7 +85,7 @@
           ]
         },
         "eth": {
-          "tokens": 1221,
+          "tokens": 1234,
           "failures": [],
           "lints": [],
           "blocks": [
@@ -125,7 +125,7 @@
       "skillsGet": {
         "exit": 0,
         "byteEqualToFile": true,
-        "bytes": 4910
+        "bytes": 4972
       },
       "skillsGetJson": {
         "exit": 0,
@@ -137,7 +137,7 @@
           "tokens"
         ],
         "kind": "authoring",
-        "tokens": 1221,
+        "tokens": 1234,
         "path": "<repo>/packages/lang-skill/skills/write-language-skill/SKILL.md"
       }
     },
@@ -281,8 +281,7 @@
     "exit": 0,
     "stdout": [
       "write-language-skill     authoring",
-      "codebase-to-language     authoring",
-      "vibelang                 compiler   0.0.15"
+      "codebase-to-language     authoring"
     ],
     "json": [
       {
@@ -294,12 +293,6 @@
         "name": "codebase-to-language",
         "kind": "authoring",
         "path": "<repo>/packages/lang-skill/skills/codebase-to-language/SKILL.md"
-      },
-      {
-        "name": "vibelang",
-        "kind": "compiler",
-        "version": "0.0.15",
-        "path": "<repo>/packages/lang-skill/node_modules/vibelang/skills/vibelang/SKILL.md"
       }
     ]
   }

@@ -38,6 +38,14 @@
       "exit": 0
     },
     {
+      "command": "vibe skills get vibelang --help  (in <empty project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get vibelang --allow-mismatch  (in <empty project>)",
+      "exit": 0
+    },
+    {
       "command": "vibe lang check x  (in <empty project>)",
       "exit": 2
     },
@@ -275,8 +283,8 @@
     "plain": {
       "command": "node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "tests": 6,
-      "pass": 5,
+      "tests": 8,
+      "pass": 7,
       "fail": 0,
       "skipped": {
         "count": 1,
@@ -291,8 +299,8 @@
     "withPublishedBinary": {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "tests": 6,
-      "pass": 6,
+      "tests": 8,
+      "pass": 8,
       "fail": 0,
       "skipped": {
         "count": 0,
@@ -302,9 +310,9 @@
     "negativeControl": {
       "command": "node --test packages/compiler/test/lang-launcher.test.mjs against git show a42e3303495c^:packages/compiler/bin/vibelang",
       "exit": 1,
-      "tests": 6,
+      "tests": 8,
       "pass": 2,
-      "fail": 4
+      "fail": 6
     }
   },
   "inventory": {
@@ -321,6 +329,8 @@
     "the empty project cannot resolve vibelang-lang-cli": true,
     "no kit: `vibe skills get vibelang` is byte-equal to packages/compiler/skills/vibelang/SKILL.md": true,
     "no kit: --json gives language, the package version, the path and the text": true,
+    "no kit: `vibe skills get vibelang --help` lists --json and --allow-mismatch": true,
+    "no kit: `vibe skills get vibelang --allow-mismatch` prints the same bytes": true,
     "no kit: every kit-backed word prints the install hint and exits 2": true,
     "no kit: --version is answered by the native binary": true,
     "stub kit: each of the five words forwards the expected argv to main": true,
@@ -433,8 +443,8 @@
       "spelling": "vibe skills get tweet-fixture",
       "kit": "vibe-lang skills get tweet-fixture",
       "exit": 0,
-      "stdoutBytes": 6394,
-      "stdoutSha256": "a3e47bb9a047d9714d610a6ef993fffef66e794ca43dddb4eeb0a0e5b728345b",
+      "stdoutBytes": 6404,
+      "stdoutSha256": "e31a4ea4a597a0f535a2fd1b766a4ea1bb99979b040275a4faffa5a95ef468d6",
       "sameAsKitBin": true
     },
     {
@@ -539,8 +549,8 @@
       "spelling": "vibe skills get eth-slice",
       "kit": "vibe-lang skills get eth-slice",
       "exit": 0,
-      "stdoutBytes": 6896,
-      "stdoutSha256": "352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0",
+      "stdoutBytes": 6906,
+      "stdoutSha256": "5525a14c96ee8e8f16b013ac92c88ad1f03995e055ea25aec476a84cc8acf2f7",
       "sameAsKitBin": true
     },
     {
@@ -576,7 +586,7 @@
   },
   "launcher": {
     "path": "packages/compiler/bin/vibelang",
-    "bytes": 5059,
+    "bytes": 5292,
     "compilerSkillBytes": 17156,
     "compilerSkillSha256": "72165a3e113805b3b1dc3f43465861342636de4d4aac047bccc12e9314bb631f"
   },

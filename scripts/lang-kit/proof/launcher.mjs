@@ -113,6 +113,11 @@ try {
   const parsed = JSON.parse(json.stdout.toString("utf8"))
   show("vibe skills get vibelang --json", { ...json, stdout: Buffer.from(JSON.stringify({ ...parsed, path: clean(parsed.path), text: `<${Buffer.byteLength(parsed.text)} bytes, sha256 ${sha(parsed.text)}>` }, null, 2)) }, "<empty project>", "text field summarised")
   check("no kit: --json gives language, the package version, the path and the text", json.exit === 0 && parsed.language === "vibelang" && parsed.version === JSON.parse(readFileSync(join(ROOT, "packages/compiler/package.json"), "utf8")).version && parsed.path === skillPath && parsed.text === skillBytes.toString("utf8"))
+  // Its usage names every option it accepts (feature 6 audit: --allow-mismatch was accepted but not listed).
+  const help = vibe(["skills", "get", "vibelang", "--help"], empty, "<empty project>")
+  check("no kit: `vibe skills get vibelang --help` lists --json and --allow-mismatch", help.exit === 0 && /\[--json\] \[--allow-mismatch\]/.test(help.stdout.toString("utf8")))
+  const allowed = vibe(["skills", "get", "vibelang", "--allow-mismatch"], empty, "<empty project>", "accepted for parity with the kit; this skill cannot mismatch")
+  check("no kit: `vibe skills get vibelang --allow-mismatch` prints the same bytes", allowed.exit === 0 && allowed.stdout.equals(skillBytes))
 
   // The install hint for each kit-backed word.
   const words = [["lang", "check", "x"], ["skills", "get", "demo"], ["skills", "list"], ["health", "--json"], ["context", "--focus", "T"], ["explain", "LK0101"]]

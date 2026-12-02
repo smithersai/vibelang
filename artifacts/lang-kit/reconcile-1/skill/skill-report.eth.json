@@ -1,13 +1,13 @@
 {
   "language": "eth-slice",
-  "sha256": "352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0",
+  "sha256": "5525a14c96ee8e8f16b013ac92c88ad1f03995e055ea25aec476a84cc8acf2f7",
   "tokens": 2053,
   "budget": 2400,
   "underBudget": true,
   "sections": [
     {
       "id": "front",
-      "tokens": 105
+      "tokens": 94
     },
     {
       "id": "forms",
@@ -27,7 +27,7 @@
     },
     {
       "id": "commands",
-      "tokens": 239
+      "tokens": 241
     },
     {
       "id": "donts",
@@ -35,7 +35,7 @@
     },
     {
       "id": "stamp",
-      "tokens": 42
+      "tokens": 51
     }
   ],
   "examples": {

@@ -110,8 +110,8 @@
       },
       {
         "path": "generated/skills/tweet-fixture/SKILL.md",
-        "bytes": 6394,
-        "sha256": "a3e47bb9a047d9714d610a6ef993fffef66e794ca43dddb4eeb0a0e5b728345b"
+        "bytes": 6404,
+        "sha256": "e31a4ea4a597a0f535a2fd1b766a4ea1bb99979b040275a4faffa5a95ef468d6"
       },
       {
         "path": "generated/explainer.html",
@@ -120,8 +120,8 @@
       },
       {
         "path": "generated/playground.html",
-        "bytes": 71425,
-        "sha256": "6af39fbe8546cce23d5ce527ba6d11ac914a548296f21577fefa61f6ff029d09"
+        "bytes": 73114,
+        "sha256": "e2696fe3038a880ffc91661bfa731a7ccda859de176d25b5dfc9844c264c9195"
       },
       {
         "path": "package.json",

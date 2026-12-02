@@ -13,7 +13,7 @@ A language built with the VibeLang language kit has a generated skill: `generate
 - `## Forms`: per form a synopsis, its keys, and one example that the checker lowers and type-checks. One record example also shows its lowering.
 - `## Literals` (only with `rewrite`): each rewrite rule with an example found in `examples/`.
 - `## Enums`, `## Rules` (each rule's code and message, and each action), `## Commands` (the kit's command table plus the definition's `cli.commands`), `## Don'ts`.
-- A stamp: `<!-- vibe-lang skill <name>@<version> hash:<definition hash> vibelang:<version> kit:<version> -->`. `vibe-lang skills get <name>` refuses a skill whose stamp does not match the installed language (exit 3, LK0403).
+- A stamp: `<!-- vibe-lang skill <name>@<version> hash:<definition hash> vibelang:<version> kit:<version> text:<page digest> -->`. `vibe-lang skills get <name>` refuses a skill whose stamp does not match the installed language, or whose text was edited after generation (exit 3, LK0403).
 
 SK02: never edit the generated file. A stamped page that differs from fresh generation fails the lint. Rebuild instead:
 

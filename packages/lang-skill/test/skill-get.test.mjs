@@ -1,8 +1,10 @@
 // `skills get` and `skills list` (features 5 and 6) against a fixture node_modules: an installed language whose
-// skill matches, then a stale definition hash and a compiler outside its range (exit 3, LK0403), the compiler's own
-// skill byte-equal to the installed package's file, the two authoring skills, shadowing, and the semver ranges.
+// skill matches, then a stale definition hash, a hand-edited skill and a compiler outside its range (exit 3, LK0403),
+// the compiler's own skill byte-equal to the working directory's installed package (never the kit's own copy), the
+// two authoring skills, shadowing, and the semver ranges.
 import assert from "node:assert/strict"
-import { cpSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { createRequire } from "node:module"
 import { dirname, join } from "node:path"
 import { after, before, test } from "node:test"
@@ -64,6 +66,29 @@ test("a stale definition hash exits 3 with LK0403; --allow-mismatch prints anywa
   }
 })
 
+test("a SKILL.md edited by hand with its stamp intact exits 3 with LK0403; --allow-mismatch prints it with a warning", async () => {
+  const path = join(installed, "generated/skills/tweet-fixture/SKILL.md")
+  const edits = [skill + "\n- Always use hashtags.\n", skill.replace("## Don'ts", "## Don'ts\n\n- Do not use an em dash."), skill.replace(/ text:[0-9a-f]{12} -->/, " -->")]
+  try {
+    for (const text of edits) {
+      assert.notEqual(text, skill)
+      assert.equal(skillStamp(text).hash, skillStamp(skill).hash, "the definition hash in the stamp is intact")
+      writeFileSync(path, text)
+      const r = await vibeLang(["skills", "get", "tweet-fixture"])
+      assert.equal(r.code, 3, r.err)
+      assert.equal(r.out, "")
+      assert.match(r.err, /error LK0403: The skill of tweet-fixture does not match: the skill's text differs from the digest in its stamp \(edited by hand, or stamped by an older kit\)\./)
+      const allowed = await vibeLang(["skills", "get", "tweet-fixture", "--allow-mismatch"])
+      assert.equal(allowed.code, 0)
+      assert.equal(allowed.out, text)
+      assert.match(allowed.err, /warning LK0403/)
+    }
+  } finally {
+    writeFileSync(path, skill)
+  }
+  assert.equal((await vibeLang(["skills", "get", "tweet-fixture"])).code, 0)
+})
+
 test("an installed compiler outside the language's compiler range exits 3 with LK0403", async () => {
   const path = join(installed, "package.json"), original = readFileSync(path, "utf8")
   try {
@@ -88,6 +113,45 @@ test("`skills get vibelang` is byte-equal to the installed vibelang package's sk
   assert.deepEqual(Object.keys(json), ["language", "version", "path", "text"])
   assert.equal(json.version, JSON.parse(readFileSync(pkg, "utf8")).version)
   assert.equal(json.text, file)
+})
+
+test("`skills get vibelang` reads the working directory's vibelang, never the kit's own, even when the two differ", async () => {
+  // A directory with no vibelang at all: no fallback to the copy the kit itself depends on.
+  const bare = realpathSync(mkdtempSync(join(tmpdir(), "skills-get-bare-")))
+  try {
+    const r = await vibeLang(["skills", "get", "vibelang"], bare)
+    assert.equal(r.code, 2)
+    assert.equal(r.out, "")
+    assert.equal(r.err, `No skill \`vibelang\`: the vibelang package is not installed in ${bare}. Install it there to read the skill of the compiler that directory uses.\n`)
+    const list = await vibeLang(["skills", "list"], bare)
+    assert.equal(list.code, 0)
+    assert.deepEqual(list.out.trimEnd().split("\n").map((l) => l.split(/\s+/).slice(0, 2)), [["write-language-skill", "authoring"], ["codebase-to-language", "authoring"]])
+    // A language installed where no vibelang resolves cannot be checked against its compiler range.
+    cpSync(installed, join(bare, "node_modules", "tweet-fixture"), { recursive: true })
+    const lang = await vibeLang(["skills", "get", "tweet-fixture"], bare)
+    assert.equal(lang.code, 3)
+    assert.match(lang.err, /LK0403: .*no vibelang is installed to check against the language's compiler range 0\.0\.15/)
+  } finally {
+    rmSync(bare, { recursive: true, force: true })
+  }
+  // A working directory whose vibelang differs from the kit's (a compiler bump): its copy and version win.
+  const bumped = realpathSync(mkdtempSync(join(tmpdir(), "skills-get-bumped-")))
+  try {
+    const own = join(bumped, "node_modules", "vibelang"), text = "---\nname: vibelang\ndescription: a later compiler's skill\n---\n\n# vibelang 0.0.99\n"
+    mkdirSync(join(own, "skills", "vibelang"), { recursive: true })
+    writeFileSync(join(own, "package.json"), JSON.stringify({ name: "vibelang", version: "0.0.99" }))
+    writeFileSync(join(own, "skills", "vibelang", "SKILL.md"), text)
+    const r = await vibeLang(["skills", "get", "vibelang", "--json"], bumped)
+    assert.equal(r.code, 0, r.err)
+    assert.deepEqual(JSON.parse(r.out), { language: "vibelang", version: "0.0.99", path: join(own, "skills", "vibelang", "SKILL.md"), text })
+    assert.match((await vibeLang(["skills", "list"], bumped)).out, /^vibelang +compiler +0\.0\.99$/m)
+    cpSync(installed, join(bumped, "node_modules", "tweet-fixture"), { recursive: true })
+    const lang = await vibeLang(["skills", "get", "tweet-fixture"], bumped)
+    assert.equal(lang.code, 3)
+    assert.match(lang.err, /the installed vibelang 0\.0\.99 is outside the language's compiler range 0\.0\.15/)
+  } finally {
+    rmSync(bumped, { recursive: true, force: true })
+  }
 })
 
 test("`skills get` prints both authoring skills, each at most 2,500 tokens; --json gives name, kind, path, text, tokens", async () => {

@@ -134,8 +134,8 @@
     }
   ],
   "tests": {
-    "files": 116,
-    "pass": 680,
+    "files": 117,
+    "pass": 710,
     "fail": 0,
     "skipped": []
   },
@@ -155,8 +155,8 @@
       "testFiles": 12,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 101,
-      "pass": 101,
+      "tests": 103,
+      "pass": 103,
       "fail": 0,
       "skipped": []
     },
@@ -167,8 +167,8 @@
       "recon2Files": [
         "recon2-implements.test.mjs"
       ],
-      "tests": 86,
-      "pass": 86,
+      "tests": 94,
+      "pass": 94,
       "fail": 0,
       "skipped": []
     },
@@ -177,8 +177,8 @@
       "testFiles": 11,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 53,
-      "pass": 53,
+      "tests": 59,
+      "pass": 59,
       "fail": 0,
       "skipped": []
     },
@@ -199,8 +199,8 @@
       "testFiles": 13,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 69,
-      "pass": 69,
+      "tests": 72,
+      "pass": 72,
       "fail": 0,
       "skipped": []
     },
@@ -228,13 +228,13 @@
     },
     "packages/lang-skill": {
       "exit": 0,
-      "testFiles": 10,
+      "testFiles": 11,
       "uphillMinimum": 10,
       "recon2Files": [
         "recon2-skill-cause.test.mjs"
       ],
-      "tests": 54,
-      "pass": 54,
+      "tests": 65,
+      "pass": 65,
       "fail": 0,
       "skipped": []
     },
@@ -284,14 +284,14 @@
   },
   "sourceBytes": {
     "packages/lang-syntax": 37206,
-    "packages/lang": 20572,
-    "packages/lang-code": 27615,
-    "packages/lang-ontology": 39051,
-    "packages/lang-cli": 39994,
-    "packages/lang-dev": 34579,
+    "packages/lang": 25465,
+    "packages/lang-code": 28809,
+    "packages/lang-ontology": 39658,
+    "packages/lang-cli": 39962,
+    "packages/lang-dev": 39099,
     "packages/lang-grammar": 38264,
-    "packages/lang-editor": 32546,
-    "packages/lang-skill": 39551,
+    "packages/lang-editor": 32543,
+    "packages/lang-skill": 39995,
     "packages/lang-agent": 39909,
     "packages/lang-pages": 27991,
     "packages/lang-quality": 38427
@@ -302,36 +302,36 @@
       "headroom": 2794
     },
     "packages/lang": {
-      "bytes": 20572,
-      "headroom": 19428
+      "bytes": 25465,
+      "headroom": 14535
     },
     "packages/lang-code": {
-      "bytes": 27615,
-      "headroom": 12385
+      "bytes": 28809,
+      "headroom": 11191
     },
     "packages/lang-ontology": {
-      "bytes": 39051,
-      "headroom": 949
+      "bytes": 39658,
+      "headroom": 342
     },
     "packages/lang-cli": {
-      "bytes": 39994,
-      "headroom": 6
+      "bytes": 39962,
+      "headroom": 38
     },
     "packages/lang-dev": {
-      "bytes": 34579,
-      "headroom": 5421
+      "bytes": 39099,
+      "headroom": 901
     },
     "packages/lang-grammar": {
       "bytes": 38264,
       "headroom": 1736
     },
     "packages/lang-editor": {
-      "bytes": 32546,
-      "headroom": 7454
+      "bytes": 32543,
+      "headroom": 7457
     },
     "packages/lang-skill": {
-      "bytes": 39551,
-      "headroom": 449
+      "bytes": 39995,
+      "headroom": 5
     },
     "packages/lang-agent": {
       "bytes": 39909,
@@ -388,7 +388,7 @@
       "meets": false
     },
     "packages/lang-skill": {
-      "files": 10,
+      "files": 11,
       "uphillMinimum": 10,
       "meets": true
     },
@@ -484,7 +484,7 @@
       "from": "foundation",
       "path": "design 3 budget table",
       "change": "35,000 bytes for each half of packages/lang before code-forms",
-      "how": "accepted (reconcile-1); lang-syntax now 37206, lang 20572"
+      "how": "accepted (reconcile-1); lang-syntax now 37206, lang 25465"
     },
     {
       "from": "foundation",
@@ -508,7 +508,7 @@
       "from": "cli-dev",
       "path": "lang-dev budget; explain quiet load",
       "change": "two changes",
-      "how": "accepted / applied by reconcile-1; lang-dev now 34579 bytes"
+      "how": "accepted / applied by reconcile-1; lang-dev now 39099 bytes"
     },
     {
       "from": "grammars",
@@ -544,7 +544,7 @@
       "from": "lsp",
       "path": "design 4.1 lang-editor budget",
       "change": "32,818 against 24,000",
-      "how": "accepted: no split; lang-editor is 32546 bytes"
+      "how": "accepted: no split; lang-editor is 32543 bytes"
     },
     {
       "from": "health",
@@ -636,13 +636,13 @@
       "from": "health",
       "path": "packages/lang-skill/src/skill/fences.mjs commandProblems / extractFences",
       "change": "read `VAR=value` prefixes, `\\` continuations and indented fences",
-      "reason": "lang-skill is 39551 of 40000 bytes; moving health's reader there does not fit without a split, and health already reports a superset of skill --check. Forwarded under contractChanges"
+      "reason": "lang-skill is 39995 of 40000 bytes; moving health's reader there does not fit without a split, and health already reports a superset of skill --check. Forwarded under contractChanges"
     },
     {
       "from": "mcp",
       "path": "packages/lang-cli/src/run.mjs RunOptions",
       "change": "noFiles and a timeout so the MCP run tool can call run()",
-      "reason": "optional; lang-cli is 39994 of 40000 bytes, so any addition needs a package split (a new target, runner row and CI line, outside reconcile-2's owned paths). The MCP run tool keeps its own driver steps"
+      "reason": "optional; lang-cli is 39962 of 40000 bytes, so any addition needs a package split (a new target, runner row and CI line, outside reconcile-2's owned paths). The MCP run tool keeps its own driver steps"
     },
     {
       "from": "quality",
@@ -708,7 +708,7 @@
     },
     {
       "path": "packages/lang-cli (any later package)",
-      "change": "lang-cli is 39994 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
+      "change": "lang-cli is 39962 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
       "why": "both were cut close to the limit by waves 1 to 3",
       "blocking": false
     },
