@@ -1,0 +1,43 @@
+{
+  "//": "Answers for VIBELANG_LANGUAGES_NPM_FILE in the languages tests and the proof: what npm would serve if demo-lang@0.1.0 (the scaffold fixture) were published. Every other URL is a 404.",
+  "https://registry.npmjs.org/demo-lang/0.1.0": {
+    "name": "demo-lang",
+    "version": "0.1.0",
+    "description": "A language scaffolded with create-vibelang --lang demo (fixture: the field the template writes).",
+    "type": "module",
+    "license": "Apache-2.0",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/example-org/demo-lang.git",
+      "directory": "./lang/"
+    },
+    "bin": {
+      "demo": "bin/demo.mjs"
+    },
+    "vibelang": {
+      "kit": 1,
+      "name": "demo",
+      "extension": ".demo",
+      "definition": "language.ts",
+      "language": "generated/language.json",
+      "hash": "0d5c3a6f3e2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0918273645546372a1",
+      "compiler": "0.0.15",
+      "skill": "generated/skills/demo/SKILL.md",
+      "grammar": {
+        "lark": "generated/demo.lark",
+        "treeSitter": "generated/tree-sitter",
+        "textmate": "generated/syntaxes/demo.tmLanguage.json"
+      },
+      "explainer": "generated/explainer.html",
+      "playground": "generated/playground.html",
+      "mcp": {
+        "command": "demo mcp --stdio"
+      },
+      "health": "generated/health.json"
+    },
+    "_id": "demo-lang@0.1.0",
+    "dist": {
+      "tarball": "https://registry.npmjs.org/demo-lang/-/demo-lang-0.1.0.tgz"
+    }
+  }
+}

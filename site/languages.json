@@ -12,7 +12,22 @@
         "language": "generated/language.json",
         "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
         "compiler": "0.0.15",
+        "skill": "generated/skills/tweet-fixture/SKILL.md",
+        "grammar": {
+          "lark": "generated/tweet-fixture.lark",
+          "treeSitter": "generated/tree-sitter",
+          "textmate": "generated/syntaxes/tweet-fixture.tmLanguage.json"
+        },
+        "explainer": "generated/explainer.html",
+        "playground": "generated/playground.html",
+        "mcp": {
+          "command": "tweet-fixture mcp --stdio"
+        },
         "health": "generated/health.json"
+      },
+      "badge": {
+        "message": "passing",
+        "color": "brightgreen"
       },
       "example": true
     }

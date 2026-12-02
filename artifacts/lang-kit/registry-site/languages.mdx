@@ -17,15 +17,15 @@ To turn an existing repository into a language, open a [convert-my-repo request]
 
 ## How entries are read
 
-An entry is added from a package.json with `node site/scripts/languages-docs.mjs --add <package.json>` in this repository; the page is generated from `site/languages.json`. A path in the `vibelang` field is relative to the package. It links to the file on unpkg when the package is published at that version, otherwise to the file in its repository, otherwise it is shown as a path. An https value links as written. The health column is the badge from the health report when the entry was added.
+An entry is added from a package.json with `node site/scripts/languages-docs.mjs --add <package.json>` in this repository; the page is generated from `site/languages.json`. A path in the `vibelang` field is relative to the package. It links to the file on unpkg when the package is published at that version, otherwise to the file in its repository, otherwise it is shown as a path. An HTML file in a repository links to its source, marked (source); it opens as a page once the package is published. An https value links as written. An entry marked published was checked against npm when it was added, and the site build refreshes each entry from the version npm serves. The health column is the badge from the health report when the entry was added or refreshed.
 
 ## Example entry
 
-This entry is the language kit's test fixture. It is not a published language; it shows what a listing contains.
+This entry is the language kit's test fixture. It is not a published language; it shows what a listing contains. Its files are shown as paths: the fixture is neither published nor in a repository with its generated files, so there is nothing to link to.
 
 | Language | Extension | Skill | Playground | MCP | Explainer | Health |
 | --- | --- | --- | --- | --- | --- | --- |
-| tweet-fixture 0.0.1 | `.tweet` | none | none | none | none | `generated/health.json` (no snapshot) |
+| tweet-fixture 0.0.1 | `.tweet` | `generated/skills/tweet-fixture/SKILL.md` | `generated/playground.html` | `tweet-fixture mcp --stdio` | `generated/explainer.html` | health: passing |
 
 ### tweet-fixture
 
@@ -33,4 +33,4 @@ This entry is the language kit's test fixture. It is not a published language; i
 - Repository: not given
 - Definition: `language.ts`, compiled to `generated/language.json` (hash `cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f`)
 - Compiler: `0.0.15`
-- Grammars: none declared
+- Grammars: Lark `generated/tweet-fixture.lark`, tree-sitter `generated/tree-sitter`, TextMate `generated/syntaxes/tweet-fixture.tmLanguage.json`
