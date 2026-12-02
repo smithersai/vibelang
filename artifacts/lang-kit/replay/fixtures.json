@@ -1,0 +1,37 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/replay.mjs",
+  "recordedBy": "node scripts/lang-kit/record-fixtures.mjs",
+  "committed": "packages/lang-cli/test/fixtures/{tweet,eth}/test/replay/",
+  "replays": {
+    "tweet/shower-thought.tweet": {
+      "exit": 0,
+      "stdoutEqualsCommitted": true,
+      "steps": [
+        "Grok.complete@5e450d9123b049af/1"
+      ]
+    },
+    "tweet/launch-thread.tweet": {
+      "exit": 0,
+      "stdoutEqualsCommitted": true,
+      "steps": [
+        "Grok.complete@fd565bca90ddb3b9/1",
+        "Grok.complete@fd565bca90ddb3b9/2",
+        "Poster.post@8e2fc828c138d59c/1"
+      ]
+    },
+    "eth/ledger.eth": {
+      "exit": 0,
+      "stdoutEqualsCommitted": true,
+      "steps": [
+        "Ledger.balanceOf@03acbe52c805adf3/1",
+        "Ledger.transfer@7ece44e9256913ac/1",
+        "Ledger.balanceOf@03acbe52c805adf3/2"
+      ]
+    }
+  },
+  "checks": {
+    "every committed recording replays through the real bin to its committed stdout": true,
+    "eth ledger.eth records Ledger.balanceOf and Ledger.transfer": true,
+    "a fresh recording equals the committed files": true
+  }
+}

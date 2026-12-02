@@ -38,9 +38,16 @@ test("quality --json passes on a scratch copy of each fixture, and the text repo
       assert.deepEqual([few.properties["lower-typecheck"].runs, few.properties["format-idempotent"].runs], [2, 4], "--programs sets the sampled programs")
       const text = await run(p.root, ["quality", "--executions", "20"])
       assert.equal(text.code, 0)
-      // No example of the fixture is recorded: replays are reported as not run, not as "0/0 ok" (feature 12 audit).
-      assert.match(text.out, /: ok\nfuzz: 60 executions, 0 findings\nproperties: 8\/8 ok\ndefects: \d+\/\d+ ok\nnot run: replays \(no example has a recording under test\/replay\)\n$/)
-      assert.deepEqual(report.skipped, [{ property: "replays", reason: "no example has a recording under test/replay" }])
+      // The fixture's committed recordings replay (tweet: shower-thought and launch-thread; eth: ledger).
+      const recorded = { tweet: ["examples/launch-thread.tweet", "examples/shower-thought.tweet"], eth: ["examples/ledger.eth"] }[name]
+      assert.match(text.out, new RegExp(`: ok\\nfuzz: 60 executions, 0 findings\\nproperties: 8/8 ok\\ndefects: \\d+/\\d+ ok\\nreplays: ${recorded.length}/${recorded.length} ok\\n$`))
+      assert.deepEqual(report.replays, recorded.map((example) => ({ example, ok: true })))
+      assert.deepEqual(report.skipped, [])
+      // With no recording, replays are reported as not run, not as "0/0 ok" (feature 12 audit).
+      rmSync(join(p.root, "test/replay"), { recursive: true })
+      const none = await run(p.root, ["quality", "--executions", "20"])
+      assert.match(none.out, /: ok\nfuzz: 60 executions, 0 findings\nproperties: 8\/8 ok\ndefects: \d+\/\d+ ok\nnot run: replays \(no example has a recording under test\/replay\)\n$/)
+      assert.deepEqual(JSON.parse((await run(p.root, ["quality", "--json", "--executions", "10"])).out).skipped, [{ property: "replays", reason: "no example has a recording under test/replay" }])
     } finally {
       p.cleanup()
     }

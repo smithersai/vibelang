@@ -11,7 +11,7 @@
       "idempotent": true,
       "untouchableIdentical": true,
       "sameFormsAndHost": true,
-      "untouchableItems": 23
+      "untouchableItems": 30
     },
     {
       "file": "packages/lang-cli/test/fixtures/eth/examples/units.eth",

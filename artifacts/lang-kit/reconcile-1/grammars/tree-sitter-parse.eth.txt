@@ -17,9 +17,9 @@ exit 0
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice packages/lang-cli/test/fixtures/eth/examples/ledger.eth
 exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [36, 0]
+(source_file [0, 0] - [43, 0]
   (comment [0, 0] - [0, 79])
-  (comment [1, 0] - [1, 73])
+  (comment [1, 0] - [1, 81])
   (contract [3, 0] - [10, 1]
     (keyword [3, 0] - [3, 9])
     name: (name [3, 9] - [3, 13])
@@ -102,7 +102,26 @@ exit 0, ERROR/MISSING nodes: 0
       (passthrough [32, 68] - [34, 9])
       (code_block [34, 9] - [34, 68]
         (passthrough [34, 10] - [34, 67]))
-      (passthrough [34, 68] - [35, 0]))))
+      (passthrough [34, 68] - [35, 0])))
+  (query [37, 0] - [42, 1]
+    (keyword [37, 0] - [37, 6])
+    name: (name [37, 6] - [37, 12])
+    (key [37, 13] - [37, 15])
+    (name [37, 16] - [37, 21])
+    (code_parens [37, 22] - [37, 24])
+    body: (code_block [37, 25] - [42, 1]
+      (passthrough [37, 26] - [38, 24])
+      (code_parens [38, 24] - [38, 68]
+        (passthrough [38, 25] - [38, 67]))
+      (passthrough [38, 68] - [39, 34])
+      (code_parens [39, 34] - [39, 101]
+        (passthrough [39, 35] - [39, 45])
+        (string [39, 45] - [39, 89])
+        (passthrough [39, 89] - [39, 100]))
+      (passthrough [39, 101] - [41, 9])
+      (code_block [41, 9] - [41, 52]
+        (passthrough [41, 10] - [41, 51]))
+      (passthrough [41, 52] - [42, 0]))))
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice packages/lang-cli/test/fixtures/eth/examples/units.eth
 exit 0, ERROR/MISSING nodes: 0

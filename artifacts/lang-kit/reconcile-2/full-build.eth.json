@@ -110,18 +110,18 @@
       },
       {
         "path": "generated/explainer.html",
-        "bytes": 24598,
-        "sha256": "5710b199f0ec97c81a5ce88a076a6cd51b912f45571631c970210cbe9f84add8"
+        "bytes": 25830,
+        "sha256": "8c62577b2361dd1f25182de670a6a0551035064b59e74b4f02540f4808a33ec7"
       },
       {
         "path": "generated/playground.html",
-        "bytes": 92706,
-        "sha256": "0f2c531d0b2abc836dc0dd497f1ae5a3591ace7fb0a87029ecfa4aa52e3a4054"
+        "bytes": 93419,
+        "sha256": "51a493bd13d10d4491c0bd642b93483d6ecbf6a4d011a40a189bc19d91128689"
       },
       {
         "path": "package.json",
-        "bytes": 904,
-        "sha256": "d27152dcd4bbf0389a2a11b7a426b3345f9e15ca8f5a525ea694e5e7c871399d"
+        "bytes": 943,
+        "sha256": "8be32a32bba27f45f31f455c3e11b7785bea6dccb80e6da92bc54cf44308f3c7"
       }
     ]
   },
@@ -168,7 +168,8 @@
     "playground": "generated/playground.html",
     "mcp": {
       "command": "eth-slice mcp --stdio"
-    }
+    },
+    "health": "generated/health.json"
   },
   "derivedEntries": {
     "skill": "generated/skills/eth-slice/SKILL.md",

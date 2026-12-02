@@ -68,7 +68,9 @@ for (const lang of ["tweet", "eth"]) {
       const r = await server.call("run", { source: l.unrecorded(source(lang, l.example)) })
       assert.notEqual(r.json.code, 0)
       assert.equal(r.json.fixture, null)
-      assert.deepEqual(r.json.recordings, [l.example.replace(/^examples\/(.*)\.\w+$/, "$1")], "the recordings a fixture argument can name")
+      const name = l.example.replace(/^examples\/(.*)\.\w+$/, "$1")
+      // The fixture's committed recordings (tweet: launch-thread and shower-thought; eth: ledger).
+      assert.deepEqual(r.json.recordings, { tweet: ["launch-thread", name], eth: [name] }[lang], "the recordings a fixture argument can name")
       assert.match(r.json.stderr, /UnrecordedServiceCall: \S+ was never recorded\./)
       assert.doesNotMatch(r.json.stdout, /UnrecordedServiceCall|ERROR/, "a failure is not program output")
       assert.doesNotMatch(r.json.stdout + r.json.stderr, new RegExp(l.reached))
@@ -78,7 +80,7 @@ for (const lang of ["tweet", "eth"]) {
       assert.doesNotMatch(text, /file:\/\/|\/[^\s"]*\/node_modules\//)
       assert.match(r.json.stderr, /at .*node_modules\/vibelang-runtime\/dist\/experimental\/Test\.js:\d+:\d+/)
       // Naming the example's recording replays it for this other source too (its request was not recorded, so it still fails).
-      const named = await server.call("run", { source: l.unrecorded(source(lang, l.example)), fixture: r.json.recordings[0] })
+      const named = await server.call("run", { source: l.unrecorded(source(lang, l.example)), fixture: name })
       assert.equal(named.json.fixture, recorded.fixture)
       assert.match(named.json.stderr, /UnrecordedServiceCall: \S+ was never recorded\. Nearest: \S+ differs at/)
     })

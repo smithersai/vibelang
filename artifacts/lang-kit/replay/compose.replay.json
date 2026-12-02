@@ -35,7 +35,7 @@
       ],
       "exit": {
         "_tag": "Success",
-        "value": "posted c408d at 2026-12-02 09:00 America/Los_Angeles"
+        "value": "dry-run c408d at 2026-12-02 09:00 America/Los_Angeles"
       }
     }
   ]

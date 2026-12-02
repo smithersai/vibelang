@@ -147,7 +147,7 @@ Write these in source; the kit rewrites them in code, never inside strings or co
 
 Run as `eth-slice <command>` (or `vibe-lang <command>`).
 
-`compile [files...] --out-dir --stdout --runtime`, `check [files...] --json --terse --strict-rules --no-typecheck --runtime`, `run <file> --only`, `build --check`, `schema`, `explain <code>`, `registry --check`, `fmt [files...] --check --write --vibe`, `test --update --live`, `grammar --lark --profile --scope --exact-limit --manifest --tree-sitter --textmate`, `lsp --stdio`, `skill --check --write --lint --json`, `skills get|list --json --allow-mismatch`, `context --focus --budget --json`, `health --json --backlog --write`, `mcp --stdio --http --run --live`, `explainer --write`, `playground --write`, `quality --seed --executions --json`, `bench --rounds --json`, `defects --write`, `eval-file --write`, `replay <file> --record --live --fixture`
+`compile [files...] --out-dir --stdout --runtime`, `check [files...] --json --terse --strict-rules --no-typecheck --runtime`, `run <file> --only`, `build --check`, `schema`, `explain <code>`, `registry --check`, `fmt [files...] --check --write --vibe`, `test --update --live`, `grammar --lark --profile --scope --exact-limit --manifest --tree-sitter --textmate`, `lsp --stdio`, `skill --check --write --lint --json`, `skills get|list --json --allow-mismatch`, `context --focus --budget --json`, `health --json --backlog --write`, `mcp --stdio --http --run --live`, `explainer --write`, `playground --write`, `quality --seed --executions --programs --json`, `bench --rounds --json`, `defects --write`, `eval-file --write --model --record`, `replay <file> --record --live --fixture`
 
 ## Don'ts
 
@@ -155,4 +155,4 @@ Run as `eth-slice <command>` (or `vibe-lang <command>`).
 - Do not set a key twice unless the list above says it is repeatable (LK0104).
 - Do not invent keys; a form accepts only the keys listed for it (LK0101).
 
-<!-- vibe-lang skill eth-slice@0.0.1 hash:50d82a8f8c9e vibelang:0.0.15 kit:0.0.1 text:1935feceb6c1 -->
+<!-- vibe-lang skill eth-slice@0.0.1 hash:50d82a8f8c9e vibelang:0.0.15 kit:0.0.1 text:5e7b8b698342 -->

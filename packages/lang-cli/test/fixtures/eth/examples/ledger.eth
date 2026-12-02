@@ -1,5 +1,5 @@
 // A token over the in-memory ledger: an inline contract, an object type with a
-// lazy link, an action with `require` rules, and a query that runs them.
+// lazy link, an action with `require` rules, and queries that read and transfer.
 
 contract Coin solidity {
   mapping(address => uint256) public balanceOf;
@@ -33,4 +33,11 @@ query Balances on Local () {
   const coin = CoinToken(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48)
   const treasury = try coin.treasury
   return { treasury: try treasury.balance, supply: try coin.supply }
+}
+
+query Settle on Local () {
+  const coin = CoinToken(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48)
+  const receipt = try Eth.transfer(coin.key, "0x00000000000000000000000000000000000000a1", 400 ether)
+  const treasury = try coin.treasury
+  return { receipt, treasury: try treasury.balance }
 }

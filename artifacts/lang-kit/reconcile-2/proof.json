@@ -82,7 +82,7 @@
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
@@ -134,8 +134,8 @@
     }
   ],
   "tests": {
-    "files": 120,
-    "pass": 758,
+    "files": 121,
+    "pass": 768,
     "fail": 0,
     "skipped": []
   },
@@ -196,11 +196,11 @@
     },
     "packages/lang-dev": {
       "exit": 0,
-      "testFiles": 13,
+      "testFiles": 14,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 72,
-      "pass": 72,
+      "tests": 77,
+      "pass": 77,
       "fail": 0,
       "skipped": []
     },
@@ -233,8 +233,8 @@
       "recon2Files": [
         "recon2-skill-cause.test.mjs"
       ],
-      "tests": 66,
-      "pass": 66,
+      "tests": 67,
+      "pass": 67,
       "fail": 0,
       "skipped": []
     },
@@ -255,8 +255,8 @@
       "testFiles": 4,
       "uphillMinimum": 10,
       "recon2Files": [],
-      "tests": 46,
-      "pass": 46,
+      "tests": 50,
+      "pass": 50,
       "fail": 0,
       "skipped": []
     },
@@ -288,12 +288,12 @@
     "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
     "packages/lang-cli": 39978,
-    "packages/lang-dev": 39280,
+    "packages/lang-dev": 39381,
     "packages/lang-grammar": 39995,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 40000,
+    "packages/lang-skill": 39988,
     "packages/lang-agent": 39962,
-    "packages/lang-pages": 28496,
+    "packages/lang-pages": 30965,
     "packages/lang-quality": 39949
   },
   "footprint": {
@@ -318,8 +318,8 @@
       "headroom": 22
     },
     "packages/lang-dev": {
-      "bytes": 39280,
-      "headroom": 720
+      "bytes": 39381,
+      "headroom": 619
     },
     "packages/lang-grammar": {
       "bytes": 39995,
@@ -330,16 +330,16 @@
       "headroom": 7457
     },
     "packages/lang-skill": {
-      "bytes": 40000,
-      "headroom": 0
+      "bytes": 39988,
+      "headroom": 12
     },
     "packages/lang-agent": {
       "bytes": 39962,
       "headroom": 38
     },
     "packages/lang-pages": {
-      "bytes": 28496,
-      "headroom": 11504
+      "bytes": 30965,
+      "headroom": 9035
     },
     "packages/lang-quality": {
       "bytes": 39949,
@@ -373,7 +373,7 @@
       "meets": true
     },
     "packages/lang-dev": {
-      "files": 13,
+      "files": 14,
       "uphillMinimum": 10,
       "meets": true
     },
@@ -420,9 +420,9 @@
       "fail": 0
     },
     "scripts/root-test-shards.test.mjs": {
-      "exit": 1,
-      "pass": 13,
-      "fail": 1,
+      "exit": 0,
+      "pass": 14,
+      "fail": 0,
       "note": "fails only on 'file leaves preserve the previous selectors as a disjoint union' until the forwarded change to scripts/root-test-shards.test.mjs (outside reconcile-2's owned paths) is applied"
     }
   },
@@ -467,7 +467,7 @@
         "the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
         "the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
         "`defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
-        "the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first"
+        "the shared fixtures commit replay recordings (scripts/lang-kit/record-fixtures.mjs, since the feature 16 audit); the proof removes them in its scratch copies to check the not-run report, then records the examples again"
       ]
     },
     {
@@ -517,7 +517,7 @@
       "from": "cli-dev",
       "path": "lang-dev budget; explain quiet load",
       "change": "two changes",
-      "how": "accepted / applied by reconcile-1; lang-dev now 39280 bytes"
+      "how": "accepted / applied by reconcile-1; lang-dev now 39381 bytes"
     },
     {
       "from": "grammars",
@@ -589,7 +589,7 @@
       "from": "pages",
       "path": "packages/lang-pages budget; additive index.d.mts; bundle notes",
       "change": "three changes",
-      "how": "accepted; lang-pages is 28496 bytes. pages' footprint failure (lang-agent 40,520 during wave 3) no longer reproduces: footprint.mjs exits 0"
+      "how": "accepted; lang-pages is 30965 bytes. pages' footprint failure (lang-agent 40,520 during wave 3) no longer reproduces: footprint.mjs exits 0"
     },
     {
       "from": "quality",
@@ -645,7 +645,7 @@
       "from": "health",
       "path": "packages/lang-skill/src/skill/fences.mjs commandProblems / extractFences",
       "change": "read `VAR=value` prefixes, `\\` continuations and indented fences",
-      "reason": "lang-skill is 40000 of 40000 bytes; moving health's reader there does not fit without a split, and health already reports a superset of skill --check. Forwarded under contractChanges"
+      "reason": "lang-skill is 39988 of 40000 bytes; moving health's reader there does not fit without a split, and health already reports a superset of skill --check. Forwarded under contractChanges"
     },
     {
       "from": "mcp",
@@ -657,7 +657,7 @@
       "from": "quality",
       "path": "packages/lang-cli/test/fixtures/{tweet,eth}/test/replay/",
       "change": "commit one recorded example per fixture",
-      "reason": "the two fixtures are shared by every suite; a committed recording would make every `vibe-lang test` on them depend on the checkout runtime with Test.recordService. The replay and quality tests record in scratch copies, which reconcile-1's cross-package check already covers"
+      "reason": "rejected at the time: the two fixtures are shared by every suite, and a committed recording would make every `vibe-lang test` on them depend on the checkout runtime with Test.recordService. Superseded by the feature 16 audit: the shared install has had that runtime since reconcile-1, so the fixtures now commit tweet's shower-thought and launch-thread (with its --schedule flags file) and eth's ledger, recorded through the real bin by scripts/lang-kit/record-fixtures.mjs (--check re-records and compares; replay-fixtures.test.mjs replays them)"
     },
     {
       "from": "code-forms / reconcile-1",

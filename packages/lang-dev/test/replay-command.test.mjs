@@ -1,7 +1,7 @@
 // `vibe-lang replay <file> [--record --live] [--fixture <path>]` on scratch copies of the tweet fixture, on the
 // checkout runtime (install.sh --runtime-next): record against the live layer, replay without reaching it.
 import assert from "node:assert/strict"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
 import { captureIo } from "vibelang-lang-cli/testing"
@@ -89,7 +89,8 @@ test("language run flags given at record time are stored and reused by replay, s
   assert.equal(code, 0, err)
   assert.equal(count(err, "live Grok.complete"), 2)
   assert.equal(count(err, "live Poster.post"), 1)
-  assert.match(out, /^schedule LaunchTuesday: posted [0-9a-f]+ at /m)
+  // The kit's --live is not the language's --live: the Poster still runs as `run --schedule` runs it, a dry run.
+  assert.match(out, /^schedule LaunchTuesday: dry-run [0-9a-f]+ at /m)
   assert.deepEqual(JSON.parse(read(root, "test/replay/launch-thread.flags.json")), { schedule: true })
   const steps = JSON.parse(read(root, "test/replay/launch-thread.replay.json")).steps.map((s) => s.step.replace(/@[0-9a-f]{16}/, "@<digest>"))
   assert.deepEqual(steps, [
@@ -101,6 +102,25 @@ test("language run flags given at record time are stored and reused by replay, s
   assert.equal(replayed.code, 0, replayed.err)
   assert.equal(replayed.out, out)
   assert.equal(count(replayed.err, "live "), 0)
+})
+
+test("recording calls the live layer with the flags `run` gets, so the kit's --live never turns a dry run into a real post", async () => {
+  const root = project("tweet", { services: "counting" })
+  const direct = await cli(root, ["run", "examples/launch-thread.tweet", "--schedule"])
+  assert.equal(direct.code, 0, direct.err)
+  const recorded = await cli(root, ["replay", "examples/launch-thread.tweet", "--record", "--live", "--schedule"])
+  assert.equal(recorded.code, 0, recorded.err)
+  assert.equal(recorded.out, direct.out)
+  assert.match(recorded.out, /^schedule LaunchTuesday: dry-run [0-9a-f]+ at /m)
+  const step = JSON.parse(read(root, "test/replay/launch-thread.replay.json")).steps.find((s) => s.method === "post")
+  assert.match(step.exit.value, /^dry-run /)
+  // The language's own live option is still reachable through `run`, where --live is the language's flag.
+  assert.match((await cli(root, ["run", "examples/launch-thread.tweet", "--schedule", "--live"])).out, /^schedule LaunchTuesday: posted /m)
+  // Re-recording through `test --update --live` keeps the dry run too.
+  const io = captureIo(root)
+  const again = await extension.tests({ loaded: await loadLanguage({ cwd: root }), io, update: true, live: true })
+  assert.ok(again.every((s) => s.ok), JSON.stringify(again))
+  assert.equal(read(root, "test/replay/launch-thread.stdout.txt"), direct.out)
 })
 
 test("usage errors exit 2 and a missing recording exits 1, each with a message", async () => {
@@ -115,6 +135,8 @@ test("usage errors exit 2 and a missing recording exits 1, each with a message",
   assert.match(missingFile.err, /No such file: examples\/nope\.tweet/)
   const two = await cli(root, ["replay", "a", "b"])
   assert.equal(two.code, 2)
+  // The fixture commits a recording of shower-thought; without it, replay has nothing to replay.
+  rmSync(join(root, "test/replay"), { recursive: true })
   const missing = await cli(root, ["replay", "examples/shower-thought.tweet"])
   assert.equal(missing.code, 1)
   assert.match(missing.err, /No recording at test\/replay\/shower-thought\.replay\.json; record it with `vibe-lang replay examples\/shower-thought\.tweet --record --live`/)
@@ -130,10 +152,12 @@ test("with the published vibelang-runtime 0.0.15 the command exits 2 naming the 
 })
 
 test("without the experimental opt-in in tsconfig.json the compiler's EK3013 is shown with the line to add", async () => {
-  const root = project("tweet", { experimental: false })
+  const root = project("tweet", { experimental: false }), before = read(root, "test/replay/shower-thought.replay.json")
   const result = await cli(root, ["replay", "examples/shower-thought.tweet", "--record", "--live"])
   assert.equal(result.code, 1)
   assert.match(result.err, /EK3013/)
   assert.match(result.err, /add "vibe": \{ "experimental": \["builtins"\] \} to the language's tsconfig\.json/)
-  assert.equal(existsSync(join(root, "test/replay/shower-thought.replay.json")), false)
+  // The failed recording leaves the committed one as it was.
+  assert.equal(read(root, "test/replay/shower-thought.replay.json"), before)
+  assert.equal(existsSync(join(root, "test/replay/shower-thought.replay.json.recording")), false)
 })

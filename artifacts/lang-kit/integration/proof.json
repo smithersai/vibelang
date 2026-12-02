@@ -22,92 +22,92 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 575
+      "ms": 561
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2937
+      "ms": 2967
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 6064
+      "ms": 6059
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 8275
+      "ms": 8333
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 14946
+      "ms": 15472
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 30462
+      "ms": 41405
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 16279
+      "ms": 16538
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 7208
+      "ms": 7286
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 10790
+      "ms": 11138
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 49672
+      "ms": 49731
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 8917
+      "ms": 8951
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 34520
+      "ms": 38074
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 24347
+      "ms": 24621
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 28703
+      "ms": 29045
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2569
+      "ms": 2585
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 699
+      "ms": 656
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 53
+      "ms": 57
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3543
+      "ms": 3592
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
@@ -117,37 +117,37 @@
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 61
+      "ms": 63
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 0,
-      "ms": 9596
+      "ms": 9885
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2301
+      "ms": 2380
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 142
+      "ms": 140
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 540
+      "ms": 536
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1915
+      "ms": 1945
     }
   ],
   "tests": {
-    "files": 120,
-    "pass": 861,
+    "files": 121,
+    "pass": 866,
     "fail": 0,
     "skipped": []
   },
@@ -157,7 +157,7 @@
     "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
     "packages/lang-cli": 39978,
-    "packages/lang-dev": 39280,
+    "packages/lang-dev": 39381,
     "packages/lang-grammar": 39995,
     "packages/lang-editor": 32543,
     "packages/lang-skill": 39988,
@@ -354,7 +354,7 @@
         "quality: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
         "quality: the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
         "quality: `defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
-        "quality: the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first",
+        "quality: the shared fixtures commit replay recordings (scripts/lang-kit/record-fixtures.mjs, since the feature 16 audit); the proof removes them in its scratch copies to check the not-run report, then records the examples again",
         "reconcile-2: the agent eval against a real model is not run (notRun); `vibe-lang eval-file --write <dir> --record` records the reference answers over a scripted LanguageModel and writes the baseline, and `vibelang eval --live` asks the generated `live` export",
         "reconcile-2: position round trip: `toLowered(toSource(p)) === p` holds exactly on every lowered offset of a verbatim segment (lowered text equal to its source text); in a segment that differs from its source (an emitted key, a quoted name) lowered offsets map many-to-one, so only that `toSource(p)` lies inside the segment's source span is checked",
         "reconcile-2: the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build was hardened after the defects, and the repository is read only); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
@@ -362,7 +362,7 @@
         "reconcile-2: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
         "reconcile-2: the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
         "reconcile-2: `defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
-        "reconcile-2: the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first",
+        "reconcile-2: the shared fixtures commit replay recordings (scripts/lang-kit/record-fixtures.mjs, since the feature 16 audit); the proof removes them in its scratch copies to check the not-run report, then records the examples again",
         "agent eval replayed from a scripted model; no real-model run"
       ]
     },
@@ -408,7 +408,6 @@
       "reduced": [
         "replay: a file-backed Durable Store is not built (design 13.5)",
         "replay: the command needs a vibelang-runtime with Test.recordService: the checkout build until the next release",
-        "replay: language run flags (such as --schedule) reach `replay` through `vibe-lang` only after lang-cli's main parses them for replay (contractChanges)",
         "replay: the language's tsconfig.json must opt in to experimental builtins, because the driver imports Test (VIP-71 is open)",
         "scaffold: the template's recorded example needs a vibelang-runtime with Test.recordService: the checkout build until a release (the template names 0.0.16)",
         "reconcile-1: needs a vibelang-runtime release containing Test.recordService (the shared install uses the checkout build)",

@@ -96,17 +96,15 @@ writeFileSync(example, source.replace("max 240", "max 200"))
 const changed = cli(["replay", "examples/shower-thought.tweet"])
 writeFileSync(example, source)
 const unrecorded = (changed.out + changed.err).split("\n").find((l) => l.includes("was never recorded")) ?? ""
-// Language run flags reach `replay` only through the command object in wave 1 (see contractChanges), so the
-// scheduled example (Grok and Poster) is recorded through it, then replayed through the real bin.
+// The scheduled example (Grok and Poster) with the language flag --schedule, through the real bin: the live layer
+// gets the flags `run` gets, so the kit's --live leaves the Poster in its dry run (feature 16 audit).
 const { extension } = support
-const io = testing.captureIo(root)
 const { loadLanguage } = await import(join(ROOT, "packages/lang-cli/src/index.mjs"))
 const loaded = await loadLanguage({ cwd: root })
-const composeCode = await extension.commands[0].run({ io, flags: { record: true, live: true, schedule: true }, positionals: ["examples/launch-thread.tweet"], rest: [], load: async () => loaded, extensions: [extension], commands: [], bin: "vibe-lang" })
-commands.push({ command: "(scratch tweet copy) replay command: examples/launch-thread.tweet --record --live with the language flag --schedule", exit: composeCode })
-const composeRecord = { code: composeCode, out: io.out.join(""), err: io.err.join("") }
+const composeRun = cli(["run", "examples/launch-thread.tweet", "--schedule"])
+const composeRecord = cli(["replay", "examples/launch-thread.tweet", "--record", "--live", "--schedule"]), composeCode = composeRecord.code
 const composeReplay = cli(["replay", "examples/launch-thread.tweet"])
-const published = support.scratch("tweet", { runtime: "shared" })
+const published = support.scratch("tweet", { runtime: "published" })
 const old = nodeIn(published.root, [bin, "replay", "examples/shower-thought.tweet", "--record", "--live"])
 commands.push({ command: "(scratch tweet copy on the published vibelang-runtime 0.0.15) vibe-lang replay examples/shower-thought.tweet --record --live", exit: old.status })
 published.cleanup()
@@ -115,6 +113,7 @@ const checksCommand = {
   "two recordings are byte-identical": again.code === 0 && read("test/replay/again.replay.json") === read("test/replay/shower-thought.replay.json"),
   "a changed request: exit 1 with UnrecordedServiceCall naming the nearest step": changed.code === 1 && /Nearest: \S+ differs at \$\[0\]\./.test(unrecorded),
   "scheduled example: Grok x2 and Poster x1 recorded, replayed with no live call": composeCode === 0 && lives(composeRecord).grok === 2 && lives(composeRecord).poster === 1 && composeReplay.code === 0 && composeReplay.out === composeRecord.out && lives(composeReplay).grok + lives(composeReplay).poster === 0,
+  "recording --schedule prints what `run --schedule` prints: the Poster's dry run, not a real post": composeRun.code === 0 && composeRecord.out === composeRun.out && /^schedule LaunchTuesday: dry-run /m.test(composeRecord.out),
   "published runtime 0.0.15: exit 2 naming Test.recordService": old.status === 2 && old.stderr.includes("Test.recordService"),
 }
 for (const [name, ok] of Object.entries(checksCommand)) need(ok, `command check failed: ${name}`)
@@ -158,13 +157,39 @@ artifacts.push(writeArtifact(ID, "replay.json", {
   replay: { command: "vibe-lang replay examples/shower-thought.tweet", exit: rep.code, liveCalls: lives(rep), stdoutEqualsRecording: rep.out === rec.out },
   byteEquality: { first: "test/replay/shower-thought.replay.json", second: "test/replay/again.replay.json", sha256: [sha(read("test/replay/shower-thought.replay.json")), sha(read("test/replay/again.replay.json"))], equal: read("test/replay/again.replay.json") === read("test/replay/shower-thought.replay.json") },
   changedRequest: { edit: "examples/shower-thought.tweet: max 240 -> max 200", command: "vibe-lang replay examples/shower-thought.tweet", exit: changed.code, message: s(unrecorded.trim()) },
-  scheduled: { record: { via: "the replay command object with --schedule", exit: composeCode, liveCalls: lives(composeRecord), flagsFile: read("test/replay/launch-thread.flags.json") }, replay: { command: "vibe-lang replay examples/launch-thread.tweet", exit: composeReplay.code, liveCalls: lives(composeReplay), stdoutEqualsRecording: composeReplay.out === composeRecord.out } },
+  scheduled: { run: { command: "vibe-lang run examples/launch-thread.tweet --schedule", exit: composeRun.code, schedule: composeRun.out.split("\n").find((l) => l.startsWith("schedule ")) }, record: { command: "vibe-lang replay examples/launch-thread.tweet --record --live --schedule", exit: composeCode, liveCalls: lives(composeRecord), schedule: composeRecord.out.split("\n").find((l) => l.startsWith("schedule ")), flagsFile: read("test/replay/launch-thread.flags.json") }, replay: { command: "vibe-lang replay examples/launch-thread.tweet", exit: composeReplay.code, liveCalls: lives(composeReplay), stdoutEqualsRecording: composeReplay.out === composeRecord.out } },
   publishedRuntime: { command: "vibe-lang replay examples/shower-thought.tweet --record --live (vibelang-runtime 0.0.15)", exit: old.status, stderr: s(old.stderr).trim() },
   realTestCommand: { observation: "cli-dev's `test` with this hook installed", update: goldens.code, test: full.code },
   checks: { ...checksCommand, ...Object.fromEntries(Object.entries(checksHook).map(([k, v]) => [`hook ${k}`, v])) },
 }))
 tweet.cleanup()
 for (const a of ["service-record.json", "replay.json", "compose.replay.json", "compose.stdout.txt", "test-hook.txt"]) need(existsSync(join(ROOT, "artifacts/lang-kit/replay", a)), `missing artifact ${a}`)
+
+// 4b. The shared fixtures' committed recordings (scripts/lang-kit/record-fixtures.mjs): a fresh recording equals
+// them, and the real bin replays each in a scratch copy to its committed stdout. The eth slice's ledger.eth records
+// Ledger.balanceOf and Ledger.transfer (bigints above 2^64 through LedgerSchema).
+const fresh = record(runCommand("node scripts/lang-kit/record-fixtures.mjs --check"))
+need(fresh.exit === 0, "the fixtures' committed recordings differ from a fresh recording")
+const { RECORDED } = await import(join(ROOT, "scripts/lang-kit/record-fixtures.mjs"))
+const committedReplays = {}
+for (const [language, examples] of Object.entries(RECORDED)) {
+  const copy = testing.scratchProject({ from: testing.fixtures()[language] })
+  for (const [example] of examples) {
+    const r = nodeIn(copy.root, [bin, "replay", `examples/${example}`]), name = example.replace(/\.\w+$/, "")
+    commands.push({ command: `(scratch ${language} copy) vibe-lang replay examples/${example} (the committed recording)`, exit: r.status })
+    const fixture = JSON.parse(readFileSync(join(copy.root, "test/replay", `${name}.replay.json`), "utf8"))
+    committedReplays[`${language}/${example}`] = { exit: r.status, stdoutEqualsCommitted: r.stdout === readFileSync(join(copy.root, "test/replay", `${name}.stdout.txt`), "utf8"), steps: fixture.steps.map((x) => x.step.replace(/^[^#]+#/, "")) }
+  }
+  copy.cleanup()
+}
+const ledgerSteps = committedReplays["eth/ledger.eth"]?.steps ?? []
+const checksFixtures = {
+  "every committed recording replays through the real bin to its committed stdout": Object.values(committedReplays).length === 3 && Object.values(committedReplays).every((x) => x.exit === 0 && x.stdoutEqualsCommitted),
+  "eth ledger.eth records Ledger.balanceOf and Ledger.transfer": ledgerSteps.some((x) => x.startsWith("Ledger.balanceOf@")) && ledgerSteps.some((x) => x.startsWith("Ledger.transfer@")),
+  "a fresh recording equals the committed files": fresh.exit === 0,
+}
+for (const [name, ok] of Object.entries(checksFixtures)) need(ok, `fixture check failed: ${name}`)
+artifacts.push(writeArtifact(ID, "fixtures.json", { producedBy: "node scripts/lang-kit/proof/replay.mjs", recordedBy: "node scripts/lang-kit/record-fixtures.mjs", committed: "packages/lang-cli/test/fixtures/{tweet,eth}/test/replay/", replays: committedReplays, checks: checksFixtures }))
 
 // 5. proof.json.
 const area = ["src/replay/provide.mjs", "src/replay/recording.mjs", "src/ext/replay.mjs"].reduce((n, f) => n + statSync(join(ROOT, "packages/lang-dev", f)).size, 0)
@@ -178,17 +203,18 @@ writeProof(ID, {
   packageSuite: { command: "sh packages/lang-dev/test/run.sh", exit: suite.exit, ...suite.counts },
   runtimeSuites: { command: runtimeTests.command, exit: runtimeTests.exit, pass: runtimeTests.counts.pass, fail: runtimeTests.counts.fail, existingRecordSuitePass: recordSuite.counts.pass },
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
-  languages: { tweet: "covered", eth: "deferred: reconcile-1 (the command on examples/ledger.eth needs code-forms' plug-in to lower; the slice's Ledger service is covered at the runtime level in service-record.json and replay-eth-ledger.test.mjs)" },
+  languages: { tweet: "covered", eth: "covered: the committed recording of examples/ledger.eth (Ledger.balanceOf and Ledger.transfer) replays through the real bin (fixtures.json); recon1-replay-eth.test.mjs records it with and without LedgerSchema" },
   featureStatus: [{ feature: 16, status: "full", reduced: [
     "a file-backed Durable Store is not built (design 13.5)",
     "the command needs a vibelang-runtime with Test.recordService: the checkout build until the next release",
-    "language run flags (such as --schedule) reach `replay` through `vibe-lang` only after lang-cli's main parses them for replay (contractChanges)",
     "the language's tsconfig.json must opt in to experimental builtins, because the driver imports Test (VIP-71 is open)",
   ] }],
   contractChanges: [
     { path: "packages/lang-cli/src/cli.mjs", change: "parse the language's run.options and provideOptions flags for `replay` as for `run` (`command === \"run\" || command === \"replay\"`)", why: "a recorded example must replay under the flags it ran with (the tweet fixture calls Poster only with --schedule); the replay command already forwards them and stores them in test/replay/<name>.flags.json", blocking: false },
     { path: "packages/lang-cli/src/index.mjs", change: "export driverPath from run.mjs", why: "replayProvide places its relative imports in the driver's directory; it mirrors driverPath's formula today, and replay-provide.test.mjs asserts they agree", blocking: false },
     { path: "packages/lang-cli/test/fixtures/tweet/tsconfig.json and packages/lang-cli/test/fixtures/eth/tsconfig.json (and the scaffold template's)", change: "add \"vibe\": { \"experimental\": [\"builtins\"] }", why: "the replay driver imports Test from vibelang-runtime/experimental, which compiler 0.0.15 rejects with EK3013 without the opt-in; the replay tests add it in their scratch copies", blocking: false },
+    { path: "packages/lang-cli/test/fixtures/{tweet,eth}/test/replay/ (scripts/lang-kit/record-fixtures.mjs)", change: "the shared fixtures commit recordings: tweet shower-thought and launch-thread (with flags.json { schedule: true }), eth ledger", why: "`vibe-lang test`, `quality` and the MCP run tool replay nothing on a fixture without them (feature 16 audit); replay-fixtures.test.mjs fails when they go stale. Suites that asserted their absence now assert them (quality-ext, quality-run, mcp-run, replay-command)", blocking: false },
+    { path: "packages/lang-cli/test/fixtures/eth/examples/ledger.eth and src/Program.vibe", change: "a query Settle moves 400 ether to the treasury through a new prelude helper Eth.transfer (Ledger.transfer) and reads its balance again", why: "design 13.4: the eth slice records Ledger.balanceOf and Ledger.transfer from examples/ledger.eth; it called only balanceOf. A helper rather than the action Pay, so the generic ./lazy runtime (no contract binding) still runs the example. lang-grammar's differential.json regenerated by its script; cli-eth and recon1-ontology-eth expect the sixth declaration and the Settle line", blocking: false },
     { path: "packages/lang-dev/src/ext/replay.d.mts (design 10.5)", change: "replayProvide's options gain optional `file` and `flags` (additive)", why: "imports must be relative to the driver (the compiler refuses an absolute .vibe import, TS2877) and run.provide(...) takes the run flags", blocking: false },
     ...(area > 7000 ? [{ path: "packages/lang-dev/src/replay/** and src/ext/replay.mjs", change: `source budget of the replay area: ${area} bytes measured against the 7,000 of design 4.1 (lang-dev total ${bytes} of 40,000)`, why: "the command (usage, runtime check, temporary journal and atomic move), the hook (re-record, unrecorded listing) and the driver layer do not fit 7 kB without dropping a behaviour the plan names", blocking: false }] : []),
   ],
@@ -199,7 +225,6 @@ writeProof(ID, {
   ],
   notRun: [
     { check: "a file-backed Durable Store (whole workflows replayed from a persisted journal)", reason: "out of scope (design 13.5)" },
-    { check: "vibe-lang replay on examples/ledger.eth (command-level eth)", reason: "deferred to reconcile-1: lowering ledger.eth needs code-forms' plug-in, landing in this same wave" },
     { check: "recording against real external services", reason: "the fixtures' live layers are scripted (no network, no credentials); live model calls cannot run here" },
     { check: "the lang-kit-dev and runtime-test targets under smthrs", reason: "smthrs is not available on this machine" },
     ...(footprint.exit !== 0 ? [{ check: "node scripts/lang-kit/footprint.mjs exit 0", reason: `exited ${footprint.exit}; packages/lang-dev is ${bytes}` }] : []),

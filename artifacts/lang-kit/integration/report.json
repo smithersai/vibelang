@@ -1,7 +1,7 @@
 {
   "id": "integration",
   "producedBy": "node scripts/lang-kit/proof/integration.mjs",
-  "commit": "a4f1a391bf40a82cc94748e849e20bc8680a1091",
+  "commit": "d409c846e0c302bb66a8b9e39f9e70e03708afe0",
   "ok": true,
   "problems": [],
   "e2e": {
@@ -13,7 +13,7 @@
       "D",
       "E"
     ],
-    "ms": 111859,
+    "ms": 78915,
     "compiler": "VibeLang 0.0.15 (TypeScript 7.1.0-dev)",
     "runtime": "the checkout vibelang-runtime build with Test.recordService (install.sh --runtime)",
     "node": "v24.22.3",
@@ -100,7 +100,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 2009,
+        "ms": 1140,
         "ok": true,
         "facts": {
           "written": 19
@@ -114,7 +114,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 1930,
+        "ms": 1133,
         "ok": true
       },
       {
@@ -125,7 +125,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 363,
+        "ms": 216,
         "ok": true,
         "facts": {
           "lines": 29,
@@ -140,7 +140,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 416,
+        "ms": 225,
         "ok": true
       },
       {
@@ -151,7 +151,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 1,
         "expect": 1,
-        "ms": 1407,
+        "ms": 651,
         "ok": true,
         "facts": {
           "diagnostics": [
@@ -174,7 +174,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 1,
         "expect": 1,
-        "ms": 1150,
+        "ms": 667,
         "ok": true
       },
       {
@@ -185,7 +185,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 2034,
+        "ms": 1066,
         "ok": true
       },
       {
@@ -196,10 +196,10 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 1,
         "expect": "nonzero",
-        "ms": 2084,
+        "ms": 1069,
         "ok": true,
         "facts": {
-          "frame": "/private<tmp>/vibe-lang-8FV79i/cases/boom.tweet:11:1"
+          "frame": "/private<tmp>/vibe-lang-3vuUk3/cases/boom.tweet:11:1"
         }
       },
       {
@@ -210,10 +210,10 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 1,
         "expect": "nonzero",
-        "ms": 1816,
+        "ms": 1085,
         "ok": true,
         "facts": {
-          "frame": "/private<tmp>/vibe-lang-8FV79i/cases/boom-line1.tweet:1:47"
+          "frame": "/private<tmp>/vibe-lang-3vuUk3/cases/boom-line1.tweet:1:47"
         }
       },
       {
@@ -224,7 +224,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 2070,
+        "ms": 1304,
         "ok": true
       },
       {
@@ -235,7 +235,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 2200,
+        "ms": 1309,
         "ok": true
       },
       {
@@ -246,7 +246,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 2827,
+        "ms": 2323,
         "ok": true
       },
       {
@@ -257,7 +257,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 2315,
+        "ms": 2314,
         "ok": true
       },
       {
@@ -268,7 +268,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 312,
+        "ms": 220,
         "ok": true
       },
       {
@@ -279,7 +279,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 1564,
+        "ms": 933,
         "ok": true
       },
       {
@@ -290,7 +290,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 3517,
+        "ms": 2318,
         "ok": true,
         "facts": {
           "ok": true,
@@ -308,7 +308,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 315,
+        "ms": 227,
         "ok": true
       },
       {
@@ -319,7 +319,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 806,
+        "ms": 593,
         "ok": true
       },
       {
@@ -330,7 +330,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 310,
+        "ms": 225,
         "ok": true,
         "facts": {
           "keys": [
@@ -339,6 +339,7 @@
             "profile",
             "exact",
             "notEnforced",
+            "restricted",
             "bytes"
           ],
           "notEnforced": 10
@@ -352,7 +353,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 1043,
+        "ms": 936,
         "ok": true
       },
       {
@@ -363,7 +364,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 318,
+        "ms": 242,
         "ok": true
       },
       {
@@ -374,7 +375,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 2394,
+        "ms": 2477,
         "ok": true
       },
       {
@@ -385,7 +386,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 334,
+        "ms": 234,
         "ok": true
       },
       {
@@ -396,7 +397,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 305,
+        "ms": 222,
         "ok": true
       },
       {
@@ -407,7 +408,7 @@
         "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
         "exit": 0,
         "expect": 0,
-        "ms": 1392,
+        "ms": 1123,
         "ok": true
       },
       {
@@ -417,7 +418,7 @@
         "command": "vibe-lang mcp --stdio  (initialize, tools/list, tools/call check)",
         "exit": 0,
         "expect": 0,
-        "ms": 954,
+        "ms": 609,
         "ok": true,
         "facts": {
           "protocolVersion": "2025-06-18",
@@ -451,7 +452,7 @@
         "cwd": "<scratch tweet> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 988,
+        "ms": 719,
         "ok": true
       },
       {
@@ -462,7 +463,7 @@
         "cwd": "<scratch tweet> (built in part A)",
         "exit": 1,
         "expect": 1,
-        "ms": 1055,
+        "ms": 705,
         "ok": true
       },
       {
@@ -473,7 +474,7 @@
         "cwd": "<scratch tweet> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 3199,
+        "ms": 2331,
         "ok": true
       },
       {
@@ -484,7 +485,7 @@
         "cwd": "<scratch tweet> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 836,
+        "ms": 610,
         "ok": true
       },
       {
@@ -495,7 +496,7 @@
         "cwd": "<scratch tweet> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 288,
+        "ms": 227,
         "ok": true
       },
       {
@@ -506,7 +507,7 @@
         "cwd": "<scratch tweet> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 310,
+        "ms": 220,
         "ok": true
       },
       {
@@ -517,7 +518,7 @@
         "cwd": "<scratch tweet> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 55,
+        "ms": 41,
         "ok": true
       },
       {
@@ -554,7 +555,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 1407,
+        "ms": 1124,
         "ok": true,
         "facts": {
           "written": 18
@@ -568,7 +569,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 1321,
+        "ms": 1150,
         "ok": true
       },
       {
@@ -579,11 +580,11 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 312,
+        "ms": 231,
         "ok": true,
         "facts": {
-          "lines": 37,
-          "sha256": "047aae073e38dd2765283ae5076bedff26a7e15d35df21936f8c9c436e0226f5"
+          "lines": 44,
+          "sha256": "77dd93da41032d89d82d9cb1c106e57e9b595ec37cf986f976deae5f026d61ac"
         }
       },
       {
@@ -594,7 +595,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 308,
+        "ms": 226,
         "ok": true
       },
       {
@@ -605,7 +606,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 1,
         "expect": 1,
-        "ms": 569,
+        "ms": 396,
         "ok": true,
         "facts": {
           "diagnostics": [
@@ -627,7 +628,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 1,
         "expect": 1,
-        "ms": 564,
+        "ms": 401,
         "ok": true
       },
       {
@@ -638,7 +639,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 1167,
+        "ms": 796,
         "ok": true
       },
       {
@@ -649,10 +650,10 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 1,
         "expect": "nonzero",
-        "ms": 1176,
+        "ms": 785,
         "ok": true,
         "facts": {
-          "frame": "/private<tmp>/vibe-lang-UkWBwh/cases/boom.eth:6:1"
+          "frame": "/private<tmp>/vibe-lang-Z2y95P/cases/boom.eth:6:1"
         }
       },
       {
@@ -663,10 +664,10 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 1,
         "expect": "nonzero",
-        "ms": 1143,
+        "ms": 790,
         "ok": true,
         "facts": {
-          "frame": "/private<tmp>/vibe-lang-UkWBwh/cases/boom-line1.eth:1:47"
+          "frame": "/private<tmp>/vibe-lang-Z2y95P/cases/boom-line1.eth:1:47"
         }
       },
       {
@@ -677,7 +678,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 1807,
+        "ms": 1293,
         "ok": true
       },
       {
@@ -688,7 +689,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 1914,
+        "ms": 1271,
         "ok": true
       },
       {
@@ -699,7 +700,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 2089,
+        "ms": 1488,
         "ok": true
       },
       {
@@ -710,7 +711,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 2077,
+        "ms": 1491,
         "ok": true
       },
       {
@@ -721,7 +722,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 328,
+        "ms": 229,
         "ok": true
       },
       {
@@ -732,7 +733,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 1292,
+        "ms": 921,
         "ok": true
       },
       {
@@ -743,7 +744,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 2751,
+        "ms": 1993,
         "ok": true,
         "facts": {
           "ok": true,
@@ -761,7 +762,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 299,
+        "ms": 221,
         "ok": true
       },
       {
@@ -772,7 +773,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 778,
+        "ms": 574,
         "ok": true
       },
       {
@@ -783,7 +784,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 302,
+        "ms": 235,
         "ok": true,
         "facts": {
           "keys": [
@@ -792,6 +793,7 @@
             "profile",
             "exact",
             "notEnforced",
+            "restricted",
             "bytes"
           ],
           "notEnforced": 9
@@ -805,7 +807,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 981,
+        "ms": 893,
         "ok": true
       },
       {
@@ -816,7 +818,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 316,
+        "ms": 231,
         "ok": true
       },
       {
@@ -827,7 +829,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 2483,
+        "ms": 1752,
         "ok": true
       },
       {
@@ -838,7 +840,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 328,
+        "ms": 232,
         "ok": true
       },
       {
@@ -849,7 +851,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 319,
+        "ms": 215,
         "ok": true
       },
       {
@@ -860,7 +862,7 @@
         "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
         "exit": 0,
         "expect": 0,
-        "ms": 1344,
+        "ms": 1097,
         "ok": true
       },
       {
@@ -870,7 +872,7 @@
         "command": "vibe-lang mcp --stdio  (initialize, tools/list, tools/call check)",
         "exit": 0,
         "expect": 0,
-        "ms": 873,
+        "ms": 619,
         "ok": true,
         "facts": {
           "protocolVersion": "2025-06-18",
@@ -903,7 +905,7 @@
         "cwd": "<scratch eth> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 589,
+        "ms": 424,
         "ok": true
       },
       {
@@ -914,7 +916,7 @@
         "cwd": "<scratch eth> (built in part A)",
         "exit": 1,
         "expect": 1,
-        "ms": 733,
+        "ms": 508,
         "ok": true
       },
       {
@@ -925,7 +927,7 @@
         "cwd": "<scratch eth> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 2985,
+        "ms": 2022,
         "ok": true
       },
       {
@@ -936,7 +938,7 @@
         "cwd": "<scratch eth> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 836,
+        "ms": 576,
         "ok": true
       },
       {
@@ -947,7 +949,7 @@
         "cwd": "<scratch eth> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 288,
+        "ms": 224,
         "ok": true
       },
       {
@@ -958,7 +960,7 @@
         "cwd": "<scratch eth> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 326,
+        "ms": 219,
         "ok": true
       },
       {
@@ -969,7 +971,7 @@
         "cwd": "<scratch eth> (built in part A)",
         "exit": 0,
         "expect": 0,
-        "ms": 59,
+        "ms": 39,
         "ok": true
       },
       {
@@ -980,7 +982,7 @@
         "cwd": "<scratch C>",
         "exit": 0,
         "expect": 0,
-        "ms": 65,
+        "ms": 47,
         "ok": true
       },
       {
@@ -991,7 +993,7 @@
         "cwd": "<scratch C>/demo",
         "exit": 0,
         "expect": 0,
-        "ms": 1432,
+        "ms": 994,
         "ok": true
       },
       {
@@ -1002,7 +1004,7 @@
         "cwd": "<scratch C>/demo",
         "exit": 0,
         "expect": 0,
-        "ms": 7694,
+        "ms": 5288,
         "ok": true
       },
       {
@@ -1013,7 +1015,7 @@
         "cwd": "<scratch C>/demo",
         "exit": 0,
         "expect": 0,
-        "ms": 1330,
+        "ms": 830,
         "ok": true
       },
       {
@@ -1051,7 +1053,7 @@
           0,
           3
         ],
-        "ms": 1228,
+        "ms": 730,
         "ok": true
       },
       {
@@ -1062,7 +1064,7 @@
         "cwd": "packages/lang-code",
         "exit": 0,
         "expect": 0,
-        "ms": 216,
+        "ms": 163,
         "ok": true
       },
       {
@@ -1072,7 +1074,7 @@
         "command": "runGate() from packages/lang-code/test/fixtures/eth-gate.mjs",
         "exit": 0,
         "expect": 0,
-        "ms": 63,
+        "ms": 47,
         "ok": true,
         "facts": {
           "inputs": 21,
@@ -1091,7 +1093,7 @@
         "command": "runKodyGate() from packages/lang-code/test/fixtures/kody-gate.mjs",
         "exit": 0,
         "expect": 0,
-        "ms": 6,
+        "ms": 3,
         "ok": true,
         "facts": {
           "total": 39,
@@ -1133,7 +1135,7 @@
         "cwd": "<scratch real-tweet>",
         "exit": 0,
         "expect": 0,
-        "ms": 1232,
+        "ms": 1095,
         "ok": true
       },
       {
@@ -1147,7 +1149,7 @@
           0,
           1
         ],
-        "ms": 3333,
+        "ms": 2499,
         "ok": true
       },
       {
@@ -1157,7 +1159,7 @@
         "command": "renderSection over each <!-- vibe-lang:begin <id> --> region of README.md, SKILL.md and docs/**/*.md",
         "exit": 0,
         "expect": 0,
-        "ms": 380,
+        "ms": 200,
         "ok": true,
         "facts": {
           "regions": 0,
@@ -1172,7 +1174,7 @@
         "cwd": "<scratch real-tweet>",
         "exit": 0,
         "expect": 0,
-        "ms": 1432,
+        "ms": 1075,
         "ok": true
       },
       {
@@ -1186,7 +1188,7 @@
           0,
           1
         ],
-        "ms": 3471,
+        "ms": 2432,
         "ok": true
       },
       {
@@ -2212,7 +2214,7 @@
         "quality: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
         "quality: the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
         "quality: `defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
-        "quality: the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first",
+        "quality: the shared fixtures commit replay recordings (scripts/lang-kit/record-fixtures.mjs, since the feature 16 audit); the proof removes them in its scratch copies to check the not-run report, then records the examples again",
         "reconcile-2: the agent eval against a real model is not run (notRun); `vibe-lang eval-file --write <dir> --record` records the reference answers over a scripted LanguageModel and writes the baseline, and `vibelang eval --live` asks the generated `live` export",
         "reconcile-2: position round trip: `toLowered(toSource(p)) === p` holds exactly on every lowered offset of a verbatim segment (lowered text equal to its source text); in a segment that differs from its source (an emitted key, a quoted name) lowered offsets map many-to-one, so only that `toSource(p)` lies inside the segment's source span is checked",
         "reconcile-2: the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build was hardened after the defects, and the repository is read only); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
@@ -2220,7 +2222,7 @@
         "reconcile-2: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
         "reconcile-2: the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
         "reconcile-2: `defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
-        "reconcile-2: the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first",
+        "reconcile-2: the shared fixtures commit replay recordings (scripts/lang-kit/record-fixtures.mjs, since the feature 16 audit); the proof removes them in its scratch copies to check the not-run report, then records the examples again",
         "agent eval replayed from a scripted model; no real-model run"
       ],
       "problems": []
@@ -2466,7 +2468,7 @@
         "eth": {
           "state": "covered",
           "byPackage": {
-            "replay": "covered (reconcile-1/replay)",
+            "replay": "covered (replay)",
             "scaffold": "not applicable: the subject is a third, scaffolded language (templates/lang), run under two names (demo; my-lang with .ml) and from the packaged layout",
             "reconcile-1": "covered (reconcile-1)"
           }
@@ -2498,7 +2500,6 @@
       "reduced": [
         "replay: a file-backed Durable Store is not built (design 13.5)",
         "replay: the command needs a vibelang-runtime with Test.recordService: the checkout build until the next release",
-        "replay: language run flags (such as --schedule) reach `replay` through `vibe-lang` only after lang-cli's main parses them for replay (contractChanges)",
         "replay: the language's tsconfig.json must opt in to experimental builtins, because the driver imports Test (VIP-71 is open)",
         "scaffold: the template's recorded example needs a vibelang-runtime with Test.recordService: the checkout build until a release (the template names 0.0.16)",
         "reconcile-1: needs a vibelang-runtime release containing Test.recordService (the shared install uses the checkout build)",
@@ -2576,8 +2577,8 @@
     "packages/lang-dev": {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "tests": 72,
-      "pass": 72,
+      "tests": 77,
+      "pass": 77,
       "fail": 0,
       "skipped": 0
     },
@@ -2702,10 +2703,10 @@
       "meetsTestFileMinimum": true
     },
     "packages/lang-dev": {
-      "bytes": 39280,
+      "bytes": 39381,
       "limit": 40000,
-      "headroom": 720,
-      "testFiles": 13,
+      "headroom": 619,
+      "testFiles": 14,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": true
     },
@@ -2762,92 +2763,92 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 575
+      "ms": 561
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2937
+      "ms": 2967
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 6064
+      "ms": 6059
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 8275
+      "ms": 8333
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 14946
+      "ms": 15472
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 30462
+      "ms": 41405
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 16279
+      "ms": 16538
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 7208
+      "ms": 7286
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 10790
+      "ms": 11138
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 49672
+      "ms": 49731
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 8917
+      "ms": 8951
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 34520
+      "ms": 38074
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 24347
+      "ms": 24621
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 28703
+      "ms": 29045
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2569
+      "ms": 2585
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 699
+      "ms": 656
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 53
+      "ms": 57
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3543
+      "ms": 3592
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
@@ -2857,32 +2858,32 @@
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 61
+      "ms": 63
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 0,
-      "ms": 9596
+      "ms": 9885
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2301
+      "ms": 2380
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 142
+      "ms": 140
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 540
+      "ms": 536
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1915
+      "ms": 1945
     }
   ],
   "docs": {
@@ -2970,162 +2971,242 @@
     "worktree": [
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/explainer.eth.html",
+        "path": "artifacts/lang-kit/grammars/differential.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/explainer.tweet.html",
+        "path": "artifacts/lang-kit/integration/e2e.json",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/e2e/mcp.tweet.jsonl",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/e2e/transcript.A.eth.txt",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/e2e/transcript.A.tweet.txt",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/e2e/transcript.B.txt",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/e2e/transcript.C.txt",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/e2e/transcript.D.txt",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/e2e/transcript.E.txt",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/integration/report.json",
+        "owner": "integration"
+      },
+      {
+        "status": "M",
+        "path": "artifacts/lang-kit/mcp/mcp-transcript.eth.jsonl",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/pages.json",
+        "path": "artifacts/lang-kit/mcp/mcp-transcript.tweet.jsonl",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/playground.eth.html",
+        "path": "artifacts/lang-kit/mcp/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/playground.tweet.html",
+        "path": "artifacts/lang-kit/quality/bench.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/pages/proof.json",
+        "path": "artifacts/lang-kit/quality/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/skill/SKILL.tweet.md",
+        "path": "artifacts/lang-kit/reconcile-1/cli-dev/format.eth.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/skill/authoring-skills.json",
+        "path": "artifacts/lang-kit/reconcile-1/cross-package.txt",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/skill/proof.json",
+        "path": "artifacts/lang-kit/reconcile-1/grammars/differential.eth.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/skill/skill-report.json",
+        "path": "artifacts/lang-kit/reconcile-1/grammars/tree-sitter-parse.eth.txt",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/skill/skills-get.txt",
+        "path": "artifacts/lang-kit/reconcile-1/ontology-runtime/lazy.eth.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-pages/README.md",
+        "path": "artifacts/lang-kit/reconcile-1/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-pages/index.d.mts",
+        "path": "artifacts/lang-kit/reconcile-1/replay/replay.eth.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-pages/src/explainer.mjs",
+        "path": "artifacts/lang-kit/reconcile-1/skill/SKILL.eth.md",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-pages/src/pages.css",
+        "path": "artifacts/lang-kit/reconcile-1/skill/skill-report.eth.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-pages/test/fixtures/pages/support.mjs",
+        "path": "artifacts/lang-kit/reconcile-1/skill/skills-get.eth.txt",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-pages/test/pages-explainer.test.mjs",
+        "path": "artifacts/lang-kit/reconcile-2/full-build.eth.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/README.md",
+        "path": "artifacts/lang-kit/reconcile-2/full-build.tweet.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/index.d.mts",
+        "path": "artifacts/lang-kit/reconcile-2/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/skills/write-language-skill/SKILL.md",
+        "path": "artifacts/lang-kit/replay/compose.replay.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/src/skill/authoring.mjs",
+        "path": "artifacts/lang-kit/replay/compose.stdout.txt",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/src/skill/fences.mjs",
+        "path": "artifacts/lang-kit/replay/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/src/skill/harvest.mjs",
+        "path": "artifacts/lang-kit/replay/replay.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/src/skill/render.mjs",
+        "path": "packages/lang-agent/test/mcp-run.test.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/src/skill/text.json",
+        "path": "packages/lang-cli/test/cli-eth.test.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/test/skill-authoring.test.mjs",
+        "path": "packages/lang-cli/test/fixtures/eth/examples/ledger.eth",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/test/skill-generate.test.mjs",
+        "path": "packages/lang-cli/test/fixtures/eth/src/Program.vibe",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "scripts/lang-kit/proof/pages.mjs",
+        "path": "packages/lang-dev/src/replay/recording.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-dev/test/recon1-replay-eth.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-dev/test/replay-command.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-grammar/test/cases/grammar/differential.json",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-ontology/test/recon1-ontology-eth.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-quality/test/quality-ext.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-quality/test/quality-run.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "scripts/lang-kit/proof/mcp.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "scripts/lang-kit/proof/quality.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "scripts/lang-kit/proof/reconcile-2.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "scripts/lang-kit/proof/replay.mjs",
         "owner": "not integration's"
       },
       {
         "status": "??",
-        "path": "artifacts/lang-kit/pages/explainer.eth.dark-narrow.png",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "artifacts/lang-kit/pages/explainer.eth.png",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "artifacts/lang-kit/pages/explainer.tweet.dark-narrow.png",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "artifacts/lang-kit/pages/explainer.tweet.png",
+        "path": "artifacts/lang-kit/replay/fixtures.json",
         "owner": "not integration's"
       },
       {
@@ -3146,6 +3227,11 @@
       {
         "status": "??",
         "path": "packages/lang-cli/test/fixtures/eth/src/index.d.ts",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-cli/test/fixtures/eth/test/",
         "owner": "not integration's"
       },
       {
@@ -3171,6 +3257,21 @@
       {
         "status": "??",
         "path": "packages/lang-cli/test/fixtures/tweet/src/index.d.ts",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-cli/test/fixtures/tweet/test/",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-dev/test/replay-fixtures.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "scripts/lang-kit/record-fixtures.mjs",
         "owner": "not integration's"
       }
     ]
@@ -3295,11 +3396,6 @@
       "from": "replay",
       "check": "a file-backed Durable Store (whole workflows replayed from a persisted journal)",
       "reason": "out of scope (design 13.5)"
-    },
-    {
-      "from": "replay",
-      "check": "vibe-lang replay on examples/ledger.eth (command-level eth)",
-      "reason": "deferred to reconcile-1: lowering ledger.eth needs code-forms' plug-in, landing in this same wave"
     },
     {
       "from": "replay",
@@ -3654,7 +3750,7 @@
     {
       "from": "replay",
       "path": "packages/runtime/src/experimental/Test.ts, packages/runtime/src/experimental/internal/recording.ts",
-      "what": "32303 bytes added to packages/runtime (Test.recordService, replayService, serviceJournal, serviceFixture, unconsumedSteps, encodeServiceCall, recordTask, replayTask, UnrecordedServiceCall, NotSerializable, @since 0.0.16); the credential rules and the writer moved to internal/recording.ts; whether this needs a VIP-71 amendment is design 17 question 5",
+      "what": "8012 bytes added to packages/runtime (Test.recordService, replayService, serviceJournal, serviceFixture, unconsumedSteps, encodeServiceCall, recordTask, replayTask, UnrecordedServiceCall, NotSerializable, @since 0.0.16); the credential rules and the writer moved to internal/recording.ts; whether this needs a VIP-71 amendment is design 17 question 5",
       "mergeBlocking": false
     },
     {
@@ -4078,7 +4174,7 @@
       "from": "cli-dev",
       "change": "lang-dev budget; explain quiet load",
       "disposition": "already applied (reconcile-1)",
-      "reason": "lang-dev is 39280 bytes"
+      "reason": "lang-dev is 39381 bytes"
     },
     {
       "from": "grammars",

@@ -76,8 +76,8 @@
   },
   "lazy": {
     "how": "a scratch copy of the slice whose src/Ontology.vibe exports objectType, prop, link, actionType and RequireFailed from vibelang-lang-ontology/lazy (an installed copy, one Effect); its types stay",
-    "ownRuntime": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n",
-    "lazyRuntime": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\n",
+    "ownRuntime": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\nSettle: { receipt: { txHash: \"0x0000000000000000000000000000000000000000000000000000000000000001\", from: \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", to: \"0x00000000000000000000000000000000000000a1\", amount: 400000000000000000000n }, treasury: 1000400000000000000000000n }\n",
+    "lazyRuntime": "Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }\nSettle: { receipt: { txHash: \"0x0000000000000000000000000000000000000000000000000000000000000001\", from: \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", to: \"0x00000000000000000000000000000000000000a1\", amount: 400000000000000000000n }, treasury: 1000400000000000000000000n }\n",
     "identical": true,
     "probe": "Probe: { zero: \"amount must be positive\", big: \"amount <= 500 ether\", props: [\"supply\"], links: [\"treasury\"], problems: 0 }\n",
     "probeNote": "Pay's require rules fail with the lazy RequireFailed before the body; `problems` exists only on the lazy runtime's object types. Pay's body itself needs the slice's contract binding (self.write), which the generic runtime does not provide"
