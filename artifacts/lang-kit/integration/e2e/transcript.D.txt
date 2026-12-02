@@ -1,16 +1,16 @@
 # D: produced by node scripts/lang-kit/e2e.mjs; <scratch X> are temporary copies, deleted after the run.
 
 $ node scripts/lang-kit/eth-reference.mjs --json <tmp>    # in <repo>
-exit 0 (expected 0,3, 730 ms)
+exit 0 (expected 0,3, 998 ms)
 eth-reference: compared 57 files with eth-lang 2ae397b60c20: no drift
 
 $ node --test packages/lang-code/test/code-gate.test.mjs    # in packages/lang-code
-exit 0 (expected 0, 163 ms)
-✔ the committed reference is complete: every input's sha256 matches reference.json (2.310917ms)
-✔ every in-slice reference input is byte-equal to eth-lang's lowering, with the same preludeLength and declarations (0.667833ms)
-✔ the inputs that use eth-lang's chain form are equal too, under the gate's chain form (0.173958ms)
-✔ every failing reference input gets a kit diagnostic on each line eth-lang reports, with the same origin and code prefix (0.233416ms)
-✔ recovery on failing inputs: the output keeps every source line, and the unclosed body is blank lines (no body text leaks) (0.142542ms)
+exit 0 (expected 0, 226 ms)
+✔ the committed reference is complete: every input's sha256 matches reference.json (2.204709ms)
+✔ every in-slice reference input is byte-equal to eth-lang's lowering, with the same preludeLength and declarations (0.54625ms)
+✔ the inputs that use eth-lang's chain form are equal too, under the gate's chain form (0.146667ms)
+✔ every failing reference input gets a kit diagnostic on each line eth-lang reports, with the same origin and code prefix (0.22375ms)
+✔ recovery on failing inputs: the output keeps every source line, and the unclosed body is blank lines (no body text leaks) (0.118917ms)
 ℹ tests 5
 ℹ suites 0
 ℹ pass 5
@@ -18,5 +18,5 @@ exit 0 (expected 0, 163 ms)
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 122.929209
+ℹ duration_ms 167.627458
 

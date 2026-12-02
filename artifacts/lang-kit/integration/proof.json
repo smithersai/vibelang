@@ -22,137 +22,137 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 561
+      "ms": 731
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2967
+      "ms": 4151
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 6059
+      "ms": 8182
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 8333
+      "ms": 9673
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 15472
+      "ms": 18111
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 41405
+      "ms": 51415
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 16538
+      "ms": 21988
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 7286
+      "ms": 9276
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 11138
+      "ms": 12640
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 49731
+      "ms": 56954
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 8951
+      "ms": 11111
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 38074
+      "ms": 45496
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 24621
+      "ms": 33059
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 29045
+      "ms": 37849
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2585
+      "ms": 3464
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 656
+      "ms": 1045
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 57
+      "ms": 81
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3592
+      "ms": 4752
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 177
+      "ms": 214
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 63
+      "ms": 93
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 0,
-      "ms": 9885
+      "ms": 12830
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2380
+      "ms": 2938
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 140
+      "ms": 122
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 536
+      "ms": 787
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1945
+      "ms": 2669
     }
   ],
   "tests": {
     "files": 121,
-    "pass": 866,
+    "pass": 868,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-syntax": 39473,
+    "packages/lang-syntax": 39747,
     "packages/lang": 27832,
     "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
@@ -330,8 +330,10 @@
     },
     {
       "feature": 11,
-      "status": "full",
+      "status": "prototype",
       "reduced": [
+        "grammars: kitVerdict checks code against the islands only for forms with a `code` field, not the code parts of a pattern field: on an eth `object` prop default such as `f(a) / 2`, `/x/a` or ` / 2` the kit accepts and lark and llguidance reject",
+        "grammars: unsound on eth `object` prop defaults: lark and llguidance accept a comment as the value (`prop p: bigint = // c`, `/* c */`, `//g`), which the kit rejects with LK0103; the committed differential and the soundness sampling do not cover it",
         "grammars: exact required/at-most-once groups only for forms with at most 6 non-repeat fields by default (the tweet form is listed in the manifest; --exact-limit 9 makes it exact)",
         "grammars: code is read as the kit's scanner and parser read it, not parsed as VibeLang; the manifest's `restricted` lists what the kit accepts and the grammar does not",
         "grammars: no profile covers host VibeLang between declarations (design: the profiles are forms and form:<id>)",
@@ -471,11 +473,6 @@
       "path": "docs/user/changes/language-kit.md",
       "what": "the single change entry for the language kit; it describes private packages and an unreleased runtime addition, so whether it belongs in the next release notes is the maintainer's call",
       "mergeBlocking": false
-    },
-    {
-      "path": "packages/lang-syntax/src/scan.mjs, scan.d.mts, test/recon1-scan-line-start.test.mjs",
-      "what": "reconcile-1's working-tree changes (the before() line-start fix and the shared `parameters` reader that lang-code and lang-ontology use) are still uncommitted: they are not in the wave-2 to wave-6 commits. Every suite and the end-to-end run pass with them; they must be committed with this work",
-      "mergeBlocking": true
     }
   ],
   "notRun": [

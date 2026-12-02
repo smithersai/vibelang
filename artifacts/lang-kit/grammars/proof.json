@@ -113,8 +113,10 @@
   "featureStatus": [
     {
       "feature": 11,
-      "status": "full",
+      "status": "prototype",
       "reduced": [
+        "kitVerdict checks code against the islands only for forms with a `code` field, not the code parts of a pattern field: on an eth `object` prop default such as `f(a) / 2`, `/x/a` or ` / 2` the kit accepts and lark and llguidance reject",
+        "unsound on eth `object` prop defaults: lark and llguidance accept a comment as the value (`prop p: bigint = // c`, `/* c */`, `//g`), which the kit rejects with LK0103; the committed differential and the soundness sampling do not cover it",
         "exact required/at-most-once groups only for forms with at most 6 non-repeat fields by default (the tweet form is listed in the manifest; --exact-limit 9 makes it exact)",
         "code is read as the kit's scanner and parser read it, not parsed as VibeLang; the manifest's `restricted` lists what the kit accepts and the grammar does not",
         "no profile covers host VibeLang between declarations (design: the profiles are forms and form:<id>)",

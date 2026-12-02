@@ -118,6 +118,26 @@ test("a `*/` in a line comment, a string or at the end of a regex is not a block
   assert.deepEqual(kinds("x = /* a */ b /* c\n */ // (\n/re/.test(s)"), ["code:x = ", "comment:/* a */", "code: b ", "comment:/* c\n */", "code: ", "comment:// (", "code:\n/re/.test(s)"])
 })
 
+test("a block comment inside a template hole is a comment, so a regex after it is a regex", () => {
+  const t = 'x = `${f(/* c */ /}/)}` + "q"'
+  assert.deepEqual(kinds(t), ["code:x = ", "template:`${", "code:f(", "comment:/* c */", "code: ", "regex:/}/", "code:)", "template:}`", "code: + ", 'string:"q"'])
+  assert.equal(matchClose(t, 6), 21)
+  assert.equal(skipNonCode(t, 4), 23)
+  assert.deepEqual(kinds("`${f(/* c */ /a/)}`"), ["template:`${", "code:f(", "comment:/* c */", "code: ", "regex:/a/", "code:)", "template:}`"])
+})
+
+test("the scanner stays fast when a `*/` and a line-start `/` repeat on many lines", () => {
+  // Each line read on its own is cached next to the whole text; it must never push out a text mid-scan (that
+  // restarted the scan from inside itself: 20 such lines took 6 to 8 seconds).
+  for (const line of [(i) => `f(/* a */ /r${i}/)\n/ 2\n`, (i) => `x${i} = (/* a */ /r${i}/) + y // */\n/ 2\n`]) {
+    for (const n of [20, 2000]) {
+      const t = Array.from({ length: n }, (_, i) => line(i)).join(""), start = performance.now()
+      assert.equal(runs(t).filter((r) => r.kind === "regex").length, n)
+      assert.ok(performance.now() - start < 1000, `${n} lines took ${Math.round(performance.now() - start)} ms`)
+    }
+  }
+})
+
 test("a regex after a block comment is a regex: what precedes the comment decides", () => {
   assert.deepEqual(kinds("function f(s) { return /* c */ /[\"{]/.test(s) }"), ["code:function f(s) { return ", "comment:/* c */", "code: ", "regex:/[\"{]/", "code:.test(s) }"])
   assert.deepEqual(kinds("y = a /* c */ / 2"), ["code:y = a ", "comment:/* c */", "code: / 2"])
