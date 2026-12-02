@@ -59,12 +59,12 @@ func TestDataExportedDeclarations(t *testing.T) {
 		want   string
 	}{
 		{
-			name: "exported non-generic",
+			name:   "exported non-generic",
 			source: "export data Status {\n  Pending\n  Done { value: number }\n}\n",
 			want:   "export type Status = Data.TaggedEnum<{\n  Pending: {}\n  Done: { readonly value: number }\n}>; export const Status = Data.taggedEnum<Status>();\n",
 		},
 		{
-			name: "exported generic",
+			name:   "exported generic",
 			source: "export data Option<T> {\n  None\n  Some { value: T }\n}\n",
 			want: "export type Option<T> = Data.TaggedEnum<{\n  None: {}\n  Some: { readonly value: T }\n}>; " +
 				`export interface $Option$Definition extends Data.TaggedEnum.WithGenerics<1> { readonly taggedEnum: Option<this["A"]>; } ` +
@@ -465,4 +465,3 @@ func TestDataWithMatchAndIsPatterns(t *testing.T) {
 		})
 	}
 }
-

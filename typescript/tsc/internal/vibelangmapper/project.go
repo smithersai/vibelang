@@ -49,6 +49,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
@@ -108,6 +109,21 @@ type FileContext struct {
 	Lint bool
 }
 
+// SupplementalProjection is one unnamed supplemental virtual TypeScript file
+// emitted alongside a canonical Projection, such as the type-checking view
+// of VIP-43 proof syntax (proofs.go).
+type SupplementalProjection struct {
+	// Extension tells the host which TypeScript parser to use.
+	Extension string
+	// Text is the supplemental virtual TypeScript source.
+	Text string
+	// Segments map Text back to the original, ordered by virtual start. Text
+	// outside every segment is synthesized.
+	Segments []spanmap.Segment
+	// DiagnosticDirectives control TypeScript diagnostics produced in virtual ranges.
+	DiagnosticDirectives []contentmapper.MappedDiagnosticDirective
+}
+
 // Projection is the virtual TypeScript or TSX for one VibeLang file.
 type Projection struct {
 	// Extension tells the host which TypeScript parser to use.
@@ -122,6 +138,9 @@ type Projection struct {
 	// Purity says, for each top-level Effect function, whether its body is
 	// provably pure or only looks plain, from syntax (purity.go).
 	Purity []FunctionPurity
+	// Supplemental holds additional unnamed virtual TypeScript files associated
+	// with this projection (e.g., VIP-43 proofs type-checked out-of-band).
+	Supplemental []SupplementalProjection
 }
 
 // Diagnostic is an error the projector reports about the original text.
@@ -199,6 +218,12 @@ type projector struct {
 	statement   *ast.Node
 	reported    map[*ast.Node]bool
 	diagnostics []Diagnostic
+	// rawFile is the initial parse before proof erasure, kept when proof
+	// syntax was erased so Project can build the supplemental proof view.
+	rawFile   *ast.SourceFile
+	hasProofs bool
+	// proofs is non-nil only while lowering the VIP-43 supplemental file.
+	proofs *proofState
 }
 
 // Project returns the virtual TypeScript for the .vibe file whose text is
@@ -236,8 +261,18 @@ func Project(text string, ctx FileContext) Projection {
 		})
 		return Projection{Extension: virtualExtension(ctx), Text: out, Segments: segments, Diagnostics: p.diagnostics, Purity: p.brandPre.mapPurity(p.purity())}
 	}
-	finalSegments := composeSegments(withoutKeywords(segments, p.keywords), p.brandPre.segments)
-	return Projection{Extension: virtualExtension(ctx), Text: out, Segments: finalSegments, Diagnostics: p.diagnostics, Purity: p.brandPre.mapPurity(p.purity())}
+	var supplemental []SupplementalProjection
+	if p.hasProofs && !ctx.Lint {
+		supplemental = projectProofSupplemental(p.brandPre.text, p.rawFile, ctx)
+	}
+	return Projection{
+		Extension:    virtualExtension(ctx),
+		Text:         out,
+		Segments:     composeSegments(withoutKeywords(segments, p.keywords), p.brandPre.segments),
+		Diagnostics:  p.diagnostics,
+		Purity:       p.brandPre.mapPurity(p.purity()),
+		Supplemental: supplemental,
+	}
 }
 
 // lower parses text and walks it in context ctx, recording the lowering
@@ -246,18 +281,34 @@ func Project(text string, ctx FileContext) Projection {
 // walk is set up, so the two renderings never see different plans.
 func lower(text string, ctx FileContext) *projector {
 	brandPre := rewriteBrands(text, ctx)
-	text = brandPre.text
+	return lowerWithProofs(brandPre.text, ctx, nil, nil, brandPre)
+}
+
+func lowerWithProofs(text string, ctx FileContext, initialBlanks []keyword, proofMode *proofState, brandPre brandRewrite) *projector {
 	fileName, kind := projectedFileName, core.ScriptKindTS
 	if virtualExtension(ctx) == ".tsx" {
 		fileName = tspath.RootedFilePathFromAbsolute("/projected.vibex")
 		kind = core.ScriptKindTSX
 	}
-	file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: fileName, VibeLangDoAsFunction: true}, text, kind)
-	// Proof syntax (VIP-43) erases before every other mark is taken, so no
-	// mark points into it.
-	proofs := proofErasures(file, text)
-	if len(proofs) > 0 {
-		text = blank(text, proofs)
+	var rawFile *ast.SourceFile
+	var erasedProofs []keyword
+	var file *ast.SourceFile
+	if proofMode == nil {
+		rawFile = parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: fileName, VibeLangDoAsFunction: true}, text, kind)
+		// Proof syntax (VIP-43) erases before every other mark is taken, so no
+		// mark points into it.
+		erasedProofs = proofErasures(rawFile, text)
+		if len(erasedProofs) > 0 {
+			text = blank(text, erasedProofs)
+			file = parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: fileName, VibeLangDoAsFunction: true}, text, kind)
+		} else {
+			file = rawFile
+		}
+	} else {
+		erasedProofs = initialBlanks
+		if len(erasedProofs) > 0 {
+			text = blank(text, erasedProofs)
+		}
 		file = parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: fileName, VibeLangDoAsFunction: true}, text, kind)
 	}
 	fiberOperations := fiberOperationPositions(file, text)
@@ -279,19 +330,26 @@ func lower(text string, ctx FileContext) *projector {
 	restoreWrittenEffectBlockMarks(file, effectBlocks)
 	restoreTryOperandMarks(file, text, operandTries)
 	restoreWrittenEffectDeclarationMarks(file, effectDeclarations)
+	names := newNames(file, text)
+	if proofMode != nil {
+		proofMode.initHelpers(names)
+	}
 	p := &projector{
 		file:            file,
 		text:            text,
-		keywords:        withProofErasures(keywords, proofs),
+		keywords:        withProofErasures(keywords, erasedProofs),
 		brandPre:        brandPre,
 		ctx:             ctx,
-		names:           newNames(file, text),
+		names:           names,
 		forms:           newFormResolver(file),
 		sources:         map[*ast.Node]bool{},
 		services:        map[string]*ast.Node{},
 		functions:       map[string]bool{},
 		statementStarts: map[int]bool{},
 		reported:        map[*ast.Node]bool{},
+		rawFile:         rawFile,
+		hasProofs:       proofMode == nil && len(erasedProofs) > 0,
+		proofs:          proofMode,
 	}
 	p.forms.(*Resolver).effectBlocks = effectBlocks
 	if ctx.Lint {
@@ -335,6 +393,9 @@ func (p *projector) visit(node *ast.Node, e env) {
 	}
 	if ast.IsClassLike(node) || ast.IsObjectLiteralExpression(node) {
 		p.rememberComputedNames(node, e)
+	}
+	if p.proofs != nil && p.visitProofNode(node, e) {
+		return
 	}
 	if p.rejectRetiredControlSyntax(node) {
 		return
