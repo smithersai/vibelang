@@ -13,3 +13,5 @@
 .vibelang/
 .vibelang-run-*
 .cache/
+# Declaration sidecars the compiler writes beside fixture sources when a suite builds them.
+test/fixtures/*/src/*.d.ts
