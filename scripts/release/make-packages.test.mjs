@@ -8,7 +8,18 @@ import { dirname, join } from "node:path"
 import { test } from "node:test"
 
 import { fixtureRevision } from "./fixture-checkout.mjs"
-import { repo, platformPackage, platforms, json, vsixFiles, checkouts, fixture, assemble, listing, archive, unzipped, buildAndAssemble } from "./make-packages-fixture.mjs"
+import { repo, platformPackage, platforms, json, vsixFiles, checkouts, fixture as releaseFixture, assemble, listing, archive, unzipped, buildAndAssemble } from "./make-packages-fixture.mjs"
+
+// The packager also stages templates/lang (create-vibelang --lang). The shared fixture copies the app and UI
+// templates; until it copies templates/lang too, add it here. The fixture's stand-in jj lists every file, so a copy
+// made after the fixture is tracked like the rest.
+function fixture(t, checkout) {
+  const root = releaseFixture(t, checkout)
+  if (!existsSync(join(root, "templates/lang"))) {
+    cpSync(join(repo, "templates/lang"), join(root, "templates/lang"), { recursive: true, filter: (file) => !["node_modules", "dist", ".prototype"].includes(file.split("/").at(-1)) })
+  }
+  return root
+}
 
 test("assembles every package in publish order with pinned versions, platform binaries and portable templates", { timeout: 120_000 }, (t) => {
   const root = fixture(t)
@@ -66,6 +77,23 @@ test("assembles every package in publish order with pinned versions, platform bi
   assert.equal(app.devDependencies["vibelang-vite"], manifest.version)
   assert.ok(archive(root, "create-vibelang", "template/gitignore").length)
   assert.ok(archive(root, "create-vibelang", "template/gitattributes").length)
+  // The --lang starter: pinned like the app, no Vite, dotless dotfiles, and every file of templates/lang.
+  const lang = JSON.parse(archive(root, "create-vibelang", "template-lang/package.json"))
+  assert.equal(lang.dependencies["vibelang-runtime"], manifest.version)
+  assert.equal(lang.devDependencies.vibelang, manifest.version)
+  assert.equal(lang.devDependencies["vibelang-vite"], undefined)
+  assert.deepEqual(lang.scripts, json(join(repo, "templates/lang/package.json")).scripts)
+  assert.ok(json(join(root, "packages/create-vibelang/package.json")).files.includes("template-lang"))
+  assert.match(archive(root, "create-vibelang", "template-lang/gitignore").toString(), /^\*\.__EXT__\.vibe\.map$/m)
+  assert.ok(archive(root, "create-vibelang", "template-lang/gitattributes").length)
+  const langFiles = listing(root, "create-vibelang").filter((file) => file.startsWith("package/template-lang/")).map((file) => file.slice("package/template-lang/".length)).sort()
+  const expectedLang = execFileSync("find", [".", "-type", "f"], { cwd: join(repo, "templates/lang"), encoding: "utf8" }).split("\n").filter(Boolean)
+    .map((file) => file.slice(2).replace(/^\.(gitignore|gitattributes)$/, "$1")).sort()
+  assert.deepEqual(langFiles, expectedLang)
+  for (const file of ["language.ts", "AGENTS.md", "README.md", "src/index.vibe", "examples/hello.__EXT__", "bin/__LANG__.mjs", ".github/workflows/ci.yml",
+    "test/cases/hello.golden.json", "test/replay/hello.replay.json", "test/replay/hello.stdout.txt"]) {
+    assert.deepEqual(archive(root, "create-vibelang", `template-lang/${file}`), readFileSync(join(repo, "templates/lang", file)), file)
+  }
   for (const name of ["vibelang", ...platforms.map(p => platformPackage(p))]) {
     const notice = archive(root, name, "NOTICE").toString()
     const own = notice.slice(0, notice.indexOf("NOTICES AND INFORMATION"))
@@ -115,6 +143,15 @@ for (const missing of ["editors/vscode/vibelang.vsix", "packages/runtime/dist/in
     assert.ok(!existsSync(join(root, "dist-npm/tarballs")))
   })
 }
+
+test("refuses a release whose create-vibelang would lack the --lang starter", (t) => {
+  const root = fixture(t)
+  rmSync(join(root, "templates/lang"), { recursive: true })
+  const result = assemble(root)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /templates\/lang has no tracked files/)
+  assert.ok(!existsSync(join(root, "dist-npm/tarballs/manifest.json")))
+})
 
 test("refuses stale install docs before replacing release artifacts", (t) => {
   const root = fixture(t)

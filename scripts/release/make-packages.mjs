@@ -265,20 +265,22 @@ order.push({
 })
 
 const createDir = stage("create-vibelang", [["packages/create-vibelang/bin", "bin"], ["packages/create-vibelang/README.md"], ["packages/create-vibelang/package.json"]], { LICENSE: mit })
-for (const [src, dest] of [["templates/app", "template"], ["templates/effect-ui", "template-ui"]]) {
+// templates/lang is the `--lang` starter: a language built with the VibeLang language kit, which has no Vite.
+for (const [src, dest] of [["templates/app", "template"], ["templates/effect-ui", "template-ui"], ["templates/lang", "template-lang"]]) {
   copyTracked(src, join(createDir, dest), isTemplateFile)
   // npm drops .gitignore from packages; create-vibelang restores the dot.
   for (const name of [".gitignore", ".gitattributes"]) renameSync(join(createDir, dest, name), join(createDir, dest, name.slice(1)))
   const manifest = JSON.parse(readFileSync(join(createDir, dest, "package.json"), "utf8"))
   manifest.dependencies["vibelang-runtime"] = version
   manifest.devDependencies.vibelang = version
-  manifest.devDependencies["vibelang-vite"] = version
+  if (manifest.devDependencies["vibelang-vite"] !== undefined) manifest.devDependencies["vibelang-vite"] = version
   writeFileSync(join(createDir, dest, "package.json"), JSON.stringify(manifest, null, 2) + "\n")
 }
 order.push({
   name: "create-vibelang",
   dir: createDir,
-  required: ["bin/create-vibelang.mjs", "template/package.json", "template/gitignore", "template/gitattributes", "template/src/main.vibe", "template/AGENTS.md", "template-ui/package.json", "template-ui/gitignore", "template-ui/gitattributes", "template-ui/src/Counter.vibe", "template-ui/AGENTS.md", "LICENSE"]
+  required: ["bin/create-vibelang.mjs", "template/package.json", "template/gitignore", "template/gitattributes", "template/src/main.vibe", "template/AGENTS.md", "template-ui/package.json", "template-ui/gitignore", "template-ui/gitattributes", "template-ui/src/Counter.vibe", "template-ui/AGENTS.md",
+    "template-lang/package.json", "template-lang/gitignore", "template-lang/gitattributes", "template-lang/language.ts", "template-lang/AGENTS.md", "LICENSE"]
 })
 
 order.push({

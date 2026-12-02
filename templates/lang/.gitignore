@@ -1,0 +1,11 @@
+node_modules
+# vibe-lang lowers each source file to a sibling .vibe file with a source map; the compiler writes declarations beside them.
+*.__EXT__.vibe
+*.__EXT__.vibe.map
+*.__EXT__.d.ts
+*.d.vibe.ts
+.vibelang-sidecar-*.owner
+# The declaration shims the compiler writes beside src/*.vibe.
+src/**/*.d.ts
+# Scratch space of check, run and the tests.
+.vibelang/

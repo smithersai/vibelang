@@ -3,13 +3,16 @@
 // VibeLang packages to its own version, and installs dependencies with the
 // package manager that ran it: `bun create vibelang@latest my-app` or
 // `npm create vibelang@latest my-app`. Pass `--ui` for the Effect UI browser
-// starter (`templates/effect-ui`), or `--smithers` for build targets.
+// starter (`templates/effect-ui`), or `--smithers` for build targets. Pass
+// `--lang <name>` (and optionally `--ext <.x>`) for a new language built with the
+// VibeLang language kit (`templates/lang`).
 import { spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
-import { basename, join, resolve } from "node:path"
+import { basename, dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const usage = "Usage: create-vibelang [directory] [--ui] [--smithers] [--no-install]"
+const langUsage = "Usage: create-vibelang [directory] --lang <name> [--ext <.x>] [--no-install]"
 const smithersVersion = "1.0.0-rc.18"
 const own = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 
@@ -17,8 +20,21 @@ let target
 let install = true
 let smithers = false
 let ui = false
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--no-install") install = false
+let lang
+let ext
+const args = process.argv.slice(2)
+for (let index = 0; index < args.length; index++) {
+  const arg = args[index]
+  const equals = arg.startsWith("--") ? arg.indexOf("=") : -1
+  const flag = equals < 0 ? arg : arg.slice(0, equals)
+  if (flag === "--lang" || flag === "--ext") {
+    // `--lang name` and `--lang=name` both take a value; a following option is not one.
+    const value = equals < 0 ? args[++index] : arg.slice(equals + 1)
+    if (value === undefined || value === "" || (equals < 0 && value.startsWith("-"))) fail(`${flag} needs a value\n${langUsage}`)
+    if (flag === "--lang") lang = value
+    else ext = value
+  } else if (equals >= 0) fail(`unknown option ${arg}\n${usage}`)
+  else if (arg === "--no-install") install = false
   else if (arg === "--smithers") smithers = true
   else if (arg === "--ui") ui = true
   else if (arg === "--no-git") continue // accepted; create-vibelang never runs git init
@@ -33,7 +49,16 @@ for (const arg of process.argv.slice(2)) {
   else fail(`unexpected argument ${arg}\n${usage}`)
 }
 if (ui) if (smithers) fail(`--ui and --smithers cannot be combined\n${usage}`)
-target ??= "vibelang-app"
+if (lang !== undefined) {
+  if (ui) fail(`--lang cannot be combined with --ui or --smithers\n${langUsage}`)
+  if (smithers) fail(`--lang cannot be combined with --ui or --smithers\n${langUsage}`)
+  if (!/^[a-z][a-z0-9-]*$/.test(lang)) fail(`--lang ${lang}: a language name starts with a lowercase letter and has only lowercase letters, digits and -\n${langUsage}`)
+  ext ??= `.${lang}`
+  if (!/^\.[a-z0-9][a-z0-9_-]*$/i.test(ext)) fail(`--ext ${ext}: an extension is a dot and a word, such as .greet\n${langUsage}`)
+  // Files the kit or the compiler already gives a meaning to.
+  if ([".vibe", ".vibex", ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".json", ".md", ".map"].includes(ext.toLowerCase())) fail(`--ext ${ext} is taken by another kind of file; choose your own extension\n${langUsage}`)
+} else if (ext !== undefined) fail(`--ext needs --lang\n${langUsage}`)
+target ??= lang ?? "vibelang-app"
 const directory = resolve(target)
 const manager = packageManager()
 try {
@@ -42,12 +67,14 @@ try {
     if (readdirSync(directory).length > 0) fail(`${target} is not empty. Choose a new directory name.`)
   }
 
-  // The published package carries templates in template/ and template-ui/;
-  // a checkout uses templates/app and templates/effect-ui directly.
-  const packaged = fileURLToPath(new URL(ui ? "../template-ui" : "../template", import.meta.url))
+  // The published package carries templates in template/, template-ui/ and
+  // template-lang/; a checkout uses templates/app, templates/effect-ui and
+  // templates/lang directly.
+  const [packagedName, checkoutName] = lang !== undefined ? ["template-lang", "lang"] : ui ? ["template-ui", "effect-ui"] : ["template", "app"]
+  const packaged = fileURLToPath(new URL(`../${packagedName}`, import.meta.url))
   const template = existsSync(packaged)
     ? packaged
-    : fileURLToPath(new URL(ui ? "../../../templates/effect-ui" : "../../../templates/app", import.meta.url))
+    : fileURLToPath(new URL(`../../../templates/${checkoutName}`, import.meta.url))
   mkdirSync(directory, { recursive: true })
   cpSync(template, directory, {
     recursive: true,
@@ -58,13 +85,24 @@ try {
     if (existsSync(join(directory, name))) renameSync(join(directory, name), join(directory, `.${name}`))
   }
 
+  // The language template names the language (__LANG__) and its extension
+  // without the dot (__EXT__) in file names and text.
+  if (lang !== undefined) substitute(directory, { __LANG__: lang, __EXT__: ext.slice(1) })
+
   const manifestPath = join(directory, "package.json")
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))
-  manifest.name = packageName(basename(directory))
   manifest.version = "0.0.0"
-  manifest.dependencies["vibelang-runtime"] = own.version
   manifest.devDependencies["vibelang"] = own.version
-  manifest.devDependencies["vibelang-vite"] = own.version
+  if (lang !== undefined) {
+    // A language's package is named after the language: lowered files import
+    // its runtime (runtime.module) by that name. vibelang-runtime keeps the
+    // template's version, the first one with Test.recordService.
+    manifest.name = lang
+  } else {
+    manifest.name = packageName(basename(directory))
+    manifest.dependencies["vibelang-runtime"] = own.version
+    manifest.devDependencies["vibelang-vite"] = own.version
+  }
   if (smithers) {
     manifest.scripts.ci = "smthrs ci //..."
     manifest.devDependencies["@smthrs/cli"] = smithersVersion
@@ -99,7 +137,7 @@ try {
   if (typeof error?.code !== "string" || !/^E[A-Z]+$/.test(error.code)) throw error
   fail(`Could not create ${target} (${error.code}). Check the path and directory permissions, then retry with a new or empty directory.`)
 }
-console.log(`Created ${target} with VibeLang ${own.version}${ui ? " (Effect UI)" : ""}.`)
+console.log(`Created ${target} with VibeLang ${own.version}${ui ? " (Effect UI)" : lang !== undefined ? ` (language ${lang}, ${ext} files)` : ""}.`)
 if (install) {
   console.log(`Installing dependencies with ${manager}...`)
   const result = spawnSync(manager, ["install"], { cwd: directory, stdio: "inherit", shell: process.platform === "win32" })
@@ -113,7 +151,11 @@ if (install) {
   }
 }
 
-const nextCommands = ui
+const nextCommands = lang !== undefined
+  ? `  ${manager} run build    write generated/ from language.ts (commit it)
+  ${manager} run test     check generated/, type-check, compare goldens, replay test/replay, check the SKILL
+  ./node_modules/.bin/vibe-lang run examples/hello${ext}`
+  : ui
   ? `  ${manager} run dev      start the Vite dev server with Effect UI DevTools
   ${manager} run test     run the .vibe Story and Scene tests with Vitest
   ${manager} run build    type-check with vibe --noEmit and build for production`
@@ -179,6 +221,21 @@ export const Package = S.Package({
   }
 })
 `
+}
+
+// substitute replaces the template's placeholders in every file name and file
+// text under dir, deepest paths first so a renamed directory is not walked again.
+function substitute(dir, values) {
+  const replace = (text) => Object.entries(values).reduce((out, [from, to]) => out.replaceAll(from, to), text)
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) substitute(path, values)
+    else if (entry.isFile()) {
+      const text = readFileSync(path, "utf8")
+      if (replace(text) !== text) writeFileSync(path, replace(text))
+    }
+    if (replace(entry.name) !== entry.name) renameSync(path, join(dirname(path), replace(entry.name)))
+  }
 }
 
 // packageName turns a directory name into a valid npm package name.

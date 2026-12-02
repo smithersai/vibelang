@@ -1,0 +1,46 @@
+{
+  "name": "__LANG__",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The __LANG__ language: VibeLang plus a `greet` declaration form, built with the VibeLang language kit.",
+  "type": "module",
+  "bin": {
+    "__LANG__": "bin/__LANG__.mjs"
+  },
+  "scripts": {
+    "build": "vibe-lang build",
+    "check": "vibe-lang check",
+    "test": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.1.1",
+    "effect": "4.1.1",
+    "vibelang-lang-cli": "0.0.1",
+    "vibelang-runtime": "0.0.16"
+  },
+  "devDependencies": {
+    "vibelang": "0.0.15",
+    "vibelang-lang": "0.0.1",
+    "vibelang-lang-agent": "0.0.1",
+    "vibelang-lang-dev": "0.0.1",
+    "vibelang-lang-editor": "0.0.1",
+    "vibelang-lang-grammar": "0.0.1",
+    "vibelang-lang-ontology": "0.0.1",
+    "vibelang-lang-pages": "0.0.1",
+    "vibelang-lang-quality": "0.0.1",
+    "vibelang-lang-skill": "0.0.1"
+  },
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "vibelang": {
+    "kit": 1,
+    "name": "__LANG__",
+    "extension": ".__EXT__",
+    "definition": "language.ts",
+    "language": "generated/language.json",
+    "hash": "",
+    "compiler": "0.0.15",
+    "health": "generated/health.json"
+  }
+}

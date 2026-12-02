@@ -1,0 +1,5 @@
+// corpus: ok
+greet Lin {
+  who "Lin"
+  tone brief
+}

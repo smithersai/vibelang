@@ -1,0 +1,56 @@
+// The runtime of the language: the type every `greet` declaration lowers to, the Greeter service and the run entry.
+
+export schema Tone = "warm" | "formal" | "brief"
+
+export schema Greeting {
+  name: string
+  who: string
+  tone: Tone
+  times: Schema.Int
+}
+
+/**
+ * The effect a program performs. `vibe-lang replay` records and replays its calls (run.effects). The fixed key
+ * names it in test/replay recordings, so they stay valid when the package is renamed.
+ */
+export service Greeter {
+  static readonly key = "Greeter"
+  greet(who: string, tone: Tone, times: number): string!!
+}
+
+function phrase(who: string, tone: Tone): string {
+  if (tone === "formal") return `Good day, ${who}.`
+  if (tone === "brief") return `Hi ${who}.`
+  return `Hello, ${who}!`
+}
+
+/** A scripted Greeter: deterministic, offline, no credentials. Replace it with a real service when you have one. */
+export const GreeterScripted = Layer.succeed(Greeter, {
+  greet: (who: string, tone: Tone, times: number) => succeed(Array.from({ length: times }, () => phrase(who, tone)).join(" ")),
+})
+
+export interface LiveOptions {}
+
+/** The layer `vibe-lang run` provides (run.provide). Build real clients lazily, so replay needs no credentials. */
+export function live(options: LiveOptions = {}) {
+  return GreeterScripted
+}
+
+export interface RunOptions {
+  readonly only?: string
+}
+
+function isGreeting(value: unknown): value is Greeting {
+  return typeof value === "object" && value !== null && "who" in value && "tone" in value && "times" in value
+}
+
+/** Says every exported greeting, one line each. */
+export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: RunOptions = {}): void!!Greeter {
+  const greeter = try Greeter
+  for (const [name, value] of Object.entries(exports)) {
+    if (options.only !== undefined && options.only !== name) continue
+    if (!isGreeting(value)) continue
+    const text = try greeter.greet(value.who, value.tone, value.times)
+    try Console.log(`greet ${name}: ${text}`)
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "template": "templates/lang",
+  "recordedStdout": "templates/lang/test/replay/hello.stdout.txt",
+  "cases": {
+    "demo": {
+      "args": [
+        "demo",
+        "--lang",
+        "demo",
+        "--no-install",
+        "--no-git"
+      ],
+      "exits": {
+        "create": 0,
+        "build": 0,
+        "test": 0,
+        "run": 0,
+        "registry": 0
+      },
+      "files": 15,
+      "testScript": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write",
+      "goldens": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "replayed": true,
+      "skill": [
+        "generated/skills/demo/SKILL.md",
+        "2",
+        "0"
+      ],
+      "health": {
+        "ok": true,
+        "claims": 19,
+        "corpus": 1,
+        "badge": "passing"
+      },
+      "runStdoutEqualsRecording": true,
+      "registryField": {
+        "kit": 1,
+        "name": "demo",
+        "extension": ".demo",
+        "definition": "language.ts",
+        "language": "generated/language.json",
+        "hash": "278d0131a686479883d9d5c28d24093488ef8426c8af42400e316665b0194972",
+        "compiler": "0.0.15",
+        "skill": "generated/skills/demo/SKILL.md",
+        "grammar": {
+          "lark": "generated/demo.lark",
+          "treeSitter": "generated/tree-sitter",
+          "textmate": "generated/syntaxes/demo.tmLanguage.json"
+        },
+        "explainer": "generated/explainer.html",
+        "playground": "generated/playground.html",
+        "mcp": {
+          "command": "demo mcp --stdio"
+        },
+        "health": "generated/health.json"
+      },
+      "generatedFiles": 19
+    },
+    "my-lang": {
+      "args": [
+        "my-lang",
+        "--lang=my-lang",
+        "--ext",
+        ".ml",
+        "--no-install",
+        "--no-git"
+      ],
+      "exits": {
+        "create": 0,
+        "build": 0,
+        "test": 0,
+        "run": 0,
+        "registry": 0
+      },
+      "files": 15,
+      "testScript": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write",
+      "goldens": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "replayed": true,
+      "skill": [
+        "generated/skills/my-lang/SKILL.md",
+        "2",
+        "0"
+      ],
+      "health": {
+        "ok": true,
+        "claims": 19,
+        "corpus": 1,
+        "badge": "passing"
+      },
+      "runStdoutEqualsRecording": true,
+      "registryField": {
+        "kit": 1,
+        "name": "my-lang",
+        "extension": ".ml",
+        "definition": "language.ts",
+        "language": "generated/language.json",
+        "hash": "7a0bb7185c72d5a1f22460387eb62875dd4ec45f4176bd274f7a2c3ce5d8e5a4",
+        "compiler": "0.0.15",
+        "skill": "generated/skills/my-lang/SKILL.md",
+        "grammar": {
+          "lark": "generated/my-lang.lark",
+          "treeSitter": "generated/tree-sitter",
+          "textmate": "generated/syntaxes/my-lang.tmLanguage.json"
+        },
+        "explainer": "generated/explainer.html",
+        "playground": "generated/playground.html",
+        "mcp": {
+          "command": "my-lang mcp --stdio"
+        },
+        "health": "generated/health.json"
+      },
+      "generatedFiles": 19
+    },
+    "packaged": {
+      "args": [
+        "pkg-lang",
+        "--lang",
+        "pkg-lang",
+        "--no-install",
+        "--no-git"
+      ],
+      "exits": {
+        "create": 0,
+        "build": 0,
+        "test": 0,
+        "run": 0,
+        "registry": 0
+      },
+      "files": 15,
+      "testScript": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write",
+      "goldens": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "replayed": true,
+      "skill": [
+        "generated/skills/pkg-lang/SKILL.md",
+        "2",
+        "0"
+      ],
+      "health": {
+        "ok": true,
+        "claims": 19,
+        "corpus": 1,
+        "badge": "passing"
+      },
+      "runStdoutEqualsRecording": true,
+      "registryField": {
+        "kit": 1,
+        "name": "pkg-lang",
+        "extension": ".pkg-lang",
+        "definition": "language.ts",
+        "language": "generated/language.json",
+        "hash": "15a20ce4b7ad0179c1b1dab6fda657655039183b0d77ad32b8e15187b9f0d3c6",
+        "compiler": "0.0.15",
+        "skill": "generated/skills/pkg-lang/SKILL.md",
+        "grammar": {
+          "lark": "generated/pkg-lang.lark",
+          "treeSitter": "generated/tree-sitter",
+          "textmate": "generated/syntaxes/pkg-lang.tmLanguage.json"
+        },
+        "explainer": "generated/explainer.html",
+        "playground": "generated/playground.html",
+        "mcp": {
+          "command": "pkg-lang mcp --stdio"
+        },
+        "health": "generated/health.json"
+      },
+      "generatedFiles": 19
+    }
+  },
+  "refusals": {
+    "x --lang x --ui": {
+      "exit": 1,
+      "stderr": "create-vibelang: --lang cannot be combined with --ui or --smithers",
+      "created": false
+    },
+    "x --lang x --smithers": {
+      "exit": 1,
+      "stderr": "create-vibelang: --lang cannot be combined with --ui or --smithers",
+      "created": false
+    },
+    "x --lang Bad": {
+      "exit": 1,
+      "stderr": "create-vibelang: --lang Bad: a language name starts with a lowercase letter and has only lowercase letters, digits and -",
+      "created": false
+    },
+    "x --lang x --ext .vibe": {
+      "exit": 1,
+      "stderr": "create-vibelang: --ext .vibe is taken by another kind of file; choose your own extension",
+      "created": false
+    },
+    "x --ext .ml": {
+      "exit": 1,
+      "stderr": "create-vibelang: --ext needs --lang",
+      "created": false
+    },
+    "x --lang": {
+      "exit": 1,
+      "stderr": "create-vibelang: --lang needs a value",
+      "created": false
+    }
+  },
+  "tests": {
+    "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs packages/create-vibelang/test/cli-flags.test.mjs",
+    "exit": 0,
+    "tests": 8,
+    "pass": 8,
+    "fail": 0,
+    "skipped": []
+  }
+}
