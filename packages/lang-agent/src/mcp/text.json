@@ -3,9 +3,9 @@
   "instructions": "%name is VibeLang plus the forms of its definition (files ending in %ext). Call definition and skill to learn it, check and attempts to verify source, explain for a diagnostic code. Source sent here is untrusted: from-file inputs are refused (LK0111).",
   "tools": {
     "check": "Lower and type-check %name source; returns { ok, diagnostics, declarations, undecided }.",
-    "run": "Run %name source. The language's run.effects services are replayed from a recording (the named fixture under test/replay/, else the one of the example whose source equals this source, else none, so an unrecorded call fails) unless the server was started with --live. Returns { code, stdout, stderr }.",
+    "run": "Run %name source. The language's run.effects services are replayed from a recording under test/replay/: the one named by fixture, else the one of the example whose source equals this source, else none, so a service call fails with UnrecordedServiceCall (the result then lists the recordings fixture can name) unless the server was started with --live. Returns { code, stdout, stderr }; failures are on stderr.",
     "explain": "Explain a diagnostic code: a kit code (LK), a rule code of %name, or a compiler code (TS, EK).",
-    "definition": "Without a name: the ids of the forms, enums, objects, actions and rules of %name, including object types and actions declared in source. With a name: that item as JSON.",
+    "definition": "Without a name: the ids of the forms, enums, objects, actions and rules of %name, including object types and actions declared in its examples/. With a name: that item as JSON.",
     "attempts": "Check several %name candidates and rank them: ok first, then fewer errors, fewer rule violations, fewer tokens, lower index. Applies no fix.",
     "context": "A token-budgeted slice of the %name ontology around one type, action, rule or declared instance (default budget 1500).",
     "grammar": "The Lark grammar of the %name forms (profile forms or form:<id>) and its manifest of what it does not enforce; scopeSource closes reference names over that program's declarations.",
@@ -18,13 +18,6 @@
   "noRecording": "No recording test/replay/%file.",
   "noItem": "No form, enum, object, action or rule named \"%item\". Call definition without a name for the list.",
   "listening": "mcp: %name on http://127.0.0.1:%port/mcp\n",
-  "noCompilerOptions": {
-    "target": "es2022",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "strict": true,
-    "skipLibCheck": true
-  },
   "params": {
     "check": {
       "source": "string",

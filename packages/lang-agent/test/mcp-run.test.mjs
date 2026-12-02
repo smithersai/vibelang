@@ -4,9 +4,33 @@
 // with UnrecordedServiceCall, and a --run --live server does reach the dying layer, which shows replay never did.
 import assert from "node:assert/strict"
 import { existsSync, readdirSync } from "node:fs"
+import { homedir } from "node:os"
 import { join } from "node:path"
 import { after, before, describe, test } from "node:test"
+import { hide } from "vibelang-lang-agent/mcp"
 import { FROM_FILE, LANGUAGES, recordThenKillLive, scratch, source, startServer } from "./fixtures/mcp/support.mjs"
+
+const ROOT = new URL("../../..", import.meta.url).pathname.replace(/\/$/, "")
+
+test("hide: run output names the language root as ., a dependency as node_modules/, the home directory as ~", () => {
+  const root = "/srv/langs/eth", home = homedir()
+  const stack = [
+    `Error: boom\n    at f (file://${root}/examples/x.eth:2:3)`,
+    `    at g (${root}/node_modules/vibelang-runtime/dist/a.js:1:2)`,
+    `    at h (file:///opt/tools/lib/node_modules/.pnpm/effect@4.1.1/node_modules/effect/dist/b.js:3:4)`,
+    `    at k (${home}/elsewhere/c.js:5:6)`,
+    `    at m (${root}/node_modules/.pnpm/x@1.0.0/node_modules/x/m.js:7:8)`,
+    "    at node:internal/process/task_queues:105:5",
+  ].join("\n")
+  assert.equal(hide(root, stack), [
+    "Error: boom\n    at f (./examples/x.eth:2:3)",
+    "    at g (./node_modules/vibelang-runtime/dist/a.js:1:2)",
+    "    at h (node_modules/effect/dist/b.js:3:4)",
+    "    at k (~/elsewhere/c.js:5:6)",
+    "    at m (./node_modules/.pnpm/x@1.0.0/node_modules/x/m.js:7:8)",
+    "    at node:internal/process/task_queues:105:5",
+  ].join("\n"))
+})
 
 for (const lang of ["tweet", "eth"]) {
   describe(`${lang}: the run tool`, () => {
@@ -40,12 +64,23 @@ for (const lang of ["tweet", "eth"]) {
       assert.equal(named.json.stdout, recorded.stdout)
     })
 
-    test("run on a source with no recording returns the UnrecordedServiceCall text", async () => {
+    test("run on a source with no recording returns the UnrecordedServiceCall text on stderr, with no server path", async () => {
       const r = await server.call("run", { source: l.unrecorded(source(lang, l.example)) })
       assert.notEqual(r.json.code, 0)
       assert.equal(r.json.fixture, null)
-      assert.match(r.json.stdout + r.json.stderr, /UnrecordedServiceCall: \S+ was never recorded\./)
+      assert.deepEqual(r.json.recordings, [l.example.replace(/^examples\/(.*)\.\w+$/, "$1")], "the recordings a fixture argument can name")
+      assert.match(r.json.stderr, /UnrecordedServiceCall: \S+ was never recorded\./)
+      assert.doesNotMatch(r.json.stdout, /UnrecordedServiceCall|ERROR/, "a failure is not program output")
       assert.doesNotMatch(r.json.stdout + r.json.stderr, new RegExp(l.reached))
+      // The client is untrusted: the stack names no directory of the server (root, home, or an absolute node_modules).
+      const text = JSON.stringify(r.json)
+      for (const dir of [project.root, homedir(), ROOT]) assert.ok(!text.includes(dir), `${dir} leaked: ${text}`)
+      assert.doesNotMatch(text, /file:\/\/|\/[^\s"]*\/node_modules\//)
+      assert.match(r.json.stderr, /at .*node_modules\/vibelang-runtime\/dist\/experimental\/Test\.js:\d+:\d+/)
+      // Naming the example's recording replays it for this other source too (its request was not recorded, so it still fails).
+      const named = await server.call("run", { source: l.unrecorded(source(lang, l.example)), fixture: r.json.recordings[0] })
+      assert.equal(named.json.fixture, recorded.fixture)
+      assert.match(named.json.stderr, /UnrecordedServiceCall: \S+ was never recorded\. Nearest: \S+ differs at/)
     })
 
     test("run refuses unknown flags, missing recordings and from-file inputs, and leaves no scratch files", async () => {

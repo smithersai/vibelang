@@ -22,132 +22,132 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 483
+      "ms": 481
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2874
+      "ms": 2626
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 5722
+      "ms": 5671
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 8126
+      "ms": 7411
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 10113
+      "ms": 9004
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 36310
+      "ms": 27602
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 4081
+      "ms": 2609
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 9946
+      "ms": 6118
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 16994
+      "ms": 10985
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 67809
+      "ms": 41692
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 8181
+      "ms": 4676
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 59258
+      "ms": 32624
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 33031
+      "ms": 22352
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 16155
+      "ms": 12636
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2711
+      "ms": 2952
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 775
+      "ms": 706
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 54
+      "ms": 52
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3948
+      "ms": 3513
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 181
+      "ms": 172
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 67
+      "ms": 62
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 8862
+      "ms": 8099
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2544
+      "ms": 2500
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 157
+      "ms": 106
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 566
+      "ms": 503
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1986
+      "ms": 1776
     }
   ],
   "tests": {
     "files": 117,
-    "pass": 799,
+    "pass": 805,
     "fail": 0,
     "skipped": []
   },
@@ -156,13 +156,13 @@
     "packages/lang": 25465,
     "packages/lang-code": 28809,
     "packages/lang-ontology": 39658,
-    "packages/lang-cli": 39962,
-    "packages/lang-dev": 39099,
+    "packages/lang-cli": 39940,
+    "packages/lang-dev": 39280,
     "packages/lang-grammar": 38264,
     "packages/lang-editor": 32543,
     "packages/lang-skill": 39995,
-    "packages/lang-agent": 39909,
-    "packages/lang-pages": 27991,
+    "packages/lang-agent": 39980,
+    "packages/lang-pages": 28496,
     "packages/lang-quality": 38427
   },
   "artifacts": [
@@ -277,18 +277,21 @@
       "status": "prototype",
       "reduced": [
         "mcp: MCP half only (the playground is package pages)",
-        "mcp: --http is implemented on McpServer.layerHttp (127.0.0.1, path /mcp) and smoke-tested only (initialize, tools/list, one tools/call, SIGTERM)",
+        "mcp: --http is implemented on McpServer.layerHttp (127.0.0.1 only, path /mcp, no auth) and tested locally: foreign Origin refused, two concurrent sessions, DELETE ends a session, GET is 405 (no server-sent stream)",
+        "mcp: no real MCP host (Claude Code or another client) has been connected; the protocol is driven by the line-delimited JSON-RPC test client and fetch",
         "mcp: no hosted endpoint: it would be new infrastructure (a Worker outside the static site) and is not built",
         "mcp: run replays only the language's run.effects services; with --live it runs the language's own provide layer",
+        "mcp: run replays by default only a source equal to an example with a recording; another program replays a recording only when the client names it (fixture), and an unmatched run lists the recordings it could name",
         "pages: playground only (the MCP half of feature 7 is package mcp)",
         "pages: nothing is hosted: the page is a static file a language repository or the registry can serve",
-        "pages: the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape",
-        "pages: loaders never run in the page (LK0109), file inputs are refused (LK0111)",
+        "pages: the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape, so the page shows no compiler diagnostic (bad.tweet's TS2322, which `check` and the MCP check tool report, is not in the page)",
+        "pages: loaders run in the page only from a browser-safe hooks module (both fixtures'; a module with a static Node import is left out and its loaders report LK0109); file inputs are refused (LK0111)",
         "pages: generating the page needs bun on the PATH (bun build --target browser)",
         "reconcile-2: the MCP skill tool now renders with the language's own bin, as build does (it used `vibe-lang` and so differed from generated SKILL.md)",
         "nothing hosted",
         "WASM type-check tier unverified",
-        "HTTP transport smoke-tested only"
+        "HTTP transport local only (127.0.0.1, no auth)",
+        "no real MCP host connected"
       ]
     },
     {
@@ -375,7 +378,7 @@
       "feature": 15,
       "status": "full",
       "reduced": [
-        "pages: visual review in a browser not automated (the diagram's layout is checked by counts and by edge endpoints, not by eye)",
+        "pages: the explainer is not rendered in a browser by this proof (the diagram's layout is checked by counts and by edge endpoints, not by eye)",
         "visual review not automated"
       ]
     },

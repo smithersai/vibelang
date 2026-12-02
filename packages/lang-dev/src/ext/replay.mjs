@@ -6,6 +6,8 @@ import { effectsOf, replayProvide } from "../replay/provide.mjs"
 import * as r from "../replay/recording.mjs"
 
 export { replayProvide }
+// For the MCP run tool, which picks a recording the way `replay` and `test` do.
+export { exampleFiles, recordingPaths, storedFlags, supportsReplay } from "../replay/recording.mjs"
 
 export async function replayExamples(loaded) {
   const out = []

@@ -43,15 +43,15 @@
   ],
   "tests": {
     "files": 4,
-    "pass": 31,
+    "pass": 32,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-agent": 39909
+    "packages/lang-agent": 39980
   },
   "areaBytes": {
-    "packages/lang-agent/src/mcp/index.mjs + src/ext/mcp.mjs": 12903,
+    "packages/lang-agent/src/mcp/index.mjs + src/ext/mcp.mjs": 12974,
     "budget": 14000,
     "otherAreas": {
       "context": 15091,
@@ -61,8 +61,8 @@
   "packageSuite": {
     "command": "sh packages/lang-agent/test/run.sh",
     "exit": 0,
-    "tests": 90,
-    "pass": 90,
+    "tests": 91,
+    "pass": 91,
     "fail": 0
   },
   "sessions": {
@@ -104,11 +104,26 @@
         "actions",
         "rules"
       ],
+      "definitionDeclared": {
+        "objects": [
+          "Voice",
+          "Thought",
+          "Rubric",
+          "TweetSpec",
+          "Scheduled"
+        ],
+        "actions": [
+          "publish"
+        ]
+      },
       "definitionNamed": "form",
       "attemptsRanking": [
         2,
         0,
         1
+      ],
+      "attemptsRuntimeImports": [
+        "tweet-fixture"
       ],
       "context": {
         "focus": "TweetSpec",
@@ -138,7 +153,12 @@
       },
       "runUnrecorded": {
         "code": 1,
-        "unrecordedServiceCall": true
+        "unrecordedServiceCall": true,
+        "onStderr": true,
+        "recordings": [
+          "shower-thought"
+        ],
+        "serverPathShown": false
       },
       "runFromFile": {
         "code": 1,
@@ -191,11 +211,27 @@
         "actions",
         "rules"
       ],
+      "definitionDeclared": {
+        "objects": [
+          "ContractDef",
+          "ObjectType",
+          "ActionType",
+          "Query",
+          "Holder",
+          "CoinToken"
+        ],
+        "actions": [
+          "Pay"
+        ]
+      },
       "definitionNamed": "action",
       "attemptsRanking": [
         2,
         0,
         1
+      ],
+      "attemptsRuntimeImports": [
+        "eth-slice"
       ],
       "context": {
         "focus": "CoinToken",
@@ -225,7 +261,12 @@
       },
       "runUnrecorded": {
         "code": 1,
-        "unrecordedServiceCall": true
+        "unrecordedServiceCall": true,
+        "onStderr": true,
+        "recordings": [
+          "ledger"
+        ],
+        "serverPathShown": false
       },
       "runFromFile": {
         "code": 1,
@@ -242,9 +283,17 @@
       "liveExit": 0
     }
   },
-  "httpSmoke": {
+  "http": {
     "test": "packages/lang-agent/test/mcp-http.test.mjs",
-    "passed": true
+    "passed": true,
+    "covers": [
+      "initialize, notifications/initialized, tools/list and tools/call on 127.0.0.1:<port>/mcp",
+      "a request with a foreign Origin header is refused (403)",
+      "two sessions at once, three interleaved tools/call requests, each answered on its own session",
+      "DELETE ends a session (204, then 404 for it) while the other goes on",
+      "GET (no server-sent stream) is 405",
+      "SIGTERM exits 0"
+    ]
   },
   "artifacts": [
     "artifacts/lang-kit/mcp/mcp-transcript.tweet.jsonl",
@@ -262,35 +311,43 @@
       "status": "full",
       "reduced": [
         "MCP half only (the playground is package pages)",
-        "--http is implemented on McpServer.layerHttp (127.0.0.1, path /mcp) and smoke-tested only (initialize, tools/list, one tools/call, SIGTERM)",
+        "--http is implemented on McpServer.layerHttp (127.0.0.1 only, path /mcp, no auth) and tested locally: foreign Origin refused, two concurrent sessions, DELETE ends a session, GET is 405 (no server-sent stream)",
+        "no real MCP host (Claude Code or another client) has been connected; the protocol is driven by the line-delimited JSON-RPC test client and fetch",
         "no hosted endpoint: it would be new infrastructure (a Worker outside the static site) and is not built",
-        "run replays only the language's run.effects services; with --live it runs the language's own provide layer"
+        "run replays only the language's run.effects services; with --live it runs the language's own provide layer",
+        "run replays by default only a source equal to an example with a recording; another program replays a recording only when the client names it (fixture), and an unmatched run lists the recordings it could name"
       ]
     }
   ],
   "contractChanges": [
     {
       "path": "packages/lang-agent",
-      "change": "lang-agent measures 39909 of 40,000 bytes (context 15091 against a 10,000 budget, health 11915 against 12,000, mcp 12903 against 14,000): any later addition puts it over; plan a split (for example the MCP server into its own kit package)",
+      "change": "lang-agent measures 39980 of 40,000 bytes (context 15091 against a 10,000 budget, health 11915 against 12,000, mcp 12974 against 14,000): any later addition puts it over; plan a split (for example the MCP server into its own kit package)",
       "why": "the mcp area was cut below its budget to keep the package under the limit; the context area is 5 kB over its own",
       "blocking": false
     },
     {
-      "path": "packages/lang-agent/package.json",
-      "change": "add \"@effect/platform-node\": \"^4.1.0\" to peerDependencies (it is a devDependency only)",
-      "why": "serveMcp imports @effect/platform-node/NodeStdio and /NodeHttpServer at run time; outside the checkout nothing guarantees it is installed",
-      "blocking": false
-    },
-    {
       "path": "packages/lang-cli/src/run.mjs (RunOptions)",
-      "change": "optional: RunOptions.noFiles (passed to check) and a timeout, so the MCP run tool could call run() instead of its own copy of the driver/tsconfig/spawn steps",
-      "why": "every lowering of MCP source must use noFiles: true and a hung program must not hang the server; run() offers neither, so src/mcp/index.mjs repeats about 1 kB of run()",
+      "change": "optional: RunOptions.noFiles (passed to check) and a timeout, so the MCP run tool could call run() instead of its own copy of the driver and spawn steps (it now shares writeProjectConfig)",
+      "why": "every lowering of MCP source must use noFiles: true and a hung program must not hang the server; run() offers neither, and lang-cli has no room left under 40 kB",
       "blocking": false
     },
     {
-      "path": "packages/lang-cli/index.d.mts (CheckOptions)",
-      "change": "declare the `names` option check() already reads (file path -> diagnostic file name)",
-      "why": "the run tool names its scratch file `input<ext>` in diagnostics through it, as checkVirtual does",
+      "path": "packages/lang-cli (driver, additive exports)",
+      "change": "the run driver logs a failed program's cause to stderr (Logger.LogToStderr around runMain's error report) instead of Effect's default stdout; index exports writeProjectConfig (declared in index.d.mts)",
+      "why": "an UnrecordedServiceCall or any other failure came back in the run tool's stdout field (and in `vibe-lang run`'s stdout) mixed with the program's output",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-dev/src/ext/replay.mjs (additive exports)",
+      "change": "exampleFiles, recordingPaths, storedFlags and supportsReplay are exported (declared in ext/replay.d.mts)",
+      "why": "the run tool picks a recording exactly as `replay` and `test` do instead of keeping its own copy",
+      "blocking": false
+    },
+    {
+      "path": "design 14 feature 7 (definition, attempts, run)",
+      "change": "definition without a name lists the object types and actions declared in examples/ (as the explainer draws them), not in every source file; attempts shows lowered text that imports the runtime by its module name; run and every error result pass through hide(), which removes the server's paths",
+      "why": "the eth definition advertised test-only types (Twice, Keyless, Backed, Wallet from cases/, C6 and C7 from reference/inputs/); attempts showed ../../../src/index.vibe; an unrecorded call sent the server's absolute paths to the client",
       "blocking": false
     }
   ],
@@ -301,8 +358,8 @@
       "reason": "not built: a hosted endpoint is new infrastructure (a Worker outside the static site), design feature 7; nothing is deployed"
     },
     {
-      "check": "HTTP transport beyond a smoke test",
-      "reason": "only initialize, tools/list, one tools/call and SIGTERM over 127.0.0.1 are exercised (mcp-http.test.mjs); sessions over time, concurrent clients, DELETE, origins, auth and SSE are not tested"
+      "check": "HTTP auth and server-sent streams",
+      "reason": "the server binds 127.0.0.1 only and has no auth (a hosted endpoint would need it and is not built); GET answers 405, so there is no SSE stream to test. Origins, concurrent sessions and DELETE are tested (mcp-http.test.mjs)"
     },
     {
       "check": "MCP clients other than the line-delimited JSON-RPC test client (Claude Code, other hosts)",

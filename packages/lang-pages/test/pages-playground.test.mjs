@@ -14,23 +14,27 @@ import { fixtures, scratchProject } from "vibelang-lang-cli/testing"
 import { playgroundBundle, playgroundHtml } from "vibelang-lang-pages"
 import { absolutePaths, browserContext, externalReferences, runPage, scripts, until } from "./fixtures/pages/support.mjs"
 
-const GOOD = { tweet: "examples/shower-thought.tweet", eth: "examples/units.eth" }
+// ledger.eth has an inline Solidity contract: the page compiles it with the bundled loader.
+const GOOD = { tweet: "examples/shower-thought.tweet", eth: "examples/ledger.eth" }
 const BAD = { tweet: "cases/bad.tweet", eth: "cases/bad.eth" }
 const FILE = (loaded) => `playground${loaded.language.extension}`
 const unavailable = () => {
   throw new Error("loader unavailable in the browser")
 }
 
+/** The loaders the page runs: the browser-safe hooks module's own (it is bundled for both fixtures), else none. */
+const pageLoaders = (L, own) => Object.fromEntries(Object.keys(L.definition.loaders ?? {}).map((n) => [n, own?.[n] ?? unavailable]))
+
 /** What the page computes, computed in Node with the kit's own modules and the same options. */
 async function expected(loaded, source) {
   const L = loaded.language, options = { file: FILE(loaded), noFiles: true, hooks: { literals: loaded.hooks?.literals ?? {} } }
-  const loaders = Object.fromEntries(Object.keys(L.definition.loaders ?? {}).map((n) => [n, unavailable]))
+  const loaders = pageLoaders(L, loaded.hooks?.loaders)
   const lowered = L.needsCode ? await lowerAsync(L, source, { ...options, services: { loaders } }) : lower(L, source, options)
   return { lowered, diagnostics: sortDiagnostics([...lowered.diagnostics, ...checkOntology(L, [lowered.program]).diagnostics]) }
 }
 const kitLower = (kit, loaded, source) => {
   const L = kit.compileDefinition(loaded.language.definition), options = { file: FILE(loaded), noFiles: true, hooks: { literals: kit.literals ?? {} } }
-  return L.needsCode ? kit.lowerAsync(L, source, { ...options, services: { loaders: Object.fromEntries(Object.keys(L.definition.loaders ?? {}).map((n) => [n, unavailable])) } }) : kit.lower(L, source, options)
+  return L.needsCode ? kit.lowerAsync(L, source, { ...options, services: { loaders: pageLoaders(L, kit.loaders) } }) : kit.lower(L, source, options)
 }
 
 for (const [name, dir] of Object.entries(fixtures())) {
@@ -66,6 +70,13 @@ for (const [name, dir] of Object.entries(fixtures())) {
       }
     })
 
+    test("on load the page lowers its first example, which has no diagnostics", async () => {
+      const page = runPage(html), { json } = scripts(html), want = await expected(loaded, json.examples[0].source)
+      await until(() => page.$("lowered").textContent === want.lowered.code, "the first lowering")
+      assert.equal(page.$("source").value, json.examples[0].source)
+      assert.deepEqual([page.$("diagnostics").textContent, page.$("diagnostics").className, page.$("status").textContent], ["No diagnostics.", "clean", "0 errors, 0 other diagnostics"])
+    })
+
     test("the page script: a good program fills the lowered pane with lower().code and reports no diagnostics", async () => {
       const page = runPage(html), source = readFileSync(join(project.root, GOOD[name]), "utf8")
       await until(() => page.$("lowered").textContent !== "", "the first lowering")
@@ -87,13 +98,29 @@ for (const [name, dir] of Object.entries(fixtures())) {
       page.$("source").dispatchEvent({ type: "input" })
       const want = await expected(loaded, source), codes = [...new Set(want.diagnostics.map((d) => d.code))].sort()
       await until(() => page.$("diagnostics").className === "errors", "the diagnostics pane")
-      const listed = [...new Set([...page.$("diagnostics").textContent.matchAll(/ - (?:error|warning) ([A-Z]{2,4}\d{4}):/g)].map((m) => m[1]))].sort()
+      const listed = [...new Set([...page.$("diagnostics").textContent.matchAll(/ - (?:error|warning) ([A-Z]{2,4}\d{0,4}):/g)].map((m) => m[1]))].sort()
       assert.ok(codes.length >= 3, `the bad program has several kit codes (${codes})`)
       assert.deepEqual(listed, codes)
       assert.ok(codes.every((c) => !c.startsWith("TS")), "kit diagnostics only: no compiler in the page")
       assert.equal(page.$("lowered").textContent, want.lowered.code)
       assert.equal(page.$("badge").textContent, "lowering only")
       assert.match(page.$("status").textContent, /^\d+ errors?, /)
+    })
+
+    test("the source and lowered panes line up: same font size, line height, padding and height, and they scroll together", async () => {
+      // Lowering preserves line numbers, so lowered line N belongs beside source line N (checked by eye in headless
+      // Chrome by the pages proof; here the CSS and the scroll wiring that keep it so).
+      const style = /<style>([\s\S]*?)<\/style>/.exec(html)[1]
+      const rule = (selector) => Object.fromEntries(style.split("}").filter((r) => r.split("{")[0].split(",").map((x) => x.trim()).includes(selector)).flatMap((r) => r.split("{")[1].split(";").map((d) => d.split(":").map((x) => x.trim())).filter(([k]) => k)))
+      const props = ["font-size", "line-height", "padding", "height", "min-height", "tab-size"]
+      const [left, right] = [".play textarea", ".play pre"].map((sel) => Object.fromEntries(props.map((k) => [k, rule(sel)[k]])))
+      assert.deepEqual(left, right)
+      assert.ok(props.every((k) => left[k]), JSON.stringify(left))
+      const page = runPage(html)
+      await until(() => page.$("lowered").textContent !== "", "the first lowering")
+      page.$("source").scrollTop = 180
+      page.$("source").dispatchEvent({ type: "scroll" })
+      assert.equal(page.$("lowered").scrollTop, 180)
     })
 
     test("the example picker loads an example into the source pane", async () => {
@@ -153,12 +180,18 @@ describe("playground: loaders, file inputs and literal hooks of the eth slice", 
   })
   after(() => project.cleanup())
 
-  test("an inline contract that needs a loader shows LK0109 'loader unavailable in the browser'", async () => {
-    const r = await kitLower(kit, loaded, readFileSync(join(project.root, "examples/ledger.eth"), "utf8"))
-    const lk = r.diagnostics.filter((d) => d.code === "LK0109")
-    assert.equal(lk.length, 1)
-    assert.match(lk[0].text, /loader unavailable in the browser/)
-    assert.equal(lk[0].line, 4)
+  test("an inline contract runs the bundled loader: ledger.eth is clean, and bad.eth shows the loader's own diagnostic", async () => {
+    assert.deepEqual([...Object.keys(kit.loaders)].sort(), ["abi", "solidity", "vyper"])
+    const ledger = await kitLower(kit, loaded, readFileSync(join(project.root, "examples/ledger.eth"), "utf8"))
+    assert.equal(ledger.diagnostics.length, 0)
+    assert.match(ledger.code, /bytecode/, "the loader's artifact is in the lowered contract")
+    const bad = await kitLower(kit, loaded, readFileSync(join(project.root, "cases/bad.eth"), "utf8"))
+    const sol = bad.diagnostics.filter((d) => d.origin === "loader")
+    assert.deepEqual([...sol.map((d) => `${d.code} ${d.line}:${d.column} ${d.text}`)], ["SOL 18:5 ParserError: Expected ';' but got identifier"], "as `check` (and the MCP check tool) report it")
+    assert.ok(!bad.diagnostics.some((d) => d.code === "LK0109"))
+    // An `abi` contract runs the bundled abi loader too.
+    const abi = await kitLower(kit, loaded, "abi Token {\n  function balanceOf(address owner) view returns (uint256)\n}\n")
+    assert.equal(abi.diagnostics.length, 0)
   })
 
   test("a contract read from a file is refused (LK0111) and no loader is asked to read it", async () => {
@@ -192,5 +225,13 @@ describe("playground: loaders, file inputs and literal hooks of the eth slice", 
     const r = await kitLower(context.vibelangKit, reloaded, "const a = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49\n")
     assert.equal(r.diagnostics.length, 0, "the address still lowers; only its checksum is unchecked")
     assert.match(r.code, /"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb49"/)
+    // Without the module its loaders are not in the page either: an inline contract reports LK0109.
+    assert.equal(context.vibelangKit.loaders, undefined)
+    assert.match(html, /Loaders \(<code>solidity<\/code>, <code>vyper<\/code>, <code>abi<\/code>\) do not run in the browser/)
+    const contract = await kitLower(context.vibelangKit, reloaded, readFileSync(join(project.root, "examples/ledger.eth"), "utf8"))
+    const lk = contract.diagnostics.filter((d) => d.code === "LK0109")
+    assert.equal(lk.length, 1)
+    assert.match(lk[0].text, /loader unavailable in the browser/)
+    assert.equal(lk[0].line, 4)
   })
 })

@@ -126,7 +126,7 @@ const TABLE = [
   [4, "generated SKILL.md", ["skill"], ["skill/SKILL.tweet.md", "skill/skill-report.json", "reconcile-1/skill/SKILL.eth.md"], []],
   [5, "two authoring skills", ["skill", "convert-repo"], ["skill/authoring-skills.json"], ["no live measurement of skill quality"]],
   [6, "the compiler serves its own skill", ["skill", "launcher"], ["skill/skills-get.txt", "launcher/launcher-transcript.txt"], ["`vibe skills get <lang>` needs the unpublished kit; `vibe skills get vibelang` does not"]],
-  [7, "MCP server and playground", ["mcp", "pages"], ["mcp/mcp-transcript.tweet.jsonl", "mcp/mcp-transcript.eth.jsonl", "pages/playground.tweet.html", "pages/playground.eth.html", "pages/pages.json"], ["nothing hosted", "WASM type-check tier unverified", "HTTP transport smoke-tested only"]],
+  [7, "MCP server and playground", ["mcp", "pages"], ["mcp/mcp-transcript.tweet.jsonl", "mcp/mcp-transcript.eth.jsonl", "pages/playground.tweet.html", "pages/playground.eth.html", "pages/pages.json"], ["nothing hosted", "WASM type-check tier unverified", "HTTP transport local only (127.0.0.1, no auth)", "no real MCP host connected"]],
   [8, "`vibe health`", ["health"], ["health/health.before.json", "health/health.after.json", "health/health.eth.json"], ["prose-only claims are not checked"]],
   [9, "`vibe context --focus`", ["context"], ["context/context.tweet.json", "reconcile-1/context/context.eth.json"], []],
   [10, "diagnostics for repair loops", ["foundation", "cli-dev"], ["foundation/diagnostics-bad.json", "foundation/diagnostics-bad.terse.txt", "cli-dev/explain.txt"], ["`TS` codes explain with TypeScript's message template only"]],

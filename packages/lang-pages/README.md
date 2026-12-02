@@ -31,10 +31,10 @@ vibe-lang playground --write   # write generated/playground.html
 `generated/playground.html` is one static file. It inlines:
 
 - the kit bundled for the browser with `bun build --target browser --format esm`: `vibelang-lang`, `vibelang-lang-ontology` and, for a code-bearing language, `vibelang-lang-code` (so generating the page needs `bun` on the PATH);
-- the language's hooks module, only when its static imports need nothing from Node, for its literal hooks; otherwise the page says which rewrites run without their hook;
+- the language's hooks module, only when its static imports need nothing from Node, for its literal hooks and its loaders; otherwise the page says which rewrites run without their hook and that loaders do not run;
 - `language.json`, the programs under `examples/` and the page script.
 
-The page lowers the source pane as you type and lists the kit's diagnostics: syntax, fields, rewrites and the ontology. It treats the source as untrusted (`noFiles: true`): a `from "file"` input reports `LK0111`, and a declaration that needs a loader reports `LK0109` "loader unavailable in the browser". Served next to the VibeLang WebAssembly compiler (`/playground/vibelang.wasm.gz`), it also type-checks the lowered text through `window.vibelangCompile` and maps the positions back to the source; anywhere else a badge reads "lowering only". The WebAssembly tier is built only in release CI and has not been exercised by this package's tests, which use a stand-in with the same call shape.
+The page lowers the source pane as you type and lists the kit's diagnostics: syntax, fields, rewrites and the ontology. It treats the source as untrusted (`noFiles: true`): a `from "file"` input reports `LK0111` and nothing is read. An inline body that needs a loader runs the bundled hooks module's loader, so an inline contract compiles in the page as it does under `check`; without a browser-safe hooks module it reports `LK0109` "loader unavailable in the browser". The source and lowered panes share font, line height and height and scroll together, so each lowered line sits beside its source line. Served next to the VibeLang WebAssembly compiler (`/playground/vibelang.wasm.gz`), it also type-checks the lowered text through `window.vibelangCompile` and maps the positions back to the source; anywhere else a badge reads "lowering only". The WebAssembly tier is built only in release CI and has not been exercised by this package's tests, which use a stand-in with the same call shape.
 
 ## API
 

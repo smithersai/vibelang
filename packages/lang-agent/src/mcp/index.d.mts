@@ -21,3 +21,9 @@ export interface AttemptRow {
 }
 /** Additive (package mcp): the deterministic ranking of `attempts` (ok first, then fewer errors, fewer rule violations, fewer tokens, lower index). Pure. */
 export function rankAttempts(rows: ReadonlyArray<Pick<AttemptRow, "index" | "ok" | "errors" | "ruleViolations" | "tokens">>): number[]
+/**
+ * Additive (package mcp): text sent back to the untrusted client with no path of the server's file system: the
+ * language root (and its file URL) becomes `.`, any absolute path up to a `node_modules/` becomes `node_modules/`,
+ * and the home directory becomes `~`. Applied to the run tool's stdout and stderr and to every error result.
+ */
+export function hide(root: string, text: string): string
