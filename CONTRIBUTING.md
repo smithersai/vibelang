@@ -39,6 +39,18 @@ Preparation installs the pinned build tools and dependencies, shares the Effect 
 | `packages/vite/`, `packages/unplugin/` | Vite, webpack, Rspack and other bundler integrations |
 | `packages/ts-mapper/` | TypeScript mapping utilities |
 | `packages/typescript-shim/` | `vibelang-typescript`: TypeScript 7 compatibility shim for tools that resolve `typescript` |
+| `packages/lang/` | `vibelang-lang`: the language kit's browser-safe core: definition validation and JSON Schema, registry field, source-map composition |
+| `packages/lang-syntax/` | `vibelang-lang-syntax`: the language kit's masking scanner, form parser, lowering, span map and diagnostics |
+| `packages/lang-code/` | `vibelang-lang-code`: code-bearing language forms, literal and statement rewriters, loaders |
+| `packages/lang-ontology/` | `vibelang-lang-ontology`: a language's ontology graph, three-valued rules, run-time guards and lazy handles |
+| `packages/lang-cli/` | `vibelang-lang-cli`: the `vibe-lang` bin (compile, check, run, build, explain, registry) and the two fixture languages |
+| `packages/lang-dev/` | `vibelang-lang-dev`: the language formatter, golden tests, the compiler code table, record and replay |
+| `packages/lang-grammar/` | `vibelang-lang-grammar`: Lark, tree-sitter and TextMate grammars derived from a language definition |
+| `packages/lang-editor/` | `vibelang-lang-editor`: the language server proxy and the VS Code, Neovim and Zed client files |
+| `packages/lang-skill/` | `vibelang-lang-skill`: a language's generated SKILL.md, `skills get` and the two authoring skills |
+| `packages/lang-agent/` | `vibelang-lang-agent`: context slices, `health` and the MCP server of a language |
+| `packages/lang-pages/` | `vibelang-lang-pages`: a language's generated explainer and playground pages |
+| `packages/lang-quality/` | `vibelang-lang-quality`: a language's sampler, fuzzer, properties, benchmark, seeded defects and eval files |
 | `editors/` | VS Code and Cursor extension, Neovim and Zed setup, tree-sitter grammar |
 | `examples/` | Runnable example projects |
 | `docs/user/`, `docs/design/` | User guides, the specification and the decision log |
@@ -97,4 +109,4 @@ Start with [good first issues](https://github.com/smithersai/vibelang/issues?q=i
 
 Ask with the [question form](https://github.com/smithersai/vibelang/issues/new?template=question.yml). Report a vulnerability privately, never in an issue: see [SECURITY.md](.github/SECURITY.md).
 
-<sub>2,381 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>2,774 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

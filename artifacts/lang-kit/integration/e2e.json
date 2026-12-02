@@ -1,0 +1,1216 @@
+{
+  "producedBy": "node scripts/lang-kit/e2e.mjs",
+  "parts": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "ms": 81705,
+  "compiler": "VibeLang 0.0.15 (TypeScript 7.1.0-dev)",
+  "runtime": "the checkout vibelang-runtime build with Test.recordService (install.sh --runtime)",
+  "node": "v24.22.3",
+  "bun": "1.4.5",
+  "totals": {
+    "steps": 84,
+    "ok": 84,
+    "failed": 0
+  },
+  "summary": {
+    "A/tweet": {
+      "steps": 27,
+      "ok": 27,
+      "failed": 0
+    },
+    "B/tweet": {
+      "steps": 7,
+      "ok": 7,
+      "failed": 0
+    },
+    "A/eth": {
+      "steps": 27,
+      "ok": 27,
+      "failed": 0
+    },
+    "B/eth": {
+      "steps": 7,
+      "ok": 7,
+      "failed": 0
+    },
+    "C/demo": {
+      "steps": 5,
+      "ok": 5,
+      "failed": 0
+    },
+    "D/eth": {
+      "steps": 4,
+      "ok": 4,
+      "failed": 0
+    },
+    "D/kody": {
+      "steps": 1,
+      "ok": 1,
+      "failed": 0
+    },
+    "E/tweet-real": {
+      "steps": 6,
+      "ok": 6,
+      "failed": 0
+    }
+  },
+  "steps": [
+    {
+      "part": "A",
+      "step": "extensions",
+      "language": "tweet",
+      "command": "loadExtensions(<scratch>) (every kit extension installed)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 0,
+      "ok": true,
+      "facts": {
+        "extensions": [
+          "vibelang-lang-code",
+          "vibelang-lang-ontology",
+          "dev",
+          "replay",
+          "vibelang-lang-grammar",
+          "vibelang-lang-editor",
+          "skill",
+          "context",
+          "health",
+          "mcp",
+          "pages",
+          "quality"
+        ]
+      }
+    },
+    {
+      "part": "A",
+      "step": "build",
+      "language": "tweet",
+      "command": "vibe-lang build",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1004,
+      "ok": true,
+      "facts": {
+        "written": 19
+      }
+    },
+    {
+      "part": "A",
+      "step": "build --check",
+      "language": "tweet",
+      "command": "vibe-lang build --check",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1077,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "compile --stdout",
+      "language": "tweet",
+      "command": "vibe-lang compile --stdout examples/shower-thought.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 275,
+      "ok": true,
+      "facts": {
+        "lines": 29,
+        "sha256": "428bb0cfee342a40018d8e00fc908c6f2d698e60b051963f0b5bf02126ec2358"
+      }
+    },
+    {
+      "part": "A",
+      "step": "compile --out-dir",
+      "language": "tweet",
+      "command": "vibe-lang compile --out-dir out examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 267,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "check --json (seeded defects)",
+      "language": "tweet",
+      "command": "vibe-lang check --json cases/bad.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 1,
+      "expect": 1,
+      "ms": 722,
+      "ok": true,
+      "facts": {
+        "diagnostics": [
+          "LK0101 9:3",
+          "LK0102 10:9",
+          "TS2322 17:9",
+          "TW2101 18:7",
+          "LK0102 19:12",
+          "LK0210 22:14",
+          "TW2201 27:8",
+          "TW2202 28:6"
+        ]
+      }
+    },
+    {
+      "part": "A",
+      "step": "check --terse (seeded defects)",
+      "language": "tweet",
+      "command": "vibe-lang check --terse cases/bad.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 1,
+      "expect": 1,
+      "ms": 742,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "run (example)",
+      "language": "tweet",
+      "command": "vibe-lang run examples/shower-thought.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 931,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "run (cases/boom.tweet, frame names the language file)",
+      "language": "tweet",
+      "command": "vibe-lang run cases/boom.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 1,
+      "expect": "nonzero",
+      "ms": 950,
+      "ok": true,
+      "facts": {
+        "frame": "/private<tmp>/vibe-lang-WyQwXR/cases/boom.tweet:11:1"
+      }
+    },
+    {
+      "part": "A",
+      "step": "run (cases/boom-line1.tweet, frame names the language file)",
+      "language": "tweet",
+      "command": "vibe-lang run cases/boom-line1.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 1,
+      "expect": "nonzero",
+      "ms": 933,
+      "ok": true,
+      "facts": {
+        "frame": "/private<tmp>/vibe-lang-WyQwXR/cases/boom-line1.tweet:1:47"
+      }
+    },
+    {
+      "part": "A",
+      "step": "replay --record --live",
+      "language": "tweet",
+      "command": "vibe-lang replay examples/shower-thought.tweet --record --live",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1520,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "replay",
+      "language": "tweet",
+      "command": "vibe-lang replay examples/shower-thought.tweet",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1451,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "test --update (writes the goldens)",
+      "language": "tweet",
+      "command": "vibe-lang test --update",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1735,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "test",
+      "language": "tweet",
+      "command": "vibe-lang test",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1728,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "fmt --check",
+      "language": "tweet",
+      "command": "vibe-lang fmt --check",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 272,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "skill --check",
+      "language": "tweet",
+      "command": "vibe-lang skill --check",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 990,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "health --write",
+      "language": "tweet",
+      "command": "vibe-lang health --write",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 2441,
+      "ok": true,
+      "facts": {
+        "ok": true,
+        "claims": 15,
+        "failures": 0,
+        "corpus": 2,
+        "badge": "passing"
+      }
+    },
+    {
+      "part": "A",
+      "step": "registry --check",
+      "language": "tweet",
+      "command": "vibe-lang registry --check",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 267,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "context --focus",
+      "language": "tweet",
+      "command": "vibe-lang context --focus TweetSpec --budget 600",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 673,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "grammar --lark --manifest",
+      "language": "tweet",
+      "command": "vibe-lang grammar --lark --manifest",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 256,
+      "ok": true,
+      "facts": {
+        "keys": [
+          "language",
+          "hash",
+          "profile",
+          "exact",
+          "notEnforced",
+          "bytes"
+        ],
+        "notEnforced": 10
+      }
+    },
+    {
+      "part": "A",
+      "step": "explainer --write",
+      "language": "tweet",
+      "command": "vibe-lang explainer --write",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 793,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "playground --write",
+      "language": "tweet",
+      "command": "vibe-lang playground --write",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 261,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "quality --executions 200",
+      "language": "tweet",
+      "command": "vibe-lang quality --executions 200",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1816,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "explain TW2201",
+      "language": "tweet",
+      "command": "vibe-lang explain TW2201",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 266,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "explain TS2322",
+      "language": "tweet",
+      "command": "vibe-lang explain TS2322",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 266,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "build --check (after every step)",
+      "language": "tweet",
+      "command": "vibe-lang build --check",
+      "cwd": "<scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1020,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "mcp --stdio: tools/list and check",
+      "language": "tweet",
+      "command": "vibe-lang mcp --stdio  (initialize, tools/list, tools/call check)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 721,
+      "ok": true,
+      "facts": {
+        "protocolVersion": "2025-06-18",
+        "tools": [
+          "check",
+          "explain",
+          "definition",
+          "attempts",
+          "context",
+          "grammar",
+          "skill"
+        ],
+        "checkDiagnostics": [
+          "LK0101 9:3",
+          "LK0102 10:9",
+          "TS2322 17:9",
+          "TW2101 18:7",
+          "LK0102 19:12",
+          "LK0210 22:14",
+          "TW2201 27:8",
+          "TW2202 28:6"
+        ],
+        "serverExit": 0
+      }
+    },
+    {
+      "part": "B",
+      "step": "vibe lang check (examples)",
+      "language": "tweet",
+      "command": "node packages/compiler/bin/vibelang lang check examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet",
+      "cwd": "<scratch tweet> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 753,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe lang check (whole tree, with the seeded cases)",
+      "language": "tweet",
+      "command": "node packages/compiler/bin/vibelang lang check --terse",
+      "cwd": "<scratch tweet> (built in part A)",
+      "exit": 1,
+      "expect": 1,
+      "ms": 788,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe health",
+      "language": "tweet",
+      "command": "node packages/compiler/bin/vibelang health",
+      "cwd": "<scratch tweet> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 2385,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe context --focus",
+      "language": "tweet",
+      "command": "node packages/compiler/bin/vibelang context --focus TweetSpec",
+      "cwd": "<scratch tweet> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 670,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe explain LK0101",
+      "language": "tweet",
+      "command": "node packages/compiler/bin/vibelang explain LK0101",
+      "cwd": "<scratch tweet> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 265,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe skills get tweet-fixture",
+      "language": "tweet",
+      "command": "node packages/compiler/bin/vibelang skills get tweet-fixture",
+      "cwd": "<scratch tweet> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 258,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe skills get vibelang",
+      "language": "tweet",
+      "command": "node packages/compiler/bin/vibelang skills get vibelang",
+      "cwd": "<scratch tweet> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 49,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "extensions",
+      "language": "eth",
+      "command": "loadExtensions(<scratch>) (every kit extension installed)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 0,
+      "ok": true,
+      "facts": {
+        "extensions": [
+          "vibelang-lang-code",
+          "vibelang-lang-ontology",
+          "dev",
+          "replay",
+          "vibelang-lang-grammar",
+          "vibelang-lang-editor",
+          "skill",
+          "context",
+          "health",
+          "mcp",
+          "pages",
+          "quality"
+        ]
+      }
+    },
+    {
+      "part": "A",
+      "step": "build",
+      "language": "eth",
+      "command": "vibe-lang build",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 994,
+      "ok": true,
+      "facts": {
+        "written": 18
+      }
+    },
+    {
+      "part": "A",
+      "step": "build --check",
+      "language": "eth",
+      "command": "vibe-lang build --check",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1015,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "compile --stdout",
+      "language": "eth",
+      "command": "vibe-lang compile --stdout examples/ledger.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 276,
+      "ok": true,
+      "facts": {
+        "lines": 37,
+        "sha256": "047aae073e38dd2765283ae5076bedff26a7e15d35df21936f8c9c436e0226f5"
+      }
+    },
+    {
+      "part": "A",
+      "step": "compile --out-dir",
+      "language": "eth",
+      "command": "vibe-lang compile --out-dir out examples/ledger.eth examples/units.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 278,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "check --json (seeded defects)",
+      "language": "eth",
+      "command": "vibe-lang check --json cases/bad.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 1,
+      "expect": 1,
+      "ms": 451,
+      "ok": true,
+      "facts": {
+        "diagnostics": [
+          "LK0110 3:14",
+          "LK0110 4:15",
+          "LK0104 9:8",
+          "LK0105 12:8",
+          "SOL 18:5",
+          "ES2101 22:7",
+          "LK0006 26:12"
+        ]
+      }
+    },
+    {
+      "part": "A",
+      "step": "check --terse (seeded defects)",
+      "language": "eth",
+      "command": "vibe-lang check --terse cases/bad.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 1,
+      "expect": 1,
+      "ms": 458,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "run (example)",
+      "language": "eth",
+      "command": "vibe-lang run examples/ledger.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 888,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "run (cases/boom.eth, frame names the language file)",
+      "language": "eth",
+      "command": "vibe-lang run cases/boom.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 1,
+      "expect": "nonzero",
+      "ms": 896,
+      "ok": true,
+      "facts": {
+        "frame": "/private<tmp>/vibe-lang-ycuTWQ/cases/boom.eth:6:1"
+      }
+    },
+    {
+      "part": "A",
+      "step": "run (cases/boom-line1.eth, frame names the language file)",
+      "language": "eth",
+      "command": "vibe-lang run cases/boom-line1.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 1,
+      "expect": "nonzero",
+      "ms": 922,
+      "ok": true,
+      "facts": {
+        "frame": "/private<tmp>/vibe-lang-ycuTWQ/cases/boom-line1.eth:1:47"
+      }
+    },
+    {
+      "part": "A",
+      "step": "replay --record --live",
+      "language": "eth",
+      "command": "vibe-lang replay examples/ledger.eth --record --live",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1468,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "replay",
+      "language": "eth",
+      "command": "vibe-lang replay examples/ledger.eth",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1449,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "test --update (writes the goldens)",
+      "language": "eth",
+      "command": "vibe-lang test --update",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1721,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "test",
+      "language": "eth",
+      "command": "vibe-lang test",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1712,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "fmt --check",
+      "language": "eth",
+      "command": "vibe-lang fmt --check",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 273,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "skill --check",
+      "language": "eth",
+      "command": "vibe-lang skill --check",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1039,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "health --write",
+      "language": "eth",
+      "command": "vibe-lang health --write",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 2084,
+      "ok": true,
+      "facts": {
+        "ok": true,
+        "claims": 21,
+        "failures": 0,
+        "corpus": 2,
+        "badge": "passing"
+      }
+    },
+    {
+      "part": "A",
+      "step": "registry --check",
+      "language": "eth",
+      "command": "vibe-lang registry --check",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 282,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "context --focus",
+      "language": "eth",
+      "command": "vibe-lang context --focus CoinToken",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 704,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "grammar --lark --manifest",
+      "language": "eth",
+      "command": "vibe-lang grammar --lark --manifest",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 252,
+      "ok": true,
+      "facts": {
+        "keys": [
+          "language",
+          "hash",
+          "profile",
+          "exact",
+          "notEnforced",
+          "bytes"
+        ],
+        "notEnforced": 9
+      }
+    },
+    {
+      "part": "A",
+      "step": "explainer --write",
+      "language": "eth",
+      "command": "vibe-lang explainer --write",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 795,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "playground --write",
+      "language": "eth",
+      "command": "vibe-lang playground --write",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 274,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "quality --executions 200",
+      "language": "eth",
+      "command": "vibe-lang quality --executions 200",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1926,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "explain ES2101",
+      "language": "eth",
+      "command": "vibe-lang explain ES2101",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 274,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "explain TS2322",
+      "language": "eth",
+      "command": "vibe-lang explain TS2322",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 260,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "build --check (after every step)",
+      "language": "eth",
+      "command": "vibe-lang build --check",
+      "cwd": "<scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1039,
+      "ok": true
+    },
+    {
+      "part": "A",
+      "step": "mcp --stdio: tools/list and check",
+      "language": "eth",
+      "command": "vibe-lang mcp --stdio  (initialize, tools/list, tools/call check)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 714,
+      "ok": true,
+      "facts": {
+        "protocolVersion": "2025-06-18",
+        "tools": [
+          "check",
+          "explain",
+          "definition",
+          "attempts",
+          "context",
+          "grammar",
+          "skill"
+        ],
+        "checkDiagnostics": [
+          "LK0110 3:14",
+          "LK0110 4:15",
+          "LK0104 9:8",
+          "LK0105 12:8",
+          "SOL 18:5",
+          "ES2101 22:7",
+          "LK0006 26:12"
+        ],
+        "serverExit": 0
+      }
+    },
+    {
+      "part": "B",
+      "step": "vibe lang check (examples)",
+      "language": "eth",
+      "command": "node packages/compiler/bin/vibelang lang check examples/ledger.eth examples/units.eth",
+      "cwd": "<scratch eth> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 454,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe lang check (whole tree, with the seeded cases)",
+      "language": "eth",
+      "command": "node packages/compiler/bin/vibelang lang check --terse",
+      "cwd": "<scratch eth> (built in part A)",
+      "exit": 1,
+      "expect": 1,
+      "ms": 539,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe health",
+      "language": "eth",
+      "command": "node packages/compiler/bin/vibelang health",
+      "cwd": "<scratch eth> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 2132,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe context --focus",
+      "language": "eth",
+      "command": "node packages/compiler/bin/vibelang context --focus CoinToken",
+      "cwd": "<scratch eth> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 659,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe explain LK0101",
+      "language": "eth",
+      "command": "node packages/compiler/bin/vibelang explain LK0101",
+      "cwd": "<scratch eth> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 247,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe skills get eth-slice",
+      "language": "eth",
+      "command": "node packages/compiler/bin/vibelang skills get eth-slice",
+      "cwd": "<scratch eth> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 250,
+      "ok": true
+    },
+    {
+      "part": "B",
+      "step": "vibe skills get vibelang",
+      "language": "eth",
+      "command": "node packages/compiler/bin/vibelang skills get vibelang",
+      "cwd": "<scratch eth> (built in part A)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 47,
+      "ok": true
+    },
+    {
+      "part": "C",
+      "step": "create-vibelang --lang demo",
+      "language": "demo",
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs <scratch C>/demo --lang demo --no-install --no-git",
+      "cwd": "<scratch C>",
+      "exit": 0,
+      "expect": 0,
+      "ms": 57,
+      "ok": true
+    },
+    {
+      "part": "C",
+      "step": "bun run build",
+      "language": "demo",
+      "command": "bun run build",
+      "cwd": "<scratch C>/demo",
+      "exit": 0,
+      "expect": 0,
+      "ms": 950,
+      "ok": true
+    },
+    {
+      "part": "C",
+      "step": "bun run test (the template's test script verbatim)",
+      "language": "demo",
+      "command": "bun run test    # vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write",
+      "cwd": "<scratch C>/demo",
+      "exit": 0,
+      "expect": 0,
+      "ms": 5784,
+      "ok": true
+    },
+    {
+      "part": "C",
+      "step": "vibe-lang run examples/hello.demo",
+      "language": "demo",
+      "command": "vibe-lang run examples/hello.demo",
+      "cwd": "<scratch C>/demo",
+      "exit": 0,
+      "expect": 0,
+      "ms": 837,
+      "ok": true
+    },
+    {
+      "part": "C",
+      "step": "exit codes equal artifacts/lang-kit/scaffold/scaffold.json",
+      "language": "demo",
+      "command": "compare build/test/run exits with scaffold.json cases.demo.exits",
+      "exit": 0,
+      "expect": 0,
+      "ms": 0,
+      "ok": true,
+      "facts": {
+        "integration": {
+          "build": 0,
+          "test": 0,
+          "run": 0
+        },
+        "scaffold": {
+          "build": 0,
+          "test": 0,
+          "run": 0
+        },
+        "testScript": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write",
+        "scaffoldTestScript": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write"
+      }
+    },
+    {
+      "part": "D",
+      "step": "eth-reference.mjs (compare mode)",
+      "language": "eth",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>",
+      "cwd": "<repo>",
+      "exit": 0,
+      "expect": [
+        0,
+        3
+      ],
+      "ms": 1103,
+      "ok": true
+    },
+    {
+      "part": "D",
+      "step": "code-forms gate test (node --test)",
+      "language": "eth",
+      "command": "node --test packages/lang-code/test/code-gate.test.mjs",
+      "cwd": "packages/lang-code",
+      "exit": 0,
+      "expect": 0,
+      "ms": 178,
+      "ok": true
+    },
+    {
+      "part": "D",
+      "step": "code-forms gate (runGate)",
+      "language": "eth",
+      "command": "runGate() from packages/lang-code/test/fixtures/eth-gate.mjs",
+      "exit": 0,
+      "expect": 0,
+      "ms": 55,
+      "ok": true,
+      "facts": {
+        "inputs": 21,
+        "lowered": 15,
+        "loweredEqual": 15,
+        "inSlice": 13,
+        "chainOnly": 2,
+        "failing": 6,
+        "failingMatched": 6
+      }
+    },
+    {
+      "part": "D",
+      "step": "kody port of the gate (runKodyGate)",
+      "language": "kody",
+      "command": "runKodyGate() from packages/lang-code/test/fixtures/kody-gate.mjs",
+      "exit": 0,
+      "expect": 0,
+      "ms": 8,
+      "ok": true,
+      "facts": {
+        "total": 39,
+        "valueEqual": 39,
+        "textEqual": 26,
+        "linesPreserved": true,
+        "diagnostics": 0
+      }
+    },
+    {
+      "part": "D",
+      "step": "code-bearing forms: tools reconcile-1 marked unsupported",
+      "language": "eth",
+      "command": "read artifacts/lang-kit/reconcile-1/code-forms-compat.json",
+      "exit": 0,
+      "expect": 0,
+      "ms": 0,
+      "ok": true,
+      "facts": {
+        "tools": 8,
+        "unsupported": [],
+        "statuses": {
+          "formatProgram (cli-dev)": "pass",
+          "larkGrammar (grammars)": "pass",
+          "treeSitterGrammar (grammars)": "pass",
+          "generateSkill / skill --check / skills get (skill)": "pass",
+          "contextSlice (context)": "pass",
+          "declaredOntology and ./lazy (ontology-runtime)": "pass",
+          "vibe-lang replay (replay)": "pass",
+          "vibe-lang test with the replay hook (cli-dev + replay)": "pass"
+        }
+      }
+    },
+    {
+      "part": "E",
+      "step": "build (the language beside the real docs)",
+      "language": "tweet-real",
+      "command": "vibe-lang build",
+      "cwd": "<scratch real-tweet>",
+      "exit": 0,
+      "expect": 0,
+      "ms": 993,
+      "ok": true
+    },
+    {
+      "part": "E",
+      "step": "health --json (before regenerating the marked sections)",
+      "language": "tweet-real",
+      "command": "vibe-lang health --json",
+      "cwd": "<scratch real-tweet>",
+      "exit": 1,
+      "expect": [
+        0,
+        1
+      ],
+      "ms": 2684,
+      "ok": true
+    },
+    {
+      "part": "E",
+      "step": "regenerate the marked sections",
+      "language": "tweet-real",
+      "command": "renderSection over each <!-- vibe-lang:begin <id> --> region of README.md, SKILL.md and docs/**/*.md",
+      "exit": 0,
+      "expect": 0,
+      "ms": 243,
+      "ok": true,
+      "facts": {
+        "regions": 0,
+        "byFile": []
+      }
+    },
+    {
+      "part": "E",
+      "step": "build (after regenerating)",
+      "language": "tweet-real",
+      "command": "vibe-lang build",
+      "cwd": "<scratch real-tweet>",
+      "exit": 0,
+      "expect": 0,
+      "ms": 1072,
+      "ok": true
+    },
+    {
+      "part": "E",
+      "step": "health --json (after regenerating the marked sections)",
+      "language": "tweet-real",
+      "command": "vibe-lang health --json",
+      "cwd": "<scratch real-tweet>",
+      "exit": 1,
+      "expect": [
+        0,
+        1
+      ],
+      "ms": 2662,
+      "ok": true
+    },
+    {
+      "part": "E",
+      "step": "the real repository was not written",
+      "language": "tweet-real",
+      "command": "git -C <fucorytweetlang> status --porcelain (before and after)",
+      "exit": 0,
+      "expect": 0,
+      "ms": 0,
+      "ok": true,
+      "facts": {
+        "head": "37a9838413482caadfcabdeda5dc3b4d1269c02e",
+        "clean": true
+      }
+    }
+  ],
+  "notRun": [],
+  "artifacts": [
+    "artifacts/lang-kit/integration/e2e/mcp.tweet.jsonl",
+    "artifacts/lang-kit/integration/e2e/mcp.eth.jsonl",
+    "artifacts/lang-kit/integration/e2e/eth-reference.json",
+    "artifacts/lang-kit/integration/e2e/gate.json",
+    "artifacts/lang-kit/integration/health.real.before.json",
+    "artifacts/lang-kit/integration/health.real.after.json",
+    "artifacts/lang-kit/integration/e2e/transcript.A.tweet.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.B.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.A.eth.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.C.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.D.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.E.txt"
+  ]
+}

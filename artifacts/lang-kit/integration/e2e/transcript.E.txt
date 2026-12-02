@@ -1,0 +1,78 @@
+# E: produced by node scripts/lang-kit/e2e.mjs; <scratch X> are temporary copies, deleted after the run.
+
+# fucorytweetlang at 37a9838413482caadfcabdeda5dc3b4d1269c02e (read-only; git status --porcelain before: clean)
+# copied into <scratch real-tweet>: examples, README.md, SKILL.md, docs; language.ts = the fixture definition with name and cli.bin "fucorytweetlang"
+# documents health reads: README.md, SKILL.md, docs/craft.md, docs/evidence/README.md, docs/language.md
+
+$ vibe-lang build    # in <scratch real-tweet>
+exit 0 (expected 0, 993 ms)
+wrote generated/language.json
+wrote generated/conformance.vibe
+wrote generated/fucorytweetlang.lark
+wrote generated/fucorytweetlang.lark.manifest.json
+wrote generated/tree-sitter/grammar.js
+wrote generated/tree-sitter/tree-sitter.json
+wrote generated/tree-sitter/queries/highlights.scm
+wrote generated/tree-sitter/queries/injections.scm
+wrote generated/syntaxes/fucorytweetlang.tmLanguage.json
+wrote generated/editors/vscode/package.json
+wrote generated/editors/vscode/extension.js
+wrote generated/editors/vscode/language-configuration.json
+wrote generated/editors/nvim/fucorytweetlang.lua
+wrote generated/editors/zed/extension.toml
+wrote generated/editors/zed/languages/fucorytweetlang/config.toml
+wrote generated/skills/fucorytweetlang/SKILL.md
+wrote generated/explainer.html
+wrote generated/playground.html
+wrote package.json
+
+$ vibe-lang health --json    # in <scratch real-tweet>
+exit 1 (expected 0,1, 2684 ms)
+{
+  "ok": false,
+  "language": "fucorytweetlang",
+  "hash": "8608d9cfda6c817ba0ed56b6ff8a9720b950bc4145fb45b934f0b413ab64a5a4",
+  "claims": 61,
+  "failures": [
+    {
+      "file": "docs/language.md",
+      "line": 66,
+      "column": 25,
+... (115 more lines, 2880 bytes, sha256 d299b0a013437729)
+
+$ vibe-lang build    # in <scratch real-tweet>
+exit 0 (expected 0, 1072 ms)
+wrote generated/language.json
+wrote generated/conformance.vibe
+wrote generated/fucorytweetlang.lark
+wrote generated/fucorytweetlang.lark.manifest.json
+wrote generated/tree-sitter/grammar.js
+wrote generated/tree-sitter/tree-sitter.json
+wrote generated/tree-sitter/queries/highlights.scm
+wrote generated/tree-sitter/queries/injections.scm
+wrote generated/syntaxes/fucorytweetlang.tmLanguage.json
+wrote generated/editors/vscode/package.json
+wrote generated/editors/vscode/extension.js
+wrote generated/editors/vscode/language-configuration.json
+wrote generated/editors/nvim/fucorytweetlang.lua
+wrote generated/editors/zed/extension.toml
+wrote generated/editors/zed/languages/fucorytweetlang/config.toml
+wrote generated/skills/fucorytweetlang/SKILL.md
+wrote generated/explainer.html
+wrote generated/playground.html
+wrote package.json
+
+$ vibe-lang health --json    # in <scratch real-tweet>
+exit 1 (expected 0,1, 2662 ms)
+{
+  "ok": false,
+  "language": "fucorytweetlang",
+  "hash": "8608d9cfda6c817ba0ed56b6ff8a9720b950bc4145fb45b934f0b413ab64a5a4",
+  "claims": 61,
+  "failures": [
+    {
+      "file": "docs/language.md",
+      "line": 66,
+      "column": 25,
+... (115 more lines, 2880 bytes, sha256 d299b0a013437729)
+

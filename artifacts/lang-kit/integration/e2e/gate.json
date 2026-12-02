@@ -1,0 +1,19 @@
+{
+  "gate": {
+    "inputs": 21,
+    "lowered": 15,
+    "loweredEqual": 15,
+    "inSlice": 13,
+    "chainOnly": 2,
+    "failing": 6,
+    "failingMatched": 6
+  },
+  "kody": {
+    "total": 39,
+    "valueEqual": 39,
+    "textEqual": 26,
+    "linesPreserved": true,
+    "diagnostics": 0
+  },
+  "unsupported": []
+}
