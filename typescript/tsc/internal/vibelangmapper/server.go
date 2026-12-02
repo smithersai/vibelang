@@ -179,5 +179,28 @@ func TransformResult(projection Projection) (contentmapper.TransformResult, erro
 			Code:        d.Code,
 		})
 	}
+	for _, s := range projection.Supplemental {
+		suppMappings, err := spanmap.New(s.Segments).Marshal()
+		if err != nil {
+			return contentmapper.TransformResult{}, err
+		}
+		suppExtension := s.Extension
+		if suppExtension == "" {
+			suppExtension = extension
+		}
+		output := contentmapper.SupplementalOutput{
+			MappedOutput: contentmapper.MappedOutput{
+				Text:      s.Text,
+				Extension: suppExtension,
+				Mappings:  json.Value(suppMappings),
+			},
+		}
+		if len(s.DiagnosticDirectives) > 0 {
+			output.DiagnosticDirectives = &contentmapper.DiagnosticDirectives{
+				Directives: s.DiagnosticDirectives,
+			}
+		}
+		result.Supplemental = append(result.Supplemental, output)
+	}
 	return result, nil
 }
