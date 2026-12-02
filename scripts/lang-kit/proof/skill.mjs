@@ -69,21 +69,53 @@ const skillReport = {
 if (!skillReport.underBudget || report.failures.length || languageBlocks.length !== loaded.language.forms.length || !languageBlocks.every((b) => b.status === "ok")) problems.push("the generated skill is over budget, has a failing block, or lacks one checked example per form")
 artifacts.push(writeArtifact(ID, "skill-report.json", skillReport))
 
-// 3. The authoring skills: checked against the tweet fixture, then served by `skills get` / `skills list` through the bin.
-const paths = skill.authoringSkills()
-const authoringReports = await skill.checkMarkdown(loaded, skill.AUTHORING.map((n) => paths[n]), { ...context, requireBlocks: true, budget: 2500 })
-const authoring = { checkedAgainst: "tweet-fixture (a scratch copy)", lintIds: { implemented: Object.keys(skill.LINTS), documented: [...new Set(skill.authoringSkill("write-language-skill").match(/\bSK\d\d\b/g))].sort() }, skills: {} }
-for (const [i, name] of skill.AUTHORING.entries()) {
-  const r = authoringReports[i], get = vibeLang(ROOT, `skills get ${name}`, "the repository root"), json = vibeLang(ROOT, `skills get ${name} --json`, "the repository root")
-  const parsed = json.exit === 0 ? JSON.parse(json.stdout) : undefined
+// 3. The authoring skills: checked through the bin (`skill --check <files> --json`) in a scratch copy of each fixture
+// language, so each language checks its own fences (and the `// lowered` block under them) and skips the other's; then
+// codebase-to-language's step 2 run as written on its definition; then served by `skills get` / `skills list`.
+const { ethFixture } = await import(join(ROOT, "packages/lang-cli/test/support/testing.mjs"))
+const paths = skill.authoringSkills(), eth = scratchProject({ from: ethFixture() })
+const files = skill.AUTHORING.map((n) => JSON.stringify(paths[n])).join(" ")
+const checks = {}
+for (const [language, root] of [["tweet", lang.root], ["eth", eth.root]]) {
+  const r = record(runCommand(`node ${JSON.stringify(BIN)} skill --check ${files} --lint --json`, { cwd: root }), `vibe-lang skill --check <both authoring skills> --lint --json  (in a scratch copy of the ${language} fixture)`)
+  checks[language] = { exit: r.exit, report: r.exit <= 1 && r.stdout ? JSON.parse(r.stdout) : undefined, stderr: scrub(r.stderr) }
+  if (r.exit !== 0 || !checks[language].report?.ok) problems.push(`\`vibe-lang skill --check\` on the authoring skills exited ${r.exit} in the ${language} fixture`)
+}
+eth.cleanup()
+const of = (language, name) => checks[language].report?.files.find((f) => f.file.endsWith(`${name}/SKILL.md`))
+// Step 2 of codebase-to-language says it ends with checks that pass: run its sh fence, line by line, on its definition.
+const c2lText = skill.authoringSkill("codebase-to-language"), step2 = skill.extractFences(c2lText.split("\n## 2. ")[1].split("\n## 3. ")[0], "step-2")
+const chatops = scratchProject({ files: { "package.json": JSON.stringify({ name: "chatops", type: "module", private: true, version: "0.0.1" }), "language.ts": step2.find((f) => f.info === "ts language.ts").text } })
+const step2Runs = step2.find((f) => f.lang === "sh").text.split("\n").filter(Boolean).map((line) => {
+  const r = record(runCommand(`node ${JSON.stringify(BIN)} ${line.replace(/^vibe-lang /, "")}`, { cwd: chatops.root }), `${line}  (codebase-to-language step 2, in a scratch project holding its chatops definition)`)
+  return { command: line, exit: r.exit, ...(line.includes("health --json") && r.stdout ? { healthOk: JSON.parse(r.stdout).ok } : {}) }
+})
+chatops.cleanup()
+if (step2Runs.some((r) => r.exit !== 0)) problems.push(`codebase-to-language step 2 does not pass as written: ${step2Runs.filter((r) => r.exit).map((r) => r.command).join(", ")}`)
+const authoring = {
+  checkedAgainst: { tweet: "tweet-fixture (a scratch copy)", eth: "eth-slice (a scratch copy)", how: "vibe-lang skill --check <files> --lint --json, through packages/lang-cli/bin/vibe-lang.mjs; a fence of the other fixture language, and the // lowered block under it, is skipped" },
+  lintIds: { implemented: Object.keys(skill.LINTS), documented: [...new Set(skill.authoringSkill("write-language-skill").match(/\bSK\d\d\b/g))].sort() },
+  codebaseToLanguageStep2: step2Runs, skills: {},
+}
+for (const name of skill.AUTHORING) {
+  const get = vibeLang(ROOT, `skills get ${name}`, "the repository root"), json = vibeLang(ROOT, `skills get ${name} --json`, "the repository root")
+  const parsed = json.exit === 0 ? JSON.parse(json.stdout) : undefined, byLanguage = {}
+  for (const language of ["tweet", "eth"]) {
+    const f = of(language, name)
+    byLanguage[language] = f ? { tokens: f.tokens, failures: f.failures, lints: f.lints, blocks: f.blocks.map((b) => ({ line: b.line, language: b.lang, info: b.info, status: b.status })) } : { missing: true }
+  }
   authoring.skills[name] = {
-    path: `packages/lang-skill/skills/${name}/SKILL.md`, tokens: r.tokens, limit: 2500, failures: r.failures,
-    blocks: r.blocks.map((b) => ({ line: b.fence.line, language: b.fence.lang, info: b.fence.info, status: b.status })),
+    path: `packages/lang-skill/skills/${name}/SKILL.md`, tokens: byLanguage.tweet.tokens, limit: 2500, check: byLanguage,
     skillsGet: { exit: get.exit, byteEqualToFile: get.stdout === skill.authoringSkill(name), bytes: Buffer.byteLength(get.stdout) },
     skillsGetJson: parsed ? { exit: json.exit, keys: Object.keys(parsed), kind: parsed.kind, tokens: parsed.tokens, path: scrub(parsed.path) } : { exit: json.exit, stderr: scrub(json.stderr) },
-    pagesLint: skill.lintPage(loaded, name, skill.authoringSkill(name), {}),
   }
-  if (r.tokens > 2500 || r.failures.length || r.blocks.some((b) => !["ok", "expected-error"].includes(b.status)) || get.exit !== 0 || get.stdout !== skill.authoringSkill(name)) problems.push(`authoring skill ${name} fails its checks or is not served byte for byte`)
+  const bad = Object.values(byLanguage).some((c) => c.missing || c.tokens > 2500 || c.failures.length || c.lints.length || c.blocks.some((b) => !["ok", "expected-error", "skipped"].includes(b.status)))
+  if (bad || get.exit !== 0 || get.stdout !== skill.authoringSkill(name)) problems.push(`authoring skill ${name} fails its checks or is not served byte for byte`)
+}
+// Each fixture language checks at least one fence of its own, a // lowered block among them, in codebase-to-language.
+for (const language of ["tweet", "eth"]) {
+  const blocks = authoring.skills["codebase-to-language"].check[language].blocks ?? [], at = blocks.findIndex((b) => b.language === language)
+  if (at < 0 || blocks[at].status !== "ok" || blocks.slice(at + 1).find((b) => b.language === "vibe")?.status !== "ok") problems.push(`codebase-to-language has no ${language} fence with a // lowered block checked against the ${language} fixture`)
 }
 const list = vibeLang(ROOT, "skills list", "the repository root"), listJson = vibeLang(ROOT, "skills list --json", "the repository root")
 authoring.skillsList = { exit: list.exit, stdout: scrub(list.stdout).trimEnd().split("\n"), json: listJson.exit === 0 ? JSON.parse(listJson.stdout).map((s) => ({ ...s, path: s.path && scrub(s.path) })) : { exit: listJson.exit } }
@@ -167,7 +199,7 @@ const proof = {
   languages: { tweet: "covered", eth: "deferred: reconcile-1 (the eth slice's SKILL, its Literals section examples and `skills get eth-slice` need the island parser code-forms adds in the same wave)" },
   featureStatus: [
     { feature: 4, status: "full", reduced: [`one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least ${designLayout.total} tokens there: skill-report.json designLayout)`, "rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts", "fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none", "the eth slice's skill is reconcile-1's half"] },
-    { feature: 5, status: "full", reduced: ["the eth fences of the authoring skills (checked against the eth slice) are reconcile-1's"] },
+    { feature: 5, status: "full", languages: { tweet: "covered", eth: "covered" }, evidence: "skill/authoring-skills.json: both skills pass `vibe-lang skill --check --lint --json` in the tweet fixture and in the eth slice, each checking its own fences (codebase-to-language has one with a // lowered block in each)", reduced: [] },
     { feature: 6, status: "prototype", reduced: ["the kit's `vibe-lang skills get`; the `vibe skills get` spelling is the launcher package's (wave 3)"] },
   ],
   contractChanges: [
@@ -175,12 +207,16 @@ const proof = {
     { path: "packages/lang-cli/src/build.mjs (design 10.2 build)", change: "Catch a generator's thrown error in the `build` command and exit 1 with the message (the skill generator prints LK0503 with its per-section table to stderr and throws when over budget); today the throw escapes main and the bin exits with an uncaught stack.", why: "Over budget must fail `build` (D16); a thrown Error is the only failure channel the Generator interface has.", blocking: false },
     { path: "packages/lang-skill/index.d.mts (design 10.7, additive)", change: "Fence.info; Example.names, Example.blocks, Example.filled; generateSkill's result adds examples, warnings, diagnostics; renderSection's context adds an optional literals; new exports synopsis, commandProblems, literalExamples, AUTHORING, LINTS, lintPage, skillList, getSkill, satisfies.", why: "The ext, the proof and the health/mcp/pages packages of wave 3 need them; no foundation signature changed.", blocking: false },
     { path: "design 14 feature 4 (stamp)", change: "The stamp carries the first 12 hex characters of the definition hash (hash:<12 hex>), and `skills get` compares it as a prefix of the installed generated/language.json hash.", why: "The full 64-character hash costs about 30 tokens of the tweet fixture's 1,800-token budget; 12 characters are what the sibling footers already use.", blocking: false },
+    { path: "packages/lang-cli/src/command-table.json (`skill` row, design 11.2, additive)", change: "`skill` gains `--json`: plain `skill --json` prints { tokens, budget, sections, text }; with --check and/or --lint it prints { ok, files: [{ file, stale?, tokens, blocks: [{ line, lang, info, status, diagnostics }], failures, lints }] } and keeps the exit code. Applied (feature 5 audit); lang-cli's section-11.2 flag test lists it.", why: "So the authoring skills' block statuses in authoring-skills.json come from a command a user can run, not from a test harness.", blocking: false },
+    { path: "packages/lang/src/registry.mjs (design 10.1, additive)", change: "`satisfies(version, range)` moved from vibelang-lang-skill's get.mjs to vibelang-lang (exported, declared in index.d.mts); vibelang-lang-skill re-exports it unchanged.", why: "vibelang-lang-skill was at 39,977 of 40,000 bytes; the move frees the room the --json mode and the foreign-language // lowered rule need (design 3 item 5: move or split, never cut).", blocking: false },
     { path: "packages/lang-cli/src/command-table.json (`skill` row usage)", change: "None needed: `skill --check [files...]` is parsed as the boolean --check plus positional files, which is how the ext reads it.", why: "Recorded so reconcile-1 does not look for a string flag.", blocking: false },
   ],
   needsMaintainerReview: [],
   notRun: [
     ...notRun,
-    { check: "eth half: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`, eth fences in the authoring skills", reason: "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave" },
+    { check: "eth half of features 4 and 6: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`", reason: "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave; the authoring skills' eth fences (feature 5) are checked here, in section 3" },
+    { check: "whether an agent following an authoring skill produces a working language", reason: "needs a live model or agent run; the convert-repo flow's DraftOntology and PortSlice agents are scripted in its tests" },
+    { check: "`vibe-lang skills get <authoring skill>` for users outside this checkout", reason: "the skills ship in the private, unpublished vibelang-lang-skill package; publishing is Will's decision" },
     { check: "`vibe skills get vibelang` through the launcher", reason: "package launcher (wave 3); this package tests the kit's `vibe-lang skills get vibelang` against the installed vibelang 0.0.15" },
     { check: "whether an agent writes better source with the generated skill than without it", reason: "needs a live model run; no evaluation of skill quality ran" },
     { check: "smthrs target lang-kit-skill", reason: "smthrs is not installed; packages/lang-skill/test/run.sh, which the target runs, ran directly" },

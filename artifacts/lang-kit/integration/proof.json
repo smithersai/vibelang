@@ -22,145 +22,145 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 599
+      "ms": 479
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 3519
+      "ms": 2814
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 6857
+      "ms": 5513
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 10034
+      "ms": 7829
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 12427
+      "ms": 9626
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 37482
+      "ms": 29350
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 3416
+      "ms": 2750
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 7501
+      "ms": 5934
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 11356
+      "ms": 10560
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 49468
+      "ms": 37213
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 5999
+      "ms": 4677
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 41300
+      "ms": 31742
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 26771
+      "ms": 20811
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 15975
+      "ms": 12633
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2850
+      "ms": 2815
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 785
+      "ms": 619
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 62
+      "ms": 51
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3638
+      "ms": 3101
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 176
+      "ms": 170
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 75
+      "ms": 58
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 10253
+      "ms": 8087
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2912
+      "ms": 2332
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 172
+      "ms": 62
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 622
+      "ms": 486
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 2264
+      "ms": 1815
     }
   ],
   "tests": {
-    "files": 116,
-    "pass": 788,
+    "files": 117,
+    "pass": 795,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
     "packages/lang-syntax": 37206,
-    "packages/lang": 24065,
+    "packages/lang": 25465,
     "packages/lang-code": 28809,
     "packages/lang-ontology": 39658,
     "packages/lang-cli": 39962,
     "packages/lang-dev": 39099,
     "packages/lang-grammar": 38264,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 39977,
+    "packages/lang-skill": 39817,
     "packages/lang-agent": 39909,
     "packages/lang-pages": 27991,
     "packages/lang-quality": 38427
@@ -249,7 +249,7 @@
       "feature": 4,
       "status": "full",
       "reduced": [
-        "skill: one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2290 tokens there: skill-report.json designLayout)",
+        "skill: one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2292 tokens there: skill-report.json designLayout)",
         "skill: rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts",
         "skill: fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none",
         "skill: the eth slice's skill is reconcile-1's half"
@@ -259,7 +259,6 @@
       "feature": 5,
       "status": "full",
       "reduced": [
-        "skill: the eth fences of the authoring skills (checked against the eth slice) are reconcile-1's",
         "convert-repo: the codebase-to-language skill is used verbatim as the head of the DraftOntology prompt; no live measurement of how well an agent follows it",
         "no live measurement of skill quality"
       ]

@@ -26,6 +26,8 @@ test("the entry re-exports the syntax half by identity and keeps every section-1
     "toSource", "validateDefinition", "validateRegistryField",
     // Additive (feature 2 audit): the definition-source locator that places LK03xx, LK0203 and LK0507.
     "codeOf", "locateKeys",
+    // Additive (feature 5 audit): the semver range check moved here from vibelang-lang-skill to free its footprint.
+    "satisfies",
   ].sort())
 })
 

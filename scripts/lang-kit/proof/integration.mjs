@@ -154,8 +154,10 @@ const E2E_FEATURES = {
   15: [/^explainer --write/],
   16: [/^replay/, /^test$/, /^bun run test/],
 }
-const coverage = (id, lang, seen = new Set()) => {
-  const v = proofs[id]?.languages?.[lang]
+// A proof's feature row may state its own languages (a package that covers one feature's eth half itself while another
+// feature's eth half is reconcile-1's); otherwise the proof's package-wide `languages` apply.
+const coverage = (id, lang, seen = new Set(), feature) => {
+  const v = proofs[id]?.featureStatus?.find((f) => f.feature === feature)?.languages?.[lang] ?? proofs[id]?.languages?.[lang]
   if (typeof v !== "string") return { state: "uncovered", why: `${id} has no languages.${lang}` }
   if (v.startsWith("covered")) return { state: "covered", via: id }
   if (v.startsWith("not applicable")) return { state: "n/a", why: v }
@@ -182,7 +184,7 @@ const features = TABLE.map(([feature, title, tablePackages, proofFiles, fixed]) 
   for (const f of files.filter((f) => !f.exists)) rowProblems.push(`${f.path} is missing`)
   const languages = {}, reduced = new Set()
   for (const lang of ["tweet", "eth"]) {
-    const per = Object.fromEntries(contributors.filter((id) => proofs[id]).map((id) => [id, coverage(id, lang)]))
+    const per = Object.fromEntries(contributors.filter((id) => proofs[id]).map((id) => [id, coverage(id, lang, undefined, feature)]))
     for (const [id, c] of Object.entries(per)) if (c.state === "missing-half") rowProblems.push(c.why)
     const states = Object.values(per).map((c) => c.state)
     const gaps = Object.entries(per).filter(([, c]) => c.state !== "covered" && c.state !== "n/a")

@@ -1,9 +1,9 @@
 {
   "language": "tweet-fixture",
   "file": "generated/skills/tweet-fixture/SKILL.md (artifact: SKILL.tweet.md)",
-  "sha256": "a3e47bb9a047d9714d610a6ef993fffef66e794ca43dddb4eeb0a0e5b728345b",
-  "bytes": 6394,
-  "tokens": 1764,
+  "sha256": "7a5b08009b953365091feec21b66b35954af73f36ac0486041322d5041e6b6e1",
+  "bytes": 6401,
+  "tokens": 1766,
   "budget": 1800,
   "underBudget": true,
   "tokenizer": "js-tiktoken 1.0.21 o200k_base",
@@ -26,7 +26,7 @@
     },
     {
       "id": "commands",
-      "tokens": 434
+      "tokens": 436
     },
     {
       "id": "donts",
@@ -143,14 +143,14 @@
     },
     "dontPerRuleMessage": 104,
     "fullHashInStamp": 30,
-    "total": 2290,
-    "note": "token cost of the design's full layout on this fixture: a lowered block for every form, a don't per rule message and the full hash bring it to 2290 tokens (a field table adds more), over the 1,800-token budget design 5.3 fixes for it; D16 forbids trimming, so the generator uses the compact layout listed under reduced"
+    "total": 2292,
+    "note": "token cost of the design's full layout on this fixture: a lowered block for every form, a don't per rule message and the full hash bring it to 2292 tokens (a field table adds more), over the 1,800-token budget design 5.3 fixes for it; D16 forbids trimming, so the generator uses the compact layout listed under reduced"
   },
   "bin": {
     "command": "vibe-lang skill --check --lint",
     "exit": 0,
     "stdout": [
-      "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1764 tokens",
+      "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1766 tokens",
       "generated/skills/tweet-fixture/SKILL.md: lints clean"
     ]
   },
@@ -158,14 +158,14 @@
     "fresh": {
       "exit": 0,
       "stdout": [
-        "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1764 tokens"
+        "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1766 tokens"
       ]
     },
     "handEdited": {
       "exit": 1,
       "stdout": [
         "generated/skills/tweet-fixture/SKILL.md:1:1 - error LK0402: generated/skills/tweet-fixture/SKILL.md differs from what `vibe-lang skill` generates now. Run `vibe-lang build`.",
-        "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1768 tokens"
+        "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1770 tokens"
       ]
     }
   }

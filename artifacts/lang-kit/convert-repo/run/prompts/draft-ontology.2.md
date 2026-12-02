@@ -52,10 +52,12 @@ export default defineLanguage({
 
 ```sh
 vibe-lang check
+vibe-lang build
 vibe-lang context --focus Thread
-vibe-lang explainer --write
 vibe-lang health --json
 ```
+
+`vibe-lang build` writes `generated/` (the explainer among it); `health` fails on stale generated files, so build before it.
 
 Every rule has a code with the language's prefix and the message a user should read. Keep domain rules out of capability metadata: only an action's tier, capabilities and effects go there.
 
@@ -106,6 +108,23 @@ export default defineLanguage({
       fields: { params: { key: false, type: "code:params" }, run: { key: false, type: "code:block" } },
     },
   },
+})
+```
+
+The kit's eth-lang slice is such a port. Its lowering keeps the old lowerer's output:
+
+```eth
+query Floor on Local (floor: bigint = 1 ether) {
+  require floor > 0n else "floor must be positive"
+  return floor + 7 days
+}
+```
+
+```vibe
+// lowered
+export const Floor = __eth.query({ name: "Floor", chain: Local, params: [{ name: "floor", type: "bigint", optional: true }] }, effect (floor: bigint = 1000000000000000000n) => {
+  if (!(floor > 0n)) throw new __eth.RequireFailed({ where: "Floor", rule: "floor > 0n", message: "floor must be positive" })
+  return floor + 604800n
 })
 ```
 

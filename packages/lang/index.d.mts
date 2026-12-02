@@ -548,6 +548,8 @@ export interface RegistryField {
   readonly health?: string                     // path or https URL of health.json
 }
 export function validateRegistryField(value: unknown): { readonly field?: RegistryField; readonly errors: readonly string[] }
+/** npm-style range check for the field's `compiler` range: exact, =, ^, ~, comparisons, x wildcards, `*`, spaces (and) and `||` (or). */
+export function satisfies(version: string, range: string): boolean
 
 // ── hooks and loaders (5.6) ───────────────────────────────────────────────
 export interface FormHookInput { readonly language: Language; readonly source: string; readonly declaration: Declaration; readonly namespace: string; readonly file?: string }

@@ -99,6 +99,7 @@ vibe-lang skill
 vibe-lang skill --write
 vibe-lang skill --check
 vibe-lang skill --check README.md --lint
+vibe-lang skill --check --lint --json
 vibe-lang skills get tweet-fixture --json
 vibe-lang skills list
 ```

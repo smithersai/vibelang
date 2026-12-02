@@ -23,6 +23,30 @@
       "exit": 0
     },
     {
+      "command": "vibe-lang skill --check <both authoring skills> --lint --json  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skill --check <both authoring skills> --lint --json  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check  (codebase-to-language step 2, in a scratch project holding its chatops definition)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build  (codebase-to-language step 2, in a scratch project holding its chatops definition)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang context --focus Thread  (codebase-to-language step 2, in a scratch project holding its chatops definition)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health --json  (codebase-to-language step 2, in a scratch project holding its chatops definition)",
+      "exit": 0
+    },
+    {
       "command": "vibe-lang skills get write-language-skill  (in the repository root)",
       "exit": 0
     },
@@ -104,13 +128,13 @@
     }
   ],
   "tests": {
-    "files": 10,
-    "pass": 56,
+    "files": 11,
+    "pass": 63,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-skill": 39977
+    "packages/lang-skill": 39817
   },
   "limit": 40000,
   "budget": {
@@ -132,7 +156,7 @@
       "feature": 4,
       "status": "full",
       "reduced": [
-        "one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2290 tokens there: skill-report.json designLayout)",
+        "one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2292 tokens there: skill-report.json designLayout)",
         "rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts",
         "fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none",
         "the eth slice's skill is reconcile-1's half"
@@ -141,9 +165,12 @@
     {
       "feature": 5,
       "status": "full",
-      "reduced": [
-        "the eth fences of the authoring skills (checked against the eth slice) are reconcile-1's"
-      ]
+      "languages": {
+        "tweet": "covered",
+        "eth": "covered"
+      },
+      "evidence": "skill/authoring-skills.json: both skills pass `vibe-lang skill --check --lint --json` in the tweet fixture and in the eth slice, each checking its own fences (codebase-to-language has one with a // lowered block in each)",
+      "reduced": []
     },
     {
       "feature": 6,
@@ -156,7 +183,7 @@
   "contractChanges": [
     {
       "path": "packages/lang-skill (budget, design 4.1)",
-      "change": "vibelang-lang-skill measures 39977 bytes against its 26,000-byte budget (skill/** 22 kB, ext.mjs 4 kB), under the 40,000-byte limit. Message and prose templates are already in src/skill/text.json (data). If reconcile-1 needs room for the eth half, src/skill/get.mjs (skills get/list and the semver ranges, about 5 kB) can move to its own package or to lang-cli.",
+      "change": "vibelang-lang-skill measures 39817 bytes against its 26,000-byte budget (skill/** 22 kB, ext.mjs 4 kB), under the 40,000-byte limit. Message and prose templates are already in src/skill/text.json (data). If reconcile-1 needs room for the eth half, src/skill/get.mjs (skills get/list and the semver ranges, about 5 kB) can move to its own package or to lang-cli.",
       "why": "The fence checker (language, vibe, lowered, shell and language.ts blocks), harvesting, rendering, lints and skills get together need more than the planned 26 kB.",
       "blocking": false
     },
@@ -179,6 +206,18 @@
       "blocking": false
     },
     {
+      "path": "packages/lang-cli/src/command-table.json (`skill` row, design 11.2, additive)",
+      "change": "`skill` gains `--json`: plain `skill --json` prints { tokens, budget, sections, text }; with --check and/or --lint it prints { ok, files: [{ file, stale?, tokens, blocks: [{ line, lang, info, status, diagnostics }], failures, lints }] } and keeps the exit code. Applied (feature 5 audit); lang-cli's section-11.2 flag test lists it.",
+      "why": "So the authoring skills' block statuses in authoring-skills.json come from a command a user can run, not from a test harness.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang/src/registry.mjs (design 10.1, additive)",
+      "change": "`satisfies(version, range)` moved from vibelang-lang-skill's get.mjs to vibelang-lang (exported, declared in index.d.mts); vibelang-lang-skill re-exports it unchanged.",
+      "why": "vibelang-lang-skill was at 39,977 of 40,000 bytes; the move frees the room the --json mode and the foreign-language // lowered rule need (design 3 item 5: move or split, never cut).",
+      "blocking": false
+    },
+    {
       "path": "packages/lang-cli/src/command-table.json (`skill` row usage)",
       "change": "None needed: `skill --check [files...]` is parsed as the boolean --check plus positional files, which is how the ext reads it.",
       "why": "Recorded so reconcile-1 does not look for a string flag.",
@@ -188,8 +227,16 @@
   "needsMaintainerReview": [],
   "notRun": [
     {
-      "check": "eth half: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`, eth fences in the authoring skills",
-      "reason": "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave"
+      "check": "eth half of features 4 and 6: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`",
+      "reason": "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave; the authoring skills' eth fences (feature 5) are checked here, in section 3"
+    },
+    {
+      "check": "whether an agent following an authoring skill produces a working language",
+      "reason": "needs a live model or agent run; the convert-repo flow's DraftOntology and PortSlice agents are scripted in its tests"
+    },
+    {
+      "check": "`vibe-lang skills get <authoring skill>` for users outside this checkout",
+      "reason": "the skills ship in the private, unpublished vibelang-lang-skill package; publishing is Will's decision"
     },
     {
       "check": "`vibe skills get vibelang` through the launcher",
