@@ -33,6 +33,7 @@ var ErrProjectUnavailable = errors.New("content mapper project is unavailable")
 type Definition struct {
 	Package    string   `json:"package"`
 	Extensions []string `json:"extensions"`
+	Directive  string   `json:"directive,omitempty"`
 	// OutputExtensions contains the resolved mapping after applying manifest defaults and project overrides.
 	OutputExtensions map[string]string `json:"outputExtensions,omitzero"`
 	Options          json.Value        `json:"options,omitempty"`
@@ -73,6 +74,13 @@ func IsValidExtension(extension string) bool {
 	return len(extension) > 1 && extension[0] == '.' && !strings.ContainsAny(extension, "/\\")
 }
 
+var directiveAllowedReservedExtensions = []string{
+	tspath.ExtensionTs,
+	tspath.ExtensionTsx,
+	tspath.ExtensionMts,
+	tspath.ExtensionCts,
+}
+
 func HasReservedSourceExtension(extension string) bool {
 	for _, extensions := range tspath.AllSupportedExtensionsWithJson {
 		for _, nativeExtension := range extensions {
@@ -80,6 +88,81 @@ func HasReservedSourceExtension(extension string) bool {
 				strings.EqualFold(extension[len(extension)-len(nativeExtension):], nativeExtension) {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// IsDirectiveAllowedReservedExtension reports whether extension is a built-in TypeScript source
+// extension (.ts, .tsx, .mts, .cts) that a directive-gated content mapper may claim.
+func IsDirectiveAllowedReservedExtension(extension string) bool {
+	for _, allowed := range directiveAllowedReservedExtensions {
+		if strings.EqualFold(extension, allowed) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsValidDirective reports whether directive is a valid leading-comment directive token
+// (e.g. "@vibe" or "@eth"): it must begin with '@' followed by one or more identifier characters.
+func IsValidDirective(directive string) bool {
+	if len(directive) <= 1 || directive[0] != '@' {
+		return false
+	}
+	for i := 1; i < len(directive); i++ {
+		c := directive[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.') {
+			return false
+		}
+	}
+	return true
+}
+
+// HasDirective reports whether content's leading header (skipping optional UTF-8 BOM, shebang,
+// blank lines, and leading comments) contains a line comment matching directive (e.g. "// @vibe").
+func HasDirective(content string, directive string) bool {
+	if directive == "" {
+		return false
+	}
+	s := strings.TrimPrefix(content, "\xef\xbb\xbf")
+	if strings.HasPrefix(s, "#!") {
+		nl := strings.IndexAny(s, "\r\n")
+		if nl < 0 {
+			return false
+		}
+		s = s[nl+1:]
+	}
+	for len(s) > 0 {
+		i := 0
+		for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n') {
+			i++
+		}
+		s = s[i:]
+		if len(s) < 2 || s[0] != '/' {
+			return false
+		}
+		switch s[1] {
+		case '/':
+			var line string
+			if nl := strings.IndexAny(s, "\r\n"); nl >= 0 {
+				line = s[2:nl]
+				s = s[nl+1:]
+			} else {
+				line = s[2:]
+				s = ""
+			}
+			if strings.Trim(line, " \t") == directive {
+				return true
+			}
+		case '*':
+			end := strings.Index(s[2:], "*/")
+			if end < 0 {
+				return false
+			}
+			s = s[2+end+2:]
+		default:
+			return false
 		}
 	}
 	return false
@@ -128,6 +211,7 @@ func (m *Mapper) Equals(other *Mapper) bool {
 	return m.Package == other.Package &&
 		(m.Extensions == nil) == (other.Extensions == nil) &&
 		slices.Equal(m.Extensions, other.Extensions) &&
+		m.Directive == other.Directive &&
 		(m.Definition.OutputExtensions == nil) == (other.Definition.OutputExtensions == nil) &&
 		maps.Equal(m.Definition.OutputExtensions, other.Definition.OutputExtensions) &&
 		(m.Options == nil) == (other.Options == nil) &&
@@ -164,6 +248,10 @@ func (m *Mapper) TransformIdentity(options *core.CompilerOptions) xxh3.Uint128 {
 	if len(outputExtensionsJSON) > 0 {
 		buf = append(buf, 0)
 		buf = append(buf, outputExtensionsJSON...)
+	}
+	if m.Directive != "" {
+		buf = append(buf, 0)
+		buf = append(buf, m.Directive...)
 	}
 	return xxh3.Hash128(buf)
 }

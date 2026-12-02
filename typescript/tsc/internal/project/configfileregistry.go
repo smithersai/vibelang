@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
@@ -35,6 +36,9 @@ func collectConfiguredContentMappers(commandLines []*tsoptions.ParsedCommandLine
 	for _, commandLine := range commandLines {
 		for _, mapper := range commandLine.ContentMappers() {
 			for _, extension := range mapper.Definition.Extensions {
+				if contentmapper.HasReservedSourceExtension(extension) {
+					continue
+				}
 				if seenExtensions.AddIfAbsent(extension) {
 					extensions = append(extensions, extension)
 				}

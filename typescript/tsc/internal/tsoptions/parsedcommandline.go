@@ -420,12 +420,22 @@ func (p *ParsedCommandLine) ContentMappers() []*contentmapper.Mapper {
 	return p.ParsedConfig.ContentMappers
 }
 
-// ContentMapperExtensions returns the flattened list of file extensions registered by the
-// config's content mappers.
+// ContentMapperExtensions returns the flattened, deduplicated list of file extensions registered
+// by the config's content mappers.
 func (p *ParsedCommandLine) ContentMapperExtensions() []string {
-	return core.FlatMap(p.ContentMappers(), func(m *contentmapper.Mapper) []string {
-		return m.Definition.Extensions
-	})
+	mappers := p.ContentMappers()
+	if len(mappers) == 0 {
+		return nil
+	}
+	var extensions []string
+	for _, m := range mappers {
+		for _, ext := range m.Definition.Extensions {
+			if !slices.Contains(extensions, ext) {
+				extensions = append(extensions, ext)
+			}
+		}
+	}
+	return extensions
 }
 
 func (p *ParsedCommandLine) ContentMapperExtensionRewrites() []tspath.ExtensionRewrite {
@@ -476,15 +486,50 @@ func getContentMapperOutputExtension(outputExtensions map[string]string, sourceE
 	return "", false
 }
 
-// GetContentMapperForFileName returns the configured content mapper whose extensions include fileName,
-// or nil if no content mapper is registered for the file's extension.
+// GetContentMapperForFileName returns the configured unconditional content mapper whose extensions
+// include fileName, or nil if no unconditional content mapper is registered for the file's extension.
 func (p *ParsedCommandLine) GetContentMapperForFileName(fileName tspath.RootedFilePath) *contentmapper.Mapper {
 	caseSensitivity := p.CaseSensitivity()
 	extension := fileName.LongestExtension(p.ContentMapperExtensions(), caseSensitivity)
+	if extension == "" {
+		return nil
+	}
 	for _, mapper := range p.ContentMappers() {
+		if mapper.Directive != "" {
+			continue
+		}
 		if slices.ContainsFunc(mapper.Definition.Extensions, func(mapperExtension string) bool {
 			return extension == mapperExtension || caseSensitivity.IsCaseInsensitive() && strings.EqualFold(extension, mapperExtension)
 		}) {
+			return mapper
+		}
+	}
+	return nil
+}
+
+// GetContentMapperForFile returns the configured content mapper that applies to fileName with the
+// given content. Directive-gated mappers match only when content's leading header contains their
+// directive, and never match declaration files for built-in TypeScript extensions.
+func (p *ParsedCommandLine) GetContentMapperForFile(fileName tspath.RootedFilePath, content string) *contentmapper.Mapper {
+	caseSensitivity := p.CaseSensitivity()
+	extension := fileName.LongestExtension(p.ContentMapperExtensions(), caseSensitivity)
+	if extension == "" {
+		return nil
+	}
+	isDeclaration := fileName.IsDeclarationFile()
+	for _, mapper := range p.ContentMappers() {
+		if !slices.ContainsFunc(mapper.Definition.Extensions, func(mapperExtension string) bool {
+			return extension == mapperExtension || caseSensitivity.IsCaseInsensitive() && strings.EqualFold(extension, mapperExtension)
+		}) {
+			continue
+		}
+		if mapper.Directive == "" {
+			return mapper
+		}
+		if isDeclaration && contentmapper.HasReservedSourceExtension(extension) {
+			continue
+		}
+		if contentmapper.HasDirective(content, mapper.Directive) {
 			return mapper
 		}
 	}

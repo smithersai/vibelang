@@ -120,6 +120,9 @@ func GetOutputJSFileName(inputFileName tspath.RootedFilePath, options *core.Comp
 }
 
 func isContentMappedFileName(fileName tspath.RootedFilePath, host OutputPathsHost) bool {
+	if fileName.ExtensionIsOneOf(tspath.SupportedTSExtensionsFlat) || fileName.ExtensionIsOneOf(tspath.SupportedJSExtensionsFlat) || fileName.ExtensionIs(tspath.ExtensionJson) {
+		return false
+	}
 	return fileName.LongestExtension(host.ContentMapperExtensions(), host.CaseSensitivity()) != ""
 }
 
@@ -191,7 +194,7 @@ func ChangeToDeclarationExtension(path tspath.RootedFilePath, host OutputPathsHo
 	if rewritten, ok := path.RewriteExtension(host.ContentMapperExtensionRewrites(), host.CaseSensitivity()); ok {
 		return changeToDeclarationExtension(rewritten)
 	}
-	if extension := path.LongestExtension(host.ContentMapperExtensions(), tspath.CaseSensitive); extension != "" {
+	if extension := path.LongestExtension(host.ContentMapperExtensions(), tspath.CaseSensitive); extension != "" && !path.ExtensionIsOneOf(tspath.SupportedTSExtensionsFlat) {
 		return path.RemoveExtension(extension).AppendSuffix(".d" + extension + ".ts")
 	}
 	return changeToDeclarationExtension(path)

@@ -171,6 +171,19 @@ func parseContentMapper(value any) (*contentmapper.Mapper, []*ast.Diagnostic) {
 	} else {
 		errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.extensions", "string[]"))
 	}
+	if directive, ok := v.Get("directive"); ok {
+		str, isString := directive.(string)
+		switch {
+		case !isString:
+			errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.directive", "string"))
+		case str == "":
+			errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_cannot_be_given_an_empty_string, "contentMapper.directive"))
+		case !contentmapper.IsValidDirective(str):
+			errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.directive", "directive (e.g. '@vibe')"))
+		default:
+			mapper.Definition.Directive = str
+		}
+	}
 	if outputExtensions, ok := v.Get("outputExtensions"); ok && outputExtensions != nil {
 		if values, isStringMap := parseStringStringMapStrict(outputExtensions); isStringMap {
 			mapper.Definition.OutputExtensions = values

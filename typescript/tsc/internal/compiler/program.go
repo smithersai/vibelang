@@ -417,11 +417,22 @@ func (p *Program) ReuseProgram(
 	var newFile *ast.SourceFile
 	var oldSupplementalFiles []*ast.SourceFile
 	var newSupplementalFiles []*ast.SourceFile
+	var mapper *contentmapper.Mapper
+	if oldFile.FileName().ExtensionIsOneOf(p.opts.Config.ContentMapperExtensions()) {
+		mapper = p.opts.Config.GetContentMapperForFileName(oldFile.FileName())
+		if mapper == nil && !oldFile.FileName().IsDeclarationFile() {
+			if content, ok := newHost.FS().ReadFile(oldFile.FileName()); ok {
+				mapper = p.opts.Config.GetContentMapperForFile(oldFile.FileName(), content)
+			}
+		}
+	}
 	if oldFile.ContentMapper() != "" {
 		// Content-mapped files are produced by running an external transform, which a plain reparse can't
 		// reproduce. Re-run the transform through the host; any failure (or a missing file) falls back to
 		// a full rebuild so the file loader's failure policy runs.
-		mapper := p.opts.Config.GetContentMapperForFileName(oldFile.FileName())
+		if mapper == nil || mapper.Identity() != oldFile.ContentMapper() {
+			return nil, nil, false
+		}
 		var err error
 		files, transformErr := newHost.GetContentMappedSourceFiles(oldFile.ParseOptions(), mapper)
 		newFile, err = files.Canonical, transformErr
@@ -432,6 +443,9 @@ func (p *Program) ReuseProgram(
 		oldSupplementalFiles = oldFile.SupplementalSourceFiles()
 		newSupplementalFiles = files.Supplemental
 	} else {
+		if mapper != nil {
+			return nil, nil, false
+		}
 		newFile = newHost.GetSourceFile(oldFile.ParseOptions())
 		// A VibeLang file's module declarations are supplemental files of it
 		// that its parse produces (D283).
@@ -599,7 +613,7 @@ func (p *Program) GetContentMapper(file *ast.SourceFile) *contentmapper.Mapper {
 	if file.ContentMapper() == "" {
 		return nil
 	}
-	mapper := p.opts.Config.GetContentMapperForFileName(file.FileName())
+	mapper := p.opts.Config.GetContentMapperForFile(file.FileName(), file.OriginalText())
 	if mapper != nil && mapper.Identity() == file.ContentMapper() {
 		return mapper
 	}

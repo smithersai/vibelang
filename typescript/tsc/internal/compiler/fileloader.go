@@ -439,6 +439,19 @@ func (p *fileLoader) parseSourceFile(t *parseTask) *ast.SourceFile {
 // files are silently substituted with empty files. It returns nil only if the file cannot be read.
 func (p *fileLoader) parseContentMappedFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
 	mapper := p.opts.Config.GetContentMapperForFileName(opts.FileName)
+	if mapper == nil {
+		if opts.FileName.IsDeclarationFile() {
+			return p.host.GetSourceFile(opts)
+		}
+		content, ok := p.host.FS().ReadFile(opts.FileName)
+		if !ok {
+			return nil
+		}
+		mapper = p.opts.Config.GetContentMapperForFile(opts.FileName, content)
+		if mapper == nil {
+			return p.host.GetSourceFile(opts)
+		}
+	}
 	label := mapper.DiagnosticName()
 	transformIdentity := p.getContentMapperTransformIdentity(mapper)
 	if p.contentMapperUnavailable(mapper) {
