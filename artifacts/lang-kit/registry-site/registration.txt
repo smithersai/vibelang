@@ -1,214 +1,45 @@
 $ node --test scripts/test-runners.test.mjs scripts/root-test-shards.test.mjs
-exit 1
-failing: ["file leaves preserve the previous selectors as a disjoint union"]
-(node:37537) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+exit 0
+failing: []
+(node:94506) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ every root suite has exactly one leaf per selected test file (5588.976667ms)
-✔ new files and punctuation neighbours get unique stable leaf names (8.144625ms)
-✔ each declaration selects one file and retains failures without a pipeline (8534.541958ms)
-✖ file leaves preserve the previous selectors as a disjoint union (14.78825ms)
-✔ static specification commands stay reachable exactly once (1804.969125ms)
-✔ the site audit preserves its existing command and input (1859.074875ms)
-✔ the historical specification linter files remain members (0.216208ms)
-✔ dynamic fixture contracts name selected files and stay inside the repository (5.919625ms)
-✔ API input mutation groups cover each original probe exactly once (310.848292ms)
-✔ the API cache alias preserves its three original test files (1816.070958ms)
-✔ API cache probes and comparator files remain Node-only (3031.442583ms)
-✔ input minimization preserves positive glob matches and explicit cross-package files (64.984583ms)
-✔ starter template leaves include the forms generator they execute (4847.931167ms)
-✔ native forms references retain their build dependency through imported helpers (109.886708ms)
-(node:37538) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ every root suite has exactly one leaf per selected test file (1572.985041ms)
+✔ new files and punctuation neighbours get unique stable leaf names (1.705416ms)
+✔ each declaration selects one file and retains failures without a pipeline (3643.03475ms)
+✔ file leaves preserve the previous selectors as a disjoint union (721.095209ms)
+✔ static specification commands stay reachable exactly once (669.835583ms)
+✔ the site audit preserves its existing command and input (677.822541ms)
+✔ the historical specification linter files remain members (0.084042ms)
+✔ dynamic fixture contracts name selected files and stay inside the repository (0.395875ms)
+✔ API input mutation groups cover each original probe exactly once (104.4615ms)
+✔ the API cache alias preserves its three original test files (666.269792ms)
+✔ API cache probes and comparator files remain Node-only (910.493708ms)
+✔ input minimization preserves positive glob matches and explicit cross-package files (19.790541ms)
+✔ starter template leaves include the forms generator they execute (676.989042ms)
+✔ native forms references retain their build dependency through imported helpers (24.360125ms)
+(node:94507) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ every test file runs in a target or says why not (200.475709ms)
-✔ the ESLint bridge suite runs whole in a registered target (1.285625ms)
-✔ each runner names the test files it is said to run (33.856667ms)
-✔ documentation runner selects its suites across flags and preserves success (3655.119333ms)
-✔ documentation runner selects its suites across flags and preserves failure (2950.103167ms)
-✔ each entry matches a test file, so a moved suite leaves no stale line (373.373042ms)
-✔ a glob crosses directories only with ** (1.994708ms)
-✔ stock reference controls have a release runner (1.346791ms)
-✔ VIP-7 reference controls have a release runner (0.436875ms)
-✔ the scaffold CLI unit suite has a fast native Node graph runner (1.193291ms)
-✔ migration suites run in their own target without compiler reimports (567.276541ms)
-✔ entrypoint audit agrees with Node across import forms and ignores quoted examples (215.144083ms)
-✔ entrypoint audit agrees with Node for a multi-suite forwarder and repeated imports (108.080959ms)
-✔ release and API globs give prefixed files one runner without dropping their neighbours (2.165125ms)
-✔ every compiler-test shard is a target, so together they run every compiler test file (0.492125ms)
+✔ every test file runs in a target or says why not (112.077833ms)
+✔ the ESLint bridge suite runs whole in a registered target (0.513916ms)
+✔ each runner names the test files it is said to run (6.258125ms)
+✔ documentation runner selects its suites across flags and preserves success (1130.821834ms)
+✔ documentation runner selects its suites across flags and preserves failure (1101.604833ms)
+✔ each entry matches a test file, so a moved suite leaves no stale line (149.435ms)
+✔ a glob crosses directories only with ** (0.190917ms)
+✔ stock reference controls have a release runner (0.298666ms)
+✔ VIP-7 reference controls have a release runner (0.164166ms)
+✔ the scaffold CLI unit suite has a fast native Node graph runner (0.345125ms)
+✔ migration suites run in their own target without compiler reimports (215.253042ms)
+✔ entrypoint audit agrees with Node across import forms and ignores quoted examples (96.574208ms)
+✔ entrypoint audit agrees with Node for a multi-suite forwarder and repeated imports (56.46ms)
+✔ release and API globs give prefixed files one runner without dropping their neighbours (0.56525ms)
+✔ every compiler-test shard is a target, so together they run every compiler test file (0.153833ms)
 ℹ tests 29
 ℹ suites 0
-ℹ pass 28
-ℹ fail 1
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 28533.281208
-
-✖ failing tests:
-
-test at scripts/root-test-shards.test.mjs:58:1
-✖ file leaves preserve the previous selectors as a disjoint union (14.78825ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
-  + actual - expected
-  ... Skipped lines
-  
-    [
-      '.smithers/flows/ci-health/test/blank-names.test.mjs',
-      '.smithers/flows/ci-health/test/cause-metadata.test.mjs',
-      '.smithers/flows/ci-health/test/dependency.test.mjs',
-      '.smithers/flows/ci-health/test/duplicate-scores.test.mjs',
-  ...
-      'site/scripts/docs-reference.test.mjs',
-  +   'site/scripts/languages-docs.test.mjs',
-      'site/scripts/sync-spec-docs.test.mjs',
-      'site/scripts/sync-user-docs.test.mjs',
-      'typescript/vibelang/cov-ch004-twin.test.mjs',
-      'typescript/vibelang/coverage-stock-twins.test.mjs',
-      'typescript/vibelang/harness-deadlines.test.mjs',
-  
-      at TestContext.<anonymous> (file://<repo>/scripts/root-test-shards.test.mjs:87:10)
-      at Test.runInAsyncScope (node:async_hooks:227:14)
-      at Test.run (node:internal/test_runner/test:1402:25)
-      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
-      at Test.postRun (node:internal/test_runner/test:1542:19)
-      at Test.run (node:internal/test_runner/test:1467:12)
-      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
-    generatedMessage: true,
-    code: 'ERR_ASSERTION',
-    actual: [
-      '.smithers/flows/ci-health/test/blank-names.test.mjs',      '.smithers/flows/ci-health/test/cause-metadata.test.mjs',
-      '.smithers/flows/ci-health/test/dependency.test.mjs',       '.smithers/flows/ci-health/test/duplicate-scores.test.mjs',
-      '.smithers/flows/ci-health/test/go-cache.test.mjs',         '.smithers/flows/ci-health/test/migrate-reporter.test.mjs',
-      '.smithers/flows/ci-health/test/node-reporter.test.mjs',    '.smithers/flows/ci-health/test/output-scope.test.mjs',
-      '.smithers/flows/ci-health/test/prototype-names.test.mjs',  '.smithers/flows/ci-health/test/report-cells.test.mjs',
-      '.smithers/flows/ci-health/test/report-markdown.test.mjs',  '.smithers/flows/ci-health/test/scoring.test.mjs',
-      '.smithers/flows/ci-health/test/startup.test.mjs',          '.smithers/flows/ci-health/test/steps.test.mjs',
-      '.smithers/flows/effect-bump/test/literals.test.mjs',       '.smithers/flows/effect-bump/test/outcomes.test.ts',
-      '.smithers/flows/effect-bump/test/steps.test.mjs',          '.smithers/flows/first-bad/test/flow.test.mjs',
-      '.smithers/flows/first-bad/test/steps.test.mjs',            '.smithers/flows/fuzz-campaign/test/flow.test.mjs',
-      '.smithers/flows/release/test/flow.test.mjs',               '.smithers/flows/release/test/steps.test.mjs',
-      '.smithers/flows/site-deploy/test/steps.test.mjs',          '.smithers/flows/spec-review/test/steps.test.mjs',
-      '.smithers/flows/test/agent-evals.test.mjs',                '.smithers/flows/test/api-inputs-cache.test.mjs',
-      '.smithers/flows/test/api-inputs-closure.test.mjs',         '.smithers/flows/test/api-inputs-coverage.test.mjs',
-      '.smithers/flows/test/api-inputs-guard.test.mjs',           '.smithers/flows/test/api-inputs-key-config.test.mjs',
-      '.smithers/flows/test/api-inputs-key-environment.test.mjs', '.smithers/flows/test/api-inputs-key-source.test.mjs',
-      '.smithers/flows/test/api-inputs-key.test.mjs',             '.smithers/flows/test/docs-tool-output.test.mjs',
-      '.smithers/flows/test/durable-host-gap.test.mjs',           '.smithers/flows/test/durable-host.test.mjs',
-      '.smithers/flows/test/release-api-dependency.test.mjs',     '.smithers/flows/test/schedules.test.mjs',
-      '.smithers/flows/test/shared-host.test.mjs',                '.smithers/flows/test/step-key.test.mjs',
-      '.smithers/flows/ts-bump/test/steps.test.mjs',              'docs/redirect/index.test.mjs',
-      'docs/user/setup-accuracy.test.mjs',                        'scripts/apply-patch.test.mjs',
-      'scripts/bench-imports.test.mjs',                           'scripts/bench-lsp-inputs.test.mjs',
-      'scripts/bench-lsp-options.test.mjs',                       'scripts/bench-lsp-warm.test.mjs',
-      'scripts/bench-lsp.test.mjs',                               'scripts/bench-measure-exit.test.mjs',
-      'scripts/bench-measure.test.mjs',                           'scripts/bench-modules-alias.test.mjs',
-      'scripts/bench-modules-destinations.test.mjs',              'scripts/bench-modules.test.mjs',
-      'scripts/brand-gate.test.mjs',                              'scripts/build-declarations.test.mjs',
-      'scripts/build-vibelang.test.mjs',                          'scripts/case-timings.test.mjs',
-      'scripts/chapter-failures-clock.test.mjs',                  'scripts/check-examples-compiler.test.mjs',
-      'scripts/check-examples-discovery.test.mjs',                'scripts/check-examples.test.mjs',
-      'scripts/ci-browser-needed.test.mjs',                       'scripts/ci-graph-regressions.test.mjs',
-      'scripts/ci-install.test.mjs',                              'scripts/ci-results-timestamp.test.mjs',
-      'scripts/claim-lookup.test.mjs',                            'scripts/compiler-bench-corpus.test.mjs',
-      'scripts/compiler-bench-discovery.test.mjs',                'scripts/compiler-bench-evidence.test.mjs',
-      'scripts/compiler-bench-options.test.mjs',                  'scripts/compiler-bench-version.test.mjs',
-      'scripts/compiler-bench.test.mjs',                          'scripts/compiler-formatter-gate.test.mjs',
-      'scripts/compiler-schema-citations-inputs.test.mjs',        'scripts/contributor-commands.test.mjs',
-      'scripts/contributor-scripts.test.mjs',                     'scripts/deploy-docs.test.mjs',
-      'scripts/diagnostic-registry.test.mjs',                     'scripts/docs-tools-parallel.test.mjs',
-      'scripts/effect-pin.test.mjs',                              'scripts/fast-gate-targets.test.mjs',
-      'scripts/forms-generator.test.mjs',                         'scripts/fuzz-gate.test.mjs',
-      'scripts/fuzz-hangs-target.test.mjs',                       'scripts/fuzz-imported-target.test.mjs',
-      'scripts/fuzz-pending-groups.test.mjs',                     'scripts/fuzz-resources.test.mjs',
-      'scripts/go-shard-seconds.test.mjs',                        'scripts/go-test-inventory.test.mjs',
-      'scripts/go-test-progress-backpressure.test.mjs',           'scripts/go-test-progress-output-error.test.mjs',
-      'scripts/go-test-progress-stderr-error.test.mjs',           'scripts/go-test-progress.test.mjs',
-      'scripts/go-test-shards-failfast.test.mjs',                 'scripts/go-test-shards-fuzz.test.mjs',
-      'scripts/go-test-shards-isolation.test.mjs',                'scripts/go-test-shards-native-flags.test.mjs',
-      'scripts/go-test-shards-partition.test.mjs',                'scripts/go-test-shards-positional.test.mjs',
-      ... 116 more items
-    ],
-    expected: [
-      '.smithers/flows/ci-health/test/blank-names.test.mjs',      '.smithers/flows/ci-health/test/cause-metadata.test.mjs',
-      '.smithers/flows/ci-health/test/dependency.test.mjs',       '.smithers/flows/ci-health/test/duplicate-scores.test.mjs',
-      '.smithers/flows/ci-health/test/go-cache.test.mjs',         '.smithers/flows/ci-health/test/migrate-reporter.test.mjs',
-      '.smithers/flows/ci-health/test/node-reporter.test.mjs',    '.smithers/flows/ci-health/test/output-scope.test.mjs',
-      '.smithers/flows/ci-health/test/prototype-names.test.mjs',  '.smithers/flows/ci-health/test/report-cells.test.mjs',
-      '.smithers/flows/ci-health/test/report-markdown.test.mjs',  '.smithers/flows/ci-health/test/scoring.test.mjs',
-      '.smithers/flows/ci-health/test/startup.test.mjs',          '.smithers/flows/ci-health/test/steps.test.mjs',
-      '.smithers/flows/effect-bump/test/literals.test.mjs',       '.smithers/flows/effect-bump/test/outcomes.test.ts',
-      '.smithers/flows/effect-bump/test/steps.test.mjs',          '.smithers/flows/first-bad/test/flow.test.mjs',
-      '.smithers/flows/first-bad/test/steps.test.mjs',            '.smithers/flows/fuzz-campaign/test/flow.test.mjs',
-      '.smithers/flows/release/test/flow.test.mjs',               '.smithers/flows/release/test/steps.test.mjs',
-      '.smithers/flows/site-deploy/test/steps.test.mjs',          '.smithers/flows/spec-review/test/steps.test.mjs',
-      '.smithers/flows/test/agent-evals.test.mjs',                '.smithers/flows/test/api-inputs-cache.test.mjs',
-      '.smithers/flows/test/api-inputs-closure.test.mjs',         '.smithers/flows/test/api-inputs-coverage.test.mjs',
-      '.smithers/flows/test/api-inputs-guard.test.mjs',           '.smithers/flows/test/api-inputs-key-config.test.mjs',
-      '.smithers/flows/test/api-inputs-key-environment.test.mjs', '.smithers/flows/test/api-inputs-key-source.test.mjs',
-      '.smithers/flows/test/api-inputs-key.test.mjs',             '.smithers/flows/test/docs-tool-output.test.mjs',
-      '.smithers/flows/test/durable-host-gap.test.mjs',           '.smithers/flows/test/durable-host.test.mjs',
-      '.smithers/flows/test/release-api-dependency.test.mjs',     '.smithers/flows/test/schedules.test.mjs',
-      '.smithers/flows/test/shared-host.test.mjs',                '.smithers/flows/test/step-key.test.mjs',
-      '.smithers/flows/ts-bump/test/steps.test.mjs',              'docs/redirect/index.test.mjs',
-      'docs/user/setup-accuracy.test.mjs',                        'scripts/apply-patch.test.mjs',
-      'scripts/bench-imports.test.mjs',                           'scripts/bench-lsp-inputs.test.mjs',
-      'scripts/bench-lsp-options.test.mjs',                       'scripts/bench-lsp-warm.test.mjs',
-      'scripts/bench-lsp.test.mjs',                               'scripts/bench-measure-exit.test.mjs',
-      'scripts/bench-measure.test.mjs',                           'scripts/bench-modules-alias.test.mjs',
-      'scripts/bench-modules-destinations.test.mjs',              'scripts/bench-modules.test.mjs',
-      'scripts/brand-gate.test.mjs',                              'scripts/build-declarations.test.mjs',
-      'scripts/build-vibelang.test.mjs',                          'scripts/case-timings.test.mjs',
-      'scripts/chapter-failures-clock.test.mjs',                  'scripts/check-examples-compiler.test.mjs',
-      'scripts/check-examples-discovery.test.mjs',                'scripts/check-examples.test.mjs',
-      'scripts/ci-browser-needed.test.mjs',                       'scripts/ci-graph-regressions.test.mjs',
-      'scripts/ci-install.test.mjs',                              'scripts/ci-results-timestamp.test.mjs',
-      'scripts/claim-lookup.test.mjs',                            'scripts/compiler-bench-corpus.test.mjs',
-      'scripts/compiler-bench-discovery.test.mjs',                'scripts/compiler-bench-evidence.test.mjs',
-      'scripts/compiler-bench-options.test.mjs',                  'scripts/compiler-bench-version.test.mjs',
-      'scripts/compiler-bench.test.mjs',                          'scripts/compiler-formatter-gate.test.mjs',
-      'scripts/compiler-schema-citations-inputs.test.mjs',        'scripts/contributor-commands.test.mjs',
-      'scripts/contributor-scripts.test.mjs',                     'scripts/deploy-docs.test.mjs',
-      'scripts/diagnostic-registry.test.mjs',                     'scripts/docs-tools-parallel.test.mjs',
-      'scripts/effect-pin.test.mjs',                              'scripts/fast-gate-targets.test.mjs',
-      'scripts/forms-generator.test.mjs',                         'scripts/fuzz-gate.test.mjs',
-      'scripts/fuzz-hangs-target.test.mjs',                       'scripts/fuzz-imported-target.test.mjs',
-      'scripts/fuzz-pending-groups.test.mjs',                     'scripts/fuzz-resources.test.mjs',
-      'scripts/go-shard-seconds.test.mjs',                        'scripts/go-test-inventory.test.mjs',
-      'scripts/go-test-progress-backpressure.test.mjs',           'scripts/go-test-progress-output-error.test.mjs',
-      'scripts/go-test-progress-stderr-error.test.mjs',           'scripts/go-test-progress.test.mjs',
-      'scripts/go-test-shards-failfast.test.mjs',                 'scripts/go-test-shards-fuzz.test.mjs',
-      'scripts/go-test-shards-isolation.test.mjs',                'scripts/go-test-shards-native-flags.test.mjs',
-      'scripts/go-test-shards-partition.test.mjs',                'scripts/go-test-shards-positional.test.mjs',
-      ... 115 more items
-    ],
-    operator: 'deepStrictEqual',
-    diff: 'simple'
-  }
-
-
-$ node --test <scratch>/root-test-shards.patched.test.mjs   # scripts/root-test-shards.test.mjs with the contract change applied
-exit 0
-(node:38025) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-✔ every root suite has exactly one leaf per selected test file (8833.763875ms)
-✔ new files and punctuation neighbours get unique stable leaf names (3.312584ms)
-✔ each declaration selects one file and retains failures without a pipeline (9147.779458ms)
-✔ file leaves preserve the previous selectors as a disjoint union (10585.310333ms)
-✔ static specification commands stay reachable exactly once (7953.374583ms)
-✔ the site audit preserves its existing command and input (10825.84275ms)
-✔ the historical specification linter files remain members (0.888125ms)
-✔ dynamic fixture contracts name selected files and stay inside the repository (10.43075ms)
-✔ API input mutation groups cover each original probe exactly once (1162.476834ms)
-✔ the API cache alias preserves its three original test files (13868.015125ms)
-✔ API cache probes and comparator files remain Node-only (17921.173792ms)
-✔ input minimization preserves positive glob matches and explicit cross-package files (110.362333ms)
-✔ starter template leaves include the forms generator they execute (5129.531208ms)
-✔ native forms references retain their build dependency through imported helpers (110.609459ms)
-ℹ tests 14
-ℹ suites 0
-ℹ pass 14
+ℹ pass 29
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 86767.685083
+ℹ duration_ms 9803.547
 

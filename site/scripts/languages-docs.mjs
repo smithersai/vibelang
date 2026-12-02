@@ -3,6 +3,7 @@
 //
 //   node scripts/languages-docs.mjs --add <path/to/package.json> [--published] [--example]
 //   node scripts/languages-docs.mjs --remove <package>
+//   node scripts/languages-docs.mjs --refresh
 //   node scripts/languages-docs.mjs --write
 //   node scripts/languages-docs.mjs --check
 //
@@ -13,18 +14,24 @@
 // `version`, `repository` (a string or `{ url, directory }`, normalised to an https web URL) and `vibelang` field,
 // validates the field with validateRegistryField (packages/lang/src/registry.mjs, which has no dependencies), takes
 // the badge from the health file beside it when `vibelang.health` is a relative path that exists, and inserts or
-// replaces the entry in site/languages.json, sorted by package name. `--published` says the package is on npm at
-// that version, so its package-relative paths link to unpkg. `--example` marks an entry that is shown under
-// "Example entry" because it is not a real language. `--add` and `--remove` rewrite the page too. Ingestion is
-// offline and deterministic: it reads only the given package.json and the health file it names.
+// replaces the entry in site/languages.json, sorted by package name. `--example` marks an entry that is shown under
+// "Example entry" because it is not a real language. `--add` and `--remove` rewrite the page too. Without
+// `--published`, ingestion is offline and deterministic: it reads only the given package.json and its health file.
+//
+// `--published` says the package is on npm at that version, so its package-relative paths link to unpkg. The claim
+// is checked: npm must serve `<package>@<version>` with the same `vibelang` field, or nothing is written.
+//
+// `--refresh` feeds the page from npm (the site build runs it; see build-docs.ts). For each entry that is not an
+// example it reads the package.json npm serves as `<package>@latest`; when that has a `vibelang` field, the entry is
+// re-ingested from it as published, with the badge from its health file on unpkg. An entry marked published that npm
+// does not serve with a `vibelang` field is an error. Unpublished entries that are not on npm are kept as added.
 //
 // `--write` renders site/src/pages/languages.mdx from site/languages.json; `--check` exits 1 when the committed
 // page differs from that rendering or an entry is invalid. The page is a pure function of the registry file.
 // site/scripts/languages-markdown.mjs writes the page's Markdown copy and its llms.txt section from the same data.
 //
-// Not built: a deploy-time refresh from npm. It would follow docs/tools/published-site.mjs: for each entry, fetch
-// the package.json published at `<package>@latest`, call entryFromPackage on it with `published: true`, and render
-// the page from the refreshed entries before the site build. Until then, an entry changes only through `--add`.
+// npm is read over https (registry.npmjs.org and unpkg.com). VIBELANG_LANGUAGES_NPM_FILE names a JSON file of
+// `{ "<url>": <body> }` answered instead (any other URL is a 404), for offline rehearsals and tests.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -80,6 +87,74 @@ export function readBadge(text, file = 'health file') {
   return { message: badge.message, color: badge.color }
 }
 
+export const NPM_REGISTRY = 'https://registry.npmjs.org'
+const canonical = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x))
+
+/** A fetch that answers from a `{ "<url>": <body> }` table (a string body as is, any other value as JSON); else 404. */
+export function fetchFromTable(table) {
+  return async (url) => {
+    const has = Object.hasOwn(table, url)
+    const body = !has ? '' : typeof table[url] === 'string' ? table[url] : JSON.stringify(table[url])
+    return { status: has ? 200 : 404, ok: has, text: async () => body }
+  }
+}
+const defaultFetch = () => process.env.VIBELANG_LANGUAGES_NPM_FILE ? fetchFromTable(JSON.parse(fs.readFileSync(process.env.VIBELANG_LANGUAGES_NPM_FILE, 'utf8'))) : fetch
+
+async function fetchText(url, fetchImpl) {
+  let res
+  try { res = await fetchImpl(url) } catch (e) { fail(`could not read ${url}: ${e.message}`) }
+  if (res.status === 404) return undefined
+  if (!res.ok) fail(`${url} answered ${res.status}`)
+  return res.text()
+}
+
+/** The package.json npm serves for `name@version` (a version or a dist-tag), or undefined when it has none. */
+export async function npmManifest(name, version, fetchImpl = defaultFetch()) {
+  const text = await fetchText(`${NPM_REGISTRY}/${name}/${encodeURIComponent(version)}`, fetchImpl)
+  if (text === undefined) return undefined
+  try { return JSON.parse(text) } catch { fail(`npm's package.json for ${name}@${version} is not JSON`) }
+}
+
+/** Problems with an entry's claim to be published: npm must serve that version with the same `vibelang` field. */
+export async function publishedProblems(entry, fetchImpl = defaultFetch()) {
+  const manifest = await npmManifest(entry.package, entry.version, fetchImpl)
+  if (!manifest) return [`\`published\`: npm has no ${entry.package}@${entry.version}; publish it first, or drop --published.`]
+  if (canonical(manifest.vibelang) !== canonical(entry.vibelang)) return [`\`published\`: the \`vibelang\` field of ${entry.package}@${entry.version} on npm differs from this package.json.`]
+  return []
+}
+
+/**
+ * The registry fed from npm (see the header). Returns the refreshed registry, the problems that stop it being
+ * written, and one note per entry saying what happened to it.
+ */
+export async function refreshRegistry(registry, fetchImpl = defaultFetch()) {
+  const problems = [], notes = []
+  const languages = []
+  for (const entry of registry.languages) {
+    if (entry.example) { languages.push(entry); notes.push(`${entry.package}: example, kept`); continue }
+    try {
+      const latest = await npmManifest(entry.package, 'latest', fetchImpl)
+      if (latest?.vibelang === undefined) {
+        if (entry.published) problems.push(`${entry.package}: marked published at ${entry.version}, but npm serves ${latest ? `${latest.version} with no \`vibelang\` field` : 'no such package'}.`)
+        else notes.push(`${entry.package}: not on npm with a \`vibelang\` field, kept as added`)
+        languages.push(entry)
+        continue
+      }
+      const health = latest.vibelang.health
+      const healthText = relative(health) ? await fetchText(resolveLink({ package: latest.name, version: latest.version, published: true }, health), fetchImpl) : undefined
+      const repository = latest.repository ?? (entry.repository && { url: entry.repository, directory: entry.directory })
+      const refreshed = entryFromPackage({ ...latest, repository }, { published: true, readHealth: () => healthText })
+      if (refreshed.package !== entry.package) fail(`npm serves ${refreshed.package} for ${entry.package}`)
+      languages.push(refreshed)
+      notes.push(`${entry.package}: ${entry.published && entry.version === refreshed.version ? 'refreshed' : 'now'} ${refreshed.version} from npm`)
+    } catch (e) {
+      problems.push(...e.message.split('\n').map((m) => `${entry.package}: ${m}`))
+      languages.push(entry)
+    }
+  }
+  return { registry: { languages: languages.sort(byPackage) }, problems, notes }
+}
+
 /**
  * The registry entry for one package.json. `readHealth(path)` returns the text of a file next to the package.json,
  * or undefined when it does not exist. Throws an Error that lists every problem found.
@@ -125,11 +200,13 @@ export function registryProblems(registry) {
   return problems
 }
 
+const byPackage = (a, b) => (a.package < b.package ? -1 : a.package > b.package ? 1 : 0)
+
 /** Inserts or replaces an entry, keeping the list sorted by package name. */
 export function addEntry(registry, entry) {
   const languages = registry.languages.filter((e) => e.package !== entry.package)
   languages.push(entry)
-  return { languages: languages.sort((a, b) => (a.package < b.package ? -1 : a.package > b.package ? 1 : 0)) }
+  return { languages: languages.sort(byPackage) }
 }
 
 export function removeEntry(registry, name) {
@@ -164,11 +241,18 @@ const code = (s) => {
   return `\`${s.replace(/\|/g, '\\|')}\``
 }
 const linkTo = (label, href) => `[${label}](${href})`
+/**
+ * True when a value links to an HTML file's source in a repository (an unpublished entry): a repository host shows
+ * the markup there, not the page, so the page says "source" beside the link.
+ */
+export function linksToSource(entry, value) {
+  return typeof value === 'string' && /\.html?$/i.test(value) && !entry.published && resolveLink(entry, value)?.startsWith(`${entry.repository}/blob/`) === true
+}
 function cell(entry, value, label) {
   if (value === undefined) return 'none'
   const href = resolveLink(entry, value)
   if (href === null) return code(value)
-  return linkTo(value.startsWith('https://') ? label ?? new URL(value).host : code(value), href)
+  return linkTo(value.startsWith('https://') ? label ?? new URL(value).host : code(value), href) + (linksToSource(entry, value) ? ' (source)' : '')
 }
 function languageCell(entry) {
   const name = entry.vibelang.name
@@ -238,12 +322,12 @@ export function renderLanguagesMarkdown(registry) {
     '',
     '## How entries are read',
     '',
-    'An entry is added from a package.json with `node site/scripts/languages-docs.mjs --add <package.json>` in this repository; the page is generated from `site/languages.json`. A path in the `vibelang` field is relative to the package. It links to the file on unpkg when the package is published at that version, otherwise to the file in its repository, otherwise it is shown as a path. An https value links as written. The health column is the badge from the health report when the entry was added.',
+    'An entry is added from a package.json with `node site/scripts/languages-docs.mjs --add <package.json>` in this repository; the page is generated from `site/languages.json`. A path in the `vibelang` field is relative to the package. It links to the file on unpkg when the package is published at that version, otherwise to the file in its repository, otherwise it is shown as a path. An HTML file in a repository links to its source, marked (source); it opens as a page once the package is published. An https value links as written. An entry marked published was checked against npm when it was added, and the site build refreshes each entry from the version npm serves. The health column is the badge from the health report when the entry was added or refreshed.',
     '',
     ...(examples.length ? [
       '## Example entry',
       '',
-      'This entry is the language kit\'s test fixture. It is not a published language; it shows what a listing contains.',
+      `This entry is the language kit's test fixture. It is not a published language; it shows what a listing contains.${examples.every((e) => !e.published && !e.repository) ? ' Its files are shown as paths: the fixture is neither published nor in a repository with its generated files, so there is nothing to link to.' : ''}`,
       '',
       ...section(examples),
     ] : []),
@@ -259,7 +343,7 @@ export function renderLanguagesPage(registry) {
 export const readRegistry = (file = REGISTRY_FILE) => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { languages: [] }
 export const serializeRegistry = (registry) => `${JSON.stringify(registry, null, 2)}\n`
 
-function main(argv) {
+async function main(argv) {
   const flag = (name) => argv.includes(name)
   const value = (name) => {
     const i = argv.indexOf(name)
@@ -269,9 +353,9 @@ function main(argv) {
   }
   const registryFile = path.resolve(value('--registry') ?? REGISTRY_FILE)
   const pageFile = path.resolve(value('--page') ?? PAGE_FILE)
-  const actions = ['--add', '--remove', '--write', '--check'].filter(flag)
+  const actions = ['--add', '--remove', '--refresh', '--write', '--check'].filter(flag)
   if (actions.length !== 1) {
-    console.error('usage: node scripts/languages-docs.mjs --add <package.json> [--published] [--example] | --remove <package> | --write | --check  [--registry <file>] [--page <file>]')
+    console.error('usage: node scripts/languages-docs.mjs --add <package.json> [--published] [--example] | --remove <package> | --refresh | --write | --check  [--registry <file>] [--page <file>]')
     return 2
   }
   let registry = readRegistry(registryFile)
@@ -296,8 +380,17 @@ function main(argv) {
     const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'))
     const readHealth = (rel) => { const f = path.join(dir, rel); return fs.existsSync(f) && fs.statSync(f).isFile() ? fs.readFileSync(f, 'utf8') : undefined }
     const entry = entryFromPackage(pkg, { published: flag('--published'), example: flag('--example'), readHealth })
+    if (entry.published) {
+      const problems = await publishedProblems(entry)
+      if (problems.length) fail(problems.join('\n'))
+    }
     registry = addEntry(registry, entry)
     console.log(`languages-docs: added ${entry.package} ${entry.version}${entry.published ? ' (published)' : ''}${entry.example ? ' (example)' : ''}`)
+  } else if (flag('--refresh')) {
+    const refreshed = await refreshRegistry(registry)
+    for (const note of refreshed.notes) console.log(`languages-docs: ${note}`)
+    if (refreshed.problems.length) fail(refreshed.problems.join('\n'))
+    registry = refreshed.registry
   } else if (flag('--remove')) {
     const name = value('--remove')
     registry = removeEntry(registry, name)
@@ -316,7 +409,7 @@ function main(argv) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    process.exitCode = main(process.argv.slice(2))
+    process.exitCode = await main(process.argv.slice(2))
   } catch (error) {
     for (const line of String(error.message).split('\n')) console.error(`languages-docs: ${line}`)
     process.exitCode = 1

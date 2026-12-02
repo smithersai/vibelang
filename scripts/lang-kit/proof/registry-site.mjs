@@ -7,9 +7,8 @@
 // Writes artifacts/lang-kit/registry-site/{languages.mdx,languages.fixture.mdx,ingest.json,sidebar-regen.txt,
 // tests.txt,registration.txt,proof.json}. Exits non-zero when a test fails, an artifact is missing, the sync changes
 // a file under site/ that is neither this package's nor another wave-1 package's, or a validation command fails for
-// any reason other than the one recorded contract change (scripts/root-test-shards.test.mjs pins the old release
-// list). That one is checked too: the pinned test is run from a scratch copy with the requested line added, and
-// the proof fails unless that copy passes.
+// any reason. (scripts/root-test-shards.test.mjs pins the release list; it names site/scripts/languages-docs.test.mjs,
+// so the registration tests must pass outright.)
 import { createHash } from "node:crypto"
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -36,7 +35,8 @@ const OWNED = [
   /^site\/src\/pages\/languages\.mdx$/, /^site\/sidebar\.ts$/, /^site\/scripts\/sync-user-docs(\.test)?\.mjs$/,
   /^site\/scripts\/build-docs\.ts$/, /^site\/scripts\/llms\.test\.mjs$/, /^site\/vocs\.config\.ts$/, /^site\/package\.json$/,
 ]
-const OTHERS = { vips: [/^site\/src\/pages\/proposals\.mdx$/, /^site\/src\/pages\/vips\/.*$/, /^site\/vips-sidebar\.ts$/] }
+// integration: the change entry it wrote in docs/user/src/setup/release-notes.md reaches the site copy through this sync.
+const OTHERS = { vips: [/^site\/src\/pages\/proposals\.mdx$/, /^site\/src\/pages\/vips\/.*$/, /^site\/vips-sidebar\.ts$/], integration: [/^site\/src\/pages\/setup\/release-notes\.mdx$/] }
 const owner = (path) => OWNED.some((r) => r.test(path)) ? ID : Object.entries(OTHERS).find(([, rs]) => rs.some((r) => r.test(path)))?.[0] ?? "unexpected"
 
 // 1. The package's own tests.
@@ -71,7 +71,8 @@ const classified = status.map((s) => ({ ...s, owner: owner(s.path) }))
 for (const s of classified) check(s.owner !== "unexpected", `the sync left ${s.path} changed, which is not owned by ${ID} or a known wave-1 package`)
 for (const p of rewritten) check(owner(p) === ID, `this sync run rewrote ${p}, which ${ID} does not own`)
 const sidebarDiff = record(runCommand("git diff -- site/sidebar.ts"))
-check(/^\+\s+"text": "Languages",$/m.test(sidebarDiff.stdout) && /^\+\s+"link": "\/languages"$/m.test(sidebarDiff.stdout), "site/sidebar.ts has no Languages entry")
+// The entry is in the file (committed, so the diff against HEAD may be empty).
+check(/^\s+"text": "Languages",\n\s+"link": "\/languages"$/m.test(read("site/sidebar.ts")), "site/sidebar.ts has no Languages entry")
 artifacts.push(writeArtifact(ID, "sidebar-regen.txt", [
   `$ ${sync.command}`, `exit ${sync.exit}`, scrub(sync.stdout + sync.stderr).trimEnd(), "",
   `Files under ${SYNCED.join(" and ")} whose content this run changed: ${rewritten.length ? rewritten.join(", ") : "none (the sync is idempotent; it was already run with the new SITE_SIDEBAR entry)"}`, "",
@@ -99,63 +100,42 @@ const provenance = record(runCommand("node docs/tools/check-public-provenance.mj
 check(provenance.exit === 0, `check-public-provenance exited ${provenance.exit}: ${provenance.stderr.trim()}`)
 check(/"site\/src\/pages\/languages\.mdx"/.test(read("docs/tools/check-public-provenance.mjs")), "the page is not a provenance source")
 
-// 6. Registration: the runner test and the root shard test, then the pinned list with the requested line added.
-const PIN = '      "site/scripts/sync-user-docs.test.mjs",\n'
+// 6. Registration: the runner test and the root shard test (whose pinned release list names the new test file).
 const install = record(runCommand("cd docs/tools && bun install --frozen-lockfile"))
 check(install.exit === 0, `docs/tools install exited ${install.exit}`)
 const registration = record(runNodeTests(["scripts/test-runners.test.mjs", "scripts/root-test-shards.test.mjs"]))
-const failing = [...(registration.stdout + registration.stderr).matchAll(/^✖ (.+?) \(\d/gm)].map((m) => m[1])
-const failingNames = [...new Set(failing)]
-const PINNED = "file leaves preserve the previous selectors as a disjoint union"
-let regLog = `$ ${registration.command}\nexit ${registration.exit}\nfailing: ${JSON.stringify(failingNames)}\n${scrub(registration.stdout + registration.stderr)}\n`
-let patchedOk = false
-if (registration.exit !== 0) {
-  check(failingNames.length === 1 && failingNames[0] === PINNED, `registration tests failed beyond the pinned release list: ${failingNames.join("; ")}`)
-  // Run the pinned test with the requested contract change applied, from a scratch copy whose relative imports
-  // point back into the checkout (a copy inside the repo would be an unregistered test file).
-  const source = read("scripts/root-test-shards.test.mjs")
-  if (check(source.includes(PIN) && !source.includes("site/scripts/languages-docs.test.mjs"), "scripts/root-test-shards.test.mjs no longer has the line the contract change names")) {
-    const base = pathToFileURL(ROOT + "/").href
-    const patched = source.replace(PIN, PIN + '      "site/scripts/languages-docs.test.mjs",\n')
-      .replaceAll('"../', `"${base}`).replaceAll('"./testing/', `"${base}scripts/testing/`)
-    const dir = mkdtempSync(join(tmpdir(), "vibelang-registry-site-"))
-    try {
-      writeFileSync(join(dir, "root-test-shards.patched.test.mjs"), patched)
-      const r = record(runNodeTests([join(dir, "root-test-shards.patched.test.mjs")]), { [dir]: "<scratch>" })
-      patchedOk = r.exit === 0 && r.counts.fail === 0 && r.counts.pass > 0
-      regLog += `\n$ ${scrub(r.command, { [dir]: "<scratch>" })}   # scripts/root-test-shards.test.mjs with the contract change applied\nexit ${r.exit}\n${scrub(r.stdout + r.stderr, { [dir]: "<scratch>" })}\n`
-      check(patchedOk, `the pinned test still fails with the contract change applied (exit ${r.exit})`)
-    } finally { rmSync(dir, { recursive: true, force: true }) }
-  }
-  contractChanges.push({
-    path: "scripts/root-test-shards.test.mjs",
-    change: "In the test \"file leaves preserve the previous selectors as a disjoint union\", add \"site/scripts/languages-docs.test.mjs\" to the pinned globSync list, after \"site/scripts/sync-user-docs.test.mjs\".",
-    why: "The design registers site/scripts/languages-docs.test.mjs through releasePatterns in root-test-shards.ts (the sync-user-docs precedent); that test deep-equals the release group against a literal copy of the old patterns, so it fails until the copy names the new file. With the line added (run from a scratch copy by this proof) the whole file passes.",
-    blocking: true,
-  })
-}
+const failingNames = [...new Set([...(registration.stdout + registration.stderr).matchAll(/^✖ (.+?) \(\d/gm)].map((m) => m[1]))]
+const regLog = `$ ${registration.command}\nexit ${registration.exit}\nfailing: ${JSON.stringify(failingNames)}\n${scrub(registration.stdout + registration.stderr)}\n`
+check(registration.exit === 0 && failingNames.length === 0, `registration tests exited ${registration.exit}: ${failingNames.join("; ")}`)
+check(read("scripts/root-test-shards.test.mjs").includes('"site/scripts/languages-docs.test.mjs"'), "scripts/root-test-shards.test.mjs does not pin site/scripts/languages-docs.test.mjs")
 artifacts.push(writeArtifact(ID, "registration.txt", regLog))
 
 // 7. Ingestion evidence: real --add runs on scratch registries, and the links each entry resolves to.
-const { entryLinks, renderLanguagesPage } = await import(pathToFileURL(join(ROOT, "site/scripts/languages-docs.mjs")).href)
+const { entryLinks, linksToSource, renderLanguagesPage } = await import(pathToFileURL(join(ROOT, "site/scripts/languages-docs.mjs")).href)
 const CASES = [
   { name: "tweet fixture (bare: no repository, not published; flagged example)", pkg: "packages/lang-cli/test/fixtures/tweet/package.json", flags: ["--example"] },
   { name: "eth slice (bare)", pkg: "packages/lang-cli/test/fixtures/eth/package.json", flags: [] },
   { name: "scaffold-shaped package (repository case)", pkg: "site/scripts/fixtures/languages/scaffold/package.json", flags: [] },
-  { name: "scaffold-shaped package (published case)", pkg: "site/scripts/fixtures/languages/scaffold/package.json", flags: ["--published"] },
+  { name: "scaffold-shaped package (published case; npm answers from site/scripts/fixtures/languages/npm.json)", pkg: "site/scripts/fixtures/languages/scaffold/package.json", flags: ["--published"], npm: "site/scripts/fixtures/languages/npm.json" },
+  { name: "scaffold-shaped package marked published, which npm does not serve (rejected)", pkg: "site/scripts/fixtures/languages/scaffold/package.json", flags: ["--published"], npm: "<scratch>/empty-npm.json", expectExit: 1 },
   { name: "invalid field (rejected)", pkg: "site/scripts/fixtures/languages/invalid/package.json", flags: [], expectExit: 1 },
 ]
+// Each link, and whether it opens the file's source rather than the page (an HTML file in a repository).
+const annotated = (entry) => Object.fromEntries(Object.entries(entryLinks(entry)).map(([k, l]) => [k, linksToSource(entry, l.value) ? { ...l, opens: "source" } : l]))
 const ingest = []
 const scratch = mkdtempSync(join(tmpdir(), "vibelang-registry-site-"))
 try {
   for (const [i, c] of CASES.entries()) {
     const registry = join(scratch, `r${i}.json`), page = join(scratch, `p${i}.mdx`)
-    const r = record(runCommand(`node site/scripts/languages-docs.mjs --add ${c.pkg} ${c.flags.join(" ")} --registry ${registry} --page ${page}`.replace(/  +/g, " ")), { [scratch]: "<scratch>" })
+    const npm = c.npm?.replace("<scratch>", scratch)
+    if (npm?.startsWith(scratch)) writeFileSync(npm, "{}\n")
+    const env = npm ? `VIBELANG_LANGUAGES_NPM_FILE=${npm} ` : ""
+    const r = record(runCommand(`${env}node site/scripts/languages-docs.mjs --add ${c.pkg} ${c.flags.join(" ")} --registry ${registry} --page ${page}`.replace(/  +/g, " ")), { [scratch]: "<scratch>" })
     check(r.exit === (c.expectExit ?? 0), `--add ${c.pkg} exited ${r.exit}`)
     const entry = r.exit === 0 ? JSON.parse(readFileSync(registry, "utf8")).languages[0] : undefined
     ingest.push({
       case: c.name, command: scrub(r.command, { [scratch]: "<scratch>" }), exit: r.exit,
-      ...(entry ? { entry, links: entryLinks(entry) } : { stderr: scrub(r.stderr, { [scratch]: "<scratch>" }).trim().split("\n") }),
+      ...(entry ? { entry, links: annotated(entry) } : { stderr: scrub(r.stderr, { [scratch]: "<scratch>" }).trim().split("\n") }),
     })
   }
 } finally { rmSync(scratch, { recursive: true, force: true }) }
@@ -164,11 +144,20 @@ check(Object.values(links(0)).every((l) => l.href === null) && Object.keys(links
 check(Object.values(links(2)).every((l) => l.href?.startsWith("https://github.com/example-org/demo-lang/blob/HEAD/lang/")), "the repository case did not resolve to blob URLs")
 check(Object.values(links(3)).every((l) => l.href?.startsWith("https://unpkg.com/demo-lang@0.1.0/")), "the published case did not resolve to unpkg")
 check(ingest[2].entry?.badge?.message === "passing", "the health badge was not snapshotted")
+check(ingest[2].links?.explainer?.opens === "source" && ingest[2].links?.playground?.opens === "source", "the repository case's HTML links are not marked as source")
+check(ingest[1].entry?.vibelang?.health === "generated/health.json", "the eth slice's field names no health file")
+check(/npm has no demo-lang@0\.1\.0/.test(ingest[4].stderr?.join("\n") ?? ""), "a published claim npm does not serve was not rejected")
+
+// The committed example entry: a built copy of the tweet fixture, ingested now, must equal site/languages.json's.
+const example = record(runCommand("node scripts/lang-kit/languages-example.mjs --check"))
+check(example.exit === 0, `languages-example --check exited ${example.exit}: ${(example.stdout + example.stderr).trim()}`)
+const committedExample = JSON.parse(read("site/languages.json")).languages.find((e) => e.example)
+check(["skill", "explainer", "playground", "mcp", "grammar"].every((k) => committedExample?.vibelang?.[k] !== undefined) && committedExample?.badge, "the committed example entry lacks the files a build derives or its badge")
 const fixed = JSON.parse(read("site/scripts/fixtures/languages/registry.json"))
 const httpsCase = fixed.languages.find((e) => e.package === "@acme/order-lang")
 artifacts.push(writeArtifact(ID, "ingest.json", {
   cases: ingest,
-  httpsCase: { note: "from site/scripts/fixtures/languages/registry.json: https values link as written; mcp.url is a link, mcp.command is code", package: httpsCase.package, links: entryLinks(httpsCase) },
+  httpsCase: { note: "from site/scripts/fixtures/languages/registry.json: https values link as written; mcp.url is a link, mcp.command is code", package: httpsCase.package, links: annotated(httpsCase) },
 }))
 
 // 8. The rendered pages.
@@ -178,11 +167,11 @@ artifacts.push(writeArtifact(ID, "languages.fixture.mdx", renderLanguagesPage(fi
 // 9. What cannot run here.
 const siteModules = existsSync(join(ROOT, "site/node_modules"))
 notRun.push(
-  { check: "bun site/scripts/build-docs.ts --sources", reason: "needs kernel facts from experiments/node_modules and rewrites site/src/pages/spec, which another package's sources feed; not run in the shared checkout. The languages step it gains (languages-docs.mjs --write) is covered by --check above." },
+  { check: "bun site/scripts/build-docs.ts (with or without --sources)", reason: "needs kernel facts from experiments/node_modules and rewrites site/src/pages/spec, which another package's sources feed; not run in the shared checkout. Its languages step (languages-docs.mjs --write, or --refresh in a site build) is covered by --check above and by the --refresh tests." },
   { check: "npm run test:llms (in site/)", reason: `needs a built site (site/dist/public)${siteModules ? "" : " and site/node_modules, which is not installed"}; its languages-markdown test is run directly above and llms.test.mjs is run against generated Markdown by docs/tools/llms.test.ts.` },
   { check: "the Vocs build (npm run build in site/), MDX compilation of languages.mdx, check-site", reason: "site/node_modules is not installed here and the build needs the full docs pipeline; the page is plain Markdown tables, lists and links with MDX characters escaped by docs-markdown.mjs." },
   { check: "deploy of vibelang.sh", reason: "deploys are out of scope for this work (no credentials, never deployed by agents)." },
-  { check: "deploy-time refresh of entries from npm", reason: "not built (design feature 13); described in the header of site/scripts/languages-docs.mjs. No published package has a vibelang field yet." },
+  { check: "a refresh that changes an entry against the live npm registry", reason: "no published package has a vibelang field yet, so there is nothing for --refresh to read; it is tested against npm answer tables (site/scripts/fixtures/languages/npm.json and the tests' own), and the committed registry holds only the example entry, which --refresh never reads." },
   { check: "smthrs targets (release shard leaf for site/scripts/languages-docs.test.mjs, docs-site-sources)", reason: "smthrs is not installed on this machine." },
 )
 
@@ -192,7 +181,10 @@ const needsMaintainerReview = [
   { path: "site/package.json", what: "test:llms also runs scripts/languages-markdown.test.mjs (scripts/deploy-docs.sh runs test:llms)." },
   { path: "site/sidebar.ts", what: "Regenerated by sync-user-docs.mjs: a Languages entry after Proposals (generated file; its source SITE_SIDEBAR changed)." },
   { path: "site/vocs.config.ts", what: "topNav gains Languages (/languages) before GitHub." },
-  { path: "site/src/pages/languages.mdx", what: "Public page listing only the tweet fixture as an example entry; which real languages go in first is open question 9." },
+  { path: "site/src/pages/languages.mdx", what: "Public page listing only the tweet fixture as an example entry (ingested from a built copy by scripts/lang-kit/languages-example.mjs); which real languages go in first is open question 9." },
+  { path: "scripts/root-test-shards.test.mjs", what: "The pinned release list of 'file leaves preserve the previous selectors as a disjoint union' names site/scripts/languages-docs.test.mjs (the contract change this package requested)." },
+  { path: "site/scripts/build-docs.ts", what: "A site build (not --sources) runs languages-docs.mjs --refresh, which reads registry.npmjs.org and unpkg.com for each listed entry, the way the build already resolves the release from npm." },
+  { path: "packages/lang-cli/test/fixtures/eth/package.json", what: "The eth slice's vibelang field names generated/health.json, as the tweet fixture's and the scaffold template's do." },
 ]
 
 const proof = {
@@ -204,17 +196,17 @@ const proof = {
     tweet: "not applicable: the page has no per-language behaviour; the tweet fixture's package.json is ingested in the tests and is the committed example entry",
     eth: "not applicable: the page has no per-language behaviour; the eth slice's package.json is ingested in the tests",
   },
-  featureStatus: [{ feature: 13, status: "full", reduced: ["no published package has a vibelang field, so the page lists one example entry from the tweet fixture", "the deploy-time npm refresh is described, not built", "the site build, MDX compilation and deploy were not run here"] }],
+  featureStatus: [{ feature: 13, status: "full", reduced: ["no published package has a vibelang field, so the page lists one example entry from a built copy of the tweet fixture, whose files are shown as paths (it is neither published nor in a repository with its generated files)", "the npm refresh and the --published check are tested against answer tables, not against a published language", "the site build, MDX compilation with the site's plugins and deploy were not run here, so nothing is live at vibelang.sh/languages"] }],
   contractChanges,
   needsMaintainerReview,
   notRun,
   validation: {
-    registrationTests: { exit: registration.exit, failing: failingNames, patchedRootShardTestPasses: registration.exit === 0 ? null : patchedOk },
+    registrationTests: { exit: registration.exit, failing: failingNames },
   },
   problems,
 }
 for (const a of ["languages.mdx", "ingest.json", "sidebar-regen.txt", "tests.txt", "registration.txt"]) check(existsSync(join(ROOT, "artifacts/lang-kit", ID, a)), `missing artifact ${a}`)
 proof.problems = problems
 writeProof(ID, proof)
-process.stderr.write(problems.length ? `registry-site proof: ${problems.length} problems\n${problems.join("\n")}\n` : `registry-site proof: ok (${tests.pass} tests passed; ${contractChanges.length} contract change)\n`)
+process.stderr.write(problems.length ? `registry-site proof: ${problems.length} problems\n${problems.join("\n")}\n` : `registry-site proof: ok (${tests.pass} tests passed; ${contractChanges.length} contract changes)\n`)
 process.exitCode = problems.length ? 1 : 0

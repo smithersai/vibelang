@@ -28,8 +28,9 @@ if (process.argv[2] === "--markdown") {
   for (const args of [
     ["scripts/sync-spec-docs.mjs", "../docs", "--facts", factsFile],
     ["scripts/sync-user-docs.mjs", "../docs/user"],
-    // The languages page is generated from languages.json; sync-user-docs keeps it (KEEP).
-    ["scripts/languages-docs.mjs", "--write"],
+    // The languages page is generated from languages.json; sync-user-docs keeps it (KEEP). A site build (not
+    // --sources) first refreshes each entry from the version npm serves, the way it resolves the release above.
+    ["scripts/languages-docs.mjs", process.argv.includes("--sources") ? "--write" : "--refresh"],
     ...(process.argv.includes("--sources") ? [] : [["scripts/patch-vocs-search.mjs"], ["scripts/patch-vocs-outline.mjs"], ["scripts/patch-vocs-navigation.mjs"], ["scripts/patch-vocs-tables.mjs"], ["scripts/patch-vocs-not-found.mjs"], ["scripts/patch-vocs-page-landmarks.mjs"], ["scripts/patch-vocs-routes.mjs"]]),
   ]) {
     const result = Bun.spawnSync(["node", ...args], { cwd: site, env: { ...process.env }, stdout: "inherit", stderr: "inherit" })

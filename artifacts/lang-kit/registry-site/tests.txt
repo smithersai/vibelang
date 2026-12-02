@@ -1,42 +1,46 @@
 $ node --test site/scripts/languages-docs.test.mjs site/scripts/languages-markdown.test.mjs
 exit 0
-✔ a fixed registry renders the expected page and Markdown body (8.660583ms)
-✔ the link rules: https as is, unpkg when published, the repository blob otherwise, else plain code (0.552125ms)
-✔ repository values normalise to an https web URL (1.054125ms)
-✔ --add reads the tweet fixture's package.json (262.592334ms)
-✔ --add reads the eth slice's package.json (89.3345ms)
-✔ --add reads a scaffold-shaped package.json: repository, directory, health badge and every link (165.342542ms)
-✔ --add inserts sorted, replaces by package name, and --remove deletes (467.3265ms)
-✔ an invalid vibelang field is rejected with every problem and nothing is written (163.723333ms)
-✔ the registry and page hold no absolute paths of this machine (181.093417ms)
-✔ --check passes on the committed page and fails on a stale one (230.670667ms)
-✔ the committed registry is one example entry ingested from the tweet fixture's package.json (76.9455ms)
-✔ the page is a public provenance source and passes it, with the conversion described as a durable flow (4.357542ms)
-✔ the languages page publishes a Markdown copy rendered from the registry (8.005959ms)
-✔ llms.txt gains one Languages section, after the existing ones, linking only the copy on vibelang.sh (2.54ms)
-✔ the committed registry publishes its copy too (1.497417ms)
-ℹ tests 15
+✔ a fixed registry renders the expected page and Markdown body (4.651458ms)
+✔ the link rules: https as is, unpkg when published, the repository blob otherwise, else plain code (0.28025ms)
+✔ repository values normalise to an https web URL (0.865417ms)
+✔ --add reads the tweet fixture's package.json (134.424958ms)
+✔ --add reads the eth slice's package.json (44.30875ms)
+✔ --add reads a scaffold-shaped package.json: repository, directory, health badge and every link (92.661542ms)
+✔ --add inserts sorted, replaces by package name, and --remove deletes (276.144916ms)
+✔ an invalid vibelang field is rejected with every problem and nothing is written (88.687208ms)
+✔ the registry and page hold no absolute paths of this machine (88.272625ms)
+✔ --check passes on the committed page and fails on a stale one (131.988209ms)
+✔ the committed registry is one example entry ingested from a built copy of the tweet fixture (0.571083ms)
+✔ both shared fixtures name a health file, so --add takes a badge from it once health --write has run (88.635667ms)
+✔ an HTML file linked into a repository is marked as its source; unpkg and https links are not (0.447167ms)
+✔ --published is checked against npm: the version must be served with the same vibelang field (231.962875ms)
+✔ --refresh feeds entries from npm: the latest published field and its health badge on unpkg (179.576917ms)
+✔ the page is a public provenance source and passes it, with the conversion described as a durable flow (2.608791ms)
+✔ the languages page publishes a Markdown copy rendered from the registry (3.697666ms)
+✔ llms.txt gains one Languages section, after the existing ones, linking only the copy on vibelang.sh (1.306542ms)
+✔ the committed registry publishes its copy too (0.915125ms)
+ℹ tests 19
 ℹ suites 0
-ℹ pass 15
+ℹ pass 19
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1767.661959
+ℹ duration_ms 1431.842667
 
 
 $ node --test site/scripts/sync-user-docs.test.mjs
 exit 0
-✔ rendered user docs show run statements above their output in paired and single examples, preserving code (120.601292ms)
-✔ user prose drops decision annotations without damaging diagnostics, proposal links, or code (105.129917ms)
-✔ descriptions skip complete fenced blocks before the first prose paragraph (352.627041ms)
-✔ a code-only page has no description and code ends an existing paragraph (246.86075ms)
-✔ a video line becomes a captioned HTML5 player, keeps the description, and stays inside prose only (99.515958ms)
-✔ Markdown copies drop video lines but keep them inside code fences (1.140542ms)
-✔ a diagram line renders paired light/dark SVG variants, preserves description, and strips cleanly in Markdown copies (126.723125ms)
-✔ rendered user docs drop the snippet checker experimental marker, not the code or the prose (127.882125ms)
-✔ release notes site page assembles unreleased entries from docs/user/changes/ (#472) (113.540459ms)
-✔ the sync keeps the generated languages page and lists it after Proposals in the sidebar (107.933625ms)
+✔ rendered user docs show run statements above their output in paired and single examples, preserving code (68.553333ms)
+✔ user prose drops decision annotations without damaging diagnostics, proposal links, or code (64.377ms)
+✔ descriptions skip complete fenced blocks before the first prose paragraph (185.808334ms)
+✔ a code-only page has no description and code ends an existing paragraph (122.815083ms)
+✔ a video line becomes a captioned HTML5 player, keeps the description, and stays inside prose only (56.82275ms)
+✔ Markdown copies drop video lines but keep them inside code fences (0.855833ms)
+✔ a diagram line renders paired light/dark SVG variants, preserves description, and strips cleanly in Markdown copies (61.128083ms)
+✔ rendered user docs drop the snippet checker experimental marker, not the code or the prose (53.045792ms)
+✔ release notes site page assembles unreleased entries from docs/user/changes/ (#472) (62.128709ms)
+✔ the sync keeps the generated languages page and lists it after Proposals in the sidebar (60.892458ms)
 ℹ tests 10
 ℹ suites 0
 ℹ pass 10
@@ -44,13 +48,13 @@ exit 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1504.410958
+ℹ duration_ms 792.605834
 
 
 $ node --test site/scripts/proposal-markdown.test.mjs
 exit 0
-✔ the proposal index publishes Markdown copies with local documentation links (142.809334ms)
-✔ the proposal overview points readers to shipped JSX and current platform boundaries (0.431166ms)
+✔ the proposal index publishes Markdown copies with local documentation links (58.520292ms)
+✔ the proposal overview points readers to shipped JSX and current platform boundaries (0.192208ms)
 ℹ tests 2
 ℹ suites 0
 ℹ pass 2
@@ -58,29 +62,29 @@ exit 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 250.705167
+ℹ duration_ms 118.934292
 
 
 $ node --test docs/tools/page-titles.test.mjs docs/tools/guide-structure.test.mjs docs/tools/check-public-provenance.test.mjs
 exit 0
-✔ the docs, specification, VIP sources and repository pages pass (200.297833ms)
-✔ an agent-attributed decision record fails on its agent, lane, ruling and veto (0.400833ms)
-✔ the same record attributed to the maintainers passes (0.105166ms)
-✔ each internal-process phrase fails on its own (0.18825ms)
-✔ the product name fails outside package names and repository URLs (0.146625ms)
-✔ coding-agent clients and code are not actors (0.143584ms)
-✔ repository links follow main (0.097ms)
-✔ the specification names only shipped tools and dates its transitional rows (1.514291ms)
-✔ only VIP-53, the rename proposal, may name the product in its page and index link (0.193ms)
-✔ the repository's own pages are checked: top-level files, the security policy and each package's (2.10425ms)
-✔ a generated top-level page fails on the product's name in its prose (0.239ms)
-✔ repository pages may name paths into .smithers/; the docs may not (0.11775ms)
-✔ the language factory's URL is a link, not an explanation (0.095917ms)
-✔ no synced docs page opens with a diagnostic code in its description (35.969125ms)
-✔ requirements-management guides keep each prose run under a sample or heading short (1.470292ms)
-✔ the services guide teaches with samples before its rules reference (0.644083ms)
-✔ every docs page title is unique (1.243167ms)
-✔ no docs page title ends with the site name (0.306792ms)
+✔ the docs, specification, VIP sources and repository pages pass (107.212458ms)
+✔ an agent-attributed decision record fails on its agent, lane, ruling and veto (0.207458ms)
+✔ the same record attributed to the maintainers passes (0.059708ms)
+✔ each internal-process phrase fails on its own (0.110167ms)
+✔ the product name fails outside package names and repository URLs (0.082334ms)
+✔ coding-agent clients and code are not actors (0.08525ms)
+✔ repository links follow main (0.052667ms)
+✔ the specification names only shipped tools and dates its transitional rows (0.803292ms)
+✔ only VIP-53, the rename proposal, may name the product in its page and index link (0.103459ms)
+✔ the repository's own pages are checked: top-level files, the security policy and each package's (0.882041ms)
+✔ a generated top-level page fails on the product's name in its prose (0.113666ms)
+✔ repository pages may name paths into .smithers/; the docs may not (0.066375ms)
+✔ the language factory's URL is a link, not an explanation (0.050375ms)
+✔ no synced docs page opens with a diagnostic code in its description (12.440417ms)
+✔ requirements-management guides keep each prose run under a sample or heading short (0.667334ms)
+✔ the services guide teaches with samples before its rules reference (0.333792ms)
+✔ every docs page title is unique (0.973583ms)
+✔ no docs page title ends with the site name (0.153959ms)
 ℹ tests 18
 ℹ suites 0
 ℹ pass 18
@@ -88,7 +92,7 @@ exit 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 334.926041
+ℹ duration_ms 175.380833
 
 
 $ cd docs/tools && bun test llms.test.ts
@@ -100,5 +104,5 @@ llms.test.ts:
 
  1 pass
  0 fail
-Ran 1 test across 1 file. [1.59s]
+Ran 1 test across 1 file. [725.00ms]
 

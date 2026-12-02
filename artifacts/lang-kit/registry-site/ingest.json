@@ -41,11 +41,17 @@
           "extension": ".eth",
           "definition": "language.ts",
           "language": "generated/language.json",
-          "hash": "213c11625360abefee8d361a89caf8aeb5906e9ee5a6f386352493ab7b2d8d34",
-          "compiler": "0.0.15"
+          "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
+          "compiler": "0.0.15",
+          "health": "generated/health.json"
         }
       },
-      "links": {}
+      "links": {
+        "health": {
+          "value": "generated/health.json",
+          "href": null
+        }
+      }
     },
     {
       "case": "scaffold-shaped package (repository case)",
@@ -90,11 +96,13 @@
         },
         "explainer": {
           "value": "generated/explainer.html",
-          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/explainer.html"
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/explainer.html",
+          "opens": "source"
         },
         "playground": {
           "value": "generated/playground.html",
-          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/playground.html"
+          "href": "https://github.com/example-org/demo-lang/blob/HEAD/lang/generated/playground.html",
+          "opens": "source"
         },
         "grammar.lark": {
           "value": "generated/demo.lark",
@@ -115,8 +123,8 @@
       }
     },
     {
-      "case": "scaffold-shaped package (published case)",
-      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r3.json --page <scratch>/p3.mdx",
+      "case": "scaffold-shaped package (published case; npm answers from site/scripts/fixtures/languages/npm.json)",
+      "command": "VIBELANG_LANGUAGES_NPM_FILE=site/scripts/fixtures/languages/npm.json node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r3.json --page <scratch>/p3.mdx",
       "exit": 0,
       "entry": {
         "package": "demo-lang",
@@ -182,8 +190,16 @@
       }
     },
     {
+      "case": "scaffold-shaped package marked published, which npm does not serve (rejected)",
+      "command": "VIBELANG_LANGUAGES_NPM_FILE=<scratch>/empty-npm.json node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r4.json --page <scratch>/p4.mdx",
+      "exit": 1,
+      "stderr": [
+        "languages-docs: `published`: npm has no demo-lang@0.1.0; publish it first, or drop --published."
+      ]
+    },
+    {
       "case": "invalid field (rejected)",
-      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/invalid/package.json --registry <scratch>/r4.json --page <scratch>/p4.mdx",
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/invalid/package.json --registry <scratch>/r5.json --page <scratch>/p5.mdx",
       "exit": 1,
       "stderr": [
         "languages-docs: `vibelang.kit`: expected 1.",

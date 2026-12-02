@@ -1,63 +1,30 @@
 $ (cd site && node scripts/sync-user-docs.mjs ../docs/user) && git status --porcelain site
 exit 0
 sync-user-docs: 151 pages, 6 sections (Onboarding, Setup, Guides, VibeLang features, Experimental, For teams)
- M site/package.json
+ M site/languages.json
  M site/scripts/build-docs.ts
- M site/scripts/llms.test.mjs
- M site/scripts/sync-user-docs.mjs
- M site/scripts/sync-user-docs.test.mjs
- M site/sidebar.ts
- M site/src/pages/proposals.mdx
- M site/src/pages/vips/index.mdx
- M site/vips-sidebar.ts
- M site/vocs.config.ts
-?? site/languages.json
-?? site/scripts/fixtures/
-?? site/scripts/languages-docs.mjs
-?? site/scripts/languages-docs.test.mjs
-?? site/scripts/languages-markdown.mjs
-?? site/scripts/languages-markdown.test.mjs
-?? site/src/pages/languages.mdx
-?? site/src/pages/vips/0076-custom-loaders-open.mdx
-?? site/src/pages/vips/0077-compile-time-evaluation-open.mdx
+ M site/scripts/fixtures/languages/expected.md
+ M site/scripts/fixtures/languages/expected.mdx
+ M site/scripts/languages-docs.mjs
+ M site/scripts/languages-docs.test.mjs
+ M site/src/pages/languages.mdx
+ M site/src/pages/setup/release-notes.mdx
+?? site/scripts/fixtures/languages/npm.json
 
 Files under site/sidebar.ts and site/src/pages whose content this run changed: none (the sync is idempotent; it was already run with the new SITE_SIDEBAR entry)
 
 Every path under site/ that differs from HEAD after the sync, with its owner:
-  M  site/package.json  [registry-site]
+  M  site/languages.json  [registry-site]
   M  site/scripts/build-docs.ts  [registry-site]
-  M  site/scripts/llms.test.mjs  [registry-site]
-  M  site/scripts/sync-user-docs.mjs  [registry-site]
-  M  site/scripts/sync-user-docs.test.mjs  [registry-site]
-  M  site/sidebar.ts  [registry-site]
-  M  site/src/pages/proposals.mdx  [vips]
-  M  site/src/pages/vips/index.mdx  [vips]
-  M  site/vips-sidebar.ts  [vips]
-  M  site/vocs.config.ts  [registry-site]
-  ?? site/languages.json  [registry-site]
-  ?? site/scripts/fixtures/  [registry-site]
-  ?? site/scripts/languages-docs.mjs  [registry-site]
-  ?? site/scripts/languages-docs.test.mjs  [registry-site]
-  ?? site/scripts/languages-markdown.mjs  [registry-site]
-  ?? site/scripts/languages-markdown.test.mjs  [registry-site]
-  ?? site/src/pages/languages.mdx  [registry-site]
-  ?? site/src/pages/vips/0076-custom-loaders-open.mdx  [vips]
-  ?? site/src/pages/vips/0077-compile-time-evaluation-open.mdx  [vips]
+  M  site/scripts/fixtures/languages/expected.md  [registry-site]
+  M  site/scripts/fixtures/languages/expected.mdx  [registry-site]
+  M  site/scripts/languages-docs.mjs  [registry-site]
+  M  site/scripts/languages-docs.test.mjs  [registry-site]
+  M  site/src/pages/languages.mdx  [registry-site]
+  M  site/src/pages/setup/release-notes.mdx  [integration]
+  ?? site/scripts/fixtures/languages/npm.json  [registry-site]
 
-Paths of registry-site: 14; of other wave-1 packages: 5; unexpected: 0
+Paths of registry-site: 8; of other wave-1 packages: 1; unexpected: 0
 
 $ git diff -- site/sidebar.ts
-diff --git a/site/sidebar.ts b/site/sidebar.ts
-index b08d3e84..64811948 100644
---- a/site/sidebar.ts
-+++ b/site/sidebar.ts
-@@ -807,5 +807,9 @@ export const sidebar = [
-   {
-     "text": "Proposals",
-     "link": "/proposals"
-+  },
-+  {
-+    "text": "Languages",
-+    "link": "/languages"
-   }
- ] satisfies Config['sidebar']
+

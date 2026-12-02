@@ -46,10 +46,6 @@
     },
     {
       "command": "node --test scripts/test-runners.test.mjs scripts/root-test-shards.test.mjs",
-      "exit": 1
-    },
-    {
-      "command": "node --test <scratch>/root-test-shards.patched.test.mjs",
       "exit": 0
     },
     {
@@ -65,17 +61,25 @@
       "exit": 0
     },
     {
-      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r3.json --page <scratch>/p3.mdx",
+      "command": "VIBELANG_LANGUAGES_NPM_FILE=site/scripts/fixtures/languages/npm.json node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r3.json --page <scratch>/p3.mdx",
       "exit": 0
     },
     {
-      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/invalid/package.json --registry <scratch>/r4.json --page <scratch>/p4.mdx",
+      "command": "VIBELANG_LANGUAGES_NPM_FILE=<scratch>/empty-npm.json node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/scaffold/package.json --published --registry <scratch>/r4.json --page <scratch>/p4.mdx",
       "exit": 1
+    },
+    {
+      "command": "node site/scripts/languages-docs.mjs --add site/scripts/fixtures/languages/invalid/package.json --registry <scratch>/r5.json --page <scratch>/p5.mdx",
+      "exit": 1
+    },
+    {
+      "command": "node scripts/lang-kit/languages-example.mjs --check",
+      "exit": 0
     }
   ],
   "tests": {
     "files": 8,
-    "pass": 46,
+    "pass": 50,
     "fail": 0,
     "skipped": []
   },
@@ -98,20 +102,13 @@
       "feature": 13,
       "status": "full",
       "reduced": [
-        "no published package has a vibelang field, so the page lists one example entry from the tweet fixture",
-        "the deploy-time npm refresh is described, not built",
-        "the site build, MDX compilation and deploy were not run here"
+        "no published package has a vibelang field, so the page lists one example entry from a built copy of the tweet fixture, whose files are shown as paths (it is neither published nor in a repository with its generated files)",
+        "the npm refresh and the --published check are tested against answer tables, not against a published language",
+        "the site build, MDX compilation with the site's plugins and deploy were not run here, so nothing is live at vibelang.sh/languages"
       ]
     }
   ],
-  "contractChanges": [
-    {
-      "path": "scripts/root-test-shards.test.mjs",
-      "change": "In the test \"file leaves preserve the previous selectors as a disjoint union\", add \"site/scripts/languages-docs.test.mjs\" to the pinned globSync list, after \"site/scripts/sync-user-docs.test.mjs\".",
-      "why": "The design registers site/scripts/languages-docs.test.mjs through releasePatterns in root-test-shards.ts (the sync-user-docs precedent); that test deep-equals the release group against a literal copy of the old patterns, so it fails until the copy names the new file. With the line added (run from a scratch copy by this proof) the whole file passes.",
-      "blocking": true
-    }
-  ],
+  "contractChanges": [],
   "needsMaintainerReview": [
     {
       "path": "root-test-shards.ts",
@@ -135,13 +132,25 @@
     },
     {
       "path": "site/src/pages/languages.mdx",
-      "what": "Public page listing only the tweet fixture as an example entry; which real languages go in first is open question 9."
+      "what": "Public page listing only the tweet fixture as an example entry (ingested from a built copy by scripts/lang-kit/languages-example.mjs); which real languages go in first is open question 9."
+    },
+    {
+      "path": "scripts/root-test-shards.test.mjs",
+      "what": "The pinned release list of 'file leaves preserve the previous selectors as a disjoint union' names site/scripts/languages-docs.test.mjs (the contract change this package requested)."
+    },
+    {
+      "path": "site/scripts/build-docs.ts",
+      "what": "A site build (not --sources) runs languages-docs.mjs --refresh, which reads registry.npmjs.org and unpkg.com for each listed entry, the way the build already resolves the release from npm."
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/eth/package.json",
+      "what": "The eth slice's vibelang field names generated/health.json, as the tweet fixture's and the scaffold template's do."
     }
   ],
   "notRun": [
     {
-      "check": "bun site/scripts/build-docs.ts --sources",
-      "reason": "needs kernel facts from experiments/node_modules and rewrites site/src/pages/spec, which another package's sources feed; not run in the shared checkout. The languages step it gains (languages-docs.mjs --write) is covered by --check above."
+      "check": "bun site/scripts/build-docs.ts (with or without --sources)",
+      "reason": "needs kernel facts from experiments/node_modules and rewrites site/src/pages/spec, which another package's sources feed; not run in the shared checkout. Its languages step (languages-docs.mjs --write, or --refresh in a site build) is covered by --check above and by the --refresh tests."
     },
     {
       "check": "npm run test:llms (in site/)",
@@ -156,8 +165,8 @@
       "reason": "deploys are out of scope for this work (no credentials, never deployed by agents)."
     },
     {
-      "check": "deploy-time refresh of entries from npm",
-      "reason": "not built (design feature 13); described in the header of site/scripts/languages-docs.mjs. No published package has a vibelang field yet."
+      "check": "a refresh that changes an entry against the live npm registry",
+      "reason": "no published package has a vibelang field yet, so there is nothing for --refresh to read; it is tested against npm answer tables (site/scripts/fixtures/languages/npm.json and the tests' own), and the committed registry holds only the example entry, which --refresh never reads."
     },
     {
       "check": "smthrs targets (release shard leaf for site/scripts/languages-docs.test.mjs, docs-site-sources)",
@@ -166,11 +175,8 @@
   ],
   "validation": {
     "registrationTests": {
-      "exit": 1,
-      "failing": [
-        "file leaves preserve the previous selectors as a disjoint union"
-      ],
-      "patchedRootShardTestPasses": true
+      "exit": 0,
+      "failing": []
     }
   },
   "problems": []
