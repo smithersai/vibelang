@@ -1,12 +1,12 @@
 // vibelang-lang-skill/ext: the `skill` and `skills` commands (their COMMAND_TABLE rows) and the `skill` generator.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { formatDiagnostic } from "vibelang-lang"
 import TABLE from "vibelang-lang-cli/command-table.json" with { type: "json" }
 import { lintPage } from "./skill/authoring.mjs"
 import { checkMarkdown, say, slash } from "./skill/fences.mjs"
 import { getSkill, skillList } from "./skill/get.mjs"
-import { generateSkill } from "./skill/render.mjs"
+import { generateSkill, skillStamp } from "./skill/render.mjs"
 
 const row = (name) => TABLE.commands.find((c) => c.name === name)
 const target = (loaded) => `generated/skills/${loaded.language.name}/SKILL.md`
@@ -18,16 +18,20 @@ async function fresh(loaded, commands, bin, io) {
 }
 
 const skill = { ...row("skill"), async run({ io, flags, positionals, load, commands, bin }) {
-  const loaded = await load(), s = await fresh(loaded, commands, bin, io), out = target(loaded)
+  const loaded = await load(), s = await fresh(loaded, commands, bin, io), out = target(loaded), path = join(loaded.root, out)
   if (s.diagnostics.length) return (io.stderr(show(s.diagnostics)), 1)
   if (flags.write) {
-    mkdirSync(dirname(join(loaded.root, out)), { recursive: true })
-    writeFileSync(join(loaded.root, out), s.text)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, s.text)
     io.stdout(say("wrote", { path: out, tokens: s.tokens, budget: s.budget }) + "\n")
   }
   if (!flags.check && !flags.lint) return (flags.write || io.stdout(s.text), 0)
-  // Without files, the fresh generation is checked (with its budget) and reported under its generated path.
-  let files = positionals.map((f) => resolve(io.cwd, f)), scratch
+  // No files: the committed skill, which must be fresh (LK0402); before a build, the fresh one under its path.
+  let files = positionals.map((f) => resolve(io.cwd, f)), scratch, failed = false
+  if (!files.length && existsSync(path)) {
+    files = [path]
+    if (flags.check && readFileSync(path, "utf8") !== s.text) (failed = true), io.stdout(say("stale", { f: out }) + "\n")
+  }
   if (!files.length) {
     files = [(scratch = join(loaded.root, ".vibelang", "skill", out))]
     mkdirSync(dirname(scratch), { recursive: true })
@@ -35,8 +39,10 @@ const skill = { ...row("skill"), async run({ io, flags, positionals, load, comma
   }
   const named = (d) => (scratch && d.file === slash(relative(loaded.root, scratch)) ? { ...d, file: out } : d)
   const bins = { commands, bin: loaded.language.definition.cli?.bin ?? bin }
-  let failed = false
-  for (const r of flags.check ? await checkMarkdown(loaded, files, { ...bins, requireBlocks: true, ...(scratch && { budget: s.budget }) }) : []) {
+  // The language's own skill (scratch, or stamped with its name) keeps its budget (LK0503).
+  const own = (f) => f === scratch || skillStamp(readFileSync(f, "utf8"))?.language === loaded.language.name
+  for (const f of flags.check ? files : []) {
+    const [r] = await checkMarkdown(loaded, [f], { ...bins, requireBlocks: true, ...(own(f) && { budget: s.budget }) })
     const n = (...st) => r.blocks.filter((b) => st.includes(b.status)).length
     io.stdout(say("report", { file: named(r).file, ok: n("ok", "expected-error"), fail: n("fail"), skipped: n("skipped", "fragment"), tokens: r.tokens }) + "\n")
     if (r.failures.length) (failed = true), io.stdout(show(r.failures.map(named)))

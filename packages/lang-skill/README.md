@@ -11,14 +11,16 @@ The `vibe-lang` bin loads this package's extension (`vibelang-lang-skill/ext`):
 ```sh
 vibe-lang skill                      # print the generated SKILL.md
 vibe-lang skill --write              # write generated/skills/<name>/SKILL.md
-vibe-lang skill --check              # check every block of a fresh generation, and its token budget
-vibe-lang skill --check README.md    # check the blocks of hand-written pages
+vibe-lang skill --check              # check the committed skill: fresh (LK0402), every block, its token budget
+vibe-lang skill --check README.md    # check the blocks of hand-written pages (a page stamped as this skill keeps its budget)
 vibe-lang skill --check --lint       # also apply the SK lints of the write-language-skill skill
 vibe-lang skills get <name> [--json] [--allow-mismatch]
 vibe-lang skills list
 ```
 
 `vibe-lang build` runs the `skill` generator, so the registry field of the language's `package.json` names the skill.
+
+Without file arguments, `skill --check` checks the committed `generated/skills/<name>/SKILL.md`: it fails when the file differs from a fresh generation (LK0402), when a block fails (LK0501 to LK0504) or when it is over budget (LK0503). Before the first `vibe-lang build` there is no committed file, so a fresh generation is checked instead.
 
 ## The generated skill
 

@@ -16,6 +16,7 @@ const sha = (t) => createHash("sha256").update(t).digest("hex")
 const record = (r, label) => (commands.push({ command: scrub(label ?? r.command, { [tmpdir()]: "<tmp>" }), exit: r.exit }), r)
 const skill = await import(join(ROOT, "packages/lang-skill/src/index.mjs"))
 const cli = await import(join(ROOT, "packages/lang-cli/src/index.mjs"))
+const { countTokens } = await import(join(ROOT, "packages/lang-cli/src/tokens.mjs"))
 const { scratchProject, tweetFixture } = await import(join(ROOT, "packages/lang-cli/test/support/testing.mjs"))
 /** Runs the real bin in `cwd`; `label` is what the transcript shows. */
 const vibeLang = (cwd, args, label) => record(runCommand(`node ${JSON.stringify(BIN)} ${args}`, { cwd, echo: true }), `vibe-lang ${args}${label ? `  (in ${label})` : ""}`)
@@ -48,11 +49,21 @@ writeFileSync(page, generated.text)
 const [report] = await skill.checkMarkdown(loaded, [page], { ...context, requireBlocks: true, budget: generated.budget })
 const blocks = report.blocks.map((b) => ({ line: b.fence.line, language: b.fence.lang, directives: b.fence.directives, status: b.status, diagnostics: b.diagnostics.map((d) => `${d.code} ${d.line}:${d.column} ${d.text.split("\n")[0]}`) }))
 const languageBlocks = blocks.filter((b) => b.language === "tweet")
+// What the design's full layout (14, feature 4) would add on this fixture, measured, so the reductions say what they buy.
+const sectionOf = (form) => generated.text.split(`### ${form}\n`)[1]?.split("\n## ")[0].split("\n### ")[0] ?? ""
+const lowered = Object.entries(generated.examples).filter(([form]) => !sectionOf(form).includes("```vibe\n// lowered"))
+const designLayout = {
+  loweredBlockPerForm: Object.fromEntries(lowered.map(([form, e]) => [form, countTokens(`\n\n\`\`\`vibe\n// lowered\n${e.lowered}\n\`\`\``)])),
+  dontPerRuleMessage: countTokens(loaded.language.rules.map((r) => `- Do not break ${r.code}: ${r.message}`).join("\n")),
+  fullHashInStamp: countTokens(loaded.language.hash) - countTokens(loaded.language.hash.slice(0, 12)),
+}
+designLayout.total = generated.tokens + Object.values(designLayout.loweredBlockPerForm).reduce((a, b) => a + b, 0) + designLayout.dontPerRuleMessage + designLayout.fullHashInStamp
 const skillReport = {
   language: "tweet-fixture", file: "generated/skills/tweet-fixture/SKILL.md (artifact: SKILL.tweet.md)", sha256: sha(skillText), bytes: Buffer.byteLength(skillText),
   tokens: generated.tokens, budget: generated.budget, underBudget: generated.tokens <= generated.budget, tokenizer: "js-tiktoken 1.0.21 o200k_base", sections: generated.sections,
   examples: Object.fromEntries(Object.entries(generated.examples).map(([form, e]) => [form, { file: e.file, name: e.name, references: e.names.filter((n) => n !== e.name), pinned: !!loaded.language.definition.skill?.examples?.[form] }])),
   warnings: generated.warnings, equalToGolden: skillText === golden, blocks, failures: report.failures,
+  designLayout: { ...designLayout, note: `token cost of the design's full layout on this fixture: a lowered block for every form, a don't per rule message and the full hash bring it to ${designLayout.total} tokens (a field table adds more), over the 1,800-token budget design 5.3 fixes for it; D16 forbids trimming, so the generator uses the compact layout listed under reduced` },
   bin: { command: "vibe-lang skill --check --lint", exit: checkRun.exit, stdout: scrub(checkRun.stdout).trimEnd().split("\n") },
 }
 if (!skillReport.underBudget || report.failures.length || languageBlocks.length !== loaded.language.forms.length || !languageBlocks.every((b) => b.status === "ok")) problems.push("the generated skill is over budget, has a failing block, or lacks one checked example per form")
@@ -92,6 +103,15 @@ const show = (r, cwdLabel, note = "") => {
 const run = (cwd, args) => ({ ...vibeLang(cwd, args, cwd === ROOT ? "the repository root" : "a consumer project"), label: `vibe-lang ${args}` })
 const built = vibeLang(lang.root, "build", "the scratch copy of the tweet fixture")
 if (built.exit !== 0) problems.push("`vibe-lang build` failed in the scratch tweet fixture")
+// `skill --check` without files checks the committed skill: fresh after build, LK0402 after a hand edit.
+const committedPath = join(lang.root, "generated/skills/tweet-fixture/SKILL.md"), committedText = readFileSync(committedPath, "utf8")
+const committedOk = vibeLang(lang.root, "skill --check", "the built copy")
+writeFileSync(committedPath, committedText.replace("## Enums", "## Enums (edited by hand)"))
+const committedEdited = vibeLang(lang.root, "skill --check", "the built copy, after a hand edit of generated/skills/tweet-fixture/SKILL.md")
+writeFileSync(committedPath, committedText)
+skillReport.committedCheck = { fresh: { exit: committedOk.exit, stdout: scrub(committedOk.stdout).trimEnd().split("\n") }, handEdited: { exit: committedEdited.exit, stdout: scrub(committedEdited.stdout).trimEnd().split("\n") } }
+writeArtifact(ID, "skill-report.json", skillReport)
+if (committedOk.exit !== 0 || committedEdited.exit !== 1 || !/LK0402/.test(committedEdited.stdout)) problems.push("`skill --check` does not check the committed skill (fresh must pass, a hand edit must fail with LK0402)")
 const consumer = scratchProject({ files: { "package.json": JSON.stringify({ name: "consumer", private: true, type: "module" }) } })
 const installed = join(consumer.root, "node_modules", "tweet-fixture")
 cpSync(lang.root, installed, { recursive: true, filter: (src) => !src.includes("node_modules") && !src.includes(".vibelang") })
@@ -146,7 +166,7 @@ const proof = {
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
   languages: { tweet: "covered", eth: "deferred: reconcile-1 (the eth slice's SKILL, its Literals section examples and `skills get eth-slice` need the island parser code-forms adds in the same wave)" },
   featureStatus: [
-    { feature: 4, status: "full", reduced: ["one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget", "rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts", "the eth slice's skill is reconcile-1's half"] },
+    { feature: 4, status: "full", reduced: [`one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least ${designLayout.total} tokens there: skill-report.json designLayout)`, "rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts", "fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none", "the eth slice's skill is reconcile-1's half"] },
     { feature: 5, status: "full", reduced: ["the eth fences of the authoring skills (checked against the eth slice) are reconcile-1's"] },
     { feature: 6, status: "prototype", reduced: ["the kit's `vibe-lang skills get`; the `vibe skills get` spelling is the launcher package's (wave 3)"] },
   ],
@@ -162,6 +182,7 @@ const proof = {
     ...notRun,
     { check: "eth half: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`, eth fences in the authoring skills", reason: "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave" },
     { check: "`vibe skills get vibelang` through the launcher", reason: "package launcher (wave 3); this package tests the kit's `vibe-lang skills get vibelang` against the installed vibelang 0.0.15" },
+    { check: "whether an agent writes better source with the generated skill than without it", reason: "needs a live model run; no evaluation of skill quality ran" },
     { check: "smthrs target lang-kit-skill", reason: "smthrs is not installed; packages/lang-skill/test/run.sh, which the target runs, ran directly" },
   ],
   codeForms: "specified, verified by reconcile-1",

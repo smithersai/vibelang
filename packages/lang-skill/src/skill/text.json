@@ -57,5 +57,6 @@
   "shadowed": " (shadowed by the %kind skill of that name)",
   "wrote": "wrote %path (%tokens of %budget tokens)",
   "report": "%file: %ok blocks ok, %fail failed, %skipped not checked, %tokens tokens",
+  "stale": "%f:1:1 - error LK0402: %f differs from what `vibe-lang skill` generates now. Run `vibe-lang build`.",
   "overBuild": "LK0503: the skill of %name is %tokens tokens, over its budget of %budget."
 }
