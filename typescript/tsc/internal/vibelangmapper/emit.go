@@ -100,13 +100,14 @@ func Executable(text string, ctx FileContext) Projection {
 	diagnostics := slices.Clone(p.diagnostics)
 	if !ok {
 		diagnostics = append(diagnostics, Diagnostic{
-			Start:   overlap,
+			Start:   p.brandPre.mapPos(overlap),
 			Code:    CodeUnprojectedForm,
 			Message: "The executable rendering produced invalid or overlapping edits here; the file emits no JavaScript.",
 		})
 		return Projection{Extension: virtualExtension(ctx), Diagnostics: diagnostics}
 	}
-	return Projection{Extension: virtualExtension(ctx), Text: exec, Segments: withoutKeywords(segments, p.keywords), Diagnostics: diagnostics}
+	finalSegments := composeSegments(withoutKeywords(segments, p.keywords), p.brandPre.segments)
+	return Projection{Extension: virtualExtension(ctx), Text: exec, Segments: finalSegments, Diagnostics: diagnostics}
 }
 
 // originalPosition maps pos, a position in a rendering, to the original

@@ -162,6 +162,8 @@ type projector struct {
 	text string
 	// keywords are the VIP keywords lower writes over (vipKeywords).
 	keywords []keyword
+	// brandPre holds the VIP-83 brand pre-projection mapping back to the original text.
+	brandPre brandRewrite
 	ctx      FileContext
 	names    *names
 	plan     plan
@@ -204,10 +206,11 @@ type projector struct {
 // text it cannot lower passes through verbatim, and VibeLang syntax it does not
 // lower yet draws an EK9001 diagnostic.
 func Project(text string, ctx FileContext) Projection {
+	origText := text
 	if ctx.PreludeModule == "" {
 		ctx.PreludeModule = PreludeModule
 	}
-	p := lower(text, ctx)
+	p := lower(origText, ctx)
 	text = p.text // without the try keywords lower blanks
 	importLine := func() string { return p.names.importLine(ctx.PreludeModule) }
 	prefix := importLine
@@ -225,14 +228,16 @@ func Project(text string, ctx FileContext) Projection {
 		// Invalid or overlapping edits cannot render; pass the file through
 		// unchanged rather than send TypeScript a broken map.
 		var verbatim plan
-		out, segments, _, _ = verbatim.render(checking{names: p.names}, text, func() string { return "" })
+		out, segments, _, _ = verbatim.render(checking{names: p.names}, origText, func() string { return "" })
 		p.diagnostics = append(p.diagnostics, Diagnostic{
-			Start:   overlap,
+			Start:   p.brandPre.mapPos(overlap),
 			Code:    CodeUnprojectedForm,
 			Message: "The TypeScript 7 mapper produced invalid or overlapping edits here; the file is passed through unchanged.",
 		})
+		return Projection{Extension: virtualExtension(ctx), Text: out, Segments: segments, Diagnostics: p.diagnostics, Purity: p.brandPre.mapPurity(p.purity())}
 	}
-	return Projection{Extension: virtualExtension(ctx), Text: out, Segments: withoutKeywords(segments, p.keywords), Diagnostics: p.diagnostics, Purity: p.purity()}
+	finalSegments := composeSegments(withoutKeywords(segments, p.keywords), p.brandPre.segments)
+	return Projection{Extension: virtualExtension(ctx), Text: out, Segments: finalSegments, Diagnostics: p.diagnostics, Purity: p.brandPre.mapPurity(p.purity())}
 }
 
 // lower parses text and walks it in context ctx, recording the lowering
@@ -240,6 +245,8 @@ func Project(text string, ctx FileContext) Projection {
 // executable rendering (emit) renders the same plan. It is the one place the
 // walk is set up, so the two renderings never see different plans.
 func lower(text string, ctx FileContext) *projector {
+	brandPre := rewriteBrands(text, ctx)
+	text = brandPre.text
 	fileName, kind := projectedFileName, core.ScriptKindTS
 	if virtualExtension(ctx) == ".tsx" {
 		fileName = tspath.RootedFilePathFromAbsolute("/projected.vibex")
@@ -276,6 +283,7 @@ func lower(text string, ctx FileContext) *projector {
 		file:            file,
 		text:            text,
 		keywords:        withProofErasures(keywords, proofs),
+		brandPre:        brandPre,
 		ctx:             ctx,
 		names:           newNames(file, text),
 		forms:           newFormResolver(file),
@@ -309,6 +317,14 @@ func lower(text string, ctx FileContext) *projector {
 	p.checkDoControlFlow()
 	p.checkCatchExpressionHatches()
 	p.normalizeRegionResults()
+	if p.brandPre.changed {
+		for i := range p.diagnostics {
+			p.diagnostics[i] = p.brandPre.mapDiagnostic(p.diagnostics[i])
+		}
+	}
+	if len(p.brandPre.diagnostics) > 0 {
+		p.diagnostics = append(p.brandPre.diagnostics, p.diagnostics...)
+	}
 	return p
 }
 
