@@ -25,6 +25,8 @@ type CompilerOptions struct {
 	Effect *etscore.EffectPluginOptions
 	// VibeLang is compilerOptions.vibelang. It is added by hand, not generated.
 	VibeLang                                  *VibeLangOptions                          `json:"vibelang,omitzero"`
+	// Analyzers is tsconfig/compilerOptions.analyzers. It is added by hand, not generated.
+	Analyzers                                 []AnalyzerConfig                          `json:"analyzers,omitzero"`
 	AllowJs                                   Tristate                                  `json:"allowJs,omitzero"`
 	AllowArbitraryExtensions                  Tristate                                  `json:"allowArbitraryExtensions,omitzero"`
 	AllowImportingTsExtensions                Tristate                                  `json:"allowImportingTsExtensions,omitzero"`
@@ -174,6 +176,7 @@ func (options *CompilerOptions) Clone() *CompilerOptions {
 	return &CompilerOptions{
 		Effect:                     options.Effect,
 		VibeLang:                   options.VibeLang,
+		Analyzers:                  options.Analyzers,
 		AllowJs:                    options.AllowJs,
 		AllowArbitraryExtensions:   options.AllowArbitraryExtensions,
 		AllowImportingTsExtensions: options.AllowImportingTsExtensions,
@@ -319,6 +322,9 @@ func (options *CompilerOptions) Equals(other *CompilerOptions) bool {
 		return false
 	}
 	if !options.VibeLang.Equals(other.VibeLang) {
+		return false
+	}
+	if !AnalyzerConfigsEqual(options.Analyzers, other.Analyzers) {
 		return false
 	}
 	if !reflect.DeepEqual(options.Effect, other.Effect) {

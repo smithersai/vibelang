@@ -253,6 +253,13 @@ var optionsForCompiler = []*CommandLineOption{
 		Category:        diagnostics.Language_and_Environment,
 		extraValidation: extraValidationVibeLang,
 	},
+	// analyzers is added by hand, not generated; see analyzers.go.
+	{
+		Name:           "analyzers",
+		Kind:           CommandLineOptionTypeList,
+		IsTSConfigOnly: true,
+		Category:       diagnostics.Editor_Support,
+	},
 	{
 		Name:                     "all",
 		Kind:                     CommandLineOptionTypeBoolean,
@@ -1021,6 +1028,10 @@ var commandLineOptionElements = map[string]*CommandLineOption{
 	},
 	"plugins": {
 		Name: "plugin",
+		Kind: CommandLineOptionTypeObject,
+	},
+	"analyzers": {
+		Name: "analyzer",
 		Kind: CommandLineOptionTypeObject,
 	},
 	"references": {

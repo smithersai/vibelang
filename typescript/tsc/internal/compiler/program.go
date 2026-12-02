@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/microsoft/TypeScript/tsc/internal/analyzerplugin"
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/binder"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
@@ -1684,6 +1685,9 @@ func (p *Program) getBindAndCheckDiagnosticsWithChecker(ctx context.Context, fil
 		}
 	}
 	filtered = applyContentMapperDiagnosticDirectives(sourceFile, filtered)
+	if !fileChecker.WasCanceled() {
+		filtered = analyzerplugin.Run(ctx, p, fileChecker, sourceFile, filtered)
+	}
 	return filtered
 }
 

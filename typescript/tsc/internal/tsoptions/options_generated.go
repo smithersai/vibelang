@@ -16,6 +16,8 @@ func parseCompilerOptions(key string, value any, allOptions *core.CompilerOption
 	switch key {
 	case "vibelang":
 		allOptions.VibeLang = parseVibeLangOptions(value)
+	case "analyzers":
+		allOptions.Analyzers = parseAnalyzerConfigs(value)
 	case "allowJs":
 		allOptions.AllowJs = ParseTristate(value)
 	case "allowArbitraryExtensions":
@@ -377,6 +379,7 @@ func CompilerOptionsAffectSemanticDiagnostics(oldOptions *core.CompilerOptions, 
 	}
 	return !reflect.DeepEqual(oldOptions.Effect, newOptions.Effect) ||
 		!oldOptions.VibeLang.EffectiveEquals(newOptions.VibeLang) ||
+		!core.AnalyzerConfigsEqual(oldOptions.Analyzers, newOptions.Analyzers) ||
 		oldOptions.AllowImportingTsExtensions != newOptions.AllowImportingTsExtensions ||
 		oldOptions.AllowUmdGlobalAccess != newOptions.AllowUmdGlobalAccess ||
 		oldOptions.AllowUnreachableCode != newOptions.AllowUnreachableCode ||
@@ -677,6 +680,11 @@ func mergeCompilerOptionFields(targetOptions, sourceOptions *core.CompilerOption
 		targetOptions.VibeLang = nil
 	} else if sourceOptions.VibeLang != nil {
 		targetOptions.VibeLang = sourceOptions.VibeLang
+	}
+	if explicitNullFields.Has("analyzers") {
+		targetOptions.Analyzers = nil
+	} else if sourceOptions.Analyzers != nil {
+		targetOptions.Analyzers = sourceOptions.Analyzers
 	}
 	if explicitNullFields.Has("allowJs") {
 		targetOptions.AllowJs = core.TSUnknown
@@ -1374,6 +1382,9 @@ func serializeCompilerOptions(options *core.CompilerOptions, configFilePath tspa
 	result := collections.NewOrderedMapWithSizeHint[string, any](32)
 	if options.VibeLang != nil {
 		result.Set("vibelang", serializeVibeLangOptions(options.VibeLang))
+	}
+	if options.Analyzers != nil {
+		result.Set("analyzers", options.Analyzers)
 	}
 	if options.AllowJs == core.TSTrue || options.AllowJs == core.TSFalse {
 		result.Set("allowJs", options.AllowJs == core.TSTrue)

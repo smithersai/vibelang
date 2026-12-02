@@ -191,14 +191,14 @@ func parseOwnConfigOfJsonSourceFile(
 				if keyText == "excludes" {
 					propertySetErrors = append(propertySetErrors, CreateDiagnosticForNodeInSourceFile(sourceFile, propertyAssignment.Name(), diagnostics.Unknown_option_excludes_Did_you_mean_exclude))
 				}
-				if vibelang := CompilerNameMap.Get(keyText); vibelang != nil && vibelang.Name == "vibelang" {
-					// VibeLang settings may sit at the top level, which stock
+				if opt := CompilerNameMap.Get(keyText); opt != nil && (opt.Name == "vibelang" || opt.Name == "analyzers") {
+					// VibeLang and analyzer settings may sit at the top level, which stock
 					// TypeScript and its tools ignore (D275).
-					var vibelangErrors []*ast.Diagnostic
-					value, vibelangErrors = convertJsonOption(vibelang, value, basePath, propertyAssignment, propertyAssignment.Initializer, sourceFile)
-					propertySetErrors = append(propertySetErrors, vibelangErrors...)
+					var optErrors []*ast.Diagnostic
+					value, optErrors = convertJsonOption(opt, value, basePath, propertyAssignment, propertyAssignment.Initializer, sourceFile)
+					propertySetErrors = append(propertySetErrors, optErrors...)
 					if value != nil {
-						compilerOptions.ParseOption(vibelang.Name, value)
+						compilerOptions.ParseOption(opt.Name, value)
 					}
 				} else if core.Find(optionsForCompiler, func(option *CommandLineOption) bool { return option.Name == keyText }) != nil {
 					rootCompilerOptions = append(rootCompilerOptions, propertyAssignment.Name())
@@ -891,6 +891,15 @@ func parseOwnConfigOfJson(
 		vibeSeverityDiagnostics = severityDiagnostics
 		options.VibeLang = core.MergeVibeSettings(vibeOptions, options.VibeLang)
 		errors = append(errors, vibeErrors...)
+	}
+	if value, exists := json.Get("analyzers"); exists && value != nil && options.Analyzers == nil {
+		if opt := CompilerNameMap.Get("analyzers"); opt != nil {
+			converted, analyzerErrors := convertJsonOption(opt, value, basePath, nil, nil, nil)
+			errors = append(errors, analyzerErrors...)
+			if converted != nil {
+				options.ParseOption(opt.Name, converted)
+			}
+		}
 	}
 	typeAcquisition, err2 := convertTypeAcquisitionFromJsonWorker(json.GetOrZero("typeAcquisition"), basePath, configFileName)
 	errors = append(append(errors, err...), err2...)

@@ -94,6 +94,10 @@ func TestGeneratedCompilerOptionParsingAndClone(t *testing.T) {
 				plugin := &collections.OrderedMap[string, any]{}
 				plugin.Set("name", "plugin")
 				input, expected = []any{plugin}, []core.PluginImport{{Name: "plugin"}}
+			case field.Type == reflect.TypeFor[[]core.AnalyzerConfig]():
+				analyzer := &collections.OrderedMap[string, any]{}
+				analyzer.Set("name", "test-domain")
+				input, expected = []any{analyzer}, []core.AnalyzerConfig{{Name: "test-domain"}}
 			case field.Type == reflect.TypeFor[*collections.OrderedMap[string, []string]]():
 				paths := &collections.OrderedMap[string, any]{}
 				paths.Set("@/*", []any{"src/*"})
@@ -206,6 +210,8 @@ func TestCompilerOptionsEquality(t *testing.T) {
 			values = append(values, reflect.ValueOf([]string{"a", "b"}), reflect.ValueOf([]string{"a", "b"}), reflect.ValueOf([]string{"b", "a"}))
 		case reflect.TypeFor[[]core.PluginImport]():
 			values = append(values, reflect.ValueOf([]core.PluginImport{{Name: "a"}}), reflect.ValueOf([]core.PluginImport{{Name: "a"}}), reflect.ValueOf([]core.PluginImport{{Name: "b"}}))
+		case reflect.TypeFor[[]core.AnalyzerConfig]():
+			values = append(values, reflect.ValueOf([]core.AnalyzerConfig{{Name: "a"}}), reflect.ValueOf([]core.AnalyzerConfig{{Name: "a"}}), reflect.ValueOf([]core.AnalyzerConfig{{Name: "b"}}))
 		}
 		reflect.ValueOf(allOptions).Elem().FieldByIndex(field.Index).Set(values[len(values)-1])
 		t.Run(field.Name, func(t *testing.T) {

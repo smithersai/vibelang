@@ -387,6 +387,9 @@ func mergeCompilerOptions(targetOptions, sourceOptions *core.CompilerOptions, ra
 					hasLegacyObject = true
 				}
 			}
+			if value, exists := rawMap.Get("analyzers"); exists && value == nil {
+				explicitNullFields.Add("analyzers")
+			}
 			// Options are nested under "compilerOptions" in both tsconfig.json and wrapped command line options
 			if compilerOptionsRaw, exists := rawMap.Get("compilerOptions"); exists {
 				if compilerOptionsMap, ok := compilerOptionsRaw.(*collections.OrderedMap[string, any]); ok {
