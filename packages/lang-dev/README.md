@@ -9,7 +9,7 @@ This package is private (version 0.0.1) and is not published yet. It is one of t
 `formatProgram(language, source, options?)` from `vibelang-lang-dev/format` prints every declaration of a language file in canonical form:
 
 - the header on one line, with one space between its words;
-- a body with one statement or none stays on one line when it was written on one line; otherwise one statement per line, indented two spaces (`options.indent`) past the declaration;
+- a body with one statement or none stays on one line when it was written on one line; otherwise one statement per line, indented two spaces (`options.indent`) past the declaration (for a code-bearing form, the first line of each statement; an island's later lines are copied as written);
 - keys in their canonical spelling (the first alias in the definition, so `examples` becomes `example`);
 - between tokens, one space where the source had any blank and none where it had none, no space before a comma and one after it;
 - strings keep their quote style and text;
@@ -25,7 +25,7 @@ vibe-lang fmt [files...] [--check | --write] [--vibe]
 vibe-lang test [--update] [--live]
 ```
 
-`fmt` formats the given files, or every language file of the project. By default it prints a diff of what would change. `--check` exits 1 when a file would change, `--write` rewrites the files, and `--vibe` also formats the host text with `formatSource` from `vibelang/format`. Files with errors are reported and left alone.
+`fmt` formats the given files, or every language file of the project. By default it prints a diff of what would change. `--check` exits 1 when a file would change, `--write` rewrites the files, and `--vibe` also formats the host text with `formatSource` from `vibelang/format`, keeping the definition's literal rewrites (such as `1.5 ether`) as written; host text that `formatSource` cannot read is reported, counted in the summary, and makes `fmt` exit 1. Files with errors are reported and left alone.
 
 `test` lowers and checks every file in `examples/` and every `test/cases/*<extension>` file, and compares each with `test/cases/<name>.golden.json` (`{ lowered, declarations, diagnostics }`). A missing or different golden fails with a diff; `--update` writes the goldens. Then the `tests` hook of every installed kit extension runs (the replay extension replays each recorded example), and any failing step fails the command. `--update` and `--live` are passed to those hooks. The exit code is 1 when anything failed.
 

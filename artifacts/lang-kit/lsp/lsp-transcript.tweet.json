@@ -165,7 +165,7 @@
         "id": 1,
         "method": "initialize",
         "params": {
-          "processId": 50919,
+          "processId": 12141,
           "rootUri": "file:///<project>",
           "capabilities": {
             "textDocument": {
@@ -258,22 +258,6 @@
           "uri": "file:///<project>/cases/bad.tweet",
           "version": 1,
           "diagnostics": [
-            {
-              "range": {
-                "start": {
-                  "line": 2,
-                  "character": 6
-                },
-                "end": {
-                  "line": 2,
-                  "character": 7
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'s' is declared but its value is never read."
-            },
             {
               "range": {
                 "start": {
@@ -426,22 +410,6 @@
         "result": {
           "kind": "full",
           "items": [
-            {
-              "range": {
-                "start": {
-                  "line": 2,
-                  "character": 6
-                },
-                "end": {
-                  "line": 2,
-                  "character": 7
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'s' is declared but its value is never read."
-            },
             {
               "range": {
                 "start": {
@@ -612,22 +580,6 @@
               "code": "TS2322",
               "source": "ts",
               "message": "Type 'string' is not assignable to type 'number'."
-            },
-            {
-              "range": {
-                "start": {
-                  "line": 0,
-                  "character": 6
-                },
-                "end": {
-                  "line": 0,
-                  "character": 11
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'early' is declared but its value is never read."
             }
           ]
         }

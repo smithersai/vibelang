@@ -35,7 +35,7 @@ test("--focus Pay: the action, its require rules as rules, and the Ledger signat
   assert.match(s.text, /^type CoinToken \{ supply: bigint, treasury\?: Holder \}$/m)
 })
 
-test("all source files: CoinToken declared again under reference/ (LK0211) adds none of its links", async () => {
+test("all source files: CoinToken declared again in another module (reference/) adds none of its links; the graph keeps the first", async () => {
   const s = await contextSlice(loaded, { focus: "CoinToken" })
   const links = ids(s).filter((i) => i.startsWith("link:"))
   assert.deepEqual(links, ["link:CoinToken.treasury"])

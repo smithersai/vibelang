@@ -43,10 +43,12 @@ export function declaredOntology(language, programs) {
   const reserved = new Set(language.definition.ontology?.reserved ?? [])
   const owner = new Map([...language.objects.map((o) => [o.type, "definition"]), ...language.actions.map((a) => [a.name, "definition"])])
   const report = (...a) => diagnostics.push(diag(...a))
+  // LK0211 is a name declared both ways, or twice in one file (8.4). Another module may declare its own type of the
+  // same name; the merged graph keeps the first one.
   const claim = (program, d, what) => {
     const prior = owner.get(d.name)
-    if (prior === undefined) return owner.set(d.name, `${program.file ?? "this file"}:${d.line}`), true
-    report(program, d.nameSpan, "LK0211", say(prior === "definition" ? "bothWays" : "twice", { name: d.name, what, prior }))
+    if (prior === undefined) return owner.set(d.name, { file: program.file, at: `${program.file ?? "this file"}:${d.line}` }), true
+    if (prior === "definition" || prior.file === program.file) report(program, d.nameSpan, "LK0211", say(prior === "definition" ? "bothWays" : "twice", { name: d.name, what, prior: prior.at }))
     return false
   }
   for (const program of programs) {

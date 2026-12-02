@@ -1,6 +1,6 @@
 // Proof of the `launcher` work package (features 1 and 6, design 11.1 and 14): the `vibe` spellings in
 // packages/compiler/bin/vibelang. It runs the package's validation commands, a negative control (the same test against
-// the launcher as committed at HEAD, which must fail), the checkout launcher with the published native binary
+// the launcher as committed before it learned `vibe lang`, which must fail), the checkout launcher with the published native binary
 // (`skills get vibelang` with no kit, a stub kit for the five words, the install hint, `--version`), and the real
 // spellings against the real kit on scratch copies of both fixtures, each compared with the kit's own bin run the same
 // way. Writes artifacts/lang-kit/launcher/{launcher-transcript.txt,proof.json} from what ran; exits non-zero on a failure.
@@ -44,19 +44,22 @@ const docsInstall = record(runCommand("cd docs/tools && bun install --frozen-loc
 const inventory = record(runNodeTests(["scripts/package-test-inventory.test.mjs", "scripts/test-runners.test.mjs"]))
 if (docsInstall.exit !== 0 || inventory.exit !== 0) problems.push("the inventory or runner tests failed")
 
-// 2. Negative control: the same test file against the launcher committed at HEAD must fail.
+// 2. Negative control: the same test file against the launcher committed before the launcher change must fail. That
+// is the parent of the commit that added the test (HEAD itself, before the change was committed).
+const added = runCommand(`git log --diff-filter=A --format=%H -- ${TEST}`, { echo: false }).stdout.trim().split("\n").filter(Boolean).at(-1)
+const BEFORE = added ? `${added.slice(0, 12)}^` : "HEAD"
 const control = realpathSync(mkdtempSync(join(tmpdir(), "vibe-lang-launcher-control-")))
 let controlRun
 try {
-  const head = runCommand("git show HEAD:packages/compiler/bin/vibelang", { echo: false })
+  const head = runCommand(`git show ${BEFORE}:packages/compiler/bin/vibelang`, { echo: false })
   mkdirSync(join(control, "compiler/bin"), { recursive: true })
   mkdirSync(join(control, "compiler/test"), { recursive: true })
   writeFileSync(join(control, "compiler/bin/vibelang"), head.stdout)
   chmodSync(join(control, "compiler/bin/vibelang"), 0o755)
   for (const f of ["binary.mjs", "compiler-override.mjs", "package.json", "skills/vibelang/SKILL.md", "test/lang-launcher.test.mjs"]) cpSync(join(ROOT, "packages/compiler", f), join(control, "compiler", f))
   controlRun = runNodeTests([join(control, "compiler/test/lang-launcher.test.mjs")], { env: { VIBELANG_BINARY: native }, echo: false })
-  commands.push({ command: `node --test ${TEST}  (copy beside the HEAD launcher: git show HEAD:packages/compiler/bin/vibelang)`, exit: controlRun.exit })
-  check("negative control: the test fails against the HEAD launcher", head.exit === 0 && controlRun.exit !== 0 && controlRun.counts.fail >= 4)
+  commands.push({ command: `node --test ${TEST}  (copy beside the launcher before the change: git show ${BEFORE}:packages/compiler/bin/vibelang)`, exit: controlRun.exit })
+  check("negative control: the test fails against the launcher before the change", head.exit === 0 && controlRun.exit !== 0 && controlRun.counts.fail >= 4)
 } finally { rmSync(control, { recursive: true, force: true }) }
 
 // Transcript helpers. `vibe` below is `node packages/compiler/bin/vibelang` from this checkout.
@@ -232,7 +235,7 @@ writeProof(ID, {
     file: TEST,
     plain: { command: `node --test ${TEST}`, exit: plain.exit, tests: plain.counts.tests, pass: plain.counts.pass, fail: plain.counts.fail, skipped: skips(plain) },
     withPublishedBinary: { command: `VIBELANG_BINARY=<published 0.0.15 binary> node --test ${TEST}`, exit: withNative.exit, tests: withNative.counts.tests, pass: withNative.counts.pass, fail: withNative.counts.fail, skipped: skips(withNative) },
-    negativeControl: { command: `node --test ${TEST} against git show HEAD:packages/compiler/bin/vibelang`, exit: controlRun?.exit, tests: controlRun?.counts.tests, pass: controlRun?.counts.pass, fail: controlRun?.counts.fail },
+    negativeControl: { command: `node --test ${TEST} against git show ${BEFORE}:packages/compiler/bin/vibelang`, exit: controlRun?.exit, tests: controlRun?.counts.tests, pass: controlRun?.counts.pass, fail: controlRun?.counts.fail },
   },
   inventory: {
     command: "(cd docs/tools && bun install --frozen-lockfile) && node --test scripts/package-test-inventory.test.mjs scripts/test-runners.test.mjs",

@@ -51,7 +51,7 @@
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node <repo>/packages/lang-cli/bin/vibe-lang.mjs test",
@@ -88,24 +88,24 @@
   ],
   "tests": {
     "files": 5,
-    "pass": 31,
+    "pass": 34,
     "fail": 0,
     "skipped": []
   },
   "suite": {
     "command": "sh packages/lang-dev/test/run.sh",
     "exit": 0,
-    "pass": 41,
+    "pass": 72,
     "fail": 0
   },
   "sourceBytes": {
-    "packages/lang-dev": 36393
+    "packages/lang-dev": 39099
   },
   "cliDevBytes": {
-    "packages/lang-dev/src/format.mjs": 6771,
+    "packages/lang-dev/src/format.mjs": 9521,
     "packages/lang-dev/src/dev/diff.mjs": 1937,
-    "packages/lang-dev/src/dev/fmt.mjs": 2284,
-    "packages/lang-dev/src/dev/host.mjs": 1234,
+    "packages/lang-dev/src/dev/fmt.mjs": 2642,
+    "packages/lang-dev/src/dev/host.mjs": 2646,
     "packages/lang-dev/src/dev/row.mjs": 966,
     "packages/lang-dev/src/dev/test.mjs": 4665,
     "packages/lang-dev/src/ext/dev.mjs": 214,
@@ -141,7 +141,7 @@
   "contractChanges": [
     {
       "path": "packages/lang-dev (budget, design 4.1)",
-      "change": "cli-dev's files measure 23270 bytes against a 20,000-byte budget (format.mjs 6771 of 8,000; dev/** and ext/dev.mjs 11300 of 8,000; scripts/vibe-codes.mjs 5199 of 4,000)",
+      "change": "cli-dev's files measure 27790 bytes against a 20,000-byte budget (format.mjs 9521 of 8,000; dev/** and ext/dev.mjs 13070 of 8,000; scripts/vibe-codes.mjs 5199 of 4,000)",
       "why": "the golden runner (diffs, update, hooks) and the code-table generator need the room; packages/lang-dev stays under 40,000 bytes with replay's 7,000-byte budget",
       "blocking": false
     },
@@ -168,9 +168,7 @@
       "reason": "smthrs is not installed on this machine; the target is checked by reading"
     }
   ],
-  "notes": [
-    "scripts/lang-kit/footprint.mjs exited 1 because of packages this work package does not own: packages/lang-ontology (40724)"
-  ],
+  "notes": [],
   "ok": true,
   "problems": []
 }

@@ -140,7 +140,19 @@
       "exit": 0
     },
     {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 5>",
+      "exit": 0
+    },
+    {
       "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 6>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 7>",
+      "exit": 0
+    },
+    {
+      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 8>",
       "exit": 0
     },
     {
@@ -157,18 +169,6 @@
     },
     {
       "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 12>",
-      "exit": 0
-    },
-    {
-      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 13>",
-      "exit": 0
-    },
-    {
-      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 15>",
-      "exit": 0
-    },
-    {
-      "command": "tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 16>",
       "exit": 0
     },
     {
@@ -253,8 +253,8 @@
     }
   ],
   "tests": {
-    "files": 84,
-    "pass": 507,
+    "files": 116,
+    "pass": 685,
     "fail": 0,
     "skipped": []
   },
@@ -281,12 +281,12 @@
     },
     "packages/lang-code": {
       "exit": 0,
-      "testFiles": 10,
+      "testFiles": 11,
       "recon1Files": [
         "recon1-params.test.mjs"
       ],
-      "tests": 84,
-      "pass": 84,
+      "tests": 87,
+      "pass": 87,
       "fail": 0,
       "skipped": []
     },
@@ -296,19 +296,19 @@
       "recon1Files": [
         "recon1-ontology-eth.test.mjs"
       ],
-      "tests": 53,
-      "pass": 53,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-cli": {
       "exit": 0,
-      "testFiles": 8,
+      "testFiles": 9,
       "recon1Files": [
         "recon1-cli-contract.test.mjs"
       ],
-      "tests": 47,
-      "pass": 47,
+      "tests": 49,
+      "pass": 49,
       "fail": 0,
       "skipped": []
     },
@@ -320,8 +320,8 @@
         "recon1-replay-eth.test.mjs",
         "recon1-test-hook.test.mjs"
       ],
-      "tests": 69,
-      "pass": 69,
+      "tests": 72,
+      "pass": 72,
       "fail": 0,
       "skipped": []
     },
@@ -338,50 +338,50 @@
     },
     "packages/lang-editor": {
       "exit": 0,
-      "testFiles": 1,
+      "testFiles": 7,
       "recon1Files": [],
-      "tests": 4,
-      "pass": 4,
+      "tests": 33,
+      "pass": 33,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-skill": {
       "exit": 0,
-      "testFiles": 9,
+      "testFiles": 10,
       "recon1Files": [
         "recon1-skill-eth.test.mjs"
       ],
-      "tests": 52,
-      "pass": 52,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-agent": {
       "exit": 0,
-      "testFiles": 5,
+      "testFiles": 17,
       "recon1Files": [
         "recon1-context-eth.test.mjs"
       ],
-      "tests": 28,
-      "pass": 28,
+      "tests": 90,
+      "pass": 90,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-pages": {
       "exit": 0,
-      "testFiles": 1,
+      "testFiles": 4,
       "recon1Files": [],
-      "tests": 4,
-      "pass": 4,
+      "tests": 42,
+      "pass": 42,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-quality": {
       "exit": 0,
-      "testFiles": 3,
+      "testFiles": 11,
       "recon1Files": [],
-      "tests": 12,
-      "pass": 12,
+      "tests": 50,
+      "pass": 50,
       "fail": 0,
       "skipped": []
     },
@@ -397,16 +397,16 @@
   "sourceBytes": {
     "packages/lang-syntax": 37206,
     "packages/lang": 20572,
-    "packages/lang-code": 26998,
-    "packages/lang-ontology": 39044,
-    "packages/lang-cli": 39959,
-    "packages/lang-dev": 34579,
+    "packages/lang-code": 27615,
+    "packages/lang-ontology": 39319,
+    "packages/lang-cli": 39994,
+    "packages/lang-dev": 39099,
     "packages/lang-grammar": 38264,
-    "packages/lang-editor": 0,
-    "packages/lang-skill": 39503,
-    "packages/lang-agent": 15091,
-    "packages/lang-pages": 0,
-    "packages/lang-quality": 7811
+    "packages/lang-editor": 32543,
+    "packages/lang-skill": 39551,
+    "packages/lang-agent": 39909,
+    "packages/lang-pages": 27991,
+    "packages/lang-quality": 38427
   },
   "footprint": {
     "packages/lang-syntax": {
@@ -418,44 +418,44 @@
       "headroom": 19428
     },
     "packages/lang-code": {
-      "bytes": 26998,
-      "headroom": 13002
+      "bytes": 27615,
+      "headroom": 12385
     },
     "packages/lang-ontology": {
-      "bytes": 39044,
-      "headroom": 956
+      "bytes": 39319,
+      "headroom": 681
     },
     "packages/lang-cli": {
-      "bytes": 39959,
-      "headroom": 41
+      "bytes": 39994,
+      "headroom": 6
     },
     "packages/lang-dev": {
-      "bytes": 34579,
-      "headroom": 5421
+      "bytes": 39099,
+      "headroom": 901
     },
     "packages/lang-grammar": {
       "bytes": 38264,
       "headroom": 1736
     },
     "packages/lang-editor": {
-      "bytes": 0,
-      "headroom": 40000
+      "bytes": 32543,
+      "headroom": 7457
     },
     "packages/lang-skill": {
-      "bytes": 39503,
-      "headroom": 497
+      "bytes": 39551,
+      "headroom": 449
     },
     "packages/lang-agent": {
-      "bytes": 15091,
-      "headroom": 24909
+      "bytes": 39909,
+      "headroom": 91
     },
     "packages/lang-pages": {
-      "bytes": 0,
-      "headroom": 40000
+      "bytes": 27991,
+      "headroom": 12009
     },
     "packages/lang-quality": {
-      "bytes": 7811,
-      "headroom": 32189
+      "bytes": 38427,
+      "headroom": 1573
     }
   },
   "artifacts": [
@@ -482,9 +482,7 @@
     {
       "feature": 1,
       "status": "full",
-      "reduced": [
-        "formatProgram keeps the header spacing and statement indentation of a code-bearing form as written (only keyed token statements are reprinted)"
-      ]
+      "reduced": []
     },
     {
       "feature": 2,
@@ -703,13 +701,13 @@
       "from": "cli-dev",
       "path": "packages/lang-dev (design 4.1 budget)",
       "change": "cli-dev's area over its 20,000-byte budget",
-      "how": "accepted: no split; measured now 34579 bytes, under 40000"
+      "how": "accepted: no split; measured now 39099 bytes, under 40000"
     },
     {
       "from": "replay",
       "path": "packages/lang-dev (design 4.1 budget)",
       "change": "the replay area over its 7,000-byte budget",
-      "how": "accepted: no split; measured now 34579 bytes, under 40000"
+      "how": "accepted: no split; measured now 39099 bytes, under 40000"
     },
     {
       "from": "grammars",
@@ -721,19 +719,19 @@
       "from": "skill",
       "path": "packages/lang-skill (design 4.1 budget)",
       "change": "39,168 against 26,000",
-      "how": "accepted: no split; measured now 39503 bytes, under 40000"
+      "how": "accepted: no split; measured now 39551 bytes, under 40000"
     },
     {
       "from": "context",
       "path": "packages/lang-agent (design 4.1 budget)",
       "change": "the context area 14,056 against 10,000",
-      "how": "accepted: no split; measured now 15091 bytes, under 40000"
+      "how": "accepted: no split; measured now 39909 bytes, under 40000"
     },
     {
       "from": "ontology-runtime",
       "path": "packages/lang-ontology (design 4.1 budget)",
       "change": "39,794 against 24,500",
-      "how": "accepted: no split; measured now 39044 bytes, under 40000"
+      "how": "accepted: no split; measured now 39319 bytes, under 40000"
     }
   ],
   "contractRejected": [
@@ -765,7 +763,7 @@
       "from": "skill",
       "path": "packages/lang-skill/src/skill/get.mjs",
       "change": "move to its own package if room is needed",
-      "reason": "not needed: lang-skill is 39503 bytes"
+      "reason": "not needed: lang-skill is 39551 bytes"
     },
     {
       "from": "foundation",
@@ -789,7 +787,7 @@
     },
     {
       "path": "packages/lang-cli (reconcile-2)",
-      "change": "lang-cli is at 39959 of 40000 bytes; the next change there needs a split (or more texts moved to messages.json)",
+      "change": "lang-cli is at 39994 of 40000 bytes; the next change there needs a split (or more texts moved to messages.json)",
       "why": "reconcile-1 moved the command texts, usage, driver header and the check project's default compilerOptions to src/messages.json to fit its contract changes",
       "blocking": false
     }
@@ -813,7 +811,7 @@
     },
     {
       "path": "Uphill test-file count (at least 10 per package)",
-      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 8, packages/lang-grammar 7, packages/lang-editor 1, packages/lang-skill 9, packages/lang-agent 5, packages/lang-pages 1, packages/lang-quality 3"
+      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 9, packages/lang-grammar 7, packages/lang-editor 7, packages/lang-pages 4"
     }
   ],
   "notRun": [

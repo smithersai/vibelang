@@ -29,6 +29,17 @@ function spaced(text) {
   return out
 }
 
+/** Whitespace between tokens of code as one space (with `all`, newlines too); strings and comments as written. Without
+ * `all`, indentation after a newline is kept and a run before one is dropped. */
+function squash(text, all) {
+  let out = ""
+  for (const r of runs(text)) {
+    const t = text.slice(r.start, r.end)
+    out += r.kind !== "code" ? t : t.replace(all ? /\s+/g : /[ \t]+/g, (m, i) => all ? " " : text[r.start + i + m.length] === "\n" ? "" : r.start + i && text[r.start + i - 1] === "\n" ? m : " ")
+  }
+  return out
+}
+
 /** The parse as the formatter must keep it: forms, names, field states, statement values and comment texts. */
 function shape(p, host = true) {
   return view({
@@ -58,18 +69,41 @@ export function formatProgram(language, source, options = {}) {
   const plain = (d, s) => s.field !== undefined && !s.host && !s.rule && !commentIn(d, s)
     && formOf(d).fields.find((f) => f.name === s.field)?.kind !== "code"
     && ![...s.values, ...Object.values(s.parts ?? {})].some((v) => v?.kind === "code")
+  // A statement of a field with islands (5.6): the key and the tokens around the islands are spaced, islands as written.
   const statement = (d, s) => {
-    if (!plain(d, s)) return source.slice(s.start, s.end)
-    const field = formOf(d).fields.find((f) => f.name === s.field), key = s.key.length ? field.keys[0] : ""
-    const rest = spaced(source.slice(s.key.length ? s.key[s.key.length - 1].end : s.start, s.end))
+    const coded = s.field !== undefined && !s.host && !s.rule && !commentIn(d, s)
+    if (!plain(d, s) && !coded) return source.slice(s.start, s.end)
+    const field = formOf(d).fields.find((f) => f.name === s.field), key = s.key.length ? field.keys[0] : "", from = s.key.length ? s.key[s.key.length - 1].end : s.start
+    let rest = "", at = from
+    if (plain(d, s)) rest = spaced(source.slice(from, s.end))
+    else {
+      for (const i of [...new Set([...s.values, ...Object.values(s.parts ?? {})])].filter((v) => v?.kind === "code" && v.start >= at).sort((x, y) => x.start - y.start)) (rest += squash(source.slice(at, i.start)) + source.slice(i.start, i.end)), (at = i.end)
+      rest = (rest + squash(source.slice(at, s.end))).trimStart()
+    }
     return key && rest ? `${key} ${rest}` : key || rest
   }
 
-  // Code-bearing forms (5.6): only keyed statements of record-like fields are reprinted, in place.
+  // Code-bearing forms (5.6): the header on one line with its islands as written; a body of statements laid out one
+  // per line with the indent (islands, block and foreign bodies as written); a statement with islands spaced around them.
   function inPlace(d) {
-    let out = "", at = d.start
-    for (const s of d.statements) if (plain(d, s)) (out += source.slice(at, s.start) + statement(d, s)), (at = s.end)
-    return out + source.slice(at, d.end)
+    const b = d.body, end = b ? b.start : d.end, lead = source.slice(d.start, d.nameSpan.start).trim().split(/\s+/)
+    let out = source.slice(d.start, end)
+    if (!d.comments.some((c) => c.start < end) && lead.join(" ") === `${d.exported ? "export " : ""}${d.keyword}`) {
+      let at = d.nameSpan.end
+      out = `${d.indent}${lead.join(" ")} ${d.name}`
+      for (const i of Object.values(d.header.parts ?? {}).filter((v) => v?.kind === "code").sort((x, y) => x.start - y.start)) (out += squash(source.slice(at, i.start), true) + source.slice(i.start, i.end)), (at = i.end)
+      out = (out + squash(source.slice(at, end), true)).trimEnd() + (b ? " " : "")
+    }
+    if (!b) return out
+    if (Object.values(d.fields).some((s) => s.state === "code" && /^(block|foreign)$/.test(s.island.code))) return out + source.slice(b.start, d.end)
+    const eol = source.slice(b.start, b.end).includes("\r\n") ? "\r\n" : "\n", pad = d.indent + indent
+    const items = [...d.statements, ...d.comments.filter((c) => !d.statements.some((s) => inside(c, s)))].sort((x, y) => x.start - y.start)
+    const gap = (text, first) => /\S/.test(text) ? text : !text.includes("\n") ? " " : `${count(text) > 1 && !first ? eol : ""}${eol}${pad}`
+    let at = b.start + 1
+    out += "{"
+    for (const it of items) (out += gap(source.slice(at, it.start), at === b.start + 1) + (d.statements.includes(it) ? statement(d, it) : source.slice(it.start, it.end))), (at = it.end)
+    const tail = source.slice(at, b.end - 1)
+    return out + (/\S/.test(tail) || (!items.length && !tail.includes("\n")) ? tail : tail.includes("\n") ? eol + d.indent : " ") + source.slice(b.end - 1, d.end)
   }
 
   function record(d) {

@@ -38,8 +38,22 @@ test("the slice's examples type-check against the slice runtime with the publish
   assert.equal(checked.code, 0, checked.err)
   const ledger = await vibeLang(eth.root, "run", "examples/ledger.eth")
   assert.equal(ledger.code, 0, ledger.err)
-  const units = await vibeLang(eth.root, "run", "examples/units.eth")
+  const who = "0x00000000000000000000000000000000000000a1"
+  const units = await vibeLang(eth.root, "run", "examples/units.eth", "--", `who=${who}`)
   assert.equal(units.code, 0, units.err)
+  assert.equal(units.out, `Units: "1500000030000000000 wei, 604800 seconds, 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, 0x88e96d45 for ${who} above 1000000000000000000"\n`)
+  const floor = await vibeLang(eth.root, "run", "examples/units.eth", "--", `who=${who}`, "floor=5")
+  assert.match(floor.out, / above 5"\n$/)
+})
+
+test("run never calls a query with a required parameter left undefined: it names the parameter and exits 1", async () => {
+  const units = await vibeLang(eth.root, "run", "examples/units.eth")
+  assert.equal(units.code, 1, units.out)
+  assert.doesNotMatch(units.out, /undefined/)
+  assert.match(units.out + units.err, /Units needs `who: Address`; pass it after `--`/)
+  const bad = await vibeLang(eth.root, "run", "examples/units.eth", "--", "who=0xabc", "floor=ten")
+  assert.equal(bad.code, 1)
+  assert.match(bad.out + bad.err, /Units: `floor` takes a bigint, not `ten`\./)
 })
 
 test("boom-forms.eth: a throw inside a lowered query body names boom-forms.eth:14:51, not the .vibe sibling", () => {

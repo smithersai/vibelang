@@ -1,4 +1,5 @@
 // The values every program may name without importing (the prelude), the live layer and the run entry.
+import * as NodeStdio from "@effect/platform-node/NodeStdio"
 import { type Address, Ledger, ledgerScripted } from "./Ledger.vibe"
 
 /** A few helpers eth-lang programs reach through `Eth`. */
@@ -50,12 +51,64 @@ function isEffectValue(value: unknown): value is unknown!unknown!Ledger {
   return typeof value === "object" && value !== null && Effect.isEffect(value)
 }
 
-/** Runs every exported query (a function with `queryName`) and prints each result; bigints print as decimal text. */
+/** A query parameter `run` could not supply: missing (no default, not given after `--`) or not readable as its type. */
+export error ArgumentError {
+  query: string
+  param: string
+  message: string
+}
+
+interface ParamSpec {
+  readonly name: string
+  readonly type: string
+  readonly optional: boolean
+}
+
+/** The `name=value` arguments after `--` (`vibe-lang run <file> -- who=0x...`), from the process's Stdio service. */
+effect function given(): ReadonlyMap<string, string>!! {
+  provide NodeStdio.layer {
+    const pairs: Array<[string, string]> = []
+    for (const arg of try (try Stdio.Stdio).args) {
+      const at = arg.indexOf("=")
+      if (at > 0) pairs.push([arg.slice(0, at), arg.slice(at + 1)])
+    }
+    return new Map(pairs)
+  }
+}
+
+/** A typed argument: bigint, number and boolean parameters are read from their text. */
+effect function read(query: string, spec: ParamSpec, text: string): unknown!ArgumentError {
+  if (spec.type === "bigint") {
+    return try Effect.try({ try: () => BigInt(text), catch: () => new ArgumentError({ query, param: spec.name, message: `${query}: \`${spec.name}\` takes a bigint, not \`${text}\`.` }) })
+  }
+  return spec.type === "number" ? Number(text) : spec.type === "boolean" ? text === "true" : text
+}
+
+/** The arguments of one query, read by each parameter's declared type; a required one that is missing fails. */
+effect function argumentsOf(query: string, specs: ReadonlyArray<ParamSpec>, values: ReadonlyMap<string, string>): ReadonlyArray<unknown>!ArgumentError {
+  const args: Array<unknown> = []
+  for (const spec of specs) {
+    const text = values.get(spec.name)
+    if (text === undefined && !spec.optional) {
+      throw new ArgumentError({ query, param: spec.name, message: `${query} needs \`${spec.name}: ${spec.type}\`; pass it after \`--\`, for example \`-- ${spec.name}=<value>\`.` })
+    }
+    args.push(text === undefined ? undefined : try read(query, spec, text))
+  }
+  return args
+}
+
+/**
+ * Runs every exported query (a function with `queryName`) and prints each result; bigints print as decimal text.
+ * Query parameters come from the `name=value` arguments after `--`; a parameter with a default may be left out.
+ */
 export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: RunOptions = {}): void!unknown!Ledger {
+  const values = try given()
   for (const [name, value] of Object.entries(exports)) {
     if (options.only !== undefined && options.only !== name) continue
     if (typeof value === "function" && "queryName" in value) {
-      const result = (value as unknown as () => unknown)()
+      const specs = "params" in value ? (value.params as ReadonlyArray<ParamSpec>) : []
+      const args = try argumentsOf(name, specs, values)
+      const result = (value as unknown as (...args: ReadonlyArray<unknown>) => unknown)(...args)
       const out = isEffectValue(result) ? try result : result
       try Console.log(`${name}: ${show(out)}`)
     }

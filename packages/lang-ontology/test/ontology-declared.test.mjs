@@ -4,7 +4,7 @@
 // The trees are built by hand in this wave because the parser reads islands only once code-forms lands (15.1).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { compileDefinition, positionAt } from "vibelang-lang"
+import { compileDefinition, parse, positionAt } from "vibelang-lang"
 import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { checkOntology, declaredOntology } from "../src/ontology.mjs"
 import { paramNames } from "../src/declared.mjs"
@@ -140,9 +140,22 @@ test("LK0102 for a reserved member name, at the member; LK0211 for a name declar
   assert.match(g.diagnostics[0].text, /`read` is reserved/)
   assert.match(g.diagnostics[1].text, /declared in source as an object type and also in the definition's ontology/)
   assert.equal(g.objects.filter((o) => o.type === "CoinToken").length, 1, "the definition's CoinToken is kept, the source one is not added twice")
-  // Across files, the second declaration of a type is LK0211 too.
+  // LK0211 is a duplicate within one file (design 8.4): another module may declare its own type of the same name.
+  // The merged graph keeps the first one, with its links only.
   const twice = declaredOntology(eth, [program(), { ...program(), file: "other.eth" }])
-  assert.ok(twice.diagnostics.some((d) => d.code === "LK0211" && d.file === "other.eth" && /already declared \(ledger\.eth:7\)/.test(d.text)))
+  assert.deepEqual(twice.diagnostics, [])
+  assert.equal(twice.objects.filter((o) => o.type === "CoinToken").length, 1)
+  assert.equal(twice.links.filter((l) => l.from === "CoinToken").length, 2)
+  const q = program(), again = { ...q, declarations: [...q.declarations, { ...q.declarations[2], line: 40 }] }
+  assert.deepEqual(declaredOntology(eth, [again]).diagnostics.map((d) => `${d.code} ${d.file}`), ["LK0211 ledger.eth"])
+})
+
+test("check over two modules that each declare `object Thing`: no LK0211; a duplicate inside one file still is", () => {
+  const thing = "object Thing {\n  key address\n}\n"
+  const two = checkOntology(eth, [parse(eth, thing, { file: "a.eth" }), parse(eth, thing, { file: "b.eth" })]).diagnostics
+  assert.deepEqual(two.filter((d) => d.code === "LK0211"), [])
+  const one = checkOntology(eth, [parse(eth, thing + thing, { file: "a.eth" })]).diagnostics
+  assert.deepEqual(one.filter((d) => d.code === "LK0211").map((d) => `${d.file}:${d.line}:${d.column}`), ["a.eth:4:8"])
 })
 
 test("checkOntology reports the declared graph's diagnostics and evaluates definition rules (ES2101) over object declarations", () => {

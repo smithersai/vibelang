@@ -16,9 +16,8 @@ export function untouchableText(L, source) {
   return out
 }
 
-/** Layout noise outside islands. `spacing` widens the gaps inside keyed token statements (`key   address`), which the
- * formatter reprints; `layout` changes header spacing and statement indentation, which a code-bearing form keeps as
- * written (cli-dev's design: only keyed statements of record-like fields are reprinted, in place). */
+/** Layout noise outside islands. `spacing` widens the gaps inside keyed token statements (`key   address`); `layout`
+ * changes header spacing and statement indentation. The formatter prints both back to the canonical text. */
 export function layoutNoise(L, source, seed, kind) {
   const program = parse(L, source), edits = []
   let n = seed

@@ -5,16 +5,7 @@ generated/skills/eth-slice/SKILL.md: lints clean
 
 $ vibe-lang build    # in <language>
 exit 0
-wrote generated/language.json
-wrote generated/eth-slice.lark
-wrote generated/eth-slice.lark.manifest.json
-wrote generated/tree-sitter/grammar.js
-wrote generated/tree-sitter/tree-sitter.json
-wrote generated/tree-sitter/queries/highlights.scm
-wrote generated/tree-sitter/queries/injections.scm
-wrote generated/syntaxes/eth-slice.tmLanguage.json
-wrote generated/skills/eth-slice/SKILL.md
-wrote package.json
+<760 bytes of stdout, sha256 5d53809eda28c7d94485f7118196fa0a98e44eb26d020f8ecb061a571e91f505>
 
 $ vibe-lang build --check    # in <language>
 exit 0

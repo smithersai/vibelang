@@ -24,6 +24,7 @@ after(async () => {
   project.cleanup()
 })
 const errors = (ds) => ds.filter((d) => d.severity === 1).map((d) => `${at(d.range)} ${d.code}`)
+const all = (ds) => ds.map((d) => `${at(d.range)} ${d.code}`)
 const pos = (line, column) => ({ line: line - 1, character: column - 1 })
 
 test("bad.tweet: pushed and pulled diagnostics are the eight of `check`, at language-file positions", async () => {
@@ -33,6 +34,9 @@ test("bad.tweet: pushed and pulled diagnostics are the eight of `check`, at lang
   const want = ["9:3 LK0101", "10:9 LK0102", "17:9 TS2322", "18:7 TW2101", "19:12 LK0102", "22:14 LK0210", "27:8 TW2201", "28:6 TW2202"]
   assert.deepEqual(errors(pushed), want)
   assert.deepEqual(errors(pulled.items), want)
+  // Nothing beyond what `check` reports: no compiler hint such as TS6133 for the unused host `const s`.
+  assert.deepEqual(all(pushed), want)
+  assert.deepEqual(all(pulled.items), want)
   assert.ok(!pulled.items.some((d) => d.code === "TS2741"), "the compiler's TS2741 at 22:14 is suppressed by LK0210")
   const kit = pulled.items.find((d) => d.code === "LK0102" && d.range.start.line === 9)
   assert.equal(kit.source, "vibe-lang")

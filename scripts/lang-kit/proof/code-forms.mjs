@@ -131,13 +131,18 @@ try {
   const compile = record(runCommand("node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth compile --stdout packages/lang-cli/test/fixtures/eth/examples/ledger.eth", { echo: false }))
   if (compile.exit !== 0) problems.push("compile --stdout of ledger.eth failed")
   runLog.push(`$ ${compile.command}\nexit ${compile.exit}\n${compile.stdout}${compile.stderr}`)
-  for (const [file, expectExit, frame] of [["examples/ledger.eth", 0], ["examples/units.eth", 0], ["cases/boom-forms.eth", 1, "cases/boom-forms.eth:14:51"], ["cases/boom.eth", 1, "cases/boom.eth:6:1"], ["cases/boom-line1.eth", 1, "cases/boom-line1.eth:1:47"]]) {
-    const started = Date.now(), r = spawnSync(process.execPath, [bin, "run", file], { cwd: scratch.root, encoding: "utf8" })
-    commands.push({ command: `node packages/lang-cli/bin/vibe-lang.mjs run ${file} (in a scratch copy of the eth fixture)`, exit: r.status })
+  // units.eth's query has a required parameter (`who`): run passes it after `--`; without it the run fails naming it.
+  const who = "who=0x00000000000000000000000000000000000000a1"
+  for (const [file, expectExit, frame, args = [], want] of [["examples/ledger.eth", 0], ["examples/units.eth", 0, undefined, ["--", who], `for ${who.slice(4)} above 1000000000000000000`], ["examples/units.eth", 1, undefined, [], "Units needs `who: Address`"], ["cases/boom-forms.eth", 1, "cases/boom-forms.eth:14:51"], ["cases/boom.eth", 1, "cases/boom.eth:6:1"], ["cases/boom-line1.eth", 1, "cases/boom-line1.eth:1:47"]]) {
+    const started = Date.now(), r = spawnSync(process.execPath, [bin, "run", file, ...args], { cwd: scratch.root, encoding: "utf8" })
+    const shown = [file, ...args].join(" ")
+    commands.push({ command: `node packages/lang-cli/bin/vibe-lang.mjs run ${shown} (in a scratch copy of the eth fixture)`, exit: r.status })
     const out = clean(`${r.stdout}${r.stderr}`).split(scratch.root).join("<scratch>")
-    runLog.push(`$ vibe-lang run ${file}   (cwd: a scratch copy of packages/lang-cli/test/fixtures/eth, ${Date.now() - started} ms)\nexit ${r.status}\n${out}`)
-    if ((expectExit === 0) !== (r.status === 0)) problems.push(`vibe-lang run ${file} exited ${r.status}`)
-    if (frame && (!out.includes(frame) || out.includes(".eth.vibe:"))) problems.push(`vibe-lang run ${file}: no frame naming ${frame}`)
+    runLog.push(`$ vibe-lang run ${shown}   (cwd: a scratch copy of packages/lang-cli/test/fixtures/eth, ${Date.now() - started} ms)\nexit ${r.status}\n${out}`)
+    if ((expectExit === 0) !== (r.status === 0)) problems.push(`vibe-lang run ${shown} exited ${r.status}`)
+    if (want && !out.includes(want)) problems.push(`vibe-lang run ${shown}: output lacks ${JSON.stringify(want)}`)
+    if (/\bundefined\b/.test(out)) problems.push(`vibe-lang run ${shown}: output contains undefined`)
+    if (frame && (!out.includes(frame) || out.includes(".eth.vibe:"))) problems.push(`vibe-lang run ${shown}: no frame naming ${frame}`)
   }
   const io = captureIo(scratch.root)
   const checked = await cli.main(["check", "examples/ledger.eth", "examples/units.eth", "cases/boom-forms.eth"], io)
@@ -211,7 +216,7 @@ const proof = {
   },
   languageEvidence: {
     tweet: "every tweet example and case lowers identically with and without the plug-in (packages/lang-code/test/code-cli.test.mjs), and the foundation's tweet goldens in packages/lang/test still pass with vibelang-lang-code installed",
-    eth: "gate.json (every reference input byte-equal), run.eth.txt (ledger and units run, boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column)",
+    eth: "gate.json (every reference input byte-equal), run.eth.txt (ledger runs; units runs with its required `who` given after `--` and, without it, exits 1 naming the parameter; boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column)",
   },
   featureStatus: [
     { feature: 1, status: "full", reduced: ["eth-lang's chain form fits the format and is equal on the gate's inputs, but stays out of the shared slice until a reconcile package updates the foundation tests that pin the slice's form ids", "kodylang: only the object form is ported; a link without `via` is equal by value (runtime default), not as text", "a `require` message must be a quoted string (the slice's pattern types it `string`): a template literal message is LK0103, where eth-lang also accepts a one-line template"] },

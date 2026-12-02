@@ -192,7 +192,7 @@
         "id": 1,
         "method": "initialize",
         "params": {
-          "processId": 50919,
+          "processId": 12141,
           "rootUri": "file:///<project>",
           "capabilities": {
             "textDocument": {
@@ -289,22 +289,6 @@
               "range": {
                 "start": {
                   "line": 2,
-                  "character": 6
-                },
-                "end": {
-                  "line": 2,
-                  "character": 10
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'usdc' is declared but its value is never read."
-            },
-            {
-              "range": {
-                "start": {
-                  "line": 2,
                   "character": 13
                 },
                 "end": {
@@ -316,22 +300,6 @@
               "code": "LK0110",
               "source": "vibe-lang",
               "message": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
-            },
-            {
-              "range": {
-                "start": {
-                  "line": 3,
-                  "character": 6
-                },
-                "end": {
-                  "line": 3,
-                  "character": 11
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'later' is declared but its value is never read."
             },
             {
               "range": {
@@ -457,22 +425,6 @@
               "range": {
                 "start": {
                   "line": 2,
-                  "character": 6
-                },
-                "end": {
-                  "line": 2,
-                  "character": 10
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'usdc' is declared but its value is never read."
-            },
-            {
-              "range": {
-                "start": {
-                  "line": 2,
                   "character": 13
                 },
                 "end": {
@@ -484,22 +436,6 @@
               "code": "LK0110",
               "source": "vibe-lang",
               "message": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
-            },
-            {
-              "range": {
-                "start": {
-                  "line": 3,
-                  "character": 6
-                },
-                "end": {
-                  "line": 3,
-                  "character": 11
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'later' is declared but its value is never read."
             },
             {
               "range": {
@@ -625,22 +561,6 @@
               "range": {
                 "start": {
                   "line": 2,
-                  "character": 6
-                },
-                "end": {
-                  "line": 2,
-                  "character": 10
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'usdc' is declared but its value is never read."
-            },
-            {
-              "range": {
-                "start": {
-                  "line": 2,
                   "character": 13
                 },
                 "end": {
@@ -652,22 +572,6 @@
               "code": "LK0110",
               "source": "vibe-lang",
               "message": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
-            },
-            {
-              "range": {
-                "start": {
-                  "line": 3,
-                  "character": 6
-                },
-                "end": {
-                  "line": 3,
-                  "character": 11
-                }
-              },
-              "severity": 4,
-              "code": "TS6133",
-              "source": "ts",
-              "message": "'later' is declared but its value is never read."
             },
             {
               "range": {
@@ -1485,7 +1389,7 @@
                 "character": 0
               }
             },
-            "newText": "key address\n"
+            "newText": "  key address\n"
           },
           {
             "range": {
@@ -1498,7 +1402,7 @@
                 "character": 0
               }
             },
-            "newText": "object Vault {   key address   }\n"
+            "newText": "object Vault { key address }\n"
           }
         ]
       }

@@ -56,7 +56,7 @@
       "exit": 0
     },
     {
-      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-72074.json",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-13932.json",
       "exit": 0
     },
     {
@@ -229,7 +229,7 @@
     },
     {
       "command": "vibe-lang check examples/ledger.eth --no-typecheck --terse",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "vibe-lang compile --stdout cases/boom-line1.eth",
@@ -249,122 +249,122 @@
     }
   ],
   "tests": {
-    "files": 31,
-    "pass": 191,
+    "files": 116,
+    "pass": 685,
     "fail": 0,
     "skipped": []
   },
   "perPackage": {
     "packages/lang-syntax": {
       "exit": 0,
-      "files": 2,
-      "tests": 14,
-      "pass": 14,
+      "files": 4,
+      "tests": 23,
+      "pass": 23,
       "fail": 0,
       "skipped": []
     },
     "packages/lang": {
       "exit": 0,
-      "files": 11,
-      "tests": 88,
-      "pass": 88,
+      "files": 12,
+      "tests": 101,
+      "pass": 101,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-code": {
       "exit": 0,
-      "files": 1,
-      "tests": 4,
-      "pass": 4,
+      "files": 11,
+      "tests": 87,
+      "pass": 87,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-ontology": {
       "exit": 0,
-      "files": 2,
-      "tests": 12,
-      "pass": 12,
+      "files": 11,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-cli": {
       "exit": 0,
-      "files": 7,
-      "tests": 41,
-      "pass": 41,
+      "files": 9,
+      "tests": 49,
+      "pass": 49,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-dev": {
       "exit": 0,
-      "files": 1,
-      "tests": 4,
-      "pass": 4,
+      "files": 13,
+      "tests": 72,
+      "pass": 72,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-grammar": {
       "exit": 0,
-      "files": 1,
-      "tests": 4,
-      "pass": 4,
+      "files": 7,
+      "tests": 30,
+      "pass": 30,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-editor": {
       "exit": 0,
-      "files": 1,
-      "tests": 4,
-      "pass": 4,
+      "files": 7,
+      "tests": 33,
+      "pass": 33,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-skill": {
       "exit": 0,
-      "files": 1,
-      "tests": 4,
-      "pass": 4,
+      "files": 10,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-agent": {
       "exit": 0,
-      "files": 1,
-      "tests": 4,
-      "pass": 4,
+      "files": 17,
+      "tests": 90,
+      "pass": 90,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-pages": {
       "exit": 0,
-      "files": 1,
-      "tests": 4,
-      "pass": 4,
+      "files": 4,
+      "tests": 42,
+      "pass": 42,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-quality": {
       "exit": 0,
-      "files": 2,
-      "tests": 8,
-      "pass": 8,
+      "files": 11,
+      "tests": 50,
+      "pass": 50,
       "fail": 0,
       "skipped": []
     }
   },
   "sourceBytes": {
-    "packages/lang-syntax": 30688,
+    "packages/lang-syntax": 37206,
     "packages/lang": 20572,
-    "packages/lang-code": 0,
-    "packages/lang-ontology": 8612,
-    "packages/lang-cli": 39537,
-    "packages/lang-dev": 0,
-    "packages/lang-grammar": 0,
-    "packages/lang-editor": 0,
-    "packages/lang-skill": 0,
-    "packages/lang-agent": 0,
-    "packages/lang-pages": 0,
-    "packages/lang-quality": 6425
+    "packages/lang-code": 27615,
+    "packages/lang-ontology": 39319,
+    "packages/lang-cli": 39994,
+    "packages/lang-dev": 39099,
+    "packages/lang-grammar": 38264,
+    "packages/lang-editor": 32543,
+    "packages/lang-skill": 39551,
+    "packages/lang-agent": 39909,
+    "packages/lang-pages": 27991,
+    "packages/lang-quality": 38427
   },
   "limit": 40000,
   "budgets": {
@@ -424,7 +424,7 @@
   "contractChanges": [
     {
       "path": "packages/lang-syntax (new package) + packages/lang (amendment 5)",
-      "change": "Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: 30688 bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: 20572 bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.",
+      "change": "Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: 37206 bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: 20572 bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.",
       "why": "Wave 0 measured vibelang-lang at 50,412 bytes against the 40,000-byte limit; the maintainer authorised the split (amendment 5). code-forms now owns packages/lang-syntax/src/{scan,parse,lower}.mjs instead of the packages/lang copies.",
       "blocking": false
     },
@@ -466,19 +466,19 @@
     },
     {
       "path": "packages/lang-cli",
-      "change": "Budget: vibelang-lang-cli measures 39537 bytes against its 37,200-byte budget (under the 40,000 limit).",
+      "change": "Budget: vibelang-lang-cli measures 39994 bytes against its 37,200-byte budget (under the 40,000 limit).",
       "why": "Loading, check, run with the frame hook, build, the registry check, the dispatcher and seven commands.",
       "blocking": false
     },
     {
       "path": "packages/lang-ontology/src/ontology.mjs",
-      "change": "Budget: 8612 bytes against the 7,000-byte budget of ontology.mjs.",
+      "change": "Budget: 39319 bytes against the 7,000-byte budget of ontology.mjs.",
       "why": "Three-valued evaluation with anchoring, related positions and undecided reporting.",
       "blocking": false
     },
     {
       "path": "packages/lang-quality/src/sample.mjs",
-      "change": "Budget: 6425 bytes against the 4,000-byte budget of sample.mjs (before code-forms adds code-bearing forms).",
+      "change": "Budget: 38427 bytes against the 4,000-byte budget of sample.mjs (before code-forms adds code-bearing forms).",
       "why": "Nine mutation kinds and a ref-aware sampler.",
       "blocking": false
     },
