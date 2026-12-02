@@ -12,8 +12,8 @@ export const fixture = (name) => join(here, name)
 
 /**
  * A scratch project (vibelang-lang-cli/testing) whose vibelang-lang-ontology is an installed copy rather than the
- * workspace link, as a published install would be: its `effect` and `vibelang-runtime` peers then resolve to the
- * project's single copies instead of this package's own devDependencies.
+ * workspace link, as a published install would be. (The runtime imports its `effect` and `vibelang-runtime` peers as
+ * the program's project resolves them, so the linked layout works too; ontology-runtime.test.mjs runs both.)
  */
 export function ontologyProject(options = {}) {
   const s = scratchProject(options)

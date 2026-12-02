@@ -102,7 +102,7 @@
   },
   "LK0202": {
     "title": "Rule undecidable at compile time",
-    "explain": "With --strict-rules, a rule whose value depends on something unknown at compile time (a runtime constant, a reference to an undeclared name, code) is listed. Without the flag such rules are counted and run as guards."
+    "explain": "With --strict-rules, a rule whose value depends on something unknown at compile time (a runtime constant, a reference to an undeclared name, code) is listed. Without the flag such rules are counted. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, and evaluateRules for any value (a form hook can lower each declaration to a call that does)."
   },
   "LK0203": {
     "title": "Capability pattern rejected",

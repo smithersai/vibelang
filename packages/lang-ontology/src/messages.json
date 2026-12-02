@@ -16,7 +16,7 @@
   "sameFile": "`%name` is already declared in this file (line %line).",
   "wrongType": "`%name` is a %type; `%key` takes a %want.",
   "undecidable": "`%path` cannot be decided at compile time",
-  "strict": "%id on `%name`: %reason; it runs as a guard.",
+  "strict": "%id on `%name`: %reason; at run time it is decided only by an action's guard on this value (or on an object linking to it) or by evaluateRules.",
   "is": "`%path` is %value",
   "byDefault": ", set by default in %form %name at %line:%column",
   "noneMatch": "`%path` has no element that matches",

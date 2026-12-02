@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { createRequire } from "node:module"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
+import { codeOf, locateKeys } from "vibelang-lang"
 import { generatedNotice } from "vibelang-lang-cli"
 import { conformanceChecks, ontologyModule } from "./conformance.mjs"
-import { codeOf } from "./declared.mjs"
 import { say } from "./ontology.mjs"
 
 const slash = (p) => p.split(sep).join("/")
@@ -42,19 +42,8 @@ async function importFrom(loaded, specifier) {
   return undefined
 }
 
-// Position in the definition of the key path `keys` (bare or quoted, each after the last), then of the string `value`.
-function locate(loaded, keys, value) {
-  const text = existsSync(loaded.definitionPath) ? readFileSync(loaded.definitionPath, "utf8") : "", { code, strings } = codeOf(text)
-  const keyed = [...[...code.matchAll(/(?<![\w$.])([\w$]+)\s*:/g)].map((m) => ({ start: m.index, value: m[1] })), ...strings.filter((s) => /^\s*:/.test(code.slice(s.end, s.end + 99)))]
-  let at = 0
-  for (const [i, k] of [...keys, value].entries()) {
-    const hit = Math.min(...(i < keys.length ? keyed : strings).filter((s) => s.start >= at && s.value === k).map((s) => s.start))
-    if (hit === Infinity) break
-    at = hit
-  }
-  const before = text.slice(0, at).split("\n")
-  return { line: before.length, column: before[before.length - 1].length + 1 }
-}
+// Position in the definition of the key path `keys`, then of the string `value` inside it (vibelang-lang's locateKeys).
+const locate = (loaded, keys, value) => locateKeys(existsSync(loaded.definitionPath) ? readFileSync(loaded.definitionPath, "utf8") : "", keys, value)
 
 const generator = {
   id: "conformance",

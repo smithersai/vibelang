@@ -1,15 +1,15 @@
 // `vibe-lang registry --check`: the package.json `vibelang` field and the files it names (LK0508).
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { validateRegistryField } from "vibelang-lang"
-import { say } from "./project.mjs"
+import { readJson, say } from "./project.mjs"
 
 export function checkRegistry(loaded) {
   const out = []
   const add = (key, v) => out.push({ file: "package.json", line: 1, column: 1, category: "error", code: "LK0508", text: say(`registry.${key}`, v), origin: "kit" })
   const path = join(loaded.root, "package.json")
   if (!existsSync(path)) return (add("noPackage"), out)
-  const value = JSON.parse(readFileSync(path, "utf8")).vibelang
+  const value = readJson(path).vibelang
   if (value === undefined) return (add("noField"), out)
   const { field, errors } = validateRegistryField(value)
   for (const e of errors) add("invalid", { error: e })

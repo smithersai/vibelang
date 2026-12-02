@@ -1,32 +1,11 @@
 {
   "command": "sh packages/lang-cli/test/run.sh",
-  "exit": 1,
+  "exit": 0,
   "counts": {
-    "tests": 41,
-    "pass": 37,
-    "fail": 4,
+    "tests": 49,
+    "pass": 49,
+    "fail": 0,
     "skipped": []
   },
-  "failures": [
-    {
-      "test": "test/cli-check.test.mjs:57:1 acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself",
-      "error": "AssertionError [ERR_ASSERTION]: only the rewrites-not-applied warning",
-      "ontology": false
-    },
-    {
-      "test": "test/cli-check.test.mjs:64:1 acceptance 13: compiler output is read only through compileProjectSync / parseOutput",
-      "error": "AssertionError [ERR_ASSERTION]: <repo>/packages/lang-skill/src/skill/get.mjs holds a compiler-diagnostic regular expression",
-      "ontology": false
-    },
-    {
-      "test": "test/cli-eth.test.mjs:27:1 the runtime compiles with the published compiler under a host-only program",
-      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:",
-      "ontology": false
-    },
-    {
-      "test": "test/cli-eth.test.mjs:34:1 every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines",
-      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:",
-      "ontology": false
-    }
-  ]
+  "failures": []
 }

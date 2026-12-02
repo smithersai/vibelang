@@ -352,8 +352,20 @@ export interface Language {
   readonly needsCode: boolean
 }
 
-/** Never throws. `language` is present only when there are no errors. Diagnostics are LK03xx with `file` = options.file. */
-export function validateDefinition(definition: unknown, options?: { readonly file?: string }): { readonly language?: Language; readonly diagnostics: readonly Diagnostic[] }
+/**
+ * Never throws. `language` is present only when there are no errors. Diagnostics are LK03xx with `file` = options.file.
+ * Additive: with `options.source` (the text of the definition file) each diagnostic is placed where the path its text
+ * names is written (locateKeys); without it, at 1:1.
+ */
+export function validateDefinition(definition: unknown, options?: { readonly file?: string; readonly source?: string }): { readonly language?: Language; readonly diagnostics: readonly Diagnostic[] }
+/** Additive: `text` with what the scanner calls non-code blanked (newlines kept), and its string literals with their unquoted values. */
+export function codeOf(text: string): { readonly code: string; readonly strings: ReadonlyArray<{ readonly start: number; readonly end: number; readonly value: string }> }
+/**
+ * Additive: where the value at the key path `keys` (names, and numbers for array elements) is written in the source of
+ * an object literal or JSON. Each step is looked for inside the value of the one before, at the least depth; when a
+ * step is not written, the deepest key found; with `value`, the first string literal equal to it inside. Else 1:1.
+ */
+export function locateKeys(text: string, keys: ReadonlyArray<string | number>, value?: string): { readonly line: number; readonly column: number }
 export class DefinitionError extends Error { readonly diagnostics: readonly Diagnostic[] }
 /** Throws DefinitionError. */
 export function compileDefinition(definition: LanguageDefinition): Language

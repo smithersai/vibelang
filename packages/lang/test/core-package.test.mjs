@@ -24,6 +24,8 @@ test("the entry re-exports the syntax half by identity and keeps every section-1
     "DefinitionError", "canonicalJson", "compileDefinition", "composeSourceMaps", "decodeMappings", "defineLanguage", "definitionJsonSchema",
     "encodeMappings", "formatDiagnostic", "lower", "offsetAt", "parse", "positionAt", "sha256", "sortDiagnostics", "sourceMap", "toLowered",
     "toSource", "validateDefinition", "validateRegistryField",
+    // Additive (feature 2 audit): the definition-source locator that places LK03xx, LK0203 and LK0507.
+    "codeOf", "locateKeys",
   ].sort())
 })
 

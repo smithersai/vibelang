@@ -3,6 +3,7 @@ import SHAPE from "./shape.json" with { type: "json" }
 import SCHEMA from "./definition-schema.json" with { type: "json" }
 import { sha256 } from "./sha256.mjs"
 import M from "./messages.json" with { type: "json" }
+import { locateKeys } from "./locate.mjs"
 
 const say = (key, v = {}) => M[key].replace(/%(\w+)/g, (_, k) => v[k] ?? "")
 
@@ -53,7 +54,9 @@ const CODE = ["expression", "type", "block", "params", "foreign"].map((k) => `co
 
 export function validateDefinition(d, options = {}) {
   const diagnostics = []
-  const add = (key, path, v) => diagnostics.push({ file: options.file, line: 1, column: 1, category: "error", code: key.slice(0, 6), text: `${path}: ${v?.raw ?? say(key, v)}`, origin: "kit" })
+  // With the definition's source, each diagnostic is placed where its path is written (`$.a.b[0].c`).
+  const where = (path) => options.source === undefined ? { line: 1, column: 1 } : locateKeys(options.source, path.slice(2).split(/\.|\[(\d+)\]/).filter(Boolean).map((k) => /^\d+$/.test(k) ? Number(k) : k))
+  const add = (key, path, v) => diagnostics.push({ file: options.file, ...where(path), category: "error", code: key.slice(0, 6), text: `${path}: ${v?.raw ?? say(key, v)}`, origin: "kit" })
   const shape = []
   check(d, SHAPE.root, "$", shape)
   shape.forEach((e) => add("LK0301", e.path, { raw: e.text }))

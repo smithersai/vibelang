@@ -1,0 +1,48 @@
+{
+  "test": "packages/lang-ontology/test/ontology-check.test.mjs",
+  "fixture": "packages/lang-ontology/test/fixtures/hooked (form `gauge` with emit: { hook: \"gauge\" }; hooks.mjs lowers each declaration to a call of the runtime's `gauge`, which decides the definition's rules with evaluateRules when the value is made)",
+  "runs": [
+    {
+      "command": "vibe-lang compile --stdout examples/ok.gauge",
+      "exit": 0,
+      "stdout": "import * as __hooked from \"../src/index.vibe\"; import { BASELINE } from \"../src/index.vibe\"; export const Boiler = __hooked.gauge({ name: \"Boiler\", limit: 10, reading: __hooked.BASELINE })\n\n\n",
+      "stderr": ""
+    },
+    {
+      "command": "vibe-lang check examples/ok.gauge",
+      "exit": 0,
+      "stdout": "",
+      "stderr": "1 rule checks could not be decided at compile time. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, evaluateRules for any value. List them with --strict-rules.\n"
+    },
+    {
+      "command": "vibe-lang check --strict-rules examples/ok.gauge",
+      "exit": 1,
+      "stdout": "examples/ok.gauge:1:7 - error LK0202: WithinLimit on `Boiler`: `reading` cannot be decided at compile time; at run time it is decided only by an action's guard on this value (or on an object linking to it) or by evaluateRules.\n",
+      "stderr": ""
+    },
+    {
+      "command": "vibe-lang run examples/ok.gauge",
+      "exit": 0,
+      "stdout": "gauge Boiler: 7 of 10\n",
+      "stderr": ""
+    },
+    {
+      "command": "vibe-lang run cases/over.gauge",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "cases/over.gauge:3:11 - error HK2001: A reading is at most the limit. (`reading` is 9; `limit` is 5)\n"
+    },
+    {
+      "command": "vibe-lang check cases/low.gauge",
+      "exit": 0,
+      "stdout": "",
+      "stderr": "1 rule checks could not be decided at compile time. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, evaluateRules for any value. List them with --strict-rules.\n"
+    },
+    {
+      "command": "vibe-lang run cases/low.gauge",
+      "exit": 1,
+      "stdout": "ERROR (#1): Kettle: gauge Kettle: HK2001 (reading 7, limit 5)\n    at runProgram (src/index.vibe:35:13)\n    at runProgram.next (<anonymous>)\n",
+      "stderr": ""
+    }
+  ]
+}

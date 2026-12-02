@@ -21,7 +21,11 @@ export function evaluateAction(language: Language, action: string, subject: unkn
 /** Additive: every rule (invariant or action rule) whose `on` is `type`, decided over a run-time value. `holds` is true when the rule is satisfied or its `when` is false. Pure. */
 export function evaluateRules(language: Language, type: string, subject: unknown): ReadonlyArray<{ readonly rule: string; readonly code: string; readonly holds: boolean }>
 
-/** Fails with ActionNotAllowed when any rule is false for `subject`. */
+/**
+ * Fails with ActionNotAllowed when any rule of the action is false for `subject`, or an invariant (a rule with only
+ * `on`) of the action's type or of an object `subject` reaches through the definition's links is false. A rule left
+ * undecided at compile time is decided here; the failures list the action rules first.
+ */
 export function guard(language: Language, action: string, subject: unknown): Effect.Effect<void, ActionNotAllowed>
 
 /** `Durable.TaskOptions` without the members the definition supplies (tier, capabilities, effects). */

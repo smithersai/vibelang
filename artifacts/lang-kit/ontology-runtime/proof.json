@@ -14,7 +14,7 @@
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs",
@@ -34,13 +34,13 @@
     }
   ],
   "tests": {
-    "files": 10,
-    "pass": 49,
+    "files": 11,
+    "pass": 59,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-ontology": 39794
+    "packages/lang-ontology": 39658
   },
   "limit": 40000,
   "artifacts": [
@@ -48,6 +48,7 @@
     "artifacts/lang-kit/ontology-runtime/shopops-check.json",
     "artifacts/lang-kit/ontology-runtime/durable-task.json",
     "artifacts/lang-kit/ontology-runtime/lazy.json",
+    "artifacts/lang-kit/ontology-runtime/hook.json",
     "artifacts/lang-kit/ontology-runtime/conformance.tweet.vibe",
     "artifacts/lang-kit/ontology-runtime/conformance.shopops.vibe",
     "artifacts/lang-kit/ontology-runtime/ontology.chatops.vibe",
@@ -64,8 +65,11 @@
       "status": "full",
       "reduced": [
         "no `service` lowering (design D23, question 13)",
+        "the static strategy lowers declarations to plain records and wires no run-time check into them: a rule is decided at run time where the program builds an action with action() (its guard decides the action's rules and the invariants of the subject and of the objects it links to) or where the language's runtime calls evaluateRules (the hook strategy's fixture does this for every declaration)",
+        "the generic ./lazy runtime has no contract binding (eth-lang's read/write/simulate): on the eth slice an action body that uses `self.write` runs on the slice's own constructors; ./lazy runs examples/ledger.eth and checks require rules before the body (reconcile-1)",
         "the lazy strategy's eth half (declared graph on parsed eth programs, ./lazy under examples/ledger.eth) is reconcile-1's",
-        "action() is called positionally, Action(subject), in the shape of a declared task; its payload is exactly { subject }"
+        "action() is called positionally, Action(subject), in the shape of a declared task; its payload is exactly { subject }",
+        "`compile` only lowers; `check` and `run` gate on the rules and the conformance and capability checks"
       ]
     }
   ],
@@ -78,7 +82,7 @@
     },
     {
       "path": "packages/lang-ontology (budget, design 4.1)",
-      "change": "Measured 39794 bytes of source against the 24,500-byte sum of its budget table (ontology.mjs 7, runtime 4, lazy 4.5, conformance 5, ext 4); under the 40,000-byte limit. Message texts moved to src/messages.json and doc comments live in the .d.mts files.",
+      "change": "Measured 39658 bytes of source against the 24,500-byte sum of its budget table (ontology.mjs 7, runtime 4, lazy 4.5, conformance 5, ext 4); under the 40,000-byte limit. Message texts moved to src/messages.json and doc comments live in the .d.mts files.",
       "why": "declared.mjs (the 9.7 graph, with the scanner-based parameter reader that ext.mjs also uses to place LK0203 and LK0507) has no budget line; conformance.mjs also writes the Schema-API form for cyclic links; ext.mjs compiles the conformance module and maps each failing line back to the definition.",
       "blocking": false
     },
@@ -107,9 +111,27 @@
       "blocking": false
     },
     {
-      "path": "packages/lang-cli/test/support/testing.mjs (scratchProject)",
-      "change": "Optional: an option that installs a kit package as a copy instead of the workspace link. This package's tests do it themselves (test/fixtures/support.mjs).",
-      "why": "Through the link:, vibelang-lang-ontology's `effect` and `vibelang-runtime` imports resolve to its own devDependency copies, a second Effect beside the project's; a copy resolves them to the project's single copies, as a published install would.",
+      "path": "packages/lang-ontology/src/runtime.mjs (feature 2 audit)",
+      "change": "`effect` and `vibelang-runtime` are imported as the running program's project resolves them (from process.argv[1], then the working directory), falling back to this package's own resolution. Through a workspace link the package's own devDependency copies were loaded, a second Effect beside the program's, and the Durable journal rejected the task's result (SchemaError at shopops/refund/1). The tests run the task both copied and linked.",
+      "why": "Scaffolded repos and packages/lang-cli/node_modules link the checkout.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-ontology/src/runtime.mjs guard (feature 2 audit, design D8)",
+      "change": "guard also decides the invariants (rules with only `on`) of the action's type over the subject and, through the definition's links, of every object the subject reaches (each visited once); the failures list the action rules first. evaluateAction is unchanged (the action's rules only).",
+      "why": "D8: a rule undecided at compile time is checked at run time by the guard; invariants had no run-time check at all.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/src (check, run; feature 2 audit)",
+      "change": "CheckOptions.checks (additive): extensions whose `checks` run inside check() and are folded into the sorted diagnostics and `ok`. The `check` command passes the loaded extensions; RunOptions.extensions (additive) makes `run` gate on the same list, so a definition that drifted from its runtime (LK0507) or a bad capability pattern (LK0203) does not run. loadLanguage passes the definition's source to validateDefinition.",
+      "why": "`run` ran programs whose definition had drifted from the runtime types; design 9.6 names `check` and `health` and `run` checks first.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang/src (validateDefinition, locateKeys, codeOf; feature 2 audit)",
+      "change": "validateDefinition takes options.source (additive) and places each LK03xx where its JSON path is written (an invalid tier at the tier's value, not language.ts:1:1). locateKeys and codeOf (additive exports) are the one locator; vibelang-lang-ontology/ext uses it for LK0203 and LK0507 instead of its own copy.",
+      "why": "Definition diagnostics were all at 1:1.",
       "blocking": false
     }
   ],
@@ -122,10 +144,6 @@
     {
       "check": "PACKAGE.ts target lang-kit-ontology",
       "reason": "smthrs is not installed on this machine; the target is the package's test/run.sh, run directly above."
-    },
-    {
-      "check": "packages/lang-cli/test/run.sh green",
-      "reason": "exit 1: 4 failing test(s), 0 of them inside vibelang-lang-ontology; the others fail in packages other agents are changing in this wave (listed in lang-cli-suite.json)"
     }
   ],
   "codeForms": "specified, verified by reconcile-1",

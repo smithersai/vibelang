@@ -7,6 +7,10 @@
     "errors": 0
   },
   "route": "action() builds the task with vibelang-runtime's $task (the helper a declared `task` compiles to), which calls Experimental.Durable.task; the compiler accepts `try Refund(subject)` in a workflow only for a value typed as a declared Task (EK5504 otherwise), so the library task is given that type",
+  "layouts": {
+    "copied": "vibelang-lang-ontology installed as a copy in the scratch project (output below)",
+    "linked": "vibelang-lang-ontology linked from the checkout, as packages/lang-cli/node_modules links it: the same output (effect and vibelang-runtime are imported as the program's project resolves them)"
+  },
   "output": {
     "task": {
       "key": "shopops/refund",

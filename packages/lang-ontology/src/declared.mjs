@@ -1,6 +1,6 @@
 // The declared graph of the lazy strategy (design 9.7), read from role-tagged fields of the parse tree.
 import { positionAt } from "vibelang-lang"
-import { parameters, skipNonCode } from "vibelang-lang/scan"
+import { parameters } from "vibelang-lang/scan"
 import M from "./messages.json" with { type: "json" }
 
 /** A message of messages.json with its `%name` holes filled. */
@@ -8,23 +8,6 @@ export const say = (key, v = {}) => M[key].replace(/%(\w+)/g, (_, k) => v[k] ?? 
 
 const roleOf = (form, role) => form.fields.find((f) => f.definition.role === role)
 const text = (v) => v === undefined ? undefined : v.kind === "code" ? v.text.trim() : String(v.value ?? v.text)
-
-/** `text` with what the scanner calls non-code blanked (newlines kept), and its string literals. */
-export function codeOf(text) {
-  let code = ""
-  const strings = []
-  for (let i = 0; i < text.length;) {
-    const end = skipNonCode(text, i)
-    if (end < 0) {
-      code += text[i++]
-      continue
-    }
-    if (text[i] === "\"" || text[i] === "'") strings.push({ start: i, end, value: text.slice(i + 1, end - 1) })
-    code += text.slice(i, end).replace(/[^\n]/g, " ")
-    i = end
-  }
-  return { code, strings }
-}
 
 /** Parameter names of a `code:params` island: the scanner's one parameter reader, shared with the lowering. */
 export const paramNames = (source) => parameters(source).map((p) => p.name)

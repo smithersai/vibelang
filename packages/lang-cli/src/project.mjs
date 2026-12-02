@@ -19,7 +19,7 @@ export class LanguageLoadError extends Error {
 
 export const slash = (p) => p.split(sep).join("/")
 export const say = (key, v = {}) => M[key].replace(/%(\w+)/g, (_, k) => v[k] ?? "")
-const readJson = (p) => JSON.parse(readFileSync(p, "utf8"))
+export const readJson = (p) => JSON.parse(readFileSync(p, "utf8"))
 const fail = (code, text, file) => { throw new LanguageLoadError([{ file, line: 1, column: 1, category: "error", code, text, origin: "kit" }]) }
 const packageRootOf = (dir) => {
   for (let d = dir; ; d = dirname(d)) {
@@ -67,7 +67,7 @@ export async function loadLanguage(options = {}) {
   if (path && existsSync(path)) path = realpathSync(path)
   if (path) value = await importDefinition(path)
   const definitionPath = path ?? join(cwd, "language.ts")
-  const result = validateDefinition(value, { file: path && slash(relative(cwd, path)) })
+  const result = validateDefinition(value, { file: path && slash(relative(cwd, path)), source: path && readFileSync(path, "utf8") })
   if (!result.language) throw new LanguageLoadError(result.diagnostics)
   const root = packageRootOf(dirname(definitionPath)) ?? dirname(definitionPath)
   const manifest = existsSync(join(root, "package.json")) ? readJson(join(root, "package.json")) : undefined
@@ -163,7 +163,7 @@ function checkConfig(loaded, dir, files, name = "tsconfig.json") {
   const base = existsSync(join(loaded.root, "tsconfig.json"))
   const config = {
     ...(base ? { extends: `./${slash(relative(dir, join(loaded.root, "tsconfig.json")))}`.replace(/^\.\/\.\.\//, "../") } : {}),
-    compilerOptions: { ...(base ? {} : M.compilerDefaults), noEmit: true, allowArbitraryExtensions: true, allowImportingTsExtensions: true, rootDir: slash(relative(dir, loaded.root)) || "." },
+    compilerOptions: { ...(base ? {} : M.compilerDefaults), ...M.checkOptions, rootDir: slash(relative(dir, loaded.root)) || "." },
     include: [],
     files: files.map((f) => slash(relative(dir, f))),
   }
@@ -215,6 +215,8 @@ export async function check(loaded, options = {}) {
       kit.length ? suppressed++ : diagnostics.push(mapped)
     }
   }
+  // Extension checks (LK0507, LK0203): `check` and `run` gate on them.
+  for (const e of options.checks ?? []) diagnostics.push(...(await e.checks?.({ loaded, result: { diagnostics, lowered, declarations } }) ?? []))
   const sorted = sortDiagnostics(diagnostics)
   return { ok: !sorted.some((d) => d.category === "error"), diagnostics: sorted, declarations, lowered, undecided: ontology.undecided.length, suppressed, timings: { lowerMs, compileMs: performance.now() - t0 - lowerMs } }
 }

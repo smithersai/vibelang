@@ -1,11 +1,17 @@
 // Run time, static strategy (design 9.5): the compile-time interpreter over run-time values, with no Unknown.
-import * as Effect from "effect/Effect"
-import * as Schema from "effect/Schema"
 import { ABSENT, evaluatePredicate, nameFieldOf, operandPath, plainPath, say } from "./ontology.mjs"
 
 const RESOLVE = Symbol.for("vibelang-lang-ontology.resolve")
+// The peers as the program's project resolves them (from its entry, then the working directory), else from here. A
+// linked checkout has its own effect: values of two copies do not mix (the Durable journal rejects the task's result).
+const mod = globalThis.process?.getBuiltinModule?.("node:module"), url = globalThis.process?.getBuiltinModule?.("node:url")
+async function peer(id) {
+  for (const from of mod ? [process.argv[1], `${process.cwd()}/_`] : []) try { return await import(url.pathToFileURL(mod.createRequire(from).resolve(id)).href) } catch {}
+  return import(id)
+}
+const Effect = await peer("effect/Effect"), Schema = await peer("effect/Schema")
 // The durable route needs vibelang-runtime; guard and evaluateAction work without it.
-const core = await import("vibelang-runtime/core").catch(() => undefined)
+const core = await peer("vibelang-runtime/core").catch(() => undefined)
 
 const RuleFailureSchema = Schema.Struct({ action: Schema.String, code: Schema.String, rule: Schema.String, message: Schema.String, values: Schema.Record(Schema.String, Schema.Unknown) })
 
@@ -47,12 +53,24 @@ const findAction = (language, name) => {
   return a
 }
 
+const failing = (action, rules, resolve) => rules.flatMap((rule) => {
+  const r = decide(rule, resolve)
+  return r.holds ? [] : [{ action, code: rule.code, rule: rule.id, message: rule.message, values: r.values }]
+})
+
 export function evaluateAction(language, action, subject) {
-  const a = findAction(language, action), resolve = resolver(language, subject)
-  return a.rules.flatMap((rule) => {
-    const r = decide(rule, resolve)
-    return r.holds ? [] : [{ action: a.name, code: rule.code, rule: rule.id, message: rule.message, values: r.values }]
-  })
+  const a = findAction(language, action)
+  return failing(a.name, a.rules, resolver(language, subject))
+}
+
+// The invariants of `type` over `value`, and through the definition's links over every object it reaches: a rule left
+// undecided at compile time (design D8) is decided when an action's guard runs on the value.
+function invariants(language, action, type, value, seen) {
+  if (value === null || typeof value !== "object" || seen.has(value)) return []
+  seen.add(value)
+  if (Array.isArray(value)) return value.flatMap((v) => invariants(language, action, type, v, seen))
+  return [...failing(action, language.rules.filter((r) => r.on === type && r.kind === "invariant"), resolver(language, value)),
+    ...language.links.filter((l) => l.from === type).flatMap((l) => invariants(language, action, l.to, value[l.field], seen))]
 }
 
 export function evaluateRules(language, type, subject) {
@@ -62,7 +80,7 @@ export function evaluateRules(language, type, subject) {
 
 export function guard(language, action, subject) {
   return Effect.suspend(() => {
-    const failures = evaluateAction(language, action, subject)
+    const failures = [...evaluateAction(language, action, subject), ...invariants(language, action, findAction(language, action).on, subject, new Set())]
     return failures.length ? Effect.fail(new ActionNotAllowed({ failures })) : Effect.void
   })
 }
