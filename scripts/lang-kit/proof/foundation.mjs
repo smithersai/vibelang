@@ -106,6 +106,22 @@ commands.push({ command: "vibe-lang check cases/bad.tweet --terse", exit: terse.
 artifacts.push(writeArtifact(ID, "diagnostics-bad.terse.txt", terse.stdout))
 const expected = ["LK0101 9:3", "LK0102 10:9", "TS2322 17:9", "TW2101 18:7", "LK0102 19:12", "LK0210 22:14", "TW2201 27:8", "TW2202 28:6"]
 if (JSON.stringify(badJson.diagnostics.map((d) => `${d.code} ${d.line}:${d.column}`)) !== JSON.stringify(expected)) problems.push("bad.tweet does not give exactly the eight expected diagnostics")
+// Feature 10's goldens are compared byte for byte with what the bin prints (packages/lang-cli/test/cases).
+const caseText = (name) => readFileSync(join(ROOT, "packages/lang-cli/test/cases", name), "utf8")
+if (bad.stdout !== caseText("bad.json") || terse.stdout !== caseText("bad.terse.txt")) problems.push("check cases/bad.tweet --json / --terse differs from its committed golden")
+// The eth slice's bad.eth: every defect kind the slice raises, a loader's own code (SOL) included, in one pass.
+const ethBadScratch = scratchProject({ from: ethRoot })
+const ethBad = runCommand(`node ${bin} check cases/bad.eth --json`, { cwd: ethBadScratch.root, echo: false })
+commands.push({ command: "vibe-lang check cases/bad.eth --json", exit: ethBad.exit })
+const ethBadJson = JSON.parse(ethBad.stdout)
+artifacts.push(writeArtifact(ID, "diagnostics-bad.eth.json", { command: "vibe-lang check cases/bad.eth --json", exit: ethBad.exit, ...ethBadJson }))
+const ethTerse = runCommand(`node ${bin} check cases/bad.eth --terse`, { cwd: ethBadScratch.root, echo: false })
+commands.push({ command: "vibe-lang check cases/bad.eth --terse", exit: ethTerse.exit })
+artifacts.push(writeArtifact(ID, "diagnostics-bad.eth.terse.txt", ethTerse.stdout))
+ethBadScratch.cleanup()
+const ethExpected = ["LK0110 3:14", "LK0110 4:15", "LK0104 9:8", "LK0105 12:8", "SOL 18:5", "ES2101 22:7", "LK0006 26:12"]
+if (JSON.stringify(ethBadJson.diagnostics.map((d) => `${d.code} ${d.line}:${d.column}`)) !== JSON.stringify(ethExpected)) problems.push("bad.eth does not give exactly the seven expected diagnostics")
+if (ethBad.exit !== 1 || ethBad.stdout !== caseText("bad.eth.json") || ethTerse.stdout !== caseText("bad.eth.terse.txt")) problems.push("check cases/bad.eth --json / --terse differs from its committed golden")
 const tweetRun = transcript(t.root, [
   ["run examples/shower-thought.tweet"], ["run examples/launch-thread.tweet --schedule --live"],
   ["run cases/boom.tweet"], ["run cases/boom.tweet", { VIBE_LANG_FRAME_PROBE: "1" }], ["run cases/boom-line1.tweet"],
@@ -176,7 +192,7 @@ const proof = {
   featureStatus: [
     { feature: 1, status: "prototype", reduced: ["code-bearing forms lower only once vibelang-lang-code lands (wave 1); without it they are LK0309 and blank lines"] },
     { feature: 2, status: "prototype", reduced: ["compile-time graph, LK0210/LK0211 and three-valued rules only; guards, Durable.task actions, conformance and the declared graph are ontology-runtime's (wave 1)", "no `service` lowering (design D23)"] },
-    { feature: 10, status: "full", reduced: ["explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev, wave 1); until then it exits 2 with that reason"] },
+    { feature: 10, status: "full", reduced: ["explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev); without it explain exits 2 with that reason", "--terse keeps each message's first sentence only, as design 8.2 specifies: repair hints (Did you mean, valid keys, a rule's evidence) are in the default and --json output", "compiler (TS) diagnostics carry a start position only: vibelang 0.0.15 reports no end", "the eth slice's SOL diagnostic comes from the slice's scripted solidity loader, not a real solc"] },
     { feature: 13, status: "full", reduced: ["the registry page and its data are registry-site's (wave 1)"] },
   ],
   contractChanges: [

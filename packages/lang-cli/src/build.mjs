@@ -45,20 +45,13 @@ const registryGenerator = {
 export async function build(context, options) {
   const files = []
   for (const generator of [languageGenerator, ...context.extensions.flatMap((e) => e.generators ?? []), registryGenerator]) {
-    for (const file of await generator.generate({ ...context, files: [...files] })) {
-      const i = files.findIndex((f) => f.path === file.path)
-      if (i >= 0) files.splice(i, 1)
-      files.push(file)
-    }
+    for (const file of await generator.generate({ ...context, files: [...files] })) files.splice(0, files.length, ...files.filter((f) => f.path !== file.path), file)
   }
   const stale = []
   for (const file of files) {
-    const path = join(context.loaded.root, file.path)
-    const content = Buffer.from(file.content)
-    if (options.write) {
-      mkdirSync(dirname(path), { recursive: true })
-      writeFileSync(path, content)
-    } else if (!existsSync(path) || !readFileSync(path).equals(content)) stale.push(file.path)
+    const path = join(context.loaded.root, file.path), content = Buffer.from(file.content)
+    if (options.write) mkdirSync(dirname(path), { recursive: true }), writeFileSync(path, content)
+    else if (!existsSync(path) || !readFileSync(path).equals(content)) stale.push(file.path)
   }
   return { files: files.map((f) => f.path), stale, generated: files }
 }

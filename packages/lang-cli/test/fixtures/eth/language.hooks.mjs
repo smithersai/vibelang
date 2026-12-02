@@ -163,4 +163,25 @@ export async function abi(input) {
   return { value: diagnostics.length ? null : { abi: items }, diagnostics }
 }
 
-export default { literals: { checksum }, loaders: { solidity, vyper, abi } }
+// The loaders' own diagnostic codes, for `vibe-lang explain SOL` (the shape of an entry of vibelang-lang/codes.json).
+const scriptedNote = "In this slice the loader is scripted: it reports the error a `// scripted-error: <line>:<column> <text>` comment in the body asks for, and compiles anything else."
+export const codes = {
+  SOL: {
+    title: "Solidity compiler error",
+    explain: `Reported by the \`solidity\` loader (solc 0.8.30), which compiles the body of a \`contract\` written in Solidity, wrapped as \`pragma solidity ^0.8.20; contract <Name> {<body>}\`. The text is the compiler's own message; the position is moved from the compiled text to the language file. ${scriptedNote}`,
+    bad: "contract Token solidity {\n  uint256 public n\n  // scripted-error: 2:19 ParserError: Expected ';' but got '}'\n}",
+    good: "contract Token solidity {\n  uint256 public n;\n}",
+  },
+  VYP: {
+    title: "Vyper compiler error",
+    explain: `Reported by the \`vyper\` loader (vyper 0.4.3), which compiles the body of a \`contract\` whose language is \`vyper\`. The text is the compiler's own message; the position is moved from the compiled text to the language file. ${scriptedNote}`,
+  },
+  ABI: {
+    title: "Not a human-readable ABI",
+    explain: "Reported by the `abi` loader: a line of an `abi` body is not a human-readable signature (function, event, error, constructor, fallback or receive), or the file named by `from` is not a JSON ABI.",
+    bad: "abi Token {\n  function balanceOf(address owner) view returns\n}",
+    good: "abi Token {\n  function balanceOf(address owner) view returns (uint256)\n}",
+  },
+}
+
+export default { literals: { checksum }, loaders: { solidity, vyper, abi }, codes }

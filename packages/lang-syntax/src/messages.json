@@ -5,6 +5,7 @@
  "LK0001.template": "A template literal with `${ }` is not a string value.",
  "LK0001.after": "Unexpected `%text` after the header of `%decl`.",
  "LK0002": "Unterminated string.",
+ "LK0003": "Unterminated comment: `/*` has no closing `*/`.",
  "LK0004": "Malformed number `%text`.",
  "LK0005": "A bare `%c` is not an operator here.%hint",
  "LK0005.hint": " Use `<=` or `>=` here.",

@@ -70,9 +70,9 @@
       "misses": 0
     },
     "files": [
-      ".vibelang/cache/loaders/2a123b2e73b26cbf2e3188a7c43496c746f57ac7fa0f443195f021a3f4db84c4.json",
-      ".vibelang/cache/loaders/de127e3bba4d584cb08903b041a715248dfb43b42306b8af85de9cd1ec82bb44.json",
-      ".vibelang/cache/loaders/e60d368616ca3bd5c99d2861b2e085bbff1daeef632b9361e843b06bf07afa05.json"
+      ".vibelang/cache/loaders/32b1164d7126980cad098e167aa4316d9dec5b4e081dc096280988ba934cf5e9.json",
+      ".vibelang/cache/loaders/a94c63b54b6885f21984044e7a295a1903bf8cb781b6c18ea0f9f5ca427f2829.json",
+      ".vibelang/cache/loaders/cebb954eec0a2724d2eebc2064fa500d1e0bd522eb2a25a3d7c51ff0ddd2e499.json"
     ],
     "temporaryFilesLeft": 0
   },
@@ -203,7 +203,7 @@
         "code": "LK0111",
         "line": 1,
         "column": 10,
-        "text": "`from \"F.sol\"` is not available here: the source is untrusted. Write it inline."
+        "text": "`from \"./F.sol\"` is not available here: the source is untrusted. Write it inline."
       }
     ]
   },

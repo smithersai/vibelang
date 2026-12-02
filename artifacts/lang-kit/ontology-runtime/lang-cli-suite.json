@@ -2,8 +2,8 @@
   "command": "sh packages/lang-cli/test/run.sh",
   "exit": 0,
   "counts": {
-    "tests": 49,
-    "pass": 49,
+    "tests": 61,
+    "pass": 61,
     "fail": 0,
     "skipped": []
   },

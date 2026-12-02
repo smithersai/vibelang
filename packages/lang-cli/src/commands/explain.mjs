@@ -3,24 +3,18 @@ import { say } from "../project.mjs"
 import { command } from "./row.mjs"
 
 const block = (title, text) => (text ? `\n${title}:\n${text.split("\n").map((l) => `  ${l}`).join("\n")}\n` : "")
+const entry = (code, c) => `${code}: ${c.title}\n\n${c.explain}\n${block("Bad", c.bad)}${block("Good", c.good)}`
 export default command("explain", async ({ io, positionals, load, quiet = load }) => {
   const code = positionals[0]?.toUpperCase(), fail = (key) => (io.stderr(`${say(key, { code })}\n`), 2)
   if (!code) return fail("explainUsage")
-  const c = CODES[code]
-  if (c) return (io.stdout(`${code}: ${c.title}\n\n${c.explain}\n${block("Bad", c.bad)}${block("Good", c.good)}`), 0)
+  if (CODES[code]) return (io.stdout(entry(code, CODES[code])), 0)
   if (/^(TS|EK)\d+$/.test(code)) {
-    let table
-    try {
-      table = (await import("vibelang-lang-dev/codes/vibe-codes.json", { with: { type: "json" } })).default
-    } catch {
-      return fail("noCodeTable")
-    }
-    const row = table[code] ?? table.codes?.[code]
-    if (!row) return fail("unknownCompilerCode")
-    return (io.stdout(`${code}: ${row.title ?? row.message ?? ""}\n${row.explain ? `\n${row.explain}\n` : ""}`), 0)
+    const table = await import("vibelang-lang-dev/codes/vibe-codes.json", { with: { type: "json" } }).then((m) => m.default.codes, () => undefined)
+    return !table ? fail("noCodeTable") : table[code] ? (io.stdout(entry(code, table[code])), 0) : fail("unknownCompilerCode")
   }
-  // A rule code needs the language; loaded quietly, so an unknown code outside one prints only "Unknown code".
-  const loaded = await quiet().catch(() => undefined)
+  // The hooks module's `codes` (a loader's SOL), then rules; loaded quietly: outside a language it is "Unknown code".
+  const loaded = await quiet().catch(() => undefined), own = loaded?.hooks?.codes?.[code]
+  if (own) return (io.stdout(entry(code, own)), 0)
   const rule = loaded?.language.rules.find((r) => r.code === code)
   if (!rule) return fail("unknownCode")
   const { id, kind, action, on, message, because, code: _, ...rest } = rule

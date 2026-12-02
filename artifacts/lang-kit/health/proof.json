@@ -68,20 +68,20 @@
   ],
   "tests": {
     "files": 8,
-    "pass": 32,
+    "pass": 33,
     "fail": 0,
     "skipped": []
   },
   "packageSuite": {
     "command": "sh packages/lang-agent/test/run.sh",
     "exit": 0,
-    "tests": 95,
-    "pass": 95,
+    "tests": 102,
+    "pass": 102,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-agent": 39999
+    "packages/lang-agent": 39962
   },
   "areaBytes": {
     "packages/lang-agent/src/health/** + src/ext/health.mjs": 12270,
@@ -153,7 +153,7 @@
     },
     {
       "path": "packages/lang-agent",
-      "change": "source is 39999 of 40,000 bytes and the health area 12270 of its 12,000 budget (over it by 270: the audit fixes of feature 8 need it; comments in context, mcp and the ext modules were shortened and the registry positions now reuse vibelang-lang's locateKeys to keep the package under 40,000); there is no room for growth in context, health or mcp without a split",
+      "change": "source is 39962 of 40,000 bytes and the health area 12270 of its 12,000 budget (over it by 270: the audit fixes of feature 8 need it; comments in context, mcp and the ext modules were shortened and the registry positions now reuse vibelang-lang's locateKeys to keep the package under 40,000); there is no room for growth in context, health or mcp without a split",
       "why": "the uphill 40 kB rule (amendment 4)",
       "blocking": false
     },

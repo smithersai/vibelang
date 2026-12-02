@@ -128,7 +128,9 @@ test("a hook-supplied strategy end to end: hook-lowered declarations, compile-ti
     const runs = []
     const go = async (...argv) => {
       const r = await vibeLang(s.root, argv)
-      runs.push({ command: `vibe-lang ${argv.join(" ")}`, exit: r.code, stdout: r.out.replace(/\[[\d:.]+\] /g, "").replace(/\(\/[^)]*\/src\//g, "(src/"), stderr: r.err })
+      // A run's failure is logged to stderr with a timestamp and the scratch path, so both streams are scrubbed.
+      const scrub = (t) => t.replace(/\[[\d:.]+\] /g, "").replace(/\(\/[^)]*\/src\//g, "(src/")
+      runs.push({ command: `vibe-lang ${argv.join(" ")}`, exit: r.code, stdout: scrub(r.out), stderr: scrub(r.err) })
       return r
     }
     const lowered = await go("compile", "--stdout", "examples/ok.gauge")
@@ -138,7 +140,7 @@ test("a hook-supplied strategy end to end: hook-lowered declarations, compile-ti
     // --strict-rules; the program runs and the constructor decides it (7 <= 10).
     const checked = await go("check", "examples/ok.gauge")
     assert.deepEqual([checked.code, checked.out], [0, ""])
-    assert.match(checked.err, /^1 rule checks could not be decided at compile time\./)
+    assert.match(checked.err, /^1 rule check could not be decided at compile time\./)
     const strict = await go("check", "--strict-rules", "examples/ok.gauge")
     assert.match(strict.out, /^examples\/ok\.gauge:1:7 - error LK0202: WithinLimit on `Boiler`: `reading` cannot be decided at compile time/)
     const ok = await go("run", "examples/ok.gauge")

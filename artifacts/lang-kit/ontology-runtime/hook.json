@@ -12,7 +12,7 @@
       "command": "vibe-lang check examples/ok.gauge",
       "exit": 0,
       "stdout": "",
-      "stderr": "1 rule checks could not be decided at compile time. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, evaluateRules for any value. List them with --strict-rules.\n"
+      "stderr": "1 rule check could not be decided at compile time. At run time it is decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides it for the value it acts on and the objects that value links to, evaluateRules for any value. List it with --strict-rules.\n"
     },
     {
       "command": "vibe-lang check --strict-rules examples/ok.gauge",
@@ -36,13 +36,13 @@
       "command": "vibe-lang check cases/low.gauge",
       "exit": 0,
       "stdout": "",
-      "stderr": "1 rule checks could not be decided at compile time. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, evaluateRules for any value. List them with --strict-rules.\n"
+      "stderr": "1 rule check could not be decided at compile time. At run time it is decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides it for the value it acts on and the objects that value links to, evaluateRules for any value. List it with --strict-rules.\n"
     },
     {
       "command": "vibe-lang run cases/low.gauge",
       "exit": 1,
-      "stdout": "ERROR (#1): Kettle: gauge Kettle: HK2001 (reading 7, limit 5)\n    at runProgram (src/index.vibe:35:13)\n    at runProgram.next (<anonymous>)\n",
-      "stderr": ""
+      "stdout": "",
+      "stderr": "ERROR (#1): Kettle: gauge Kettle: HK2001 (reading 7, limit 5)\n    at runProgram (src/index.vibe:35:13)\n    at runProgram.next (<anonymous>)\n"
     }
   ]
 }

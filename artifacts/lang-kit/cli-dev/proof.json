@@ -50,6 +50,54 @@
       "exit": 2
     },
     {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain LK0110",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain LK0104",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain LK0105",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain SOL",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain ES2101",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain LK0006",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain VYP",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain ABI",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain LK0003",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain LK0109",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain XYZ",
+      "exit": 2
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/tweet check --json --terse",
+      "exit": 2
+    },
+    {
       "command": "node scripts/lang-kit/footprint.mjs",
       "exit": 0
     },
@@ -99,7 +147,7 @@
     "fail": 0
   },
   "sourceBytes": {
-    "packages/lang-dev": 39099
+    "packages/lang-dev": 39280
   },
   "cliDevBytes": {
     "packages/lang-dev/src/format.mjs": 9521,
@@ -113,13 +161,14 @@
   },
   "artifacts": [
     "artifacts/lang-kit/cli-dev/explain.txt",
+    "artifacts/lang-kit/cli-dev/explain.eth.txt",
     "artifacts/lang-kit/cli-dev/format.tweet.json",
     "artifacts/lang-kit/cli-dev/golden-run.txt",
     "artifacts/lang-kit/cli-dev/proof.json"
   ],
   "languages": {
     "tweet": "covered",
-    "eth": "deferred: reconcile-1"
+    "eth": "deferred: reconcile-1 (formatting the eth slice); explain of every code bad.eth reports is covered here (explain.eth.txt)"
   },
   "codeForms": "specified, verified by reconcile-1",
   "featureStatus": [
@@ -134,7 +183,8 @@
       "feature": 10,
       "status": "full",
       "reduced": [
-        "TS codes explain with TypeScript's message template and category only; TypeScript publishes no longer text"
+        "TS codes explain with TypeScript's message template and category only; TypeScript publishes no longer text",
+        "Bad/Good examples: every code whose repair is an edit of a program has one, LK0109 (a failing loader, Bad checked with files allowed) included, checked by packages/lang-cli/test/cli-diagnostics.test.mjs; LK0506 (a corpus program's marker) is checked by health (packages/lang-agent/test/health-corpus.test.mjs) and LK0508 (package.json) by registry --check. None for LK0108 (raised on a program, but the repair is in the hook or plug-in that emitted the wrong number of line breaks), LK0201 (reserved, never raised), LK0203 and LK03xx (reported on the language definition), LK040x (the project: definition, generated files, skill, compiler), LK0501-LK0505 and LK0507 (documents, extern conformance)"
       ]
     }
   ],

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict"
 import { after, before, test } from "node:test"
 import { join } from "node:path"
+import CODES from "vibelang-lang/codes.json" with { type: "json" }
 import { health } from "vibelang-lang-agent/health"
 import { copy, HERE } from "./fixtures/health/support.mjs"
 
@@ -62,4 +63,14 @@ test("a stale gap, a gap failing with another code, an ok program that fails and
   assert.deepEqual([r.corpus.ok, r.corpus.failing], [1, 9])
   assert.ok(!JSON.stringify(r).includes("deep.tweet"))
   assert.equal(r.ok, false)
+})
+
+test("codes.json's LK0506 example: the Bad corpus program is reported, the Good one is not", async () => {
+  assert.ok(CODES.LK0506.bad && CODES.LK0506.good)
+  const at = (r) => corpusFailures(r).filter((d) => d.file === "corpus/lk0506.tweet").map((d) => `${d.line}:${d.column} ${d.code} ${d.text}`)
+  project.write("corpus/lk0506.tweet", `${CODES.LK0506.bad}\n`)
+  // The Bad example is the stale gap the code's title names: a program marked as a gap that now passes.
+  assert.deepEqual(at(await health(...Object.values(await project.load()))), ["1:1 LK0506 corpus/lk0506.tweet is marked `gap LK0105` but now passes. Change its marker to `// corpus: ok`."])
+  project.write("corpus/lk0506.tweet", `${CODES.LK0506.good}\n`)
+  assert.deepEqual(at(await health(...Object.values(await project.load()))), [])
 })

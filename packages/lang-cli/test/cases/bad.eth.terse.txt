@@ -1,0 +1,7 @@
+cases/bad.eth:3:14 LK0110 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address.
+cases/bad.eth:4:15 LK0110 1.5 days is not a whole number of seconds.
+cases/bad.eth:9:8 LK0104 `Twice` already has a member named `a`.
+cases/bad.eth:12:8 LK0105 `object Keyless` needs `key`.
+cases/bad.eth:18:5 SOL ParserError: Expected ';' but got identifier
+cases/bad.eth:22:7 ES2101 An object that implements a contract is keyed by address.
+cases/bad.eth:26:12 LK0006 Missing closing brace for `query Open`.

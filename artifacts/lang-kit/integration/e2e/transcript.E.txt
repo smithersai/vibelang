@@ -5,7 +5,7 @@
 # documents health reads: README.md, SKILL.md, docs/craft.md, docs/evidence/README.md, docs/language.md
 
 $ vibe-lang build    # in <scratch real-tweet>
-exit 0 (expected 0, 839 ms)
+exit 0 (expected 0, 1232 ms)
 wrote generated/language.json
 wrote generated/conformance.vibe
 wrote generated/fucorytweetlang.lark
@@ -27,7 +27,7 @@ wrote generated/playground.html
 wrote package.json
 
 $ vibe-lang health --json    # in <scratch real-tweet>
-exit 1 (expected 0,1, 2204 ms)
+exit 1 (expected 0,1, 3333 ms)
 {
   "ok": false,
   "language": "fucorytweetlang",
@@ -41,7 +41,7 @@ exit 1 (expected 0,1, 2204 ms)
 ... (115 more lines, 2880 bytes, sha256 d299b0a013437729)
 
 $ vibe-lang build    # in <scratch real-tweet>
-exit 0 (expected 0, 873 ms)
+exit 0 (expected 0, 1432 ms)
 wrote generated/language.json
 wrote generated/conformance.vibe
 wrote generated/fucorytweetlang.lark
@@ -63,7 +63,7 @@ wrote generated/playground.html
 wrote package.json
 
 $ vibe-lang health --json    # in <scratch real-tweet>
-exit 1 (expected 0,1, 2201 ms)
+exit 1 (expected 0,1, 3471 ms)
 {
   "ok": false,
   "language": "fucorytweetlang",

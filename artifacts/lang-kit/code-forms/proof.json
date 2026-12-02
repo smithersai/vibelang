@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/code-forms-eth-44194.json",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/code-forms-eth-83582.json",
       "exit": 0
     },
     {
@@ -100,7 +100,7 @@
   ],
   "tests": {
     "files": 11,
-    "pass": 319,
+    "pass": 332,
     "fail": 0,
     "skipped": [],
     "suites": {
@@ -122,8 +122,8 @@
         "ownFiles": [
           "code-parse.test.mjs"
         ],
-        "tests": 103,
-        "pass": 103,
+        "tests": 104,
+        "pass": 104,
         "fail": 0,
         "skipped": [],
         "failing": []
@@ -161,10 +161,10 @@
       },
       "packages/lang-cli": {
         "exit": 0,
-        "files": 9,
+        "files": 10,
         "ownFiles": [],
-        "tests": 49,
-        "pass": 49,
+        "tests": 61,
+        "pass": 61,
         "fail": 0,
         "skipped": [],
         "failing": []
@@ -173,11 +173,11 @@
     "failuresOutsideOwnedFiles": []
   },
   "sourceBytes": {
-    "packages/lang-syntax": 37206,
-    "packages/lang": 24065,
-    "packages/lang-code": 28809,
+    "packages/lang-syntax": 37938,
+    "packages/lang": 25465,
+    "packages/lang-code": 29022,
     "packages/lang-quality": 38427,
-    "packages/lang-cli": 39962
+    "packages/lang-cli": 39978
   },
   "coreBudget": {
     "files": [
@@ -187,8 +187,8 @@
       "packages/lang-syntax/src/lower.mjs"
     ],
     "before": 47597,
-    "after": 47597,
-    "added": 0,
+    "after": 48329,
+    "added": 732,
     "limit": 5000
   },
   "artifacts": [

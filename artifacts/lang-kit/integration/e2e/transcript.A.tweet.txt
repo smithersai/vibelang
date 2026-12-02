@@ -1,7 +1,7 @@
 # A.tweet: produced by node scripts/lang-kit/e2e.mjs; <scratch X> are temporary copies, deleted after the run.
 
 $ vibe-lang build    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 816 ms)
+exit 0 (expected 0, 2009 ms)
 wrote generated/language.json
 wrote generated/conformance.vibe
 wrote generated/tweet-fixture.lark
@@ -23,10 +23,10 @@ wrote generated/playground.html
 wrote package.json
 
 $ vibe-lang build --check    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 820 ms)
+exit 0 (expected 0, 1930 ms)
 
 $ vibe-lang compile --stdout examples/shower-thought.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 204 ms)
+exit 0 (expected 0, 363 ms)
 import * as __tweetfixture from "../src/index.vibe"; // The smallest useful program: one voice, one thought, one tweet.
 //
 //   vibe-lang run examples/shower-thought.tweet
@@ -42,17 +42,17 @@ export const Will: __tweetfixture.Voice = { name: "Will", handle: "@fucory", abo
 ... (12 more lines, 1514 bytes, sha256 428bb0cfee342a40)
 
 $ vibe-lang compile --out-dir out examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 195 ms)
+exit 0 (expected 0, 416 ms)
 examples/launch-thread.tweet -> out/examples/launch-thread.tweet.vibe (5 declarations: voice Will, thought Origin, rubric Launch, thread LaunchThread, schedule LaunchTuesday)
 examples/shower-thought.tweet -> out/examples/shower-thought.tweet.vibe (3 declarations: voice Will, thought Parking, tweet ParkingLines)
 examples/with-main.tweet -> out/examples/with-main.tweet.vibe (2 declarations: voice Terse, tweet CacheDelete)
 
 $ vibe-lang check --json cases/bad.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 1 (expected 1, 593 ms)
+exit 1 (expected 1, 1407 ms)
 {"ok":false,"diagnostics":[{"file":"cases/bad.tweet","line":9,"column":3,"endLine":9,"endColumn":9,"category":"error","code":"LK0101","text":"`voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`.","origin":"kit"},{"file":"cases/bad.tweet","line":10,"column":9,"endLine":10,"endColumn":17,"category":"error","code":"LK0102","text":"`never` takes a quoted string; quote it: \"hashtags\".","origin":"kit"},{"file":"cases/bad.tweet","line":17,"column":9,"category":"error","code":"TS2322","text":"Type 'number' is not assignable to type '{ name: string; handle?: string | undefined; about: string; soundsLike?: string | undefined; never: readonly string[]; examples: readonly string[]; }'.","origin":"vibe","lowered":{"file":"cases/bad.tweet.vibe","line":16,"column":69}},{"file":"cases/bad.tweet","line":18,"column":7,"endLine":18,"endColumn":11,"category":"error","code":"TW2101","text":"A single post or thread post holds at most 280 characters; only `format long` goes to 25000. (`format` is \"single\"; `max` is 5000)","origin":"kit","rule":"FitsFormat"},{"file":"cases/bad.tweet","line":19,"column":12,"endLine":19,"endColumn":15,"category":"error","code":"LK0102","text":"`variants` takes a whole number.","origin":"kit"},{"file":"cases/bad.tweet","line":22,"column":14,"endLine":22,"endColumn":18,"category":"error","code":"LK0210","text":"`Will` is a Voice; `thought` takes a Thought.","origin":"kit"},{"file":"cases/bad.tweet","line":27,"column":8,"endLine":27,"endColumn":9,"category":"error","code":"TW2201","text":"Publish is allowed only when the rubric caps `slop`. (`spec.rubric.gates` has no element that matches)","origin":"kit","rule":"publish/TW2201"},{"file":"cases/bad.tweet","line":28,"column":6,"endLine":28,"endColumn":15,"category":"error","code":"TW2202","text":"`at` is a date and time such as \"2026-12-02 09:00 America/Los_Angeles\". (`at` is \"tuesday\")","origin":"kit","rule":"publish/TW2202"}],"declarations":[{"file":"cases/bad.tweet","kind":"voice","form":"voice","type":"Voice","name":"Will","line":7,"exported":true},{"file":"cases/bad.tweet","kind":"thought","form":"thought","type":"Thought","name":"T","line":12,"exported":true},{"file":"cases/bad.tweet","kind":"rubric","form":"rubric","type":"Rubric","name":"Loose","line":13,"exported":true},{"file":"cases/bad.tweet","kind":"tweet","form":"tweet","type":"TweetSpec","name":"A","line":16,"exported":true},{"file":"cases/bad.tweet","kind":"tweet","form":"tweet","type":"TweetSpec","name":"B","line":22,"exported":true},{"file":"cases/bad.tweet","kind":"schedule","form":"schedule","type":"Scheduled","name":"S","line":26,"exported":true}],"undecided":0,"suppressed":1}
 
 $ vibe-lang check --terse cases/bad.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 1 (expected 1, 604 ms)
+exit 1 (expected 1, 1150 ms)
 cases/bad.tweet:9:3 LK0101 `voice` has no `colour`.
 cases/bad.tweet:10:9 LK0102 `never` takes a quoted string; quote it: "hashtags".
 cases/bad.tweet:17:9 TS2322 Type 'number' is not assignable to type '{ name: string; handle?: string | undefined; about: string; soundsLike?: string | undefined; never: readonly string[]; examples: readonly string[]; }'.
@@ -63,34 +63,34 @@ cases/bad.tweet:27:8 TW2201 Publish is allowed only when the rubric caps `slop`.
 cases/bad.tweet:28:6 TW2202 `at` is a date and time such as "2026-12-02 09:00 America/Los_Angeles".
 
 $ vibe-lang run examples/shower-thought.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 946 ms)
+exit 0 (expected 0, 2034 ms)
 thought Parking
 tweet ParkingLines: draft 681a: parking lots are the only place where everyone a
 voice Will
 
 $ vibe-lang run cases/boom.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 1 (expected nonzero, 1010 ms)
+exit 1 (expected nonzero, 2084 ms)
 [stderr]
-file:///private<tmp>/vibe-lang-sgOYSs/src/fail.ts:5
+file:///private<tmp>/vibe-lang-8FV79i/src/fail.ts:5
   throw new Error(message)
         ^
 
 Error: boom from a .tweet host line
-    at failHere (file:///private<tmp>/vibe-lang-sgOYSs/src/fail.ts:5:9)
-    at <anonymous> (/private<tmp>/vibe-lang-sgOYSs/cases/boom.tweet:11:1)
+    at failHere (file:///private<tmp>/vibe-lang-8FV79i/src/fail.ts:5:9)
+    at <anonymous> (/private<tmp>/vibe-lang-8FV79i/cases/boom.tweet:11:1)
 
 Node.js v24.22.3
 
 $ vibe-lang run cases/boom-line1.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 1 (expected nonzero, 1153 ms)
+exit 1 (expected nonzero, 1816 ms)
 [stderr]
-file:///private<tmp>/vibe-lang-sgOYSs/src/fail.ts:5
+file:///private<tmp>/vibe-lang-8FV79i/src/fail.ts:5
   throw new Error(message)
         ^
 
 Error: boom on line one, behind the prelude
-    at failHere (file:///private<tmp>/vibe-lang-sgOYSs/src/fail.ts:5:9)
-    at <anonymous> (/private<tmp>/vibe-lang-sgOYSs/cases/boom-line1.tweet:1:47)
+    at failHere (file:///private<tmp>/vibe-lang-8FV79i/src/fail.ts:5:9)
+    at <anonymous> (/private<tmp>/vibe-lang-8FV79i/cases/boom-line1.tweet:1:47)
     at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
     at async node:internal/modules/esm/loader:647:26
     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
@@ -98,7 +98,7 @@ Error: boom on line one, behind the prelude
 Node.js v24.22.3
 
 $ vibe-lang replay examples/shower-thought.tweet --record --live    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 1392 ms)
+exit 0 (expected 0, 2070 ms)
 thought Parking
 tweet ParkingLines: draft 681a: parking lots are the only place where everyone a
 voice Will
@@ -106,13 +106,13 @@ voice Will
 recorded 1 step to test/replay/shower-thought.replay.json and the program's stdout to test/replay/shower-thought.stdout.txt
 
 $ vibe-lang replay examples/shower-thought.tweet    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 1389 ms)
+exit 0 (expected 0, 2200 ms)
 thought Parking
 tweet ParkingLines: draft 681a: parking lots are the only place where everyone a
 voice Will
 
 $ vibe-lang test --update    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 1483 ms)
+exit 0 (expected 0, 2827 ms)
 updated test/cases/launch-thread.golden.json (examples/launch-thread.tweet)
 updated test/cases/shower-thought.golden.json (examples/shower-thought.tweet)
 updated test/cases/with-main.golden.json (examples/with-main.tweet)
@@ -121,7 +121,7 @@ ok   replay:shower-thought
 test: 3 goldens passed, 0 failed; 1 extension step passed, 0 failed.
 
 $ vibe-lang test    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 1506 ms)
+exit 0 (expected 0, 2315 ms)
 ok   examples/launch-thread.tweet
 ok   examples/shower-thought.tweet
 ok   examples/with-main.tweet
@@ -130,26 +130,26 @@ ok   replay:shower-thought
 test: 3 goldens passed, 0 failed; 1 extension step passed, 0 failed.
 
 $ vibe-lang fmt --check    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 232 ms)
+exit 0 (expected 0, 312 ms)
 fmt --check: 0 of 9 files are not formatted.
 [stderr]
 cases/bad.tweet: not formatted; it has 3 errors (see `vibe-lang check`).
 corpus/gap-unquoted.tweet: not formatted; it has 1 error (see `vibe-lang check`).
 
 $ vibe-lang skill --check    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 928 ms)
+exit 0 (expected 0, 1564 ms)
 generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1766 tokens
 
 $ vibe-lang health --write    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 2143 ms)
+exit 0 (expected 0, 3517 ms)
 health tweet-fixture: passing; 15 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)
 
 $ vibe-lang registry --check    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 226 ms)
+exit 0 (expected 0, 315 ms)
 registry field ok
 
 $ vibe-lang context --focus TweetSpec --budget 600    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 532 ms)
+exit 0 (expected 0, 806 ms)
 context TweetSpec (type) in tweet-fixture cb9ddb240fee, budget 600 tokens
 
 type TweetSpec (form tweet: tweet, thread; key name): One post (tweet) or a chain of self-replies (thread) composed from a thought.
@@ -175,7 +175,7 @@ action publish on Scheduled (via Scheduled.spec; tier irreversible; capabilities
 omitted: 7 items (signature:TweetSpec, signature:compose, inverse-link:Scheduled.spec, instance:CacheDelete, instance:LaunchThread, instance:ParkingLines, synopsis:tweet)
 
 $ vibe-lang grammar --lark --manifest    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 214 ms)
+exit 0 (expected 0, 310 ms)
 {
   "language": "tweet-fixture",
   "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
@@ -199,15 +199,15 @@ exit 0 (expected 0, 214 ms)
 ... (42 more lines, 2175 bytes, sha256 f9ade42a3390b3c6)
 
 $ vibe-lang explainer --write    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 623 ms)
+exit 0 (expected 0, 1043 ms)
 wrote generated/explainer.html (32568 bytes)
 
 $ vibe-lang playground --write    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 202 ms)
-wrote generated/playground.html (73386 bytes)
+exit 0 (expected 0, 318 ms)
+wrote generated/playground.html (73693 bytes)
 
 $ vibe-lang quality --executions 200    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 1722 ms)
+exit 0 (expected 0, 2394 ms)
 quality tweet-fixture, seed 1: ok
 fuzz: 600 executions, 0 findings
 properties: 8/8 ok
@@ -215,7 +215,7 @@ defects: 13/13 ok
 replays: 1/1 ok
 
 $ vibe-lang explain TW2201    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 245 ms)
+exit 0 (expected 0, 334 ms)
 TW2201: Publish is allowed only when the rubric caps `slop`.
 
 Rule publish/TW2201 on Scheduled. A scheduled post publishes unattended, so the slop gate is the last check.
@@ -279,11 +279,11 @@ Passes:
 ... (19 more lines, 1614 bytes, sha256 c32b485e4c426f5e)
 
 $ vibe-lang explain TS2322    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 254 ms)
+exit 0 (expected 0, 305 ms)
 TS2322: Type '{0}' is not assignable to type '{1}'.
 
 TypeScript error. TypeScript publishes only this message template, no longer text.
 
 $ vibe-lang build --check    # in <scratch tweet> (a copy of packages/lang-cli/test/fixtures/tweet)
-exit 0 (expected 0, 997 ms)
+exit 0 (expected 0, 1392 ms)
 

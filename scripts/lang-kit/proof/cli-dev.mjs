@@ -42,6 +42,18 @@ for (const [command, want] of explains) {
   if (r.exit !== want || (want === 0 && !r.stdout.trim())) problems.push(`${command} exited ${r.exit}, expected ${want} with text`)
 }
 artifacts.push(writeArtifact(ID, "explain.txt", explainText))
+// The eth slice: every code `check cases/bad.eth` reports explains, the loader's SOL included (its hooks module's
+// `codes`), and so do the slice's other loader codes; `--json --terse` is a usage error.
+const ETH = "--lang packages/lang-cli/test/fixtures/eth"
+const ethExplains = [...["LK0110", "LK0104", "LK0105", "SOL", "ES2101", "LK0006", "VYP", "ABI", "LK0003", "LK0109"].map((c) => [`node packages/lang-cli/bin/vibe-lang.mjs ${ETH} explain ${c}`, 0]),
+  [`node packages/lang-cli/bin/vibe-lang.mjs ${ETH} explain XYZ`, 2], ["node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/tweet check --json --terse", 2]]
+let ethExplainText = ""
+for (const [command, want] of ethExplains) {
+  const r = record(runCommand(command))
+  ethExplainText += `$ ${command.replace("node packages/lang-cli/bin/vibe-lang.mjs", "vibe-lang")}\n${scrub(r.stdout + r.stderr)}[exit ${r.exit}]\n\n`
+  if (r.exit !== want || (want === 0 && !r.stdout.trim())) problems.push(`${command} exited ${r.exit}, expected ${want} with text`)
+}
+artifacts.push(writeArtifact(ID, "explain.eth.txt", ethExplainText))
 const footprint = record(runCommand("node scripts/lang-kit/footprint.mjs"))
 const sourceBytes = measureFootprint()
 if (sourceBytes["packages/lang-dev"] > LIMIT) problems.push(`packages/lang-dev is ${sourceBytes["packages/lang-dev"]} bytes of source, over ${LIMIT}`)
@@ -146,11 +158,11 @@ const proof = {
   sourceBytes: { "packages/lang-dev": sourceBytes["packages/lang-dev"] },
   cliDevBytes,
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
-  languages: { tweet: "covered", eth: "deferred: reconcile-1" },
+  languages: { tweet: "covered", eth: "deferred: reconcile-1 (formatting the eth slice); explain of every code bad.eth reports is covered here (explain.eth.txt)" },
   codeForms: "specified, verified by reconcile-1",
   featureStatus: [
     { feature: 1, status: "full", reduced: ["the eth slice half (formatting code-bearing forms, goldens of eth examples) is produced by reconcile-1"] },
-    { feature: 10, status: "full", reduced: ["TS codes explain with TypeScript's message template and category only; TypeScript publishes no longer text"] },
+    { feature: 10, status: "full", reduced: ["TS codes explain with TypeScript's message template and category only; TypeScript publishes no longer text", "Bad/Good examples: every code whose repair is an edit of a program has one, LK0109 (a failing loader, Bad checked with files allowed) included, checked by packages/lang-cli/test/cli-diagnostics.test.mjs; LK0506 (a corpus program's marker) is checked by health (packages/lang-agent/test/health-corpus.test.mjs) and LK0508 (package.json) by registry --check. None for LK0108 (raised on a program, but the repair is in the hook or plug-in that emitted the wrong number of line breaks), LK0201 (reserved, never raised), LK0203 and LK03xx (reported on the language definition), LK040x (the project: definition, generated files, skill, compiler), LK0501-LK0505 and LK0507 (documents, extern conformance)"] },
   ],
   contractChanges: [
     { path: "packages/lang-dev (budget, design 4.1)", change: `cli-dev's files measure ${Object.values(cliDevBytes).reduce((a, b) => a + b, 0)} bytes against a 20,000-byte budget (format.mjs ${cliDevBytes["packages/lang-dev/src/format.mjs"]} of 8,000; dev/** and ext/dev.mjs ${Object.entries(cliDevBytes).filter(([k]) => /\/(dev|ext)\//.test(k)).reduce((a, [, b]) => a + b, 0)} of 8,000; scripts/vibe-codes.mjs ${cliDevBytes["packages/lang-dev/scripts/vibe-codes.mjs"]} of 4,000)`, why: "the golden runner (diffs, update, hooks) and the code-table generator need the room; packages/lang-dev stays under 40,000 bytes with replay's 7,000-byte budget", blocking: false },
@@ -165,7 +177,7 @@ const proof = {
   ],
   notes,
 }
-const missing = ["explain.txt", "format.tweet.json", "golden-run.txt"].filter((f) => !existsSync(join(ROOT, "artifacts/lang-kit", ID, f)))
+const missing = ["explain.txt", "explain.eth.txt", "format.tweet.json", "golden-run.txt"].filter((f) => !existsSync(join(ROOT, "artifacts/lang-kit", ID, f)))
 if (missing.length) problems.push(`missing artifacts: ${missing.join(", ")}`)
 proof.ok = problems.length === 0
 proof.problems = problems

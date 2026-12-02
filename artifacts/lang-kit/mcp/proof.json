@@ -61,8 +61,8 @@
   "packageSuite": {
     "command": "sh packages/lang-agent/test/run.sh",
     "exit": 0,
-    "tests": 101,
-    "pass": 101,
+    "tests": 102,
+    "pass": 102,
     "fail": 0
   },
   "sessions": {

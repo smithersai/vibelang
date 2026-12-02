@@ -56,7 +56,7 @@
       "exit": 0
     },
     {
-      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-35353.json",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/lang-kit-eth-89296.json",
       "exit": 0
     },
     {
@@ -101,6 +101,14 @@
     },
     {
       "command": "vibe-lang check cases/bad.tweet --terse",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check cases/bad.eth --json",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang check cases/bad.eth --terse",
       "exit": 1
     },
     {
@@ -249,8 +257,8 @@
     }
   ],
   "tests": {
-    "files": 116,
-    "pass": 692,
+    "files": 119,
+    "pass": 740,
     "fail": 0,
     "skipped": []
   },
@@ -266,16 +274,16 @@
     "packages/lang": {
       "exit": 0,
       "files": 12,
-      "tests": 103,
-      "pass": 103,
+      "tests": 104,
+      "pass": 104,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-code": {
       "exit": 0,
       "files": 11,
-      "tests": 87,
-      "pass": 87,
+      "tests": 94,
+      "pass": 94,
       "fail": 0,
       "skipped": []
     },
@@ -289,9 +297,9 @@
     },
     "packages/lang-cli": {
       "exit": 0,
-      "files": 9,
-      "tests": 49,
-      "pass": 49,
+      "files": 10,
+      "tests": 61,
+      "pass": 61,
       "fail": 0,
       "skipped": []
     },
@@ -321,25 +329,25 @@
     },
     "packages/lang-skill": {
       "exit": 0,
-      "files": 10,
-      "tests": 54,
-      "pass": 54,
+      "files": 11,
+      "tests": 66,
+      "pass": 66,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-agent": {
       "exit": 0,
-      "files": 17,
-      "tests": 90,
-      "pass": 90,
+      "files": 18,
+      "tests": 102,
+      "pass": 102,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-pages": {
       "exit": 0,
       "files": 4,
-      "tests": 42,
-      "pass": 42,
+      "tests": 46,
+      "pass": 46,
       "fail": 0,
       "skipped": []
     },
@@ -353,17 +361,17 @@
     }
   },
   "sourceBytes": {
-    "packages/lang-syntax": 37206,
-    "packages/lang": 24065,
-    "packages/lang-code": 27615,
+    "packages/lang-syntax": 37938,
+    "packages/lang": 25465,
+    "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
-    "packages/lang-cli": 39986,
-    "packages/lang-dev": 39099,
+    "packages/lang-cli": 39978,
+    "packages/lang-dev": 39280,
     "packages/lang-grammar": 38264,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 39551,
-    "packages/lang-agent": 39909,
-    "packages/lang-pages": 27991,
+    "packages/lang-skill": 40000,
+    "packages/lang-agent": 39962,
+    "packages/lang-pages": 28496,
     "packages/lang-quality": 38427
   },
   "limit": 40000,
@@ -381,6 +389,8 @@
     "artifacts/lang-kit/foundation/conformance.json",
     "artifacts/lang-kit/foundation/diagnostics-bad.json",
     "artifacts/lang-kit/foundation/diagnostics-bad.terse.txt",
+    "artifacts/lang-kit/foundation/diagnostics-bad.eth.json",
+    "artifacts/lang-kit/foundation/diagnostics-bad.eth.terse.txt",
     "artifacts/lang-kit/foundation/recovery.tweet.txt",
     "artifacts/lang-kit/foundation/run.tweet.txt",
     "artifacts/lang-kit/foundation/run.eth.txt",
@@ -410,7 +420,10 @@
       "feature": 10,
       "status": "full",
       "reduced": [
-        "explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev, wave 1); until then it exits 2 with that reason"
+        "explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev); without it explain exits 2 with that reason",
+        "--terse keeps each message's first sentence only, as design 8.2 specifies: repair hints (Did you mean, valid keys, a rule's evidence) are in the default and --json output",
+        "compiler (TS) diagnostics carry a start position only: vibelang 0.0.15 reports no end",
+        "the eth slice's SOL diagnostic comes from the slice's scripted solidity loader, not a real solc"
       ]
     },
     {
@@ -424,7 +437,7 @@
   "contractChanges": [
     {
       "path": "packages/lang-syntax (new package) + packages/lang (amendment 5)",
-      "change": "Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: 37206 bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: 24065 bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.",
+      "change": "Applied: vibelang-lang is split. packages/lang-syntax (vibelang-lang-syntax 0.0.1: private, zero dependencies, browser-safe, no bun.lock since it has nothing to lock) holds scan.mjs, map.mjs, diagnostics.mjs (with the non-LK03xx texts of messages.json), parse.mjs and lower.mjs: 37938 bytes. vibelang-lang keeps definition.mjs (shape.json, definition-schema.json, the LK03xx texts and a local say), registry.mjs, sha256.mjs and sourcemap.mjs: 25465 bytes. It depends on vibelang-lang-syntax through link:../lang-syntax and re-exports it from index.mjs and a one-line src/scan.mjs (src/scan.d.mts re-exports its types), so every import path of design section 10 is unchanged and index.d.mts still declares every signature. Registered as the twelfth kit package: a lang-kit-syntax target in PACKAGE.ts (every other lang-kit-* target lists it as a sibling), a runner row, the ci.sh install loop, scripts/lang-kit/install.sh and footprint.mjs.",
       "why": "Wave 0 measured vibelang-lang at 50,412 bytes against the 40,000-byte limit; the maintainer authorised the split (amendment 5). code-forms now owns packages/lang-syntax/src/{scan,parse,lower}.mjs instead of the packages/lang copies.",
       "blocking": false
     },
@@ -466,7 +479,7 @@
     },
     {
       "path": "packages/lang-cli",
-      "change": "Budget: vibelang-lang-cli measures 39986 bytes against its 37,200-byte budget (under the 40,000 limit).",
+      "change": "Budget: vibelang-lang-cli measures 39978 bytes against its 37,200-byte budget (under the 40,000 limit).",
       "why": "Loading, check, run with the frame hook, build, the registry check, the dispatcher and seven commands.",
       "blocking": false
     },
