@@ -454,31 +454,47 @@ test("VIBELANG_DISABLE_CACHE=1 compiles in every process and writes nothing", { 
   assert.equal(existsSync(cache), false)
 })
 
-test("the default cache is a private directory in the temporary directory", { skip }, async (t) => {
+test("the default cache is a private user cache directory independent of TMPDIR, with tmpdir fallback", { skip }, async (t) => {
   const { root, run, compiles } = await fixture(t)
-  const temporary = join(root, "tmp")
-  mkdirSync(temporary)
-  const env = { VIBELANG_CACHE_DIR: "", TMPDIR: temporary, TMP: temporary, TEMP: temporary }
-  ok(run("src/main.ts", env))
-  ok(run("src/main.ts", env))
-  assert.equal(compiles(), 1)
-  const [directory] = readdirSync(temporary)
+  const xdg = join(root, "xdg-cache")
+  mkdirSync(xdg)
+  const tmpA = join(root, "tmp-a")
+  const tmpB = join(root, "tmp-b")
+  mkdirSync(tmpA)
+  mkdirSync(tmpB)
+  ok(run("src/main.ts", { VIBELANG_CACHE_DIR: "", XDG_CACHE_HOME: xdg, TMPDIR: tmpA, TMP: tmpA, TEMP: tmpA }))
+  ok(run("src/main.ts", { VIBELANG_CACHE_DIR: "", XDG_CACHE_HOME: xdg, TMPDIR: tmpB, TMP: tmpB, TEMP: tmpB }))
+  assert.equal(compiles(), 1, "different TMPDIRs share the default user cache directory")
+  const defaultDir = join(xdg, "vibelang")
+  assert.ok(existsSync(defaultDir), "default cache lives under XDG_CACHE_HOME/vibelang")
+  if (process.platform !== "win32") assert.equal(statSync(defaultDir).mode & 0o777, 0o700)
+  // When XDG_CACHE_HOME and HOME are unusable, fall back to a private directory in TMPDIR.
+  const fallbackTmp = join(root, "fallback-tmp")
+  mkdirSync(fallbackTmp)
+  const fallbackEnv = {
+    VIBELANG_CACHE_DIR: "", XDG_CACHE_HOME: "", HOME: join(root, "missing-home"),
+    TMPDIR: fallbackTmp, TMP: fallbackTmp, TEMP: fallbackTmp
+  }
+  ok(run("src/main.ts", fallbackEnv))
+  ok(run("src/main.ts", fallbackEnv))
+  assert.equal(compiles(), 2)
+  const [directory] = readdirSync(fallbackTmp)
   assert.match(directory, /^vibelang-cache-/)
-  if (process.platform !== "win32") assert.equal(statSync(join(temporary, directory)).mode & 0o777, 0o700)
+  if (process.platform !== "win32") assert.equal(statSync(join(fallbackTmp, directory)).mode & 0o777, 0o700)
 })
 
 test("a default cache directory another user can write to is not used", { skip: skip || process.platform === "win32" }, async (t) => {
   const { root, run, compiles } = await fixture(t)
-  const temporary = join(root, "tmp")
-  mkdirSync(join(temporary, `vibelang-cache-${process.getuid()}`), { recursive: true })
-  chmodSync(join(temporary, `vibelang-cache-${process.getuid()}`), 0o777)
-  const env = { VIBELANG_CACHE_DIR: "", TMPDIR: temporary }
+  const xdg = join(root, "xdg-unsafe")
+  mkdirSync(join(xdg, "vibelang"), { recursive: true })
+  chmodSync(join(xdg, "vibelang"), 0o777)
+  const env = { VIBELANG_CACHE_DIR: "", XDG_CACHE_HOME: xdg }
   const result = run("src/main.ts", env)
   ok(result)
   assert.match(result.stderr, /writable by others/)
   ok(run("src/main.ts", env))
   assert.equal(compiles(), 2)
-  assert.deepEqual(readdirSync(join(temporary, `vibelang-cache-${process.getuid()}`)), [])
+  assert.deepEqual(readdirSync(join(xdg, "vibelang")), [])
 })
 
 test("projects() and private synchronous loader compiles share the cache", { skip }, async (t) => {

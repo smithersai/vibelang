@@ -13,6 +13,8 @@ const moduleDeclarationSource = (path) => /^(.+\.vibex?)\.[^./\\]+\.jsx?$/.exec(
 
 const normalize = (path) => realpath(path).replaceAll("\\", "/")
 
+const isSourceFile = (path) => /\.(?:vibex?|[cm]?[jt]sx?)$/i.test(path)
+
 export function diagnosticsForFile(diagnostics, file, files, includeGlobal = true) {
   if (diagnostics.length === 0) return []
   const source = normalize(moduleDeclarationSource(file) ?? file)
@@ -20,7 +22,14 @@ export function diagnosticsForFile(diagnostics, file, files, includeGlobal = tru
   return diagnostics.filter((diagnostic) => {
     if (!diagnostic.file) return includeGlobal
     const path = normalize(diagnostic.file)
-    return path === source || (listed !== undefined && !listed.has(path))
+    if (path === source) return true
+    if (listed === undefined) return false
+    // A diagnostic located in another source file belongs to that file alone,
+    // never to every imported module even if absent from `files` (for example
+    // a workspace dependency or declaration sidecar path mismatch). Only
+    // non-source files such as tsconfig.json are project-wide.
+    if (isSourceFile(path)) return false
+    return !listed.has(path)
   })
 }
 
@@ -38,12 +47,31 @@ export function formatDiagnostic(diagnostic) {
 // bundler's log.
 const reported = new WeakMap()
 
-export function reportWarnings(result, file, report) {
+export function reportWarnings(result, file, report, options = {}) {
+  const mode = (options.mode ?? "file").toLowerCase()
+  if (mode === "none" || mode === "off" || mode === "0" || mode === "false") return
   let seen = reported.get(result)
   if (seen === undefined) reported.set(result, seen = new Set())
-  for (const warning of diagnosticsForFile(result.warnings, file, result.files)) {
+  const warnings = mode === "all"
+    ? result.warnings
+    : diagnosticsForFile(result.warnings, file, result.files)
+  const limit = mode === "all" ? Infinity : (options.maxPerFile ?? Infinity)
+  let printedForFile = 0
+  let omittedForFile = 0
+  for (const warning of warnings) {
     if (seen.has(warning)) continue
     seen.add(warning)
-    report(formatDiagnostic(warning))
+    const formatted = formatDiagnostic(warning)
+    if (seen.has(formatted)) continue
+    seen.add(formatted)
+    if (warning.file && printedForFile >= limit) {
+      omittedForFile++
+      continue
+    }
+    if (warning.file) printedForFile++
+    report(formatted)
+  }
+  if (omittedForFile > 0) {
+    report(`... and ${omittedForFile} more ${omittedForFile === 1 ? "warning" : "warnings"} in ${file} (set VIBELANG_REGISTER_WARNINGS=all to show all)`)
   }
 }

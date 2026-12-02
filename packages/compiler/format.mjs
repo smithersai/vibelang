@@ -3,7 +3,7 @@ import { resolveNativeBinary } from "./binary.mjs"
 import { createHash, randomUUID } from "node:crypto"
 import { spawnSync } from "node:child_process"
 import { fileHasVibeDirective, hasVibeDirective } from "./source.mjs"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync, globSync as expandGlob, readFileSync, symlinkSync, statSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync, globSync as expandGlob, readFileSync, symlinkSync, statSync } from "node:fs"
 import { availableParallelism, tmpdir } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
 import { createRequire } from "node:module"
@@ -224,11 +224,60 @@ function formatText(text, filePath, style, flags = []) {
     throw new Error(`${requestedPath}: ${error.message}`, { cause: error })
   }
 }
-// discoverable lists every supported source path dprint would format, which is what
-// `--stdin` formats too: it returns a gitignored file's text unchanged.
-function discoverable(config) {
-  const result = spawnDprint(["output-file-paths", "--config", config, "**/*.{vibe,vibex,ts,tsx,mts,cts}"])
-  return result.status === 0 ? new Set(result.stdout.split(/\r?\n/).filter(Boolean)) : new Set()
+const canonicalPath = (path) => {
+  const abs = resolve(path)
+  try { return realpathSync(abs) } catch { return abs }
+}
+// discoverable lists every supported source path dprint would format.
+function discoverable(config, extraFlags = []) {
+  const result = spawnDprint(["output-file-paths", ...extraFlags, "--config", config, "**/*.{vibe,vibex,ts,tsx,mts,cts}"])
+  if (result.status !== 0) return undefined
+  return new Set(result.stdout.split(/\r?\n/).filter(Boolean).map(canonicalPath))
+}
+// hasGitignore checks whether any .gitignore exists along a file's directory
+// chain up to the repository root, avoiding dprint discovery when none exist.
+function hasGitignore(files) {
+  const checked = new Set()
+  for (const file of files) {
+    let dir = dirname(resolve(file))
+    for (;;) {
+      if (checked.has(dir)) break
+      checked.add(dir)
+      if (existsSync(join(dir, ".gitignore"))) return true
+      if (existsSync(join(dir, ".git")) || existsSync(join(dir, ".jj"))) break
+      const parent = dirname(dir)
+      if (parent === dir) break
+      dir = parent
+    }
+  }
+  return false
+}
+// filterGitIgnored drops files ignored by git (.gitignore, nested .gitignore,
+// .git/info/exclude). Uses `git check-ignore` inside real git repositories and
+// falls back to dprint's .gitignore discovery in non-git directories that still
+// carry .gitignore files.
+function filterGitIgnored(files) {
+  if (files.length === 0) return files
+  const git = spawnSync("git", ["check-ignore", "--stdin", "-z"], {
+    input: files.join("\0") + "\0",
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  if (!git.error && git.status === 1) return files
+  if (!git.error && git.status === 0) {
+    const ignored = new Set(git.stdout.split("\0").filter(Boolean))
+    const ignoredCanonical = new Set([...ignored].map(canonicalPath))
+    return files.filter(file => !ignored.has(file) && !ignoredCanonical.has(canonicalPath(file)))
+  }
+  if (!hasGitignore(files)) return files
+  const config = cachedConfig(defaultStyle, "file.vibe")
+  const respected = discoverable(config)
+  const all = discoverable(config, ["--no-gitignore"])
+  if (respected === undefined || all === undefined) return files
+  return files.filter(file => {
+    const canonical = canonicalPath(file)
+    return !all.has(canonical) || respected.has(canonical)
+  })
 }
 // cleanTexts remembers, across runs and per working directory, the texts dprint
 // left unchanged, so a check of a clean tree starts no dprint. An entry names the
@@ -307,7 +356,8 @@ function formatBatch(files, clean) {
   }
   for (const { style, filePath, entries } of groups.values()) withConfig(style, filePath, config => {
     const known = discoverable(config)
-    const listed = entries.filter(entry => known.has(resolve(entry.file)))
+    if (known === undefined) return
+    const listed = entries.filter(entry => known.has(canonicalPath(entry.file)))
     if (listed.length === 0) return
     const dir = dirname(config)
     const shards = Math.max(1, Math.min(availableParallelism(), Math.floor(listed.length / shardSize)))
@@ -375,7 +425,7 @@ export function formatFiles(args, command = "vibelang-format") {
   const inputs = paths.length ? paths : ["**/*.{vibe,vibex,ts,tsx,mts,cts}"]
   // Validate every explicit input before formatting any file. An ignored match
   // still exists; an empty default scan is also a valid clean project.
-  const files = [...new Set(inputs.flatMap(pattern => {
+  const files = filterGitIgnored([...new Set(inputs.flatMap(pattern => {
     const matches = globSync(pattern, {
       exclude: path => /(^|[/\\])(?:node_modules|dist|build|coverage|\.git|\.jj)([/\\]|$)/.test(path)
     })
@@ -383,7 +433,7 @@ export function formatFiles(args, command = "vibelang-format") {
       throw new Error(command + ": no files match " + JSON.stringify(pattern) + ". Check the path or glob pattern.")
     }
     return matches
-  }))].filter(file => /\.vibex?$/.test(file) || fileHasVibeDirective(file))
+  }))].filter(file => /\.vibex?$/.test(file) || fileHasVibeDirective(file)))
   const clean = cleanTexts()
   const batched = formatBatch(files, clean)
   const keys = new Set()

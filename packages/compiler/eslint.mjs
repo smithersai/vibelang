@@ -155,6 +155,7 @@ export function parseESTree(code, filePath) {
  */
 export function parseForESLint(code, options = {}) {
   const ast = parseESTree(code, options.filePath ?? "file.vibe")
+  unwrapSynthesizedLoopHeads(ast)
   finish(ast, code)
   ast.sourceType = options.sourceType ?? "module"
   const { analyze, Reference, Visitor, visitorKeys: typescriptKeys } = typescriptEslint(options.filePath)
@@ -309,6 +310,51 @@ function schemaHolders(ast) {
 /** Parses a .vibe file to its ESTree Program. */
 export function parse(code, options) {
   return parseForESLint(code, options).ast
+}
+
+// unwrapSynthesizedLoopHeads normalizes $doHead loop-head wrappers emitted by
+// older native binaries (a synthesized `switch (0) { default: { ...; break; let x!; } }`)
+// into a plain BlockStatement without the synthesized `break`, preventing
+// ESLint `no-unreachable` false positives on the synthesized TDZ cells after
+// `for try` loops.
+function isSynthesizedLoopHeadSwitch(node) {
+  if (node?.type !== "SwitchStatement" || node.discriminant?.synthesized !== true) return false
+  if (!Array.isArray(node.cases) || node.cases.length !== 1) return false
+  const clause = node.cases[0]
+  if (clause?.type !== "SwitchCase" || clause.test !== null) return false
+  if (!Array.isArray(clause.consequent) || clause.consequent.length !== 1) return false
+  const block = clause.consequent[0]
+  if (block?.type !== "BlockStatement" || !Array.isArray(block.body)) return false
+  const breakIndex = block.body.findIndex((stmt) => stmt?.type === "BreakStatement" && stmt.label === null && stmt.synthesized === true)
+  if (breakIndex < 0 || breakIndex === block.body.length - 1) return false
+  return block.body.slice(breakIndex + 1).every((stmt) => stmt?.type === "VariableDeclaration" && stmt.synthesized === true)
+}
+
+function unwrapSynthesizedLoopHeads(node) {
+  if (node === null || typeof node !== "object") return
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) {
+      const item = node[i]
+      if (isSynthesizedLoopHeadSwitch(item)) {
+        const block = item.cases[0].consequent[0]
+        block.body = block.body.filter((stmt) => !(stmt?.type === "BreakStatement" && stmt.label === null && stmt.synthesized === true))
+        node[i] = block
+      }
+      unwrapSynthesizedLoopHeads(node[i])
+    }
+    return
+  }
+  for (const key in node) {
+    if (key === "range" || key === "loc") continue
+    const value = node[key]
+    if (value === null || typeof value !== "object") continue
+    if (isSynthesizedLoopHeadSwitch(value)) {
+      const block = value.cases[0].consequent[0]
+      block.body = block.body.filter((stmt) => !(stmt?.type === "BreakStatement" && stmt.label === null && stmt.synthesized === true))
+      node[key] = block
+    }
+    unwrapSynthesizedLoopHeads(node[key])
+  }
 }
 
 // finish adds what JSON cannot carry: each node's loc, and the values of

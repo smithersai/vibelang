@@ -77,6 +77,32 @@ func TestConcurrentHeadHasNoGeneratedExit(t *testing.T) {
 	}
 }
 
+// for try lowers its head through $doHead with the same TDZ-cell pattern as
+// $concurrentHead. Strip its generated break so ESLint no-unreachable never
+// flags the synthesized loop-head binding cell as dead code.
+func TestForTryHeadHasNoGeneratedExit(t *testing.T) {
+	for _, binding := range []string{"const x", "let x", "const {x}", "const [x]"} {
+		text := "effect function f(stream: any) { for try (" + binding + " of stream) { use(x) } after() }"
+		loops, cells := 0, 0
+		for _, node := range nodes(parse(t, "for-try.vibe", text)) {
+			switch node["type"] {
+			case "BreakStatement", "SwitchStatement":
+				t.Errorf("unwritten control-flow exit in %s: %v", text, node)
+			case "ForOfStatement":
+				loops++
+			case "VariableDeclarator":
+				id, _ := node["id"].(map[string]any)
+				if id["name"] == "x" && id["synthesized"] == true && node["init"] == nil {
+					cells++
+				}
+			}
+		}
+		if loops != 1 || cells != 1 {
+			t.Errorf("lost source loop or head scope: loops=%d cells=%d: %s", loops, cells, text)
+		}
+	}
+}
+
 // Written dollar-prefixed names remain source identifiers; only generated
 // cache references are excluded from scope analysis.
 func TestConcurrentLimitIdentifiersKeepTheirOrigin(t *testing.T) {
