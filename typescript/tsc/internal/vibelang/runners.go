@@ -94,6 +94,15 @@ func isRootRunner(c *checker.Checker, call *ast.Node) bool {
 	return ok && isRootRunnerIdentity(d)
 }
 
+// isContextRunner reports whether call invokes a runner returned by Effect's
+// *With forms (such as Effect.runForkWith(services)(program)), which carries a
+// captured Context across a synchronous callback boundary.
+func isContextRunner(c *checker.Checker, call *ast.Node) bool {
+	d, ok := calleeIdentity(c, call)
+	return ok && d.pkg == "effect" && d.module == "Effect" && d.owner.Kind == ast.KindVariableDeclaration &&
+		slices.Contains(effectContextRunners, d.name) && signatureDeclaration(c, call).Parent != d.owner
+}
+
 func isRootRunnerIdentity(d identity) bool {
 	switch {
 	case d.pkg == "effect" && d.module == "Effect":
@@ -151,7 +160,7 @@ func checkProgramStarts(c *checker.Checker, file *ast.SourceFile) {
 			if kind := runnerOf(c, node); kind != notRunner && !isRunnerCallee(c, node) && !inHatch(node) {
 				if owner := effectCodeOwner(node); owner != nil && a.isEffect(owner) {
 					reportNestedRunner(c, file, node, runningFunctionName(owner), kind)
-				} else if boundary := enclosingServiceOrLayerBoundary(c, node); boundary != "" {
+				} else if boundary := enclosingServiceOrLayerBoundary(c, node); boundary != "" && !(owner != nil && isContextRunner(c, node)) {
 					reportNestedRunner(c, file, node, boundary, kind)
 				}
 			}
