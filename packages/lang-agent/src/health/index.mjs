@@ -1,7 +1,7 @@
 // vibelang-lang-agent/health: feature 8 (design 14); see index.d.mts.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative, sep } from "node:path"
-import { formatDiagnostic, sortDiagnostics } from "vibelang-lang"
+import { formatDiagnostic, locateKeys, sortDiagnostics } from "vibelang-lang"
 import { splitTrailingComment } from "vibelang-lang/scan"
 import { build, check, checkRegistry } from "vibelang-lang-cli"
 import { checkMarkdown, commandProblems, harvestExamples, literalExamples, renderSection } from "vibelang-lang-skill"
@@ -25,13 +25,13 @@ export function healthDocuments(loaded) {
   return [...["README.md", "SKILL.md"].filter((f) => existsSync(join(loaded.root, f))), ...walk(loaded.root, "generated/skills", (p) => p.endsWith("/SKILL.md")), ...walk(loaded.root, "docs", (p) => p.endsWith(".md"))]
 }
 
-// 1-3. Fences (an LK0501 gets the code it raised as `cause`), commands, regions.
+// 1-3. Fences (LK0501 has the raised code as `cause`), commands, regions.
 async function documents(loaded, context, claim, fail) {
   const docs = healthDocuments(loaded), bins = [...new Set([context.bin, "vibe-lang"])], cache = {}
   const shell = { ...context, bins, language: loaded.language }, seg = "(^|&&|\\|\\||[|;])\\s*"
   const isClaim = RegExp(`${seg}((npx|bunx|\\$|sudo)\\s+)*(${bins.map((b) => b.replace(/\W/g, "\\$&")).join("|")})\\s+[^\\s<[{]`)
   let file, page
-  // LK0504 where the bin starts a segment; `X=1` prefixes skipped, brackets blanked. `at`: [offset, line, column]s.
+  // LK0504 (`X=1` prefixes skipped, brackets blanked); `at`: [offset, line, column]s.
   const read = (text, at) => {
     const e = text.replace(RegExp(`${seg}((\\w+=("[^"]*"|'[^']*'|\\S)*\\s+)+)`, "g"), (m, a) => a + " ".repeat(m.length - a.length))
     if (!isClaim.test(e)) return
@@ -79,15 +79,12 @@ async function documents(loaded, context, claim, fail) {
   }
 }
 
-// LK0508 at the line of the key or path it names.
+// LK0508 at the key or path it names in package.json.
 function registryFailures(loaded) {
-  const path = join(loaded.root, "package.json"), lines = existsSync(path) ? readFileSync(path, "utf8").split("\n") : []
-  const from = lines.findIndex((l) => /^\s*"vibelang"\s*:/.test(l))
+  const path = join(loaded.root, "package.json"), text = existsSync(path) ? readFileSync(path, "utf8") : ""
   return checkRegistry(loaded).map((d) => {
-    const missing = /names `([^`]+)`, which/.exec(d.text)?.[1], key = /`vibelang\.(?:\w+\.)*(\w+)`/.exec(d.text)?.[1]
-    const needle = missing ? JSON.stringify(missing) : key ? `"${key}"` : /hash/.test(d.text) ? '"hash"' : '"name"'
-    const k = lines.findIndex((l, n) => n >= from && l.includes(needle))
-    return k < 0 ? d : { ...d, line: k + 1, column: lines[k].indexOf(needle) + 1 }
+    const named = /names `([^`]+)`, which/.exec(d.text)?.[1], key = /`(vibelang\.[\w.]+)`/.exec(d.text)?.[1]
+    return { ...d, ...locateKeys(text, (key ?? (named ? "vibelang" : /hash/.test(d.text) ? "vibelang.hash" : "vibelang.name")).split("."), named) }
   })
 }
 
@@ -100,14 +97,14 @@ async function corpus(loaded, context, claim, fail, failures) {
   const result = { ok: all.every((r) => r.ok), diagnostics: each("diagnostics"), declarations: each("declarations"), lowered: Object.assign({}, ...each("lowered")), undecided: sum("undecided"), suppressed: sum("suppressed"), timings: { lowerMs: 0, compileMs: 0 } }
   const counts = { total: files.length, ok: 0, gaps: 0, pending: 0, failing: 0 }, backlog = new Map()
   for (const file of files) {
-    // The first line's `// corpus:` comment, found by the kit's scanner (D26).
+    // Line 1's `// corpus:` comment, found by the kit's scanner (D26).
     const [lead, note] = splitTrailingComment(readFileSync(join(loaded.root, file), "utf8").split("\n")[0])
     const [kind, rest = ""] = (lead.trim() ? null : MARKER.exec(note.slice(2).trim()))?.slice(1) ?? []
     const errors = result.diagnostics.filter((d) => d.file === file && d.category === "error"), codes = [...new Set(errors.map((d) => d.code))], code = rest.split(/\s+/)[0]
     if (errors.length) counts.failing++
     for (const c of codes) backlog.set(c, [...(backlog.get(c) ?? []), file])
     if (kind === "ok" || kind === "gap") claim("corpus", file, 1, `${kind} ${code}`.trim())
-    if (kind === "ok") counts.ok++, failures.push(...errors)
+    if (kind === "ok") errors.length || counts.ok++, failures.push(...errors)
     else if (kind === "pending") counts.pending++
     else if (kind !== "gap") fail(file, 1, 1, "LK0506", say("noMarker", { file }))
     else {
@@ -121,27 +118,35 @@ async function corpus(loaded, context, claim, fail, failures) {
 }
 
 export async function inspectHealth(loaded, context) {
-  const claims = [], failures = [], { name, hash } = loaded.language
+  const claims = [], failures = [], { name, hash } = loaded.language, def = slash(relative(loaded.root, loaded.definitionPath))
   const claim = (kind, file, line, text) => claims.push({ kind, file, line, text })
   const fail = (file, line, column, code, text, cause) => failures.push({ file, line, column, category: "error", code, text, origin: "kit", cause })
   await documents(loaded, context, claim, fail)
-  // 4. build --check, the registry field.
+  // 4. build --check (a generator that throws: index.d.mts), the registry field.
   claim("build", "generated", 1, "build --check"), claim("registry", "package.json", 1, "vibelang")
+  let thrown = 0
+  const io = { cwd: loaded.root, env: {}, stdout() {}, stderr() {} }, threw = (id, e) => {
+    e = `${e?.message ?? e}`.split("\n")[0]
+    return thrown++, fail(def, 1, 1, /^LK\d{4}/.exec(e)?.[0] ?? "LK0402", say("buildFailed", { id, error: e })), []
+  }
+  const extensions = context.extensions.map((x) => ({ ...x, generators: x.generators?.map((g) => ({ ...g, generate: (c) => g.generate(c).catch((e) => threw(g.id, e)) })) }))
   try {
-    const io = { cwd: loaded.root, env: {}, stdout() {}, stderr() {} }
-    for (const file of (await build({ ...context, loaded, io }, { write: false })).stale) fail(file, 1, 1, "LK0402", say("stale", { file }))
-  } catch (error) {
-    const text = `${error?.message ?? error}`.split("\n")[0]
-    fail("generated", 1, 1, /^LK\d{4}/.exec(text)?.[0] ?? "LK0402", say("buildFailed", { error: text }))
+    const r = await build({ ...context, extensions, loaded, io }, { write: false })
+    for (const f of r.generated.filter((f) => r.stale.includes(f.path) && !(thrown && f.path === "package.json"))) {
+      const p = join(loaded.root, f.path), have = existsSync(p) ? readFileSync(p, "utf8").split("\n") : [], want = `${Buffer.from(f.content)}`.split("\n")
+      fail(f.path, want.findIndex((l, n) => l !== have[n]) + 1 || want.length + 1, 1, "LK0402", say("stale", { file: f.path }))
+    }
+  } catch (e) {
+    threw("build", e)
   }
   failures.push(...registryFailures(loaded))
-  // 5. The corpus, then the extensions' `checks`.
+  // 5. Corpus, then extension `checks`.
   const { counts, result } = await corpus(loaded, context, claim, fail, failures)
   for (const e of context.extensions.filter((x) => x.checks)) {
-    claim("checks", slash(relative(loaded.root, loaded.definitionPath)), 1, e.id)
+    claim("checks", def, 1, e.id)
     failures.push(...(await e.checks({ loaded, result })).filter((d) => d.category === "error"))
   }
-  // Once each: checkMarkdown and read() both see fence commands.
+  // checkMarkdown and read() both see fence commands.
   const sorted = sortDiagnostics([...new Set(failures.map(({ lowered, ...d }) => JSON.stringify(d)))].map((d) => JSON.parse(d))), ok = !sorted.length
   const badge = { schemaVersion: 1, label: "health", message: ok ? say("passing") : say("failing", { n: sorted.length }), color: ok ? "brightgreen" : "red" }
   return { report: { ok, language: name, hash, claims: claims.length, failures: sorted, corpus: counts, badge }, claims }

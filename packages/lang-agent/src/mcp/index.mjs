@@ -47,7 +47,7 @@ const IMPL = {
     if (await main(["explain", key], { cwd: loaded.root, stdout: (t) => out.push(t), stderr: (t) => err.push(t) }, { definition: loaded.definitionPath, extensions: [] })) fail(err.join("").trim())
     return { code: key, kind: entry ? "kit" : rule ? "rule" : "compiler", entry, rule, text: out.join("") }
   },
-  // With the object types and actions declared in examples/ (9.7), as the explainer draws them: not cases or fixtures.
+  // With the object types and actions declared in examples/ (9.7), as the explainer draws them.
   definition(loaded, { name }) {
     const L = loaded.language, ex = join(loaded.root, "examples"), programs = (existsSync(ex) ? sourceFiles(loaded, ex) : []).map((f) => parse(L, readFileSync(f, "utf8"), { file: slash(relative(loaded.root, f)), hooks: loaded.hooks }))
     const { objects, actions } = declaredOntology(L, programs), g = {
@@ -67,7 +67,7 @@ const IMPL = {
     const g = larkGrammar(loaded.language, { ...(profile && { profile }), ...(scopeSource !== undefined && { scope }) })
     return { lark: g.text, manifest: g.manifest }
   },
-  // The language's own bin, as build and `skill` render it, so the text equals generated/skills/<name>/SKILL.md.
+  // The language's own bin, so the text equals generated/skills/<name>/SKILL.md.
   skill: (loaded, _, { context: c }) => generateSkill(loaded, { commands: c.commands, bin: loaded.language.definition.cli?.bin ?? c.bin }).then(({ examples, ...skill }) => skill),
   run,
 }

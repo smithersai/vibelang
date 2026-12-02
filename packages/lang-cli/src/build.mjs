@@ -60,5 +60,5 @@ export async function build(context, options) {
       writeFileSync(path, content)
     } else if (!existsSync(path) || !readFileSync(path).equals(content)) stale.push(file.path)
   }
-  return { files: files.map((f) => f.path), stale }
+  return { files: files.map((f) => f.path), stale, generated: files }
 }

@@ -7,7 +7,7 @@
     "skill"
   ],
   "passing": {
-    "text": "health eth-slice: passing; 21 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)\nbacklog: 1 failing corpus program(s) by code\n  LK0110     1  corpus/gap-days.eth\n",
+    "text": "health eth-slice: passing; 22 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)\nbacklog: 1 failing corpus program(s) by code\n  LK0110     1  corpus/gap-days.eth\n",
     "claims": [
       {
         "kind": "fence",
@@ -31,6 +31,12 @@
         "kind": "command",
         "file": "README.md",
         "line": 20,
+        "text": "vibe-lang run examples/units.eth -- who=0x00000000000000000000000000000000000000a1"
+      },
+      {
+        "kind": "command",
+        "file": "README.md",
+        "line": 21,
         "text": "eth-slice explain ES2101"
       },
       {
@@ -140,7 +146,7 @@
       "ok": true,
       "language": "eth-slice",
       "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
-      "claims": 21,
+      "claims": 22,
       "failures": [],
       "corpus": {
         "total": 2,
@@ -201,7 +207,7 @@
       "ok": false,
       "language": "eth-slice",
       "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
-      "claims": 21,
+      "claims": 22,
       "failures": [
         {
           "file": "README.md",
@@ -246,7 +252,7 @@
       "health": {
         "command": "vibe-lang health",
         "exit": 1,
-        "stdout": "README.md:10:15 - error LK0501: A `eth` block failed to check: LK0110 1.5 days is not a whole number of seconds.\nhealth eth-slice: 1 failing; 21 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)\n"
+        "stdout": "README.md:10:15 - error LK0501: A `eth` block failed to check: LK0110 1.5 days is not a whole number of seconds.\nhealth eth-slice: 1 failing; 22 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)\n"
       },
       "json": {
         "command": "vibe-lang health --json",

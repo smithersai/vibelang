@@ -6,8 +6,8 @@
 //   true-claims.json    the frozen README's report: no LK0504 on any declared domain command, every one read as a claim
 //   backlog.json        the backlog of a seeded corpus, from the library and from the real bin's `health --backlog`
 // The library runs use the extension list fixed in seeded.json, so the evidence does not depend on which kit packages
-// other work has installed; the real bin runs (`build`, `health --write`, `--json`, `--backlog`) load every installed
-// extension, as a user's would. Exits non-zero when a test fails, an artifact is missing, a check is vacuous (D25) or
+// other work has installed; the seeded claims are then found again with every installed extension, and the real bin
+// runs (`build`, `health --write`, `--json`, `--backlog`) load every installed extension, as a user's would. Exits non-zero when a test fails, an artifact is missing, a check is vacuous (D25) or
 // packages/lang-agent is over 40 kB.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -52,12 +52,12 @@ const misplaced = S.verifySeededLines(tweet, spec.claims)
 need(!misplaced.length, `seeded text not on its declared line: ${misplaced.join(", ")}`)
 const before = await run(tweet), match = S.matchSeeded(before.report.failures, spec.claims)
 need(!before.report.ok && !match.missing.length && !match.unexpected.length && before.report.failures.length === spec.claims.length, `seeded report: missing ${match.missing.join(", ") || "none"}, unexpected ${match.unexpected.map(line).join(", ") || "none"}`)
-artifacts.push(writeArtifact(ID, "health.before.json", {
+const beforeArtifact = {
   fixture: "packages/lang-cli/test/fixtures/tweet with packages/lang-agent/test/fixtures/health/seeded/base copied over it, built, then seeded",
   extensions: spec.extensions, seeded: spec.claims,
   matched: match.matched.map((m) => ({ id: m.id, expect: m.expect, ...(m.cause ? { cause: m.cause } : {}), file: m.failure.file, line: m.failure.line, column: m.failure.column, code: m.failure.code, text: m.failure.text })),
   missing: match.missing, unexpected: match.unexpected, text: healthText(before.report), report: before.report,
-}))
+}
 S.unseed(tweet, spec.claims)
 const rebuilt = await tweet.build()
 const afterRun = await run(tweet)
@@ -74,6 +74,18 @@ const binCheck = vibeLang(tweet.root, "build --check", "the rebuilt seeded copy"
 need(binBuild.exit === 0 && binWrite.exit === 0 && healthFile?.ok === true && binJson.exit === 0 && binCheck.exit === 0, `the bin on the rebuilt tweet copy: build ${binBuild.exit}, health --write ${binWrite.exit}, --json ${binJson.exit}, build --check ${binCheck.exit}: ${scrub(binWrite.stdout + binWrite.stderr).trim()}`)
 const installedExtensions = (await (await import(join(ROOT, "packages/lang-cli/src/index.mjs"))).loadExtensions(tweet.root)).map((e) => e.id)
 tweet.cleanup()
+
+// 2a'. The same seeded claims in a copy built with every installed extension: exactly the same failures are found.
+const full = await S.copy("tweet", { overlay: join(S.HERE, "seeded", spec.overlay), extensions: installedExtensions })
+S.seed(full, spec.claims)
+// More extensions write more registry entries, so a seeded line is found by its text in this copy.
+const fullClaims = spec.claims.map((c) => (c.text === undefined ? c : { ...c, line: full.read(c.file).split("\n").findIndex((l) => l.includes(c.text)) + 1 }))
+const fullRun = await run(full), fullMatch = S.matchSeeded(fullRun.report.failures, fullClaims)
+need(!fullMatch.missing.length && !fullMatch.unexpected.length, `seeded report with every installed extension: missing ${fullMatch.missing.join(", ") || "none"}, unexpected ${fullMatch.unexpected.map(line).join(", ") || "none"}`)
+full.cleanup()
+
+beforeArtifact.everyExtension = { extensions: installedExtensions, matched: fullMatch.matched.map((m) => ({ id: m.id, file: m.failure.file, line: m.failure.line, column: m.failure.column, code: m.failure.code })), missing: fullMatch.missing, unexpected: fullMatch.unexpected }
+artifacts.unshift(writeArtifact(ID, "health.before.json", beforeArtifact))
 
 // 2c. The eth slice, fully built: passing; then the seeded `1.5 days` fence.
 const ethSpec = S.readJson(join(S.HERE, "eth/seeded.json"))
@@ -150,14 +162,17 @@ writeProof(ID, {
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
   languages: { tweet: "covered", eth: "covered" },
   featureStatus: [
-    { feature: 8, status: "full", reduced: ["build --check names stale files, not lines, so LK0402 is reported at line 1 of the stale file", "a fence that fails is LK0501 at the line of the diagnostic it raised; the underlying code (LK0101, LK0110) is its `cause` field and is named in its text, while `code` stays LK0501 as design 14 asks for the seeded `colour` fence", "prose-only claims are not machine-checkable (design 14): only commands in fences and inline spans, fences, marked regions, generated files, the registry field and the corpus are checked"] },
+    { feature: 8, status: "full", reduced: ["a generator that throws during build --check is reported at line 1 of the definition (its own output has no position); the other generators' files are still compared, except package.json, whose registry field depends on the failed generator's files", "a fence that fails is LK0501 at the line of the diagnostic it raised; the underlying code (LK0101, LK0110) is its `cause` field and is named in its text, while `code` stays LK0501 as design 14 asks for the seeded `colour` fence", "prose-only claims are not machine-checkable (design 14): only commands in fences and inline spans, fences, marked regions, generated files, the registry field and the corpus are checked", "language fences are checked one by one unless a fence says `// continues` (design 10.7); docs whose later fences use names declared in earlier ones without that directive fail with TS2304 (seen on fucorytweetlang's docs/language.md)"] },
     { feature: 13, status: "full", reduced: ["health's part of feature 13 only: it runs checkRegistry (LK0508, moved to the line of the key or path it names) and writes generated/health.json, whose `badge` the registry page reads"] },
   ],
   contractChanges: [
     { path: "packages/lang-agent/src/health/index.d.mts", change: "additive: inspectHealth's report.failures are HealthFailure (Diagnostic & { cause?: string }); an LK0501 of a fence carries the code the block raised as `cause`, also in `health --json` and generated/health.json", why: "so a report names the raised code (LK0110 for the seeded eth fence) as data, not only in prose", blocking: false },
     { path: "packages/lang-skill/src/skill/fences.mjs (package skill)", change: "commandProblems/extractFences do not read commands after `VAR=value` prefixes, across `\\` continuations, or in fences indented four or more spaces (list items); health reads these itself and also keeps every LK0504 checkMarkdown reports, so health never reports less than `skill --check`, but `skill --check` reports less than health on such lines. Moving the reading into commandProblems/extractFences would make them agree", why: "the verifier found compound and prefixed command lines that one of the two missed", blocking: false },
     { path: "packages/lang-skill/src/skill/fences.mjs (package skill)", change: "checkMarkdown's LK0501 has no structured cause; health derives it by matching the block's raised diagnostic at the same line and column. checkMarkdown could set `cause` itself", why: "one source for the cause of a fence failure", blocking: false },
-    { path: "packages/lang-agent", change: `source is ${bytes} of 40,000 bytes and the health area ${area} of its 12,000 budget; there is no room for growth in context, health or mcp without a split`, why: "the uphill 40 kB rule (amendment 4)", blocking: false },
+    { path: "packages/lang-agent", change: `source is ${bytes} of 40,000 bytes and the health area ${area} of its 12,000 budget${area > 12_000 ? ` (over it by ${area - 12_000}: the audit fixes of feature 8 need it; comments in context, mcp and the ext modules were shortened and the registry positions now reuse vibelang-lang's locateKeys to keep the package under 40,000)` : ""}; there is no room for growth in context, health or mcp without a split`, why: "the uphill 40 kB rule (amendment 4)", blocking: false },
+    { path: "packages/lang-cli/index.d.mts (build)", change: "additive: build's result has `generated`, every produced file with its content, so health reports LK0402 at the first differing line", why: "LK0402 was always at line 1 of the stale file", blocking: false },
+    { path: "packages/lang-cli/src/registry.mjs (checkRegistry)", change: "the `health` entry is exempt from the missing-file check only when it is generated/health.json, the one file `health --write` writes; any other missing relative path is LK0508. The LK0508 `invalid` message no longer ends in a doubled full stop", why: "`\"health\": \"generated/nope.json\"` was never reported", blocking: false },
+    { path: "packages/lang-skill/src/skill/fences.mjs (commandProblems)", change: "for the language's own bin, a command declared in `cli.commands` wins over a kit row of the same name (so a bin not built on the kit can declare `compile: { flags: [\"out\"] }`); `vibe-lang` lines keep the kit row. The compiler defaults of `vibe` fences moved to text.json to stay under 40,000 bytes", why: "a declared kit-named command was silently ignored and its true flags were LK0504", blocking: false },
     ...(bytes > LIMIT ? [{ path: "packages/lang-agent", change: `split or move tables: the package measures ${bytes} bytes of source against 40,000`, why: `health stays inside its 12,000-byte budget (${area}); the context area measures over its 10,000 and mcp is being written in this wave`, blocking: false }] : []),
   ],
   needsMaintainerReview: [

@@ -62,7 +62,11 @@ export function authoringSkill(name: "write-language-skill" | "codebase-to-langu
 // ── Added by package skill (additive) ──────────────────────────────────────
 /** The one-line synopsis of a form: keywords, a name, the header and the body. */
 export function synopsis(form: Language["forms"][number]): string
-/** LK0504 problems of one shell line (unknown command, subcommand or `--flag`); `checked` is false when no word starts with one of `bins`. */
+/**
+ * LK0504 problems of one shell line (unknown command, subcommand or `--flag`); `checked` is false when no word starts with
+ * one of `bins`. A line of the language's own bin uses the last spec of a name in `commands` (a command the definition
+ * declares wins over a kit row of that name, for a bin not built on the kit); a `vibe-lang` line uses the first.
+ */
 export function commandProblems(line: string, options: { readonly commands: readonly CommandSpec[]; readonly bins: readonly string[]; readonly language?: Language }): { readonly checked: boolean; readonly problems: ReadonlyArray<{ readonly column: number; readonly text: string }> }
 export type LiteralRuleDefinition = NonNullable<NonNullable<Language["definition"]["rewrite"]>["literals"]>[number] | NonNullable<NonNullable<Language["definition"]["rewrite"]>["statements"]>[number]
 export interface LiteralExample { readonly rule: LiteralRuleDefinition; readonly example?: { readonly from: string; readonly to: string } }
