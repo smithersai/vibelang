@@ -82,7 +82,7 @@ const verdict = (tool, fixture, ok, detail) => ((compat.tools[tool] ??= {})[fixt
     const source = readFileSync(join(ethRoot, f), "utf8"), out = formatProgram(L, source)
     return { file: `packages/lang-cli/test/fixtures/eth/${f}`, unchanged: out === source, idempotent: formatProgram(L, out) === out, untouchableIdentical: JSON.stringify(untouchableText(L, out)) === JSON.stringify(untouchableText(L, source)), sameFormsAndHost: sameForms(L, source, out, { host: true }), untouchableItems: untouchableText(L, source).length }
   })
-  const t = { programs: 0, parsedClean: 0, alreadyCanonical: 0, idempotent: 0, untouchableIdentical: 0, spacingNoise: 0, spacingPrintedBack: 0, layoutNoise: 0, layoutKeptAndIdempotent: 0, untouchableItems: 0 }
+  const t = { programs: 0, parsedClean: 0, alreadyCanonical: 0, idempotent: 0, untouchableIdentical: 0, spacingNoise: 0, spacingPrintedBack: 0, layoutNoise: 0, layoutPrintedBack: 0, untouchableItems: 0 }
   for (const [i, s] of samples.entries()) {
     const out = formatProgram(L, s.source), u = JSON.stringify(untouchableText(L, s.source))
     t.programs++
@@ -96,15 +96,15 @@ const verdict = (tool, fixture, ok, detail) => ((compat.tools[tool] ??= {})[fixt
     if (formatProgram(L, spacing) === s.source) t.spacingPrintedBack++
     if (layout !== s.source) t.layoutNoise++
     const kept = formatProgram(L, layout)
-    if (formatProgram(L, kept) === kept && JSON.stringify(untouchableText(L, kept)) === u && sameForms(L, layout, kept, { host: true })) t.layoutKeptAndIdempotent++
+    if (kept === s.source && JSON.stringify(untouchableText(L, kept)) === u && sameForms(L, layout, kept, { host: true })) t.layoutPrintedBack++
   }
-  const ok = files.every((f) => f.idempotent && f.untouchableIdentical && f.sameFormsAndHost) && t.parsedClean === t.programs && t.idempotent === t.programs && t.untouchableIdentical === t.programs && t.spacingPrintedBack === t.programs && t.layoutKeptAndIdempotent === t.programs
+  const ok = files.every((f) => f.idempotent && f.untouchableIdentical && f.sameFormsAndHost) && t.parsedClean === t.programs && t.idempotent === t.programs && t.untouchableIdentical === t.programs && t.spacingPrintedBack === t.programs && t.layoutPrintedBack === t.programs
   if (!ok) problems.push("format.eth.json: a formatter property failed on the eth slice")
   artifacts.push(writeArtifact(ID, "cli-dev/format.eth.json", {
     language: "eth-slice", hash: L.hash, formatter: "formatProgram (vibelang-lang-dev/format)", test: "packages/lang-dev/test/recon1-format-eth.test.mjs",
     untouchable: "code islands (record parts included), foreign and block bodies, each statement inside a block (host statements and `require` lines), host text between declarations; compared as text before and after",
     files, sampled: { sampler: "vibelang-lang-quality/sample, seeds 1-60, 1-8 declarations", ...t },
-    noise: { spacing: "gaps inside keyed token statements widened (`key   address`); printed back to the sample", layout: "header spacing and statement indentation changed; a code-bearing form keeps them as written (cli-dev: only keyed statements of record-like fields are reprinted, in place), so the check is idempotence and untouched text" },
+    noise: { spacing: "gaps inside keyed token statements widened (`key   address`); printed back to the sample", layout: "header spacing and statement indentation changed; printed back to the sample (header on one line, statements at the two-space indent, islands and block bodies as written)" },
     status: ok ? "pass" : "fail",
   }))
   verdict("formatProgram (cli-dev)", "eth", ok, { evidence: "reconcile-1/cli-dev/format.eth.json" })
@@ -389,7 +389,7 @@ const proof = {
   languages: { tweet: "covered", eth: "covered" },
   codeForms: unsupported.length ? `unsupported: ${unsupported.join("; ")}` : "verified on the eth slice for every wave-1 tool (code-forms-compat.json)",
   featureStatus: [
-    { feature: 1, status: "full", reduced: ["formatProgram keeps the header spacing and statement indentation of a code-bearing form as written (only keyed token statements are reprinted)"] },
+    { feature: 1, status: "full", reduced: [] },
     { feature: 2, status: "full", reduced: ["the generic lazy runtime has no contract binding; a backed object's read/write members come from the language's own runtime"] },
     { feature: 3, status: "full", reduced: ["solc and vyper are scripted loaders in every check"] },
     { feature: 4, status: "full", reduced: [] },

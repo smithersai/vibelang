@@ -42,7 +42,7 @@
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node scripts/lang-kit/dts-check.mjs --json",
@@ -58,19 +58,19 @@
     }
   ],
   "tests": {
-    "files": 6,
-    "pass": 31,
+    "files": 7,
+    "pass": 33,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-editor": 32818
+    "packages/lang-editor": 32543
   },
   "fileBytes": {
-    "packages/lang-editor/src/lsp/index.mjs": 17001,
+    "packages/lang-editor/src/lsp/index.mjs": 16821,
     "packages/lang-editor/src/lsp/kit.mjs": 7298,
     "packages/lang-editor/src/lsp/rpc.mjs": 1276,
-    "packages/lang-editor/src/clients/index.mjs": 6234,
+    "packages/lang-editor/src/clients/index.mjs": 6139,
     "packages/lang-editor/src/ext.mjs": 1009
   },
   "artifacts": [
@@ -120,7 +120,7 @@
     },
     {
       "path": "design 4.1 source budgets (lang-editor)",
-      "change": "lang-editor measures 32818 bytes against a 24,000-byte budget: src/lsp/** 25575 (budget 15,000), src/clients/** 6234 (budget 6,000), src/ext.mjs 1009 (budget 3,000). The proxy also answers references, the ontology pass, cross-file scope and sibling freshness, which the budget did not count.",
+      "change": "lang-editor measures 32543 bytes against a 24,000-byte budget: src/lsp/** 25395 (budget 15,000), src/clients/** 6139 (budget 6,000), src/ext.mjs 1009 (budget 3,000). The proxy also answers references, the ontology pass, cross-file scope and sibling freshness, which the budget did not count.",
       "why": "Recorded as design 4.1 asks; the package is under the 40,000-byte limit.",
       "blocking": false
     }
@@ -145,8 +145,7 @@
     }
   ],
   "notes": [
-    "scripts/lang-kit/footprint.mjs exited 1 because of packages this work package does not own: packages/lang-agent (40128), packages/lang-quality (43113)",
-    "packages/lang-editor has 6 test files, below the Uphill rule of at least 10 per package (recorded for the reconcile proof, design 3 item 5)"
+    "packages/lang-editor has 7 test files, below the Uphill rule of at least 10 per package (recorded for the reconcile proof, design 3 item 5)"
   ],
   "problems": []
 }

@@ -98,6 +98,23 @@ examples/with-main.tweet -> examples/with-main.tweet.vibe (2 declarations: voice
 $ vibe-lang build
 exit 0
 wrote generated/language.json
+wrote generated/conformance.vibe
+wrote generated/tweet-fixture.lark
+wrote generated/tweet-fixture.lark.manifest.json
+wrote generated/tree-sitter/grammar.js
+wrote generated/tree-sitter/tree-sitter.json
+wrote generated/tree-sitter/queries/highlights.scm
+wrote generated/tree-sitter/queries/injections.scm
+wrote generated/syntaxes/tweet-fixture.tmLanguage.json
+wrote generated/editors/vscode/package.json
+wrote generated/editors/vscode/extension.js
+wrote generated/editors/vscode/language-configuration.json
+wrote generated/editors/nvim/tweet-fixture.lua
+wrote generated/editors/zed/extension.toml
+wrote generated/editors/zed/languages/tweet-fixture/config.toml
+wrote generated/skills/tweet-fixture/SKILL.md
+wrote generated/explainer.html
+wrote generated/playground.html
 wrote package.json
 
 $ vibe-lang build --check
@@ -117,5 +134,22 @@ out/examples/shower-thought.tweet.vibe.map
 $ vibe-lang build --check
 exit 1
 generated/language.json:1:1 - error LK0402: generated/language.json is stale. Run `vibe-lang build`.
+generated/conformance.vibe:1:1 - error LK0402: generated/conformance.vibe is stale. Run `vibe-lang build`.
+generated/tweet-fixture.lark:1:1 - error LK0402: generated/tweet-fixture.lark is stale. Run `vibe-lang build`.
+generated/tweet-fixture.lark.manifest.json:1:1 - error LK0402: generated/tweet-fixture.lark.manifest.json is stale. Run `vibe-lang build`.
+generated/tree-sitter/grammar.js:1:1 - error LK0402: generated/tree-sitter/grammar.js is stale. Run `vibe-lang build`.
+generated/tree-sitter/tree-sitter.json:1:1 - error LK0402: generated/tree-sitter/tree-sitter.json is stale. Run `vibe-lang build`.
+generated/tree-sitter/queries/highlights.scm:1:1 - error LK0402: generated/tree-sitter/queries/highlights.scm is stale. Run `vibe-lang build`.
+generated/tree-sitter/queries/injections.scm:1:1 - error LK0402: generated/tree-sitter/queries/injections.scm is stale. Run `vibe-lang build`.
+generated/syntaxes/tweet-fixture.tmLanguage.json:1:1 - error LK0402: generated/syntaxes/tweet-fixture.tmLanguage.json is stale. Run `vibe-lang build`.
+generated/editors/vscode/package.json:1:1 - error LK0402: generated/editors/vscode/package.json is stale. Run `vibe-lang build`.
+generated/editors/vscode/extension.js:1:1 - error LK0402: generated/editors/vscode/extension.js is stale. Run `vibe-lang build`.
+generated/editors/vscode/language-configuration.json:1:1 - error LK0402: generated/editors/vscode/language-configuration.json is stale. Run `vibe-lang build`.
+generated/editors/nvim/tweet-fixture.lua:1:1 - error LK0402: generated/editors/nvim/tweet-fixture.lua is stale. Run `vibe-lang build`.
+generated/editors/zed/extension.toml:1:1 - error LK0402: generated/editors/zed/extension.toml is stale. Run `vibe-lang build`.
+generated/editors/zed/languages/tweet-fixture/config.toml:1:1 - error LK0402: generated/editors/zed/languages/tweet-fixture/config.toml is stale. Run `vibe-lang build`.
+generated/skills/tweet-fixture/SKILL.md:1:1 - error LK0402: generated/skills/tweet-fixture/SKILL.md is stale. Run `vibe-lang build`.
+generated/explainer.html:1:1 - error LK0402: generated/explainer.html is stale. Run `vibe-lang build`.
+generated/playground.html:1:1 - error LK0402: generated/playground.html is stale. Run `vibe-lang build`.
 package.json:1:1 - error LK0402: package.json is stale. Run `vibe-lang build`.
 

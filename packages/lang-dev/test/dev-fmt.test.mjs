@@ -61,3 +61,37 @@ test("--vibe also formats host regions with vibelang/format, leaves the forms as
   const again = await vibeLang("fmt", "--check", "--vibe", "examples/messy.tweet")
   assert.equal(again.code, 0, again.out + again.err)
 })
+
+test("--vibe on code-bearing forms: host text with literal rewrites (1.5 ether, 7 days, addresses) is formatted around them", async () => {
+  const { ethFixture } = await import("vibelang-lang-cli/testing")
+  const eth = scratchProject({ from: ethFixture() })
+  try {
+    const run = async (...argv) => {
+      const io = captureIo(eth.root)
+      const code = await main(argv, io, { extensions: [extension] })
+      return { code, out: io.out.join(""), err: io.err.join("") }
+    }
+    const units = join(eth.root, "examples", "units.eth"), before = readFileSync(units, "utf8")
+    const clean = await run("fmt", "--check", "--vibe", "examples/units.eth", "examples/ledger.eth")
+    assert.equal(clean.err, "")
+    assert.equal(clean.code, 0, clean.out)
+    writeFileSync(units, before.replace("const fee = 1.5 ether + 30 gwei", "const   fee=1.5 ether+30 gwei").replace("const week = 7 days", "const week =7 days"))
+    const r = await run("fmt", "--write", "--vibe", "examples/units.eth")
+    assert.equal(r.err, "")
+    assert.equal(r.code, 0, r.out)
+    assert.equal(readFileSync(units, "utf8"), before, "the literals are kept as written and the host text around them is formatted")
+  } finally {
+    eth.cleanup()
+  }
+})
+
+test("--vibe: host text the compiler's formatter cannot read is reported, counted in the summary, and exits 1", async () => {
+  writeFileSync(file, "voice V {\n  about \"a\"\n}\nconst broken = (\n")
+  for (const mode of [[], ["--check"], ["--write"]]) {
+    const r = await vibeLang("fmt", ...mode, "--vibe", "examples/messy.tweet")
+    assert.equal(r.code, 1, `${mode}: ${r.out}${r.err}`)
+    assert.match(r.err, /^examples\/messy\.tweet: host text not formatted: /m)
+    assert.match(r.out, /1 file could not be formatted/)
+  }
+  writeFileSync(file, messy)
+})

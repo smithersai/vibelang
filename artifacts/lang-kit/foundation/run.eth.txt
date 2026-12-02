@@ -37,23 +37,31 @@ Error: boom on line one, behind the prelude
 Node.js v24.22.3
 
 $ vibe-lang check examples/ledger.eth --no-typecheck --terse
-exit 1
-examples/ledger.eth:1:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code; rewrites not applied.
-examples/ledger.eth:4:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `contract Coin`.
-examples/ledger.eth:13:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `object Holder`.
-examples/ledger.eth:18:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `object CoinToken`.
-examples/ledger.eth:25:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `action Pay`.
-examples/ledger.eth:32:1 LK0309 this definition uses code-bearing forms or rewriters; install vibelang-lang-code to lower `query Balances`.
+exit 0
 
 $ vibe-lang compile --stdout cases/boom-line1.eth
 exit 0
 import * as __eth from "../src/index.vibe"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from "../src/index.vibe"; import { failHere } from "../src/index.vibe"; failHere("boom on line one, behind the prelude")
---- stderr
-cases/boom-line1.eth:1:1 - warning LK0309: this definition uses code-bearing forms or rewriters; install vibelang-lang-code; rewrites not applied.
 
 $ vibe-lang build
 exit 0
 wrote generated/language.json
+wrote generated/eth-slice.lark
+wrote generated/eth-slice.lark.manifest.json
+wrote generated/tree-sitter/grammar.js
+wrote generated/tree-sitter/tree-sitter.json
+wrote generated/tree-sitter/queries/highlights.scm
+wrote generated/tree-sitter/queries/injections.scm
+wrote generated/syntaxes/eth-slice.tmLanguage.json
+wrote generated/editors/vscode/package.json
+wrote generated/editors/vscode/extension.js
+wrote generated/editors/vscode/language-configuration.json
+wrote generated/editors/nvim/eth-slice.lua
+wrote generated/editors/zed/extension.toml
+wrote generated/editors/zed/languages/eth-slice/config.toml
+wrote generated/skills/eth-slice/SKILL.md
+wrote generated/explainer.html
+wrote generated/playground.html
 wrote package.json
 
 $ vibe-lang build --check

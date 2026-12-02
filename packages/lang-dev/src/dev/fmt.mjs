@@ -20,7 +20,7 @@ export const fmt = row("fmt", async ({ io, flags, positionals, load, bin }) => {
       return (io.stderr(`fmt --vibe needs vibelang/format from the vibelang package: ${error.message}\n`), 2)
     }
   }
-  const changed = []
+  const changed = [], unformatted = []
   for (const file of files) {
     const source = readFileSync(file, "utf8"), name = shown(io, file)
     const errors = parse(loaded.language, source).diagnostics.filter((d) => d.category === "error").length
@@ -29,7 +29,7 @@ export const fmt = row("fmt", async ({ io, flags, positionals, load, bin }) => {
       continue
     }
     let next = formatProgram(loaded.language, source)
-    if (host) next = host(loaded.language, next, file, (text) => io.stderr(`${name}: ${text}\n`))
+    if (host) next = host(loaded.language, next, file, (text) => (unformatted.includes(name) || unformatted.push(name), io.stderr(`${name}: ${text}\n`)))
     if (next === source) continue
     changed.push(name)
     if (flags.write) writeFileSync(file, next)
@@ -39,8 +39,10 @@ export const fmt = row("fmt", async ({ io, flags, positionals, load, bin }) => {
     }
   }
   const of = `${changed.length} of ${plural(files.length, "file")}`
-  if (flags.write) io.stdout(`${changed.map((n) => `formatted ${n}\n`).join("")}fmt: formatted ${of}.\n`)
-  else if (flags.check) io.stdout(`${changed.map((n) => `not formatted: ${n}\n`).join("")}fmt --check: ${of} ${changed.length === 1 ? "is" : "are"} not formatted.\n`)
-  else io.stdout(`fmt: ${of} would change.${changed.length ? ` Run \`${bin} fmt --write\` to rewrite them.` : ""}\n`)
-  return flags.check && changed.length ? 1 : 0
+  // Host text `--vibe` could not format is a failure of the command, whatever the mode (design 8.3).
+  const failed = unformatted.length ? ` ${plural(unformatted.length, "file")} could not be formatted (host text; see above).` : ""
+  if (flags.write) io.stdout(`${changed.map((n) => `formatted ${n}\n`).join("")}fmt: formatted ${of}.${failed}\n`)
+  else if (flags.check) io.stdout(`${changed.map((n) => `not formatted: ${n}\n`).join("")}fmt --check: ${of} ${changed.length === 1 ? "is" : "are"} not formatted.${failed}\n`)
+  else io.stdout(`fmt: ${of} would change.${changed.length ? ` Run \`${bin} fmt --write\` to rewrite them.` : ""}${failed}\n`)
+  return (flags.check && changed.length) || unformatted.length ? 1 : 0
 })

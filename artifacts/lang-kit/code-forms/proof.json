@@ -11,7 +11,7 @@
     },
     {
       "command": "sh packages/lang/test/run.sh",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
@@ -23,10 +23,10 @@
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
-      "exit": 1
+      "exit": 0
     },
     {
-      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/code-forms-eth-80097.json",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/code-forms-eth-7629.json",
       "exit": 0
     },
     {
@@ -38,8 +38,12 @@
       "exit": 0
     },
     {
-      "command": "node packages/lang-cli/bin/vibe-lang.mjs run examples/units.eth (in a scratch copy of the eth fixture)",
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs run examples/units.eth -- who=0x00000000000000000000000000000000000000a1 (in a scratch copy of the eth fixture)",
       "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs run examples/units.eth (in a scratch copy of the eth fixture)",
+      "exit": 1
     },
     {
       "command": "node packages/lang-cli/bin/vibe-lang.mjs run cases/boom-forms.eth (in a scratch copy of the eth fixture)",
@@ -72,39 +76,37 @@
   ],
   "tests": {
     "files": 11,
-    "pass": 242,
-    "fail": 5,
+    "pass": 310,
+    "fail": 0,
     "skipped": [],
     "suites": {
       "packages/lang-syntax": {
         "exit": 0,
-        "files": 3,
+        "files": 4,
         "ownFiles": [
           "code-lower-seam.test.mjs"
         ],
-        "tests": 17,
-        "pass": 17,
+        "tests": 23,
+        "pass": 23,
         "fail": 0,
         "skipped": [],
         "failing": []
       },
       "packages/lang": {
-        "exit": 1,
+        "exit": 0,
         "files": 12,
         "ownFiles": [
           "code-parse.test.mjs"
         ],
         "tests": 101,
-        "pass": 100,
-        "fail": 1,
+        "pass": 101,
+        "fail": 0,
         "skipped": [],
-        "failing": [
-          "test/core-scan-single.test.mjs: no kit source file other than scan.mjs contains a comment or string classifier"
-        ]
+        "failing": []
       },
       "packages/lang-code": {
         "exit": 0,
-        "files": 9,
+        "files": 11,
         "ownFiles": [
           "code-cli.test.mjs",
           "code-emit.test.mjs",
@@ -115,79 +117,43 @@
           "loader-effect.test.mjs",
           "loader-requests.test.mjs"
         ],
-        "tests": 76,
-        "pass": 76,
+        "tests": 87,
+        "pass": 87,
         "fail": 0,
         "skipped": [],
         "failing": []
       },
       "packages/lang-quality": {
         "exit": 0,
-        "files": 3,
+        "files": 11,
         "ownFiles": [
           "code-sample-programs.test.mjs"
         ],
-        "tests": 12,
-        "pass": 12,
+        "tests": 50,
+        "pass": 50,
         "fail": 0,
         "skipped": [],
         "failing": []
       },
       "packages/lang-cli": {
-        "exit": 1,
-        "files": 7,
+        "exit": 0,
+        "files": 9,
         "ownFiles": [],
-        "tests": 41,
-        "pass": 37,
-        "fail": 4,
+        "tests": 49,
+        "pass": 49,
+        "fail": 0,
         "skipped": [],
-        "failing": [
-          "test/cli-check.test.mjs: acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself",
-          "test/cli-check.test.mjs: acceptance 13: compiler output is read only through compileProjectSync / parseOutput",
-          "test/cli-eth.test.mjs: the runtime compiles with the published compiler under a host-only program",
-          "test/cli-eth.test.mjs: every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines"
-        ]
+        "failing": []
       }
     },
-    "failuresOutsideOwnedFiles": [
-      {
-        "suite": "packages/lang",
-        "test": "test/core-scan-single.test.mjs: no kit source file other than scan.mjs contains a comment or string classifier",
-        "reason": "another package's files: packages/lang-grammar and packages/lang-skill sources (wave-1 packages grammars and skill)",
-        "causedByThisPackage": false
-      },
-      {
-        "suite": "packages/lang-cli",
-        "test": "test/cli-check.test.mjs: acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself",
-        "reason": "contract change: it asserts the LK0309 warning that the installed plug-in removes",
-        "causedByThisPackage": true
-      },
-      {
-        "suite": "packages/lang-cli",
-        "test": "test/cli-check.test.mjs: acceptance 13: compiler output is read only through compileProjectSync / parseOutput",
-        "reason": "another package's file: packages/lang-skill/src/skill/get.mjs (wave-1 package skill)",
-        "causedByThisPackage": false
-      },
-      {
-        "suite": "packages/lang-cli",
-        "test": "test/cli-eth.test.mjs: the runtime compiles with the published compiler under a host-only program",
-        "reason": "contract change: it asserts the LK0309 `rewrites not applied` warning, which is gone once vibelang-lang-code is installed",
-        "causedByThisPackage": true
-      },
-      {
-        "suite": "packages/lang-cli",
-        "test": "test/cli-eth.test.mjs: every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines",
-        "reason": "contract change: it lowers through lowerFile, which now finds vibelang-lang-code; the test must lower without the plug-in (core `lower`) to keep asserting the seam",
-        "causedByThisPackage": true
-      }
-    ]
+    "failuresOutsideOwnedFiles": []
   },
   "sourceBytes": {
-    "packages/lang-syntax": 35606,
+    "packages/lang-syntax": 37206,
     "packages/lang": 20572,
-    "packages/lang-code": 27845,
-    "packages/lang-quality": 7811,
-    "packages/lang-cli": 39537
+    "packages/lang-code": 27615,
+    "packages/lang-quality": 38427,
+    "packages/lang-cli": 39994
   },
   "coreBudget": {
     "files": [
@@ -196,9 +162,9 @@
       "packages/lang-syntax/src/parse.mjs",
       "packages/lang-syntax/src/lower.mjs"
     ],
-    "before": 40732,
-    "after": 45650,
-    "added": 4918,
+    "before": 47250,
+    "after": 47250,
+    "added": 0,
     "limit": 5000
   },
   "artifacts": [
@@ -214,7 +180,7 @@
   },
   "languageEvidence": {
     "tweet": "every tweet example and case lowers identically with and without the plug-in (packages/lang-code/test/code-cli.test.mjs), and the foundation's tweet goldens in packages/lang/test still pass with vibelang-lang-code installed",
-    "eth": "gate.json (every reference input byte-equal), run.eth.txt (ledger and units run, boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column)"
+    "eth": "gate.json (every reference input byte-equal), run.eth.txt (ledger runs; units runs with its required `who` given after `--` and, without it, exits 1 naming the parameter; boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column)"
   },
   "featureStatus": [
     {
@@ -297,11 +263,5 @@
       "reason": "not needed: compare mode found no drift"
     }
   ],
-  "problems": [
-    "packages/lang/test/core-scan-single.test.mjs: no kit source file other than scan.mjs contains a comment or string classifier failed (another package's files: packages/lang-grammar and packages/lang-skill sources (wave-1 packages grammars and skill))",
-    "packages/lang-cli/test/cli-check.test.mjs: acceptance 12: an eth-slice file under its named prelude omits a prelude name it declares itself failed (contract change: it asserts the LK0309 warning that the installed plug-in removes)",
-    "packages/lang-cli/test/cli-check.test.mjs: acceptance 13: compiler output is read only through compileProjectSync / parseOutput failed (another package's file: packages/lang-skill/src/skill/get.mjs (wave-1 package skill))",
-    "packages/lang-cli/test/cli-eth.test.mjs: the runtime compiles with the published compiler under a host-only program failed (contract change: it asserts the LK0309 `rewrites not applied` warning, which is gone once vibelang-lang-code is installed)",
-    "packages/lang-cli/test/cli-eth.test.mjs: every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines failed (contract change: it lowers through lowerFile, which now finds vibelang-lang-code; the test must lower without the plug-in (core `lower`) to keep asserting the seam)"
-  ]
+  "problems": []
 }

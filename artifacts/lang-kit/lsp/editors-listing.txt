@@ -223,7 +223,7 @@ brackets = [
 
 $ nvim --headless --clean -c 'luafile generated/editors/nvim/tweet-fixture.lua' -c 'luafile probe.lua' (opens cases/bad.tweet)
 exit 0
-{"ok":true,"clients":["tweet-fixture"],"diagnostics":["3:7 TS6133 ts","9:3 LK0101 vibe-lang","10:9 LK0102 vibe-lang","17:9 TS2322 ts","18:7 TW2101 vibe-lang","19:12 LK0102 vibe-lang","22:14 LK0210 vibe-lang","27:8 TW2201 vibe-lang","28:6 TW2202 vibe-lang"],"filetype":"tweet-fixture","parser":"tweet_fixture"}
+{"ok":true,"filetype":"tweet-fixture","parser":"tweet_fixture","diagnostics":["9:3 LK0101 vibe-lang","10:9 LK0102 vibe-lang","17:9 TS2322 ts","18:7 TW2101 vibe-lang","19:12 LK0102 vibe-lang","22:14 LK0210 vibe-lang","27:8 TW2201 vibe-lang","28:6 TW2202 vibe-lang"],"clients":["tweet-fixture"]}
 
 ## eth (build exit 0, build --check exit 0)
 

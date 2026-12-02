@@ -197,7 +197,7 @@ exit 0, ERROR/MISSING nodes: 0
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 3>
 exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [15, 0]
+(source_file [0, 0] - [12, 0]
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
@@ -208,41 +208,17 @@ exit 0, ERROR/MISSING nodes: 0
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
   (contract [5, 0] - [7, 1]
-    (keyword [5, 0] - [5, 4])
-    name: (name [5, 4] - [5, 16])
-    (enum_value [5, 16] - [5, 22])
-    body: (foreign [5, 22] - [7, 1]))
-  (object [9, 0] - [14, 1]
-    (keyword [9, 0] - [9, 7])
-    name: (name [9, 7] - [9, 18])
-    body: (object_body [9, 18] - [14, 1]
-      (object_key [10, 2] - [10, 13]
-        (key [10, 2] - [10, 6])
-        (enum_value [10, 6] - [10, 13]))
-      (object_title [11, 2] - [11, 14]
-        (key [11, 2] - [11, 8])
-        (name [11, 8] - [11, 14]))
-      (object_props [12, 2] - [12, 34]
-        (key [12, 2] - [12, 7])
-        (name [12, 7] - [12, 13])
-        (operator [12, 13] - [12, 14])
-        (code_type [12, 15] - [12, 22]
-          (passthrough [12, 15] - [12, 22]))
-        (operator [12, 22] - [12, 23])
-        (code_island [12, 24] - [12, 34]
-          (passthrough [12, 24] - [12, 34])))
-      (object_links [13, 2] - [13, 70]
-        (key [13, 2] - [13, 7])
-        (name [13, 7] - [13, 15])
-        (operator [13, 15] - [13, 16])
-        (name [13, 17] - [13, 23])
-        (operator [13, 24] - [13, 25])
-        (code_island [13, 26] - [13, 70]
-          (string [13, 26] - [13, 70]))))))
+    (keyword [5, 0] - [5, 9])
+    name: (name [5, 9] - [5, 21])
+    body: (foreign [5, 21] - [7, 1]))
+  (contract [9, 0] - [11, 1]
+    (keyword [9, 0] - [9, 9])
+    name: (name [9, 9] - [9, 21])
+    body: (foreign [9, 21] - [11, 1])))
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 4>
 exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [18, 0]
+(source_file [0, 0] - [17, 0]
   (query [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 6])
     name: (name [0, 6] - [0, 12])
@@ -257,32 +233,65 @@ exit 0, ERROR/MISSING nodes: 0
   (contract [5, 0] - [7, 1]
     (keyword [5, 0] - [5, 9])
     name: (name [5, 9] - [5, 21])
-    (enum_value [5, 21] - [5, 30])
-    body: (foreign [5, 30] - [7, 1]))
-  (query [9, 0] - [12, 1]
-    (keyword [9, 0] - [9, 6])
-    name: (name [9, 6] - [9, 12])
-    (key [9, 12] - [9, 15])
-    (name [9, 16] - [9, 21])
-    (code_parens [9, 21] - [9, 42]
-      (passthrough [9, 23] - [9, 41]))
-    body: (code_block [9, 42] - [12, 1]
-      (passthrough [9, 44] - [10, 26])
-      (string [10, 26] - [10, 36])
-      (passthrough [10, 36] - [12, 0])))
-  (action [14, 0] - [17, 1]
-    (keyword [14, 0] - [14, 7])
-    name: (name [14, 7] - [14, 18])
-    (code_parens [14, 18] - [14, 48]
-      (passthrough [14, 20] - [14, 47]))
-    body: (code_block [14, 48] - [17, 1]
-      (passthrough [14, 50] - [15, 27])
-      (string [15, 27] - [15, 52])
-      (passthrough [15, 52] - [17, 0]))))
+    body: (foreign [5, 21] - [7, 1]))
+  (contract [9, 0] - [11, 1]
+    (keyword [9, 0] - [9, 9])
+    name: (name [9, 9] - [9, 21])
+    body: (foreign [9, 21] - [11, 1]))
+  (query [13, 0] - [16, 1]
+    (keyword [13, 0] - [13, 6])
+    name: (name [13, 6] - [13, 12])
+    (key [13, 12] - [13, 15])
+    (name [13, 16] - [13, 21])
+    (code_parens [13, 21] - [13, 42]
+      (passthrough [13, 23] - [13, 41]))
+    body: (code_block [13, 42] - [16, 1]
+      (passthrough [13, 44] - [14, 26])
+      (string [14, 26] - [14, 36])
+      (passthrough [14, 36] - [16, 0]))))
+
+$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 5>
+exit 0, ERROR/MISSING nodes: 0
+(source_file [0, 0] - [22, 0]
+  (action [0, 0] - [3, 1]
+    (keyword [0, 0] - [0, 7])
+    name: (name [0, 7] - [0, 18])
+    (code_parens [0, 18] - [0, 48]
+      (passthrough [0, 20] - [0, 47]))
+    body: (code_block [0, 48] - [3, 1]
+      (passthrough [0, 50] - [1, 27])
+      (string [1, 27] - [1, 52])
+      (passthrough [1, 52] - [3, 0])))
+  (action [5, 0] - [8, 1]
+    (keyword [5, 0] - [5, 7])
+    name: (name [5, 7] - [5, 18])
+    (code_parens [5, 18] - [5, 48]
+      (passthrough [5, 20] - [5, 47]))
+    body: (code_block [5, 48] - [8, 1]
+      (passthrough [5, 50] - [6, 27])
+      (string [6, 27] - [6, 52])
+      (passthrough [6, 52] - [8, 0])))
+  (action [10, 0] - [13, 1]
+    (keyword [10, 0] - [10, 7])
+    name: (name [10, 7] - [10, 18])
+    (code_parens [10, 18] - [10, 48]
+      (passthrough [10, 20] - [10, 47]))
+    body: (code_block [10, 48] - [13, 1]
+      (passthrough [10, 50] - [11, 27])
+      (string [11, 27] - [11, 52])
+      (passthrough [11, 52] - [13, 0])))
+  (contract [15, 0] - [17, 1]
+    (keyword [15, 0] - [15, 9])
+    name: (name [15, 9] - [15, 21])
+    body: (foreign [15, 21] - [17, 1]))
+  (contract [19, 0] - [21, 1]
+    (keyword [19, 0] - [19, 9])
+    name: (name [19, 9] - [19, 21])
+    body: (foreign [19, 21] - [21, 1])))
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 6>
 exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [30, 0]
+(source_file [0, 0] - [27, 0]
   (action [0, 0] - [3, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
@@ -293,10 +302,9 @@ exit 0, ERROR/MISSING nodes: 0
       (string [1, 27] - [1, 52])
       (passthrough [1, 52] - [3, 0])))
   (contract [5, 0] - [7, 1]
-    (keyword [5, 0] - [5, 4])
-    name: (name [5, 4] - [5, 16])
-    (enum_value [5, 16] - [5, 25])
-    body: (foreign [5, 25] - [7, 1]))
+    (keyword [5, 0] - [5, 9])
+    name: (name [5, 9] - [5, 21])
+    body: (foreign [5, 21] - [7, 1]))
   (query [9, 0] - [12, 1]
     (keyword [9, 0] - [9, 6])
     name: (name [9, 6] - [9, 12])
@@ -308,59 +316,170 @@ exit 0, ERROR/MISSING nodes: 0
       (passthrough [9, 44] - [10, 26])
       (string [10, 26] - [10, 36])
       (passthrough [10, 36] - [12, 0])))
-  (query [14, 0] - [17, 1]
-    (keyword [14, 0] - [14, 6])
-    name: (name [14, 6] - [14, 12])
-    (key [14, 12] - [14, 15])
-    (name [14, 16] - [14, 21])
-    (code_parens [14, 21] - [14, 42]
-      (passthrough [14, 23] - [14, 41]))
-    body: (code_block [14, 42] - [17, 1]
-      (passthrough [14, 44] - [15, 26])
-      (string [15, 26] - [15, 36])
-      (passthrough [15, 36] - [17, 0])))
-  (contract [19, 0] - [21, 1]
-    (keyword [19, 0] - [19, 9])
-    name: (name [19, 9] - [19, 21])
-    body: (foreign [19, 21] - [21, 1]))
-  (object [23, 0] - [29, 1]
-    (keyword [23, 0] - [23, 7])
-    name: (name [23, 7] - [23, 18])
-    body: (object_body [23, 18] - [29, 1]
-      (object_key [24, 2] - [24, 12]
-        (key [24, 2] - [24, 6])
-        (enum_value [24, 6] - [24, 12]))
-      (object_backing [25, 2] - [25, 25]
-        (key [25, 2] - [25, 13])
-        (name [25, 13] - [25, 25]))
-      (object_title [26, 2] - [26, 12]
-        (key [26, 2] - [26, 8])
-        (name [26, 8] - [26, 12]))
-      (object_props [27, 2] - [27, 34]
-        (key [27, 2] - [27, 7])
-        (name [27, 7] - [27, 13])
-        (operator [27, 13] - [27, 14])
-        (code_type [27, 15] - [27, 22]
-          (passthrough [27, 15] - [27, 22]))
-        (operator [27, 22] - [27, 23])
-        (code_island [27, 24] - [27, 34]
-          (passthrough [27, 24] - [27, 34])))
-      (object_links [28, 2] - [28, 70]
-        (key [28, 2] - [28, 7])
-        (name [28, 7] - [28, 15])
-        (operator [28, 15] - [28, 16])
-        (name [28, 17] - [28, 23])
-        (operator [28, 24] - [28, 25])
-        (code_island [28, 26] - [28, 70]
-          (string [28, 26] - [28, 70]))))))
+  (contract [14, 0] - [16, 1]
+    (keyword [14, 0] - [14, 9])
+    name: (name [14, 9] - [14, 21])
+    body: (foreign [14, 21] - [16, 1]))
+  (contract [18, 0] - [20, 1]
+    (keyword [18, 0] - [18, 9])
+    name: (name [18, 9] - [18, 21])
+    body: (foreign [18, 21] - [20, 1]))
+  (object [22, 0] - [26, 1]
+    (keyword [22, 0] - [22, 7])
+    name: (name [22, 7] - [22, 18])
+    body: (object_body [22, 18] - [26, 1]
+      (object_key [23, 2] - [23, 13]
+        (key [23, 2] - [23, 6])
+        (enum_value [23, 6] - [23, 13]))
+      (object_backing [24, 2] - [24, 25]
+        (key [24, 2] - [24, 13])
+        (name [24, 13] - [24, 25]))
+      (object_props [25, 2] - [25, 34]
+        (key [25, 2] - [25, 7])
+        (name [25, 7] - [25, 13])
+        (operator [25, 13] - [25, 14])
+        (code_type [25, 15] - [25, 22]
+          (passthrough [25, 15] - [25, 22]))
+        (operator [25, 22] - [25, 23])
+        (code_island [25, 24] - [25, 34]
+          (passthrough [25, 24] - [25, 34]))))))
+
+$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 7>
+exit 0, ERROR/MISSING nodes: 0
+(source_file [0, 0] - [31, 0]
+  (contract [0, 0] - [2, 1]
+    (keyword [0, 0] - [0, 9])
+    name: (name [0, 9] - [0, 21])
+    body: (foreign [0, 21] - [2, 1]))
+  (action [4, 0] - [7, 1]
+    (keyword [4, 0] - [4, 7])
+    name: (name [4, 7] - [4, 18])
+    (code_parens [4, 18] - [4, 48]
+      (passthrough [4, 20] - [4, 47]))
+    body: (code_block [4, 48] - [7, 1]
+      (passthrough [4, 50] - [5, 27])
+      (string [5, 27] - [5, 52])
+      (passthrough [5, 52] - [7, 0])))
+  (contract [9, 0] - [11, 1]
+    (keyword [9, 0] - [9, 9])
+    name: (name [9, 9] - [9, 21])
+    body: (foreign [9, 21] - [11, 1]))
+  (contract [13, 0] - [15, 1]
+    (keyword [13, 0] - [13, 9])
+    name: (name [13, 9] - [13, 21])
+    body: (foreign [13, 21] - [15, 1]))
+  (object [17, 0] - [21, 1]
+    (keyword [17, 0] - [17, 7])
+    name: (name [17, 7] - [17, 18])
+    body: (object_body [17, 18] - [21, 1]
+      (object_key [18, 2] - [18, 12]
+        (key [18, 2] - [18, 6])
+        (enum_value [18, 6] - [18, 12]))
+      (object_title [19, 2] - [19, 14]
+        (key [19, 2] - [19, 8])
+        (name [19, 8] - [19, 14]))
+      (object_props [20, 2] - [20, 34]
+        (key [20, 2] - [20, 7])
+        (name [20, 7] - [20, 13])
+        (operator [20, 13] - [20, 14])
+        (code_type [20, 15] - [20, 22]
+          (passthrough [20, 15] - [20, 22]))
+        (operator [20, 22] - [20, 23])
+        (code_island [20, 24] - [20, 34]
+          (passthrough [20, 24] - [20, 34])))))
+  (contract [23, 0] - [25, 1]
+    (keyword [23, 0] - [23, 9])
+    name: (name [23, 9] - [23, 21])
+    body: (foreign [23, 21] - [25, 1]))
+  (query [27, 0] - [30, 1]
+    (keyword [27, 0] - [27, 6])
+    name: (name [27, 6] - [27, 12])
+    (key [27, 12] - [27, 15])
+    (name [27, 16] - [27, 21])
+    (code_parens [27, 21] - [27, 42]
+      (passthrough [27, 23] - [27, 41]))
+    body: (code_block [27, 42] - [30, 1]
+      (passthrough [27, 44] - [28, 26])
+      (string [28, 26] - [28, 36])
+      (passthrough [28, 36] - [30, 0]))))
+
+$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 8>
+exit 0, ERROR/MISSING nodes: 0
+(source_file [0, 0] - [36, 0]
+  (contract [0, 0] - [2, 1]
+    (keyword [0, 0] - [0, 9])
+    name: (name [0, 9] - [0, 21])
+    body: (foreign [0, 21] - [2, 1]))
+  (action [4, 0] - [7, 1]
+    (keyword [4, 0] - [4, 7])
+    name: (name [4, 7] - [4, 18])
+    (code_parens [4, 18] - [4, 48]
+      (passthrough [4, 20] - [4, 47]))
+    body: (code_block [4, 48] - [7, 1]
+      (passthrough [4, 50] - [5, 27])
+      (string [5, 27] - [5, 52])
+      (passthrough [5, 52] - [7, 0])))
+  (contract [9, 0] - [11, 1]
+    (keyword [9, 0] - [9, 9])
+    name: (name [9, 9] - [9, 21])
+    body: (foreign [9, 21] - [11, 1]))
+  (contract [13, 0] - [15, 1]
+    (keyword [13, 0] - [13, 9])
+    name: (name [13, 9] - [13, 21])
+    body: (foreign [13, 21] - [15, 1]))
+  (query [17, 0] - [20, 1]
+    (keyword [17, 0] - [17, 6])
+    name: (name [17, 6] - [17, 12])
+    (key [17, 12] - [17, 15])
+    (name [17, 16] - [17, 21])
+    (code_parens [17, 21] - [17, 42]
+      (passthrough [17, 23] - [17, 41]))
+    body: (code_block [17, 42] - [20, 1]
+      (passthrough [17, 44] - [18, 26])
+      (string [18, 26] - [18, 36])
+      (passthrough [18, 36] - [20, 0])))
+  (contract [22, 0] - [24, 1]
+    (keyword [22, 0] - [22, 9])
+    name: (name [22, 9] - [22, 21])
+    body: (foreign [22, 21] - [24, 1]))
+  (object [26, 0] - [30, 1]
+    (keyword [26, 0] - [26, 7])
+    name: (name [26, 7] - [26, 18])
+    body: (object_body [26, 18] - [30, 1]
+      (object_key [27, 2] - [27, 12]
+        (key [27, 2] - [27, 6])
+        (enum_value [27, 6] - [27, 12]))
+      (object_title [28, 2] - [28, 16]
+        (key [28, 2] - [28, 8])
+        (name [28, 8] - [28, 16]))
+      (object_props [29, 2] - [29, 34]
+        (key [29, 2] - [29, 7])
+        (name [29, 7] - [29, 13])
+        (operator [29, 13] - [29, 14])
+        (code_type [29, 15] - [29, 22]
+          (passthrough [29, 15] - [29, 22]))
+        (operator [29, 22] - [29, 23])
+        (code_island [29, 24] - [29, 34]
+          (passthrough [29, 24] - [29, 34])))))
+  (action [32, 0] - [35, 1]
+    (keyword [32, 0] - [32, 7])
+    name: (name [32, 7] - [32, 18])
+    (key [32, 18] - [32, 21])
+    (name [32, 22] - [32, 33])
+    (code_parens [32, 33] - [32, 63]
+      (passthrough [32, 35] - [32, 62]))
+    body: (code_block [32, 63] - [35, 1]
+      (passthrough [32, 65] - [33, 27])
+      (string [33, 27] - [33, 52])
+      (passthrough [33, 52] - [35, 0]))))
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 9>
 exit 0, ERROR/MISSING nodes: 0
 (source_file [0, 0] - [3, 0]
   (contract [0, 0] - [2, 1]
-    (keyword [0, 0] - [0, 4])
-    name: (name [0, 4] - [0, 16])
-    body: (foreign [0, 16] - [2, 1])))
+    (keyword [0, 0] - [0, 9])
+    name: (name [0, 9] - [0, 21])
+    body: (foreign [0, 21] - [2, 1])))
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 10>
 exit 0, ERROR/MISSING nodes: 0
@@ -408,297 +527,52 @@ exit 0, ERROR/MISSING nodes: 0
       (string [6, 27] - [6, 52])
       (passthrough [6, 52] - [8, 0])))
   (contract [10, 0] - [12, 1]
-    (keyword [10, 0] - [10, 4])
-    name: (name [10, 4] - [10, 16])
-    (enum_value [10, 16] - [10, 22])
-    body: (foreign [10, 22] - [12, 1])))
+    (keyword [10, 0] - [10, 9])
+    name: (name [10, 9] - [10, 21])
+    body: (foreign [10, 21] - [12, 1])))
 
 $ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 12>
 exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [19, 0]
-  (object [0, 0] - [3, 1]
+(source_file [0, 0] - [18, 0]
+  (object [0, 0] - [2, 1]
     (keyword [0, 0] - [0, 7])
     name: (name [0, 7] - [0, 18])
-    body: (object_body [0, 18] - [3, 1]
+    body: (object_body [0, 18] - [2, 1]
       (object_key [1, 2] - [1, 12]
         (key [1, 2] - [1, 6])
-        (enum_value [1, 6] - [1, 12]))
-      (object_links [2, 2] - [2, 70]
-        (key [2, 2] - [2, 7])
-        (name [2, 7] - [2, 15])
-        (operator [2, 15] - [2, 16])
-        (name [2, 17] - [2, 23])
-        (operator [2, 24] - [2, 25])
-        (code_island [2, 26] - [2, 70]
-          (string [2, 26] - [2, 70])))))
-  (action [5, 0] - [8, 1]
-    (keyword [5, 0] - [5, 7])
-    name: (name [5, 7] - [5, 18])
-    (key [5, 18] - [5, 21])
-    (name [5, 22] - [5, 33])
-    (code_parens [5, 33] - [5, 63]
-      (passthrough [5, 35] - [5, 62]))
-    body: (code_block [5, 63] - [8, 1]
-      (passthrough [5, 65] - [6, 27])
-      (string [6, 27] - [6, 52])
-      (passthrough [6, 52] - [8, 0])))
-  (query [10, 0] - [13, 1]
-    (keyword [10, 0] - [10, 6])
-    name: (name [10, 6] - [10, 12])
-    (key [10, 12] - [10, 15])
-    (name [10, 16] - [10, 21])
-    (code_parens [10, 21] - [10, 42]
-      (passthrough [10, 23] - [10, 41]))
-    body: (code_block [10, 42] - [13, 1]
-      (passthrough [10, 44] - [11, 26])
-      (string [11, 26] - [11, 36])
-      (passthrough [11, 36] - [13, 0])))
-  (action [15, 0] - [18, 1]
-    (keyword [15, 0] - [15, 7])
-    name: (name [15, 7] - [15, 18])
-    (key [15, 18] - [15, 21])
-    (name [15, 22] - [15, 33])
-    (code_parens [15, 33] - [15, 63]
-      (passthrough [15, 35] - [15, 62]))
-    body: (code_block [15, 63] - [18, 1]
-      (passthrough [15, 65] - [16, 27])
-      (string [16, 27] - [16, 52])
-      (passthrough [16, 52] - [18, 0]))))
-
-$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 13>
-exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [22, 0]
-  (action [0, 0] - [3, 1]
-    (keyword [0, 0] - [0, 7])
-    name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
-      (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
-      (passthrough [0, 50] - [1, 27])
-      (string [1, 27] - [1, 52])
-      (passthrough [1, 52] - [3, 0])))
-  (contract [5, 0] - [7, 1]
-    (keyword [5, 0] - [5, 9])
-    name: (name [5, 9] - [5, 21])
-    (enum_value [5, 21] - [5, 30])
-    body: (foreign [5, 30] - [7, 1]))
-  (action [9, 0] - [12, 1]
-    (keyword [9, 0] - [9, 7])
-    name: (name [9, 7] - [9, 18])
-    (code_parens [9, 18] - [9, 48]
-      (passthrough [9, 20] - [9, 47]))
-    body: (code_block [9, 48] - [12, 1]
-      (passthrough [9, 50] - [10, 27])
-      (string [10, 27] - [10, 52])
-      (passthrough [10, 52] - [12, 0])))
-  (query [14, 0] - [17, 1]
-    (keyword [14, 0] - [14, 6])
-    name: (name [14, 6] - [14, 12])
-    (key [14, 12] - [14, 15])
-    (name [14, 16] - [14, 21])
-    (code_parens [14, 21] - [14, 42]
-      (passthrough [14, 23] - [14, 41]))
-    body: (code_block [14, 42] - [17, 1]
-      (passthrough [14, 44] - [15, 26])
-      (string [15, 26] - [15, 36])
-      (passthrough [15, 36] - [17, 0])))
-  (contract [19, 0] - [21, 1]
-    (keyword [19, 0] - [19, 4])
-    name: (name [19, 4] - [19, 16])
-    (enum_value [19, 16] - [19, 22])
-    body: (foreign [19, 22] - [21, 1])))
-
-$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 15>
-exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [32, 0]
-  (contract [0, 0] - [2, 1]
-    (keyword [0, 0] - [0, 9])
-    name: (name [0, 9] - [0, 21])
-    (enum_value [0, 21] - [0, 27])
-    body: (foreign [0, 27] - [2, 1]))
+        (enum_value [1, 6] - [1, 12]))))
   (action [4, 0] - [7, 1]
     (keyword [4, 0] - [4, 7])
     name: (name [4, 7] - [4, 18])
-    (code_parens [4, 18] - [4, 48]
-      (passthrough [4, 20] - [4, 47]))
-    body: (code_block [4, 48] - [7, 1]
-      (passthrough [4, 50] - [5, 27])
+    (key [4, 18] - [4, 21])
+    (name [4, 22] - [4, 33])
+    (code_parens [4, 33] - [4, 63]
+      (passthrough [4, 35] - [4, 62]))
+    body: (code_block [4, 63] - [7, 1]
+      (passthrough [4, 65] - [5, 27])
       (string [5, 27] - [5, 52])
       (passthrough [5, 52] - [7, 0])))
-  (contract [9, 0] - [11, 1]
-    (keyword [9, 0] - [9, 9])
-    name: (name [9, 9] - [9, 21])
-    (enum_value [9, 21] - [9, 27])
-    body: (foreign [9, 27] - [11, 1]))
-  (action [13, 0] - [16, 1]
-    (keyword [13, 0] - [13, 7])
-    name: (name [13, 7] - [13, 18])
-    (code_parens [13, 18] - [13, 48]
-      (passthrough [13, 20] - [13, 47]))
-    body: (code_block [13, 48] - [16, 1]
-      (passthrough [13, 50] - [14, 27])
-      (string [14, 27] - [14, 52])
-      (passthrough [14, 52] - [16, 0])))
-  (contract [18, 0] - [20, 1]
-    (keyword [18, 0] - [18, 4])
-    name: (name [18, 4] - [18, 16])
-    body: (foreign [18, 16] - [20, 1]))
-  (object [22, 0] - [26, 1]
-    (keyword [22, 0] - [22, 7])
-    name: (name [22, 7] - [22, 18])
-    body: (object_body [22, 18] - [26, 1]
-      (object_key [23, 2] - [23, 10]
-        (key [23, 2] - [23, 6])
-        (enum_value [23, 6] - [23, 10]))
-      (object_title [24, 2] - [24, 15]
-        (key [24, 2] - [24, 8])
-        (name [24, 8] - [24, 15]))
-      (object_props [25, 2] - [25, 34]
-        (key [25, 2] - [25, 7])
-        (name [25, 7] - [25, 13])
-        (operator [25, 13] - [25, 14])
-        (code_type [25, 15] - [25, 22]
-          (passthrough [25, 15] - [25, 22]))
-        (operator [25, 22] - [25, 23])
-        (code_island [25, 24] - [25, 34]
-          (passthrough [25, 24] - [25, 34])))))
-  (action [28, 0] - [31, 1]
-    (keyword [28, 0] - [28, 7])
-    name: (name [28, 7] - [28, 18])
-    (key [28, 18] - [28, 21])
-    (name [28, 22] - [28, 33])
-    (code_parens [28, 33] - [28, 63]
-      (passthrough [28, 35] - [28, 62]))
-    body: (code_block [28, 63] - [31, 1]
-      (passthrough [28, 65] - [29, 27])
-      (string [29, 27] - [29, 52])
-      (passthrough [29, 52] - [31, 0]))))
-
-$ tree-sitter parse --lib-path <tmp>/parser.so --lang-name eth_slice <sample seed 16>
-exit 0, ERROR/MISSING nodes: 0
-(source_file [0, 0] - [43, 0]
-  (action [0, 0] - [3, 1]
-    (keyword [0, 0] - [0, 7])
-    name: (name [0, 7] - [0, 18])
-    (code_parens [0, 18] - [0, 48]
-      (passthrough [0, 20] - [0, 47]))
-    body: (code_block [0, 48] - [3, 1]
-      (passthrough [0, 50] - [1, 27])
-      (string [1, 27] - [1, 52])
-      (passthrough [1, 52] - [3, 0])))
-  (object [5, 0] - [10, 1]
-    (keyword [5, 0] - [5, 7])
-    name: (name [5, 7] - [5, 18])
-    body: (object_body [5, 18] - [10, 1]
-      (object_key [6, 2] - [6, 13]
-        (key [6, 2] - [6, 6])
-        (enum_value [6, 6] - [6, 13]))
-      (object_title [7, 2] - [7, 14]
-        (key [7, 2] - [7, 8])
-        (name [7, 8] - [7, 14]))
-      (object_props [8, 2] - [8, 34]
-        (key [8, 2] - [8, 7])
-        (name [8, 7] - [8, 13])
-        (operator [8, 13] - [8, 14])
-        (code_type [8, 15] - [8, 22]
-          (passthrough [8, 15] - [8, 22]))
-        (operator [8, 22] - [8, 23])
-        (code_island [8, 24] - [8, 34]
-          (passthrough [8, 24] - [8, 34])))
-      (object_links [9, 2] - [9, 70]
-        (key [9, 2] - [9, 7])
-        (name [9, 7] - [9, 15])
-        (operator [9, 15] - [9, 16])
-        (name [9, 17] - [9, 23])
-        (operator [9, 24] - [9, 25])
-        (code_island [9, 26] - [9, 70]
-          (string [9, 26] - [9, 70])))))
-  (contract [12, 0] - [14, 1]
-    (keyword [12, 0] - [12, 9])
-    name: (name [12, 9] - [12, 21])
-    (enum_value [12, 21] - [12, 27])
-    body: (foreign [12, 27] - [14, 1]))
-  (object [16, 0] - [21, 1]
-    (keyword [16, 0] - [16, 7])
-    name: (name [16, 7] - [16, 18])
-    body: (object_body [16, 18] - [21, 1]
-      (object_key [17, 2] - [17, 12]
-        (key [17, 2] - [17, 6])
-        (enum_value [17, 6] - [17, 12]))
-      (object_title [18, 2] - [18, 13]
-        (key [18, 2] - [18, 8])
-        (name [18, 8] - [18, 13]))
-      (object_props [19, 2] - [19, 34]
-        (key [19, 2] - [19, 7])
-        (name [19, 7] - [19, 13])
-        (operator [19, 13] - [19, 14])
-        (code_type [19, 15] - [19, 22]
-          (passthrough [19, 15] - [19, 22]))
-        (operator [19, 22] - [19, 23])
-        (code_island [19, 24] - [19, 34]
-          (passthrough [19, 24] - [19, 34])))
-      (object_links [20, 2] - [20, 70]
-        (key [20, 2] - [20, 7])
-        (name [20, 7] - [20, 15])
-        (operator [20, 15] - [20, 16])
-        (name [20, 17] - [20, 23])
-        (operator [20, 24] - [20, 25])
-        (code_island [20, 26] - [20, 70]
-          (string [20, 26] - [20, 70])))))
-  (object [23, 0] - [27, 1]
-    (keyword [23, 0] - [23, 7])
-    name: (name [23, 7] - [23, 18])
-    body: (object_body [23, 18] - [27, 1]
-      (object_key [24, 2] - [24, 12]
-        (key [24, 2] - [24, 6])
-        (enum_value [24, 6] - [24, 12]))
-      (object_backing [25, 2] - [25, 25]
-        (key [25, 2] - [25, 13])
-        (name [25, 13] - [25, 25]))
-      (object_props [26, 2] - [26, 34]
-        (key [26, 2] - [26, 7])
-        (name [26, 7] - [26, 13])
-        (operator [26, 13] - [26, 14])
-        (code_type [26, 15] - [26, 22]
-          (passthrough [26, 15] - [26, 22]))
-        (operator [26, 22] - [26, 23])
-        (code_island [26, 24] - [26, 34]
-          (passthrough [26, 24] - [26, 34])))))
-  (query [29, 0] - [32, 1]
-    (keyword [29, 0] - [29, 6])
-    name: (name [29, 6] - [29, 12])
-    (key [29, 12] - [29, 15])
-    (name [29, 16] - [29, 21])
-    (code_parens [29, 21] - [29, 42]
-      (passthrough [29, 23] - [29, 41]))
-    body: (code_block [29, 42] - [32, 1]
-      (passthrough [29, 44] - [30, 26])
-      (string [30, 26] - [30, 36])
-      (passthrough [30, 36] - [32, 0])))
-  (action [34, 0] - [37, 1]
-    (keyword [34, 0] - [34, 7])
-    name: (name [34, 7] - [34, 18])
-    (key [34, 18] - [34, 21])
-    (name [34, 22] - [34, 33])
-    (code_parens [34, 33] - [34, 63]
-      (passthrough [34, 35] - [34, 62]))
-    body: (code_block [34, 63] - [37, 1]
-      (passthrough [34, 65] - [35, 27])
-      (string [35, 27] - [35, 52])
-      (passthrough [35, 52] - [37, 0])))
-  (query [39, 0] - [42, 1]
-    (keyword [39, 0] - [39, 6])
-    name: (name [39, 6] - [39, 12])
-    (key [39, 12] - [39, 15])
-    (name [39, 16] - [39, 21])
-    (code_parens [39, 21] - [39, 42]
-      (passthrough [39, 23] - [39, 41]))
-    body: (code_block [39, 42] - [42, 1]
-      (passthrough [39, 44] - [40, 26])
-      (string [40, 26] - [40, 36])
-      (passthrough [40, 36] - [42, 0]))))
-
-$ tree-sitter parse ... <sample seed 5, a header `contract|abi <Name> abi`: the stated limit>
-exit 1, ERROR/MISSING nodes: 3 (expected: the grammar reads that `abi` as a keyword)
+  (query [9, 0] - [12, 1]
+    (keyword [9, 0] - [9, 6])
+    name: (name [9, 6] - [9, 12])
+    (key [9, 12] - [9, 15])
+    (name [9, 16] - [9, 21])
+    (code_parens [9, 21] - [9, 42]
+      (passthrough [9, 23] - [9, 41]))
+    body: (code_block [9, 42] - [12, 1]
+      (passthrough [9, 44] - [10, 26])
+      (string [10, 26] - [10, 36])
+      (passthrough [10, 36] - [12, 0])))
+  (action [14, 0] - [17, 1]
+    (keyword [14, 0] - [14, 7])
+    name: (name [14, 7] - [14, 18])
+    (key [14, 18] - [14, 21])
+    (name [14, 22] - [14, 33])
+    (code_parens [14, 33] - [14, 63]
+      (passthrough [14, 35] - [14, 62]))
+    body: (code_block [14, 63] - [17, 1]
+      (passthrough [14, 65] - [15, 27])
+      (string [15, 27] - [15, 52])
+      (passthrough [15, 52] - [17, 0]))))
 
 fixture files and samples parsed: 17, ERROR/MISSING nodes in total: 0

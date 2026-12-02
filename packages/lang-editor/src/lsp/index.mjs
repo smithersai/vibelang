@@ -149,7 +149,7 @@ export async function serveLsp(loaded, streams = { input: process.stdin, output:
     const out = kit.map((d) => ({ range: kitRange(source, d), severity: SEVERITY[d.category], code: d.code, source: d.origin === "loader" ? `vibe-lang ${d.loader}` : "vibe-lang", message: d.text }))
     for (const n of native) {
       const s = toSource(l, fromLsp(n.range.start))
-      if (!s.exact && n.severity > 2) continue // hints on synthesised text (unused prelude names, generated parameters)
+      if (n.severity > 2) continue // information and hints (TS6133 unused): `check` reports errors and warnings only
       const decl = l.program.declarations.find((x) => s.offset >= x.start && s.offset < x.end), last = decl && positionAt(source, decl.end).line
       if (kit.some((k) => k.category === "error" && ((k.line === s.line && k.column === s.column) || (!s.exact && decl && k.line >= decl.line && k.line <= last)))) continue
       const range = (s.exact && srcRange(l, n.range)) || spanRange(source, decl ? decl.nameSpan : { start: s.offset, end: s.offset })

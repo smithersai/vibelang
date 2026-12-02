@@ -85,15 +85,15 @@
     "alreadyCanonical": 60,
     "idempotent": 60,
     "untouchableIdentical": 60,
-    "spacingNoise": 25,
+    "spacingNoise": 26,
     "spacingPrintedBack": 60,
     "layoutNoise": 60,
-    "layoutKeptAndIdempotent": 60,
-    "untouchableItems": 981
+    "layoutPrintedBack": 60,
+    "untouchableItems": 934
   },
   "noise": {
     "spacing": "gaps inside keyed token statements widened (`key   address`); printed back to the sample",
-    "layout": "header spacing and statement indentation changed; a code-bearing form keeps them as written (cli-dev: only keyed statements of record-like fields are reprinted, in place), so the check is idempotence and untouched text"
+    "layout": "header spacing and statement indentation changed; printed back to the sample (header on one line, statements at the two-space indent, islands and block bodies as written)"
   },
   "status": "pass"
 }

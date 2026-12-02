@@ -256,9 +256,9 @@ same exit, stdout and stderr (stack frames aside) as `vibe-lang check examples/l
 $ vibe lang check --json    # in <scratch eth fixture>  (the whole project, including the seeded defects under cases/, corpus/ gaps and, for eth, reference/inputs/)
 exit 1
 {"ok":false,"diagnostics":[{"file":"cases/bad.eth","line":3,"column":14,"endLine":3,"endColumn":56,"category":"error","code":"LK0110","text":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check.","origin":"kit"},{"file":"cases/bad.eth","line":4,"column":15,"endLine":4,"endColumn":23,"category":"error","code":"LK0110","text":"1.5 days is not a whole number of seconds.","origin":"kit"},{"file":"cases/bad.eth","line":9,"column":8,"endLine":9,"endColumn":9,"category":"error","code":"LK0104","text":"`Twice` already 
-... (stdout truncated in this transcript: 10542 bytes, 2 lines, sha256 c10a65b32c16f6ac65ffabe2e7e0843eaae574cc821f4c7f02e5190e04a7c311)
+... (stdout truncated in this transcript: 9520 bytes, 2 lines, sha256 58d562b1b58f7160ce0e5a5b6f0d1bd78ffa41f4da057ea49ea72a0e222c1f78)
 same exit, stdout and stderr (stack frames aside) as `vibe-lang check --json`: true
-diagnostics: 25; by code {"LK0110":5,"LK0104":2,"LK0105":2,"SOL":2,"ES2101":1,"LK0006":2,"LK0211":5,"TS1434":5,"EK1101":1}; files ["cases/bad.eth","corpus/gap-days.eth","reference/inputs/bad-checksum.eth","reference/inputs/bad-days.eth","reference/inputs/bad-duplicate-member.eth","reference/inputs/bad-missing-key.eth","reference/inputs/bad-solidity-error.eth","reference/inputs/bad-unclosed-body.eth","reference/inputs/form-1.eth","reference/inputs/form-2.eth","reference/inputs/ontology.eth"]
+diagnostics: 20; by code {"LK0110":5,"LK0104":2,"LK0105":2,"SOL":2,"ES2101":1,"LK0006":2,"TS1434":5,"EK1101":1}; files ["cases/bad.eth","corpus/gap-days.eth","reference/inputs/bad-checksum.eth","reference/inputs/bad-days.eth","reference/inputs/bad-duplicate-member.eth","reference/inputs/bad-missing-key.eth","reference/inputs/bad-solidity-error.eth","reference/inputs/bad-unclosed-body.eth","reference/inputs/form-1.eth","reference/inputs/form-2.eth"]
 
 $ vibe health    # in <scratch eth fixture>
 exit 1
@@ -272,7 +272,7 @@ generated/eth-slice.lark:1:1 - error LK0402: generated/eth-slice.lark is stale: 
 generated/eth-slice.lark.manifest.json:1:1 - error LK0402: generated/eth-slice.lark.manifest.json is stale: `build --check` would rewrite it. Run `vibe-lang build`.
 generated/explainer.html:1:1 - error LK0402: generated/explainer.html is stale: `build --check` would rewrite it. Run `vibe-lang build`.
 generated/playground.html:1:1 - error LK0402: generated/playground.html is stale: `build --check` would rewrite it. Run `vibe-lang build`.
-... (stdout truncated in this transcript: 2830 bytes, 19 lines, sha256 7f44c3a502697171b74cd4784f8d17c8c283add2f118e21cb7ef7fbf60a7a5da)
+... (stdout truncated in this transcript: 2830 bytes, 19 lines, sha256 0917ed5e7a77e5175c7fa854e75fbdd1abde9e1998029442e614a96697c70b8b)
 same exit, stdout and stderr (stack frames aside) as `vibe-lang health`: true
 
 $ vibe context --focus CoinToken    # in <scratch eth fixture>
@@ -329,7 +329,7 @@ same exit, stdout and stderr (stack frames aside) as `vibe-lang build --check`: 
 
 $ vibe health    # in <scratch eth fixture>  (again, after vibe lang build)
 exit 0
-health eth-slice: passing; 21 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)
+health eth-slice: passing; 22 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)
 same exit, stdout and stderr (stack frames aside) as `vibe-lang health`: true
 
 $ vibe skills get eth-slice    # in <eth consumer>  (node_modules/eth-slice is the built copy)

@@ -1,6 +1,7 @@
 // reconcile-1: the formatter on the eth slice (design 15.4, deferred by cli-dev). On every fixture file and on
 // sampled programs, formatProgram is idempotent and leaves islands, block host statements, `require` lines, foreign
-// bodies and host text byte-identical; spacing noise in keyed token statements prints back to the same text.
+// bodies and host text byte-identical; spacing noise in keyed statements and layout noise (header spacing, statement
+// indentation) print back to the same text.
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -31,7 +32,7 @@ for (const file of files) {
   })
 }
 
-test("sampled eth programs: idempotent, the same untouchable text; spacing noise prints back, layout noise is kept", () => {
+test("sampled eth programs: idempotent, the same untouchable text; spacing and layout noise print back", () => {
   let programs = 0, spaced = 0, laidOut = 0
   for (let seed = 1; seed <= 60; seed++) {
     const { source, skipped } = sampleProgram(L, { seed, declarations: 1 + (seed % 8) })
@@ -48,6 +49,8 @@ test("sampled eth programs: idempotent, the same untouchable text; spacing noise
     assert.deepEqual(parse(L, layout).diagnostics, [], layout)
     if (layout !== source) laidOut++
     const kept = formatProgram(L, layout)
+    // Header spacing and statement indentation print back to the canonical text (design 14, feature 1).
+    assert.equal(kept, source, layout)
     assert.equal(formatProgram(L, kept), kept)
     assert.deepEqual(untouchable(kept), untouchable(source))
     assert.ok(sameForms(L, layout, kept, { host: true }))

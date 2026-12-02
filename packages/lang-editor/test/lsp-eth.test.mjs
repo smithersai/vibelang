@@ -33,6 +33,9 @@ test("bad.eth: kit, loader (scripted Solidity) and ontology diagnostics at .eth 
   const want = ["3:14 LK0110", "4:15 LK0110", "9:8 LK0104", "12:8 LK0105", "18:5 SOL", "22:7 ES2101", "26:12 LK0006"]
   assert.deepEqual(errors(pushed), want)
   assert.deepEqual(errors(pulled), want)
+  // Nothing beyond what `check` reports (no compiler hint such as TS6133).
+  assert.deepEqual(pushed.map((d) => `${at(d.range)} ${d.code}`), want)
+  assert.deepEqual(pulled.map((d) => `${at(d.range)} ${d.code}`), want)
   const sol = pulled.find((d) => d.code === "SOL")
   assert.equal(sol.source, "vibe-lang solidity")
   assert.match(sol.message, /ParserError: Expected ';'/)

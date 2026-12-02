@@ -92,7 +92,7 @@ test("the shared tweet fixture's examples and corpus are already canonical", () 
   }
 })
 
-test("code-bearing forms (eth slice): keyed record-like statements are reprinted in place; islands, statement-rule lines and block host statements are kept byte for byte", async (t) => {
+test("code-bearing forms (eth slice): statements of record-like fields are spaced around their islands; islands, statement-rule lines and block host statements are kept byte for byte", async (t) => {
   const { ethFixture } = await import("vibelang-lang-cli/testing")
   const eth = compileDefinition((await import(`${ethFixture()}/language.ts`)).default)
   const src = [
@@ -110,6 +110,47 @@ test("code-bearing forms (eth slice): keyed record-like statements are reprinted
   const out = formatProgram(eth, src)
   const statements = parse(eth, src).declarations.flatMap((d) => d.statements)
   if (!statements.length) return t.skip("the core parser does not read code-bearing bodies yet (package code-forms)")
-  assert.equal(out, src.replace("key   address", "key address").replace("title    symbol", "title symbol"))
+  assert.equal(out, src.replace("key   address  // k", "key address // k").replace("title    symbol", "title symbol").replace("supply:  bigint =  self", "supply: bigint = self"))
   assert.equal(formatProgram(eth, out), out)
+})
+
+test("code-bearing forms: the header on one line with one space between tokens, statements at the two-space indent", async () => {
+  const { ethFixture } = await import("vibelang-lang-cli/testing")
+  const eth = compileDefinition((await import(`${ethFixture()}/language.ts`)).default)
+  const src = [
+    "object   Spaced {",
+    "    key address",
+    "    prop  x: bigint = 1n",
+    "",
+    "",
+    "      link   t: Spaced = effect {",
+    "        return \"0x00000000000000000000000000000000000000a1\"",
+    "      }   ",
+    "   }",
+    "export   action\tPay  on   Spaced   (to: Address,   amount: bigint)   {",
+    "    require amount > 0n else \"amount must be positive\"",
+    "}",
+    "query  Q   on Local ()   {   return 1n }",
+    "object One { key address }",
+    "",
+  ].join("\n")
+  const out = formatProgram(eth, src)
+  assert.equal(out, [
+    "object Spaced {",
+    "  key address",
+    "  prop x: bigint = 1n",
+    "",
+    "  link t: Spaced = effect {",
+    "        return \"0x00000000000000000000000000000000000000a1\"",
+    "      }",
+    "}",
+    "export action Pay on Spaced (to: Address,   amount: bigint) {",
+    "    require amount > 0n else \"amount must be positive\"",
+    "}",
+    "query Q on Local () {   return 1n }",
+    "object One { key address }",
+    "",
+  ].join("\n"))
+  assert.equal(formatProgram(eth, out), out)
+  assert.ok(sameForms(eth, src, out))
 })
