@@ -1,0 +1,33 @@
+{
+  "format": "service/1",
+  "steps": [
+    {
+      "step": "Greeter.greet@f8ae29abfb142060/1",
+      "service": "Greeter",
+      "method": "greet",
+      "request": [
+        "Ada Lovelace",
+        "warm",
+        1
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": "Hello, Ada Lovelace!"
+      }
+    },
+    {
+      "step": "Greeter.greet@35eaf8b420d01945/1",
+      "service": "Greeter",
+      "method": "greet",
+      "request": [
+        "Grace Hopper",
+        "formal",
+        2
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": "Good day, Grace Hopper. Good day, Grace Hopper."
+      }
+    }
+  ]
+}

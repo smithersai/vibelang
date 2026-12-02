@@ -1,0 +1,3 @@
+*.vibe linguist-language=TypeScript text eol=lf
+*.__EXT__ text eol=lf
+generated/** linguist-generated=true

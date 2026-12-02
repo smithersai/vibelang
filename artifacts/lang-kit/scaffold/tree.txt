@@ -1,0 +1,83 @@
+# Files of a scaffolded `demo` language (bytes, path), from node scripts/lang-kit/proof/scaffold.mjs.
+# Command: node packages/create-vibelang/bin/create-vibelang.mjs demo --lang demo --no-install --no-git
+# node_modules (a symlink to the kit install) and .vibelang/ (gitignored scratch) are left out.
+
+## As scaffolded
+    104  .gitattributes
+    480  .github/workflows/ci.yml
+    349  .gitignore
+   1184  AGENTS.md
+   3089  README.md
+    211  bin/demo.mjs
+     53  corpus/ok.demo
+    200  examples/hello.demo
+   1666  language.ts
+   1281  package.json
+   2011  src/index.vibe
+    883  test/cases/hello.golden.json
+    644  test/replay/hello.replay.json
+     93  test/replay/hello.stdout.txt
+    366  tsconfig.json
+
+## After `bun run build` and `bun run test` (generated/ is written by build; generated/health.json by the test script's health --write)
+## 34 files to commit, 26 gitignored (lowered siblings, source maps, declaration sidecars), per `git check-ignore` in the scaffold
+    104  .gitattributes
+    480  .github/workflows/ci.yml
+    349  .gitignore
+   1184  AGENTS.md
+   3089  README.md
+    211  bin/demo.mjs
+     97  corpus/.vibelang-sidecar-affabbaec31a52bd6a7b8adfc5ddf2b07e5f37b5072167d6caf0dd5dc2e6b0e4-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner    (gitignored)
+     97  corpus/.vibelang-sidecar-ba5bcb115591c048d685cc50eb836a7b2bb070a7b5d390ae510524a9f5d02baa-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner    (gitignored)
+     53  corpus/ok.demo
+     32  corpus/ok.demo.d.ts    (gitignored)
+     88  corpus/ok.demo.d.vibe.ts    (gitignored)
+    233  corpus/ok.demo.vibe    (gitignored)
+    228  corpus/ok.demo.vibe.map    (gitignored)
+     97  examples/.vibelang-sidecar-a54ac31781079966842eefe527a658154ad7b873e26a1818c664ad72bc1ce9fa-5e0e627c6e83b83a51b46d5734fa726c35fca9aadbfe6ca83dd27f1403fb7b55.owner    (gitignored)
+     97  examples/.vibelang-sidecar-a54ac31781079966842eefe527a658154ad7b873e26a1818c664ad72bc1ce9fa-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner    (gitignored)
+     97  examples/.vibelang-sidecar-a54ac31781079966842eefe527a658154ad7b873e26a1818c664ad72bc1ce9fa-6f3617f680e2cba853a5dbf8010bf1618876466e38d4ac9622ba340b1a6bcac5.owner    (gitignored)
+     97  examples/.vibelang-sidecar-e91df07abfaa328500f9ac335becc75e1a25bf8eaf548c54e964d5bb034b7049-5e0e627c6e83b83a51b46d5734fa726c35fca9aadbfe6ca83dd27f1403fb7b55.owner    (gitignored)
+     97  examples/.vibelang-sidecar-e91df07abfaa328500f9ac335becc75e1a25bf8eaf548c54e964d5bb034b7049-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner    (gitignored)
+     97  examples/.vibelang-sidecar-e91df07abfaa328500f9ac335becc75e1a25bf8eaf548c54e964d5bb034b7049-6f3617f680e2cba853a5dbf8010bf1618876466e38d4ac9622ba340b1a6bcac5.owner    (gitignored)
+    200  examples/hello.demo
+     35  examples/hello.demo.d.ts    (gitignored)
+    133  examples/hello.demo.d.vibe.ts    (gitignored)
+    440  examples/hello.demo.vibe    (gitignored)
+    458  examples/hello.demo.vibe.map    (gitignored)
+    983  generated/conformance.vibe
+   1719  generated/demo.lark
+    935  generated/demo.lark.manifest.json
+   1340  generated/editors/nvim/demo.lua
+   1232  generated/editors/vscode/extension.js
+    793  generated/editors/vscode/language-configuration.json
+    935  generated/editors/vscode/package.json
+    662  generated/editors/zed/extension.toml
+    482  generated/editors/zed/languages/demo/config.toml
+   8576  generated/explainer.html
+    476  generated/health.json
+   1954  generated/language.json
+  62253  generated/playground.html
+   2111  generated/skills/demo/SKILL.md
+   3840  generated/syntaxes/demo.tmLanguage.json
+   2248  generated/tree-sitter/grammar.js
+    304  generated/tree-sitter/queries/highlights.scm
+    259  generated/tree-sitter/queries/injections.scm
+    588  generated/tree-sitter/tree-sitter.json
+   1666  language.ts
+   1706  package.json
+     97  src/.vibelang-sidecar-7aa4473ede4abd9ec099e87fec67fd57afafaf39e05d493ab4533acc38547eb8-5e0e627c6e83b83a51b46d5734fa726c35fca9aadbfe6ca83dd27f1403fb7b55.owner    (gitignored)
+     97  src/.vibelang-sidecar-7aa4473ede4abd9ec099e87fec67fd57afafaf39e05d493ab4533acc38547eb8-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner    (gitignored)
+     97  src/.vibelang-sidecar-7aa4473ede4abd9ec099e87fec67fd57afafaf39e05d493ab4533acc38547eb8-6f3617f680e2cba853a5dbf8010bf1618876466e38d4ac9622ba340b1a6bcac5.owner    (gitignored)
+     97  src/.vibelang-sidecar-7aa4473ede4abd9ec099e87fec67fd57afafaf39e05d493ab4533acc38547eb8-fe293deb72cc41576b8ad614688fcae0ae2e44286abd0a1e13178cae57e0ac58.owner    (gitignored)
+     97  src/.vibelang-sidecar-a545f6ae5d9e5d8f62ff6e02e004fb65a84d1740b27761a24b0cc4b67fceb076-5e0e627c6e83b83a51b46d5734fa726c35fca9aadbfe6ca83dd27f1403fb7b55.owner    (gitignored)
+     97  src/.vibelang-sidecar-a545f6ae5d9e5d8f62ff6e02e004fb65a84d1740b27761a24b0cc4b67fceb076-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner    (gitignored)
+     97  src/.vibelang-sidecar-a545f6ae5d9e5d8f62ff6e02e004fb65a84d1740b27761a24b0cc4b67fceb076-6f3617f680e2cba853a5dbf8010bf1618876466e38d4ac9622ba340b1a6bcac5.owner    (gitignored)
+     97  src/.vibelang-sidecar-a545f6ae5d9e5d8f62ff6e02e004fb65a84d1740b27761a24b0cc4b67fceb076-fe293deb72cc41576b8ad614688fcae0ae2e44286abd0a1e13178cae57e0ac58.owner    (gitignored)
+     30  src/index.d.ts    (gitignored)
+   1727  src/index.d.vibe.ts    (gitignored)
+   2011  src/index.vibe
+    883  test/cases/hello.golden.json
+    644  test/replay/hello.replay.json
+     93  test/replay/hello.stdout.txt
+    366  tsconfig.json

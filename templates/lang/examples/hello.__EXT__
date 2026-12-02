@@ -1,0 +1,11 @@
+// Two greetings. `run` says each one through the Greeter service; `replay` answers from test/replay.
+
+greet Ada {
+  who "Ada Lovelace"
+}
+
+greet Grace {
+  who "Grace Hopper"
+  tone formal
+  times 2
+}

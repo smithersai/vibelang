@@ -1,0 +1,289 @@
+{
+  "id": "scaffold",
+  "features": [
+    1,
+    13,
+    16
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh --runtime",
+      "exit": 0
+    },
+    {
+      "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs packages/create-vibelang/test/cli-flags.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/release/make-packages.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "(cd docs/tools && bun install --frozen-lockfile)",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/release/make-packages-archives.test.mjs",
+      "exit": 1
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs demo --lang demo --no-install --no-git",
+      "exit": 0
+    },
+    {
+      "command": "bun run build  (in <scratch demo>/demo)",
+      "exit": 0
+    },
+    {
+      "command": "bun run test  (in <scratch demo>/demo; the template's test script verbatim: vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang run examples/hello.demo  (in <scratch demo>/demo)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang registry --check  (in <scratch demo>/demo)",
+      "exit": 0
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs my-lang --lang=my-lang --ext .ml --no-install --no-git",
+      "exit": 0
+    },
+    {
+      "command": "bun run build  (in <scratch my-lang>/my-lang)",
+      "exit": 0
+    },
+    {
+      "command": "bun run test  (in <scratch my-lang>/my-lang; the template's test script verbatim: vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang run examples/hello.ml  (in <scratch my-lang>/my-lang)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang registry --check  (in <scratch my-lang>/my-lang)",
+      "exit": 0
+    },
+    {
+      "command": "node <packaged>/bin/create-vibelang.mjs pkg-lang --lang pkg-lang --no-install --no-git",
+      "exit": 0
+    },
+    {
+      "command": "bun run build  (in <scratch packaged>/pkg-lang)",
+      "exit": 0
+    },
+    {
+      "command": "bun run test  (in <scratch packaged>/pkg-lang; the template's test script verbatim: vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang run examples/hello.pkg-lang  (in <scratch packaged>/pkg-lang)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang registry --check  (in <scratch packaged>/pkg-lang)",
+      "exit": 0
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs x --lang x --ui",
+      "exit": 1
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs x --lang x --smithers",
+      "exit": 1
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs x --lang Bad",
+      "exit": 1
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs x --lang x --ext .vibe",
+      "exit": 1
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs x --ext .ml",
+      "exit": 1
+    },
+    {
+      "command": "node packages/create-vibelang/bin/create-vibelang.mjs x --lang",
+      "exit": 1
+    }
+  ],
+  "tests": {
+    "files": 4,
+    "pass": 52,
+    "fail": 0,
+    "skipped": []
+  },
+  "makePackages": {
+    "command": "node --test scripts/release/make-packages.test.mjs",
+    "exit": 0,
+    "tests": 29,
+    "pass": 29,
+    "fail": 0,
+    "skipped": []
+  },
+  "makePackagesArchives": {
+    "command": "node --test scripts/release/make-packages-archives.test.mjs",
+    "exit": 1,
+    "tests": 5,
+    "pass": 0,
+    "fail": 5,
+    "skipped": [],
+    "note": "Not in this package's validation list. It uses scripts/release/make-packages-fixture.mjs, which copies templates/app and templates/effect-ui but not templates/lang, so the packager's new template-lang stage throws `templates/lang has no tracked files` there until the fixture gains templates/lang (contractChanges)."
+  },
+  "sourceBytes": {
+    "packages/create-vibelang": 13312,
+    "templates/lang (packed as create-vibelang/template-lang)": 1900
+  },
+  "artifacts": [
+    "artifacts/lang-kit/scaffold/tree.txt",
+    "artifacts/lang-kit/scaffold/scaffold.json",
+    "artifacts/lang-kit/scaffold/transcript.txt",
+    "artifacts/lang-kit/scaffold/proof.json"
+  ],
+  "languages": {
+    "tweet": "not applicable: the subject is a third, scaffolded language (templates/lang), run under two names (demo; my-lang with .ml) and from the packaged layout",
+    "eth": "not applicable: the subject is a third, scaffolded language (templates/lang), run under two names (demo; my-lang with .ml) and from the packaged layout"
+  },
+  "featureStatus": [
+    {
+      "feature": 1,
+      "status": "full",
+      "reduced": [
+        "bun create vibelang --lang flag forwarding is not verified here; bunx create-vibelang <dir> --lang <name> is the documented route",
+        "the scaffolded repo installs only against a linked checkout until the kit packages are published"
+      ]
+    },
+    {
+      "feature": 13,
+      "status": "full",
+      "reduced": [
+        "the template writes the vibelang registry field and `bun run build` completes it; no published package carries it yet"
+      ]
+    },
+    {
+      "feature": 16,
+      "status": "full",
+      "reduced": [
+        "the template's recorded example needs a vibelang-runtime with Test.recordService: the checkout build until a release (the template names 0.0.16)"
+      ]
+    }
+  ],
+  "checks": {
+    "install.sh --runtime exits 0": true,
+    "node --test packages/create-vibelang/test/lang-scaffold.test.mjs packages/create-vibelang/test/cli-flags.test.mjs: all pass, none skipped": true,
+    "node --test scripts/release/make-packages.test.mjs: all pass": true,
+    "docs/tools install and node --test scripts/test-runners.test.mjs pass": true,
+    "node docs/tools/check-public-provenance.mjs exits 0 (create-vibelang README, templates/lang README and AGENTS.md)": true,
+    "demo: create-vibelang exits 0": true,
+    "demo: the golden and the recording are the template's, byte for byte": true,
+    "demo: bun run build, the test script, run and registry --check all exit 0": true,
+    "demo: the test script ran the template's script verbatim": true,
+    "demo: 1 golden and 1 replay step passed": true,
+    "demo: health passing and run output equals the recording": true,
+    "my-lang: create-vibelang exits 0": true,
+    "my-lang: the golden and the recording are the template's, byte for byte": true,
+    "my-lang: bun run build, the test script, run and registry --check all exit 0": true,
+    "my-lang: the test script ran the template's script verbatim": true,
+    "my-lang: 1 golden and 1 replay step passed": true,
+    "my-lang: health passing and run output equals the recording": true,
+    "packaged: create-vibelang exits 0": true,
+    "packaged: dotfiles restored from the packaged gitignore and gitattributes": true,
+    "packaged: the golden and the recording are the template's, byte for byte": true,
+    "packaged: bun run build, the test script, run and registry --check all exit 0": true,
+    "packaged: the test script ran the template's script verbatim": true,
+    "packaged: 1 golden and 1 replay step passed": true,
+    "packaged: health passing and run output equals the recording": true,
+    "--lang with --ui or --smithers, a bad name, a reserved extension, --ext alone and a missing value exit non-zero and create nothing": true,
+    "create-vibelang's own source plus templates/lang stays under 40,000 bytes": true
+  },
+  "contractChanges": [
+    {
+      "path": "scripts/release/make-packages-fixture.mjs",
+      "change": "Add \"templates/lang\" to the list of paths fixture() copies (next to \"templates/app\", \"templates/effect-ui\").",
+      "why": "scripts/release/make-packages.mjs now stages templates/lang as create-vibelang's template-lang; without it every assemble() in scripts/release/make-packages-archives.test.mjs fails with `templates/lang has no tracked files` (5 of its tests). make-packages.test.mjs works around it locally by copying templates/lang into its fixtures.",
+      "blocking": true
+    },
+    {
+      "path": "packages/create-vibelang/test/create.test.mjs",
+      "change": "Let the --help assertion (line 84) accept a second usage line for --lang, e.g. `Usage: create-vibelang [directory] --lang <name> [--ext <.x>] [--no-install]`.",
+      "why": "The test pins --help to the one existing usage line, so --help cannot advertise --lang yet; the --lang usage is printed with every --lang error and documented in the README.",
+      "blocking": false
+    },
+    {
+      "path": "docs/tools/starter-templates.test.ts",
+      "change": "Exempt templates/lang (and templates/effect-ui, which it already lacks) from the app-only output contract, or give templates/lang its own contract (bun run build and bun run test with the kit).",
+      "why": "It enumerates every directory under templates/ and expects exactly [\"app\"]; templates/lang is a language starter with no src/main.vibe. It needs a Go-built compiler and does not run here.",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": "scripts/release/make-packages.mjs",
+      "what": "Stages templates/lang as create-vibelang/template-lang (dotless gitignore/gitattributes, vibelang-runtime and vibelang pinned to the release version, vibelang-vite only where the template lists it) and requires template-lang/{package.json,gitignore,gitattributes,language.ts,AGENTS.md} in the tarball. Without it a released create-vibelang has no --lang template."
+    },
+    {
+      "path": "scripts/release/make-packages-fixture.mjs",
+      "what": "Needs templates/lang in its copied paths (contractChanges); until then scripts/release/make-packages-archives.test.mjs fails.",
+      "mergeBlocking": true
+    },
+    {
+      "path": "PACKAGE.ts",
+      "what": "New target lang-kit-scaffold (node --test packages/create-vibelang/test/lang-scaffold.test.mjs; data: create-vibelang files, templates/lang/**, the twelve kit packages with their lockfiles, packages/runtime/src/**, scripts/lang-kit/**; timeout 10m). create-cli is unchanged."
+    },
+    {
+      "path": "scripts/test-runners.test.mjs",
+      "what": "One row for packages/create-vibelang/test/lang-scaffold.test.mjs pointing at PACKAGE.ts."
+    },
+    {
+      "path": "templates/lang/package.json",
+      "what": "dependencies.vibelang-runtime is 0.0.16, the first release expected to contain Test.recordService; until it exists the template works only against the checkout runtime (install.sh --runtime). The kit packages are listed at 0.0.1 and are unpublished."
+    },
+    {
+      "path": "templates/lang/test/replay/hello.replay.json",
+      "what": "Recorded with `vibe-lang replay examples/hello.demo --record --live` against the template's scripted Greeter (service key fixed to \"Greeter\" with `static readonly key`), then copied into the template with its stdout; the test proves it replays under a second name (my-lang, .ml)."
+    }
+  ],
+  "notRun": [
+    {
+      "check": "scripts/e2e.sh",
+      "reason": "builds the Go compiler; Go is not installed on this machine"
+    },
+    {
+      "check": "`bun create vibelang --lang <name>` flag forwarding",
+      "reason": "needs a published create-vibelang containing template-lang; the bin is exercised directly (and as `bunx create-vibelang` would run it) from the checkout and from the packaged layout"
+    },
+    {
+      "check": "a real release build of create-vibelang (scripts/release/make-packages.mjs without --skip-build on real binaries)",
+      "reason": "needs the Go-built native binaries of every platform; the packager change is covered by make-packages.test.mjs, which assembles and npm-packs the fixture tree"
+    },
+    {
+      "check": "an install of a scaffolded language from npm",
+      "reason": "the kit packages (vibelang-lang-*) are private and unpublished, and no vibelang-runtime release has Test.recordService yet"
+    },
+    {
+      "check": "smthrs target //:lang-kit-scaffold",
+      "reason": "smthrs is not available here; the target's command was run directly"
+    },
+    {
+      "check": "docs/tools/starter-templates.test.ts",
+      "reason": "needs the Go-built compiler (typescript/built/local); see contractChanges"
+    },
+    {
+      "check": "packages/create-vibelang/test/{create.property,filesystem.property,pin.property,dev}.test.mjs",
+      "reason": "they import fast-check, which is not installed in packages/create-vibelang (its node_modules is absent, and installs outside owned paths are not made): Cannot find package 'fast-check'. create.test.mjs, cli-flags, ui-scaffold and smithers-scaffold were run against the changed bin and pass (38 tests)"
+    }
+  ],
+  "ok": true
+}

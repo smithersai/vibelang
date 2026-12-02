@@ -1,0 +1,30 @@
+{
+  "lowered": "import * as __lang from \"../src/index.vibe\"; // Two greetings. `run` says each one through the Greeter service; `replay` answers from test/replay.\n\nexport const Ada: __lang.Greeting = { name: \"Ada\", who: \"Ada Lovelace\", tone: \"warm\", times: 1 }\n\n\n\nexport const Grace: __lang.Greeting = { name: \"Grace\", who: \"Grace Hopper\", tone: \"formal\", times: 2 }\n\n\n\n\n",
+  "declarations": [
+    {
+      "kind": "greet",
+      "form": "greeting",
+      "type": "Greeting",
+      "name": "Ada",
+      "line": 3,
+      "exported": true,
+      "lowered": {
+        "start": 148,
+        "end": 246
+      }
+    },
+    {
+      "kind": "greet",
+      "form": "greeting",
+      "type": "Greeting",
+      "name": "Grace",
+      "line": 7,
+      "exported": true,
+      "lowered": {
+        "start": 248,
+        "end": 354
+      }
+    }
+  ],
+  "diagnostics": []
+}

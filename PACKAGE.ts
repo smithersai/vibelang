@@ -832,6 +832,7 @@ const siteDeploy = S.Shell.Run({
 // test/run.sh against its committed bun.lock and the link: siblings it imports; scripts/ci.sh installs them.
 // lang-syntax has no dependencies, so bun keeps no lockfile for it.
 const langKitLockless = new Set(["lang-syntax"])
+const langKitPackages = ["lang-syntax", "lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
 const langKitTest = (dir: string, summary: string, siblings: ReadonlyArray<string>, extra: ReadonlyArray<ReturnType<typeof S.glob>> = []) =>
   S.Shell.Test({
     summary,
@@ -920,6 +921,25 @@ const targets = {
   "lang-kit-agent": langKitTest("lang-agent", "Run the language kit's context, health and MCP tests.", ["lang-syntax", "lang", "lang-ontology", "lang-cli", "lang-skill", "lang-grammar", "lang-dev"], [S.glob("packages/runtime/src/**")]),
   "lang-kit-pages": langKitTest("lang-pages", "Run the language kit's explainer and playground page tests.", ["lang-syntax", "lang", "lang-ontology", "lang-code", "lang-cli", "lang-skill"]),
   "lang-kit-quality": langKitTest("lang-quality", "Run the language kit's sampler and quality-suite tests.", ["lang-syntax", "lang", "lang-cli", "lang-dev", "lang-code"], [S.glob("packages/runtime/src/**")]),
+  // create-vibelang --lang end to end against the real kit, so it stays out of the one-minute create-cli target.
+  // It needs the kit installs and the checkout runtime that scripts/ci.sh links (install.sh --link-only --runtime).
+  "lang-kit-scaffold": S.Shell.Test({
+    summary: "Scaffold a language with create-vibelang --lang and run its build, its test script, run and the registry check with the language kit.",
+    shell: "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
+    data: [
+      S.file("packages/create-vibelang/package.json"),
+      S.file("packages/create-vibelang/bin/create-vibelang.mjs"),
+      S.file("packages/create-vibelang/test/lang-scaffold.test.mjs"),
+      S.glob("templates/lang/**"),
+      S.file("docs/tools/check-public-provenance.mjs"),
+      ...langKitPackages.flatMap((dir) => [S.glob(`packages/${dir}/**`), ...(langKitLockless.has(dir) ? [] : [S.file(`packages/${dir}/bun.lock`)])]),
+      S.glob("packages/runtime/src/**"),
+      S.glob("scripts/lang-kit/**")
+    ],
+    tools: [node, bun, S.Host.bin("git")],
+    sandbox: "none",
+    timeout: "10m"
+  }),
   "schedule-refresh": scheduleRefresh,
   "spec-coverage-census": specCoverageCensus,
   "nightly-fuzz": nightlyFuzz,
