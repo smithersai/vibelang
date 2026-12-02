@@ -132,7 +132,7 @@
         "omitted": 7
       },
       "grammarProfile": "form:voice",
-      "skillTokens": 1766,
+      "skillTokens": 1775,
       "defaultExit": 0,
       "defaultNoise": 0,
       "runTools": [
@@ -156,6 +156,7 @@
         "unrecordedServiceCall": true,
         "onStderr": true,
         "recordings": [
+          "launch-thread",
           "shower-thought"
         ],
         "serverPathShown": false
@@ -240,7 +241,7 @@
         "omitted": 0
       },
       "grammarProfile": "forms",
-      "skillTokens": 2053,
+      "skillTokens": 2061,
       "defaultExit": 0,
       "defaultNoise": 0,
       "runTools": [

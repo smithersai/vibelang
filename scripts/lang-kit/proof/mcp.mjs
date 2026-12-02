@@ -115,7 +115,8 @@ for (const lang of ["tweet", "eth"]) {
   expect(s.runReplayed?.code === 0 && s.runReplayed.stdoutEqualsRecording && s.runReplayed.effects === "replayed", `${lang}: run replays the recorded example to the recorded stdout`)
   expect(s.runUnrecorded?.code !== 0 && s.runUnrecorded.unrecordedServiceCall && s.runUnrecorded.onStderr, `${lang}: run on an unrecorded source returns the UnrecordedServiceCall text, on stderr`)
   expect(s.runUnrecorded?.serverPathShown === false, `${lang}: the run result names no directory of the server (root, checkout, home, absolute node_modules)`)
-  expect(JSON.stringify(s.runUnrecorded?.recordings) === JSON.stringify([l.example.replace(/^examples\/(.*)\.\w+$/, "$1")]), `${lang}: an unmatched run lists the recordings a fixture argument can name`)
+  // The fixtures' committed recordings: tweet launch-thread and shower-thought, eth ledger.
+  expect(JSON.stringify(s.runUnrecorded?.recordings) === JSON.stringify({ tweet: ["launch-thread", "shower-thought"], eth: ["ledger"] }[lang]), `${lang}: an unmatched run lists the recordings a fixture argument can name`)
   expect(JSON.stringify(s.attemptsRuntimeImports) === JSON.stringify([lang === "tweet" ? "tweet-fixture" : "eth-slice"]), `${lang}: attempts shows the runtime imported by its module name`)
   if (lang === "eth") expect(JSON.stringify(s.definitionDeclared) === JSON.stringify({ objects: ["ContractDef", "ObjectType", "ActionType", "Query", "Holder", "CoinToken"], actions: ["Pay"] }), "eth: definition lists only the types declared in examples/ (no case or reference input)")
   expect(s.runLive?.code !== 0 && s.runLive.reachedDyingLiveLayer, `${lang}: the live layer the replay replaced really dies`)

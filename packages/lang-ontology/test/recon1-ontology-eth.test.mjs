@@ -67,7 +67,7 @@ test("./lazy swapped into a scratch copy of the slice runs examples/ledger.eth w
     const lazy = await vibeLang(s.root, "run", "examples/ledger.eth")
     assert.equal(lazy.code, 0, lazy.err)
     assert.equal(lazy.out, own.out)
-    assert.match(lazy.out, /^Balances: \{ treasury: 1000000000000000000000000n, supply: 1000000000000000000000n \}\n$/)
+    assert.match(lazy.out, /^Balances: \{ treasury: 1000000000000000000000000n, supply: 1000000000000000000000n \}\nSettle: \{ receipt: \{ [^\n]*amount: 400000000000000000000n \}, treasury: 1000400000000000000000000n \}\n$/)
     // The action's require rules fail with the lazy runtime's RequireFailed before its body (which needs a contract
     // binding the generic runtime does not have); `problems` exists only on the lazy runtime's object types.
     writeFileSync(join(s.root, "examples/probe.eth"), `${ledger}

@@ -253,8 +253,8 @@
     }
   ],
   "tests": {
-    "files": 120,
-    "pass": 750,
+    "files": 121,
+    "pass": 768,
     "fail": 0,
     "skipped": []
   },
@@ -274,8 +274,8 @@
       "exit": 0,
       "testFiles": 12,
       "recon1Files": [],
-      "tests": 104,
-      "pass": 104,
+      "tests": 107,
+      "pass": 107,
       "fail": 0,
       "skipped": []
     },
@@ -314,14 +314,14 @@
     },
     "packages/lang-dev": {
       "exit": 0,
-      "testFiles": 13,
+      "testFiles": 14,
       "recon1Files": [
         "recon1-format-eth.test.mjs",
         "recon1-replay-eth.test.mjs",
         "recon1-test-hook.test.mjs"
       ],
-      "tests": 72,
-      "pass": 72,
+      "tests": 77,
+      "pass": 77,
       "fail": 0,
       "skipped": []
     },
@@ -340,8 +340,8 @@
       "exit": 0,
       "testFiles": 7,
       "recon1Files": [],
-      "tests": 33,
-      "pass": 33,
+      "tests": 34,
+      "pass": 34,
       "fail": 0,
       "skipped": []
     },
@@ -351,8 +351,8 @@
       "recon1Files": [
         "recon1-skill-eth.test.mjs"
       ],
-      "tests": 66,
-      "pass": 66,
+      "tests": 67,
+      "pass": 67,
       "fail": 0,
       "skipped": []
     },
@@ -371,8 +371,8 @@
       "exit": 0,
       "testFiles": 4,
       "recon1Files": [],
-      "tests": 46,
-      "pass": 46,
+      "tests": 50,
+      "pass": 50,
       "fail": 0,
       "skipped": []
     },
@@ -380,8 +380,8 @@
       "exit": 0,
       "testFiles": 11,
       "recon1Files": [],
-      "tests": 50,
-      "pass": 50,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": []
     },
@@ -395,27 +395,27 @@
     }
   },
   "sourceBytes": {
-    "packages/lang-syntax": 37938,
-    "packages/lang": 25465,
+    "packages/lang-syntax": 39473,
+    "packages/lang": 27832,
     "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
     "packages/lang-cli": 39978,
-    "packages/lang-dev": 39280,
+    "packages/lang-dev": 39381,
     "packages/lang-grammar": 39995,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 40000,
+    "packages/lang-skill": 39988,
     "packages/lang-agent": 39962,
-    "packages/lang-pages": 28496,
-    "packages/lang-quality": 38427
+    "packages/lang-pages": 30965,
+    "packages/lang-quality": 39949
   },
   "footprint": {
     "packages/lang-syntax": {
-      "bytes": 37938,
-      "headroom": 2062
+      "bytes": 39473,
+      "headroom": 527
     },
     "packages/lang": {
-      "bytes": 25465,
-      "headroom": 14535
+      "bytes": 27832,
+      "headroom": 12168
     },
     "packages/lang-code": {
       "bytes": 29022,
@@ -430,8 +430,8 @@
       "headroom": 22
     },
     "packages/lang-dev": {
-      "bytes": 39280,
-      "headroom": 720
+      "bytes": 39381,
+      "headroom": 619
     },
     "packages/lang-grammar": {
       "bytes": 39995,
@@ -442,20 +442,20 @@
       "headroom": 7457
     },
     "packages/lang-skill": {
-      "bytes": 40000,
-      "headroom": 0
+      "bytes": 39988,
+      "headroom": 12
     },
     "packages/lang-agent": {
       "bytes": 39962,
       "headroom": 38
     },
     "packages/lang-pages": {
-      "bytes": 28496,
-      "headroom": 11504
+      "bytes": 30965,
+      "headroom": 9035
     },
     "packages/lang-quality": {
-      "bytes": 38427,
-      "headroom": 1573
+      "bytes": 39949,
+      "headroom": 51
     }
   },
   "artifacts": [
@@ -545,7 +545,7 @@
       "from": "foundation",
       "path": "design 3 budget table",
       "change": "35,000 bytes for each half of packages/lang before code-forms",
-      "how": "accepted: lang-syntax 37938 bytes (after code-forms and the shared parameter reader), lang 25465"
+      "how": "accepted: lang-syntax 39473 bytes (after code-forms and the shared parameter reader), lang 27832"
     },
     {
       "from": "foundation",
@@ -701,13 +701,13 @@
       "from": "cli-dev",
       "path": "packages/lang-dev (design 4.1 budget)",
       "change": "cli-dev's area over its 20,000-byte budget",
-      "how": "accepted: no split; measured now 39280 bytes, under 40000"
+      "how": "accepted: no split; measured now 39381 bytes, under 40000"
     },
     {
       "from": "replay",
       "path": "packages/lang-dev (design 4.1 budget)",
       "change": "the replay area over its 7,000-byte budget",
-      "how": "accepted: no split; measured now 39280 bytes, under 40000"
+      "how": "accepted: no split; measured now 39381 bytes, under 40000"
     },
     {
       "from": "grammars",
@@ -719,7 +719,7 @@
       "from": "skill",
       "path": "packages/lang-skill (design 4.1 budget)",
       "change": "39,168 against 26,000",
-      "how": "accepted: no split; measured now 40000 bytes, under 40000"
+      "how": "accepted: no split; measured now 39988 bytes, under 40000"
     },
     {
       "from": "context",
@@ -763,7 +763,7 @@
       "from": "skill",
       "path": "packages/lang-skill/src/skill/get.mjs",
       "change": "move to its own package if room is needed",
-      "reason": "not needed: lang-skill is 40000 bytes"
+      "reason": "not needed: lang-skill is 39988 bytes"
     },
     {
       "from": "foundation",

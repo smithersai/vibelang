@@ -34,16 +34,22 @@
     "edit": "examples/shower-thought.tweet: max 240 -> max 200",
     "command": "vibe-lang replay examples/shower-thought.tweet",
     "exit": 1,
-    "message": "[14:33:01.539] ERROR (#1): UnrecordedServiceCall: tweet-fixture/src/Services#Grok.complete@d3f8ad18fd666000/1 was never recorded. Nearest: tweet-fixture/src/Services#Grok.complete@5e450d9123b049af/1 differs at $[0]. Request: [\"parking lots are the only place where everyone agrees that the lines are the law\\nvoice: Will; format: single; max: 200; variants: 6\"]"
+    "message": "[09:26:16.330] ERROR (#1): UnrecordedServiceCall: tweet-fixture/src/Services#Grok.complete@d3f8ad18fd666000/1 was never recorded. Nearest: tweet-fixture/src/Services#Grok.complete@5e450d9123b049af/1 differs at $[0]. Request: [\"parking lots are the only place where everyone agrees that the lines are the law\\nvoice: Will; format: single; max: 200; variants: 6\"]"
   },
   "scheduled": {
+    "run": {
+      "command": "vibe-lang run examples/launch-thread.tweet --schedule",
+      "exit": 0,
+      "schedule": "schedule LaunchTuesday: dry-run c408d at 2026-12-02 09:00 America/Los_Angeles"
+    },
     "record": {
-      "via": "the replay command object with --schedule",
+      "command": "vibe-lang replay examples/launch-thread.tweet --record --live --schedule",
       "exit": 0,
       "liveCalls": {
         "grok": 2,
         "poster": 1
       },
+      "schedule": "schedule LaunchTuesday: dry-run c408d at 2026-12-02 09:00 America/Los_Angeles",
       "flagsFile": "{\n  \"schedule\": true\n}\n"
     },
     "replay": {
@@ -71,6 +77,7 @@
     "two recordings are byte-identical": true,
     "a changed request: exit 1 with UnrecordedServiceCall naming the nearest step": true,
     "scheduled example: Grok x2 and Poster x1 recorded, replayed with no live call": true,
+    "recording --schedule prints what `run --schedule` prints: the Poster's dry run, not a real post": true,
     "published runtime 0.0.15: exit 2 naming Test.recordService": true,
     "hook passes": true,
     "hook fails with a diff after the edit": true,

@@ -1,7 +1,7 @@
 {
   "language": "eth-slice",
-  "sha256": "5525a14c96ee8e8f16b013ac92c88ad1f03995e055ea25aec476a84cc8acf2f7",
-  "tokens": 2053,
+  "sha256": "40271f134b6e7bbb1a243918c7c9c8c7b29c9bf587c760d45f216edb77e474f5",
+  "tokens": 2061,
   "budget": 2400,
   "underBudget": true,
   "sections": [
@@ -27,7 +27,7 @@
     },
     {
       "id": "commands",
-      "tokens": 241
+      "tokens": 248
     },
     {
       "id": "donts",
@@ -35,7 +35,7 @@
     },
     {
       "id": "stamp",
-      "tokens": 51
+      "tokens": 52
     }
   ],
   "examples": {
@@ -64,7 +64,7 @@
     "command": "vibe-lang skill --check --lint",
     "exit": 0,
     "stdout": [
-      "generated/skills/eth-slice/SKILL.md: 8 blocks ok, 0 failed, 0 not checked, 2053 tokens",
+      "generated/skills/eth-slice/SKILL.md: 8 blocks ok, 0 failed, 0 not checked, 2061 tokens",
       "generated/skills/eth-slice/SKILL.md: lints clean"
     ]
   }

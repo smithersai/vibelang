@@ -1,7 +1,7 @@
 # A.eth: produced by node scripts/lang-kit/e2e.mjs; <scratch X> are temporary copies, deleted after the run.
 
 $ vibe-lang build    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 1407 ms)
+exit 0 (expected 0, 1124 ms)
 wrote generated/language.json
 wrote generated/eth-slice.lark
 wrote generated/eth-slice.lark.manifest.json
@@ -22,12 +22,12 @@ wrote generated/playground.html
 wrote package.json
 
 $ vibe-lang build --check    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 1321 ms)
+exit 0 (expected 0, 1150 ms)
 
 $ vibe-lang compile --stdout examples/ledger.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 312 ms)
+exit 0 (expected 0, 231 ms)
 import * as __eth from "../src/index.vibe"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from "../src/index.vibe"; // A token over the in-memory ledger: an inline contract, an object type with a
-// lazy link, an action with `require` rules, and a query that runs them.
+// lazy link, an action with `require` rules, and queries that read and transfer.
 
 export const Coin = __eth.contract({ name: "Coin", language: "solidity", abi: [] as const, bytecode: "0x00", deployedBytecode: "0x00" })
 
@@ -38,19 +38,19 @@ export const Coin = __eth.contract({ name: "Coin", language: "solidity", abi: []
 
 
 
-... (24 more lines, 2229 bytes, sha256 047aae073e38dd27)
+... (31 more lines, 2612 bytes, sha256 77dd93da41032d89)
 
 $ vibe-lang compile --out-dir out examples/ledger.eth examples/units.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 308 ms)
-examples/ledger.eth -> out/examples/ledger.eth.vibe (5 declarations: contract Coin, object Holder, object CoinToken, action Pay, query Balances)
+exit 0 (expected 0, 226 ms)
+examples/ledger.eth -> out/examples/ledger.eth.vibe (6 declarations: contract Coin, object Holder, object CoinToken, action Pay, query Balances, query Settle)
 examples/units.eth -> out/examples/units.eth.vibe (1 declaration: query Units)
 
 $ vibe-lang check --json cases/bad.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 1 (expected 1, 569 ms)
+exit 1 (expected 1, 396 ms)
 {"ok":false,"diagnostics":[{"file":"cases/bad.eth","line":3,"column":14,"endLine":3,"endColumn":56,"category":"error","code":"LK0110","text":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check.","origin":"kit"},{"file":"cases/bad.eth","line":4,"column":15,"endLine":4,"endColumn":23,"category":"error","code":"LK0110","text":"1.5 days is not a whole number of seconds.","origin":"kit"},{"file":"cases/bad.eth","line":9,"column":8,"endLine":9,"endColumn":9,"category":"error","code":"LK0104","text":"`Twice` already has a member named `a`.","origin":"kit"},{"file":"cases/bad.eth","line":12,"column":8,"endLine":12,"endColumn":15,"category":"error","code":"LK0105","text":"`object Keyless` needs `key`.","origin":"kit"},{"file":"cases/bad.eth","line":18,"column":5,"endLine":18,"endColumn":5,"category":"error","code":"SOL","text":"ParserError: Expected ';' but got identifier","origin":"loader","loader":"solidity"},{"file":"cases/bad.eth","line":22,"column":7,"endLine":22,"endColumn":13,"category":"error","code":"ES2101","text":"An object that implements a contract is keyed by address. (`key` is \"string\")","origin":"kit","rule":"BackedByAddress"},{"file":"cases/bad.eth","line":26,"column":12,"endLine":26,"endColumn":13,"category":"error","code":"LK0006","text":"Missing closing brace for `query Open`.","origin":"kit"}],"declarations":[{"file":"cases/bad.eth","kind":"object","form":"object","type":"ObjectType","name":"Twice","line":6,"exported":true},{"file":"cases/bad.eth","kind":"object","form":"object","type":"ObjectType","name":"Keyless","line":12,"exported":true},{"file":"cases/bad.eth","kind":"contract","form":"contract","type":"ContractDef","name":"Broken","line":16,"exported":true},{"file":"cases/bad.eth","kind":"object","form":"object","type":"ObjectType","name":"Backed","line":21,"exported":true},{"file":"cases/bad.eth","kind":"query","form":"query","type":"Query","name":"Open","line":26,"exported":true}],"undecided":0,"suppressed":4}
 
 $ vibe-lang check --terse cases/bad.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 1 (expected 1, 564 ms)
+exit 1 (expected 1, 401 ms)
 cases/bad.eth:3:14 LK0110 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address.
 cases/bad.eth:4:15 LK0110 1.5 days is not a whole number of seconds.
 cases/bad.eth:9:8 LK0104 `Twice` already has a member named `a`.
@@ -60,19 +60,20 @@ cases/bad.eth:22:7 ES2101 An object that implements a contract is keyed by addre
 cases/bad.eth:26:12 LK0006 Missing closing brace for `query Open`.
 
 $ vibe-lang run examples/ledger.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 1167 ms)
+exit 0 (expected 0, 796 ms)
 Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }
+Settle: { receipt: { txHash: "0x0000000000000000000000000000000000000000000000000000000000000001", from: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", to: "0x00000000000000000000000000000000000000a1", amount: 400000000000000000000n }, treasury: 1000400000000000000000000n }
 
 $ vibe-lang run cases/boom.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 1 (expected nonzero, 1176 ms)
+exit 1 (expected nonzero, 785 ms)
 [stderr]
-file:///private<tmp>/vibe-lang-UkWBwh/src/fail.ts:5
+file:///private<tmp>/vibe-lang-Z2y95P/src/fail.ts:5
   throw new Error(message)
         ^
 
 Error: boom from a .eth host line after 7n
-    at failHere (file:///private<tmp>/vibe-lang-UkWBwh/src/fail.ts:5:9)
-    at <anonymous> (/private<tmp>/vibe-lang-UkWBwh/cases/boom.eth:6:1)
+    at failHere (file:///private<tmp>/vibe-lang-Z2y95P/src/fail.ts:5:9)
+    at <anonymous> (/private<tmp>/vibe-lang-Z2y95P/cases/boom.eth:6:1)
     at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
     at async node:internal/modules/esm/loader:647:26
     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
@@ -80,15 +81,15 @@ Error: boom from a .eth host line after 7n
 Node.js v24.22.3
 
 $ vibe-lang run cases/boom-line1.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 1 (expected nonzero, 1143 ms)
+exit 1 (expected nonzero, 790 ms)
 [stderr]
-file:///private<tmp>/vibe-lang-UkWBwh/src/fail.ts:5
+file:///private<tmp>/vibe-lang-Z2y95P/src/fail.ts:5
   throw new Error(message)
         ^
 
 Error: boom on line one, behind the prelude
-    at failHere (file:///private<tmp>/vibe-lang-UkWBwh/src/fail.ts:5:9)
-    at <anonymous> (/private<tmp>/vibe-lang-UkWBwh/cases/boom-line1.eth:1:47)
+    at failHere (file:///private<tmp>/vibe-lang-Z2y95P/src/fail.ts:5:9)
+    at <anonymous> (/private<tmp>/vibe-lang-Z2y95P/cases/boom-line1.eth:1:47)
     at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
     at async node:internal/modules/esm/loader:647:26
     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
@@ -96,17 +97,19 @@ Error: boom on line one, behind the prelude
 Node.js v24.22.3
 
 $ vibe-lang replay examples/ledger.eth --record --live    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 1807 ms)
+exit 0 (expected 0, 1293 ms)
 Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }
+Settle: { receipt: { txHash: "0x0000000000000000000000000000000000000000000000000000000000000001", from: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", to: "0x00000000000000000000000000000000000000a1", amount: 400000000000000000000n }, treasury: 1000400000000000000000000n }
 [stderr]
-recorded 1 step to test/replay/ledger.replay.json and the program's stdout to test/replay/ledger.stdout.txt
+recorded 3 steps to test/replay/ledger.replay.json and the program's stdout to test/replay/ledger.stdout.txt
 
 $ vibe-lang replay examples/ledger.eth    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 1914 ms)
+exit 0 (expected 0, 1271 ms)
 Balances: { treasury: 1000000000000000000000000n, supply: 1000000000000000000000n }
+Settle: { receipt: { txHash: "0x0000000000000000000000000000000000000000000000000000000000000001", from: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", to: "0x00000000000000000000000000000000000000a1", amount: 400000000000000000000n }, treasury: 1000400000000000000000000n }
 
 $ vibe-lang test --update    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 2089 ms)
+exit 0 (expected 0, 1488 ms)
 updated test/cases/ledger.golden.json (examples/ledger.eth)
 updated test/cases/units.golden.json (examples/units.eth)
 replay: 1 example has no recording
@@ -114,7 +117,7 @@ ok   replay:ledger
 test: 2 goldens passed, 0 failed; 1 extension step passed, 0 failed.
 
 $ vibe-lang test    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 2077 ms)
+exit 0 (expected 0, 1491 ms)
 ok   examples/ledger.eth
 ok   examples/units.eth
 replay: 1 example has no recording
@@ -122,7 +125,7 @@ ok   replay:ledger
 test: 2 goldens passed, 0 failed; 1 extension step passed, 0 failed.
 
 $ vibe-lang fmt --check    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 328 ms)
+exit 0 (expected 0, 229 ms)
 fmt --check: 0 of 30 files are not formatted.
 [stderr]
 cases/bad.eth: not formatted; it has 2 errors (see `vibe-lang check`).
@@ -130,19 +133,19 @@ reference/inputs/bad-missing-key.eth: not formatted; it has 1 error (see `vibe-l
 reference/inputs/bad-unclosed-body.eth: not formatted; it has 1 error (see `vibe-lang check`).
 
 $ vibe-lang skill --check    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 1292 ms)
-generated/skills/eth-slice/SKILL.md: 8 blocks ok, 0 failed, 0 not checked, 2053 tokens
+exit 0 (expected 0, 921 ms)
+generated/skills/eth-slice/SKILL.md: 8 blocks ok, 0 failed, 0 not checked, 2061 tokens
 
 $ vibe-lang health --write    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 2751 ms)
+exit 0 (expected 0, 1993 ms)
 health eth-slice: passing; 22 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)
 
 $ vibe-lang registry --check    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 299 ms)
+exit 0 (expected 0, 221 ms)
 registry field ok
 
 $ vibe-lang context --focus CoinToken    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 778 ms)
+exit 0 (expected 0, 574 ms)
 context CoinToken (type) in eth-slice 50d82a8f8c9e, budget 1500 tokens
 
 type CoinToken (declared in source; key address; backing Coin)
@@ -158,7 +161,7 @@ signature LedgerSchema (src/Ledger.vibe): export const LedgerSchema
 omitted: 0 items
 
 $ vibe-lang grammar --lark --manifest    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 302 ms)
+exit 0 (expected 0, 235 ms)
 {
   "language": "eth-slice",
   "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
@@ -170,27 +173,27 @@ exit 0 (expected 0, 302 ms)
     {
       "form": "contract",
       "kind": "foreign",
-      "detail": "artifact: a body in another language; only balanced brackets are required, not its own strings and comments."
+      "detail": "artifact: a body in another language, read with that dialect's strings, comments and brackets only (the dialect a header part names; VibeLang when it is left at its default, as the parser reads it)."
     },
     {
       "form": "object",
       "kind": "host",
-      "detail": "props, links: code is opaque balanced text; it is not parsed as VibeLang and rewriters are not modelled."
+      "detail": "props, links: code, tokenised as the kit's scanner reads it (strings, comments, regular expressions, brackets and, in a block, its statements and statement keywords), but not parsed as VibeLang: expressions, types and rewritten literals are not checked."
     },
     {
       "form": "object",
-... (34 more lines, 1836 bytes, sha256 d129fd7f0487bbc5)
+... (60 more lines, 4636 bytes, sha256 787466d2d04fd351)
 
 $ vibe-lang explainer --write    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 981 ms)
-wrote generated/explainer.html (24598 bytes)
+exit 0 (expected 0, 893 ms)
+wrote generated/explainer.html (25830 bytes)
 
 $ vibe-lang playground --write    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 316 ms)
-wrote generated/playground.html (92091 bytes)
+exit 0 (expected 0, 231 ms)
+wrote generated/playground.html (93419 bytes)
 
 $ vibe-lang quality --executions 200    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 2483 ms)
+exit 0 (expected 0, 1752 ms)
 quality eth-slice, seed 1: ok
 fuzz: 600 executions, 0 findings
 properties: 8/8 ok
@@ -198,7 +201,7 @@ defects: 12/12 ok
 replays: 1/1 ok
 
 $ vibe-lang explain ES2101    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 328 ms)
+exit 0 (expected 0, 232 ms)
 ES2101: An object that implements a contract is keyed by address.
 
 Rule BackedByAddress on ObjectType.
@@ -257,11 +260,11 @@ Passes:
   }
 
 $ vibe-lang explain TS2322    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 319 ms)
+exit 0 (expected 0, 215 ms)
 TS2322: Type '{0}' is not assignable to type '{1}'.
 
 TypeScript error. TypeScript publishes only this message template, no longer text.
 
 $ vibe-lang build --check    # in <scratch eth> (a copy of packages/lang-cli/test/fixtures/eth)
-exit 0 (expected 0, 1344 ms)
+exit 0 (expected 0, 1097 ms)
 

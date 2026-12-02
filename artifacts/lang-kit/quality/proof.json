@@ -164,7 +164,7 @@
         "the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
         "the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
         "`defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
-        "the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first"
+        "the shared fixtures commit replay recordings (scripts/lang-kit/record-fixtures.mjs, since the feature 16 audit); the proof removes them in its scratch copies to check the not-run report, then records the examples again"
       ]
     }
   ],

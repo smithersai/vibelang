@@ -40,13 +40,13 @@ test("the runtime compiles with the published compiler under a host-only program
 test("every code-bearing declaration of the slice's examples is LK0309 without the plug-in, and lowers to blank lines", async () => {
   const loaded = await loadLanguage({ cwd: eth.root })
   const core = lower(loaded.language, readFileSync(join(eth.root, "examples/ledger.eth"), "utf8"), { file: "examples/ledger.eth" })
-  assert.deepEqual(core.diagnostics.filter((d) => d.category === "error").map((d) => `${d.code} ${d.line}`), ["LK0309 4", "LK0309 13", "LK0309 18", "LK0309 25", "LK0309 32"])
+  assert.deepEqual(core.diagnostics.filter((d) => d.category === "error").map((d) => `${d.code} ${d.line}`), ["LK0309 4", "LK0309 13", "LK0309 18", "LK0309 25", "LK0309 32", "LK0309 38"])
   for (const d of core.declarations) assert.equal(core.code.slice(d.lowered.start, d.lowered.end).trim(), "")
   // With the plug-in installed, `check` lowers every one of them, and none is blank.
   const r = await check(loaded, { files: ["examples/ledger.eth"], typecheck: false })
   assert.deepEqual(r.diagnostics.filter((d) => d.category === "error").map((d) => `${d.code} ${d.line}`), [])
   const lowered = Object.values(r.lowered)[0]
-  assert.equal(lowered.declarations.length, 5)
+  assert.equal(lowered.declarations.length, 6)
   for (const d of lowered.declarations) assert.notEqual(lowered.code.slice(d.lowered.start, d.lowered.end).trim(), "", d.name)
 })
 

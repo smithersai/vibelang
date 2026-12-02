@@ -1,0 +1,48 @@
+{
+  "format": "service/1",
+  "steps": [
+    {
+      "step": "eth-slice/src/Ledger#Ledger.balanceOf@03acbe52c805adf3/1",
+      "service": "eth-slice/src/Ledger#Ledger",
+      "method": "balanceOf",
+      "request": [
+        "0x00000000000000000000000000000000000000a1"
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": "1000000000000000000000000"
+      }
+    },
+    {
+      "step": "eth-slice/src/Ledger#Ledger.transfer@7ece44e9256913ac/1",
+      "service": "eth-slice/src/Ledger#Ledger",
+      "method": "transfer",
+      "request": [
+        "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "0x00000000000000000000000000000000000000a1",
+        "400000000000000000000"
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": {
+          "txHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "from": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "to": "0x00000000000000000000000000000000000000a1",
+          "amount": "400000000000000000000"
+        }
+      }
+    },
+    {
+      "step": "eth-slice/src/Ledger#Ledger.balanceOf@03acbe52c805adf3/2",
+      "service": "eth-slice/src/Ledger#Ledger",
+      "method": "balanceOf",
+      "request": [
+        "0x00000000000000000000000000000000000000a1"
+      ],
+      "exit": {
+        "_tag": "Success",
+        "value": "1000400000000000000000000"
+      }
+    }
+  ]
+}

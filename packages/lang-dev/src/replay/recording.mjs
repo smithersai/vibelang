@@ -35,11 +35,14 @@ export const storedFlags = (paths) => (existsSync(paths.flags) ? JSON.parse(read
 export const replayOnce = (loaded, file, paths, flags) =>
   run(loaded, { file, flags, provide: replayProvide(loaded, { fixture: paths.fixture, record: false, file, flags }), stdio: "pipe" })
 
-/** Records into a temporary journal; only a run that succeeds replaces the fixture and writes the stdout and flags. */
+/**
+ * Records into a temporary journal; only a run that succeeds replaces the fixture and writes the stdout and flags.
+ * The live layer gets the language flags `run` would get: the kit's `--live` is not the language's (tweet: real posting).
+ */
 export async function recordOnce(loaded, file, paths, flags) {
   const temporary = `${paths.fixture}.recording`
   rmSync(temporary, { force: true })
-  const result = await run(loaded, { file, flags, provide: replayProvide(loaded, { fixture: temporary, record: true, file, flags: { ...flags, live: true } }), stdio: "pipe" })
+  const result = await run(loaded, { file, flags, provide: replayProvide(loaded, { fixture: temporary, record: true, file, flags }), stdio: "pipe" })
   if (result.code !== 0) return (rmSync(temporary, { force: true }), result)
   mkdirSync(dirname(paths.fixture), { recursive: true })
   if (!existsSync(temporary)) writeFileSync(temporary, `${JSON.stringify({ format: "service/1", steps: [] }, null, 2)}\n`)

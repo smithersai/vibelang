@@ -44,7 +44,7 @@ test("a recorded example whose stdout no longer matches fails the report", async
     const { writeFileSync } = await import("node:fs")
     writeFileSync(join(p.root, "test", "replay", "shower-thought.stdout.txt"), "something else\n")
     const r = await runQuality(await loadLanguage({ cwd: p.root }), { seed: 1, executions: 20, programs: 1 })
-    assert.equal(r.replays[0].ok, false)
+    assert.deepEqual(r.replays.map((x) => [x.example, x.ok]), [["examples/launch-thread.tweet", true], ["examples/shower-thought.tweet", false]])
     assert.equal(passed(r), false)
   } finally {
     p.cleanup()

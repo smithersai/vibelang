@@ -5,7 +5,7 @@
 // proof.json. Exits non-zero when a test fails, an artifact is missing, lang-quality is over 40 kB, or the control's
 // repository exists and the control did not run or did not rediscover both defects (D25).
 import { spawnSync } from "node:child_process"
-import { existsSync, readdirSync } from "node:fs"
+import { existsSync, readdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { LIMIT, ROOT, measureFootprint, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
 
@@ -61,7 +61,9 @@ for (const lang of ["tweet", "eth"]) {
     return { code: r.status, out: r.stdout ?? "", err: r.stderr ?? "" }
   }
   try {
-    // As committed, no example of the fixture has a recording: replays must be reported as not run, not as passed.
+    // The fixture's committed recordings are removed first: with no recording, replays must be reported as not run,
+    // not as passed.
+    rmSync(join(p.root, "test/replay"), { recursive: true, force: true })
     const fresh = cli(["quality", "--json", "--seed", String(SEED), "--executions", "10", "--programs", "1"]), unrecorded = fresh.out.startsWith("{") ? JSON.parse(fresh.out) : undefined
     fuzz.unrecorded[lang] = { exit: fresh.code, replays: unrecorded?.replays, skipped: unrecorded?.skipped }
     need(fresh.code === 0 && unrecorded?.replays.length === 0 && unrecorded.skipped.some((x) => x.property === "replays"), `${lang}: with no recording, replays are not listed as not run: ${JSON.stringify(fuzz.unrecorded[lang])}`)
@@ -154,7 +156,7 @@ writeProof(ID, {
     "the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
     "the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
     "`defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
-    "the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first",
+    "the shared fixtures commit replay recordings (scripts/lang-kit/record-fixtures.mjs, since the feature 16 audit); the proof removes them in its scratch copies to check the not-run report, then records the examples again",
   ] }],
   contractChanges: [
     { path: "packages/lang-syntax/src/map.mjs", change: "toLowered maps a source offset that several segments cover to the last one whose lowered text is a verbatim copy of its source text, else to the last one, as before", why: "a declaration's name is emitted as the constant and as the quoted `name` field; toLowered went to the quoted copy, so `toLowered(toSource(p)) === p` failed on the constant and an editor hover on a declaration's name asked the compiler about a string literal (null). Tests: lang core-lower.test.mjs, lang-editor lsp-tweet.test.mjs (hover on `voice Will`)", blocking: false },

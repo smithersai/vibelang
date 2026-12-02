@@ -5,15 +5,15 @@
   "tweet": {
     "files": 5,
     "rounds": 5,
-    "parseMs": 0.44,
-    "lowerMs": 0.51,
-    "checkMs": 154.21
+    "parseMs": 0.36,
+    "lowerMs": 0.48,
+    "checkMs": 183
   },
   "eth": {
     "files": 4,
     "rounds": 5,
-    "parseMs": 0.45,
-    "lowerMs": 1.16,
-    "checkMs": 155.77
+    "parseMs": 0.51,
+    "lowerMs": 1.24,
+    "checkMs": 171.08
   }
 }

@@ -115,13 +115,13 @@
       },
       {
         "path": "generated/explainer.html",
-        "bytes": 32568,
-        "sha256": "d98b1ed03f5b0a053dae838c31448d934e4ef1d1106650eef7fd0135879597a8"
+        "bytes": 32868,
+        "sha256": "857ff1f5e809b0aff12a770a25175b0e343addd0beff02cf6be420b1713c9fa6"
       },
       {
         "path": "generated/playground.html",
-        "bytes": 74230,
-        "sha256": "fae5d6762228a03e3a1a5c89e32d40aed50d845ce9b2fc0efeb924dacc023d8c"
+        "bytes": 74326,
+        "sha256": "f65018a53d3673697637a11f556272086ddb61eb1b2ff9138af72476e2c43647"
       },
       {
         "path": "package.json",
