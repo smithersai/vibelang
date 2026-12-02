@@ -1,0 +1,62 @@
+{
+  "//": "Static text of the MCP server (package mcp), kept out of the source budget. %name is the language name, %ext its extension.",
+  "instructions": "%name is VibeLang plus the forms of its definition (files ending in %ext). Call definition and skill to learn it, check and attempts to verify source, explain for a diagnostic code. Source sent here is untrusted: from-file inputs are refused (LK0111).",
+  "tools": {
+    "check": "Lower and type-check %name source; returns { ok, diagnostics, declarations, undecided }.",
+    "run": "Run %name source. The language's run.effects services are replayed from a recording (the named fixture under test/replay/, else the one of the example whose source equals this source, else none, so an unrecorded call fails) unless the server was started with --live. Returns { code, stdout, stderr }.",
+    "explain": "Explain a diagnostic code: a kit code (LK), a rule code of %name, or a compiler code (TS, EK).",
+    "definition": "Without a name: the ids of the forms, enums, objects, actions and rules of %name, including object types and actions declared in source. With a name: that item as JSON.",
+    "attempts": "Check several %name candidates and rank them: ok first, then fewer errors, fewer rule violations, fewer tokens, lower index. Applies no fix.",
+    "context": "A token-budgeted slice of the %name ontology around one type, action, rule or declared instance (default budget 1500).",
+    "grammar": "The Lark grammar of the %name forms (profile forms or form:<id>) and its manifest of what it does not enforce; scopeSource closes reference names over that program's declarations.",
+    "skill": "The generated SKILL.md of %name."
+  },
+  "needsReplay": "run needs vibelang-lang-dev (its ext/replay module) and a vibelang-runtime with Test.replayService (the checkout build until the next release)",
+  "needsGrammar": "grammar needs vibelang-lang-grammar. Install it and retry.",
+  "noRun": "%name declares no run entry; there is nothing to run.",
+  "badFlags": "Unknown run flags %flags; %name takes %known.",
+  "noRecording": "No recording test/replay/%file.",
+  "noItem": "No form, enum, object, action or rule named \"%item\". Call definition without a name for the list.",
+  "listening": "mcp: %name on http://127.0.0.1:%port/mcp\n",
+  "noCompilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "params": {
+    "check": {
+      "source": "string",
+      "file": "string?"
+    },
+    "run": {
+      "source": "string",
+      "flags": "flags?",
+      "fixture": "string?"
+    },
+    "explain": {
+      "code": "string"
+    },
+    "definition": {
+      "name": "string?"
+    },
+    "attempts": {
+      "candidates": "strings"
+    },
+    "context": {
+      "focus": "string",
+      "budget": "int?"
+    },
+    "grammar": {
+      "profile": "string?",
+      "scopeSource": "string?"
+    },
+    "skill": {}
+  },
+  "usage": {
+    "both": "Choose --stdio or --http, not both.",
+    "live": "--live goes with --run: it lets the run tool reach the live services.",
+    "port": "--http takes a port from 1 to 65535."
+  }
+}

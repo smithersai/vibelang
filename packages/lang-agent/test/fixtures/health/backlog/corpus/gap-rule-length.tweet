@@ -1,0 +1,5 @@
+// corpus: gap TW2101 a single post over 280 characters
+thought Long "a thought"
+tweet TooLong from Long {
+  max 5000
+}

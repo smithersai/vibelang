@@ -1,6 +1,7 @@
 // Types of vibelang-lang-quality (design 10.10); the suite is implemented by package quality.
 export * from "./src/sample.mjs"
 import type { KitContext, LoadedLanguage } from "vibelang-lang-cli"
+import type { Language } from "vibelang-lang"
 export interface SeededDefect {
   /** A rule code (TW2201) or a syntactic MutationKind. */
   readonly kind: string
@@ -30,3 +31,39 @@ export interface BenchReport { readonly files: number; readonly rounds: number; 
 export function bench(loaded: LoadedLanguage, options?: { readonly rounds?: number }): Promise<BenchReport>
 /** Text of the generated `<name>.eval.vibe` and of its cases file (feature 12). Pure. */
 export function evalFiles(loaded: LoadedLanguage, options?: { readonly seed?: number }): Readonly<Record<string, string>>
+
+// ── additions of package quality (additive; design 15.2 rule 3) ──────────────────────────────────────────────────
+/**
+ * What runQuality returns beyond QualityReport: the seed, the problems behind each failing property, and the checks
+ * that could not run (`format-idempotent` and `replays` need vibelang-lang-dev). `options.programs` defaults to 6 and
+ * `options.corpus` (the Fuzz.Store directory, default `<root>/test/corpus/fuzz`) may be given; both are optional
+ * fields read at run time, so the declared signature above is unchanged.
+ */
+export interface QualityRun extends QualityReport {
+  readonly seed: number
+  readonly defects: ReadonlyArray<QualityReport["defects"][number] & { readonly base?: readonly string[] }>
+  readonly replays: ReadonlyArray<{ readonly example: string; readonly ok: boolean; readonly detail?: string }>
+  readonly problems: Readonly<Record<string, readonly string[]>>
+  readonly skipped: ReadonlyArray<{ readonly property: string; readonly reason: string }>
+}
+/** True when a report has no fuzz finding and every property, defect and replay is ok (the exit code of `quality`). */
+export function passed(report: QualityReport): boolean
+
+/** One stored entry of an Experimental.Fuzz corpus. */
+export interface FuzzStoreEntry { readonly kind: "Input" | "Failure"; readonly key: string; readonly text: string }
+/** A file-backed Fuzz.Store: `<dir>/<target>/<kind>-<sha256 of key>.json`. Its methods return Effects (effect 4.1.1). */
+export function fileStore(dir: string): { readonly load: (target: string) => unknown; readonly save: (target: string, entry: FuzzStoreEntry) => unknown }
+export interface FuzzSummary {
+  /** The Fuzz report's tag: Passed, Falsified, Flaky, Exhausted or ReplayMismatch. */
+  readonly tag: string
+  readonly executions: number
+  readonly corpus: number
+  readonly findings: ReadonlyArray<{ readonly signature: string; readonly message: string; readonly input: unknown }>
+}
+export interface FuzzOptions { readonly seed: number; readonly executions: number; /** Corpus directory, or false for an in-memory corpus. */ readonly store: string | false; readonly maxFindings?: number }
+/** Target `parser`: parse, lower and (code-bearing languages) lowerAsync with scripted loaders on mutated samples and raw text. */
+export function fuzzParser(loaded: LoadedLanguage, options: FuzzOptions): Promise<FuzzSummary>
+/** Target `structure`: scanner classes and declarations of programs built from tagged atoms equal their construction. */
+export function fuzzStructure(loaded: LoadedLanguage, options: FuzzOptions): Promise<FuzzSummary>
+/** One program of the `structure` target: its text, its pieces with their scanner class, and its declarations with lines. */
+export function structured(language: Language, choice: readonly [seed: number, items: ReadonlyArray<readonly [kind: number, salt: number]>]): { readonly text: string; readonly pieces: ReadonlyArray<readonly [text: string, kind: "code" | "string" | "template" | "comment" | "regex"]>; readonly decls: ReadonlyArray<{ readonly name: string; readonly line: number }> }

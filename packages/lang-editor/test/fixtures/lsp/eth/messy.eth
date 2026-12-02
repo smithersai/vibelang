@@ -1,0 +1,13 @@
+// The island of `Pay` (its params and body) sits between two declarations the formatter re-prints.
+object Holder {
+key    address
+  prop balance: bigint = Eth.balance(self.key)
+}
+
+action Pay on Holder (to: Address, amount: bigint) {
+  require amount > 0n else "amount must be positive"
+  const   spaced   =   amount   *   2n
+  return { spaced, to }
+}
+
+object Vault {   key   address   }

@@ -1,0 +1,181 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/quality.mjs",
+  "command": "vibe-lang quality --json --seed 20261201 --executions 1000 (scratch copy of each fixture, examples recorded first)",
+  "seed": 20261201,
+  "executionsPerFixture": {
+    "tweet": {
+      "parser": 1000,
+      "structure": 2000,
+      "total": 3000
+    },
+    "eth": {
+      "parser": 1000,
+      "structure": 2000,
+      "total": 3000
+    }
+  },
+  "findingsOnTheKit": {
+    "tweet": [],
+    "eth": []
+  },
+  "properties": {
+    "tweet": {
+      "never-throws": {
+        "runs": 1000,
+        "ok": true
+      },
+      "offsets-in-range": {
+        "runs": 1000,
+        "ok": true
+      },
+      "segments-ordered": {
+        "runs": 1000,
+        "ok": true
+      },
+      "line-count": {
+        "runs": 1000,
+        "ok": true
+      },
+      "scanner-classification": {
+        "runs": 2000,
+        "ok": true
+      },
+      "lower-typecheck": {
+        "runs": 6,
+        "ok": true
+      },
+      "format-idempotent": {
+        "runs": 12,
+        "ok": true
+      },
+      "position-round-trip": {
+        "runs": 1744,
+        "ok": true
+      }
+    },
+    "eth": {
+      "never-throws": {
+        "runs": 1000,
+        "ok": true
+      },
+      "offsets-in-range": {
+        "runs": 1000,
+        "ok": true
+      },
+      "segments-ordered": {
+        "runs": 1000,
+        "ok": true
+      },
+      "line-count": {
+        "runs": 1000,
+        "ok": true
+      },
+      "scanner-classification": {
+        "runs": 2000,
+        "ok": true
+      },
+      "lower-typecheck": {
+        "runs": 6,
+        "ok": true
+      },
+      "format-idempotent": {
+        "runs": 12,
+        "ok": true
+      },
+      "position-round-trip": {
+        "runs": 2180,
+        "ok": true
+      }
+    }
+  },
+  "replays": {
+    "tweet": [
+      {
+        "example": "examples/launch-thread.tweet",
+        "ok": true
+      },
+      {
+        "example": "examples/shower-thought.tweet",
+        "ok": true
+      }
+    ],
+    "eth": [
+      {
+        "example": "examples/ledger.eth",
+        "ok": true
+      }
+    ]
+  },
+  "control": {
+    "ran": true,
+    "path": "../../roninjin10/fucorytweetlang",
+    "rediscovered": [
+      "brace-in-string",
+      "comment-context",
+      "template-context"
+    ],
+    "builds": [
+      {
+        "build": "dist",
+        "lowerer": "dist/compiler/Lower.js",
+        "ran": true,
+        "result": "Falsified",
+        "executions": 5000,
+        "rediscovered": [
+          "comment-context"
+        ],
+        "findings": [
+          {
+            "signature": "PropertyError:Other",
+            "message": "expected Rubric1@1; got error: {\"_id\":\"Cause\",\"reasons\":[{\"_tag\":\"Fail\",\"error\":{\"line\":1,\"message\":\"rubric Rubric1 needs at least one gate.\",\"_tag\":\"TweetSyntaxError\"}}]}",
+            "input": "rubric Rubric1 {\n}\n"
+          },
+          {
+            "signature": "PropertyError:CommentContext",
+            "message": "expected Thought1@1; got error: {\"_id\":\"Cause\",\"reasons\":[{\"_tag\":\"Fail\",\"error\":{\"line\":1,\"message\":\"Unexpected trailing tokens after thought Thought1.\",\"_tag\":\"TweetSyntaxError\"}}]}",
+            "input": "thought Thought1 \"measure\" /* //\n}\nvoice Fake9 { */\n"
+          }
+        ]
+      },
+      {
+        "build": "pre-hardening source",
+        "lowerer": "git show 4187840:src/compiler/Lower.vibe",
+        "ran": true,
+        "result": "Falsified",
+        "executions": 5000,
+        "rediscovered": [
+          "brace-in-string",
+          "comment-context",
+          "template-context"
+        ],
+        "findings": [
+          {
+            "signature": "PropertyError:CommentContext",
+            "message": "expected none; got error: {\"_id\":\"Cause\",\"reasons\":[{\"_tag\":\"Fail\",\"error\":{\"line\":2,\"message\":\"Missing closing brace.\",\"_tag\":\"TweetSyntaxError\"}}]}",
+            "input": "/* \nvoice Fake9 {\"` */\n"
+          },
+          {
+            "signature": "PropertyError:Other",
+            "message": "expected Thought1@2; got none",
+            "input": "const h1 = `\\${'{${ \"'/*{\" }\\`\\${`\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
+          },
+          {
+            "signature": "PropertyError:BraceInString",
+            "message": "expected Thought1@2; got none",
+            "input": "const h1 = \"{*/\"\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
+          },
+          {
+            "signature": "PropertyError:TemplateContext",
+            "message": "expected Thought1@2; got none",
+            "input": "const h1 = `//${ \"`\" }{'`\nthought Thought1 \"measure\" {\n  context \"voice voice launch\"\n}\n"
+          }
+        ]
+      }
+    ],
+    "lowerVibeHistory": [
+      "37a9838 2026-12-01 Round 2 hardening: compiler regex/escapes/dups, Deck Host/body/race defenses, runtime & CLI safety (107/107 tests)",
+      "3e51947 2026-11-30 Harden compiler, runtime, Deck security, atomic stores, and CLI (93/93 tests)"
+    ],
+    "note": "dist/compiler/Lower.js was rebuilt after the hardening commits listed above (its outer scanner now masks strings, comments, templates and regular expressions), so on it the fuzzer rediscovers the comment-context defect only (a multi-line block comment after a bodyless declaration is rejected); brace-in-string is rediscovered on the source at the commit before them, compiled read-only in a scratch project."
+  }
+}

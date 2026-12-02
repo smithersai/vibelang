@@ -1,0 +1,14 @@
+// Host text, comments and blank lines stay as written; only the forms are re-printed.
+const keep   =   "host text is not formatted"
+
+voice   Will {about   "Builds compilers."; handle "@fucory"}
+
+thought T {
+     "a thought"
+}
+
+export function untouched( ) { return keep }
+tweet X from T {
+voice    Will
+   max 240
+}

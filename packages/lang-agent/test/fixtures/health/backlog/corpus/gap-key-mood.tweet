@@ -1,0 +1,5 @@
+// corpus: gap LK0101 mood is not a key
+voice E {
+  about "e"
+  mood "dry"
+}

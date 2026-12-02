@@ -1,0 +1,158 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/quality.mjs",
+  "language": "eth-slice",
+  "seed": 20261201,
+  "expected": [
+    "ES2101",
+    "misspell-key",
+    "drop-required",
+    "bad-enum",
+    "wrong-kind",
+    "duplicate-key",
+    "dangling-ref",
+    "wrong-ref-type",
+    "delete-token",
+    "swap-tokens",
+    "literal:address",
+    "literal:unit"
+  ],
+  "producedOnce": {
+    "ES2101": 1,
+    "misspell-key": 1,
+    "drop-required": 1,
+    "bad-enum": 1,
+    "wrong-kind": 1,
+    "duplicate-key": 1,
+    "dangling-ref": 1,
+    "wrong-ref-type": 1,
+    "delete-token": 1,
+    "swap-tokens": 1,
+    "literal:address": 1,
+    "literal:unit": 1
+  },
+  "everyKindExactlyOnce": true,
+  "checkedBy": "vibe-lang quality --json --seed 20261201 (each base and mutant through check in one checkVirtual invocation)",
+  "defects": [
+    {
+      "kind": "ES2101",
+      "expect": "ES2101",
+      "base": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key address\n  implements ContractDef1\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
+      "mutant": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key hash\n  implements ContractDef1\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
+      "got": [
+        "ES2101"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "misspell-key",
+      "expect": "LK0101",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "mutant": "object ObjectType1 {\n  key address\n  titlezz measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "got": [
+        "LK0101"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "drop-required",
+      "expect": "LK0105",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "mutant": "object ObjectType1 {\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "got": [
+        "LK0105"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "bad-enum",
+      "expect": "LK0102",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "mutant": "object ObjectType1 {\n  key notaword\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "got": [
+        "LK0102"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "wrong-kind",
+      "expect": "LK0102",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "mutant": "object ObjectType1 {\n  key \"42\"\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "got": [
+        "LK0102"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "duplicate-key",
+      "expect": "LK0104",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "mutant": "object ObjectType1 {\n  key address\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "got": [
+        "LK0104"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "dangling-ref",
+      "expect": "TS2304",
+      "base": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key address\n  implements ContractDef1\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
+      "mutant": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key address\n  implements MissingObjectType4\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
+      "got": [
+        "TS2304",
+        "TS2304"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "wrong-ref-type",
+      "expect": "LK0210",
+      "base": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key address\n  implements ContractDef1\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
+      "mutant": "contract ContractDef1 {\n  uint256 public total;\n}\n\naction ActionType2 (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  return amount\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key address\n  implements ActionType2\n  title thread\n  prop supply: bigint = 1000 ether\n}\n",
+      "got": [
+        "LK0210"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "delete-token",
+      "expect": "LK0102",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "mutant": "object ObjectType1 {\n  key address\n  title \n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "got": [
+        "LK0102"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "swap-tokens",
+      "expect": "LK0101",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "mutant": "object ObjectType1 {\n  key address\n  measure title\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nobject ObjectType4 {\n  key string\n  title voice\n  prop supply: bigint = 1000 ether\n  link treasury: ObjectType1 = \"0x00000000000000000000000000000000000000a1\"\n}\n",
+      "got": [
+        "LK0101"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "literal:address",
+      "expect": "LK0110",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nexport const literalProbe = 0x00000000000000000000000000000000000000a1\n",
+      "mutant": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nexport const literalProbe = 0xF0000000000000000000000000000000000000a1\n",
+      "got": [
+        "LK0110"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "literal:unit",
+      "expect": "LK0110",
+      "base": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nexport const literalProbe = 1 seconds\n",
+      "mutant": "object ObjectType1 {\n  key address\n  title measure\n  prop supply: bigint = 1000 ether\n}\n\ncontract ContractDef2 {\n  uint256 public total;\n}\n\nquery Query3 on Local (floor: bigint = 1n) {\n  require floor > 0n else \"no floor\"\n  return floor\n}\n\nexport const literalProbe = 1.5 seconds\n",
+      "got": [
+        "LK0110"
+      ],
+      "ok": true
+    }
+  ]
+}

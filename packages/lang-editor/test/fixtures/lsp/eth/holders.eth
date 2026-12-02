@@ -1,0 +1,5 @@
+// An object type that pay.eth imports through this file's lowering.
+object Holder {
+  key address
+  prop balance: bigint = Eth.balance(self.key)
+}

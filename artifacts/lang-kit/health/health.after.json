@@ -1,0 +1,166 @@
+{
+  "steps": [
+    "reverse each seed of seeded.json",
+    "build (write)",
+    "health"
+  ],
+  "built": [
+    "generated/language.json",
+    "generated/conformance.vibe",
+    "generated/tweet-fixture.lark",
+    "generated/tweet-fixture.lark.manifest.json",
+    "generated/tree-sitter/grammar.js",
+    "generated/tree-sitter/tree-sitter.json",
+    "generated/tree-sitter/queries/highlights.scm",
+    "generated/tree-sitter/queries/injections.scm",
+    "generated/syntaxes/tweet-fixture.tmLanguage.json",
+    "generated/skills/tweet-fixture/SKILL.md",
+    "package.json"
+  ],
+  "text": "health tweet-fixture: passing; 19 claims checked; corpus 3 (2 ok, 1 gaps, 0 pending, 1 failing)\nbacklog: 1 failing corpus program(s) by code\n  LK0102     1  corpus/gap-unquoted.tweet\n",
+  "claims": [
+    {
+      "kind": "fence",
+      "file": "README.md",
+      "line": 7,
+      "text": "tweet"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 33,
+      "text": "vibe-lang check examples/shower-thought.tweet"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 34,
+      "text": "vibe-lang run examples/shower-thought.tweet"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 39,
+      "text": "tweet-fixture draft \"a thought\" --variants 6"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 39,
+      "text": "tweet-fixture publish-due --live"
+    },
+    {
+      "kind": "region",
+      "file": "README.md",
+      "line": 41,
+      "text": "enums"
+    },
+    {
+      "kind": "fence",
+      "file": "SKILL.md",
+      "line": 64,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 23,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 41,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 54,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 79,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 90,
+      "text": "vibe"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 101,
+      "text": "tweet"
+    },
+    {
+      "kind": "build",
+      "file": "generated",
+      "line": 1,
+      "text": "build --check"
+    },
+    {
+      "kind": "registry",
+      "file": "package.json",
+      "line": 1,
+      "text": "vibelang"
+    },
+    {
+      "kind": "corpus",
+      "file": "corpus/fixed-list.tweet",
+      "line": 1,
+      "text": "ok"
+    },
+    {
+      "kind": "corpus",
+      "file": "corpus/gap-unquoted.tweet",
+      "line": 1,
+      "text": "gap LK0102"
+    },
+    {
+      "kind": "corpus",
+      "file": "corpus/ok-plain.tweet",
+      "line": 1,
+      "text": "ok"
+    },
+    {
+      "kind": "checks",
+      "file": "language.ts",
+      "line": 1,
+      "text": "vibelang-lang-ontology"
+    }
+  ],
+  "report": {
+    "ok": true,
+    "language": "tweet-fixture",
+    "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+    "claims": 19,
+    "failures": [],
+    "corpus": {
+      "total": 3,
+      "ok": 2,
+      "gaps": 1,
+      "pending": 0,
+      "failing": 1,
+      "backlog": [
+        {
+          "code": "LK0102",
+          "count": 1,
+          "files": [
+            "corpus/gap-unquoted.tweet"
+          ]
+        }
+      ]
+    },
+    "badge": {
+      "schemaVersion": 1,
+      "label": "health",
+      "message": "passing",
+      "color": "brightgreen"
+    }
+  }
+}

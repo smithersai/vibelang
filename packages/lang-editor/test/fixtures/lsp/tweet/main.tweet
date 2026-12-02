@@ -1,0 +1,8 @@
+import { Will } from "./voices.tweet.vibe"
+
+thought Lines "parking lots are the only place where everyone agrees that the lines are the law"
+
+tweet ParkingLines from Lines {
+  voice Will
+  max 240
+}

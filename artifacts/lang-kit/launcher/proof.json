@@ -1,0 +1,637 @@
+{
+  "id": "launcher",
+  "features": [
+    1,
+    6
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh",
+      "exit": 0
+    },
+    {
+      "command": "node --test packages/compiler/test/lang-launcher.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "VIBELANG_BINARY=<published vibelang-darwin-arm64 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "(cd docs/tools && bun install --frozen-lockfile)",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/package-test-inventory.test.mjs scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test packages/compiler/test/lang-launcher.test.mjs  (copy beside the HEAD launcher: git show HEAD:packages/compiler/bin/vibelang)",
+      "exit": 1
+    },
+    {
+      "command": "vibe skills get vibelang  (in <empty project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get vibelang --json  (in <empty project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang check x  (in <empty project>)",
+      "exit": 2
+    },
+    {
+      "command": "vibe skills get demo  (in <empty project>)",
+      "exit": 2
+    },
+    {
+      "command": "vibe skills list  (in <empty project>)",
+      "exit": 2
+    },
+    {
+      "command": "vibe health --json  (in <empty project>)",
+      "exit": 2
+    },
+    {
+      "command": "vibe context --focus T  (in <empty project>)",
+      "exit": 2
+    },
+    {
+      "command": "vibe explain LK0101  (in <empty project>)",
+      "exit": 2
+    },
+    {
+      "command": "vibe --version  (in <empty project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang check x  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get demo  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills list  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe health --json  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe context --focus T  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe explain LK0101  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get vibelang  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe --version  (in <stub project>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe --noEmit --pretty false bad.vibe  (in <stub project>)",
+      "exit": 2
+    },
+    {
+      "command": "node <published vibelang 0.0.15>/bin/vibelang skills get vibelang  (in <empty project>)",
+      "exit": 2
+    },
+    {
+      "command": "vibe-lang check examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang check examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check --json  (in <scratch tweet fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe lang check --json  (in <scratch tweet fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang health  (in <scratch tweet fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe health  (in <scratch tweet fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang context --focus TweetSpec  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe context --focus TweetSpec  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang explain LK0101  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe explain LK0101  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang build  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang build --check  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe health  (in <scratch tweet fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skills get tweet-fixture  (in <tweet consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get tweet-fixture  (in <tweet consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skills list  (in <tweet consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills list  (in <tweet consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get vibelang  (in <tweet consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check examples/ledger.eth examples/units.eth  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang check examples/ledger.eth examples/units.eth  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check --json  (in <scratch eth fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe lang check --json  (in <scratch eth fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang health  (in <scratch eth fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe health  (in <scratch eth fixture>)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang context --focus CoinToken  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe context --focus CoinToken  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang explain LK0101  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe explain LK0101  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang build  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe lang build --check  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe health  (in <scratch eth fixture>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skills get eth-slice  (in <eth consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get eth-slice  (in <eth consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skills list  (in <eth consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills list  (in <eth consumer>)",
+      "exit": 0
+    },
+    {
+      "command": "vibe skills get vibelang  (in <eth consumer>)",
+      "exit": 0
+    }
+  ],
+  "nativeBinary": {
+    "source": "packages/lang-cli/node_modules/vibelang (published vibelang 0.0.15, findBinary())",
+    "version": "VibeLang 0.0.15 (TypeScript 7.1.0-dev)"
+  },
+  "tests": {
+    "file": "packages/compiler/test/lang-launcher.test.mjs",
+    "plain": {
+      "command": "node --test packages/compiler/test/lang-launcher.test.mjs",
+      "exit": 0,
+      "tests": 6,
+      "pass": 5,
+      "fail": 0,
+      "skipped": {
+        "count": 1,
+        "lines": [
+          {
+            "name": "--version and a file argument reach the real native compiler",
+            "reason": "no native compiler: set VIBELANG_BINARY or run sh scripts/build-vibelang.sh"
+          }
+        ]
+      }
+    },
+    "withPublishedBinary": {
+      "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
+      "exit": 0,
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": {
+        "count": 0,
+        "lines": []
+      }
+    },
+    "negativeControl": {
+      "command": "node --test packages/compiler/test/lang-launcher.test.mjs against git show HEAD:packages/compiler/bin/vibelang",
+      "exit": 1,
+      "tests": 6,
+      "pass": 2,
+      "fail": 4
+    }
+  },
+  "inventory": {
+    "command": "(cd docs/tools && bun install --frozen-lockfile) && node --test scripts/package-test-inventory.test.mjs scripts/test-runners.test.mjs",
+    "installExit": 0,
+    "exit": 0,
+    "tests": 24,
+    "pass": 24,
+    "fail": 0,
+    "registration": "compiler/test/lang-launcher.test.mjs appended to the compiler group of packages/test-inventory.json (packages/PACKAGE.ts makes it the leaf compiler-test-lang-launcher, partition index % 4); no batch or named group, so test-batches.json and test-groups.json are unchanged"
+  },
+  "checks": {
+    "negative control: the test fails against the HEAD launcher": true,
+    "the empty project cannot resolve vibelang-lang-cli": true,
+    "no kit: `vibe skills get vibelang` is byte-equal to packages/compiler/skills/vibelang/SKILL.md": true,
+    "no kit: --json gives language, the package version, the path and the text": true,
+    "no kit: every kit-backed word prints the install hint and exits 2": true,
+    "no kit: --version is answered by the native binary": true,
+    "stub kit: each of the five words forwards the expected argv to main": true,
+    "stub kit: `vibe skills get vibelang` is still the launcher's own skill": true,
+    "stub kit: --version is answered by the native binary": true,
+    "stub kit: a file argument is compiled by the native binary": true,
+    "the published 0.0.15 launcher answers with TS6231 (the branch is not released)": true,
+    "tweet: vibe lang check <examples> exits 0": true,
+    "tweet: vibe lang check (whole project) exits 1, with no diagnostic in examples/": true,
+    "tweet: vibe context --focus TweetSpec exits 0 and names the focus": true,
+    "tweet: vibe explain LK0101 exits 0": true,
+    "tweet: vibe lang build exits 0 and vibe lang build --check is clean": true,
+    "tweet: vibe skills get tweet-fixture prints the installed generated SKILL.md": true,
+    "tweet: vibe skills list lists tweet-fixture": true,
+    "tweet: vibe skills get vibelang with the real kit present is the launcher's own skill": true,
+    "eth: vibe lang check <examples> exits 0": true,
+    "eth: vibe lang check (whole project) exits 1, with no diagnostic in examples/": true,
+    "eth: vibe context --focus CoinToken exits 0 and names the focus": true,
+    "eth: vibe explain LK0101 exits 0": true,
+    "eth: vibe lang build exits 0 and vibe lang build --check is clean": true,
+    "eth: vibe skills get eth-slice prints the installed generated SKILL.md": true,
+    "eth: vibe skills list lists eth-slice": true,
+    "eth: vibe skills get vibelang with the real kit present is the launcher's own skill": true
+  },
+  "realKitRuns": [
+    {
+      "language": "tweet",
+      "spelling": "vibe lang check examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet",
+      "kit": "vibe-lang check examples/launch-thread.tweet examples/shower-thought.tweet examples/with-main.tweet",
+      "exit": 0,
+      "stdoutBytes": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe lang check --json",
+      "kit": "vibe-lang check --json",
+      "exit": 1,
+      "stdoutBytes": 6074,
+      "stdoutSha256": "58e731a64b763a0b0df0909c9ce9abf61db381880621095443b5cfde894f8648",
+      "sameAsKitBin": true,
+      "diagnostics": {
+        "count": 11,
+        "byCode": {
+          "LK0101": 1,
+          "LK0102": 3,
+          "TS2322": 1,
+          "TW2101": 1,
+          "LK0210": 1,
+          "TW2201": 1,
+          "TW2202": 1,
+          "TS2552": 1,
+          "TW2203": 1
+        },
+        "files": [
+          "cases/bad.tweet",
+          "cases/typo.tweet",
+          "corpus/gap-unquoted.tweet"
+        ]
+      }
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe health",
+      "kit": "vibe-lang health",
+      "exit": 1,
+      "stdoutBytes": 3022,
+      "stdoutSha256": "cc6ac93de736888a28884263d8e6f7003b09bbeaa2c7c7aedb13b66720598076",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe context --focus TweetSpec",
+      "kit": "vibe-lang context --focus TweetSpec",
+      "exit": 0,
+      "stdoutBytes": 3147,
+      "stdoutSha256": "48d36efe15f97bf4b5a6f89f08f1c4e4274a950793965d265aa56f1bdfd08fe5",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe explain LK0101",
+      "kit": "vibe-lang explain LK0101",
+      "exit": 0,
+      "stdoutBytes": 275,
+      "stdoutSha256": "803ace4527d4fc2dd9479fac2b07bfe431b1a5e71d84b64235e2cfefb094f376",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe lang build --check",
+      "kit": "vibe-lang build --check",
+      "exit": 0,
+      "stdoutBytes": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe health",
+      "kit": "vibe-lang health",
+      "exit": 0,
+      "stdoutBytes": 96,
+      "stdoutSha256": "d3168f41a514bb4e893d93f236a35ff7fb6b57f4711d298955246e4441a7e47c",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe skills get tweet-fixture",
+      "kit": "vibe-lang skills get tweet-fixture",
+      "exit": 0,
+      "stdoutBytes": 6394,
+      "stdoutSha256": "a3e47bb9a047d9714d610a6ef993fffef66e794ca43dddb4eeb0a0e5b728345b",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "tweet",
+      "spelling": "vibe skills list",
+      "kit": "vibe-lang skills list",
+      "exit": 0,
+      "stdoutBytes": 155,
+      "stdoutSha256": "0a74761ef19689437e9a14ad6d8988a588d8d7683b680126c87a50efc01947ae",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe lang check examples/ledger.eth examples/units.eth",
+      "kit": "vibe-lang check examples/ledger.eth examples/units.eth",
+      "exit": 0,
+      "stdoutBytes": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe lang check --json",
+      "kit": "vibe-lang check --json",
+      "exit": 1,
+      "stdoutBytes": 10542,
+      "stdoutSha256": "c10a65b32c16f6ac65ffabe2e7e0843eaae574cc821f4c7f02e5190e04a7c311",
+      "sameAsKitBin": true,
+      "diagnostics": {
+        "count": 25,
+        "byCode": {
+          "LK0110": 5,
+          "LK0104": 2,
+          "LK0105": 2,
+          "SOL": 2,
+          "ES2101": 1,
+          "LK0006": 2,
+          "LK0211": 5,
+          "TS1434": 5,
+          "EK1101": 1
+        },
+        "files": [
+          "cases/bad.eth",
+          "corpus/gap-days.eth",
+          "reference/inputs/bad-checksum.eth",
+          "reference/inputs/bad-days.eth",
+          "reference/inputs/bad-duplicate-member.eth",
+          "reference/inputs/bad-missing-key.eth",
+          "reference/inputs/bad-solidity-error.eth",
+          "reference/inputs/bad-unclosed-body.eth",
+          "reference/inputs/form-1.eth",
+          "reference/inputs/form-2.eth",
+          "reference/inputs/ontology.eth"
+        ]
+      }
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe health",
+      "kit": "vibe-lang health",
+      "exit": 1,
+      "stdoutBytes": 2830,
+      "stdoutSha256": "7f44c3a502697171b74cd4784f8d17c8c283add2f118e21cb7ef7fbf60a7a5da",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe context --focus CoinToken",
+      "kit": "vibe-lang context --focus CoinToken",
+      "exit": 0,
+      "stdoutBytes": 650,
+      "stdoutSha256": "f4efe8366e9a555cdba14efddc4e83a4aca57933d352b3a151868d09ba5016f3",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe explain LK0101",
+      "kit": "vibe-lang explain LK0101",
+      "exit": 0,
+      "stdoutBytes": 275,
+      "stdoutSha256": "803ace4527d4fc2dd9479fac2b07bfe431b1a5e71d84b64235e2cfefb094f376",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe lang build --check",
+      "kit": "vibe-lang build --check",
+      "exit": 0,
+      "stdoutBytes": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe health",
+      "kit": "vibe-lang health",
+      "exit": 0,
+      "stdoutBytes": 92,
+      "stdoutSha256": "6aa0f54a1d59f1c3ef7b0d8ab8c6284c4a575f6a55da51fd4588987cb318876e",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe skills get eth-slice",
+      "kit": "vibe-lang skills get eth-slice",
+      "exit": 0,
+      "stdoutBytes": 6896,
+      "stdoutSha256": "352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0",
+      "sameAsKitBin": true
+    },
+    {
+      "language": "eth",
+      "spelling": "vibe skills list",
+      "kit": "vibe-lang skills list",
+      "exit": 0,
+      "stdoutBytes": 155,
+      "stdoutSha256": "97863af373b7cb3723d27eb74b60fa12b0a22eb73949ea48fc0ef813f16d6448",
+      "sameAsKitBin": true
+    }
+  ],
+  "healthRuns": {
+    "note": "vibe health is forwarded to the kit's health command (sameAsKitBin in realKitRuns); whether the report passes is the health package's evidence, not this one's. First run is on the fresh scratch copy, afterBuild after vibe lang build.",
+    "tweet": {
+      "exit": 1,
+      "stdoutLines": 19,
+      "stderr": "",
+      "extensionMissing": false,
+      "afterBuild": {
+        "exit": 0
+      }
+    },
+    "eth": {
+      "exit": 1,
+      "stdoutLines": 18,
+      "stderr": "",
+      "extensionMissing": false,
+      "afterBuild": {
+        "exit": 0
+      }
+    }
+  },
+  "launcher": {
+    "path": "packages/compiler/bin/vibelang",
+    "bytes": 5059,
+    "compilerSkillBytes": 17156,
+    "compilerSkillSha256": "72165a3e113805b3b1dc3f43465861342636de4d4aac047bccc12e9314bb631f"
+  },
+  "artifacts": [
+    "artifacts/lang-kit/launcher/launcher-transcript.txt",
+    "artifacts/lang-kit/launcher/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered (vibe lang check, vibe lang build, vibe health, vibe context --focus TweetSpec, vibe explain LK0101, vibe skills get tweet-fixture, vibe skills list)",
+    "eth": "covered (the same spellings, focus CoinToken, vibe skills get eth-slice)",
+    "hermeticTest": "language-independent (a stub kit)"
+  },
+  "featureStatus": [
+    {
+      "feature": 6,
+      "status": "prototype",
+      "reduced": [
+        "`vibe skills get vibelang` works from the checkout launcher only; no published compiler contains the branch (0.0.15 answers TS6231, shown in the transcript)"
+      ]
+    },
+    {
+      "feature": 1,
+      "status": "prototype",
+      "reduced": [
+        "`vibe lang ...` forwards to vibelang-lang-cli main from the checkout launcher; for users it needs a compiler release and published kit packages"
+      ]
+    }
+  ],
+  "contractChanges": [],
+  "needsMaintainerReview": [
+    {
+      "path": "packages/compiler/bin/vibelang",
+      "change": "branches before the native fallthrough: `skills get vibelang` (no kit), and `lang`, `skills`, `health`, `context`, `explain` through vibelang-lang-cli resolved from the working directory (install hint, exit 2, when absent)",
+      "why": "design 11.1 / D14 / D22: ships only with a compiler release, which is Will's decision; until then those five first arguments no longer reach the native binary from the checkout launcher (0.0.15 read them as file names and failed with TS6231)"
+    },
+    {
+      "path": "packages/test-inventory.json",
+      "change": "appended compiler/test/lang-launcher.test.mjs to the compiler group",
+      "why": "registration of the new hermetic compiler test (design 4.3, wave 3 owner)"
+    }
+  ],
+  "notRun": [
+    {
+      "check": "the `vibe` spellings from a published compiler",
+      "reason": "no published vibelang contains these branches; 0.0.15 is the latest and its launcher passes `skills get vibelang` to the native binary (TS6231, exit 2). A compiler release is Will's decision (D14)."
+    },
+    {
+      "check": "the kit-backed words for users installing from npm",
+      "reason": "vibelang-lang-cli and the other kit packages are private and unpublished; the real-kit runs above use the checkout's linked packages/lang-cli/node_modules (scratchProject)."
+    },
+    {
+      "check": "the compiler-test-N shard leaf compiler-test-lang-launcher through the build tool",
+      "reason": "needs smthrs and the Go-built packages/compiler/native/vibelang, neither available here (Go is not installed); the file was run directly with node --test, once without a binary (the real-binary case skips with its reason) and once with VIBELANG_BINARY set to the published 0.0.15 binary (all cases ran)."
+    }
+  ]
+}

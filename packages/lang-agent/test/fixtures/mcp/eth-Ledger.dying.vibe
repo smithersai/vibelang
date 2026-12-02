@@ -1,0 +1,29 @@
+// The eth slice's Ledger with a live layer whose every handler dies: a replayed `run` must never reach it.
+
+export type Address = string
+export type Hex = string
+
+export schema Receipt {
+  txHash: string
+  from: string
+  to: string
+  amount: bigint
+}
+
+export service Ledger {
+  balanceOf(holder: Address): bigint!!
+  transfer(from: Address, to: Address, amount: bigint): Receipt!!
+}
+
+/** Codecs for recording and replaying Ledger calls (design 13.2): bigints survive above 2^64. */
+export const LedgerSchema = {
+  balanceOf: { args: Schema.Tuple([Schema.String]), success: Schema.BigInt },
+  transfer: { args: Schema.Tuple([Schema.String, Schema.String, Schema.BigInt]), success: Receipt },
+}
+
+export function ledgerScripted(opening: bigint) {
+  return Layer.succeed(Ledger, {
+    balanceOf: (holder: Address) => Effect.die(new Error(`live Ledger reached: balanceOf ${holder} ${opening}`)),
+    transfer: (from: Address, to: Address, amount: bigint) => Effect.die(new Error(`live Ledger reached: transfer ${from} ${to} ${amount}`)),
+  })
+}

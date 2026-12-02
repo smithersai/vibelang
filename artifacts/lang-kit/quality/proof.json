@@ -1,0 +1,223 @@
+{
+  "id": "quality",
+  "features": [
+    12
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-quality/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/tweet explain TW2201",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain ES2101",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "(cd docs/tools && bun install --frozen-lockfile) && node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test packages/lang/test/core-scan-single.test.mjs",
+      "exit": 1
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang replay examples/shower-thought.tweet --record --live",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang replay examples/launch-thread.tweet --record --live",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang quality --json --seed 20261201 --executions 1000",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibe-lang bench --json --rounds 5",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibelang -p evals/tsconfig.json --noEmit (the generated eval file)",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) node --import vibelang/register evals/record.mjs (Test.record over a scripted LanguageModel)",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibelang eval --update",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibelang eval",
+      "exit": 0
+    },
+    {
+      "command": "(scratch tweet copy) vibelang eval (one recorded answer flipped to its mutant)",
+      "exit": 1
+    },
+    {
+      "command": "(scratch eth copy) vibe-lang replay examples/ledger.eth --record --live",
+      "exit": 0
+    },
+    {
+      "command": "(scratch eth copy) vibe-lang quality --json --seed 20261201 --executions 1000",
+      "exit": 0
+    },
+    {
+      "command": "(scratch eth copy) vibe-lang bench --json --rounds 5",
+      "exit": 0
+    },
+    {
+      "command": "(scratch eth copy) vibelang -p evals/tsconfig.json --noEmit (the generated eval file)",
+      "exit": 0
+    },
+    {
+      "command": "(scratch eth copy) node --import vibelang/register evals/record.mjs (Test.record over a scripted LanguageModel)",
+      "exit": 0
+    },
+    {
+      "command": "(scratch eth copy) vibelang eval --update",
+      "exit": 0
+    },
+    {
+      "command": "(scratch eth copy) vibelang eval",
+      "exit": 0
+    },
+    {
+      "command": "(scratch eth copy) vibelang eval (one recorded answer flipped to its mutant)",
+      "exit": 1
+    },
+    {
+      "command": "node packages/lang-quality/test/fixtures/control.mjs dist 20261201 5000",
+      "exit": 0
+    },
+    {
+      "command": "node packages/lang-quality/test/fixtures/control.mjs git:4187840 20261201 5000",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 9,
+    "ownFiles": [
+      "quality-control.test.mjs",
+      "quality-defects.test.mjs",
+      "quality-eval.test.mjs",
+      "quality-ext.test.mjs",
+      "quality-fuzz.test.mjs",
+      "quality-run.test.mjs"
+    ],
+    "pass": 45,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-quality": 39960
+  },
+  "artifacts": [
+    "artifacts/lang-kit/quality/explain.TW2201.txt",
+    "artifacts/lang-kit/quality/explain.ES2101.txt",
+    "artifacts/lang-kit/quality/defects.tweet.json",
+    "artifacts/lang-kit/quality/defects.eth.json",
+    "artifacts/lang-kit/quality/fuzz-report.json",
+    "artifacts/lang-kit/quality/bench.json",
+    "artifacts/lang-kit/quality/eval-replay.json",
+    "artifacts/lang-kit/quality/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "featureStatus": [
+    {
+      "feature": 12,
+      "status": "full",
+      "reduced": [
+        "the agent eval is replayed from a recording made over a scripted LanguageModel; the run against a real model is not run (notRun)",
+        "position round trip: a lowered offset maps to the source and back to an offset that maps to the same source offset; `toLowered(toSource(p)) === p` itself cannot hold where the kit emits one source span twice (a declaration's name, as the constant and as its `name` field)",
+        "the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build has been hardened); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
+        "seeded rule defects are whole sampled programs (about four declarations), not minimized, to stay within the 40 kB source limit",
+        "seededDefects reads rules with a copy of the ontology's three-valued evaluator, because lang-quality has no link to vibelang-lang-ontology (contractChanges)",
+        "the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit; the eth slice reports a dangling `implements` reference at the declaration header, contractChanges)",
+        "the structure target's host atoms are lang-quality's own src/atoms.json, not the generator of packages/lang/test/core-scan-fuzz.test.mjs",
+        "`defects --write` tasks have the agent-eval task.json key shape, but their check is test/check-defect.mjs run by node, not a `vitest run spec.test` file as .smithers/evals/agent-evals/lib.mjs expects"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-quality/package.json, packages/lang-quality/bun.lock",
+      "change": "add the dependency \"vibelang-lang-ontology\": \"link:../lang-ontology\" (and the 4.1 import edge)",
+      "why": "seededDefects must read each rule three-valued; it carries a 1.5 kB copy of evaluatePredicate (src/defects.mjs) that could be the shared interpreter",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-quality (footprint)",
+      "change": "source is 39960 of 40,000 bytes; src/sample.mjs alone is about 8.4 kB against its 4 kB budget (design 4.1); reconcile-2 may move sample.mjs to its own package or split the suite",
+      "why": "the suite needed predicate-forcing edits, two fuzz targets, the eval generator and four commands; comments moved to README.md and data to src/atoms.json and src/text.json to fit",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/{tweet,eth}/test/replay/",
+      "change": "commit one recorded example per fixture (vibe-lang replay <example> --record --live)",
+      "why": "quality's replays on the fixtures themselves list no example; this package's tests and proof record in scratch copies",
+      "blocking": false
+    },
+    {
+      "path": "design section 14, feature 12 (Round trip)",
+      "change": "state the property as source -> lowered -> source identity, or exclude segments whose source span is emitted more than once",
+      "why": "22 of 40 source spans of a sampled tweet program are emitted twice by the record lowering, so toLowered(toSource(p)) === p fails for one copy by construction",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli (diagnostic remapping) or packages/lang (spans)",
+      "change": "map a compiler diagnostic on an `implements` reference to the reference's own line, once",
+      "why": "on the eth slice, `object ObjectType4 { key address; implements MissingObjectType4 }` (reference on line 17) gives TS2304 at 15:8 twice, the declaration header; every other syntactic mutant reports on its changed line",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-quality/index.d.mts (design 10.10)",
+      "change": "runQuality also reads optional `corpus` (the Fuzz.Store directory) and defaults `programs` to 6; it returns QualityReport plus seed, problems and skipped (QualityRun); new exports passed, fuzzParser, fuzzStructure, structured, fileStore; sample.d.mts adds KINDS and rng (all additive)",
+      "why": "tests and the proof run the fuzzer in scratch directories and need the report's details",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [],
+  "notRun": [
+    {
+      "check": "the agent eval against a real model (vibelang eval --live, recording a model's repairs)",
+      "reason": "live model calls cannot run here (no credentials, design 3 item 10); the eval is exercised by replay only"
+    },
+    {
+      "check": "the lang-kit-quality target under smthrs",
+      "reason": "smthrs is not available on this machine"
+    }
+  ],
+  "observations": [
+    "the kit's fuzz targets ran 1000 (parser) and 2000 (structure) executions per fixture with seed 20261201 and found nothing (fuzz-report.json)",
+    "D26: lang-quality classifies no text itself. The structure target classifies each sampled declaration with `runs` on its own text and checks that `runs` on the whole program and the parser agree with that construction; the scanner's correctness against the compiler is core-scan-fuzz's oracle. seededDefects finds example strings for a `matches` rule with `runs` over the definition's texts",
+    "seededDefects only points a reference at an earlier declaration (each lowers to a `const`; a later one gave TS2448/TS2454 on 93 of tweet seeds 61..160); when the only one of the type is later it is moved up. quality-defects.test.mjs checks every kind on tweet seeds 1..160, 4294967200 and 4294967295 and eth seeds 1..60 through one checkVirtual",
+    "lower-then-typecheck is the one batched checkVirtual; the former per-program `--estree` spawn was dropped because checkVirtual reports a lowering the compiler cannot parse (TS1109, TS1134, TS1005 on a host line `export const broken = )( 1` in both fixtures)",
+    "packages/lang/test/core-scan-single.test.mjs (D26) fails on files of other wave-3 packages, not this one: lang-editor/src/clients/index.mjs, lang-agent/src/health/index.mjs"
+  ]
+}

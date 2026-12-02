@@ -1,0 +1,269 @@
+{
+  "fixture": "packages/lang-cli/test/fixtures/eth, built in a scratch copy",
+  "extensions": [
+    "vibelang-lang-code",
+    "vibelang-lang-ontology",
+    "vibelang-lang-grammar",
+    "skill"
+  ],
+  "passing": {
+    "text": "health eth-slice: passing; 21 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)\nbacklog: 1 failing corpus program(s) by code\n  LK0110     1  corpus/gap-days.eth\n",
+    "claims": [
+      {
+        "kind": "fence",
+        "file": "README.md",
+        "line": 8,
+        "text": "eth"
+      },
+      {
+        "kind": "command",
+        "file": "README.md",
+        "line": 18,
+        "text": "vibe-lang check"
+      },
+      {
+        "kind": "command",
+        "file": "README.md",
+        "line": 19,
+        "text": "vibe-lang run examples/ledger.eth"
+      },
+      {
+        "kind": "command",
+        "file": "README.md",
+        "line": 20,
+        "text": "eth-slice explain ES2101"
+      },
+      {
+        "kind": "fence",
+        "file": "SKILL.md",
+        "line": 12,
+        "text": "eth"
+      },
+      {
+        "kind": "fence",
+        "file": "SKILL.md",
+        "line": 26,
+        "text": "eth"
+      },
+      {
+        "kind": "command",
+        "file": "SKILL.md",
+        "line": 35,
+        "text": "vibe-lang check"
+      },
+      {
+        "kind": "command",
+        "file": "SKILL.md",
+        "line": 36,
+        "text": "vibe-lang run examples/ledger.eth"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 21,
+        "text": "eth"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 34,
+        "text": "vibe"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 48,
+        "text": "eth"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 58,
+        "text": "vibe"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 72,
+        "text": "eth"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 91,
+        "text": "vibe"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 108,
+        "text": "eth"
+      },
+      {
+        "kind": "fence",
+        "file": "generated/skills/eth-slice/SKILL.md",
+        "line": 119,
+        "text": "vibe"
+      },
+      {
+        "kind": "build",
+        "file": "generated",
+        "line": 1,
+        "text": "build --check"
+      },
+      {
+        "kind": "registry",
+        "file": "package.json",
+        "line": 1,
+        "text": "vibelang"
+      },
+      {
+        "kind": "corpus",
+        "file": "corpus/gap-days.eth",
+        "line": 1,
+        "text": "gap LK0110"
+      },
+      {
+        "kind": "corpus",
+        "file": "corpus/ok-host.eth",
+        "line": 1,
+        "text": "ok"
+      },
+      {
+        "kind": "checks",
+        "file": "language.ts",
+        "line": 1,
+        "text": "vibelang-lang-ontology"
+      }
+    ],
+    "report": {
+      "ok": true,
+      "language": "eth-slice",
+      "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
+      "claims": 21,
+      "failures": [],
+      "corpus": {
+        "total": 2,
+        "ok": 1,
+        "gaps": 1,
+        "pending": 0,
+        "failing": 1,
+        "backlog": [
+          {
+            "code": "LK0110",
+            "count": 1,
+            "files": [
+              "corpus/gap-days.eth"
+            ]
+          }
+        ]
+      },
+      "badge": {
+        "schemaVersion": 1,
+        "label": "health",
+        "message": "passing",
+        "color": "brightgreen"
+      }
+    }
+  },
+  "seeded": {
+    "claims": [
+      {
+        "id": "fractional-days-fence",
+        "file": "README.md",
+        "line": 10,
+        "claim": "An `eth` fence declares `const later = 1.5 days`.",
+        "text": "const later = 1.5 days",
+        "expect": "LK0501",
+        "cause": "LK0110",
+        "seed": {
+          "replace": "const fee = 1.5 ether + 30 gwei\n",
+          "with": "const fee = 1.5 ether + 30 gwei\nconst later = 1.5 days\n"
+        }
+      }
+    ],
+    "matched": [
+      {
+        "id": "fractional-days-fence",
+        "expect": "LK0501",
+        "cause": "LK0110",
+        "file": "README.md",
+        "line": 10,
+        "column": 15,
+        "category": "error",
+        "code": "LK0501",
+        "text": "A `eth` block failed to check: LK0110 1.5 days is not a whole number of seconds.",
+        "origin": "kit"
+      }
+    ],
+    "unexpected": [],
+    "report": {
+      "ok": false,
+      "language": "eth-slice",
+      "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
+      "claims": 21,
+      "failures": [
+        {
+          "file": "README.md",
+          "line": 10,
+          "column": 15,
+          "category": "error",
+          "code": "LK0501",
+          "text": "A `eth` block failed to check: LK0110 1.5 days is not a whole number of seconds.",
+          "origin": "kit",
+          "cause": "LK0110"
+        }
+      ],
+      "corpus": {
+        "total": 2,
+        "ok": 1,
+        "gaps": 1,
+        "pending": 0,
+        "failing": 1,
+        "backlog": [
+          {
+            "code": "LK0110",
+            "count": 1,
+            "files": [
+              "corpus/gap-days.eth"
+            ]
+          }
+        ]
+      },
+      "badge": {
+        "schemaVersion": 1,
+        "label": "health",
+        "message": "1 failing",
+        "color": "red"
+      }
+    },
+    "note": "A fence that fails to check is LK0501 (design 14: `colour` -> LK0501) at the Markdown line of the diagnostic it raised; the failure's `cause` field is exactly LK0110, the literal rule's code, and its text names it. It is the only failure.",
+    "bin": {
+      "build": {
+        "command": "vibe-lang build",
+        "exit": 0
+      },
+      "health": {
+        "command": "vibe-lang health",
+        "exit": 1,
+        "stdout": "README.md:10:15 - error LK0501: A `eth` block failed to check: LK0110 1.5 days is not a whole number of seconds.\nhealth eth-slice: 1 failing; 21 claims checked; corpus 2 (1 ok, 1 gaps, 0 pending, 1 failing)\n"
+      },
+      "json": {
+        "command": "vibe-lang health --json",
+        "exit": 1,
+        "failures": [
+          {
+            "file": "README.md",
+            "line": 10,
+            "column": 15,
+            "category": "error",
+            "code": "LK0501",
+            "text": "A `eth` block failed to check: LK0110 1.5 days is not a whole number of seconds.",
+            "origin": "kit",
+            "cause": "LK0110"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "id": "health",
+  "features": [
+    8,
+    13
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-agent/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "node --test packages/lang-agent/test/health-claims.test.mjs packages/lang-agent/test/health-command.test.mjs packages/lang-agent/test/health-commands.test.mjs packages/lang-agent/test/health-corpus.test.mjs packages/lang-agent/test/health-eth.test.mjs packages/lang-agent/test/health-seeded.test.mjs packages/lang-agent/test/health-true-claims.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs --json",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build  (in the rebuilt seeded copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health --write  (in the rebuilt seeded copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health --json  (in the rebuilt seeded copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check  (in the rebuilt seeded copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build  (in a copy of the eth slice with the seeded fence)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health  (in a copy of the eth slice with the seeded fence)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang health --json  (in a copy of the eth slice with the seeded fence)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang build  (in a copy of the tweet fixture with the seeded corpus)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health --backlog  (in a copy of the tweet fixture with the seeded corpus)",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 7,
+    "pass": 28,
+    "fail": 0,
+    "skipped": []
+  },
+  "packageSuite": {
+    "command": "sh packages/lang-agent/test/run.sh",
+    "exit": 0,
+    "tests": 87,
+    "pass": 87,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-agent": 39909
+  },
+  "areaBytes": {
+    "packages/lang-agent/src/health/** + src/ext/health.mjs": 11993,
+    "budget": 12000
+  },
+  "binExtensions": [
+    "vibelang-lang-code",
+    "vibelang-lang-ontology",
+    "dev",
+    "replay",
+    "vibelang-lang-grammar",
+    "vibelang-lang-editor",
+    "skill",
+    "context",
+    "health",
+    "mcp",
+    "pages",
+    "quality"
+  ],
+  "artifacts": [
+    "artifacts/lang-kit/health/health.before.json",
+    "artifacts/lang-kit/health/health.after.json",
+    "artifacts/lang-kit/health/health.eth.json",
+    "artifacts/lang-kit/health/true-claims.json",
+    "artifacts/lang-kit/health/backlog.json",
+    "artifacts/lang-kit/health/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "featureStatus": [
+    {
+      "feature": 8,
+      "status": "full",
+      "reduced": [
+        "build --check names stale files, not lines, so LK0402 is reported at line 1 of the stale file",
+        "a fence that fails is LK0501 at the line of the diagnostic it raised; the underlying code (LK0101, LK0110) is its `cause` field and is named in its text, while `code` stays LK0501 as design 14 asks for the seeded `colour` fence",
+        "prose-only claims are not machine-checkable (design 14): only commands in fences and inline spans, fences, marked regions, generated files, the registry field and the corpus are checked"
+      ]
+    },
+    {
+      "feature": 13,
+      "status": "full",
+      "reduced": [
+        "health's part of feature 13 only: it runs checkRegistry (LK0508, moved to the line of the key or path it names) and writes generated/health.json, whose `badge` the registry page reads"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-agent/src/health/index.d.mts",
+      "change": "additive: inspectHealth's report.failures are HealthFailure (Diagnostic & { cause?: string }); an LK0501 of a fence carries the code the block raised as `cause`, also in `health --json` and generated/health.json",
+      "why": "so a report names the raised code (LK0110 for the seeded eth fence) as data, not only in prose",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-skill/src/skill/fences.mjs (package skill)",
+      "change": "commandProblems/extractFences do not read commands after `VAR=value` prefixes, across `\\` continuations, or in fences indented four or more spaces (list items); health reads these itself and also keeps every LK0504 checkMarkdown reports, so health never reports less than `skill --check`, but `skill --check` reports less than health on such lines. Moving the reading into commandProblems/extractFences would make them agree",
+      "why": "the verifier found compound and prefixed command lines that one of the two missed",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-skill/src/skill/fences.mjs (package skill)",
+      "change": "checkMarkdown's LK0501 has no structured cause; health derives it by matching the block's raised diagnostic at the same line and column. checkMarkdown could set `cause` itself",
+      "why": "one source for the cause of a fence failure",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-agent",
+      "change": "source is 39909 of 40,000 bytes and the health area 11993 of its 12,000 budget; there is no room for growth in context, health or mcp without a split",
+      "why": "the uphill 40 kB rule (amendment 4)",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "item": "the eth seeded fence's code",
+      "detail": "the plan entry says the seeded `1.5 days` fence 'reports exactly LK0110 at that line'; design 14 has fence failures as LK0501 (the seeded tweet `colour` fence must be LK0501). health reports one failure at README.md:10 with code LK0501 and cause LK0110. If the plan wording should win, both seeded fences change to their raised codes (LK0101, LK0110)."
+    }
+  ],
+  "notRun": [
+    {
+      "check": "the lang-kit-agent target of PACKAGE.ts",
+      "reason": "smthrs is not installed on this machine; the target's shell command (sh packages/lang-agent/test/run.sh) was run directly"
+    }
+  ]
+}

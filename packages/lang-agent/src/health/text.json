@@ -1,0 +1,20 @@
+{
+  "//": "Message templates of vibelang-lang-agent/health; %name is replaced by the named value. Data, not source (design 3.5).",
+  "regionUnknown": "Unknown generated section `%id`; the sections are forms, commands, enums, donts, ontology and literals.",
+  "regionOpen": "The generated region `%id` has no `<!-- vibe-lang:end -->`.",
+  "regionDiffers": "The generated region `%id` differs from what the definition generates now, from this line on. It should read: %want",
+  "regionShorter": "The generated region `%id` ends early. The next generated line is: %want",
+  "stale": "%file is stale: `build --check` would rewrite it. Run `vibe-lang build`.",
+  "buildFailed": "`build --check` could not run: %error",
+  "noMarker": "%file has no `// corpus: ok`, `// corpus: gap <CODE> <reason>` or `// corpus: pending <reason>` marker on line 1.",
+  "gapNoCode": "%file is marked as a gap without the code it must fail with.",
+  "gapBadCode": "%file is marked `gap %code`, but `%code` is not a diagnostic code; codes are upper case, like LK0102.",
+  "gapPasses": "%file is marked `gap %code` but now passes. Change its marker to `// corpus: ok`.",
+  "gapOther": "%file is marked `gap %code` but fails with %codes instead.",
+  "passing": "passing",
+  "failing": "%n failing",
+  "notice": "Written by `%bin health --write` from %definition (%hash). Do not edit.",
+  "summary": "health %language: %result; %claims claims checked; corpus %total (%ok ok, %gaps gaps, %pending pending, %failing failing)",
+  "backlogHead": "backlog: %n failing corpus program(s) by code",
+  "backlogNone": "backlog: empty"
+}

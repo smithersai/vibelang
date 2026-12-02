@@ -1,0 +1,407 @@
+{
+  "tool": "vibe-lang explainer / playground (packages/lang-cli/bin/vibe-lang.mjs with vibelang-lang-pages/ext loaded by loadExtensions)",
+  "languages": {
+    "tweet": {
+      "explainer": {
+        "file": "artifacts/lang-kit/pages/explainer.tweet.html",
+        "command": "vibe-lang explainer",
+        "exit": 0,
+        "bytes": 32563,
+        "sha256": "7df84dc168ad7b86d71f6ddbdb84cec05d7fe785f886f1dd74ce2166e10aae82",
+        "diagram": {
+          "svgNodes": 5,
+          "svgEdges": 4,
+          "graphObjects": 5,
+          "graphLinks": 4,
+          "types": [
+            "Voice",
+            "Thought",
+            "Rubric",
+            "TweetSpec",
+            "Scheduled"
+          ],
+          "links": [
+            "TweetSpec.thought -> Thought",
+            "TweetSpec.voice -> Voice",
+            "TweetSpec.rubric -> Rubric",
+            "Scheduled.spec -> TweetSpec"
+          ],
+          "equal": true
+        },
+        "examplesChecked": 5,
+        "forms": [
+          {
+            "form": "voice",
+            "example": "examples/shower-thought.tweet#Will",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          },
+          {
+            "form": "thought",
+            "example": "examples/shower-thought.tweet#Parking",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          },
+          {
+            "form": "rubric",
+            "example": "examples/launch-thread.tweet#Launch",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          },
+          {
+            "form": "tweet",
+            "example": "examples/shower-thought.tweet#ParkingLines",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          },
+          {
+            "form": "schedule",
+            "example": "examples/launch-thread.tweet#LaunchTuesday",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          }
+        ],
+        "beforeAfter": [
+          {
+            "file": "examples/launch-thread.tweet",
+            "tokensWritten": 375,
+            "tokensLowered": 528,
+            "beforeEqualsSource": true,
+            "afterEqualsFreshLowering": true
+          },
+          {
+            "file": "examples/shower-thought.tweet",
+            "tokensWritten": 283,
+            "tokensLowered": 365,
+            "beforeEqualsSource": true,
+            "afterEqualsFreshLowering": true
+          },
+          {
+            "file": "examples/with-main.tweet",
+            "tokensWritten": 237,
+            "tokensLowered": 312,
+            "beforeEqualsSource": true,
+            "afterEqualsFreshLowering": true
+          }
+        ],
+        "rules": [
+          {
+            "rule": "TW2101",
+            "listed": true
+          },
+          {
+            "rule": "TW2201",
+            "listed": true
+          },
+          {
+            "rule": "TW2202",
+            "listed": true
+          },
+          {
+            "rule": "TW2203",
+            "listed": true
+          }
+        ],
+        "externalReferences": [],
+        "absolutePaths": 0,
+        "byteStableAcrossCopies": true,
+        "scripts": 0
+      },
+      "playground": {
+        "file": "artifacts/lang-kit/pages/playground.tweet.html",
+        "command": "vibe-lang playground",
+        "exit": 0,
+        "bytes": 71425,
+        "sha256": "6af39fbe8546cce23d5ce527ba6d11ac914a548296f21577fefa61f6ff029d09",
+        "bundle": {
+          "bytes": 50509,
+          "built": "bun build --target browser --format esm --minify",
+          "codePlugin": false,
+          "hooks": "none",
+          "literalHooks": []
+        },
+        "pageScriptBytes": 4757,
+        "examplesInPage": [
+          "examples/launch-thread.tweet",
+          "examples/shower-thought.tweet",
+          "examples/with-main.tweet"
+        ],
+        "purity": {
+          "contextGlobals": [
+            "TextEncoder",
+            "TextDecoder"
+          ],
+          "processRequireModule": "undefined,undefined,undefined",
+          "staticImportsInBundle": false,
+          "examples": [
+            {
+              "file": "examples/launch-thread.tweet",
+              "equalToNodeLowering": true,
+              "lines": {
+                "source": 42,
+                "lowered": 42
+              },
+              "diagnostics": []
+            },
+            {
+              "file": "examples/shower-thought.tweet",
+              "equalToNodeLowering": true,
+              "lines": {
+                "source": 29,
+                "lowered": 29
+              },
+              "diagnostics": []
+            },
+            {
+              "file": "examples/with-main.tweet",
+              "equalToNodeLowering": true,
+              "lines": {
+                "source": 31,
+                "lowered": 31
+              },
+              "diagnostics": []
+            }
+          ],
+          "ok": true
+        },
+        "pageScript": {
+          "good": {
+            "program": "examples/shower-thought.tweet",
+            "loweredEqualsLowerCode": true,
+            "diagnosticsPane": "No diagnostics.",
+            "badge": "lowering only",
+            "status": "0 errors, 0 other diagnostics"
+          },
+          "bad": {
+            "program": "cases/bad.tweet",
+            "expectedKitCodes": [
+              "LK0101",
+              "LK0102",
+              "LK0210",
+              "TW2101",
+              "TW2201",
+              "TW2202"
+            ],
+            "listedCodes": [
+              "LK0101",
+              "LK0102",
+              "LK0210",
+              "TW2101",
+              "TW2201",
+              "TW2202"
+            ],
+            "equal": true,
+            "badge": "lowering only",
+            "status": "7 errors, 0 other diagnostics",
+            "diagnosticsPane": [
+              "playground.tweet:9:3 - error LK0101: `voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`.",
+              "playground.tweet:10:9 - error LK0102: `never` takes a quoted string; quote it: \"hashtags\".",
+              "playground.tweet:18:7 - error TW2101: A single post or thread post holds at most 280 characters; only `format long` goes to 25000. (`format` is \"single\"; `max` is 5000)",
+              "playground.tweet:19:12 - error LK0102: `variants` takes a whole number.",
+              "playground.tweet:22:14 - error LK0210: `Will` is a Voice; `thought` takes a Thought.",
+              "playground.tweet:27:8 - error TW2201: Publish is allowed only when the rubric caps `slop`. (`spec.rubric.gates` has no element that matches)",
+              "playground.tweet:28:6 - error TW2202: `at` is a date and time such as \"2026-12-02 09:00 America/Los_Angeles\". (`at` is \"tuesday\")"
+            ]
+          }
+        },
+        "externalReferences": [],
+        "absolutePaths": 0,
+        "byteStableAcrossCopies": true
+      }
+    },
+    "eth": {
+      "explainer": {
+        "file": "artifacts/lang-kit/pages/explainer.eth.html",
+        "command": "vibe-lang explainer",
+        "exit": 0,
+        "bytes": 24593,
+        "sha256": "b1d45cc27ebede26e108c0a8c7125640deff1523548d249cec0ae31630f9edb7",
+        "diagram": {
+          "svgNodes": 6,
+          "svgEdges": 3,
+          "graphObjects": 6,
+          "graphLinks": 3,
+          "types": [
+            "ContractDef",
+            "ObjectType",
+            "ActionType",
+            "Query",
+            "Holder (declared in source)",
+            "CoinToken (declared in source)"
+          ],
+          "links": [
+            "ObjectType.backing -> ContractDef",
+            "ActionType.target -> ObjectType",
+            "CoinToken.treasury -> Holder"
+          ],
+          "equal": true
+        },
+        "examplesChecked": 4,
+        "forms": [
+          {
+            "form": "contract",
+            "example": "examples/ledger.eth#Coin",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          },
+          {
+            "form": "object",
+            "example": "examples/ledger.eth#Holder",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          },
+          {
+            "form": "action",
+            "example": "examples/ledger.eth#Pay",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          },
+          {
+            "form": "query",
+            "example": "examples/ledger.eth#Balances",
+            "equalsFreshLowering": true,
+            "equalsHarvested": true
+          }
+        ],
+        "beforeAfter": [
+          {
+            "file": "examples/ledger.eth",
+            "tokensWritten": 301,
+            "tokensLowered": 647,
+            "beforeEqualsSource": true,
+            "afterEqualsFreshLowering": true
+          },
+          {
+            "file": "examples/units.eth",
+            "tokensWritten": 210,
+            "tokensLowered": 334,
+            "beforeEqualsSource": true,
+            "afterEqualsFreshLowering": true
+          }
+        ],
+        "rules": [
+          {
+            "rule": "ES2101",
+            "listed": true
+          },
+          {
+            "rule": "Pay: require amount > 0n",
+            "listed": true
+          },
+          {
+            "rule": "Pay: require amount <= 500 ether",
+            "listed": true
+          }
+        ],
+        "externalReferences": [],
+        "absolutePaths": 0,
+        "byteStableAcrossCopies": true,
+        "scripts": 0
+      },
+      "playground": {
+        "file": "artifacts/lang-kit/pages/playground.eth.html",
+        "command": "vibe-lang playground",
+        "exit": 0,
+        "bytes": 88086,
+        "sha256": "0bb487f09ad1bdffe5229d6130a80569d2fa6ae50ff2783d5d3e71e48ac82d3d",
+        "bundle": {
+          "bytes": 69636,
+          "built": "bun build --target browser --format esm --minify",
+          "codePlugin": true,
+          "hooks": "bundled",
+          "hooksFile": "language.hooks.mjs",
+          "literalHooks": [
+            "checksum"
+          ]
+        },
+        "pageScriptBytes": 4757,
+        "examplesInPage": [
+          "examples/ledger.eth",
+          "examples/units.eth"
+        ],
+        "purity": {
+          "contextGlobals": [
+            "TextEncoder",
+            "TextDecoder"
+          ],
+          "processRequireModule": "undefined,undefined,undefined",
+          "staticImportsInBundle": false,
+          "examples": [
+            {
+              "file": "examples/ledger.eth",
+              "equalToNodeLowering": true,
+              "lines": {
+                "source": 37,
+                "lowered": 37
+              },
+              "diagnostics": [
+                "LK0109 4:10 The loader `solidity` failed: loader unavailable in the browser"
+              ]
+            },
+            {
+              "file": "examples/units.eth",
+              "equalToNodeLowering": true,
+              "lines": {
+                "source": 13,
+                "lowered": 13
+              },
+              "diagnostics": []
+            }
+          ],
+          "ok": true
+        },
+        "pageScript": {
+          "good": {
+            "program": "examples/units.eth",
+            "loweredEqualsLowerCode": true,
+            "diagnosticsPane": "No diagnostics.",
+            "badge": "lowering only",
+            "status": "0 errors, 0 other diagnostics"
+          },
+          "bad": {
+            "program": "cases/bad.eth",
+            "expectedKitCodes": [
+              "ES2101",
+              "LK0006",
+              "LK0104",
+              "LK0105",
+              "LK0109",
+              "LK0110"
+            ],
+            "listedCodes": [
+              "ES2101",
+              "LK0006",
+              "LK0104",
+              "LK0105",
+              "LK0109",
+              "LK0110"
+            ],
+            "equal": true,
+            "badge": "lowering only",
+            "status": "7 errors, 0 other diagnostics",
+            "diagnosticsPane": [
+              "playground.eth:3:14 - error LK0110: 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check.",
+              "playground.eth:4:15 - error LK0110: 1.5 days is not a whole number of seconds.",
+              "playground.eth:9:8 - error LK0104: `Twice` already has a member named `a`.",
+              "playground.eth:12:8 - error LK0105: `object Keyless` needs `key`.",
+              "playground.eth:16:10 - error LK0109: The loader `solidity` failed: loader unavailable in the browser",
+              "playground.eth:22:7 - error ES2101: An object that implements a contract is keyed by address. (`key` is \"string\")",
+              "playground.eth:26:12 - error LK0006: Missing closing brace for `query Open`."
+            ]
+          }
+        },
+        "externalReferences": [],
+        "absolutePaths": 0,
+        "byteStableAcrossCopies": true,
+        "loaders": {
+          "examples/ledger.eth": [
+            "LK0109 4:10 The loader `solidity` failed: loader unavailable in the browser"
+          ],
+          "contract Coin from \"./Coin.sol\"": [
+            "LK0111 1:10 `from \"Coin.sol\"` is not available here: the source is untrusted. Write it inline."
+          ]
+        }
+      }
+    }
+  }
+}

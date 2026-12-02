@@ -1,0 +1,59 @@
+$ node packages/lang-cli/bin/vibe-lang.mjs --lang packages/lang-cli/test/fixtures/eth explain ES2101
+# exit 0
+ES2101: An object that implements a contract is keyed by address.
+
+Rule BackedByAddress on ObjectType.
+
+Rule:
+  {
+    "when": {
+      "path": "backing",
+      "exists": true
+    },
+    "require": {
+      "path": "key",
+      "equals": "address"
+    }
+  }
+
+Fails:
+  action ActionType1 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  action ActionType2 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  contract ContractDef3 {
+    uint256 public total;
+  }
+  
+  object ObjectType4 {
+    key hash
+    implements ContractDef3
+  }
+  
+
+Passes:
+  action ActionType1 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  action ActionType2 (to: Address, amount: bigint) {
+    require amount > 0n else "amount must be positive"
+    return amount
+  }
+  
+  contract ContractDef3 {
+    uint256 public total;
+  }
+  
+  object ObjectType4 {
+    key address
+    implements ContractDef3
+  }
+  

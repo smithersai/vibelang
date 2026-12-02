@@ -1,0 +1,152 @@
+{
+  "id": "lsp",
+  "features": [
+    1
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-editor/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang lsp --stdio (scripted client, tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang lsp --stdio (scripted client, eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build (tweet fixture, scratch copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check (tweet fixture, scratch copy)",
+      "exit": 0
+    },
+    {
+      "command": "nvim --headless --clean -c 'luafile generated/editors/nvim/tweet-fixture.lua' -c 'luafile probe.lua' (opens cases/bad.tweet)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build (eth fixture, scratch copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check (eth fixture, scratch copy)",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 1
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs --json",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 6,
+    "pass": 31,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-editor": 32818
+  },
+  "fileBytes": {
+    "packages/lang-editor/src/lsp/index.mjs": 17001,
+    "packages/lang-editor/src/lsp/kit.mjs": 7298,
+    "packages/lang-editor/src/lsp/rpc.mjs": 1276,
+    "packages/lang-editor/src/clients/index.mjs": 6234,
+    "packages/lang-editor/src/ext.mjs": 1009
+  },
+  "artifacts": [
+    "artifacts/lang-kit/lsp/lsp-transcript.tweet.json",
+    "artifacts/lang-kit/lsp/lsp-transcript.eth.json",
+    "artifacts/lang-kit/lsp/editors-listing.txt",
+    "artifacts/lang-kit/lsp/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "scriptedChecks": {
+    "tweet": {
+      "checks": 13,
+      "ok": 13
+    },
+    "eth": {
+      "checks": 16,
+      "ok": 16
+    }
+  },
+  "featureStatus": [
+    {
+      "feature": 1,
+      "status": "full",
+      "reduced": [
+        "VS Code and Zed clients are generated but not run in those editors (stub modules and a TOML parse instead); Neovim ran headless",
+        "the Zed extension has no language-server extension code; its manifest says how to set the server in Zed's lsp settings",
+        "language files outside the tsconfig include are type-checked in the compiler server's inferred project",
+        "ontology diagnostics are computed through checkVirtual (temporary files under .vibelang/tmp) because lang-editor has no link to vibelang-lang-ontology"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-syntax/src/lower.mjs",
+      "change": "Give each emitted field key (`about: `) a kind-1 segment back to its key token, as design 7.2 says. Today the key's segment and the value's segment both map to the value token (e.g. [421,428,331,454] and [428,551,331,454] for `about \"...\"` in shower-thought.tweet), so toLowered of a key position is not exact.",
+      "why": "The proxy works around it for hover (it asks the compiler at the first lowered text of the statement and answers with the key's own range), but a compiler diagnostic reported on an emitted key still lands on the value, not the key.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-editor/package.json",
+      "change": "Add the link edge `vibelang-lang-ontology: link:../lang-ontology` (and the 4.1 edge table row for lang-editor), or export from vibelang-lang-cli a function that runs checkOntology over in-memory programs.",
+      "why": "The proxy needs the ontology rule diagnostics (TW2101, LK0210, ES2101) for an unsaved buffer; it gets them today through checkVirtual with typecheck: false, which writes and removes temporary files under <root>/.vibelang/tmp on every change.",
+      "blocking": false
+    },
+    {
+      "path": "design 4.1 source budgets (lang-editor)",
+      "change": "lang-editor measures 32818 bytes against a 24,000-byte budget: src/lsp/** 25575 (budget 15,000), src/clients/** 6234 (budget 6,000), src/ext.mjs 1009 (budget 3,000). The proxy also answers references, the ontology pass, cross-file scope and sibling freshness, which the budget did not count.",
+      "why": "Recorded as design 4.1 asks; the package is under the 40,000-byte limit.",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [],
+  "notRun": [
+    {
+      "check": "VS Code client in VS Code",
+      "reason": "VS Code is not installed here (design 16); extension.js ran against stub vscode and vscode-languageclient modules (lsp-editors.test.mjs) and the manifest was checked as data"
+    },
+    {
+      "check": "Zed client in Zed",
+      "reason": "Zed is not installed here (design 16); the two TOML files were parsed with Bun's TOML reader. A Zed language server also needs extension code that is not generated (stated in extension.toml)"
+    },
+    {
+      "check": "lang-kit-editor smthrs target",
+      "reason": "smthrs is not installed on this machine (design 16); the suite it runs (packages/lang-editor/test/run.sh) ran above"
+    },
+    {
+      "check": "a real solc or vyper behind the eth slice's loaders",
+      "reason": "the slice's solidity/vyper loaders are scripted in every test (design 16)"
+    }
+  ],
+  "notes": [
+    "scripts/lang-kit/footprint.mjs exited 1 because of packages this work package does not own: packages/lang-agent (40128), packages/lang-quality (43113)",
+    "packages/lang-editor has 6 test files, below the Uphill rule of at least 10 per package (recorded for the reconcile proof, design 3 item 5)"
+  ],
+  "problems": []
+}

@@ -1,0 +1,17 @@
+{
+  "//": "One false claim seeded into a built scratch copy of the eth slice (design 14, feature 8): an `eth` fence in the README using `1.5 days`, which is not a whole number of seconds. Applied and removed like seeded/seeded.json.",
+  "fixture": "eth",
+  "extensions": ["vibelang-lang-code", "vibelang-lang-ontology", "vibelang-lang-grammar", "skill"],
+  "claims": [
+    {
+      "id": "fractional-days-fence",
+      "file": "README.md",
+      "line": 10,
+      "claim": "An `eth` fence declares `const later = 1.5 days`.",
+      "text": "const later = 1.5 days",
+      "expect": "LK0501",
+      "cause": "LK0110",
+      "seed": { "replace": "const fee = 1.5 ether + 30 gwei\n", "with": "const fee = 1.5 ether + 30 gwei\nconst later = 1.5 days\n" }
+    }
+  ]
+}

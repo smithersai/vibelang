@@ -1,0 +1,1556 @@
+{
+  "language": "tweet",
+  "command": "vibe-lang lsp --stdio",
+  "project": "a scratch copy of packages/lang-cli/test/fixtures/tweet plus packages/lang-editor/test/fixtures/lsp/tweet/* under lsp/",
+  "checks": [
+    {
+      "name": "capabilities without code actions, rename or commands",
+      "ok": true,
+      "advertised": [
+        "positionEncoding",
+        "textDocumentSync",
+        "hoverProvider",
+        "completionProvider",
+        "definitionProvider",
+        "referencesProvider",
+        "documentFormattingProvider",
+        "diagnosticProvider"
+      ],
+      "editing": []
+    },
+    {
+      "name": "diagnostics of cases/bad.tweet at language-file positions (pushed and pulled)",
+      "ok": true,
+      "want": [
+        "9:3 LK0101",
+        "10:9 LK0102",
+        "17:9 TS2322",
+        "18:7 TW2101",
+        "19:12 LK0102",
+        "22:14 LK0210",
+        "27:8 TW2201",
+        "28:6 TW2202"
+      ],
+      "pushed": [
+        "9:3 LK0101",
+        "10:9 LK0102",
+        "17:9 TS2322",
+        "18:7 TW2101",
+        "19:12 LK0102",
+        "22:14 LK0210",
+        "27:8 TW2201",
+        "28:6 TW2202"
+      ],
+      "pulled": [
+        "9:3 LK0101",
+        "10:9 LK0102",
+        "17:9 TS2322",
+        "18:7 TW2101",
+        "19:12 LK0102",
+        "22:14 LK0210",
+        "27:8 TW2201",
+        "28:6 TW2202"
+      ]
+    },
+    {
+      "name": "a type error on line 1 behind the prelude lands on the source column",
+      "ok": true,
+      "got": "1:7",
+      "preludeLength": 53,
+      "loweredColumn": 60
+    },
+    {
+      "name": "hover on a field key (examples/shower-thought.tweet 11:4)",
+      "ok": true,
+      "got": "**about**: `string`, required. Field `about` of `voice` (`Voice`).\n\n---\n\n```typescript\n(property) about: string\n```\n"
+    },
+    {
+      "name": "completion after \"  fo\"",
+      "ok": true,
+      "expected": [
+        "voice",
+        "format",
+        "search"
+      ],
+      "labels": [
+        "voice",
+        "format",
+        "variants",
+        "rubric",
+        "model",
+        "search",
+        "posts",
+        "stages"
+      ]
+    },
+    {
+      "name": "completion after \"  format \"",
+      "ok": true,
+      "expected": [
+        "single",
+        "thread",
+        "long"
+      ],
+      "labels": [
+        "single",
+        "thread",
+        "long"
+      ]
+    },
+    {
+      "name": "completion after \"  voice \"",
+      "ok": true,
+      "expected": [
+        "Terse"
+      ],
+      "labels": [
+        "Terse"
+      ]
+    },
+    {
+      "name": "definition on a reference (examples/shower-thought.tweet 25:10)",
+      "ok": true,
+      "got": [
+        {
+          "file": "examples/shower-thought.tweet",
+          "at": "9:7"
+        }
+      ]
+    },
+    {
+      "name": "formatting of lsp/messy.tweet equals formatProgram",
+      "ok": true,
+      "edits": 3
+    },
+    {
+      "name": "cross-file: lsp/main.tweet imports lsp/voices.tweet; no errors and definition lands in lsp/voices.tweet",
+      "ok": true,
+      "errors": [],
+      "got": [
+        {
+          "file": "lsp/voices.tweet",
+          "at": "2:7"
+        }
+      ]
+    },
+    {
+      "name": "save writes the sibling and its map",
+      "ok": true,
+      "written": [
+        "lsp/main.tweet.vibe",
+        "lsp/main.tweet.vibe.map"
+      ]
+    },
+    {
+      "name": "exact position in host code (kind-0 segment) of with-main.tweet: definition (examples/with-main.tweet 25:33)",
+      "ok": true,
+      "got": [
+        {
+          "file": "examples/with-main.tweet",
+          "at": "16:7"
+        }
+      ]
+    },
+    {
+      "name": "shutdown and exit end the server with code 0",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "messages": 48,
+  "transcript": [
+    {
+      "from": "client",
+      "message": {
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "processId": 50919,
+          "rootUri": "file:///<project>",
+          "capabilities": {
+            "textDocument": {
+              "diagnostic": {
+                "dynamicRegistration": false
+              },
+              "publishDiagnostics": {},
+              "hover": {
+                "contentFormat": [
+                  "markdown"
+                ]
+              }
+            }
+          },
+          "workspaceFolders": [
+            {
+              "uri": "file:///<project>",
+              "name": "project"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "capabilities": {
+            "positionEncoding": "utf-16",
+            "textDocumentSync": {
+              "openClose": true,
+              "change": 1,
+              "save": {
+                "includeText": false
+              }
+            },
+            "hoverProvider": true,
+            "completionProvider": {
+              "triggerCharacters": [
+                " ",
+                "."
+              ],
+              "resolveProvider": true
+            },
+            "definitionProvider": true,
+            "referencesProvider": true,
+            "documentFormattingProvider": true,
+            "diagnosticProvider": {
+              "identifier": "vibe-lang",
+              "interFileDependencies": true,
+              "workspaceDiagnostics": false
+            }
+          },
+          "serverInfo": {
+            "name": "vibe-lang",
+            "version": "0.0.1"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "initialized",
+        "params": {}
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/cases/bad.tweet",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// seeded defects: each line below should produce exactly one diagnostic\nconst NotAVoice: number = 3\nconst s = \"{\"\n/*\nthought Hidden \"inside a comment\"\n*/\nvoice Will {\n  about \"x\"\n  colour \"red\"\n  never hashtags\n}\nthought T \"say \\\"hi\\\" now\"\nrubric Loose {\n  hook >= 3\n}\ntweet A from T {\n  voice NotAVoice\n  max 5000\n  variants 2.5\n  rubric Loose\n}\ntweet B from Will {\n  format long\n  max 5000\n}\nschedule S {\n  post A\n  at \"tuesday\"\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/cases/bad.tweet",
+          "version": 1,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 7
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'s' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 8,
+                  "character": 2
+                },
+                "end": {
+                  "line": 8,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "LK0101",
+              "source": "vibe-lang",
+              "message": "`voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 9,
+                  "character": 8
+                },
+                "end": {
+                  "line": 9,
+                  "character": 16
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`never` takes a quoted string; quote it: \"hashtags\"."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 16,
+                  "character": 8
+                },
+                "end": {
+                  "line": 16,
+                  "character": 13
+                }
+              },
+              "severity": 1,
+              "code": "TS2322",
+              "source": "ts",
+              "message": "Type 'number' is not assignable to type '{ name: string; handle?: string | undefined; about: string; soundsLike?: string | undefined; never: readonly string[]; examples: readonly string[]; }'."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 17,
+                  "character": 6
+                },
+                "end": {
+                  "line": 17,
+                  "character": 10
+                }
+              },
+              "severity": 1,
+              "code": "TW2101",
+              "source": "vibe-lang",
+              "message": "A single post or thread post holds at most 280 characters; only `format long` goes to 25000. (`format` is \"single\"; `max` is 5000)"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 18,
+                  "character": 11
+                },
+                "end": {
+                  "line": 18,
+                  "character": 14
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`variants` takes a whole number."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 21,
+                  "character": 13
+                },
+                "end": {
+                  "line": 21,
+                  "character": 17
+                }
+              },
+              "severity": 1,
+              "code": "LK0210",
+              "source": "vibe-lang",
+              "message": "`Will` is a Voice; `thought` takes a Thought."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 26,
+                  "character": 7
+                },
+                "end": {
+                  "line": 26,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "TW2201",
+              "source": "vibe-lang",
+              "message": "Publish is allowed only when the rubric caps `slop`. (`spec.rubric.gates` has no element that matches)"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 27,
+                  "character": 5
+                },
+                "end": {
+                  "line": 27,
+                  "character": 14
+                }
+              },
+              "severity": 1,
+              "code": "TW2202",
+              "source": "vibe-lang",
+              "message": "`at` is a date and time such as \"2026-12-02 09:00 America/Los_Angeles\". (`at` is \"tuesday\")"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 2,
+        "method": "textDocument/diagnostic",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/cases/bad.tweet"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "kind": "full",
+          "items": [
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 7
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'s' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 8,
+                  "character": 2
+                },
+                "end": {
+                  "line": 8,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "LK0101",
+              "source": "vibe-lang",
+              "message": "`voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 9,
+                  "character": 8
+                },
+                "end": {
+                  "line": 9,
+                  "character": 16
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`never` takes a quoted string; quote it: \"hashtags\"."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 16,
+                  "character": 8
+                },
+                "end": {
+                  "line": 16,
+                  "character": 13
+                }
+              },
+              "severity": 1,
+              "code": "TS2322",
+              "source": "ts",
+              "message": "Type 'number' is not assignable to type '{ name: string; handle?: string | undefined; about: string; soundsLike?: string | undefined; never: readonly string[]; examples: readonly string[]; }'."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 17,
+                  "character": 6
+                },
+                "end": {
+                  "line": 17,
+                  "character": 10
+                }
+              },
+              "severity": 1,
+              "code": "TW2101",
+              "source": "vibe-lang",
+              "message": "A single post or thread post holds at most 280 characters; only `format long` goes to 25000. (`format` is \"single\"; `max` is 5000)"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 18,
+                  "character": 11
+                },
+                "end": {
+                  "line": 18,
+                  "character": 14
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`variants` takes a whole number."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 21,
+                  "character": 13
+                },
+                "end": {
+                  "line": 21,
+                  "character": 17
+                }
+              },
+              "severity": 1,
+              "code": "LK0210",
+              "source": "vibe-lang",
+              "message": "`Will` is a Voice; `thought` takes a Thought."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 26,
+                  "character": 7
+                },
+                "end": {
+                  "line": 26,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "TW2201",
+              "source": "vibe-lang",
+              "message": "Publish is allowed only when the rubric caps `slop`. (`spec.rubric.gates` has no element that matches)"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 27,
+                  "character": 5
+                },
+                "end": {
+                  "line": 27,
+                  "character": 14
+                }
+              },
+              "severity": 1,
+              "code": "TW2202",
+              "source": "vibe-lang",
+              "message": "`at` is a date and time such as \"2026-12-02 09:00 America/Los_Angeles\". (`at` is \"tuesday\")"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/line1.tweet",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "const early: number = \"not a number\"\nvoice Early {\n  about \"Declared so the file has a prelude in front of line 1.\"\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/line1.tweet",
+          "version": 1,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 6
+                },
+                "end": {
+                  "line": 0,
+                  "character": 11
+                }
+              },
+              "severity": 1,
+              "code": "TS2322",
+              "source": "ts",
+              "message": "Type 'string' is not assignable to type 'number'."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 6
+                },
+                "end": {
+                  "line": 0,
+                  "character": 11
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'early' is declared but its value is never read."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/shower-thought.tweet",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// The smallest useful program: one voice, one thought, one tweet.\n//\n//   vibe-lang run examples/shower-thought.tweet\n//\n// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is\n// ordinary VibeLang and could be left out; `run` composes every exported\n// tweet on its own.\n\nvoice Will {\n  handle \"@fucory\"\n  about \"Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week.\"\n  sounds like \"a senior engineer talking to peers, lowercase, dry, specific\"\n  never \"hashtags\", \"emoji\", \"engagement bait\", \"announcement voice\", \"we're excited\"\n  example \"spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.\"\n  example \"every DSL is a confession about what the team couldn't agree on in plain code.\"\n  example \"the best code review comment i got this year was 'why does this exist'. it didn't, after.\"\n}\n\nthought Parking {\n  \"parking lots are the only place where everyone agrees that the lines are the law\"\n  context \"noticed while walking to the office. probably about how conventions beat enforcement.\"\n}\n\ntweet ParkingLines from Parking {\n  voice Will\n  max 240\n  variants 6\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/examples/shower-thought.tweet",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 3,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/shower-thought.tweet"
+          },
+          "position": {
+            "line": 10,
+            "character": 3
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "contents": {
+            "kind": "markdown",
+            "value": "**about**: `string`, required. Field `about` of `voice` (`Voice`).\n\n---\n\n```typescript\n(property) about: string\n```\n"
+          },
+          "range": {
+            "start": {
+              "line": 10,
+              "character": 2
+            },
+            "end": {
+              "line": 10,
+              "character": 7
+            }
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.tweet",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "voice Terse {\n  about \"An engineer who writes like a changelog.\"\n}\nthought Cache \"we made the build 40% faster by deleting the build cache\"\ntweet CacheDelete from Cache {\n  max 200\n\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.tweet",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.tweet",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "voice Terse {\n  about \"An engineer who writes like a changelog.\"\n}\nthought Cache \"we made the build 40% faster by deleting the build cache\"\ntweet CacheDelete from Cache {\n  max 200\n  fo\n}\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 4,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.tweet"
+          },
+          "position": {
+            "line": 6,
+            "character": 4
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.tweet",
+          "version": 2,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 6,
+                  "character": 2
+                },
+                "end": {
+                  "line": 6,
+                  "character": 4
+                }
+              },
+              "severity": 1,
+              "code": "LK0101",
+              "source": "vibe-lang",
+              "message": "`tweet` has no `fo`. Valid keys: `voice`, `format`, `max`, `variants`, `rubric`, `model`, `search`, `posts`, `stages`."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "isIncomplete": false,
+          "items": [
+            {
+              "label": "voice",
+              "kind": 10,
+              "detail": "Voice",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**voice**: `Voice`. Field `voice` of `tweet` (`TweetSpec`)."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "voice"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "format",
+              "kind": 10,
+              "detail": "Format",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**format**: `Format`. Field `format` of `tweet` (`TweetSpec`).\n\nOne of `single`, `thread`, `long`."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "format"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "variants",
+              "kind": 10,
+              "detail": "int",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**variants**: `int`. Field `variants` of `tweet` (`TweetSpec`)."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "variants"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "rubric",
+              "kind": 10,
+              "detail": "Rubric",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**rubric**: `Rubric`. Field `rubric` of `tweet` (`TweetSpec`)."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "rubric"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "model",
+              "kind": 10,
+              "detail": "string",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**model**: `string`. Field `model` of `tweet` (`TweetSpec`)."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "model"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "search",
+              "kind": 10,
+              "detail": "SearchSource[]",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**search**: `SearchSource[]`. Field `search` of `tweet` (`TweetSpec`).\n\nOne of `x`, `web`."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "search"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "posts",
+              "kind": 10,
+              "detail": "int",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**posts**: `int`. Field `posts` of `tweet` (`TweetSpec`)."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "posts"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "stages",
+              "kind": 10,
+              "detail": "Stage[]",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**stages**: `Stage[]`. Field `stages` of `tweet` (`TweetSpec`).\n\nOne of `draft`, `lint`, `judge`, `humanize`, `gate`."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 4
+                  }
+                },
+                "newText": "stages"
+              },
+              "data": {
+                "kit": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.tweet",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "voice Terse {\n  about \"An engineer who writes like a changelog.\"\n}\nthought Cache \"we made the build 40% faster by deleting the build cache\"\ntweet CacheDelete from Cache {\n  max 200\n  format \n}\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 5,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.tweet"
+          },
+          "position": {
+            "line": 6,
+            "character": 9
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.tweet",
+          "version": 3,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 6,
+                  "character": 2
+                },
+                "end": {
+                  "line": 6,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`format` needs one of single, thread, long."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "isIncomplete": false,
+          "items": [
+            {
+              "label": "single",
+              "kind": 20,
+              "detail": "Format",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 9
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 9
+                  }
+                },
+                "newText": "single"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "thread",
+              "kind": 20,
+              "detail": "Format",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 9
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 9
+                  }
+                },
+                "newText": "thread"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "long",
+              "kind": 20,
+              "detail": "Format",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 9
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 9
+                  }
+                },
+                "newText": "long"
+              },
+              "data": {
+                "kit": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.tweet",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": "voice Terse {\n  about \"An engineer who writes like a changelog.\"\n}\nthought Cache \"we made the build 40% faster by deleting the build cache\"\ntweet CacheDelete from Cache {\n  max 200\n  voice \n}\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 6,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.tweet"
+          },
+          "position": {
+            "line": 6,
+            "character": 8
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.tweet",
+          "version": 4,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 6,
+                  "character": 2
+                },
+                "end": {
+                  "line": 6,
+                  "character": 7
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`voice` needs the name of a Voice."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {
+          "isIncomplete": false,
+          "items": [
+            {
+              "label": "Terse",
+              "kind": 21,
+              "detail": "voice Terse",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 6,
+                    "character": 8
+                  },
+                  "end": {
+                    "line": 6,
+                    "character": 8
+                  }
+                },
+                "newText": "Terse"
+              },
+              "data": {
+                "kit": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 7,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/shower-thought.tweet"
+          },
+          "position": {
+            "line": 24,
+            "character": 9
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": [
+          {
+            "uri": "file:///<project>/examples/shower-thought.tweet",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 6
+              },
+              "end": {
+                "line": 8,
+                "character": 10
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/messy.tweet",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// Host text, comments and blank lines stay as written; only the forms are re-printed.\nconst keep   =   \"host text is not formatted\"\n\nvoice   Will {about   \"Builds compilers.\"; handle \"@fucory\"}\n\nthought T {\n     \"a thought\"\n}\n\nexport function untouched( ) { return keep }\ntweet X from T {\nvoice    Will\n   max 240\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 8,
+        "method": "textDocument/formatting",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/messy.tweet"
+          },
+          "options": {
+            "tabSize": 2,
+            "insertSpaces": true
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/messy.tweet",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": [
+          {
+            "range": {
+              "start": {
+                "line": 3,
+                "character": 0
+              },
+              "end": {
+                "line": 4,
+                "character": 0
+              }
+            },
+            "newText": "voice Will {\n  about \"Builds compilers.\"\n  handle \"@fucory\"\n}\n"
+          },
+          {
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 0
+              },
+              "end": {
+                "line": 7,
+                "character": 0
+              }
+            },
+            "newText": "  \"a thought\"\n"
+          },
+          {
+            "range": {
+              "start": {
+                "line": 11,
+                "character": 0
+              },
+              "end": {
+                "line": 13,
+                "character": 0
+              }
+            },
+            "newText": "  voice Will\n  max 240\n"
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/main.tweet",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "import { Will } from \"./voices.tweet.vibe\"\n\nthought Lines \"parking lots are the only place where everyone agrees that the lines are the law\"\n\ntweet ParkingLines from Lines {\n  voice Will\n  max 240\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/main.tweet",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 9,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/main.tweet"
+          },
+          "position": {
+            "line": 5,
+            "character": 8
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "result": [
+          {
+            "uri": "file:///<project>/lsp/voices.tweet",
+            "range": {
+              "start": {
+                "line": 1,
+                "character": 6
+              },
+              "end": {
+                "line": 1,
+                "character": 10
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didSave",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/main.tweet"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 10,
+        "method": "textDocument/diagnostic",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/main.tweet"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "result": {
+          "kind": "full",
+          "items": []
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/with-main.tweet",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// A `.tweet` file is a VibeLang module. Declarations lower to typed constants,\n// so plain VibeLang below can use them: here `main` composes the tweet and\n// prints the draft.\n//\n//   vibe-lang run examples/with-main.tweet\n\nimport { compose, live } from \"../src/index.vibe\"\nimport * as NodeRuntime from \"@effect/platform-node/NodeRuntime\"\n\nvoice Terse {\n  about \"An infrastructure engineer who measures everything and writes like a changelog.\"\n  never \"hashtags\", \"emoji\"\n  example \"p99 went from 840ms to 61ms. the fix was a missing index on org_id. the other 3 weeks were me not believing it.\"\n}\n\ntweet CacheDelete \"we made the build 40% faster by deleting the build cache\" {\n  voice Terse\n  max 200\n  variants 5\n  model \"grok-4.3\"\n}\n\nexport effect function main() {\n  provide live({ dryRun: true }) {\n    const draft = try compose(CacheDelete)\n    try Console.log(`main: ${draft}`)\n  }\n}\n\nNodeRuntime.runMain(main())\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 11,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/with-main.tweet"
+          },
+          "position": {
+            "line": 24,
+            "character": 32
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/examples/with-main.tweet",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "result": [
+          {
+            "uri": "file:///<project>/examples/with-main.tweet",
+            "range": {
+              "start": {
+                "line": 15,
+                "character": 6
+              },
+              "end": {
+                "line": 15,
+                "character": 17
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 12,
+        "method": "shutdown"
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "result": null
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "exit"
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "window/logMessage",
+        "params": {
+          "type": 1,
+          "message": "error handling method 'exit': EOF"
+        }
+      }
+    }
+  ]
+}

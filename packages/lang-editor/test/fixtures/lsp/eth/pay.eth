@@ -1,0 +1,6 @@
+import { Holder } from "./holders.eth.vibe"
+
+action Tip on Holder (amount: bigint) {
+  require amount > 0n else "a tip is positive"
+  return { tipped: amount }
+}

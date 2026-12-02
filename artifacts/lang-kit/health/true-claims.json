@@ -1,0 +1,345 @@
+{
+  "fixture": "packages/lang-cli/test/fixtures/tweet with packages/lang-agent/test/fixtures/health/true-claims/README.md (fucorytweetlang's README, frozen, with the bin renamed to the fixture's `tweet-fixture`), built",
+  "domainCommands": [
+    {
+      "command": "draft",
+      "lines": [
+        94
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "lint",
+      "lines": [
+        95
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "schedule add",
+      "lines": [
+        96
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "publish-due",
+      "lines": [
+        34,
+        98
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "daemon",
+      "lines": [
+        99
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "post",
+      "lines": [
+        100
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "tweets import",
+      "lines": [
+        101
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "voice derive",
+      "lines": [
+        104
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "deck",
+      "lines": [
+        83,
+        105
+      ],
+      "lk0504": []
+    },
+    {
+      "command": "prompt",
+      "lines": [
+        50,
+        106
+      ],
+      "lk0504": []
+    }
+  ],
+  "alsoFound": {
+    "note": "Recorded, not required to fail: claims of the frozen docs that the kit's command table does not hold.",
+    "failures": [
+      {
+        "file": "README.md",
+        "line": 92,
+        "column": 37,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`compile` has no flag `--out`.",
+        "origin": "kit",
+        "documented": "tweet-fixture compile <file.tweet> [--out <file.vibe>] [--runtime <module>]"
+      },
+      {
+        "file": "README.md",
+        "line": 93,
+        "column": 69,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`run` has no flag `--runtime`.",
+        "origin": "kit",
+        "documented": "tweet-fixture run <file.tweet> [--only Name] [--schedule] [--json] [--runtime <module>] [--live]"
+      }
+    ]
+  },
+  "claims": [
+    {
+      "kind": "fence",
+      "file": "README.md",
+      "line": 7,
+      "text": "tweet"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 33,
+      "text": "tweet-fixture run parking.tweet --schedule"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 34,
+      "text": "tweet-fixture publish-due --live"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 50,
+      "text": "npx tweet-fixture prompt | pbcopy"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 83,
+      "text": "tweet-fixture deck"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 92,
+      "text": "tweet-fixture compile <file.tweet> [--out <file.vibe>] [--runtime <module>]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 93,
+      "text": "tweet-fixture run <file.tweet> [--only Name] [--schedule] [--json] [--runtime <module>] [--live]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 94,
+      "text": "tweet-fixture draft \"<thought>\" [--voice v.json] [--variants 6] [--max 280] [--thread 4] [--long] [--model grok-4.7] [--search x,web] [--context \"...\"] [--name Name] [--json]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 95,
+      "text": "tweet-fixture lint \"<text>\" [--max 280] [--allow-links]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 96,
+      "text": "tweet-fixture schedule add --at \"<when>\" \"<post>\" [\"<post 2>\" ...] [--name Name] [--force]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 97,
+      "text": "tweet-fixture schedule list | cancel <id>"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 98,
+      "text": "tweet-fixture publish-due [--live]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 99,
+      "text": "tweet-fixture daemon [--every 60] [--live]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 100,
+      "text": "tweet-fixture post \"<post>\" [\"<post 2>\" ...] [--force] [--live]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 101,
+      "text": "tweet-fixture tweets import <data/tweets.js | archive.zip | folder> [--handle you]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 102,
+      "text": "tweet-fixture tweets pull [--limit 1000]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 103,
+      "text": "tweet-fixture tweets stats"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 104,
+      "text": "tweet-fixture voice derive [--name Will] [--examples 12] [--out voice.json] | show"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 105,
+      "text": "tweet-fixture deck [--host 127.0.0.1] [--port 4040] [--live]"
+    },
+    {
+      "kind": "command",
+      "file": "README.md",
+      "line": 106,
+      "text": "tweet-fixture prompt"
+    },
+    {
+      "kind": "fence",
+      "file": "SKILL.md",
+      "line": 64,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 23,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 41,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 54,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 79,
+      "text": "tweet"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 90,
+      "text": "vibe"
+    },
+    {
+      "kind": "fence",
+      "file": "generated/skills/tweet-fixture/SKILL.md",
+      "line": 101,
+      "text": "tweet"
+    },
+    {
+      "kind": "build",
+      "file": "generated",
+      "line": 1,
+      "text": "build --check"
+    },
+    {
+      "kind": "registry",
+      "file": "package.json",
+      "line": 1,
+      "text": "vibelang"
+    },
+    {
+      "kind": "corpus",
+      "file": "corpus/gap-unquoted.tweet",
+      "line": 1,
+      "text": "gap LK0102"
+    },
+    {
+      "kind": "corpus",
+      "file": "corpus/ok-plain.tweet",
+      "line": 1,
+      "text": "ok"
+    },
+    {
+      "kind": "checks",
+      "file": "language.ts",
+      "line": 1,
+      "text": "vibelang-lang-ontology"
+    }
+  ],
+  "report": {
+    "ok": false,
+    "language": "tweet-fixture",
+    "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+    "claims": 32,
+    "failures": [
+      {
+        "file": "README.md",
+        "line": 92,
+        "column": 37,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`compile` has no flag `--out`.",
+        "origin": "kit"
+      },
+      {
+        "file": "README.md",
+        "line": 93,
+        "column": 69,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`run` has no flag `--runtime`.",
+        "origin": "kit"
+      }
+    ],
+    "corpus": {
+      "total": 2,
+      "ok": 1,
+      "gaps": 1,
+      "pending": 0,
+      "failing": 1,
+      "backlog": [
+        {
+          "code": "LK0102",
+          "count": 1,
+          "files": [
+            "corpus/gap-unquoted.tweet"
+          ]
+        }
+      ]
+    },
+    "badge": {
+      "schemaVersion": 1,
+      "label": "health",
+      "message": "2 failing",
+      "color": "red"
+    }
+  }
+}
