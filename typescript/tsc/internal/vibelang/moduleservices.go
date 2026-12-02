@@ -37,7 +37,7 @@ import (
 
 func init() {
 	checker.RegisterQualifiedNameResolutionHook(resolveModuleAliasType)
-	checker.RegisterMissingPropertyHook(moduleAliasProperty)
+	checker.RegisterMemberReceiverHook(moduleAliasReceiver)
 }
 
 // moduleAliasState is what one checker remembers about D311.
@@ -221,28 +221,33 @@ func moduleServiceMember(c *checker.Checker, node *ast.Node, receiver *checker.T
 	return serviceOfKey(c, c.GetTypeOfSymbol(key))
 }
 
-// moduleAliasProperty is the checker's missing property hook: M.member, where
+// moduleAliasReceiver is the checker's member receiver hook: M.member, where
 // M is an Effect module that exports no member, reads member from M's export
 // of M's own name (D311), as Snowflake.length would read
 // Snowflake.Snowflake.length. It records the access, so the lowering writes
 // the export.
-func moduleAliasProperty(c *checker.Checker, node *ast.Node, receiver *checker.Type, name string) *ast.Symbol {
+func moduleAliasReceiver(c *checker.Checker, node *ast.Node, receiver *checker.Type) *checker.Type {
 	if !ast.IsPropertyAccessExpression(node) || !isVibeLangFile(ast.GetSourceFileOfNode(node)) {
-		return nil
+		return receiver
+	}
+	name := node.Name().Text()
+	if name == "" || c.GetPropertyOfType(receiver, name) != nil {
+		return receiver
 	}
 	module := moduleOfExpression(c, node.Expression(), receiver)
 	if module == nil {
-		return nil
+		return receiver
 	}
 	export := moduleAliasOf(c, module, expressionName(node.Expression()))
 	if export == nil || export.Flags()&ast.SymbolFlagsValue == 0 {
-		return nil
+		return receiver
 	}
 	property := c.GetPropertyOfType(c.GetApparentType(c.GetTypeOfSymbol(export)), name)
-	if property != nil {
-		moduleServiceStateOf(c).accesses[node] = export.Name()
+	if property == nil {
+		return receiver
 	}
-	return property
+	moduleServiceStateOf(c).accesses[node] = export.Name()
+	return c.NewFunctionType(ast.SymbolTable{name: property}, nil)
 }
 
 // moduleServiceKeyName returns the name of the key that expression stands

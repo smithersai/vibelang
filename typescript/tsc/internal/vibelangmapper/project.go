@@ -452,9 +452,6 @@ func (p *projector) visit(node *ast.Node, e env) {
 		p.unprojected(node)
 		return
 	}
-	if ast.IsPropertyAccessExpression(node) {
-		p.checkDataMethodAccess(node)
-	}
 	if e.effect {
 		switch {
 		case node.Kind == ast.KindReturnStatement && e.frame.region != nil:

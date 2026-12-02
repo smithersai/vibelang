@@ -26,7 +26,7 @@ func TestRetiredEK2101Unassigned(t *testing.T) {
 	}
 	for _, code := range []int32{vibelangmapper.CodeUnprojectedForm, vibelangmapper.CodeExecSyntax,
 		vibelangmapper.CodeInvalidOption, vibelangmapper.CodeVersionMismatch,
-		vibelangmapper.CodeFormChoice, vibelangmapper.CodeDataMethod} {
+		vibelangmapper.CodeFormChoice} {
 		if code == 2101 {
 			t.Error("a mapper code reuses retired EK2101")
 		}

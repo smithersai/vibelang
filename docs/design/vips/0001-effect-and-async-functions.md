@@ -138,3 +138,7 @@ effect function load(id: string) { ... }                         // omitted anno
 - **Unions containing an Effect remain `EK0106`:** A written return annotation that is a union containing at least one `Effect.Effect` member (such as `number!A | string!B` or `number!A | string`) continues to report `EK0106`, matching TypeScript's `TS1064` rejection of `Promise<number> | Promise<string>`.
 - **Ordinary non-Effect unions, primitives, `void`, `unknown`, `any`, `never`:** All wrap cleanly to `Effect.Effect<T, never, never>` (for example `: string | number` becomes `(string | number)!!`, `: unknown` becomes `unknown!!`, `: void` becomes `void!!`).
 - **Omitted annotations & `service` members unchanged:** Leaving out the return annotation on an `effect` function still infers `A`, `E`, and `R` from the body. Bodyless `service` members (VIP-9) without an `effect` modifier keep their exact written return type so synchronous non-Effect service methods (such as `Clock.currentTimeMillisUnsafe(): number`) remain valid.
+
+### Amendment: retirement of pre-VIP-1 unmarked-lambda classification holdovers (2026-12-01)
+
+VIP-1 already requires an explicit `effect` modifier (parallel to `async`) to mark an Effect function; unmarked lambdas and functions are plain JavaScript. Per Will's 2026-12-01 architectural decision (see VIP-34), remaining pre-VIP-1 unmarked-lambda classification decision-gate tables (`forms_decisions.txt`, `forms_decisions_approved.txt`) are retired and removed so VibeLang stays pure syntax-directed lowering.

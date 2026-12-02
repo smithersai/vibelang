@@ -62,23 +62,11 @@ var emitCases = []struct {
 		absent:   []string{"$produce(", "$emit(", "$fail(", "$caught("},
 	},
 
-	{name: "unproven data method dispatches with receiver and arguments",
-		source:   `import { maybe } from "./opaque.js"; function f() { return maybe.getOrElse((): number => 0) }`,
-		contains: []string{`$method(maybe, "getOrElse", [() => 0], $methodCandidates_getOrElse)`},
-		absent:   []string{`maybe.getOrElse(`}},
-
 	{
 		name:     "interleaved static service retains its key and erased instance shape",
 		source:   "export service Counter { increment(): void!!\n static readonly layer = Layer.succeed(Counter, { increment: () => {}, read: () => 2 })\n read(): number!!\n}",
 		contains: []string{`class Counter extends $service("app/src/main#Counter")`, `static layer = Layer.succeed(Counter`},
 		absent:   []string{"abstract read", "interface Counter", "number!!"},
-	},
-
-	{
-		name:     "data methods and predicates call the module without prototypes",
-		source:   "function f(o: Option.Option<number>) { if (o.isSome()) return o.getOrElse(() => 0); return 0 }",
-		contains: []string{"Option.isSome(o)", "Option.getOrElse(o, () => 0)"},
-		absent:   []string{"o.isSome()", "o.getOrElse("},
 	},
 
 	{
@@ -88,12 +76,6 @@ var emitCases = []struct {
 		absent:   []string{"$value(BigDecimal", "yield* BigDecimal"},
 	},
 
-	{
-		name:     "known stream chains use module functions in both renderings",
-		source:   "function f(xs: Stream.Stream<number>) { return xs.filter((n) => n > 0).map((n) => n + 1) }",
-		contains: []string{"Stream.map(", "Stream.filter(xs, (n) => n > 0)"},
-		absent:   []string{".filter((n)", ".map((n)"},
-	},
 	{
 		name:     "acyclic entries forward defaults rest and destructuring once",
 		source:   "effect function f(a = seed(), { x } = object(), [y] = array(), ...rest: number[]) { return try unknown(a, x, y, rest) }",

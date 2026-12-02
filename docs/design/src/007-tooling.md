@@ -312,7 +312,7 @@ The manual migrations below describe how to write retired forms as their VIP for
 
 ### Legacy data receiver methods
 
-`EK1402` rejects a legacy Effect data receiver method such as `Option.some(1).map(f)`. Native/own methods, namespace calls, computed access and optional chains are outside this form. No interim diagnostic is specified.
+Receiver-type dot-method dispatch (such as `Option.some(1).map(f)`) is retired and removed (Will's 2026-12-01 decision, [VIP-14](../vips/0014-effect-modules-in-scope.md), [VIP-34](../vips/0034-compiler-and-tooling.md)). Call module functions directly (`Option.map(Option.some(1), f)`) or use syntactic pipe (`Option.some(1) |> Option.map(%, f)`, [VIP-23](../vips/0023-pipe.md)). `EK1402` is the retired diagnostic slot for legacy Effect data receiver methods; ordinary TypeScript reports `TS2339` on nonexistent members. Native/own methods, namespace calls, computed access and optional chains keep ordinary TypeScript semantics. No interim diagnostic is specified.
 
 ### Legacy prelude shorthand
 

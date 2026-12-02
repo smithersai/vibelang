@@ -135,7 +135,7 @@ func (p *projector) catchNarrowingCallee(operand *ast.Node) *ast.Node {
 		return nil
 	}
 	r := p.forms.(*Resolver)
-	shape := r.typeLiteral(p.dataReceiverType(callee.Expression(), 0), 0)
+	shape := r.typeLiteral(p.writtenExprType(callee.Expression(), 0), 0)
 	if shape == nil {
 		return nil
 	}
@@ -147,6 +147,53 @@ func (p *projector) catchNarrowingCallee(operand *ast.Node) *ast.Node {
 		class := r.classOfType(member.Type(), 0)
 		if class&(ClassPlainFn|ClassEffectFn) != 0 && class&ClassProgram == 0 {
 			return callee
+		}
+	}
+	return nil
+}
+
+// writtenExprType follows written type annotations and local initializers for
+// catch-operand optional member checks.
+func (p *projector) writtenExprType(expr *ast.Node, depth int) *ast.Node {
+	if expr == nil || depth > 24 {
+		return nil
+	}
+	r := p.forms.(*Resolver)
+	expr = ast.SkipParentheses(expr)
+	if expr.Kind == ast.KindAsExpression || expr.Kind == ast.KindTypeAssertionExpression {
+		return expr.Type()
+	}
+	if ast.IsIdentifier(expr) {
+		if d := r.binding(expr, expr.Text()); d != nil {
+			if d.Type() != nil {
+				return d.Type()
+			}
+			if ast.IsVariableDeclaration(d) {
+				return p.writtenExprType(d.Initializer(), depth+1)
+			}
+		}
+		return nil
+	}
+	if ast.IsCallExpression(expr) && ast.IsIdentifier(expr.Expression()) {
+		if d := r.binding(expr.Expression(), expr.Expression().Text()); d != nil {
+			if ast.IsVariableDeclaration(d) && d.Initializer() != nil {
+				d = ast.SkipParentheses(d.Initializer())
+			}
+			if ast.IsFunctionLike(d) && contractOf(d.Type()) == contractPlain {
+				return d.Type()
+			}
+		}
+	}
+	if ast.IsElementAccessExpression(expr) {
+		return formsElementType(p.writtenExprType(expr.Expression(), depth+1))
+	}
+	if ast.IsPropertyAccessExpression(expr) {
+		if shape := r.typeLiteral(p.writtenExprType(expr.Expression(), depth+1), 0); shape != nil {
+			for _, member := range shape.Members() {
+				if name, ok := formsPropertyName(member); ok && name == expr.Name().Text() {
+					return member.Type()
+				}
+			}
 		}
 	}
 	return nil

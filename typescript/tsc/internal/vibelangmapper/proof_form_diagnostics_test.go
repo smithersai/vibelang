@@ -31,7 +31,7 @@ func TestProofFormDiagnostics(t *testing.T) {
 							t.Fatalf("erased proof has runtime choices: %+v\n%s", got, source)
 						}
 						for _, d := range Project(source, testContext).Diagnostics {
-							if d.Code == CodeFormChoice || d.Code == CodeDataMethod {
+							if d.Code == CodeFormChoice {
 								t.Fatalf("projection has a runtime choice: %+v", d)
 							}
 						}

@@ -676,3 +676,30 @@ func (c *Checker) NativeBindingElementType(element *ast.Node, allowMissing bool)
 	}
 	return c.getBindingElementTypeFromParentType(element, parentType, allowMissing)
 }
+
+// NewPropertySymbol returns a property named name of type t whose
+// declarations are declarations, for a name resolution hook to resolve a name
+// to a value of type t.
+func (c *Checker) NewPropertySymbol(name string, t *Type, declarations []*ast.Node) *ast.Symbol {
+	property := c.newSymbol(ast.SymbolFlagsProperty, name)
+	property.SetDeclarations(declarations)
+	c.valueSymbolLinks.Get(property).resolvedType = t
+	return property
+}
+
+// NewFunctionType returns an anonymous type with signatures as its call
+// signatures and members as its properties.
+func (c *Checker) NewFunctionType(members ast.SymbolTable, signatures []*Signature) *Type {
+	return c.newAnonymousType(nil, members, signatures, nil, nil)
+}
+
+// IsOverloadSignatureAssignableTo uses the signature relation TypeScript uses
+// for an overloaded source or destination, including generic erasure.
+func (c *Checker) IsOverloadSignatureAssignableTo(source *Signature, target *Signature) bool {
+	return c.isSignatureAssignableTo(c.getErasedSignature(source), c.getErasedSignature(target), false)
+}
+
+// GetIntersectionType returns the intersection of types.
+func (c *Checker) GetIntersectionType(types []*Type) *Type {
+	return c.getIntersectionType(types)
+}

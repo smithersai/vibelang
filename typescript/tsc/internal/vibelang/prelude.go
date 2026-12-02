@@ -986,3 +986,37 @@ func preludeImports(f *ast.NodeFactory, names []string) []*ast.Node {
 	}
 	return imports
 }
+
+// effectModuleOfFile returns the name of effect's module that file declares,
+// such as Stream for effect/dist/Stream.d.ts, or "".
+func effectModuleOfFile(file *ast.SourceFile) string {
+	if file == nil {
+		return ""
+	}
+	name := string(file.FileName())
+	const marker = "/effect/dist/"
+	i := strings.LastIndex(name, marker)
+	if i < 0 || !strings.HasSuffix(name, ".d.ts") {
+		return ""
+	}
+	module := strings.TrimSuffix(name[i+len(marker):], ".d.ts")
+	if strings.Contains(module, "/") {
+		return ""
+	}
+	return module
+}
+
+// effectModuleNamespace returns the symbol of effect's module named module,
+// reached through effect's root from file, or through the root that another
+// file of the program imports.
+func effectModuleNamespace(c *checker.Checker, file *ast.SourceFile, module string) *ast.Symbol {
+	root := orProgramModule(c, effectRootModuleSymbol(c, preludeStateOf(c), file), effectRootModule)
+	if root == nil {
+		return nil
+	}
+	namespace := c.TryGetMemberInModuleExports(module, root)
+	if namespace != nil && namespace.Flags()&ast.SymbolFlagsAlias != 0 {
+		namespace = c.GetAliasedSymbol(namespace)
+	}
+	return namespace
+}

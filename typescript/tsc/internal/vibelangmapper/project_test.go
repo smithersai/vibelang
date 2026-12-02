@@ -36,18 +36,6 @@ var projectionCases = []struct {
 }{
 
 	{
-		name:    "pipe topics use the data method module behind a local shadow",
-		source:  "function f(xs: Stream.Stream<number>) { const Stream = 1; return xs |> %.map((n) => n + Stream) }",
-		virtual: "function f(xs: Stream.Stream<number>) { const Stream = 1; return (() => { const $topic = xs; return Stream_1.map($topic, (n) => n + Stream) })() }",
-	},
-
-	{
-		name:    "stream topic method result metadata survives a chain",
-		source:  "function f(xs: Stream.Stream<number>) { return xs.filter((n) => n > 0).map((n) => n + 1) }",
-		virtual: "function f(xs: Stream.Stream<number>) { return Stream.map(Stream.filter(xs, (n) => n > 0), (n) => n + 1) }",
-	},
-
-	{
 		name:    "pure module pipe evaluates once",
 		source:  "const n = 21 |> % * 2",
 		virtual: "const n = (() => { const $topic = 21; return $topic * 2 })()",
@@ -60,25 +48,9 @@ var projectionCases = []struct {
 	},
 
 	{
-		name:    "data method call punctuation skips comments",
-		source:  "function f(o: Option.Option<number>) { return o.getOrElse /* ( */ (() => 0) }",
-		virtual: "function f(o: Option.Option<number>) { return Option.getOrElse(o, () => 0) }",
-	},
-
-	{
-		name:    "data predicate narrows the original receiver",
-		source:  "function f(o: Option.Option<number>) { if (o.isSome()) return o.value; return 0 }",
-		virtual: "function f(o: Option.Option<number>) { if (Option.isSome(o)) return o.value; return 0 }",
-	},
-	{
 		name:    "module predicate retains stock narrowing",
 		source:  "function f(e: Exit.Exit<number, string>) { return Exit.isFailure(e) ? e.cause : undefined }",
 		virtual: "function f(e: Exit.Exit<number, string>) { return Exit.isFailure(e) ? e.cause : undefined }",
-	},
-	{
-		name:    "data method uses the module behind a local shadow",
-		source:  "function f(o: Option.Option<number>) { const Option = 1; return o.getOrElse(() => Option) }",
-		virtual: "function f(o: Option.Option<number>) { const Option = 1; return Option_1.getOrElse(o, () => Option) }",
 	},
 	{
 		name:    "join a held Fiber",
@@ -121,11 +93,6 @@ var projectionCases = []struct {
 		virtual: "       function f(xs: number[]) { return $gen(function* () { ;{ const $concurrency = null as any; (yield* $run(Effect.forEach(xs, ($concurrentItem) => $gen(function* () { const x = $concurrentItem; { ;(yield* $run($try(log(x))));  } }), { concurrency: $concurrency, discard: true }))); } })}",
 	},
 
-	{
-		name:    "cold data methods use module functions without running",
-		source:  "const price = BigDecimal.make(875n, 2); const total = price.multiply(BigDecimal.fromBigInt(4n))",
-		virtual: "const price = BigDecimal.make(875n, 2); const total = BigDecimal.multiply(price, BigDecimal.fromBigInt(4n))",
-	},
 	{
 		name:    "hatch body retains plain JavaScript member semantics",
 		source:  "function f() { return sync(() => BigDecimal.make(1n, 0).normalize()) }",
@@ -952,17 +919,6 @@ func TestFiberFormsInSynthesizedExpressions(t *testing.T) {
 		}
 		assert.Assert(t, strings.Contains(projection.Text, want), "%s", projection.Text)
 	}
-}
-
-// TestDataMethodTypeArgumentsRequireAnnotation keeps unsupported written
-// method instantiations visible instead of guessing a type-argument offset.
-func TestDataMethodTypeArgumentsRequireAnnotation(t *testing.T) {
-	t.Parallel()
-	source := "function f(o: Option.Option<number>) { return o.map<number, string>((n) => String(n)) }"
-	projection := Project(source, testContext)
-	assert.Equal(t, len(projection.Diagnostics), 1)
-	assert.Assert(t, strings.Contains(projection.Diagnostics[0].Message, "annotated module function call"))
-	assert.Assert(t, strings.Contains(projection.Text, "o.map<number, string>"))
 }
 
 // TestRetiredCatchMigration ensures deleted type-directed clauses request

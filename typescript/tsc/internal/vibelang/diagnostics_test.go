@@ -105,7 +105,7 @@ func TestRegistryMatchesSpec(t *testing.T) {
 	}
 	mapperCodes := []int32{vibelangmapper.CodeUnprojectedForm, vibelangmapper.CodeExecSyntax,
 		vibelangmapper.CodeInvalidOption, vibelangmapper.CodeVersionMismatch,
-		vibelangmapper.CodeFormChoice, vibelangmapper.CodeDataMethod}
+		vibelangmapper.CodeFormChoice}
 	for _, code := range assigned {
 		_, ahead := specAhead[code]
 		switch {
@@ -201,4 +201,8 @@ func TestEKDiagnosticsOnlyAttachToVibeLang(t *testing.T) {
 			}
 		})
 	}
+}
+
+func parseDeclarations(name string, text string) *ast.SourceFile {
+	return parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromAbsolute(name), PathKey: tspath.PathKey(name)}, text, core.ScriptKindTS)
 }
