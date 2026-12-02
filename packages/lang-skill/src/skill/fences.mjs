@@ -9,12 +9,15 @@ import { findBinary } from "vibelang/binary"
 import { compileProjectSync } from "vibelang/project"
 import T from "./text.json" with { type: "json" }
 
+export { T }
+
 export const say = (key, v = {}) => T[key].replace(/%(\w+)/g, (_, k) => v[k] ?? "")
 export const slash = (p) => p.split(sep).join("/")
-/** How a page is named in reports: relative to the language root, or its own path when outside it. */
+/** A page's name in reports: relative to the language root, or its own path when outside it. */
 export const pageName = (root, file) => ((p) => (p.startsWith("../") ? slash(file) : p))(slash(relative(root, resolve(root, file))))
 export const diag = (file, line, column, code, text, category = "error") => ({ file, line, column, category, code, text, origin: "kit" })
-const DIRECTIVES = ["expect-error", "fragment", "continues", "lowered", "file"], SHELL = ["sh", "bash", "console", "shell", ""]
+const { directives: DIRECTIVES, shell: SHELL, prefixes, globalFlags } = T.tables
+export const STAMP = new RegExp(T.stampPattern)
 
 /** A line that is only a `// name` or `// name: value` comment (found by the kit's scanner): [, name, value]. */
 function directive(line) {
@@ -41,7 +44,7 @@ export function extractFences(markdown, file) {
   return fences
 }
 
-/** Subcommands of a command: declared ones for a language command, else the second words of its usage alternatives. */
+/** A command's subcommands: declared ones for a language command, else the second words of its usage alternatives. */
 export function subcommandsOf(spec, language) {
   const declared = language?.definition.cli?.commands?.[spec.name]?.subcommands
   if (spec.home === language?.name && declared) return declared
@@ -59,11 +62,11 @@ export function commandProblems(line, { commands, bins, language }) {
   for (const seg of [...line.matchAll(/&&|\|\||[|;]/g), { index: line.length, 0: "" }]) {
     const s = start, ws = [...line.slice(s, seg.index).matchAll(/"[^"]*"|'[^']*'|\S+/g)].map((m) => ({ text: m[0], column: m.index + 1 + s }))
     start = seg.index + seg[0].length
-    while (["npx", "bunx", "$", "sudo"].includes(ws[0]?.text)) ws.shift()
+    while (prefixes.includes(ws[0]?.text)) ws.shift()
     if (!bins.includes(ws[0]?.text)) continue
     checked = true
     let i = 1
-    while (["--lang", "--help", "-h", "--version"].includes(ws[i]?.text.split("=")[0])) i += ws[i].text === "--lang" ? 2 : 1
+    while (globalFlags.includes(ws[i]?.text.split("=")[0])) i += ws[i].text === "--lang" ? 2 : 1
     const name = ws[i], spec = commands.find((c) => c.name === name?.text)
     if (!name) continue
     if (!spec) {
@@ -109,7 +112,7 @@ const compileVibe = (loaded, entries) => !entries.length ? {} : scratch(loaded, 
   for (const e of entries) writeFileSync(join(dir, e.name), e.text)
   const base = join(loaded.root, "tsconfig.json"), has = existsSync(base)
   const defaults = { target: "es2022", lib: ["esnext"], module: "nodenext", moduleResolution: "nodenext", strict: true, types: [], skipLibCheck: true }
-  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ ...(has ? { extends: slash(relative(dir, base)) } : {}), compilerOptions: { ...(has ? {} : defaults), noEmit: true, allowArbitraryExtensions: true, allowImportingTsExtensions: true, rootDir: slash(relative(dir, loaded.root)) }, include: [], files: entries.map((e) => e.name) }))
+  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ ...(has && { extends: slash(relative(dir, base)) }), compilerOptions: { ...(has ? {} : defaults), noEmit: true, allowArbitraryExtensions: true, allowImportingTsExtensions: true, rootDir: slash(relative(dir, loaded.root)) }, include: [], files: entries.map((e) => e.name) }))
   const result = compileProjectSync({ project: join(dir, "tsconfig.json"), root: loaded.root, compiler: findBinary() }), byFile = {}
   for (const d of [...result.errors, ...result.warnings]) (byFile[d.file === undefined ? entries[0].name : relative(dir, resolve(loaded.root, d.file))] ??= []).push(d)
   return byFile
@@ -177,7 +180,7 @@ export async function checkMarkdown(loaded, files, options) {
     }
     for (const [i, fence] of fences.entries()) {
       if (fence.directives.fragment) continue
-      // `// lowered` under a block this language does not check (another language's) is not checked either.
+      // `// lowered` under a block of another language, which this one does not check, is not checked either.
       const above = results.slice(0, i).reverse(), own = above.find((x) => x.fence.lang !== "vibe" && !SHELL.includes(x.fence.lang))
       if (fence.lang === "vibe" && fence.directives.lowered) own?.status === "skipped" || Object.assign(results[i], loweredFence(fence, above.find((x) => x.lowered)))
       else if (SHELL.includes(fence.lang)) Object.assign(results[i], shellFence(fence, shell))

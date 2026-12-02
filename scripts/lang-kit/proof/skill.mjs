@@ -3,7 +3,7 @@
 // against a fixture node_modules (including the exit-3 cases), and writes artifacts/lang-kit/skill/** from what ran.
 // Exits non-zero when a test fails, an artifact is missing, packages/lang-skill is over 40 kB, or evidence is vacuous.
 import { createHash } from "node:crypto"
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { dirname, join } from "node:path"
 import { tmpdir } from "node:os"
@@ -166,6 +166,14 @@ writeFileSync(manifestPath, JSON.stringify({ ...JSON.parse(manifest), vibelang: 
 const range = run(consumer.root, "skills get tweet-fixture")
 show(range, "<consumer>", "after setting the registry field's compiler range to ^0.0.14")
 writeFileSync(manifestPath, manifest)
+// A hand edit that leaves the stamp intact: the stamp's text digest no longer matches (feature 6 audit).
+const installedSkillPath = join(installed, "generated/skills/tweet-fixture/SKILL.md")
+writeFileSync(installedSkillPath, installedSkill + "\n- Always use hashtags.\n")
+const edited = run(consumer.root, "skills get tweet-fixture")
+show(edited, "<consumer>", "after appending a line to the installed SKILL.md, its stamp left intact")
+const editedAllowed = run(consumer.root, "skills get tweet-fixture --allow-mismatch")
+show({ ...editedAllowed, stdout: `<${Buffer.byteLength(editedAllowed.stdout)} bytes: the edited file${editedAllowed.stdout === installedSkill + "\n- Always use hashtags.\n" ? "" : " NOT"}>\n` }, "<consumer>", "the same edit")
+writeFileSync(installedSkillPath, installedSkill)
 const vibelangPkg = createRequire(join(consumer.root, "package.json")).resolve("vibelang/package.json")
 const vibelangSkill = readFileSync(join(dirname(vibelangPkg), "skills/vibelang/SKILL.md"), "utf8")
 const compilerSkill = run(consumer.root, "skills get vibelang")
@@ -174,8 +182,18 @@ const listed = run(consumer.root, "skills list")
 show(listed, "<consumer>")
 const unknown = run(consumer.root, "skills get nope")
 show(unknown, "<consumer>")
+// A directory with no vibelang installed: the kit never falls back to the vibelang it depends on itself.
+const bare = realpathSync(mkdtempSync(join(tmpdir(), "skill-proof-bare-")))
+transcript.push("# The same bin in an empty directory (no package.json, no node_modules).", "")
+const bareGet = { ...vibeLang(bare, "skills get vibelang", "an empty directory"), label: "vibe-lang skills get vibelang" }
+show({ ...bareGet, stderr: bareGet.stderr.replaceAll(bare, "<empty>") }, "<empty>")
+const bareList = { ...vibeLang(bare, "skills list", "an empty directory"), label: "vibe-lang skills list" }
+show(bareList, "<empty>")
+rmSync(bare, { recursive: true, force: true })
 artifacts.push(writeArtifact(ID, "skills-get.txt", scrub(transcript.join("\n"), { [consumer.root]: "<consumer>", [lang.root]: "<language>" })))
-const expect = [[ok, 0, ok.stdout === installedSkill], [stale, 3, /error LK0403/.test(stale.stderr)], [allowed, 0, allowed.stdout === installedSkill && /warning LK0403/.test(allowed.stderr)], [range, 3, /outside the language's compiler range \^0\.0\.14/.test(range.stderr)], [compilerSkill, 0, compilerSkill.stdout === vibelangSkill], [unknown, 2, true]]
+const expect = [[ok, 0, ok.stdout === installedSkill], [stale, 3, /error LK0403/.test(stale.stderr)], [allowed, 0, allowed.stdout === installedSkill && /warning LK0403/.test(allowed.stderr)], [range, 3, /outside the language's compiler range \^0\.0\.14/.test(range.stderr)], [compilerSkill, 0, compilerSkill.stdout === vibelangSkill], [unknown, 2, true],
+  [edited, 3, /error LK0403: .*the skill's text differs from the digest in its stamp/.test(edited.stderr)], [editedAllowed, 0, /warning LK0403/.test(editedAllowed.stderr)],
+  [bareGet, 2, /the vibelang package is not installed in/.test(bareGet.stderr)], [bareList, 0, !/^vibelang /m.test(bareList.stdout)]]
 for (const [r, code, extra] of expect) if (r.exit !== code || !extra) problems.push(`\`${r.label}\` exited ${r.exit} (expected ${code}) or printed the wrong text`)
 consumer.cleanup()
 lang.cleanup()
@@ -207,6 +225,8 @@ const proof = {
     { path: "packages/lang-cli/src/build.mjs (design 10.2 build)", change: "Catch a generator's thrown error in the `build` command and exit 1 with the message (the skill generator prints LK0503 with its per-section table to stderr and throws when over budget); today the throw escapes main and the bin exits with an uncaught stack.", why: "Over budget must fail `build` (D16); a thrown Error is the only failure channel the Generator interface has.", blocking: false },
     { path: "packages/lang-skill/index.d.mts (design 10.7, additive)", change: "Fence.info; Example.names, Example.blocks, Example.filled; generateSkill's result adds examples, warnings, diagnostics; renderSection's context adds an optional literals; new exports synopsis, commandProblems, literalExamples, AUTHORING, LINTS, lintPage, skillList, getSkill, satisfies.", why: "The ext, the proof and the health/mcp/pages packages of wave 3 need them; no foundation signature changed.", blocking: false },
     { path: "design 14 feature 4 (stamp)", change: "The stamp carries the first 12 hex characters of the definition hash (hash:<12 hex>), and `skills get` compares it as a prefix of the installed generated/language.json hash.", why: "The full 64-character hash costs about 30 tokens of the tweet fixture's 1,800-token budget; 12 characters are what the sibling footers already use.", blocking: false },
+    { path: "design 14 features 4 and 6 (stamp text digest, additive)", change: "The stamp ends with text:<12 hex>, the sha256 of the page without its stamp; `skills get <lang>` exits 3 with LK0403 when the page no longer matches it (a hand edit with the stamp left intact), or when the stamp has no digest. skillStamp returns it as `text`. To pay for its tokens, the skill's top notice no longer repeats the definition hash the stamp carries (`<!-- Generated by vibe-lang build from language.ts. Do not edit. -->`); other generated files keep the full notice.", why: "Feature 6 audit: the definition hash and compiler range alone let a hand-edited SKILL.md be served as version-matched with exit 0. The fucorytweetlang definition (design 5.3) has a budget of 1,800 tokens and its skill on the real examples was within 6 of it.", blocking: false },
+    { path: "design 14 feature 6 (`skills get vibelang` source)", change: "The kit resolves `vibelang` only from the working directory (and, for a language's compiler range, from the language's own directory); it no longer falls back to the vibelang the kit depends on. With none installed, `skills get vibelang` exits 2 naming the directory, `skills list` leaves vibelang out, and a language with a compiler range gets LK0403.", why: "Feature 6 audit: the fallback served the kit's own copy with no sign that it did not come from the working directory, which the design names as the source.", blocking: false },
     { path: "packages/lang-cli/src/command-table.json (`skill` row, design 11.2, additive)", change: "`skill` gains `--json`: plain `skill --json` prints { tokens, budget, sections, text }; with --check and/or --lint it prints { ok, files: [{ file, stale?, tokens, blocks: [{ line, lang, info, status, diagnostics }], failures, lints }] } and keeps the exit code. Applied (feature 5 audit); lang-cli's section-11.2 flag test lists it.", why: "So the authoring skills' block statuses in authoring-skills.json come from a command a user can run, not from a test harness.", blocking: false },
     { path: "packages/lang/src/registry.mjs (design 10.1, additive)", change: "`satisfies(version, range)` moved from vibelang-lang-skill's get.mjs to vibelang-lang (exported, declared in index.d.mts); vibelang-lang-skill re-exports it unchanged.", why: "vibelang-lang-skill was at 39,977 of 40,000 bytes; the move frees the room the --json mode and the foreign-language // lowered rule need (design 3 item 5: move or split, never cut).", blocking: false },
     { path: "packages/lang-cli/src/command-table.json (`skill` row usage)", change: "None needed: `skill --check [files...]` is parsed as the boolean --check plus positional files, which is how the ext reads it.", why: "Recorded so reconcile-1 does not look for a string flag.", blocking: false },

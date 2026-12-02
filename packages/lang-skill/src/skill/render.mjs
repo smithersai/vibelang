@@ -1,8 +1,9 @@
-// The generated SKILL.md (feature 4). Over budget is LK0503 with per-section counts; nothing is ever trimmed (D16).
+// The generated SKILL.md (feature 4). Over budget is LK0503 with per-section counts; nothing is trimmed (D16).
+import { createHash } from "node:crypto"
 import { compilerInfo, generatedNotice } from "vibelang-lang-cli"
 import { countTokens } from "vibelang-lang-cli/tokens"
 import PKG from "../../package.json" with { type: "json" }
-import { runFlags, say, subcommandsOf } from "./fences.mjs"
+import { runFlags, say, STAMP, subcommandsOf, T } from "./fences.mjs"
 import { harvestExamples, literalExamples } from "./harvest.mjs"
 
 const code = (t) => `\`${t}\``
@@ -65,7 +66,7 @@ export function renderSection(loaded, id, context) {
   const language = loaded.language, defn = language.definition
   if (id === "forms") {
     if (!language.forms.length) return ""
-    // Record forms share one lowering shape: the record example with most defaults filled shows it; other emission modes show their own.
+    // Record forms share one lowering shape, shown by the record example with most defaults filled; other modes show theirs.
     const ex = context.examples, shown = new Set(), first = language.forms.findIndex((f) => ex[f.id])
     const shape = language.forms.filter((f) => f.emit === "record" && ex[f.id]).reduce((a, f) => (!a || ex[f.id].filled > ex[a.id].filled ? f : a), undefined)
     return section("Forms", ...language.forms.map((f, i) => formBlock(f, ex[f.id], shown, language.extension.slice(1), i === first, f.emit !== "record" || f === shape)))
@@ -94,24 +95,27 @@ export function renderSection(loaded, id, context) {
   throw new Error(`Unknown skill section ${id}`)
 }
 
-export const stampOf = (loaded) => `<!-- vibe-lang skill ${loaded.language.name}@${loaded.manifest?.version ?? "0.0.0"} hash:${loaded.language.hash.slice(0, 12)} vibelang:${compilerInfo().version} kit:${PKG.version} -->`
+/** sha256 (12 hex) of a skill minus its stamp, which records it: a hand edit is LK0403. */
+export const textDigest = (text) => createHash("sha256").update(text.replace(STAMP, "")).digest("hex").slice(0, 12)
+export const stampOf = (loaded, text) => `<!-- vibe-lang skill ${loaded.language.name}@${loaded.manifest?.version ?? "0.0.0"} hash:${loaded.language.hash.slice(0, 12)} vibelang:${compilerInfo().version} kit:${PKG.version} text:${textDigest(text)} -->`
 
 export function skillStamp(text) {
-  const m = /<!-- vibe-lang skill ((?:@[^/\s]+\/)?[^@\s]+)@(\S+) hash:([0-9a-f]+) vibelang:(\S+) kit:(\S+) -->/.exec(text)
-  return m ? { language: m[1], version: m[2], hash: m[3], vibelang: m[4], kit: m[5] } : undefined
+  const m = STAMP.exec(text)
+  return m ? { language: m[1], version: m[2], hash: m[3], vibelang: m[4], kit: m[5], ...(m[6] && { text: m[6] }) } : undefined
 }
 
 export async function generateSkill(loaded, context) {
   const language = loaded.language, defn = language.definition, ext = language.extension
   const examples = await harvestExamples(loaded), literals = defn.rewrite ? await literalExamples(loaded) : []
   const description = say("description", { ext, name: language.name }) + (defn.doc ? ` ${defn.doc}` : "")
-  const parts = [{ id: "front", text: ["---", `name: ${language.name}`, `description: ${JSON.stringify(description)}`, "---", "", `<!-- ${generatedNotice(loaded)} -->`, "", `# ${language.name}`, "", say("summary", { ext })].join("\n") }]
-  for (const id of ["forms", "literals", "enums", "ontology", "commands", "donts"]) {
+  const parts = [{ id: "front", text: ["---", `name: ${language.name}`, `description: ${JSON.stringify(description)}`, "---", "", `<!-- ${generatedNotice(loaded).replace(/ \(\w+\)/, "")} -->`, "", `# ${language.name}`, "", say("summary", { ext })].join("\n") }]
+  for (const id of T.tables.sections) {
     const text = renderSection(loaded, id, { ...context, examples, literals })
     if (text) parts.push({ id, text })
   }
-  parts.push({ id: "stamp", text: stampOf(loaded) })
-  const text = parts.map((p) => p.text).join("\n\n") + "\n", tokens = countTokens(text), budget = defn.skill?.budget ?? 3000
+  const body = parts.map((p) => p.text).join("\n\n") + "\n\n", stamp = stampOf(loaded, body + "\n")
+  parts.push({ id: "stamp", text: stamp })
+  const text = body + stamp + "\n", tokens = countTokens(text), budget = defn.skill?.budget ?? 3000
   const sections = parts.map((p) => ({ id: p.id, tokens: countTokens(p.text) }))
   const diagnostics = tokens > budget ? [{ file: `generated/skills/${language.name}/SKILL.md`, line: 1, column: 1, category: "error", code: "LK0503", origin: "kit", text: [say("overSkill", { tokens, budget }), ...sections.map((s) => `${s.id}: ${s.tokens}`)].join("\n") }] : []
   return { text, tokens, budget, sections, examples, warnings: language.forms.filter((f) => !examples[f.id]).map((f) => say("warnNoExample", { form: f.id })), diagnostics }

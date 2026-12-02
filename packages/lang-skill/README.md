@@ -28,7 +28,7 @@ Without file arguments, `skill --check` checks the committed `generated/skills/<
 `generated/skills/<name>/SKILL.md` has front matter, a summary, `## Forms` (a synopsis, the keys and one checked example per form; one record example also shows its lowering, and every other emission mode shows its own), `## Literals` for a language with rewrite rules, `## Enums`, `## Rules`, `## Commands` (the kit's command table plus the definition's `cli.commands`), `## Don'ts` and a stamp:
 
 ```
-<!-- vibe-lang skill <name>@<version> hash:<definition hash, 12 hex> vibelang:<version> kit:<version> -->
+<!-- vibe-lang skill <name>@<version> hash:<definition hash, 12 hex> vibelang:<version> kit:<version> text:<sha256 of the page without the stamp, 12 hex> -->
 ```
 
 Examples are pinned in the definition (`skill.examples`) or harvested: the shortest declaration of the form under `examples/` that checks clean, with the declarations it references. They are never made up. Over the budget (`skill.budget`, default 3000 tokens, o200k_base) is `LK0503` with a per-section table; nothing is trimmed.
@@ -48,7 +48,7 @@ Directives on the first lines of a block: `// continues`, `// expect-error: CODE
 
 ## `skills get`
 
-`skills get <name>` prints, in this order of precedence: one of the authoring skills (`write-language-skill`, `codebase-to-language`), `vibelang` (the SKILL.md of the installed `vibelang` package), or an installed language's skill. A language's skill whose stamp names another definition hash, or whose language does not accept the installed compiler version, exits 3 with `LK0403` unless `--allow-mismatch` is given.
+`skills get <name>` prints, in this order of precedence: one of the authoring skills (`write-language-skill`, `codebase-to-language`), `vibelang` (the SKILL.md of the `vibelang` package installed in the working directory; where none is installed it exits 2 and says so, and `skills list` leaves it out), or an installed language's skill. A language's skill exits 3 with `LK0403` unless `--allow-mismatch` is given when its stamp names another definition hash, when its text no longer matches the digest in its stamp (the `text:` field: the skill was edited by hand), or when its language does not accept the installed compiler version.
 
 ## The authoring skills
 

@@ -105,8 +105,8 @@
       },
       {
         "path": "generated/skills/eth-slice/SKILL.md",
-        "bytes": 6896,
-        "sha256": "352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0"
+        "bytes": 6906,
+        "sha256": "5525a14c96ee8e8f16b013ac92c88ad1f03995e055ea25aec476a84cc8acf2f7"
       },
       {
         "path": "generated/explainer.html",
@@ -115,8 +115,8 @@
       },
       {
         "path": "generated/playground.html",
-        "bytes": 88282,
-        "sha256": "bf5aaaf01921c2f74d3c421fbd29e99656c26a30b5199198f7455d9a7a974db0"
+        "bytes": 90129,
+        "sha256": "b0f6b627385b1574e926f305f04f593a5af193ca2bd58298cb55bc2bb5d8fa5e"
       },
       {
         "path": "package.json",
@@ -193,7 +193,7 @@
     "command": "vibe-lang health --json",
     "exit": 0,
     "ok": true,
-    "claims": 21,
+    "claims": 22,
     "failures": 0,
     "corpus": {
       "total": 2,

@@ -52,8 +52,8 @@ export type SectionId = "forms" | "commands" | "enums" | "donts" | "ontology" | 
 export function renderSection(loaded: LoadedLanguage, id: SectionId, context: { readonly commands: readonly CommandSpec[]; readonly bin: string; readonly examples: Readonly<Record<string, Example>>; /** Added by package skill: the result of literalExamples, for the `literals` section. */ readonly literals?: readonly LiteralExample[] }): string
 /** `text` is never trimmed: over budget, `diagnostics` holds LK0503 with the per-section counts. `warnings` names forms without an example. */
 export function generateSkill(loaded: LoadedLanguage, context: { readonly commands: readonly CommandSpec[]; readonly bin: string }): Promise<{ readonly text: string; readonly tokens: number; readonly budget: number; readonly sections: ReadonlyArray<{ readonly id: string; readonly tokens: number }>; readonly examples: Readonly<Record<string, Example>>; readonly warnings: readonly string[]; readonly diagnostics: readonly Diagnostic[] }>
-/** Parses the skill footer comment. */
-export function skillStamp(text: string): { readonly language: string; readonly version: string; readonly hash: string; readonly vibelang: string; readonly kit: string } | undefined
+/** Parses the skill footer comment. `text` is the sha256 (12 hex) of the skill without its stamp; `skills get` serves a skill whose text no longer matches it only with --allow-mismatch (LK0403). */
+export function skillStamp(text: string): { readonly language: string; readonly version: string; readonly hash: string; readonly vibelang: string; readonly kit: string; readonly text?: string } | undefined
 /** The two authoring skills shipped in this package (feature 5): name -> absolute path of its SKILL.md. */
 export function authoringSkills(): Readonly<Record<"write-language-skill" | "codebase-to-language", string>>
 /** Text of one authoring skill. Used by `skills get <name>` and by the conversion flow's DraftOntology prompt. */

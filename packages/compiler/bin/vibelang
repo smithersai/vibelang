@@ -55,9 +55,10 @@ if (process.argv[2] === "run") {
 } else if (process.argv[2] === "skills" && process.argv[3] === "get" && process.argv[4] === "vibelang") {
   // `vibe skills get vibelang` prints the skill that ships in this package, the
   // file `agents init` copies. It matches this compiler by construction and
-  // needs no language kit.
+  // needs no language kit. --allow-mismatch is accepted for parity with the
+  // kit's `skills get` and changes nothing: this skill cannot mismatch.
   const options = process.argv.slice(5)
-  const usage = `Usage: ${command} skills get vibelang [--json]`
+  const usage = `Usage: ${command} skills get vibelang [--json] [--allow-mismatch]\n  Prints the skill of this compiler; it always matches, so --allow-mismatch has no effect.`
   if (options.some((option) => option === "-h" || option === "--help")) console.log(usage)
   else if (options.some((option) => option !== "--json" && option !== "--allow-mismatch")) {
     console.error(usage)
