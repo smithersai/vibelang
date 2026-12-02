@@ -313,6 +313,20 @@ func TestEK1005EscapingEffectInsideEffectServiceAndLayer(t *testing.T) {
 			t.Fatalf("unexpected EK1005 at valid boundaries: %v", ds)
 		}
 	})
+
+	t.Run("context-bound runForkWith inside plain callback nested in layer is allowed", func(t *testing.T) {
+		src := strings.Join([]string{
+			`service Repo { readonly onClose: () => void }`,
+			`export const liveBridge = Layer.effect(Repo, effect {`,
+			`  const ctx = try Effect.context<never>()`,
+			`  const runFork = Effect.runForkWith(ctx)`,
+			`  return { onClose: () => { void runFork(Effect.void) } }`,
+			`})`,
+		}, "\n")
+		if ds := effectCheckDiagnostics(t, src, "", EK1005.Code); len(ds) != 0 {
+			t.Fatalf("unexpected EK1005 on context-bound callback bridge: %v", ds)
+		}
+	})
 }
 
 // ============================================================================
