@@ -6,24 +6,29 @@ const delta = (c) => OPEN.includes(c) - CLOSE.includes(c)
 const eol = (t, i) => (t.indexOf("\n", i) + 1 || t.length + 1) - 1
 
 // The block comment [start, end) that offset s of t is inside, or undefined: one forward scan per text, extended on
-// demand and kept for the last few texts. A nested ask past the scan (a `/` in a template hole ahead of it) is
-// answered from the nearest `/*` before s and the first `*/` after it.
+// demand. A nested ask past the scan, or inside a template it skipped (a `/` in a hole), is answered from the nearest
+// `/*` before s and the first `*/` after it. The cache drops the least recently asked texts, never one mid-scan, so a
+// line read on its own never restarts a scan.
 const scans = new Map()
+const span = (xs, s, lo = 0) => {
+  for (let hi = xs.length, m; lo < hi; ) xs[(m = (lo + hi) >> 1)][0] < s ? (lo = m + 1) : (hi = m)
+  return lo > 0 && xs[lo - 1][1] > s ? xs[lo - 1] : undefined
+}
 function blockAt(t, s) {
-  let c = scans.get(t), lo = 0
-  if (!c) (scans.size > 7 && scans.clear(), scans.set(t, (c = { at: 0, spans: [], busy: false })))
-  if (s >= c.at && c.busy) {
-    const o = t.lastIndexOf("/*", s - 2), e = t.indexOf("*" + "/", o + 2) + 2 || t.length
-    return o >= 0 && e > s ? [o, e] : undefined
+  const c = scans.get(t) ?? { at: 0, spans: [], tpl: [], busy: false }
+  scans.delete(t), scans.set(t, c)
+  for (const [k, v] of scans) scans.size > 8 && !v.busy && scans.delete(k)
+  if (!c.busy && c.at <= s) {
+    for (c.busy = true; c.at <= s; ) {
+      const k = c.at, e = skipNonCode(t, k), xs = t[k] === "`" ? c.tpl : t.startsWith("/*", k) && c.spans
+      if (e > k && xs) xs.push([k, e])
+      c.at = Math.max(e, k + 1)
+    }
+    c.busy = false
   }
-  for (c.busy = true; c.at <= s; ) {
-    const k = c.at, e = skipNonCode(t, k)
-    if (e > k && t.startsWith("/*", k)) c.spans.push([k, e])
-    c.at = Math.max(e, k + 1)
-  }
-  c.busy = false
-  for (let hi = c.spans.length, m; lo < hi; ) c.spans[(m = (lo + hi) >> 1)][0] < s ? (lo = m + 1) : (hi = m)
-  return lo > 0 && c.spans[lo - 1][1] > s ? c.spans[lo - 1] : undefined
+  if (s < c.at && !span(c.tpl, s)) return span(c.spans, s)
+  const o = t.lastIndexOf("/*", s - 2), e = t.indexOf("*" + "/", o + 2) + 2 || t.length
+  return o >= 0 && e > s ? [o, e] : undefined
 }
 
 // The last code character before i, across blanks, line breaks and comments (a line's `//` comment is found by

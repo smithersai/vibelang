@@ -114,7 +114,11 @@ const docsCheck = record(runCommand("bun test --timeout 60000 ./flows/docs/check
 if (docsCheck.exit !== 0) problems.push(".smithers/flows/docs/check.test.ts fails")
 const status = runCommand("git status --porcelain", { echo: false }).stdout.split("\n").filter(Boolean)
 const OWNED = [/^scripts\/lang-kit\/e2e\.mjs$/, /^scripts\/lang-kit\/proof\/integration\.mjs$/, /^docs\/user\/changes\//, /^\.smithers\/flows\/docs\/project\.ts$/, /^\.smithers\/generated\.json$/, /^(AGENTS|CONTRIBUTING|MAINTAINERS|README)\.md$/, /^templates\/app\/AGENTS\.md$/, /^artifacts\/lang-kit\/integration\//]
-const worktree = status.map((line) => ({ status: line.slice(0, 2).trim(), path: line.slice(3) })).map((f) => ({ ...f, owner: OWNED.some((r) => r.test(f.path)) ? "integration" : /^packages\/lang-syntax\//.test(f.path) ? "reconcile-1 (uncommitted working-tree change, present before integration started)" : "not integration's" }))
+// reconcile-1's lang-syntax changes were long uncommitted; they count as committed once git tracks all three files
+// (a later edit to scan.mjs in the working tree is a different change and does not undo that).
+const RECON1 = ["packages/lang-syntax/src/scan.mjs", "packages/lang-syntax/src/scan.d.mts", "packages/lang-syntax/test/recon1-scan-line-start.test.mjs"]
+const recon1Committed = runCommand(`git ls-files --error-unmatch ${RECON1.join(" ")}`, { echo: false }).exit === 0 && !status.some((line) => /^\?\?/.test(line) && RECON1.includes(line.slice(3)))
+const worktree = status.map((line) => ({ status: line.slice(0, 2).trim(), path: line.slice(3) })).map((f) => ({ ...f, owner: OWNED.some((r) => r.test(f.path)) ? "integration" : /^packages\/lang-syntax\//.test(f.path) && !recon1Committed ? "reconcile-1 (uncommitted working-tree change, present before integration started)" : "not integration's" }))
 
 // ── 5. The sixteen-row feature table ────────────────────────────────────────────────────────────────────────────
 const RANK = { full: 3, prototype: 2, draft: 1, "not-run": 0 }
@@ -227,7 +231,7 @@ const nmrOf = (id, x) => ({ from: id, path: x.path ?? x.item ?? "", what: x.what
 const integrationReview = [
   { from: "integration", path: ".smithers/flows/docs/project.ts", what: "protected source of the generated root docs: twelve rows added to the `layout` table ('Find your way around'), one per kit package, lang-syntax included (foundation's contract change); regenerated with `cd .smithers && bun run flows/docs/generate.ts` (CONTRIBUTING.md and .smithers/generated.json changed; AGENTS.md, MAINTAINERS.md, templates/app/AGENTS.md and the README footer are byte-identical)", mergeBlocking: false },
   { from: "integration", path: "docs/user/changes/language-kit.md", what: "the single change entry for the language kit; it describes private packages and an unreleased runtime addition, so whether it belongs in the next release notes is the maintainer's call", mergeBlocking: false },
-  { from: "integration", path: "packages/lang-syntax/src/scan.mjs, scan.d.mts, test/recon1-scan-line-start.test.mjs", what: "reconcile-1's working-tree changes (the before() line-start fix and the shared `parameters` reader that lang-code and lang-ontology use) are still uncommitted: they are not in the wave-2 to wave-6 commits. Every suite and the end-to-end run pass with them; they must be committed with this work", mergeBlocking: true },
+  ...recon1Committed ? [] : [{ from: "integration", path: "packages/lang-syntax/src/scan.mjs, scan.d.mts, test/recon1-scan-line-start.test.mjs", what: "reconcile-1's working-tree changes (the before() line-start fix and the shared `parameters` reader that lang-code and lang-ontology use) are still uncommitted: they are not in the wave-2 to wave-6 commits. Every suite and the end-to-end run pass with them; they must be committed with this work", mergeBlocking: true }],
 ]
 const needsMaintainerReview = [...PACKAGES.flatMap((id) => (proofs[id]?.needsMaintainerReview ?? []).map((x) => nmrOf(id, x))), ...integrationReview].sort((a, b) => Number(b.mergeBlocking) - Number(a.mergeBlocking))
 
@@ -263,9 +267,9 @@ const contractDispositions = [
   D("code-forms", "lang-cli cli-eth / cli-check tests, PrepareInput.noFiles, lowerOne", "already applied (reconcile-1)", "reconcile-1 contractApplied; the lang-cli suite passes above"),
   D("code-forms", "add eth-lang's chain form to the shared eth slice", "rejected (reconcile-2), kept rejected", "design 17 question 10 is the maintainer's; the gate already covers chain (part D: chain-only inputs equal)"),
   D("code-forms", "core-scan-single on lang-grammar and lang-skill files; cli-check acceptance 13", "already applied (reconcile-1, reconcile-2)", "the lang suite passes above"),
-  D("ontology-runtime", "one parameter reader; enum checks for npm runtimes; diagnostic text; lazy single-flight; budget", "already applied (reconcile-1)", "the shared reader is `parameters` in packages/lang-syntax/src/scan.mjs, which is an uncommitted working-tree change (needsMaintainerReview, merge-blocking)"),
+  D("ontology-runtime", "one parameter reader; enum checks for npm runtimes; diagnostic text; lazy single-flight; budget", "already applied (reconcile-1)", `the shared reader is \`parameters\` in packages/lang-syntax/src/scan.mjs${recon1Committed ? " (committed)" : ", which is an uncommitted working-tree change (needsMaintainerReview, merge-blocking)"}`),
   D("cli-dev", "lang-dev budget; explain quiet load", "already applied (reconcile-1)", `lang-dev is ${sourceBytes["packages/lang-dev"]} bytes`),
-  D("grammars", "scan.mjs before() at index 0; budget; additive exports; registration", "already applied (reconcile-1)", "recon1-scan-line-start.test.mjs passes in the lang-syntax suite (uncommitted, see needsMaintainerReview)"),
+  D("grammars", "scan.mjs before() at index 0; budget; additive exports; registration", "already applied (reconcile-1)", `recon1-scan-line-start.test.mjs passes in the lang-syntax suite${recon1Committed ? " (committed)" : " (uncommitted, see needsMaintainerReview)"}`),
   D("skill", "build.mjs generator throw; additive d.mts; stamp; layout; budget", "already applied or accepted (reconcile-1)", `lang-skill is ${sourceBytes["packages/lang-skill"]} bytes`),
   D("context", "lang-agent context budget", "accepted (reconcile-1)", `lang-agent is ${sourceBytes["packages/lang-agent"]} bytes`),
   D("replay", "replay flags, driverPath export, fixture tsconfigs, replay.d.mts, budgets, runtime bytes", "already applied or accepted (reconcile-1)", "part A replays on both fixtures"),
