@@ -275,7 +275,7 @@ func (r *execRendering) local(helper string) string {
 var identityHelpers = map[string]bool{"$box": true, "$unboxed": true}
 
 // typeHelpers are helper names that only appear in types.
-var typeHelpers = map[string]bool{"$Infer": true, "$PreludeLoaded": true, "$Contract": true}
+var typeHelpers = map[string]bool{"$Infer": true, "$PreludeLoaded": true, "$Contract": true, "$Handoff": true}
 
 // execSource says where the executable rendering's import of a helper comes
 // from: an export of a module, or, for prologue helpers and temporaries, the

@@ -583,21 +583,19 @@ func TestDataDeclarationProjected(t *testing.T) {
 	assertValidMap(t, projection, source)
 }
 
-// TestDurableDeclarationIsUnprojected checks that the mapper, which does
-// not lower task and workflow declarations (VIP-55), says so once per
-// declaration, at the declaration, and maps the rest of the file.
-func TestDurableDeclarationIsUnprojected(t *testing.T) {
+// TestDurableDeclarationProjects checks that the mapper lowers task and
+// workflow declarations (VIP-55) without EK9001, preserves plain identifiers
+// named `task` or `workflow`, and keeps a valid span map.
+func TestDurableDeclarationProjects(t *testing.T) {
 	t.Parallel()
 	source := "task Fetch {\n  effect call(id: string): number!string { return 1 }\n}\nexport workflow Run {\n  effect call(id: string) { return try Fetch(id) }\n}\nconst task = 1\nconst label = task\n"
 	projection := Project(source, testContext)
-	assert.Equal(t, len(projection.Diagnostics), 2, "%v", projection.Diagnostics)
-	for i, want := range []struct{ head, kind string }{{"task Fetch {", "task declaration"}, {"export workflow Run {", "workflow declaration"}} {
-		d := projection.Diagnostics[i]
-		assert.Equal(t, d.Code, int32(CodeUnprojectedForm))
-		assert.Assert(t, strings.HasPrefix(source[d.Start:d.Start+d.Length], want.head), "%q", source[d.Start:d.Start+d.Length])
-		assert.Assert(t, strings.Contains(d.Message, want.kind), d.Message)
-	}
+	assert.Equal(t, len(projection.Diagnostics), 0, "%v", projection.Diagnostics)
 	assertValidMap(t, projection, source)
+	assertParses(t, projection.Text)
+	assert.Assert(t, strings.Contains(projection.Text, "const Fetch = $task<"), projection.Text)
+	assert.Assert(t, strings.Contains(projection.Text, "export const Run = $workflow("), projection.Text)
+	assert.Assert(t, strings.Contains(projection.Text, "const task = 1"), projection.Text)
 }
 
 // TestProjectionIsDeterministic checks that equal text projects to equal

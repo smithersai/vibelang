@@ -640,6 +640,8 @@ func (p *projector) spannedForm(node *ast.Node) func(e env) {
 		return func(e env) { p.pipeExpression(node, e) }
 	case formsIsTopic(node):
 		return func(env) { p.pipeTopic(node) }
+	case isDurableHandoffCall(node):
+		return func(e env) { p.durableHandoff(node, e) }
 	}
 	return nil
 }

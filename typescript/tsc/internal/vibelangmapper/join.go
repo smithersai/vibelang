@@ -295,6 +295,11 @@ func vipKeywords(file *ast.SourceFile, text string, lint bool) []keyword {
 			}
 		}
 		if node.Flags&ast.NodeFlagsVibeLangEffect != 0 && ast.IsFunctionLike(node) {
+			if isDurableCallFunction(node) {
+				// Keep `effect call` intact across the reparse so parseDurableDeclaration
+				// still recognizes the call method; durableDeclaration replaces `effect`.
+				return node.ForEachChild(visit)
+			}
 			at := node.Pos()
 			if modifiers := node.Modifiers(); modifiers != nil && len(modifiers.Nodes) > 0 {
 				at = modifiers.Nodes[len(modifiers.Nodes)-1].End()
