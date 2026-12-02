@@ -14,8 +14,8 @@ const at = (specifier) => JSON.stringify(require.resolve(specifier))
 
 /**
  * The kit for one language, bundled for the browser: vibelang-lang, vibelang-lang-ontology and, when the language
- * needs it, vibelang-lang-code, plus the hooks module when its static imports need nothing from Node (only its
- * literal hooks are used; loaders never run in the page). The bundle sets `globalThis.vibelangKit`.
+ * needs it, vibelang-lang-code, plus the hooks module when its static imports need nothing from Node: then its
+ * literal hooks and its loaders run in the page, on inline source only (noFiles). The bundle sets `globalThis.vibelangKit`.
  */
 export function playgroundBundle(loaded) {
   const L = loaded.language, hooksPath = L.definition.hooks && resolve(dirname(loaded.definitionPath), L.definition.hooks)
@@ -27,7 +27,8 @@ export function playgroundBundle(loaded) {
       `import { checkOntology } from ${at("vibelang-lang-ontology")}`,
       L.needsCode ? `import { lowerAsync } from ${at("vibelang-lang-code")}` : "const lowerAsync = undefined",
       withHooks ? `import * as hooks from ${JSON.stringify(hooksPath)}` : "const hooks = {}",
-      "globalThis.vibelangKit = { compileDefinition, formatDiagnostic, lower, lowerAsync, sortDiagnostics, toSource, checkOntology, literals: (hooks.default ?? hooks).literals }",
+      "const own = hooks.default ?? hooks",
+      "globalThis.vibelangKit = { compileDefinition, formatDiagnostic, lower, lowerAsync, sortDiagnostics, toSource, checkOntology, literals: own.literals, loaders: own.loaders }",
       "",
     ].join("\n"))
     const r = spawnSync("bun", ["build", entry, "--target", "browser", "--format", "esm", "--minify", "--outfile", out, `--metafile=${out}.json`], { encoding: "utf8" })
@@ -63,7 +64,9 @@ export async function playgroundHtml(loaded) {
   const loaders = Object.keys(L.definition.loaders ?? {}), hooked = (L.definition.rewrite?.literals ?? []).filter((r) => r.hook)
   const notes = [
     `Lowering here treats the source as untrusted: a ${code("from \"file\"")} input reports LK0111 and nothing is read from disk.`,
-    loaders.length && `Loaders (${loaders.map(code).join(", ")}) do not run in the browser: a declaration that needs one reports LK0109, "loader unavailable in the browser".`,
+    loaders.length && (bundle.hooks === "bundled"
+      ? `Loaders (${loaders.map(code).join(", ")}) of ${code(bundle.hooksFile)} run here on inline source; one the module does not export reports LK0109.`
+      : `Loaders (${loaders.map(code).join(", ")}) do not run in the browser: a declaration that needs one reports LK0109, "loader unavailable in the browser".`),
     hooked.length && (bundle.hooks === "bundled"
       ? `Literal hooks of ${code(bundle.hooksFile)} run here: ${hooked.map((r) => code(r.hook)).join(", ")}.`
       : `${code(bundle.hooksFile ?? "the hooks module")} is not browser-safe (${esc(bundle.hooksProblem ?? "no hooks module")}), so these rewrites run without their hook: ${hooked.map((r) => `${code(r.id ?? r.match)} (${code(r.hook)})`).join(", ")}.`),

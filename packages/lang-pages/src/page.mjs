@@ -1,7 +1,7 @@
 // The playground's own script, inlined by playground.mjs after the kit bundle (which sets globalThis.vibelangKit).
-// It lowers the source pane on every edit with untrusted-source rules (noFiles, loaders unavailable, the hooks
-// module's literal hooks only when they were bundled), lists the kit diagnostics, and type-checks the lowered text
-// through window.vibelangCompile when the site's WebAssembly compiler is reachable. No import, no export.
+// It lowers the source pane on every edit with untrusted-source rules (noFiles; the hooks module's literal hooks
+// and loaders only when it was bundled, else loaders are unavailable), lists the kit diagnostics, and type-checks
+// the lowered text through window.vibelangCompile when the site's WebAssembly compiler is reachable. No import, no export.
 (() => {
   const kit = globalThis.vibelangKit, $ = (id) => document.getElementById(id)
   const data = JSON.parse($("language").textContent), samples = JSON.parse($("examples").textContent)
@@ -11,7 +11,7 @@
   const unavailable = () => {
     throw new Error("loader unavailable in the browser")
   }
-  const loaders = Object.fromEntries(Object.keys(language.definition.loaders ?? {}).map((name) => [name, unavailable]))
+  const loaders = Object.fromEntries(Object.keys(language.definition.loaders ?? {}).map((name) => [name, kit.loaders?.[name] ?? unavailable]))
   const options = { file, noFiles: true, hooks: { literals: kit.literals ?? {} } }
   let compile, turn = 0
 
@@ -74,6 +74,10 @@
     update()
   })
   source.addEventListener("input", () => update())
+  // Lowering keeps line numbers, and both panes share font, line height and height: line N stays beside line N.
+  source.addEventListener("scroll", () => {
+    lowered.scrollTop = source.scrollTop
+  })
   if (!source.value && samples.length) source.value = samples[0].source
   update()
   probe().then((found) => {

@@ -71,6 +71,8 @@ for (const lang of ["tweet", "eth"]) {
       if (lang === "eth") {
         // Declared in source (9.7): the object type and the action with its run-time `require` rules.
         assert.ok(list.objects.includes("CoinToken") && list.actions.includes("Pay"))
+        // Only examples/ declares the advertised ontology: no seeded-defect case (cases/) or reference input.
+        assert.deepEqual([list.objects, list.actions], [["ContractDef", "ObjectType", "ActionType", "Query", "Holder", "CoinToken"], ["Pay"]])
         assert.deepEqual([one.kind, one.definition.declared, one.definition.on, one.definition.runtimeRules.length], ["action", true, "CoinToken", 2])
       } else {
         assert.deepEqual(list.forms, ["voice", "thought", "rubric", "tweet", "schedule"])
@@ -88,6 +90,10 @@ for (const lang of ["tweet", "eth"]) {
       assert.ok(r.candidates[1].ruleViolations > 0, JSON.stringify(r.candidates[1].byCode))
       assert.equal(r.candidates[2].errors, 0)
       assert.ok(r.candidates[2].lowered.length > 0 && r.candidates.every((c) => c.tokens > 0))
+      // The runtime is imported by its module name, as in a user's program, not by a path inside the server's checkout.
+      const runtime = lang === "tweet" ? "tweet-fixture" : "eth-slice"
+      assert.ok(r.candidates.every((c) => [...c.lowered.matchAll(/ from "([^"]+)"/g)].every((m) => m[1] === runtime)), r.candidates[2].lowered.split("\n")[0])
+      assert.match(r.candidates[2].lowered, new RegExp(`from "${runtime}"`))
       assert.deepEqual((await server.call("attempts", { candidates: [...candidates].reverse() })).json.ranking[0], 0)
     })
 

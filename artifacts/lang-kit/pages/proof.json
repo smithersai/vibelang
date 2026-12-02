@@ -38,22 +38,38 @@
       "exit": 0
     },
     {
+      "command": "headless Chrome --screenshot of playground.tweet.html",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --dump-dom of playground.tweet.html with a probe that types cases/bad.tweet",
+      "exit": 0
+    },
+    {
       "command": "vibe-lang explainer  (in a scratch copy of the eth fixture)",
       "exit": 0
     },
     {
       "command": "vibe-lang playground  (in a scratch copy of the eth fixture)",
       "exit": 0
+    },
+    {
+      "command": "headless Chrome --screenshot of playground.eth.html",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --dump-dom of playground.eth.html with a probe that types cases/bad.eth",
+      "exit": 0
     }
   ],
   "tests": {
     "files": 4,
-    "pass": 42,
+    "pass": 46,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-pages": 27991
+    "packages/lang-pages": 28496
   },
   "limit": 40000,
   "budget": {
@@ -62,8 +78,10 @@
   "artifacts": [
     "artifacts/lang-kit/pages/explainer.tweet.html",
     "artifacts/lang-kit/pages/playground.tweet.html",
+    "artifacts/lang-kit/pages/playground.tweet.png",
     "artifacts/lang-kit/pages/explainer.eth.html",
     "artifacts/lang-kit/pages/playground.eth.html",
+    "artifacts/lang-kit/pages/playground.eth.png",
     "artifacts/lang-kit/pages/pages.json",
     "artifacts/lang-kit/pages/proof.json"
   ],
@@ -78,8 +96,8 @@
       "reduced": [
         "playground only (the MCP half of feature 7 is package mcp)",
         "nothing is hosted: the page is a static file a language repository or the registry can serve",
-        "the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape",
-        "loaders never run in the page (LK0109), file inputs are refused (LK0111)",
+        "the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape, so the page shows no compiler diagnostic (bad.tweet's TS2322, which `check` and the MCP check tool report, is not in the page)",
+        "loaders run in the page only from a browser-safe hooks module (both fixtures'; a module with a static Node import is left out and its loaders report LK0109); file inputs are refused (LK0111)",
         "generating the page needs bun on the PATH (bun build --target browser)"
       ]
     },
@@ -87,14 +105,14 @@
       "feature": 15,
       "status": "full",
       "reduced": [
-        "visual review in a browser not automated (the diagram's layout is checked by counts and by edge endpoints, not by eye)"
+        "the explainer is not rendered in a browser by this proof (the diagram's layout is checked by counts and by edge endpoints, not by eye)"
       ]
     }
   ],
   "contractChanges": [
     {
       "path": "packages/lang-pages (budget, design 4.1)",
-      "change": "vibelang-lang-pages measures 27991 bytes against its 18,000-byte budget (explainer.mjs 9 kB, playground.mjs 6 kB, ext.mjs 3 kB); it is under the 40,000-byte limit. The page script (src/page.mjs, inlined into the page) and the shared page shell (src/html.mjs) were not in the budget; the CSS is src/pages.css (not counted).",
+      "change": "vibelang-lang-pages measures 28496 bytes against its 18,000-byte budget (explainer.mjs 9 kB, playground.mjs 6 kB, ext.mjs 3 kB); it is under the 40,000-byte limit. The page script (src/page.mjs, inlined into the page) and the shared page shell (src/html.mjs) were not in the budget; the CSS is src/pages.css (not counted).",
       "why": "The diagram layout, the form, before/after and rule sections, and a browser-side page script that runs lowering, ontology checks and the optional WebAssembly tier need more than the planned 18 kB.",
       "blocking": false
     },
@@ -102,6 +120,12 @@
       "path": "packages/lang-pages/index.d.mts (design 10.9, additive)",
       "change": "New exports explainerGraph, diagram, playgroundBundle and the ExplainerGraph interface; explainerHtml and playgroundHtml unchanged.",
       "why": "The proof, the tests and a registry page can reuse the graph and the bundle status.",
+      "blocking": false
+    },
+    {
+      "path": "design 14 feature 7 (playground loaders)",
+      "change": "When the hooks module is bundled (its static imports need nothing from Node), the page runs its loaders too, on inline source only (noFiles); only a loader the page does not have reports LK0109. The design said loaders never run in the page.",
+      "why": "Otherwise the eth slice's core form, an inline contract, was an error in the page: the default example ledger.eth showed LK0109 on load, and bad.eth showed LK0109 in place of the loader's own diagnostic that `check` reports. A browser-safe module cannot read files, and `from` inputs stay LK0111.",
       "blocking": false
     },
     {
@@ -122,8 +146,8 @@
       "reason": "the VibeLang WebAssembly compiler (/playground/vibelang.wasm.gz) needs Go and is built only in release CI; the page's typecheck path was exercised only with a stand-in window.vibelangCompile in pages-playground.test.mjs"
     },
     {
-      "check": "visual review of the explainer and playground in a browser",
-      "reason": "no browser automation here; layout is checked by node and edge counts and by the generated SVG's structure, not by eye"
+      "check": "a reader's visual review of the pages",
+      "reason": "the proof loads each playground in headless Chrome, checks its DOM and saves a screenshot (artifacts/lang-kit/pages/playground.<lang>.png), but no person signs off on the layout here; the explainer's diagram is checked by node and edge counts and by the SVG's structure"
     },
     {
       "check": "smthrs target lang-kit-pages",

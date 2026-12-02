@@ -22,7 +22,7 @@ export function driverSource(loaded, options) {
   const call = `${run.call}(program, ${object(Object.keys(run.options ?? {}).filter((k) => flags[k] !== undefined).map((k) => [k, flags[k]]))})`
   const provided = object(Object.entries(run.provideOptions ?? {}).filter(([, o]) => flags[o.flag] !== undefined).map(([k, o]) => [k, o.negate ? !flags[o.flag] : flags[o.flag]]))
   const layer = options.provide?.layer ?? (run.provide && `${run.provide}(${provided})`)
-  return [`${head}import * as NodeRuntime from "@effect/platform-node/NodeRuntime"`, `import { ${names} } from ${JSON.stringify(runtimeSpecifier(loaded, dir))}`, ...(options.provide?.imports ?? []), `import * as program from ${program}`, "", `NodeRuntime.runMain(${layer ? `Effect.provide(${call}, ${layer})` : call})`, ""].join("\n")
+  return [head + say("driverImport"), `import { ${names} } from ${JSON.stringify(runtimeSpecifier(loaded, dir))}`, ...(options.provide?.imports ?? []), `import * as program from ${program}`, "", say("driverMain", { effect: layer ? `Effect.provide(${call}, ${layer})` : call }), ""].join("\n")
 }
 
 function remap(loaded, lowered, text) {

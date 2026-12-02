@@ -48,8 +48,9 @@ test("replay succeeds when every live handler dies, because the recorded service
   // And the dying layer is really what `run` would use.
   const live = await cli(root, ["replay", "examples/shower-thought.tweet", "--record", "--live", "--fixture", "test/replay/again.replay.json"])
   assert.equal(live.code, 1)
-  // Effect's runMain logs the defect on stdout.
-  assert.match(live.out + live.err, /live Grok reached/)
+  // The driver logs the defect on stderr; stdout holds only what the program printed.
+  assert.match(live.err, /live Grok reached/)
+  assert.doesNotMatch(live.out, /live Grok reached/)
   assert.equal(existsSync(join(root, "test/replay/again.replay.json")), false)
 })
 
@@ -61,8 +62,9 @@ test("a changed request fails the replay with UnrecordedServiceCall naming the n
   writeFileSync(file, readFileSync(file, "utf8").replace("max 240", "max 200"))
   const replayed = await cli(root, ["replay", "examples/shower-thought.tweet"])
   assert.equal(replayed.code, 1)
-  const shown = replayed.out + replayed.err
+  const shown = replayed.err
   assert.match(shown, /UnrecordedServiceCall/)
+  assert.doesNotMatch(replayed.out, /UnrecordedServiceCall/)
   assert.ok(shown.includes(`was never recorded. Nearest: ${step} differs at $[0].`), shown)
 })
 

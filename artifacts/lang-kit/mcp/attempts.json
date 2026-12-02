@@ -36,7 +36,7 @@
             "LK0101": 1
           },
           "tokens": 9,
-          "lowered": "import * as __tweetfixture from \"../../../src/index.vibe\"; export const Ada: __tweetfixture.Voice = { name: \"Ada\", about: null!, never: [], examples: [] }\n\n\n"
+          "lowered": "import * as __tweetfixture from \"tweet-fixture\"; export const Ada: __tweetfixture.Voice = { name: \"Ada\", about: null!, never: [], examples: [] }\n\n\n"
         },
         {
           "index": 1,
@@ -50,7 +50,7 @@
             "TW2202": 1
           },
           "tokens": 30,
-          "lowered": "import * as __tweetfixture from \"../../../src/index.vibe\"; export const T: __tweetfixture.Thought = { name: \"T\", text: \"x\" }\nexport const Big: __tweetfixture.TweetSpec = { name: \"Big\", thought: T, voice: __tweetfixture.DEFAULT_VOICE, format: \"single\", max: 5000, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }\n\n\nexport const S: __tweetfixture.Scheduled = { name: \"S\", spec: Big, at: \"soon\" }\n\n\n\n"
+          "lowered": "import * as __tweetfixture from \"tweet-fixture\"; export const T: __tweetfixture.Thought = { name: \"T\", text: \"x\" }\nexport const Big: __tweetfixture.TweetSpec = { name: \"Big\", thought: T, voice: __tweetfixture.DEFAULT_VOICE, format: \"single\", max: 5000, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }\n\n\nexport const S: __tweetfixture.Scheduled = { name: \"S\", spec: Big, at: \"soon\" }\n\n\n\n"
         },
         {
           "index": 2,
@@ -61,7 +61,7 @@
           "undecided": 0,
           "byCode": {},
           "tokens": 11,
-          "lowered": "import * as __tweetfixture from \"../../../src/index.vibe\"; export const Ada: __tweetfixture.Voice = { name: \"Ada\", about: \"Writes compilers.\", never: [], examples: [] }\n\n\n"
+          "lowered": "import * as __tweetfixture from \"tweet-fixture\"; export const Ada: __tweetfixture.Voice = { name: \"Ada\", about: \"Writes compilers.\", never: [], examples: [] }\n\n\n"
         }
       ]
     }
@@ -102,7 +102,7 @@
             "LK0110": 1
           },
           "tokens": 20,
-          "lowered": "import * as __eth from \"../../../src/index.vibe\"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from \"../../../src/index.vibe\"; export interface Wallet$Ref extends __eth.ObjectRef<\"Wallet\", \"address\", { limit: bigint }, undefined> {  } export const Wallet: __eth.ObjectType<Wallet$Ref, \"address\"> = __eth.objectType<Wallet$Ref, \"address\">({ name: \"Wallet\", key: \"address\" }, [\n\n  __eth.prop(\"limit\", (self: Wallet$Ref): __eth.PropBody<bigint> => (0n)),\n])\n"
+          "lowered": "import * as __eth from \"eth-slice\"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from \"eth-slice\"; export interface Wallet$Ref extends __eth.ObjectRef<\"Wallet\", \"address\", { limit: bigint }, undefined> {  } export const Wallet: __eth.ObjectType<Wallet$Ref, \"address\"> = __eth.objectType<Wallet$Ref, \"address\">({ name: \"Wallet\", key: \"address\" }, [\n\n  __eth.prop(\"limit\", (self: Wallet$Ref): __eth.PropBody<bigint> => (0n)),\n])\n"
         },
         {
           "index": 1,
@@ -116,7 +116,7 @@
             "ES2101": 1
           },
           "tokens": 39,
-          "lowered": "import * as __eth from \"../../../src/index.vibe\"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from \"../../../src/index.vibe\"; \n\n\n\nexport interface Backed$Ref extends __eth.ObjectRef<\"Backed\", \"string\", {  }, typeof Broken.abi> {  } export const Backed: __eth.ObjectType<Backed$Ref, \"string\"> = __eth.objectType<Backed$Ref, \"string\">({ name: \"Backed\", key: \"string\", backing: Broken }, [\n\n\n])\n"
+          "lowered": "import * as __eth from \"eth-slice\"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from \"eth-slice\"; \n\n\n\nexport interface Backed$Ref extends __eth.ObjectRef<\"Backed\", \"string\", {  }, typeof Broken.abi> {  } export const Backed: __eth.ObjectType<Backed$Ref, \"string\"> = __eth.objectType<Backed$Ref, \"string\">({ name: \"Backed\", key: \"string\", backing: Broken }, [\n\n\n])\n"
         },
         {
           "index": 2,
@@ -127,7 +127,7 @@
           "undecided": 0,
           "byCode": {},
           "tokens": 18,
-          "lowered": "import * as __eth from \"../../../src/index.vibe\"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from \"../../../src/index.vibe\"; export interface Wallet$Ref extends __eth.ObjectRef<\"Wallet\", \"address\", { limit: bigint }, undefined> {  } export const Wallet: __eth.ObjectType<Wallet$Ref, \"address\"> = __eth.objectType<Wallet$Ref, \"address\">({ name: \"Wallet\", key: \"address\" }, [\n\n  __eth.prop(\"limit\", (self: Wallet$Ref): __eth.PropBody<bigint> => (5000000000000000000n)),\n])\n"
+          "lowered": "import * as __eth from \"eth-slice\"; import { Eth, Local, Mainnet, RequireFailed, type Address, type Hex, type Fx } from \"eth-slice\"; export interface Wallet$Ref extends __eth.ObjectRef<\"Wallet\", \"address\", { limit: bigint }, undefined> {  } export const Wallet: __eth.ObjectType<Wallet$Ref, \"address\"> = __eth.objectType<Wallet$Ref, \"address\">({ name: \"Wallet\", key: \"address\" }, [\n\n  __eth.prop(\"limit\", (self: Wallet$Ref): __eth.PropBody<bigint> => (5000000000000000000n)),\n])\n"
         }
       ]
     }

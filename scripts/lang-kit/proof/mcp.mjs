@@ -5,6 +5,7 @@
 // whose live layer dies), the attempts rankings, and proof.json. Exits non-zero when a test or a check fails, an
 // artifact is missing, or a kit package it touched is over 40 kB.
 import { existsSync, readdirSync, statSync } from "node:fs"
+import { homedir } from "node:os"
 import { join } from "node:path"
 import { LIMIT, ROOT, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
 
@@ -58,12 +59,15 @@ for (const lang of ["tweet", "eth"]) {
     s.checkFromFile = fromFile.json.diagnostics.map((d) => `${d.code} ${d.line}:${d.column}`)
     s.explain = []
     for (const code of l.explain) s.explain.push((await server.call("explain", { code })).json.kind)
-    s.definition = Object.keys((await server.call("definition", {})).json)
+    const ids = (await server.call("definition", {})).json
+    s.definition = Object.keys(ids)
+    s.definitionDeclared = { objects: ids.objects, actions: ids.actions }
     s.definitionNamed = (await server.call("definition", { name: l.definition })).json.kind
     const candidates = [l.defects[0], l.defects[1], l.clean]
     const attempts = (await server.call("attempts", { candidates })).json
     attemptsOut[lang] = { candidates: candidates.map((source, index) => ({ index, role: index === 2 ? "clean" : "seeded defect", source })), result: attempts }
     s.attemptsRanking = attempts.ranking
+    s.attemptsRuntimeImports = [...new Set(attempts.candidates.flatMap((c) => [...c.lowered.matchAll(/ from "([^"]+)"/g)].map((m) => m[1])))]
     const slice = (await server.call("context", { focus: l.focus, budget: 600 })).json
     s.context = { focus: l.focus, tokens: slice.tokens, included: slice.included.length, omitted: slice.omitted.length }
     s.grammarProfile = (await server.call("grammar", { profile: l.profile })).json.manifest.profile
@@ -78,7 +82,12 @@ for (const lang of ["tweet", "eth"]) {
     const replayed = await runServer.call("run", { source: source(lang, l.example) })
     s.runReplayed = { code: replayed.json.code, effects: replayed.json.effects, fixture: replayed.json.fixture, stdoutEqualsRecording: replayed.json.stdout === recorded.stdout }
     const unrecorded = await runServer.call("run", { source: l.unrecorded(source(lang, l.example)) })
-    s.runUnrecorded = { code: unrecorded.json.code, unrecordedServiceCall: /UnrecordedServiceCall: \S+ was never recorded\./.test(unrecorded.json.stdout + unrecorded.json.stderr) }
+    const shown = JSON.stringify(unrecorded.json)
+    s.runUnrecorded = {
+      code: unrecorded.json.code, unrecordedServiceCall: /UnrecordedServiceCall: \S+ was never recorded\./.test(unrecorded.json.stdout + unrecorded.json.stderr),
+      onStderr: /UnrecordedServiceCall/.test(unrecorded.json.stderr) && !/UnrecordedServiceCall/.test(unrecorded.json.stdout), recordings: unrecorded.json.recordings,
+      serverPathShown: [project.root, ROOT, homedir()].some((dir) => shown.includes(dir)) || /file:\/\/|\/[^\s"]*\/node_modules\//.test(shown),
+    }
     const runFromFile = await runServer.call("run", { source: FROM_FILE[lang] })
     s.runFromFile = { code: runFromFile.json.code, codes: (runFromFile.json.diagnostics ?? []).map((d) => d.code) }
     s.runExit = await runServer.close()
@@ -104,7 +113,11 @@ for (const lang of ["tweet", "eth"]) {
   if (lang === "eth") expect(JSON.stringify(s.checkFromFile) === '["LK0111 1:10"]' && JSON.stringify(s.runFromFile?.codes) === '["LK0111"]', "eth: from \"./x.sol\" over MCP is LK0111 (check and run)")
   expect(s.attemptsRanking?.[0] === 2, `${lang}: attempts ranks the clean candidate first`)
   expect(s.runReplayed?.code === 0 && s.runReplayed.stdoutEqualsRecording && s.runReplayed.effects === "replayed", `${lang}: run replays the recorded example to the recorded stdout`)
-  expect(s.runUnrecorded?.code !== 0 && s.runUnrecorded.unrecordedServiceCall, `${lang}: run on an unrecorded source returns the UnrecordedServiceCall text`)
+  expect(s.runUnrecorded?.code !== 0 && s.runUnrecorded.unrecordedServiceCall && s.runUnrecorded.onStderr, `${lang}: run on an unrecorded source returns the UnrecordedServiceCall text, on stderr`)
+  expect(s.runUnrecorded?.serverPathShown === false, `${lang}: the run result names no directory of the server (root, checkout, home, absolute node_modules)`)
+  expect(JSON.stringify(s.runUnrecorded?.recordings) === JSON.stringify([l.example.replace(/^examples\/(.*)\.\w+$/, "$1")]), `${lang}: an unmatched run lists the recordings a fixture argument can name`)
+  expect(JSON.stringify(s.attemptsRuntimeImports) === JSON.stringify([lang === "tweet" ? "tweet-fixture" : "eth-slice"]), `${lang}: attempts shows the runtime imported by its module name`)
+  if (lang === "eth") expect(JSON.stringify(s.definitionDeclared) === JSON.stringify({ objects: ["ContractDef", "ObjectType", "ActionType", "Query", "Holder", "CoinToken"], actions: ["Pay"] }), "eth: definition lists only the types declared in examples/ (no case or reference input)")
   expect(s.runLive?.code !== 0 && s.runLive.reachedDyingLiveLayer, `${lang}: the live layer the replay replaced really dies`)
   expect(s.defaultExit === 0 && s.runExit === 0 && s.liveExit === 0 && s.defaultNoise === 0, `${lang}: every server exits 0 when stdin closes and writes only JSON-RPC to stdout`)
   summary[lang] = s
@@ -115,6 +128,7 @@ for (const name of ["mcp-transcript.tweet.jsonl", "mcp-transcript.eth.jsonl", "a
 
 // 3. proof.json.
 const http = mine.stdout.includes("✔ tweet: initialize, tools/list and check over HTTP, then SIGTERM")
+expect(http, "the HTTP transport test passed")
 const tests = { files: own.length, pass: mine.counts.pass, fail: mine.counts.fail, skipped: mine.counts.skipped }
 writeProof(ID, {
   id: ID, features: [7], commands, tests,
@@ -122,26 +136,29 @@ writeProof(ID, {
   areaBytes: { "packages/lang-agent/src/mcp/index.mjs + src/ext/mcp.mjs": area, budget: 14_000, otherAreas: { context: areas.context, health: areas.health } },
   packageSuite: { command: "sh packages/lang-agent/test/run.sh", exit: suite.exit, tests: suite.counts.tests, pass: suite.counts.pass, fail: suite.counts.fail },
   sessions: summary,
-  httpSmoke: { test: "packages/lang-agent/test/mcp-http.test.mjs", passed: http },
+  http: { test: "packages/lang-agent/test/mcp-http.test.mjs", passed: http, covers: ["initialize, notifications/initialized, tools/list and tools/call on 127.0.0.1:<port>/mcp", "a request with a foreign Origin header is refused (403)", "two sessions at once, three interleaved tools/call requests, each answered on its own session", "DELETE ends a session (204, then 404 for it) while the other goes on", "GET (no server-sent stream) is 405", "SIGTERM exits 0"] },
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
   languages: { tweet: "covered", eth: "covered" },
   featureStatus: [{ feature: 7, status: "full", reduced: [
     "MCP half only (the playground is package pages)",
-    "--http is implemented on McpServer.layerHttp (127.0.0.1, path /mcp) and smoke-tested only (initialize, tools/list, one tools/call, SIGTERM)",
+    "--http is implemented on McpServer.layerHttp (127.0.0.1 only, path /mcp, no auth) and tested locally: foreign Origin refused, two concurrent sessions, DELETE ends a session, GET is 405 (no server-sent stream)",
+    "no real MCP host (Claude Code or another client) has been connected; the protocol is driven by the line-delimited JSON-RPC test client and fetch",
     "no hosted endpoint: it would be new infrastructure (a Worker outside the static site) and is not built",
     "run replays only the language's run.effects services; with --live it runs the language's own provide layer",
+    "run replays by default only a source equal to an example with a recording; another program replays a recording only when the client names it (fixture), and an unmatched run lists the recordings it could name",
   ] }],
   contractChanges: [
     ...(bytes <= LIMIT && bytes > LIMIT - 1000 ? [{ path: "packages/lang-agent", change: `lang-agent measures ${bytes} of 40,000 bytes (context ${areas.context} against a 10,000 budget, health ${areas.health} against 12,000, mcp ${areas.mcp} against 14,000): any later addition puts it over; plan a split (for example the MCP server into its own kit package)`, why: "the mcp area was cut below its budget to keep the package under the limit; the context area is 5 kB over its own", blocking: false }] : []),
     ...(bytes > LIMIT ? [{ path: "packages/lang-agent (context, health and mcp areas)", change: `lang-agent measures ${bytes} bytes of source, over the 40,000 limit: context ${areas.context} (budget 10,000), health ${areas.health} (budget 12,000), mcp ${areas.mcp} (budget 14,000). Split the package (for example the MCP server into its own kit package) or move tables to JSON`, why: "the three wave-3 areas together exceed the package limit; the mcp area is within its own budget, its strings and tool parameter specs are already in src/mcp/text.json", blocking: true }] : []),
-    { path: "packages/lang-agent/package.json", change: "add \"@effect/platform-node\": \"^4.1.0\" to peerDependencies (it is a devDependency only)", why: "serveMcp imports @effect/platform-node/NodeStdio and /NodeHttpServer at run time; outside the checkout nothing guarantees it is installed", blocking: false },
-    { path: "packages/lang-cli/src/run.mjs (RunOptions)", change: "optional: RunOptions.noFiles (passed to check) and a timeout, so the MCP run tool could call run() instead of its own copy of the driver/tsconfig/spawn steps", why: "every lowering of MCP source must use noFiles: true and a hung program must not hang the server; run() offers neither, so src/mcp/index.mjs repeats about 1 kB of run()", blocking: false },
-    { path: "packages/lang-cli/index.d.mts (CheckOptions)", change: "declare the `names` option check() already reads (file path -> diagnostic file name)", why: "the run tool names its scratch file `input<ext>` in diagnostics through it, as checkVirtual does", blocking: false },
+    { path: "packages/lang-cli/src/run.mjs (RunOptions)", change: "optional: RunOptions.noFiles (passed to check) and a timeout, so the MCP run tool could call run() instead of its own copy of the driver and spawn steps (it now shares writeProjectConfig)", why: "every lowering of MCP source must use noFiles: true and a hung program must not hang the server; run() offers neither, and lang-cli has no room left under 40 kB", blocking: false },
+    { path: "packages/lang-cli (driver, additive exports)", change: "the run driver logs a failed program's cause to stderr (Logger.LogToStderr around runMain's error report) instead of Effect's default stdout; index exports writeProjectConfig (declared in index.d.mts)", why: "an UnrecordedServiceCall or any other failure came back in the run tool's stdout field (and in `vibe-lang run`'s stdout) mixed with the program's output", blocking: false },
+    { path: "packages/lang-dev/src/ext/replay.mjs (additive exports)", change: "exampleFiles, recordingPaths, storedFlags and supportsReplay are exported (declared in ext/replay.d.mts)", why: "the run tool picks a recording exactly as `replay` and `test` do instead of keeping its own copy", blocking: false },
+    { path: "design 14 feature 7 (definition, attempts, run)", change: "definition without a name lists the object types and actions declared in examples/ (as the explainer draws them), not in every source file; attempts shows lowered text that imports the runtime by its module name; run and every error result pass through hide(), which removes the server's paths", why: "the eth definition advertised test-only types (Twice, Keyless, Backed, Wallet from cases/, C6 and C7 from reference/inputs/); attempts showed ../../../src/index.vibe; an unrecorded call sent the server's absolute paths to the client", blocking: false },
   ],
   needsMaintainerReview: [],
   notRun: [
     { check: "a hosted MCP endpoint", reason: "not built: a hosted endpoint is new infrastructure (a Worker outside the static site), design feature 7; nothing is deployed" },
-    { check: "HTTP transport beyond a smoke test", reason: "only initialize, tools/list, one tools/call and SIGTERM over 127.0.0.1 are exercised (mcp-http.test.mjs); sessions over time, concurrent clients, DELETE, origins, auth and SSE are not tested" },
+    { check: "HTTP auth and server-sent streams", reason: "the server binds 127.0.0.1 only and has no auth (a hosted endpoint would need it and is not built); GET answers 405, so there is no SSE stream to test. Origins, concurrent sessions and DELETE are tested (mcp-http.test.mjs)" },
     { check: "MCP clients other than the line-delimited JSON-RPC test client (Claude Code, other hosts)", reason: "no MCP host is driven on this machine; the protocol is exercised with the test client in packages/lang-agent/test/fixtures/mcp/client.mjs" },
     { check: "lang-kit-agent target through smthrs", reason: "smthrs is not installed here (design 2); the target's command was run directly" },
     ...(others.length ? [{ check: "node scripts/lang-kit/footprint.mjs exit 0", reason: `exits ${footprint.exit} because ${others.map((p) => `${p} (${fp.packages[p]} bytes)`).join(", ")} is over 40,000 bytes; that package belongs to another work package of this wave and was not touched here. packages/lang-agent is ${bytes}` }] : []),

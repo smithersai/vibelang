@@ -3,4 +3,4 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
 import { live, runProgram } from "../../../src/index.vibe"
 import * as program from "../../../examples/shower-thought.tweet.vibe"
 
-NodeRuntime.runMain(Effect.provide(runProgram(program, { only: "ParkingLines" }), live({ dryRun: false })))
+NodeRuntime.runMain(Effect.provide(runProgram(program, { only: "ParkingLines" }), live({ dryRun: false })).pipe(Effect.tapCause((cause) => Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.logError(cause)), Effect.provideService(Logger.LogToStderr, true)), { disableErrorReporting: true })

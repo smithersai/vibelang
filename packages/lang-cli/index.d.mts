@@ -70,6 +70,12 @@ export function check(loaded: LoadedLanguage, options?: CheckOptions): Promise<C
 export function checkVirtual(loaded: LoadedLanguage, sources: Readonly<Record<string, string>>, options?: Omit<CheckOptions, "files">): Promise<CheckResult>
 /** Lowers and writes siblings and their maps only. Returns the written paths. */
 export function materialize(loaded: LoadedLanguage, files?: readonly string[], options?: { readonly outDir?: string; readonly runtime?: string; readonly extensions?: readonly Extension[] }): Promise<{ readonly written: readonly string[]; readonly diagnostics: readonly Diagnostic[] }>
+/**
+ * Additive (package mcp): writes `<dir>/<name>` (default tsconfig.json), the project `check` and `run` compile: it
+ * extends the language's tsconfig.json when there is one (else the kit's defaults), lists `files`, and has rootDir
+ * at the language root. Returns its path.
+ */
+export function writeProjectConfig(loaded: LoadedLanguage, dir: string, files: readonly string[], name?: string): string
 
 // ── run ───────────────────────────────────────────────────────────────────
 export interface RunOptions {

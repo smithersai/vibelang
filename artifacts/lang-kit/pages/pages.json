@@ -6,8 +6,8 @@
         "file": "artifacts/lang-kit/pages/explainer.tweet.html",
         "command": "vibe-lang explainer",
         "exit": 0,
-        "bytes": 32563,
-        "sha256": "7df84dc168ad7b86d71f6ddbdb84cec05d7fe785f886f1dd74ce2166e10aae82",
+        "bytes": 32568,
+        "sha256": "d98b1ed03f5b0a053dae838c31448d934e4ef1d1106650eef7fd0135879597a8",
         "diagram": {
           "svgNodes": 5,
           "svgEdges": 4,
@@ -111,16 +111,16 @@
         "file": "artifacts/lang-kit/pages/playground.tweet.html",
         "command": "vibe-lang playground",
         "exit": 0,
-        "bytes": 73112,
-        "sha256": "f3701a3f029d66fbde5dd67161a95795a7d37f76183fb59256bd5f2d57f1776c",
+        "bytes": 73386,
+        "sha256": "0840b4648c4b601db946f36c94240527fa0efa8ff41301133dede5f051ab5465",
         "bundle": {
-          "bytes": 52196,
+          "bytes": 52221,
           "built": "bun build --target browser --format esm --minify",
           "codePlugin": false,
           "hooks": "none",
           "literalHooks": []
         },
-        "pageScriptBytes": 4757,
+        "pageScriptBytes": 5001,
         "examplesInPage": [
           "examples/launch-thread.tweet",
           "examples/shower-thought.tweet",
@@ -206,7 +206,39 @@
         },
         "externalReferences": [],
         "absolutePaths": 0,
-        "byteStableAcrossCopies": true
+        "byteStableAcrossCopies": true,
+        "browser": {
+          "browser": "Google Chrome Canary",
+          "screenshot": "artifacts/lang-kit/pages/playground.tweet.png",
+          "onLoad": {
+            "example": "examples/launch-thread.tweet",
+            "diagnostics": "No diagnostics.",
+            "status": "0 errors, 0 other diagnostics",
+            "badge": "lowering only"
+          },
+          "afterBadProgram": {
+            "program": "cases/bad.tweet",
+            "listedCodes": [
+              "LK0101",
+              "LK0102",
+              "LK0210",
+              "TW2101",
+              "TW2201",
+              "TW2202"
+            ],
+            "expectedCodes": [
+              "LK0101",
+              "LK0102",
+              "LK0210",
+              "TW2101",
+              "TW2201",
+              "TW2202"
+            ],
+            "badge": "lowering only",
+            "status": "7 errors, 0 other diagnostics"
+          },
+          "ok": true
+        }
       }
     },
     "eth": {
@@ -214,8 +246,8 @@
         "file": "artifacts/lang-kit/pages/explainer.eth.html",
         "command": "vibe-lang explainer",
         "exit": 0,
-        "bytes": 24593,
-        "sha256": "b1d45cc27ebede26e108c0a8c7125640deff1523548d249cec0ae31630f9edb7",
+        "bytes": 24598,
+        "sha256": "5710b199f0ec97c81a5ce88a076a6cd51b912f45571631c970210cbe9f84add8",
         "diagram": {
           "svgNodes": 6,
           "svgEdges": 3,
@@ -302,10 +334,10 @@
         "file": "artifacts/lang-kit/pages/playground.eth.html",
         "command": "vibe-lang playground",
         "exit": 0,
-        "bytes": 89963,
-        "sha256": "0c9f5ea4936df8b91394c3a556c3cdecaa2314e3a1037c755a59face6eaaa836",
+        "bytes": 90405,
+        "sha256": "fd7db022c90ba9f546411fe52c3789281a8c95a09684e90dd038761af77dcfa8",
         "bundle": {
-          "bytes": 71513,
+          "bytes": 71706,
           "built": "bun build --target browser --format esm --minify",
           "codePlugin": true,
           "hooks": "bundled",
@@ -314,7 +346,7 @@
             "checksum"
           ]
         },
-        "pageScriptBytes": 4757,
+        "pageScriptBytes": 5001,
         "examplesInPage": [
           "examples/ledger.eth",
           "examples/units.eth"
@@ -334,9 +366,7 @@
                 "source": 37,
                 "lowered": 37
               },
-              "diagnostics": [
-                "LK0109 4:10 The loader `solidity` failed: loader unavailable in the browser"
-              ]
+              "diagnostics": []
             },
             {
               "file": "examples/units.eth",
@@ -352,7 +382,7 @@
         },
         "pageScript": {
           "good": {
-            "program": "examples/units.eth",
+            "program": "examples/ledger.eth",
             "loweredEqualsLowerCode": true,
             "diagnosticsPane": "No diagnostics.",
             "badge": "lowering only",
@@ -365,16 +395,16 @@
               "LK0006",
               "LK0104",
               "LK0105",
-              "LK0109",
-              "LK0110"
+              "LK0110",
+              "SOL"
             ],
             "listedCodes": [
               "ES2101",
               "LK0006",
               "LK0104",
               "LK0105",
-              "LK0109",
-              "LK0110"
+              "LK0110",
+              "SOL"
             ],
             "equal": true,
             "badge": "lowering only",
@@ -384,7 +414,7 @@
               "playground.eth:4:15 - error LK0110: 1.5 days is not a whole number of seconds.",
               "playground.eth:9:8 - error LK0104: `Twice` already has a member named `a`.",
               "playground.eth:12:8 - error LK0105: `object Keyless` needs `key`.",
-              "playground.eth:16:10 - error LK0109: The loader `solidity` failed: loader unavailable in the browser",
+              "playground.eth:18:5 - error SOL: ParserError: Expected ';' but got identifier",
               "playground.eth:22:7 - error ES2101: An object that implements a contract is keyed by address. (`key` is \"string\")",
               "playground.eth:26:12 - error LK0006: Missing closing brace for `query Open`."
             ]
@@ -394,12 +424,50 @@
         "absolutePaths": 0,
         "byteStableAcrossCopies": true,
         "loaders": {
-          "examples/ledger.eth": [
-            "LK0109 4:10 The loader `solidity` failed: loader unavailable in the browser"
+          "bundled": [
+            "abi",
+            "solidity",
+            "vyper"
+          ],
+          "examples/ledger.eth": [],
+          "cases/bad.eth (loader and LK0109 lines)": [
+            "SOL 18:5 ParserError: Expected ';' but got identifier"
           ],
           "contract Coin from \"./Coin.sol\"": [
             "LK0111 1:10 `from \"Coin.sol\"` is not available here: the source is untrusted. Write it inline."
           ]
+        },
+        "browser": {
+          "browser": "Google Chrome Canary",
+          "screenshot": "artifacts/lang-kit/pages/playground.eth.png",
+          "onLoad": {
+            "example": "examples/ledger.eth",
+            "diagnostics": "No diagnostics.",
+            "status": "0 errors, 0 other diagnostics",
+            "badge": "lowering only"
+          },
+          "afterBadProgram": {
+            "program": "cases/bad.eth",
+            "listedCodes": [
+              "ES2101",
+              "LK0006",
+              "LK0104",
+              "LK0105",
+              "LK0110",
+              "SOL"
+            ],
+            "expectedCodes": [
+              "ES2101",
+              "LK0006",
+              "LK0104",
+              "LK0105",
+              "LK0110",
+              "SOL"
+            ],
+            "badge": "lowering only",
+            "status": "7 errors, 0 other diagnostics"
+          },
+          "ok": true
         }
       }
     }

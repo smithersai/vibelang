@@ -12,4 +12,12 @@ export function replayProvide(
 ): NonNullable<RunOptions["provide"]>
 /** Replays every example that has a fixture and compares stdout; used by `test`, by quality and by MCP. */
 export function replayExamples(loaded: LoadedLanguage): Promise<ReadonlyArray<{ readonly example: string; readonly ok: boolean; readonly detail?: string }>>
+/** Additive (package mcp): the examples/ files of the language, sorted, as absolute paths. */
+export function exampleFiles(loaded: LoadedLanguage): string[]
+/** Additive (package mcp): test/replay/<name>.replay.json (or `fixture`) and the `.stdout.txt` and `.flags.json` beside it; `file` is a program path or a bare recording name. */
+export function recordingPaths(loaded: LoadedLanguage, file: string, fixture?: string): { readonly name: string; readonly fixture: string; readonly stdout: string; readonly flags: string }
+/** Additive (package mcp): the language flags stored beside a recording, or {}. */
+export function storedFlags(paths: { readonly flags: string }): Readonly<Record<string, string | boolean | number>>
+/** Additive (package mcp): whether the language root's vibelang-runtime has Test.recordService and Test.replayService. */
+export function supportsReplay(loaded: LoadedLanguage): Promise<boolean>
 export const extension: Extension

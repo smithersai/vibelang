@@ -4,7 +4,8 @@
 // byte stability) and writes artifacts/lang-kit/pages/** from what ran. Exits non-zero when a test fails, an
 // artifact is missing, packages/lang-pages is over 40 kB, or a check that the evidence rests on did not run.
 import { createHash } from "node:crypto"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import vm from "node:vm"
@@ -49,18 +50,46 @@ const pages = await import(join(ROOT, "packages/lang-pages/src/index.mjs"))
 const { scratchProject, fixtures } = await import(join(ROOT, "packages/lang-cli/test/support/testing.mjs"))
 const support = await import(join(ROOT, "packages/lang-pages/test/fixtures/pages/support.mjs"))
 
-const GOOD = { tweet: "examples/shower-thought.tweet", eth: "examples/units.eth" }, BAD = { tweet: "cases/bad.tweet", eth: "cases/bad.eth" }
+// ledger.eth has an inline Solidity contract, which the page compiles with the bundled (browser-safe) loader.
+const GOOD = { tweet: "examples/shower-thought.tweet", eth: "examples/ledger.eth" }, BAD = { tweet: "cases/bad.tweet", eth: "cases/bad.eth" }
 const unavailable = () => {
   throw new Error("loader unavailable in the browser")
 }
 const trim = (t) => t.replace(/^(?:[ \t]*\n)+/, "").trimEnd().split("\n").filter((l) => l.trim()).join("\n")
 const plain = (x) => JSON.parse(JSON.stringify(x))
+const CHROME = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => p && existsSync(p))
+if (!CHROME) notRun.push({ check: "the playground in a real browser (headless Chrome)", reason: "no Chrome or Chromium found (set CHROME_BIN); the page script ran only against the DOM stub" })
+/** Loads the page in headless Chrome twice: a screenshot, and a DOM dump after a probe types the bad program. */
+function inBrowser(name, html, codes) {
+  const dir = mkdtempSync(join(tmpdir(), "vibelang-pages-chrome-")), chrome = (args) => spawnSync(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${join(dir, "profile")}`, "--window-size=1280,1000", "--virtual-time-budget=8000", ...args], { encoding: "utf8", timeout: 120_000 })
+  try {
+    const bad = readFileSync(join(fixtures()[name], BAD[name]), "utf8")
+    const probe = `<script type="module">\nconst $ = (id) => document.getElementById(id), r = {}, wait = (f) => new Promise((done) => { const t = setInterval(() => f() && (clearInterval(t), done()), 20) })\nawait wait(() => $("lowered").textContent)\nr.load = { example: $("example").value, diagnostics: $("diagnostics").textContent, status: $("status").textContent, badge: $("badge").textContent }\n$("source").value = ${JSON.stringify(bad)}\n$("source").dispatchEvent(new Event("input"))\nawait wait(() => $("diagnostics").className === "errors")\nr.bad = { diagnostics: $("diagnostics").textContent, status: $("status").textContent, badge: $("badge").textContent }\nconst out = document.createElement("pre"); out.id = "probe"; out.textContent = JSON.stringify(r); document.body.appendChild(out)\n</script>`
+    writeFileSync(join(dir, "page.html"), html)
+    writeFileSync(join(dir, "probe.html"), html.replace("</body>", `${probe}\n</body>`))
+    const shot = join(artifactDir(ID), `playground.${name}.png`), s = chrome([`--screenshot=${shot}`, `file://${join(dir, "page.html")}`])
+    record({ command: "", exit: s.status ?? 1 }, `headless Chrome --screenshot of playground.${name}.html`)
+    const d = chrome(["--dump-dom", `file://${join(dir, "probe.html")}`])
+    record({ command: "", exit: d.status ?? 1 }, `headless Chrome --dump-dom of playground.${name}.html with a probe that types ${BAD[name]}`)
+    const r = JSON.parse(support.unescape(/<pre id="probe">([\s\S]*?)<\/pre>/.exec(d.stdout ?? "")?.[1] ?? "{}"))
+    const listed = [...new Set([...(r.bad?.diagnostics ?? "").matchAll(/ - (?:error|warning) ([A-Z]{2,4}\d{0,4}):/g)].map((m) => m[1]))].sort()
+    const result = { browser: scrub(CHROME).split("/").pop(), screenshot: existsSync(shot) ? `artifacts/lang-kit/pages/playground.${name}.png` : null, onLoad: r.load, afterBadProgram: { program: BAD[name], listedCodes: listed, expectedCodes: codes, badge: r.bad?.badge, status: r.bad?.status } }
+    result.ok = !!result.screenshot && r.load?.diagnostics === "No diagnostics." && JSON.stringify(listed) === JSON.stringify(codes) && r.bad?.badge === "lowering only"
+    check(result.ok, `${name}: the playground in headless Chrome: ${JSON.stringify(result)}`)
+    if (result.screenshot) artifacts.push(result.screenshot)
+    return result
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
 const report = { tool: "vibe-lang explainer / playground (packages/lang-cli/bin/vibe-lang.mjs with vibelang-lang-pages/ext loaded by loadExtensions)", languages: {} }
 
 async function expected(loaded, source, kit) {
   const L = kit ? kit.compileDefinition(loaded.language.definition) : loaded.language, low = kit ?? { lower, lowerAsync }
   const options = { file: `playground${L.extension}`, noFiles: true, hooks: { literals: (kit ? kit.literals : loaded.hooks?.literals) ?? {} } }
-  const loaders = Object.fromEntries(Object.keys(L.definition.loaders ?? {}).map((n) => [n, unavailable]))
+  // As the page does: the hooks module's loaders when it was bundled (both fixtures' modules are browser-safe), else none.
+  const own = kit ? kit.loaders : loaded.hooks?.loaders
+  const loaders = Object.fromEntries(Object.keys(L.definition.loaders ?? {}).map((n) => [n, own?.[n] ?? unavailable]))
   const lowered = L.needsCode ? await low.lowerAsync(L, source, { ...options, services: { loaders } }) : low.lower(L, source, options)
   return { lowered, diagnostics: (kit ? kit.sortDiagnostics : sortDiagnostics)([...lowered.diagnostics, ...(kit ? kit.checkOntology : checkOntology)(L, [lowered.program]).diagnostics]) }
 }
@@ -141,7 +170,7 @@ for (const [name, dir] of Object.entries(fixtures())) {
     check(goodResult.loweredEqualsLowerCode && goodResult.diagnosticsPane === "No diagnostics." && goodResult.badge === "lowering only", `${name}: the page script mishandles the good program`)
     const badSource = readFileSync(join(project.root, BAD[name]), "utf8"), badWant = await expected(loaded, badSource), bad = await pageRun(play, badSource)
     await support.until(() => bad.$("diagnostics").className === "errors", "the bad program's diagnostics")
-    const listed = [...new Set([...bad.$("diagnostics").textContent.matchAll(/ - (?:error|warning) ([A-Z]{2,4}\d{4}):/g)].map((m) => m[1]))].sort()
+    const listed = [...new Set([...bad.$("diagnostics").textContent.matchAll(/ - (?:error|warning) ([A-Z]{2,4}\d{0,4}):/g)].map((m) => m[1]))].sort()
     const codes = [...new Set(badWant.diagnostics.map((d) => d.code))].sort()
     const badResult = { program: BAD[name], expectedKitCodes: codes, listedCodes: listed, equal: JSON.stringify(listed) === JSON.stringify(codes), badge: bad.$("badge").textContent, status: bad.$("status").textContent, diagnosticsPane: bad.$("diagnostics").textContent.split("\n") }
     check(badResult.equal && codes.length >= 3 && badResult.badge === "lowering only", `${name}: the page script mishandles the bad program`)
@@ -156,11 +185,19 @@ for (const [name, dir] of Object.entries(fixtures())) {
       externalReferences: pgRefs, absolutePaths: pgPaths.length, byteStableAcrossCopies: pgStable,
     }
     if (name === "eth") {
-      const ledger = await expected(loaded, readFileSync(join(project.root, "examples/ledger.eth"), "utf8"), kit), lk = ledger.diagnostics.filter((d) => d.code === "LK0109")
+      // The bundled loaders run on inline source: ledger.eth's contract compiles, bad.eth's scripted Solidity error is
+      // reported at its .eth line as `check` reports it, and a `from` file is still refused.
+      const show = (r) => r.diagnostics.map((d) => `${d.code} ${d.line}:${d.column} ${d.text}`)
+      const ledger = await expected(loaded, readFileSync(join(project.root, "examples/ledger.eth"), "utf8"), kit)
+      const badEth = await expected(loaded, readFileSync(join(project.root, "cases/bad.eth"), "utf8"), kit)
       const file = await expected(loaded, "contract Coin from \"./Coin.sol\"\n", kit)
-      out.playground.loaders = { "examples/ledger.eth": lk.map((d) => `${d.code} ${d.line}:${d.column} ${d.text}`), "contract Coin from \"./Coin.sol\"": file.diagnostics.map((d) => `${d.code} ${d.line}:${d.column} ${d.text}`) }
-      check(lk.length === 1 && /loader unavailable in the browser/.test(lk[0].text) && file.diagnostics.map((d) => d.code).join() === "LK0111", "eth: loaders in the page do not report LK0109 / LK0111")
+      const loaderLines = show(badEth).filter((d) => d.startsWith("SOL ") || d.startsWith("LK0109 "))
+      out.playground.loaders = { bundled: Object.keys(kit.loaders ?? {}).sort(), "examples/ledger.eth": show(ledger), "cases/bad.eth (loader and LK0109 lines)": loaderLines, "contract Coin from \"./Coin.sol\"": show(file) }
+      check(ledger.diagnostics.length === 0 && JSON.stringify(loaderLines) === JSON.stringify(["SOL 18:5 ParserError: Expected ';' but got identifier"]) && file.diagnostics.map((d) => d.code).join() === "LK0111", "eth: the page's loaders do not compile inline contracts as check does, or a file input is not LK0111")
     }
+    // 2c. The page in a real browser (headless Chrome), when one is installed: the DOM after load and after a bad
+    // program is typed, and a screenshot of each page for a reader to judge the layout.
+    if (CHROME) out.playground.browser = inBrowser(name, play, codes)
   } finally {
     project.cleanup()
     second.cleanup()
@@ -176,12 +213,13 @@ const proof = {
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
   languages: { tweet: "covered", eth: "covered" },
   featureStatus: [
-    { feature: 7, status: "prototype", reduced: ["playground only (the MCP half of feature 7 is package mcp)", "nothing is hosted: the page is a static file a language repository or the registry can serve", "the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape", "loaders never run in the page (LK0109), file inputs are refused (LK0111)", "generating the page needs bun on the PATH (bun build --target browser)"] },
-    { feature: 15, status: "full", reduced: ["visual review in a browser not automated (the diagram's layout is checked by counts and by edge endpoints, not by eye)"] },
+    { feature: 7, status: "prototype", reduced: ["playground only (the MCP half of feature 7 is package mcp)", "nothing is hosted: the page is a static file a language repository or the registry can serve", "the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape, so the page shows no compiler diagnostic (bad.tweet's TS2322, which `check` and the MCP check tool report, is not in the page)", "loaders run in the page only from a browser-safe hooks module (both fixtures'; a module with a static Node import is left out and its loaders report LK0109); file inputs are refused (LK0111)", "generating the page needs bun on the PATH (bun build --target browser)"] },
+    { feature: 15, status: "full", reduced: ["the explainer is not rendered in a browser by this proof (the diagram's layout is checked by counts and by edge endpoints, not by eye)"] },
   ],
   contractChanges: [
     { path: "packages/lang-pages (budget, design 4.1)", change: `vibelang-lang-pages measures ${sourceBytes["packages/lang-pages"]} bytes against its 18,000-byte budget (explainer.mjs 9 kB, playground.mjs 6 kB, ext.mjs 3 kB); it is under the 40,000-byte limit. The page script (src/page.mjs, inlined into the page) and the shared page shell (src/html.mjs) were not in the budget; the CSS is src/pages.css (not counted).`, why: "The diagram layout, the form, before/after and rule sections, and a browser-side page script that runs lowering, ontology checks and the optional WebAssembly tier need more than the planned 18 kB.", blocking: false },
     { path: "packages/lang-pages/index.d.mts (design 10.9, additive)", change: "New exports explainerGraph, diagram, playgroundBundle and the ExplainerGraph interface; explainerHtml and playgroundHtml unchanged.", why: "The proof, the tests and a registry page can reuse the graph and the bundle status.", blocking: false },
+    { path: "design 14 feature 7 (playground loaders)", change: "When the hooks module is bundled (its static imports need nothing from Node), the page runs its loaders too, on inline source only (noFiles); only a loader the page does not have reports LK0109. The design said loaders never run in the page.", why: "Otherwise the eth slice's core form, an inline contract, was an error in the page: the default example ledger.eth showed LK0109 on load, and bad.eth showed LK0109 in place of the loader's own diagnostic that `check` reports. A browser-safe module cannot read files, and `from` inputs stay LK0111.", blocking: false },
     { path: "design 14 feature 7 (playground bundle)", change: "The bundle is built with --minify in addition to --target browser --format esm, the hooks module is included only when bun's metafile shows no static Node import, and the page script is a separate module script after the bundle (which sets globalThis.vibelangKit).", why: "Size (about 80 kB per page instead of 160 kB), and a page that never loads a Node-only hooks module.", blocking: false },
   ],
   needsMaintainerReview: [],
@@ -189,7 +227,7 @@ const proof = {
     ...notRun,
     { check: "hosting of the playground", reason: "nothing is deployed (design 14, feature 7): the page is a static file a language repository or the registry can serve; no per-language backend exists" },
     { check: "the WASM type-check tier", reason: "the VibeLang WebAssembly compiler (/playground/vibelang.wasm.gz) needs Go and is built only in release CI; the page's typecheck path was exercised only with a stand-in window.vibelangCompile in pages-playground.test.mjs" },
-    { check: "visual review of the explainer and playground in a browser", reason: "no browser automation here; layout is checked by node and edge counts and by the generated SVG's structure, not by eye" },
+    { check: "a reader's visual review of the pages", reason: CHROME ? "the proof loads each playground in headless Chrome, checks its DOM and saves a screenshot (artifacts/lang-kit/pages/playground.<lang>.png), but no person signs off on the layout here; the explainer's diagram is checked by node and edge counts and by the SVG's structure" : "no browser here; layout is checked by node and edge counts and by the generated SVG's structure, not by eye" },
     { check: "smthrs target lang-kit-pages", reason: "smthrs is not installed; packages/lang-pages/test/run.sh, which the target runs, ran directly" },
   ],
   problems,

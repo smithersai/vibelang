@@ -1,6 +1,6 @@
 // `vibe-lang run` and the source-map chain (design 7.4, acceptance tests 6, 7 and 14).
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
 import { runs } from "vibelang-lang/scan"
@@ -81,6 +81,15 @@ test("acceptance 14: a host-only program over the eth slice's Ledger runs and pr
   assert.equal(r.code, 0, r.err)
   assert.match(r.out, /^moved 36893488147419103232n in 0x/m)
   assert.match(r.out, /^bob 1000036893488147419103232n$/m)
+})
+
+test("a program that fails as an Effect logs the failure on stderr, never on stdout, and exits 1", async () => {
+  writeFileSync(join(eth.root, "cases/refused.eth"), 'query Refused on Local () {\n  require 1n > 2n else "never true"\n  return 1n\n}\n')
+  const r = await vibeLang(eth.root, ["run", "cases/refused.eth"])
+  assert.equal(r.code, 1)
+  assert.equal(r.out, "")
+  assert.match(r.err, /ERROR .*RequireFailed: never true/)
+  assert.match(r.err, /cases\/refused\.eth:2:11\)?$/m)
 })
 
 test("nothing rewrites stderr: the run module and the hook hold no regular expression", () => {
