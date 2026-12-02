@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/code-forms-eth-7629.json",
+      "command": "node scripts/lang-kit/eth-reference.mjs --json <tmp>/code-forms-eth-44194.json",
       "exit": 0
     },
     {
@@ -66,6 +66,30 @@
       "exit": 1
     },
     {
+      "command": "vibe-lang check wrapped.eth --json --no-typecheck (scratch copy)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang --lang <scratch> check <scratch>/probe/c.eth --no-typecheck (cwd: the language root's parent, with --lang)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check c.eth --no-typecheck (cwd: the probe directory)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang check probe/c.eth --no-typecheck (cwd: the language root)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang compile --stdout c.eth (cwd: the probe directory, after erc.json changed)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang compile --stdout stdout.eth, twice, the entry doctored in between (scratch copy)",
+      "exit": 0
+    },
+    {
       "command": "node scripts/lang-kit/footprint.mjs",
       "exit": 0
     },
@@ -76,7 +100,7 @@
   ],
   "tests": {
     "files": 11,
-    "pass": 310,
+    "pass": 319,
     "fail": 0,
     "skipped": [],
     "suites": {
@@ -98,8 +122,8 @@
         "ownFiles": [
           "code-parse.test.mjs"
         ],
-        "tests": 101,
-        "pass": 101,
+        "tests": 103,
+        "pass": 103,
         "fail": 0,
         "skipped": [],
         "failing": []
@@ -117,8 +141,8 @@
           "loader-effect.test.mjs",
           "loader-requests.test.mjs"
         ],
-        "tests": 87,
-        "pass": 87,
+        "tests": 94,
+        "pass": 94,
         "fail": 0,
         "skipped": [],
         "failing": []
@@ -150,10 +174,10 @@
   },
   "sourceBytes": {
     "packages/lang-syntax": 37206,
-    "packages/lang": 20572,
-    "packages/lang-code": 27615,
+    "packages/lang": 24065,
+    "packages/lang-code": 28809,
     "packages/lang-quality": 38427,
-    "packages/lang-cli": 39994
+    "packages/lang-cli": 39962
   },
   "coreBudget": {
     "files": [
@@ -162,8 +186,8 @@
       "packages/lang-syntax/src/parse.mjs",
       "packages/lang-syntax/src/lower.mjs"
     ],
-    "before": 47250,
-    "after": 47250,
+    "before": 47597,
+    "after": 47597,
     "added": 0,
     "limit": 5000
   },
@@ -180,7 +204,7 @@
   },
   "languageEvidence": {
     "tweet": "every tweet example and case lowers identically with and without the plug-in (packages/lang-code/test/code-cli.test.mjs), and the foundation's tweet goldens in packages/lang/test still pass with vibelang-lang-code installed",
-    "eth": "gate.json (every reference input byte-equal), run.eth.txt (ledger runs; units runs with its required `who` given after `--` and, without it, exits 1 naming the parameter; boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column)"
+    "eth": "gate.json (every reference input byte-equal), run.eth.txt (ledger runs; units runs with its required `who` given after `--` and, without it, exits 1 naming the parameter; boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column, also on a body's first line behind the wrapper; `from` files read from any working directory; the cache invalidated by changed inputs and hooks; compile --stdout on the cache)"
   },
   "featureStatus": [
     {
@@ -194,10 +218,13 @@
     },
     {
       "feature": 3,
-      "status": "full",
+      "status": "prototype",
       "reduced": [
-        "the CLI's prepare step caches inline (code:foreign) loader inputs only; `from \"file\"` inputs run uncached through lowerAsync, because PrepareInput does not carry noFiles",
-        "no test runs solc or vyper: the slice's loaders are scripted, as eth-lang's own tests script its Compiler service"
+        "a kit mechanism over materialised .vibe siblings, not a compiler loader: the compiler half is the open drafts VIP-76 and VIP-77 (package vips)",
+        "no compile-time evaluation of VibeLang code and no comptime(...) intrinsic: the stand-ins are fixed literal and statement rewrite tables, JS hooks (the checksum literal hook, the loaders) and three-valued rules over declared data",
+        "no test runs solc or vyper: the slice's solidity and vyper loaders are scripted, as eth-lang's own tests script its Compiler service (the solidity one wraps like eth-lang and returns prefixLength); the only loader doing real work is the slice's ABI loader",
+        "the tweet fixture has no code-bearing forms (D28): loaders and rewriters are shown on the eth slice; tweet's share of feature 3 is the three-valued compile-time rules",
+        "the loader cache hashes the hooks module's own file, not modules it imports; a loader's `inputs` must list every other file it reads"
       ]
     }
   ],
@@ -229,7 +256,7 @@
     {
       "path": "packages/lang-cli/index.d.mts (PrepareInput)",
       "change": "add `readonly noFiles?: boolean` to PrepareInput and pass CheckOptions.noFiles to every extension's prepare",
-      "why": "so vibelang-lang-code/ext can cache `from \"file\"` loader inputs too without reading a file under noFiles; today it leaves them to lowerAsync",
+      "why": "so vibelang-lang-code/ext can cache `from \"file\"` loader inputs too without reading a file under noFiles (applied: lowerOne passes noFiles, and prepare now caches `from` inputs outside noFiles)",
       "blocking": false
     },
     {

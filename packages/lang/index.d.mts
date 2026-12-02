@@ -565,7 +565,10 @@ export interface LoaderInput {
   readonly line: number
   /** Header parts as written ({ language: "solidity" }). */
   readonly header: Readonly<Record<string, string>>
-  /** A `from` path resolved against the source file's directory. */
+  /**
+   * A `from` path resolved against the source file's directory: absolute when the caller passes the root `file` is
+   * relative to (lowerAsync's `root`, which the CLI always passes), so a loader can open it from any working directory.
+   */
   readonly path?: string
   readonly file?: string
   readonly declaration: string
@@ -590,7 +593,10 @@ export interface LoaderOutput {
    */
   readonly value: unknown
   readonly diagnostics?: readonly LoaderDiagnostic[]
-  /** Extra files the result depends on (for the cache key). */
+  /**
+   * Extra files the result depends on: absolute, or relative to the source file's directory. The CLI's loader cache
+   * records their sha256 (and that of a `from` file) and reruns the loader when any of them changes.
+   */
   readonly inputs?: readonly string[]
   /** Width of a wrapper the loader put in front of the text on its first line; subtracted from first-line columns. */
   readonly prefixLength?: number

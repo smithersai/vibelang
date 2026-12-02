@@ -1,31 +1,41 @@
 // vibelang-lang-code/ext: the CLI extension (design 5.6). `prepare` runs the hooks module's loaders for a file
 // with a content-hash cache under <root>/.vibelang/cache/loaders/, written through a temporary file and a rename.
-// It runs inline (code:foreign) inputs only: a `from "file"` input reads the host, so it is left to lowerAsync,
-// which refuses it under noFiles (LK0111) and otherwise runs it uncached.
+// An entry records the sha256 of every file the output depends on (a `from` path and the output's `inputs`) and is
+// used only while they are unchanged. Under noFiles a `from` input is left to lowerAsync, which refuses it (LK0111).
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
-import { isAbsolute, join, relative, sep } from "node:path"
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { canonicalJson, parse } from "vibelang-lang"
 import { loaderRequests, mapLoaderDiagnostics } from "./loaders.mjs"
 
-/** The cache key of one loader input: loader name, version, options, header and text. */
-export function cacheKey(language, input) {
-  const { loader, header, text, options } = input
-  return createHash("sha256").update(canonicalJson({ loader, version: language.definition.loaders?.[loader]?.version, options, header, text })).digest("hex")
+const sha = (data) => createHash("sha256").update(data).digest("hex")
+const digest = (path) => { try { return sha(readFileSync(path)) } catch { return null } }
+
+/**
+ * The cache key of one loader input: loader name, version, options, declaration and field (a wrapper such as eth-lang's
+ * `contract <Name> {` compiles them in), header, text, `from` path and the hooks module.
+ */
+export function cacheKey(language, input, hooksDigest) {
+  const { loader, declaration, field, header, text, options, path } = input
+  return sha(canonicalJson({ loader, version: language.definition.loaders?.[loader]?.version, options, declaration, field, header, text, path, hooks: hooksDigest }))
 }
 
-/** Runs the inline loader inputs of one file through the cache. `hits` and `misses` count cache lookups. */
-export async function prepareLoaders({ loaded: lang, file, source, program }) {
+/** Runs the loader inputs of one file through the cache. `hits` and `misses` count cache lookups. */
+export async function prepareLoaders({ loaded: lang, file, source, program, noFiles }) {
   const { language, root, hooks } = lang, dir = join(root, ".vibelang", "cache", "loaders")
   program ??= parse(language, source, { file: isAbsolute(file) ? relative(root, file).split(sep).join("/") : file })
+  const hooksFile = language.definition.hooks && lang.definitionPath && resolve(dirname(lang.definitionPath), language.definition.hooks)
+  const hooksDigest = hooksFile ? digest(hooksFile) : null, base = resolve(root, dirname(program.file ?? "."))
   const loaded = {}, diagnostics = []
   let hits = 0, misses = 0
-  for (const input of loaderRequests(language, program).filter((r) => r.path === undefined)) {
-    const run = hooks?.loaders?.[input.loader], at = join(dir, `${cacheKey(language, input)}.json`)
+  for (const input of loaderRequests(language, program, { root }).filter((r) => r.path === undefined || !noFiles)) {
+    const run = hooks?.loaders?.[input.loader], at = join(dir, `${cacheKey(language, input, hooksDigest)}.json`)
     if (!run) continue
     let output
     try {
-      output = JSON.parse(readFileSync(at, "utf8"))
+      const entry = JSON.parse(readFileSync(at, "utf8"))
+      if (!Object.entries(entry.inputs).every(([p, d]) => digest(resolve(base, p)) === d)) throw new Error("stale")
+      output = entry.output
       hits++
     } catch {
       try {
@@ -34,9 +44,10 @@ export async function prepareLoaders({ loaded: lang, file, source, program }) {
         continue // lowerAsync runs it again and reports LK0109 with the error
       }
       misses++
+      const inputs = Object.fromEntries([...(input.path === undefined ? [] : [input.path]), ...(output.inputs ?? [])].map((p) => [p, digest(resolve(base, p))]))
       mkdirSync(dir, { recursive: true })
       const tmp = `${at}.${process.pid}.${Date.now().toString(36)}.tmp`
-      writeFileSync(tmp, JSON.stringify(output))
+      writeFileSync(tmp, JSON.stringify({ inputs, output }))
       renameSync(tmp, at)
     }
     const mapped = mapLoaderDiagnostics(input, output, program)

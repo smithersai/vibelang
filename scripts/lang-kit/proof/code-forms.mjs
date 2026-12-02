@@ -4,10 +4,10 @@
 // suites it runs fails (wherever the test file lives), the committed eth-lang reference is missing or has drifted,
 // the byte comparison did not run, the gate is not `pass`, or a kit package it touched is over 40 kB.
 import { execFileSync, spawnSync } from "node:child_process"
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { LIMIT, ROOT, measureFootprint, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
 
@@ -172,6 +172,57 @@ try {
   const cacheDir = join(scratch.root, ".vibelang/cache/loaders"), cached = readdirSync(cacheDir)
   loadersJson.cache = { first: { hits: first.hits, misses: first.misses }, second: { hits: second.hits, misses: second.misses }, files: cached.map((f) => `.vibelang/cache/loaders/${f}`), temporaryFilesLeft: cached.filter((f) => f.endsWith(".tmp")).length }
   if (second.hits !== 1 || first.misses !== 1) problems.push("the loader cache did not hit on the second lowering")
+  // The body's first line through the CLI: the slice's solidity loader wraps like eth-lang and returns prefixLength.
+  writeFileSync(join(scratch.root, "wrapped.eth"), "contract Wrapped solidity { uint256 n; // scripted-error: 1:12 boom\n}\n")
+  const wrappedIo = captureIo(scratch.root), wrappedExit = await cli.main(["check", "wrapped.eth", "--json", "--no-typecheck"], wrappedIo)
+  commands.push({ command: "vibe-lang check wrapped.eth --json --no-typecheck (scratch copy)", exit: wrappedExit })
+  const wrappedSol = JSON.parse(wrappedIo.out.join("")).diagnostics.find((d) => d.origin === "loader"), rawWrapped = hooks.loaders.solidity({ declaration: "Wrapped", text: " uint256 n; // scripted-error: 1:12 boom\n" })
+  loadersJson.prefixLengthThroughCli = { command: "vibe-lang check wrapped.eth --json --no-typecheck", source: "contract Wrapped solidity { uint256 n; // scripted-error: 1:12 boom", loaderReported: { line: rawWrapped.diagnostics[0].line, column: rawWrapped.diagnostics[0].column, prefixLength: rawWrapped.prefixLength }, diagnostic: wrappedSol && { line: wrappedSol.line, column: wrappedSol.column, code: wrappedSol.code }, expected: { line: 1, column: 39, rule: "the body starts at .eth column 28; body column 12 = 39; the loader reports 12 + the wrapper's width and the kit subtracts prefixLength" } }
+  if (wrappedSol?.line !== 1 || wrappedSol?.column !== 39) problems.push("a first-line scripted Solidity error is not on .eth 1:39 through the CLI")
+  // `from "file"` inputs: absolute paths from any working directory, cached, and read again when the file changes.
+  const abiOf = (name) => JSON.stringify([{ type: "function", name, inputs: [], outputs: [{ type: "uint256" }], stateMutability: "view" }])
+  mkdirSync(join(scratch.root, "probe"), { recursive: true })
+  writeFileSync(join(scratch.root, "probe/erc.json"), abiOf("totalSupply"))
+  writeFileSync(join(scratch.root, "probe/c.eth"), "abi Erc from \"./erc.json\"\nexport const n: number = Erc.abi.length\n")
+  const fromRuns = []
+  for (const [where, cwd, args] of [["the language root's parent, with --lang", dirname(scratch.root), ["--lang", scratch.root, "check", join(scratch.root, "probe/c.eth")]], ["the probe directory", join(scratch.root, "probe"), ["check", "c.eth"]], ["the language root", scratch.root, ["check", "probe/c.eth"]]]) {
+    const r = spawnSync(process.execPath, [bin, ...args, "--no-typecheck"], { cwd, encoding: "utf8" })
+    const sibling = readFileSync(join(scratch.root, "probe/c.eth.vibe"), "utf8")
+    fromRuns.push({ cwd: where, exit: r.status, output: clean(r.stdout + r.stderr).split(scratch.root).join("<scratch>").trim(), abiInSibling: /"name":"totalSupply"/.test(sibling) })
+    commands.push({ command: `vibe-lang ${args.map((a) => a.split(scratch.root).join("<scratch>")).join(" ")} --no-typecheck (cwd: ${where})`, exit: r.status })
+  }
+  writeFileSync(join(scratch.root, "probe/erc.json"), abiOf("decimals"))
+  const reread = spawnSync(process.execPath, [bin, "compile", "--stdout", "c.eth"], { cwd: join(scratch.root, "probe"), encoding: "utf8" })
+  commands.push({ command: "vibe-lang compile --stdout c.eth (cwd: the probe directory, after erc.json changed)", exit: reread.status })
+  loadersJson.fromFile = { source: "abi Erc from \"./erc.json\" in probe/c.eth", runs: fromRuns, afterEdit: { command: "vibe-lang compile --stdout c.eth", exit: reread.status, readsNewAbi: /"name":"decimals"/.test(reread.stdout) } }
+  if (!fromRuns.every((r) => r.exit === 0 && r.abiInSibling) || !loadersJson.fromFile.afterEdit.readsNewAbi) problems.push("a from-file input is not read relative to its source file, or a changed file is not read again")
+  // Inputs a loader reports, and the hooks module itself, invalidate an entry.
+  const dep = join(scratch.root, "probe/dep.txt"), depSource = "contract Dep solidity {\n  // reads dep.txt\n}\n", depFile = join(scratch.root, "probe/dep.eth")
+  let depCalls = 0
+  const reads = { ...loadedLanguage, hooks: { ...loadedLanguage.hooks, loaders: { ...loadedLanguage.hooks.loaders, solidity: () => (depCalls++, { value: { bytecode: readFileSync(dep, "utf8").trim() }, inputs: ["dep.txt"] }) } } }
+  const depRun = async () => { const r = await prepareLoaders({ loaded: reads, file: depFile, source: depSource }); return { hits: r.hits, misses: r.misses, bytecode: r.loaded["Dep.artifact"].value.bytecode } }
+  writeFileSync(dep, "0x11\n")
+  const depSteps = [{ step: "dep.txt = 0x11", ...(await depRun()) }, { step: "unchanged", ...(await depRun()) }]
+  writeFileSync(dep, "0x22\n")
+  depSteps.push({ step: "dep.txt = 0x22", ...(await depRun()) })
+  const hooksFile = join(scratch.root, "language.hooks.mjs"), hookSource = "contract Hooked solidity {\n  uint256 public n;\n}\n", hookFile = join(scratch.root, "hooked.eth")
+  const hookSteps = [(await prepareLoaders({ loaded: loadedLanguage, file: hookFile, source: hookSource })).misses, (await prepareLoaders({ loaded: loadedLanguage, file: hookFile, source: hookSource })).hits]
+  writeFileSync(hooksFile, `${readFileSync(hooksFile, "utf8")}\n// an edit to a loader, no version change\n`)
+  hookSteps.push((await prepareLoaders({ loaded: loadedLanguage, file: hookFile, source: hookSource })).misses)
+  loadersJson.invalidation = { reportedInputs: { loader: "a solidity loader that reads probe/dep.txt and reports inputs: [\"dep.txt\"]", steps: depSteps, loaderCalls: depCalls }, hooksModule: { firstMisses: hookSteps[0], secondHits: hookSteps[1], missesAfterEditingTheHooksModule: hookSteps[2] } }
+  if (depSteps.map((x) => `${x.hits}${x.misses}${x.bytecode}`).join() !== "010x11,100x11,010x22" || hookSteps.join() !== "1,1,1") problems.push("a changed loader input or hooks module did not invalidate the cache")
+  // compile --stdout shares the cache: a doctored entry is what the second run prints.
+  writeFileSync(join(scratch.root, "stdout.eth"), "contract Out solidity {\n  uint256 public n;\n}\n")
+  const beforeStdout = new Set(readdirSync(cacheDir)), firstStdout = spawnSync(process.execPath, [bin, "compile", "--stdout", "stdout.eth"], { cwd: scratch.root, encoding: "utf8" })
+  const addedStdout = readdirSync(cacheDir).filter((f) => !beforeStdout.has(f))
+  if (addedStdout.length === 1) {
+    const entry = join(cacheDir, addedStdout[0]), e = JSON.parse(readFileSync(entry, "utf8"))
+    writeFileSync(entry, JSON.stringify({ ...e, output: { ...e.output, value: { ...e.output.value, bytecode: "0xcafe" } } }))
+  }
+  const secondStdout = spawnSync(process.execPath, [bin, "compile", "--stdout", "stdout.eth"], { cwd: scratch.root, encoding: "utf8" })
+  commands.push({ command: "vibe-lang compile --stdout stdout.eth, twice, the entry doctored in between (scratch copy)", exit: secondStdout.status })
+  loadersJson.compileStdoutCache = { firstExit: firstStdout.status, entriesWritten: addedStdout.length, secondRunPrintsDoctoredEntry: /bytecode: "0xcafe"/.test(secondStdout.stdout) }
+  if (addedStdout.length !== 1 || !loadersJson.compileStdoutCache.secondRunPrintsDoctoredEntry) problems.push("compile --stdout does not use the loader cache")
   const src = "contract C solidity {\n  uint n;\n}\n", failures = {}
   for (const [name, loaders] of Object.entries({ throws: { solidity: () => { throw new Error("solc crashed") } }, rejects: { solidity: () => Promise.reject(new Error("solc unreachable")) }, missing: {} })) {
     const l = await code.lowerAsync(slice, src, { hooks, services: { loaders } })
@@ -216,18 +267,26 @@ const proof = {
   },
   languageEvidence: {
     tweet: "every tweet example and case lowers identically with and without the plug-in (packages/lang-code/test/code-cli.test.mjs), and the foundation's tweet goldens in packages/lang/test still pass with vibelang-lang-code installed",
-    eth: "gate.json (every reference input byte-equal), run.eth.txt (ledger runs; units runs with its required `who` given after `--` and, without it, exits 1 naming the parameter; boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column)",
+    eth: "gate.json (every reference input byte-equal), run.eth.txt (ledger runs; units runs with its required `who` given after `--` and, without it, exits 1 naming the parameter; boom-forms.eth names its own frame), loaders.json (a scripted Solidity diagnostic at its .eth line and column, also on a body's first line behind the wrapper; `from` files read from any working directory; the cache invalidated by changed inputs and hooks; compile --stdout on the cache)",
   },
   featureStatus: [
     { feature: 1, status: "full", reduced: ["eth-lang's chain form fits the format and is equal on the gate's inputs, but stays out of the shared slice until a reconcile package updates the foundation tests that pin the slice's form ids", "kodylang: only the object form is ported; a link without `via` is equal by value (runtime default), not as text", "a `require` message must be a quoted string (the slice's pattern types it `string`): a template literal message is LK0103, where eth-lang also accepts a one-line template"] },
-    { feature: 3, status: "full", reduced: ["the CLI's prepare step caches inline (code:foreign) loader inputs only; `from \"file\"` inputs run uncached through lowerAsync, because PrepareInput does not carry noFiles", "no test runs solc or vyper: the slice's loaders are scripted, as eth-lang's own tests script its Compiler service"] },
+    // Design feature 3 calls this package's half a kit-level prototype: the compiler has no loader hook and no
+    // compile-time evaluation, so the kit works around it on sibling files.
+    { feature: 3, status: "prototype", reduced: [
+      "a kit mechanism over materialised .vibe siblings, not a compiler loader: the compiler half is the open drafts VIP-76 and VIP-77 (package vips)",
+      "no compile-time evaluation of VibeLang code and no comptime(...) intrinsic: the stand-ins are fixed literal and statement rewrite tables, JS hooks (the checksum literal hook, the loaders) and three-valued rules over declared data",
+      "no test runs solc or vyper: the slice's solidity and vyper loaders are scripted, as eth-lang's own tests script its Compiler service (the solidity one wraps like eth-lang and returns prefixLength); the only loader doing real work is the slice's ABI loader",
+      "the tweet fixture has no code-bearing forms (D28): loaders and rewriters are shown on the eth slice; tweet's share of feature 3 is the three-valued compile-time rules",
+      "the loader cache hashes the hooks module's own file, not modules it imports; a loader's `inputs` must list every other file it reads",
+    ] },
   ],
   contractChanges: [
     { path: "packages/lang-cli/test/cli-eth.test.mjs", change: "the two tests that assert LK0309 for the eth slice (`the runtime compiles ... host-only program` and `every code-bearing declaration ... LK0309 without the plug-in`) must lower without the plug-in (core `lower`, or lowerFile with vibelang-lang-code unresolvable) or assert the plug-in's output instead", why: "lowerFile now finds vibelang-lang-code (linked by install.sh), so those declarations are lowered and the rewrites-not-applied warning is gone", blocking: true },
     { path: "packages/lang-cli/test/cli-check.test.mjs", change: "acceptance 12 (eth-slice prelude) should assert no diagnostics (or lower without the plug-in) instead of the single LK0309 warning", why: "same cause: the plug-in is installed", blocking: true },
     { path: "packages/lang-cli/test/fixtures/eth/language.ts, packages/lang/test/core-definition.test.mjs, packages/lang-quality/test/core-sample-programs.test.mjs", change: "add eth-lang's `chain` form (CHAIN_FORM in packages/lang-code/test/fixtures/eth-gate.mjs) to the shared slice and update the two foundation tests that pin the slice's form ids [contract, object, action, query]", why: "chain fits the format and is byte-equal on both chain reference inputs; it is kept out only so the foundation tests stay green in wave 1", blocking: false },
     { path: "packages/lang-cli/test/fixtures/eth/language.ts", change: "add `backticked` doc examples to the slice's code fields (as packages/lang-quality/test/code-sample-programs.test.mjs does) and update core-sample-programs.test.mjs's skipped-forms test", why: "reconcile-1 needs sampleProgram output for the eth slice; without examples the sampler skips code-bearing forms, as design 5.6 requires", blocking: false },
-    { path: "packages/lang-cli/index.d.mts (PrepareInput)", change: "add `readonly noFiles?: boolean` to PrepareInput and pass CheckOptions.noFiles to every extension's prepare", why: "so vibelang-lang-code/ext can cache `from \"file\"` loader inputs too without reading a file under noFiles; today it leaves them to lowerAsync", blocking: false },
+    { path: "packages/lang-cli/index.d.mts (PrepareInput)", change: "add `readonly noFiles?: boolean` to PrepareInput and pass CheckOptions.noFiles to every extension's prepare", why: "so vibelang-lang-code/ext can cache `from \"file\"` loader inputs too without reading a file under noFiles (applied: lowerOne passes noFiles, and prepare now caches `from` inputs outside noFiles)", blocking: false },
     { path: "packages/lang-cli/src/project.mjs (lowerOne)", change: "pass the program (parsed once) and the relative file name (options.names) to prepare", why: "prepare receives program undefined and an absolute file, so vibelang-lang-code/ext parses again and names checkVirtual files by their temporary path", blocking: false },
   ],
   needsMaintainerReview: [

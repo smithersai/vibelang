@@ -59,11 +59,15 @@ export function checksum(text) {
   return toChecksumAddress(text) === text ? {} : { error: `${text} is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check.` }
 }
 
+// Like eth-lang's Compiler, the Solidity loader compiles the body wrapped on its first line
+// (`pragma solidity ^0.8.20; contract <Name> {<body>}`), so compiler lines equal body lines and first-line columns
+// are shifted by the wrapper: it reports them shifted and returns the wrapper's width as `prefixLength`.
 function scripted(language) {
   return (input) => {
-    const marker = /\/\/ scripted-error: (\d+):(\d+) (.*)/.exec(input.text)
-    if (marker) return { value: null, diagnostics: [{ line: Number(marker[1]), column: Number(marker[2]), category: "error", code: language === "solidity" ? "SOL" : "VYP", text: marker[3] }] }
-    return { value: { abi: [], bytecode: "0x00", deployedBytecode: "0x00" } }
+    const prefixLength = language === "solidity" ? `pragma solidity ^0.8.20; contract ${input.declaration ?? "C"} {`.length : 0
+    const marker = /\/\/ scripted-error: (\d+):(\d+) (.*)/.exec(input.text), line = Number(marker?.[1])
+    if (marker) return { value: null, prefixLength, diagnostics: [{ line, column: Number(marker[2]) + (line === 1 ? prefixLength : 0), category: "error", code: language === "solidity" ? "SOL" : "VYP", text: marker[3] }] }
+    return { value: { abi: [], bytecode: "0x00", deployedBytecode: "0x00" }, prefixLength }
   }
 }
 

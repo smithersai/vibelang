@@ -17,6 +17,8 @@ test("loaderRequests lists inline bodies and from-file headers in source order, 
     ["F", "source", "solidity", 10, "", "sol/F.sol", {}],
   ])
   assert.deepEqual(loaderRequests(eth, program, { file: "x.eth" })[3].path, "../sol/F.sol")
+  assert.deepEqual(loaderRequests(eth, program, { root: "/repo/lang" })[3].path, "/repo/lang/sol/F.sol", "with root the path is absolute")
+  assert.deepEqual(loaderRequests(eth, program, { file: "/elsewhere/src/x.eth", root: "/repo/lang" })[3].path, "/elsewhere/sol/F.sol", "an absolute file keeps its own directory")
 })
 
 test("mapLoaderDiagnostics: line offset, the wrapper width on the first line, offsets, the declaration as fallback, warnings kept", () => {

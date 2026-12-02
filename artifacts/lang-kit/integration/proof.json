@@ -22,141 +22,141 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 665
+      "ms": 591
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 3721
+      "ms": 3746
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 6071
+      "ms": 7646
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 8804
+      "ms": 11454
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 14286
+      "ms": 13883
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 45206
+      "ms": 42922
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 4039
+      "ms": 3637
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 9321
+      "ms": 8594
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 12204
+      "ms": 11177
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 63218
+      "ms": 58178
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 7545
+      "ms": 7089
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 51251
+      "ms": 48655
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 31064
+      "ms": 30513
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 18785
+      "ms": 18107
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 3226
+      "ms": 3241
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 975
+      "ms": 879
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 73
+      "ms": 76
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 4860
+      "ms": 4570
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 238
+      "ms": 236
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 84
+      "ms": 85
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 12385
+      "ms": 11562
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 3438
+      "ms": 3051
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 185
+      "ms": 130
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 775
+      "ms": 729
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 2670
+      "ms": 2546
     }
   ],
   "tests": {
     "files": 116,
-    "pass": 772,
+    "pass": 786,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
     "packages/lang-syntax": 37206,
-    "packages/lang": 20572,
-    "packages/lang-code": 27615,
-    "packages/lang-ontology": 39319,
-    "packages/lang-cli": 39994,
+    "packages/lang": 24065,
+    "packages/lang-code": 28809,
+    "packages/lang-ontology": 39658,
+    "packages/lang-cli": 39962,
     "packages/lang-dev": 39099,
     "packages/lang-grammar": 38264,
     "packages/lang-editor": 32543,
@@ -217,8 +217,11 @@
         "foundation: compile-time graph, LK0210/LK0211 and three-valued rules only; guards, Durable.task actions, conformance and the declared graph are ontology-runtime's (wave 1)",
         "foundation: no `service` lowering (design D23)",
         "ontology-runtime: no `service` lowering (design D23, question 13)",
+        "ontology-runtime: the static strategy lowers declarations to plain records and wires no run-time check into them: a rule is decided at run time where the program builds an action with action() (its guard decides the action's rules and the invariants of the subject and of the objects it links to) or where the language's runtime calls evaluateRules (the hook strategy's fixture does this for every declaration)",
+        "ontology-runtime: the generic ./lazy runtime has no contract binding (eth-lang's read/write/simulate): on the eth slice an action body that uses `self.write` runs on the slice's own constructors; ./lazy runs examples/ledger.eth and checks require rules before the body (reconcile-1)",
         "ontology-runtime: the lazy strategy's eth half (declared graph on parsed eth programs, ./lazy under examples/ledger.eth) is reconcile-1's",
         "ontology-runtime: action() is called positionally, Action(subject), in the shape of a declared task; its payload is exactly { subject }",
+        "ontology-runtime: `compile` only lowers; `check` and `run` gate on the rules and the conformance and capability checks",
         "reconcile-1: the generic lazy runtime has no contract binding; a backed object's read/write members come from the language's own runtime",
         "no `service` lowering",
         "durable-task.json status: full"
@@ -231,8 +234,11 @@
         "vips: VIP-76 and VIP-77 are open RFP drafts: nothing is implemented in the compiler",
         "vips: the VIP numbers are provisional until the maintainers confirm them",
         "vips: the kit-level loaders and rewriters are package code-forms' prototype, not part of this package",
-        "code-forms: the CLI's prepare step caches inline (code:foreign) loader inputs only; `from \"file\"` inputs run uncached through lowerAsync, because PrepareInput does not carry noFiles",
-        "code-forms: no test runs solc or vyper: the slice's loaders are scripted, as eth-lang's own tests script its Compiler service",
+        "code-forms: a kit mechanism over materialised .vibe siblings, not a compiler loader: the compiler half is the open drafts VIP-76 and VIP-77 (package vips)",
+        "code-forms: no compile-time evaluation of VibeLang code and no comptime(...) intrinsic: the stand-ins are fixed literal and statement rewrite tables, JS hooks (the checksum literal hook, the loaders) and three-valued rules over declared data",
+        "code-forms: no test runs solc or vyper: the slice's solidity and vyper loaders are scripted, as eth-lang's own tests script its Compiler service (the solidity one wraps like eth-lang and returns prefixLength); the only loader doing real work is the slice's ABI loader",
+        "code-forms: the tweet fixture has no code-bearing forms (D28): loaders and rewriters are shown on the eth slice; tweet's share of feature 3 is the three-valued compile-time rules",
+        "code-forms: the loader cache hashes the hooks module's own file, not modules it imports; a loader's `inputs` must list every other file it reads",
         "reconcile-1: solc and vyper are scripted loaders in every check",
         "VIPs are drafts",
         "loaders and rewriters are a kit mechanism over sibling files, not a compiler loader",

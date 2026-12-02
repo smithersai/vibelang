@@ -70,11 +70,94 @@
       "misses": 0
     },
     "files": [
-      ".vibelang/cache/loaders/3106376421fe963e221be883bb43c5ffdec4a34334bac13795e65865dbd1e48f.json",
-      ".vibelang/cache/loaders/322f005fd10fc1a6793adbfca0ac09bff2bc65b44a53df99c2f4857e36105526.json",
-      ".vibelang/cache/loaders/8ecf1aaca8e6a3ef34465ff759c145dc3c4b33831a7880031774a214ca633aae.json"
+      ".vibelang/cache/loaders/2a123b2e73b26cbf2e3188a7c43496c746f57ac7fa0f443195f021a3f4db84c4.json",
+      ".vibelang/cache/loaders/de127e3bba4d584cb08903b041a715248dfb43b42306b8af85de9cd1ec82bb44.json",
+      ".vibelang/cache/loaders/e60d368616ca3bd5c99d2861b2e085bbff1daeef632b9361e843b06bf07afa05.json"
     ],
     "temporaryFilesLeft": 0
+  },
+  "prefixLengthThroughCli": {
+    "command": "vibe-lang check wrapped.eth --json --no-typecheck",
+    "source": "contract Wrapped solidity { uint256 n; // scripted-error: 1:12 boom",
+    "loaderReported": {
+      "line": 1,
+      "column": 55,
+      "prefixLength": 43
+    },
+    "diagnostic": {
+      "line": 1,
+      "column": 39,
+      "code": "SOL"
+    },
+    "expected": {
+      "line": 1,
+      "column": 39,
+      "rule": "the body starts at .eth column 28; body column 12 = 39; the loader reports 12 + the wrapper's width and the kit subtracts prefixLength"
+    }
+  },
+  "fromFile": {
+    "source": "abi Erc from \"./erc.json\" in probe/c.eth",
+    "runs": [
+      {
+        "cwd": "the language root's parent, with --lang",
+        "exit": 0,
+        "output": "",
+        "abiInSibling": true
+      },
+      {
+        "cwd": "the probe directory",
+        "exit": 0,
+        "output": "",
+        "abiInSibling": true
+      },
+      {
+        "cwd": "the language root",
+        "exit": 0,
+        "output": "",
+        "abiInSibling": true
+      }
+    ],
+    "afterEdit": {
+      "command": "vibe-lang compile --stdout c.eth",
+      "exit": 0,
+      "readsNewAbi": true
+    }
+  },
+  "invalidation": {
+    "reportedInputs": {
+      "loader": "a solidity loader that reads probe/dep.txt and reports inputs: [\"dep.txt\"]",
+      "steps": [
+        {
+          "step": "dep.txt = 0x11",
+          "hits": 0,
+          "misses": 1,
+          "bytecode": "0x11"
+        },
+        {
+          "step": "unchanged",
+          "hits": 1,
+          "misses": 0,
+          "bytecode": "0x11"
+        },
+        {
+          "step": "dep.txt = 0x22",
+          "hits": 0,
+          "misses": 1,
+          "bytecode": "0x22"
+        }
+      ],
+      "loaderCalls": 2
+    },
+    "hooksModule": {
+      "firstMisses": 1,
+      "secondHits": 1,
+      "missesAfterEditingTheHooksModule": 1
+    }
+  },
+  "compileStdoutCache": {
+    "firstExit": 0,
+    "entriesWritten": 1,
+    "secondRunPrintsDoctoredEntry": true
   },
   "LK0109": {
     "throws": {
