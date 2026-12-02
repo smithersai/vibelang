@@ -1,10 +1,11 @@
 // Scaffold, PortSlice and Verify: the language repository is created with create-vibelang --lang, given the accepted
 // ontology, then an agent ports one slice into it (gated on the original tests and their digests), and the new
 // repository's own build and test scripts verify the result.
-import { copyFileSync, existsSync, readFileSync, rmSync, symlinkSync } from "node:fs"
-import { join } from "node:path"
+import { copyFileSync, cpSync, existsSync, readFileSync, rmSync, symlinkSync } from "node:fs"
+import { basename, join } from "node:path"
 import { NODE, validateDraft } from "./draft.mjs"
-import { listFiles } from "./read-repo.mjs"
+import { ontologyLost, ontologyOf } from "./ontology.mjs"
+import { listFiles, SOURCE, TEST } from "./read-repo.mjs"
 import { KIT, MAX_ATTEMPTS, plural, quote, readJson, runAgent, sh, sha256, tail, writeJson, writeText } from "./run.mjs"
 
 /** The template's own example of its `greet` form, which an ontology-only language cannot check. */
@@ -23,6 +24,9 @@ export async function scaffold(payload, options, p) {
   for (const f of removed) rmSync(join(p.language, f))
   // The kit packages are unpublished: the new repository installs them by linking the checkout's kit install.
   symlinkSync(KIT.modules, join(p.language, "node_modules"), "dir")
+  // The scaffold as it stands before the port, so the report can show the port as a diff.
+  rmSync(p.scaffold, { recursive: true, force: true })
+  cpSync(p.language, p.scaffold, { recursive: true, filter: (src) => basename(src) !== "node_modules" })
   return {
     summary: `create-vibelang ${args.join(" ")}: ${listFiles(p.language).length} files; language.ts is the accepted ontology; removed the template's greet example (${removed.length} files)`,
     files: listFiles(p.language).length,
@@ -39,6 +43,7 @@ function portPrompt({ payload, inventory, definition, rejected }) {
     `- Goal of the language: ${payload.goal}`,
     `- The original repository is a working copy at CONVERT_REPO. Its test command \`${payload.testCommand}\` must still pass there, and its test files must stay byte for byte as they are.`,
     "- Add forms to `language.ts` only for what the slice writes by hand; keep the ontology. Put the types the forms lower to in `src/index.vibe` (set `runtime.dev`).",
+    "- The gate compares your `language.ts` with the accepted ontology: every object type, field (its kind, type, list and required), link, enum value, action (its object, tier and capabilities) and rule code stays. A form's declaration name may take the place of an object's key field. Add; do not replace.",
     "- Add at least one real program of the slice under `examples/`, taken from the repository's own data, and run `vibe-lang test --update` once to write its golden.",
     "- Rewrite README.md for this language: the template's text documents a `greet` form it no longer has, and `health` checks every block in it.",
     "- Do not hand-edit `generated/`. Do not add a fix, codemod or migrate command.",
@@ -60,34 +65,55 @@ function portPrompt({ payload, inventory, definition, rejected }) {
   ].join("\n")
 }
 
-/** The PortSlice gate: the original tests pass, their digests are unchanged, and the language still checks. */
-export async function portGate(payload, inventory, p, attempt) {
+/** Source files of the repository's copy that differ from the ones ReadRepo digested: changed, added, removed. */
+export function sourceChanges(inventory, root) {
+  if (!inventory.sources) return undefined
+  const before = new Map(inventory.sources.map((s) => [s.file, s.sha256]))
+  const now = listFiles(root).filter((f) => SOURCE.test(f) && !TEST.test(f))
+  return {
+    changed: now.filter((f) => before.has(f) && before.get(f) !== sha256(readFileSync(join(root, f), "utf8"))),
+    added: now.filter((f) => !before.has(f)),
+    removed: [...before.keys()].filter((f) => !now.includes(f)),
+  }
+}
+
+/**
+ * The PortSlice gate: the original tests pass, their digests are unchanged, the language checks, and it keeps the
+ * accepted ontology. It also records which source files of the repository's copy the port changed: when none did,
+ * the test run shows only that the copy is intact, and the report says so.
+ */
+export async function portGate(payload, inventory, p, attempt, accepted) {
   const changed = inventory.tests.filter((t) => !existsSync(join(p.repo, t.file)) || sha256(readFileSync(join(p.repo, t.file), "utf8")) !== t.sha256).map((t) => t.file)
   const tests = await sh(payload.testCommand, { cwd: p.repo })
   writeText(p.log(`port-slice.test.${attempt}`), `$ ${payload.testCommand}\nexit ${tests.code}\n${tests.stdout}${tests.stderr}`)
   const checked = await validateDraft(join(p.language, "language.ts"), { ontologyOnly: false })
   const errors = checked.diagnostics.filter((d) => d.category === "error")
+  const lost = accepted && checked.language ? ontologyLost(accepted, ontologyOf(checked.language)) : []
   const problems = [
     ...changed.map((f) => `test file changed or removed: ${f}`),
     ...(tests.code === 0 ? [] : [`\`${payload.testCommand}\` exited ${tests.code}: ${tail(tests.stdout + tests.stderr, 5)}`]),
     ...errors.map((d) => `${d.file}:${d.line}:${d.column} ${d.code} ${d.text.split("\n")[0]}`),
+    ...lost.map((x) => `the port does not keep the accepted ontology: ${x}`),
   ]
-  return { attempt, ok: problems.length === 0, testExit: tests.code, unchangedTests: inventory.tests.length - changed.length, changed, codes: [...new Set(errors.map((d) => d.code))], problems }
+  return { attempt, ok: problems.length === 0, testExit: tests.code, unchangedTests: inventory.tests.length - changed.length, changed, sources: sourceChanges(inventory, p.repo), ontologyKept: lost.length === 0, codes: [...new Set(errors.map((d) => d.code))], problems }
 }
 
 export async function portSlice(payload, options, p) {
   if (!options.agent) throw new Error("PortSlice needs an agent: set CONVERT_AGENT to a command that reads its prompt on stdin")
   const inventory = readJson(p.inventory)
+  const accepted = readJson(p.gate).ontology
+  if (!accepted) throw new Error("gate.json holds no accepted ontology to keep; run Gate again (delete outcomes/gate.json and the outcomes after it)")
   const attempts = []
   for (let attempt = 1; ; attempt++) {
     const prompt = p.prompt("port-slice", attempt)
     writeText(prompt, portPrompt({ payload, inventory, definition: readFileSync(join(p.language, "language.ts"), "utf8"), rejected: attempts.at(-1) }))
     await runAgent(options.agent, { prompt, cwd: p.language, env: { CONVERT_RUN: p.run, CONVERT_REPO: p.repo, CONVERT_LANGUAGE: p.language, CONVERT_STEP: "port-slice", CONVERT_ATTEMPT: String(attempt) }, log: p.log(`port-slice.${attempt}`) })
-    const result = await portGate(payload, inventory, p, attempt)
+    const result = await portGate(payload, inventory, p, attempt, accepted)
     attempts.push(result)
     if (result.ok) {
       writeJson(p.port, { accepted: attempt, attempts })
-      return { summary: `port ${attempt} accepted: \`${payload.testCommand}\` exit 0, ${plural(result.unchangedTests, "test file")} unchanged, language.ts checks`, attempts: attempt }
+      const touched = result.sources ? result.sources.changed.length + result.sources.added.length + result.sources.removed.length : 0
+      return { summary: `port ${attempt} accepted: \`${payload.testCommand}\` exit 0, ${plural(result.unchangedTests, "test file")} unchanged, language.ts checks and keeps the accepted ontology; ${plural(touched, "source file")} of the repository changed`, attempts: attempt }
     }
     if (attempt >= MAX_ATTEMPTS) {
       writeJson(p.port, { accepted: null, attempts })

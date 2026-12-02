@@ -1,0 +1,21 @@
+$ bun install --frozen-lockfile --ignore-scripts
+exit 0
+bun install v1.4.5 (826ef2a6f)
+
++ @effect/vitest@4.1.1
++ @modelcontextprotocol/sdk@1.32.2
++ fast-check@3.23.2
++ vibelang-vite@0.0.15
++ vite@8.3.5
++ vitest@5.1.0
++ @effect/platform-node@4.1.1
++ @evmts/zevm@0.1.0
++ @tevm/compiler@1.0.0-rc.151
++ @tevm/effect@vendor/tevm-effect-0.1.0.tgz
++ @tevm/voltaire@0.6.1
++ effect@4.1.1
++ solc@0.8.30
++ vibelang@0.0.15
++ vibelang-runtime@0.0.15
+
+328 packages installed [905.00ms]

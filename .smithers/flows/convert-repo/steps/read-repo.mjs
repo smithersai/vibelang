@@ -1,17 +1,17 @@
 // ReadRepo: acquire the repository into the run directory (after the guard), inventory its exported types, schemas,
-// services and entry points, digest its test files, and run its test command once as the baseline the PortSlice
-// gate compares against. `.vibe` files are read with the compiler's own parser (`vibelang --estree`); `.ts` files
+// services and entry points, digest its test and source files, install its dependencies, and run its test command
+// once as the baseline the PortSlice gate compares against. `.vibe` files are read with the compiler's own parser (`vibelang --estree`); `.ts` files
 // with a line-oriented pass over `export` declarations.
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { createRequire } from "node:module"
-import { extname, join, relative, resolve, sep } from "node:path"
+import { dirname, extname, join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import { isRepositoryUrl, refusal } from "./payload.mjs"
-import { KIT, plural, quote, sh, sha256, tail, writeJson, writeText } from "./run.mjs"
+import { inSlice, KIT, plural, quote, sh, sha256, tail, writeJson, writeText } from "./run.mjs"
 
 const SKIP = new Set(["node_modules", "dist", "build", "out", "coverage", "generated", "target", "vendor"])
-const SOURCE = /\.(?:[cm]?[jt]sx?|vibe)$/
-const TEST = /(?:\.(?:test|spec)\.(?:[cm]?[jt]sx?|vibe)$)|(?:(?:^|\/)(?:test|tests|__tests__)\/.+\.(?:[cm]?[jt]sx?|vibe)$)/
+export const SOURCE = /\.(?:[cm]?[jt]sx?|vibe)$/
+export const TEST = /(?:\.(?:test|spec)\.(?:[cm]?[jt]sx?|vibe)$)|(?:(?:^|\/)(?:test|tests|__tests__)\/.+\.(?:[cm]?[jt]sx?|vibe)$)/
 const slash = (path) => path.split(sep).join("/")
 
 /** Repository-relative paths of every file outside dependency, build and dot directories, sorted. */
@@ -128,6 +128,27 @@ async function acquire(repository, dest, log) {
   return "cloned"
 }
 
+/**
+ * The command that installs a repository's dependencies, picked by its lockfile (bun, pnpm, yarn, npm ci; npm install
+ * without one), or undefined when its root package.json declares no dependency. Lifecycle scripts are not run.
+ */
+export function installCommand(root) {
+  let manifest
+  try {
+    manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+  } catch {
+    return undefined
+  }
+  const declares = ["dependencies", "devDependencies", "optionalDependencies"].some((k) => Object.keys(manifest?.[k] ?? {}).length > 0) || manifest?.workspaces !== undefined
+  if (!declares) return undefined
+  const has = (file) => existsSync(join(root, file))
+  if (has("bun.lock") || has("bun.lockb")) return "bun install --frozen-lockfile --ignore-scripts"
+  if (has("pnpm-lock.yaml")) return "pnpm install --frozen-lockfile --ignore-scripts"
+  if (has("yarn.lock")) return has(".yarnrc.yml") ? "yarn install --immutable --mode=skip-build" : "yarn install --frozen-lockfile --ignore-scripts"
+  if (has("package-lock.json") || has("npm-shrinkwrap.json")) return "npm ci --ignore-scripts --no-audit --no-fund"
+  return "npm install --ignore-scripts --no-audit --no-fund"
+}
+
 export async function readRepo(payload, options, p) {
   const refused = refusal({ repository: payload.repository }, options.sandbox)
   if (refused) throw new Error(refused)
@@ -157,6 +178,28 @@ export async function readRepo(payload, options, p) {
   const tests = files.filter((f) => TEST.test(f)).map((file) => ({ file, sha256: sha256(readFileSync(join(p.repo, file), "utf8")) }))
   const entries = found.filter((m) => m.manifest).flatMap((m) => entryPoints(m.path, m.manifest))
 
+  const sources = files.filter((f) => SOURCE.test(f) && !TEST.test(f)).map((file) => ({ file, sha256: sha256(readFileSync(join(p.repo, file), "utf8")) }))
+
+  // Every source file as it is before the port: the report shows the slice's from here, and diffs any source file
+  // the port changed or removed (inside the slice or not) against its copy here.
+  const sliceFiles = [...new Set(inSlice(payload.slice, exports).map((e) => e.file))].slice(0, 20)
+  rmSync(p.before, { recursive: true, force: true })
+  for (const { file } of sources) {
+    mkdirSync(dirname(join(p.before, file)), { recursive: true })
+    cpSync(join(p.repo, file), join(p.before, file))
+  }
+
+  // The dependencies, before the baseline: a repository's test command (vitest, jest, ...) needs them.
+  const install = installCommand(p.repo)
+  if (install) {
+    const installed = await sh(install, { cwd: p.repo })
+    writeText(p.log("install"), `$ ${install}\nexit ${installed.code}\n${installed.stdout}${installed.stderr}`)
+    if (installed.code !== 0) {
+      writeJson(p.inventory, { repository: payload.repository, acquired: how, files: files.length, install: { command: install, exit: installed.code } })
+      throw new Error(`\`${install}\` exited ${installed.code}, so the test command cannot run: ${tail(installed.stdout + installed.stderr, 5)}`)
+    }
+  }
+
   const baseline = await sh(payload.testCommand, { cwd: p.repo })
   writeText(p.log("baseline-test"), `$ ${payload.testCommand}\nexit ${baseline.code}\n${baseline.stdout}${baseline.stderr}`)
   const count = (kind) => exports.filter((e) => e.kind === kind).length
@@ -168,14 +211,17 @@ export async function readRepo(payload, options, p) {
     counts: Object.fromEntries(["type", "schema", "service", "error", "function", "class", "value", "enum"].map((k) => [k, count(k)])),
     entryPoints: entries,
     tests,
+    sources,
+    slice: { name: payload.slice, files: sliceFiles },
     unread,
     parsers: { vibe: vibe.length ? (compiler.binary ? "vibelang --estree" : "unavailable") : "no .vibe files", ts: "export-line pass" },
+    install: install ? { command: install, exit: 0 } : { command: null, reason: "the root package.json declares no dependency" },
     baseline: { command: payload.testCommand, exit: baseline.code },
   }
   writeJson(p.inventory, inventory)
   if (baseline.code !== 0) throw new Error(`the test command fails before any change (exit ${baseline.code}); the PortSlice gate needs it green: ${tail(baseline.stdout + baseline.stderr, 5)}`)
   return {
-    summary: `${how} ${files.length} files: ${plural(count("type"), "type")}, ${plural(count("schema"), "schema")}, ${plural(count("service"), "service")}, ${plural(entries.length, "entry point")}, ${plural(tests.length, "test file")}; baseline \`${payload.testCommand}\` exit 0`,
+    summary: `${how} ${files.length} files: ${plural(count("type"), "type")}, ${plural(count("schema"), "schema")}, ${plural(count("service"), "service")}, ${plural(entries.length, "entry point")}, ${plural(tests.length, "test file")}; ${install ? `\`${install}\` exit 0; ` : ""}baseline \`${payload.testCommand}\` exit 0`,
     files: files.length,
     exports: exports.length,
     tests: tests.length,

@@ -283,7 +283,7 @@ const contractDispositions = [
   D("reconcile-2", "root-test-shards; templates/lang tsconfig; PACKAGE.ts siblings; package splits; fences; forms_table; design 7.2", "rejected here (outside owned paths)", "listed in openContractChanges with what the tree shows now"),
   D("scaffold", "make-packages-fixture.mjs copies templates/lang (blocking)", "rejected here (outside owned paths)", `still open and blocking: node --test scripts/release/make-packages-archives.test.mjs exits ${archives.exit} (${archives.counts.fail} failing)`),
   D("scaffold", "create.test.mjs --help line; starter-templates.test.ts", "rejected here (outside owned paths)", "open"),
-  D("convert-repo", "durable-host.test.mjs flow ids; host.ts names convert-repo", "rejected here (outside owned paths)", "open; .smithers/flows/test and host.ts are not integration's"),
+  D("convert-repo", "durable-host.test.mjs flow ids; host.ts names convert-repo", has(".smithers/flows/test/durable-host.test.mjs", "convert-repo") && has(".smithers/flows/host.ts", "convert-repo") ? "applied (by convert-repo)" : "rejected here (outside owned paths)", has(".smithers/flows/host.ts", "convert-repo") ? "convert-repo's proof runs the flow on the durable host and the durable-host suite" : "open; .smithers/flows/test and host.ts are not integration's"),
 ]
 if (!r2?.contractApplied?.length) problems.push("reconcile-2's proof has no contractApplied list")
 

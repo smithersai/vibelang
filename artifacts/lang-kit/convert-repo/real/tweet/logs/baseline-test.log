@@ -1,0 +1,38 @@
+$ npm test
+exit 0
+
+> fucorytweetlang@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 <scratch>/tweet/repo
+
+
+ Test Files  12 passed (12)
+      Tests  49 passed (49)
+   Start at  08:37:16
+   Duration  2.67s (transform 78%, import 20%, tests 2%)
+
+<scratch>/tweet/repo/src/runtime/Corpus.test.vibe:115:56 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is ArchiveError, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/runtime/Corpus.test.vibe:116:77 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is ArchiveError, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/runtime/Compose.test.vibe:53:18 - warning EK4836: Effect.provide wraps a program in a call; write it as a block: provide Layer { … }.
+<scratch>/tweet/repo/src/runtime/Compose.test.vibe:79:18 - warning EK4836: Effect.provide wraps a program in a call; write it as a block: provide Layer { … }.
+<scratch>/tweet/repo/src/runtime/Compose.test.vibe:94:18 - warning EK4836: Effect.provide wraps a program in a call; write it as a block: provide Layer { … }.
+<scratch>/tweet/repo/src/runtime/Compose.test.vibe:109:18 - warning EK4836: Effect.provide wraps a program in a call; write it as a block: provide Layer { … }.
+<scratch>/tweet/repo/src/runtime/Compose.test.vibe:131:18 - warning EK4836: Effect.provide wraps a program in a call; write it as a block: provide Layer { … }.
+<scratch>/tweet/repo/src/runtime/Compose.test.vibe:142:18 - warning EK4836: Effect.provide wraps a program in a call; write it as a block: provide Layer { … }.
+<scratch>/tweet/repo/src/runtime/Compose.test.vibe:153:67 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is ComposeError | GrokError, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/compiler/Lower.test.vibe:124:82 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is TweetSyntaxError, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/compiler/Lower.test.vibe:125:68 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is TweetSyntaxError, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/compiler/Lower.test.vibe:126:69 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is TweetSyntaxError, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/runtime/Schedule.test.vibe:29:68 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is BadInstant, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/runtime/Schedule.test.vibe:30:53 - warning EK0508: This plain catch handler's result may be an Effect, which catch gives as data without running it.
+  Its result is BadInstant, which this catch returns as data. To run it, write catch effect (e) => try ….
+<scratch>/tweet/repo/src/deck/Deck.test.vibe:53:20 - warning EK4836: Effect.provideService wraps a program in a call; write it as a block: provide Key = value { … }.

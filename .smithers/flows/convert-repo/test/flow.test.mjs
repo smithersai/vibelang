@@ -1,19 +1,23 @@
 // flow.ts itself, executed on the in-memory engine (.smithers/flows/in-process.ts) with the scripted agent and a
-// Record step that records itself as skipped (Record needs jj). Needs `cd .smithers && bun install
-// --frozen-lockfile` and the kit install (`sh scripts/lang-kit/install.sh --runtime`); when the engine or the flow
-// cannot be imported, the tests skip with the import error.
+// Record step that records itself as skipped (Record needs jj), from a payload and from the issue event the trigger
+// delivers; and once on the durable host (`bun .smithers/flows/host.ts convert-repo`) with the flow's own layer.
+// Needs `cd .smithers && bun install --frozen-lockfile` and the kit install (`sh scripts/lang-kit/install.sh
+// --runtime`); when the engine or the flow cannot be imported, the tests skip with the import error.
 import assert from "node:assert/strict"
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { after, test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { runDirectory, runPaths, skipStep, STEPS } from "../steps/index.mjs"
+import { payloadFromEvent, runDirectory, runPaths, skipStep, STEPS } from "../steps/index.mjs"
+import { commandEnv } from "../steps/run.mjs"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const smithers = path.resolve(here, "../../..")
 const fixture = path.join(here, "fixtures/chat-client")
 const agentScript = path.join(here, "fixtures/agent/agent.sh")
+const githubEvent = path.join(here, "fixtures/github/issues-labeled.json")
 
 let engine
 try {
@@ -86,4 +90,64 @@ test("the executed flow refuses an elizaOS repository in ReadRepo", { skip }, as
   assert.ok(existsSync(run.run), "ReadRepo ran in the run directory")
   assert.equal(existsSync(run.repo), false, "nothing was fetched")
   assert.equal(existsSync(run.outcome("read-repo")), false)
+})
+
+/**
+ * The fixture as a git repository (cloned through file:// as an https URL would be) and a labelled issue event naming
+ * it: a GitHub `issues` webhook payload as GitHub sends it (fixtures/github/issues-labeled.json, with the top-level
+ * `repository` object every such event and every GITHUB_EVENT_PATH file carries), its body and labels replaced.
+ */
+function issueEvent(goal, labels = ["convert-request"]) {
+  const origin = path.join(runs, `origin-${labels.join("-") || "none"}`, "chat-client")
+  if (!existsSync(origin)) {
+    cpSync(fixture, origin, { recursive: true })
+    for (const args of [["init", "-q"], ["add", "."], ["-c", "user.name=convert", "-c", "user.email=convert@example.com", "commit", "-qm", "chat client"]]) assert.equal(spawnSync("git", args, { cwd: origin }).status, 0)
+  }
+  const body = [["Repository", `file://${origin}`], ["Goal", goal], ["Slice", "threads"], ["Test command", "node --test test/*.test.mjs"]].map(([label, value]) => `### ${label}\n\n${value}`).join("\n\n")
+  const event = JSON.parse(readFileSync(githubEvent, "utf8"))
+  const label = (name) => ({ ...event.label, name })
+  return { ...event, issue: { ...event.issue, body, labels: labels.map(label) }, label: labels[0] && label(labels[0]) }
+}
+
+test("the trigger's issue event starts the flow: payloadFromEvent in every step, the clone, and the report", { skip }, async () => {
+  const { execute, flow, Exit, Cause } = engine
+  const event = issueEvent("Declare support threads, from the trigger's event.")
+  const exit = await execute(flow.default, implementations(), event, "convert-repo-test-event")
+  assert.ok(Exit.isSuccess(exit), Exit.isFailure(exit) ? Cause.pretty(exit.cause) : "")
+  assert.equal(exit.value.step, "report")
+  const run = runOf(payloadFromEvent(event))
+  for (const step of STEPS) assert.ok(existsSync(run.outcome(step)), step)
+  assert.match(JSON.parse(readFileSync(run.outcome("read-repo"), "utf8")).summary, /^cloned /)
+  assert.match(readFileSync(run.report, "utf8"), /^# chatops: a language for file:\/\//)
+
+  const unlabelled = await execute(flow.default, implementations(), issueEvent("An issue that is not a convert request.", ["question"]), "convert-repo-test-unlabelled")
+  assert.ok(Exit.isFailure(unlabelled))
+  assert.match(Cause.pretty(unlabelled.cause), /issue #12 is not labelled convert-request/)
+})
+
+test("the durable host runs the flow's own layer from GITHUB_EVENT_PATH, and smthrs runs list reads the run", { skip }, async (t) => {
+  const root = path.join(runs, "durable-project")
+  const durableRuns = path.join(runs, "durable-runs")
+  const event = path.join(runs, "durable-event.json")
+  writeFileSync(event, JSON.stringify(issueEvent("Declare support threads, on the durable host.")))
+  const env = commandEnv({ CONVERT_AGENT: `CONVERT_SCENARIO=good sh '${agentScript}'`, CONVERT_RUNS: durableRuns, GITHUB_EVENT_PATH: event })
+  delete env.CONVERT_SANDBOX_HOST
+  const host = spawnSync("bun", [path.join(smithers, "flows/host.ts"), "convert-repo", "--root", root], { env, encoding: "utf8", timeout: 600_000 })
+  const run = runPaths(runDirectory(payloadFromEvent(JSON.parse(readFileSync(event, "utf8"))), { runs: durableRuns }))
+  const hasJj = spawnSync("jj", ["--version"]).status === 0
+  if (hasJj) {
+    assert.equal(host.status, 0, host.stdout + host.stderr)
+    for (const step of STEPS) assert.ok(existsSync(run.outcome(step)), step)
+  } else {
+    // Without jj the flow's own Record refuses, after every step before it finished durably.
+    assert.equal(host.status, 1, host.stdout + host.stderr)
+    assert.match(host.stderr, /convert-repo: \{"_tag":"StepFailed","step":"record","message":"Record needs jj/)
+    for (const step of STEPS.slice(0, STEPS.indexOf("record"))) assert.ok(existsSync(run.outcome(step)), step)
+    assert.equal(existsSync(run.outcome("record")), false)
+  }
+  const cli = path.join(smithers, "node_modules/@smthrs/cli/package.json")
+  const { bin } = JSON.parse(readFileSync(cli, "utf8"))
+  const listed = spawnSync(process.execPath, [path.join(path.dirname(cli), typeof bin === "string" ? bin : bin.smthrs), "runs", "list", "--root", root, "--format", "json"], { encoding: "utf8", env: commandEnv() })
+  assert.equal(listed.status, 0, listed.stderr)
+  assert.deepEqual(JSON.parse(listed.stdout).items.map(({ flowId, status }) => ({ flowId, status })), [{ flowId: "convert-repo", status: hasJj ? "completed" : "failed" }])
 })

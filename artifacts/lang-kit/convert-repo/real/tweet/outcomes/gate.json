@@ -1,0 +1,7 @@
+{
+  "step": "gate",
+  "summary": "draft 1 accepted: tweet-fixture (.tweet), 4 objects, 1 action, 2 rules",
+  "attempts": 1,
+  "name": "tweet-fixture",
+  "extension": ".tweet"
+}

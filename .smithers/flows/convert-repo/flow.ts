@@ -15,8 +15,29 @@ const Outcome = Schema.Struct({ step: Schema.String, resumed: Schema.Boolean, su
 
 export class StepFailed extends Schema.TaggedError<StepFailed>()("StepFailed", { step: Schema.String, message: Schema.String }) {}
 
-/** Exactly what payloadFromIssue (steps/payload.mjs) returns for a "Convert my repo" issue. */
-const Payload = { repository: Schema.String, goal: Schema.String, slice: Schema.String, testCommand: Schema.String };
+/**
+ * A request: either what payloadFromIssue (steps/payload.mjs) returns for a "Convert my repo" issue
+ * (repository, goal, slice, testCommand), or the GitHub `issues` event the `issue.labeled:convert-request` trigger
+ * starts the flow with (issue, label), which every step turns into that payload with payloadFromEvent. A payload
+ * schema is a struct, so both shapes are optional fields of one; requestPayload refuses a request that is neither.
+ * `repository` is the URL to convert in a payload, and in an event the repository the issue was filed in (an object
+ * every GitHub `issues` event and every GITHUB_EVENT_PATH file carries), so it takes either; an event's payload comes
+ * from its issue body, never from that object. Fields the schema does not name are dropped when the request decodes.
+ */
+const Label = Schema.Struct({ name: Schema.String });
+const EventRepository = Schema.Struct({ full_name: Schema.optional(Schema.String), html_url: Schema.optional(Schema.String) });
+const Payload = {
+  repository: Schema.optional(Schema.Union([Schema.String, EventRepository])),
+  goal: Schema.optional(Schema.String),
+  slice: Schema.optional(Schema.String),
+  testCommand: Schema.optional(Schema.String),
+  issue: Schema.optional(Schema.Struct({
+    number: Schema.optional(Schema.Number),
+    body: Schema.optional(Schema.NullOr(Schema.String)),
+    labels: Schema.optional(Schema.Array(Label))
+  })),
+  label: Schema.optional(Label)
+};
 type PayloadType = Schema.Struct.Type<Schema.Struct<typeof Payload>>;
 
 const declare = <const Tag extends string>(tag: Tag) =>

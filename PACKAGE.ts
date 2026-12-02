@@ -940,10 +940,11 @@ const targets = {
     sandbox: "none",
     timeout: "10m"
   }),
-  // The convert-repo flow (a durable conversion flow): its steps with a scripted agent, and flow.ts executed on the
-  // in-memory engine of .smithers/flows/in-process.ts (artifacts/lang-kit/convert-repo).
+  // The convert-repo flow (a durable conversion flow): its steps with a scripted agent, flow.ts executed on the
+  // in-memory engine of .smithers/flows/in-process.ts from a payload and from the trigger's issue event, and on the
+  // durable host of .smithers/flows/host.ts (artifacts/lang-kit/convert-repo). ReadRepo's install test runs npm.
   "lang-kit-convert-flow": S.Shell.Test({
-    summary: "Run the convert-repo flow's steps and execute the flow on the in-memory engine against a fixture repository with a scripted agent.",
+    summary: "Run the convert-repo flow's steps and execute the flow on the in-memory and durable hosts against a fixture repository with a scripted agent.",
     shell: "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
     data: [
       S.glob(".smithers/flows/convert-repo/**"),
@@ -959,7 +960,7 @@ const targets = {
       S.glob("packages/runtime/src/**"),
       S.glob("scripts/lang-kit/**")
     ],
-    tools: [node, bun, S.Host.bin("git")],
+    tools: [node, bun, S.Host.bin("git"), S.Host.bin("npm")],
     sandbox: "none",
     timeout: "10m"
   }),

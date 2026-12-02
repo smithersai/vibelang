@@ -52,7 +52,8 @@ test("smthrs discovers every flow", (t) => {
   const listed = smthrs(project(t), "flow", "list")
   assert.equal(listed.status, 0, listed.stderr)
   assert.deepEqual(listed.json().items.map((flow) => flow.flowId).sort(),
-    ["ci-health", "docs", "effect-bump", "first-bad", "fuzz-campaign", "migrate", "release", "site-deploy", "spec-review", "ts-bump"])
+    ["checks/review", "ci-health", "convert-repo", "docs", "effect-bump", "first-bad", "fuzz-campaign", "issue/poc", "issue/repro", "migrate",
+      "pr-triage", "release", "sandbox-auth", "site-deploy", "spec-review", "ts-bump", "uphill", "wiki"])
 })
 
 test("a ci-health run on the durable host writes its report and is listed", { skip }, (t) => {

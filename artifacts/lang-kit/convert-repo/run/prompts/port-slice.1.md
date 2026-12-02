@@ -5,6 +5,7 @@ You are the PortSlice step of a durable conversion flow. The working directory i
 - Goal of the language: Declare support threads and the turns sent to a model provider.
 - The original repository is a working copy at CONVERT_REPO. Its test command `node --test test/*.test.mjs` must still pass there, and its test files must stay byte for byte as they are.
 - Add forms to `language.ts` only for what the slice writes by hand; keep the ontology. Put the types the forms lower to in `src/index.vibe` (set `runtime.dev`).
+- The gate compares your `language.ts` with the accepted ontology: every object type, field (its kind, type, list and required), link, enum value, action (its object, tier and capabilities) and rule code stays. A form's declaration name may take the place of an object's key field. Add; do not replace.
 - Add at least one real program of the slice under `examples/`, taken from the repository's own data, and run `vibe-lang test --update` once to write its golden.
 - Rewrite README.md for this language: the template's text documents a `greet` form it no longer has, and `health` checks every block in it.
 - Do not hand-edit `generated/`. Do not add a fix, codemod or migrate command.

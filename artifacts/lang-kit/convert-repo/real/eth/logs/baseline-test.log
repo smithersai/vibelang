@@ -1,0 +1,15 @@
+$ npm run test:unit
+exit 0
+
+> eth-lang@0.1.0 test:unit
+> vitest run test/unit src
+
+
+ RUN  v5.1.0 <scratch>/eth/repo
+
+
+ Test Files  4 passed (4)
+      Tests  68 passed (68)
+   Start at  08:37:32
+   Duration  17.48s (tests 65%, transform 24%, import 11%)
+

@@ -30,26 +30,46 @@
       "exit": 0
     },
     {
+      "command": "node --test .smithers/flows/test/durable-host.test.mjs",
+      "exit": 0
+    },
+    {
       "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "GITHUB_EVENT_PATH=<event.json> bun .smithers/flows/host.ts convert-repo --root <scratch>/durable-project",
+      "exit": 1
+    },
+    {
+      "command": "smthrs runs list --root <scratch>/durable-project --format json",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/proof/convert-repo.mjs --real tweet",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/proof/convert-repo.mjs --real eth",
       "exit": 0
     }
   ],
   "tests": {
-    "files": 3,
-    "pass": 33,
+    "files": 4,
+    "pass": 46,
     "fail": 0,
     "skipped": []
   },
   "convertTests": {
     "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
     "exit": 0,
-    "tests": 18,
-    "pass": 18,
+    "tests": 27,
+    "pass": 27,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {},
-  "sourceBytesNote": "No kit package is touched. The flow's own source (.smithers/flows/convert-repo, tests excluded) is 50401 bytes; it is not an npm package.",
+  "sourceBytesNote": "No kit package is touched. The flow's own source (.smithers/flows/convert-repo, tests excluded) is 68694 bytes; it is not an npm package.",
   "smithersInstall": {
     "command": "cd .smithers && bun install --frozen-lockfile",
     "exit": 0
@@ -67,7 +87,7 @@
           "resumed": false,
           "summary": "report.md and explainer.html written (3 forms, 1 example)"
         },
-        "ms": 6357
+        "ms": 7087
       },
       "resumed": {
         "exit": "success",
@@ -76,13 +96,171 @@
           "resumed": true,
           "summary": "report.md and explainer.html written (3 forms, 1 example)"
         },
-        "ms": 5
+        "ms": 6
       },
       "refused": {
         "exit": "failure",
         "cause": "StepFailed: refused: https://github.com/elizaOS/eliza names elizaOS; elizaOS code is converted only inside a Cloudflare Sandbox (run there with CONVERT_SANDBOX_HOST=cloudflare-sandbox)",
-        "ms": 4
+        "ms": 5
       }
+    },
+    "durable": {
+      "command": "GITHUB_EVENT_PATH=<event.json> bun .smithers/flows/host.ts convert-repo --root <scratch>/durable-project",
+      "layer": "the flow's own (Record included)",
+      "exit": 1,
+      "error": "convert-repo: {\"_tag\":\"StepFailed\",\"step\":\"record\",\"message\":\"Record needs jj: it commits the language repository to a bookmark (and never pushes), and jj is not installed on this host\"}",
+      "finished": [
+        "read-repo",
+        "draft-ontology",
+        "gate",
+        "scaffold",
+        "port-slice",
+        "verify"
+      ],
+      "runsList": [
+        {
+          "flowId": "convert-repo",
+          "status": "failed"
+        }
+      ]
+    }
+  },
+  "realRepositories": {
+    "tweet": {
+      "issue": {
+        "Repository": "https://github.com/roninjin10/fucorytweetlang",
+        "Goal": "Compose, judge and schedule posts on X from shower thoughts.",
+        "Slice": "schedule",
+        "Test command": "npm test"
+      },
+      "first": {
+        "exit": "success",
+        "value": {
+          "step": "report",
+          "resumed": false,
+          "summary": "report.md and explainer.html written (5 forms, 3 examples)"
+        },
+        "ms": 14845
+      },
+      "resumed": {
+        "exit": "success",
+        "value": {
+          "step": "report",
+          "resumed": true,
+          "summary": "report.md and explainer.html written (5 forms, 3 examples)"
+        },
+        "ms": 7
+      },
+      "acquired": "cloned",
+      "files": 67,
+      "install": {
+        "command": "bun install --frozen-lockfile --ignore-scripts",
+        "exit": 0
+      },
+      "baseline": {
+        "command": "npm test",
+        "exit": 0
+      },
+      "testFiles": 12,
+      "gate": {
+        "accepted": 1,
+        "language": {
+          "name": "tweet-fixture",
+          "extension": ".tweet",
+          "objects": 4,
+          "actions": 1,
+          "rules": 2
+        }
+      },
+      "port": {
+        "accepted": 1,
+        "ontologyKept": true,
+        "testExit": 0,
+        "unchangedTests": 12,
+        "sources": {
+          "changed": [],
+          "added": [],
+          "removed": []
+        }
+      },
+      "verify": [
+        {
+          "script": "build",
+          "exit": 0
+        },
+        {
+          "script": "test",
+          "exit": 0
+        }
+      ]
+    },
+    "eth": {
+      "issue": {
+        "Repository": "https://github.com/evmts/eth-lang",
+        "Goal": "Contracts and the object types of an Ethereum chain, with their ontology.",
+        "Slice": "ontology",
+        "Test command": "npm run test:unit"
+      },
+      "first": {
+        "exit": "success",
+        "value": {
+          "step": "report",
+          "resumed": false,
+          "summary": "report.md and explainer.html written (4 forms, 2 examples)"
+        },
+        "ms": 32917
+      },
+      "resumed": {
+        "exit": "success",
+        "value": {
+          "step": "report",
+          "resumed": true,
+          "summary": "report.md and explainer.html written (4 forms, 2 examples)"
+        },
+        "ms": 25
+      },
+      "acquired": "cloned",
+      "files": 61,
+      "install": {
+        "command": "bun install --frozen-lockfile --ignore-scripts",
+        "exit": 0
+      },
+      "baseline": {
+        "command": "npm run test:unit",
+        "exit": 0
+      },
+      "testFiles": 8,
+      "gate": {
+        "accepted": 1,
+        "language": {
+          "name": "eth-slice",
+          "extension": ".eth",
+          "objects": 2,
+          "actions": 0,
+          "rules": 1
+        }
+      },
+      "port": {
+        "accepted": 1,
+        "ontologyKept": true,
+        "testExit": 0,
+        "unchangedTests": 8,
+        "sources": {
+          "changed": [],
+          "added": [],
+          "removed": []
+        }
+      },
+      "verify": [
+        {
+          "script": "build",
+          "exit": 0
+        },
+        {
+          "script": "test",
+          "exit": 0
+        }
+      ]
     }
   },
   "payloadFromIssue": {
@@ -193,7 +371,32 @@
     "artifacts/lang-kit/convert-repo/run/outcomes/report.json",
     "artifacts/lang-kit/convert-repo/run/explainer.html",
     "artifacts/lang-kit/convert-repo/run/report.md",
+    "artifacts/lang-kit/convert-repo/run/port.diff",
     "artifacts/lang-kit/convert-repo/run/agent-calls.log",
+    "artifacts/lang-kit/convert-repo/real/tweet/report.md",
+    "artifacts/lang-kit/convert-repo/real/tweet/port.diff",
+    "artifacts/lang-kit/convert-repo/real/tweet/logs/install.log",
+    "artifacts/lang-kit/convert-repo/real/tweet/logs/baseline-test.log",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/read-repo.json",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/draft-ontology.json",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/gate.json",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/scaffold.json",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/port-slice.json",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/verify.json",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/record.json",
+    "artifacts/lang-kit/convert-repo/real/tweet/outcomes/report.json",
+    "artifacts/lang-kit/convert-repo/real/eth/report.md",
+    "artifacts/lang-kit/convert-repo/real/eth/port.diff",
+    "artifacts/lang-kit/convert-repo/real/eth/logs/install.log",
+    "artifacts/lang-kit/convert-repo/real/eth/logs/baseline-test.log",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/read-repo.json",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/draft-ontology.json",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/gate.json",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/scaffold.json",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/port-slice.json",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/verify.json",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/record.json",
+    "artifacts/lang-kit/convert-repo/real/eth/outcomes/report.json",
     "artifacts/lang-kit/convert-repo/proof.json"
   ],
   "languages": {
@@ -205,9 +408,10 @@
       "feature": 14,
       "status": "prototype",
       "reduced": [
-        "executed on the in-memory engine only; the hosted engine, the Record step's commit (no jj), opening the pull request and a live agent are not run",
-        "the agent is scripted (fixtures/agent/agent.sh)",
-        "the issue trigger has no form handler: the host maps an issue to the payload with payloadFromIssue"
+        "executed on the in-memory engine, and on the local durable host (host.ts) up to Record; the hosted engine, the Record step's commit (no jj) and opening the pull request are not run",
+        "the agents are scripted (test/fixtures/agent/agent.sh, test/fixtures/agent/real/agent.sh): the real repositories' ports are the kit's own fixture languages, so no code of theirs is ported and the PortSlice test run shows only that the copy is intact (the report says so)",
+        "the flow accepts a GitHub issues event as GitHub sends it (test/fixtures/github/issues-labeled.json, top-level repository object included), from GITHUB_EVENT_PATH on the durable host and on the in-memory engine; that the hosted engine delivers exactly that shape for issue.labeled:convert-request is not verified here",
+        "the repository's own code (its tests and the dependencies they load) runs on the host that runs the flow; CONVERT_SANDBOX_HOST is declared, not verified"
       ]
     },
     {
@@ -223,6 +427,7 @@
     "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs: no failure": true,
     "bun .smithers/scripts/project-factory.ts --check exits 0": true,
     "docs/tools install and node --test scripts/test-runners.test.mjs pass": true,
+    "node --test .smithers/flows/test/durable-host.test.mjs: the durable host discovers convert-repo among every flow": true,
     "node docs/tools/check-public-provenance.mjs exits 0": true,
     "the issue form and the flow README say 'a durable conversion flow' and never 'Smithers flow'": true,
     "payloadFromIssue: the rendered body gives the payload": true,
@@ -235,19 +440,29 @@
     "the elizaOS URL fails the run in ReadRepo with the refusal": true,
     "run/ holds inventory.json, the DraftOntology prompt, the drafted language.ts, every step's outcome and report.md": true,
     "the DraftOntology prompt starts with the full codebase-to-language skill": true,
-    "the gate rejected draft 1 with LK03xx codes and accepted draft 2": true
+    "the gate rejected draft 1 with LK03xx codes and accepted draft 2": true,
+    "the issue events here are GitHub issues events as GitHub sends them, with the top-level repository object": true,
+    "the durable host runs the issue event through Verify and stops at Record, which needs jj; smthrs runs list shows the failed run": true,
+    "tweet: https://github.com/roninjin10/fucorytweetlang cloned over https from an issue event, `bun install --frozen-lockfile --ignore-scripts` and `npm test` exit 0, every step succeeds and a second execution resumes": true,
+    "eth: https://github.com/evmts/eth-lang cloned over https from an issue event, `bun install --frozen-lockfile --ignore-scripts` and `npm run test:unit` exit 0, every step succeeds and a second execution resumes": true
   },
   "contractChanges": [
     {
       "path": ".smithers/flows/test/durable-host.test.mjs",
-      "change": "Add \"convert-repo\" to the flow ids expected by \"smthrs discovers every flow\" (line 54).",
-      "why": "The durable host discovers .smithers/flows/convert-repo/flow.ts. The assertion was already stale before this change (it expects 10 ids; the host lists 17, including checks/review, issue/poc, issue/repro, pr-triage, sandbox-auth, uphill and wiki), so it fails with or without this package; convert-repo is one more id it must list.",
+      "change": "\"smthrs discovers every flow\" now expects the 18 flow ids the durable host lists, convert-repo among them.",
+      "why": "The assertion was stale before this package (it expected 10 ids while the host listed checks/review, issue/poc, issue/repro, pr-triage, sandbox-auth, uphill and wiki as well); it now passes.",
       "blocking": false
     },
     {
       "path": ".smithers/flows/host.ts",
-      "change": "Optionally add convert-repo to RegisteredFlowName, loadBuiltinFlow and `known`, so `bun .smithers/flows/host.ts convert-repo --memory --data <json>` runs it.",
-      "why": "The host's CLI lists its flows by name; the flow runs through in-process.ts and the durable host's discovery without it.",
+      "change": "convert-repo is a registered flow: `bun .smithers/flows/host.ts convert-repo [--memory] --data <payload or issue event>` runs it, and without --data it reads the event from GITHUB_EVENT_PATH.",
+      "why": "So the trigger's event reaches a durable run; test/flow.test.mjs runs it on the durable host.",
+      "blocking": false
+    },
+    {
+      "path": ".smithers/flows/convert-repo/flow.ts",
+      "change": "The payload is the request payload or the GitHub issues event (issue, label, and repository as the payload's URL string or the event's repository object) as optional fields of one struct; every step resolves it with requestPayload.",
+      "why": "A factory trigger starts its flow with the event itself; the payload-only schema could not take it.",
       "blocking": false
     }
   ],
@@ -261,8 +476,12 @@
       "what": "issue.opened still sends every new issue, a convert request included (it is opened before it is labelled), to the issue/repro flow. Whether issue/repro should skip issues labelled convert-request is a maintainer decision (design 17, question 14); issue/repro was not edited."
     },
     {
+      "path": ".smithers/flows/convert-repo (host safety)",
+      "what": "A conversion runs the named repository's tests and the dependencies they load on the host that runs the flow. The test command is restricted to one plain command line and installs skip lifecycle scripts, but only a sandboxed host contains the repository's own code; whether every conversion must run in one, and how the host proves it, is a maintainer decision."
+    },
+    {
       "path": ".smithers/flows/convert-repo/**",
-      "what": "The new flow (flow.ts, steps/*.mjs, README.md, tests and fixtures). Prototype: in-memory engine only."
+      "what": "The new flow (flow.ts, steps/*.mjs, README.md, tests and fixtures). Prototype: run on the in-memory engine and on the local durable host up to Record; not on the hosted engine."
     },
     {
       "path": ".github/ISSUE_TEMPLATE/convert-my-repo.yml",
@@ -279,8 +498,8 @@
   ],
   "notRun": [
     {
-      "check": "the flow under the hosted engine (or the local durable host, `smthrs flow start convert-repo`)",
-      "reason": "the hosted engine cannot run here; flow.ts was executed on the in-memory engine of .smithers/flows/in-process.ts instead"
+      "check": "the flow under the hosted engine",
+      "reason": "the hosted engine cannot run here; flow.ts was executed on the in-memory engine and on the local durable host (.smithers/flows/host.ts) instead"
     },
     {
       "check": "the Record step's commit to a bookmark",
@@ -291,20 +510,16 @@
       "reason": "the flow never pushes and opens no PR by design; the host opens it from the bookmark, and agents never open PRs here"
     },
     {
-      "check": "a live agent for DraftOntology and PortSlice",
-      "reason": "no live model calls on this machine; the tests and this proof use the scripted agent test/fixtures/agent/agent.sh"
+      "check": "a live agent for DraftOntology and PortSlice, and so a port of the repository's own code",
+      "reason": "no live model calls on this machine; the tests and this proof use scripted agents, whose ports for the real repositories are the kit's fixture languages"
     },
     {
-      "check": "cloning a repository URL (ReadRepo's git clone path)",
-      "reason": "the fixture is a local directory; nothing is fetched from the network, and the elizaOS URLs are refused before any clone"
+      "check": "cloning over ssh",
+      "reason": "https (realRepositories) and file:// clones ran; an ssh clone needs this machine's credentials, which the flow is not given"
     },
     {
       "check": "smthrs target //:lang-kit-convert-flow",
       "reason": "smthrs targets do not run here; the target's command was run directly"
-    },
-    {
-      "check": ".smithers/flows/test/durable-host.test.mjs",
-      "reason": "not in this package's validation list; its flow-list assertion fails on this checkout before and after this change (see contractChanges)"
     }
   ],
   "ok": true

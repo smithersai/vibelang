@@ -7,6 +7,12 @@
       "testExit": 0,
       "unchangedTests": 1,
       "changed": [],
+      "sources": {
+        "changed": [],
+        "added": [],
+        "removed": []
+      },
+      "ontologyKept": true,
       "codes": [],
       "problems": []
     }

@@ -1,5 +1,5 @@
 {
   "step": "port-slice",
-  "summary": "port 1 accepted: `node --test test/*.test.mjs` exit 0, 1 test file unchanged, language.ts checks",
+  "summary": "port 1 accepted: `node --test test/*.test.mjs` exit 0, 1 test file unchanged, language.ts checks and keeps the accepted ontology; 0 source files of the repository changed",
   "attempts": 1
 }

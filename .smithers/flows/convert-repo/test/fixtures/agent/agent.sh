@@ -6,6 +6,7 @@
 #   repair      draft 1 is rejected (LK0302, LK0308), draft 2 is accepted
 #   bad         every draft is rejected
 #   edit-tests  the port also changes a test file of the original repository
+#   replace     the port's language.ts checks but does not keep the accepted ontology
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 scenario=${CONVERT_SCENARIO:-good}
@@ -23,6 +24,9 @@ case "$CONVERT_STEP" in
     mkdir -p "$CONVERT_LANGUAGE/src" "$CONVERT_LANGUAGE/examples"
     cp "$here/port/src/index.vibe" "$CONVERT_LANGUAGE/src/index.vibe"
     cp "$here/port/examples/support.chat" "$CONVERT_LANGUAGE/examples/support.chat"
+    if [ "$scenario" = "replace" ]; then
+      cp "$here/port/replaced.language.ts" "$CONVERT_LANGUAGE/language.ts"
+    fi
     if [ "$scenario" = "edit-tests" ]; then
       echo "// loosened by the port" >> "$CONVERT_REPO/test/threads.test.mjs"
     fi

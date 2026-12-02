@@ -1,0 +1,815 @@
+diff --git a/scaffold/README.md b/language/README.md
+index 2550b72..c5026c0 100644
+--- a/scaffold/README.md
++++ b/language/README.md
+@@ -1,65 +1,8 @@
+-# tweet-fixture
++# tweet
+ 
+-> **Warning:** VibeLang is v0. The language will change in major, breaking ways. It is not suitable for production use.
+-
+-`tweet-fixture` is VibeLang plus one declaration form, `greet`, built with the VibeLang language kit. A `.tweet` file is a VibeLang module whose `greet` declarations the kit lowers, line for line, to typed constants, so compiler errors and stack traces point at the `.tweet` lines.
+-
+-```tweet-fixture
+-greet Ada {
+-  who "Ada Lovelace"
+-}
+-
+-greet Grace {
+-  who "Grace Hopper"
+-  tone formal
+-  times 2
+-}
+-```
+-
+-`tone` is one of `warm`, `formal` or `brief` (default `warm`); `times` is at most 3 (rule `GR2001`).
+-
+-## First steps
+-
+-```sh
+-npm run build    # write generated/ from language.ts; commit generated/
+-npm run test     # the checks CI runs
+-```
+-
+-`npm run build` writes `generated/`: the definition as JSON, the grammars, the editor files, the SKILL an agent reads, an explainer page and a playground. It also fills the `vibelang` field of `package.json`. Run it after every change to `language.ts` or `examples/`, and commit the result.
+-
+-`npm run test` runs, in order:
+-
+-```sh
+-vibe-lang build --check    # generated/ is current
+-vibe-lang check            # every .tweet file lowers and type-checks, and the rules hold
+-vibe-lang test             # goldens in test/cases, then the recorded examples in test/replay
+-vibe-lang skill --check    # every block in the generated SKILL checks
+-vibe-lang health --write   # docs, corpus and registry field; writes generated/health.json
+-```
+-
+-## Run and replay
++The language for tweet, ported from the kit fixture of the same name.
+ 
+ ```sh
+-vibe-lang run examples/hello.tweet                    # says each greeting through the Greeter service
+-vibe-lang replay examples/hello.tweet                 # the same, answered from test/replay/hello.replay.json
+-vibe-lang replay examples/hello.tweet --record --live # records the Greeter calls again
++vibe-lang check
++vibe-lang test
+ ```
+-
+-`Greeter` is listed in `run.effects` in `language.ts`, so its calls are recorded at the service boundary and replayed in tests: `vibe-lang test` replays every example that has a recording and compares its output with `test/replay/<name>.stdout.txt`. The scripted `Greeter` in `src/index.vibe` needs no network and no credentials.
+-
+-## Files
+-
+-| Path | What it is |
+-| --- | --- |
+-| `language.ts` | The definition: forms, enums, rules, the run entry and the bin |
+-| `src/index.vibe` | The runtime: the `Greeting` type, the `Greeter` service and `runProgram` |
+-| `examples/` | Real programs; goldens, the SKILL examples and recordings come from here |
+-| `corpus/` | Programs for `vibe-lang health`; the first line says `// corpus: ok` |
+-| `test/cases/` | Goldens, rewritten by `vibe-lang test --update` |
+-| `test/replay/` | Recorded service calls and the output they produced |
+-| `bin/tweet-fixture.mjs` | The language's own bin: the kit's commands under the name `tweet-fixture` |
+-| `generated/` | Written by `vibe-lang build`; never edit it by hand |
+-
+-## Requirements
+-
+-Node 22.22.3 (22.x) or Node 24.11.1 or later. The kit packages (`vibelang-lang-*`) are not on npm yet, so `npm install` works only against a linked VibeLang checkout, and replay needs a `vibelang-runtime` with `Test.recordService`.
+diff --git a/language/examples/launch-thread.tweet b/language/examples/launch-thread.tweet
+new file mode 100644
+index 0000000..74452bf
+--- /dev/null
++++ b/language/examples/launch-thread.tweet
+@@ -0,0 +1,41 @@
++// A thread with a strict rubric, scheduled for Tuesday 9am Pacific (the
++// highest-engagement hour in Buffer's 8.7M-post study), with Grok reading X
++// for live context before drafting.
++//
++//   vibe-lang run examples/launch-thread.tweet --schedule
++//   tweet-fixture publish-due
++
++voice Will {
++  handle "@fucory"
++  about "Builds compilers and developer tools: Tevm, VibeLang, Smithers."
++  sounds like "a senior engineer talking to peers, lowercase, dry, specific"
++  never "hashtags", "emoji", "engagement bait", "announcement voice"
++  example "spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache."
++  example "every DSL is a confession about what the team couldn't agree on in plain code."
++}
++
++thought Origin {
++  "a friend joked on twitter that a DSL composed my tweet. so we made the joke real: fucorytweetlang, a vibelang superset with voice, thought, rubric, tweet, thread and schedule forms. the compiler lowers it to vibelang, grok drafts and judges, smithers runs the workflow."
++  context "launch of github.com/roninjin10/fucorytweetlang. the audience is engineers who already distrust AI-written posts."
++}
++
++rubric Launch {
++  specificity >= 4
++  hook >= 4
++  voice >= 4
++  slop <= 1
++  overall >= 4
++}
++
++thread LaunchThread from Origin {
++  voice Will
++  posts 4
++  variants 4
++  rubric Launch
++  search x
++}
++
++schedule LaunchTuesday {
++  post LaunchThread
++  at "2026-12-02 09:00 America/Los_Angeles"
++}
+diff --git a/language/examples/shower-thought.tweet b/language/examples/shower-thought.tweet
+new file mode 100644
+index 0000000..33b72c8
+--- /dev/null
++++ b/language/examples/shower-thought.tweet
+@@ -0,0 +1,28 @@
++// The smallest useful program: one voice, one thought, one tweet.
++//
++//   vibe-lang run examples/shower-thought.tweet
++//
++// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is
++// ordinary VibeLang and could be left out; `run` composes every exported
++// tweet on its own.
++
++voice Will {
++  handle "@fucory"
++  about "Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week."
++  sounds like "a senior engineer talking to peers, lowercase, dry, specific"
++  never "hashtags", "emoji", "engagement bait", "announcement voice", "we're excited"
++  example "spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache."
++  example "every DSL is a confession about what the team couldn't agree on in plain code."
++  example "the best code review comment i got this year was 'why does this exist'. it didn't, after."
++}
++
++thought Parking {
++  "parking lots are the only place where everyone agrees that the lines are the law"
++  context "noticed while walking to the office. probably about how conventions beat enforcement."
++}
++
++tweet ParkingLines from Parking {
++  voice Will
++  max 240
++  variants 6
++}
+diff --git a/language/examples/with-main.tweet b/language/examples/with-main.tweet
+new file mode 100644
+index 0000000..1e0ba95
+--- /dev/null
++++ b/language/examples/with-main.tweet
+@@ -0,0 +1,30 @@
++// A `.tweet` file is a VibeLang module. Declarations lower to typed constants,
++// so plain VibeLang below can use them: here `main` composes the tweet and
++// prints the draft.
++//
++//   vibe-lang run examples/with-main.tweet
++
++import { compose, live } from "../src/index.vibe"
++import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
++
++voice Terse {
++  about "An infrastructure engineer who measures everything and writes like a changelog."
++  never "hashtags", "emoji"
++  example "p99 went from 840ms to 61ms. the fix was a missing index on org_id. the other 3 weeks were me not believing it."
++}
++
++tweet CacheDelete "we made the build 40% faster by deleting the build cache" {
++  voice Terse
++  max 200
++  variants 5
++  model "grok-4.3"
++}
++
++export effect function main() {
++  provide live({ dryRun: true }) {
++    const draft = try compose(CacheDelete)
++    try Console.log(`main: ${draft}`)
++  }
++}
++
++NodeRuntime.runMain(main())
+diff --git a/scaffold/language.ts b/language/language.ts
+index d50b71e..01311f1 100644
+--- a/scaffold/language.ts
++++ b/language/language.ts
+@@ -1,31 +1,146 @@
+-// The ontology-only draft for fucorytweetlang (the real repository): thoughts, voices, tweet specs and scheduled
+-// posts, the 280-character rule and the publish action. The port is the kit's tweet fixture, which keeps all of it.
++// The shared tweet fixture language (design 5.3): fucorytweetlang's six keywords, renamed tweet-fixture.
+ import { defineLanguage } from "vibelang-lang"
+ 
+ export default defineLanguage({
+-  kit: 1, name: "tweet-fixture", extension: ".tweet", codes: "TW", runtime: { module: "tweet-fixture" },
++  kit: 1,
++  name: "tweet-fixture",
++  extension: ".tweet",
+   doc: "Compose, judge and schedule posts on X from shower thoughts.",
+-  enums: { Format: ["single", "thread", "long"] },
+-  forms: {},
+-  ontology: {
+-    objects: {
+-      Thought: { key: "name", fields: { name: { type: "string", required: true }, text: { type: "string", required: true }, context: { type: "string" } } },
+-      Voice: { key: "name", fields: { name: { type: "string", required: true }, handle: { type: "string" }, about: { type: "string", required: true } } },
+-      TweetSpec: { key: "name", fields: { name: { type: "string", required: true }, thought: { type: "Thought", required: true }, voice: { type: "Voice" }, format: { type: "Format" }, max: { type: "int" } } },
+-      Scheduled: { key: "name", fields: { name: { type: "string", required: true }, spec: { type: "TweetSpec", required: true }, at: { type: "string", required: true } } },
++  codes: "TW",
++  runtime: { module: "tweet-fixture", dev: "./src/index.vibe" },
++  exportAll: true,
++  enums: {
++    Dimension: ["specificity", "hook", "insight", "voice", "clarity", "slop", "overall"],
++    Format: ["single", "thread", "long"],
++    SearchSource: ["x", "web"],
++    Stage: ["draft", "lint", "judge", "humanize", "gate"],
++  },
++  forms: {
++    voice: {
++      type: "Voice",
++      doc: "Who is talking. The model drafts as this person.",
++      fields: {
++        handle: { type: "string" },
++        about: { type: "string", required: true },
++        soundsLike: { key: "sounds like", type: "string" },
++        never: { type: "string", list: true, repeat: true, default: [] },
++        examples: { key: ["example", "examples"], type: "string", list: true, repeat: true, default: [] },
++      },
++    },
++    thought: {
++      type: "Thought",
++      doc: "The raw input: a shower thought.",
++      header: { inline: "text" },
++      positional: "text",
++      body: "optional",
++      fields: {
++        text: { type: "string", required: true },
++        context: { type: "string" },
++      },
++    },
++    rubric: {
++      type: "Rubric",
++      doc: "Score gates a draft must meet.",
++      fields: {
++        gates: {
++          key: false, repeat: true, default: [],
++          pattern: [
++            { name: "dimension", type: "Dimension" },
++            { name: "op", type: [">=", "<="] },
++            { name: "value", type: "number" },
++          ],
++          error: "A gate is `<dimension> >= n` or `<dimension> <= n`.",
++        },
++      },
++    },
++    tweet: {
++      keywords: ["tweet", "thread"],
++      type: "TweetSpec",
++      doc: "One post (tweet) or a chain of self-replies (thread) composed from a thought.",
++      header: { from: "thought", inline: "thought" },
++      fields: {
++        thought: { key: false, type: "Thought", required: true },
++        voice: { type: "Voice", default: { const: "DEFAULT_VOICE" } },
++        format: { type: "Format", default: { keyword: { tweet: "single", thread: "thread" } } },
++        max: { type: "int", default: { when: { format: "long" }, then: 25000, else: 280 } },
++        variants: { type: "int", default: 6 },
++        rubric: { type: "Rubric", default: { const: "DEFAULT_RUBRIC" } },
++        model: { type: "string", default: { const: "DEFAULT_MODEL" } },
++        search: { type: "SearchSource", list: true, default: [] },
++        posts: { type: "int" },
++        stages: { type: "Stage", list: true },
++      },
+     },
++    schedule: {
++      type: "Scheduled",
++      doc: "Post a spec at an instant.",
++      fields: {
++        spec: { key: ["post", "tweet", "thread"], type: "TweetSpec", required: true },
++        at: { type: "string", required: true },
++      },
++    },
++  },
++  ontology: {
+     rules: {
+       FitsFormat: {
+         on: "TweetSpec", code: "TW2101", at: "max",
+         require: { any: [{ path: "format", equals: "long" }, { path: "max", lte: 280 }] },
+         message: "A single post or thread post holds at most 280 characters; only `format long` goes to 25000.",
++        because: "X rejects longer posts unless the post is long-form.",
+       },
+     },
+     actions: {
+       publish: {
+-        on: "Scheduled", tier: "irreversible", capabilities: ["net:post:https://api.x.com/**"],
+-        allowedWhen: [{ code: "TW2202", at: "at", require: { path: "at", matches: "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} \\S+$" }, message: "`at` is a date and time such as \"2026-12-02 09:00 America/Los_Angeles\"." }],
++        on: "Scheduled",
++        doc: "Put the post on X at its instant.",
++        tier: "irreversible",
++        capabilities: ["net:post:https://api.x.com/**"],
++        allowedWhen: [
++          {
++            code: "TW2201", at: "spec",
++            require: { path: "spec.rubric.gates", some: { all: [{ path: "dimension", equals: "slop" }, { path: "op", equals: "<=" }] } },
++            message: "Publish is allowed only when the rubric caps `slop`.",
++            because: "A scheduled post publishes unattended, so the slop gate is the last check.",
++          },
++          {
++            code: "TW2202", at: "at",
++            require: { path: "at", matches: "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} \\S+$" },
++            message: "`at` is a date and time such as \"2026-12-02 09:00 America/Los_Angeles\".",
++          },
++          {
++            code: "TW2203", at: "spec",
++            require: { any: [{ path: "spec.stages", exists: false }, { path: "spec.stages", includes: "gate" }] },
++            message: "A scheduled post must run the gate stage.",
++          },
++        ],
+       },
+     },
+   },
++  run: {
++    call: "runProgram",
++    provide: "live",
++    options: { only: "string", schedule: "boolean", json: "boolean" },
++    provideOptions: { dryRun: { flag: "live", type: "boolean", negate: true }, storePath: { flag: "store", type: "string" } },
++    effects: ["Grok", "Poster"],
++  },
++  skill: {
++    budget: 1800,
++    donts: ["Do not write `never hashtags`; list items are quoted strings."],
++    examples: { voice: "examples/shower-thought.tweet#Will", schedule: "examples/launch-thread.tweet#LaunchTuesday" },
++  },
++  cli: {
++    bin: "tweet-fixture",
++    commands: {
++      draft: { summary: "Draft posts from a thought given on the command line.", flags: ["voice", "variants", "max", "thread", "long", "model", "search", "context", "name", "json"] },
++      lint: { summary: "Lint one post.", flags: ["max", "allow-links"] },
++      schedule: { summary: "Manage the local schedule queue.", subcommands: ["add", "list", "cancel"], flags: ["at", "name", "force"] },
++      "publish-due": { summary: "Publish every scheduled post that is due.", flags: ["live"] },
++      daemon: { summary: "Run publish-due on an interval.", flags: ["every", "live"] },
++      post: { summary: "Post now.", flags: ["force", "live"] },
++      tweets: { summary: "Import, pull or summarise past posts.", subcommands: ["import", "pull", "stats"], flags: ["handle", "limit"] },
++      voice: { summary: "Derive or show a voice.", subcommands: ["derive", "show"], flags: ["name", "examples", "out"] },
++      deck: { summary: "Serve the review deck.", flags: ["host", "port", "live"] },
++      prompt: { summary: "Print the skill." },
++    },
++  },
+ })
+diff --git a/scaffold/package.json b/language/package.json
+index bca6161..9bff0fe 100644
+--- a/scaffold/package.json
++++ b/language/package.json
+@@ -39,8 +39,19 @@
+     "extension": ".tweet",
+     "definition": "language.ts",
+     "language": "generated/language.json",
+-    "hash": "",
++    "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+     "compiler": "0.0.15",
++    "skill": "generated/skills/tweet-fixture/SKILL.md",
++    "grammar": {
++      "lark": "generated/tweet-fixture.lark",
++      "treeSitter": "generated/tree-sitter",
++      "textmate": "generated/syntaxes/tweet-fixture.tmLanguage.json"
++    },
++    "explainer": "generated/explainer.html",
++    "playground": "generated/playground.html",
++    "mcp": {
++      "command": "tweet-fixture mcp --stdio"
++    },
+     "health": "generated/health.json"
+   }
+ }
+diff --git a/language/src/Model.vibe b/language/src/Model.vibe
+new file mode 100644
+index 0000000..49dac78
+--- /dev/null
++++ b/language/src/Model.vibe
+@@ -0,0 +1,69 @@
++// The data a tweet-fixture program is made of: every form lowers to a plain value of one of these schemas.
++
++export schema Voice {
++  name: string
++  handle?: string
++  about: string
++  soundsLike?: string
++  never: ReadonlyArray<string>
++  examples: ReadonlyArray<string>
++}
++
++export schema Thought {
++  name: string
++  text: string
++  context?: string
++}
++
++export schema Dimension = "specificity" | "hook" | "insight" | "voice" | "clarity" | "slop" | "overall"
++
++export schema Gate {
++  dimension: Dimension
++  op: ">=" | "<="
++  value: Schema.Finite
++}
++
++export schema Rubric {
++  name: string
++  gates: ReadonlyArray<Gate>
++}
++
++export schema Format = "single" | "thread" | "long"
++
++export schema SearchSource = "x" | "web"
++
++export schema Stage = "draft" | "lint" | "judge" | "humanize" | "gate"
++
++export schema TweetSpec {
++  name: string
++  thought: Thought
++  voice: Voice
++  format: Format
++  max: Schema.Int
++  variants: Schema.Int
++  rubric: Rubric
++  model: string
++  search: ReadonlyArray<SearchSource>
++  posts?: Schema.Int
++  stages?: ReadonlyArray<Stage>
++}
++
++export schema Scheduled {
++  name: string
++  spec: TweetSpec
++  at: string
++}
++
++export const DEFAULT_VOICE: Voice = {
++  name: "Default",
++  about: "A careful writer who states one specific thing per post.",
++  never: ["hashtags"],
++  examples: [],
++}
++
++export const DEFAULT_RUBRIC: Rubric = {
++  name: "Default",
++  gates: [{ dimension: "overall", op: ">=", value: 4 }, { dimension: "slop", op: "<=", value: 1 }],
++}
++
++export const DEFAULT_MODEL = "grok-scripted"
+diff --git a/language/src/ProbeTick.vibe b/language/src/ProbeTick.vibe
+new file mode 100644
+index 0000000..e5f0872
+--- /dev/null
++++ b/language/src/ProbeTick.vibe
+@@ -0,0 +1,2 @@
++// Loaded on demand by installFrameProbe: loading any compiled module hands the frame mapper a new source map.
++export const tick = 1
+diff --git a/language/src/Program.vibe b/language/src/Program.vibe
+new file mode 100644
+index 0000000..ae230d2
+--- /dev/null
++++ b/language/src/Program.vibe
+@@ -0,0 +1,45 @@
++// Runs the declarations of a lowered program: one line per declaration.
++import { type Scheduled, type TweetSpec } from "./Model.vibe"
++import { Grok, Poster } from "./Services.vibe"
++
++/** Drafts one post: one Grok call per spec. */
++export effect function compose(spec: TweetSpec): string!!Grok {
++  const grok = try Grok
++  return try grok.complete(`${spec.thought.text}\nvoice: ${spec.voice.name}; format: ${spec.format}; max: ${spec.max}; variants: ${spec.variants}`)
++}
++
++export interface RunOptions {
++  readonly only?: string
++  readonly schedule?: boolean
++  readonly json?: boolean
++}
++
++function kindOf(value: unknown): string {
++  if (typeof value !== "object" || value === null) return "value"
++  if ("spec" in value && "at" in value) return "schedule"
++  if ("thought" in value && "variants" in value) return "tweet"
++  if ("gates" in value) return "rubric"
++  if ("about" in value) return "voice"
++  if ("text" in value) return "thought"
++  return "value"
++}
++
++export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: RunOptions = {}): void!!(Grok | Poster) {
++  for (const [name, value] of Object.entries(exports)) {
++    if (options.only !== undefined && options.only !== name) continue
++    const kind = kindOf(value)
++    if (kind === "tweet") {
++      const text = try compose(value as TweetSpec)
++      const json = Effect.try(() => JSON.stringify({ kind, name, text })) catch () => text
++      try Console.log(options.json === true ? json : `tweet ${name}: ${text}`)
++    } else if (kind === "schedule" && options.schedule === true) {
++      const scheduled = value as Scheduled
++      const text = try compose(scheduled.spec)
++      const poster = try Poster
++      const receipt = try poster.post(text, scheduled.at)
++      try Console.log(`schedule ${name}: ${receipt}`)
++    } else if (kind !== "value") {
++      try Console.log(`${kind} ${name}`)
++    }
++  }
++}
+diff --git a/language/src/Services.vibe b/language/src/Services.vibe
+new file mode 100644
+index 0000000..fdd20c8
+--- /dev/null
++++ b/language/src/Services.vibe
+@@ -0,0 +1,35 @@
++// Grok drafts and Poster publishes. Both live layers are scripted: deterministic, offline, no credentials.
++
++export service Grok {
++  complete(prompt: string): string!!
++}
++
++export service Poster {
++  post(text: string, at: string): string!!
++}
++
++function digest(text: string): string {
++  let hash = 7
++  for (const character of text) hash = (hash * 31 + character.charCodeAt(0)) % 1000003
++  return hash.toString(16)
++}
++
++export const GrokScripted = Layer.succeed(Grok, {
++  complete: (prompt: string) => succeed(`draft ${digest(prompt)}: ${prompt.split("\n")[0].slice(0, 48)}`),
++})
++
++export function posterScripted(dryRun: boolean) {
++  return Layer.succeed(Poster, {
++    post: (text: string, at: string) => succeed(`${dryRun ? "dry-run" : "posted"} ${digest(text + at)} at ${at}`),
++  })
++}
++
++export interface LiveOptions {
++  readonly dryRun?: boolean
++  readonly storePath?: string
++}
++
++/** The layer every program runs under; built lazily so nothing starts before `run` asks for it. */
++export function live(options: LiveOptions = {}) {
++  return Layer.mergeAll(GrokScripted, posterScripted(options.dryRun ?? true))
++}
+diff --git a/language/src/fail.ts b/language/src/fail.ts
+new file mode 100644
+index 0000000..3f41234
+--- /dev/null
++++ b/language/src/fail.ts
+@@ -0,0 +1,19 @@
++// Host helpers that must throw or touch process globals, kept in TypeScript (a .vibe file may do neither at top level).
++
++/** Throws an Error: the boom cases call it from a language-file host line to prove the source-map chain. */
++export function failHere(message: string): never {
++  throw new Error(message)
++}
++
++/**
++ * With VIBE_LANG_FRAME_PROBE=1, installs a custom Error.prepareStackTrace that prints every frame's file, line and
++ * column to stderr, then loads one more module so the compiler's frame mapper wraps the custom formatter.
++ */
++export async function installFrameProbe(): Promise<void> {
++  if (process.env.VIBE_LANG_FRAME_PROBE !== "1") return
++  Error.prepareStackTrace = (error: Error, frames: NodeJS.CallSite[]) => {
++    process.stderr.write(`frame-probe: ${frames.map((frame) => `${frame.getFileName()}:${frame.getLineNumber()}:${frame.getColumnNumber()}`).join(" | ")}\n`)
++    return `${error}\n${frames.map((frame) => `    at ${frame}`).join("\n")}`
++  }
++  await import("./ProbeTick.vibe")
++}
+diff --git a/scaffold/src/index.vibe b/language/src/index.vibe
+index 30cd7ce..4a9f450 100644
+--- a/scaffold/src/index.vibe
++++ b/language/src/index.vibe
+@@ -1,56 +1,5 @@
+-// The runtime of the language: the type every `greet` declaration lowers to, the Greeter service and the run entry.
+-
+-export schema Tone = "warm" | "formal" | "brief"
+-
+-export schema Greeting {
+-  name: string
+-  who: string
+-  tone: Tone
+-  times: Schema.Int
+-}
+-
+-/**
+- * The effect a program performs. `vibe-lang replay` records and replays its calls (run.effects). The fixed key
+- * names it in test/replay recordings, so they stay valid when the package is renamed.
+- */
+-export service Greeter {
+-  static readonly key = "Greeter"
+-  greet(who: string, tone: Tone, times: number): string!!
+-}
+-
+-function phrase(who: string, tone: Tone): string {
+-  if (tone === "formal") return `Good day, ${who}.`
+-  if (tone === "brief") return `Hi ${who}.`
+-  return `Hello, ${who}!`
+-}
+-
+-/** A scripted Greeter: deterministic, offline, no credentials. Replace it with a real service when you have one. */
+-export const GreeterScripted = Layer.succeed(Greeter, {
+-  greet: (who: string, tone: Tone, times: number) => succeed(Array.from({ length: times }, () => phrase(who, tone)).join(" ")),
+-})
+-
+-export interface LiveOptions {}
+-
+-/** The layer `vibe-lang run` provides (run.provide). Build real clients lazily, so replay needs no credentials. */
+-export function live(options: LiveOptions = {}) {
+-  return GreeterScripted
+-}
+-
+-export interface RunOptions {
+-  readonly only?: string
+-}
+-
+-function isGreeting(value: unknown): value is Greeting {
+-  return typeof value === "object" && value !== null && "who" in value && "tone" in value && "times" in value
+-}
+-
+-/** Says every exported greeting, one line each. */
+-export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: RunOptions = {}): void!!Greeter {
+-  const greeter = try Greeter
+-  for (const [name, value] of Object.entries(exports)) {
+-    if (options.only !== undefined && options.only !== name) continue
+-    if (!isGreeting(value)) continue
+-    const text = try greeter.greet(value.who, value.tone, value.times)
+-    try Console.log(`greet ${name}: ${text}`)
+-  }
+-}
++// tweet-fixture runtime: the types, defaults and services the lowered forms and `vibe-lang run` use.
++export * from "./Model.vibe"
++export * from "./Services.vibe"
++export * from "./Program.vibe"
++export { failHere, installFrameProbe } from "./fail.ts"
+diff --git a/language/test/cases/launch-thread.golden.json b/language/test/cases/launch-thread.golden.json
+new file mode 100644
+index 0000000..88a5002
+--- /dev/null
++++ b/language/test/cases/launch-thread.golden.json
+@@ -0,0 +1,66 @@
++{
++  "lowered": "import * as __tweetfixture from \"../src/index.vibe\"; // A thread with a strict rubric, scheduled for Tuesday 9am Pacific (the\n// highest-engagement hour in Buffer's 8.7M-post study), with Grok reading X\n// for live context before drafting.\n//\n//   vibe-lang run examples/launch-thread.tweet --schedule\n//   tweet-fixture publish-due\n\nexport const Will: __tweetfixture.Voice = { name: \"Will\", handle: \"@fucory\", about: \"Builds compilers and developer tools: Tevm, VibeLang, Smithers.\", soundsLike: \"a senior engineer talking to peers, lowercase, dry, specific\", never: [\"hashtags\", \"emoji\", \"engagement bait\", \"announcement voice\"], examples: [\"spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.\", \"every DSL is a confession about what the team couldn't agree on in plain code.\"] }\n\n\n\n\n\n\n\n\nexport const Origin: __tweetfixture.Thought = { name: \"Origin\", text: \"a friend joked on twitter that a DSL composed my tweet. so we made the joke real: fucorytweetlang, a vibelang superset with voice, thought, rubric, tweet, thread and schedule forms. the compiler lowers it to vibelang, grok drafts and judges, smithers runs the workflow.\", context: \"launch of github.com/roninjin10/fucorytweetlang. the audience is engineers who already distrust AI-written posts.\" }\n\n\n\n\nexport const Launch: __tweetfixture.Rubric = { name: \"Launch\", gates: [{ dimension: \"specificity\", op: \">=\", value: 4 }, { dimension: \"hook\", op: \">=\", value: 4 }, { dimension: \"voice\", op: \">=\", value: 4 }, { dimension: \"slop\", op: \"<=\", value: 1 }, { dimension: \"overall\", op: \">=\", value: 4 }] }\n\n\n\n\n\n\n\nexport const LaunchThread: __tweetfixture.TweetSpec = { name: \"LaunchThread\", thought: Origin, voice: Will, format: \"thread\", max: 280, variants: 4, rubric: Launch, model: __tweetfixture.DEFAULT_MODEL, search: [\"x\"], posts: 4 }\n\n\n\n\n\n\n\nexport const LaunchTuesday: __tweetfixture.Scheduled = { name: \"LaunchTuesday\", spec: LaunchThread, at: \"2026-12-02 09:00 America/Los_Angeles\" }\n\n\n\n",
++  "declarations": [
++    {
++      "kind": "voice",
++      "form": "voice",
++      "type": "Voice",
++      "name": "Will",
++      "line": 8,
++      "exported": true,
++      "lowered": {
++        "start": 334,
++        "end": 831
++      }
++    },
++    {
++      "kind": "thought",
++      "form": "thought",
++      "type": "Thought",
++      "name": "Origin",
++      "line": 17,
++      "exported": true,
++      "lowered": {
++        "start": 833,
++        "end": 1305
++      }
++    },
++    {
++      "kind": "rubric",
++      "form": "rubric",
++      "type": "Rubric",
++      "name": "Launch",
++      "line": 22,
++      "exported": true,
++      "lowered": {
++        "start": 1307,
++        "end": 1611
++      }
++    },
++    {
++      "kind": "thread",
++      "form": "tweet",
++      "type": "TweetSpec",
++      "name": "LaunchThread",
++      "line": 30,
++      "exported": true,
++      "lowered": {
++        "start": 1613,
++        "end": 1846
++      }
++    },
++    {
++      "kind": "schedule",
++      "form": "schedule",
++      "type": "Scheduled",
++      "name": "LaunchTuesday",
++      "line": 38,
++      "exported": true,
++      "lowered": {
++        "start": 1848,
++        "end": 1995
++      }
++    }
++  ],
++  "diagnostics": []
++}
+diff --git a/language/test/cases/shower-thought.golden.json b/language/test/cases/shower-thought.golden.json
+new file mode 100644
+index 0000000..089ecde
+--- /dev/null
++++ b/language/test/cases/shower-thought.golden.json
+@@ -0,0 +1,42 @@
++{
++  "lowered": "import * as __tweetfixture from \"../src/index.vibe\"; // The smallest useful program: one voice, one thought, one tweet.\n//\n//   vibe-lang run examples/shower-thought.tweet\n//\n// tweet-fixture is VibeLang plus six forms. Everything below `tweet` is\n// ordinary VibeLang and could be left out; `run` composes every exported\n// tweet on its own.\n\nexport const Will: __tweetfixture.Voice = { name: \"Will\", handle: \"@fucory\", about: \"Builds compilers and developer tools: Tevm, VibeLang, Smithers. Posts about what he shipped, measured or broke this week.\", soundsLike: \"a senior engineer talking to peers, lowercase, dry, specific\", never: [\"hashtags\", \"emoji\", \"engagement bait\", \"announcement voice\", \"we're excited\"], examples: [\"spent 3 weeks making the compiler 40% faster. 38 of those points came from deleting one cache.\", \"every DSL is a confession about what the team couldn't agree on in plain code.\", \"the best code review comment i got this year was 'why does this exist'. it didn't, after.\"] }\n\n\n\n\n\n\n\n\n\nexport const Parking: __tweetfixture.Thought = { name: \"Parking\", text: \"parking lots are the only place where everyone agrees that the lines are the law\", context: \"noticed while walking to the office. probably about how conventions beat enforcement.\" }\n\n\n\n\nexport const ParkingLines: __tweetfixture.TweetSpec = { name: \"ParkingLines\", thought: Parking, voice: Will, format: \"single\", max: 240, variants: 6, rubric: __tweetfixture.DEFAULT_RUBRIC, model: __tweetfixture.DEFAULT_MODEL, search: [] }\n\n\n\n\n",
++  "declarations": [
++    {
++      "kind": "voice",
++      "form": "voice",
++      "type": "Voice",
++      "name": "Will",
++      "line": 9,
++      "exported": true,
++      "lowered": {
++        "start": 344,
++        "end": 1010
++      }
++    },
++    {
++      "kind": "thought",
++      "form": "thought",
++      "type": "Thought",
++      "name": "Parking",
++      "line": 19,
++      "exported": true,
++      "lowered": {
++        "start": 1012,
++        "end": 1269
++      }
++    },
++    {
++      "kind": "tweet",
++      "form": "tweet",
++      "type": "TweetSpec",
++      "name": "ParkingLines",
++      "line": 24,
++      "exported": true,
++      "lowered": {
++        "start": 1271,
++        "end": 1513
++      }
++    }
++  ],
++  "diagnostics": []
++}
+diff --git a/language/test/cases/with-main.golden.json b/language/test/cases/with-main.golden.json
+new file mode 100644
+index 0000000..a0601ef
+--- /dev/null
++++ b/language/test/cases/with-main.golden.json
+@@ -0,0 +1,30 @@
++{
++  "lowered": "import * as __tweetfixture from \"../src/index.vibe\"; // A `.tweet` file is a VibeLang module. Declarations lower to typed constants,\n// so plain VibeLang below can use them: here `main` composes the tweet and\n// prints the draft.\n//\n//   vibe-lang run examples/with-main.tweet\n\nimport { compose, live } from \"../src/index.vibe\"\nimport * as NodeRuntime from \"@effect/platform-node/NodeRuntime\"\n\nexport const Terse: __tweetfixture.Voice = { name: \"Terse\", about: \"An infrastructure engineer who measures everything and writes like a changelog.\", never: [\"hashtags\", \"emoji\"], examples: [\"p99 went from 840ms to 61ms. the fix was a missing index on org_id. the other 3 weeks were me not believing it.\"] }\n\n\n\n\n\nexport const CacheDelete: __tweetfixture.TweetSpec = { name: \"CacheDelete\", thought: { name: \"CacheDelete\", text: \"we made the build 40% faster by deleting the build cache\" }, voice: Terse, format: \"single\", max: 200, variants: 5, rubric: __tweetfixture.DEFAULT_RUBRIC, model: \"grok-4.3\", search: [] }\n\n\n\n\n\n\nexport effect function main() {\n  provide live({ dryRun: true }) {\n    const draft = try compose(CacheDelete)\n    try Console.log(`main: ${draft}`)\n  }\n}\n\nNodeRuntime.runMain(main())\n",
++  "declarations": [
++    {
++      "kind": "voice",
++      "form": "voice",
++      "type": "Voice",
++      "name": "Terse",
++      "line": 10,
++      "exported": true,
++      "lowered": {
++        "start": 394,
++        "end": 705
++      }
++    },
++    {
++      "kind": "tweet",
++      "form": "tweet",
++      "type": "TweetSpec",
++      "name": "CacheDelete",
++      "line": 16,
++      "exported": true,
++      "lowered": {
++        "start": 707,
++        "end": 1013
++      }
++    }
++  ],
++  "diagnostics": []
++}
+diff --git a/scaffold/tsconfig.json b/language/tsconfig.json
+index 2d2addb..3abf29a 100644
+--- a/scaffold/tsconfig.json
++++ b/language/tsconfig.json
+@@ -5,7 +5,7 @@
+     "module": "nodenext",
+     "moduleResolution": "nodenext",
+     "strict": true,
+-    "types": [],
++    "types": ["node"],
+     "skipLibCheck": true,
+     "noEmit": true,
+     "allowArbitraryExtensions": true,

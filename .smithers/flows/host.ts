@@ -320,7 +320,7 @@ export const execute = <P, A, E, ROut, RErr, RIn>(
   optionsOrId?: HostOptions | string,
 ): Promise<Exit.Exit<A, E>> => Effect.runPromiseExit(executeEffect(flow, implementations, payload, optionsOrId));
 
-type RegisteredFlowName = "ci-health" | "docs" | "effect-bump" | "migrate" | "release" | "site-deploy" | "spec-review" | "ts-bump";
+type RegisteredFlowName = "ci-health" | "convert-repo" | "docs" | "effect-bump" | "migrate" | "release" | "site-deploy" | "spec-review" | "ts-bump";
 
 const loadBuiltinFlow = async (name: RegisteredFlowName): Promise<{
   readonly flow: RunnableFlow<unknown, unknown, unknown>;
@@ -331,6 +331,20 @@ const loadBuiltinFlow = async (name: RegisteredFlowName): Promise<{
     case "ci-health": {
       const mod = await import("./ci-health/flow.ts");
       return { flow: mod.default as unknown as RunnableFlow<unknown, unknown, unknown>, layer: mod.layer as unknown as Layer.Layer<unknown, unknown, unknown> };
+    }
+    case "convert-repo": {
+      // The payload is the request payload or the GitHub issues event the convert-request trigger delivers; in a
+      // GitHub Actions job that event is the file GITHUB_EVENT_PATH names.
+      const mod = await import("./convert-repo/flow.ts");
+      return {
+        flow: mod.default as unknown as RunnableFlow<unknown, unknown, unknown>,
+        layer: mod.layer as unknown as Layer.Layer<unknown, unknown, unknown>,
+        defaultPayload: async () => {
+          const event = process.env.GITHUB_EVENT_PATH;
+          if (!event) throw new Error("convert-repo needs --data <payload or issue event JSON> or GITHUB_EVENT_PATH");
+          return JSON.parse(readFileSync(event, "utf8")) as unknown;
+        },
+      };
     }
     case "docs": {
       const mod = await import("./docs/flow.ts");
@@ -381,6 +395,7 @@ if (isMain()) {
   const [flowName, ...tail] = rest;
   const known: ReadonlyArray<RegisteredFlowName> = [
     "ci-health",
+    "convert-repo",
     "docs",
     "effect-bump",
     "migrate",

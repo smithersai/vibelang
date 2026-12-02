@@ -1,0 +1,7 @@
+{
+  "step": "read-repo",
+  "summary": "cloned 67 files: 14 types, 35 schemas, 5 services, 6 entry points, 12 test files; `bun install --frozen-lockfile --ignore-scripts` exit 0; baseline `npm test` exit 0",
+  "files": 67,
+  "exports": 192,
+  "tests": 12
+}
