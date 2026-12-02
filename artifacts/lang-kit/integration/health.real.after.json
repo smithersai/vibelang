@@ -1,0 +1,165 @@
+{
+  "producedBy": "node scripts/lang-kit/e2e.mjs (part E)",
+  "when": "after regenerating the marked sections and rebuilding",
+  "repository": "fucorytweetlang (LANG_KIT_TWEET_REPO or ../../roninjin10/fucorytweetlang), read-only",
+  "commit": "37a9838413482caadfcabdeda5dc3b4d1269c02e",
+  "tree": {
+    "copied": [
+      "examples",
+      "README.md",
+      "SKILL.md",
+      "docs"
+    ],
+    "definition": "packages/lang-cli/test/fixtures/tweet/language.ts with name and cli.bin set to fucorytweetlang (design 5.3; its cli.commands are the real bin's)",
+    "runtime": "the tweet fixture's src/, tsconfig.json, package.json, cases/ and corpus/",
+    "documents": [
+      "README.md",
+      "SKILL.md",
+      "docs/craft.md",
+      "docs/evidence/README.md",
+      "docs/language.md"
+    ]
+  },
+  "regionsRegenerated": [],
+  "summary": {
+    "ok": false,
+    "claims": 61,
+    "failures": 10,
+    "byCode": {
+      "LK0501": 5,
+      "LK0504": 5
+    },
+    "corpus": {
+      "total": 2,
+      "ok": 1,
+      "gaps": 1,
+      "failing": 1
+    }
+  },
+  "note": "Recorded as found. The proof that health detects drift is the seeded fixture of the health package (artifacts/lang-kit/health/health.before.json), not this run.",
+  "report": {
+    "ok": false,
+    "language": "fucorytweetlang",
+    "hash": "8608d9cfda6c817ba0ed56b6ff8a9720b950bc4145fb45b934f0b413ab64a5a4",
+    "claims": 61,
+    "failures": [
+      {
+        "file": "docs/language.md",
+        "line": 66,
+        "column": 25,
+        "category": "error",
+        "code": "LK0501",
+        "text": "A `tweet` block failed to check: TS2304 Cannot find name 'Parking'.",
+        "origin": "kit",
+        "cause": "TS2304"
+      },
+      {
+        "file": "docs/language.md",
+        "line": 67,
+        "column": 9,
+        "category": "error",
+        "code": "LK0501",
+        "text": "A `tweet` block failed to check: TS2304 Cannot find name 'Will'.",
+        "origin": "kit",
+        "cause": "TS2304"
+      },
+      {
+        "file": "docs/language.md",
+        "line": 72,
+        "column": 10,
+        "category": "error",
+        "code": "LK0501",
+        "text": "A `tweet` block failed to check: TS2304 Cannot find name 'Strict'.",
+        "origin": "kit",
+        "cause": "TS2304"
+      },
+      {
+        "file": "docs/language.md",
+        "line": 77,
+        "column": 43,
+        "category": "error",
+        "code": "LK0501",
+        "text": "A `tweet` block failed to check: TS2304 Cannot find name 'Will'.",
+        "origin": "kit",
+        "cause": "TS2304"
+      },
+      {
+        "file": "docs/language.md",
+        "line": 86,
+        "column": 8,
+        "category": "error",
+        "code": "LK0501",
+        "text": "A `tweet` block failed to check: TS2304 Cannot find name 'ParkingLines'.",
+        "origin": "kit",
+        "cause": "TS2304"
+      },
+      {
+        "file": "README.md",
+        "line": 92,
+        "column": 39,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`compile` has no flag `--out`.",
+        "origin": "kit"
+      },
+      {
+        "file": "README.md",
+        "line": 93,
+        "column": 71,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`run` has no flag `--runtime`.",
+        "origin": "kit"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 19,
+        "column": 45,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`fucorytweetlang help`: there is no command `help`.",
+        "origin": "kit"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 113,
+        "column": 39,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`compile` has no flag `--out`.",
+        "origin": "kit"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 114,
+        "column": 71,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`run` has no flag `--runtime`.",
+        "origin": "kit"
+      }
+    ],
+    "corpus": {
+      "total": 2,
+      "ok": 1,
+      "gaps": 1,
+      "pending": 0,
+      "failing": 1,
+      "backlog": [
+        {
+          "code": "LK0102",
+          "count": 1,
+          "files": [
+            "corpus/gap-unquoted.tweet"
+          ]
+        }
+      ]
+    },
+    "badge": {
+      "schemaVersion": 1,
+      "label": "health",
+      "message": "10 failing",
+      "color": "red"
+    }
+  }
+}

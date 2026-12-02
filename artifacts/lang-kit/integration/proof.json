@@ -1,0 +1,484 @@
+{
+  "id": "integration",
+  "features": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "commands": [
+    {
+      "command": "sh packages/lang-syntax/test/run.sh",
+      "exit": 0,
+      "ms": 601
+    },
+    {
+      "command": "sh packages/lang/test/run.sh",
+      "exit": 0,
+      "ms": 3546
+    },
+    {
+      "command": "sh packages/lang-code/test/run.sh",
+      "exit": 0,
+      "ms": 4074
+    },
+    {
+      "command": "sh packages/lang-ontology/test/run.sh",
+      "exit": 0,
+      "ms": 7579
+    },
+    {
+      "command": "sh packages/lang-cli/test/run.sh",
+      "exit": 0,
+      "ms": 12624
+    },
+    {
+      "command": "sh packages/lang-dev/test/run.sh",
+      "exit": 0,
+      "ms": 40386
+    },
+    {
+      "command": "sh packages/lang-grammar/test/run.sh",
+      "exit": 0,
+      "ms": 3727
+    },
+    {
+      "command": "sh packages/lang-editor/test/run.sh",
+      "exit": 0,
+      "ms": 8312
+    },
+    {
+      "command": "sh packages/lang-skill/test/run.sh",
+      "exit": 0,
+      "ms": 10717
+    },
+    {
+      "command": "sh packages/lang-agent/test/run.sh",
+      "exit": 0,
+      "ms": 56497
+    },
+    {
+      "command": "sh packages/lang-pages/test/run.sh",
+      "exit": 0,
+      "ms": 7096
+    },
+    {
+      "command": "sh packages/lang-quality/test/run.sh",
+      "exit": 0,
+      "ms": 50845
+    },
+    {
+      "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
+      "exit": 0,
+      "ms": 30953
+    },
+    {
+      "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
+      "exit": 0,
+      "ms": 18260
+    },
+    {
+      "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
+      "exit": 0,
+      "ms": 3082
+    },
+    {
+      "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
+      "exit": 0,
+      "ms": 835
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs --json",
+      "exit": 0,
+      "ms": 65
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0,
+      "ms": 4541
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0,
+      "ms": 242
+    },
+    {
+      "command": "node docs/tools/release-changes.mjs --check",
+      "exit": 0,
+      "ms": 88
+    },
+    {
+      "command": "node --test scripts/root-test-shards.test.mjs",
+      "exit": 1,
+      "ms": 11588
+    },
+    {
+      "command": "node --test scripts/release/make-packages-archives.test.mjs",
+      "exit": 1,
+      "ms": 2933
+    },
+    {
+      "command": "(cd .smithers && bun install --frozen-lockfile)",
+      "exit": 0,
+      "ms": 129
+    },
+    {
+      "command": "(cd .smithers && bun run flows/docs/generate.ts)",
+      "exit": 0,
+      "ms": 693
+    },
+    {
+      "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
+      "exit": 0,
+      "ms": 2501
+    }
+  ],
+  "tests": {
+    "files": 116,
+    "pass": 767,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-syntax": 37206,
+    "packages/lang": 20572,
+    "packages/lang-code": 27615,
+    "packages/lang-ontology": 39051,
+    "packages/lang-cli": 39994,
+    "packages/lang-dev": 34579,
+    "packages/lang-grammar": 38264,
+    "packages/lang-editor": 32546,
+    "packages/lang-skill": 39551,
+    "packages/lang-agent": 39909,
+    "packages/lang-pages": 27991,
+    "packages/lang-quality": 38427
+  },
+  "artifacts": [
+    "artifacts/lang-kit/integration/report.json",
+    "artifacts/lang-kit/integration/e2e.json",
+    "artifacts/lang-kit/integration/health.real.before.json",
+    "artifacts/lang-kit/integration/health.real.after.json",
+    "artifacts/lang-kit/integration/e2e/mcp.tweet.jsonl",
+    "artifacts/lang-kit/integration/e2e/mcp.eth.jsonl",
+    "artifacts/lang-kit/integration/e2e/eth-reference.json",
+    "artifacts/lang-kit/integration/e2e/gate.json",
+    "artifacts/lang-kit/integration/e2e/transcript.A.tweet.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.B.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.A.eth.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.C.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.D.txt",
+    "artifacts/lang-kit/integration/e2e/transcript.E.txt"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "featureStatus": [
+    {
+      "feature": 1,
+      "status": "prototype",
+      "reduced": [
+        "foundation: code-bearing forms lower only once vibelang-lang-code lands (wave 1); without it they are LK0309 and blank lines",
+        "code-forms: eth-lang's chain form fits the format and is equal on the gate's inputs, but stays out of the shared slice until a reconcile package updates the foundation tests that pin the slice's form ids",
+        "code-forms: kodylang: only the object form is ported; a link without `via` is equal by value (runtime default), not as text",
+        "code-forms: a `require` message must be a quoted string (the slice's pattern types it `string`): a template literal message is LK0103, where eth-lang also accepts a one-line template",
+        "cli-dev: the eth slice half (formatting code-bearing forms, goldens of eth examples) is produced by reconcile-1",
+        "grammars: tree-sitter and TextMate checked with the tree-sitter CLI and vscode-textmate, not in an editor",
+        "grammars: a form keyword at a line start inside a host function body is parsed as a form by tree-sitter (stated in grammar.js)",
+        "lsp: VS Code and Zed clients are generated but not run in those editors (stub modules and a TOML parse instead); Neovim ran headless",
+        "lsp: the Zed extension has no language-server extension code; its manifest says how to set the server in Zed's lsp settings",
+        "lsp: language files outside the tsconfig include are type-checked in the compiler server's inferred project",
+        "lsp: ontology diagnostics are computed through checkVirtual (temporary files under .vibelang/tmp) because lang-editor has no link to vibelang-lang-ontology",
+        "scaffold: bun create vibelang --lang flag forwarding is not verified here; bunx create-vibelang <dir> --lang <name> is the documented route",
+        "scaffold: the scaffolded repo installs only against a linked checkout until the kit packages are published",
+        "launcher: `vibe lang ...` forwards to vibelang-lang-cli main from the checkout launcher; for users it needs a compiler release and published kit packages",
+        "reconcile-1: formatProgram keeps the header spacing and statement indentation of a code-bearing form as written (only keyed token statements are reprinted)",
+        "reconcile-2: a compiler diagnostic that names a declaration whose loader failed is still reported at the referencing declaration's name (inexact) unless that declaration has its own kit error; only names the file does not declare map to the reference",
+        "`vibe lang` exists only in the checkout launcher and needs the unpublished kit",
+        "VS Code and Zed clients untested",
+        "`bun create` flag forwarding untested"
+      ]
+    },
+    {
+      "feature": 2,
+      "status": "prototype",
+      "reduced": [
+        "foundation: compile-time graph, LK0210/LK0211 and three-valued rules only; guards, Durable.task actions, conformance and the declared graph are ontology-runtime's (wave 1)",
+        "foundation: no `service` lowering (design D23)",
+        "ontology-runtime: no `service` lowering (design D23, question 13)",
+        "ontology-runtime: the lazy strategy's eth half (declared graph on parsed eth programs, ./lazy under examples/ledger.eth) is reconcile-1's",
+        "ontology-runtime: action() is called positionally, Action(subject), in the shape of a declared task; its payload is exactly { subject }",
+        "reconcile-1: the generic lazy runtime has no contract binding; a backed object's read/write members come from the language's own runtime",
+        "no `service` lowering",
+        "durable-task.json status: full"
+      ]
+    },
+    {
+      "feature": 3,
+      "status": "draft",
+      "reduced": [
+        "vips: VIP-76 and VIP-77 are open RFP drafts: nothing is implemented in the compiler",
+        "vips: the VIP numbers are provisional until the maintainers confirm them",
+        "vips: the kit-level loaders and rewriters are package code-forms' prototype, not part of this package",
+        "code-forms: the CLI's prepare step caches inline (code:foreign) loader inputs only; `from \"file\"` inputs run uncached through lowerAsync, because PrepareInput does not carry noFiles",
+        "code-forms: no test runs solc or vyper: the slice's loaders are scripted, as eth-lang's own tests script its Compiler service",
+        "reconcile-1: solc and vyper are scripted loaders in every check",
+        "VIPs are drafts",
+        "loaders and rewriters are a kit mechanism over sibling files, not a compiler loader",
+        "solc and vyper are scripted in tests"
+      ]
+    },
+    {
+      "feature": 4,
+      "status": "full",
+      "reduced": [
+        "skill: one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget",
+        "skill: rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts",
+        "skill: the eth slice's skill is reconcile-1's half"
+      ]
+    },
+    {
+      "feature": 5,
+      "status": "full",
+      "reduced": [
+        "skill: the eth fences of the authoring skills (checked against the eth slice) are reconcile-1's",
+        "convert-repo: the codebase-to-language skill is used verbatim as the head of the DraftOntology prompt; no live measurement of how well an agent follows it",
+        "no live measurement of skill quality"
+      ]
+    },
+    {
+      "feature": 6,
+      "status": "prototype",
+      "reduced": [
+        "skill: the kit's `vibe-lang skills get`; the `vibe skills get` spelling is the launcher package's (wave 3)",
+        "launcher: `vibe skills get vibelang` works from the checkout launcher only; no published compiler contains the branch (0.0.15 answers TS6231, shown in the transcript)",
+        "`vibe skills get <lang>` needs the unpublished kit; `vibe skills get vibelang` does not"
+      ]
+    },
+    {
+      "feature": 7,
+      "status": "prototype",
+      "reduced": [
+        "mcp: MCP half only (the playground is package pages)",
+        "mcp: --http is implemented on McpServer.layerHttp (127.0.0.1, path /mcp) and smoke-tested only (initialize, tools/list, one tools/call, SIGTERM)",
+        "mcp: no hosted endpoint: it would be new infrastructure (a Worker outside the static site) and is not built",
+        "mcp: run replays only the language's run.effects services; with --live it runs the language's own provide layer",
+        "pages: playground only (the MCP half of feature 7 is package mcp)",
+        "pages: nothing is hosted: the page is a static file a language repository or the registry can serve",
+        "pages: the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape",
+        "pages: loaders never run in the page (LK0109), file inputs are refused (LK0111)",
+        "pages: generating the page needs bun on the PATH (bun build --target browser)",
+        "reconcile-2: the MCP skill tool now renders with the language's own bin, as build does (it used `vibe-lang` and so differed from generated SKILL.md)",
+        "nothing hosted",
+        "WASM type-check tier unverified",
+        "HTTP transport smoke-tested only"
+      ]
+    },
+    {
+      "feature": 8,
+      "status": "full",
+      "reduced": [
+        "health: build --check names stale files, not lines, so LK0402 is reported at line 1 of the stale file",
+        "health: a fence that fails is LK0501 at the line of the diagnostic it raised; the underlying code (LK0101, LK0110) is its `cause` field and is named in its text, while `code` stays LK0501 as design 14 asks for the seeded `colour` fence",
+        "health: prose-only claims are not machine-checkable (design 14): only commands in fences and inline spans, fences, marked regions, generated files, the registry field and the corpus are checked",
+        "prose-only claims are not checked"
+      ]
+    },
+    {
+      "feature": 9,
+      "status": "full",
+      "reduced": [
+        "context: eth slice (focus CoinToken, a type declared in source, with its props, links, Pay and the Ledger signatures) is produced by reconcile-1: it needs the island parser code-forms adds in wave 1"
+      ]
+    },
+    {
+      "feature": 10,
+      "status": "full",
+      "reduced": [
+        "foundation: explain of TS/EK codes needs vibelang-lang-dev's code table (cli-dev, wave 1); until then it exits 2 with that reason",
+        "cli-dev: TS codes explain with TypeScript's message template and category only; TypeScript publishes no longer text",
+        "`TS` codes explain with TypeScript's message template only"
+      ]
+    },
+    {
+      "feature": 11,
+      "status": "full",
+      "reduced": [
+        "grammars: exact required/at-most-once groups only for forms with at most 6 non-repeat fields (the tweet form is listed in the manifest)",
+        "grammars: islands and foreign bodies are opaque balanced text",
+        "grammars: no decoding against a model tokenizer",
+        "grammars: the eth slice's grammar and differential inputs are produced by reconcile-1",
+        "reconcile-1: tree-sitter: a header value spelled like a form keyword (eth's `abi`) is read as that keyword (stated in the generated grammar.js); Lark and the kit accept it",
+        "exactness only for small forms",
+        "islands are opaque terminals",
+        "no decoding against a model tokenizer"
+      ]
+    },
+    {
+      "feature": 12,
+      "status": "full",
+      "reduced": [
+        "quality: the agent eval is replayed from a recording made over a scripted LanguageModel; the run against a real model is not run (notRun)",
+        "quality: position round trip: a lowered offset maps to the source and back to an offset that maps to the same source offset; `toLowered(toSource(p)) === p` itself cannot hold where the kit emits one source span twice (a declaration's name, as the constant and as its `name` field)",
+        "quality: the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build has been hardened); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
+        "quality: seeded rule defects are whole sampled programs (about four declarations), not minimized, to stay within the 40 kB source limit",
+        "quality: seededDefects reads rules with a copy of the ontology's three-valued evaluator, because lang-quality has no link to vibelang-lang-ontology (contractChanges)",
+        "quality: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit; the eth slice reports a dangling `implements` reference at the declaration header, contractChanges)",
+        "quality: the structure target's host atoms are lang-quality's own src/atoms.json, not the generator of packages/lang/test/core-scan-fuzz.test.mjs",
+        "quality: `defects --write` tasks have the agent-eval task.json key shape, but their check is test/check-defect.mjs run by node, not a `vitest run spec.test` file as .smithers/evals/agent-evals/lib.mjs expects",
+        "agent eval replayed from a scripted model; no real-model run"
+      ]
+    },
+    {
+      "feature": 13,
+      "status": "full",
+      "reduced": [
+        "foundation: the registry page and its data are registry-site's (wave 1)",
+        "registry-site: no published package has a vibelang field, so the page lists one example entry from the tweet fixture",
+        "registry-site: the deploy-time npm refresh is described, not built",
+        "registry-site: the site build, MDX compilation and deploy were not run here",
+        "scaffold: the template writes the vibelang registry field and `bun run build` completes it; no published package carries it yet",
+        "health: health's part of feature 13 only: it runs checkRegistry (LK0508, moved to the line of the key or path it names) and writes generated/health.json, whose `badge` the registry page reads",
+        "no published package has the field",
+        "npm refresh at deploy time not built",
+        "site build not run"
+      ]
+    },
+    {
+      "feature": 14,
+      "status": "prototype",
+      "reduced": [
+        "convert-repo: executed on the in-memory engine only; the hosted engine, the Record step's commit (no jj), opening the pull request and a live agent are not run",
+        "convert-repo: the agent is scripted (fixtures/agent/agent.sh)",
+        "convert-repo: the issue trigger has no form handler: the host maps an issue to the payload with payloadFromIssue",
+        "prototype: hosted engine, commit step, PR and live agent not run"
+      ]
+    },
+    {
+      "feature": 15,
+      "status": "full",
+      "reduced": [
+        "pages: visual review in a browser not automated (the diagram's layout is checked by counts and by edge endpoints, not by eye)",
+        "visual review not automated"
+      ]
+    },
+    {
+      "feature": 16,
+      "status": "full",
+      "reduced": [
+        "replay: a file-backed Durable Store is not built (design 13.5)",
+        "replay: the command needs a vibelang-runtime with Test.recordService: the checkout build until the next release",
+        "replay: language run flags (such as --schedule) reach `replay` through `vibe-lang` only after lang-cli's main parses them for replay (contractChanges)",
+        "replay: the language's tsconfig.json must opt in to experimental builtins, because the driver imports Test (VIP-71 is open)",
+        "scaffold: the template's recorded example needs a vibelang-runtime with Test.recordService: the checkout build until a release (the template names 0.0.16)",
+        "reconcile-1: needs a vibelang-runtime release containing Test.recordService (the shared install uses the checkout build)",
+        "file-backed Durable Store out of scope",
+        "needs a `vibelang-runtime` release containing `Test.recordService`",
+        "runtime release needed: vibelang-runtime with Test.recordService (the checkout build is used here; the scaffold template names 0.0.16)"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "scripts/root-test-shards.test.mjs",
+      "change": "add \"site/scripts/languages-docs.test.mjs\" to the pinned globSync list of 'file leaves preserve the previous selectors as a disjoint union', after site/scripts/sync-user-docs.test.mjs",
+      "why": "registry-site's request, forwarded unchanged by reconcile-1 and reconcile-2: outside the reconcile owned paths; the shard test fails on it (from reconcile-2)",
+      "blocking": true
+    },
+    {
+      "path": "scripts/release/make-packages-fixture.mjs",
+      "change": "Add \"templates/lang\" to the list of paths fixture() copies (next to \"templates/app\", \"templates/effect-ui\").",
+      "why": "scripts/release/make-packages.mjs now stages templates/lang as create-vibelang's template-lang; without it every assemble() in scripts/release/make-packages-archives.test.mjs fails with `templates/lang has no tracked files` (5 of its tests). make-packages.test.mjs works around it locally by copying templates/lang into its fixtures. (from scaffold)",
+      "blocking": true
+    },
+    {
+      "path": "PACKAGE.ts (lang-kit-quality, lang-kit-editor targets)",
+      "change": "add \"lang-ontology\" to the sibling list of lang-kit-quality and lang-kit-editor",
+      "why": "reconcile-2 gave both packages a `link:../lang-ontology` dependency (both already reached it through lang-cli); PACKAGE.ts is outside reconcile-2's owned paths (from reconcile-2)",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli (any later package)",
+      "change": "lang-cli is 39994 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
+      "why": "both were cut close to the limit by waves 1 to 3 (from reconcile-2)",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-skill/src/skill/fences.mjs (after a split)",
+      "change": "read `VAR=value` prefixes, `\\` continuations and indented fences in commandProblems and extractFences, so skill --check and health agree",
+      "why": "health's request; lang-skill has no room for it today (from reconcile-2)",
+      "blocking": false
+    },
+    {
+      "path": "packages/create-vibelang/test/create.test.mjs",
+      "change": "Let the --help assertion (line 84) accept a second usage line for --lang, e.g. `Usage: create-vibelang [directory] --lang <name> [--ext <.x>] [--no-install]`.",
+      "why": "The test pins --help to the one existing usage line, so --help cannot advertise --lang yet; the --lang usage is printed with every --lang error and documented in the README. (from scaffold)",
+      "blocking": false
+    },
+    {
+      "path": "docs/tools/starter-templates.test.ts",
+      "change": "Exempt templates/lang (and templates/effect-ui, which it already lacks) from the app-only output contract, or give templates/lang its own contract (bun run build and bun run test with the kit).",
+      "why": "It enumerates every directory under templates/ and expects exactly [\"app\"]; templates/lang is a language starter with no src/main.vibe. It needs a Go-built compiler and does not run here. (from scaffold)",
+      "blocking": false
+    },
+    {
+      "path": ".smithers/flows/test/durable-host.test.mjs",
+      "change": "Add \"convert-repo\" to the flow ids expected by \"smthrs discovers every flow\" (line 54).",
+      "why": "The durable host discovers .smithers/flows/convert-repo/flow.ts. The assertion was already stale before this change (it expects 10 ids; the host lists 17, including checks/review, issue/poc, issue/repro, pr-triage, sandbox-auth, uphill and wiki), so it fails with or without this package; convert-repo is one more id it must list. (from convert-repo)",
+      "blocking": false
+    },
+    {
+      "path": ".smithers/flows/host.ts",
+      "change": "Optionally add convert-repo to RegisteredFlowName, loadBuiltinFlow and `known`, so `bun .smithers/flows/host.ts convert-repo --memory --data <json>` runs it.",
+      "why": "The host's CLI lists its flows by name; the flow runs through in-process.ts and the durable host's discovery without it. (from convert-repo)",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": ".smithers/flows/docs/project.ts",
+      "what": "protected source of the generated root docs: twelve rows added to the `layout` table ('Find your way around'), one per kit package, lang-syntax included (foundation's contract change); regenerated with `cd .smithers && bun run flows/docs/generate.ts` (CONTRIBUTING.md and .smithers/generated.json changed; AGENTS.md, MAINTAINERS.md, templates/app/AGENTS.md and the README footer are byte-identical)",
+      "mergeBlocking": false
+    },
+    {
+      "path": "docs/user/changes/language-kit.md",
+      "what": "the single change entry for the language kit; it describes private packages and an unreleased runtime addition, so whether it belongs in the next release notes is the maintainer's call",
+      "mergeBlocking": false
+    },
+    {
+      "path": "packages/lang-syntax/src/scan.mjs, scan.d.mts, test/recon1-scan-line-start.test.mjs",
+      "what": "reconcile-1's working-tree changes (the before() line-start fix and the shared `parameters` reader that lang-code and lang-ontology use) are still uncommitted: they are not in the wave-2 to wave-6 commits. Every suite and the end-to-end run pass with them; they must be committed with this work",
+      "mergeBlocking": true
+    }
+  ],
+  "notRun": [
+    {
+      "check": "smthrs targets (lang-kit-*, lang-kit-scaffold, lang-kit-convert-flow), bun run docs:check and the full docs:generate chain",
+      "reason": "smthrs and jj are not installed; their suites ran directly above, and only flows/docs/generate.ts was run, as design 15.6 says"
+    },
+    {
+      "check": "Go compiler rebuild, scripts/e2e.sh, forms_table.jsonl regeneration",
+      "reason": "Go is not installed; the published vibelang 0.0.15 binary is used"
+    },
+    {
+      "check": "the `vibe` spellings from a published compiler and the kit for users",
+      "reason": "no compiler release contains the launcher branches and the kit packages are private; part B uses the checkout launcher with the linked kit"
+    },
+    {
+      "check": "solc, vyper, any chain, live model calls, hosted MCP or playground, VS Code and Zed",
+      "reason": "not available on this machine (design 16); the eth slice's loaders are scripted"
+    }
+  ]
+}
