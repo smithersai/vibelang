@@ -54,7 +54,17 @@ func runMain() (status int) {
 		case "lint":
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
-			return lint.Command(ctx, newSystem(), args[1:]) // Effect's lint rules on .vibe files (VIP-38)
+			lintArgs, fix, strictChecks, requireReason := vibelang.EffectCheckArguments(args[1:])
+			vibelang.SetStrictEffectChecks(strictChecks)
+			vibelang.SetRequireSuppressionReason(requireReason)
+			sys := newSystem()
+			if fix {
+				if _, err := vibelang.ApplyEffectAutofixes(ctx, sys, lintArgs); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					return 1
+				}
+			}
+			return lint.Command(ctx, sys, lintArgs) // Effect's lint rules on .vibe files (VIP-38)
 		case "aot":
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
@@ -76,6 +86,9 @@ func runMain() (status int) {
 		}
 	}()
 	sys := newSystem()
+	args, fix, strictChecks, requireReason := vibelang.EffectCheckArguments(args)
+	vibelang.SetStrictEffectChecks(strictChecks)
+	vibelang.SetRequireSuppressionReason(requireReason)
 	args, projectEmit := vibelang.ProjectEmitArguments(args)
 	args, loaderRoot, err := vibelang.LoaderRootArguments(args, sys.GetCurrentDirectory())
 	if err != nil {
@@ -91,6 +104,12 @@ func runMain() (status int) {
 	defer vibelang.SetCLISyntaxMode("")
 	compiler.SetLoaderRoot(loaderRoot)
 	compiler.SetProjectSidecarOptions(projectEmit)
+	if fix {
+		if _, err := vibelang.ApplyEffectAutofixes(ctx, sys, args); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+	}
 	result := execute.CommandLine(ctx, sys, args, nil)
 	return int(result.Status)
 }
