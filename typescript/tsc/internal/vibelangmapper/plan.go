@@ -509,7 +509,21 @@ func pick(p part, open, middle, close string) string {
 // the file through unchanged.
 func (l *plan) render(r rendering, original string, prefix func() string) (text string, segments []spanmap.Segment, overlap int, ok bool) {
 	edits := slices.Clone(l.edits)
-	slices.SortStableFunc(edits, func(a, b edit) int { return cmp.Compare(a.pos, b.pos) })
+	slices.SortStableFunc(edits, func(a, b edit) int {
+		if c := cmp.Compare(a.pos, b.pos); c != 0 {
+			return c
+		}
+		// A zero-width insertion at pos must precede a replacement [pos, end)
+		// starting at the same pos, which otherwise advances cursor past pos.
+		aInsert, bInsert := a.end == a.pos, b.end == b.pos
+		if aInsert != bInsert {
+			if aInsert {
+				return -1
+			}
+			return 1
+		}
+		return 0
+	})
 	var body strings.Builder
 	cursor := 0
 	for _, e := range edits {
