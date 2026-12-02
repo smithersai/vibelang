@@ -1,0 +1,7 @@
+{
+  "step": "gate",
+  "summary": "draft 1 accepted: eth-slice (.eth), 2 objects, 0 actions, 1 rule",
+  "attempts": 1,
+  "name": "eth-slice",
+  "extension": ".eth"
+}

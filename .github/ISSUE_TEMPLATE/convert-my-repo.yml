@@ -35,7 +35,7 @@ body:
     id: test-command
     attributes:
       label: Test command
-      description: The one command that runs the repository's tests from its root.
+      description: The one command that runs the repository's tests from its root, after its dependencies are installed. One plain command line, such as `npm test` or `npm run test:unit`, with no `;`, `|`, `&&`, `$` or quotes.
       placeholder: npm test
     validations:
       required: true

@@ -28,6 +28,15 @@ export const MAX_ATTEMPTS = 3
 /** "1 rule", "2 rules". */
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`
 
+/** The words of a slice name that pick its files and exports: "support threads" -> ["support", "thread"]. */
+export const sliceTokens = (slice) => slice.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3).map((t) => t.replace(/s$/, ""))
+
+/** Exports that belong to the slice: their file path or name contains one of its words. */
+export const inSlice = (slice, exports) => {
+  const tokens = sliceTokens(slice)
+  return exports.filter((e) => tokens.some((t) => e.file.toLowerCase().includes(t) || e.name.toLowerCase().includes(t)))
+}
+
 export const sha256 = (text) => createHash("sha256").update(text).digest("hex")
 
 /** A stable directory name for a payload, so the same request resumes the same run. */
@@ -51,6 +60,9 @@ export function runPaths(run) {
     accepted: join(run, "language.ts"),
     gate: join(run, "gate.json"),
     language: join(run, "language"),
+    scaffold: join(run, "scaffold"),
+    before: join(run, "before"),
+    diff: join(run, "port.diff"),
     port: join(run, "port.json"),
     verify: join(run, "verify.json"),
     explainer: join(run, "explainer.html"),
@@ -71,10 +83,19 @@ export function writeText(path, text) {
 }
 export const writeJson = (path, value) => writeText(path, JSON.stringify(value, null, 2) + "\n")
 
+/**
+ * The environment a command runs with: this process's, without the variables of a test runner the flow itself may
+ * run under (NODE_TEST_CONTEXT makes a child `node --test` report to the parent and exit 0 even when its tests fail).
+ */
+export function commandEnv(env = {}) {
+  const { NODE_TEST_CONTEXT: _context, ...rest } = process.env
+  return { ...rest, ...env }
+}
+
 /** Runs a shell command; never rejects. `input` goes to stdin. */
 export function sh(command, { cwd, env = {}, input, timeout = 20 * 60_000 } = {}) {
   return new Promise((done) => {
-    const child = spawn("sh", ["-c", command], { cwd, env: { ...process.env, ...env }, stdio: ["pipe", "pipe", "pipe"] })
+    const child = spawn("sh", ["-c", command], { cwd, env: commandEnv(env), stdio: ["pipe", "pipe", "pipe"] })
     let stdout = "", stderr = "", settled = false
     const timer = setTimeout(() => child.kill("SIGKILL"), timeout)
     child.stdout.on("data", (d) => (stdout += d))

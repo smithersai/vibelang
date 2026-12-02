@@ -2,10 +2,11 @@
 // orchestrator opens the pull request from that bookmark. Report writes the pull request body (before and after)
 // and keeps the explainer page the language's own build generated.
 import { copyFileSync, existsSync, readdirSync, readFileSync } from "node:fs"
-import { join } from "node:path"
+import { extname, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { loadDefinition } from "./draft.mjs"
-import { KIT, plural, quote, readJson, sh, tail, writeText } from "./run.mjs"
+import { listFiles } from "./read-repo.mjs"
+import { inSlice, KIT, plural, quote, readJson, sh, tail, writeText } from "./run.mjs"
 
 async function must(command, cwd) {
   const r = await sh(command, { cwd })
@@ -27,7 +28,58 @@ export async function record(payload, options, p) {
   return { summary: `committed to bookmark ${bookmark} (${commit.slice(0, 12)}); not pushed`, bookmark, commit }
 }
 
-const sliceTokens = (slice) => slice.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3).map((t) => t.replace(/s$/, ""))
+/** A unified diff of two files (either may be /dev/null), paths relative to `cwd`; "" when they are the same. */
+async function fileDiff(left, right, cwd) {
+  const r = await sh(`git diff --no-index --no-color -- ${quote(left)} ${quote(right)}`, { cwd })
+  if (r.code > 1) throw new Error(`git diff --no-index exited ${r.code}: ${tail(r.stderr, 3)}`)
+  return r.stdout
+}
+
+/**
+ * A predicate for the paths a .gitignore ignores: `#` comments, `*`, `**`, `?`, a leading or inner `/` anchoring the
+ * pattern to the root, a trailing `/` for directories. Negations (`!`) are not supported and are skipped.
+ */
+export function gitignored(text) {
+  const rules = text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && !l.startsWith("!")).map((line) => {
+    const dir = line.endsWith("/")
+    const pattern = line.replace(/\/$/, "")
+    const anchored = pattern.includes("/")
+    const body = pattern.replace(/^\//, "").split(/(\*\*\/|\*\*|\*|\?)/).map((part) =>
+      part === "**/" ? "(?:.*/)?" : part === "**" ? ".*" : part === "*" ? "[^/]*" : part === "?" ? "[^/]" : part.replace(/[.+^${}()|[\]\\]/g, "\\$&")).join("")
+    return new RegExp(`${anchored ? "^" : "(?:^|/)"}${body}${dir ? "/" : "(?:/|$)"}`)
+  })
+  return (file) => rules.some((re) => re.test(file))
+}
+
+/** Files of a repository as git would track them: listFiles without what its .gitignore ignores. */
+function tracked(root) {
+  const ignore = existsSync(join(root, ".gitignore")) ? gitignored(readFileSync(join(root, ".gitignore"), "utf8")) : () => false
+  return listFiles(root).filter((f) => !ignore(f))
+}
+
+/**
+ * The port as a unified diff: the language repository against the scaffold, then every source file of the
+ * repository's copy the port changed, added or removed, against the copy ReadRepo kept in before/.
+ */
+export async function portDiff(p, sources) {
+  const parts = []
+  if (existsSync(p.scaffold)) {
+    const before = new Set(tracked(p.scaffold)), after = new Set(tracked(p.language))
+    for (const f of [...new Set([...before, ...after])].sort()) {
+      parts.push(await fileDiff(before.has(f) ? `scaffold/${f}` : "/dev/null", after.has(f) ? `language/${f}` : "/dev/null", p.run))
+    }
+  }
+  const kinds = [...(sources?.changed ?? []).map((f) => [f, "changed"]), ...(sources?.added ?? []).map((f) => [f, "added"]), ...(sources?.removed ?? []).map((f) => [f, "removed"])]
+  for (const [f, kind] of kinds.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    // A changed or removed file existed before the port, so it is diffed against its copy, never shown as new.
+    if (kind !== "added" && !existsSync(join(p.before, f))) throw new Error(`${f} ${kind === "changed" ? "changed in" : "was removed by"} the port, and before/ has no copy of it`)
+    parts.push(await fileDiff(kind === "added" ? "/dev/null" : `before/${f}`, kind === "removed" ? "/dev/null" : `repo/${f}`, p.run))
+  }
+  return parts.filter(Boolean).join("")
+}
+
+const DIFF_LINES = 400
+const SOURCE_LINES = 80
 
 export async function report(payload, options, p) {
   const inventory = readJson(p.inventory)
@@ -43,9 +95,24 @@ export async function report(payload, options, p) {
   if (!existsSync(explainer)) throw new Error("generated/explainer.html is missing: the language's build did not write it")
   copyFileSync(explainer, p.explainer)
 
-  const tokens = sliceTokens(payload.slice)
-  const inSlice = inventory.exports.filter((e) => tokens.some((t) => e.file.toLowerCase().includes(t) || e.name.toLowerCase().includes(t)))
-  const before = (inSlice.length ? inSlice : inventory.exports).slice(0, 40)
+  const sliced = inSlice(payload.slice, inventory.exports)
+  const before = (sliced.length ? sliced : inventory.exports).slice(0, 40)
+  const sliceFiles = (inventory.slice?.files ?? []).filter((f) => existsSync(join(p.before, f)))
+  const accepted = port.attempts.at(-1)
+  const sources = accepted.sources
+  const touched = sources ? [...sources.changed, ...sources.added, ...sources.removed] : []
+  const diff = await portDiff(p, sources)
+  writeText(p.diff, diff)
+  const diffLines = diff.trimEnd().split("\n")
+  // A fence longer than any run of backquotes inside, so a diff of a Markdown file cannot close it.
+  const fence = (lang, text) => {
+    const ticks = "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1)))
+    return [ticks + lang, text.trimEnd(), ticks]
+  }
+  const excerpt = (file) => {
+    const lines = readFileSync(join(p.before, file), "utf8").trimEnd().split("\n")
+    return [`\`${file}\`${lines.length > SOURCE_LINES ? ` (first ${SOURCE_LINES} of ${lines.length} lines)` : ""}:`, "", ...fence(extname(file).slice(1), lines.slice(0, SOURCE_LINES).join("\n")), ""]
+  }
   const examplesDir = join(p.language, "examples")
   const examples = existsSync(examplesDir) ? readdirSync(examplesDir).filter((f) => f.endsWith(language.extension)).sort() : []
   const rejected = gate.attempts.filter((a) => !a.ok)
@@ -68,15 +135,27 @@ export async function report(payload, options, p) {
     "| --- | --- | --- |",
     ...before.map((e) => `| ${e.kind} | \`${e.name}\` | ${e.file}:${e.line} |`),
     "",
+    ...(sliceFiles.length ? ["The slice's source before the port:", "", ...sliceFiles.slice(0, 3).flatMap(excerpt)] : []),
     "## After",
     "",
     `- Language \`${language.name}\`, files \`*${language.extension}\`, rule codes \`${language.codes}\`: ${plural(language.forms.length, "form")} (${language.forms.map((f) => f.keywords[0]).join(", ") || "none"}), ${plural(language.objects.length, "object type")}, ${plural(language.links.length, "link")}, ${plural(language.actions.length, "action")}, ${plural(language.rules.length, "rule")}.`,
     `- Ontology accepted on draft ${gate.accepted} of at most 3${rejected.length ? `; rejected drafts: ${rejected.map((a) => `${a.attempt} (${a.codes.join(", ")})`).join(", ")}` : ""}.`,
-    `- Slice ported on attempt ${port.accepted}: \`${payload.testCommand}\` still exits 0 and ${port.attempts.at(-1).unchangedTests} of ${inventory.tests.length} test files are byte for byte unchanged.`,
+    `- Slice ported on attempt ${port.accepted}: \`${payload.testCommand}\` still exits 0, ${accepted.unchangedTests} of ${inventory.tests.length} test files are byte for byte unchanged, and \`language.ts\` keeps every object type, field, link, enum value, action and rule code of the accepted ontology.`,
+    sources === undefined
+      ? "- The run predates source digests, so which source files of the repository the port changed is not known."
+      : touched.length
+        ? `- The port changed ${plural(touched.length, "source file")} of the repository (${touched.map((f) => `\`${f}\``).join(", ")}); the test command passed over them.`
+        : "- The port changed no source file of the repository, so the test command's second run shows only that the copy is intact. Nothing compares the language's programs with the behavior of the original code.",
     `- Verified with the language's own scripts: ${verified.scripts.map((s) => `\`${s.script}\` exit ${s.exit}`).join(", ")}.`,
     `- Recorded: ${recorded.summary}.`,
     "",
     ...examples.flatMap((file) => [`\`examples/${file}\`:`, "", "```" + language.name, readFileSync(join(examplesDir, file), "utf8").trimEnd(), "```", ""]),
+    `### The port as a diff`,
+    "",
+    `The language repository against the scaffold create-vibelang wrote${touched.length ? ", then the repository's changed source files against the slice before the port" : ""}${diffLines.length > DIFF_LINES ? ` (first ${DIFF_LINES} of ${diffLines.length} lines; all of it is \`port.diff\` beside this file)` : ""}:`,
+    "",
+    ...fence("diff", diffLines.slice(0, DIFF_LINES).join("\n")),
+    "",
     "Last lines of the test script:",
     "",
     "```",

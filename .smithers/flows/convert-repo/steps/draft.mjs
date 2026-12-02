@@ -5,6 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
+import { ontologyOf } from "./ontology.mjs"
 import { KIT, MAX_ATTEMPTS, plural, readJson, runAgent, sh, tail, writeJson, writeText } from "./run.mjs"
 
 /** The text of the codebase-to-language authoring skill, read from the kit (packages/lang-skill). */
@@ -146,7 +147,7 @@ export async function gate(payload, options, p) {
     if (!errors.length) {
       copyFileSync(p.draftFile, p.accepted)
       const language = result.language
-      writeJson(p.gate, { accepted: attempt, language: { name: language.name, extension: language.extension, objects: language.objects.length, actions: language.actions.length, rules: language.rules.length }, attempts })
+      writeJson(p.gate, { accepted: attempt, language: { name: language.name, extension: language.extension, objects: language.objects.length, actions: language.actions.length, rules: language.rules.length }, ontology: ontologyOf(language), attempts })
       return { summary: `draft ${attempt} accepted: ${language.name} (${language.extension}), ${plural(language.objects.length, "object")}, ${plural(language.actions.length, "action")}, ${plural(language.rules.length, "rule")}`, attempts: attempt, name: language.name, extension: language.extension }
     }
     if (attempt >= MAX_ATTEMPTS) {

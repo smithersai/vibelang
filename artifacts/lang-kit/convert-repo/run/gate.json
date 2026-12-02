@@ -7,6 +7,123 @@
     "actions": 1,
     "rules": 1
   },
+  "ontology": {
+    "objects": [
+      {
+        "type": "Provider",
+        "key": "id",
+        "fields": [
+          {
+            "name": "id",
+            "kind": "string",
+            "list": false,
+            "required": true
+          },
+          {
+            "name": "model",
+            "kind": "string",
+            "list": false,
+            "required": true
+          }
+        ]
+      },
+      {
+        "type": "Thread",
+        "key": "id",
+        "fields": [
+          {
+            "name": "id",
+            "kind": "string",
+            "list": false,
+            "required": true
+          },
+          {
+            "name": "title",
+            "kind": "string",
+            "list": false,
+            "required": false
+          },
+          {
+            "name": "provider",
+            "kind": "ref",
+            "type": "Provider",
+            "list": false,
+            "required": true
+          }
+        ]
+      },
+      {
+        "type": "Turn",
+        "key": "id",
+        "fields": [
+          {
+            "name": "id",
+            "kind": "string",
+            "list": false,
+            "required": true
+          },
+          {
+            "name": "thread",
+            "kind": "ref",
+            "type": "Thread",
+            "list": false,
+            "required": true
+          },
+          {
+            "name": "role",
+            "kind": "enum",
+            "type": "Role",
+            "list": false,
+            "required": true
+          },
+          {
+            "name": "text",
+            "kind": "string",
+            "list": false,
+            "required": true
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "Thread",
+        "field": "provider",
+        "to": "Provider",
+        "many": false,
+        "required": true
+      },
+      {
+        "from": "Turn",
+        "field": "thread",
+        "to": "Thread",
+        "many": false,
+        "required": true
+      }
+    ],
+    "enums": {
+      "Role": [
+        "user",
+        "assistant"
+      ]
+    },
+    "actions": [
+      {
+        "name": "sendTurn",
+        "on": "Turn",
+        "tier": "compensable",
+        "capabilities": [
+          "model:call:*"
+        ],
+        "codes": [
+          "CH2101"
+        ]
+      }
+    ],
+    "rules": [
+      "CH2101"
+    ]
+  },
   "attempts": [
     {
       "attempt": 1,

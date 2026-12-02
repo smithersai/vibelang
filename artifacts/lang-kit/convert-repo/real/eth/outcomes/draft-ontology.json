@@ -1,0 +1,5 @@
+{
+  "step": "draft-ontology",
+  "summary": "draft 1 written (1299 bytes); its prompt starts with the codebase-to-language skill (6743 bytes)",
+  "prompt": "prompts/draft-ontology.1.md"
+}
