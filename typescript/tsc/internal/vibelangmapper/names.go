@@ -92,7 +92,7 @@ var effectQualifiedModules = map[string]bool{
 
 // typeOnlyPrelude are prelude exports with no value, imported with `type`
 // so a project with verbatimModuleSyntax accepts the import.
-var typeOnlyPrelude = map[string]bool{"Resume": true, "$Infer": true, "$TagMatch": true, "$PreludeLoaded": true}
+var typeOnlyPrelude = map[string]bool{"Resume": true, "$Infer": true, "$TagMatch": true, "$PreludeLoaded": true, "$Handoff": true}
 
 // names holds one file's bindings and the prelude imports its projection needs.
 type names struct {
