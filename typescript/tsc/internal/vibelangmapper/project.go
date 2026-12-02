@@ -189,6 +189,9 @@ type projector struct {
 	// completions counts the completion records of region statements, for
 	// their names.
 	completions int
+	// dataDefinitions tracks the $Name$Definition helper names already
+	// allocated for generic data declarations in this file (VIP-28).
+	dataDefinitions map[string]bool
 	// statement is the top-level statement being walked; reported records
 	// which statements already have an EK9001, so each gets at most one.
 	statement   *ast.Node
