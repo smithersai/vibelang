@@ -16,7 +16,8 @@ func (p *projector) checkDoControlFlow() {
 		}
 		switch d.Code() {
 		case parser.DoEndsCode, parser.DoLoopHeadCode, parser.DoParameterVarCode, parser.DoBoundaryCode,
-			parser.VibeLangThrowLookaheadCode: // the throw-expression punctuator lookahead (VIP-40)
+			parser.VibeLangThrowLookaheadCode, // the throw-expression punctuator lookahead (VIP-40)
+			parser.DurableCallDiagnosticCode:  // invalid task/workflow shape or boundary (VIP-55)
 			p.diagnostics = append(p.diagnostics, Diagnostic{Start: d.Pos(), Length: d.End() - d.Pos(), Code: d.Code(), Message: d.Localize(locale.Default)})
 		}
 	}

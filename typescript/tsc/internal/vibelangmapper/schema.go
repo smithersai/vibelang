@@ -436,6 +436,10 @@ func (p *projector) schemaNameBinding(node *ast.Node, name string) (known, found
 				}
 				return false
 			}
+			if form := errorClassFormOf(n); (form == errorClassSchemaRoot || form == errorClassSchemaSubclass) && n.Name() != nil && n.Name().Text() == name {
+				known, found = true, true
+				return false
+			}
 			if n.Kind == ast.KindVariableDeclaration && n.Name() != nil && ast.IsIdentifier(n.Name()) && n.Name().Text() == name {
 				found = true
 				known = explicitSchemaValue(n.Initializer()) || annotatedSchemaValue(n.Type())
