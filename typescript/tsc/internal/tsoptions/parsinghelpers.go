@@ -171,6 +171,13 @@ func parseContentMapper(value any) (*contentmapper.Mapper, []*ast.Diagnostic) {
 	} else {
 		errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.extensions", "string[]"))
 	}
+	if directive, ok := v.Get("directive"); ok {
+		if str, isString := directive.(string); isString && strings.TrimSpace(str) != "" {
+			mapper.Directive = str
+		} else {
+			errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.directive", "string"))
+		}
+	}
 	if outputExtensions, ok := v.Get("outputExtensions"); ok && outputExtensions != nil {
 		if values, isStringMap := parseStringStringMapStrict(outputExtensions); isStringMap {
 			mapper.Definition.OutputExtensions = values

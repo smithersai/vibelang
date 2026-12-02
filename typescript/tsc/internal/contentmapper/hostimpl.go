@@ -233,6 +233,7 @@ type host struct {
 	projects      map[string]*projectEntry
 	projectLeases map[string]*projectLease
 	nextProjectID uint64
+	queryHandlers *hostRequestHandler
 }
 
 type projectEntry struct {
@@ -492,7 +493,8 @@ func NewHost(ctx context.Context, spawner Spawner, diagnosticLocale locale.Local
 func NewHostWithOptions(ctx context.Context, spawner Spawner, diagnosticLocale locale.Locale, options HostOptions) Host {
 	logger := options.Logger
 	timing := &timingCollector{mappers: make(map[string]*mapperTimingCollector)}
-	return newWithDial(ctx, diagnosticLocale, timing, func(ctx context.Context, mapper *Mapper, diagnosticLocale locale.Locale) (ipc.Conn, io.Closer, PositionEncoding, string, error) {
+	requestHandler := newHostRequestHandler()
+	h := newWithDial(ctx, diagnosticLocale, timing, func(ctx context.Context, mapper *Mapper, diagnosticLocale locale.Locale) (ipc.Conn, io.Closer, PositionEncoding, string, error) {
 		if len(mapper.Exec) == 0 {
 			return nil, nil, "", "", fmt.Errorf("content mapper %q declares no command to run", mapper.Package)
 		}
@@ -518,7 +520,7 @@ func NewHostWithOptions(ctx context.Context, spawner Spawner, diagnosticLocale l
 		if logger != nil {
 			protocol = &loggingProtocol{Protocol: protocol, mapperName: diagnosticName, logger: logger}
 		}
-		conn := ipc.NewAsyncConnWithProtocol(rwc, protocol, rejectHandler{})
+		conn := ipc.NewAsyncConnWithProtocol(rwc, protocol, requestHandler)
 		go func() {
 			_ = conn.Run(ctx)
 			_ = rwc.Close()
@@ -550,6 +552,8 @@ func NewHostWithOptions(ctx context.Context, spawner Spawner, diagnosticLocale l
 		}
 		return conn, rwc, positionEncoding, diagnosticSource, nil
 	})
+	h.queryHandlers = requestHandler
+	return h
 }
 
 func newWithDial(ctx context.Context, diagnosticLocale locale.Locale, timing *timingCollector, dial dialFunc) *host {

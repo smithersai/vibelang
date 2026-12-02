@@ -119,6 +119,7 @@ type ContentMapperFields struct {
 	CompilerOptions  Expected[[]string]          `json:"compilerOptions"`
 	DynamicConfig    Expected[bool]              `json:"dynamicConfig"`
 	OutputExtensions Expected[map[string]string] `json:"outputExtensions"`
+	Capabilities     Expected[[]string]          `json:"capabilities"`
 }
 
 type typeScriptFields struct {

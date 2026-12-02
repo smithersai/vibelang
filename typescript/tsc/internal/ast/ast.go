@@ -2594,6 +2594,7 @@ type ContentMapperSourceFileInfo struct {
 	DiagnosticDirectives    []MappedDiagnosticDirective
 	SupplementalSourceFiles []*SourceFile
 	CanonicalSourceFile     *SourceFile
+	EmitsScript             bool
 	// EmbeddedModule is set on the file that holds a module declaration's body,
 	// a supplemental file of the VibeLang file that declares it (vibelang_modules.go).
 	EmbeddedModule *EmbeddedModule
@@ -2620,6 +2621,10 @@ func (node *SourceFile) DiagnosticDirectives() []MappedDiagnosticDirective {
 		return nil
 	}
 	return node.contentMapperInfo.DiagnosticDirectives
+}
+
+func (node *SourceFile) ContentMapperEmitsScript() bool {
+	return node.contentMapperInfo != nil && node.contentMapperInfo.EmitsScript
 }
 
 // SupplementalSourceFiles returns the additional outputs produced from this canonical source file.

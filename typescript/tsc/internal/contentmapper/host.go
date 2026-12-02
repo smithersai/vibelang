@@ -287,6 +287,10 @@ type Project interface {
 	Diagnostics() []OptionDiagnostic
 	// Transform transforms one content-mapped source file using mapper in this project's configuration.
 	Transform(mapper *Mapper, request Request) (result Result, err error)
+	// CheckFile runs the mapper's post-check hook on a mapped source file, routing reverse queryType callbacks to queryHandler.
+	CheckFile(mapper *Mapper, request CheckFileRequest, queryHandler TypeQueryHandler) (CheckFileResult, error)
+	// TransformEmit runs the mapper's post-emit hook on an emitted JS or declaration artifact.
+	TransformEmit(mapper *Mapper, request TransformEmitRequest) (*TransformEmitResult, error)
 	// Close releases this project reference and closes mapper project handles when no references remain.
 	Close() error
 }

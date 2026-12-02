@@ -33,6 +33,7 @@ var ErrProjectUnavailable = errors.New("content mapper project is unavailable")
 type Definition struct {
 	Package    string   `json:"package"`
 	Extensions []string `json:"extensions"`
+	Directive  string   `json:"directive,omitempty"`
 	// OutputExtensions contains the resolved mapping after applying manifest defaults and project overrides.
 	OutputExtensions map[string]string `json:"outputExtensions,omitzero"`
 	Options          json.Value        `json:"options,omitempty"`
@@ -48,6 +49,7 @@ type Manifest struct {
 	CompilerOptions         []string
 	DynamicConfig           bool
 	DefaultOutputExtensions map[string]string
+	Capabilities            []string
 }
 
 // Mapper is a resolved content mapper: its tsconfig Definition combined with the Manifest resolved from
@@ -128,6 +130,7 @@ func (m *Mapper) Equals(other *Mapper) bool {
 	return m.Package == other.Package &&
 		(m.Extensions == nil) == (other.Extensions == nil) &&
 		slices.Equal(m.Extensions, other.Extensions) &&
+		m.Directive == other.Directive &&
 		(m.Definition.OutputExtensions == nil) == (other.Definition.OutputExtensions == nil) &&
 		maps.Equal(m.Definition.OutputExtensions, other.Definition.OutputExtensions) &&
 		(m.Options == nil) == (other.Options == nil) &&
@@ -141,6 +144,8 @@ func (m *Mapper) Equals(other *Mapper) bool {
 		m.DynamicConfig == other.DynamicConfig &&
 		(m.Manifest.DefaultOutputExtensions == nil) == (other.Manifest.DefaultOutputExtensions == nil) &&
 		maps.Equal(m.Manifest.DefaultOutputExtensions, other.Manifest.DefaultOutputExtensions) &&
+		(m.Capabilities == nil) == (other.Capabilities == nil) &&
+		slices.Equal(m.Capabilities, other.Capabilities) &&
 		m.PackageDirectory == other.PackageDirectory &&
 		m.ContributionID == other.ContributionID
 }
@@ -164,6 +169,14 @@ func (m *Mapper) TransformIdentity(options *core.CompilerOptions) xxh3.Uint128 {
 	if len(outputExtensionsJSON) > 0 {
 		buf = append(buf, 0)
 		buf = append(buf, outputExtensionsJSON...)
+	}
+	if m.Directive != "" {
+		buf = append(buf, 0, 'd', ':')
+		buf = append(buf, m.Directive...)
+	}
+	if len(m.Capabilities) > 0 {
+		buf = append(buf, 0, 'c', ':')
+		buf = append(buf, strings.Join(m.Capabilities, ",")...)
 	}
 	return xxh3.Hash128(buf)
 }
