@@ -9,7 +9,7 @@
  "unknownCommand": "%bin: unknown command `%name`.\n%usage",
  "registry.noPackage": "There is no package.json beside the language.",
  "registry.noField": "package.json has no `vibelang` field.",
- "registry.invalid": "The `vibelang` field: %error.",
+ "registry.invalid": "The `vibelang` field: %error",
  "registry.name": "The `vibelang` field names `%name`; the definition is `%language`.",
  "registry.hash": "The `vibelang` field's hash does not match the definition; run `vibe-lang build`.",
  "registry.missing": "The `vibelang` field names `%path`, which does not exist.",

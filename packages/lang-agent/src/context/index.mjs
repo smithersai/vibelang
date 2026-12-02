@@ -29,7 +29,7 @@ export async function contextSlice(loaded, options) {
   const { objects, links, actions } = declaredOntology(L, programs)
   const rules = [...L.rules.filter((r) => r.kind !== "action"), ...actions.filter((a) => a.declared).flatMap((a) => a.rules ?? [])]
   const formOf = (t) => L.forms.find((f) => f.type === t)
-  // Declared instances: declarations that check clean, except those of forms that declare types (9.7).
+  // Declared instances: clean declarations of forms that declare no type (9.7).
   const decls = programs.flatMap((p) => p.declarations.filter((d) => d.ok && !["object", "action"].includes(L.forms.find((f) => f.id === d.form)?.emit)).map((d) => ({ d, p })))
   const where = ({ d, p }) => `${p.file}:${d.line}`
   const src = ({ d, p }) => p.source.slice(d.start, d.end)
@@ -72,7 +72,7 @@ export async function contextSlice(loaded, options) {
   const o = objects.find((x) => x.type === type), form = formOf(type)
   if (fo) {
     add(`focus:${type}`, 0, `type ${type}${form ? ` (form ${form.id}: ${form.keywords.join(", ")}; key ${o.key ?? "name"})` : o.declared ? ` (declared in source; key ${o.key}${o.backing ? `; backing ${o.backing}` : ""})` : ""}${o.doc ?? form?.definition.doc ? `: ${o.doc ?? form.definition.doc}` : ""}`)
-    // A member declared in source shows its role and its own type (`prop supply: bigint`), not the form's field.
+    // A member declared in source: its role and own type (`prop supply: bigint`).
     for (const f of o.fields) add(`field:${type}.${f.name}`, 0, `  ${o.declared ? `${f.definition.role} ` : ""}${f.name}: ${o.declared ? fieldType(f) : f.definition ? j5(f.definition) : fieldType(f)}${f.kind === "enum" ? `  // ${f.type}: ${L.enums[f.type].join(" | ")}` : ""}`)
   } else if (fa) {
     add(`focus:${focus}`, 0, actionText({ ...fa, rules: [], runtimeRules: [] }))
@@ -93,11 +93,11 @@ export async function contextSlice(loaded, options) {
   const refers = (x) => Object.values(x.d.fields).some((s) => s.state === "ref" && s.names.includes(focus))
   for (const x of decls) if (x !== fi && (fi ? refers(x) : x.d.type === type)) add(...inst(x).flatMap((t, i) => i ? [2, t] : [t]))
   const sig = await signatureSource(loaded), word = (w) => new RegExp(`(^|[^\\w$])${w.replaceAll("$", "\\$")}(?![\\w$])`)
-  // A type or action declared in source (9.7) runs its bodies against the language's effect services (run.effects).
+  // A type or action declared in source (9.7) runs against the run.effects services.
   const services = o?.declared || fa?.declared ? (L.definition.run?.effects ?? []).flatMap((e) => [e.service, e.schema]) : []
   for (const s of sig.signatures) if (word(type).test(s.text) || (fa && word(focus).test(s.text)) || services.includes(s.name)) add(`signature:${s.name}`, 3, `signature ${s.name} (${s.file}): ${s.text}`)
 
-  // Rank by weight, then definition order (the order of `add` above). Keep the longest prefix that fits; the focus always stays.
+  // Rank by weight, then `add` order; keep the longest prefix that fits (the focus always stays).
   const ranked = items.sort((a, b) => a.weight - b.weight || a.n - b.n), dropped = (n) => ranked.slice(n).sort((a, b) => b.weight - a.weight || a.n - b.n)
   const render = (n) => [`context ${focus} (${kind}) in ${L.name} ${L.hash.slice(0, 12)}, budget ${budget} tokens`, "", ...ranked.slice(0, n).map((i) => i.text), "",
     `omitted: ${ranked.length - n} items${n < ranked.length ? ` (${dropped(n).map((i) => i.id).join(", ")})` : ""}`, ...(sig.reason ? [`signatures: unavailable (${sig.reason})`] : []), ""].join("\n")

@@ -59,8 +59,9 @@
     {
       "id": "stale-generated-file",
       "file": "generated/language.json",
-      "line": 1,
-      "claim": "generated/language.json was edited by hand after the build (build --check names whole files).",
+      "line": 3,
+      "claim": "generated/language.json was edited by hand after the build; health names the first line that differs from what build generates.",
+      "text": "\"kit\": \"0.0.1-edited\"",
       "expect": "LK0402",
       "seed": {
         "replace": "\"kit\": \"0.0.1\",",
@@ -134,7 +135,7 @@
       "id": "stale-generated-file",
       "expect": "LK0402",
       "file": "generated/language.json",
-      "line": 1,
+      "line": 3,
       "column": 1,
       "code": "LK0402",
       "text": "generated/language.json is stale: `build --check` would rewrite it. Run `vibe-lang build`."
@@ -153,14 +154,14 @@
       "expect": "LK0508",
       "file": "package.json",
       "line": 22,
-      "column": 5,
+      "column": 15,
       "code": "LK0508",
-      "text": "The `vibelang` field: `vibelang.health`: expected pathOrUrl.."
+      "text": "The `vibelang` field: `vibelang.health`: expected pathOrUrl."
     }
   ],
   "missing": [],
   "unexpected": [],
-  "text": "corpus/fixed-list.tweet:1:1 - error LK0506: corpus/fixed-list.tweet is marked `gap LK0102` but now passes. Change its marker to `// corpus: ok`.\ngenerated/language.json:1:1 - error LK0402: generated/language.json is stale: `build --check` would rewrite it. Run `vibe-lang build`.\npackage.json:22:5 - error LK0508: The `vibelang` field: `vibelang.health`: expected pathOrUrl..\nREADME.md:10:3 - error LK0501: A `tweet` block failed to check: LK0101 `voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`.\nREADME.md:36:53 - error LK0504: `compile` has no flag `--watch`.\nREADME.md:41:237 - error LK0504: `tweet-fixture tweet-storm`: there is no command `tweet-storm`.\nREADME.md:49:1 - error LK0505: The generated region `enums` differs from what the definition generates now, from this line on. It should read: - `Stage`: draft, lint, judge, humanize, gate\nhealth tweet-fixture: 7 failing; 21 claims checked; corpus 3 (1 ok, 2 gaps, 0 pending, 1 failing)\n",
+  "text": "corpus/fixed-list.tweet:1:1 - error LK0506: corpus/fixed-list.tweet is marked `gap LK0102` but now passes. Change its marker to `// corpus: ok`.\ngenerated/language.json:3:1 - error LK0402: generated/language.json is stale: `build --check` would rewrite it. Run `vibe-lang build`.\npackage.json:22:15 - error LK0508: The `vibelang` field: `vibelang.health`: expected pathOrUrl.\nREADME.md:10:3 - error LK0501: A `tweet` block failed to check: LK0101 `voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`.\nREADME.md:36:53 - error LK0504: `compile` has no flag `--watch`.\nREADME.md:41:237 - error LK0504: `tweet-fixture tweet-storm`: there is no command `tweet-storm`.\nREADME.md:49:1 - error LK0505: The generated region `enums` differs from what the definition generates now, from this line on. It should read: - `Stage`: draft, lint, judge, humanize, gate\nhealth tweet-fixture: 7 failing; 21 claims checked; corpus 3 (1 ok, 2 gaps, 0 pending, 1 failing)\n",
   "report": {
     "ok": false,
     "language": "tweet-fixture",
@@ -178,7 +179,7 @@
       },
       {
         "file": "generated/language.json",
-        "line": 1,
+        "line": 3,
         "column": 1,
         "category": "error",
         "code": "LK0402",
@@ -188,10 +189,10 @@
       {
         "file": "package.json",
         "line": 22,
-        "column": 5,
+        "column": 15,
         "category": "error",
         "code": "LK0508",
-        "text": "The `vibelang` field: `vibelang.health`: expected pathOrUrl..",
+        "text": "The `vibelang` field: `vibelang.health`: expected pathOrUrl.",
         "origin": "kit"
       },
       {
@@ -254,5 +255,74 @@
       "message": "7 failing",
       "color": "red"
     }
+  },
+  "everyExtension": {
+    "extensions": [
+      "vibelang-lang-code",
+      "vibelang-lang-ontology",
+      "dev",
+      "replay",
+      "vibelang-lang-grammar",
+      "vibelang-lang-editor",
+      "skill",
+      "context",
+      "health",
+      "mcp",
+      "pages",
+      "quality"
+    ],
+    "matched": [
+      {
+        "id": "stale-example-fence",
+        "file": "README.md",
+        "line": 10,
+        "column": 3,
+        "code": "LK0501"
+      },
+      {
+        "id": "removed-flag",
+        "file": "README.md",
+        "line": 36,
+        "column": 53,
+        "code": "LK0504"
+      },
+      {
+        "id": "undeclared-command",
+        "file": "README.md",
+        "line": 41,
+        "column": 237,
+        "code": "LK0504"
+      },
+      {
+        "id": "stale-marked-region",
+        "file": "README.md",
+        "line": 49,
+        "column": 1,
+        "code": "LK0505"
+      },
+      {
+        "id": "stale-generated-file",
+        "file": "generated/language.json",
+        "line": 3,
+        "column": 1,
+        "code": "LK0402"
+      },
+      {
+        "id": "stale-corpus-gap",
+        "file": "corpus/fixed-list.tweet",
+        "line": 1,
+        "column": 1,
+        "code": "LK0506"
+      },
+      {
+        "id": "invalid-registry-path",
+        "file": "package.json",
+        "line": 27,
+        "column": 15,
+        "code": "LK0508"
+      }
+    ],
+    "missing": [],
+    "unexpected": []
   }
 }

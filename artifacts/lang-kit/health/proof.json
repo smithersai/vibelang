@@ -14,7 +14,7 @@
       "exit": 0
     },
     {
-      "command": "node --test packages/lang-agent/test/health-claims.test.mjs packages/lang-agent/test/health-command.test.mjs packages/lang-agent/test/health-commands.test.mjs packages/lang-agent/test/health-corpus.test.mjs packages/lang-agent/test/health-eth.test.mjs packages/lang-agent/test/health-seeded.test.mjs packages/lang-agent/test/health-true-claims.test.mjs",
+      "command": "node --test packages/lang-agent/test/health-build.test.mjs packages/lang-agent/test/health-claims.test.mjs packages/lang-agent/test/health-command.test.mjs packages/lang-agent/test/health-commands.test.mjs packages/lang-agent/test/health-corpus.test.mjs packages/lang-agent/test/health-eth.test.mjs packages/lang-agent/test/health-seeded.test.mjs packages/lang-agent/test/health-true-claims.test.mjs",
       "exit": 0
     },
     {
@@ -67,24 +67,24 @@
     }
   ],
   "tests": {
-    "files": 7,
-    "pass": 28,
+    "files": 8,
+    "pass": 32,
     "fail": 0,
     "skipped": []
   },
   "packageSuite": {
     "command": "sh packages/lang-agent/test/run.sh",
     "exit": 0,
-    "tests": 87,
-    "pass": 87,
+    "tests": 95,
+    "pass": 95,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-agent": 39909
+    "packages/lang-agent": 39999
   },
   "areaBytes": {
-    "packages/lang-agent/src/health/** + src/ext/health.mjs": 11993,
+    "packages/lang-agent/src/health/** + src/ext/health.mjs": 12270,
     "budget": 12000
   },
   "binExtensions": [
@@ -118,9 +118,10 @@
       "feature": 8,
       "status": "full",
       "reduced": [
-        "build --check names stale files, not lines, so LK0402 is reported at line 1 of the stale file",
+        "a generator that throws during build --check is reported at line 1 of the definition (its own output has no position); the other generators' files are still compared, except package.json, whose registry field depends on the failed generator's files",
         "a fence that fails is LK0501 at the line of the diagnostic it raised; the underlying code (LK0101, LK0110) is its `cause` field and is named in its text, while `code` stays LK0501 as design 14 asks for the seeded `colour` fence",
-        "prose-only claims are not machine-checkable (design 14): only commands in fences and inline spans, fences, marked regions, generated files, the registry field and the corpus are checked"
+        "prose-only claims are not machine-checkable (design 14): only commands in fences and inline spans, fences, marked regions, generated files, the registry field and the corpus are checked",
+        "language fences are checked one by one unless a fence says `// continues` (design 10.7); docs whose later fences use names declared in earlier ones without that directive fail with TS2304 (seen on fucorytweetlang's docs/language.md)"
       ]
     },
     {
@@ -152,8 +153,26 @@
     },
     {
       "path": "packages/lang-agent",
-      "change": "source is 39909 of 40,000 bytes and the health area 11993 of its 12,000 budget; there is no room for growth in context, health or mcp without a split",
+      "change": "source is 39999 of 40,000 bytes and the health area 12270 of its 12,000 budget (over it by 270: the audit fixes of feature 8 need it; comments in context, mcp and the ext modules were shortened and the registry positions now reuse vibelang-lang's locateKeys to keep the package under 40,000); there is no room for growth in context, health or mcp without a split",
       "why": "the uphill 40 kB rule (amendment 4)",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/index.d.mts (build)",
+      "change": "additive: build's result has `generated`, every produced file with its content, so health reports LK0402 at the first differing line",
+      "why": "LK0402 was always at line 1 of the stale file",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli/src/registry.mjs (checkRegistry)",
+      "change": "the `health` entry is exempt from the missing-file check only when it is generated/health.json, the one file `health --write` writes; any other missing relative path is LK0508. The LK0508 `invalid` message no longer ends in a doubled full stop",
+      "why": "`\"health\": \"generated/nope.json\"` was never reported",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-skill/src/skill/fences.mjs (commandProblems)",
+      "change": "for the language's own bin, a command declared in `cli.commands` wins over a kit row of the same name (so a bin not built on the kit can declare `compile: { flags: [\"out\"] }`); `vibe-lang` lines keep the kit row. The compiler defaults of `vibe` fences moved to text.json to stay under 40,000 bytes",
+      "why": "a declared kit-named command was silently ignored and its true flags were LK0504",
       "blocking": false
     }
   ],

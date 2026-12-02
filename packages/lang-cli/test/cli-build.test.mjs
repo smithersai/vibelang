@@ -48,6 +48,9 @@ test("registry-field derives its entries from the files of the same build; editi
   assert.equal(field.health, "generated/health.json", "an author-written entry is kept")
   assert.equal(field.hash, loaded.language.hash)
   assert.deepEqual((await build(context, { write: false })).stale, [])
+  // `generated` is every produced file with its content, as written (health names the first differing line from it).
+  assert.deepEqual(first.generated.map((f) => f.path), first.files)
+  for (const f of first.generated) assert.equal(readFileSync(join(s.root, f.path), "utf8"), f.content, f.path)
   writeFileSync(join(s.root, "examples/shower-thought.tweet"), `${readFileSync(join(s.root, "examples/shower-thought.tweet"), "utf8")}\n// edited\n`)
   assert.deepEqual((await build(context, { write: false })).stale, ["generated/skills/tweet-fixture/SKILL.md"])
 })
@@ -68,4 +71,29 @@ test("registry --check passes on both fixtures and reports LK0508 for a field na
   assert.match(r.out, /LK0508: The `vibelang` field names `generated\/skills\/missing\/SKILL.md`, which does not exist/)
   const loaded = await loadLanguage({ cwd: s.root })
   assert.deepEqual(checkRegistry(loaded).map((d) => d.code), ["LK0508"])
+})
+
+test("an invalid registry path is reported once, with one full stop (not `expected path..`)", async () => {
+  const s = scratch(tweetFixture())
+  const pkg = JSON.parse(readFileSync(join(s.root, "package.json"), "utf8"))
+  pkg.vibelang.language = "../language.json"
+  writeFileSync(join(s.root, "package.json"), JSON.stringify(pkg, null, 2))
+  const r = await vibeLang(s.root, "registry", "--check")
+  assert.equal(r.code, 1)
+  assert.match(r.out, /LK0508: The `vibelang` field: `vibelang\.language`: expected path\.\n/)
+  assert.doesNotMatch(r.out, /\.\.\n/)
+})
+
+test("the `health` entry is exempt only as generated/health.json, the one file `health --write` writes", async () => {
+  const s = scratch(tweetFixture())
+  const pkg = JSON.parse(readFileSync(join(s.root, "package.json"), "utf8"))
+  assert.equal(pkg.vibelang.health, "generated/health.json")
+  assert.equal((await vibeLang(s.root, "registry", "--check")).code, 0, "not written yet, and not reported")
+  pkg.vibelang.health = "generated/nope.json"
+  writeFileSync(join(s.root, "package.json"), JSON.stringify(pkg, null, 2))
+  const r = await vibeLang(s.root, "registry", "--check")
+  assert.equal(r.code, 1)
+  assert.match(r.out, /LK0508: The `vibelang` field names `generated\/nope\.json`, which does not exist/)
+  writeFileSync(join(s.root, "generated/nope.json"), "{}\n")
+  assert.equal((await vibeLang(s.root, "registry", "--check")).code, 0, "a health file that exists elsewhere is fine")
 })

@@ -1,4 +1,4 @@
-// vibelang-lang-agent/ext/context: the `context` command (design 11.2), equal to its COMMAND_TABLE row.
+// vibelang-lang-agent/ext/context: the `context` command (design 11.2).
 import TABLE from "vibelang-lang-cli/command-table.json" with { type: "json" }
 import { contextSlice } from "../context/index.mjs"
 

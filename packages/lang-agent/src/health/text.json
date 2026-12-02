@@ -5,7 +5,7 @@
   "regionDiffers": "The generated region `%id` differs from what the definition generates now, from this line on. It should read: %want",
   "regionShorter": "The generated region `%id` ends early. The next generated line is: %want",
   "stale": "%file is stale: `build --check` would rewrite it. Run `vibe-lang build`.",
-  "buildFailed": "`build --check` could not run: %error",
+  "buildFailed": "`build --check` could not run `%id`: %error",
   "noMarker": "%file has no `// corpus: ok`, `// corpus: gap <CODE> <reason>` or `// corpus: pending <reason>` marker on line 1.",
   "gapNoCode": "%file is marked as a gap without the code it must fail with.",
   "gapBadCode": "%file is marked `gap %code`, but `%code` is not a diagnostic code; codes are upper case, like LK0102.",

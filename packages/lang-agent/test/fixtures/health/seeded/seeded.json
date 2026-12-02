@@ -44,8 +44,9 @@
     {
       "id": "stale-generated-file",
       "file": "generated/language.json",
-      "line": 1,
-      "claim": "generated/language.json was edited by hand after the build (build --check names whole files).",
+      "line": 3,
+      "claim": "generated/language.json was edited by hand after the build; health names the first line that differs from what build generates.",
+      "text": "\"kit\": \"0.0.1-edited\"",
       "expect": "LK0402",
       "seed": { "replace": "\"kit\": \"0.0.1\",", "with": "\"kit\": \"0.0.1-edited\"," }
     },

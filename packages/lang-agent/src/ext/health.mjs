@@ -1,4 +1,4 @@
-// vibelang-lang-agent/ext/health: the `health` command (its COMMAND_TABLE row). No generator (design 12).
+// vibelang-lang-agent/ext/health: the `health` command; no generator (design 12).
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import TABLE from "vibelang-lang-cli/command-table.json" with { type: "json" }

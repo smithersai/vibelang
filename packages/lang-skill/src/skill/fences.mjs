@@ -16,7 +16,7 @@ export const slash = (p) => p.split(sep).join("/")
 /** A page's name in reports: relative to the language root, or its own path when outside it. */
 export const pageName = (root, file) => ((p) => (p.startsWith("../") ? slash(file) : p))(slash(relative(root, resolve(root, file))))
 export const diag = (file, line, column, code, text, category = "error") => ({ file, line, column, category, code, text, origin: "kit" })
-const { directives: DIRECTIVES, shell: SHELL, prefixes, globalFlags } = T.tables
+const { directives: DIRECTIVES, shell: SHELL, prefixes, globalFlags, tsDefaults } = T.tables
 export const STAMP = new RegExp(T.stampPattern)
 
 /** A line that is only a `// name` or `// name: value` comment (found by the kit's scanner): [, name, value]. */
@@ -67,7 +67,8 @@ export function commandProblems(line, { commands, bins, language }) {
     checked = true
     let i = 1
     while (globalFlags.includes(ws[i]?.text.split("=")[0])) i += ws[i].text === "--lang" ? 2 : 1
-    const name = ws[i], spec = commands.find((c) => c.name === name?.text)
+    // For the language's bin, its declared command wins over a kit row of that name (design 14).
+    const name = ws[i], spec = commands[ws[0].text === "vibe-lang" ? "find" : "findLast"]((c) => c.name === name?.text)
     if (!name) continue
     if (!spec) {
       problems.push({ column: name.column, text: say("noCommand", { bin: ws[0].text, name: name.text }) })
@@ -111,8 +112,7 @@ async function scratch(loaded, tag, f) {
 const compileVibe = (loaded, entries) => !entries.length ? {} : scratch(loaded, "vibe", (dir) => {
   for (const e of entries) writeFileSync(join(dir, e.name), e.text)
   const base = join(loaded.root, "tsconfig.json"), has = existsSync(base)
-  const defaults = { target: "es2022", lib: ["esnext"], module: "nodenext", moduleResolution: "nodenext", strict: true, types: [], skipLibCheck: true }
-  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ ...(has && { extends: slash(relative(dir, base)) }), compilerOptions: { ...(has ? {} : defaults), noEmit: true, allowArbitraryExtensions: true, allowImportingTsExtensions: true, rootDir: slash(relative(dir, loaded.root)) }, include: [], files: entries.map((e) => e.name) }))
+  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ ...(has && { extends: slash(relative(dir, base)) }), compilerOptions: { ...(has ? {} : tsDefaults), noEmit: true, allowArbitraryExtensions: true, allowImportingTsExtensions: true, rootDir: slash(relative(dir, loaded.root)) }, include: [], files: entries.map((e) => e.name) }))
   const result = compileProjectSync({ project: join(dir, "tsconfig.json"), root: loaded.root, compiler: findBinary() }), byFile = {}
   for (const d of [...result.errors, ...result.warnings]) (byFile[d.file === undefined ? entries[0].name : relative(dir, resolve(loaded.root, d.file))] ??= []).push(d)
   return byFile

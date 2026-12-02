@@ -28,7 +28,12 @@ export interface HealthClaim { readonly kind: "command" | "fence" | "region" | "
  * The report of `health` and the claims it counted (`report.claims === claims.length`). Failures are sorted and have
  * no `lowered` positions. A fence failure is LK0501 whose `cause` is the code the block raised (`LK0110`), also named
  * in its text (`LK0110 1.5 days ...`).
- * Corpus counts: `ok`, `gaps`, `pending` count markers; `failing` counts programs with an error, whatever their marker;
+ * `build --check`: a stale file is LK0402 at its first line that differs from what `build` generates now (line 1 for a
+ * missing file). A generator that throws is reported at line 1 of the definition with the code its message starts with
+ * (`LK0503` for a SKILL over budget), else LK0402; the other generators' files are still compared, except package.json,
+ * whose registry field depends on the files of the generator that threw. LK0508 is placed at the key or path it names.
+ * Corpus counts: `ok` counts `ok` programs that pass; `gaps` and `pending` count markers; `failing` counts programs with
+ * an error, whatever their marker;
  * the backlog groups failing programs by each error code, most frequent first. Each `corpus/*.<ext>` program (not
  * subdirectories) is checked alone; a `gap` marker needs an upper-case code (`gap LK0102 <reason>`).
  * Writes nothing but the kit's own gitignored scratch (siblings of checked files, `.vibelang/`).

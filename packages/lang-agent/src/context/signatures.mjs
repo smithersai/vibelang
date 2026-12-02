@@ -1,5 +1,4 @@
-// Runtime signatures (design 10.8, feature 9): exported declarations of `runtime.dev` and of the files it re-exports
-// relatively (one level), located with the compiler's own parser (`--estree`) and cut to their headers.
+// Runtime signatures (10.8, feature 9): exports of `runtime.dev` and its relative re-exports (one level), by `--estree`.
 import { spawnSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, relative, resolve } from "node:path"
@@ -21,7 +20,7 @@ function header(source, node, d) {
   const init = d.declarations?.[0]?.init, at = ((/Function/.test(init?.type) && init.body) || d.body || init || d.typeAnnotation)?.range?.[0]
   const text = source.slice(node.range[0], at ?? node.range[1]), cut = at ? -1 : findTopLevel(text, 0, (t, i) => t[i] === "{" || t[i] === "=")
   const head = text.slice(0, cut < 0 ? undefined : cut).replace(/\s+/g, " ").trim().replace(/\s*=>?$/, "")
-  // A service's members are its signature (reconcile-1: what a declared type's bodies call, `Ledger.transfer(...)`).
+  // A service keeps its members (what declared bodies call: `Ledger.transfer(...)`).
   const members = /^export service /.test(head) ? (d.body?.body ?? []).map((m) => source.slice(...m.range).replace(/\s+/g, " ").trim()) : []
   return members.length ? `${head} { ${members.join("; ")} }` : head
 }

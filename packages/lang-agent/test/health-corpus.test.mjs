@@ -58,6 +58,8 @@ test("a stale gap, a gap failing with another code, an ok program that fails and
   assert.match(corpusFailures(r)[3].text, /marked `gap lk0102`, but `lk0102` is not a diagnostic code; codes are upper case/)
   assert.match(corpusFailures(r)[4].text, /has no `\/\/ corpus: ok`/)
   assert.equal(r.corpus.total, 13)
+  // ok counts `ok` programs that pass: ok-plain passes, broken-ok fails (before, both were counted as ok).
+  assert.deepEqual([r.corpus.ok, r.corpus.failing], [1, 9])
   assert.ok(!JSON.stringify(r).includes("deep.tweet"))
   assert.equal(r.ok, false)
 })

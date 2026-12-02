@@ -68,6 +68,7 @@
     "shell": ["sh", "bash", "console", "shell", ""],
     "prefixes": ["npx", "bunx", "$", "sudo"],
     "globalFlags": ["--lang", "--help", "-h", "--version"],
+    "tsDefaults": { "target": "es2022", "lib": ["esnext"], "module": "nodenext", "moduleResolution": "nodenext", "strict": true, "types": [], "skipLibCheck": true },
     "sections": ["forms", "literals", "enums", "ontology", "commands", "donts"]
   }
 }

@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { after, before, test } from "node:test"
-import { COMMAND_TABLE, kitContext, loadLanguage, main } from "vibelang-lang-cli"
+import { COMMAND_TABLE, kitContext, languageCommands, loadLanguage, main } from "vibelang-lang-cli"
 import { captureIo, scratchProject, tweetFixture } from "vibelang-lang-cli/testing"
 import { checkMarkdown, commandProblems, extractFences } from "../src/index.mjs"
 import { extension } from "../src/ext.mjs"
@@ -75,6 +75,17 @@ test("the command check reads only the commands it is given: without the declare
   assert.deepEqual(commandProblems("tweet-fixture draft --voice Will", { ...kitOnly, commands: context.commands }).problems, [])
   assert.deepEqual(commandProblems("vibe-lang --lang ./x run examples/a.tweet --only A --live -- --anything", { ...kitOnly, commands: context.commands }).problems, [], "run takes the language's run flags; nothing after -- is checked")
   assert.deepEqual(commandProblems("git status", kitOnly), { checked: false, problems: [] })
+})
+
+test("a bin not built on the kit declares its own `compile` and `run`: for that bin the declaration wins, not the kit row", () => {
+  // fucorytweetlang's real bin has `compile --out` and `run --runtime`; before, the kit row won and both were LK0504.
+  const d = loaded.language.definition
+  const language = { ...loaded.language, definition: { ...d, cli: { ...d.cli, commands: { ...d.cli.commands, compile: { summary: "Compile a file.", flags: ["out"] }, run: { summary: "Run a file.", flags: ["runtime"] } } } } }
+  const options = { commands: [...COMMAND_TABLE, ...languageCommands(language)], bins: ["tweet-fixture", "vibe-lang"], language }
+  assert.deepEqual(commandProblems("tweet-fixture compile examples/a.tweet --out dist/a.vibe", options).problems, [])
+  assert.deepEqual(commandProblems("tweet-fixture run examples/a.tweet --runtime fixture --only A", options).problems, [], "the language's run flags still apply")
+  assert.match(commandProblems("tweet-fixture compile examples/a.tweet --bogus", options).problems[0]?.text ?? "", /`compile` has no flag `--bogus`/)
+  assert.match(commandProblems("vibe-lang compile examples/a.tweet --out x", options).problems[0]?.text ?? "", /`compile` has no flag `--out`/, "the kit's own bin keeps the kit row")
 })
 
 test("directives: continues, // lowered (in order), expect-error, fragment, and an unresolved reference", () => {
