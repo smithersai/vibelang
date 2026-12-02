@@ -12,7 +12,7 @@ function before(t, i) {
     const c = t[j]
     if (c === "/" && t[j - 1] === "*") j = t.lastIndexOf("/*", j - 2)
     else if (c === "\n") {
-      const s = t.lastIndexOf("\n", j - 1) + 1
+      const s = j > 0 ? t.lastIndexOf("\n", j - 1) + 1 : 0
       j = s + splitTrailingComment(t.slice(s, j))[0].length
     } else if (!" \t\r﻿".includes(c)) return j
   }
@@ -169,6 +169,30 @@ export function splitTrailingComment(line) {
     i = skip - 1
   }
   return [line, ""]
+}
+
+// The one reader of a `code:params` island (reconcile-1), shared by the lowering and the declared graph. Code only;
+// `<` opens type arguments in a type, and in a default only when a type list and `>(` follow (`make<A>(1)`).
+export function parameters(source) {
+  const t = source.trim(), s = t[0] === "(" && t.at(-1) === ")" ? t.slice(1, -1) : t, out = []
+  let code = "", from = 0, depth = 0, angle = 0, eq = -1, colon = -1
+  for (let i = 0, e; i < s.length; i = e < 0 ? i + 1 : e) code += (e = skipNonCode(s, i)) < 0 ? s[i] : s.slice(i, e).replace(/[^\n]/g, " ")
+  for (let i = 0; i <= code.length; i++) {
+    const c = code[i] ?? ","
+    if (c === "," && !depth && !angle) {
+      const at = from + code.slice(from, i).search(/\S/), m = /^(\.\.\.\s*)?([A-Za-z_$][\w$]*)\s*(\?)?/.exec(code.slice(at, i))
+      const name = "{[".includes(code[at]) ? code.slice(at, matchClose(code, at) + 1).replace(/\s+/g, " ") : m?.[2]
+      if (at >= from && name) out.push({ name, type: colon < 0 ? "unknown" : s.slice(colon + 1, eq < 0 ? i : eq).trim(), optional: !!m?.[3] || eq >= 0 })
+      from = i + 1, angle = 0, eq = colon = -1
+    } else if ("([{".includes(c)) depth++
+    else if (")]}".includes(c)) depth--
+    else if (depth) continue
+    else if (c === ":" && colon < 0 && eq < 0) colon = i
+    else if (c === "=" && !"=!<>".includes(code[i - 1]) && !"=>".includes(code[i + 1] || " ")) eq < 0 && (eq = i)
+    else if (c === "<" && (eq < 0 || /^<[\w$\s,.<>[\]|&]*?>\s*\(/.test(code.slice(i)))) angle++
+    else if (c === ">" && angle && code[i - 1] !== "=") angle--
+  }
+  return out
 }
 
 export const countNewlines = (t) => t.split("\n").length - 1

@@ -14,6 +14,13 @@ export function findTopLevel(text: string, from: number, find: (text: string, in
 export function splitTopLevel(text: string, separator: string, dialect?: DialectName): readonly string[]
 /** [code, trailing `//` comment] of one line, the comment found by the scanner (a `//` inside a string is not one). */
 export function splitTrailingComment(line: string): readonly [code: string, comment: string]
+/**
+ * The parameters of a `code:params` island (with or without its parentheses), read from code only: `<` and commas
+ * inside strings, templates and comments do not count, a comparison default (`a<b`) is not a type argument list, and a
+ * destructured parameter is named by its pattern. `type` is "unknown" when none is written; `optional` is `?` or a
+ * default. The one reader shared by the lowering (vibelang-lang-code) and the declared graph (vibelang-lang-ontology).
+ */
+export function parameters(source: string): ReadonlyArray<{ readonly name: string; readonly type: string; readonly optional: boolean }>
 export function lineAt(text: string, index: number): number
 export function countNewlines(text: string): number
 /** A double-quoted string literal of `text`; equal to JSON.stringify(text) for every string, so `\n`, `\r`, `\t`, other control characters, `"` and `\` are all escaped. */
