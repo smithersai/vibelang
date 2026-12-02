@@ -73,54 +73,6 @@ func TestInferReturnAnnotationAfterComment(t *testing.T) {
 	}
 }
 
-// #459: a data-method call still being typed keeps its last argument whole.
-func TestUnfinishedDataMethodCallKeepsLastArgument(t *testing.T) {
-	source := "import { opaque } from \"./o.js\"\neffect function f(alpha: number) {\n  return opaque.getOrElse(alpha\n}\n"
-	text := Project(source, testContext).Text
-	if !strings.Contains(text, "alpha") || strings.Contains(text, "alph)") {
-		t.Fatalf("the argument lost its last character:\n%s", text)
-	}
-}
-
-// #460: Effect has no own member uninterruptible, so the call is D152's
-// module function, as the native compiler lowers it.
-func TestEffectUninterruptibleIsAModuleCall(t *testing.T) {
-	source := "export effect function main() {\n  const e: Effect.Effect<number> = Effect.succeed(1)\n  const a = try e.uninterruptible()\n  const b = try e.map((n) => n + 1)\n  return a + b\n}\n"
-	for name, render := range map[string]func(string, FileContext) Projection{"checking": Project, "executable": Executable} {
-		text := render(source, testContext).Text
-		if strings.Contains(text, "e.uninterruptible()") {
-			t.Errorf("%s keeps the member call:\n%s", name, text)
-		}
-		if !regexp.MustCompile(`uninterruptible\(e\)`).MatchString(text) {
-			t.Errorf("%s does not call the module function:\n%s", name, text)
-		}
-	}
-}
-
-// #460: the hand-kept data-method tables agree with each other: every
-// curried or guard key is a method, and no method is an unexported
-// declaration name (catch_) that the generated candidates leave out.
-func TestDataMethodTablesAgree(t *testing.T) {
-	for key := range dataLastMethods {
-		module, name, _ := strings.Cut(key, "#")
-		if !dataMethods[module][name] {
-			t.Errorf("dataLastMethods has %s, which dataMethods lacks", key)
-		}
-	}
-	for module, methods := range dataMethods {
-		for name := range methods {
-			if strings.HasPrefix(name, "_") || strings.HasSuffix(name, "_") {
-				t.Errorf("dataMethods has the unexported name %s#%s", module, name)
-			}
-		}
-	}
-	for _, name := range []string{"uninterruptible", "map", "flatMap"} {
-		if dataOwnMembers["effect/Effect"][name] {
-			t.Errorf("an Effect value has no own member %s", name)
-		}
-	}
-}
-
 // #460: instance methods are never called by their interface's name, so the
 // generated built-in contracts hold none.
 func TestBuiltinContractsHaveNoInstanceMethods(t *testing.T) {

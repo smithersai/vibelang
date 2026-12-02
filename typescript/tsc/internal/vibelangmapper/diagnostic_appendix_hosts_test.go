@@ -2,8 +2,6 @@
 // rule-evidence: docs/design/src/900-appendices.md#transitional-compiler-diagnostics | | interim `EK4612` | error: legacy compiler compatibility — `join` appears inside a legacy hatch body.
 // rule-evidence: docs/design/src/900-appendices.md#transitional-compiler-diagnostics | Hatches are retired; put `join` in effect code.
 // rule-evidence: docs/design/src/900-appendices.md#transitional-compiler-diagnostics | Example: `function f(fiber: Fiber.Fiber<number>) { return sync(() => join fiber) }`; [mapper example: join-hatch](../../../typescript/tsc/internal/vibelangmapper/diagnostic_appendix_hosts_test.go).
-// rule-evidence: docs/design/src/900-appendices.md#transitional-compiler-diagnostics | | interim `EK9006` | error: the stock-TypeScript projection cannot prove a data-method receiver or access form.
-// rule-evidence: docs/design/src/900-appendices.md#transitional-compiler-diagnostics | Native editor annotation suggestions retain EK9101.
 package vibelangmapper
 
 import (
@@ -22,7 +20,6 @@ func TestAppendixMapperHostExamples(t *testing.T) {
 	for _, tc := range []struct{ name, source string }{
 		{"join-hatch", `function f(fiber: Fiber.Fiber<number>) { return sync(() => join fiber) }`},
 		{"plain-contract", `export function greet(): number { Effect.log("x"); return 1 }`},
-		{"data-method", `import { get } from "./host"; const todos = get(); todos.map()`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pattern := "(?m)^\\| interim `(EK[0-9]+)` \\|[^\\n]*\\[mapper example: " + regexp.QuoteMeta(tc.name) + "\\]"

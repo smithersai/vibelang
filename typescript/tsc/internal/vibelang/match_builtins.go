@@ -24,7 +24,7 @@ import (
 // call Option.None reads the guard that tests it, Option.isNone.
 
 func init() {
-	checker.RegisterMissingPropertyHook(builtinVariantProperty)
+	checker.RegisterMemberReceiverHook(builtinVariantReceiver)
 	checker.RegisterFlowNarrowingHook(narrowBuiltinPattern)
 	fileChecks = append(fileChecks, checkBuiltinPatterns)
 	checker.RegisterCallExpressionTypeHook(builtinExtractionType)
@@ -191,19 +191,31 @@ func isBuiltinPatternTest(c *checker.Checker, node *ast.Node) bool {
 	return ok
 }
 
-// builtinVariantProperty is the checker's missing property hook. In a
+// builtinVariantReceiver is the checker's member receiver hook. In a
 // pattern's $is call, Option.None, a variant of effect's Option, Exit or
 // Result for which the module exports no value, reads the guard that tests
 // the variant, Option.isNone.
-func builtinVariantProperty(c *checker.Checker, node *ast.Node, receiver *checker.Type, name string) *ast.Symbol {
-	if call := node.Parent; (!isPatternCall(call, "$is") && !isPatternCall(call, "$extract")) || call.Arguments()[0] != node {
-		return nil
+func builtinVariantReceiver(c *checker.Checker, node *ast.Node, receiver *checker.Type) *checker.Type {
+	if !ast.IsPropertyAccessExpression(node) {
+		return receiver
+	}
+	call := node.Parent
+	if (!isPatternCall(call, "$is") && !isPatternCall(call, "$extract")) || call.Arguments()[0] != node {
+		return receiver
+	}
+	name := node.Name().Text()
+	if name == "" || c.GetPropertyOfType(receiver, name) != nil {
+		return receiver
 	}
 	builtin, ok := builtinMatcherOf(c, node)
 	if !ok || builtin.Guard == "" {
-		return nil
+		return receiver
 	}
-	return c.GetPropertyOfType(receiver, builtin.Guard)
+	prop := c.GetPropertyOfType(receiver, builtin.Guard)
+	if prop == nil {
+		return receiver
+	}
+	return c.NewFunctionType(ast.SymbolTable{name: prop}, nil)
 }
 
 // narrowBuiltinPattern narrows the subject of a built-in matcher's $is call

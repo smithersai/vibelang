@@ -67,7 +67,7 @@ func TestCommandProcesses(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := sourceFile(t, `export function answer(): number { return 42 }`)
-	invalid := sourceFile(t, `import { maybe } from "./opaque"; maybe?.isSome()`)
+	invalid := sourceFile(t, `function bad() { return try Effect.succeed(1) }`)
 	output := filepath.Join(dir, "out", "answer.js")
 	const initialize = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"positionEncodings":["utf-8"]}}`
 	for _, tc := range []struct {
@@ -82,7 +82,7 @@ func TestCommandProcesses(t *testing.T) {
 		{name: "emit file", args: []string{"--emit", file, "--out", output}},
 		{name: "missing print source", args: []string{"--print", file + ".missing"}, status: 1, stderr: "vibelang-mapper:"},
 		{name: "missing emit source", args: []string{"--emit", file + ".missing"}, status: 1, stderr: "vibelang-mapper:"},
-		{name: "diagnostic", args: []string{"--emit", invalid}, status: 1, stdout: "maybe?.isSome()", stderr: "error EK9006:"},
+		{name: "diagnostic", args: []string{"--emit", invalid}, status: 1, stdout: "Effect.succeed(1)", stderr: "error EK9007:"},
 		{name: "unknown argument", args: []string{"--unknown"}, status: 2, stderr: "usage: vibelang-mapper"},
 		{name: "missing argument", args: []string{"--emit"}, status: 2, stderr: "usage: vibelang-mapper"},
 		{name: "wrong output argument", args: []string{"--emit", file, "--wrong", output}, status: 2, stderr: "usage: vibelang-mapper"},

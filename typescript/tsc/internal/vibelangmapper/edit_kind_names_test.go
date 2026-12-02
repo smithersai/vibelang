@@ -28,7 +28,7 @@ func TestEditKindNames(t *testing.T) {
 			t.Errorf("kind %d String() = %q, want %q", k, got, want)
 		}
 	}
-	if got := editKindCount.String(); got != "editKind(31)" {
+	if got := editKindCount.String(); got != "editKind(30)" {
 		t.Errorf("an unknown kind prints %q", got)
 	}
 }

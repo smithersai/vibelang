@@ -352,13 +352,7 @@ func checkProducerArguments(c *checker.Checker, file *ast.SourceFile, call *ast.
 			return
 		}
 	}
-	streams := call.Arguments()
-	if callee := call.Expression(); ast.IsPropertyAccessExpression(callee) {
-		if method, ok := methodCallOf(c, callee); ok && method.module == "Stream" {
-			streams = append([]*ast.Node{callee.Expression()}, streams...)
-		}
-	}
-	for _, argument := range streams {
+	for _, argument := range call.Arguments() {
 		checkStreamControls(c, file, argument, " passed to "+nodeText(file, call.Expression()))
 	}
 }

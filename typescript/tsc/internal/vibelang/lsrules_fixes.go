@@ -9,7 +9,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/ls"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/vibelangmapper"
@@ -28,16 +27,12 @@ type trustedValueEdit struct {
 	text       string
 }
 
-// EK9101 exposes unsafe data-method accesses as editor-only annotation fixes.
-var EK9101 = message(9101, diagnostics.CategorySuggestion, "{0}")
-
 // EK9100 asks for the annotation the text-only projector cannot infer. It is
 // an editor warning before the emit switch; the CLI does not run this check.
 var EK9100 = message(9100, legacyFormChoiceCategory, "{0}")
 
 func init() {
 	registerDiagnostic(EK9100)
-	registerDiagnostic(EK9101)
 	ls.RegisterFileDiagnosticsHook(formChoiceDiagnostics)
 }
 
@@ -111,9 +106,6 @@ func resolveFormChoiceDiagnostics(ctx context.Context, service *ls.LanguageServi
 }
 
 // formChoiceMessage preserves the editor category for each projector choice.
-func formChoiceMessage(code int32) *Message {
-	if code == vibelangmapper.CodeDataMethod {
-		return EK9101
-	}
+func formChoiceMessage(_ int32) *Message {
 	return EK9100
 }

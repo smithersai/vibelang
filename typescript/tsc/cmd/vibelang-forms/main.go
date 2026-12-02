@@ -1009,7 +1009,6 @@ func (w *walker) signatures(t *checker.Type) []vibelangmapper.Signature {
 		}
 		if n > 0 {
 			_, s.DataFirst = vibelang.FormsOfType(c, c.GetTypeOfSymbol(declared.Parameters()[0]))
-			s.Self = vibelang.TakesSelfFirst(declared) // D152 and D295, as the checker decides
 		}
 		for _, inner := range c.GetSignaturesOfType(c.GetReturnTypeOfSignature(declared), checker.SignatureKindCall) {
 			if ps := inner.Parameters(); len(ps) > 0 {

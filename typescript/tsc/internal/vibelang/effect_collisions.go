@@ -15,29 +15,39 @@ func collisionModules(c *checker.Checker) map[*ast.Node]string {
 }
 
 func init() {
-	checker.RegisterMissingPropertyHook(effectCollisionProperty)
+	checker.RegisterMemberReceiverHook(effectCollisionReceiver)
 	checker.RegisterQualifiedNameResolutionHook(effectCollisionNamespace)
 }
 
 // VIP-14 keeps ECMAScript and TypeScript globals and exposes colliding
 // Effect modules through Effect.M. Resolve by binding so a local Effect
 // object keeps its own meaning.
-func effectCollisionProperty(c *checker.Checker, node *ast.Node, receiver *checker.Type, name string) *ast.Symbol {
+func effectCollisionReceiver(c *checker.Checker, node *ast.Node, receiver *checker.Type) *checker.Type {
 	var left *ast.Node
+	var name string
 	switch {
 	case ast.IsPropertyAccessExpression(node):
 		// (Effect).M is Effect.M: parentheses change no reference, as in TypeScript.
 		left = ast.SkipParentheses(node.Expression())
+		name = node.Name().Text()
 	case ast.IsQualifiedName(node) && ast.IsPartOfTypeQuery(node):
 		left = node.AsQualifiedName().Left // typeof Effect.M
+		name = node.AsQualifiedName().Right.Text()
 	default:
-		return nil
+		return receiver
+	}
+	if name == "" || c.GetPropertyOfType(receiver, name) != nil {
+		return receiver
 	}
 	actual := c.GetSymbolAtLocation(left)
 	if actual == nil {
-		return nil
+		return receiver
 	}
-	return effectCollisionModule(c, node, actual, name)
+	symbol := effectCollisionModule(c, node, actual, name)
+	if symbol == nil {
+		return receiver
+	}
+	return c.NewFunctionType(ast.SymbolTable{name: symbol}, nil)
 }
 
 // effectCollisionBinding returns the symbol the written Effect of node, the

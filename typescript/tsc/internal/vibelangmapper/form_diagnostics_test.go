@@ -50,7 +50,7 @@ func TestFormDiagnosticsMatchesProjection(t *testing.T) {
 				if d.Code == CodeFormChoice && d.Message == inlineModuleProjectionMessage {
 					continue
 				}
-				if d.Code == CodeFormChoice || d.Code == CodeDataMethod {
+				if d.Code == CodeFormChoice {
 					want = append(want, d)
 				}
 			}

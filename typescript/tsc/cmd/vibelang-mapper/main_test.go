@@ -172,7 +172,7 @@ func TestEmitDiagnosticGolden(t *testing.T) {
 	}
 	// A Unicode prefix and a Unicode line separator exercise the actual
 	// byte-offset-to-tsc-coordinate path, not just the coordinate helper.
-	const source = "const title = \"😀\"; import { maybe } from \"./host\"; maybe?.isSome()\u2028maybe?.isSome()"
+	const source = "const title = \"😀\"; function f() { return try g() }\u2028function h() { return try g() }"
 	file := sourceFile(t, source)
 	status, stdout, stderr := captureCommand(t, func() int { return emit(file, "") })
 	if status != 1 || stdout == "" {

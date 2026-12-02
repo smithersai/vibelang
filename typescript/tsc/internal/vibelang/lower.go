@@ -1,6 +1,9 @@
 package vibelang
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
@@ -59,7 +62,7 @@ type lowering struct {
 	scopes map[*ast.Node]*ast.Node
 
 	// modules maps an effect module, such as effect/Stream, to the local name
-	// of its namespace import, for method calls (datamethods.go).
+	// of its namespace import.
 	modules     map[string]*ast.IdentifierNode
 	moduleOrder []string
 
@@ -228,8 +231,6 @@ func (tx *lowering) visitNode(node *ast.Node) *ast.Node {
 		return tx.visitBuiltinTest(node, tx.plan.builtinTests[node]) // String, Option.None (match_builtins.go)
 	case isPatternCall(node, "$is") || isPatternCall(node, "$extract"):
 		return tx.visitPatternReceiver(node)
-	case node.Kind == ast.KindCallExpression && tx.plan.methods[node].module != "":
-		return tx.visitModuleMethodCall(node)
 	// A provide block may own using resources. Provision alone does not
 	// create a fiber owner; regionStatements lowers an explicit using region.
 	case tx.inEffect && isProvideBlock(node):
@@ -396,4 +397,24 @@ func (tx *lowering) visitSourceFile(file *ast.SourceFile) *ast.Node {
 	statements := tx.Factory().NewNodeList(append(imports, visited.Statements()...))
 	statements.Loc = visited.AsSourceFile().Statements.Loc
 	return tx.Factory().UpdateSourceFile(visited.AsSourceFile(), statements, visited.AsSourceFile().EndOfFileToken)
+}
+
+// moduleNamespace returns the local name of the namespace import of module,
+// such as effect/Stream, which the lowering adds on first use under a free
+// name: Stream, or Stream_1 when the file binds Stream.
+func (tx *lowering) moduleNamespace(module string) *ast.IdentifierNode {
+	if tx.modules == nil {
+		tx.modules = map[string]*ast.IdentifierNode{}
+	}
+	if name, ok := tx.modules[module]; ok {
+		return name
+	}
+	base := module[strings.LastIndex(module, "/")+1:]
+	if slices.Contains(tx.plan.prelude, base) && !tx.fresh.spelled(base) {
+		base += "$module"
+	}
+	name := tx.fileName(base)
+	tx.modules[module] = name
+	tx.moduleOrder = append(tx.moduleOrder, module)
+	return name
 }

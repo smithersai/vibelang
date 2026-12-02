@@ -31,16 +31,6 @@ func TestRetryNamedFunctionBinding(t *testing.T) {
 	}
 }
 
-// The acquisition lowers its method before Scope runs it; nested calls still run.
-func TestStreamPullUsingMethods(t *testing.T) {
-	source := `export function main() { using pull = Stream.range(1, 4).toPull(); return pull() }`
-	for _, text := range []string{Project(source, testContext).Text, Executable(source, testContext).Text} {
-		if strings.Contains(text, ").toPull()") || !strings.Contains(text, "Stream.toPull(") {
-			t.Fatal(text)
-		}
-	}
-}
-
 func TestRetryBoundCallbackForm(t *testing.T) {
 	source := `export function main() { const named = function async() { sleep("1 millis"); return async.name }; return Effect.forEach([1], named) }`
 	for _, projection := range []Projection{Project(source, testContext), Executable(source, testContext)} {
@@ -99,7 +89,7 @@ func TestD268CrossFileTypes(t *testing.T) {
 	stock := stockTypeScriptPath(t, root)
 	requireStockTypeScript(t, stock)
 	dir := t.TempDir()
-	dataMethodTestDependencies(t, root, dir, stock)
+	runtimeTestDependencies(t, root, dir, stock)
 	prelude, err := os.ReadFile(filepath.Join(root, "packages/ts-mapper/prelude.d.ts"))
 	if err != nil {
 		t.Fatal(err)

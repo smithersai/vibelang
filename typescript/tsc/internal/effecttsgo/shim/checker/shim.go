@@ -1182,7 +1182,6 @@ const MinArgumentCountFlagsNone = checker.MinArgumentCountFlagsNone
 const MinArgumentCountFlagsStrongArityForUntypedJS = checker.MinArgumentCountFlagsStrongArityForUntypedJS
 const MinArgumentCountFlagsVoidIsNonOptional = checker.MinArgumentCountFlagsVoidIsNonOptional
 
-type MissingPropertyHook = checker.MissingPropertyHook
 type ModuleNameHook = checker.ModuleNameHook
 type ModuleSymbolLinks = checker.ModuleSymbolLinks
 type extra_ModuleSymbolLinks struct {
@@ -1426,9 +1425,6 @@ func RegisterLabelTransparentFunctionHook(hook checker.LabelTransparentFunctionH
 
 //go:linkname RegisterMemberReceiverHook github.com/microsoft/TypeScript/tsc/internal/checker.RegisterMemberReceiverHook
 func RegisterMemberReceiverHook(hook checker.MemberReceiverHook)
-
-//go:linkname RegisterMissingPropertyHook github.com/microsoft/TypeScript/tsc/internal/checker.RegisterMissingPropertyHook
-func RegisterMissingPropertyHook(hook checker.MissingPropertyHook)
 
 //go:linkname RegisterModuleNameHook github.com/microsoft/TypeScript/tsc/internal/checker.RegisterModuleNameHook
 func RegisterModuleNameHook(hook checker.ModuleNameHook)

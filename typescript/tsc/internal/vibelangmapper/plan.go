@@ -100,9 +100,6 @@ const (
 	editScopeRegion
 	// editHatch carries the checking and executable spelling of a hatch boundary.
 	editHatch
-	// editDataMethod retains checking syntax and dispatches unproven receivers in execution.
-	// A closing fragment's fields name the method whose candidates execution imports.
-	editDataMethod
 	// editRegionVar hoists storage, with a checker-only type witness.
 	editRegionVar
 	// editPatternFlow gives stock TypeScript the subject/tuple relationship
@@ -291,7 +288,7 @@ func (r checking) text(e edit) (string, bool) {
 		text = e.text
 	case editRegionVar:
 		text = e.fields[0]
-	case editHatch, editDataMethod:
+	case editHatch:
 		text = e.text
 	case editRecord:
 		switch e.arg {
@@ -466,7 +463,6 @@ var editKindNames = map[editKind]string{
 	editControl:        "control",
 	editScopeRegion:    "scope region",
 	editHatch:          "hatch",
-	editDataMethod:     "data method",
 	editRegionVar:      "region var",
 	editPatternFlow:    "pattern flow",
 }
