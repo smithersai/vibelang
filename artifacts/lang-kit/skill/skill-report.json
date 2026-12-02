@@ -134,6 +134,18 @@
     }
   ],
   "failures": [],
+  "designLayout": {
+    "loweredBlockPerForm": {
+      "voice": 172,
+      "thought": 62,
+      "rubric": 106,
+      "schedule": 52
+    },
+    "dontPerRuleMessage": 104,
+    "fullHashInStamp": 30,
+    "total": 2290,
+    "note": "token cost of the design's full layout on this fixture: a lowered block for every form, a don't per rule message and the full hash bring it to 2290 tokens (a field table adds more), over the 1,800-token budget design 5.3 fixes for it; D16 forbids trimming, so the generator uses the compact layout listed under reduced"
+  },
   "bin": {
     "command": "vibe-lang skill --check --lint",
     "exit": 0,
@@ -141,5 +153,20 @@
       "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1764 tokens",
       "generated/skills/tweet-fixture/SKILL.md: lints clean"
     ]
+  },
+  "committedCheck": {
+    "fresh": {
+      "exit": 0,
+      "stdout": [
+        "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1764 tokens"
+      ]
+    },
+    "handEdited": {
+      "exit": 1,
+      "stdout": [
+        "generated/skills/tweet-fixture/SKILL.md:1:1 - error LK0402: generated/skills/tweet-fixture/SKILL.md differs from what `vibe-lang skill` generates now. Run `vibe-lang build`.",
+        "generated/skills/tweet-fixture/SKILL.md: 6 blocks ok, 0 failed, 0 not checked, 1768 tokens"
+      ]
+    }
   }
 }

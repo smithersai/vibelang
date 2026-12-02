@@ -51,6 +51,14 @@
       "exit": 0
     },
     {
+      "command": "vibe-lang skill --check  (in the built copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skill --check  (in the built copy, after a hand edit of generated/skills/tweet-fixture/SKILL.md)",
+      "exit": 1
+    },
+    {
       "command": "vibe-lang skills get tweet-fixture  (in a consumer project)",
       "exit": 0
     },
@@ -88,7 +96,7 @@
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
@@ -96,13 +104,13 @@
     }
   ],
   "tests": {
-    "files": 8,
-    "pass": 46,
+    "files": 10,
+    "pass": 56,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-skill": 39168
+    "packages/lang-skill": 39977
   },
   "limit": 40000,
   "budget": {
@@ -124,8 +132,9 @@
       "feature": 4,
       "status": "full",
       "reduced": [
-        "one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget",
+        "one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2290 tokens there: skill-report.json designLayout)",
         "rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts",
+        "fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none",
         "the eth slice's skill is reconcile-1's half"
       ]
     },
@@ -147,7 +156,7 @@
   "contractChanges": [
     {
       "path": "packages/lang-skill (budget, design 4.1)",
-      "change": "vibelang-lang-skill measures 39168 bytes against its 26,000-byte budget (skill/** 22 kB, ext.mjs 4 kB), under the 40,000-byte limit. Message and prose templates are already in src/skill/text.json (data). If reconcile-1 needs room for the eth half, src/skill/get.mjs (skills get/list and the semver ranges, about 5 kB) can move to its own package or to lang-cli.",
+      "change": "vibelang-lang-skill measures 39977 bytes against its 26,000-byte budget (skill/** 22 kB, ext.mjs 4 kB), under the 40,000-byte limit. Message and prose templates are already in src/skill/text.json (data). If reconcile-1 needs room for the eth half, src/skill/get.mjs (skills get/list and the semver ranges, about 5 kB) can move to its own package or to lang-cli.",
       "why": "The fence checker (language, vibe, lowered, shell and language.ts blocks), harvesting, rendering, lints and skills get together need more than the planned 26 kB.",
       "blocking": false
     },
@@ -179,16 +188,16 @@
   "needsMaintainerReview": [],
   "notRun": [
     {
-      "check": "node scripts/lang-kit/footprint.mjs exit 0",
-      "reason": "it exits 1 because of package(s) this work package does not own (other wave-1 work in progress): packages/lang-ontology 41327 bytes 6 files OVER. packages/lang-skill measures 39168 bytes, under 40000."
-    },
-    {
       "check": "eth half: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`, eth fences in the authoring skills",
       "reason": "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave"
     },
     {
       "check": "`vibe skills get vibelang` through the launcher",
       "reason": "package launcher (wave 3); this package tests the kit's `vibe-lang skills get vibelang` against the installed vibelang 0.0.15"
+    },
+    {
+      "check": "whether an agent writes better source with the generated skill than without it",
+      "reason": "needs a live model run; no evaluation of skill quality ran"
     },
     {
       "check": "smthrs target lang-kit-skill",
