@@ -1,0 +1,228 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/reconcile-2.mjs",
+  "language": "tweet-fixture",
+  "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+  "fixture": "packages/lang-cli/test/fixtures/tweet",
+  "extensions": [
+    "vibelang-lang-code",
+    "vibelang-lang-ontology",
+    "dev",
+    "replay",
+    "vibelang-lang-grammar",
+    "vibelang-lang-editor",
+    "skill",
+    "context",
+    "health",
+    "mcp",
+    "pages",
+    "quality"
+  ],
+  "generators": [
+    "language",
+    "conformance",
+    "lark",
+    "tree-sitter",
+    "textmate",
+    "editors",
+    "skill",
+    "explainer",
+    "playground",
+    "registry-field"
+  ],
+  "build": {
+    "command": "vibe-lang build",
+    "exit": 0,
+    "written": [
+      {
+        "path": "generated/language.json",
+        "bytes": 10251,
+        "sha256": "f85298d691a2170d20bdaf2346402f91dadbe8be89173823ccee1ac2a30d8f1d"
+      },
+      {
+        "path": "generated/conformance.vibe",
+        "bytes": 4656,
+        "sha256": "c3482e216d39f4a26a7853ed2d0283cc016c5f2fad4bf421633236941c6a36d4"
+      },
+      {
+        "path": "generated/tweet-fixture.lark",
+        "bytes": 5168,
+        "sha256": "2660207032adc1d63fd41f2e70a3307a099689172445ac666c3ba7508c0f2e00"
+      },
+      {
+        "path": "generated/tweet-fixture.lark.manifest.json",
+        "bytes": 2261,
+        "sha256": "598698c29df4865c5afc0afbdd8132bbf7e9865b3d2a9ec7442a8349bdaa0104"
+      },
+      {
+        "path": "generated/tree-sitter/grammar.js",
+        "bytes": 5173,
+        "sha256": "3382980ded96c1241ce73bbfef4cf3d767ca9ca12abb0c972fc3650a80d4b386"
+      },
+      {
+        "path": "generated/tree-sitter/tree-sitter.json",
+        "bytes": 634,
+        "sha256": "7c10aec72b1fb353d1851d45d06b646dbf1c23a7e4732ca5fd25238ec313c635"
+      },
+      {
+        "path": "generated/tree-sitter/queries/highlights.scm",
+        "bytes": 334,
+        "sha256": "428714395ff088e10c6d2818021858617f23587caf121fe188753b199b008dfe"
+      },
+      {
+        "path": "generated/tree-sitter/queries/injections.scm",
+        "bytes": 259,
+        "sha256": "62c9a0e60a927ac083620017f4d412fd25ba1e4007c187ac86f343d6c48c0ea8"
+      },
+      {
+        "path": "generated/syntaxes/tweet-fixture.tmLanguage.json",
+        "bytes": 11077,
+        "sha256": "74229849e8ec3e970076192116953b8fc17a8a3b2b83d654d0ef102b945adab7"
+      },
+      {
+        "path": "generated/editors/vscode/package.json",
+        "bytes": 1024,
+        "sha256": "3ad2c3eff885821e21d1c7af5cc8b48cad13e429ed5388edefde1e272837da3b"
+      },
+      {
+        "path": "generated/editors/vscode/extension.js",
+        "bytes": 1268,
+        "sha256": "700f8aa7829f4ffc770abcfe9b10bf4e1eeda96fe4daa61d57bb019f47f86b39"
+      },
+      {
+        "path": "generated/editors/vscode/language-configuration.json",
+        "bytes": 793,
+        "sha256": "041275e11fe9366dce137023c1d2b512e4d2491e9da16de87776b51f721c8916"
+      },
+      {
+        "path": "generated/editors/nvim/tweet-fixture.lua",
+        "bytes": 1414,
+        "sha256": "97e6092dd6a29b75f57dca63a8f70a0786fb880f9ce09d85ba8617ce8282e25f"
+      },
+      {
+        "path": "generated/editors/zed/extension.toml",
+        "bytes": 758,
+        "sha256": "25994f32804a8df640e5372a1550f878589ce62ba4fd73ca665001b1a6ff7396"
+      },
+      {
+        "path": "generated/editors/zed/languages/tweet-fixture/config.toml",
+        "bytes": 501,
+        "sha256": "cbe0acf20466bdae9feae66aef3f4ba1016fd67b3bfdddce8f4f435ec4ce7f7e"
+      },
+      {
+        "path": "generated/skills/tweet-fixture/SKILL.md",
+        "bytes": 6394,
+        "sha256": "a3e47bb9a047d9714d610a6ef993fffef66e794ca43dddb4eeb0a0e5b728345b"
+      },
+      {
+        "path": "generated/explainer.html",
+        "bytes": 32563,
+        "sha256": "7df84dc168ad7b86d71f6ddbdb84cec05d7fe785f886f1dd74ce2166e10aae82"
+      },
+      {
+        "path": "generated/playground.html",
+        "bytes": 71425,
+        "sha256": "6af39fbe8546cce23d5ce527ba6d11ac914a548296f21577fefa61f6ff029d09"
+      },
+      {
+        "path": "package.json",
+        "bytes": 940,
+        "sha256": "0efcdc7573b365a429a814cbda7bfa589a0ef81cee05fb4c31d61363d01fd07a"
+      }
+    ]
+  },
+  "generatedOnDisk": [
+    "generated/conformance.vibe",
+    "generated/editors/nvim/tweet-fixture.lua",
+    "generated/editors/vscode/extension.js",
+    "generated/editors/vscode/language-configuration.json",
+    "generated/editors/vscode/package.json",
+    "generated/editors/zed/extension.toml",
+    "generated/editors/zed/languages/tweet-fixture/config.toml",
+    "generated/explainer.html",
+    "generated/language.json",
+    "generated/playground.html",
+    "generated/skills/tweet-fixture/SKILL.md",
+    "generated/syntaxes/tweet-fixture.tmLanguage.json",
+    "generated/tree-sitter/grammar.js",
+    "generated/tree-sitter/queries/highlights.scm",
+    "generated/tree-sitter/queries/injections.scm",
+    "generated/tree-sitter/tree-sitter.json",
+    "generated/tweet-fixture.lark",
+    "generated/tweet-fixture.lark.manifest.json"
+  ],
+  "check": {
+    "command": "vibe-lang build --check",
+    "exit": 0,
+    "stale": [],
+    "stderr": ""
+  },
+  "registryField": {
+    "kit": 1,
+    "name": "tweet-fixture",
+    "extension": ".tweet",
+    "definition": "language.ts",
+    "language": "generated/language.json",
+    "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+    "compiler": "0.0.15",
+    "skill": "generated/skills/tweet-fixture/SKILL.md",
+    "grammar": {
+      "lark": "generated/tweet-fixture.lark",
+      "treeSitter": "generated/tree-sitter",
+      "textmate": "generated/syntaxes/tweet-fixture.tmLanguage.json"
+    },
+    "explainer": "generated/explainer.html",
+    "playground": "generated/playground.html",
+    "mcp": {
+      "command": "tweet-fixture mcp --stdio"
+    },
+    "health": "generated/health.json"
+  },
+  "derivedEntries": {
+    "skill": "generated/skills/tweet-fixture/SKILL.md",
+    "grammar": {
+      "lark": "generated/tweet-fixture.lark",
+      "treeSitter": "generated/tree-sitter",
+      "textmate": "generated/syntaxes/tweet-fixture.tmLanguage.json"
+    },
+    "explainer": "generated/explainer.html",
+    "playground": "generated/playground.html",
+    "mcp": {
+      "command": "tweet-fixture mcp --stdio"
+    }
+  },
+  "registryFieldErrors": [],
+  "registryCheck": {
+    "command": "vibe-lang registry --check",
+    "exit": 0,
+    "output": "registry field ok\n"
+  },
+  "health": {
+    "command": "vibe-lang health --json",
+    "exit": 0,
+    "ok": true,
+    "claims": 15,
+    "failures": 0,
+    "corpus": {
+      "total": 2,
+      "ok": 1,
+      "gaps": 1,
+      "pending": 0,
+      "failing": 1,
+      "backlog": [
+        {
+          "code": "LK0102",
+          "count": 1,
+          "files": [
+            "corpus/gap-unquoted.tweet"
+          ]
+        }
+      ]
+    }
+  },
+  "explain": {
+    "command": "vibe-lang explain TW2201",
+    "exit": 0,
+    "artifact": "artifacts/lang-kit/reconcile-2/explain.TW2201.tweet.txt"
+  },
+  "notes": []
+}

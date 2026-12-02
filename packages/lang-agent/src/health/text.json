@@ -16,5 +16,20 @@
   "notice": "Written by `%bin health --write` from %definition (%hash). Do not edit.",
   "summary": "health %language: %result; %claims claims checked; corpus %total (%ok ok, %gaps gaps, %pending pending, %failing failing)",
   "backlogHead": "backlog: %n failing corpus program(s) by code",
-  "backlogNone": "backlog: empty"
+  "backlogNone": "backlog: empty",
+  "shells": [
+    "sh",
+    "bash",
+    "console",
+    "shell",
+    ""
+  ],
+  "sections": [
+    "forms",
+    "commands",
+    "enums",
+    "donts",
+    "ontology",
+    "literals"
+  ]
 }

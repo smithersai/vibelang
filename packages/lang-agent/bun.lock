@@ -20,6 +20,7 @@
         "vibelang-runtime": "0.0.15",
       },
       "peerDependencies": {
+        "@effect/platform-node": "^4.1.0",
         "effect": "^4.1.0",
         "vibelang-lang-dev": "0.0.1",
         "vibelang-lang-grammar": "0.0.1",

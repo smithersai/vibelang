@@ -7,7 +7,7 @@ export { declaredOntology, say }
 export const UNKNOWN = Symbol.for("vibelang-lang-ontology.unknown")
 export const ABSENT = Symbol.for("vibelang-lang-ontology.absent")
 /** An element that resolves its own relative paths (a declaration, an inline record or a pattern record). */
-const RESOLVE = Symbol.for("vibelang-lang-ontology.resolve")
+export const RESOLVE = Symbol.for("vibelang-lang-ontology.resolve")
 
 export const plainPath = (value, path) => {
   let v = value

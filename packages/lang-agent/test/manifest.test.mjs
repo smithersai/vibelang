@@ -33,6 +33,7 @@ const expected = {
   },
   "peerDependencies": {
     "effect": "^4.1.0",
+    "@effect/platform-node": "^4.1.0",
     "vibelang-lang-grammar": "0.0.1",
     "vibelang-lang-dev": "0.0.1"
   }

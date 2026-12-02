@@ -22,7 +22,8 @@ export interface FenceResult {
   /** Positions are Markdown file lines. */
   readonly diagnostics: readonly Diagnostic[]
 }
-export interface MarkdownReport { readonly file: string; readonly tokens: number; readonly blocks: readonly FenceResult[]; readonly failures: readonly Diagnostic[] }
+/** Additive (reconcile-2): an LK0501 of a block that failed to check carries the code the block raised as `cause`. */
+export interface MarkdownReport { readonly file: string; readonly tokens: number; readonly blocks: readonly FenceResult[]; readonly failures: ReadonlyArray<Diagnostic & { readonly cause?: string }> }
 /**
  * Checks every fence of each file. Language fences (lang = language name or extension without the dot) are lowered
  * (lowerFile, so code-bearing languages work) and type-checked; `vibe` fences are type-checked, or compared with the

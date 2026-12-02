@@ -1,0 +1,82 @@
+$ vibe-lang explain TW2201  (in a scratch copy of packages/lang-cli/test/fixtures/tweet)
+# exit 0
+TW2201: Publish is allowed only when the rubric caps `slop`.
+
+Rule publish/TW2201 on Scheduled. A scheduled post publishes unattended, so the slop gate is the last check.
+
+Rule:
+  {
+    "at": "spec",
+    "require": {
+      "path": "spec.rubric.gates",
+      "some": {
+        "all": [
+          {
+            "path": "dimension",
+            "equals": "slop"
+          },
+          {
+            "path": "op",
+            "equals": "<="
+          }
+        ]
+      }
+    }
+  }
+
+Fails:
+  voice Voice1 {
+    about "draft draft cache plain"
+    never "plain cache", "voice compiler thread"
+    never "launch fast delete draft", "ship fast", "thread"
+    example "delete ship launch", "voice cache", "plain thread measure"
+  }
+  
+  rubric Rubric2 {
+  }
+  
+  thread TweetSpec3 "thread voice plain" {
+    voice Voice1
+    format single
+    max 193
+    variants 221
+    rubric Rubric2
+    search x, web, web
+    posts 104
+  }
+  
+  schedule Scheduled4 {
+    post TweetSpec3
+    at "2026-12-02 09:00 America/Los_Angeles"
+  }
+  
+
+Passes:
+  voice Voice1 {
+    about "draft draft cache plain"
+    never "plain cache", "voice compiler thread"
+    never "launch fast delete draft", "ship fast", "thread"
+    example "delete ship launch", "voice cache", "plain thread measure"
+  }
+  
+  rubric Rubric2 {
+    clarity <= 2.6
+    clarity >= 0.8
+    slop <= 1
+  }
+  
+  thread TweetSpec3 "thread voice plain" {
+    voice Voice1
+    format single
+    max 193
+    variants 221
+    rubric Rubric2
+    search x, web, web
+    posts 104
+  }
+  
+  schedule Scheduled4 {
+    post TweetSpec3
+    at "2026-12-02 09:00 America/Los_Angeles"
+  }
+  

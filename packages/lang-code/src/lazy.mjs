@@ -11,7 +11,12 @@ const state = (c, r) => c.d.fields[role(c, r)?.name]
 
 export function emitObject(c) {
   const { d, ns, source: src } = c, K = names(c), ref = `${d.name}$Ref`, reserved = c.L.definition.ontology?.reserved ?? []
-  const key = state(c, "key")?.value ?? "string", backing = state(c, "backing")?.names?.[0], title = state(c, "title")?.value
+  const key = state(c, "key")?.value ?? "string", title = state(c, "title")?.value, backing = state(c, "backing")?.names?.[0]
+  // The backing reference is emitted twice (the ABI type and the `backing` value). A name this file does not declare
+  // is the compiler's to report, so both copies map to its token (check keeps one report); a name it declares keeps
+  // no segment, so an echo of that declaration's own failure (a contract whose loader failed) stays suppressed.
+  const bs = backing && !c.program.hostNames.includes(backing) && !c.program.declarations.some((x) => x.name === backing) && state(c, "backing").spans[0]
+  const back = () => builder().add(backing, bs?.start, bs?.end)
   const inner = d.body.start + 1, lines = src.slice(inner, d.body.end - 1).split("\n"), out = lines.map(() => "")
   const props = [], links = [], seen = new Set(), diagnostics = []
   const members = new Set([role(c, "prop")?.name, role(c, "link")?.name])
@@ -38,11 +43,14 @@ export function emitObject(c) {
     out[a] = x
     for (let i = a + 1; i <= a + countNewlines(src.slice(st.start, st.end)); i++) out[i] = undefined
   }
-  const k = quote(key), abi = backing ? render(c.form.definition.emit.backing ?? "typeof $value", (n, s) => (n === "value" ? backing : c.value(n, s))).text : "undefined"
+  const k = quote(key), abi = backing ? render(c.form.definition.emit.backing ?? "typeof $value", (n, s) => (n === "value" ? back() : c.value(n, s))) : builder().add("undefined")
   const o = builder()
-  o.text = `${d.indent}${c.exp}interface ${ref} extends ${ns}.${K("ObjectRef")}<${quote(d.name)}, ${k}, { ${props.join("; ")} }, ${abi}> { ${links.join("; ")} } ${c.exp}const `
+  o.text = `${d.indent}${c.exp}interface ${ref} extends ${ns}.${K("ObjectRef")}<${quote(d.name)}, ${k}, { ${props.join("; ")} }, `
+  o.take(abi).text += `> { ${links.join("; ")} } ${c.exp}const `
   o.add(d.name, d.nameSpan.start, d.nameSpan.end)
-  o.text += `: ${ns}.${K("ObjectType")}<${ref}, ${k}> = ${ns}.${K("objectType")}<${ref}, ${k}>({ name: ${quote(d.name)}, key: ${k}${backing ? `, backing: ${backing}` : ""}${title ? `, title: ${quote(title)}` : ""} }, [`
+  o.text += `: ${ns}.${K("ObjectType")}<${ref}, ${k}> = ${ns}.${K("objectType")}<${ref}, ${k}>({ name: ${quote(d.name)}, key: ${k}`
+  if (backing) o.add(", backing: ").take(back())
+  o.text += `${title ? `, title: ${quote(title)}` : ""} }, [`
   pad(c, o, d.body.start)
   out.filter((x) => x !== undefined).forEach((x, i) => (i && (o.text += "\n"), typeof x === "string" ? (o.text += x) : o.take(x)))
   o.text += "])"

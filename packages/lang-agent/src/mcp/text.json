@@ -58,5 +58,12 @@
     "both": "Choose --stdio or --http, not both.",
     "live": "--live goes with --run: it lets the run tool reach the live services.",
     "port": "--http takes a port from 1 to 65535."
-  }
+  },
+  "protocols": [
+    "v2025_11_25",
+    "v2025_06_18",
+    "v2025_03_26",
+    "v2024_11_05"
+  ],
+  "emptyRecording": "{ \"format\": \"service/1\", \"steps\": [] }\n"
 }

@@ -44,6 +44,8 @@ export interface CheckOptions {
   readonly runtime?: string
   readonly noFiles?: boolean
   readonly extensions?: readonly Extension[]
+  /** Absolute source path -> the file name diagnostics report for it (what checkVirtual passes). Default: the root-relative path. */
+  readonly names?: Readonly<Record<string, string>>
 }
 export interface CheckResult {
   readonly ok: boolean                         // no error diagnostics
@@ -52,6 +54,7 @@ export interface CheckResult {
   /** By absolute source path. */
   readonly lowered: Readonly<Record<string, Lowered>>
   readonly undecided: number
+  /** Compiler diagnostics dropped: those at a kit diagnostic (7.3), and a repeat of one already reported at the same exact source position with the same code (one source token emitted twice). */
   readonly suppressed: number
   readonly timings: { readonly lowerMs: number; readonly compileMs: number }
 }

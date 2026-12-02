@@ -1,43 +1,22 @@
-// Seeded defects (10.10). evaluate() mirrors evaluatePredicate, which may not be imported here (4.1).
+// Seeded defects (10.10). Rules are read three-valued by the ontology's own interpreter (evaluatePredicate).
 import { parse } from "vibelang-lang"
+import { ABSENT as AB, RESOLVE as R, UNKNOWN as U, evaluatePredicate as evaluate, plainPath as walk } from "vibelang-lang-ontology"
 import { runs } from "vibelang-lang/scan"
 import { KINDS, mutateProgram, sampleProgram } from "./sample.mjs"
 
-const U = Symbol("unknown"), AB = Symbol("absent"), CMP = ["equals", "notEquals", "gt", "gte", "lt", "lte"]
-const and3 = (xs) => (xs.includes(false) ? false : xs.includes(U) ? U : true), or3 = (xs) => (xs.includes(true) ? true : xs.includes(U) ? U : false)
+const CMP = ["equals", "notEquals", "gt", "gte", "lt", "lte"]
 const num = (x) => typeof x === "number" || typeof x === "bigint"
 const same = (a, b) => (num(a) && num(b) ? a == b : JSON.stringify(a) === JSON.stringify(b))
-const sc = (x) => (x?.get ? x.name : x)
-const walk = (v, path) => path.split(".").reduce((v, s) => (v === U || v === AB ? v : v?.get ? v.get(s) : v && typeof v === "object" && s in v ? v[s] : AB), v)
 const texts = (v) => (typeof v === "string" ? [v] : Object.values(v ?? {}).flatMap(texts))
 const fieldOf = (L, d, n) => L.forms.find((f) => f.id === d.form)?.fields.find((f) => f.name === n)
 
 function nodes(L, program) {
   const nf = L.definition.nameField ?? "name", by = new Map()
   for (const d of program.declarations) if (!by.has(d.name)) by.set(d.name, d)
-  const node = (d, fields = d.fields) => ({ name: d.name, get: (k, s = fields[k], f = fieldOf(L, d, k)) => k === nf ? d.name : !s ? AB : s.state === "literal" ? s.value
-    : s.state === "absent" ? (f?.required ? U : AB) : s.state === "inline" ? node(d, s.fields) : s.state === "records" ? s.records.map((r) => ({ get: (x) => r[x]?.value ?? AB }))
+  const node = (d, fields = d.fields) => ({ name: d.name, [R]: (k, s = fields[k], f = fieldOf(L, d, k)) => k === nf ? d.name : !s ? AB : s.state === "literal" ? s.value
+    : s.state === "absent" ? (f?.required ? U : AB) : s.state === "inline" ? node(d, s.fields) : s.state === "records" ? s.records.map((r) => ({ [R]: (x) => r[x]?.value ?? AB }))
     : s.state !== "ref" ? U : ((l) => (f?.list ? l : l[0]))(s.names.map((n) => (by.has(n) ? node(by.get(n)) : U))) })
   return (name) => by.has(name) && node(by.get(name))
-}
-
-export function evaluate(p, res) {
-  if (p.all || p.any) return (p.all ? and3 : or3)((p.all ?? p.any).map((q) => evaluate(q, res)))
-  if (p.not) return ((x) => (x === U ? U : !x))(evaluate(p.not, res))
-  const v = res(p.path)
-  if ("exists" in p) return v === U ? U : (v !== AB) === p.exists
-  if (v === U || v === AB) return v === U ? U : "notEquals" in p
-  for (const op of CMP.filter((o) => o in p)) {
-    const o = p[op]?.path !== undefined ? res(p[op].path) : p[op], a = sc(v), b = sc(o)
-    if (o === U || o === AB) return o === U ? U : op === "notEquals"
-    return op === "equals" ? same(a, b) : op === "notEquals" ? !same(a, b) : !num(a) || !num(b) ? false : op === "gt" ? a > b : op === "gte" ? a >= b : op === "lt" ? a < b : a <= b
-  }
-  if ("in" in p) return p.in.some((x) => same(x, sc(v)))
-  if ("matches" in p) return typeof v === "string" && new RegExp(p.matches).test(v)
-  if (!Array.isArray(v)) return false
-  if ("includes" in p) return v.some((x) => x !== U && same(sc(x), p.includes)) || (v.includes(U) ? U : false)
-  if ("count" in p) return ((n, c) => (c.equals ?? n) === n && n >= (c.gte ?? n) && n <= (c.lte ?? n))(v.length, p.count)
-  return (p.some ? or3 : and3)(v.map((x) => (x === U ? U : evaluate(p.some ?? p.every, (path) => walk(x, path)))))
 }
 
 export function verdicts(L, program) {

@@ -8,6 +8,7 @@
         "vibelang-lang": "link:../lang",
         "vibelang-lang-cli": "link:../lang-cli",
         "vibelang-lang-dev": "link:../lang-dev",
+        "vibelang-lang-ontology": "link:../lang-ontology",
       },
       "devDependencies": {
         "fast-check": "4.10.2",
@@ -77,6 +78,8 @@
     "vibelang-lang-cli": ["vibelang-lang-cli@link:../lang-cli", { "bin": { "vibe-lang": "./bin/vibe-lang.mjs" } }],
 
     "vibelang-lang-dev": ["vibelang-lang-dev@link:../lang-dev", {}],
+
+    "vibelang-lang-ontology": ["vibelang-lang-ontology@link:../lang-ontology", {}],
 
     "vibelang-linux-arm64": ["vibelang-linux-arm64@0.0.15", "", { "os": "linux", "cpu": "arm64" }, "sha512-plkAsQUAfwit6uzn6+Lc+ELFj99cYlhbTGYo0VVmq7E6VDzzt1zdGRGKzSFkC1ssFC1py4aOGrNzh3M4beXruw=="],
 

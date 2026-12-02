@@ -2,6 +2,8 @@
 // starting `<bin> lsp --stdio` from the project's node_modules/.bin. Pure: the definition, the bin and the files
 // produced earlier in the same build (the TextMate grammar) are the only inputs.
 
+import CONFIGURATION from "./language-configuration.json" with { type: "json" }
+
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`
 const q = JSON.stringify
 
@@ -11,7 +13,6 @@ export function editorFiles(loaded, { bin, notice, files = [] }) {
   const parser = name.replace(/[^A-Za-z0-9]+/g, "_").replace(/^(?=\d)/, "l_")
   const bins = [...new Set([bin, "vibe-lang"])], doc = definition.doc ?? `${name}, a VibeLang language.`
   const textmate = `generated/syntaxes/${name}.tmLanguage.json`, hasTextmate = files.some((f) => f.path === textmate)
-  const pairs = [["{", "}"], ["[", "]"], ["(", ")"]]
   const vscode = {
     "//": notice,
     name: `${name}-vscode`, displayName: name, description: `${doc} Language server and grammar for ${extension} files.`,
@@ -57,13 +58,8 @@ function deactivate() {
 
 module.exports = { activate, deactivate, serverCommand }
 `
-  const configuration = {
-    "//": notice,
-    comments: { lineComment: "//", blockComment: ["/*", "*/"] },
-    brackets: pairs,
-    autoClosingPairs: [...pairs, ["\"", "\""], ["`", "`"]].map(([open, close]) => ({ open, close })),
-    surroundingPairs: [...pairs, ["\"", "\""], ["`", "`"]],
-  }
+  // The VS Code language configuration is static data: the host comment syntax, brackets and auto-closing pairs.
+  const configuration = { "//": notice, ...CONFIGURATION }
   const lua = `-- ${notice}
 -- Neovim support for ${name} (${extension} files): the filetype, the tree-sitter parser name and the language
 -- server. Load it from init.lua with dofile("<language root>/generated/editors/nvim/${name}.lua").

@@ -7,6 +7,10 @@ export function checkOntology(language: Language, programs: readonly Program[], 
 /** The shared interpreter. `resolve` turns a path into a value or the UNKNOWN / ABSENT symbols. */
 export const UNKNOWN: unique symbol
 export const ABSENT: unique symbol
+/** Additive (reconcile-2): the key of a graph element that resolves its own path steps (a declaration, an inline record, a pattern record); `name` is its scalar value in comparisons. Lets another package build elements `evaluatePredicate` can walk. */
+export const RESOLVE: unique symbol
+/** Additive (reconcile-2): one path through plain objects and RESOLVE elements; UNKNOWN and ABSENT propagate. */
+export function plainPath(value: unknown, path: string): unknown
 /** `visit` (additive) sees every top-level leaf with its value and verdict. */
 export function evaluatePredicate(predicate: Predicate, resolve: (path: string) => unknown, visit?: (leaf: Predicate, value: unknown, verdict: true | false | typeof UNKNOWN) => void): true | false | typeof UNKNOWN
 export interface DeclaredAction extends Action { readonly declared: true; readonly params: readonly string[]; readonly runtimeRules: ReadonlyArray<{ readonly condition: string; readonly message: string; readonly line: number }> }

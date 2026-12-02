@@ -15,7 +15,8 @@ const expected = {
   ],
   "dependencies": {
     "vibelang-lang": "link:../lang",
-    "vibelang-lang-cli": "link:../lang-cli"
+    "vibelang-lang-cli": "link:../lang-cli",
+    "vibelang-lang-ontology": "link:../lang-ontology"
   },
   "devDependencies": {
     "vibelang-lang-dev": "link:../lang-dev",
