@@ -1,0 +1,42 @@
+{
+  "lowered": "import * as __chatops from \"../src/index.vibe\"; // The support slice of the chat client: one provider, one thread and the user's first turn.\n\nexport const Scripted: __chatops.Provider = { name: \"Scripted\", model: \"scripted-echo\" }\n\n\n\nexport const Billing: __chatops.Thread = { name: \"Billing\", title: \"Billing help\", provider: Scripted }\n\n\n\n\nexport const Opening: __chatops.Turn = { name: \"Opening\", thread: Billing, role: \"user\", text: \"My invoice shows the wrong month.\" }\n\n\n\n\n",
+  "declarations": [
+    {
+      "kind": "provider",
+      "form": "provider",
+      "type": "Provider",
+      "name": "Scripted",
+      "line": 3,
+      "exported": true,
+      "lowered": {
+        "start": 142,
+        "end": 232
+      }
+    },
+    {
+      "kind": "thread",
+      "form": "thread",
+      "type": "Thread",
+      "name": "Billing",
+      "line": 7,
+      "exported": true,
+      "lowered": {
+        "start": 234,
+        "end": 340
+      }
+    },
+    {
+      "kind": "turn",
+      "form": "turn",
+      "type": "Turn",
+      "name": "Opening",
+      "line": 12,
+      "exported": true,
+      "lowered": {
+        "start": 342,
+        "end": 478
+      }
+    }
+  ],
+  "diagnostics": []
+}

@@ -1,0 +1,7 @@
+{
+  "step": "gate",
+  "summary": "draft 2 accepted: chatops (.chat), 3 objects, 1 action, 1 rule",
+  "attempts": 2,
+  "name": "chatops",
+  "extension": ".chat"
+}

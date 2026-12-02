@@ -1,0 +1,22 @@
+{
+  "//": "Written by `vibe-lang health --write` from language.ts (b2c9bb25fc08). Do not edit.",
+  "ok": true,
+  "language": "chatops",
+  "hash": "b2c9bb25fc081446ba21c805334ee7260ec1845d668e5a054ef3ebaf3158d5aa",
+  "claims": 8,
+  "failures": [],
+  "corpus": {
+    "total": 0,
+    "ok": 0,
+    "gaps": 0,
+    "pending": 0,
+    "failing": 0,
+    "backlog": []
+  },
+  "badge": {
+    "schemaVersion": 1,
+    "label": "health",
+    "message": "passing",
+    "color": "brightgreen"
+  }
+}

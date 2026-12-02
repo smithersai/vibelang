@@ -1,0 +1,5 @@
+{
+  "step": "record",
+  "summary": "skipped: jj is not installed on this host; Record commits to a bookmark with jj",
+  "skipped": true
+}

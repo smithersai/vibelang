@@ -940,6 +940,29 @@ const targets = {
     sandbox: "none",
     timeout: "10m"
   }),
+  // The convert-repo flow (a durable conversion flow): its steps with a scripted agent, and flow.ts executed on the
+  // in-memory engine of .smithers/flows/in-process.ts (artifacts/lang-kit/convert-repo).
+  "lang-kit-convert-flow": S.Shell.Test({
+    summary: "Run the convert-repo flow's steps and execute the flow on the in-memory engine against a fixture repository with a scripted agent.",
+    shell: "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
+    data: [
+      S.glob(".smithers/flows/convert-repo/**"),
+      S.file(".smithers/flows/in-process.ts"),
+      S.file(".smithers/flows/host.ts"),
+      S.file(".smithers/package.json"),
+      S.file(".smithers/bun.lock"),
+      S.file(".github/ISSUE_TEMPLATE/convert-my-repo.yml"),
+      S.file("packages/create-vibelang/package.json"),
+      S.file("packages/create-vibelang/bin/create-vibelang.mjs"),
+      S.glob("templates/lang/**"),
+      ...langKitPackages.flatMap((dir) => [S.glob(`packages/${dir}/**`), ...(langKitLockless.has(dir) ? [] : [S.file(`packages/${dir}/bun.lock`)])]),
+      S.glob("packages/runtime/src/**"),
+      S.glob("scripts/lang-kit/**")
+    ],
+    tools: [node, bun, S.Host.bin("git")],
+    sandbox: "none",
+    timeout: "10m"
+  }),
   "schedule-refresh": scheduleRefresh,
   "spec-coverage-census": specCoverageCensus,
   "nightly-fuzz": nightlyFuzz,
