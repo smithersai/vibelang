@@ -95,6 +95,14 @@ func (p fakeContentMapperProject) Transform(*contentmapper.Mapper, contentmapper
 	return contentmapper.Result{}, nil
 }
 
+func (p fakeContentMapperProject) CheckFile(*contentmapper.Mapper, contentmapper.CheckFileRequest, contentmapper.TypeQueryHandler) (contentmapper.CheckFileResult, error) {
+	return contentmapper.CheckFileResult{}, nil
+}
+
+func (p fakeContentMapperProject) TransformEmit(*contentmapper.Mapper, contentmapper.TransformEmitRequest) (*contentmapper.TransformEmitResult, error) {
+	return nil, nil
+}
+
 func (p fakeContentMapperProject) Close() error { return nil }
 
 func TestDynamicContentMapperIdentities(t *testing.T) {

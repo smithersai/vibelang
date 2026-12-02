@@ -32,8 +32,12 @@ func TestParsedOptionsEquality(t *testing.T) {
 				{Path: "/project", OriginalPath: "../project", Circular: true}, nil,
 			},
 			ContentMappers: []*contentmapper.Mapper{{
-				Package: "mapper", Extensions: []string{".vue"}, Options: []byte(`{"setting":true}`),
-				Name: "mapper", Version: "1", Exec: []string{"node", "mapper.js"}, CompilerOptions: []string{"target"}, DynamicConfig: true,
+				Definition: contentmapper.Definition{
+					Package: "mapper", Extensions: []string{".vue"}, Directive: "@directive", Options: []byte(`{"setting":true}`),
+				},
+				Manifest: contentmapper.Manifest{
+					Name: "mapper", Version: "1", Exec: []string{"node", "mapper.js"}, CompilerOptions: []string{"target"}, DynamicConfig: true, Capabilities: []string{"check"},
+				},
 				PackageDirectory: "/node_modules/mapper", ContributionID: "extension",
 			}, nil},
 		}
@@ -88,6 +92,7 @@ func TestParsedOptionsEquality(t *testing.T) {
 		}},
 		{"mapper package", func(p *ParsedOptions) { p.ContentMappers[0].Package = "other" }},
 		{"mapper extension", func(p *ParsedOptions) { p.ContentMappers[0].Extensions[0] = ".other" }},
+		{"mapper directive", func(p *ParsedOptions) { p.ContentMappers[0].Directive = "@other" }},
 		{"mapper output extension", func(p *ParsedOptions) { p.ContentMappers[0].Definition.OutputExtensions[".vue"] = ".js" }},
 		{"mapper options", func(p *ParsedOptions) { p.ContentMappers[0].Options = []byte(`{}`) }},
 		{"mapper name", func(p *ParsedOptions) { p.ContentMappers[0].Name = "other" }},
@@ -96,6 +101,7 @@ func TestParsedOptionsEquality(t *testing.T) {
 		{"mapper compiler options", func(p *ParsedOptions) { p.ContentMappers[0].CompilerOptions[0] = "jsx" }},
 		{"mapper dynamic config", func(p *ParsedOptions) { p.ContentMappers[0].DynamicConfig = false }},
 		{"manifest output extension", func(p *ParsedOptions) { p.ContentMappers[0].Manifest.DefaultOutputExtensions[".vue"] = ".cjs" }},
+		{"manifest capabilities", func(p *ParsedOptions) { p.ContentMappers[0].Manifest.Capabilities[0] = "emit" }},
 		{"mapper directory", func(p *ParsedOptions) { p.ContentMappers[0].PackageDirectory = "/other" }},
 		{"mapper contribution", func(p *ParsedOptions) { p.ContentMappers[0].ContributionID = "other" }},
 		{"nil mapper", func(p *ParsedOptions) { p.ContentMappers[0] = nil }},

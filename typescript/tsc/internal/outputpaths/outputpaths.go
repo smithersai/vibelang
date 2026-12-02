@@ -63,7 +63,7 @@ func GetOutputPathsFor(sourceFile *ast.SourceFile, options *core.CompilerOptions
 	// A content mapper or build tool owns a mapped file's runtime output, except
 	// a VibeLang module declaration's body: it is a JavaScript module of its own,
 	// beside its file's (D403).
-	ownsScript := sourceFile.ContentMapper() == "" || sourceFile.EmbeddedModule() != nil
+	ownsScript := sourceFile.ContentMapper() == "" || sourceFile.ContentMapperEmitsScript() || sourceFile.EmbeddedModule() != nil
 	if ownsScript && (force.Js || options.EmitDeclarationOnly != core.TSTrue) && !isJsonEmittedToSameLocation {
 		paths.jsFilePath = ownOutputFilePath
 		if !ast.IsJsonSourceFile(sourceFile) {
@@ -107,7 +107,7 @@ func ForEachEmittedFile(
 }
 
 func GetOutputJSFileName(inputFileName tspath.RootedFilePath, options *core.CompilerOptions, host OutputPathsHost) tspath.RootedFilePath {
-	if options.EmitDeclarationOnly.IsTrue() || isContentMappedFileName(inputFileName, host) {
+	if options.EmitDeclarationOnly.IsTrue() || (isContentMappedFileName(inputFileName, host) && !tspath.HasTSFileExtension(inputFileName.AsString()) && !tspath.HasJSFileExtension(inputFileName.AsString())) {
 		return ""
 	}
 	outputFileName := GetOutputJSFileNameWorker(inputFileName, options, host)
@@ -191,7 +191,7 @@ func ChangeToDeclarationExtension(path tspath.RootedFilePath, host OutputPathsHo
 	if rewritten, ok := path.RewriteExtension(host.ContentMapperExtensionRewrites(), host.CaseSensitivity()); ok {
 		return changeToDeclarationExtension(rewritten)
 	}
-	if extension := path.LongestExtension(host.ContentMapperExtensions(), tspath.CaseSensitive); extension != "" {
+	if extension := path.LongestExtension(host.ContentMapperExtensions(), tspath.CaseSensitive); extension != "" && !tspath.HasTSFileExtension(path.AsString()) && !tspath.HasJSFileExtension(path.AsString()) {
 		return path.RemoveExtension(extension).AppendSuffix(".d" + extension + ".ts")
 	}
 	return changeToDeclarationExtension(path)

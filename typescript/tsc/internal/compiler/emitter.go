@@ -521,7 +521,7 @@ func sourceFileMayBeEmitted(sourceFile *ast.SourceFile, host SourceFileMayBeEmit
 	// Runtime output for content-mapped files is owned by the external content mapper or build tool. Only
 	// include them in the emit set when their transformed TypeScript can produce declarations. A VibeLang
 	// module declaration's body is the exception: it emits JavaScript of its own (D403).
-	if sourceFile.ContentMapper() != "" && sourceFile.EmbeddedModule() == nil && !forceDtsEmit && !options.GetEmitDeclarations() {
+	if sourceFile.ContentMapper() != "" && !sourceFile.ContentMapperEmitsScript() && sourceFile.EmbeddedModule() == nil && !forceDtsEmit && !options.GetEmitDeclarations() {
 		return false
 	}
 

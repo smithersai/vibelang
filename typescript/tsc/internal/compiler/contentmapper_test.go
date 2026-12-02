@@ -37,6 +37,14 @@ func (r fakeContentMapperHost) Transform(mapper *contentmapper.Mapper, request c
 	return r.transform(request.FileName.AsString(), request.Content)
 }
 
+func (r fakeContentMapperHost) CheckFile(*contentmapper.Mapper, contentmapper.CheckFileRequest, contentmapper.TypeQueryHandler) (contentmapper.CheckFileResult, error) {
+	return contentmapper.CheckFileResult{}, nil
+}
+
+func (r fakeContentMapperHost) TransformEmit(*contentmapper.Mapper, contentmapper.TransformEmitRequest) (*contentmapper.TransformEmitResult, error) {
+	return nil, nil
+}
+
 func newContentMapperProgram(t *testing.T, contentMapperProject contentmapper.Project, files map[string]string, rootFiles []string) *compiler.Program {
 	return newContentMapperProgramWithOptions(t, contentMapperProject, files, rootFiles, &core.CompilerOptions{
 		SkipLibCheck:     core.TSTrue,
