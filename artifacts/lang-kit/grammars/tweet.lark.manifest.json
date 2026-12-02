@@ -59,5 +59,11 @@
       "detail": "TW2203 publish/TW2203 on Scheduled: A scheduled post must run the gate stage."
     }
   ],
+  "restricted": [
+    {
+      "kind": "name",
+      "detail": "Declaration names and references are not reserved words (export, from, rubric, schedule, thought, thread, tweet, voice), which the parser accepts in some places."
+    }
+  ],
   "bytes": 5090
 }

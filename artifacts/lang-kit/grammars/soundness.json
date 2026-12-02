@@ -1,0 +1,88 @@
+{
+  "sampler": "packages/lang-grammar/test/fixtures/grammar/sample.py (byte tokenizer; random allowed bytes, structural bytes weighted up, and now and then a whole word from `words` when the mask allows it)",
+  "verdict": "kitVerdict (forms profile): the parser's errors minus the manifest's notEnforced codes (LK0105 for required fields in every form; LK0104 for at-most-once fields in forms over the exact limit, such as the tweet form at the default limit of 6), plus the profile's limits. kitAccepted counts that verdict; parserNotEnforced counts accepted programs the parser itself rejects, by code.",
+  "words": [
+    "require ",
+    " else \"m\"",
+    "return ",
+    "typeof ",
+    " in ",
+    "/x/",
+    "/a*/",
+    "${",
+    "++",
+    ")",
+    " / ",
+    "x.",
+    "/* c */",
+    "// c\n",
+    "`",
+    "prop ",
+    "link "
+  ],
+  "runs": [
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 1,
+      "requested": 150,
+      "finished": 57,
+      "kitAccepted": 57,
+      "kitRejected": [],
+      "parserNotEnforced": {}
+    },
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 2,
+      "requested": 150,
+      "finished": 61,
+      "kitAccepted": 61,
+      "kitRejected": [],
+      "parserNotEnforced": {}
+    },
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 3,
+      "requested": 150,
+      "finished": 61,
+      "kitAccepted": 61,
+      "kitRejected": [],
+      "parserNotEnforced": {}
+    },
+    {
+      "language": "eth-slice",
+      "profile": "forms",
+      "seed": 4,
+      "requested": 150,
+      "finished": 65,
+      "kitAccepted": 65,
+      "kitRejected": [],
+      "parserNotEnforced": {}
+    },
+    {
+      "language": "tweet-fixture",
+      "profile": "forms",
+      "seed": 1,
+      "requested": 150,
+      "finished": 117,
+      "kitAccepted": 117,
+      "kitRejected": [],
+      "parserNotEnforced": {
+        "LK0104": 1
+      }
+    },
+    {
+      "language": "tweet-fixture",
+      "profile": "forms",
+      "seed": 2,
+      "requested": 150,
+      "finished": 108,
+      "kitAccepted": 108,
+      "kitRejected": [],
+      "parserNotEnforced": {}
+    }
+  ],
+  "llguidanceVersion": "1.3.0"
+}

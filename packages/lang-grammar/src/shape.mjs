@@ -37,13 +37,15 @@ export function shape(language) {
     const codeParts = (f) => f.kind === "code" ? [f.name] : f.kind === "pattern" && JSON.stringify(f.definition.pattern).includes('"code:') ? [f.name] : []
     forms[form.id] = {
       rule: ruleName(form.id, taken), body, rules, positional: body.find(positional),
+      once: body.filter((f) => !f.repeat && !positional(f) && f.name !== def.positional),
       from: h.from ? field(h.from) : undefined, inline: h.inline ? field(h.inline) : undefined, parts: h.parts ?? [],
       headerOnly: form.fields.filter((f) => !isBody(f) && f !== opaque),
       opaque: opaque?.name,
       islands: form.fields.filter((f) => f !== opaque && !(f.kind === "code" && f.type === "foreign")).flatMap(codeParts),
       foreign: form.fields.filter((f) => f.kind === "code" && f.type === "foreign").map((f) => f.name),
       hook: typeof def.emit === "object" && def.emit.hook ? def.emit.hook : undefined,
-      bodyOptional: def.body === "optional" || form.emit !== "record" || form.fields.some((f) => f.kind === "code"),
+      bodyOptional: def.body === "optional",
+      statements: (language.definition.rewrite?.statements ?? []).filter((r) => (r.forms ?? [form.id]).includes(form.id)),
     }
   }
   return { kind, code, forms }

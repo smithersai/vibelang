@@ -253,8 +253,8 @@
     }
   ],
   "tests": {
-    "files": 117,
-    "pass": 710,
+    "files": 120,
+    "pass": 750,
     "fail": 0,
     "skipped": []
   },
@@ -274,8 +274,8 @@
       "exit": 0,
       "testFiles": 12,
       "recon1Files": [],
-      "tests": 103,
-      "pass": 103,
+      "tests": 104,
+      "pass": 104,
       "fail": 0,
       "skipped": []
     },
@@ -303,12 +303,12 @@
     },
     "packages/lang-cli": {
       "exit": 0,
-      "testFiles": 9,
+      "testFiles": 10,
       "recon1Files": [
         "recon1-cli-contract.test.mjs"
       ],
-      "tests": 49,
-      "pass": 49,
+      "tests": 61,
+      "pass": 61,
       "fail": 0,
       "skipped": []
     },
@@ -327,12 +327,12 @@
     },
     "packages/lang-grammar": {
       "exit": 0,
-      "testFiles": 7,
+      "testFiles": 8,
       "recon1Files": [
         "recon1-grammar-eth.test.mjs"
       ],
-      "tests": 30,
-      "pass": 30,
+      "tests": 40,
+      "pass": 40,
       "fail": 0,
       "skipped": []
     },
@@ -351,19 +351,19 @@
       "recon1Files": [
         "recon1-skill-eth.test.mjs"
       ],
-      "tests": 65,
-      "pass": 65,
+      "tests": 66,
+      "pass": 66,
       "fail": 0,
       "skipped": []
     },
     "packages/lang-agent": {
       "exit": 0,
-      "testFiles": 17,
+      "testFiles": 18,
       "recon1Files": [
         "recon1-context-eth.test.mjs"
       ],
-      "tests": 90,
-      "pass": 90,
+      "tests": 102,
+      "pass": 102,
       "fail": 0,
       "skipped": []
     },
@@ -371,8 +371,8 @@
       "exit": 0,
       "testFiles": 4,
       "recon1Files": [],
-      "tests": 42,
-      "pass": 42,
+      "tests": 46,
+      "pass": 46,
       "fail": 0,
       "skipped": []
     },
@@ -395,63 +395,63 @@
     }
   },
   "sourceBytes": {
-    "packages/lang-syntax": 37206,
+    "packages/lang-syntax": 37938,
     "packages/lang": 25465,
-    "packages/lang-code": 28809,
+    "packages/lang-code": 29022,
     "packages/lang-ontology": 39658,
-    "packages/lang-cli": 39962,
-    "packages/lang-dev": 39099,
-    "packages/lang-grammar": 38264,
+    "packages/lang-cli": 39978,
+    "packages/lang-dev": 39280,
+    "packages/lang-grammar": 39995,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 39995,
-    "packages/lang-agent": 39909,
-    "packages/lang-pages": 27991,
+    "packages/lang-skill": 40000,
+    "packages/lang-agent": 39962,
+    "packages/lang-pages": 28496,
     "packages/lang-quality": 38427
   },
   "footprint": {
     "packages/lang-syntax": {
-      "bytes": 37206,
-      "headroom": 2794
+      "bytes": 37938,
+      "headroom": 2062
     },
     "packages/lang": {
       "bytes": 25465,
       "headroom": 14535
     },
     "packages/lang-code": {
-      "bytes": 28809,
-      "headroom": 11191
+      "bytes": 29022,
+      "headroom": 10978
     },
     "packages/lang-ontology": {
       "bytes": 39658,
       "headroom": 342
     },
     "packages/lang-cli": {
-      "bytes": 39962,
-      "headroom": 38
+      "bytes": 39978,
+      "headroom": 22
     },
     "packages/lang-dev": {
-      "bytes": 39099,
-      "headroom": 901
+      "bytes": 39280,
+      "headroom": 720
     },
     "packages/lang-grammar": {
-      "bytes": 38264,
-      "headroom": 1736
+      "bytes": 39995,
+      "headroom": 5
     },
     "packages/lang-editor": {
       "bytes": 32543,
       "headroom": 7457
     },
     "packages/lang-skill": {
-      "bytes": 39995,
-      "headroom": 5
+      "bytes": 40000,
+      "headroom": 0
     },
     "packages/lang-agent": {
-      "bytes": 39909,
-      "headroom": 91
+      "bytes": 39962,
+      "headroom": 38
     },
     "packages/lang-pages": {
-      "bytes": 27991,
-      "headroom": 12009
+      "bytes": 28496,
+      "headroom": 11504
     },
     "packages/lang-quality": {
       "bytes": 38427,
@@ -545,7 +545,7 @@
       "from": "foundation",
       "path": "design 3 budget table",
       "change": "35,000 bytes for each half of packages/lang before code-forms",
-      "how": "accepted: lang-syntax 37206 bytes (after code-forms and the shared parameter reader), lang 25465"
+      "how": "accepted: lang-syntax 37938 bytes (after code-forms and the shared parameter reader), lang 25465"
     },
     {
       "from": "foundation",
@@ -701,31 +701,31 @@
       "from": "cli-dev",
       "path": "packages/lang-dev (design 4.1 budget)",
       "change": "cli-dev's area over its 20,000-byte budget",
-      "how": "accepted: no split; measured now 39099 bytes, under 40000"
+      "how": "accepted: no split; measured now 39280 bytes, under 40000"
     },
     {
       "from": "replay",
       "path": "packages/lang-dev (design 4.1 budget)",
       "change": "the replay area over its 7,000-byte budget",
-      "how": "accepted: no split; measured now 39099 bytes, under 40000"
+      "how": "accepted: no split; measured now 39280 bytes, under 40000"
     },
     {
       "from": "grammars",
       "path": "packages/lang-grammar (design 4.1 budget)",
       "change": "37,058 against 22,000",
-      "how": "accepted: no split; measured now 38264 bytes, under 40000"
+      "how": "accepted: no split; measured now 39995 bytes, under 40000"
     },
     {
       "from": "skill",
       "path": "packages/lang-skill (design 4.1 budget)",
       "change": "39,168 against 26,000",
-      "how": "accepted: no split; measured now 39995 bytes, under 40000"
+      "how": "accepted: no split; measured now 40000 bytes, under 40000"
     },
     {
       "from": "context",
       "path": "packages/lang-agent (design 4.1 budget)",
       "change": "the context area 14,056 against 10,000",
-      "how": "accepted: no split; measured now 39909 bytes, under 40000"
+      "how": "accepted: no split; measured now 39962 bytes, under 40000"
     },
     {
       "from": "ontology-runtime",
@@ -763,7 +763,7 @@
       "from": "skill",
       "path": "packages/lang-skill/src/skill/get.mjs",
       "change": "move to its own package if room is needed",
-      "reason": "not needed: lang-skill is 39995 bytes"
+      "reason": "not needed: lang-skill is 40000 bytes"
     },
     {
       "from": "foundation",
@@ -787,7 +787,7 @@
     },
     {
       "path": "packages/lang-cli (reconcile-2)",
-      "change": "lang-cli is at 39962 of 40000 bytes; the next change there needs a split (or more texts moved to messages.json)",
+      "change": "lang-cli is at 39978 of 40000 bytes; the next change there needs a split (or more texts moved to messages.json)",
       "why": "reconcile-1 moved the command texts, usage, driver header and the check project's default compilerOptions to src/messages.json to fit its contract changes",
       "blocking": false
     }
@@ -811,7 +811,7 @@
     },
     {
       "path": "Uphill test-file count (at least 10 per package)",
-      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 9, packages/lang-grammar 7, packages/lang-editor 7, packages/lang-pages 4"
+      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-grammar 8, packages/lang-editor 7, packages/lang-pages 4"
     }
   ],
   "notRun": [
