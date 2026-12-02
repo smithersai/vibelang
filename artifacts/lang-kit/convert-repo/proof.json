@@ -1,0 +1,311 @@
+{
+  "id": "convert-repo",
+  "features": [
+    14,
+    5
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh --runtime",
+      "exit": 0
+    },
+    {
+      "command": "cd .smithers && bun install --frozen-lockfile",
+      "exit": 0
+    },
+    {
+      "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "bun .smithers/scripts/project-factory.ts --check",
+      "exit": 0
+    },
+    {
+      "command": "(cd docs/tools && bun install --frozen-lockfile)",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 3,
+    "pass": 33,
+    "fail": 0,
+    "skipped": []
+  },
+  "convertTests": {
+    "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
+    "exit": 0,
+    "tests": 18,
+    "pass": 18,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {},
+  "sourceBytesNote": "No kit package is touched. The flow's own source (.smithers/flows/convert-repo, tests excluded) is 50401 bytes; it is not an npm package.",
+  "smithersInstall": {
+    "command": "cd .smithers && bun install --frozen-lockfile",
+    "exit": 0
+  },
+  "flow": {
+    "file": ".smithers/flows/convert-repo/flow.ts",
+    "execution": {
+      "engine": "in-memory (.smithers/flows/in-process.ts)",
+      "status": "executed",
+      "record": "skipped: jj is not installed on this host; Record commits to a bookmark with jj",
+      "first": {
+        "exit": "success",
+        "value": {
+          "step": "report",
+          "resumed": false,
+          "summary": "report.md and explainer.html written (3 forms, 1 example)"
+        },
+        "ms": 6182
+      },
+      "resumed": {
+        "exit": "success",
+        "value": {
+          "step": "report",
+          "resumed": true,
+          "summary": "report.md and explainer.html written (3 forms, 1 example)"
+        },
+        "ms": 7
+      },
+      "refused": {
+        "exit": "failure",
+        "cause": "StepFailed: refused: https://github.com/elizaOS/eliza names elizaOS; elizaOS code is converted only inside a Cloudflare Sandbox (run there with CONVERT_SANDBOX_HOST=cloudflare-sandbox)",
+        "ms": 4
+      }
+    }
+  },
+  "payloadFromIssue": {
+    "rendered": {
+      "result": {
+        "repository": "https://github.com/example/chat-client",
+        "goal": "Declare support threads and the turns sent to a model provider.",
+        "slice": "threads",
+        "testCommand": "npm test"
+      }
+    },
+    "missingField": {
+      "result": {
+        "error": "missing field: Slice"
+      }
+    },
+    "noResponse": {
+      "result": {
+        "error": "missing field: Test command"
+      }
+    },
+    "elizaUrl": {
+      "result": {
+        "error": "refused: https://github.com/elizaOS/eliza names elizaOS; elizaOS code is converted only inside a Cloudflare Sandbox (run there with CONVERT_SANDBOX_HOST=cloudflare-sandbox)"
+      }
+    },
+    "elizaUrlInCloudflareSandbox": {
+      "options": {
+        "sandbox": "cloudflare-sandbox"
+      },
+      "result": {
+        "repository": "https://github.com/elizaOS/eliza",
+        "goal": "Declare support threads and the turns sent to a model provider.",
+        "slice": "threads",
+        "testCommand": "npm test"
+      }
+    }
+  },
+  "refusals": {
+    "payloadFromIssue": "refused: https://github.com/elizaOS/eliza names elizaOS; elizaOS code is converted only inside a Cloudflare Sandbox (run there with CONVERT_SANDBOX_HOST=cloudflare-sandbox)",
+    "packageJson": "refused: package.json (@elizaos/core) names elizaOS; elizaOS code is converted only inside a Cloudflare Sandbox (run there with CONVERT_SANDBOX_HOST=cloudflare-sandbox)",
+    "executedFlow": "StepFailed: refused: https://github.com/elizaOS/eliza names elizaOS; elizaOS code is converted only inside a Cloudflare Sandbox (run there with CONVERT_SANDBOX_HOST=cloudflare-sandbox)"
+  },
+  "inventory": {
+    "files": 4,
+    "counts": {
+      "type": 4,
+      "schema": 1,
+      "service": 1,
+      "error": 1,
+      "function": 2,
+      "class": 0,
+      "value": 0,
+      "enum": 0
+    },
+    "parsers": {
+      "vibe": "vibelang --estree",
+      "ts": "export-line pass"
+    },
+    "entryPoints": 1,
+    "tests": 1
+  },
+  "gate": {
+    "accepted": 2,
+    "attempts": [
+      {
+        "attempt": 1,
+        "ok": false,
+        "stage": "validateDefinition",
+        "codes": [
+          "LK0302",
+          "LK0308"
+        ]
+      },
+      {
+        "attempt": 2,
+        "ok": true,
+        "stage": "check",
+        "codes": []
+      }
+    ]
+  },
+  "factoryPatch": null,
+  "factoryProjection": "bun .smithers/scripts/project-factory.ts --write rewrote .smithers/factory.json (home.json unchanged); --check exits 0, so no factory.patch was needed",
+  "artifacts": [
+    "artifacts/lang-kit/convert-repo/run/inventory.json",
+    "artifacts/lang-kit/convert-repo/run/prompts/draft-ontology.1.md",
+    "artifacts/lang-kit/convert-repo/run/prompts/draft-ontology.2.md",
+    "artifacts/lang-kit/convert-repo/run/prompts/port-slice.1.md",
+    "artifacts/lang-kit/convert-repo/run/language.ts",
+    "artifacts/lang-kit/convert-repo/run/gate.json",
+    "artifacts/lang-kit/convert-repo/run/language/language.ts",
+    "artifacts/lang-kit/convert-repo/run/language/src/index.vibe",
+    "artifacts/lang-kit/convert-repo/run/language/examples/support.chat",
+    "artifacts/lang-kit/convert-repo/run/language/README.md",
+    "artifacts/lang-kit/convert-repo/run/language/test/cases/support.golden.json",
+    "artifacts/lang-kit/convert-repo/run/language/generated/skills/chatops/SKILL.md",
+    "artifacts/lang-kit/convert-repo/run/language/generated/health.json",
+    "artifacts/lang-kit/convert-repo/run/port.json",
+    "artifacts/lang-kit/convert-repo/run/verify.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/read-repo.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/draft-ontology.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/gate.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/scaffold.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/port-slice.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/verify.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/record.json",
+    "artifacts/lang-kit/convert-repo/run/outcomes/report.json",
+    "artifacts/lang-kit/convert-repo/run/explainer.html",
+    "artifacts/lang-kit/convert-repo/run/report.md",
+    "artifacts/lang-kit/convert-repo/run/agent-calls.log",
+    "artifacts/lang-kit/convert-repo/proof.json"
+  ],
+  "languages": {
+    "tweet": "not applicable: the subject is a fixture repository (a chat client) converted to a new language, chatops",
+    "eth": "not applicable: the subject is a fixture repository (a chat client) converted to a new language, chatops"
+  },
+  "featureStatus": [
+    {
+      "feature": 14,
+      "status": "prototype",
+      "reduced": [
+        "executed on the in-memory engine only; the hosted engine, the Record step's commit (no jj), opening the pull request and a live agent are not run",
+        "the agent is scripted (fixtures/agent/agent.sh)",
+        "the issue trigger has no form handler: the host maps an issue to the payload with payloadFromIssue"
+      ]
+    },
+    {
+      "feature": 5,
+      "status": "full",
+      "reduced": [
+        "the codebase-to-language skill is used verbatim as the head of the DraftOntology prompt; no live measurement of how well an agent follows it"
+      ]
+    }
+  ],
+  "checks": {
+    "install.sh --runtime exits 0": true,
+    "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs: no failure": true,
+    "bun .smithers/scripts/project-factory.ts --check exits 0": true,
+    "docs/tools install and node --test scripts/test-runners.test.mjs pass": true,
+    "node docs/tools/check-public-provenance.mjs exits 0": true,
+    "the issue form and the flow README say 'a durable conversion flow' and never 'Smithers flow'": true,
+    "payloadFromIssue: the rendered body gives the payload": true,
+    "payloadFromIssue: a missing field is named": true,
+    "payloadFromIssue: an elizaOS URL is refused, unless a Cloudflare Sandbox host is declared": true,
+    "refusal: a package.json naming @elizaos/ is refused": true,
+    "flow.ts executed on the in-memory engine": true,
+    "first execution succeeds with Report as its last step": true,
+    "second execution resumes: success, every step resumed": true,
+    "the elizaOS URL fails the run in ReadRepo with the refusal": true,
+    "run/ holds inventory.json, the DraftOntology prompt, the drafted language.ts, every step's outcome and report.md": true,
+    "the DraftOntology prompt starts with the full codebase-to-language skill": true,
+    "the gate rejected draft 1 with LK03xx codes and accepted draft 2": true
+  },
+  "contractChanges": [
+    {
+      "path": ".smithers/flows/test/durable-host.test.mjs",
+      "change": "Add \"convert-repo\" to the flow ids expected by \"smthrs discovers every flow\" (line 54).",
+      "why": "The durable host discovers .smithers/flows/convert-repo/flow.ts. The assertion was already stale before this change (it expects 10 ids; the host lists 17, including checks/review, issue/poc, issue/repro, pr-triage, sandbox-auth, uphill and wiki), so it fails with or without this package; convert-repo is one more id it must list.",
+      "blocking": false
+    },
+    {
+      "path": ".smithers/flows/host.ts",
+      "change": "Optionally add convert-repo to RegisteredFlowName, loadBuiltinFlow and `known`, so `bun .smithers/flows/host.ts convert-repo --memory --data <json>` runs it.",
+      "why": "The host's CLI lists its flows by name; the flow runs through in-process.ts and the durable host's discovery without it.",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": ".smithers/FACTORY.ts",
+      "what": "New S.Flow convertRepo (flow convert-repo, not featured), added to factory.flows, and the trigger \"issue.labeled:convert-request\" -> convert-repo next to issue.labeled:todo. .smithers/factory.json was re-projected with `bun .smithers/scripts/project-factory.ts --write` (one flow row, one trigger row; home.json unchanged); --check passes."
+    },
+    {
+      "path": ".smithers/FACTORY.ts (issue.opened)",
+      "what": "issue.opened still sends every new issue, a convert request included (it is opened before it is labelled), to the issue/repro flow. Whether issue/repro should skip issues labelled convert-request is a maintainer decision (design 17, question 14); issue/repro was not edited."
+    },
+    {
+      "path": ".smithers/flows/convert-repo/**",
+      "what": "The new flow (flow.ts, steps/*.mjs, README.md, tests and fixtures). Prototype: in-memory engine only."
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/convert-my-repo.yml",
+      "what": "New issue form (Repository, Goal, Slice, Test command; label convert-request). The label convert-request must exist on GitHub for the trigger to fire."
+    },
+    {
+      "path": "PACKAGE.ts",
+      "what": "New target lang-kit-convert-flow (node --test the two convert-repo test files; data: the flow, in-process.ts, host.ts, .smithers package.json and bun.lock, the issue form, create-vibelang, templates/lang, the twelve kit packages with their lockfiles, packages/runtime/src/**, scripts/lang-kit/**; timeout 10m). It needs `cd .smithers && bun install --frozen-lockfile` and `sh scripts/lang-kit/install.sh --runtime` where it runs."
+    },
+    {
+      "path": "scripts/test-runners.test.mjs",
+      "what": "Two rows, one per convert-repo test file, pointing at PACKAGE.ts."
+    }
+  ],
+  "notRun": [
+    {
+      "check": "the flow under the hosted engine (or the local durable host, `smthrs flow start convert-repo`)",
+      "reason": "the hosted engine cannot run here; flow.ts was executed on the in-memory engine of .smithers/flows/in-process.ts instead"
+    },
+    {
+      "check": "the Record step's commit to a bookmark",
+      "reason": "jj is not installed on this machine (`jj --version` fails); Record was replaced by skipStep, which records it as skipped, and its refusal without jj is asserted in steps.test.mjs"
+    },
+    {
+      "check": "opening the pull request",
+      "reason": "the flow never pushes and opens no PR by design; the host opens it from the bookmark, and agents never open PRs here"
+    },
+    {
+      "check": "a live agent for DraftOntology and PortSlice",
+      "reason": "no live model calls on this machine; the tests and this proof use the scripted agent test/fixtures/agent/agent.sh"
+    },
+    {
+      "check": "cloning a repository URL (ReadRepo's git clone path)",
+      "reason": "the fixture is a local directory; nothing is fetched from the network, and the elizaOS URLs are refused before any clone"
+    },
+    {
+      "check": "smthrs target //:lang-kit-convert-flow",
+      "reason": "smthrs targets do not run here; the target's command was run directly"
+    },
+    {
+      "check": ".smithers/flows/test/durable-host.test.mjs",
+      "reason": "not in this package's validation list; its flow-list assertion fails on this checkout before and after this change (see contractChanges)"
+    }
+  ],
+  "ok": true
+}

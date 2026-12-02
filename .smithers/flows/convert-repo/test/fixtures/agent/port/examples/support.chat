@@ -1,0 +1,16 @@
+// The support slice of the chat client: one provider, one thread and the user's first turn.
+
+provider Scripted {
+  model "scripted-echo"
+}
+
+thread Billing {
+  title "Billing help"
+  via Scripted
+}
+
+turn Opening {
+  in Billing
+  role user
+  text "My invoice shows the wrong month."
+}

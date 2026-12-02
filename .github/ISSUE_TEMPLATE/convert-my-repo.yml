@@ -1,0 +1,41 @@
+name: Convert my repo
+description: Ask for an existing repository to be turned into a language built with the VibeLang language kit.
+title: "convert: "
+labels: ["convert-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A durable conversion flow reads the repository, drafts its ontology (objects, links, actions and rules) as a language definition, checks the draft, scaffolds the language package and ports one slice. Your test command must pass before and after the port, with your test files unchanged. The result comes back as a pull request for review; nothing is pushed to your repository.
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      description: The repository's URL. It must be public, or readable by the conversion.
+      placeholder: https://github.com/you/your-repo
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the language should make easy to write, in a sentence or two.
+      placeholder: Declare support threads and the turns sent to a model provider.
+    validations:
+      required: true
+  - type: input
+    id: slice
+    attributes:
+      label: Slice
+      description: One slice to port first, such as a module or a feature. The rest is ported later.
+      placeholder: threads
+    validations:
+      required: true
+  - type: input
+    id: test-command
+    attributes:
+      label: Test command
+      description: The one command that runs the repository's tests from its root.
+      placeholder: npm test
+    validations:
+      required: true

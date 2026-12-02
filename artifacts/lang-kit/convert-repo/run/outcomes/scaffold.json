@@ -1,0 +1,12 @@
+{
+  "step": "scaffold",
+  "summary": "create-vibelang language --lang chatops --ext .chat --no-install --no-git: 7 files; language.ts is the accepted ontology; removed the template's greet example (5 files)",
+  "files": 7,
+  "removed": [
+    "examples/hello.chat",
+    "corpus/ok.chat",
+    "test/cases/hello.golden.json",
+    "test/replay/hello.replay.json",
+    "test/replay/hello.stdout.txt"
+  ]
+}

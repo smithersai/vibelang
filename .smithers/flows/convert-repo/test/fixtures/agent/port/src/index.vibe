@@ -1,0 +1,21 @@
+// The runtime of the chatops language: the types every declaration lowers to.
+
+export schema Role = "user" | "assistant"
+
+export schema Provider {
+  name: string
+  model: string
+}
+
+export schema Thread {
+  name: string
+  title?: string
+  provider: Provider
+}
+
+export schema Turn {
+  name: string
+  thread: Thread
+  role: Role
+  text: string
+}

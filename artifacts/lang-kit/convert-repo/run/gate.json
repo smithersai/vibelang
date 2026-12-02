@@ -1,0 +1,48 @@
+{
+  "accepted": 2,
+  "language": {
+    "name": "chatops",
+    "extension": ".chat",
+    "objects": 3,
+    "actions": 1,
+    "rules": 1
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "ok": false,
+      "stage": "validateDefinition",
+      "codes": [
+        "LK0302",
+        "LK0308"
+      ],
+      "diagnostics": [
+        {
+          "file": "language.ts",
+          "line": 1,
+          "column": 1,
+          "category": "error",
+          "code": "LK0302",
+          "text": "$.ontology.objects.Thread.fields.provider.type: unknown type `Provider`. Valid types: string, int, number, boolean, word, Role, Thread, Turn, code:expression, code:type, code:block, code:params, code:foreign.",
+          "origin": "kit"
+        },
+        {
+          "file": "language.ts",
+          "line": 1,
+          "column": 1,
+          "category": "error",
+          "code": "LK0308",
+          "text": "$.ontology.actions.sendTurn.allowedWhen[0].code: `XX2101` must be `CH` and four digits.",
+          "origin": "kit"
+        }
+      ]
+    },
+    {
+      "attempt": 2,
+      "ok": true,
+      "stage": "check",
+      "codes": [],
+      "diagnostics": []
+    }
+  ]
+}

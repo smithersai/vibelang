@@ -127,6 +127,9 @@ const runs = [
   ["packages/create-vibelang/test/ui-scaffold.test.mjs", "PACKAGE.ts", "packages/create-vibelang/test/ui-scaffold.test.mjs"],
   // create-vibelang --lang against the real language kit: its own target, lang-kit-scaffold (artifacts/lang-kit/scaffold).
   ["packages/create-vibelang/test/lang-scaffold.test.mjs", "PACKAGE.ts", "packages/create-vibelang/test/lang-scaffold.test.mjs"],
+  // The convert-repo flow (a durable conversion flow): target lang-kit-convert-flow (artifacts/lang-kit/convert-repo).
+  [".smithers/flows/convert-repo/test/steps.test.mjs", "PACKAGE.ts", ".smithers/flows/convert-repo/test/steps.test.mjs"],
+  [".smithers/flows/convert-repo/test/flow.test.mjs", "PACKAGE.ts", ".smithers/flows/convert-repo/test/flow.test.mjs"],
   [".smithers/evals/agent-evals/benchmark-30/benchmark-30.test.ts", "PACKAGE.ts", ".smithers/evals/agent-evals/benchmark-30/benchmark-30.test.ts"],
   ["docs/intake/index.test.mjs", "PACKAGE.ts", "node --test docs/intake/index.test.mjs"],
   ["docs/user/benchmarks/agent-syntax/machine-mode-checks.test.mjs", "PACKAGE.ts", "node --test docs/user/benchmarks/agent-syntax/machine-mode-checks.test.mjs"],

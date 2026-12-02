@@ -118,6 +118,12 @@ export const migrate = S.Flow({
   summary: "Migrate an Effect TypeScript codebase to idiomatic VibeLang in verified batches."
 })
 
+export const convertRepo = S.Flow({
+  flow: "convert-repo",
+  featured: false,
+  summary: "Convert a repository to a language built with the VibeLang language kit, one verified slice at a time."
+})
+
 export const gardening = S.Flow({
   flow: "gardening",
   featured: true,
@@ -239,7 +245,8 @@ export const factory = S.Factory({
     docs,
     effectBump,
     tsBump,
-    migrate
+    migrate,
+    convertRepo
   ],
   on: {
     "issue.opened": {
@@ -249,6 +256,10 @@ export const factory = S.Factory({
     "issue.labeled:todo": {
       flow: "issue/poc",
       description: "Build a failing-first PoC for every maintainer-accepted TODO"
+    },
+    "issue.labeled:convert-request": {
+      flow: "convert-repo",
+      description: "Convert the repository named by a Convert my repo request into a language built with the VibeLang language kit"
     },
     "change.opened": {
       flow: ["checks/review", "uphill"],

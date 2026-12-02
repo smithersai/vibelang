@@ -1,0 +1,93 @@
+{
+  "repository": "<repo>/.smithers/flows/convert-repo/test/fixtures/chat-client",
+  "acquired": "copied",
+  "files": 4,
+  "exports": [
+    {
+      "file": "src/store.vibe",
+      "name": "StoredThread",
+      "kind": "schema",
+      "line": 3
+    },
+    {
+      "file": "src/store.vibe",
+      "name": "ThreadStore",
+      "kind": "service",
+      "line": 9
+    },
+    {
+      "file": "src/store.vibe",
+      "name": "titleOf",
+      "kind": "function",
+      "line": 13
+    },
+    {
+      "file": "src/threads.ts",
+      "name": "Role",
+      "kind": "type",
+      "line": 3
+    },
+    {
+      "file": "src/threads.ts",
+      "name": "Provider",
+      "kind": "type",
+      "line": 5
+    },
+    {
+      "file": "src/threads.ts",
+      "name": "Thread",
+      "kind": "type",
+      "line": 10
+    },
+    {
+      "file": "src/threads.ts",
+      "name": "Turn",
+      "kind": "type",
+      "line": 16
+    },
+    {
+      "file": "src/threads.ts",
+      "name": "TurnRejected",
+      "kind": "error",
+      "line": 23
+    },
+    {
+      "file": "src/threads.ts",
+      "name": "sendTurn",
+      "kind": "function",
+      "line": 26
+    }
+  ],
+  "counts": {
+    "type": 4,
+    "schema": 1,
+    "service": 1,
+    "error": 1,
+    "function": 2,
+    "class": 0,
+    "value": 0,
+    "enum": 0
+  },
+  "entryPoints": [
+    {
+      "manifest": "package.json",
+      "kind": "main",
+      "target": "src/threads.ts"
+    }
+  ],
+  "tests": [
+    {
+      "file": "test/threads.test.mjs",
+      "sha256": "e1cfb7acd63750c7e9a01c11cf8d1e1f0fb94e26853564641f015ae0164af9aa"
+    }
+  ],
+  "unread": [],
+  "parsers": {
+    "vibe": "vibelang --estree",
+    "ts": "export-line pass"
+  },
+  "baseline": {
+    "command": "node --test test/*.test.mjs",
+    "exit": 0
+  }
+}

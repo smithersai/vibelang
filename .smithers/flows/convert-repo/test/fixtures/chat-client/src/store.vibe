@@ -1,0 +1,17 @@
+// Where the chat client keeps threads between sessions.
+
+export schema StoredThread {
+  id: string
+  title: string
+  provider: string
+}
+
+export service ThreadStore {
+  load(id: string): StoredThread!!
+}
+
+export effect function titleOf(id: string): string!!ThreadStore {
+  const store = try ThreadStore
+  const thread = try store.load(id)
+  return thread.title
+}

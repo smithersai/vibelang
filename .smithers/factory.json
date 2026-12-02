@@ -301,6 +301,18 @@
       "model": null,
       "modelInvocable": true,
       "flows": []
+    },
+    {
+      "id": "convert-repo",
+      "description": "Convert a repository to a language built with the VibeLang language kit: inventory it, draft and gate an ontology-only definition, scaffold the language, port one slice with its tests unchanged, verify the language's build and tests, commit to a bookmark, and write the pull request body",
+      "summary": "Convert a repository to a language built with the VibeLang language kit, one verified slice at a time.",
+      "featured": false,
+      "kind": "ts",
+      "path": ".smithers/flows/convert-repo/flow.ts",
+      "capabilities": [],
+      "model": null,
+      "modelInvocable": true,
+      "flows": []
     }
   ],
   "on": [
@@ -313,6 +325,11 @@
       "event": "issue.labeled:todo",
       "flow": "issue/poc",
       "description": "Build a failing-first PoC for every maintainer-accepted TODO"
+    },
+    {
+      "event": "issue.labeled:convert-request",
+      "flow": "convert-repo",
+      "description": "Convert the repository named by a Convert my repo request into a language built with the VibeLang language kit"
     },
     {
       "event": "change.opened",

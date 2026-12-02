@@ -1,0 +1,5 @@
+{
+  "step": "port-slice",
+  "summary": "port 1 accepted: `node --test test/*.test.mjs` exit 0, 1 test file unchanged, language.ts checks",
+  "attempts": 1
+}

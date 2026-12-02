@@ -1,0 +1,9 @@
+{
+  "name": "chat-client",
+  "private": true,
+  "type": "module",
+  "main": "src/threads.ts",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "accepted": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "ok": true,
+      "testExit": 0,
+      "unchangedTests": 1,
+      "changed": [],
+      "codes": [],
+      "problems": []
+    }
+  ]
+}

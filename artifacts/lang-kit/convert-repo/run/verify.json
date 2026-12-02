@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "scripts": [
+    {
+      "script": "build",
+      "command": "vibe-lang build",
+      "exit": 0,
+      "output": "wrote generated/tree-sitter/queries/injections.scm\nwrote generated/syntaxes/chatops.tmLanguage.json\nwrote generated/editors/vscode/package.json\nwrote generated/editors/vscode/extension.js\nwrote generated/editors/vscode/language-configuration.json\nwrote generated/editors/nvim/chatops.lua\nwrote generated/editors/zed/extension.toml\nwrote generated/editors/zed/languages/chatops/config.toml\nwrote generated/skills/chatops/SKILL.md\nwrote generated/explainer.html\nwrote generated/playground.html\nwrote package.json"
+    },
+    {
+      "script": "test",
+      "command": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write",
+      "exit": 0,
+      "output": "ok   examples/support.chat\ntest: 1 golden passed, 0 failed; 0 extension steps passed, 0 failed.\ngenerated/skills/chatops/SKILL.md: 4 blocks ok, 0 failed, 0 not checked, 736 tokens\nhealth chatops: passing; 8 claims checked; corpus 0 (0 ok, 0 gaps, 0 pending, 0 failing)"
+    }
+  ]
+}
