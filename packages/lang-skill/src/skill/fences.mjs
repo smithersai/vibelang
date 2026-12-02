@@ -167,12 +167,12 @@ export async function checkMarkdown(loaded, files, options) {
       const errors = ds.filter((d) => d.category === "error"), hit = errors.some((d) => expect === true || d.code === expect)
       r.lowered = Object.values(checked.lowered).find((l) => l.program.file === key)
       r.status = expect ? (hit ? "expected-error" : "fail") : errors.length ? "fail" : "ok"
-      r.diagnostics = [...ds, ...(expect ? (hit ? [] : [diag(name, fence.line, 1, "LK0501", say("expected", { what: expect === true ? "an error" : expect }))]) : errors.map((d) => diag(name, d.line, d.column, "LK0501", say("failed", { lang: fence.lang, code: d.code, text: d.text.split("\n")[0] }))))]
+      r.diagnostics = [...ds, ...(expect ? (hit ? [] : [diag(name, fence.line, 1, "LK0501", say("expected", { what: expect === true ? "an error" : expect }))]) : errors.map((d) => ({ ...diag(name, d.line, d.column, "LK0501", say("failed", { lang: fence.lang, code: d.code, text: d.text.split("\n")[0] })), cause: d.code })))]
     }
     const compiled = await compileVibe(loaded, vibe)
     for (const { i, name: key } of vibe) {
       const ds = (compiled[key] ?? []).map((d) => ({ ...d, file: name, line: fences[i].line + (d.line ?? 1), column: d.column ?? 1, origin: "vibe" })), errors = ds.filter((d) => d.category === "error")
-      Object.assign(results[i], { status: errors.length ? "fail" : "ok", diagnostics: [...ds, ...errors.map((d) => diag(name, d.line, d.column, "LK0501", say("failed", { lang: "vibe", code: d.code, text: d.text.split("\n")[0] })))] })
+      Object.assign(results[i], { status: errors.length ? "fail" : "ok", diagnostics: [...ds, ...errors.map((d) => ({ ...diag(name, d.line, d.column, "LK0501", say("failed", { lang: "vibe", code: d.code, text: d.text.split("\n")[0] })), cause: d.code }))] })
     }
     for (const [i, fence] of fences.entries()) {
       if (fence.directives.fragment) continue

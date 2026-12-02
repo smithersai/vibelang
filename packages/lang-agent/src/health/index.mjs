@@ -2,14 +2,15 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative, sep } from "node:path"
 import { formatDiagnostic, sortDiagnostics } from "vibelang-lang"
+import { splitTrailingComment } from "vibelang-lang/scan"
 import { build, check, checkRegistry } from "vibelang-lang-cli"
 import { checkMarkdown, commandProblems, harvestExamples, literalExamples, renderSection } from "vibelang-lang-skill"
 import T from "./text.json" with { type: "json" }
 
 const say = (key, v = {}) => T[key].replace(/%(\w+)/g, (_, k) => v[k] ?? "")
 const slash = (p) => p.split(sep).join("/")
-const SHELL = ["sh", "bash", "console", "shell", ""], SECTIONS = ["forms", "commands", "enums", "donts", "ontology", "literals"]
-const END = /^\s*<!--\s*vibe-lang:end\s*-->\s*$/, MARKER = /^\/\/\s*corpus:\s*(ok|gap|pending)\b\s*(.*)$/
+const { shells: SHELL, sections: SECTIONS } = T
+const END = /^\s*<!--\s*vibe-lang:end\s*-->\s*$/, MARKER = /^\s*corpus:\s*(ok|gap|pending)\b\s*(.*)$/
 
 function walk(root, dir, keep, out = []) {
   for (const e of existsSync(join(root, dir)) ? readdirSync(join(root, dir), { withFileTypes: true }) : []) {
@@ -55,8 +56,7 @@ async function documents(loaded, context, claim, fail) {
   for (const [n, report] of reports.entries()) {
     file = report.file
     page = readFileSync(join(loaded.root, docs[n]), "utf8").split("\n").map((text, i) => ({ text, line: i + 1 }))
-    const raised = report.blocks.flatMap((b) => b.diagnostics).filter((d) => d.category === "error" && !d.code.startsWith("LK05"))
-    for (const d of report.failures) fail(d.file, d.line, d.column, d.code, d.text, raised.find((r) => d.code === "LK0501" && r.line === d.line && r.column === d.column)?.code)
+    for (const d of report.failures) fail(d.file, d.line, d.column, d.code, d.text, d.cause)
     for (const { fence, status } of report.blocks) SHELL.includes(fence.lang) || fence.directives.fragment || status === "skipped" || claim("fence", file, fence.line, fence.lang)
     // Shell fences at any indent (`$ ` and `#` comments dropped, `\` lines joined), else regions and code spans.
     for (let i = 0; i < page.length; i++) {
@@ -100,7 +100,9 @@ async function corpus(loaded, context, claim, fail, failures) {
   const result = { ok: all.every((r) => r.ok), diagnostics: each("diagnostics"), declarations: each("declarations"), lowered: Object.assign({}, ...each("lowered")), undecided: sum("undecided"), suppressed: sum("suppressed"), timings: { lowerMs: 0, compileMs: 0 } }
   const counts = { total: files.length, ok: 0, gaps: 0, pending: 0, failing: 0 }, backlog = new Map()
   for (const file of files) {
-    const [kind, rest = ""] = MARKER.exec(readFileSync(join(loaded.root, file), "utf8").split("\n")[0].trim())?.slice(1) ?? []
+    // The first line's `// corpus:` comment, found by the kit's scanner (D26).
+    const [lead, note] = splitTrailingComment(readFileSync(join(loaded.root, file), "utf8").split("\n")[0])
+    const [kind, rest = ""] = (lead.trim() ? null : MARKER.exec(note.slice(2).trim()))?.slice(1) ?? []
     const errors = result.diagnostics.filter((d) => d.file === file && d.category === "error"), codes = [...new Set(errors.map((d) => d.code))], code = rest.split(/\s+/)[0]
     if (errors.length) counts.failing++
     for (const c of codes) backlog.set(c, [...(backlog.get(c) ?? []), file])

@@ -211,7 +211,7 @@ export async function check(loaded, options = {}) {
       const mapped = { file: l.program.file, line: at.line, column: at.column, category: d.category, code: d.code, text: d.text, origin: "vibe", ...(at.exact ? {} : { exact: false }), lowered: { file: rel(d.file), line: d.line, column: d.column } }
       const decl = l.program.declarations.find((x) => at.offset >= x.start && at.offset < x.end)
       const last = decl && positionAt(l.program.source, decl.end).line
-      const kit = diagnostics.filter((k) => k.origin === "kit" && k.file === mapped.file && ((k.line === at.line && k.column === at.column) || (!at.exact && decl && k.category === "error" && k.line >= decl.line && k.line <= last)))
+      const kit = diagnostics.filter((k) => (k.origin === "kit" || k.code === d.code && at.exact) && k.file === mapped.file && ((k.line === at.line && k.column === at.column) || (!at.exact && decl && k.category === "error" && k.line >= decl.line && k.line <= last)))
       kit.length ? suppressed++ : diagnostics.push(mapped)
     }
   }

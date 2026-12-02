@@ -7,6 +7,7 @@
       "dependencies": {
         "vibelang-lang": "link:../lang",
         "vibelang-lang-cli": "link:../lang-cli",
+        "vibelang-lang-ontology": "link:../lang-ontology",
       },
       "devDependencies": {
         "@effect/platform-node": "4.1.1",
@@ -127,6 +128,8 @@
     "vibelang-lang-code": ["vibelang-lang-code@link:../lang-code", {}],
 
     "vibelang-lang-dev": ["vibelang-lang-dev@link:../lang-dev", {}],
+
+    "vibelang-lang-ontology": ["vibelang-lang-ontology@link:../lang-ontology", {}],
 
     "vibelang-linux-arm64": ["vibelang-linux-arm64@0.0.15", "", { "os": "linux", "cpu": "arm64" }, "sha512-plkAsQUAfwit6uzn6+Lc+ELFj99cYlhbTGYo0VVmq7E6VDzzt1zdGRGKzSFkC1ssFC1py4aOGrNzh3M4beXruw=="],
 

@@ -63,7 +63,8 @@ const IMPL = {
     const g = larkGrammar(loaded.language, { ...(profile && { profile }), ...(scopeSource !== undefined && { scope }) })
     return { lark: g.text, manifest: g.manifest }
   },
-  skill: (loaded, _, { context: c }) => generateSkill(loaded, { commands: c.commands, bin: c.bin }).then(({ examples, ...skill }) => skill),
+  // The language's own bin, as build and `skill` render it, so the text equals generated/skills/<name>/SKILL.md.
+  skill: (loaded, _, { context: c }) => generateSkill(loaded, { commands: c.commands, bin: loaded.language.definition.cli?.bin ?? c.bin }).then(({ examples, ...skill }) => skill),
   run,
 }
 
@@ -94,7 +95,7 @@ async function run(loaded, { source, flags = {}, fixture }, { extensions, live }
       const found = recording(loaded, source, fixture)
       used = found?.fixture ?? empty
       if (found && existsSync(found.flags)) flags = { ...JSON.parse(readFileSync(found.flags, "utf8")), ...flags }
-      if (!found) writeFileSync(used, '{ "format": "service/1", "steps": [] }\n')
+      if (!found) writeFileSync(used, T.emptyRecording)
       provide = replay.replayProvide(loaded, { fixture: used, record: false, file, flags })
     }
     writeFileSync(file, source)
@@ -137,7 +138,7 @@ export async function serveMcp(loaded, options = {}) {
   })])))
   const info = {
     name: L.name, version: String(loaded.manifest?.version ?? "0.0.0"), instructions: say(T.instructions, { name: L.name, ext: L.extension }),
-    protocols: ["v2025_11_25", "v2025_06_18", "v2025_03_26", "v2024_11_05"].map((v) => McpProtocol[v]),
+    protocols: T.protocols.map((v) => McpProtocol[v]),
     registrations: McpServer.toolkit(kit).pipe(Layer.provide(handlers)),
   }
   let server, abort

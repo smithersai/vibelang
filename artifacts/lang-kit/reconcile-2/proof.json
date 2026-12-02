@@ -1,0 +1,778 @@
+{
+  "id": "reconcile-2",
+  "features": [
+    1,
+    7,
+    8,
+    12,
+    15
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh --runtime",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-syntax/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-code/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-ontology/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-cli/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-dev/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-grammar/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-editor/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-skill/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-agent/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-pages/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-quality/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/package-test-inventory.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/root-test-shards.test.mjs",
+      "exit": 1
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/eth-reference.mjs",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build  (in a scratch copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check  (in a scratch copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang registry --check  (in a scratch copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health --json  (in a scratch copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang explain TW2201  (in a scratch copy of packages/lang-cli/test/fixtures/tweet)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build  (in a scratch copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build --check  (in a scratch copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang registry --check  (in a scratch copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health --json  (in a scratch copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang explain ES2101  (in a scratch copy of packages/lang-cli/test/fixtures/eth)",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 116,
+    "pass": 680,
+    "fail": 0,
+    "skipped": []
+  },
+  "perPackage": {
+    "packages/lang-syntax": {
+      "exit": 0,
+      "testFiles": 4,
+      "uphillMinimum": 10,
+      "recon2Files": [],
+      "tests": 23,
+      "pass": 23,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang": {
+      "exit": 0,
+      "testFiles": 12,
+      "uphillMinimum": 10,
+      "recon2Files": [],
+      "tests": 101,
+      "pass": 101,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-code": {
+      "exit": 0,
+      "testFiles": 11,
+      "uphillMinimum": 10,
+      "recon2Files": [
+        "recon2-implements.test.mjs"
+      ],
+      "tests": 86,
+      "pass": 86,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-ontology": {
+      "exit": 0,
+      "testFiles": 11,
+      "uphillMinimum": 10,
+      "recon2Files": [],
+      "tests": 53,
+      "pass": 53,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-cli": {
+      "exit": 0,
+      "testFiles": 9,
+      "uphillMinimum": 10,
+      "recon2Files": [
+        "recon2-full-build.test.mjs"
+      ],
+      "tests": 49,
+      "pass": 49,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-dev": {
+      "exit": 0,
+      "testFiles": 13,
+      "uphillMinimum": 10,
+      "recon2Files": [],
+      "tests": 69,
+      "pass": 69,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-grammar": {
+      "exit": 0,
+      "testFiles": 7,
+      "uphillMinimum": 10,
+      "recon2Files": [],
+      "tests": 30,
+      "pass": 30,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-editor": {
+      "exit": 0,
+      "testFiles": 7,
+      "uphillMinimum": 10,
+      "recon2Files": [
+        "recon2-lsp.test.mjs"
+      ],
+      "tests": 33,
+      "pass": 33,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-skill": {
+      "exit": 0,
+      "testFiles": 10,
+      "uphillMinimum": 10,
+      "recon2Files": [
+        "recon2-skill-cause.test.mjs"
+      ],
+      "tests": 54,
+      "pass": 54,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-agent": {
+      "exit": 0,
+      "testFiles": 17,
+      "uphillMinimum": 10,
+      "recon2Files": [
+        "recon2-health-mcp.test.mjs"
+      ],
+      "tests": 90,
+      "pass": 90,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-pages": {
+      "exit": 0,
+      "testFiles": 4,
+      "uphillMinimum": 10,
+      "recon2Files": [],
+      "tests": 42,
+      "pass": 42,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/lang-quality": {
+      "exit": 0,
+      "testFiles": 11,
+      "uphillMinimum": 10,
+      "recon2Files": [
+        "recon2-evaluator.test.mjs",
+        "recon2-explain.test.mjs"
+      ],
+      "tests": 50,
+      "pass": 50,
+      "fail": 0,
+      "skipped": []
+    },
+    "packages/runtime (record and service tests)": {
+      "exit": 0,
+      "testFiles": 5,
+      "tests": 58,
+      "pass": 58,
+      "fail": 0,
+      "skipped": []
+    }
+  },
+  "sourceBytes": {
+    "packages/lang-syntax": 37206,
+    "packages/lang": 20572,
+    "packages/lang-code": 27615,
+    "packages/lang-ontology": 39051,
+    "packages/lang-cli": 39994,
+    "packages/lang-dev": 34579,
+    "packages/lang-grammar": 38264,
+    "packages/lang-editor": 32546,
+    "packages/lang-skill": 39551,
+    "packages/lang-agent": 39909,
+    "packages/lang-pages": 27991,
+    "packages/lang-quality": 38427
+  },
+  "footprint": {
+    "packages/lang-syntax": {
+      "bytes": 37206,
+      "headroom": 2794
+    },
+    "packages/lang": {
+      "bytes": 20572,
+      "headroom": 19428
+    },
+    "packages/lang-code": {
+      "bytes": 27615,
+      "headroom": 12385
+    },
+    "packages/lang-ontology": {
+      "bytes": 39051,
+      "headroom": 949
+    },
+    "packages/lang-cli": {
+      "bytes": 39994,
+      "headroom": 6
+    },
+    "packages/lang-dev": {
+      "bytes": 34579,
+      "headroom": 5421
+    },
+    "packages/lang-grammar": {
+      "bytes": 38264,
+      "headroom": 1736
+    },
+    "packages/lang-editor": {
+      "bytes": 32546,
+      "headroom": 7454
+    },
+    "packages/lang-skill": {
+      "bytes": 39551,
+      "headroom": 449
+    },
+    "packages/lang-agent": {
+      "bytes": 39909,
+      "headroom": 91
+    },
+    "packages/lang-pages": {
+      "bytes": 27991,
+      "headroom": 12009
+    },
+    "packages/lang-quality": {
+      "bytes": 38427,
+      "headroom": 1573
+    }
+  },
+  "testFiles": {
+    "packages/lang-syntax": {
+      "files": 4,
+      "uphillMinimum": 10,
+      "meets": false
+    },
+    "packages/lang": {
+      "files": 12,
+      "uphillMinimum": 10,
+      "meets": true
+    },
+    "packages/lang-code": {
+      "files": 11,
+      "uphillMinimum": 10,
+      "meets": true
+    },
+    "packages/lang-ontology": {
+      "files": 11,
+      "uphillMinimum": 10,
+      "meets": true
+    },
+    "packages/lang-cli": {
+      "files": 9,
+      "uphillMinimum": 10,
+      "meets": false
+    },
+    "packages/lang-dev": {
+      "files": 13,
+      "uphillMinimum": 10,
+      "meets": true
+    },
+    "packages/lang-grammar": {
+      "files": 7,
+      "uphillMinimum": 10,
+      "meets": false
+    },
+    "packages/lang-editor": {
+      "files": 7,
+      "uphillMinimum": 10,
+      "meets": false
+    },
+    "packages/lang-skill": {
+      "files": 10,
+      "uphillMinimum": 10,
+      "meets": true
+    },
+    "packages/lang-agent": {
+      "files": 17,
+      "uphillMinimum": 10,
+      "meets": true
+    },
+    "packages/lang-pages": {
+      "files": 4,
+      "uphillMinimum": 10,
+      "meets": false
+    },
+    "packages/lang-quality": {
+      "files": 11,
+      "uphillMinimum": 10,
+      "meets": true
+    }
+  },
+  "registration": {
+    "scripts/test-runners.test.mjs": {
+      "exit": 0,
+      "pass": 15,
+      "fail": 0
+    },
+    "scripts/package-test-inventory.test.mjs": {
+      "exit": 0,
+      "pass": 9,
+      "fail": 0
+    },
+    "scripts/root-test-shards.test.mjs": {
+      "exit": 1,
+      "pass": 13,
+      "fail": 1,
+      "note": "fails only on 'file leaves preserve the previous selectors as a disjoint union' until the forwarded change to scripts/root-test-shards.test.mjs (outside reconcile-2's owned paths) is applied"
+    }
+  },
+  "artifacts": [
+    "artifacts/lang-kit/reconcile-2/explain.TW2201.tweet.txt",
+    "artifacts/lang-kit/reconcile-2/full-build.tweet.json",
+    "artifacts/lang-kit/reconcile-2/explain.ES2101.eth.txt",
+    "artifacts/lang-kit/reconcile-2/full-build.eth.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "featureStatus": [
+    {
+      "feature": 1,
+      "status": "full",
+      "reduced": [
+        "a compiler diagnostic that names a declaration whose loader failed is still reported at the referencing declaration's name (inexact) unless that declaration has its own kit error; only names the file does not declare map to the reference"
+      ]
+    },
+    {
+      "feature": 7,
+      "status": "full",
+      "reduced": [
+        "the MCP skill tool now renders with the language's own bin, as build does (it used `vibe-lang` and so differed from generated SKILL.md)"
+      ]
+    },
+    {
+      "feature": 8,
+      "status": "full",
+      "reduced": []
+    },
+    {
+      "feature": 12,
+      "status": "full",
+      "reduced": []
+    },
+    {
+      "feature": 15,
+      "status": "full",
+      "reduced": []
+    }
+  ],
+  "contractApplied": [
+    {
+      "from": "foundation",
+      "path": "packages/lang-syntax + packages/lang",
+      "change": "split of vibelang-lang (amendment 5)",
+      "how": "in place since wave 0; reconcile-2 owns packages/lang-syntax as the split-off half of packages/lang (design 15.3 gives reconcile `packages/lang-*/**`), as reconcile-1 did; its suite runs first above"
+    },
+    {
+      "from": "foundation",
+      "path": "registration of the twelfth kit package",
+      "change": "PACKAGE.ts target, runner row, ci.sh, install.sh, KIT_PACKAGES",
+      "how": "in place since wave 0; install.sh links 12 packages, footprint.mjs and this proof measure and run all twelve"
+    },
+    {
+      "from": "foundation",
+      "path": "design 3 budget table",
+      "change": "35,000 bytes for each half of packages/lang before code-forms",
+      "how": "accepted (reconcile-1); lang-syntax now 37206, lang 20572"
+    },
+    {
+      "from": "foundation",
+      "path": "design 6.1",
+      "change": "nested templates past 1,000; instanceof/new/delete; `{} / 2`",
+      "how": "accepted as implemented (reconcile-1)"
+    },
+    {
+      "from": "code-forms",
+      "path": "lang-cli tests, PrepareInput.noFiles, lowerOne, core-scan-single and acceptance 13",
+      "change": "five changes",
+      "how": "applied by reconcile-1 (its proof's contractApplied); kept green here. core-scan-single had regressed in wave 3 (lang-editor clients and lang-agent health): fixed here, see below"
+    },
+    {
+      "from": "ontology-runtime",
+      "path": "emit.mjs parameters(), ext.mjs enum checks, diagnostic text, lazy single-flight, budget",
+      "change": "five changes",
+      "how": "applied or accepted by reconcile-1; the shared `parameters` reader lives in packages/lang-syntax/src/scan.mjs (uncommitted working-tree change of reconcile-1, kept)"
+    },
+    {
+      "from": "cli-dev",
+      "path": "lang-dev budget; explain quiet load",
+      "change": "two changes",
+      "how": "accepted / applied by reconcile-1; lang-dev now 34579 bytes"
+    },
+    {
+      "from": "grammars",
+      "path": "scan.mjs before() at index 0; budget; additive exports",
+      "change": "three changes",
+      "how": "applied / accepted by reconcile-1 (recon1-scan-line-start.test.mjs runs in the lang-syntax suite above)"
+    },
+    {
+      "from": "skill",
+      "path": "build.mjs generator throw; additive d.mts; stamp; layout",
+      "change": "four changes",
+      "how": "applied / accepted by reconcile-1"
+    },
+    {
+      "from": "context",
+      "path": "lang-agent context budget",
+      "change": "14,056 against 10,000",
+      "how": "accepted; lang-agent as a whole is 39909 bytes, under 40000"
+    },
+    {
+      "from": "replay",
+      "path": "cli.mjs replay flags, driverPath export, fixture tsconfigs, replay.d.mts, lang-dev budget",
+      "change": "five changes",
+      "how": "applied / accepted by reconcile-1"
+    },
+    {
+      "from": "lsp",
+      "path": "packages/lang-editor/package.json + design 4.1 edge table",
+      "change": "link vibelang-lang-ontology so the proxy runs checkOntology in memory",
+      "how": "applied: dependency `vibelang-lang-ontology: link:../lang-ontology` added, `bun install` refreshed packages/lang-editor/bun.lock (one link entry), manifest.test.mjs lists it; src/lsp/index.mjs runs checkOntology over the programs already parsed for the file and its imports instead of checkVirtual(typecheck: false). recon2-lsp.test.mjs asserts rule diagnostics on both fixtures and that no .vibelang/tmp is written (the previous proxy failed that assertion on both fixtures when swapped in during development)"
+    },
+    {
+      "from": "lsp",
+      "path": "design 4.1 lang-editor budget",
+      "change": "32,818 against 24,000",
+      "how": "accepted: no split; lang-editor is 32546 bytes"
+    },
+    {
+      "from": "health",
+      "path": "packages/lang-agent/src/health/index.d.mts",
+      "change": "HealthFailure with cause (additive)",
+      "how": "accepted"
+    },
+    {
+      "from": "health",
+      "path": "packages/lang-skill checkMarkdown",
+      "change": "LK0501 carries a structured cause",
+      "how": "applied: fences.mjs sets `cause` (the raised code) on each LK0501 of a block that failed to check; MarkdownReport.failures is typed Diagnostic & { cause?: string } (additive); health reads `d.cause` instead of matching positions (recon2-skill-cause.test.mjs on both fixtures, health-* tests)"
+    },
+    {
+      "from": "mcp",
+      "path": "packages/lang-agent/package.json",
+      "change": "@effect/platform-node ^4.1.0 in peerDependencies",
+      "how": "applied: added beside effect ^4.1.0; `bun install` refreshed packages/lang-agent/bun.lock (one peer line); manifest.test.mjs updated"
+    },
+    {
+      "from": "mcp",
+      "path": "packages/lang-cli/index.d.mts CheckOptions",
+      "change": "declare `names`",
+      "how": "applied (declaration only)"
+    },
+    {
+      "from": "mcp",
+      "path": "packages/lang-agent footprint",
+      "change": "plan a split",
+      "how": "no split needed now: static tables of health (shell fence languages, section ids) and mcp (protocol list, empty recording) moved into their text.json, and health's position matching was replaced by the skill's cause; lang-agent is 39909 bytes"
+    },
+    {
+      "from": "pages",
+      "path": "packages/lang-pages budget; additive index.d.mts; bundle notes",
+      "change": "three changes",
+      "how": "accepted; lang-pages is 27991 bytes. pages' footprint failure (lang-agent 40,520 during wave 3) no longer reproduces: footprint.mjs exits 0"
+    },
+    {
+      "from": "quality",
+      "path": "packages/lang-quality/package.json + bun.lock",
+      "change": "link vibelang-lang-ontology for the copied evaluator",
+      "how": "applied: dependency added, `bun install` refreshed packages/lang-quality/bun.lock; defects.mjs now uses evaluatePredicate, plainPath, UNKNOWN, ABSENT and RESOLVE from vibelang-lang-ontology (RESOLVE and plainPath are newly exported/declared there, additive); the 1.5 kB copy is gone (recon2-evaluator.test.mjs: verdicts equal checkOntology's on sampled programs and every seeded rule defect, both fixtures)"
+    },
+    {
+      "from": "quality",
+      "path": "packages/lang-quality footprint",
+      "change": "39,960 of 40,000",
+      "how": "resolved by the line above: lang-quality is 38427 bytes; no split"
+    },
+    {
+      "from": "quality",
+      "path": "packages/lang-cli remapping / lang-code spans",
+      "change": "a dangling `implements` reference reported once, on its line",
+      "how": "applied: lang-code lazy.mjs gives both lowered copies of a backing name the file does not declare a kind-1 segment to the reference token; lang-cli check drops a compiler diagnostic that repeats one already reported with the same code at the same exact source position (counted in `suppressed`, documented in index.d.mts). recon2-implements.test.mjs: TS2304 7:14 once (it was 5:8 twice). A name the file declares keeps no segment, so the echo of a contract whose loader failed stays suppressed in cases/bad.eth"
+    },
+    {
+      "from": "quality",
+      "path": "packages/lang/test/core-scan-single.test.mjs (D26)",
+      "change": "fails on lang-editor clients and lang-agent health",
+      "how": "applied: the VS Code language configuration (comment syntax, brackets, pairs) moved to lang-editor/src/clients/language-configuration.json (generated files byte-identical); health reads the `// corpus:` marker with splitTrailingComment from vibelang-lang/scan (recon2-health-mcp.test.mjs: a marker after code on line 1 is LK0506)"
+    },
+    {
+      "from": "quality",
+      "path": "packages/lang-quality/index.d.mts",
+      "change": "additive runQuality/fuzz exports",
+      "how": "accepted"
+    },
+    {
+      "from": "quality",
+      "path": "design section 14 feature 12 (round trip)",
+      "change": "state the property as source -> lowered -> source",
+      "how": "accepted as quality implemented it (its README states the property); the design document is not a repository file"
+    },
+    {
+      "from": "launcher",
+      "path": "packages/compiler/bin/vibelang, packages/test-inventory.json",
+      "change": "launcher branches; inventory row",
+      "how": "no contract change requested; package-test-inventory.test.mjs passes above"
+    }
+  ],
+  "contractRejected": [
+    {
+      "from": "lsp",
+      "path": "packages/lang-syntax/src/lower.mjs",
+      "change": "map each emitted field key to its key token (kind 1)",
+      "reason": "it contradicts the foundation's acceptance 1: TypeScript reports a property's type error at the emitted key, and the kit maps that key to the value so bad.tweet's TS2322 lands at 17:9 (the value). Tried here: with keys mapped to key tokens, acceptance 1 reports TS2322 at 17:3 and core-lower's key test fails (2 of 24 tests in cli-check + core-lower). The proxy's hover workaround stays. Design 7.2's sentence needs the maintainer's call"
+    },
+    {
+      "from": "health",
+      "path": "packages/lang-skill/src/skill/fences.mjs commandProblems / extractFences",
+      "change": "read `VAR=value` prefixes, `\\` continuations and indented fences",
+      "reason": "lang-skill is 39551 of 40000 bytes; moving health's reader there does not fit without a split, and health already reports a superset of skill --check. Forwarded under contractChanges"
+    },
+    {
+      "from": "mcp",
+      "path": "packages/lang-cli/src/run.mjs RunOptions",
+      "change": "noFiles and a timeout so the MCP run tool can call run()",
+      "reason": "optional; lang-cli is 39994 of 40000 bytes, so any addition needs a package split (a new target, runner row and CI line, outside reconcile-2's owned paths). The MCP run tool keeps its own driver steps"
+    },
+    {
+      "from": "quality",
+      "path": "packages/lang-cli/test/fixtures/{tweet,eth}/test/replay/",
+      "change": "commit one recorded example per fixture",
+      "reason": "the two fixtures are shared by every suite; a committed recording would make every `vibe-lang test` on them depend on the checkout runtime with Test.recordService. The replay and quality tests record in scratch copies, which reconcile-1's cross-package check already covers"
+    },
+    {
+      "from": "code-forms / reconcile-1",
+      "path": "packages/lang-cli/test/fixtures/eth/language.ts",
+      "change": "add eth-lang's `chain` form to the shared slice",
+      "reason": "design 17 question 10 is the maintainer's: the code-forms gate already covers `chain` (eth-reference compare mode passes above), and a fifth form would change every per-language artifact of waves 1 to 3"
+    },
+    {
+      "from": "registry-site / reconcile-1",
+      "path": "scripts/root-test-shards.test.mjs",
+      "change": "add site/scripts/languages-docs.test.mjs to the pinned globSync list",
+      "reason": "outside reconcile-2's owned paths; forwarded unchanged (blocking) under contractChanges; the shard test fails on exactly that case above"
+    },
+    {
+      "from": "reconcile-1",
+      "path": "templates/lang/tsconfig.json",
+      "change": "vibe.experimental builtins",
+      "reason": "owned by scaffold (wave 5); forwarded"
+    },
+    {
+      "from": "replay / reconcile-1",
+      "path": "typescript/tsc/internal/vibelangmapper/forms_table.jsonl",
+      "change": "list the new Experimental.Test members",
+      "reason": "needs Go and is outside the owned paths; kept under needsMaintainerReview"
+    },
+    {
+      "from": "foundation",
+      "path": "tweet fixture goldens",
+      "change": "the word copied from fucorytweetlang",
+      "reason": "nothing to change while the packages are private; kept under needsMaintainerReview"
+    },
+    {
+      "from": "health",
+      "path": "the eth seeded fence's code (LK0501 with cause LK0110 vs plan wording LK0110)",
+      "change": "maintainer decision",
+      "reason": "kept as design 14 says (LK0501, cause LK0110); listed under needsMaintainerReview"
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "scripts/root-test-shards.test.mjs",
+      "change": "add \"site/scripts/languages-docs.test.mjs\" to the pinned globSync list of 'file leaves preserve the previous selectors as a disjoint union', after site/scripts/sync-user-docs.test.mjs",
+      "why": "registry-site's request, forwarded unchanged by reconcile-1 and reconcile-2: outside the reconcile owned paths; the shard test fails on it",
+      "blocking": true
+    },
+    {
+      "path": "templates/lang/tsconfig.json (scaffold, wave 5)",
+      "change": "add \"vibe\": { \"experimental\": [\"builtins\"] }",
+      "why": "the replay driver imports Test from vibelang-runtime/experimental (EK3013 without it); both fixtures have it",
+      "blocking": false
+    },
+    {
+      "path": "PACKAGE.ts (lang-kit-quality, lang-kit-editor targets)",
+      "change": "add \"lang-ontology\" to the sibling list of lang-kit-quality and lang-kit-editor",
+      "why": "reconcile-2 gave both packages a `link:../lang-ontology` dependency (both already reached it through lang-cli); PACKAGE.ts is outside reconcile-2's owned paths",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-cli (any later package)",
+      "change": "lang-cli is 39994 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
+      "why": "both were cut close to the limit by waves 1 to 3",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-skill/src/skill/fences.mjs (after a split)",
+      "change": "read `VAR=value` prefixes, `\\` continuations and indented fences in commandProblems and extractFences, so skill --check and health agree",
+      "why": "health's request; lang-skill has no room for it today",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [
+    {
+      "path": "packages/lang-editor/bun.lock, packages/lang-quality/bun.lock, packages/lang-agent/bun.lock",
+      "what": "refreshed with a plain `bun install` for the accepted dependency changes (two `link:../lang-ontology` edges, one `@effect/platform-node ^4.1.0` peer); no registry package changed"
+    },
+    {
+      "path": "design 4.1 edge table",
+      "what": "lang-editor and lang-quality now import lang-ontology (main entry); lang-ontology exports RESOLVE and plainPath (additive)"
+    },
+    {
+      "path": "design 7.2 (field keys)",
+      "what": "the design says an emitted key maps to its key token; the foundation maps it to the value so property type errors land on the value (acceptance 1). lsp's request to follow the design was rejected; decide which the design should say"
+    },
+    {
+      "path": "typescript/tsc/internal/vibelangmapper/forms_table.jsonl",
+      "what": "does not list Test.recordService and the other new Experimental.Test members (needs Go; replay's request)"
+    },
+    {
+      "path": "packages/lang-cli/test/fixtures/tweet (goldens, README)",
+      "what": "still contain the word copied from fucorytweetlang's goldens; revisit before lang-cli is published (it ships test/fixtures)"
+    },
+    {
+      "path": "packages/lang-agent health fixtures",
+      "what": "the plan says the seeded eth `1.5 days` fence reports exactly LK0110; health reports LK0501 with cause LK0110 as design 14 asks. Decide which wording wins"
+    },
+    {
+      "path": "packages/lang-syntax/src/scan.mjs, scan.d.mts, test/recon1-scan-line-start.test.mjs",
+      "what": "reconcile-1's working-tree changes (the line-start look-behind fix and the shared `parameters` reader) are present but were not part of the wave-2 commit; reconcile-2 built on them and every suite passes with them"
+    },
+    {
+      "path": "Uphill test-file count (at least 10 per package)",
+      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 9, packages/lang-grammar 7, packages/lang-editor 7, packages/lang-pages 4"
+    }
+  ],
+  "notRun": [
+    {
+      "check": "smthrs targets lang-kit-* and the runtime test target",
+      "reason": "smthrs is not installed on this machine; the suites they run ran above"
+    },
+    {
+      "check": "Go compiler rebuild, scripts/e2e.sh, forms_table.jsonl",
+      "reason": "Go is not installed; the published vibelang 0.0.15 is used"
+    },
+    {
+      "check": "solc, vyper and any chain",
+      "reason": "the eth slice's loaders are scripted in every check"
+    },
+    {
+      "check": "VS Code and Zed clients, a hosted MCP endpoint, playground hosting, live model calls",
+      "reason": "not available on this machine (design 16)"
+    },
+    {
+      "check": "negative controls in this script",
+      "reason": "the old LSP proxy (checkVirtual) failing recon2-lsp's no-.vibelang/tmp assertion, and the old key mapping failing acceptance 1, were run by hand during development, not by this script"
+    }
+  ]
+}

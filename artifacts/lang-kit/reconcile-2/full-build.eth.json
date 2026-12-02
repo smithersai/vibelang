@@ -1,0 +1,223 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/reconcile-2.mjs",
+  "language": "eth-slice",
+  "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
+  "fixture": "packages/lang-cli/test/fixtures/eth",
+  "extensions": [
+    "vibelang-lang-code",
+    "vibelang-lang-ontology",
+    "dev",
+    "replay",
+    "vibelang-lang-grammar",
+    "vibelang-lang-editor",
+    "skill",
+    "context",
+    "health",
+    "mcp",
+    "pages",
+    "quality"
+  ],
+  "generators": [
+    "language",
+    "conformance",
+    "lark",
+    "tree-sitter",
+    "textmate",
+    "editors",
+    "skill",
+    "explainer",
+    "playground",
+    "registry-field"
+  ],
+  "build": {
+    "command": "vibe-lang build",
+    "exit": 0,
+    "written": [
+      {
+        "path": "generated/language.json",
+        "bytes": 9528,
+        "sha256": "9cd0302df38497c0c6bed608546955f52d5572298134a945e590903ffd71a7be"
+      },
+      {
+        "path": "generated/eth-slice.lark",
+        "bytes": 3436,
+        "sha256": "93100da66007cd31b401851cb4566961f8ba8d9d919d10668addd38ce5158bd5"
+      },
+      {
+        "path": "generated/eth-slice.lark.manifest.json",
+        "bytes": 1922,
+        "sha256": "545ff061a3fad6a7c9a4e6b1f307131a53eb73e52d634d2faecd16a03e31e22b"
+      },
+      {
+        "path": "generated/tree-sitter/grammar.js",
+        "bytes": 3828,
+        "sha256": "86cf52943930031f4fc3bb5a411b07fd9f45e7c719ad8fbacc4a51075d8d54db"
+      },
+      {
+        "path": "generated/tree-sitter/tree-sitter.json",
+        "bytes": 610,
+        "sha256": "0b00ddbcd8098c569ea8ed73dfe1d425f76dded1065b9075b1b1a3b000e9af42"
+      },
+      {
+        "path": "generated/tree-sitter/queries/highlights.scm",
+        "bytes": 313,
+        "sha256": "f74c4a37a115f6ea116b0fa420cbbe5b1016b7e2a0164a5a41acb2d910f3e992"
+      },
+      {
+        "path": "generated/tree-sitter/queries/injections.scm",
+        "bytes": 259,
+        "sha256": "279ca072f94e0a7e0a65b0dd661e078776a24d95b05f324a2aacb8e0f7e984d4"
+      },
+      {
+        "path": "generated/syntaxes/eth-slice.tmLanguage.json",
+        "bytes": 8267,
+        "sha256": "7cb4d6cab7562818a8d09208c2d3f0af746f0c0348f8d1ac3bdec51699bde03f"
+      },
+      {
+        "path": "generated/editors/vscode/package.json",
+        "bytes": 1011,
+        "sha256": "537f3049978b989bc3f26ecc90ed2f3c27ccb9da064d6b0554058e02f6cdaad2"
+      },
+      {
+        "path": "generated/editors/vscode/extension.js",
+        "bytes": 1252,
+        "sha256": "5ffed6d9acbd505918717f7151612872c494cf220c1efd733b464a77a56f0aec"
+      },
+      {
+        "path": "generated/editors/vscode/language-configuration.json",
+        "bytes": 793,
+        "sha256": "9ef3168d1811d4a60c3bc1444e9ed820eef006ea1a98bb7e99d0c5906ff68090"
+      },
+      {
+        "path": "generated/editors/nvim/eth-slice.lua",
+        "bytes": 1378,
+        "sha256": "b0e4518dde5a2c101519c77639c990e3db0be6f74c2414face881c36106f1e15"
+      },
+      {
+        "path": "generated/editors/zed/extension.toml",
+        "bytes": 745,
+        "sha256": "7299baef2de7de30e03d8ec43f3ff6c2ea95d031afb75aa7142ec5cc364d2518"
+      },
+      {
+        "path": "generated/editors/zed/languages/eth-slice/config.toml",
+        "bytes": 491,
+        "sha256": "151ee526cfc1e775a14fe3751d33bee6bcccede5019aa7355ec818361c3ab724"
+      },
+      {
+        "path": "generated/skills/eth-slice/SKILL.md",
+        "bytes": 6896,
+        "sha256": "352ee8a0a5b7c4bcd1b40b09c71122046d39bc5bec512d0359ba83ba065b30f0"
+      },
+      {
+        "path": "generated/explainer.html",
+        "bytes": 24593,
+        "sha256": "b1d45cc27ebede26e108c0a8c7125640deff1523548d249cec0ae31630f9edb7"
+      },
+      {
+        "path": "generated/playground.html",
+        "bytes": 88282,
+        "sha256": "bf5aaaf01921c2f74d3c421fbd29e99656c26a30b5199198f7455d9a7a974db0"
+      },
+      {
+        "path": "package.json",
+        "bytes": 904,
+        "sha256": "d27152dcd4bbf0389a2a11b7a426b3345f9e15ca8f5a525ea694e5e7c871399d"
+      }
+    ]
+  },
+  "generatedOnDisk": [
+    "generated/editors/nvim/eth-slice.lua",
+    "generated/editors/vscode/extension.js",
+    "generated/editors/vscode/language-configuration.json",
+    "generated/editors/vscode/package.json",
+    "generated/editors/zed/extension.toml",
+    "generated/editors/zed/languages/eth-slice/config.toml",
+    "generated/eth-slice.lark",
+    "generated/eth-slice.lark.manifest.json",
+    "generated/explainer.html",
+    "generated/language.json",
+    "generated/playground.html",
+    "generated/skills/eth-slice/SKILL.md",
+    "generated/syntaxes/eth-slice.tmLanguage.json",
+    "generated/tree-sitter/grammar.js",
+    "generated/tree-sitter/queries/highlights.scm",
+    "generated/tree-sitter/queries/injections.scm",
+    "generated/tree-sitter/tree-sitter.json"
+  ],
+  "check": {
+    "command": "vibe-lang build --check",
+    "exit": 0,
+    "stale": [],
+    "stderr": ""
+  },
+  "registryField": {
+    "kit": 1,
+    "name": "eth-slice",
+    "extension": ".eth",
+    "definition": "language.ts",
+    "language": "generated/language.json",
+    "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
+    "compiler": "0.0.15",
+    "skill": "generated/skills/eth-slice/SKILL.md",
+    "grammar": {
+      "lark": "generated/eth-slice.lark",
+      "treeSitter": "generated/tree-sitter",
+      "textmate": "generated/syntaxes/eth-slice.tmLanguage.json"
+    },
+    "explainer": "generated/explainer.html",
+    "playground": "generated/playground.html",
+    "mcp": {
+      "command": "eth-slice mcp --stdio"
+    }
+  },
+  "derivedEntries": {
+    "skill": "generated/skills/eth-slice/SKILL.md",
+    "grammar": {
+      "lark": "generated/eth-slice.lark",
+      "treeSitter": "generated/tree-sitter",
+      "textmate": "generated/syntaxes/eth-slice.tmLanguage.json"
+    },
+    "explainer": "generated/explainer.html",
+    "playground": "generated/playground.html",
+    "mcp": {
+      "command": "eth-slice mcp --stdio"
+    }
+  },
+  "registryFieldErrors": [],
+  "registryCheck": {
+    "command": "vibe-lang registry --check",
+    "exit": 0,
+    "output": "registry field ok\n"
+  },
+  "health": {
+    "command": "vibe-lang health --json",
+    "exit": 0,
+    "ok": true,
+    "claims": 21,
+    "failures": 0,
+    "corpus": {
+      "total": 2,
+      "ok": 1,
+      "gaps": 1,
+      "pending": 0,
+      "failing": 1,
+      "backlog": [
+        {
+          "code": "LK0110",
+          "count": 1,
+          "files": [
+            "corpus/gap-days.eth"
+          ]
+        }
+      ]
+    }
+  },
+  "explain": {
+    "command": "vibe-lang explain ES2101",
+    "exit": 0,
+    "artifact": "artifacts/lang-kit/reconcile-2/explain.ES2101.eth.txt"
+  },
+  "notes": [
+    "no generated/conformance.vibe: the slice's ontology is declared in source (lazy), so the conformance generator has no runtime-typed object or extern form to check"
+  ]
+}

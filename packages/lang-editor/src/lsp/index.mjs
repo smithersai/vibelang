@@ -9,7 +9,8 @@ import { existsSync, readFileSync } from "node:fs"
 import { dirname, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { offsetAt, parse, positionAt, sha256, toLowered, toSource } from "vibelang-lang"
-import { checkVirtual, loadExtensions, lowerFile, materialize } from "vibelang-lang-cli"
+import { loadExtensions, lowerFile, materialize } from "vibelang-lang-cli"
+import { checkOntology } from "vibelang-lang-ontology"
 import { formatProgram } from "vibelang-lang-dev/format"
 import { findBinary } from "vibelang/binary"
 import { completions, definitionOf, formatEdits, fromLsp, hoverText, keyAt, referencesOf, spanRange, toLsp } from "./kit.mjs"
@@ -132,13 +133,10 @@ export async function serveLsp(loaded, streams = { input: process.stdin, output:
   }
 
   // Diagnostics: kit, loader and ontology diagnostics, plus the compiler's, mapped and suppressed as `check` does (7.3).
-  async function ontologyOf(doc) {
-    if (doc.ontology?.text === doc.text) return doc.ontology.diagnostics
-    const sources = Object.fromEntries(scopeOf(doc).filter((s) => !rel(s.path).startsWith("..")).map((s) => [rel(s.path), s.program.source]))
-    const result = await checkVirtual(loaded, sources, { typecheck: false, extensions }).catch(() => ({ diagnostics: [] }))
-    const diagnostics = result.diagnostics.filter((d) => d.file === rel(doc.path) && d.origin === "kit" && (d.code.startsWith("LK02") || !d.code.startsWith("LK")))
-    doc.ontology = { text: doc.text, diagnostics }
-    return diagnostics
+  // The ontology runs in memory over the programs already parsed for the file and its imports, as `check` runs it.
+  function ontologyOf(doc) {
+    const programs = scopeOf(doc).filter((s) => !rel(s.path).startsWith("..")).map((s) => s.program)
+    return checkOntology(language, programs).diagnostics.filter((d) => d.file === rel(doc.path) && (d.code.startsWith("LK02") || !d.code.startsWith("LK")))
   }
   function kitRange(text, d) {
     const start = offsetAt(text, d), end = d.endLine ? offsetAt(text, { line: d.endLine, column: d.endColumn }) : (TOKEN.lastIndex = start, TOKEN.exec(text) ? TOKEN.lastIndex : start)
@@ -146,7 +144,7 @@ export async function serveLsp(loaded, streams = { input: process.stdin, output:
   }
   async function diagnosticsOf(doc) {
     const l = doc.lowered, source = l.program.source, version = doc.version
-    const kit = [...doc.kit, ...(await ontologyOf(doc))]
+    const kit = [...doc.kit, ...ontologyOf(doc)]
     const native = (await tryAsk("textDocument/diagnostic", { textDocument: { uri: virtual(doc) } }))?.items ?? []
     const out = kit.map((d) => ({ range: kitRange(source, d), severity: SEVERITY[d.category], code: d.code, source: d.origin === "loader" ? `vibe-lang ${d.loader}` : "vibe-lang", message: d.text }))
     for (const n of native) {

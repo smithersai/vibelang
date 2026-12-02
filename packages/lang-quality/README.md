@@ -50,8 +50,8 @@ With this package installed, `vibe-lang explain <rule code>` also prints a faili
 
 ## Seeded defects
 
-`seededDefects(loaded)` is pure and synchronous. It reads each rule three-valued, the way the ontology checker does
-(design 9.3), and edits sampled programs until a predicate comes out the way it needs: an edit sets a field's value
+`seededDefects(loaded)` is pure and synchronous. It reads each rule three-valued with the ontology checker's own
+interpreter (`evaluatePredicate` of vibelang-lang-ontology, design 9.3), and edits sampled programs until a predicate comes out the way it needs: an edit sets a field's value
 (an enum word, a number on the right side of a bound, a string or template literal of the definition's text, found
 by `runs`, that matches a `matches` rule), removes optional statements, points an unset reference at a declaration
 of its type, or adds a pattern record whose parts satisfy the predicate's leaves. A reference only ever names an
