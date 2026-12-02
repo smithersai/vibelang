@@ -50,9 +50,10 @@ test("a wrong enum in the runtime is LK0507 from check", { timeout: 300_000 }, a
     const path = join(s.root, "src/index.vibe")
     writeFileSync(path, readFileSync(path, "utf8").replace('"shipped" | "refunded"', '"shipped" | "returned"'))
     const r = JSON.parse((await vibeLang(s.root, ["check", "shop.ops", "--json"])).out)
-    assert.deepEqual(r.diagnostics.filter((d) => d.code === "LK0507").map((d) => d.text.split("\n")[0]), [
-      "Extern conformance failed for form `order` field `status`: the definition implies `status: \"pending\" | \"paid\" | \"shipped\" | \"refunded\"` for `Order`; the runtime type disagrees.",
-      "Extern conformance failed for enum `OrderStatus`: the enum `OrderStatus` is \"pending\" | \"paid\" | \"shipped\" | \"refunded\" in the definition; the runtime's `OrderStatus` disagrees.",
+    // Sorted with the other diagnostics by file, line, column (design 8.1): the enum (line 10) before the field (line 17).
+    assert.deepEqual(r.diagnostics.filter((d) => d.code === "LK0507").map((d) => [d.line, d.text.split("\n")[0]]), [
+      [10, "Extern conformance failed for enum `OrderStatus`: the enum `OrderStatus` is \"pending\" | \"paid\" | \"shipped\" | \"refunded\" in the definition; the runtime's `OrderStatus` disagrees."],
+      [17, "Extern conformance failed for form `order` field `status`: the definition implies `status: \"pending\" | \"paid\" | \"shipped\" | \"refunded\"` for `Order`; the runtime type disagrees."],
     ])
   } finally {
     s.cleanup()
@@ -77,6 +78,82 @@ test("the tweet fixture's examples stay clean with the extension (its conformanc
   const s = ontologyProject({ from: tweetFixture() })
   try {
     assert.deepEqual(await vibeLang(s.root, ["check", "examples/shower-thought.tweet", "examples/launch-thread.tweet"]), { code: 0, out: "", err: "" })
+  } finally {
+    s.cleanup()
+  }
+})
+
+// Feature 2 audit: `run` did not compile the conformance module, so a program ran while its definition had drifted from
+// the runtime types; it now gates on the same checks as `check`.
+test("run gates on the extension's checks: a runtime that drifted from the definition (LK0507) does not run", { timeout: 300_000 }, async () => {
+  const s = ontologyProject({ from: tweetFixture() })
+  try {
+    const path = join(s.root, "src/Model.vibe"), model = readFileSync(path, "utf8")
+    writeFileSync(path, model.replace('export schema Format = "single" | "thread" | "long"', 'export schema Format = "single" | "thread" | "longform"'))
+    const drifted = await vibeLang(s.root, ["run", "examples/shower-thought.tweet"])
+    assert.equal(drifted.code, 1)
+    assert.equal(drifted.out, "")
+    assert.match(drifted.err, /language\.ts:\d+:\d+ - error LK0507: Extern conformance failed for enum `Format`/)
+    writeFileSync(path, model)
+    const ok = await vibeLang(s.root, ["run", "examples/shower-thought.tweet"])
+    assert.equal(ok.code, 0, ok.err)
+    assert.notEqual(ok.out, "")
+  } finally {
+    s.cleanup()
+  }
+})
+
+// Feature 2 audit: LK0301 for an invalid tier was reported at language.ts:1:1; it is placed at the tier's value.
+test("an invalid tier is LK0301 at the tier's value in language.ts", { timeout: 300_000 }, async () => {
+  const s = ontologyProject({ from: fixture("chatops") })
+  try {
+    const path = join(s.root, "language.ts")
+    writeFileSync(path, readFileSync(path, "utf8").replace('tier: "compensable"', 'tier: "forever"'))
+    const r = await vibeLang(s.root, ["check"])
+    const line = readFileSync(path, "utf8").split("\n")[19]
+    assert.equal(r.code, 2)
+    assert.match(r.err, new RegExp(`^language\\.ts:20:${line.indexOf('"forever"') + 1} - error LK0301: \\$\\.ontology\\.actions\\.sendTurn\\.tier: `))
+  } finally {
+    s.cleanup()
+  }
+})
+
+// Feature 2 audit: the third, hook-supplied strategy (D23) was exercised only by lang-code's unit tests. The hooked
+// fixture's form hook lowers each `gauge` to a call of its runtime's `gauge`, which decides the definition's rules over
+// the value when it is made: a rule undecided at compile time (a default from a runtime constant) is decided at run time.
+// With LANG_KIT_ONTOLOGY_HOOK_OUT set, the commands and their output are written there for the proof.
+test("a hook-supplied strategy end to end: hook-lowered declarations, compile-time rules, and the undecided rule decided at run time", { timeout: 300_000 }, async () => {
+  const s = ontologyProject({ from: fixture("hooked") })
+  try {
+    const runs = []
+    const go = async (...argv) => {
+      const r = await vibeLang(s.root, argv)
+      runs.push({ command: `vibe-lang ${argv.join(" ")}`, exit: r.code, stdout: r.out.replace(/\[[\d:.]+\] /g, "").replace(/\(\/[^)]*\/src\//g, "(src/"), stderr: r.err })
+      return r
+    }
+    const lowered = await go("compile", "--stdout", "examples/ok.gauge")
+    assert.equal(lowered.code, 0, lowered.err)
+    assert.match(lowered.out, /export const Boiler = __hooked\.gauge\(\{ name: "Boiler", limit: 10, reading: __hooked\.BASELINE \}\)\n\n\n$/)
+    // WithinLimit reads the default BASELINE, a runtime constant: undecided at compile time, counted, and listed by
+    // --strict-rules; the program runs and the constructor decides it (7 <= 10).
+    const checked = await go("check", "examples/ok.gauge")
+    assert.deepEqual([checked.code, checked.out], [0, ""])
+    assert.match(checked.err, /^1 rule checks could not be decided at compile time\./)
+    const strict = await go("check", "--strict-rules", "examples/ok.gauge")
+    assert.match(strict.out, /^examples\/ok\.gauge:1:7 - error LK0202: WithinLimit on `Boiler`: `reading` cannot be decided at compile time/)
+    const ok = await go("run", "examples/ok.gauge")
+    assert.deepEqual([ok.code, ok.out], [0, "gauge Boiler: 7 of 10\n"])
+    // A reading written above the limit is False at compile time (HK2001 at the value), so it never runs.
+    const over = await go("run", "cases/over.gauge")
+    assert.equal(over.code, 1)
+    assert.equal(over.err, "cases/over.gauge:3:11 - error HK2001: A reading is at most the limit. (`reading` is 9; `limit` is 5)\n")
+    // The default reading over a limit of 5 passes the compile-time check (undecided) and is refused at run time.
+    const low = await go("check", "cases/low.gauge")
+    assert.equal(low.code, 0)
+    const refused = await go("run", "cases/low.gauge")
+    assert.equal(refused.code, 1)
+    assert.match(refused.out + refused.err, /Kettle: gauge Kettle: HK2001 \(reading 7, limit 5\)/)
+    if (process.env.LANG_KIT_ONTOLOGY_HOOK_OUT) writeFileSync(process.env.LANG_KIT_ONTOLOGY_HOOK_OUT, JSON.stringify(runs, null, 2))
   } finally {
     s.cleanup()
   }

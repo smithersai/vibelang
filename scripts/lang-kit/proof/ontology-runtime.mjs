@@ -23,7 +23,7 @@ const take = (path) => {
 const install = record(runCommand("sh scripts/lang-kit/install.sh"))
 if (install.exit !== 0) problems.push("scripts/lang-kit/install.sh failed")
 
-const env = { LANG_KIT_ONTOLOGY_DIFF_OUT: out("diff"), LANG_KIT_ONTOLOGY_CHECK_OUT: out("check"), LANG_KIT_ONTOLOGY_DURABLE_OUT: out("durable"), LANG_KIT_ONTOLOGY_LAZY_OUT: out("lazy") }
+const env = { LANG_KIT_ONTOLOGY_DIFF_OUT: out("diff"), LANG_KIT_ONTOLOGY_CHECK_OUT: out("check"), LANG_KIT_ONTOLOGY_DURABLE_OUT: out("durable"), LANG_KIT_ONTOLOGY_DURABLE_LINKED_OUT: out("durable-linked"), LANG_KIT_ONTOLOGY_LAZY_OUT: out("lazy"), LANG_KIT_ONTOLOGY_HOOK_OUT: out("hook") }
 const own = record(runNodeTests("packages/lang-ontology/test/run.sh", { env }))
 const files = readdirSync(join(ROOT, "packages/lang-ontology/test")).filter((f) => f.endsWith(".test.mjs"))
 const tests = { files: files.length, pass: own.counts.pass, fail: own.counts.fail, skipped: own.counts.skipped }
@@ -86,11 +86,14 @@ else {
   artifacts.push(writeArtifact(ID, "shopops-check.json", { test: "packages/lang-ontology/test/ontology-check.test.mjs", source: readFileSync(join(ROOT, "packages/lang-ontology/test/fixtures/shopops/shop.ops"), "utf8"), ...check }))
 }
 
-// 4. durable-task.json: the refund action as a Durable task, type-checked and run.
-const durable = take(env.LANG_KIT_ONTOLOGY_DURABLE_OUT)
+// 4. durable-task.json: the refund action as a Durable task, type-checked and run, with this package installed as a
+// copy and linked from the checkout (as a scaffolded repo links it); both runs must print the same report.
+const durable = take(env.LANG_KIT_ONTOLOGY_DURABLE_OUT), linked = take(env.LANG_KIT_ONTOLOGY_DURABLE_LINKED_OUT)
 if (!durable) problems.push("the durable task test did not run the program")
 else {
-  const full = durable.plan?.tasks?.[0]?.tier === "irreversible" && durable.denied === "denied SO2101 SO2102" && durable.handlerRuns === 1
+  const sameLinked = JSON.stringify(linked) === JSON.stringify(durable)
+  if (!sameLinked) problems.push("the durable task did not run with vibelang-lang-ontology linked rather than copied, or printed a different report")
+  const full = durable.plan?.tasks?.[0]?.tier === "irreversible" && durable.denied === "denied SO2101 SO2102" && durable.handlerRuns === 1 && sameLinked
   if (!full) problems.push("the durable task run did not show the plan's tier, the guard and the handler count")
   artifacts.push(writeArtifact(ID, "durable-task.json", {
     status: full ? "full" : "guard-only",
@@ -98,6 +101,7 @@ else {
     program: "packages/lang-ontology/test/fixtures/shopops/desk.vibe (with shop.ops lowered by vibe-lang compile)",
     typecheck: { compiler: "vibelang 0.0.15 (findBinary())", errors: 0 },
     route: "action() builds the task with vibelang-runtime's $task (the helper a declared `task` compiles to), which calls Experimental.Durable.task; the compiler accepts `try Refund(subject)` in a workflow only for a value typed as a declared Task (EK5504 otherwise), so the library task is given that type",
+    layouts: { copied: "vibelang-lang-ontology installed as a copy in the scratch project (output below)", linked: sameLinked ? "vibelang-lang-ontology linked from the checkout, as packages/lang-cli/node_modules links it: the same output (effect and vibelang-runtime are imported as the program's project resolves them)" : "did not run" },
     output: durable,
   }))
 }
@@ -116,7 +120,20 @@ else {
   }))
 }
 
-// 6. The generated outputs the conformance generator makes for each static-strategy language.
+// 6. hook.json: the third, hook-supplied strategy (D23) on the hooked fixture, through vibe-lang compile, check and run.
+const hook = take(env.LANG_KIT_ONTOLOGY_HOOK_OUT)
+if (!hook) problems.push("the hook strategy test did not run the fixture")
+else {
+  const exits = Object.fromEntries(hook.map((r) => [r.command, r.exit]))
+  if (exits["vibe-lang run examples/ok.gauge"] !== 0 || exits["vibe-lang run cases/low.gauge"] !== 1 || exits["vibe-lang check cases/low.gauge"] !== 0) problems.push("the hook strategy run did not show an undecided rule passing check and decided at run time")
+  artifacts.push(writeArtifact(ID, "hook.json", {
+    test: "packages/lang-ontology/test/ontology-check.test.mjs",
+    fixture: "packages/lang-ontology/test/fixtures/hooked (form `gauge` with emit: { hook: \"gauge\" }; hooks.mjs lowers each declaration to a call of the runtime's `gauge`, which decides the definition's rules with evaluateRules when the value is made)",
+    runs: hook,
+  }))
+}
+
+// 7. The generated outputs the conformance generator makes for each static-strategy language.
 const { loadLanguage } = await import(join(ROOT, "packages/lang-cli/src/index.mjs"))
 const { extension } = await import(join(ROOT, "packages/lang-ontology/src/ext.mjs"))
 for (const [name, root] of [["tweet", "packages/lang-cli/test/fixtures/tweet"], ["shopops", "packages/lang-ontology/test/fixtures/shopops"], ["chatops", "packages/lang-ontology/test/fixtures/chatops"]]) {
@@ -136,10 +153,13 @@ const proof = {
   id: ID, features: [2], commands, tests, sourceBytes: { "packages/lang-ontology": ontologyBytes }, limit: LIMIT,
   artifacts: [...artifacts, `artifacts/lang-kit/${ID}/proof.json`],
   languages: { tweet: "covered", eth: "deferred: reconcile-1" },
-  featureStatus: [{ feature: 2, status: durable && lazy ? "full" : "prototype", reduced: [
+  featureStatus: [{ feature: 2, status: durable && lazy && hook ? "full" : "prototype", reduced: [
     "no `service` lowering (design D23, question 13)",
+    "the static strategy lowers declarations to plain records and wires no run-time check into them: a rule is decided at run time where the program builds an action with action() (its guard decides the action's rules and the invariants of the subject and of the objects it links to) or where the language's runtime calls evaluateRules (the hook strategy's fixture does this for every declaration)",
+    "the generic ./lazy runtime has no contract binding (eth-lang's read/write/simulate): on the eth slice an action body that uses `self.write` runs on the slice's own constructors; ./lazy runs examples/ledger.eth and checks require rules before the body (reconcile-1)",
     "the lazy strategy's eth half (declared graph on parsed eth programs, ./lazy under examples/ledger.eth) is reconcile-1's",
     "action() is called positionally, Action(subject), in the shape of a declared task; its payload is exactly { subject }",
+    "`compile` only lowers; `check` and `run` gate on the rules and the conformance and capability checks",
   ] }],
   contractChanges: [
     { path: "packages/lang-ontology/src/runtime.d.mts (design 9.5, 10.4)", change: "action's return type is narrowed from `unknown` to `ActionTask<Subject, Success, Error>` (vibelang-runtime/core's declared `Task<[subject], A, E | ActionNotAllowed, never, schemas>` plus `action`), and its options to `ActionOptions` (Durable.TaskOptions over `{ subject }` without tier, capabilities, effects). Additive exports: evaluateRules, ActionOptions, ActionError, ActionTask; ActionNotAllowed gains its constructor signature.", why: "Design 9.5: the signature follows Durable.task once the library route type-checks, which it does. The compiler (EK5504) runs in a workflow only values typed as a declared Task, so the task is built with $task over Durable.task and called as Action(subject).", blocking: false },
@@ -148,7 +168,10 @@ const proof = {
     { path: "packages/lang-syntax/src/parse.mjs (code-forms, wave 1)", change: "declaredOntology reads these parse-tree facts, to be verified by reconcile-1 on the parsed eth slice: role fields as FieldStates (`key`/`title` literal, `backing`/`on` ref, `params` code island, `prop`/`link` repeat pattern fields as `records` of named parts); a written optional `[]` of a link as an `op` token with text `[]` in the link Statement's values, whose parts.name has the record's span; a `require` statement as a Statement with rule \"require\", parts.cond (the condition island as written) and parts.message (a string token).", why: "In this wave the parser does not read islands, so the declared graph is tested on hand-built trees of that shape.", blocking: false },
     { path: "packages/lang-code/src/emit.mjs parameters() (code-forms)", change: "Suggested for reconcile-1: lower an action's parameter names with the same reader as declaredOntology (paramNames in packages/lang-ontology/src/declared.mjs, which reads code only through the scanner's skipNonCode), or move one reader into vibelang-lang/scan. parameters() splits on raw text and misreads a `<` or comma inside a string, template or comment, a comparison default (`a<b`) and a destructured parameter.", why: "The declared graph (context slices, MCP definition tool) and the lowered actionType meta must list the same parameters; the verifier's edge cases now pass in paramNames.", blocking: false },
     { path: "packages/lang-ontology/src/ext.mjs (design 9.6)", change: "An enum is checked against the runtime only when the runtime exports a type of its name. For an npm runtime (no runtime.dev) the generator, which reads only sources, writes no enum check into generated/conformance.vibe; `vibe-lang check` compiles every enum check and drops those that fail with TS2694 (no exported member), so a wrong enum the runtime does export is still LK0507.", why: "Verifier finding: a valid language with an npm runtime got a false LK0507 for every enum.", blocking: false },
-    { path: "packages/lang-cli/test/support/testing.mjs (scratchProject)", change: "Optional: an option that installs a kit package as a copy instead of the workspace link. This package's tests do it themselves (test/fixtures/support.mjs).", why: "Through the link:, vibelang-lang-ontology's `effect` and `vibelang-runtime` imports resolve to its own devDependency copies, a second Effect beside the project's; a copy resolves them to the project's single copies, as a published install would.", blocking: false },
+    { path: "packages/lang-ontology/src/runtime.mjs (feature 2 audit)", change: "`effect` and `vibelang-runtime` are imported as the running program's project resolves them (from process.argv[1], then the working directory), falling back to this package's own resolution. Through a workspace link the package's own devDependency copies were loaded, a second Effect beside the program's, and the Durable journal rejected the task's result (SchemaError at shopops/refund/1). The tests run the task both copied and linked.", why: "Scaffolded repos and packages/lang-cli/node_modules link the checkout.", blocking: false },
+    { path: "packages/lang-ontology/src/runtime.mjs guard (feature 2 audit, design D8)", change: "guard also decides the invariants (rules with only `on`) of the action's type over the subject and, through the definition's links, of every object the subject reaches (each visited once); the failures list the action rules first. evaluateAction is unchanged (the action's rules only).", why: "D8: a rule undecided at compile time is checked at run time by the guard; invariants had no run-time check at all.", blocking: false },
+    { path: "packages/lang-cli/src (check, run; feature 2 audit)", change: "CheckOptions.checks (additive): extensions whose `checks` run inside check() and are folded into the sorted diagnostics and `ok`. The `check` command passes the loaded extensions; RunOptions.extensions (additive) makes `run` gate on the same list, so a definition that drifted from its runtime (LK0507) or a bad capability pattern (LK0203) does not run. loadLanguage passes the definition's source to validateDefinition.", why: "`run` ran programs whose definition had drifted from the runtime types; design 9.6 names `check` and `health` and `run` checks first.", blocking: false },
+    { path: "packages/lang/src (validateDefinition, locateKeys, codeOf; feature 2 audit)", change: "validateDefinition takes options.source (additive) and places each LK03xx where its JSON path is written (an invalid tier at the tier's value, not language.ts:1:1). locateKeys and codeOf (additive exports) are the one locator; vibelang-lang-ontology/ext uses it for LK0203 and LK0507 instead of its own copy.", why: "Definition diagnostics were all at 1:1.", blocking: false },
   ],
   needsMaintainerReview: [],
   notRun,

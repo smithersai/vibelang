@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { relative, resolve } from "node:path"
 import { formatDiagnostic, sortDiagnostics } from "vibelang-lang"
-import { lowerFile, materialize, runtimeSpecifier, slash, sourceFiles } from "../project.mjs"
+import { lowerFile, materialize, runtimeSpecifier, say, slash, sourceFiles } from "../project.mjs"
 import { command, inputs } from "./row.mjs"
 
 export default command("compile", async ({ io, flags, positionals, load, extensions }) => {
@@ -11,7 +11,7 @@ export default command("compile", async ({ io, flags, positionals, load, extensi
   const files = given.length ? given : sourceFiles(loaded)
   const errors = (ds) => ds.filter((d) => d.category === "error")
   if (flags.stdout) {
-    if (files.length !== 1) return (io.stderr("compile --stdout takes exactly one file.\n"), 2)
+    if (files.length !== 1) return (io.stderr(say("stdoutOne")), 2)
     const lowered = await lowerFile(loaded, files[0], readFileSync(files[0], "utf8"), { file: slash(relative(loaded.root, files[0])), runtime: runtimeSpecifier(loaded, resolve(files[0], ".."), flags.runtime) })
     io.stdout(lowered.code)
     if (lowered.diagnostics.length) io.stderr(sortDiagnostics(lowered.diagnostics).map((d) => formatDiagnostic(d)).join("\n") + "\n")

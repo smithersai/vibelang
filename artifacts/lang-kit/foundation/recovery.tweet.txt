@@ -78,7 +78,7 @@ adv/kinds.tweet:2:9 LK0102 `about` takes a quoted string.
 adv/kinds.tweet:5:8 TS2304 Cannot find name 'Nope'.
 adv/kinds.tweet:6:6 LK0102 `at` takes a quoted string.
 --- stderr
-3 rule checks could not be decided at compile time; they run as guards. List them with --strict-rules.
+3 rule checks could not be decided at compile time. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, evaluateRules for any value. List them with --strict-rules.
 
 $ vibe-lang check adv/unclosed.tweet --terse
 exit 1
@@ -151,7 +151,7 @@ $ vibe-lang check adv/missing-at.tweet --terse
 exit 1
 adv/missing-at.tweet:3:10 LK0105 `schedule S` needs `at`.
 --- stderr
-2 rule checks could not be decided at compile time; they run as guards. List them with --strict-rules.
+2 rule checks could not be decided at compile time. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, evaluateRules for any value. List them with --strict-rules.
 
 $ vibe-lang check adv/deep.tweet --terse --no-typecheck
 exit 0

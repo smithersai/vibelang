@@ -7,9 +7,10 @@ import { join } from "node:path"
 import { test } from "node:test"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
-import { compileDefinition } from "vibelang-lang"
-import { captureIo } from "vibelang-lang-cli/testing"
+import { compileDefinition, parse } from "vibelang-lang"
+import { captureIo, scratchProject } from "vibelang-lang-cli/testing"
 import { main } from "vibelang-lang-cli"
+import { checkOntology } from "../src/ontology.mjs"
 import { ActionNotAllowed, action, evaluateAction, evaluateRules, guard } from "../src/runtime.mjs"
 import { fixture, ontologyProject, projectConfig, runVibe, typecheck } from "./fixtures/support.mjs"
 
@@ -138,6 +139,60 @@ test("the refund action as a Durable task: type-checks and runs under vibelang 0
     assert.equal(out.denied, "denied SO2101 SO2102")
     assert.equal(out.allowed, "refunded R2 20 (stripe allowed; disk outside capability ceiling)")
     assert.equal(out.handlerRuns, 1, "the denied refund never reached the handler")
+  } finally {
+    s.cleanup()
+  }
+})
+
+// Feature 2 audit: a rule left undecided at compile time had no run-time check unless it was an action rule. The guard
+// also decides the invariants of the subject and of every object it reaches through the definition's links.
+test("guard decides the invariants of the subject and of the objects it links to, including ones undecided at compile time", async () => {
+  // A refund of an order that is not in the instance graph: its rules are undecided at compile time.
+  const program = parse(shop, "refund R9 { of Elsewhere; amount 0; reason \"x\" }\n", { file: "r9.ops" })
+  const { diagnostics, undecided } = checkOntology(shop, [program])
+  assert.deepEqual(diagnostics, [])
+  assert.deepEqual(undecided.map((u) => u.rule), ["refund/SO2101", "refund/SO2102"])
+  // At run time the order is known: paid, with a total of 0. The action rules hold; the order's invariant does not.
+  const R9 = { name: "R9", order: { ...O1, name: "Elsewhere", status: "paid", total: 0 }, amount: 0, reason: "x" }
+  assert.deepEqual(evaluateAction(shop, "refund", R9), [])
+  const error = await Effect.runPromise(Effect.flip(guard(shop, "refund", R9)))
+  assert.ok(error instanceof ActionNotAllowed)
+  assert.deepEqual(error.failures.map((f) => [f.action, f.rule, f.code, f.values]), [["refund", "PositiveTotal", "SO2001", { total: 0 }]])
+  assert.equal(await Effect.runPromise(guard(shop, "refund", { ...R9, order: { ...R9.order, total: 5 } })), undefined)
+
+  // The subject's own type, a link cycle (visited once) and a list link; action rules come first.
+  const inv = compileDefinition({
+    kit: 1, name: "inv", extension: ".inv", codes: "IV", runtime: { module: "inv" },
+    forms: { item: { type: "Item", fields: { n: { type: "number" }, parent: { type: "Item" }, parts: { type: "Item", list: true } } } },
+    ontology: {
+      rules: { Positive: { on: "Item", code: "IV2001", require: { path: "n", gt: 0 }, message: "positive" } },
+      actions: { ship: { on: "Item", allowedWhen: [{ code: "IV2101", require: { path: "n", lte: 10 }, message: "small" }] } },
+    },
+  })
+  const a = { name: "A", n: 20 }, b = { name: "B", n: -1, parent: a }, c = { name: "C", n: 0 }
+  Object.assign(a, { parent: b, parts: [c, a] })
+  const failures = (await Effect.runPromise(Effect.flip(guard(inv, "ship", a)))).failures
+  assert.deepEqual(failures.map((f) => [f.code, f.values]), [["IV2101", { n: 20 }], ["IV2001", { n: -1 }], ["IV2001", { n: 0 }]])
+  assert.deepEqual(evaluateAction(inv, "ship", a).map((f) => f.code), ["IV2101"])
+})
+
+// Feature 2 audit: with this package linked from a checkout (as a scaffolded repo or packages/lang-cli/node_modules links
+// it) its own devDependency copies of effect and vibelang-runtime were loaded, and the task's journal rejected values of
+// the program's copy (SchemaError at shopops/refund/1). The peers now come from the program's project.
+test("the Durable task runs with this package linked rather than copied: effect and vibelang-runtime are the program's", { timeout: 300_000 }, async () => {
+  const s = scratchProject({ from: fixture("shopops") })
+  try {
+    const io = captureIo(s.root)
+    assert.equal(await main(["compile", "shop.ops"], io, { extensions: [] }), 0, io.err.join(""))
+    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src", "language.ts"])
+    assert.deepEqual((await typecheck(s.root, project)).errors, [])
+    const r = runVibe(s.root, project, "desk-run.vibe")
+    assert.equal(r.code, 0, r.stderr)
+    const out = JSON.parse(r.stdout)
+    if (process.env.LANG_KIT_ONTOLOGY_DURABLE_LINKED_OUT) writeFileSync(process.env.LANG_KIT_ONTOLOGY_DURABLE_LINKED_OUT, JSON.stringify(out, null, 2))
+    assert.equal(out.denied, "denied SO2101 SO2102")
+    assert.equal(out.allowed, "refunded R2 20 (stripe allowed; disk outside capability ceiling)")
+    assert.equal(out.handlerRuns, 1)
   } finally {
     s.cleanup()
   }

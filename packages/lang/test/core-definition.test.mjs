@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { test } from "node:test"
-import { canonicalJson, compileDefinition, DefinitionError, definitionJsonSchema, sha256, validateDefinition } from "../src/index.mjs"
+import { canonicalJson, compileDefinition, DefinitionError, definitionJsonSchema, locateKeys, sha256, validateDefinition } from "../src/index.mjs"
 import { eth, ethDefinition, tweet, tweetDefinition } from "./support.mjs"
 
 test("both fixture definitions validate", () => {
@@ -64,4 +64,46 @@ test("the JSON Schema comes from the same shape table and describes every top-le
   for (const key of Object.keys(ethDefinition)) assert.ok(schema.properties[key], key)
   assert.ok(schema.$defs.predicate.anyOf.length >= 16)
   assert.equal(JSON.stringify(schema).includes("\"$ref\":\"#/$defs/field\""), true)
+})
+
+// Feature 2 audit: an invalid tier was LK0301 at language.ts:1:1 while LK0203 was placed at its pattern.
+test("with the definition's source, each LK03xx is placed where its path is written; without it, at 1:1", () => {
+  const source = [
+    "export default defineLanguage({",
+    "  kit: 1, name: \"shop\", extension: \".ops\", codes: \"SO\", runtime: { module: \"shop\" },",
+    "  forms: { refund: { type: \"Refund\", fields: { amount: { type: \"number\" } } } },",
+    "  ontology: {",
+    "    actions: {",
+    "      // tier: \"sealed\" in a comment is not the key",
+    "      refund: { on: \"Refund\", tier: \"forever\", allowedWhen: [",
+    "        { code: \"SO2101\", require: { path: \"amount\", gt: 0 }, message: \"m\" },",
+    "        { code: \"SO2102\", require: { path: \"amont\", gt: 0 }, message: \"m\" },",
+    "      ] },",
+    "    },",
+    "  },",
+    "})",
+  ].join("\n")
+  const value = {
+    kit: 1, name: "shop", extension: ".ops", codes: "SO", runtime: { module: "shop" },
+    forms: { refund: { type: "Refund", fields: { amount: { type: "number" } } } },
+    ontology: { actions: { refund: { on: "Refund", tier: "forever", allowedWhen: [{ code: "SO2101", require: { path: "amount", gt: 0 }, message: "m" }, { code: "SO2102", require: { path: "amont", gt: 0 }, message: "m" }] } } },
+  }
+  const column = (line, text) => source.split("\n")[line - 1].indexOf(text) + 1
+  const [tier] = validateDefinition(value, { file: "language.ts", source }).diagnostics
+  assert.deepEqual([tier.code, tier.file, tier.line, tier.column], ["LK0301", "language.ts", 7, column(7, "\"forever\"")])
+  assert.deepEqual(validateDefinition(value, { file: "language.ts" }).diagnostics.map((d) => [d.line, d.column]), [[1, 1]])
+  // An array element is found by its index: the second rule's predicate (its misspelt path), not the first rule's.
+  const fixed = { ...value, ontology: { actions: { refund: { ...value.ontology.actions.refund, tier: "sealed" } } } }
+  const [path] = validateDefinition(fixed, { source: source.replace("\"forever\"", "\"sealed\" ") }).diagnostics
+  assert.deepEqual([path.code, path.line, path.column], ["LK0306", 9, column(9, "{ path: \"amont\"")])
+})
+
+test("locateKeys: object literal and JSON, nested keys at the least depth, array indexes, a value inside, a missing step", () => {
+  const json = "{\n  \"a\": { \"b\": [1, { \"c\": \"x\" }], \"c\": 2 },\n  \"c\": 3\n}"
+  assert.deepEqual(locateKeys(json, ["c"]), { line: 3, column: 8 })
+  assert.deepEqual(locateKeys(json, ["a", "c"]), { line: 2, column: 39 })
+  assert.deepEqual(locateKeys(json, ["a", "b", 1, "c"]), { line: 2, column: 26 })
+  assert.deepEqual(locateKeys(json, ["a", "missing"]), { line: 2, column: 3 })
+  assert.deepEqual(locateKeys("x({ list: ['p', 'q'] })", ["list"], "q"), { line: 1, column: 17 })
+  assert.deepEqual(locateKeys("", ["a"]), { line: 1, column: 1 })
 })

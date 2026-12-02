@@ -13,3 +13,5 @@
 .vibelang/
 .vibelang-run-*
 .cache/
+*.gauge.vibe
+*.gauge.d.ts

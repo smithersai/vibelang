@@ -44,6 +44,8 @@ export interface CheckOptions {
   readonly runtime?: string
   readonly noFiles?: boolean
   readonly extensions?: readonly Extension[]
+  /** Additive: extensions whose `checks` (conformance LK0507, capability patterns LK0203) are run and folded into the sorted diagnostics and `ok`. `check` and `run` pass the loaded extensions. */
+  readonly checks?: readonly Extension[]
   /** Absolute source path -> the file name diagnostics report for it (what checkVirtual passes). Default: the root-relative path. */
   readonly names?: Readonly<Record<string, string>>
 }
@@ -80,6 +82,8 @@ export interface RunOptions {
   readonly stdio?: "inherit" | "pipe"
   /** Arguments passed to the program after a literal `--` (additive). */
   readonly args?: readonly string[]
+  /** Additive: extensions whose `checks` gate the run like `check` (a drifted definition, LK0507, does not run). */
+  readonly extensions?: readonly Extension[]
 }
 /** Where `run` writes the driver of a file: <root>/.vibelang/run/<file>.run.vibe (reconcile-1: exported for replay). */
 export function driverPath(loaded: LoadedLanguage, file: string): string
@@ -87,7 +91,7 @@ export function driverPath(loaded: LoadedLanguage, file: string): string
 export function driverSource(loaded: LoadedLanguage, options: RunOptions): string
 /** The argv `run` spawns: node, --enable-source-maps, --import <vibelang/register>, --import <frames-hook>, the driver (7.4). Pure given the resolved paths. */
 export function runCommand(loaded: LoadedLanguage, driver: string): readonly string[]
-/** Checks first (exit 1 with diagnostics on stderr when not ok), then runs the driver with the source-map chain (7.4). */
+/** Checks first (with options.extensions' checks; exit 1 with diagnostics on stderr when not ok), then runs the driver with the source-map chain (7.4). */
 export function run(loaded: LoadedLanguage, options: RunOptions): Promise<{ readonly code: number; readonly stdout?: string; readonly stderr?: string }>
 
 // ── registry (feature 13) ─────────────────────────────────────────────────

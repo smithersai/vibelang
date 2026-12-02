@@ -1,0 +1,4 @@
+gauge Furnace {
+  limit 5
+  reading 9
+}

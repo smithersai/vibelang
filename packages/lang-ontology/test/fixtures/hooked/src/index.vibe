@@ -1,0 +1,39 @@
+// The runtime of the hooked language: `gauge` is what the form hook lowers every declaration to, so the definition's
+// rules are decided over every gauge when it is made, with the interpreter of vibelang-lang-ontology/runtime.
+import { compileDefinition } from "vibelang-lang"
+import { evaluateRules } from "vibelang-lang-ontology/runtime"
+import definition from "../language.ts"
+
+const language = compileDefinition(definition)
+
+export const BASELINE = 7
+
+export interface Gauge {
+  readonly name: string
+  readonly limit: number
+  readonly reading: number
+  /** Codes of the definition's rules that are false for this gauge, decided when it was made. */
+  readonly violations: ReadonlyArray<string>
+}
+
+export function gauge(fields: { readonly name: string; readonly limit: number; readonly reading: number }): Gauge {
+  return { ...fields, violations: evaluateRules(language, "Gauge", fields).filter((r) => !r.holds).map((r) => r.code) }
+}
+
+/** A gauge whose rules were false when it was made. */
+export error GaugeRefused {
+  name: string
+  codes: ReadonlyArray<string>
+  message: string
+}
+
+/** Prints each gauge; a gauge with a false rule fails the program with GaugeRefused (exit 1). */
+export effect function runProgram(exports: Readonly<Record<string, unknown>>, options: {} = {}): void!GaugeRefused {
+  for (const [name, value] of Object.entries(exports)) {
+    const g = value as Gauge
+    if (g.violations.length > 0) {
+      throw new GaugeRefused({ name, codes: g.violations, message: `gauge ${name}: ${g.violations.join(", ")} (reading ${g.reading}, limit ${g.limit})` })
+    }
+    try Console.log(`gauge ${name}: ${g.reading} of ${g.limit}`)
+  }
+}

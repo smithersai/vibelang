@@ -44,7 +44,7 @@ export function runCommand(loaded, driver) {
 
 export async function run(loaded, options) {
   const file = resolve(loaded.root, options.file)
-  const result = await check(loaded, { files: [file] })
+  const result = await check(loaded, { files: [file], checks: options.extensions })
   if (!result.ok) {
     const text = result.diagnostics.map((d) => formatDiagnostic(d)).join("\n") + "\n"
     if (options.stdio === "pipe") return { code: 1, stdout: "", stderr: text }

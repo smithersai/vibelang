@@ -19,7 +19,7 @@
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
@@ -113,10 +113,6 @@
   ],
   "needsMaintainerReview": [],
   "notRun": [
-    {
-      "check": "node scripts/lang-kit/footprint.mjs exit 0",
-      "reason": "it exits 1 because of package(s) this work package does not own (other wave-3 work in the same checkout): packages/lang-agent 40520 bytes 7 files OVER. packages/lang-pages measures 27991 bytes, under 40000."
-    },
     {
       "check": "hosting of the playground",
       "reason": "nothing is deployed (design 14, feature 7): the page is a static file a language repository or the registry can serve; no per-language backend exists"
