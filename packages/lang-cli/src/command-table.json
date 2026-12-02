@@ -212,7 +212,7 @@
     {
       "name": "skill",
       "summary": "Print, write or check the generated SKILL.md.",
-      "usage": "skill [--check [files...]] [--write] [--lint]",
+      "usage": "skill [--check [files...]] [--write] [--lint] [--json]",
       "flags": [
         {
           "name": "check",
@@ -228,6 +228,11 @@
           "name": "lint",
           "type": "boolean",
           "summary": "Apply the authoring skill's lints."
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "summary": "Print JSON: the skill with its token counts, or with --check and --lint every block's status, diagnostics and lint findings."
         }
       ],
       "home": "vibelang-lang-skill"

@@ -1,7 +1,7 @@
 // reconcile-1: the skill on the eth slice (design 15.4, deferred by skill) and the skill against the command table,
 // with every wave-1 extension installed. The eth SKILL generates within its budget and passes `skill --check`; each
 // generated SKILL's Commands section lists every COMMAND_TABLE row and the fixture's declared commands; both
-// authoring skills pass the check; every installed extension's commands equal their table rows;
+// authoring skills pass the check against both fixtures; every installed extension's commands equal their table rows;
 // `skills get eth-slice` serves the built SKILL from an installed copy.
 import assert from "node:assert/strict"
 import { cpSync, readFileSync, writeFileSync } from "node:fs"
@@ -56,19 +56,22 @@ test("eth: the SKILL generates within its budget, with one checked example per f
   assert.match(bin.out, /generated\/skills\/eth-slice\/SKILL\.md: \d+ blocks ok, 0 failed/)
 })
 
-// The authoring skills' examples are written in the tweet fixture's language, so that is the language they are
-// checked against (against the eth slice their tweet fences are skipped and one vibe fence names tweet types).
-test("both authoring skills pass the check, with every extension installed", async () => {
-  const loaded = await loadLanguage({ cwd: tweet.root })
-  const context = await kitContext(loaded)
-  const paths = authoringSkills()
-  const reports = await checkMarkdown(loaded, AUTHORING.map((n) => paths[n]), { ...context, requireBlocks: true, budget: 2500 })
-  for (const r of reports) {
-    assert.deepEqual(r.failures, [], r.file)
-    assert.ok(r.blocks.every((b) => ["ok", "expected-error"].includes(b.status)), r.file)
-    assert.ok(r.blocks.some((b) => b.fence.lang === "tweet" && b.status === "ok"), `${r.file} checks a language block`)
-  }
-})
+// The authoring skills hold fences of both fixture languages: each language checks its own fences (and the `// lowered`
+// block under them) and skips the other's, so both skills pass against both, with every extension installed.
+for (const [label, project, own, other] of [["tweet", tweet, "tweet", "eth"], ["eth", eth, "eth", "tweet"]]) {
+  test(`${label}: both authoring skills pass the check, with every extension installed`, async () => {
+    const loaded = await loadLanguage({ cwd: project.root })
+    const context = await kitContext(loaded)
+    const paths = authoringSkills()
+    const reports = await checkMarkdown(loaded, AUTHORING.map((n) => paths[n]), { ...context, requireBlocks: true, budget: 2500 })
+    for (const r of reports) {
+      assert.deepEqual(r.failures, [], r.file)
+      const foreign = (b, i) => b.fence.lang === other || (b.fence.lang === "vibe" && r.blocks[i - 1]?.fence.lang === other)
+      assert.ok(r.blocks.every((b, i) => ["ok", "expected-error"].includes(b.status) || (foreign(b, i) && b.status === "skipped")), r.file)
+    }
+    assert.ok(reports.some((r) => r.blocks.some((b) => b.fence.lang === own && b.status === "ok")), `a ${own} block is checked`)
+  })
+}
 
 test("every installed extension's commands equal their COMMAND_TABLE rows", async () => {
   const extensions = await loadExtensions(eth.root)

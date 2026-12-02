@@ -57,7 +57,7 @@ Last lines of the test script:
 ```
 ok   examples/support.chat
 test: 1 golden passed, 0 failed; 0 extension steps passed, 0 failed.
-generated/skills/chatops/SKILL.md: 4 blocks ok, 0 failed, 0 not checked, 736 tokens
+generated/skills/chatops/SKILL.md: 4 blocks ok, 0 failed, 0 not checked, 738 tokens
 health chatops: passing; 8 claims checked; corpus 0 (0 ok, 0 gaps, 0 pending, 0 failing)
 ```
 

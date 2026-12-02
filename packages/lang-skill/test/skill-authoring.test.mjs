@@ -32,12 +32,15 @@ test("both authoring skills exist as files, have front matter and are at most 2,
   assert.throws(() => authoringSkill("nope"), /No authoring skill nope/)
 })
 
-test("every fence of both skills is checked against the tweet fixture and none fails", () => {
+// The `eth` fence (and the `// lowered` block under it) is the eth slice's to check: skill-authoring-languages.test.mjs
+// checks it there. Every other fence is checked here.
+test("every fence of both skills but the eth slice's is checked against the tweet fixture and none fails", () => {
   for (const r of reports) {
     assert.deepEqual(r.failures, [], r.file)
     const checked = r.blocks.filter((b) => ["ok", "expected-error"].includes(b.status))
     assert.ok(checked.length >= 4, `${r.file}: ${checked.length} checked blocks`)
-    assert.deepEqual(r.blocks.filter((b) => !["ok", "expected-error"].includes(b.status)).map((b) => `${b.fence.line} ${b.fence.lang} ${b.status}`), [], `${r.file}: every block is checked`)
+    const eth = (b, i) => b.fence.lang === "eth" || (b.fence.lang === "vibe" && r.blocks[i - 1]?.fence.lang === "eth")
+    assert.deepEqual(r.blocks.filter((b, i) => !["ok", "expected-error"].includes(b.status) && !(eth(b, i) && b.status === "skipped")).map((b) => `${b.fence.line} ${b.fence.lang} ${b.status}`), [], `${r.file}: every block is checked`)
     for (const lang of ["sh", "ts", "tweet"]) assert.ok(r.blocks.some((b) => b.fence.lang === lang && b.status === "ok"), `${r.file} has a checked ${lang} block`)
   }
 })
@@ -57,7 +60,7 @@ test("codebase-to-language covers the ontology-first order, porting a superset l
   assert.match(text, /Pin the port with a differential/)
   assert.match(text, /rewrite\.literals/)
   assert.match(text, /`loaders`/)
-  for (const command of ["check", "context --focus Thread", "explainer --write", "health"]) assert.ok(text.includes(`vibe-lang ${command}`), command)
+  for (const command of ["check", "build", "context --focus Thread", "health"]) assert.ok(text.includes(`vibe-lang ${command}`), command)
   const ts = extractFences(text, "x").filter((f) => f.info === "ts language.ts")
   assert.equal(ts.length, 2, "an ontology-only definition and a code-bearing one, both validated")
 })

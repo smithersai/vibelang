@@ -11,8 +11,10 @@ import T from "./text.json" with { type: "json" }
 
 export const say = (key, v = {}) => T[key].replace(/%(\w+)/g, (_, k) => v[k] ?? "")
 export const slash = (p) => p.split(sep).join("/")
+/** How a page is named in reports: relative to the language root, or its own path when outside it. */
+export const pageName = (root, file) => ((p) => (p.startsWith("../") ? slash(file) : p))(slash(relative(root, resolve(root, file))))
 export const diag = (file, line, column, code, text, category = "error") => ({ file, line, column, category, code, text, origin: "kit" })
-const DIRECTIVES = ["expect-error", "fragment", "continues", "lowered", "file"]
+const DIRECTIVES = ["expect-error", "fragment", "continues", "lowered", "file"], SHELL = ["sh", "bash", "console", "shell", ""]
 
 /** A line that is only a `// name` or `// name: value` comment (found by the kit's scanner): [, name, value]. */
 function directive(line) {
@@ -144,8 +146,7 @@ export async function checkMarkdown(loaded, files, options) {
   const language = loaded.language, ext = language.extension.slice(1), reports = []
   const shell = { commands: options.commands, bins: options.bins ?? [...new Set([options.bin, "vibe-lang"])], language }
   for (const file of files) {
-    const markdown = readFileSync(file, "utf8"), inRoot = slash(relative(loaded.root, resolve(loaded.root, file)))
-    const name = inRoot.startsWith("../") ? slash(file) : inRoot, fences = extractFences(markdown, name)
+    const markdown = readFileSync(file, "utf8"), name = pageName(loaded.root, file), fences = extractFences(markdown, name)
     const results = fences.map((fence) => ({ fence, status: "skipped", diagnostics: [] }))
     // Language fences: one virtual check per page; `// continues` prepends the previous language fence.
     const sources = {}, chains = [], vibe = []
@@ -176,8 +177,10 @@ export async function checkMarkdown(loaded, files, options) {
     }
     for (const [i, fence] of fences.entries()) {
       if (fence.directives.fragment) continue
-      if (fence.lang === "vibe" && fence.directives.lowered) Object.assign(results[i], loweredFence(fence, results.slice(0, i).reverse().find((x) => x.lowered)))
-      else if (["sh", "bash", "console", "shell", ""].includes(fence.lang)) Object.assign(results[i], shellFence(fence, shell))
+      // `// lowered` under a block this language does not check (another language's) is not checked either.
+      const above = results.slice(0, i).reverse(), own = above.find((x) => x.fence.lang !== "vibe" && !SHELL.includes(x.fence.lang))
+      if (fence.lang === "vibe" && fence.directives.lowered) own?.status === "skipped" || Object.assign(results[i], loweredFence(fence, above.find((x) => x.lowered)))
+      else if (SHELL.includes(fence.lang)) Object.assign(results[i], shellFence(fence, shell))
       else if (fence.lang === "ts" && /\blanguage\.ts\b/.test(fence.info)) {
         const ds = await definitionFence(loaded, fence)
         Object.assign(results[i], { status: ds.length ? "fail" : "ok", diagnostics: ds })

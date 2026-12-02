@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path"
 import { formatDiagnostic } from "vibelang-lang"
 import TABLE from "vibelang-lang-cli/command-table.json" with { type: "json" }
 import { lintPage } from "./skill/authoring.mjs"
-import { checkMarkdown, say, slash } from "./skill/fences.mjs"
+import { checkMarkdown, pageName, say, slash } from "./skill/fences.mjs"
 import { getSkill, skillList } from "./skill/get.mjs"
 import { generateSkill, skillStamp } from "./skill/render.mjs"
 
@@ -25,12 +25,13 @@ const skill = { ...row("skill"), async run({ io, flags, positionals, load, comma
     writeFileSync(path, s.text)
     io.stdout(say("wrote", { path: out, tokens: s.tokens, budget: s.budget }) + "\n")
   }
-  if (!flags.check && !flags.lint) return (flags.write || io.stdout(s.text), 0)
+  const json = flags.json === true, byFile = {}, print = (t) => json || io.stdout(t), entry = (file) => (byFile[file] ??= { file })
+  if (!flags.check && !flags.lint) return (flags.write || io.stdout(json ? JSON.stringify({ tokens: s.tokens, budget: s.budget, sections: s.sections, text: s.text }, null, 2) + "\n" : s.text), 0)
   // No files: the committed skill, which must be fresh (LK0402); before a build, the fresh one under its path.
   let files = positionals.map((f) => resolve(io.cwd, f)), scratch, failed = false
   if (!files.length && existsSync(path)) {
     files = [path]
-    if (flags.check && readFileSync(path, "utf8") !== s.text) (failed = true), io.stdout(say("stale", { f: out }) + "\n")
+    if (flags.check && readFileSync(path, "utf8") !== s.text) (failed = true), (entry(out).stale = true), print(say("stale", { f: out }) + "\n")
   }
   if (!files.length) {
     files = [(scratch = join(loaded.root, ".vibelang", "skill", out))]
@@ -44,14 +45,17 @@ const skill = { ...row("skill"), async run({ io, flags, positionals, load, comma
   for (const f of flags.check ? files : []) {
     const [r] = await checkMarkdown(loaded, [f], { ...bins, requireBlocks: true, ...(own(f) && { budget: s.budget }) })
     const n = (...st) => r.blocks.filter((b) => st.includes(b.status)).length
-    io.stdout(say("report", { file: named(r).file, ok: n("ok", "expected-error"), fail: n("fail"), skipped: n("skipped", "fragment"), tokens: r.tokens }) + "\n")
-    if (r.failures.length) (failed = true), io.stdout(show(r.failures.map(named)))
+    print(say("report", { file: named(r).file, ok: n("ok", "expected-error"), fail: n("fail"), skipped: n("skipped", "fragment"), tokens: r.tokens }) + "\n")
+    Object.assign(entry(named(r).file), { tokens: r.tokens, blocks: r.blocks.map((b) => ({ line: b.fence.line, lang: b.fence.lang, info: b.fence.info, status: b.status, diagnostics: b.diagnostics.map(named) })), failures: r.failures.map(named) })
+    if (r.failures.length) (failed = true), print(show(r.failures.map(named)))
   }
   if (flags.lint) files.forEach((file, i) => {
-    const name = slash(relative(loaded.root, file)), ds = lintPage(loaded, name, readFileSync(file, "utf8"), { fresh: s.text, examples: s.examples, definitionLints: i === 0 }).map(named)
-    io.stdout(`${named({ file: name }).file}: ${ds.length ? `${ds.length} lint finding(s)\n${show(ds)}` : "lints clean\n"}`)
+    const name = pageName(loaded.root, file), ds = lintPage(loaded, name, readFileSync(file, "utf8"), { fresh: s.text, examples: s.examples, definitionLints: i === 0 }).map(named)
+    print(`${named({ file: name }).file}: ${ds.length ? `${ds.length} lint finding(s)\n${show(ds)}` : "lints clean\n"}`)
+    entry(named({ file: name }).file).lints = ds
     failed ||= ds.some((d) => d.category === "error")
   })
+  if (json) io.stdout(JSON.stringify({ ok: !failed, files: Object.values(byFile) }, null, 2) + "\n")
   return failed ? 1 : 0
 } }
 

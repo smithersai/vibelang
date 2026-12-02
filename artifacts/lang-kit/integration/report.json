@@ -1,7 +1,7 @@
 {
   "id": "integration",
   "producedBy": "node scripts/lang-kit/proof/integration.mjs",
-  "commit": "b09a4eb4931766cbba2e10a5f2c7f883d729a5e7",
+  "commit": "37cbdf5b1c80636610b2757b68c7919b0b98ec60",
   "ok": true,
   "problems": [],
   "e2e": {
@@ -1623,7 +1623,7 @@
         }
       ],
       "reduced": [
-        "skill: one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2290 tokens there: skill-report.json designLayout)",
+        "skill: one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2292 tokens there: skill-report.json designLayout)",
         "skill: rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts",
         "skill: fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none",
         "skill: the eth slice's skill is reconcile-1's half"
@@ -1658,7 +1658,7 @@
         "eth": {
           "state": "covered",
           "byPackage": {
-            "skill": "covered (reconcile-1/skill)",
+            "skill": "covered (skill)",
             "convert-repo": "not applicable: the subject is a fixture repository (a chat client) converted to a new language, chatops"
           }
         }
@@ -1679,7 +1679,6 @@
         }
       ],
       "reduced": [
-        "skill: the eth fences of the authoring skills (checked against the eth slice) are reconcile-1's",
         "convert-repo: the codebase-to-language skill is used verbatim as the head of the DraftOntology prompt; no live measurement of how well an agent follows it",
         "no live measurement of skill quality"
       ],
@@ -2558,8 +2557,8 @@
     "packages/lang-skill": {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "tests": 56,
-      "pass": 56,
+      "tests": 63,
+      "pass": 63,
       "fail": 0,
       "skipped": 0
     },
@@ -2628,9 +2627,9 @@
       "meetsTestFileMinimum": false
     },
     "packages/lang": {
-      "bytes": 24065,
+      "bytes": 25465,
       "limit": 40000,
-      "headroom": 15935,
+      "headroom": 14535,
       "testFiles": 12,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": true
@@ -2684,10 +2683,10 @@
       "meetsTestFileMinimum": false
     },
     "packages/lang-skill": {
-      "bytes": 39977,
+      "bytes": 39817,
       "limit": 40000,
-      "headroom": 23,
-      "testFiles": 10,
+      "headroom": 183,
+      "testFiles": 11,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": true
     },
@@ -2720,127 +2719,127 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 599
+      "ms": 479
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 3519
+      "ms": 2814
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 6857
+      "ms": 5513
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 10034
+      "ms": 7829
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 12427
+      "ms": 9626
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 37482
+      "ms": 29350
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 3416
+      "ms": 2750
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 7501
+      "ms": 5934
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 11356
+      "ms": 10560
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 49468
+      "ms": 37213
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 5999
+      "ms": 4677
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 41300
+      "ms": 31742
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 26771
+      "ms": 20811
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 15975
+      "ms": 12633
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2850
+      "ms": 2815
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 785
+      "ms": 619
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 62
+      "ms": 51
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3638
+      "ms": 3101
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 176
+      "ms": 170
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 75
+      "ms": 58
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 10253
+      "ms": 8087
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2912
+      "ms": 2332
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 172
+      "ms": 62
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 622
+      "ms": 486
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 2264
+      "ms": 1815
     }
   ],
   "docs": {
@@ -2928,48 +2927,48 @@
     "worktree": [
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e.json",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/convert-repo/proof.json",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/mcp.tweet.jsonl",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/convert-repo/run/language/generated/skills/chatops/SKILL.md",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.A.eth.txt",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/convert-repo/run/outcomes/draft-ontology.json",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.A.tweet.txt",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/convert-repo/run/prompts/draft-ontology.1.md",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.B.txt",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/convert-repo/run/prompts/draft-ontology.2.md",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.C.txt",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/convert-repo/run/report.md",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.D.txt",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/convert-repo/run/verify.json",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.E.txt",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/skill/SKILL.tweet.md",
+        "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/report.json",
-        "owner": "integration"
+        "path": "artifacts/lang-kit/skill/authoring-skills.json",
+        "owner": "not integration's"
       },
       {
         "status": "M",
@@ -2983,7 +2982,32 @@
       },
       {
         "status": "M",
+        "path": "artifacts/lang-kit/skill/skills-get.txt",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-cli/src/command-table.json",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-cli/test/cli-commands.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
         "path": "packages/lang-skill/README.md",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-skill/skills/codebase-to-language/SKILL.md",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-skill/skills/write-language-skill/SKILL.md",
         "owner": "not integration's"
       },
       {
@@ -2993,17 +3017,62 @@
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/src/skill/text.json",
+        "path": "packages/lang-skill/src/skill/fences.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-skill/test/skill-ext.test.mjs",
+        "path": "packages/lang-skill/src/skill/get.mjs",
         "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-skill/test/fixtures/skill/SKILL.tweet.md",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-skill/test/recon1-skill-eth.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang-skill/test/skill-authoring.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang/index.d.mts",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang/src/index.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang/src/registry.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "packages/lang/test/core-package.test.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "M",
+        "path": "scripts/lang-kit/proof/integration.mjs",
+        "owner": "integration"
       },
       {
         "status": "M",
         "path": "scripts/lang-kit/proof/skill.mjs",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-skill/test/skill-authoring-languages.test.mjs",
         "owner": "not integration's"
       }
     ]
@@ -3091,8 +3160,18 @@
     },
     {
       "from": "skill",
-      "check": "eth half: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`, eth fences in the authoring skills",
-      "reason": "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave"
+      "check": "eth half of features 4 and 6: generateSkill on the eth slice, `skill --check` on it, `skills get eth-slice`",
+      "reason": "deferred to reconcile-1 (design 15.2 rule 7): code-forms adds the island parser in the same wave; the authoring skills' eth fences (feature 5) are checked here, in section 3"
+    },
+    {
+      "from": "skill",
+      "check": "whether an agent following an authoring skill produces a working language",
+      "reason": "needs a live model or agent run; the convert-repo flow's DraftOntology and PortSlice agents are scripted in its tests"
+    },
+    {
+      "from": "skill",
+      "check": "`vibe-lang skills get <authoring skill>` for users outside this checkout",
+      "reason": "the skills ship in the private, unpublished vibelang-lang-skill package; publishing is Will's decision"
     },
     {
       "from": "skill",
@@ -3826,7 +3905,7 @@
       "from": "foundation",
       "change": "design 3 budget table: 35,000 bytes for each half of packages/lang",
       "disposition": "accepted (reconcile-1)",
-      "reason": "measured now: lang-syntax 37206, lang 24065; both under 40000"
+      "reason": "measured now: lang-syntax 37206, lang 25465; both under 40000"
     },
     {
       "from": "foundation",
@@ -3880,7 +3959,7 @@
       "from": "skill",
       "change": "build.mjs generator throw; additive d.mts; stamp; layout; budget",
       "disposition": "already applied or accepted (reconcile-1)",
-      "reason": "lang-skill is 39977 bytes"
+      "reason": "lang-skill is 39817 bytes"
     },
     {
       "from": "context",
@@ -3934,7 +4013,7 @@
       "from": "health",
       "change": "skill fences.mjs reads VAR=value, continuations and indented fences",
       "disposition": "rejected (reconcile-2), kept rejected",
-      "reason": "lang-skill is 39977 of 40000 bytes; needs a split; open"
+      "reason": "lang-skill is 39817 of 40000 bytes; needs a split; open"
     },
     {
       "from": "mcp",

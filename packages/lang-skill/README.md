@@ -14,6 +14,7 @@ vibe-lang skill --write              # write generated/skills/<name>/SKILL.md
 vibe-lang skill --check              # check the committed skill: fresh (LK0402), every block, its token budget
 vibe-lang skill --check README.md    # check the blocks of hand-written pages (a page stamped as this skill keeps its budget)
 vibe-lang skill --check --lint       # also apply the SK lints of the write-language-skill skill
+vibe-lang skill --check --lint --json  # the same as JSON: every block's status and diagnostics, and the lint findings
 vibe-lang skills get <name> [--json] [--allow-mismatch]
 vibe-lang skills list
 ```
@@ -39,7 +40,7 @@ Examples are pinned in the definition (`skill.examples`) or harvested: the short
 | Block | Check |
 | --- | --- |
 | The language (its name or extension) | Lowered with `lowerFile` and type-checked with the published compiler (`LK0501`) |
-| `vibe` | Type-checked; with `// lowered`, every line must appear, in order, in the lowering of the language block above |
+| `vibe` | Type-checked; with `// lowered`, every line must appear, in order, in the lowering of the language block above (not checked when the block above is in another language) |
 | `sh`, `bash`, `console`, unlabelled | Lines that start with the bin or `vibe-lang` must name a command, subcommand and flags of the command table or of the definition's `cli.commands` (`LK0504`) |
 | `ts language.ts` | Must be a valid definition |
 
@@ -53,5 +54,7 @@ Directives on the first lines of a block: `// continues`, `// expect-error: CODE
 
 - `skills/write-language-skill/SKILL.md`: what is generated, how to pin examples and phrase don'ts, the token budget, and the lints `SK01` to `SK06`.
 - `skills/codebase-to-language/SKILL.md`: convert a codebase by writing its ontology first, adding forms where they save tokens, and porting an existing superset lowerer as code-bearing forms pinned by a differential.
+
+Their examples are written in the two fixture languages of the kit's tests, a tweet language and a slice of eth-lang. Each fixture checks its own fences and skips the other's, so `vibe-lang skill --check <page>` passes on both skills in either.
 
 License: Apache-2.0.

@@ -1,5 +1,9 @@
 {
-  "checkedAgainst": "tweet-fixture (a scratch copy)",
+  "checkedAgainst": {
+    "tweet": "tweet-fixture (a scratch copy)",
+    "eth": "eth-slice (a scratch copy)",
+    "how": "vibe-lang skill --check <files> --lint --json, through packages/lang-cli/bin/vibe-lang.mjs; a fence of the other fixture language, and the // lowered block under it, is skipped"
+  },
   "lintIds": {
     "implemented": [
       "SK01",
@@ -18,48 +22,110 @@
       "SK06"
     ]
   },
+  "codebaseToLanguageStep2": [
+    {
+      "command": "vibe-lang check",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang build",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang context --focus Thread",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang health --json",
+      "exit": 0,
+      "healthOk": true
+    }
+  ],
   "skills": {
     "write-language-skill": {
       "path": "packages/lang-skill/skills/write-language-skill/SKILL.md",
-      "tokens": 1210,
+      "tokens": 1221,
       "limit": 2500,
-      "failures": [],
-      "blocks": [
-        {
-          "line": 20,
-          "language": "sh",
-          "info": "sh",
-          "status": "ok"
+      "check": {
+        "tweet": {
+          "tokens": 1221,
+          "failures": [],
+          "lints": [],
+          "blocks": [
+            {
+              "line": 20,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            },
+            {
+              "line": 28,
+              "language": "ts",
+              "info": "ts language.ts",
+              "status": "ok"
+            },
+            {
+              "line": 66,
+              "language": "tweet",
+              "info": "tweet",
+              "status": "ok"
+            },
+            {
+              "line": 73,
+              "language": "tweet",
+              "info": "tweet",
+              "status": "expected-error"
+            },
+            {
+              "line": 97,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            }
+          ]
         },
-        {
-          "line": 28,
-          "language": "ts",
-          "info": "ts language.ts",
-          "status": "ok"
-        },
-        {
-          "line": 66,
-          "language": "tweet",
-          "info": "tweet",
-          "status": "ok"
-        },
-        {
-          "line": 73,
-          "language": "tweet",
-          "info": "tweet",
-          "status": "expected-error"
-        },
-        {
-          "line": 97,
-          "language": "sh",
-          "info": "sh",
-          "status": "ok"
+        "eth": {
+          "tokens": 1221,
+          "failures": [],
+          "lints": [],
+          "blocks": [
+            {
+              "line": 20,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            },
+            {
+              "line": 28,
+              "language": "ts",
+              "info": "ts language.ts",
+              "status": "ok"
+            },
+            {
+              "line": 66,
+              "language": "tweet",
+              "info": "tweet",
+              "status": "skipped"
+            },
+            {
+              "line": 73,
+              "language": "tweet",
+              "info": "tweet",
+              "status": "skipped"
+            },
+            {
+              "line": 97,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            }
+          ]
         }
-      ],
+      },
       "skillsGet": {
         "exit": 0,
         "byteEqualToFile": true,
-        "bytes": 4872
+        "bytes": 4910
       },
       "skillsGetJson": {
         "exit": 0,
@@ -71,58 +137,130 @@
           "tokens"
         ],
         "kind": "authoring",
-        "tokens": 1210,
+        "tokens": 1221,
         "path": "<repo>/packages/lang-skill/skills/write-language-skill/SKILL.md"
-      },
-      "pagesLint": []
+      }
     },
     "codebase-to-language": {
       "path": "packages/lang-skill/skills/codebase-to-language/SKILL.md",
-      "tokens": 1565,
+      "tokens": 1768,
       "limit": 2500,
-      "failures": [],
-      "blocks": [
-        {
-          "line": 30,
-          "language": "ts",
-          "info": "ts language.ts",
-          "status": "ok"
+      "check": {
+        "tweet": {
+          "tokens": 1768,
+          "failures": [],
+          "lints": [],
+          "blocks": [
+            {
+              "line": 30,
+              "language": "ts",
+              "info": "ts language.ts",
+              "status": "ok"
+            },
+            {
+              "line": 53,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            },
+            {
+              "line": 68,
+              "language": "tweet",
+              "info": "tweet",
+              "status": "ok"
+            },
+            {
+              "line": 77,
+              "language": "vibe",
+              "info": "vibe",
+              "status": "ok"
+            },
+            {
+              "line": 93,
+              "language": "ts",
+              "info": "ts language.ts",
+              "status": "ok"
+            },
+            {
+              "line": 116,
+              "language": "eth",
+              "info": "eth",
+              "status": "skipped"
+            },
+            {
+              "line": 123,
+              "language": "vibe",
+              "info": "vibe",
+              "status": "skipped"
+            },
+            {
+              "line": 135,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            }
+          ]
         },
-        {
-          "line": 53,
-          "language": "sh",
-          "info": "sh",
-          "status": "ok"
-        },
-        {
-          "line": 66,
-          "language": "tweet",
-          "info": "tweet",
-          "status": "ok"
-        },
-        {
-          "line": 75,
-          "language": "vibe",
-          "info": "vibe",
-          "status": "ok"
-        },
-        {
-          "line": 91,
-          "language": "ts",
-          "info": "ts language.ts",
-          "status": "ok"
-        },
-        {
-          "line": 116,
-          "language": "sh",
-          "info": "sh",
-          "status": "ok"
+        "eth": {
+          "tokens": 1768,
+          "failures": [],
+          "lints": [],
+          "blocks": [
+            {
+              "line": 30,
+              "language": "ts",
+              "info": "ts language.ts",
+              "status": "ok"
+            },
+            {
+              "line": 53,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            },
+            {
+              "line": 68,
+              "language": "tweet",
+              "info": "tweet",
+              "status": "skipped"
+            },
+            {
+              "line": 77,
+              "language": "vibe",
+              "info": "vibe",
+              "status": "skipped"
+            },
+            {
+              "line": 93,
+              "language": "ts",
+              "info": "ts language.ts",
+              "status": "ok"
+            },
+            {
+              "line": 116,
+              "language": "eth",
+              "info": "eth",
+              "status": "ok"
+            },
+            {
+              "line": 123,
+              "language": "vibe",
+              "info": "vibe",
+              "status": "ok"
+            },
+            {
+              "line": 135,
+              "language": "sh",
+              "info": "sh",
+              "status": "ok"
+            }
+          ]
         }
-      ],
+      },
       "skillsGet": {
         "exit": 0,
         "byteEqualToFile": true,
-        "bytes": 6048
+        "bytes": 6743
       },
       "skillsGetJson": {
         "exit": 0,
@@ -134,10 +272,9 @@
           "tokens"
         ],
         "kind": "authoring",
-        "tokens": 1565,
+        "tokens": 1768,
         "path": "<repo>/packages/lang-skill/skills/codebase-to-language/SKILL.md"
-      },
-      "pagesLint": []
+      }
     }
   },
   "skillsList": {

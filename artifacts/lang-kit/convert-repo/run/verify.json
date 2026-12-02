@@ -11,7 +11,7 @@
       "script": "test",
       "command": "vibe-lang build --check && vibe-lang check && vibe-lang test && vibe-lang skill --check && vibe-lang health --write",
       "exit": 0,
-      "output": "ok   examples/support.chat\ntest: 1 golden passed, 0 failed; 0 extension steps passed, 0 failed.\ngenerated/skills/chatops/SKILL.md: 4 blocks ok, 0 failed, 0 not checked, 736 tokens\nhealth chatops: passing; 8 claims checked; corpus 0 (0 ok, 0 gaps, 0 pending, 0 failing)"
+      "output": "ok   examples/support.chat\ntest: 1 golden passed, 0 failed; 0 extension steps passed, 0 failed.\ngenerated/skills/chatops/SKILL.md: 4 blocks ok, 0 failed, 0 not checked, 738 tokens\nhealth chatops: passing; 8 claims checked; corpus 0 (0 ok, 0 gaps, 0 pending, 0 failing)"
     }
   ]
 }

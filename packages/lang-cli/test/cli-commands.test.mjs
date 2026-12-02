@@ -14,10 +14,11 @@ const vibeLang = async (root, argv, options) => {
   return { code, out: io.out.join(""), err: io.err.join("") }
 }
 
+// Section 11.2, plus `skill --json` (additive, feature 5 audit: the authoring skills' block statuses from the bin).
 const SECTION_11_2 = {
   compile: ["out-dir", "stdout", "runtime"], check: ["json", "terse", "strict-rules", "no-typecheck", "runtime"], run: [], build: ["check"], schema: [], explain: [], registry: ["check"],
   fmt: ["check", "write", "vibe"], test: ["update", "live"], grammar: ["lark", "profile", "scope", "exact-limit", "manifest", "tree-sitter", "textmate"], lsp: ["stdio"],
-  skill: ["check", "write", "lint"], skills: ["json", "allow-mismatch"], context: ["focus", "budget", "json"], health: ["json", "backlog", "write"], mcp: ["stdio", "http", "run", "live"],
+  skill: ["check", "write", "lint", "json"], skills: ["json", "allow-mismatch"], context: ["focus", "budget", "json"], health: ["json", "backlog", "write"], mcp: ["stdio", "http", "run", "live"],
   explainer: ["write"], playground: ["write"], quality: ["seed", "executions", "json"], bench: ["rounds", "json"], defects: ["write"], "eval-file": ["write"], replay: ["record", "live", "fixture"],
 }
 
