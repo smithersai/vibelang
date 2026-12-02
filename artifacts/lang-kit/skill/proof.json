@@ -145,12 +145,12 @@
   ],
   "tests": {
     "files": 11,
-    "pass": 65,
+    "pass": 67,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-skill": 39995
+    "packages/lang-skill": 39988
   },
   "limit": 40000,
   "budget": {
@@ -172,7 +172,7 @@
       "feature": 4,
       "status": "full",
       "reduced": [
-        "one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2292 tokens there: skill-report.json designLayout)",
+        "one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2301 tokens there: skill-report.json designLayout)",
         "rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts",
         "fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none",
         "the eth slice's skill is reconcile-1's half"
@@ -199,7 +199,7 @@
   "contractChanges": [
     {
       "path": "packages/lang-skill (budget, design 4.1)",
-      "change": "vibelang-lang-skill measures 39995 bytes against its 26,000-byte budget (skill/** 22 kB, ext.mjs 4 kB), under the 40,000-byte limit. Message and prose templates are already in src/skill/text.json (data). If reconcile-1 needs room for the eth half, src/skill/get.mjs (skills get/list and the semver ranges, about 5 kB) can move to its own package or to lang-cli.",
+      "change": "vibelang-lang-skill measures 39988 bytes against its 26,000-byte budget (skill/** 22 kB, ext.mjs 4 kB), under the 40,000-byte limit. Message and prose templates are already in src/skill/text.json (data). If reconcile-1 needs room for the eth half, src/skill/get.mjs (skills get/list and the semver ranges, about 5 kB) can move to its own package or to lang-cli.",
       "why": "The fence checker (language, vibe, lowered, shell and language.ts blocks), harvesting, rendering, lints and skills get together need more than the planned 26 kB.",
       "blocking": false
     },

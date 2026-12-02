@@ -1,7 +1,7 @@
 {
   "id": "integration",
   "producedBy": "node scripts/lang-kit/proof/integration.mjs",
-  "commit": "8fe99b808d883f266e6aa470b2cb36a71025b840",
+  "commit": "a4f1a391bf40a82cc94748e849e20bc8680a1091",
   "ok": true,
   "problems": [],
   "e2e": {
@@ -1623,7 +1623,7 @@
         }
       ],
       "reduced": [
-        "skill: one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2292 tokens there: skill-report.json designLayout)",
+        "skill: one record example per language shows its lowering (every record form lowers the same way); the other record examples are shown and checked without a lowered block, so the tweet fixture fits its 1,800-token budget (the design's full layout measures at least 2301 tokens there: skill-report.json designLayout)",
         "skill: rules are listed once, in ## Rules; ## Don'ts holds the derived and declared don'ts",
         "skill: fields are a bullet list (key, type, list/repeatable, required or default, then the field's doc when the definition has one), not the field table with a doc column; the tweet fixture's fields have no docs, so its skill shows none",
         "skill: the eth slice's skill is reconcile-1's half"
@@ -2205,14 +2205,22 @@
         }
       ],
       "reduced": [
-        "quality: the agent eval is replayed from a recording made over a scripted LanguageModel; the run against a real model is not run (notRun)",
-        "quality: position round trip: a lowered offset maps to the source and back to an offset that maps to the same source offset; `toLowered(toSource(p)) === p` itself cannot hold where the kit emits one source span twice (a declaration's name, as the constant and as its `name` field)",
-        "quality: the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build has been hardened); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
+        "quality: the agent eval against a real model is not run (notRun); `vibe-lang eval-file --write <dir> --record` records the reference answers over a scripted LanguageModel and writes the baseline, and `vibelang eval --live` asks the generated `live` export",
+        "quality: position round trip: `toLowered(toSource(p)) === p` holds exactly on every lowered offset of a verbatim segment (lowered text equal to its source text); in a segment that differs from its source (an emitted key, a quoted name) lowered offsets map many-to-one, so only that `toSource(p)` lies inside the segment's source span is checked",
+        "quality: the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build was hardened after the defects, and the repository is read only); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
         "quality: seeded rule defects are whole sampled programs (about four declarations), not minimized, to stay within the 40 kB source limit",
-        "quality: seededDefects reads rules with a copy of the ontology's three-valued evaluator, because lang-quality has no link to vibelang-lang-ontology (contractChanges)",
-        "quality: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit; the eth slice reports a dangling `implements` reference at the declaration header, contractChanges)",
-        "quality: the structure target's host atoms are lang-quality's own src/atoms.json, not the generator of packages/lang/test/core-scan-fuzz.test.mjs",
-        "quality: `defects --write` tasks have the agent-eval task.json key shape, but their check is test/check-defect.mjs run by node, not a `vitest run spec.test` file as .smithers/evals/agent-evals/lib.mjs expects",
+        "quality: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
+        "quality: the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
+        "quality: `defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
+        "quality: the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first",
+        "reconcile-2: the agent eval against a real model is not run (notRun); `vibe-lang eval-file --write <dir> --record` records the reference answers over a scripted LanguageModel and writes the baseline, and `vibelang eval --live` asks the generated `live` export",
+        "reconcile-2: position round trip: `toLowered(toSource(p)) === p` holds exactly on every lowered offset of a verbatim segment (lowered text equal to its source text); in a segment that differs from its source (an emitted key, a quoted name) lowered offsets map many-to-one, so only that `toSource(p)` lies inside the segment's source span is checked",
+        "reconcile-2: the control on fucorytweetlang's dist/compiler/Lower.js as built rediscovers comment-context only (that build was hardened after the defects, and the repository is read only); brace-in-string is rediscovered on its pre-hardening source (fuzz-report.json control.builds)",
+        "reconcile-2: seeded rule defects are whole sampled programs (about four declarations), not minimized, to stay within the 40 kB source limit",
+        "reconcile-2: the seeded-defect check compares diagnostic codes, not the line they are reported on (a line check does not fit the 40 kB limit)",
+        "reconcile-2: the structure target puts `;` before a shared-generator statement that starts with a regular expression: after a bodyless declaration (`thought T \"x\"`) a line starting with `/` divides, as in JavaScript, so the construction's classes would not be the truth",
+        "reconcile-2: `defects --write` tasks have the agent-eval task.json key shape and a node check script that finds the project's own vibelang-lang-cli; the repository's agent-eval harness cannot run them (its base project is VibeLang's own sample with vitest specs, and it replaces node_modules without the kit)",
+        "reconcile-2: the shared fixtures have no committed replay recordings (reconcile-2 kept them out: every suite copies those fixtures), so `quality` on them lists replays as not run; the proof records the examples in scratch copies first",
         "agent eval replayed from a scripted model; no real-model run"
       ],
       "problems": []
@@ -2294,9 +2302,9 @@
       ],
       "reduced": [
         "foundation: the registry page and its data are registry-site's (wave 1)",
-        "registry-site: no published package has a vibelang field, so the page lists one example entry from the tweet fixture",
-        "registry-site: the deploy-time npm refresh is described, not built",
-        "registry-site: the site build, MDX compilation and deploy were not run here",
+        "registry-site: no published package has a vibelang field, so the page lists one example entry from a built copy of the tweet fixture, whose files are shown as paths (it is neither published nor in a repository with its generated files)",
+        "registry-site: the npm refresh and the --published check are tested against answer tables, not against a published language",
+        "registry-site: the site build, MDX compilation with the site's plugins and deploy were not run here, so nothing is live at vibelang.sh/languages",
         "scaffold: the template writes the vibelang registry field and `bun run build` completes it; no published package carries it yet",
         "health: health's part of feature 13 only: it runs checkRegistry (LK0508, moved to the line of the key or path it names) and writes generated/health.json, whose `badge` the registry page reads",
         "no published package has the field",
@@ -2350,9 +2358,10 @@
         }
       ],
       "reduced": [
-        "convert-repo: executed on the in-memory engine only; the hosted engine, the Record step's commit (no jj), opening the pull request and a live agent are not run",
-        "convert-repo: the agent is scripted (fixtures/agent/agent.sh)",
-        "convert-repo: the issue trigger has no form handler: the host maps an issue to the payload with payloadFromIssue",
+        "convert-repo: executed on the in-memory engine, and on the local durable host (host.ts) up to Record; the hosted engine, the Record step's commit (no jj) and opening the pull request are not run",
+        "convert-repo: the agents are scripted (test/fixtures/agent/agent.sh, test/fixtures/agent/real/agent.sh): the real repositories' ports are the kit's own fixture languages, so no code of theirs is ported and the PortSlice test run shows only that the copy is intact (the report says so)",
+        "convert-repo: the flow accepts a GitHub issues event as GitHub sends it (test/fixtures/github/issues-labeled.json, top-level repository object included), from GITHUB_EVENT_PATH on the durable host and on the in-memory engine; that the hosted engine delivers exactly that shape for issue.labeled:convert-request is not verified here",
+        "convert-repo: the repository's own code (its tests and the dependencies they load) runs on the host that runs the flow; CONVERT_SANDBOX_HOST is declared, not verified",
         "prototype: hosted engine, commit step, PR and live agent not run"
       ],
       "problems": []
@@ -2412,7 +2421,9 @@
         }
       ],
       "reduced": [
-        "pages: the explainer is not rendered in a browser by this proof (the diagram's layout is checked by counts and by edge endpoints, not by eye)",
+        "pages: the page is generated into the language repository and linked from the registry, not hosted: for an unpublished language with a repository the registry links the GitHub blob view, which shows the HTML source",
+        "pages: the eth fixture's inline contracts are compiled by its scripted loader (abi [], bytecode 0x00), not solc or vyper",
+        "pages: actions declared in source carry no tier or capabilities (the design gives them none), so their badges show parameters and require rules only",
         "visual review not automated"
       ],
       "problems": []
@@ -2533,8 +2544,8 @@
     "packages/lang": {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "tests": 104,
-      "pass": 104,
+      "tests": 107,
+      "pass": 107,
       "fail": 0,
       "skipped": 0
     },
@@ -2581,16 +2592,16 @@
     "packages/lang-editor": {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "tests": 33,
-      "pass": 33,
+      "tests": 34,
+      "pass": 34,
       "fail": 0,
       "skipped": 0
     },
     "packages/lang-skill": {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "tests": 66,
-      "pass": 66,
+      "tests": 67,
+      "pass": 67,
       "fail": 0,
       "skipped": 0
     },
@@ -2605,16 +2616,16 @@
     "packages/lang-pages": {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "tests": 46,
-      "pass": 46,
+      "tests": 50,
+      "pass": 50,
       "fail": 0,
       "skipped": 0
     },
     "packages/lang-quality": {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "tests": 50,
-      "pass": 50,
+      "tests": 54,
+      "pass": 54,
       "fail": 0,
       "skipped": 0
     },
@@ -2629,8 +2640,8 @@
     "convert-repo": {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "tests": 18,
-      "pass": 18,
+      "tests": 27,
+      "pass": 27,
       "fail": 0,
       "skipped": 0
     },
@@ -2651,17 +2662,17 @@
   },
   "footprint": {
     "packages/lang-syntax": {
-      "bytes": 37938,
+      "bytes": 39473,
       "limit": 40000,
-      "headroom": 2062,
+      "headroom": 527,
       "testFiles": 4,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": false
     },
     "packages/lang": {
-      "bytes": 25465,
+      "bytes": 27832,
       "limit": 40000,
-      "headroom": 14535,
+      "headroom": 12168,
       "testFiles": 12,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": true
@@ -2715,9 +2726,9 @@
       "meetsTestFileMinimum": false
     },
     "packages/lang-skill": {
-      "bytes": 40000,
+      "bytes": 39988,
       "limit": 40000,
-      "headroom": 0,
+      "headroom": 12,
       "testFiles": 11,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": true
@@ -2731,17 +2742,17 @@
       "meetsTestFileMinimum": true
     },
     "packages/lang-pages": {
-      "bytes": 28496,
+      "bytes": 30965,
       "limit": 40000,
-      "headroom": 11504,
+      "headroom": 9035,
       "testFiles": 4,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": false
     },
     "packages/lang-quality": {
-      "bytes": 38427,
+      "bytes": 39949,
       "limit": 40000,
-      "headroom": 1573,
+      "headroom": 51,
       "testFiles": 11,
       "uphillTestFileMinimum": 10,
       "meetsTestFileMinimum": true
@@ -2751,127 +2762,127 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 486
+      "ms": 575
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2680
+      "ms": 2937
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 5509
+      "ms": 6064
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 7376
+      "ms": 8275
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 12863
+      "ms": 14946
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 28465
+      "ms": 30462
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 14270
+      "ms": 16279
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 5603
+      "ms": 7208
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 9460
+      "ms": 10790
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 45413
+      "ms": 49672
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 4543
+      "ms": 8917
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 30662
+      "ms": 34520
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 20163
+      "ms": 24347
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 12017
+      "ms": 28703
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2396
+      "ms": 2569
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 665
+      "ms": 699
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 49
+      "ms": 53
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3358
+      "ms": 3543
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 165
+      "ms": 177
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 60
+      "ms": 61
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
-      "exit": 1,
-      "ms": 7802
+      "exit": 0,
+      "ms": 9596
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2101
+      "ms": 2301
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 105
+      "ms": 142
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 502
+      "ms": 540
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1772
+      "ms": 1915
     }
   ],
   "docs": {
@@ -2959,167 +2970,182 @@
     "worktree": [
       {
         "status": "M",
-        "path": "artifacts/lang-kit/grammars/differential.json",
+        "path": "artifacts/lang-kit/pages/explainer.eth.html",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/grammars/proof.json",
+        "path": "artifacts/lang-kit/pages/explainer.tweet.html",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/grammars/tweet.lark.manifest.json",
+        "path": "artifacts/lang-kit/pages/pages.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/integration/proof.json",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/report.json",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/mcp/mcp-transcript.eth.jsonl",
+        "path": "artifacts/lang-kit/pages/playground.eth.html",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/mcp/mcp-transcript.tweet.jsonl",
+        "path": "artifacts/lang-kit/pages/playground.tweet.html",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/reconcile-1/grammars/differential.eth.json",
+        "path": "artifacts/lang-kit/pages/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/reconcile-1/grammars/eth.lark",
+        "path": "artifacts/lang-kit/skill/SKILL.tweet.md",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/reconcile-1/grammars/eth.lark.manifest.json",
+        "path": "artifacts/lang-kit/skill/authoring-skills.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/reconcile-1/grammars/tree-sitter-parse.eth.txt",
+        "path": "artifacts/lang-kit/skill/proof.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "artifacts/lang-kit/reconcile-1/proof.json",
+        "path": "artifacts/lang-kit/skill/skill-report.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/README.md",
+        "path": "artifacts/lang-kit/skill/skills-get.txt",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/index.d.mts",
+        "path": "packages/lang-pages/README.md",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/scripts/grammar-differential.py",
-        "owner": "not integration's"
-      },
-      {
-        "status": "D",
-        "path": "packages/lang-grammar/scripts/grammar-inputs.mjs",
+        "path": "packages/lang-pages/index.d.mts",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/ext.mjs",
+        "path": "packages/lang-pages/src/explainer.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/index.mjs",
+        "path": "packages/lang-pages/src/pages.css",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/lark.json",
+        "path": "packages/lang-pages/test/fixtures/pages/support.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/lark.mjs",
+        "path": "packages/lang-pages/test/pages-explainer.test.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/shape.mjs",
+        "path": "packages/lang-skill/README.md",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/textmate.mjs",
+        "path": "packages/lang-skill/index.d.mts",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/tree-sitter.json",
+        "path": "packages/lang-skill/skills/write-language-skill/SKILL.md",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/tree-sitter.mjs",
+        "path": "packages/lang-skill/src/skill/authoring.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/src/verdict.mjs",
+        "path": "packages/lang-skill/src/skill/fences.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/test/cases/grammar/differential.json",
+        "path": "packages/lang-skill/src/skill/harvest.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/test/grammar-differential.test.mjs",
+        "path": "packages/lang-skill/src/skill/render.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "packages/lang-grammar/test/grammar-lark.test.mjs",
+        "path": "packages/lang-skill/src/skill/text.json",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "scripts/lang-kit/proof/grammars.mjs",
+        "path": "packages/lang-skill/test/skill-authoring.test.mjs",
         "owner": "not integration's"
       },
       {
         "status": "M",
-        "path": "scripts/lang-kit/proof/integration.mjs",
-        "owner": "integration"
+        "path": "packages/lang-skill/test/skill-generate.test.mjs",
+        "owner": "not integration's"
       },
       {
-        "status": "??",
-        "path": "artifacts/lang-kit/grammars/eth.lark",
+        "status": "M",
+        "path": "scripts/lang-kit/proof/pages.mjs",
         "owner": "not integration's"
       },
       {
         "status": "??",
-        "path": "artifacts/lang-kit/grammars/eth.lark.manifest.json",
+        "path": "artifacts/lang-kit/pages/explainer.eth.dark-narrow.png",
         "owner": "not integration's"
       },
       {
         "status": "??",
-        "path": "artifacts/lang-kit/grammars/soundness.json",
+        "path": "artifacts/lang-kit/pages/explainer.eth.png",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "artifacts/lang-kit/pages/explainer.tweet.dark-narrow.png",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "artifacts/lang-kit/pages/explainer.tweet.png",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-cli/test/fixtures/eth/src/Ledger.d.ts",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-cli/test/fixtures/eth/src/Ontology.d.ts",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-cli/test/fixtures/eth/src/Program.d.ts",
+        "owner": "not integration's"
+      },
+      {
+        "status": "??",
+        "path": "packages/lang-cli/test/fixtures/eth/src/index.d.ts",
         "owner": "not integration's"
       },
       {
@@ -3145,36 +3171,6 @@
       {
         "status": "??",
         "path": "packages/lang-cli/test/fixtures/tweet/src/index.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-grammar/src/island.mjs",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-grammar/src/textmate.json",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-grammar/test/fixtures/grammar/edges.eth.json",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-grammar/test/fixtures/grammar/inputs.mjs",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-grammar/test/fixtures/grammar/sample.py",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-grammar/test/grammar-islands.test.mjs",
         "owner": "not integration's"
       }
     ]
@@ -3342,8 +3338,8 @@
     },
     {
       "from": "registry-site",
-      "check": "bun site/scripts/build-docs.ts --sources",
-      "reason": "needs kernel facts from experiments/node_modules and rewrites site/src/pages/spec, which another package's sources feed; not run in the shared checkout. The languages step it gains (languages-docs.mjs --write) is covered by --check above."
+      "check": "bun site/scripts/build-docs.ts (with or without --sources)",
+      "reason": "needs kernel facts from experiments/node_modules and rewrites site/src/pages/spec, which another package's sources feed; not run in the shared checkout. Its languages step (languages-docs.mjs --write, or --refresh in a site build) is covered by --check above and by the --refresh tests."
     },
     {
       "from": "registry-site",
@@ -3362,8 +3358,8 @@
     },
     {
       "from": "registry-site",
-      "check": "deploy-time refresh of entries from npm",
-      "reason": "not built (design feature 13); described in the header of site/scripts/languages-docs.mjs. No published package has a vibelang field yet."
+      "check": "a refresh that changes an entry against the live npm registry",
+      "reason": "no published package has a vibelang field yet, so there is nothing for --refresh to read; it is tested against npm answer tables (site/scripts/fixtures/languages/npm.json and the tests' own), and the committed registry holds only the example entry, which --refresh never reads."
     },
     {
       "from": "registry-site",
@@ -3453,7 +3449,12 @@
     {
       "from": "pages",
       "check": "a reader's visual review of the pages",
-      "reason": "the proof loads each playground in headless Chrome, checks its DOM and saves a screenshot (artifacts/lang-kit/pages/playground.<lang>.png), but no person signs off on the layout here; the explainer's diagram is checked by node and edge counts and by the SVG's structure"
+      "reason": "the proof loads each playground in headless Chrome and checks its DOM, measures each explainer's rendered layout in light and dark at 1100 and 360 px (text inside boxes, no overlaps, no page-wide overflow, diagram at full size) and saves screenshots (artifacts/lang-kit/pages/*.png), but no person signs off on the look here"
+    },
+    {
+      "from": "pages",
+      "check": "hosting of the explainer",
+      "reason": "nothing is deployed (design 14, feature 15): the page is a static file in the language repository; the registry links it"
     },
     {
       "from": "pages",
@@ -3469,6 +3470,11 @@
       "from": "quality",
       "check": "the lang-kit-quality target under smthrs",
       "reason": "smthrs is not available on this machine"
+    },
+    {
+      "from": "quality",
+      "check": "a `defects --write` task under the repository's agent-eval harness",
+      "reason": "the harness needs a live agent, a native compiler build and a vitest base project; the task's check script is run directly instead (quality-ext.test.mjs)"
     },
     {
       "from": "launcher",
@@ -3547,8 +3553,8 @@
     },
     {
       "from": "convert-repo",
-      "check": "the flow under the hosted engine (or the local durable host, `smthrs flow start convert-repo`)",
-      "reason": "the hosted engine cannot run here; flow.ts was executed on the in-memory engine of .smithers/flows/in-process.ts instead"
+      "check": "the flow under the hosted engine",
+      "reason": "the hosted engine cannot run here; flow.ts was executed on the in-memory engine and on the local durable host (.smithers/flows/host.ts) instead"
     },
     {
       "from": "convert-repo",
@@ -3562,23 +3568,18 @@
     },
     {
       "from": "convert-repo",
-      "check": "a live agent for DraftOntology and PortSlice",
-      "reason": "no live model calls on this machine; the tests and this proof use the scripted agent test/fixtures/agent/agent.sh"
+      "check": "a live agent for DraftOntology and PortSlice, and so a port of the repository's own code",
+      "reason": "no live model calls on this machine; the tests and this proof use scripted agents, whose ports for the real repositories are the kit's fixture languages"
     },
     {
       "from": "convert-repo",
-      "check": "cloning a repository URL (ReadRepo's git clone path)",
-      "reason": "the fixture is a local directory; nothing is fetched from the network, and the elizaOS URLs are refused before any clone"
+      "check": "cloning over ssh",
+      "reason": "https (realRepositories) and file:// clones ran; an ssh clone needs this machine's credentials, which the flow is not given"
     },
     {
       "from": "convert-repo",
       "check": "smthrs target //:lang-kit-convert-flow",
       "reason": "smthrs targets do not run here; the target's command was run directly"
-    },
-    {
-      "from": "convert-repo",
-      "check": ".smithers/flows/test/durable-host.test.mjs",
-      "reason": "not in this package's validation list; its flow-list assertion fails on this checkout before and after this change (see contractChanges)"
     },
     {
       "from": "integration",
@@ -3713,7 +3714,25 @@
     {
       "from": "registry-site",
       "path": "site/src/pages/languages.mdx",
-      "what": "Public page listing only the tweet fixture as an example entry; which real languages go in first is open question 9.",
+      "what": "Public page listing only the tweet fixture as an example entry (ingested from a built copy by scripts/lang-kit/languages-example.mjs); which real languages go in first is open question 9.",
+      "mergeBlocking": false
+    },
+    {
+      "from": "registry-site",
+      "path": "scripts/root-test-shards.test.mjs",
+      "what": "The pinned release list of 'file leaves preserve the previous selectors as a disjoint union' names site/scripts/languages-docs.test.mjs (the contract change this package requested).",
+      "mergeBlocking": false
+    },
+    {
+      "from": "registry-site",
+      "path": "site/scripts/build-docs.ts",
+      "what": "A site build (not --sources) runs languages-docs.mjs --refresh, which reads registry.npmjs.org and unpkg.com for each listed entry, the way the build already resolves the release from npm.",
+      "mergeBlocking": false
+    },
+    {
+      "from": "registry-site",
+      "path": "packages/lang-cli/test/fixtures/eth/package.json",
+      "what": "The eth slice's vibelang field names generated/health.json, as the tweet fixture's and the scaffold template's do.",
       "mergeBlocking": false
     },
     {
@@ -3809,7 +3828,7 @@
     {
       "from": "reconcile-2",
       "path": "Uphill test-file count (at least 10 per package)",
-      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-cli 9, packages/lang-grammar 7, packages/lang-editor 7, packages/lang-pages 4",
+      "what": "below 10 test files: packages/lang-syntax 4, packages/lang-grammar 8, packages/lang-editor 7, packages/lang-pages 4",
       "mergeBlocking": false
     },
     {
@@ -3856,8 +3875,14 @@
     },
     {
       "from": "convert-repo",
+      "path": ".smithers/flows/convert-repo (host safety)",
+      "what": "A conversion runs the named repository's tests and the dependencies they load on the host that runs the flow. The test command is restricted to one plain command line and installs skip lifecycle scripts, but only a sandboxed host contains the repository's own code; whether every conversion must run in one, and how the host proves it, is a maintainer decision.",
+      "mergeBlocking": false
+    },
+    {
+      "from": "convert-repo",
       "path": ".smithers/flows/convert-repo/**",
-      "what": "The new flow (flow.ts, steps/*.mjs, README.md, tests and fixtures). Prototype: in-memory engine only.",
+      "what": "The new flow (flow.ts, steps/*.mjs, README.md, tests and fixtures). Prototype: run on the in-memory engine and on the local durable host up to Record; not on the hosted engine.",
       "mergeBlocking": false
     },
     {
@@ -3899,8 +3924,8 @@
       "change": "add \"site/scripts/languages-docs.test.mjs\" to the pinned globSync list of 'file leaves preserve the previous selectors as a disjoint union', after site/scripts/sync-user-docs.test.mjs",
       "why": "registry-site's request, forwarded unchanged by reconcile-1 and reconcile-2: outside the reconcile owned paths; the shard test fails on it",
       "blocking": true,
-      "state": "open (checked: not in the tree)",
-      "evidence": "node --test scripts/root-test-shards.test.mjs exits 1 (1 failing)"
+      "state": "applied since (found in the tree)",
+      "evidence": "node --test scripts/root-test-shards.test.mjs exits 0 (0 failing)"
     },
     {
       "from": "scaffold",
@@ -3934,7 +3959,7 @@
       "from": "reconcile-2",
       "wave": 4,
       "path": "packages/lang-cli (any later package)",
-      "change": "lang-cli is 39962 of 40000 bytes and lang-agent 39909; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
+      "change": "lang-cli is 39978 of 40000 bytes and lang-agent 39962; the next change to either needs a package split (a new directory with its PACKAGE.ts target, runner row and scripts/ci.sh line, which reconcile-2's owned paths do not include)",
       "why": "both were cut close to the limit by waves 1 to 3",
       "blocking": false,
       "state": "open (a decision or a later split; nothing to check in the tree)"
@@ -3970,19 +3995,28 @@
       "from": "convert-repo",
       "wave": 6,
       "path": ".smithers/flows/test/durable-host.test.mjs",
-      "change": "Add \"convert-repo\" to the flow ids expected by \"smthrs discovers every flow\" (line 54).",
-      "why": "The durable host discovers .smithers/flows/convert-repo/flow.ts. The assertion was already stale before this change (it expects 10 ids; the host lists 17, including checks/review, issue/poc, issue/repro, pr-triage, sandbox-auth, uphill and wiki), so it fails with or without this package; convert-repo is one more id it must list.",
+      "change": "\"smthrs discovers every flow\" now expects the 18 flow ids the durable host lists, convert-repo among them.",
+      "why": "The assertion was stale before this package (it expected 10 ids while the host listed checks/review, issue/poc, issue/repro, pr-triage, sandbox-auth, uphill and wiki as well); it now passes.",
       "blocking": false,
-      "state": "open (checked: not in the tree)"
+      "state": "applied since (found in the tree)"
     },
     {
       "from": "convert-repo",
       "wave": 6,
       "path": ".smithers/flows/host.ts",
-      "change": "Optionally add convert-repo to RegisteredFlowName, loadBuiltinFlow and `known`, so `bun .smithers/flows/host.ts convert-repo --memory --data <json>` runs it.",
-      "why": "The host's CLI lists its flows by name; the flow runs through in-process.ts and the durable host's discovery without it.",
+      "change": "convert-repo is a registered flow: `bun .smithers/flows/host.ts convert-repo [--memory] --data <payload or issue event>` runs it, and without --data it reads the event from GITHUB_EVENT_PATH.",
+      "why": "So the trigger's event reaches a durable run; test/flow.test.mjs runs it on the durable host.",
       "blocking": false,
-      "state": "open (checked: not in the tree)"
+      "state": "applied since (found in the tree)"
+    },
+    {
+      "from": "convert-repo",
+      "wave": 6,
+      "path": ".smithers/flows/convert-repo/flow.ts",
+      "change": "The payload is the request payload or the GitHub issues event (issue, label, and repository as the payload's URL string or the event's repository object) as optional fields of one struct; every step resolves it with requestPayload.",
+      "why": "A factory trigger starts its flow with the event itself; the payload-only schema could not take it.",
+      "blocking": false,
+      "state": "open (a decision or a later split; nothing to check in the tree)"
     }
   ],
   "contractDispositions": [
@@ -4002,7 +4036,7 @@
       "from": "foundation",
       "change": "design 3 budget table: 35,000 bytes for each half of packages/lang",
       "disposition": "accepted (reconcile-1)",
-      "reason": "measured now: lang-syntax 37938, lang 25465; both under 40000"
+      "reason": "measured now: lang-syntax 39473, lang 27832; both under 40000"
     },
     {
       "from": "foundation",
@@ -4056,7 +4090,7 @@
       "from": "skill",
       "change": "build.mjs generator throw; additive d.mts; stamp; layout; budget",
       "disposition": "already applied or accepted (reconcile-1)",
-      "reason": "lang-skill is 40000 bytes"
+      "reason": "lang-skill is 39988 bytes"
     },
     {
       "from": "context",
@@ -4080,7 +4114,7 @@
       "from": "registry-site",
       "change": "scripts/root-test-shards.test.mjs pinned list",
       "disposition": "rejected here (outside owned paths)",
-      "reason": "still open and blocking: node --test scripts/root-test-shards.test.mjs exits 1 (1 failing)"
+      "reason": "still open and blocking: the shard test now passes"
     },
     {
       "from": "reconcile-1",
@@ -4110,7 +4144,7 @@
       "from": "health",
       "change": "skill fences.mjs reads VAR=value, continuations and indented fences",
       "disposition": "rejected (reconcile-2), kept rejected",
-      "reason": "lang-skill is 40000 of 40000 bytes; needs a split; open"
+      "reason": "lang-skill is 39988 of 40000 bytes; needs a split; open"
     },
     {
       "from": "mcp",
@@ -4157,8 +4191,8 @@
     {
       "from": "convert-repo",
       "change": "durable-host.test.mjs flow ids; host.ts names convert-repo",
-      "disposition": "rejected here (outside owned paths)",
-      "reason": "open; .smithers/flows/test and host.ts are not integration's"
+      "disposition": "applied (by convert-repo)",
+      "reason": "convert-repo's proof runs the flow on the durable host and the durable-host suite"
     }
   ]
 }

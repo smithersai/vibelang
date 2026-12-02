@@ -86,7 +86,7 @@ test("lints: SK03 a pin to a missing declaration, SK04 a form with no example (a
     const ds = lintPage(l, "SKILL.md", s.text, { fresh: s.text, examples: s.examples, definitionLints: true })
     assert.deepEqual(ds.map((d) => `${d.code} ${d.category}`), ["SK03 error", "SK04 warning", "SK05 error"])
     assert.match(ds[0].text, /examples\/launch-thread\.tweet#Nowhere/)
-    assert.deepEqual(s.warnings, ["form schedule has no example that checks clean under examples/"])
+    assert.deepEqual(s.warnings, ["the pinned example examples/launch-thread.tweet#Nowhere of form schedule is missing or does not check clean, so it is not used", "form schedule has no example that checks clean under examples/"])
     assert.match(s.text, /### schedule\n\n`schedule Name \{ \.\.\. \}` declares a `Scheduled`\.[^]*No example under examples\/ checks clean yet\./)
   } finally {
     copy.cleanup()

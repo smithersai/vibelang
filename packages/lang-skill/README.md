@@ -31,7 +31,7 @@ Without file arguments, `skill --check` checks the committed `generated/skills/<
 <!-- vibe-lang skill <name>@<version> hash:<definition hash, 12 hex> vibelang:<version> kit:<version> text:<sha256 of the page without the stamp, 12 hex> -->
 ```
 
-Examples are pinned in the definition (`skill.examples`) or harvested: the shortest declaration of the form under `examples/` that checks clean, with the declarations it references. They are never made up. Over the budget (`skill.budget`, default 3000 tokens, o200k_base) is `LK0503` with a per-section table; nothing is trimmed.
+Examples are pinned in the definition (`skill.examples`) or harvested: the shortest declaration of the form under `examples/` that checks clean, with the declarations it references. A pin is type-checked like any other example: one that is missing or does not check clean is not used, the build prints a warning and `skill --lint` reports `SK03`. Examples are never made up. Over the budget (`skill.budget`, default 3000 tokens, o200k_base) is `LK0503` with a per-section table; nothing is trimmed.
 
 ## Checked blocks
 

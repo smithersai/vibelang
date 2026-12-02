@@ -6,8 +6,8 @@
         "file": "artifacts/lang-kit/pages/explainer.tweet.html",
         "command": "vibe-lang explainer",
         "exit": 0,
-        "bytes": 32568,
-        "sha256": "d98b1ed03f5b0a053dae838c31448d934e4ef1d1106650eef7fd0135879597a8",
+        "bytes": 32868,
+        "sha256": "857ff1f5e809b0aff12a770a25175b0e343addd0beff02cf6be420b1713c9fa6",
         "diagram": {
           "svgNodes": 5,
           "svgEdges": 4,
@@ -26,6 +26,11 @@
             "TweetSpec.rubric -> Rubric",
             "Scheduled.spec -> TweetSpec"
           ],
+          "implementsArrows": [],
+          "invariantsOnBoxes": [
+            "TW2101 on TweetSpec"
+          ],
+          "cutLines": 0,
           "equal": true
         },
         "examplesChecked": 5,
@@ -105,16 +110,82 @@
         "externalReferences": [],
         "absolutePaths": 0,
         "byteStableAcrossCopies": true,
-        "scripts": 0
+        "scripts": 0,
+        "browser": {
+          "browser": "Google Chrome Canary",
+          "schemes": {
+            "light": [
+              {
+                "width": 1100,
+                "scrollWidth": 1100,
+                "dark": false,
+                "background": "rgb(251, 251, 250)",
+                "ink": "rgb(29, 31, 35)",
+                "boxFill": "rgb(255, 255, 255)",
+                "textFill": "rgb(29, 31, 35)",
+                "diagramScale": 1,
+                "nodes": 5,
+                "labels": 4,
+                "problems": []
+              },
+              {
+                "width": 360,
+                "scrollWidth": 360,
+                "dark": false,
+                "background": "rgb(251, 251, 250)",
+                "ink": "rgb(29, 31, 35)",
+                "boxFill": "rgb(255, 255, 255)",
+                "textFill": "rgb(29, 31, 35)",
+                "diagramScale": 1,
+                "nodes": 5,
+                "labels": 4,
+                "problems": []
+              }
+            ],
+            "dark": [
+              {
+                "width": 1100,
+                "scrollWidth": 1100,
+                "dark": true,
+                "background": "rgb(21, 23, 27)",
+                "ink": "rgb(231, 233, 238)",
+                "boxFill": "rgb(28, 31, 36)",
+                "textFill": "rgb(231, 233, 238)",
+                "diagramScale": 1,
+                "nodes": 5,
+                "labels": 4,
+                "problems": []
+              },
+              {
+                "width": 360,
+                "scrollWidth": 360,
+                "dark": true,
+                "background": "rgb(21, 23, 27)",
+                "ink": "rgb(231, 233, 238)",
+                "boxFill": "rgb(28, 31, 36)",
+                "textFill": "rgb(231, 233, 238)",
+                "diagramScale": 1,
+                "nodes": 5,
+                "labels": 4,
+                "problems": []
+              }
+            ]
+          },
+          "screenshots": [
+            "artifacts/lang-kit/pages/explainer.tweet.png",
+            "artifacts/lang-kit/pages/explainer.tweet.dark-narrow.png"
+          ],
+          "ok": true
+        }
       },
       "playground": {
         "file": "artifacts/lang-kit/pages/playground.tweet.html",
         "command": "vibe-lang playground",
         "exit": 0,
-        "bytes": 73693,
-        "sha256": "8b3ceae6005da7cec69c6521a3392ab68ad699a04a35cff69fc5b402a7004de6",
+        "bytes": 74326,
+        "sha256": "f65018a53d3673697637a11f556272086ddb61eb1b2ff9138af72476e2c43647",
         "bundle": {
-          "bytes": 52528,
+          "bytes": 53065,
           "built": "bun build --target browser --format esm --minify",
           "codePlugin": false,
           "hooks": "none",
@@ -246,8 +317,8 @@
         "file": "artifacts/lang-kit/pages/explainer.eth.html",
         "command": "vibe-lang explainer",
         "exit": 0,
-        "bytes": 24598,
-        "sha256": "5710b199f0ec97c81a5ce88a076a6cd51b912f45571631c970210cbe9f84add8",
+        "bytes": 25105,
+        "sha256": "35185002f828a6e5ffc9eabb3d5c05a1c78170c70da6f00e859dc200f36a2844",
         "diagram": {
           "svgNodes": 6,
           "svgEdges": 3,
@@ -266,6 +337,13 @@
             "ActionType.target -> ObjectType",
             "CoinToken.treasury -> Holder"
           ],
+          "implementsArrows": [
+            "CoinToken implements Coin -> ContractDef"
+          ],
+          "invariantsOnBoxes": [
+            "ES2101 on ObjectType"
+          ],
+          "cutLines": 0,
           "equal": true
         },
         "examplesChecked": 4,
@@ -328,16 +406,82 @@
         "externalReferences": [],
         "absolutePaths": 0,
         "byteStableAcrossCopies": true,
-        "scripts": 0
+        "scripts": 0,
+        "browser": {
+          "browser": "Google Chrome Canary",
+          "schemes": {
+            "light": [
+              {
+                "width": 1100,
+                "scrollWidth": 1100,
+                "dark": false,
+                "background": "rgb(251, 251, 250)",
+                "ink": "rgb(29, 31, 35)",
+                "boxFill": "rgb(255, 255, 255)",
+                "textFill": "rgb(29, 31, 35)",
+                "diagramScale": 1,
+                "nodes": 6,
+                "labels": 4,
+                "problems": []
+              },
+              {
+                "width": 360,
+                "scrollWidth": 360,
+                "dark": false,
+                "background": "rgb(251, 251, 250)",
+                "ink": "rgb(29, 31, 35)",
+                "boxFill": "rgb(255, 255, 255)",
+                "textFill": "rgb(29, 31, 35)",
+                "diagramScale": 1,
+                "nodes": 6,
+                "labels": 4,
+                "problems": []
+              }
+            ],
+            "dark": [
+              {
+                "width": 1100,
+                "scrollWidth": 1100,
+                "dark": true,
+                "background": "rgb(21, 23, 27)",
+                "ink": "rgb(231, 233, 238)",
+                "boxFill": "rgb(28, 31, 36)",
+                "textFill": "rgb(231, 233, 238)",
+                "diagramScale": 1,
+                "nodes": 6,
+                "labels": 4,
+                "problems": []
+              },
+              {
+                "width": 360,
+                "scrollWidth": 360,
+                "dark": true,
+                "background": "rgb(21, 23, 27)",
+                "ink": "rgb(231, 233, 238)",
+                "boxFill": "rgb(28, 31, 36)",
+                "textFill": "rgb(231, 233, 238)",
+                "diagramScale": 1,
+                "nodes": 6,
+                "labels": 4,
+                "problems": []
+              }
+            ]
+          },
+          "screenshots": [
+            "artifacts/lang-kit/pages/explainer.eth.png",
+            "artifacts/lang-kit/pages/explainer.eth.dark-narrow.png"
+          ],
+          "ok": true
+        }
       },
       "playground": {
         "file": "artifacts/lang-kit/pages/playground.eth.html",
         "command": "vibe-lang playground",
         "exit": 0,
-        "bytes": 92169,
-        "sha256": "58c564ec9c578464eee399760eb233533d136c9abbecde4dba2282162182009f",
+        "bytes": 92802,
+        "sha256": "d1bda8cd2299b2d30d85df04293a498beb8315d265af795a78447b3f2ace9a04",
         "bundle": {
-          "bytes": 73470,
+          "bytes": 74007,
           "built": "bun build --target browser --format esm --minify",
           "codePlugin": true,
           "hooks": "bundled",
@@ -471,5 +615,34 @@
         }
       }
     }
+  },
+  "uncleanExample": {
+    "change": "examples/shower-thought.tweet: handle \"@fucory\" -> handle 42 (voice is pinned to examples/shower-thought.tweet#Will)",
+    "check": {
+      "exit": 1,
+      "codes": [
+        "LK0102"
+      ]
+    },
+    "explainer": {
+      "exit": 0,
+      "panelsFor": [
+        "examples/launch-thread.tweet",
+        "examples/with-main.tweet"
+      ],
+      "diagnosticsFor": [
+        "examples/shower-thought.tweet"
+      ],
+      "voiceExample": "a clean one",
+      "brokenTextShownIn": []
+    },
+    "skill": {
+      "exit": 0,
+      "brokenTextShown": false,
+      "warnings": [
+        "warning: the pinned example examples/shower-thought.tweet#Will of form voice is missing or does not check clean, so it is not used"
+      ]
+    },
+    "ok": true
   }
 }

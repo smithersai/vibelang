@@ -4,7 +4,7 @@ import { compilerInfo, generatedNotice } from "vibelang-lang-cli"
 import { countTokens } from "vibelang-lang-cli/tokens"
 import PKG from "../../package.json" with { type: "json" }
 import { runFlags, say, STAMP, subcommandsOf, T } from "./fences.mjs"
-import { harvestExamples, literalExamples } from "./harvest.mjs"
+import { harvestExamples, literalExamples, unusedPins } from "./harvest.mjs"
 
 const code = (t) => `\`${t}\``
 const lit = (v) => (Array.isArray(v) ? `[${v.map(lit).join(", ")}]` : typeof v === "string" ? JSON.stringify(v) : String(v))
@@ -30,7 +30,7 @@ export function synopsis(form) {
   return [`${form.keywords.join("|")} Name`, from && inline ? `[${from} | ${inline}]` : from || inline, ...parts, form.definition.body === "optional" ? "[{ ... }]" : "{ ... }"].filter(Boolean).join(" ")
 }
 
-/** A command in one short line: name, subcommands or positional arguments, flag names. */
+/** A command in one line: name, subcommands or positionals, flags. */
 export function brief(spec, language) {
   const subs = subcommandsOf(spec, language), words = spec.usage.split(" | ")[0].split(/\s+/).slice(1), stop = words.findIndex((w) => w.includes("--") || w.startsWith("[language"))
   return [spec.name, ...(subs ? [subs.join("|")] : words.slice(0, stop < 0 ? undefined : stop)), ...[...spec.flags.map((f) => f.name), ...runFlags(spec, language)].map((f) => `--${f}`)].join(" ")
@@ -44,7 +44,7 @@ function formBlock(form, ex, shown, ext, first, lowering) {
     out.push(`- ${key}: ${[fieldType(f), f.list && "list", f.repeat && "repeatable", f.required ? "required" : defaultText(f.definition.default)].filter(Boolean).join(", ")}${f.definition.doc ? `. ${f.definition.doc}` : ""}`)
   }
   if (!ex) return [...out, "", say("noExample")].join("\n")
-  // Examples continue one another, so a declaration an earlier example showed is not printed twice.
+  // A declaration an earlier example showed is not printed twice.
   const fresh = shown.has(ex.name)
   if (fresh) shown.clear()
   const blocks = ex.blocks.filter((b) => !shown.has(b.name))
@@ -66,7 +66,7 @@ export function renderSection(loaded, id, context) {
   const language = loaded.language, defn = language.definition
   if (id === "forms") {
     if (!language.forms.length) return ""
-    // Record forms share one lowering shape, shown by the record example with most defaults filled; other modes show theirs.
+    // Record forms share one lowering shape: the record example with most defaults filled shows it.
     const ex = context.examples, shown = new Set(), first = language.forms.findIndex((f) => ex[f.id])
     const shape = language.forms.filter((f) => f.emit === "record" && ex[f.id]).reduce((a, f) => (!a || ex[f.id].filled > ex[a.id].filled ? f : a), undefined)
     return section("Forms", ...language.forms.map((f, i) => formBlock(f, ex[f.id], shown, language.extension.slice(1), i === first, f.emit !== "record" || f === shape)))
@@ -97,7 +97,7 @@ export function renderSection(loaded, id, context) {
 
 /** sha256 (12 hex) of a skill minus its stamp, which records it: a hand edit is LK0403. */
 export const textDigest = (text) => createHash("sha256").update(text.replace(STAMP, "")).digest("hex").slice(0, 12)
-export const stampOf = (loaded, text) => `<!-- vibe-lang skill ${loaded.language.name}@${loaded.manifest?.version ?? "0.0.0"} hash:${loaded.language.hash.slice(0, 12)} vibelang:${compilerInfo().version} kit:${PKG.version} text:${textDigest(text)} -->`
+const stampOf = (loaded, text) => `<!-- vibe-lang skill ${loaded.language.name}@${loaded.manifest?.version ?? "0.0.0"} hash:${loaded.language.hash.slice(0, 12)} vibelang:${compilerInfo().version} kit:${PKG.version} text:${textDigest(text)} -->`
 
 export function skillStamp(text) {
   const m = STAMP.exec(text)
@@ -118,5 +118,5 @@ export async function generateSkill(loaded, context) {
   const text = body + stamp + "\n", tokens = countTokens(text), budget = defn.skill?.budget ?? 3000
   const sections = parts.map((p) => ({ id: p.id, tokens: countTokens(p.text) }))
   const diagnostics = tokens > budget ? [{ file: `generated/skills/${language.name}/SKILL.md`, line: 1, column: 1, category: "error", code: "LK0503", origin: "kit", text: [say("overSkill", { tokens, budget }), ...sections.map((s) => `${s.id}: ${s.tokens}`)].join("\n") }] : []
-  return { text, tokens, budget, sections, examples, warnings: language.forms.filter((f) => !examples[f.id]).map((f) => say("warnNoExample", { form: f.id })), diagnostics }
+  return { text, tokens, budget, sections, examples, warnings: [...unusedPins(defn, examples).map(([form, ref]) => say("warnPin", { form, ref })), ...language.forms.filter((f) => !examples[f.id]).map((f) => say("warnNoExample", { form: f.id }))], diagnostics }
 }

@@ -34,6 +34,22 @@
       "exit": 0
     },
     {
+      "command": "headless Chrome --dump-dom of explainer.tweet.html in a layout probe at 1100 and 360 px (light)",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --dump-dom of explainer.tweet.html in a layout probe at 1100 and 360 px (dark)",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --screenshot of explainer.tweet.html (light, 1280x1000)",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --screenshot of explainer.tweet.html (dark, 500x1000)",
+      "exit": 0
+    },
+    {
       "command": "vibe-lang playground  (in a scratch copy of the tweet fixture)",
       "exit": 0
     },
@@ -50,6 +66,22 @@
       "exit": 0
     },
     {
+      "command": "headless Chrome --dump-dom of explainer.eth.html in a layout probe at 1100 and 360 px (light)",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --dump-dom of explainer.eth.html in a layout probe at 1100 and 360 px (dark)",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --screenshot of explainer.eth.html (light, 1280x1000)",
+      "exit": 0
+    },
+    {
+      "command": "headless Chrome --screenshot of explainer.eth.html (dark, 500x1000)",
+      "exit": 0
+    },
+    {
       "command": "vibe-lang playground  (in a scratch copy of the eth fixture)",
       "exit": 0
     },
@@ -60,16 +92,28 @@
     {
       "command": "headless Chrome --dump-dom of playground.eth.html with a probe that types cases/bad.eth",
       "exit": 0
+    },
+    {
+      "command": "vibe-lang check examples/shower-thought.tweet  (tweet copy, pinned voice example broken: handle 42)",
+      "exit": 1
+    },
+    {
+      "command": "vibe-lang explainer  (same copy)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang skill  (same copy)",
+      "exit": 0
     }
   ],
   "tests": {
     "files": 4,
-    "pass": 46,
+    "pass": 50,
     "fail": 0,
     "skipped": []
   },
   "sourceBytes": {
-    "packages/lang-pages": 28496
+    "packages/lang-pages": 30965
   },
   "limit": 40000,
   "budget": {
@@ -77,9 +121,13 @@
   },
   "artifacts": [
     "artifacts/lang-kit/pages/explainer.tweet.html",
+    "artifacts/lang-kit/pages/explainer.tweet.png",
+    "artifacts/lang-kit/pages/explainer.tweet.dark-narrow.png",
     "artifacts/lang-kit/pages/playground.tweet.html",
     "artifacts/lang-kit/pages/playground.tweet.png",
     "artifacts/lang-kit/pages/explainer.eth.html",
+    "artifacts/lang-kit/pages/explainer.eth.png",
+    "artifacts/lang-kit/pages/explainer.eth.dark-narrow.png",
     "artifacts/lang-kit/pages/playground.eth.html",
     "artifacts/lang-kit/pages/playground.eth.png",
     "artifacts/lang-kit/pages/pages.json",
@@ -105,14 +153,16 @@
       "feature": 15,
       "status": "full",
       "reduced": [
-        "the explainer is not rendered in a browser by this proof (the diagram's layout is checked by counts and by edge endpoints, not by eye)"
+        "the page is generated into the language repository and linked from the registry, not hosted: for an unpublished language with a repository the registry links the GitHub blob view, which shows the HTML source",
+        "the eth fixture's inline contracts are compiled by its scripted loader (abi [], bytecode 0x00), not solc or vyper",
+        "actions declared in source carry no tier or capabilities (the design gives them none), so their badges show parameters and require rules only"
       ]
     }
   ],
   "contractChanges": [
     {
       "path": "packages/lang-pages (budget, design 4.1)",
-      "change": "vibelang-lang-pages measures 28496 bytes against its 18,000-byte budget (explainer.mjs 9 kB, playground.mjs 6 kB, ext.mjs 3 kB); it is under the 40,000-byte limit. The page script (src/page.mjs, inlined into the page) and the shared page shell (src/html.mjs) were not in the budget; the CSS is src/pages.css (not counted).",
+      "change": "vibelang-lang-pages measures 30965 bytes against its 18,000-byte budget (explainer.mjs 9 kB, playground.mjs 6 kB, ext.mjs 3 kB); it is under the 40,000-byte limit. The page script (src/page.mjs, inlined into the page) and the shared page shell (src/html.mjs) were not in the budget; the CSS is src/pages.css (not counted).",
       "why": "The diagram layout, the form, before/after and rule sections, and a browser-side page script that runs lowering, ontology checks and the optional WebAssembly tier need more than the planned 18 kB.",
       "blocking": false
     },
@@ -147,7 +197,11 @@
     },
     {
       "check": "a reader's visual review of the pages",
-      "reason": "the proof loads each playground in headless Chrome, checks its DOM and saves a screenshot (artifacts/lang-kit/pages/playground.<lang>.png), but no person signs off on the layout here; the explainer's diagram is checked by node and edge counts and by the SVG's structure"
+      "reason": "the proof loads each playground in headless Chrome and checks its DOM, measures each explainer's rendered layout in light and dark at 1100 and 360 px (text inside boxes, no overlaps, no page-wide overflow, diagram at full size) and saves screenshots (artifacts/lang-kit/pages/*.png), but no person signs off on the look here"
+    },
+    {
+      "check": "hosting of the explainer",
+      "reason": "nothing is deployed (design 14, feature 15): the page is a static file in the language repository; the registry links it"
     },
     {
       "check": "smthrs target lang-kit-pages",

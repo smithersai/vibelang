@@ -19,7 +19,7 @@ export const diag = (file, line, column, code, text, category = "error") => ({ f
 const { directives: DIRECTIVES, shell: SHELL, prefixes, globalFlags, tsDefaults } = T.tables
 export const STAMP = new RegExp(T.stampPattern)
 
-/** A line that is only a `// name` or `// name: value` comment (found by the kit's scanner): [, name, value]. */
+/** A line that is only a `// name[: value]` comment: [, name, value]. */
 function directive(line) {
   const [code, comment] = splitTrailingComment(line)
   return code.trim() ? null : /^\s*([a-z-]+)(?::\s*(.*?))?\s*$/.exec(comment.slice(2))
@@ -44,7 +44,7 @@ export function extractFences(markdown, file) {
   return fences
 }
 
-/** A command's subcommands: declared ones for a language command, else the second words of its usage alternatives. */
+/** Subcommands: a language command's declared ones, else its usage's second words. */
 export function subcommandsOf(spec, language) {
   const declared = language?.definition.cli?.commands?.[spec.name]?.subcommands
   if (spec.home === language?.name && declared) return declared
@@ -67,7 +67,7 @@ export function commandProblems(line, { commands, bins, language }) {
     checked = true
     let i = 1
     while (globalFlags.includes(ws[i]?.text.split("=")[0])) i += ws[i].text === "--lang" ? 2 : 1
-    // For the language's bin, its declared command wins over a kit row of that name (design 14).
+    // The language's bin: its declared command wins over a kit row (design 14).
     const name = ws[i], spec = commands[ws[0].text === "vibe-lang" ? "find" : "findLast"]((c) => c.name === name?.text)
     if (!name) continue
     if (!spec) {
@@ -180,7 +180,7 @@ export async function checkMarkdown(loaded, files, options) {
     }
     for (const [i, fence] of fences.entries()) {
       if (fence.directives.fragment) continue
-      // `// lowered` under a block of another language, which this one does not check, is not checked either.
+      // `// lowered` under an unchecked block of another language is not checked either.
       const above = results.slice(0, i).reverse(), own = above.find((x) => x.fence.lang !== "vibe" && !SHELL.includes(x.fence.lang))
       if (fence.lang === "vibe" && fence.directives.lowered) own?.status === "skipped" || Object.assign(results[i], loweredFence(fence, above.find((x) => x.lowered)))
       else if (SHELL.includes(fence.lang)) Object.assign(results[i], shellFence(fence, shell))

@@ -1,7 +1,7 @@
 // The explainer page (feature 15, design 14) on both fixture languages (D28): the diagram draws exactly the graph,
 // every example is a fresh lowering, the page is self-contained and byte-stable.
 import assert from "node:assert/strict"
-import { readFileSync, readdirSync } from "node:fs"
+import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { after, before, describe, test } from "node:test"
 import { parse } from "vibelang-lang"
@@ -97,6 +97,28 @@ for (const [name, dir] of Object.entries(fixtures())) {
       }
     })
 
+    test("the diagram cuts no text: every rule, invariants included, is in full on its box, and each line fits its box", () => {
+      const svg = /<svg [^>]*>([\s\S]*?)<\/svg>/.exec(html)[1], view = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(html).slice(1).map(Number)
+      assert.doesNotMatch(svg, /…|<title>/, "no line is cut short")
+      const nodes = [...svg.matchAll(/<g class="node[^"]*" data-type="([^"]+)"><rect class="box" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*\/>([\s\S]*?)<\/g>/g)].map((m) => {
+        const [x, y, w, h] = m.slice(2, 6).map(Number), lines = [...m[6].matchAll(/<text(?: class="(\w+)")? x="([\d.]+)" y="([\d.]+)">([^<]*)<\/text>/g)].map((t) => ({ cls: t[1], x: Number(t[2]), y: Number(t[3]), text: unescape(t[4]) }))
+        return { type: m[1], x, y, w, h, lines, text: lines.map((l) => l.text).join(" ") }
+      })
+      assert.equal(nodes.length, graph.objects.length)
+      // By the layout's metrics (7.2 px a character of 12 px monospace, 16 px a line): inside the box and the view.
+      for (const n of nodes) {
+        assert.ok(n.x >= 0 && n.y >= 0 && n.x + n.w <= view[0] && n.y + n.h <= view[1], `${n.type} inside the viewBox`)
+        for (const l of n.lines) assert.ok(l.x + l.text.length * 7.2 <= n.x + n.w && l.y - 12 >= n.y && l.y + 4 <= n.y + n.h, `${n.type}: "${l.text}" fits its box`)
+      }
+      nodes.forEach((a, i) => nodes.slice(i + 1).forEach((b) => assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.type} and ${b.type} do not overlap`)))
+      const on = (type) => nodes.find((n) => n.type === type).text.replace(/\s+/g, " ")
+      for (const r of loaded.language.rules) {
+        assert.ok(on(r.on).includes(`${r.code}`) && on(r.on).includes(r.message.replace(/\s+/g, " ")), `${r.code} in full on ${r.on}`)
+        if (r.kind === "invariant") assert.ok(nodes.find((n) => n.type === r.on).lines.some((l) => l.cls === "rule" && l.text.startsWith(`rule ${r.code}`)), `invariant ${r.code} drawn as a rule line`)
+      }
+      for (const a of graph.actions) for (const r of a.runtimeRules ?? []) assert.ok(on(a.on).includes(`require ${r.condition}: ${r.message}`), `require ${r.condition} in full`)
+    })
+
     test("self-contained: inline CSS and SVG, no external reference, no absolute path, the generated notice first", () => {
       assert.deepEqual(externalReferences(html), [])
       assert.deepEqual(absolutePaths(html, project.root), [])
@@ -115,6 +137,38 @@ for (const [name, dir] of Object.entries(fixtures())) {
     })
   })
 }
+
+test("explainer: a program under examples/ that does not check clean has no before/after panel and no example", async () => {
+  const project = scratchProject({ from: fixtures().tweet })
+  try {
+    // Breaks the pinned voice example (LK0102 under `check`); launch-thread.tweet and with-main.tweet stay clean.
+    const path = join(project.root, "examples/shower-thought.tweet")
+    writeFileSync(path, readFileSync(path, "utf8").replace('handle "@fucory"', "handle 42"))
+    const html = await explainerHtml(await loadLanguage({ cwd: project.root }))
+    assert.deepEqual(elements(html, "pre", "before").map((e) => e.data.file), ["examples/launch-thread.tweet", "examples/with-main.tweet"])
+    const [note] = elements(html, "pre", "diagnostics")
+    assert.equal(note.data.file, "examples/shower-thought.tweet")
+    assert.match(note.text, /^examples\/shower-thought\.tweet:10:10 - error LK0102: /)
+    assert.match(html, /<h3>examples\/shower-thought\.tweet<\/h3><p class="muted">This program does not check clean \(1 error\), so it has no before\/after panel\.<\/p>/)
+    for (const cls of ["before", "after", "example-source", "example-lowered"]) for (const e of elements(html, "pre", cls)) assert.ok(!e.text.includes("handle 42") && !e.text.includes("handle: 42"), `${cls} ${e.data.file ?? ""} shows the broken program`)
+    assert.ok(elements(html, "pre", "example-source").some((e) => e.data.form === "voice"), "the voice form still has a clean example")
+  } finally {
+    project.cleanup()
+  }
+})
+
+test("explainer: the eth slice draws a dashed arrow from a type to the type of the declaration that implements it", async () => {
+  const project = scratchProject({ from: fixtures().eth })
+  try {
+    const loaded = await loadLanguage({ cwd: project.root }), html = await explainerHtml(loaded), graph = explainerGraph(loaded)
+    assert.deepEqual(graph.backings, [{ from: "CoinToken", to: "ContractDef", name: "Coin" }])
+    assert.match(html, /<g class="edge backing" data-from="CoinToken" data-to="ContractDef" data-name="Coin"><path d="[^"]+" marker-end="url\(#arrow\)"\/><text [^>]*>implements Coin<\/text><\/g>/)
+    assert.match(html, /data-edges="3" data-backings="1"/)
+    assert.match(html, /A dashed arrow goes from a type to the type of the declaration that implements it\./)
+  } finally {
+    project.cleanup()
+  }
+})
 
 test("explainer: the eth slice draws the types declared in source with their run-time require rules", async () => {
   const project = scratchProject({ from: fixtures().eth })

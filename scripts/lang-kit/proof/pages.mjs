@@ -82,6 +82,70 @@ function inBrowser(name, html, codes) {
     rmSync(dir, { recursive: true, force: true })
   }
 }
+/**
+ * The explainer in headless Chrome, once per colour scheme (forced with --blink-settings=preferredColorScheme): its
+ * real layout measured at 1100 and 360 CSS pixels by support.explainerProbe (no text outside its box, no overlapping
+ * boxes or labels, nothing wider than the page outside a scroll container, the diagram at full size), and two
+ * screenshots for a reader: light at 1280 wide, dark at 500 (headless Chrome's narrowest window).
+ */
+function explainerInBrowser(name, html) {
+  const dir = mkdtempSync(join(tmpdir(), "vibelang-explainer-chrome-")), result = { browser: scrub(CHROME).split("/").pop(), schemes: {}, screenshots: [] }
+  const chrome = (scheme, size, args) => spawnSync(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${join(dir, "profile")}`, `--window-size=${size}`, `--blink-settings=preferredColorScheme=${scheme === "dark" ? 0 : 1}`, "--virtual-time-budget=8000", ...args], { encoding: "utf8", timeout: 120_000 })
+  try {
+    writeFileSync(join(dir, "page.html"), html)
+    writeFileSync(join(dir, "probe.html"), support.explainerProbe(html, [1100, 360]))
+    for (const scheme of ["light", "dark"]) {
+      const d = chrome(scheme, "1280,1000", ["--dump-dom", `file://${join(dir, "probe.html")}`])
+      record({ command: "", exit: d.status ?? 1 }, `headless Chrome --dump-dom of explainer.${name}.html in a layout probe at 1100 and 360 px (${scheme})`)
+      const widths = JSON.parse(support.unescape(/<pre id="probe">([\s\S]*?)<\/pre>/.exec(d.stdout ?? "")?.[1] ?? "[]"))
+      result.schemes[scheme] = widths
+      check(widths.length === 2, `${name}: the explainer layout probe did not run in headless Chrome (${scheme})`)
+      for (const w of widths) {
+        check(!w.problems.length, `${name}: explainer layout at ${w.width} px (${scheme}): ${w.problems.join("; ")}`)
+        check(w.dark === (scheme === "dark") && w.scrollWidth <= w.width && w.diagramScale >= 0.99 && w.textFill !== w.boxFill && w.ink !== w.background, `${name}: explainer at ${w.width} px (${scheme}): ${JSON.stringify(w)}`)
+      }
+    }
+    check(result.schemes.light?.[0]?.background !== result.schemes.dark?.[0]?.background, `${name}: the explainer has one background for both colour schemes`)
+    for (const [scheme, size, file] of [["light", "1280,1000", `explainer.${name}.png`], ["dark", "500,1000", `explainer.${name}.dark-narrow.png`]]) {
+      const shot = join(artifactDir(ID), file), s = chrome(scheme, size, [`--screenshot=${shot}`, `file://${join(dir, "page.html")}`])
+      record({ command: "", exit: s.status ?? 1 }, `headless Chrome --screenshot of explainer.${name}.html (${scheme}, ${size.replace(",", "x")})`)
+      check(existsSync(shot), `${name}: no screenshot ${file}`)
+      if (existsSync(shot)) result.screenshots.push(`artifacts/lang-kit/pages/${file}`), artifacts.push(`artifacts/lang-kit/pages/${file}`)
+    }
+    result.ok = Object.values(result.schemes).flat().every((w) => !w.problems.length) && result.screenshots.length === 2
+    return result
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Audit regression: a pinned example (and a program under examples/) that does not check clean is never shown. The
+ * pinned voice example of the tweet fixture is broken in a scratch copy; `explainer` and `skill` run with the real bin.
+ */
+function uncleanExample() {
+  const project = scratchProject({ from: fixtures().tweet })
+  try {
+    const path = join(project.root, "examples/shower-thought.tweet")
+    writeFileSync(path, readFileSync(path, "utf8").replace('handle "@fucory"', "handle 42"))
+    const chk = record(runCommand(`node ${JSON.stringify(BIN)} check examples/shower-thought.tweet`, { cwd: project.root }), "vibe-lang check examples/shower-thought.tweet  (tweet copy, pinned voice example broken: handle 42)")
+    const ex = record(runCommand(`node ${JSON.stringify(BIN)} explainer`, { cwd: project.root }), "vibe-lang explainer  (same copy)")
+    const sk = record(runCommand(`node ${JSON.stringify(BIN)} skill`, { cwd: project.root }), "vibe-lang skill  (same copy)")
+    const shown = ["before", "after", "example-source", "example-lowered"].flatMap((c) => support.elements(ex.stdout, "pre", c)).filter((e) => e.text.includes("handle 42")).map((e) => e.data.file)
+    const result = {
+      change: "examples/shower-thought.tweet: handle \"@fucory\" -> handle 42 (voice is pinned to examples/shower-thought.tweet#Will)",
+      check: { exit: chk.exit, codes: [...new Set([...chk.stdout.matchAll(/error (LK\d{4}|TS\d+)/g)].map((m) => m[1]))] },
+      explainer: { exit: ex.exit, panelsFor: support.elements(ex.stdout, "pre", "before").map((e) => e.data.file), diagnosticsFor: support.elements(ex.stdout, "pre", "diagnostics").map((e) => e.data.file), voiceExample: support.elements(ex.stdout, "pre", "example-source").find((e) => e.data.form === "voice") ? "a clean one" : "none", brokenTextShownIn: shown },
+      skill: { exit: sk.exit, brokenTextShown: sk.stdout.includes("handle 42"), warnings: sk.stderr.split("\n").filter((l) => l.startsWith("warning:")) },
+    }
+    result.ok = chk.exit === 1 && ex.exit === 0 && !shown.length && result.explainer.diagnosticsFor.join() === "examples/shower-thought.tweet" && !result.explainer.panelsFor.includes("examples/shower-thought.tweet") && sk.exit === 0 && !result.skill.brokenTextShown && result.skill.warnings.some((w) => w.includes("examples/shower-thought.tweet#Will"))
+    check(result.ok, `an unclean pinned example or program is shown: ${JSON.stringify(result)}`)
+    return result
+  } finally {
+    project.cleanup()
+  }
+}
+
 const report = { tool: "vibe-lang explainer / playground (packages/lang-cli/bin/vibe-lang.mjs with vibelang-lang-pages/ext loaded by loadExtensions)", languages: {} }
 
 async function expected(loaded, source, kit) {
@@ -113,12 +177,16 @@ for (const [name, dir] of Object.entries(fixtures())) {
     artifacts.push(writeArtifact(ID, `explainer.${name}.html`, html))
     const files = readdirSync(join(project.root, "examples")).filter((f) => f.endsWith(L.extension)).sort()
     const programs = files.map((f) => parse(L, readFileSync(join(project.root, "examples", f), "utf8"), { file: `examples/${f}`, hooks: loaded.hooks }))
-    const graph = declaredOntology(L, programs), svg = /<svg [^>]*data-nodes="(\d+)" data-edges="(\d+)"[^>]*>([\s\S]*?)<\/svg>/.exec(html)
+    const graph = declaredOntology(L, programs), svg = /<svg [^>]*data-nodes="(\d+)" data-edges="(\d+)"[^>]*>([\s\S]*?)<\/svg>/.exec(html), own = pages.explainerGraph(loaded)
     const nodes = [...(svg?.[3] ?? "").matchAll(/<g class="node( declared)?" data-type="([^"]+)">/g)], edges = [...(svg?.[3] ?? "").matchAll(/<g class="edge" data-from="([^"]+)" data-to="([^"]+)" data-field="([^"]+)">/g)]
     const diagram = {
       svgNodes: nodes.length, svgEdges: edges.length, graphObjects: graph.objects.length, graphLinks: graph.links.length,
       types: nodes.map((m) => `${m[2]}${m[1] ? " (declared in source)" : ""}`), links: edges.map((m) => `${m[1]}.${m[3]} -> ${m[2]}`),
+      implementsArrows: [...(svg?.[3] ?? "").matchAll(/<g class="edge backing" data-from="([^"]+)" data-to="([^"]+)" data-name="([^"]+)">/g)].map((m) => `${m[1]} implements ${m[3]} -> ${m[2]}`),
+      invariantsOnBoxes: own.invariants.map((r) => `${r.code} on ${r.on}`),
+      cutLines: ((svg?.[3] ?? "").match(/…/g) ?? []).length,
     }
+    check(diagram.implementsArrows.length === own.backings.length && !diagram.cutLines, `${name}: the diagram cuts text or misses an implements arrow`)
     diagram.equal = diagram.svgNodes === diagram.graphObjects && diagram.svgEdges === diagram.graphLinks && JSON.stringify(nodes.map((m) => m[2]).sort()) === JSON.stringify(graph.objects.map((o) => o.type).sort())
     check(diagram.equal && diagram.graphObjects > 0, `${name}: the diagram does not draw the graph`)
     const harvested = await harvestExamples(loaded), forms = []
@@ -144,6 +212,8 @@ for (const [name, dir] of Object.entries(fixtures())) {
     const exRefs = support.externalReferences(html), exPaths = support.absolutePaths(html, project.root, second.root)
     check(!exRefs.length && !exPaths.length, `${name}: the explainer has external references or absolute paths`)
     out.explainer = { file: `artifacts/lang-kit/pages/explainer.${name}.html`, command: "vibe-lang explainer", exit: ex.exit, bytes: Buffer.byteLength(html), sha256: sha(html), diagram, examplesChecked: forms.length, forms, beforeAfter: panels, rules, externalReferences: exRefs, absolutePaths: exPaths.length, byteStableAcrossCopies: exStable, scripts: (html.match(/<script/g) ?? []).length }
+    // The rendered layout in a real browser, light and dark, wide and narrow, when one is installed.
+    if (CHROME) out.explainer.browser = explainerInBrowser(name, html)
 
     // 2b. The playground, printed by the real bin.
     const pg = record(runCommand(`node ${JSON.stringify(BIN)} playground`, { cwd: project.root }), `vibe-lang playground  (in a scratch copy of the ${name} fixture)`)
@@ -204,6 +274,7 @@ for (const [name, dir] of Object.entries(fixtures())) {
   }
   report.languages[name] = out
 }
+report.uncleanExample = uncleanExample()
 artifacts.push(writeArtifact(ID, "pages.json", report))
 for (const a of ["explainer.tweet.html", "explainer.eth.html", "playground.tweet.html", "playground.eth.html", "pages.json"]) check(existsSync(join(artifactDir(ID), a)), `artifact ${a} is missing`)
 
@@ -214,7 +285,12 @@ const proof = {
   languages: { tweet: "covered", eth: "covered" },
   featureStatus: [
     { feature: 7, status: "prototype", reduced: ["playground only (the MCP half of feature 7 is package mcp)", "nothing is hosted: the page is a static file a language repository or the registry can serve", "the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape, so the page shows no compiler diagnostic (bad.tweet's TS2322, which `check` and the MCP check tool report, is not in the page)", "loaders run in the page only from a browser-safe hooks module (both fixtures'; a module with a static Node import is left out and its loaders report LK0109); file inputs are refused (LK0111)", "generating the page needs bun on the PATH (bun build --target browser)"] },
-    { feature: 15, status: "full", reduced: ["the explainer is not rendered in a browser by this proof (the diagram's layout is checked by counts and by edge endpoints, not by eye)"] },
+    { feature: 15, status: "full", reduced: [
+      ...(CHROME ? [] : ["no browser here: the explainer's layout is checked by node and edge counts and the generated SVG's own metrics, not rendered"]),
+      "the page is generated into the language repository and linked from the registry, not hosted: for an unpublished language with a repository the registry links the GitHub blob view, which shows the HTML source",
+      "the eth fixture's inline contracts are compiled by its scripted loader (abi [], bytecode 0x00), not solc or vyper",
+      "actions declared in source carry no tier or capabilities (the design gives them none), so their badges show parameters and require rules only",
+    ] },
   ],
   contractChanges: [
     { path: "packages/lang-pages (budget, design 4.1)", change: `vibelang-lang-pages measures ${sourceBytes["packages/lang-pages"]} bytes against its 18,000-byte budget (explainer.mjs 9 kB, playground.mjs 6 kB, ext.mjs 3 kB); it is under the 40,000-byte limit. The page script (src/page.mjs, inlined into the page) and the shared page shell (src/html.mjs) were not in the budget; the CSS is src/pages.css (not counted).`, why: "The diagram layout, the form, before/after and rule sections, and a browser-side page script that runs lowering, ontology checks and the optional WebAssembly tier need more than the planned 18 kB.", blocking: false },
@@ -227,7 +303,8 @@ const proof = {
     ...notRun,
     { check: "hosting of the playground", reason: "nothing is deployed (design 14, feature 7): the page is a static file a language repository or the registry can serve; no per-language backend exists" },
     { check: "the WASM type-check tier", reason: "the VibeLang WebAssembly compiler (/playground/vibelang.wasm.gz) needs Go and is built only in release CI; the page's typecheck path was exercised only with a stand-in window.vibelangCompile in pages-playground.test.mjs" },
-    { check: "a reader's visual review of the pages", reason: CHROME ? "the proof loads each playground in headless Chrome, checks its DOM and saves a screenshot (artifacts/lang-kit/pages/playground.<lang>.png), but no person signs off on the layout here; the explainer's diagram is checked by node and edge counts and by the SVG's structure" : "no browser here; layout is checked by node and edge counts and by the generated SVG's structure, not by eye" },
+    { check: "a reader's visual review of the pages", reason: CHROME ? "the proof loads each playground in headless Chrome and checks its DOM, measures each explainer's rendered layout in light and dark at 1100 and 360 px (text inside boxes, no overlaps, no page-wide overflow, diagram at full size) and saves screenshots (artifacts/lang-kit/pages/*.png), but no person signs off on the look here" : "no browser here; layout is checked by node and edge counts and by the generated SVG's structure, not by eye" },
+    { check: "hosting of the explainer", reason: "nothing is deployed (design 14, feature 15): the page is a static file in the language repository; the registry links it" },
     { check: "smthrs target lang-kit-pages", reason: "smthrs is not installed; packages/lang-pages/test/run.sh, which the target runs, ran directly" },
   ],
   problems,
