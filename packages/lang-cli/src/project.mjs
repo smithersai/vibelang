@@ -107,7 +107,7 @@ export async function lowerFile(loaded, file, source, options = {}) {
   const base = { ...options, file: options.file ?? file, runtime, hooks: loaded.hooks }
   // Only a missing plug-in falls back to the core lowerer (LK0309); an error of the plug-in itself is not hidden.
   if (loaded.language.needsCode && (codePlugin ??= await import("vibelang-lang-code").catch(() => null))) {
-    return await codePlugin.lowerAsync(loaded.language, source, { ...base, services: { loaders: loaded.hooks?.loaders ?? {} } })
+    return await codePlugin.lowerAsync(loaded.language, source, { ...base, root: loaded.root, services: { loaders: loaded.hooks?.loaders ?? {} } })
   }
   return lower(loaded.language, source, base)
 }
@@ -131,9 +131,8 @@ function writeSibling(loaded, file, lowered, out) {
   return target
 }
 
-// Extensions' prepare steps (loaders), then the lowering of one file.
-async function lowerOne(loaded, file, options, lowerOptions) {
-  // Parsed once, under the file's relative name; prepare and the lowering share the program.
+// Extensions' prepare steps (loaders), then the lowering of one file, parsed once under its relative name.
+export async function lowerOne(loaded, file, options, lowerOptions) {
   const source = readFileSync(file, "utf8"), diagnostics = [], program = parse(loaded.language, source, { ...lowerOptions, hooks: loaded.hooks })
   let extra = { program }
   for (const ext of options.extensions ?? []) {

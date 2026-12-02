@@ -11,9 +11,12 @@ function join(dir, path) {
   return out.join("/") || "."
 }
 
-/** Every loader input of a parsed program, in source order: code:foreign fields with a loader, and `from "file"` headers. */
+/**
+ * Every loader input of a parsed program, in source order: code:foreign fields with a loader, and `from "file"` headers.
+ * A `from` path is resolved against the file's directory; with `root` (the directory `file` is relative to) it is absolute.
+ */
 export function loaderRequests(language, program, options = {}) {
-  const file = options.file ?? program.file, out = []
+  const file = options.file ?? program.file, root = options.root, out = []
   for (const d of program.declarations) {
     const form = language.forms.find((f) => f.id === d.form), header = {}
     for (const [k, v] of Object.entries(d.header.parts)) header[k] = v.text
@@ -23,7 +26,7 @@ export function loaderRequests(language, program, options = {}) {
       const s = d.fields[f.name], loader = language.definition.loaders?.[by] ? by : f.definition.loader
       const base = { loader, header, ...(file !== undefined && { file }), declaration: d.name, field: f.name, options: language.definition.loaders?.[loader]?.options ?? {} }
       if (s?.state === "code") out.push({ ...base, text: s.island.text, line: positionAt(program.source, s.island.start).line })
-      else if (d.header.from?.kind === "string" && form.definition.header?.from === f.name) out.push({ ...base, text: "", line: d.line, path: join(dirname(file ?? "."), d.header.from.value) })
+      else if (d.header.from?.kind === "string" && form.definition.header?.from === f.name) out.push({ ...base, text: "", line: d.line, path: join(root ?? ".", join(dirname(file ?? "."), d.header.from.value)) })
     }
   }
   return out
@@ -55,7 +58,7 @@ export async function lowerAsync(language, source, options) {
     const program = rest.program ?? parse(language, source, rest), loaded = { ...rest.loaded }
     const at = (name) => program.declarations.find((d) => d.name === name)?.nameSpan ?? { start: 0, end: 0 }
     const fail = (r, code, text) => ((loaded[`${r.declaration}.${r.field}`] = { value: undefined, failed: true }), diagnostics.push(diagnostic(program, code, at(r.declaration).start, at(r.declaration).end, text)))
-    for (const r of loaderRequests(language, program, { file: rest.file })) {
+    for (const r of loaderRequests(language, program, { file: rest.file, root: rest.root })) {
       if (`${r.declaration}.${r.field}` in loaded) continue
       if (r.path !== undefined && rest.noFiles) { fail(r, "LK0111", `\`from "${r.path}"\` is not available here: the source is untrusted. Write it inline.`); continue }
       const run = services?.loaders?.[r.loader]
