@@ -259,12 +259,12 @@
     {
       "name": "context",
       "summary": "Print a token-budgeted context slice around one type, action, rule or declaration.",
-      "usage": "context --focus <Thing> [--budget <tokens>] [--json]",
+      "usage": "context --focus <Thing> [files...] [--budget <tokens>] [--json]",
       "flags": [
         {
           "name": "focus",
           "type": "string",
-          "summary": "Type, action, rule id or code, or declaration name.",
+          "summary": "Type, action, rule id or code, or declaration name (name@file:line when several share it).",
           "placeholder": "Thing"
         },
         {

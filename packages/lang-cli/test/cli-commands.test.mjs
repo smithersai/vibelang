@@ -1,6 +1,6 @@
 // The static command table (D15, D20, acceptance test 5), the dispatcher, explain, schema and loadLanguage.
 import assert from "node:assert/strict"
-import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
 import { COMMAND_HOME, COMMAND_TABLE, EXTENSION_MODULES, kitContext, languageCommands, LanguageLoadError, loadLanguage, main, parseArgs } from "../src/index.mjs"
@@ -113,6 +113,21 @@ test("loadLanguage: a value, a path, a package name, package.json's vibelang fie
     host.cleanup()
   }
 })
+// Feature 9 audit: a project copy whose language.ts cannot resolve vibelang-lang crashed every command with an
+// ERR_MODULE_NOT_FOUND stack trace instead of a diagnostic.
+test("a definition whose imports do not resolve is LK0401 with the reason, not a stack trace", async () => {
+  const copy = scratchProject({ from: tweetFixture() })
+  try {
+    rmSync(join(copy.root, "node_modules", "vibelang-lang"))
+    await assert.rejects(loadLanguage({ cwd: copy.root }), (e) => e instanceof LanguageLoadError && e.diagnostics[0].code === "LK0401" && /language\.ts could not be loaded \(Cannot find package 'vibelang-lang'/.test(e.diagnostics[0].text))
+    const r = await vibeLang(copy.root, ["check", "--no-typecheck"])
+    assert.equal(r.code, 2)
+    assert.match(r.err, /^error LK0401: .*language\.ts could not be loaded \(Cannot find package 'vibelang-lang'.*\)\. Install the language's dependencies beside it\.\n$/)
+  } finally {
+    copy.cleanup()
+  }
+})
+
 function rmLink(path) {
   if (existsSync(path)) throw new Error(`${path} exists`)
 }

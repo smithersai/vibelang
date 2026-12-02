@@ -1,4 +1,4 @@
-// Token-budgeted context slices around one type, action, rule or declared instance (design 10.8, feature 9).
+// Token-budgeted context slices (design 10.8, feature 9); see index.d.mts.
 import { readFileSync } from "node:fs"
 import { relative, resolve } from "node:path"
 import { parse } from "vibelang-lang"
@@ -7,6 +7,7 @@ import { countTokens } from "vibelang-lang-cli/tokens"
 import { declaredOntology } from "vibelang-lang-ontology"
 import OPS from "./ops.json" with { type: "json" }
 import { signatureSource } from "./signatures.mjs"
+import T from "./text.json" with { type: "json" }
 
 export { runtimeSignatures, signatureSource } from "./signatures.mjs"
 
@@ -21,86 +22,78 @@ const pred = (p) => p.all || p.any ? `(${(p.all ?? p.any).map(pred).join(p.all ?
   : p.count ? `count(${p.path}) ${Object.entries(p.count).map(([k, v]) => `${OPS[k]} ${v}`).join(" and ")}`
   : Object.keys(OPS).filter((k) => k in p).map((k) => `${p.path} ${OPS[k]} ${p[k]?.path ?? j5(p[k])}`)[0]
 const ruleBody = (r) => `${r.when ? `when ${bare(pred(r.when))}, ` : ""}${bare(pred(r.require))}. ${r.message}`
+const fail = (code, v) => { throw Object.assign(new Error(T[code].replace(/%(\w+)/g, (_, k) => v[k])), { code }) }
 
 export async function contextSlice(loaded, options) {
-  const { language: L, root } = loaded, budget = options.budget ?? 1500, focus = options.focus
-  const programs = (options.files ?? sourceFiles(loaded)).map((f) => resolve(root, f))
-    .map((f) => parse(L, readFileSync(f, "utf8"), { file: relative(root, f).split("\\").join("/"), hooks: loaded.hooks }))
-  const { objects, links, actions } = declaredOntology(L, programs)
-  const rules = [...L.rules.filter((r) => r.kind !== "action"), ...actions.filter((a) => a.declared).flatMap((a) => a.rules ?? [])]
-  const formOf = (t) => L.forms.find((f) => f.type === t)
-  // Declared instances: clean declarations of forms that declare no type (9.7).
-  const decls = programs.flatMap((p) => p.declarations.filter((d) => d.ok && !["object", "action"].includes(L.forms.find((f) => f.id === d.form)?.emit)).map((d) => ({ d, p })))
-  const where = ({ d, p }) => `${p.file}:${d.line}`
-  const src = ({ d, p }) => p.source.slice(d.start, d.end)
-  const inst = (x) => {
-    const id = `instance:${x.d.name}${decls.filter((y) => y.d.name === x.d.name).length > 1 ? `@${where(x)}` : ""}`
-    const lines = src(x).split("\n").map((l) => l.trim()).filter(Boolean)
-    return [id, `instance ${x.d.name} (${where(x)}): ${lines.length < 3 ? lines.join(" ") : `${lines[0]} ${lines.slice(1, -1).join("; ")} ${lines.at(-1)}`}`]
-  }
+  const { language: L, root } = loaded, budget = options.budget ?? 1500, focus = options.focus, rel = (f) => relative(root, f).split("\\").join("/")
+  // Test inputs (design 4) are not the project's declarations.
+  const programs = (options.files ?? sourceFiles(loaded).filter((f) => !rel(f).split("/").some((d) => T.testDirs.includes(d)))).map((f) => resolve(root, f))
+    .map((f) => parse(L, readFileSync(f, "utf8"), { file: rel(f), hooks: loaded.hooks }))
+  const { objects, links, actions } = declaredOntology(L, programs), items = [], word = (w) => new RegExp(`(^|[^\\w$])${w.replaceAll("$", "\\$")}(?![\\w$])`)
+  const add = (id, weight, text) => text && !items.some((i) => i.id === id) && items.push({ id, kind: id.split(":")[0], weight, text, n: items.length })
+  // Instances: clean declarations of forms that declare no type (9.7), by form in definition order, then by name. A
+  // reference names a declaration of its own module.
+  const decls = programs.flatMap((p) => p.declarations.map((d) => ({ d, p, f: L.forms.findIndex((f) => f.id === d.form) })))
+    .filter((x) => x.d.ok && !["object", "action"].includes(L.forms[x.f]?.emit)).sort((a, b) => a.f - b.f || (a.d.name > b.d.name) - (a.d.name < b.d.name))
+  const where = ({ d, p }) => `${p.file}:${d.line}`, src = ({ d, p }) => p.source.slice(d.start, d.end)
+  const refs = (x) => Object.values(x?.d.fields ?? {}).flatMap((s) => s.names ?? [])
+  const named = (n, p) => decls.find((y) => y.d.name === n && y.p === p)
+  const iid = (x) => `${x.d.name}${decls.filter((y) => y.d.name === x.d.name)[1] ? `@${where(x)}` : ""}`
+  const inst = (x, w, l = src(x).split("\n").map((t) => t.trim()).filter(Boolean)) => add(`instance:${iid(x)}`, w, `instance ${x.d.name} (${where(x)}): ${l[2] ? `${l[0]} ${l.slice(1, -1).join("; ")} ${l.at(-1)}` : l.join(" ")}`)
   // An optional group of a pattern (eth's `link a: T [] = ...`) prints in brackets.
   const patt = (ps) => ps.map((p) => p.optional ? `[${patt(p.optional)}]` : p.lit ?? (p.type.join?.("|") ?? `<${p.name}: ${p.type}>`)).join(" ")
   const fieldType = (f, list = f.list || f.repeat) => f.definition?.pattern ? `(${patt(f.definition.pattern)})[]`
     : f.kind === "enum" ? `${list ? "(" : ""}${L.enums[f.type].map((w) => JSON.stringify(w)).join(" | ")}${list ? ")[]" : ""}` : `${f.type ?? f.kind}${list ? "[]" : ""}`
   const shape = (t) => `${t} { ${(objects.find((x) => x.type === t)?.fields ?? []).map((f) => `${f.name}${f.required || f.definition?.default !== undefined ? "" : "?"}: ${fieldType(f)}`).join(", ")} }`
-  const synopsis = (f) => {
-    const h = f.definition.header ?? {}
-    const head = [h.from && `[from <${f.fields.find((x) => x.name === h.from).type}>]`, h.inline && `["<${h.inline}>"]`, ...(h.parts ?? []).map((p) => `[${p.lead ? `${p.lead} ` : ""}<${p.field}>]`)]
-    const body = f.fields.filter((x) => x.keys.length || x.definition.pattern).map((x) => `${[x.keys.join("|"), fieldType(x, false)].filter(Boolean).join(" ")}${x.list ? ", ..." : ""}${x.required ? " (required)" : ""}${x.repeat ? " (repeatable)" : ""}`)
-    return `syntax: ${[f.keywords.join("|"), "<Name>", ...head.filter(Boolean), `{ ${body.join("; ")} }`].join(" ")}`
-  }
+  const synopsis = (f, h = f.definition.header ?? {}) => `syntax: ${[f.keywords.join("|"), "<Name>", h.from && `[from <${f.fields.find((x) => x.name === h.from).type}>]`,
+    h.inline && `["<${h.inline}>"]`, ...(h.parts ?? []).map((p) => `[${p.lead ? `${p.lead} ` : ""}<${p.field}>]`), `{ ${f.fields.filter((x) => x.keys.length || x.definition.pattern)
+      .map((x) => `${[x.keys.join("|"), fieldType(x, false)].filter(Boolean).join(" ")}${x.list ? ", ..." : ""}${x.required ? " (required)" : ""}${x.repeat ? " (repeatable)" : ""}`).join("; ")} }`].filter(Boolean).join(" ")}`
   const via = (a, t) => a.on === t ? "" : links.find((k) => k.to === t && k.from === a.on && (a.rules ?? []).some((r) => heads(r).includes(k.field)))?.field
+  const req = (r) => `require ${r.condition} else ${JSON.stringify(r.message)}`
   // An action reached through a link shows only the rules that read that link; the others are named.
   const actionText = (a, v = "") => {
     const meta = [v && `via ${a.on}.${v}`, a.tier && `tier ${a.tier}`, a.capabilities?.length && `capabilities ${a.capabilities.join(", ")}`, a.effects && `effects ${j5(a.effects)}`].filter(Boolean)
     const rest = (a.rules ?? []).filter((r) => v && !heads(r).includes(v))
     return [`action ${a.name}${a.params ? `(${a.params.join(", ")})` : ""} on ${a.on}${meta.length ? ` (${meta.join("; ")})` : ""}${a.doc ? `: ${a.doc}` : ""}`,
       ...(a.rules ?? []).filter((r) => !rest.includes(r)).map((r) => `  allowed when ${r.code}: ${ruleBody(r)}`), ...(rest.length ? [`  also ${rest.map((r) => r.code).join(", ")} on other fields`] : []),
-      ...(a.runtimeRules ?? []).map((r) => `  require ${r.condition} else ${JSON.stringify(r.message)}`)].join("\n")
+      ...(a.runtimeRules ?? []).map((r) => `  ${req(r)}`)].join("\n")
   }
-  const ruleText = (r) => `rule ${r.id}${r.code && r.id !== r.code ? ` (${r.code})` : ""} on ${r.on}: ${ruleBody(r)}${r.because ? ` Because: ${r.because}` : ""}`
+  const ruleText = (r) => r.condition ? `rule ${r.id}: ${req(r)}` : `rule ${r.id}${r.code && r.id !== r.code ? ` (${r.code})` : ""} on ${r.on}: ${ruleBody(r)}${r.because ? ` Because: ${r.because}` : ""}`
 
-  // What the focus names, and the type every other item is ranked around.
-  const fo = objects.find((o) => o.type === focus), fa = actions.find((a) => a.name === focus)
-  const fr = [...rules, ...actions.flatMap((a) => a.rules ?? [])].find((r) => r.id === focus || r.code === focus)
-  const fi = decls.find((x) => x.d.name === focus)
-  const type = fo?.type ?? fa?.on ?? fr?.on ?? fi?.d.type, kind = fo ? "type" : fa ? "action" : fr ? "rule" : "instance"
-  if (!type) throw Object.assign(new Error(`No type, action, rule or declaration named \`${focus}\`. Types: ${objects.map((o) => o.type).join(", ")}; actions: ${actions.map((a) => a.name).join(", ") || "none"}.`), { code: "unknown-focus" })
+  // A type, action or rule, else an instance: `Will`, `instance:Will`, `Will@examples/a.tweet:8`.
+  const [, pre, name, at] = /^(instance:)?([^@]*)@?(.*)$/.exec(focus), only = !pre && !at
+  const fo = only && objects.find((o) => o.type === name), fa = only && actions.find((a) => a.name === name), fr = only && L.rules.find((r) => r.id === name || r.code === name)
+  const fis = fo || fa || fr ? [] : decls.filter((x) => x.d.name === name && (!at || where(x) === at)), fi = fis[0]
+  if (fis[1]) fail("ambiguous-focus", { focus, n: fis.length, ids: fis.map(iid).join(", ") })
+  const type = fo?.type ?? fa?.on ?? fr?.on ?? fi?.d.type
+  if (!type) fail("unknown-focus", { focus, types: objects.map((o) => o.type).join(", "), actions: actions.map((a) => a.name).join(", ") || "none" })
 
-  const items = []
-  const add = (id, weight, text) => text && !items.some((i) => i.id === id) && items.push({ id, kind: id.split(":")[0], weight, text, n: items.length })
-  const o = objects.find((x) => x.type === type), form = formOf(type)
+  const o = objects.find((x) => x.type === type), form = L.forms.find((f) => f.type === type)
   if (fo) {
     add(`focus:${type}`, 0, `type ${type}${form ? ` (form ${form.id}: ${form.keywords.join(", ")}; key ${o.key ?? "name"})` : o.declared ? ` (declared in source; key ${o.key}${o.backing ? `; backing ${o.backing}` : ""})` : ""}${o.doc ?? form?.definition.doc ? `: ${o.doc ?? form.definition.doc}` : ""}`)
-    // A member declared in source: its role and own type (`prop supply: bigint`).
-    for (const f of o.fields) add(`field:${type}.${f.name}`, 0, `  ${o.declared ? `${f.definition.role} ` : ""}${f.name}: ${o.declared ? fieldType(f) : f.definition ? j5(f.definition) : fieldType(f)}${f.kind === "enum" ? `  // ${f.type}: ${L.enums[f.type].join(" | ")}` : ""}`)
+    for (const f of o.fields) add(`field:${type}.${f.name}`, 0, `  ${o.declared ? `${f.definition.role} ${f.name}: ${fieldType(f)}` : `${f.name}: ${f.definition ? j5(f.definition) : fieldType(f)}`}${f.kind === "enum" ? `  // ${f.type}: ${L.enums[f.type].join(" | ")}` : ""}`)
   } else if (fa) {
     add(`focus:${focus}`, 0, actionText({ ...fa, rules: [], runtimeRules: [] }))
-    for (const r of fa.rules ?? []) add(`rule:${r.id}`, 0, ruleText(r))
-    for (const r of fa.runtimeRules ?? []) add(`rule:${focus}@${r.line}`, 0, `rule ${focus}@${r.line}: require ${r.condition} else ${JSON.stringify(r.message)}`)
-  } else add(`focus:${focus}`, 0, fr ? ruleText(fr) : `instance ${focus} (${where(fi)}):\n${src(fi)}`)
-  for (const r of rules) if (r.on === type && r !== fr) add(`rule:${r.id}`, 0, ruleText(r))
+    for (const r of [...fa.rules ?? [], ...(fa.runtimeRules ?? []).map((r) => ({ ...r, id: `${name}@${r.line}` }))]) add(`rule:${r.id}`, 0, ruleText(r))
+  } else add(`focus:${focus}`, 0, fr ? ruleText(fr) : `instance ${name} (${where(fi)}):\n${src(fi)}`)
+  for (const r of L.rules) if (r.on === type && r !== fr && r.kind !== "action") add(`rule:${r.id}`, 0, ruleText(r))
   if (!fo) add(`link:${type}`, 1, `type ${shape(type)}`)
-  for (const k of fo ? links.filter((x) => x.from === type) : []) add(`link:${type}.${k.field}`, 1, `link ${type}.${k.field} -> ${k.to}${k.many ? "[]" : ""}${k.required ? " (required)" : ""}: ${shape(k.to)}`)
+  for (const k of fo ? links : []) if (k.from === type) add(`link:${type}.${k.field}`, 1, `link ${type}.${k.field} -> ${k.to}${k.many ? "[]" : ""}${k.required ? " (required)" : ""}: ${shape(k.to)}`)
   if (fr?.action) add(`action:${fr.action}`, 1, actionText(actions.find((a) => a.name === fr.action)))
-  for (const n of fi ? Object.values(fi.d.fields).flatMap((s) => s.state === "ref" ? s.names : []) : []) {
-    const x = decls.find((y) => y.d.name === n && y.p === fi.p) ?? decls.find((y) => y.d.name === n)
-    if (x) add(...inst(x).flatMap((t, i) => i ? [1, t] : [t]))
-  }
+  for (const n of refs(fi)) named(n, fi.p) && inst(named(n, fi.p), 1)
   for (const a of actions) if (a !== fa && via(a, type) !== undefined) add(`action:${a.name}`, 1, actionText(a, via(a, type)))
   if (form) add(`synopsis:${form.id}`, 1, synopsis(form))
-  for (const k of fo ? links.filter((x) => x.to === type) : []) add(`inverse-link:${k.from}.${k.field}`, 2, `inverse ${k.from}.${k.field} -> ${type}${k.many ? "[]" : ""}: ${shape(k.from)}`)
-  const refers = (x) => Object.values(x.d.fields).some((s) => s.state === "ref" && s.names.includes(focus))
-  for (const x of decls) if (x !== fi && (fi ? refers(x) : x.d.type === type)) add(...inst(x).flatMap((t, i) => i ? [2, t] : [t]))
-  const sig = await signatureSource(loaded), word = (w) => new RegExp(`(^|[^\\w$])${w.replaceAll("$", "\\$")}(?![\\w$])`)
+  for (const k of fo ? links : []) if (k.to === type) add(`inverse-link:${k.from}.${k.field}`, 2, `inverse ${k.from}.${k.field} -> ${type}${k.many ? "[]" : ""}: ${shape(k.from)}`)
+  for (const x of decls) if (x !== fi && (fi ? refs(x).some((n) => named(n, x.p) === fi) : x.d.type === type)) inst(x, 2)
+  const sig = await signatureSource(loaded)
   // A type or action declared in source (9.7) runs against the run.effects services.
   const services = o?.declared || fa?.declared ? (L.definition.run?.effects ?? []).flatMap((e) => [e.service, e.schema]) : []
-  for (const s of sig.signatures) if (word(type).test(s.text) || (fa && word(focus).test(s.text)) || services.includes(s.name)) add(`signature:${s.name}`, 3, `signature ${s.name} (${s.file}): ${s.text}`)
+  for (const s of sig.signatures) if (word(type).test(s.text) || (fa && word(name).test(s.text)) || services.includes(s.name)) add(`signature:${s.name}`, 3, `signature ${s.name} (${s.file}): ${s.text}`)
 
   // Rank by weight, then `add` order; keep the longest prefix that fits (the focus always stays).
   const ranked = items.sort((a, b) => a.weight - b.weight || a.n - b.n), dropped = (n) => ranked.slice(n).sort((a, b) => b.weight - a.weight || a.n - b.n)
-  const render = (n) => [`context ${focus} (${kind}) in ${L.name} ${L.hash.slice(0, 12)}, budget ${budget} tokens`, "", ...ranked.slice(0, n).map((i) => i.text), "",
-    `omitted: ${ranked.length - n} items${n < ranked.length ? ` (${dropped(n).map((i) => i.id).join(", ")})` : ""}`, ...(sig.reason ? [`signatures: unavailable (${sig.reason})`] : []), ""].join("\n")
+  const render = (n, k = ranked.length - n) => [`context ${focus} (${fo ? "type" : fa ? "action" : fr ? "rule" : "instance"}) in ${L.name} ${L.hash.slice(0, 12)}, budget ${budget} tokens`, "", ...ranked.slice(0, n).map((i) => i.text), "",
+    `omitted: ${k} item${k === 1 ? "" : "s"}${k ? ` (${dropped(n).map((i) => i.id).join(", ")})` : ""}`, ...(sig.reason ? [`signatures: unavailable (${sig.reason})`] : []), ""].join("\n")
   let n = 1
   while (n < ranked.length && countTokens(render(n + 1)) <= budget) n++
   const text = render(n), item = (i) => ({ id: i.id, kind: i.kind, weight: i.weight, tokens: countTokens(i.text) })

@@ -1,0 +1,11 @@
+{
+  "//": "The directories whose files are test inputs rather than the project's declarations (design 4), and the context slicer's errors, by error code.",
+  "testDirs": [
+    "cases",
+    "corpus",
+    "fixtures",
+    "testdata"
+  ],
+  "unknown-focus": "No type, action, rule or declaration named `%focus`. Types: %types; actions: %actions.",
+  "ambiguous-focus": "`%focus` names %n declarations: %ids. Pass one of them as the focus."
+}

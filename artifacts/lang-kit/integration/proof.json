@@ -22,132 +22,132 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 481
+      "ms": 822
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 2626
+      "ms": 4423
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 5671
+      "ms": 8092
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 7411
+      "ms": 13073
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 9004
+      "ms": 17737
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 27602
+      "ms": 62216
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 2609
+      "ms": 5552
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 6118
+      "ms": 16304
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 10985
+      "ms": 31814
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 41692
+      "ms": 108389
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 4676
+      "ms": 9985
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 32624
+      "ms": 70605
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 22352
+      "ms": 46628
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 12636
+      "ms": 25998
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 2952
+      "ms": 4206
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 706
+      "ms": 1735
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 52
+      "ms": 107
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 3513
+      "ms": 6282
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 172
+      "ms": 281
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 62
+      "ms": 109
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 1,
-      "ms": 8099
+      "ms": 16076
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
       "exit": 1,
-      "ms": 2500
+      "ms": 3611
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 106
+      "ms": 253
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 503
+      "ms": 1193
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 1776
+      "ms": 3533
     }
   ],
   "tests": {
-    "files": 117,
-    "pass": 805,
+    "files": 118,
+    "pass": 819,
     "fail": 0,
     "skipped": []
   },
@@ -156,12 +156,12 @@
     "packages/lang": 25465,
     "packages/lang-code": 28809,
     "packages/lang-ontology": 39658,
-    "packages/lang-cli": 39940,
+    "packages/lang-cli": 39999,
     "packages/lang-dev": 39280,
     "packages/lang-grammar": 38264,
     "packages/lang-editor": 32543,
-    "packages/lang-skill": 39995,
-    "packages/lang-agent": 39980,
+    "packages/lang-skill": 40000,
+    "packages/lang-agent": 39962,
     "packages/lang-pages": 28496,
     "packages/lang-quality": 38427
   },
@@ -298,9 +298,10 @@
       "feature": 8,
       "status": "full",
       "reduced": [
-        "health: build --check names stale files, not lines, so LK0402 is reported at line 1 of the stale file",
+        "health: a generator that throws during build --check is reported at line 1 of the definition (its own output has no position); the other generators' files are still compared, except package.json, whose registry field depends on the failed generator's files",
         "health: a fence that fails is LK0501 at the line of the diagnostic it raised; the underlying code (LK0101, LK0110) is its `cause` field and is named in its text, while `code` stays LK0501 as design 14 asks for the seeded `colour` fence",
         "health: prose-only claims are not machine-checkable (design 14): only commands in fences and inline spans, fences, marked regions, generated files, the registry field and the corpus are checked",
+        "health: language fences are checked one by one unless a fence says `// continues` (design 10.7); docs whose later fences use names declared in earlier ones without that directive fail with TS2304 (seen on fucorytweetlang's docs/language.md)",
         "prose-only claims are not checked"
       ]
     },

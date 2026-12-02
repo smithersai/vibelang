@@ -30,13 +30,13 @@ const registryGenerator = {
     const field = {
       kit: 1, name, extension: loaded.language.extension, definition: slash(relative(loaded.root, loaded.definitionPath)), language: "generated/language.json",
       hash: loaded.language.hash, compiler: loaded.language.definition.compiler ?? compilerInfo().version,
-      ...(has(files, `generated/skills/${name}/SKILL.md`) ? { skill: `generated/skills/${name}/SKILL.md` } : {}),
-      ...(Object.keys(grammar).length ? { grammar } : {}),
-      ...(has(files, "generated/explainer.html") ? { explainer: "generated/explainer.html" } : {}),
-      ...(https(old.playground) ? { playground: old.playground } : has(files, "generated/playground.html") ? { playground: "generated/playground.html" } : {}),
-      ...(https(old.mcp?.url) || mcp ? { mcp: { ...(mcp ? { command: `${bin} mcp --stdio` } : {}), ...(https(old.mcp?.url) ? { url: old.mcp.url } : {}) } } : {}),
-      ...(old.health !== undefined ? { health: old.health } : {}),
-      ...(old.repository !== undefined ? { repository: old.repository } : {}),
+      ...(has(files, `generated/skills/${name}/SKILL.md`) && { skill: `generated/skills/${name}/SKILL.md` }),
+      ...(Object.keys(grammar).length && { grammar }),
+      ...(has(files, "generated/explainer.html") && { explainer: "generated/explainer.html" }),
+      ...(https(old.playground) ? { playground: old.playground } : has(files, "generated/playground.html") && { playground: "generated/playground.html" }),
+      ...(https(old.mcp?.url) || mcp ? { mcp: { ...(mcp && { command: `${bin} mcp --stdio` }), ...(https(old.mcp?.url) && { url: old.mcp.url }) } } : {}),
+      ...(old.health !== undefined && { health: old.health }),
+      ...(old.repository !== undefined && { repository: old.repository }),
     }
     return [{ path: "package.json", content: JSON.stringify({ ...manifest, vibelang: field }, null, 2) + "\n" }]
   },

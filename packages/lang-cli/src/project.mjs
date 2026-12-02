@@ -34,7 +34,8 @@ async function importDefinition(path) {
     const json = readJson(path)
     return json.definition && json.kit !== 1 ? json.definition : json
   }
-  const mod = await import(`${pathToFileURL(path).href}?v=${sha256(readFileSync(path, "utf8")).slice(0, 16)}`)
+  // Unresolved imports: LK0401, not a stack trace.
+  const mod = await import(`${pathToFileURL(path).href}?v=${sha256(readFileSync(path, "utf8")).slice(0, 16)}`).catch((e) => fail("LK0401", say("cannotLoad", { path, error: e.message })))
   return mod.default ?? mod.definition
 }
 
@@ -76,7 +77,7 @@ export async function loadLanguage(options = {}) {
     const mod = await import(pathToFileURL(resolve(dirname(definitionPath), result.language.definition.hooks)).href)
     hooks = mod.default ?? mod
   }
-  return { language: result.language, root, definitionPath, ...(hooks ? { hooks } : {}), ...(manifest ? { manifest } : {}) }
+  return { language: result.language, root, definitionPath, ...(hooks && { hooks }), ...(manifest && { manifest }) }
 }
 
 export function installedLanguages(cwd) {
@@ -161,7 +162,7 @@ function checkConfig(loaded, dir, files, name = "tsconfig.json") {
   mkdirSync(dir, { recursive: true })
   const base = existsSync(join(loaded.root, "tsconfig.json"))
   const config = {
-    ...(base ? { extends: `./${slash(relative(dir, join(loaded.root, "tsconfig.json")))}`.replace(/^\.\/\.\.\//, "../") } : {}),
+    ...(base && { extends: `./${slash(relative(dir, join(loaded.root, "tsconfig.json")))}`.replace(/^\.\/\.\.\//, "../") }),
     compilerOptions: { ...(base ? {} : M.compilerDefaults), ...M.checkOptions, rootDir: slash(relative(dir, loaded.root)) || "." },
     include: [],
     files: files.map((f) => slash(relative(dir, f))),

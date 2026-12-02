@@ -156,7 +156,7 @@
   },
   "LK0401": {
     "title": "No language definition found",
-    "explain": "No definition was given with --lang, no package.json names one in its `vibelang` field, and there is no language.ts, language.mjs or language.json in the working directory."
+    "explain": "No definition was given with --lang, no package.json names one in its `vibelang` field, and there is no language.ts, language.mjs or language.json in the working directory. Also raised when the definition file exists but cannot be imported, usually because an import such as vibelang-lang does not resolve from its directory: install the language's dependencies beside it."
   },
   "LK0402": {
     "title": "Generated file is stale",

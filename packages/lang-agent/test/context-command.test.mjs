@@ -18,7 +18,7 @@ test("the extension's command equals its COMMAND_TABLE row", () => {
   const { run: _run, ...spec } = extension.commands[0]
   assert.deepEqual(spec, row)
   assert.equal(row.home, "vibelang-lang-agent")
-  assert.equal(row.usage, "context --focus <Thing> [--budget <tokens>] [--json]")
+  assert.equal(row.usage, "context --focus <Thing> [files...] [--budget <tokens>] [--json]")
   assert.ok(EXTENSION_MODULES.includes("vibelang-lang-agent/ext/context"))
 })
 
@@ -52,6 +52,35 @@ test("usage errors exit 2: no --focus, a bad --budget, an unknown focus", async 
   assert.equal(unknown.code, 2)
   assert.match(unknown.err, /No type, action, rule or declaration named `Nope`/)
   assert.equal(unknown.out, "")
+})
+
+// Feature 9 audit: the CLI could not pass contextSlice's `files`, and a name shared by several declarations could
+// not be chosen (`Will@file:line` and `instance:...` were rejected).
+test("files after the flags restrict the slice to them; a missing file is a usage error", async () => {
+  const r = await run("context", "--focus", "TweetSpec", "--json", "examples/shower-thought.tweet")
+  assert.equal(r.code, 0, r.err)
+  assert.deepEqual(JSON.parse(r.out).included.map((i) => i.id).filter((i) => i.startsWith("instance:")), ["instance:ParkingLines"])
+  const s = await contextSlice(await loadLanguage({ cwd: tweetFixture() }), { focus: "TweetSpec", files: ["examples/shower-thought.tweet"] })
+  assert.equal(JSON.parse(r.out).text, s.text)
+  const missing = await run("context", "--focus", "TweetSpec", "examples/nope.tweet")
+  assert.equal(missing.code, 2)
+  assert.match(missing.err, /no such file or directory.*examples\/nope\.tweet/)
+  assert.equal(missing.out, "")
+})
+
+test("a name several declarations share exits 2 naming each; `name@file:line` and `instance:` pick one", async () => {
+  const both = await run("context", "--focus", "Will")
+  assert.equal(both.code, 2)
+  assert.equal(both.err, "vibe-lang: `Will` names 2 declarations: Will@examples/launch-thread.tweet:8, Will@examples/shower-thought.tweet:9. Pass one of them as the focus.\n")
+  const one = await run("context", "--focus", "Will@examples/shower-thought.tweet:9")
+  assert.equal(one.code, 0, one.err)
+  assert.match(one.out, /^context Will@examples\/shower-thought\.tweet:9 \(instance\)/)
+  assert.ok(one.out.includes("instance Will (examples/shower-thought.tweet:9):\nvoice Will {"))
+  const prefixed = await run("context", "--focus", "instance:Will@examples/shower-thought.tweet:9")
+  assert.equal(prefixed.out.split("\n").slice(1).join("\n"), one.out.split("\n").slice(1).join("\n"))
+  const wrongLine = await run("context", "--focus", "Will@examples/shower-thought.tweet:8")
+  assert.equal(wrongLine.code, 2)
+  assert.match(wrongLine.err, /No type, action, rule or declaration named `Will@examples\/shower-thought\.tweet:8`/)
 })
 
 test("without the extension the command names its home package", async () => {
