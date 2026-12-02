@@ -13,6 +13,7 @@
   "overPage": "%name is %tokens tokens; the budget is %budget.",
   "overSkill": "The skill is %tokens tokens; the budget is %budget. Nothing was trimmed.",
   "warnNoExample": "form %form has no example that checks clean under examples/",
+  "warnPin": "the pinned example %ref of form %form is missing or does not check clean, so it is not used",
   "noExample": "No example under examples/ checks clean yet.",
   "declares": "%synopsis declares a %type.",
   "recordLowering": "Every record form lowers the same way, in field order with defaults filled in:",
@@ -32,7 +33,7 @@
   "lints": {
     "SK01": "The page starts with front matter that has `name` and a `description` of at most 1,024 characters.",
     "SK02": "A page with a vibe-lang skill stamp is exactly what generation produces now (never hand-edited, never stale).",
-    "SK03": "Every pinned example (`skill.examples`) names an existing file and a declaration of that form.",
+    "SK03": "Every pinned example (`skill.examples`) names an existing file and a declaration of that form that checks clean.",
     "SK04": "Every form has an example, pinned or harvested (a warning).",
     "SK05": "Every extra don't in `skill.donts` starts with \"Do not\" and shows the wrong text in backticks.",
     "SK06": "No block of the page is marked `// fragment`: every example is checked."
@@ -41,7 +42,7 @@
   "lint.SK01.long": "The description is %n characters.",
   "lint.SK02": "This page differs from what `vibe-lang build` generates now%why.",
   "lint.SK02.why": " (its stamp names another definition)",
-  "lint.SK03": "The pinned example `%ref` of form %form is not a %form declaration in that file.",
+  "lint.SK03": "The pinned example `%ref` of form %form is not a %form declaration in that file that checks clean.",
   "lint.SK04": "Form %form has no example under examples/.",
   "lint.SK05": "The don't \"%dont\" is not phrased as one.",
   "lint.SK06": "This block is a fragment, so nothing checks it.",

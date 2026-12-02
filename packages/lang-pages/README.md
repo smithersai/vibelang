@@ -21,9 +21,9 @@ vibe-lang playground --write   # write generated/playground.html
 
 `generated/explainer.html` is one self-contained file: inline CSS and SVG, no script, no external request and no absolute path.
 
-- **Ontology diagram.** Object types as boxes with their key and fields; links as labelled arrows; actions as badges on the type they act on, with tier, capability patterns and rules. Types and actions declared in source by lazy-emission forms (an `object` or `action` form) are drawn too, with their run-time `require` rules. The layout is layered and deterministic: a type sits one row above the deepest type it links to.
-- **Forms.** One section per form: its synopsis, a field table and an example with its lowered line. Examples come from `harvestExamples` (vibelang-lang-skill), so each was checked when the page was built.
-- **Before and after.** Every program under `examples/` next to its lowered VibeLang, with token counts (o200k_base).
+- **Ontology diagram.** Object types as boxes with their key, fields and invariant rules; links as labelled arrows; actions as badges on the type they act on, with tier, capability patterns and rules. Types and actions declared in source by lazy-emission forms (an `object` or `action` form) are drawn too, with their run-time `require` rules, and a type that `implements` a declaration gets a dashed arrow to the type of that declaration's form. A line longer than a box holds is wrapped, never cut. The layout is layered and deterministic: a type sits one row above the deepest type it links to. The diagram keeps its size on a narrow screen and scrolls sideways instead of shrinking.
+- **Forms.** One section per form: its synopsis, a field table and an example with its lowered line. Examples come from `harvestExamples` (vibelang-lang-skill), which type-checks every candidate, the pinned ones included, and shows only declarations that check clean.
+- **Before and after.** Every program under `examples/` that checks clean next to its lowered VibeLang, with token counts (o200k_base). A program that does not check clean gets its diagnostics in place of a panel.
 - **Rules.** Every rule with its code, what it applies to, its message and when it is checked.
 
 ## The playground

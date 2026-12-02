@@ -98,3 +98,51 @@ export function externalReferences(html) {
 export function absolutePaths(html, ...roots) {
   return [REPO, homedir(), tmpdir(), "/Users/", "/home/", "/private/", "file://", ...roots].filter((p) => p && html.includes(p))
 }
+
+/**
+ * A page for headless Chrome that loads the explainer in one same-origin iframe per width and measures its real
+ * layout, then appends `<pre id="probe">` with one JSON result per width: the colour scheme in effect, the body and
+ * diagram colours, the diagram's rendered scale, and `problems` (an element wider than the page outside a scroll
+ * container, a box outside the diagram or overlapping another, a line of text outside its box, an edge label outside
+ * the diagram, over a box or over another label).
+ */
+export function explainerProbe(html, widths = [1100, 360]) {
+  const attr = html.replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+  const frames = widths.map((w) => `<iframe style="width:${w}px;height:2400px;border:0;display:block" onload="this.dataset.loaded=1" srcdoc="${attr}"></iframe>`).join("\n")
+  return `<!doctype html>
+<html><body style="margin:0">
+${frames}
+<script type="module">
+const box = (b) => ({ x: b.x, y: b.y, r: b.x + b.width, b: b.y + b.height })
+const meet = (a, b) => a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5
+const inside = (a, b) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.r <= b.r + 0.5 && a.b <= b.b + 0.5
+const out = []
+for (const f of document.querySelectorAll("iframe")) {
+  while (!f.dataset.loaded) await new Promise((r) => setTimeout(r, 20))
+  const d = f.contentDocument, w = f.contentWindow, vw = w.innerWidth, problems = []
+  const scrolls = (e) => { for (let a = e.parentElement; a && a !== d.body; a = a.parentElement) if (/auto|scroll|hidden/.test(w.getComputedStyle(a).overflowX)) return true; return false }
+  for (const e of d.querySelectorAll("main *")) if (e.getBoundingClientRect().right > vw + 0.5 && !scrolls(e)) problems.push("wider than the page: <" + e.tagName.toLowerCase() + "> " + (e.textContent || "").trim().slice(0, 60))
+  const svg = d.querySelector(".diagram svg"), vb = svg.viewBox.baseVal, view = { x: vb.x, y: vb.y, r: vb.x + vb.width, b: vb.y + vb.height }
+  const nodes = [...svg.querySelectorAll("g.node")].map((g) => ({ type: g.dataset.type, rect: box(g.querySelector("rect.box").getBBox()), texts: [...g.querySelectorAll("text")] }))
+  for (const n of nodes) {
+    if (!inside(n.rect, view)) problems.push("box outside the diagram: " + n.type)
+    for (const t of n.texts) if (!inside(box(t.getBBox()), n.rect)) problems.push("text outside its box: " + n.type + ": " + t.textContent)
+  }
+  nodes.forEach((a, i) => nodes.slice(i + 1).forEach((b) => meet(a.rect, b.rect) && problems.push("boxes overlap: " + a.type + ", " + b.type)))
+  const labels = [...svg.querySelectorAll("g.edge > text")].map((t) => ({ text: t.textContent, at: box(t.getBBox()) }))
+  for (const l of labels) {
+    if (!inside(l.at, view)) problems.push("label outside the diagram: " + l.text)
+    for (const n of nodes) if (meet(l.at, n.rect)) problems.push("label over a box: " + l.text + " on " + n.type)
+  }
+  labels.forEach((a, i) => labels.slice(i + 1).forEach((b) => meet(a.at, b.at) && problems.push("labels overlap: " + a.text + ", " + b.text)))
+  const style = (sel, p) => w.getComputedStyle(d.querySelector(sel))[p]
+  out.push({ width: vw, scrollWidth: d.documentElement.scrollWidth, dark: w.matchMedia("(prefers-color-scheme: dark)").matches, background: style("body", "backgroundColor"), ink: style("body", "color"), boxFill: style(".diagram svg rect.box", "fill"), textFill: style(".diagram svg g.node text:not([class])", "fill"), diagramScale: Math.round((svg.getBoundingClientRect().width / vb.width) * 100) / 100, nodes: nodes.length, labels: labels.length, problems })
+}
+const pre = document.createElement("pre")
+pre.id = "probe"
+pre.textContent = JSON.stringify(out)
+document.body.appendChild(pre)
+</script>
+</body></html>
+`
+}

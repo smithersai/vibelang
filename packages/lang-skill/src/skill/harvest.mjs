@@ -1,4 +1,4 @@
-// Examples for the generated skill: pinned, else the form's shortest clean declaration under examples/. Never synthesised.
+// Skill examples: a clean pin, else the form's shortest clean declaration in examples/ (D16).
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
 import { check, lowerFile } from "vibelang-lang-cli"
@@ -6,8 +6,8 @@ import { slash } from "./fences.mjs"
 
 const trim = (text) => text.replace(/^(?:[ \t]*\n)+/, "").trimEnd()
 
-/** The declaration and, transitively, the ones of its file it references (by name, inline header or pattern word), in source order. */
-export function closure(program, declaration) {
+/** The declaration and those of its file it references, transitively, in source order. */
+function closure(program, declaration) {
   const byName = new Map(program.declarations.map((d) => [d.name, d])), seen = new Set([declaration.name]), queue = [declaration]
   const visit = (s) => s?.state === "ref" ? s.names : s?.state === "inline" ? Object.values(s.fields).flatMap(visit) : s?.state === "records" ? s.records.flatMap((r) => Object.values(r).filter((v) => v.kind === "word").map((v) => v.text)) : []
   for (const d of queue) for (const n of Object.values(d.fields).flatMap(visit)) if (byName.has(n) && !seen.has(n)) seen.add(n), queue.push(byName.get(n))
@@ -27,32 +27,28 @@ export function exampleFiles(loaded) {
 }
 const lowerAt = (loaded, path, lower = lowerFile) => lower(loaded, path, readFileSync(path, "utf8"), { file: slash(relative(loaded.root, path)) })
 
+export const unusedPins = (definition, ex) => Object.entries(definition.skill?.examples ?? {}).filter(([f, ref]) => `${ex[f]?.file}#${ex[f]?.name}` !== ref)
+
 export async function harvestExamples(loaded) {
-  const language = loaded.language, out = {}, files = exampleFiles(loaded)
-  for (const [form, ref] of Object.entries(language.definition.skill?.examples ?? {})) {
-    const [path, name] = ref.split("#"), abs = resolve(loaded.root, path)
-    const l = existsSync(abs) && (await lowerAt(loaded, abs)), d = l && l.program.declarations.find((x) => x.name === name && x.form === form)
-    if (d) out[form] = example(form, slash(path), l, d)
+  const language = loaded.language, out = {}, files = exampleFiles(loaded), pins = Object.entries(language.definition.skill?.examples ?? {}).map(([form, ref]) => [form, resolve(loaded.root, ref.split("#")[0]), ...ref.split("#")])
+  // One check of examples/ and pinned files; clean: no error in it or what it references.
+  const paths = [...new Set([...files, ...pins.map((p) => p[1])])].filter(existsSync), result = paths.length && (await check(loaded, { files: paths }))
+  const cleanOf = (path, test) => {
+    const l = result.lowered[path], lineOf = (offset) => l.program.source.slice(0, offset).split("\n").length
+    const errors = result.diagnostics.filter((d) => d.category === "error" && d.file === l.program.file).map((d) => d.line)
+    const clean = (x) => x.ok && !errors.some((n) => n >= lineOf(x.start) && n <= lineOf(x.end))
+    return l.program.declarations.filter((d) => test(d) && closure(l.program, d).every(clean)).map((d) => [d, l])
   }
-  const missing = language.forms.filter((f) => !out[f.id])
-  // One type-checked pass over the examples; a declaration is clean when neither it nor what it references has an error.
-  const result = missing.length && files.length ? await check(loaded, { files }) : { lowered: {} }
-  for (const form of missing) {
+  for (const [form, abs, path, name] of pins) for (const [d, l] of paths.includes(abs) ? cleanOf(abs, (x) => x.name === name && x.form === form) : []) out[form] = example(form, slash(path), l, d)
+  for (const form of language.forms.filter((f) => !out[f.id])) {
     let best
-    for (const path of files) {
-      const l = result.lowered[path], lineOf = (offset) => l.program.source.slice(0, offset).split("\n").length
-      const errors = result.diagnostics.filter((d) => d.category === "error" && d.file === l.program.file).map((d) => d.line)
-      for (const d of l.program.declarations) {
-        const clean = (x) => x.ok && !errors.some((n) => n >= lineOf(x.start) && n <= lineOf(x.end))
-        if (d.form === form.id && closure(l.program, d).every(clean) && (!best || d.end - d.start < best[0])) best = [d.end - d.start, example(form.id, slash(relative(loaded.root, path)), l, d)]
-      }
-    }
+    for (const path of files) for (const [d, l] of cleanOf(path, (x) => x.form === form.id)) if (!best || d.end - d.start < best[0]) best = [d.end - d.start, example(form.id, slash(relative(loaded.root, path)), l, d)]
     if (best) out[form.id] = best[1]
   }
   return Object.fromEntries(language.forms.filter((f) => out[f.id]).map((f) => [f.id, out[f.id]]))
 }
 
-/** One example per rewrite rule (5.6) from the lowerings of examples/: a rewritten token (kind-1 segment) or statement line. */
+/** One example per rewrite rule (5.6) in the lowerings of examples/: a rewritten token or statement line. */
 export async function literalExamples(loaded, options = {}) {
   const rw = loaded.language.definition.rewrite ?? {}, rules = [...(rw.literals ?? []), ...(rw.statements ?? [])], found = []
   const test = (rule) => new RegExp(rule.kind === "unit" ? `^[0-9][0-9_]*(\\.[0-9]+)?[ \\t]+(${Object.keys(rule.units).join("|")})$` : `^(?:${rule.match})$`)

@@ -44,11 +44,11 @@
   "skills": {
     "write-language-skill": {
       "path": "packages/lang-skill/skills/write-language-skill/SKILL.md",
-      "tokens": 1234,
+      "tokens": 1245,
       "limit": 2500,
       "check": {
         "tweet": {
-          "tokens": 1234,
+          "tokens": 1245,
           "failures": [],
           "lints": [],
           "blocks": [
@@ -85,7 +85,7 @@
           ]
         },
         "eth": {
-          "tokens": 1234,
+          "tokens": 1245,
           "failures": [],
           "lints": [],
           "blocks": [
@@ -125,7 +125,7 @@
       "skillsGet": {
         "exit": 0,
         "byteEqualToFile": true,
-        "bytes": 4972
+        "bytes": 5020
       },
       "skillsGetJson": {
         "exit": 0,
@@ -137,7 +137,7 @@
           "tokens"
         ],
         "kind": "authoring",
-        "tokens": 1234,
+        "tokens": 1245,
         "path": "<repo>/packages/lang-skill/skills/write-language-skill/SKILL.md"
       }
     },

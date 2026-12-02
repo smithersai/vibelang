@@ -1,17 +1,20 @@
 // The explainer page (feature 15): the ontology diagram, one section per form with its checked example and lowered
 // line, before/after panels with token counts, and the rule list. A pure function of the definition and examples/.
-import { parse } from "vibelang-lang"
+import { formatDiagnostic, parse } from "vibelang-lang"
 import { declaredOntology } from "vibelang-lang-ontology"
-import { lowerFile } from "vibelang-lang-cli"
+import { check, lowerFile } from "vibelang-lang-cli"
 import { countTokens } from "vibelang-lang-cli/tokens"
 import { harvestExamples, synopsis } from "vibelang-lang-skill"
 import { esc, examples, page } from "./html.mjs"
 
-/** The graph the diagram draws: the definition's ontology merged with the types declared in examples/ (9.7). */
+/** The graph the diagram draws: the definition's ontology merged with the types declared in examples/ (9.7), the
+ * invariant rules, and for each type that `implements` a declaration, the type of that declaration's form. */
 export function explainerGraph(loaded, files = examples(loaded)) {
-  const programs = files.map((e) => parse(loaded.language, e.source, { file: e.file, hooks: loaded.hooks }))
-  const { objects, links, actions } = declaredOntology(loaded.language, programs)
-  return { objects, links, actions, programs }
+  const L = loaded.language, programs = files.map((e) => parse(L, e.source, { file: e.file, hooks: loaded.hooks }))
+  const { objects, links, actions } = declaredOntology(L, programs), types = new Set(objects.map((o) => o.type))
+  const formOf = (name) => programs.flatMap((p) => p.declarations).find((d) => d.name === name)?.form
+  const backings = objects.filter((o) => o.backing).map((o) => ({ from: o.type, to: L.forms.find((f) => f.id === formOf(o.backing))?.type, name: o.backing })).filter((b) => types.has(b.to))
+  return { objects, links, actions, invariants: L.rules.filter((r) => r.kind === "invariant"), backings, programs }
 }
 
 const CH = 7.2, LH = 16, PAD = 10, MINW = 170, MAXW = 360, GAPX = 48, GAPY = 70, MARGIN = 24
@@ -19,27 +22,43 @@ const MAXC = Math.floor((MAXW - 2 * PAD) / CH)
 const r1 = (n) => Math.round(n * 10) / 10
 const typeOf = (f) => `${f.kind === "code" && f.definition?.role === "prop" ? f.type : f.kind === "ref" || f.kind === "enum" ? f.type : f.kind === "code" ? `code:${f.type}` : f.kind}${f.list ? "[]" : ""}`
 const count = (list, word) => `${list.length} ${word}${list.length === 1 ? "" : "s"}`
-const cut = (t) => t.length > MAXC ? `${t.slice(0, MAXC - 1)}…` : t
+const indent = (t) => /^ */.exec(t)[0]
 
-/** The text lines of one box: name, origin, identity, fields, then each action on the type as a badge. */
-function boxLines(o, actions) {
+/** A line longer than a box holds, wrapped at spaces (a longer word is split) with its continuation indented. */
+function wrap([text, cls]) {
+  const pad = indent(text), out = []
+  let line = ""
+  for (const w of text.trim().split(/ +/).flatMap((w) => w.match(new RegExp(`.{1,${MAXC - pad.length - 2}}`, "g")) ?? [])) {
+    const lead = out.length ? `${pad}  ` : pad
+    if (line && lead.length + line.length + 1 + w.length > MAXC) out.push(lead + line), (line = w)
+    else line = line ? `${line} ${w}` : w
+  }
+  out.push((out.length ? `${pad}  ` : pad) + line)
+  return out.map((t) => [t, cls])
+}
+
+/** The text lines of one box: name, origin, identity, fields, invariant rules, then each action on the type as a badge. */
+function boxLines(o, actions, invariants = []) {
   const lines = [[o.type, "title"], [o.declared ? "declared in source" : o.form ? `form ${o.form}` : "object type", "dim"], [`key ${o.key}`, "dim"]]
   if (o.title) lines.push([`title ${o.title}`, "dim"])
   if (o.backing) lines.push([`implements ${o.backing}`, "dim"])
   for (const f of o.fields) lines.push([`${f.name}: ${typeOf(f)}`, ""])
+  for (const r of invariants.filter((x) => x.on === o.type)) lines.push([`rule ${r.code}${r.at ? ` at ${r.at}` : ""}: ${r.message}`, "rule"])
   for (const a of actions.filter((x) => x.on === o.type)) {
     lines.push([`action ${a.name}${a.declared ? `(${a.params.join(", ")})` : ""}${a.tier ? ` · ${a.tier}` : ""}`, "act"])
     for (const c of a.capabilities ?? []) lines.push([`  may ${c}`, "act"])
     for (const r of a.rules ?? []) lines.push([`  ${r.code} ${r.message}`, "act"])
     for (const r of a.runtimeRules ?? []) lines.push([`  require ${r.condition}: ${r.message}`, "act"])
   }
-  return lines
+  return lines.flatMap(wrap)
 }
 
 /** The SVG diagram with a deterministic layered layout: a type sits one row above the deepest type it links to. */
 export function diagram(graph) {
   const types = graph.objects.map((o) => o.type), index = new Map(types.map((t, i) => [t, i]))
-  const edges = graph.links.filter((l) => index.has(l.from) && index.has(l.to))
+  const links = graph.links.filter((l) => index.has(l.from) && index.has(l.to))
+  // Links and `implements` arrows (dashed) are laid out together, so neither crosses a box the other avoids.
+  const edges = [...links, ...(graph.backings ?? []).filter((b) => index.has(b.from) && index.has(b.to)).map((b) => ({ ...b, field: `implements ${b.name}`, backing: true }))]
   const level = new Map(), visiting = new Set()
   const depth = (t) => {
     if (level.has(t)) return level.get(t)
@@ -53,7 +72,7 @@ export function diagram(graph) {
   types.forEach(depth)
   const top = Math.max(0, ...level.values())
   const boxes = graph.objects.map((o) => {
-    const lines = boxLines(o, graph.actions)
+    const lines = boxLines(o, graph.actions, graph.invariants)
     return { o, lines, row: top - level.get(o.type), w: r1(Math.min(MAXW, Math.max(MINW, Math.max(...lines.map(([t]) => Math.min(t.length, MAXC))) * CH + 2 * PAD))), h: lines.length * LH + 2 * PAD }
   })
   const rows = Array.from({ length: top + 1 }, (_, r) => boxes.filter((b) => b.row === r))
@@ -72,7 +91,7 @@ export function diagram(graph) {
     for (const b of row) at.set(b.o.type, Object.assign(b, { x: r1(x), y, cx: r1(x + b.w / 2) })), (x += b.w + GAPX)
     y += Math.max(0, ...row.map((b) => b.h)) + GAPY
   }
-  const nodes = boxes.map((b) => `<g class="node${b.o.declared ? " declared" : ""}" data-type="${esc(b.o.type)}"><rect class="box" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6"/><rect class="head" x="${b.x + 1}" y="${b.y + 1}" width="${b.w - 2}" height="${LH + PAD - 2}" rx="5"/>${b.lines.map(([t, cls], i) => `<text${cls ? ` class="${cls}"` : ""} x="${r1(b.x + PAD + (t.startsWith("  ") ? 12 : 0))}" y="${b.y + PAD + (i + 1) * LH - 4}">${t.length > MAXC ? `<title>${esc(t.trim())}</title>` : ""}${esc(cut(t))}</text>`).join("")}</g>`)
+  const nodes = boxes.map((b) => `<g class="node${b.o.declared ? " declared" : ""}" data-type="${esc(b.o.type)}"><rect class="box" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6"/><rect class="head" x="${b.x + 1}" y="${b.y + 1}" width="${b.w - 2}" height="${LH + PAD - 2}" rx="5"/>${b.lines.map(([t, cls], i) => `<text${cls ? ` class="${cls}"` : ""} x="${r1(b.x + PAD + indent(t).length * 6)}" y="${b.y + PAD + (i + 1) * LH - 4}">${esc(t.trim())}</text>`).join("")}</g>`)
   const spread = (list, e, b) => (list.indexOf(e) - (list.length - 1) / 2) * Math.min(26, (b.w - 20) / Math.max(1, list.length))
   const lines = edges.map((e) => {
     const a = at.get(e.from), b = at.get(e.to), label = `${e.field}${e.many ? "[]" : ""}`
@@ -89,10 +108,10 @@ export function diagram(graph) {
       const y2 = down ? b.y : up ? b.y + b.h : b.y + b.h / 2
       d = `M${x1} ${y1}L${x2} ${y2}`, (lx = r1((x1 + x2) / 2)), (ly = r1((y1 + y2) / 2 - 4))
     }
-    return `<g class="edge" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-field="${esc(e.field)}"><path d="${d}" marker-end="url(#arrow)"/><text x="${lx}" y="${ly}" text-anchor="${a === b ? "start" : "middle"}">${esc(label)}</text></g>`
+    return `<g class="edge${e.backing ? " backing" : ""}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-${e.backing ? `name="${esc(e.name)}"` : `field="${esc(e.field)}"`}><path d="${d}" marker-end="url(#arrow)"/><text x="${lx}" y="${ly}" text-anchor="${a === b ? "start" : "middle"}">${esc(label)}</text></g>`
   })
   const w = r1(width + 2 * MARGIN + loops), h = r1(y - GAPY + MARGIN)
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Ontology diagram: ${boxes.length} object types, ${edges.length} links" data-nodes="${boxes.length}" data-edges="${edges.length}"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>${lines.join("")}${nodes.join("")}</svg>`
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Ontology diagram: ${boxes.length} object types, ${links.length} links" data-nodes="${boxes.length}" data-edges="${links.length}" data-backings="${edges.length - links.length}"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>${lines.join("")}${nodes.join("")}</svg>`
 }
 
 function defaultOf(d) {
@@ -139,8 +158,15 @@ ${acts}
 
 export async function explainerHtml(loaded) {
   const L = loaded.language, files = examples(loaded), graph = explainerGraph(loaded, files), harvested = await harvestExamples(loaded)
-  const panels = []
+  // Before/after panels only for programs that check clean, as the form examples (the same `check` harvestExamples runs).
+  const checked = files.length ? await check(loaded, { files: files.map((e) => e.path) }) : { diagnostics: [] }, panels = []
   for (const e of files) {
+    const errors = checked.diagnostics.filter((d) => d.category === "error" && d.file === e.file)
+    if (errors.length) {
+      panels.push(`<section class="panel unchecked"><h3>${esc(e.file)}</h3><p class="muted">This program does not check clean (${count(errors, "error")}), so it has no before/after panel.</p>
+<pre class="diagnostics" data-file="${esc(e.file)}">${esc(errors.map(formatDiagnostic).join("\n"))}</pre></section>`)
+      continue
+    }
     const lowered = await lowerFile(loaded, e.path, e.source, { file: e.file }), a = countTokens(e.source), b = countTokens(lowered.code)
     panels.push(`<section class="panel"><h3>${esc(e.file)}</h3><p class="muted">${a} tokens written, ${b} tokens lowered (${(b / Math.max(1, a)).toFixed(2)}×).</p>
 <div class="pair"><figure><figcaption>Before: ${esc(e.file)}</figcaption><pre class="before" data-file="${esc(e.file)}">${esc(e.source)}</pre></figure>
@@ -153,7 +179,7 @@ export async function explainerHtml(loaded) {
 <nav><a href="#ontology">Ontology</a><a href="#forms">Forms</a><a href="#before-after">Before and after</a><a href="#rules">Rules</a></nav>
 <h2 id="ontology">Ontology</h2>
 <div class="diagram">${diagram(graph)}</div>
-<p class="legend">Boxes are object types with their key and fields; arrows are links, labelled with the field (<code>[]</code> for a list). Actions sit on the type they act on, with their tier, capabilities and rules.${declared ? " Amber boxes are types declared in source; their <code>require</code> rules run when the action is called." : ""}</p>
+<p class="legend">Boxes are object types with their key, fields and invariant rules; arrows are links, labelled with the field (<code>[]</code> for a list). Actions sit on the type they act on, with their tier, capabilities and rules.${graph.backings.length ? " A dashed arrow goes from a type to the type of the declaration that implements it." : ""}${declared ? " Amber boxes are types declared in source; their <code>require</code> rules run when the action is called." : ""}</p>
 <h2 id="forms">Forms</h2>
 ${L.forms.length ? L.forms.map((f) => formSection(f, harvested[f.id])).join("\n") : `<p class="muted">This language has no surface forms yet: its ontology is the whole definition.</p>`}
 <h2 id="before-after">Before and after</h2>

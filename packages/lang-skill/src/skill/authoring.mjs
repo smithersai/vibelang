@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { diag, extractFences, say, T } from "./fences.mjs"
+import { unusedPins } from "./harvest.mjs"
 import { skillStamp } from "./render.mjs"
 
 export const AUTHORING = ["write-language-skill", "codebase-to-language"]
@@ -22,7 +23,7 @@ export function lintPage(loaded, file, text, options) {
   const stamp = skillStamp(text)
   if (stamp && options.fresh !== undefined && text !== options.fresh) lint(1, "SK02", "lint.SK02", { why: loaded.language.hash.startsWith(stamp.hash) ? "" : say("lint.SK02.why") })
   if (options.definitionLints) {
-    for (const [form, ref] of Object.entries(defn.skill?.examples ?? {})) if (`${ex[form]?.file}#${ex[form]?.name}` !== ref) lint(1, "SK03", "lint.SK03", { ref, form })
+    for (const [form, ref] of unusedPins(defn, ex)) lint(1, "SK03", "lint.SK03", { ref, form })
     for (const f of loaded.language.forms) if (!ex[f.id]) lint(1, "SK04", "lint.SK04", { form: f.id }, "warning")
     for (const d of defn.skill?.donts ?? []) if (!/^Do not\b/.test(d) || !/`[^`]+`/.test(d)) lint(1, "SK05", "lint.SK05", { dont: d })
   }

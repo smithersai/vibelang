@@ -45,7 +45,7 @@ export interface Example {
   /** Number of fields of the example that defaults filled (picks the record example whose lowering is shown). */
   readonly filled: number
 }
-/** One example per form id: the pinned one, else the shortest declaration of that form under examples/ that checks clean, together with the declarations it references. Forms with none are absent. */
+/** One example per form id: the pinned one when it checks clean (with what it references), else the shortest declaration of that form under examples/ that checks clean, together with the declarations it references. Forms with none are absent. */
 export function harvestExamples(loaded: LoadedLanguage): Promise<Readonly<Record<string, Example>>>
 export type SectionId = "forms" | "commands" | "enums" | "donts" | "ontology" | "literals"
 /** Markdown of one generated section; used for SKILL.md and for marked regions in README and docs. */

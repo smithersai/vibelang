@@ -51,7 +51,7 @@ export default defineLanguage({
 
 ## Examples
 
-SK03: a pinned example must name an existing file and a declaration of that form. SK04 (a warning): every form needs an example, pinned or harvested; a form without one is shown with its keys only.
+SK03: a pinned example must name an existing file and a declaration of that form that checks clean (an unclean pin is not shown). SK04 (a warning): every form needs an example, pinned or harvested; a form without one is shown with its keys only.
 
 Pin the smallest real declaration that shows the form's keys. Prefer an example whose references are already shown by an earlier form: later examples continue the earlier blocks, so shared declarations are printed once. A long pinned example is the most common reason a skill goes over budget.
 
