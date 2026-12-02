@@ -12,7 +12,7 @@ import vibelang from "../src/index.js"
 
 const here = new URL("./", import.meta.url)
 const compiler = process.env.VIBELANG_BINARY
-const vip = readFileSync(new URL("../../../docs/design/vips/0059-eval-declarations.md", here), "utf8")
+const vip = readFileSync(new URL("../../../docs/plugins/tooling/eval-declarations.md", here), "utf8")
 
 const tsconfig = JSON.stringify({
   compilerOptions: {
@@ -53,7 +53,7 @@ const bundle = (root, entry) => build({
 const entryCode = (built) => (built.output || built[0].output).find((file) => file.type === "chunk" && file.isEntry).code
 
 test("VIP-59 states the bundle rule", () => {
-  assert.ok(vip.includes("**Bundles.** An eval file is never reachable from an application entry. The bundler plugins refuse an import of one from a non-eval file."))
+  assert.ok(vip.includes("**Production bundle exclusion.** Eval files are never reachable from an application entry. Bundler plugins (`vibelang-vite` and `vibelang-unplugin`) refuse imports of eval files from non-eval files."))
 })
 
 // Hook level: every spelling of an import of an eval file, from each kind of importer.

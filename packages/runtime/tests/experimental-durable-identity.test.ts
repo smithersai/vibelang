@@ -89,7 +89,7 @@ const unique = <A>(entries: ReadonlyArray<readonly [string, A]>) => {
 const quote = "Entries are ordered by a stable text rank of their sorted value, compared in UTF-16 code units. A `Map` orders by key."
 
 test("identity is stable under reordering of sets, maps and records, and not of arrays", async () => {
-  assert.ok(readFileSync(new URL("../../../docs/design/vips/0044-durable-values.md", import.meta.url), "utf8").includes(quote))
+  assert.ok(readFileSync(new URL("../../../docs/plugins/durable/durable-values.md", import.meta.url), "utf8").includes(quote))
   await checkProperty(fc, {
     name: "durable-identity-reordering",
     rule: "VIP-44: " + quote,

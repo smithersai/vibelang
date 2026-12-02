@@ -33,7 +33,7 @@ async function fixture(t, extension, jsx = "preserve", jsxImportSource) {
 }
 
 test("VIP-39 Vite oracle quotes the native JSX rename contract", async () => {
-  assert.ok((await readFile(join(repo, "docs/design/vips/0039-vibex.md"), "utf8")).includes(quote))
+  assert.ok((await readFile(join(repo, "docs/plugins/jsx/vibex.md"), "utf8")).includes(quote))
 })
 
 for (const jsx of ["preserve", "react-native", "react"]) {

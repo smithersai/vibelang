@@ -6,7 +6,7 @@ import { checkProperty } from "../../../scripts/testing/property.mjs"
 
 const root = new URL("../", import.meta.url)
 const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"))
-const rule = "The existing id is `vibe`; `vibex` matches it and the extension."
+const rule = "Language ID is `vibex`, matching `vibe` and the file extension."
 
 function assertRegistration(value) {
   for (const id of ["vibe", "vibex"]) {
@@ -21,7 +21,7 @@ function assertRegistration(value) {
 }
 
 test("VIP-39 registers distinct vibe and vibex languages with activation and configuration", () => {
-  assert.ok(readFileSync(new URL("../../docs/design/vips/0039-vibex.md", root), "utf8").includes(rule))
+  assert.ok(readFileSync(new URL("../../docs/plugins/jsx/vibex.md", root), "utf8").includes(rule))
   assertRegistration(manifest)
 })
 

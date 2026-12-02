@@ -13,7 +13,7 @@ import vibelangRollup from "../src/rollup.js"
 import vibelangRolldown from "../src/rolldown.js"
 
 // rule-evidence: docs/design/vips/0040-module-declarations.md#f7120f477684687d
-const rule = "**Loaders and bundlers.** `vibelang/register`, the Bun plugin, Vite and unplugin serve each body's canonical filename from the compiled parent, using the same source basename, encoded name and output suffix as the compiler, cached by the parent's version."
+const rule = "**Loaders and bundlers:** `vibelang/register`, the Bun plugin, Vite, and unplugin serve each body's canonical filename from the compiled parent, cached by parent version; edits invalidate the body and its importers."
 const here = fileURLToPath(new URL(".", import.meta.url))
 const compiler = process.env.VIBELANG_BINARY
 
@@ -44,7 +44,7 @@ async function project(t) {
 
 for (const [name, bundle, plugin] of [["rollup", rollup, vibelangRollup], ["rolldown", rolldown, vibelangRolldown]]) {
   test(`${name} bundles each body under the compiler's canonical filename, cached by the parent's version (VIP-40)`, async (t) => {
-    assert.ok((await readFile(new URL("../../../docs/design/vips/0040-module-declarations.md", import.meta.url), "utf8")).includes(rule))
+    assert.ok((await readFile(new URL("../../../docs/plugins/syntax/module-declarations.md", import.meta.url), "utf8")).includes(rule))
     const root = await project(t)
     const emitted = spawnSync(compiler, ["-p", "tsconfig.json", "--outDir", "names", "--pretty", "false"], { cwd: root, encoding: "utf8" })
     assert.equal(emitted.status, 0, emitted.stdout + emitted.stderr)
