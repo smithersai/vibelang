@@ -15,6 +15,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/ipc"
 	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"github.com/microsoft/TypeScript/tsc/internal/locale"
@@ -467,11 +468,20 @@ const rewritten: string = 999;
 				} else if strings.Contains(d.MessageText, "Type 'number' is not assignable to type 'string'") {
 					replacements = append(replacements, contentmapper.DiagnosticReplacement{
 						Index: d.Index,
-						Replacement: &contentmapper.Diagnostic{
+						Replacement: &contentmapper.CheckFileDiagnostic{
 							Code:        9002,
 							Start:       d.Start,
 							Length:      d.Length,
+							Category:    "warning",
 							MessageText: "custom rewritten mismatch",
+							Fixes: []contentmapper.DiagnosticFix{{
+								Description: "stringify value",
+								Edits: []contentmapper.TextEdit{{
+									Start:   strings.Index(source, "999"),
+									Length:  3,
+									NewText: `"999"`,
+								}},
+							}},
 						},
 					})
 				}
@@ -486,12 +496,21 @@ const rewritten: string = 999;
 				assignBoolOffsetRes.Assignable != nil && *assignBoolOffsetRes.Assignable,
 			)
 			return contentmapper.CheckFileResult{
-				Diagnostics: []contentmapper.Diagnostic{{
-					Code:        9001,
-					Start:       numOrigOffset,
-					Length:      3,
-					MessageText: summary,
-				}},
+				Diagnostics: []contentmapper.CheckFileDiagnostic{
+					{
+						Code:        9001,
+						Start:       numOrigOffset,
+						Length:      3,
+						MessageText: summary,
+					},
+					{
+						Code:        9003,
+						Start:       calledOrigOffset,
+						Length:      6,
+						Category:    "suggestion",
+						MessageText: "consider explicit type",
+					},
+				},
 				ReplaceDiagnostics: replacements,
 			}, nil
 		},
@@ -542,7 +561,7 @@ const rewritten: string = 999;
 	assert.Equal(t, file.Text(), virtualText)
 
 	diags := program.GetSemanticDiagnostics(t.Context(), file)
-	assert.Equal(t, len(diags), 2)
+	assert.Equal(t, len(diags), 3)
 
 	byCode := map[int32]*ast.Diagnostic{}
 	for _, d := range diags {
@@ -552,14 +571,122 @@ const rewritten: string = 999;
 
 	d9001 := byCode[9001]
 	assert.Assert(t, d9001 != nil)
+	assert.Equal(t, d9001.Category(), diagnostics.CategoryError)
 	assert.Equal(t, d9001.Localize(locale.Default), "type=42 sym=greet ret=boolean num=true str=false boolOffset=false")
 	assert.Equal(t, d9001.Pos(), numOrigOffset)
 	assert.Equal(t, d9001.Len(), 3)
+	assert.Assert(t, contentmapper.GetDiagnosticFixes(d9001) == nil)
 
 	d9002 := byCode[9002]
 	assert.Assert(t, d9002 != nil)
+	assert.Equal(t, d9002.Category(), diagnostics.CategoryWarning)
 	assert.Equal(t, d9002.Localize(locale.Default), "custom rewritten mismatch")
 	assert.Equal(t, d9002.Pos(), strings.Index(source, "rewritten"))
+	assert.DeepEqual(t, contentmapper.GetDiagnosticFixes(d9002), []contentmapper.DiagnosticFix{{
+		Description: "stringify value",
+		Edits: []contentmapper.TextEdit{{
+			Start:   strings.Index(source, "999"),
+			Length:  3,
+			NewText: `"999"`,
+		}},
+	}})
+
+	d9003 := byCode[9003]
+	assert.Assert(t, d9003 != nil)
+	assert.Equal(t, d9003.Category(), diagnostics.CategorySuggestion)
+	assert.Equal(t, d9003.Localize(locale.Default), "consider explicit type")
+	assert.Equal(t, d9003.Pos(), calledOrigOffset)
+	assert.Equal(t, d9003.Len(), 6)
+}
+
+func TestContentMapperCheckFileProjectFileNamesEviction(t *testing.T) {
+	t.Parallel()
+	if !bundled.Embedded {
+		t.Skip("bundled files are not embedded")
+	}
+
+	var mu sync.Mutex
+	var observedSnapshots [][]string
+
+	server := &extTestMapperServer{
+		onTransform: func(p contentmapper.TransformParams) (contentmapper.TransformResult, error) {
+			return contentmapper.TransformResult{
+				MappedOutput: contentmapper.MappedOutput{
+					Text:      p.Content,
+					Extension: ".ts",
+					Mappings:  identitySpanMapJSON(t, p.Content),
+				},
+			}, nil
+		},
+		onCheck: func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error) {
+			mu.Lock()
+			snapshot := slices.Clone(p.ProjectFileNames)
+			slices.Sort(snapshot)
+			observedSnapshots = append(observedSnapshots, snapshot)
+			mu.Unlock()
+			return contentmapper.CheckFileResult{}, nil
+		},
+	}
+
+	cmHost := newExtTestHost(t, server)
+	defer cmHost.Close()
+
+	mapper := &contentmapper.Mapper{
+		Definition: contentmapper.Definition{
+			Package:    "ext-mapper",
+			Extensions: []string{".ts"},
+			Directive:  "@custom",
+		},
+		Manifest: contentmapper.Manifest{
+			Name:         "ext-mapper",
+			Version:      "1.0.0",
+			Exec:         []string{"node", "mapper.js"},
+			Capabilities: []string{contentmapper.CapabilityCheck},
+		},
+	}
+
+	options := &core.CompilerOptions{
+		SkipLibCheck:     core.TSTrue,
+		Module:           core.ModuleKindESNext,
+		ModuleResolution: core.ModuleResolutionKindBundler,
+	}
+	project := cmHost.Project(contentmapper.ProjectSpec{
+		ConfigFileName:  "/tsconfig.json",
+		Mappers:         []*contentmapper.Mapper{mapper},
+		CompilerOptions: options,
+	})
+	defer project.Close()
+
+	// Program 1: /src/a.ts imports /src/b.ts so both files are in the program.
+	fs1 := bundled.WrapFS(vfstest.FromMap(map[string]string{
+		"/src/a.ts": "// @custom\nimport { b } from \"./b\";\nexport const a = b + 1;\n",
+		"/src/b.ts": "export const b = 2;\n",
+	}, tspath.CaseSensitive))
+	config1 := tsoptions.NewParsedCommandLine(options, testFileNames("/src/a.ts"), nil, "/", fs1.CaseSensitivity())
+	config1.ParsedConfig.ContentMappers = []*contentmapper.Mapper{mapper}
+	prog1 := compiler.NewProgram(compiler.ProgramOptions{
+		Config:         config1,
+		Host:           compiler.NewCompilerHost(fs1, bundled.LibPath(), nil, nil, project),
+		SingleThreaded: core.TSTrue,
+	})
+	assert.Equal(t, len(prog1.GetSemanticDiagnostics(t.Context(), prog1.GetSourceFile("/src/a.ts"))), 0)
+
+	// Program 2 (via UpdateProgram): /src/a.ts drops the import and /src/b.ts is deleted.
+	fs2 := bundled.WrapFS(vfstest.FromMap(map[string]string{
+		"/src/a.ts": "// @custom\nexport const a = 1;\n",
+	}, tspath.CaseSensitive))
+	prog2, _, _ := prog1.UpdateProgram(
+		prog1.PathKeyForFileName("/src/a.ts"),
+		compiler.NewCompilerHost(fs2, bundled.LibPath(), nil, nil, project),
+		nil,
+		nil,
+	)
+	assert.Equal(t, len(prog2.GetSemanticDiagnostics(t.Context(), prog2.GetSourceFile("/src/a.ts"))), 0)
+
+	assert.DeepEqual(t, observedSnapshots, [][]string{
+		{"/src/a.ts", "/src/b.ts"},
+		{"/src/a.ts"},
+	})
 }
 
 func TestContentMapperTransformEmitEndToEnd(t *testing.T) {

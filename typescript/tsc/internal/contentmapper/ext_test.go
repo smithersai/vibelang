@@ -277,18 +277,27 @@ func TestCheckFileBidirectionalQueryTypeAndTransformEmit(t *testing.T) {
 			}
 
 			return contentmapper.CheckFileResult{
-				Diagnostics: []contentmapper.Diagnostic{{
+				Diagnostics: []contentmapper.CheckFileDiagnostic{{
 					Code:        7001,
 					Start:       0,
 					Length:      5,
+					Category:    "warning",
 					MessageText: fmt.Sprintf("queried=%s assignable=%v", res1.TypeString, *res2.Assignable),
+					Fixes: []contentmapper.DiagnosticFix{{
+						Description: "replace header",
+						Edits: []contentmapper.TextEdit{
+							{Start: 0, Length: 5, NewText: "// ok"},
+							{FileName: "/repo/other.ts", Start: 2, Length: 3, NewText: "bar"},
+						},
+					}},
 				}},
 				ReplaceDiagnostics: []contentmapper.DiagnosticReplacement{
 					{Index: 0, Replacement: nil},
-					{Index: 1, Replacement: &contentmapper.Diagnostic{
+					{Index: 1, Replacement: &contentmapper.CheckFileDiagnostic{
 						Code:        7002,
 						Start:       6,
 						Length:      4,
+						Category:    "suggestion",
 						MessageText: "rewritten error",
 					}},
 				},
@@ -332,8 +341,9 @@ func TestCheckFileBidirectionalQueryTypeAndTransformEmit(t *testing.T) {
 	// Exercise CheckFile + reverse queryType.
 	trueVal := true
 	checkRes, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
-		FileName:     "/repo/a.ts",
-		OriginalText: "// @custom\nconst x = 1;",
+		FileName:         "/repo/a.ts",
+		OriginalText:     "// @custom\nconst x = 1;",
+		ProjectFileNames: []string{"/repo/a.ts", "/repo/b.ts"},
 		Diagnostics: []contentmapper.CheckDiagnostic{
 			{Index: 0, Code: 2322, Start: 11, Length: 5, MessageText: "err0", Category: "error"},
 			{Index: 1, Code: 2345, Start: 17, Length: 1, MessageText: "err1", Category: "error"},
@@ -350,13 +360,23 @@ func TestCheckFileBidirectionalQueryTypeAndTransformEmit(t *testing.T) {
 	})
 	assert.NilError(t, err)
 	assert.Equal(t, len(receivedCheckParams.Diagnostics), 2)
+	assert.DeepEqual(t, receivedCheckParams.ProjectFileNames, []string{"/repo/a.ts", "/repo/b.ts"})
 	assert.Equal(t, checkRes.DiagnosticSource, "ext")
 	assert.Equal(t, len(checkRes.Diagnostics), 1)
 	assert.Equal(t, checkRes.Diagnostics[0].Code, int32(7001))
+	assert.Equal(t, checkRes.Diagnostics[0].Category, "warning")
 	assert.Equal(t, checkRes.Diagnostics[0].MessageText, "queried=number assignable=true")
+	assert.DeepEqual(t, checkRes.Diagnostics[0].Fixes, []contentmapper.DiagnosticFix{{
+		Description: "replace header",
+		Edits: []contentmapper.TextEdit{
+			{Start: 0, Length: 5, NewText: "// ok"},
+			{FileName: "/repo/other.ts", Start: 2, Length: 3, NewText: "bar"},
+		},
+	}})
 	assert.Equal(t, len(checkRes.ReplaceDiagnostics), 2)
 	assert.Assert(t, checkRes.ReplaceDiagnostics[0].Replacement == nil)
 	assert.Equal(t, checkRes.ReplaceDiagnostics[1].Replacement.Code, int32(7002))
+	assert.Equal(t, checkRes.ReplaceDiagnostics[1].Replacement.Category, "suggestion")
 
 	// Exercise TransformEmit (modified JS + null passthrough for DTS).
 	jsRes, err := project.TransformEmit(mapper, contentmapper.TransformEmitRequest{
@@ -409,11 +429,19 @@ func TestCheckFileUTF16PositionNormalization(t *testing.T) {
 				return nil, err
 			}
 			return contentmapper.CheckFileResult{
-				Diagnostics: []contentmapper.Diagnostic{{
+				Diagnostics: []contentmapper.CheckFileDiagnostic{{
 					Code:        8001,
 					Start:       6, // UTF-16 offset of "const"
 					Length:      5,
 					MessageText: q.TypeString,
+					Fixes: []contentmapper.DiagnosticFix{{
+						Description: "change to let",
+						Edits: []contentmapper.TextEdit{{
+							Start:   6, // UTF-16 offset of "const"
+							Length:  5,
+							NewText: "let",
+						}},
+					}},
 				}},
 			}, nil
 		},
@@ -458,4 +486,6 @@ func TestCheckFileUTF16PositionNormalization(t *testing.T) {
 	assert.Equal(t, observedQueryOffset, 8)   // normalized back to UTF-8 for checker
 	assert.Equal(t, res.Diagnostics[0].Start, 8)
 	assert.Equal(t, res.Diagnostics[0].Length, 5)
+	assert.Equal(t, res.Diagnostics[0].Fixes[0].Edits[0].Start, 8)
+	assert.Equal(t, res.Diagnostics[0].Fixes[0].Edits[0].Length, 5)
 }
