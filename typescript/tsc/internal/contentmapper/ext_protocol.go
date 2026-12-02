@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"slices"
 	"sync"
+	"weak"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/json"
@@ -45,33 +47,111 @@ type CheckDiagnostic struct {
 	Category      string `json:"category"`
 }
 
+// TextEdit describes a replacement range in original-source coordinates.
+// When FileName is empty, the edit applies to the file being checked.
+type TextEdit struct {
+	FileName string `json:"fileName,omitempty"`
+	Start    int    `json:"start"`
+	Length   int    `json:"length"`
+	NewText  string `json:"newText"`
+}
+
+// DiagnosticFix describes an auto-fix code action attached to a CheckFileDiagnostic.
+type DiagnosticFix struct {
+	Description string     `json:"description"`
+	Edits       []TextEdit `json:"edits"`
+}
+
+// CheckFileDiagnostic is a diagnostic returned by checkFile (either new or a replacement),
+// supporting optional Category ("error" | "warning" | "suggestion", defaulting to "error")
+// and ESLint-style auto-fixes.
+type CheckFileDiagnostic struct {
+	MessageText string          `json:"messageText"`
+	Start       int             `json:"start"`
+	Length      int             `json:"length"`
+	Code        int32           `json:"code"`
+	Category    string          `json:"category,omitempty"`
+	Fixes       []DiagnosticFix `json:"fixes,omitempty"`
+}
+
 // CheckFileRequest carries the inputs for a host-to-mapper checkFile call.
 type CheckFileRequest struct {
-	FileName     tspath.RootedFilePath
-	OriginalText string
-	Diagnostics  []CheckDiagnostic
+	FileName         tspath.RootedFilePath
+	OriginalText     string
+	Diagnostics      []CheckDiagnostic
+	ProjectFileNames []string
 }
 
 // CheckFileParams is the wire parameter object for the checkFile request.
 type CheckFileParams struct {
-	FileName      string            `json:"fileName"`
-	ProjectHandle string            `json:"projectHandle"`
-	Diagnostics   []CheckDiagnostic `json:"diagnostics"`
+	FileName         string            `json:"fileName"`
+	ProjectHandle    string            `json:"projectHandle"`
+	Diagnostics      []CheckDiagnostic `json:"diagnostics"`
+	ProjectFileNames []string          `json:"projectFileNames,omitempty"`
 }
 
 // DiagnosticReplacement instructs the host to suppress (Replacement == nil) or rewrite
 // (Replacement != nil) the diagnostic at Index from CheckFileParams.Diagnostics.
 type DiagnosticReplacement struct {
-	Index       int         `json:"index"`
-	Replacement *Diagnostic `json:"replacement"`
+	Index       int                  `json:"index"`
+	Replacement *CheckFileDiagnostic `json:"replacement"`
 }
 
 // CheckFileResult is the mapper's response to checkFile.
 type CheckFileResult struct {
-	Diagnostics        []Diagnostic            `json:"diagnostics,omitempty"`
+	Diagnostics        []CheckFileDiagnostic   `json:"diagnostics,omitempty"`
 	ReplaceDiagnostics []DiagnosticReplacement `json:"replaceDiagnostics,omitempty"`
 	// DiagnosticSource is populated by the host from the mapper's negotiated initialize response.
 	DiagnosticSource string `json:"-"`
+}
+
+var (
+	diagnosticFixesMu sync.RWMutex
+	diagnosticFixes   = make(map[weak.Pointer[ast.Diagnostic]][]DiagnosticFix)
+)
+
+// SetDiagnosticFixes associates auto-fixes with an external diagnostic.
+// Entries are keyed weakly so they are reclaimed automatically when diag is garbage-collected.
+func SetDiagnosticFixes(diag *ast.Diagnostic, fixes []DiagnosticFix) {
+	if diag == nil || len(fixes) == 0 {
+		return
+	}
+	wp := weak.Make(diag)
+	cloned := cloneDiagnosticFixes(fixes)
+	diagnosticFixesMu.Lock()
+	diagnosticFixes[wp] = cloned
+	diagnosticFixesMu.Unlock()
+	runtime.AddCleanup(diag, func(key weak.Pointer[ast.Diagnostic]) {
+		diagnosticFixesMu.Lock()
+		delete(diagnosticFixes, key)
+		diagnosticFixesMu.Unlock()
+	}, wp)
+}
+
+// GetDiagnosticFixes returns a copy of the auto-fixes associated with diag, or nil if none.
+func GetDiagnosticFixes(diag *ast.Diagnostic) []DiagnosticFix {
+	if diag == nil {
+		return nil
+	}
+	wp := weak.Make(diag)
+	diagnosticFixesMu.RLock()
+	fixes := diagnosticFixes[wp]
+	diagnosticFixesMu.RUnlock()
+	if len(fixes) == 0 {
+		return nil
+	}
+	return cloneDiagnosticFixes(fixes)
+}
+
+func cloneDiagnosticFixes(fixes []DiagnosticFix) []DiagnosticFix {
+	out := make([]DiagnosticFix, len(fixes))
+	for i, fix := range fixes {
+		out[i] = DiagnosticFix{
+			Description: fix.Description,
+			Edits:       slices.Clone(fix.Edits),
+		}
+	}
+	return out
 }
 
 // QueryTypeKind identifies the type-checker query performed by a reverse queryType request.
@@ -287,9 +367,10 @@ func (h *host) checkFile(mapper *Mapper, request CheckFileRequest, projectHandle
 
 	wireDiagnostics := encodeCheckDiagnostics(request.Diagnostics, request.OriginalText, positionEncoding)
 	raw, err := conn.Call(h.ctx, MethodCheckFile, CheckFileParams{
-		FileName:      request.FileName.AsString(),
-		ProjectHandle: projectHandle,
-		Diagnostics:   wireDiagnostics,
+		FileName:         request.FileName.AsString(),
+		ProjectHandle:    projectHandle,
+		Diagnostics:      wireDiagnostics,
+		ProjectFileNames: request.ProjectFileNames,
 	})
 	if err != nil {
 		return CheckFileResult{}, err
@@ -297,7 +378,7 @@ func (h *host) checkFile(mapper *Mapper, request CheckFileRequest, projectHandle
 	if len(raw) == 0 || string(raw) == "null" {
 		return CheckFileResult{DiagnosticSource: diagnosticSource}, nil
 	}
-	return decodeCheckFileResult(raw, request.OriginalText, positionEncoding, diagnosticSource)
+	return decodeCheckFileResult(raw, request.FileName.AsString(), request.OriginalText, positionEncoding, diagnosticSource)
 }
 
 func encodeCheckDiagnostics(diags []CheckDiagnostic, originalText string, encoding PositionEncoding) []CheckDiagnostic {
@@ -319,7 +400,7 @@ func encodeCheckDiagnostics(diags []CheckDiagnostic, originalText string, encodi
 	return encoded
 }
 
-func decodeCheckFileResult(raw json.Value, originalText string, positionEncoding PositionEncoding, diagnosticSource string) (CheckFileResult, error) {
+func decodeCheckFileResult(raw json.Value, fileName string, originalText string, positionEncoding PositionEncoding, diagnosticSource string) (CheckFileResult, error) {
 	var res CheckFileResult
 	if err := json.Unmarshal(raw, &res); err != nil {
 		return CheckFileResult{}, err
@@ -335,21 +416,38 @@ func decodeCheckFileResult(raw json.Value, originalText string, positionEncoding
 		}
 	}
 
-	normalizeDiag := func(d *Diagnostic) error {
-		if d.Start < 0 || d.Length < 0 || d.Start > int(^uint(0)>>1)-d.Length {
-			return fmt.Errorf("invalid content mapper diagnostic range [%d, %d)", d.Start, d.Start+d.Length)
+	normalizeRange := func(startPtr, lengthPtr *int, useOriginalPositions bool, label string) error {
+		start, length := *startPtr, *lengthPtr
+		if start < 0 || length < 0 || start > int(^uint(0)>>1)-length {
+			return fmt.Errorf("invalid content mapper %s range [%d, %d)", label, start, start+length)
 		}
-		if originalPositions != nil {
-			start, err := originalPositions.normalize(d.Start)
+		if useOriginalPositions && originalPositions != nil {
+			normStart, err := originalPositions.normalize(start)
 			if err != nil {
-				return fmt.Errorf("invalid content mapper diagnostic start: %w", err)
+				return fmt.Errorf("invalid content mapper %s start: %w", label, err)
 			}
-			end, err := originalPositions.normalize(d.Start + d.Length)
+			normEnd, err := originalPositions.normalize(start + length)
 			if err != nil {
-				return fmt.Errorf("invalid content mapper diagnostic end: %w", err)
+				return fmt.Errorf("invalid content mapper %s end: %w", label, err)
 			}
-			d.Start = start
-			d.Length = end - start
+			*startPtr = normStart
+			*lengthPtr = normEnd - normStart
+		}
+		return nil
+	}
+
+	normalizeDiag := func(d *CheckFileDiagnostic) error {
+		if err := normalizeRange(&d.Start, &d.Length, true, "diagnostic"); err != nil {
+			return err
+		}
+		for i := range d.Fixes {
+			for j := range d.Fixes[i].Edits {
+				edit := &d.Fixes[i].Edits[j]
+				sameFile := edit.FileName == "" || edit.FileName == fileName
+				if err := normalizeRange(&edit.Start, &edit.Length, sameFile, "fix edit"); err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	}

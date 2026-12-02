@@ -23,10 +23,10 @@ index f2ddfb8e..a12652f5 100644
  	if node.contentMapperInfo == nil {
 diff --git a/internal/compiler/contentmapper_ext.go b/internal/compiler/contentmapper_ext.go
 new file mode 100644
-index 00000000..59c1de11
+index 00000000..d6ae27d2
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext.go
-@@ -0,0 +1,517 @@
+@@ -0,0 +1,541 @@
 +package compiler
 +
 +import (
@@ -146,10 +146,20 @@ index 00000000..59c1de11
 +		return p.executeContentMapperTypeQuery(fileChecker, sourceFile, params), nil
 +	}
 +
++	sourceFiles := p.SourceFiles()
++	projectFileNames := make([]string, 0, len(sourceFiles))
++	for _, sf := range sourceFiles {
++		if sf == nil || p.IsSourceFileDefaultLibrary(sf.PathKey()) {
++			continue
++		}
++		projectFileNames = append(projectFileNames, sf.FileName().AsString())
++	}
++
 +	res, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
-+		FileName:     sourceFile.FileName(),
-+		OriginalText: sourceFile.OriginalText(),
-+		Diagnostics:  checkDiags,
++		FileName:         sourceFile.FileName(),
++		OriginalText:     sourceFile.OriginalText(),
++		Diagnostics:      checkDiags,
++		ProjectFileNames: projectFileNames,
 +	}, queryHandler)
 +	if err != nil {
 +		return append(diags, ast.NewDiagnostic(
@@ -167,7 +177,7 @@ index 00000000..59c1de11
 +
 +	var result []*ast.Diagnostic
 +	if len(res.ReplaceDiagnostics) > 0 {
-+		replacements := make(map[int]*contentmapper.Diagnostic, len(res.ReplaceDiagnostics))
++		replacements := make(map[int]*contentmapper.CheckFileDiagnostic, len(res.ReplaceDiagnostics))
 +		for _, rep := range res.ReplaceDiagnostics {
 +			if rep.Index >= 0 && rep.Index < len(diags) && diags[rep.Index].File() == sourceFile {
 +				replacements[rep.Index] = rep.Replacement
@@ -177,14 +187,7 @@ index 00000000..59c1de11
 +		for i, d := range diags {
 +			if rep, replaced := replacements[i]; replaced {
 +				if rep != nil {
-+					result = append(result, ast.NewExternalDiagnostic(
-+						sourceFile,
-+						core.NewTextRange(rep.Start, rep.Start+rep.Length),
-+						diagSource,
-+						diagnostics.CategoryError,
-+						rep.Code,
-+						rep.MessageText,
-+					))
++					result = append(result, newCheckFileExternalDiagnostic(sourceFile, diagSource, *rep))
 +				}
 +				continue
 +			}
@@ -195,16 +198,37 @@ index 00000000..59c1de11
 +	}
 +
 +	for _, d := range res.Diagnostics {
-+		result = append(result, ast.NewExternalDiagnostic(
-+			sourceFile,
-+			core.NewTextRange(d.Start, d.Start+d.Length),
-+			diagSource,
-+			diagnostics.CategoryError,
-+			d.Code,
-+			d.MessageText,
-+		))
++		result = append(result, newCheckFileExternalDiagnostic(sourceFile, diagSource, d))
 +	}
 +	return result
++}
++
++func newCheckFileExternalDiagnostic(sourceFile *ast.SourceFile, diagSource string, d contentmapper.CheckFileDiagnostic) *ast.Diagnostic {
++	diag := ast.NewExternalDiagnostic(
++		sourceFile,
++		core.NewTextRange(d.Start, d.Start+d.Length),
++		diagSource,
++		parseDiagnosticCategory(d.Category),
++		d.Code,
++		d.MessageText,
++	)
++	if len(d.Fixes) > 0 {
++		contentmapper.SetDiagnosticFixes(diag, d.Fixes)
++	}
++	return diag
++}
++
++func parseDiagnosticCategory(category string) diagnostics.Category {
++	switch strings.ToLower(category) {
++	case "warning":
++		return diagnostics.CategoryWarning
++	case "suggestion":
++		return diagnostics.CategorySuggestion
++	case "message":
++		return diagnostics.CategoryMessage
++	default:
++		return diagnostics.CategoryError
++	}
 +}
 +
 +func (p *Program) executeContentMapperTypeQuery(
@@ -546,10 +570,10 @@ index 00000000..59c1de11
 +}
 diff --git a/internal/compiler/contentmapper_ext_test.go b/internal/compiler/contentmapper_ext_test.go
 new file mode 100644
-index 00000000..967d3dee
+index 00000000..f513d69a
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext_test.go
-@@ -0,0 +1,692 @@
+@@ -0,0 +1,819 @@
 +package compiler_test
 +
 +import (
@@ -567,6 +591,7 @@ index 00000000..967d3dee
 +	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 +	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
 +	"github.com/microsoft/TypeScript/tsc/internal/core"
++	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 +	"github.com/microsoft/TypeScript/tsc/internal/ipc"
 +	"github.com/microsoft/TypeScript/tsc/internal/json"
 +	"github.com/microsoft/TypeScript/tsc/internal/locale"
@@ -1019,11 +1044,20 @@ index 00000000..967d3dee
 +				} else if strings.Contains(d.MessageText, "Type 'number' is not assignable to type 'string'") {
 +					replacements = append(replacements, contentmapper.DiagnosticReplacement{
 +						Index: d.Index,
-+						Replacement: &contentmapper.Diagnostic{
++						Replacement: &contentmapper.CheckFileDiagnostic{
 +							Code:        9002,
 +							Start:       d.Start,
 +							Length:      d.Length,
++							Category:    "warning",
 +							MessageText: "custom rewritten mismatch",
++							Fixes: []contentmapper.DiagnosticFix{{
++								Description: "stringify value",
++								Edits: []contentmapper.TextEdit{{
++									Start:   strings.Index(source, "999"),
++									Length:  3,
++									NewText: `"999"`,
++								}},
++							}},
 +						},
 +					})
 +				}
@@ -1038,12 +1072,21 @@ index 00000000..967d3dee
 +				assignBoolOffsetRes.Assignable != nil && *assignBoolOffsetRes.Assignable,
 +			)
 +			return contentmapper.CheckFileResult{
-+				Diagnostics: []contentmapper.Diagnostic{{
-+					Code:        9001,
-+					Start:       numOrigOffset,
-+					Length:      3,
-+					MessageText: summary,
-+				}},
++				Diagnostics: []contentmapper.CheckFileDiagnostic{
++					{
++						Code:        9001,
++						Start:       numOrigOffset,
++						Length:      3,
++						MessageText: summary,
++					},
++					{
++						Code:        9003,
++						Start:       calledOrigOffset,
++						Length:      6,
++						Category:    "suggestion",
++						MessageText: "consider explicit type",
++					},
++				},
 +				ReplaceDiagnostics: replacements,
 +			}, nil
 +		},
@@ -1094,7 +1137,7 @@ index 00000000..967d3dee
 +	assert.Equal(t, file.Text(), virtualText)
 +
 +	diags := program.GetSemanticDiagnostics(t.Context(), file)
-+	assert.Equal(t, len(diags), 2)
++	assert.Equal(t, len(diags), 3)
 +
 +	byCode := map[int32]*ast.Diagnostic{}
 +	for _, d := range diags {
@@ -1104,14 +1147,122 @@ index 00000000..967d3dee
 +
 +	d9001 := byCode[9001]
 +	assert.Assert(t, d9001 != nil)
++	assert.Equal(t, d9001.Category(), diagnostics.CategoryError)
 +	assert.Equal(t, d9001.Localize(locale.Default), "type=42 sym=greet ret=boolean num=true str=false boolOffset=false")
 +	assert.Equal(t, d9001.Pos(), numOrigOffset)
 +	assert.Equal(t, d9001.Len(), 3)
++	assert.Assert(t, contentmapper.GetDiagnosticFixes(d9001) == nil)
 +
 +	d9002 := byCode[9002]
 +	assert.Assert(t, d9002 != nil)
++	assert.Equal(t, d9002.Category(), diagnostics.CategoryWarning)
 +	assert.Equal(t, d9002.Localize(locale.Default), "custom rewritten mismatch")
 +	assert.Equal(t, d9002.Pos(), strings.Index(source, "rewritten"))
++	assert.DeepEqual(t, contentmapper.GetDiagnosticFixes(d9002), []contentmapper.DiagnosticFix{{
++		Description: "stringify value",
++		Edits: []contentmapper.TextEdit{{
++			Start:   strings.Index(source, "999"),
++			Length:  3,
++			NewText: `"999"`,
++		}},
++	}})
++
++	d9003 := byCode[9003]
++	assert.Assert(t, d9003 != nil)
++	assert.Equal(t, d9003.Category(), diagnostics.CategorySuggestion)
++	assert.Equal(t, d9003.Localize(locale.Default), "consider explicit type")
++	assert.Equal(t, d9003.Pos(), calledOrigOffset)
++	assert.Equal(t, d9003.Len(), 6)
++}
++
++func TestContentMapperCheckFileProjectFileNamesEviction(t *testing.T) {
++	t.Parallel()
++	if !bundled.Embedded {
++		t.Skip("bundled files are not embedded")
++	}
++
++	var mu sync.Mutex
++	var observedSnapshots [][]string
++
++	server := &extTestMapperServer{
++		onTransform: func(p contentmapper.TransformParams) (contentmapper.TransformResult, error) {
++			return contentmapper.TransformResult{
++				MappedOutput: contentmapper.MappedOutput{
++					Text:      p.Content,
++					Extension: ".ts",
++					Mappings:  identitySpanMapJSON(t, p.Content),
++				},
++			}, nil
++		},
++		onCheck: func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error) {
++			mu.Lock()
++			snapshot := slices.Clone(p.ProjectFileNames)
++			slices.Sort(snapshot)
++			observedSnapshots = append(observedSnapshots, snapshot)
++			mu.Unlock()
++			return contentmapper.CheckFileResult{}, nil
++		},
++	}
++
++	cmHost := newExtTestHost(t, server)
++	defer cmHost.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{
++			Package:    "ext-mapper",
++			Extensions: []string{".ts"},
++			Directive:  "@custom",
++		},
++		Manifest: contentmapper.Manifest{
++			Name:         "ext-mapper",
++			Version:      "1.0.0",
++			Exec:         []string{"node", "mapper.js"},
++			Capabilities: []string{contentmapper.CapabilityCheck},
++		},
++	}
++
++	options := &core.CompilerOptions{
++		SkipLibCheck:     core.TSTrue,
++		Module:           core.ModuleKindESNext,
++		ModuleResolution: core.ModuleResolutionKindBundler,
++	}
++	project := cmHost.Project(contentmapper.ProjectSpec{
++		ConfigFileName:  "/tsconfig.json",
++		Mappers:         []*contentmapper.Mapper{mapper},
++		CompilerOptions: options,
++	})
++	defer project.Close()
++
++	// Program 1: /src/a.ts imports /src/b.ts so both files are in the program.
++	fs1 := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/a.ts": "// @custom\nimport { b } from \"./b\";\nexport const a = b + 1;\n",
++		"/src/b.ts": "export const b = 2;\n",
++	}, tspath.CaseSensitive))
++	config1 := tsoptions.NewParsedCommandLine(options, testFileNames("/src/a.ts"), nil, "/", fs1.CaseSensitivity())
++	config1.ParsedConfig.ContentMappers = []*contentmapper.Mapper{mapper}
++	prog1 := compiler.NewProgram(compiler.ProgramOptions{
++		Config:         config1,
++		Host:           compiler.NewCompilerHost(fs1, bundled.LibPath(), nil, nil, project),
++		SingleThreaded: core.TSTrue,
++	})
++	assert.Equal(t, len(prog1.GetSemanticDiagnostics(t.Context(), prog1.GetSourceFile("/src/a.ts"))), 0)
++
++	// Program 2 (via UpdateProgram): /src/a.ts drops the import and /src/b.ts is deleted.
++	fs2 := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/a.ts": "// @custom\nexport const a = 1;\n",
++	}, tspath.CaseSensitive))
++	prog2, _, _ := prog1.UpdateProgram(
++		prog1.PathKeyForFileName("/src/a.ts"),
++		compiler.NewCompilerHost(fs2, bundled.LibPath(), nil, nil, project),
++		nil,
++		nil,
++	)
++	assert.Equal(t, len(prog2.GetSemanticDiagnostics(t.Context(), prog2.GetSourceFile("/src/a.ts"))), 0)
++
++	assert.DeepEqual(t, observedSnapshots, [][]string{
++		{"/src/a.ts", "/src/b.ts"},
++		{"/src/a.ts"},
++	})
 +}
 +
 +func TestContentMapperTransformEmitEndToEnd(t *testing.T) {
@@ -1671,18 +1822,20 @@ index 00000000..76418431
 +}
 diff --git a/internal/contentmapper/ext_protocol.go b/internal/contentmapper/ext_protocol.go
 new file mode 100644
-index 00000000..14383fc9
+index 00000000..78bfa30b
 --- /dev/null
 +++ b/internal/contentmapper/ext_protocol.go
-@@ -0,0 +1,419 @@
+@@ -0,0 +1,517 @@
 +package contentmapper
 +
 +import (
 +	"context"
 +	"errors"
 +	"fmt"
++	"runtime"
 +	"slices"
 +	"sync"
++	"weak"
 +
 +	"github.com/microsoft/TypeScript/tsc/internal/ast"
 +	"github.com/microsoft/TypeScript/tsc/internal/json"
@@ -1722,33 +1875,111 @@ index 00000000..14383fc9
 +	Category      string `json:"category"`
 +}
 +
++// TextEdit describes a replacement range in original-source coordinates.
++// When FileName is empty, the edit applies to the file being checked.
++type TextEdit struct {
++	FileName string `json:"fileName,omitempty"`
++	Start    int    `json:"start"`
++	Length   int    `json:"length"`
++	NewText  string `json:"newText"`
++}
++
++// DiagnosticFix describes an auto-fix code action attached to a CheckFileDiagnostic.
++type DiagnosticFix struct {
++	Description string     `json:"description"`
++	Edits       []TextEdit `json:"edits"`
++}
++
++// CheckFileDiagnostic is a diagnostic returned by checkFile (either new or a replacement),
++// supporting optional Category ("error" | "warning" | "suggestion", defaulting to "error")
++// and ESLint-style auto-fixes.
++type CheckFileDiagnostic struct {
++	MessageText string          `json:"messageText"`
++	Start       int             `json:"start"`
++	Length      int             `json:"length"`
++	Code        int32           `json:"code"`
++	Category    string          `json:"category,omitempty"`
++	Fixes       []DiagnosticFix `json:"fixes,omitempty"`
++}
++
 +// CheckFileRequest carries the inputs for a host-to-mapper checkFile call.
 +type CheckFileRequest struct {
-+	FileName     tspath.RootedFilePath
-+	OriginalText string
-+	Diagnostics  []CheckDiagnostic
++	FileName         tspath.RootedFilePath
++	OriginalText     string
++	Diagnostics      []CheckDiagnostic
++	ProjectFileNames []string
 +}
 +
 +// CheckFileParams is the wire parameter object for the checkFile request.
 +type CheckFileParams struct {
-+	FileName      string            `json:"fileName"`
-+	ProjectHandle string            `json:"projectHandle"`
-+	Diagnostics   []CheckDiagnostic `json:"diagnostics"`
++	FileName         string            `json:"fileName"`
++	ProjectHandle    string            `json:"projectHandle"`
++	Diagnostics      []CheckDiagnostic `json:"diagnostics"`
++	ProjectFileNames []string          `json:"projectFileNames,omitempty"`
 +}
 +
 +// DiagnosticReplacement instructs the host to suppress (Replacement == nil) or rewrite
 +// (Replacement != nil) the diagnostic at Index from CheckFileParams.Diagnostics.
 +type DiagnosticReplacement struct {
-+	Index       int         `json:"index"`
-+	Replacement *Diagnostic `json:"replacement"`
++	Index       int                  `json:"index"`
++	Replacement *CheckFileDiagnostic `json:"replacement"`
 +}
 +
 +// CheckFileResult is the mapper's response to checkFile.
 +type CheckFileResult struct {
-+	Diagnostics        []Diagnostic            `json:"diagnostics,omitempty"`
++	Diagnostics        []CheckFileDiagnostic   `json:"diagnostics,omitempty"`
 +	ReplaceDiagnostics []DiagnosticReplacement `json:"replaceDiagnostics,omitempty"`
 +	// DiagnosticSource is populated by the host from the mapper's negotiated initialize response.
 +	DiagnosticSource string `json:"-"`
++}
++
++var (
++	diagnosticFixesMu sync.RWMutex
++	diagnosticFixes   = make(map[weak.Pointer[ast.Diagnostic]][]DiagnosticFix)
++)
++
++// SetDiagnosticFixes associates auto-fixes with an external diagnostic.
++// Entries are keyed weakly so they are reclaimed automatically when diag is garbage-collected.
++func SetDiagnosticFixes(diag *ast.Diagnostic, fixes []DiagnosticFix) {
++	if diag == nil || len(fixes) == 0 {
++		return
++	}
++	wp := weak.Make(diag)
++	cloned := cloneDiagnosticFixes(fixes)
++	diagnosticFixesMu.Lock()
++	diagnosticFixes[wp] = cloned
++	diagnosticFixesMu.Unlock()
++	runtime.AddCleanup(diag, func(key weak.Pointer[ast.Diagnostic]) {
++		diagnosticFixesMu.Lock()
++		delete(diagnosticFixes, key)
++		diagnosticFixesMu.Unlock()
++	}, wp)
++}
++
++// GetDiagnosticFixes returns a copy of the auto-fixes associated with diag, or nil if none.
++func GetDiagnosticFixes(diag *ast.Diagnostic) []DiagnosticFix {
++	if diag == nil {
++		return nil
++	}
++	wp := weak.Make(diag)
++	diagnosticFixesMu.RLock()
++	fixes := diagnosticFixes[wp]
++	diagnosticFixesMu.RUnlock()
++	if len(fixes) == 0 {
++		return nil
++	}
++	return cloneDiagnosticFixes(fixes)
++}
++
++func cloneDiagnosticFixes(fixes []DiagnosticFix) []DiagnosticFix {
++	out := make([]DiagnosticFix, len(fixes))
++	for i, fix := range fixes {
++		out[i] = DiagnosticFix{
++			Description: fix.Description,
++			Edits:       slices.Clone(fix.Edits),
++		}
++	}
++	return out
 +}
 +
 +// QueryTypeKind identifies the type-checker query performed by a reverse queryType request.
@@ -1964,9 +2195,10 @@ index 00000000..14383fc9
 +
 +	wireDiagnostics := encodeCheckDiagnostics(request.Diagnostics, request.OriginalText, positionEncoding)
 +	raw, err := conn.Call(h.ctx, MethodCheckFile, CheckFileParams{
-+		FileName:      request.FileName.AsString(),
-+		ProjectHandle: projectHandle,
-+		Diagnostics:   wireDiagnostics,
++		FileName:         request.FileName.AsString(),
++		ProjectHandle:    projectHandle,
++		Diagnostics:      wireDiagnostics,
++		ProjectFileNames: request.ProjectFileNames,
 +	})
 +	if err != nil {
 +		return CheckFileResult{}, err
@@ -1974,7 +2206,7 @@ index 00000000..14383fc9
 +	if len(raw) == 0 || string(raw) == "null" {
 +		return CheckFileResult{DiagnosticSource: diagnosticSource}, nil
 +	}
-+	return decodeCheckFileResult(raw, request.OriginalText, positionEncoding, diagnosticSource)
++	return decodeCheckFileResult(raw, request.FileName.AsString(), request.OriginalText, positionEncoding, diagnosticSource)
 +}
 +
 +func encodeCheckDiagnostics(diags []CheckDiagnostic, originalText string, encoding PositionEncoding) []CheckDiagnostic {
@@ -1996,7 +2228,7 @@ index 00000000..14383fc9
 +	return encoded
 +}
 +
-+func decodeCheckFileResult(raw json.Value, originalText string, positionEncoding PositionEncoding, diagnosticSource string) (CheckFileResult, error) {
++func decodeCheckFileResult(raw json.Value, fileName string, originalText string, positionEncoding PositionEncoding, diagnosticSource string) (CheckFileResult, error) {
 +	var res CheckFileResult
 +	if err := json.Unmarshal(raw, &res); err != nil {
 +		return CheckFileResult{}, err
@@ -2012,21 +2244,38 @@ index 00000000..14383fc9
 +		}
 +	}
 +
-+	normalizeDiag := func(d *Diagnostic) error {
-+		if d.Start < 0 || d.Length < 0 || d.Start > int(^uint(0)>>1)-d.Length {
-+			return fmt.Errorf("invalid content mapper diagnostic range [%d, %d)", d.Start, d.Start+d.Length)
++	normalizeRange := func(startPtr, lengthPtr *int, useOriginalPositions bool, label string) error {
++		start, length := *startPtr, *lengthPtr
++		if start < 0 || length < 0 || start > int(^uint(0)>>1)-length {
++			return fmt.Errorf("invalid content mapper %s range [%d, %d)", label, start, start+length)
 +		}
-+		if originalPositions != nil {
-+			start, err := originalPositions.normalize(d.Start)
++		if useOriginalPositions && originalPositions != nil {
++			normStart, err := originalPositions.normalize(start)
 +			if err != nil {
-+				return fmt.Errorf("invalid content mapper diagnostic start: %w", err)
++				return fmt.Errorf("invalid content mapper %s start: %w", label, err)
 +			}
-+			end, err := originalPositions.normalize(d.Start + d.Length)
++			normEnd, err := originalPositions.normalize(start + length)
 +			if err != nil {
-+				return fmt.Errorf("invalid content mapper diagnostic end: %w", err)
++				return fmt.Errorf("invalid content mapper %s end: %w", label, err)
 +			}
-+			d.Start = start
-+			d.Length = end - start
++			*startPtr = normStart
++			*lengthPtr = normEnd - normStart
++		}
++		return nil
++	}
++
++	normalizeDiag := func(d *CheckFileDiagnostic) error {
++		if err := normalizeRange(&d.Start, &d.Length, true, "diagnostic"); err != nil {
++			return err
++		}
++		for i := range d.Fixes {
++			for j := range d.Fixes[i].Edits {
++				edit := &d.Fixes[i].Edits[j]
++				sameFile := edit.FileName == "" || edit.FileName == fileName
++				if err := normalizeRange(&edit.Start, &edit.Length, sameFile, "fix edit"); err != nil {
++					return err
++				}
++			}
 +		}
 +		return nil
 +	}
@@ -2096,10 +2345,10 @@ index 00000000..14383fc9
 +}
 diff --git a/internal/contentmapper/ext_test.go b/internal/contentmapper/ext_test.go
 new file mode 100644
-index 00000000..8960ecb7
+index 00000000..15676828
 --- /dev/null
 +++ b/internal/contentmapper/ext_test.go
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,491 @@
 +package contentmapper_test
 +
 +import (
@@ -2379,18 +2628,27 @@ index 00000000..8960ecb7
 +			}
 +
 +			return contentmapper.CheckFileResult{
-+				Diagnostics: []contentmapper.Diagnostic{{
++				Diagnostics: []contentmapper.CheckFileDiagnostic{{
 +					Code:        7001,
 +					Start:       0,
 +					Length:      5,
++					Category:    "warning",
 +					MessageText: fmt.Sprintf("queried=%s assignable=%v", res1.TypeString, *res2.Assignable),
++					Fixes: []contentmapper.DiagnosticFix{{
++						Description: "replace header",
++						Edits: []contentmapper.TextEdit{
++							{Start: 0, Length: 5, NewText: "// ok"},
++							{FileName: "/repo/other.ts", Start: 2, Length: 3, NewText: "bar"},
++						},
++					}},
 +				}},
 +				ReplaceDiagnostics: []contentmapper.DiagnosticReplacement{
 +					{Index: 0, Replacement: nil},
-+					{Index: 1, Replacement: &contentmapper.Diagnostic{
++					{Index: 1, Replacement: &contentmapper.CheckFileDiagnostic{
 +						Code:        7002,
 +						Start:       6,
 +						Length:      4,
++						Category:    "suggestion",
 +						MessageText: "rewritten error",
 +					}},
 +				},
@@ -2434,8 +2692,9 @@ index 00000000..8960ecb7
 +	// Exercise CheckFile + reverse queryType.
 +	trueVal := true
 +	checkRes, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
-+		FileName:     "/repo/a.ts",
-+		OriginalText: "// @custom\nconst x = 1;",
++		FileName:         "/repo/a.ts",
++		OriginalText:     "// @custom\nconst x = 1;",
++		ProjectFileNames: []string{"/repo/a.ts", "/repo/b.ts"},
 +		Diagnostics: []contentmapper.CheckDiagnostic{
 +			{Index: 0, Code: 2322, Start: 11, Length: 5, MessageText: "err0", Category: "error"},
 +			{Index: 1, Code: 2345, Start: 17, Length: 1, MessageText: "err1", Category: "error"},
@@ -2452,13 +2711,23 @@ index 00000000..8960ecb7
 +	})
 +	assert.NilError(t, err)
 +	assert.Equal(t, len(receivedCheckParams.Diagnostics), 2)
++	assert.DeepEqual(t, receivedCheckParams.ProjectFileNames, []string{"/repo/a.ts", "/repo/b.ts"})
 +	assert.Equal(t, checkRes.DiagnosticSource, "ext")
 +	assert.Equal(t, len(checkRes.Diagnostics), 1)
 +	assert.Equal(t, checkRes.Diagnostics[0].Code, int32(7001))
++	assert.Equal(t, checkRes.Diagnostics[0].Category, "warning")
 +	assert.Equal(t, checkRes.Diagnostics[0].MessageText, "queried=number assignable=true")
++	assert.DeepEqual(t, checkRes.Diagnostics[0].Fixes, []contentmapper.DiagnosticFix{{
++		Description: "replace header",
++		Edits: []contentmapper.TextEdit{
++			{Start: 0, Length: 5, NewText: "// ok"},
++			{FileName: "/repo/other.ts", Start: 2, Length: 3, NewText: "bar"},
++		},
++	}})
 +	assert.Equal(t, len(checkRes.ReplaceDiagnostics), 2)
 +	assert.Assert(t, checkRes.ReplaceDiagnostics[0].Replacement == nil)
 +	assert.Equal(t, checkRes.ReplaceDiagnostics[1].Replacement.Code, int32(7002))
++	assert.Equal(t, checkRes.ReplaceDiagnostics[1].Replacement.Category, "suggestion")
 +
 +	// Exercise TransformEmit (modified JS + null passthrough for DTS).
 +	jsRes, err := project.TransformEmit(mapper, contentmapper.TransformEmitRequest{
@@ -2511,11 +2780,19 @@ index 00000000..8960ecb7
 +				return nil, err
 +			}
 +			return contentmapper.CheckFileResult{
-+				Diagnostics: []contentmapper.Diagnostic{{
++				Diagnostics: []contentmapper.CheckFileDiagnostic{{
 +					Code:        8001,
 +					Start:       6, // UTF-16 offset of "const"
 +					Length:      5,
 +					MessageText: q.TypeString,
++					Fixes: []contentmapper.DiagnosticFix{{
++						Description: "change to let",
++						Edits: []contentmapper.TextEdit{{
++							Start:   6, // UTF-16 offset of "const"
++							Length:  5,
++							NewText: "let",
++						}},
++					}},
 +				}},
 +			}, nil
 +		},
@@ -2560,6 +2837,8 @@ index 00000000..8960ecb7
 +	assert.Equal(t, observedQueryOffset, 8)   // normalized back to UTF-8 for checker
 +	assert.Equal(t, res.Diagnostics[0].Start, 8)
 +	assert.Equal(t, res.Diagnostics[0].Length, 5)
++	assert.Equal(t, res.Diagnostics[0].Fixes[0].Edits[0].Start, 8)
++	assert.Equal(t, res.Diagnostics[0].Fixes[0].Edits[0].Length, 5)
 +}
 diff --git a/internal/contentmapper/host.go b/internal/contentmapper/host.go
 index beef743f..9d22c637 100644

@@ -117,10 +117,20 @@ func (p *Program) applyContentMapperCheckFile(
 		return p.executeContentMapperTypeQuery(fileChecker, sourceFile, params), nil
 	}
 
+	sourceFiles := p.SourceFiles()
+	projectFileNames := make([]string, 0, len(sourceFiles))
+	for _, sf := range sourceFiles {
+		if sf == nil || p.IsSourceFileDefaultLibrary(sf.PathKey()) {
+			continue
+		}
+		projectFileNames = append(projectFileNames, sf.FileName().AsString())
+	}
+
 	res, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
-		FileName:     sourceFile.FileName(),
-		OriginalText: sourceFile.OriginalText(),
-		Diagnostics:  checkDiags,
+		FileName:         sourceFile.FileName(),
+		OriginalText:     sourceFile.OriginalText(),
+		Diagnostics:      checkDiags,
+		ProjectFileNames: projectFileNames,
 	}, queryHandler)
 	if err != nil {
 		return append(diags, ast.NewDiagnostic(
@@ -138,7 +148,7 @@ func (p *Program) applyContentMapperCheckFile(
 
 	var result []*ast.Diagnostic
 	if len(res.ReplaceDiagnostics) > 0 {
-		replacements := make(map[int]*contentmapper.Diagnostic, len(res.ReplaceDiagnostics))
+		replacements := make(map[int]*contentmapper.CheckFileDiagnostic, len(res.ReplaceDiagnostics))
 		for _, rep := range res.ReplaceDiagnostics {
 			if rep.Index >= 0 && rep.Index < len(diags) && diags[rep.Index].File() == sourceFile {
 				replacements[rep.Index] = rep.Replacement
@@ -148,14 +158,7 @@ func (p *Program) applyContentMapperCheckFile(
 		for i, d := range diags {
 			if rep, replaced := replacements[i]; replaced {
 				if rep != nil {
-					result = append(result, ast.NewExternalDiagnostic(
-						sourceFile,
-						core.NewTextRange(rep.Start, rep.Start+rep.Length),
-						diagSource,
-						diagnostics.CategoryError,
-						rep.Code,
-						rep.MessageText,
-					))
+					result = append(result, newCheckFileExternalDiagnostic(sourceFile, diagSource, *rep))
 				}
 				continue
 			}
@@ -166,16 +169,37 @@ func (p *Program) applyContentMapperCheckFile(
 	}
 
 	for _, d := range res.Diagnostics {
-		result = append(result, ast.NewExternalDiagnostic(
-			sourceFile,
-			core.NewTextRange(d.Start, d.Start+d.Length),
-			diagSource,
-			diagnostics.CategoryError,
-			d.Code,
-			d.MessageText,
-		))
+		result = append(result, newCheckFileExternalDiagnostic(sourceFile, diagSource, d))
 	}
 	return result
+}
+
+func newCheckFileExternalDiagnostic(sourceFile *ast.SourceFile, diagSource string, d contentmapper.CheckFileDiagnostic) *ast.Diagnostic {
+	diag := ast.NewExternalDiagnostic(
+		sourceFile,
+		core.NewTextRange(d.Start, d.Start+d.Length),
+		diagSource,
+		parseDiagnosticCategory(d.Category),
+		d.Code,
+		d.MessageText,
+	)
+	if len(d.Fixes) > 0 {
+		contentmapper.SetDiagnosticFixes(diag, d.Fixes)
+	}
+	return diag
+}
+
+func parseDiagnosticCategory(category string) diagnostics.Category {
+	switch strings.ToLower(category) {
+	case "warning":
+		return diagnostics.CategoryWarning
+	case "suggestion":
+		return diagnostics.CategorySuggestion
+	case "message":
+		return diagnostics.CategoryMessage
+	default:
+		return diagnostics.CategoryError
+	}
 }
 
 func (p *Program) executeContentMapperTypeQuery(
