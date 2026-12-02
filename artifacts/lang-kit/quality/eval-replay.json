@@ -1,0 +1,218 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/quality.mjs (packages/lang-quality/test/fixtures/eval-replay.mjs)",
+  "seed": 20261201,
+  "tweet": {
+    "evalFile": "tweet-fixture.eval.vibe",
+    "cases": 13,
+    "typecheck": {
+      "command": "vibelang -p evals/tsconfig.json --noEmit --pretty false (published compiler 0.0.15)",
+      "exit": 0,
+      "output": ""
+    },
+    "recording": {
+      "how": "Test.record over a scripted LanguageModel layer (LanguageModel.make answering each prompt with its reference program)",
+      "credentials": "none: the scripted layer answers each prompt with the case's reference program; no network",
+      "exit": 0,
+      "calls": 13,
+      "scores": [
+        {
+          "case": "TW2101",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "TW2201",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "TW2202",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "TW2203",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "misspell-key",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "drop-required",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "bad-enum",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "wrong-kind",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "duplicate-key",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "dangling-ref",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "wrong-ref-type",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "delete-token",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "swap-tokens",
+          "scores": [
+            1
+          ]
+        }
+      ]
+    },
+    "baseline": {
+      "command": "vibelang eval --update",
+      "exit": 0
+    },
+    "replay": {
+      "command": "vibelang eval",
+      "exit": 0,
+      "output": "tweet-fixture-repair  TW2101  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  TW2201  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  TW2202  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  TW2203  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  misspell-key  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  drop-required  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  bad-enum  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  wrong-kind  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  duplicate-key  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  dangling-ref  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  wrong-ref-type  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  delete-token  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  swap-tokens  checks-clean 1.00  (baseline 1.00)\n1 suite, 13 cases, 0 regressed. 0 model calls."
+    },
+    "flipped": {
+      "case": "TW2101",
+      "command": "vibelang eval",
+      "exit": 1,
+      "output": "tweet-fixture-repair  TW2101  checks-clean 0.00  (baseline 1.00)\ntweet-fixture-repair  TW2201  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  TW2202  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  TW2203  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  misspell-key  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  drop-required  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  bad-enum  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  wrong-kind  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  duplicate-key  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  dangling-ref  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  wrong-ref-type  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  delete-token  checks-clean 1.00  (baseline 1.00)\ntweet-fixture-repair  swap-tokens  checks-clean 1.00  (baseline 1.00)\n1 suite, 13 cases, 1 regressed. 0 model calls.\ntweet-fixture-repair  failed: min_below_threshold: threshold 1, actual 0; regression for TW2101/checks-clean (8a8e4e59)"
+    }
+  },
+  "eth": {
+    "evalFile": "eth-slice.eval.vibe",
+    "cases": 12,
+    "typecheck": {
+      "command": "vibelang -p evals/tsconfig.json --noEmit --pretty false (published compiler 0.0.15)",
+      "exit": 0,
+      "output": ""
+    },
+    "recording": {
+      "how": "Test.record over a scripted LanguageModel layer (LanguageModel.make answering each prompt with its reference program)",
+      "credentials": "none: the scripted layer answers each prompt with the case's reference program; no network",
+      "exit": 0,
+      "calls": 12,
+      "scores": [
+        {
+          "case": "ES2101",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "misspell-key",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "drop-required",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "bad-enum",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "wrong-kind",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "duplicate-key",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "dangling-ref",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "wrong-ref-type",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "delete-token",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "swap-tokens",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "literal:address",
+          "scores": [
+            1
+          ]
+        },
+        {
+          "case": "literal:unit",
+          "scores": [
+            1
+          ]
+        }
+      ]
+    },
+    "baseline": {
+      "command": "vibelang eval --update",
+      "exit": 0
+    },
+    "replay": {
+      "command": "vibelang eval",
+      "exit": 0,
+      "output": "eth-slice-repair  ES2101  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  misspell-key  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  drop-required  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  bad-enum  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  wrong-kind  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  duplicate-key  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  dangling-ref  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  wrong-ref-type  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  delete-token  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  swap-tokens  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  literal:address  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  literal:unit  checks-clean 1.00  (baseline 1.00)\n1 suite, 12 cases, 0 regressed. 0 model calls."
+    },
+    "flipped": {
+      "case": "ES2101",
+      "command": "vibelang eval",
+      "exit": 1,
+      "output": "eth-slice-repair  ES2101  checks-clean 0.00  (baseline 1.00)\neth-slice-repair  misspell-key  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  drop-required  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  bad-enum  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  wrong-kind  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  duplicate-key  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  dangling-ref  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  wrong-ref-type  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  delete-token  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  swap-tokens  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  literal:address  checks-clean 1.00  (baseline 1.00)\neth-slice-repair  literal:unit  checks-clean 1.00  (baseline 1.00)\n1 suite, 12 cases, 1 regressed. 0 model calls.\neth-slice-repair  failed: min_below_threshold: threshold 1, actual 0; regression for ES2101/checks-clean (8a8e4e59)"
+    }
+  }
+}

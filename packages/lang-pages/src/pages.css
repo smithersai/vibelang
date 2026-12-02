@@ -1,0 +1,43 @@
+:root { --bg: #fbfbfa; --panel: #ffffff; --ink: #1d1f23; --muted: #5d6470; --line: #d9dce1; --accent: #2557c7; --accent-soft: #e6edfb; --declared: #8a4b08; --declared-soft: #fbf0e2; --bad: #b42318; --good: #1f7a3a; --code: #f3f4f6; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15171b; --panel: #1c1f24; --ink: #e7e9ee; --muted: #9aa2ae; --line: #343941; --accent: #7aa2ff; --accent-soft: #23304d; --declared: #f0b46a; --declared-soft: #3a2b18; --bad: #ff8a80; --good: #7fd39a; --code: #23272e; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.7rem; margin: 0 0 4px; }
+h2 { font-size: 1.25rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.05rem; margin: 28px 0 8px; }
+p.lead, .muted { color: var(--muted); }
+code, pre, textarea, svg text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin: 0; overflow: auto; font-size: 12.5px; line-height: 1.45; white-space: pre; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 10px; }
+figure { margin: 0; min-width: 0; }
+figcaption { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--line); }
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; }
+.diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+svg .box { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+svg .declared .box { stroke: var(--declared); fill: var(--declared-soft); }
+svg .head { fill: var(--accent-soft); }
+svg .declared .head { fill: var(--declared-soft); }
+svg text { fill: var(--ink); font-size: 12px; }
+svg text.title { font-weight: 700; }
+svg text.dim { fill: var(--muted); }
+svg text.act { fill: var(--declared); }
+svg .edge path { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+svg .edge text { fill: var(--accent); font-size: 11px; }
+svg #arrow path { fill: var(--muted); }
+.legend { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.play { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.play textarea { width: 100%; min-height: 420px; resize: vertical; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.45; tab-size: 2; }
+.play pre { min-height: 200px; max-height: 60vh; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+#diagnostics.errors { color: var(--bad); }
+#diagnostics.clean { color: var(--good); }
+.notes li { color: var(--muted); }
+svg .edge text { paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+nav a { margin-right: 14px; color: var(--accent); }

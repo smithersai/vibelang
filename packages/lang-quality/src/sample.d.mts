@@ -7,3 +7,7 @@ export function sampleProgram(language: Language, options: SampleOptions): Sampl
 export type MutationKind = "misspell-key" | "drop-required" | "bad-enum" | "wrong-kind" | "duplicate-key" | "dangling-ref" | "wrong-ref-type" | "delete-token" | "swap-tokens"
 export interface Mutant { readonly source: string; readonly kind: MutationKind; readonly expect?: string /* the kit code this must raise, when determined */ }
 export function mutateProgram(language: Language, sampled: Sampled, options: { readonly seed: number; readonly kinds?: readonly MutationKind[] }): Mutant
+/** The syntactic mutation kinds, in the order mutateProgram tries them. */
+export const KINDS: readonly MutationKind[]
+/** The sampler's deterministic generator: numbers in [0, 1) from a 32-bit seed. */
+export function rng(seed: number): () => number

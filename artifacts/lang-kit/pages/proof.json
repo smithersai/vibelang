@@ -1,0 +1,138 @@
+{
+  "id": "pages",
+  "features": [
+    7,
+    15
+  ],
+  "commands": [
+    {
+      "command": "sh scripts/lang-kit/install.sh",
+      "exit": 0
+    },
+    {
+      "command": "sh packages/lang-pages/test/run.sh",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/dts-check.mjs --json",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/lang-kit/footprint.mjs",
+      "exit": 1
+    },
+    {
+      "command": "node docs/tools/check-public-provenance.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/test-runners.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang explainer  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang playground  (in a scratch copy of the tweet fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang explainer  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    },
+    {
+      "command": "vibe-lang playground  (in a scratch copy of the eth fixture)",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "files": 4,
+    "pass": 42,
+    "fail": 0,
+    "skipped": []
+  },
+  "sourceBytes": {
+    "packages/lang-pages": 27991
+  },
+  "limit": 40000,
+  "budget": {
+    "packages/lang-pages": 18000
+  },
+  "artifacts": [
+    "artifacts/lang-kit/pages/explainer.tweet.html",
+    "artifacts/lang-kit/pages/playground.tweet.html",
+    "artifacts/lang-kit/pages/explainer.eth.html",
+    "artifacts/lang-kit/pages/playground.eth.html",
+    "artifacts/lang-kit/pages/pages.json",
+    "artifacts/lang-kit/pages/proof.json"
+  ],
+  "languages": {
+    "tweet": "covered",
+    "eth": "covered"
+  },
+  "featureStatus": [
+    {
+      "feature": 7,
+      "status": "prototype",
+      "reduced": [
+        "playground only (the MCP half of feature 7 is package mcp)",
+        "nothing is hosted: the page is a static file a language repository or the registry can serve",
+        "the WebAssembly type-check tier is wired to window.vibelangCompile but verified only against a stand-in with the site's call shape",
+        "loaders never run in the page (LK0109), file inputs are refused (LK0111)",
+        "generating the page needs bun on the PATH (bun build --target browser)"
+      ]
+    },
+    {
+      "feature": 15,
+      "status": "full",
+      "reduced": [
+        "visual review in a browser not automated (the diagram's layout is checked by counts and by edge endpoints, not by eye)"
+      ]
+    }
+  ],
+  "contractChanges": [
+    {
+      "path": "packages/lang-pages (budget, design 4.1)",
+      "change": "vibelang-lang-pages measures 27991 bytes against its 18,000-byte budget (explainer.mjs 9 kB, playground.mjs 6 kB, ext.mjs 3 kB); it is under the 40,000-byte limit. The page script (src/page.mjs, inlined into the page) and the shared page shell (src/html.mjs) were not in the budget; the CSS is src/pages.css (not counted).",
+      "why": "The diagram layout, the form, before/after and rule sections, and a browser-side page script that runs lowering, ontology checks and the optional WebAssembly tier need more than the planned 18 kB.",
+      "blocking": false
+    },
+    {
+      "path": "packages/lang-pages/index.d.mts (design 10.9, additive)",
+      "change": "New exports explainerGraph, diagram, playgroundBundle and the ExplainerGraph interface; explainerHtml and playgroundHtml unchanged.",
+      "why": "The proof, the tests and a registry page can reuse the graph and the bundle status.",
+      "blocking": false
+    },
+    {
+      "path": "design 14 feature 7 (playground bundle)",
+      "change": "The bundle is built with --minify in addition to --target browser --format esm, the hooks module is included only when bun's metafile shows no static Node import, and the page script is a separate module script after the bundle (which sets globalThis.vibelangKit).",
+      "why": "Size (about 80 kB per page instead of 160 kB), and a page that never loads a Node-only hooks module.",
+      "blocking": false
+    }
+  ],
+  "needsMaintainerReview": [],
+  "notRun": [
+    {
+      "check": "node scripts/lang-kit/footprint.mjs exit 0",
+      "reason": "it exits 1 because of package(s) this work package does not own (other wave-3 work in the same checkout): packages/lang-agent 40520 bytes 7 files OVER. packages/lang-pages measures 27991 bytes, under 40000."
+    },
+    {
+      "check": "hosting of the playground",
+      "reason": "nothing is deployed (design 14, feature 7): the page is a static file a language repository or the registry can serve; no per-language backend exists"
+    },
+    {
+      "check": "the WASM type-check tier",
+      "reason": "the VibeLang WebAssembly compiler (/playground/vibelang.wasm.gz) needs Go and is built only in release CI; the page's typecheck path was exercised only with a stand-in window.vibelangCompile in pages-playground.test.mjs"
+    },
+    {
+      "check": "visual review of the explainer and playground in a browser",
+      "reason": "no browser automation here; layout is checked by node and edge counts and by the generated SVG's structure, not by eye"
+    },
+    {
+      "check": "smthrs target lang-kit-pages",
+      "reason": "smthrs is not installed; packages/lang-pages/test/run.sh, which the target runs, ran directly"
+    }
+  ],
+  "problems": []
+}

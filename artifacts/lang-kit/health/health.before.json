@@ -1,0 +1,258 @@
+{
+  "fixture": "packages/lang-cli/test/fixtures/tweet with packages/lang-agent/test/fixtures/health/seeded/base copied over it, built, then seeded",
+  "extensions": [
+    "vibelang-lang-code",
+    "vibelang-lang-ontology",
+    "vibelang-lang-grammar",
+    "skill"
+  ],
+  "seeded": [
+    {
+      "id": "stale-example-fence",
+      "file": "README.md",
+      "line": 10,
+      "claim": "A `tweet` fence uses the key `colour`, which the voice form does not have.",
+      "text": "colour \"blue\"",
+      "expect": "LK0501",
+      "cause": "LK0101",
+      "seed": {
+        "replace": "  handle \"@fucory\"\n",
+        "with": "  handle \"@fucory\"\n  colour \"blue\"\n"
+      }
+    },
+    {
+      "id": "removed-flag",
+      "file": "README.md",
+      "line": 36,
+      "claim": "tweet-fixture compile examples/shower-thought.tweet --watch",
+      "text": "--watch",
+      "expect": "LK0504",
+      "seed": {
+        "replace": "# run it against the fixture runtime; nothing is posted\n",
+        "with": "# run it against the fixture runtime; nothing is posted\ntweet-fixture compile examples/shower-thought.tweet --watch\n"
+      }
+    },
+    {
+      "id": "undeclared-command",
+      "file": "README.md",
+      "line": 41,
+      "claim": "tweet-fixture tweet-storm",
+      "text": "`tweet-fixture tweet-storm`",
+      "expect": "LK0504",
+      "seed": {
+        "replace": "and publish what is due with `tweet-fixture publish-due --live`.",
+        "with": "publish what is due with `tweet-fixture publish-due --live`, and post a storm with `tweet-fixture tweet-storm`."
+      }
+    },
+    {
+      "id": "stale-marked-region",
+      "file": "README.md",
+      "line": 49,
+      "claim": "The generated enums region lists `Stage` without `humanize`.",
+      "text": "- `Stage`: draft, lint, judge, gate",
+      "expect": "LK0505",
+      "seed": {
+        "replace": "- `Stage`: draft, lint, judge, humanize, gate",
+        "with": "- `Stage`: draft, lint, judge, gate"
+      }
+    },
+    {
+      "id": "stale-generated-file",
+      "file": "generated/language.json",
+      "line": 1,
+      "claim": "generated/language.json was edited by hand after the build (build --check names whole files).",
+      "expect": "LK0402",
+      "seed": {
+        "replace": "\"kit\": \"0.0.1\",",
+        "with": "\"kit\": \"0.0.1-edited\","
+      }
+    },
+    {
+      "id": "stale-corpus-gap",
+      "file": "corpus/fixed-list.tweet",
+      "line": 1,
+      "claim": "A corpus program is marked as an LK0102 gap but now passes.",
+      "text": "// corpus: gap LK0102",
+      "expect": "LK0506",
+      "seed": {
+        "replace": "// corpus: ok\n",
+        "with": "// corpus: gap LK0102 unquoted list item\n"
+      }
+    },
+    {
+      "id": "invalid-registry-path",
+      "file": "package.json",
+      "line": 22,
+      "claim": "The registry field's `health` path leaves the package (`../health.json`).",
+      "text": "\"health\": \"../health.json\"",
+      "expect": "LK0508",
+      "seed": {
+        "replace": "\"health\": \"generated/health.json\"",
+        "with": "\"health\": \"../health.json\""
+      }
+    }
+  ],
+  "matched": [
+    {
+      "id": "stale-example-fence",
+      "expect": "LK0501",
+      "cause": "LK0101",
+      "file": "README.md",
+      "line": 10,
+      "column": 3,
+      "code": "LK0501",
+      "text": "A `tweet` block failed to check: LK0101 `voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`."
+    },
+    {
+      "id": "removed-flag",
+      "expect": "LK0504",
+      "file": "README.md",
+      "line": 36,
+      "column": 53,
+      "code": "LK0504",
+      "text": "`compile` has no flag `--watch`."
+    },
+    {
+      "id": "undeclared-command",
+      "expect": "LK0504",
+      "file": "README.md",
+      "line": 41,
+      "column": 237,
+      "code": "LK0504",
+      "text": "`tweet-fixture tweet-storm`: there is no command `tweet-storm`."
+    },
+    {
+      "id": "stale-marked-region",
+      "expect": "LK0505",
+      "file": "README.md",
+      "line": 49,
+      "column": 1,
+      "code": "LK0505",
+      "text": "The generated region `enums` differs from what the definition generates now, from this line on. It should read: - `Stage`: draft, lint, judge, humanize, gate"
+    },
+    {
+      "id": "stale-generated-file",
+      "expect": "LK0402",
+      "file": "generated/language.json",
+      "line": 1,
+      "column": 1,
+      "code": "LK0402",
+      "text": "generated/language.json is stale: `build --check` would rewrite it. Run `vibe-lang build`."
+    },
+    {
+      "id": "stale-corpus-gap",
+      "expect": "LK0506",
+      "file": "corpus/fixed-list.tweet",
+      "line": 1,
+      "column": 1,
+      "code": "LK0506",
+      "text": "corpus/fixed-list.tweet is marked `gap LK0102` but now passes. Change its marker to `// corpus: ok`."
+    },
+    {
+      "id": "invalid-registry-path",
+      "expect": "LK0508",
+      "file": "package.json",
+      "line": 22,
+      "column": 5,
+      "code": "LK0508",
+      "text": "The `vibelang` field: `vibelang.health`: expected pathOrUrl.."
+    }
+  ],
+  "missing": [],
+  "unexpected": [],
+  "text": "corpus/fixed-list.tweet:1:1 - error LK0506: corpus/fixed-list.tweet is marked `gap LK0102` but now passes. Change its marker to `// corpus: ok`.\ngenerated/language.json:1:1 - error LK0402: generated/language.json is stale: `build --check` would rewrite it. Run `vibe-lang build`.\npackage.json:22:5 - error LK0508: The `vibelang` field: `vibelang.health`: expected pathOrUrl..\nREADME.md:10:3 - error LK0501: A `tweet` block failed to check: LK0101 `voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`.\nREADME.md:36:53 - error LK0504: `compile` has no flag `--watch`.\nREADME.md:41:237 - error LK0504: `tweet-fixture tweet-storm`: there is no command `tweet-storm`.\nREADME.md:49:1 - error LK0505: The generated region `enums` differs from what the definition generates now, from this line on. It should read: - `Stage`: draft, lint, judge, humanize, gate\nhealth tweet-fixture: 7 failing; 21 claims checked; corpus 3 (1 ok, 2 gaps, 0 pending, 1 failing)\n",
+  "report": {
+    "ok": false,
+    "language": "tweet-fixture",
+    "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
+    "claims": 21,
+    "failures": [
+      {
+        "file": "corpus/fixed-list.tweet",
+        "line": 1,
+        "column": 1,
+        "category": "error",
+        "code": "LK0506",
+        "text": "corpus/fixed-list.tweet is marked `gap LK0102` but now passes. Change its marker to `// corpus: ok`.",
+        "origin": "kit"
+      },
+      {
+        "file": "generated/language.json",
+        "line": 1,
+        "column": 1,
+        "category": "error",
+        "code": "LK0402",
+        "text": "generated/language.json is stale: `build --check` would rewrite it. Run `vibe-lang build`.",
+        "origin": "kit"
+      },
+      {
+        "file": "package.json",
+        "line": 22,
+        "column": 5,
+        "category": "error",
+        "code": "LK0508",
+        "text": "The `vibelang` field: `vibelang.health`: expected pathOrUrl..",
+        "origin": "kit"
+      },
+      {
+        "file": "README.md",
+        "line": 10,
+        "column": 3,
+        "category": "error",
+        "code": "LK0501",
+        "text": "A `tweet` block failed to check: LK0101 `voice` has no `colour`. Valid keys: `handle`, `about`, `sounds like`, `never`, `example`.",
+        "origin": "kit",
+        "cause": "LK0101"
+      },
+      {
+        "file": "README.md",
+        "line": 36,
+        "column": 53,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`compile` has no flag `--watch`.",
+        "origin": "kit"
+      },
+      {
+        "file": "README.md",
+        "line": 41,
+        "column": 237,
+        "category": "error",
+        "code": "LK0504",
+        "text": "`tweet-fixture tweet-storm`: there is no command `tweet-storm`.",
+        "origin": "kit"
+      },
+      {
+        "file": "README.md",
+        "line": 49,
+        "column": 1,
+        "category": "error",
+        "code": "LK0505",
+        "text": "The generated region `enums` differs from what the definition generates now, from this line on. It should read: - `Stage`: draft, lint, judge, humanize, gate",
+        "origin": "kit"
+      }
+    ],
+    "corpus": {
+      "total": 3,
+      "ok": 1,
+      "gaps": 2,
+      "pending": 0,
+      "failing": 1,
+      "backlog": [
+        {
+          "code": "LK0102",
+          "count": 1,
+          "files": [
+            "corpus/gap-unquoted.tweet"
+          ]
+        }
+      ]
+    },
+    "badge": {
+      "schemaVersion": 1,
+      "label": "health",
+      "message": "7 failing",
+      "color": "red"
+    }
+  }
+}

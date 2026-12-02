@@ -1,0 +1,5 @@
+// corpus: pending threads from one thought
+thought Short "short"
+thread Chain from Short {
+  posts 3
+}

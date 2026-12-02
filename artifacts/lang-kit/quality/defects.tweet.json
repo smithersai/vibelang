@@ -1,0 +1,169 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/quality.mjs",
+  "language": "tweet-fixture",
+  "seed": 20261201,
+  "expected": [
+    "TW2101",
+    "TW2201",
+    "TW2202",
+    "TW2203",
+    "misspell-key",
+    "drop-required",
+    "bad-enum",
+    "wrong-kind",
+    "duplicate-key",
+    "dangling-ref",
+    "wrong-ref-type",
+    "delete-token",
+    "swap-tokens"
+  ],
+  "producedOnce": {
+    "TW2101": 1,
+    "TW2201": 1,
+    "TW2202": 1,
+    "TW2203": 1,
+    "misspell-key": 1,
+    "drop-required": 1,
+    "bad-enum": 1,
+    "wrong-kind": 1,
+    "duplicate-key": 1,
+    "dangling-ref": 1,
+    "wrong-ref-type": 1,
+    "delete-token": 1,
+    "swap-tokens": 1
+  },
+  "everyKindExactlyOnce": true,
+  "checkedBy": "vibe-lang quality --json --seed 20261201 (each base and mutant through check in one checkVirtual invocation)",
+  "defects": [
+    {
+      "kind": "TW2101",
+      "expect": "TW2101",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n  max 281\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "TW2101"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "TW2201",
+      "expect": "TW2201",
+      "base": "rubric Rubric1 {\n  insight >= 2.2\n  slop <= 1\n}\n\nrubric Rubric2 {\n  overall >= 3.4\n  voice <= 3.2\n}\n\nthread TweetSpec3 \"launch measure\" {\n  format long\n  max 124\n  variants 100\n  model \"delete\"\n  rubric Rubric1\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"2026-12-02 09:00 America/Los_Angeles\"\n}\n",
+      "mutant": "rubric Rubric1 {\n}\n\nrubric Rubric2 {\n  overall >= 3.4\n  voice <= 3.2\n}\n\nthread TweetSpec3 \"launch measure\" {\n  format long\n  max 124\n  variants 100\n  model \"delete\"\n  rubric Rubric1\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"2026-12-02 09:00 America/Los_Angeles\"\n}\n",
+      "got": [
+        "TW2201"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "TW2202",
+      "expect": "TW2202",
+      "base": "rubric Rubric1 {\n  insight >= 2.2\n}\n\nrubric Rubric2 {\n  overall >= 3.4\n  voice <= 3.2\n}\n\nthread TweetSpec3 \"launch measure\" {\n  format long\n  max 124\n  variants 100\n  model \"delete\"\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"2026-12-02 09:00 America/Los_Angeles\"\n}\n",
+      "mutant": "rubric Rubric1 {\n  insight >= 2.2\n}\n\nrubric Rubric2 {\n  overall >= 3.4\n  voice <= 3.2\n}\n\nthread TweetSpec3 \"launch measure\" {\n  format long\n  max 124\n  variants 100\n  model \"delete\"\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"x\"\n}\n",
+      "got": [
+        "TW2202"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "TW2203",
+      "expect": "TW2203",
+      "base": "rubric Rubric1 {\n  insight >= 2.2\n}\n\nrubric Rubric2 {\n  overall >= 3.4\n  voice <= 3.2\n}\n\nthread TweetSpec3 \"launch measure\" {\n  format long\n  max 124\n  variants 100\n  model \"delete\"\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"2026-12-02 09:00 America/Los_Angeles\"\n}\n",
+      "mutant": "rubric Rubric1 {\n  insight >= 2.2\n}\n\nrubric Rubric2 {\n  overall >= 3.4\n  voice <= 3.2\n}\n\nthread TweetSpec3 \"launch measure\" {\n  format long\n  max 124\n  variants 100\n  model \"delete\"\n  stages draft\n}\n\nschedule Scheduled4 {\n  post TweetSpec3\n  at \"2026-12-02 09:00 America/Los_Angeles\"\n}\n",
+      "got": [
+        "TW2203"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "misspell-key",
+      "expect": "LK0101",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variantszz 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "LK0101"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "drop-required",
+      "expect": "LK0105",
+      "base": "thread TweetSpec1 \"fast ship\" {\n  format thread\n  max 201\n  variants 65\n  search web, web, web\n  posts 204\n  stages lint, judge\n}\n\nvoice Voice2 {\n  handle \"thread plain delete\"\n  about \"draft ship measure\"\n  sounds like \"fast plain draft launch\"\n  never \"small thread delete\", \"launch launch small measure\"\n  never \"ship delete\", \"fast cache ship\", \"cache\"\n  example \"plain\"\n  example \"small cache cache\", \"plain\"\n}\n\ntweet TweetSpec3 \"ship launch\" {\n  format single\n  max 186\n  variants 247\n  posts 67\n}\n\ntweet TweetSpec4 \"delete measure\" {\n  voice Voice2\n  format single\n  max 156\n  variants 64\n  model \"delete plain thread\"\n  stages gate, draft, gate\n}\n",
+      "mutant": "thread TweetSpec1 \"fast ship\" {\n  format thread\n  max 201\n  variants 65\n  search web, web, web\n  posts 204\n  stages lint, judge\n}\n\nvoice Voice2 {\n  handle \"thread plain delete\"\n  sounds like \"fast plain draft launch\"\n  never \"small thread delete\", \"launch launch small measure\"\n  never \"ship delete\", \"fast cache ship\", \"cache\"\n  example \"plain\"\n  example \"small cache cache\", \"plain\"\n}\n\ntweet TweetSpec3 \"ship launch\" {\n  format single\n  max 186\n  variants 247\n  posts 67\n}\n\ntweet TweetSpec4 \"delete measure\" {\n  voice Voice2\n  format single\n  max 156\n  variants 64\n  model \"delete plain thread\"\n  stages gate, draft, gate\n}\n",
+      "got": [
+        "LK0105"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "bad-enum",
+      "expect": "LK0102",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages notaword, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "LK0102"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "wrong-kind",
+      "expect": "LK0102",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context 42\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "LK0102"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "duplicate-key",
+      "expect": "LK0104",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "LK0104"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "dangling-ref",
+      "expect": "TS2304",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric MissingTweetSpec3\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "TS2304"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "wrong-ref-type",
+      "expect": "LK0210",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Thought1\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "LK0210"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "delete-token",
+      "expect": "LK0102",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants \n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "LK0102"
+      ],
+      "ok": true
+    },
+    {
+      "kind": "swap-tokens",
+      "expect": "LK0101",
+      "base": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  variants 16\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "mutant": "thought Thought1 \"small\" {\n  context \"plain\"\n}\n\nrubric Rubric2 {\n}\n\nthread TweetSpec3 from Thought1 {\n  16 variants\n  rubric Rubric2\n  model \"thread measure ship ship\"\n  posts 101\n  stages lint, judge\n}\n\nthought Thought4 \"fast ship\" {\n}\n",
+      "got": [
+        "LK0101"
+      ],
+      "ok": true
+    }
+  ]
+}

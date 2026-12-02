@@ -1,0 +1,19 @@
+{
+  "producedBy": "node scripts/lang-kit/proof/quality.mjs",
+  "command": "vibe-lang bench --json --rounds 5 (scratch copy of each fixture; best of 5 rounds over examples/ and corpus/)",
+  "node": "v24.22.3",
+  "tweet": {
+    "files": 5,
+    "rounds": 5,
+    "parseMs": 0.59,
+    "lowerMs": 0.71,
+    "checkMs": 218.91
+  },
+  "eth": {
+    "files": 4,
+    "rounds": 5,
+    "parseMs": 0.57,
+    "lowerMs": 1.43,
+    "checkMs": 215.51
+  }
+}

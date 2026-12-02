@@ -1,0 +1,5 @@
+// corpus: gap LK0101 British spelling of a key that does not exist
+voice D {
+  about "d"
+  colour "blue"
+}

@@ -1,0 +1,4 @@
+const early: number = "not a number"
+voice Early {
+  about "Declared so the file has a prelude in front of line 1."
+}

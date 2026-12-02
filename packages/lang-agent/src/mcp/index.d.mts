@@ -7,3 +7,17 @@ export const TOOL_NAMES: readonly ["check", "run", "explain", "definition", "att
  * Source received over MCP is untrusted: every lowering uses `noFiles: true`.
  */
 export function serveMcp(loaded: LoadedLanguage, options?: { readonly run?: boolean; readonly live?: boolean; readonly http?: number; readonly context?: KitContext }): Promise<void>
+/** Additive (package mcp): one candidate row of the `attempts` tool. */
+export interface AttemptRow {
+  readonly index: number
+  readonly ok: boolean
+  readonly errors: number
+  readonly warnings: number
+  readonly ruleViolations: number
+  readonly undecided: number
+  readonly byCode: Readonly<Record<string, number>>
+  readonly tokens: number
+  readonly lowered: string
+}
+/** Additive (package mcp): the deterministic ranking of `attempts` (ok first, then fewer errors, fewer rule violations, fewer tokens, lower index). Pure. */
+export function rankAttempts(rows: ReadonlyArray<Pick<AttemptRow, "index" | "ok" | "errors" | "ruleViolations" | "tokens">>): number[]

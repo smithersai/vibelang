@@ -1,0 +1,71 @@
+{
+  "//": "False claims seeded into a built scratch copy of the tweet fixture with base/ copied over it (design 14, feature 8). Each seed is applied as an exact one-time replacement after `build`, in this order; removing a claim is the reverse replacement. `line` is the line in the seeded file; `text` must be on that line. `cause` is the LK0501 failure's `cause`: the code the failing block raised.",
+  "fixture": "tweet",
+  "overlay": "base",
+  "extensions": ["vibelang-lang-code", "vibelang-lang-ontology", "vibelang-lang-grammar", "skill"],
+  "claims": [
+    {
+      "id": "stale-example-fence",
+      "file": "README.md",
+      "line": 10,
+      "claim": "A `tweet` fence uses the key `colour`, which the voice form does not have.",
+      "text": "colour \"blue\"",
+      "expect": "LK0501",
+      "cause": "LK0101",
+      "seed": { "replace": "  handle \"@fucory\"\n", "with": "  handle \"@fucory\"\n  colour \"blue\"\n" }
+    },
+    {
+      "id": "removed-flag",
+      "file": "README.md",
+      "line": 36,
+      "claim": "tweet-fixture compile examples/shower-thought.tweet --watch",
+      "text": "--watch",
+      "expect": "LK0504",
+      "seed": { "replace": "# run it against the fixture runtime; nothing is posted\n", "with": "# run it against the fixture runtime; nothing is posted\ntweet-fixture compile examples/shower-thought.tweet --watch\n" }
+    },
+    {
+      "id": "undeclared-command",
+      "file": "README.md",
+      "line": 41,
+      "claim": "tweet-fixture tweet-storm",
+      "text": "`tweet-fixture tweet-storm`",
+      "expect": "LK0504",
+      "seed": { "replace": "and publish what is due with `tweet-fixture publish-due --live`.", "with": "publish what is due with `tweet-fixture publish-due --live`, and post a storm with `tweet-fixture tweet-storm`." }
+    },
+    {
+      "id": "stale-marked-region",
+      "file": "README.md",
+      "line": 49,
+      "claim": "The generated enums region lists `Stage` without `humanize`.",
+      "text": "- `Stage`: draft, lint, judge, gate",
+      "expect": "LK0505",
+      "seed": { "replace": "- `Stage`: draft, lint, judge, humanize, gate", "with": "- `Stage`: draft, lint, judge, gate" }
+    },
+    {
+      "id": "stale-generated-file",
+      "file": "generated/language.json",
+      "line": 1,
+      "claim": "generated/language.json was edited by hand after the build (build --check names whole files).",
+      "expect": "LK0402",
+      "seed": { "replace": "\"kit\": \"0.0.1\",", "with": "\"kit\": \"0.0.1-edited\"," }
+    },
+    {
+      "id": "stale-corpus-gap",
+      "file": "corpus/fixed-list.tweet",
+      "line": 1,
+      "claim": "A corpus program is marked as an LK0102 gap but now passes.",
+      "text": "// corpus: gap LK0102",
+      "expect": "LK0506",
+      "seed": { "replace": "// corpus: ok\n", "with": "// corpus: gap LK0102 unquoted list item\n" }
+    },
+    {
+      "id": "invalid-registry-path",
+      "file": "package.json",
+      "line": 22,
+      "claim": "The registry field's `health` path leaves the package (`../health.json`).",
+      "text": "\"health\": \"../health.json\"",
+      "expect": "LK0508",
+      "seed": { "replace": "\"health\": \"generated/health.json\"", "with": "\"health\": \"../health.json\"" }
+    }
+  ]
+}

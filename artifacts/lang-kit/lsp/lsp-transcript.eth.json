@@ -1,0 +1,1740 @@
+{
+  "language": "eth",
+  "command": "vibe-lang lsp --stdio",
+  "project": "a scratch copy of packages/lang-cli/test/fixtures/eth plus packages/lang-editor/test/fixtures/lsp/eth/* under lsp/",
+  "checks": [
+    {
+      "name": "capabilities without code actions, rename or commands",
+      "ok": true,
+      "advertised": [
+        "positionEncoding",
+        "textDocumentSync",
+        "hoverProvider",
+        "completionProvider",
+        "definitionProvider",
+        "referencesProvider",
+        "documentFormattingProvider",
+        "diagnosticProvider"
+      ],
+      "editing": []
+    },
+    {
+      "name": "diagnostics of cases/bad.eth at language-file positions (pushed and pulled)",
+      "ok": true,
+      "want": [
+        "3:14 LK0110",
+        "4:15 LK0110",
+        "9:8 LK0104",
+        "12:8 LK0105",
+        "18:5 SOL",
+        "22:7 ES2101",
+        "26:12 LK0006"
+      ],
+      "pushed": [
+        "3:14 LK0110",
+        "4:15 LK0110",
+        "9:8 LK0104",
+        "12:8 LK0105",
+        "18:5 SOL",
+        "22:7 ES2101",
+        "26:12 LK0006"
+      ],
+      "pulled": [
+        "3:14 LK0110",
+        "4:15 LK0110",
+        "9:8 LK0104",
+        "12:8 LK0105",
+        "18:5 SOL",
+        "22:7 ES2101",
+        "26:12 LK0006"
+      ]
+    },
+    {
+      "name": "the scripted Solidity loader diagnostic is on the .eth line of the contract body",
+      "ok": true,
+      "got": {
+        "at": "18:5",
+        "source": "vibe-lang solidity",
+        "message": "ParserError: Expected ';' but got identifier"
+      }
+    },
+    {
+      "name": "a type error on line 1 behind the prelude lands on the source column",
+      "ok": true,
+      "got": "1:7",
+      "preludeLength": 149,
+      "loweredColumn": 156
+    },
+    {
+      "name": "hover on a field key (examples/ledger.eth 14:4)",
+      "ok": true,
+      "got": "**key**: `KeyKind`, required. Field `key` of `object` (`ObjectType`).\n\nOne of `address`, `hash`, `number`, `string`."
+    },
+    {
+      "name": "completion after \"  \"",
+      "ok": true,
+      "expected": [
+        "implements",
+        "key",
+        "link",
+        "prop",
+        "title"
+      ],
+      "labels": [
+        "key",
+        "implements",
+        "title",
+        "prop",
+        "link"
+      ]
+    },
+    {
+      "name": "completion after \"  key \"",
+      "ok": true,
+      "expected": [
+        "address",
+        "hash",
+        "number",
+        "string"
+      ],
+      "labels": [
+        "address",
+        "hash",
+        "number",
+        "string"
+      ]
+    },
+    {
+      "name": "completion after \"  implements \"",
+      "ok": true,
+      "expected": [
+        "Coin"
+      ],
+      "labels": [
+        "Coin"
+      ]
+    },
+    {
+      "name": "definition on a reference (examples/ledger.eth 20:15)",
+      "ok": true,
+      "got": [
+        {
+          "file": "examples/ledger.eth",
+          "at": "4:10"
+        }
+      ]
+    },
+    {
+      "name": "formatting of lsp/messy.eth equals formatProgram",
+      "ok": true,
+      "edits": 2
+    },
+    {
+      "name": "formatting leaves the action's islands untouched",
+      "ok": true,
+      "editedLines": [
+        [
+          3,
+          3
+        ],
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    {
+      "name": "cross-file: lsp/pay.eth imports lsp/holders.eth; no errors and definition lands in lsp/holders.eth",
+      "ok": true,
+      "errors": [],
+      "got": [
+        {
+          "file": "lsp/holders.eth",
+          "at": "2:8"
+        }
+      ]
+    },
+    {
+      "name": "save writes the sibling and its map",
+      "ok": true,
+      "written": [
+        "lsp/pay.eth.vibe",
+        "lsp/pay.eth.vibe.map"
+      ]
+    },
+    {
+      "name": "exact position inside an island: hover range (examples/ledger.eth 28:10)",
+      "ok": true,
+      "got": "28:9",
+      "contents": "```typescript\nconst receipt: unknown\n```\n"
+    },
+    {
+      "name": "exact position in the block and params islands of `action Pay` in ledger.eth (kind-0 segments): definition (examples/ledger.eth 28:48)",
+      "ok": true,
+      "got": [
+        {
+          "file": "examples/ledger.eth",
+          "at": "25:39"
+        }
+      ]
+    },
+    {
+      "name": "shutdown and exit end the server with code 0",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "messages": 52,
+  "transcript": [
+    {
+      "from": "client",
+      "message": {
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "processId": 50919,
+          "rootUri": "file:///<project>",
+          "capabilities": {
+            "textDocument": {
+              "diagnostic": {
+                "dynamicRegistration": false
+              },
+              "publishDiagnostics": {},
+              "hover": {
+                "contentFormat": [
+                  "markdown"
+                ]
+              }
+            }
+          },
+          "workspaceFolders": [
+            {
+              "uri": "file:///<project>",
+              "name": "project"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "capabilities": {
+            "positionEncoding": "utf-16",
+            "textDocumentSync": {
+              "openClose": true,
+              "change": 1,
+              "save": {
+                "includeText": false
+              }
+            },
+            "hoverProvider": true,
+            "completionProvider": {
+              "triggerCharacters": [
+                " ",
+                "."
+              ],
+              "resolveProvider": true
+            },
+            "definitionProvider": true,
+            "referencesProvider": true,
+            "documentFormattingProvider": true,
+            "diagnosticProvider": {
+              "identifier": "vibe-lang",
+              "interFileDependencies": true,
+              "workspaceDiagnostics": false
+            }
+          },
+          "serverInfo": {
+            "name": "vibe-lang",
+            "version": "0.0.1"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "initialized",
+        "params": {}
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/cases/bad.eth",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// One defect of each kind the slice can raise (design 5.6): each line marked\n// below must give exactly one diagnostic once vibelang-lang-code is installed.\nconst usdc = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49\nconst later = 1.5 days\n\nobject Twice {\n  key address\n  prop a: bigint = 1n\n  prop a: bigint = 2n\n}\n\nobject Keyless {\n  prop a: bigint = 1n\n}\n\ncontract Broken solidity {\n  uint256 public n;\n  // scripted-error: 3:5 ParserError: Expected ';' but got identifier\n}\n\nobject Backed {\n  key string\n  implements Broken\n}\n\nquery Open {\n  return 1n\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/cases/bad.eth",
+          "version": 1,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 10
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'usdc' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 13
+                },
+                "end": {
+                  "line": 2,
+                  "character": 55
+                }
+              },
+              "severity": 1,
+              "code": "LK0110",
+              "source": "vibe-lang",
+              "message": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 6
+                },
+                "end": {
+                  "line": 3,
+                  "character": 11
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'later' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 14
+                },
+                "end": {
+                  "line": 3,
+                  "character": 22
+                }
+              },
+              "severity": 1,
+              "code": "LK0110",
+              "source": "vibe-lang",
+              "message": "1.5 days is not a whole number of seconds."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 8,
+                  "character": 7
+                },
+                "end": {
+                  "line": 8,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "LK0104",
+              "source": "vibe-lang",
+              "message": "`Twice` already has a member named `a`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 11,
+                  "character": 7
+                },
+                "end": {
+                  "line": 11,
+                  "character": 14
+                }
+              },
+              "severity": 1,
+              "code": "LK0105",
+              "source": "vibe-lang",
+              "message": "`object Keyless` needs `key`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 17,
+                  "character": 4
+                },
+                "end": {
+                  "line": 17,
+                  "character": 4
+                }
+              },
+              "severity": 1,
+              "code": "SOL",
+              "source": "vibe-lang solidity",
+              "message": "ParserError: Expected ';' but got identifier"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 21,
+                  "character": 6
+                },
+                "end": {
+                  "line": 21,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "ES2101",
+              "source": "vibe-lang",
+              "message": "An object that implements a contract is keyed by address. (`key` is \"string\")"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 25,
+                  "character": 11
+                },
+                "end": {
+                  "line": 25,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "LK0006",
+              "source": "vibe-lang",
+              "message": "Missing closing brace for `query Open`."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 2,
+        "method": "textDocument/diagnostic",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/cases/bad.eth"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "kind": "full",
+          "items": [
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 10
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'usdc' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 13
+                },
+                "end": {
+                  "line": 2,
+                  "character": 55
+                }
+              },
+              "severity": 1,
+              "code": "LK0110",
+              "source": "vibe-lang",
+              "message": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 6
+                },
+                "end": {
+                  "line": 3,
+                  "character": 11
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'later' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 14
+                },
+                "end": {
+                  "line": 3,
+                  "character": 22
+                }
+              },
+              "severity": 1,
+              "code": "LK0110",
+              "source": "vibe-lang",
+              "message": "1.5 days is not a whole number of seconds."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 8,
+                  "character": 7
+                },
+                "end": {
+                  "line": 8,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "LK0104",
+              "source": "vibe-lang",
+              "message": "`Twice` already has a member named `a`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 11,
+                  "character": 7
+                },
+                "end": {
+                  "line": 11,
+                  "character": 14
+                }
+              },
+              "severity": 1,
+              "code": "LK0105",
+              "source": "vibe-lang",
+              "message": "`object Keyless` needs `key`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 17,
+                  "character": 4
+                },
+                "end": {
+                  "line": 17,
+                  "character": 4
+                }
+              },
+              "severity": 1,
+              "code": "SOL",
+              "source": "vibe-lang solidity",
+              "message": "ParserError: Expected ';' but got identifier"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 21,
+                  "character": 6
+                },
+                "end": {
+                  "line": 21,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "ES2101",
+              "source": "vibe-lang",
+              "message": "An object that implements a contract is keyed by address. (`key` is \"string\")"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 25,
+                  "character": 11
+                },
+                "end": {
+                  "line": 25,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "LK0006",
+              "source": "vibe-lang",
+              "message": "Missing closing brace for `query Open`."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 3,
+        "method": "textDocument/diagnostic",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/cases/bad.eth"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "kind": "full",
+          "items": [
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 10
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'usdc' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 13
+                },
+                "end": {
+                  "line": 2,
+                  "character": 55
+                }
+              },
+              "severity": 1,
+              "code": "LK0110",
+              "source": "vibe-lang",
+              "message": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB49 is not a valid checksummed address. Fix the typo, or write it in lowercase to skip the check."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 6
+                },
+                "end": {
+                  "line": 3,
+                  "character": 11
+                }
+              },
+              "severity": 4,
+              "code": "TS6133",
+              "source": "ts",
+              "message": "'later' is declared but its value is never read."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 14
+                },
+                "end": {
+                  "line": 3,
+                  "character": 22
+                }
+              },
+              "severity": 1,
+              "code": "LK0110",
+              "source": "vibe-lang",
+              "message": "1.5 days is not a whole number of seconds."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 8,
+                  "character": 7
+                },
+                "end": {
+                  "line": 8,
+                  "character": 8
+                }
+              },
+              "severity": 1,
+              "code": "LK0104",
+              "source": "vibe-lang",
+              "message": "`Twice` already has a member named `a`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 11,
+                  "character": 7
+                },
+                "end": {
+                  "line": 11,
+                  "character": 14
+                }
+              },
+              "severity": 1,
+              "code": "LK0105",
+              "source": "vibe-lang",
+              "message": "`object Keyless` needs `key`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 17,
+                  "character": 4
+                },
+                "end": {
+                  "line": 17,
+                  "character": 4
+                }
+              },
+              "severity": 1,
+              "code": "SOL",
+              "source": "vibe-lang solidity",
+              "message": "ParserError: Expected ';' but got identifier"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 21,
+                  "character": 6
+                },
+                "end": {
+                  "line": 21,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "ES2101",
+              "source": "vibe-lang",
+              "message": "An object that implements a contract is keyed by address. (`key` is \"string\")"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 25,
+                  "character": 11
+                },
+                "end": {
+                  "line": 25,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "LK0006",
+              "source": "vibe-lang",
+              "message": "Missing closing brace for `query Open`."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/line1.eth",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "const early: bigint = \"not a bigint\"\nquery Early on Local () {\n  return early\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/line1.eth",
+          "version": 1,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 6
+                },
+                "end": {
+                  "line": 0,
+                  "character": 11
+                }
+              },
+              "severity": 1,
+              "code": "TS2322",
+              "source": "ts",
+              "message": "Type 'string' is not assignable to type 'bigint'."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/ledger.eth",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// A token over the in-memory ledger: an inline contract, an object type with a\n// lazy link, an action with `require` rules, and a query that runs them.\n\ncontract Coin solidity {\n  mapping(address => uint256) public balanceOf;\n  function transfer(address to, uint256 amount) external returns (bool) {\n    balanceOf[msg.sender] -= amount;\n    balanceOf[to] += amount;\n    return true;\n  }\n}\n\nobject Holder {\n  key address\n  prop balance: bigint = Eth.balance(self.key)\n}\n\nobject CoinToken {\n  key address\n  implements Coin\n  prop supply: bigint = 1000 ether\n  link treasury: Holder = \"0x00000000000000000000000000000000000000a1\"\n}\n\naction Pay on CoinToken (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  require amount <= 500 ether else \"a payment is at most 500 ether\"\n  const receipt = try self.write.transfer(to, amount)\n  return { moved: receipt }\n}\n\nquery Balances on Local () {\n  const coin = CoinToken(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48)\n  const treasury = try coin.treasury\n  return { treasury: try treasury.balance, supply: try coin.supply }\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/examples/ledger.eth",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 4,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/ledger.eth"
+          },
+          "position": {
+            "line": 13,
+            "character": 3
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "contents": {
+            "kind": "markdown",
+            "value": "**key**: `KeyKind`, required. Field `key` of `object` (`ObjectType`).\n\nOne of `address`, `hash`, `number`, `string`."
+          },
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 2
+            },
+            "end": {
+              "line": 13,
+              "character": 5
+            }
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.eth",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "contract Coin solidity {\n  uint256 public total;\n}\n\nobject Token {\n\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.eth",
+          "version": 1,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 4,
+                  "character": 7
+                },
+                "end": {
+                  "line": 4,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "LK0105",
+              "source": "vibe-lang",
+              "message": "`object Token` needs `key`."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.eth",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "contract Coin solidity {\n  uint256 public total;\n}\n\nobject Token {\n  \n}\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 5,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.eth"
+          },
+          "position": {
+            "line": 5,
+            "character": 2
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.eth",
+          "version": 2,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 4,
+                  "character": 7
+                },
+                "end": {
+                  "line": 4,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "LK0105",
+              "source": "vibe-lang",
+              "message": "`object Token` needs `key`."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "isIncomplete": false,
+          "items": [
+            {
+              "label": "key",
+              "kind": 10,
+              "detail": "KeyKind",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**key**: `KeyKind`, required. Field `key` of `object` (`ObjectType`).\n\nOne of `address`, `hash`, `number`, `string`."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 2
+                  }
+                },
+                "newText": "key"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "implements",
+              "kind": 10,
+              "detail": "ContractDef",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**implements**: `ContractDef`. Field `backing` of `object` (`ObjectType`)."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 2
+                  }
+                },
+                "newText": "implements"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "title",
+              "kind": 10,
+              "detail": "word",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**title**: `word`. Field `title` of `object` (`ObjectType`)."
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 2
+                  }
+                },
+                "newText": "title"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "prop",
+              "kind": 10,
+              "detail": "pattern",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**prop**: `pattern`, repeatable. Field `props` of `object` (`ObjectType`).\n\nA property, evaluated on demand: `supply: bigint = 1000 ether`"
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 2
+                  }
+                },
+                "newText": "prop"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "link",
+              "kind": 10,
+              "detail": "pattern",
+              "documentation": {
+                "kind": "markdown",
+                "value": "**link**: `pattern`, repeatable. Field `links` of `object` (`ObjectType`).\n\nA link to another object type, by key: `treasury: Holder = \"0x00000000000000000000000000000000000000a1\"`"
+              },
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 2
+                  }
+                },
+                "newText": "link"
+              },
+              "data": {
+                "kit": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.eth",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "contract Coin solidity {\n  uint256 public total;\n}\n\nobject Token {\n  key \n}\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 6,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.eth"
+          },
+          "position": {
+            "line": 5,
+            "character": 6
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.eth",
+          "version": 3,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 5,
+                  "character": 2
+                },
+                "end": {
+                  "line": 5,
+                  "character": 5
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`key` needs one of address, hash, number, string."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {
+          "isIncomplete": false,
+          "items": [
+            {
+              "label": "address",
+              "kind": 20,
+              "detail": "KeyKind",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 6
+                  }
+                },
+                "newText": "address"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "hash",
+              "kind": 20,
+              "detail": "KeyKind",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 6
+                  }
+                },
+                "newText": "hash"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "number",
+              "kind": 20,
+              "detail": "KeyKind",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 6
+                  }
+                },
+                "newText": "number"
+              },
+              "data": {
+                "kit": true
+              }
+            },
+            {
+              "label": "string",
+              "kind": 20,
+              "detail": "KeyKind",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 6
+                  }
+                },
+                "newText": "string"
+              },
+              "data": {
+                "kit": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.eth",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": "contract Coin solidity {\n  uint256 public total;\n}\n\nobject Token {\n  implements \n}\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 7,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/complete.eth"
+          },
+          "position": {
+            "line": 5,
+            "character": 13
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/complete.eth",
+          "version": 4,
+          "diagnostics": [
+            {
+              "range": {
+                "start": {
+                  "line": 4,
+                  "character": 7
+                },
+                "end": {
+                  "line": 4,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "LK0105",
+              "source": "vibe-lang",
+              "message": "`object Token` needs `key`."
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 5,
+                  "character": 2
+                },
+                "end": {
+                  "line": 5,
+                  "character": 12
+                }
+              },
+              "severity": 1,
+              "code": "LK0102",
+              "source": "vibe-lang",
+              "message": "`implements` needs the name of a ContractDef."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": {
+          "isIncomplete": false,
+          "items": [
+            {
+              "label": "Coin",
+              "kind": 21,
+              "detail": "contract Coin",
+              "textEdit": {
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 13
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 13
+                  }
+                },
+                "newText": "Coin"
+              },
+              "data": {
+                "kit": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 8,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/ledger.eth"
+          },
+          "position": {
+            "line": 19,
+            "character": 14
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": [
+          {
+            "uri": "file:///<project>/examples/ledger.eth",
+            "range": {
+              "start": {
+                "line": 3,
+                "character": 9
+              },
+              "end": {
+                "line": 3,
+                "character": 13
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/messy.eth",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// The island of `Pay` (its params and body) sits between two declarations the formatter re-prints.\nobject Holder {\nkey    address\n  prop balance: bigint = Eth.balance(self.key)\n}\n\naction Pay on Holder (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  const   spaced   =   amount   *   2n\n  return { spaced, to }\n}\n\nobject Vault {   key   address   }\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 9,
+        "method": "textDocument/formatting",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/messy.eth"
+          },
+          "options": {
+            "tabSize": 2,
+            "insertSpaces": true
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/messy.eth",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "result": [
+          {
+            "range": {
+              "start": {
+                "line": 2,
+                "character": 0
+              },
+              "end": {
+                "line": 3,
+                "character": 0
+              }
+            },
+            "newText": "key address\n"
+          },
+          {
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 0
+              },
+              "end": {
+                "line": 13,
+                "character": 0
+              }
+            },
+            "newText": "object Vault {   key address   }\n"
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/pay.eth",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "import { Holder } from \"./holders.eth.vibe\"\n\naction Tip on Holder (amount: bigint) {\n  require amount > 0n else \"a tip is positive\"\n  return { tipped: amount }\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/lsp/pay.eth",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 10,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/pay.eth"
+          },
+          "position": {
+            "line": 2,
+            "character": 15
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "result": [
+          {
+            "uri": "file:///<project>/lsp/holders.eth",
+            "range": {
+              "start": {
+                "line": 1,
+                "character": 7
+              },
+              "end": {
+                "line": 1,
+                "character": 13
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didSave",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/pay.eth"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 11,
+        "method": "textDocument/diagnostic",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/lsp/pay.eth"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "result": {
+          "kind": "full",
+          "items": []
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/ledger.eth",
+            "languageId": "vibe-lang",
+            "version": 1,
+            "text": "// A token over the in-memory ledger: an inline contract, an object type with a\n// lazy link, an action with `require` rules, and a query that runs them.\n\ncontract Coin solidity {\n  mapping(address => uint256) public balanceOf;\n  function transfer(address to, uint256 amount) external returns (bool) {\n    balanceOf[msg.sender] -= amount;\n    balanceOf[to] += amount;\n    return true;\n  }\n}\n\nobject Holder {\n  key address\n  prop balance: bigint = Eth.balance(self.key)\n}\n\nobject CoinToken {\n  key address\n  implements Coin\n  prop supply: bigint = 1000 ether\n  link treasury: Holder = \"0x00000000000000000000000000000000000000a1\"\n}\n\naction Pay on CoinToken (to: Address, amount: bigint) {\n  require amount > 0n else \"amount must be positive\"\n  require amount <= 500 ether else \"a payment is at most 500 ether\"\n  const receipt = try self.write.transfer(to, amount)\n  return { moved: receipt }\n}\n\nquery Balances on Local () {\n  const coin = CoinToken(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48)\n  const treasury = try coin.treasury\n  return { treasury: try treasury.balance, supply: try coin.supply }\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 12,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/ledger.eth"
+          },
+          "position": {
+            "line": 27,
+            "character": 9
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+          "uri": "file:///<project>/examples/ledger.eth",
+          "version": 1,
+          "diagnostics": []
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "result": {
+          "contents": {
+            "kind": "markdown",
+            "value": "```typescript\nconst receipt: unknown\n```\n"
+          },
+          "range": {
+            "start": {
+              "line": 27,
+              "character": 8
+            },
+            "end": {
+              "line": 27,
+              "character": 15
+            }
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 13,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///<project>/examples/ledger.eth"
+          },
+          "position": {
+            "line": 27,
+            "character": 47
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "result": [
+          {
+            "uri": "file:///<project>/examples/ledger.eth",
+            "range": {
+              "start": {
+                "line": 24,
+                "character": 38
+              },
+              "end": {
+                "line": 24,
+                "character": 44
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "id": 14,
+        "method": "shutdown"
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "result": null
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "exit"
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "window/logMessage",
+        "params": {
+          "type": 1,
+          "message": "error handling method 'exit': EOF"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+// The voices of the two-file project; main.tweet imports Will from this file's lowering.
+voice Will {
+  handle "@fucory"
+  about "Builds compilers and developer tools."
+}

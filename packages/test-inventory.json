@@ -246,7 +246,8 @@
     "compiler/test/loader-lock.property.test.mjs",
     "compiler/test/loader-lock.test.mjs",
     "compiler/test/cache-concurrency.test.mjs",
-    "compiler/test/register-warnings.test.mjs"
+    "compiler/test/register-warnings.test.mjs",
+    "compiler/test/lang-launcher.test.mjs"
   ],
   "runtime": [
     "runtime/tests/agent-cli.test.ts",

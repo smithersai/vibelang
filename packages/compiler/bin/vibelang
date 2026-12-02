@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process"
-import { basename } from "node:path"
-import { fileURLToPath } from "node:url"
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import { basename, join } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { findBinary } from "../binary.mjs"
 
 const command = basename(process.argv[1] || "vibe")
+// Words answered by the VibeLang language kit (vibelang-lang-cli), resolved from
+// the working directory. `vibe lang <command>` drops the word; the others keep it.
+const kitWords = new Set(["lang", "skills", "health", "context", "explain"])
 
 // `vibe run <file> [args...]` runs a .vibe, .vibex, or .ts entrypoint directly
 // in Node with source maps and the vibelang/register loader preloaded.
@@ -46,6 +51,38 @@ if (process.argv[2] === "run") {
   } catch (error) {
     console.error(error.message)
     process.exit(1)
+  }
+} else if (process.argv[2] === "skills" && process.argv[3] === "get" && process.argv[4] === "vibelang") {
+  // `vibe skills get vibelang` prints the skill that ships in this package, the
+  // file `agents init` copies. It matches this compiler by construction and
+  // needs no language kit.
+  const options = process.argv.slice(5)
+  const usage = `Usage: ${command} skills get vibelang [--json]`
+  if (options.some((option) => option === "-h" || option === "--help")) console.log(usage)
+  else if (options.some((option) => option !== "--json" && option !== "--allow-mismatch")) {
+    console.error(usage)
+    process.exitCode = 2
+  } else {
+    const path = fileURLToPath(new URL("../skills/vibelang/SKILL.md", import.meta.url))
+    const text = readFileSync(path)
+    if (options.includes("--json")) {
+      const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
+      process.stdout.write(JSON.stringify({ language: "vibelang", version, path, text: text.toString("utf8") }, null, 2) + "\n")
+    } else process.stdout.write(text)
+  }
+} else if (kitWords.has(process.argv[2])) {
+  const word = process.argv[2]
+  let entry
+  try { entry = createRequire(join(process.cwd(), "package.json")).resolve("vibelang-lang-cli") }
+  catch (error) {
+    if (error?.code !== "MODULE_NOT_FOUND" && error?.code !== "ERR_PACKAGE_PATH_NOT_EXPORTED") throw error
+  }
+  if (entry === undefined) {
+    console.error(`Install vibelang-lang-cli to use "vibe ${word}".`)
+    process.exitCode = 2
+  } else {
+    const { main } = await import(pathToFileURL(entry).href)
+    process.exitCode = await main(word === "lang" ? process.argv.slice(3) : process.argv.slice(2))
   }
 } else {
   let binary

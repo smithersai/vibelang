@@ -1,0 +1,4 @@
+// corpus: gap LK0102 unquoted about
+voice C {
+  about builds compilers
+}

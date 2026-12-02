@@ -1,0 +1,7 @@
+contract Coin solidity {
+  uint256 public total;
+}
+
+object Token {
+
+}

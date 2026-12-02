@@ -1,0 +1,4 @@
+const early: bigint = "not a bigint"
+query Early on Local () {
+  return early
+}

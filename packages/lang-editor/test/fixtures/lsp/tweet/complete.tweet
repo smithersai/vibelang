@@ -1,0 +1,8 @@
+voice Terse {
+  about "An engineer who writes like a changelog."
+}
+thought Cache "we made the build 40% faster by deleting the build cache"
+tweet CacheDelete from Cache {
+  max 200
+
+}

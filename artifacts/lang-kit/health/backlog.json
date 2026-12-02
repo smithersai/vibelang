@@ -1,0 +1,86 @@
+{
+  "fixture": "packages/lang-cli/test/fixtures/tweet with packages/lang-agent/test/fixtures/health/backlog/corpus copied over it, built",
+  "corpus": {
+    "corpus/.vibelang-sidecar-cb9716967f4377eaf5865e8b31d4c309556ba450271b4a3c03ca9138838e34c9-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner": "// vibelang-sidecar-owner-v1",
+    "corpus/.vibelang-sidecar-fc038d79560e44d3df5a430d69df9e42d06ea026cb49606ae124d09776b357f6-666195597e6546ac974e1c4c9def6b1f5bab18184a50f0431ce671eab5ddbde2.owner": "// vibelang-sidecar-owner-v1",
+    "corpus/gap-key-colour.tweet": "// corpus: gap LK0101 British spelling of a key that does not exist",
+    "corpus/gap-key-colour.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: gap LK0101 British spelling of a key that does not exist",
+    "corpus/gap-key-colour.tweet.vibe.map": "{\"version\":3,\"file\":\"gap-key-colour.tweet.vibe\",\"sources\":[\"gap-key-colour.tweet\"],\"sourcesContent\":[\"// corpus: gap LK0101 British spelling of a key that does not exist\\nvoice D {\\n  about \\\"d\\\"\\n  colour \\\"blue\\\"\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,CAAC,iCAAD,GAAC,EACC,OAAA,GAAG;;;AAEV;\"}",
+    "corpus/gap-key-mood.tweet": "// corpus: gap LK0101 mood is not a key",
+    "corpus/gap-key-mood.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: gap LK0101 mood is not a key",
+    "corpus/gap-key-mood.tweet.vibe.map": "{\"version\":3,\"file\":\"gap-key-mood.tweet.vibe\",\"sources\":[\"gap-key-mood.tweet\"],\"sourcesContent\":[\"// corpus: gap LK0101 mood is not a key\\nvoice E {\\n  about \\\"e\\\"\\n  mood \\\"dry\\\"\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,CAAC,iCAAD,GAAC,EACC,OAAA,GAAG;;;AAEV;\"}",
+    "corpus/gap-list-a.tweet": "// corpus: gap LK0102 unquoted list item",
+    "corpus/gap-list-a.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: gap LK0102 unquoted list item",
+    "corpus/gap-list-a.tweet.vibe.map": "{\"version\":3,\"file\":\"gap-list-a.tweet.vibe\",\"sources\":[\"gap-list-a.tweet\"],\"sourcesContent\":[\"// corpus: gap LK0102 unquoted list item\\nvoice A {\\n  about \\\"a\\\"\\n  never emoji\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,CAAC,iCAAD,GAAC,EACC,OAAA,GAAG;;;AAEV;\"}",
+    "corpus/gap-list-b.tweet": "// corpus: gap LK0102 unquoted example",
+    "corpus/gap-list-b.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: gap LK0102 unquoted example",
+    "corpus/gap-list-b.tweet.vibe.map": "{\"version\":3,\"file\":\"gap-list-b.tweet.vibe\",\"sources\":[\"gap-list-b.tweet\"],\"sourcesContent\":[\"// corpus: gap LK0102 unquoted example\\nvoice B {\\n  about \\\"b\\\"\\n  example spent three weeks\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,CAAC,iCAAD,GAAC,EACC,OAAA,GAAG;;;AAEV;\"}",
+    "corpus/gap-list-c.tweet": "// corpus: gap LK0102 unquoted about",
+    "corpus/gap-list-c.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: gap LK0102 unquoted about",
+    "corpus/gap-list-c.tweet.vibe.map": "{\"version\":3,\"file\":\"gap-list-c.tweet.vibe\",\"sources\":[\"gap-list-c.tweet\"],\"sourcesContent\":[\"// corpus: gap LK0102 unquoted about\\nvoice C {\\n  about builds compilers\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,CAAC,iCAAD,GAAC;;AAEN;\"}",
+    "corpus/gap-rule-length.tweet": "// corpus: gap TW2101 a single post over 280 characters",
+    "corpus/gap-rule-length.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: gap TW2101 a single post over 280 characters",
+    "corpus/gap-rule-length.tweet.vibe.map": "{\"version\":3,\"file\":\"gap-rule-length.tweet.vibe\",\"sources\":[\"gap-rule-length.tweet\"],\"sourcesContent\":[\"// corpus: gap TW2101 a single post over 280 characters\\nthought Long \\\"a thought\\\"\\ntweet TooLong from Long {\\n  max 5000\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACQ,IAAI,mCAAJ,MAAI,EAAC,MAAA,WAAW,EAAA;aAClB,OAAO,qCAAP,SAAO,EAAM,SAAA,IAAI,yDACjB,KAAA,IAAI;;AACT;\"}",
+    "corpus/gap-unquoted.tweet": "// corpus: gap LK0102 unquoted list item",
+    "corpus/gap-unquoted.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: gap LK0102 unquoted list item",
+    "corpus/gap-unquoted.tweet.vibe.map": "{\"version\":3,\"file\":\"gap-unquoted.tweet.vibe\",\"sources\":[\"gap-unquoted.tweet\"],\"sourcesContent\":[\"// corpus: gap LK0102 unquoted list item\\nvoice Loose {\\n  about \\\"Forgets quotes.\\\"\\n  never hashtags\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,KAAK,iCAAL,OAAK,EACH,OAAA,iBAAiB;;;AAExB;\"}",
+    "corpus/ok-plain.tweet": "// corpus: ok",
+    "corpus/ok-plain.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: ok",
+    "corpus/ok-plain.tweet.vibe.map": "{\"version\":3,\"file\":\"ok-plain.tweet.vibe\",\"sources\":[\"ok-plain.tweet\"],\"sourcesContent\":[\"// corpus: ok\\nvoice Plain {\\n  about \\\"Writes one specific thing per post.\\\"\\n}\\nthought Note \\\"the fastest build is the one you skip\\\"\\ntweet Short from Note {\\n  voice Plain\\n  max 200\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,KAAK,iCAAL,OAAK,EACH,OAAA,qCAAqC;;AAC5C;aACO,IAAI,mCAAJ,MAAI,EAAC,MAAA,uCAAuC,EAAA;aAC9C,KAAK,qCAAL,OAAK,EAAM,SAAA,IAAI,EACb,OAAA,KAAK,oBACP,KAAA,GAAG;;;AACR;\"}",
+    "corpus/pending-no-about.tweet": "// corpus: pending a voice with no about",
+    "corpus/pending-no-about.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: pending a voice with no about",
+    "corpus/pending-no-about.tweet.vibe.map": "{\"version\":3,\"file\":\"pending-no-about.tweet.vibe\",\"sources\":[\"pending-no-about.tweet\"],\"sourcesContent\":[\"// corpus: pending a voice with no about\\nvoice F {\\n  handle \\\"@f\\\"\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACM,CAAC,iCAAD,GAAC,EACE,QAAA,IAAI;;AACZ;\"}",
+    "corpus/pending-thread.tweet": "// corpus: pending threads from one thought",
+    "corpus/pending-thread.tweet.d.ts": "export * from \"./pending-thread.tweet.vibe\";",
+    "corpus/pending-thread.tweet.d.vibe.ts": "import * as __tweetfixture from \"../src/index.vibe\";",
+    "corpus/pending-thread.tweet.vibe": "import * as __tweetfixture from \"../src/index.vibe\"; // corpus: pending threads from one thought",
+    "corpus/pending-thread.tweet.vibe.map": "{\"version\":3,\"file\":\"pending-thread.tweet.vibe\",\"sources\":[\"pending-thread.tweet\"],\"sourcesContent\":[\"// corpus: pending threads from one thought\\nthought Short \\\"short\\\"\\nthread Chain from Short {\\n  posts 3\\n}\\n\"],\"names\":[],\"mappings\":\"qDAAA;aACQ,KAAK,mCAAL,OAAK,EAAC,MAAA,OAAO,EAAA;aACd,KAAK,qCAAL,OAAK,EAAM,SAAA,KAAK,wKACf,OAAA,CAAC;;AACR;\"}"
+  },
+  "backlog": {
+    "total": 10,
+    "ok": 1,
+    "gaps": 7,
+    "pending": 2,
+    "failing": 8,
+    "backlog": [
+      {
+        "code": "LK0102",
+        "count": 4,
+        "files": [
+          "corpus/gap-list-a.tweet",
+          "corpus/gap-list-b.tweet",
+          "corpus/gap-list-c.tweet",
+          "corpus/gap-unquoted.tweet"
+        ]
+      },
+      {
+        "code": "LK0101",
+        "count": 2,
+        "files": [
+          "corpus/gap-key-colour.tweet",
+          "corpus/gap-key-mood.tweet"
+        ]
+      },
+      {
+        "code": "LK0105",
+        "count": 1,
+        "files": [
+          "corpus/pending-no-about.tweet"
+        ]
+      },
+      {
+        "code": "TW2101",
+        "count": 1,
+        "files": [
+          "corpus/gap-rule-length.tweet"
+        ]
+      }
+    ]
+  },
+  "ok": true,
+  "bin": {
+    "command": "vibe-lang health --backlog",
+    "exit": 0,
+    "stdout": "health tweet-fixture: passing; 21 claims checked; corpus 10 (1 ok, 7 gaps, 2 pending, 8 failing)\nbacklog: 8 failing corpus program(s) by code\n  LK0102     4  corpus/gap-list-a.tweet, corpus/gap-list-b.tweet, corpus/gap-list-c.tweet, corpus/gap-unquoted.tweet\n  LK0101     2  corpus/gap-key-colour.tweet, corpus/gap-key-mood.tweet\n  LK0105     1  corpus/pending-no-about.tweet\n  TW2101     1  corpus/gap-rule-length.tweet\n"
+  }
+}

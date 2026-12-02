@@ -1,0 +1,4 @@
+// corpus: pending a voice with no about
+voice F {
+  handle "@f"
+}

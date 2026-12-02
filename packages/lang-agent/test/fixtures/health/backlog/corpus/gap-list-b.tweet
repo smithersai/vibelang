@@ -1,0 +1,5 @@
+// corpus: gap LK0102 unquoted example
+voice B {
+  about "b"
+  example spent three weeks
+}
