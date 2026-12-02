@@ -604,20 +604,15 @@ func TestUnprojectedForm(t *testing.T) {
 	assertValidMap(t, projection, source)
 }
 
-// TestDataDeclarationIsUnprojected checks that the mapper, which does not
-// lower data declarations (D307), says so once per declaration, at the
-// declaration, and maps the rest of the file.
-func TestDataDeclarationIsUnprojected(t *testing.T) {
+// TestDataDeclarationProjected checks that exported and generic data
+// declarations (VIP-16, VIP-28) project cleanly with no EK9001 diagnostics and
+// map the entire file.
+func TestDataDeclarationProjected(t *testing.T) {
 	t.Parallel()
 	source := "export data Delivery {\n  Waiting\n  Sent { tracking: string }\n}\ndata Box<A> { Full { value: A } }\nconst label = \"x\"\n"
 	projection := Project(source, testContext)
-	assert.Equal(t, len(projection.Diagnostics), 2, "%v", projection.Diagnostics)
-	for i, want := range []string{"export data Delivery {", "data Box<A> {"} {
-		d := projection.Diagnostics[i]
-		assert.Equal(t, d.Code, int32(CodeUnprojectedForm))
-		assert.Assert(t, strings.HasPrefix(source[d.Start:d.Start+d.Length], want), "%q", source[d.Start:d.Start+d.Length])
-		assert.Assert(t, strings.Contains(d.Message, "data declaration"), d.Message)
-	}
+	assert.Equal(t, len(projection.Diagnostics), 0, "%v", projection.Diagnostics)
+	assertParses(t, projection.Text)
 	assertValidMap(t, projection, source)
 }
 
