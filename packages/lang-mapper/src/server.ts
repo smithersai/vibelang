@@ -188,10 +188,17 @@ export class Server {
       const from = codec.fromWire(start)
       return [from, codec.fromWire(start + length) - from]
     }
-    const diagnostics = (params.diagnostics ?? []).map(d => { const [start, length] = inbound(d.start, d.length); return { ...d, start, length } })
+    const virtualCodec = codecFor(file.projection.text, this.encoding)
+    const diagnostics = (params.diagnostics ?? []).map(d => {
+      const [start, length] = inbound(d.start, d.length)
+      if (d.virtualStart === undefined) return { ...d, start, length }
+      const virtualStart = virtualCodec.fromWire(d.virtualStart)
+      return { ...d, start, length, virtualStart, virtualLength: virtualCodec.fromWire(d.virtualStart + (d.virtualLength ?? 0)) - virtualStart }
+    })
     const queryType = async (request: QueryTypeRequest): Promise<QueryTypeResult> => {
       const originalOffset = request.originalOffset ?? true
-      const convert = (offset: number | undefined): number | undefined => offset === undefined || !originalOffset ? offset : codec.toWire(offset)
+      // Original offsets are in the source's encoding on the wire, virtual offsets in the virtual text's.
+      const convert = (offset: number | undefined): number | undefined => offset === undefined ? offset : (originalOffset ? codec : virtualCodec).toWire(offset)
       const result = await this.connection?.request("queryType", { fileName, projectHandle: params.projectHandle,
         kind: request.kind, offset: convert(request.offset), ...originalOffset ? { originalOffset } : {},
         ...request.targetOffset !== undefined ? { targetOffset: convert(request.targetOffset) } : {},

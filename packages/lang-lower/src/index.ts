@@ -3,5 +3,5 @@
 export type * from "./types.ts"
 export { runStage, render, CodeEditCollision, CodeHookFailure, type Pack, type Directive, type Rendered, type StageOutput, type StageDiagnostic, type PreludeUses } from "./lower.ts"
 export { appendSegment, composeSegments, encodeSegments, featureMask, virtualToOriginalSpan, virtualToOriginalPosition, FeatureAll, KindVerbatim, KindAtom, KindAlias, type Segment } from "./spanmap.ts"
-export { scanTokens, findKeywords, mask, parse, wordsOf, isContextual, isIdentifier, isBlockBrace } from "./host.ts"
+export { scanTokens, findKeywords, mask, parse, hostTypeScript, wordsOf, isContextual, isIdentifier, isBlockBrace } from "./host.ts"
 export { codecFor, type OffsetCodec } from "./encoding.ts"

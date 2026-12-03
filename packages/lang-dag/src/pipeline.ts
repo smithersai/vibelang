@@ -84,7 +84,7 @@ export class Engine {
   }
 
   /** Effective category of a pack diagnostic: project override, then the rule's severity, then its own. */
-  severity(pack: string, code: number, rule: string | undefined, category: Category | undefined): Category | "off" {
+  severity(pack: string, code: number, rule: string | undefined, category: Category | "off" | undefined): Category | "off" {
     const key = `${codesOf(this.composition.languages[pack]) ?? ""}${String(code).padStart(4, "0")}`
     const override = (rule && this.rules[rule]) || this.rules[key]
     const severity = override ?? (rule ? ruleSeverity(this.composition, pack, rule) : undefined) ?? category ?? "error"

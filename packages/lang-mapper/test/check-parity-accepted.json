@@ -1,0 +1,15 @@
+{
+  "catch-expression.fail": "The tagged catch's match is the effect pack's lowering (catch arms), not a $noMatch the golden writes.",
+  "cov-ch004-optional-tag-coverage.fail": "An optional tag (`_tag?: \"A\"`) is a case domain in chapter 004; the host keeps the object whole, so the remainder is not a finite set of cases.",
+  "cov2-900b-cite-catch-expression.fail": "The tagged catch's match is the effect pack's lowering (catch arms), not a $noMatch the golden writes.",
+  "match-class-patterns.fail": "Chapter 004 coverage of class patterns (ordinary constructors cover nothing, closed error families, foreign and package-copy classes) needs each matcher's declaration, which queryType does not expose; the Go checker's flow hooks decided it.",
+  "match-closed-classes.fail": "Chapter 004 coverage of class patterns (ordinary constructors cover nothing, closed error families, foreign and package-copy classes) needs each matcher's declaration, which queryType does not expose; the Go checker's flow hooks decided it.",
+  "match-effect-class.fail": "Chapter 004 coverage of class patterns (ordinary constructors cover nothing, closed error families, foreign and package-copy classes) needs each matcher's declaration, which queryType does not expose; the Go checker's flow hooks decided it.",
+  "match-extractor-errors.fail": "Extractor arms (`$extracted` = Option.isSome(o) ? [o.value] : false) do not narrow in the host; the analyzer stays quiet on a named remainder rather than guess what an extractor's element tests cover.",
+  "match-fixed-rest-coverage.fail": "Extractor arms (`$extracted` = Option.isSome(o) ? [o.value] : false) do not narrow in the host; the analyzer stays quiet on a named remainder rather than guess what an extractor's element tests cover.",
+  "match-foreign-class-coverage.fail": "Chapter 004 coverage of class patterns (ordinary constructors cover nothing, closed error families, foreign and package-copy classes) needs each matcher's declaration, which queryType does not expose; the Go checker's flow hooks decided it.",
+  "match-object-intersection-domain.fail": "An intersection-typed domain (S & P) prints as named members the remainder rule does not split into cases.",
+  "match-package-copies.fail": "Chapter 004 coverage of class patterns (ordinary constructors cover nothing, closed error families, foreign and package-copy classes) needs each matcher's declaration, which queryType does not expose; the Go checker's flow hooks decided it.",
+  "match-union-pattern-value.fail": "A union-valued pattern (`when { _tag: v }` with v: \"A\" | \"B\") lowers to $is(v, s._tag), which the host does not narrow; coverage by value patterns needs the Go per-value rule.",
+  "vip58-durable-capabilities.fail": "DUR5801 reads the task body's requirements from its type; the golden lowering leaves HttpClient, ChildProcessSpawner and mapError unimported (TS2304), so the type has none. Covered by test/packs-check.test.mjs with a scripted queryType."
+}

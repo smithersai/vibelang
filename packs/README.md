@@ -53,3 +53,15 @@ The porter's loop:
 Some differences are intentional: where vibelangmapper reprints a statement list or a loop around a form, a pack lowers with splices (spec 5B) and never reprints untouched TypeScript, so the bytes differ. Such a fixture is accepted with the reason `splice lowering (spec 5B): type-check + runtime equivalent` and must pass `test/equivalence.mjs`, which `test/equivalence.test.mjs` runs for every pack: both projections are type-checked by the patched tsgo against a stub prelude carrying the runtime's match helpers (same diagnostic codes at the same source spans), then transpiled and run on sample inputs (same output, function results and bound names). `node test/equivalence.mjs --pack <p> [--corpus] [--filter RE] [--show N]` checks a pack's fixtures (or its corpus goldens in `packs/<p>/parity-accepted.json`); `--all` checks every accepted one, which tells an equivalent difference from a semantic one. A top-level `is` binding, whose lets vibelangmapper leaves undeclared (EK9001), carries the longer reason `… once vibelangmapper's undeclared top-level is lets (EK9001) are declared`, and the Go projection is compared with those names declared.
 
 Packs that target effect (data, match, brand) write the prelude's names and helpers; the effect pack's prelude rule writes the one import line. A pack imports a helper or a shadowed prelude name with `ctx.prelude.use("vibelang-ts-mapper/prelude", name)` (hygienic: `$noMatch_1` when the file spells `$noMatch`), and the prelude rule folds those imports into its line. Until the effect pack lands, `test/packs/vibe-prelude/packs.lang` composes data, match and brand with a stand-in for that rule, so `--composition test/packs/vibe-prelude/packs.lang` compares them byte for byte; the data and match fixtures use it. Generate fixtures from Go tests with `test/fixtures/generate-go.mjs`.
+
+## Analyzers (checkFile and transformEmit)
+
+Type-aware rules run after the host's type check, in each pack's `check` hook over `ctx.virtual` (the lowered text, its AST and the span map back) with `ctx.queryType`; `.d.ts` cleanup runs in `emit` hooks. A rule whose default category is `off` reports only when the project turns its code on (`contentMappers[].options.rules: { "EK3801": "error" }`). `packages/lang-mapper/test/check-parity.mjs` replays the Go goldens as the lowering and compares the analyzers' codes and positions with the acceptance cases:
+
+```sh
+node test/check-parity.mjs [--pack durable] [--all]                 # in process, queryType answers found: false
+VIBELANG_TSGO_REQUIRE=1 node test/check-parity.mjs --tsgo [--filter RE] [--located] [--dts-diff]   # patched tsgo + lang-mapper
+node --test test/packs-check.test.mjs                               # focused fixtures with a scripted queryType
+```
+
+Differences that wait on another pack's lowering are listed with their reason in `test/check-parity-accepted.json`.

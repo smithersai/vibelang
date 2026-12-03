@@ -181,7 +181,8 @@ export interface CheckFileDiagnostic {
   readonly start: number
   readonly length: number
   readonly code: number
-  readonly category?: Category
+  /** The default category; "off" reports nothing unless the project's `rules` option turns the code on. */
+  readonly category?: Severity
   readonly fixes?: readonly DiagnosticFix[]
   /** The `.lang` rule this diagnostic enforces; its configured severity applies. */
   readonly rule?: string
@@ -202,6 +203,18 @@ export interface CheckContext {
   readonly diagnostics: readonly CheckDiagnostic[]
   readonly options: Readonly<Record<string, unknown>>
   queryType(request: QueryTypeRequest): Promise<QueryTypeResult>
+  /** The `typescript` module `virtual.ast` was parsed with. */
+  readonly ts: typeof ts
+  /** The file's main virtual: the lowered TypeScript the host type-checked (offsets are virtual offsets). */
+  readonly virtual: VirtualView
+}
+
+/** The lowered text of a file, its AST (lazy) and the span map back to the source. */
+export interface VirtualView {
+  readonly text: string
+  readonly ast: ts.SourceFile
+  /** The source span of virtual `[start, end)` and its fidelity: 0 verbatim, 1 an atom, 2 approximate, 3 synthesized. */
+  toOriginal(start: number, end: number): { readonly start: number; readonly end: number; readonly fidelity: number }
 }
 
 export interface EmitContext {
@@ -210,6 +223,8 @@ export interface EmitContext {
   readonly kind: "js" | "dts"
   readonly language: string
   readonly text: string
+  /** The lowered TypeScript the output was emitted from (types written there appear verbatim in a .d.ts). */
+  readonly virtualText: string
   readonly sourceMap?: string
   readonly options: Readonly<Record<string, unknown>>
 }

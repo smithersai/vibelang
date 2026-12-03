@@ -164,3 +164,28 @@ test("the manifest declares the content mapper and its capabilities", () => {
   assert.deepEqual(manifest.typescript.contentMapper.capabilities, ["check", "emit"])
   assert.equal(manifest.typescript.contentMapper.dynamicConfig, true)
 })
+
+test("checkFile converts virtual offsets (inbound virtualStart, outbound queryType) in the host's encoding", async () => {
+  const dir = join(work, "utf8")
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, "u.lang"), `language u {\n  target typescript\n  codes "EK"\n  hooks {\n    check via "./check.ts"\n  }\n}\nfile "*.u" {\n  virtual main.ts = u(self)\n}\n`)
+  writeFileSync(join(dir, "check.ts"), `export async function check(ctx) {
+  const at = ctx.virtual.text.indexOf("x =")
+  const type = await ctx.queryType({ kind: "typeAtOffset", offset: at, originalOffset: false })
+  const d = ctx.diagnostics[0]
+  return { diagnostics: [{ start: 0, length: 1, code: 1, messageText: type.typeString + " " + ctx.virtual.text.slice(d.virtualStart, d.virtualStart + d.virtualLength) }] }
+}\n`)
+  const queries = []
+  const host = hostClient((method, params) => { queries.push(params); return { found: true, typeString: "number" } })
+  try {
+    await host.request("initialize", { positionEncodings: ["utf-8"] })
+    await host.request("openProject", { configFileName: join(work, "tsconfig.json"), projectHandle: "e", options: { composition: join(dir, "u.lang") }, compilerOptions: {} })
+    const fileName = join(work, "src/e.u"), content = "// é\nconst x = 1\n"
+    await host.request("transform", { fileName, content, projectHandle: "e" })
+    const bytes = Buffer.byteLength("// é\nconst ")
+    const result = await host.request("checkFile", { fileName, projectHandle: "e",
+      diagnostics: [{ index: 0, code: 2322, start: bytes, length: 1, virtualStart: bytes, virtualLength: 1, messageText: "m", category: "error" }] })
+    assert.equal(queries[0].offset, bytes)
+    assert.equal(result.diagnostics[0].messageText, "number x")
+  } finally { await host.close() }
+})
