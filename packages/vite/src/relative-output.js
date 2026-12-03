@@ -68,6 +68,36 @@ function moduleSource(node) {
   if (node.type === "CallExpression" && node.callee?.type === "Identifier" && node.callee.name === "require") return node.arguments[0]
 }
 
+// Fast path when no literal .js output file exists on disk (!restore):
+// resolveId only consults writtenImports for real module specifiers, so we can
+// match each emitted ./foo.js directly against the existing ./foo.ts/.tsx on
+// disk (confirmed in original source text when available) without spawning
+// two `vibelang --estree` compiler subprocesses per module.
+function fastNativeWrittenImports(code, file, map) {
+  const writtenImports = new Map()
+  const sourcesText = Array.isArray(map?.sourcesContent)
+    ? map.sourcesContent.filter((s) => typeof s === "string").join("\n")
+    : ""
+  for (const match of code.matchAll(relativeOutputs)) {
+    const emitted = match[1]
+    if (writtenImports.has(emitted)) continue
+    const target = resolve(dirname(file), emitted)
+    const extension = outputSuffix.exec(target)[0]
+    if (existsSync(target)) continue
+    const stem = emitted.slice(0, -extension.length)
+    const targetStem = target.slice(0, -extension.length)
+    const candidates = nativeSources[extension].filter((ext) => existsSync(targetStem + ext))
+    if (candidates.length === 0) continue
+    const matched = candidates.length === 1
+      ? candidates[0]
+      : candidates.find((ext) => sourcesText.includes(stem + ext)) ?? candidates[0]
+    if (!sourcesText || sourcesText.includes(stem + matched)) {
+      writtenImports.set(emitted, stem + matched)
+    }
+  }
+  return writtenImports
+}
+
 // Source extension rewriting can make a source import and a literal .js import
 // identical. Restore each source import from its mapped original syntax before
 // the bundler resolves it. Ordinary strings and authored .js imports keep their
@@ -82,6 +112,13 @@ export function relativeOutput(result, file, backend, compiler, debug) {
   if (!restore && !importsNativeSource(code, file)) return result
   const previous = cache.get(map)
   if (previous?.code === code) return { ...result, ...previous.output }
+  if (!restore) {
+    const writtenImports = fastNativeWrittenImports(code, file, map)
+    const output = { code, map, writtenImports }
+    debug(`imports written (fast): ${file}; ${writtenImports.size} TypeScript names`)
+    cache.set(map, { code, output })
+    return { ...result, ...output }
+  }
 
   function parse(text, filename) {
     const [executable, args] = backend.compilerCommand(compiler(), ["--estree", filename])
