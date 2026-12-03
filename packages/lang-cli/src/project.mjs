@@ -1,18 +1,19 @@
 // Load a language, lower and materialise siblings with their maps, and check with the published compiler (7.3).
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { lower, parse, positionAt, sha256, sortDiagnostics, sourceMap, toSource, validateDefinition } from "vibelang-lang"
+import { importDefinition as readDefinitionFile } from "vibelang-lang-dsl/node"
 import { checkOntology } from "vibelang-lang-ontology"
 import { findBinary } from "vibelang/binary"
 import { compileProjectSync } from "vibelang/project"
 import M from "./messages.json" with { type: "json" }
 
 export class LanguageLoadError extends Error {
+  name = "LanguageLoadError"
   constructor(diagnostics) {
     super(diagnostics.map((d) => `${d.code}: ${d.text}`).join("\n"))
-    this.name = "LanguageLoadError"
     this.diagnostics = diagnostics
   }
 }
@@ -28,22 +29,16 @@ const packageRootOf = (dir) => {
   }
 }
 
-async function importDefinition(path) {
+async function importDefinition(path, file) {
   if (!existsSync(path)) fail("LK0401", say("noDefinitionAt", { path }))
-  if (extname(path) === ".json") {
-    const json = readJson(path)
-    return json.definition && json.kit !== 1 ? json.definition : json
-  }
-  // Unresolved imports: LK0401, not a stack trace.
-  const mod = await import(`${pathToFileURL(path).href}?v=${sha256(readFileSync(path, "utf8")).slice(0, 16)}`).catch((e) => fail("LK0401", say("cannotLoad", { path, error: e.message })))
-  return mod.default ?? mod.definition
+  return readDefinitionFile(path, { file }).catch((e) => { throw e.diagnostics ? new LanguageLoadError(e.diagnostics) : e })
 }
 
 function fromPackage(dir) {
   const pkg = join(dir, "package.json"), field = existsSync(pkg) ? readJson(pkg).vibelang : undefined
   return field?.definition ? resolve(dir, field.definition) : undefined
 }
-const findDefinition = (dir) => ["language.ts", "language.mjs", "language.json"].map((f) => join(dir, f)).find(existsSync)
+const findDefinition = (dir) => ["language.lang", "language.ts", "language.mjs", "language.json"].map((f) => join(dir, f)).find(existsSync)
 
 export async function loadLanguage(options = {}) {
   const cwd = resolve(options.cwd ?? process.cwd()), d = options.definition
@@ -66,15 +61,17 @@ export async function loadLanguage(options = {}) {
     if (!(path ??= findDefinition(cwd))) fail("LK0401", say("noDefinition"))
   }
   if (path && existsSync(path)) path = realpathSync(path)
-  if (path) value = await importDefinition(path)
-  const definitionPath = path ?? join(cwd, "language.ts")
-  const result = validateDefinition(value, { file: path && slash(relative(cwd, path)), source: path && readFileSync(path, "utf8") })
+  const file = path && slash(relative(cwd, path))
+  if (path) value = await importDefinition(path, file)
+  const definitionPath = path ?? join(cwd, "language.lang")
+  const result = validateDefinition(value, { file, source: path && readFileSync(path, "utf8") })
   if (!result.language) throw new LanguageLoadError(result.diagnostics)
   const root = packageRootOf(dirname(definitionPath)) ?? dirname(definitionPath)
   const manifest = existsSync(join(root, "package.json")) ? readJson(join(root, "package.json")) : undefined
   let hooks
-  if (result.language.definition.hooks) {
-    const mod = await import(pathToFileURL(resolve(dirname(definitionPath), result.language.definition.hooks)).href)
+  const h = result.language.definition.hooks, module = h?.module ?? (h?.length && h)
+  if (module) {
+    const mod = await import(pathToFileURL(resolve(dirname(definitionPath), module)).href)
     hooks = mod.default ?? mod
   }
   return { language: result.language, root, definitionPath, ...(hooks && { hooks }), ...(manifest && { manifest }) }

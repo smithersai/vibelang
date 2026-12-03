@@ -40,10 +40,9 @@ export function parseArgs(spec, argv) {
       continue
     }
     const eq = arg.indexOf("="), name = arg.slice(2, eq < 0 ? undefined : eq), f = byName.get(name), type = f?.type
-    if (!f) return { error: `Unknown flag --${name} for \`${spec.name}\`. Usage: ${spec.usage}` }
+    if (!f) return { error: say("flagUnknown", { name, command: spec.name, usage: spec.usage }) }
     const value = eq >= 0 ? arg.slice(eq + 1) : type === "boolean" ? "true" : argv[++i]
-    if (value === undefined) return { error: `--${name} needs a value.` }
-    if (type === "number" && !Number.isFinite(Number(value))) return { error: `--${name} takes a number.` }
+    if (value === undefined || (type === "number" && !Number.isFinite(Number(value)))) return { error: say(value === undefined ? "flagValue" : "flagNumber", { name }) }
     flags[name] = type === "boolean" ? value !== "false" : type === "number" ? Number(value) : type === "strings" ? [...(flags[name] ?? []), value] : value
   }
   return { flags, positionals, rest: [] }

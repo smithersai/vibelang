@@ -672,7 +672,12 @@ export function parseLang(text, options = {}) {
     return { ...positionOf(text, s), start: s, end: s }
   }
   const locate = (path) => find(path)
-  languages.forEach((L, i) => ORIGIN.set(L, { file: options.file, text, locate: (path) => find(path, starts[i]) }))
+  languages.forEach((L, i) => {
+    const at = (path) => find(path, starts[i])
+    ORIGIN.set(L, { file: options.file, text, locate: at })
+    // vibelang-lang's validateDefinition places its LK03xx diagnostics with this (non-enumerable: not part of the IR).
+    Object.defineProperty(L, Symbol.for("vibelang.lang.locate"), { value: at })
+  })
   const all = diagnostics.sort((a, b) => a.start - b.start)
   return { document: { languages, files }, diagnostics: all, locate }
 }

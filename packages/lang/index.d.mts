@@ -30,14 +30,31 @@ export interface LanguageDefinition {
   readonly prelude?: PreludeDefinition
   /** Expression and statement rewriters applied to host text and code islands (5.6). Needs vibelang-lang-code. */
   readonly rewrite?: RewriteDefinition
-  /** Path of the hooks module, relative to the definition file. Needed only when a form, literal rule or loader names a hook. */
-  readonly hooks?: string
+  /**
+   * Path of the hooks module, relative to the definition file. Needed only when a form, literal rule or loader names a hook.
+   * The object form (`.lang`: `hooks lower via "..."`) adds a pack's lower/check/emit hook modules; `module` is then the kit's.
+   */
+  readonly hooks?: string | { readonly module?: string; readonly lower?: string; readonly check?: string; readonly emit?: string }
+  /** `.lang` composition members (vibelang-lang-dsl): what the language lowers into (default "typescript"), the languages it composes, its bridge. */
+  readonly target?: string
+  readonly compose?: readonly string[]
+  readonly bridge?: {
+    readonly rename?: ReadonlyArray<{ readonly from: string; readonly to: string }>
+    readonly scope?: ReadonlyArray<{ readonly name: string; readonly inside: string }>
+    readonly extends?: ReadonlyArray<{ readonly monad: string; readonly base: string }>
+    readonly lift?: ReadonlyArray<{ readonly from: string; readonly to: string; readonly via: string }>
+    readonly disallow?: ReadonlyArray<{ readonly a: string; readonly b: string }>
+  }
+  /** Monads, keyed by color (vibelang-lang-dsl's MonadDefinition). The kit's own lowering ignores them. */
+  readonly monads?: Readonly<Record<string, { readonly bind: string; readonly [member: string]: unknown }>>
+  /** Forms lowered by a pack hook (vibelang-lang-dsl's SyntaxFormDefinition). The kit's own lowering ignores them. */
+  readonly syntaxForms?: Readonly<Record<string, { readonly syntax: readonly unknown[]; readonly keywords?: readonly string[]; readonly slot?: string; readonly lower?: string; readonly doc?: string }>>
   /**
    * Named loaders: effectful steps of lowering (an external compiler, a file read) run on `code:foreign` fields and
    * `from "file"` headers (5.6). `hook` names the default implementation in the hooks module; callers may inject
    * another one under the same name (tests script it). `version` is part of the cache key.
    */
-  readonly loaders?: Readonly<Record<string, { readonly hook: string; readonly version: string; readonly options?: Readonly<Record<string, Literal>> }>>
+  readonly loaders?: Readonly<Record<string, { readonly hook: string; readonly version: string; readonly options?: Readonly<Record<string, Literal>>; readonly module?: string }>>
   /** Semver range of `vibelang` the language was built for. Default: the exact installed version. */
   readonly compiler?: string
   /** The language's own bin and domain commands, so docs, SKILL and health know them without running the bin. */
@@ -212,6 +229,8 @@ export interface OntologyDefinition {
    */
   readonly reserved?: readonly string[]
   /** Lazy strategy only: renames of the runtime constructors the emission calls (default names in 5.6). */
+  /** `extend object` blocks of a `.lang` pack: fields added to an object type another language of the composition declares. */
+  readonly extensions?: Readonly<Record<string, ObjectDefinition>>
   readonly constructors?: Readonly<Partial<Record<"objectType" | "prop" | "link" | "actionType" | "ObjectRef" | "ObjectType" | "PropBody" | "LinkBody" | "Fx" | "RequireFailed", string>>>
 }
 
@@ -236,6 +255,10 @@ export interface RuleDefinition {
   readonly message: string
   /** Shown by `explain`. */
   readonly because?: string
+  /** ESLint-style severity (.lang `severity`); default "error". */
+  readonly severity?: "error" | "warning" | "suggestion" | "off"
+  /** ESLint-style auto-fix (.lang `fix replace <path> with "<text>"`). */
+  readonly fix?: { readonly replace: string; readonly with: string; readonly description?: string }
 }
 
 /** Exactly `Capability.Tier` of vibelang-runtime 0.0.15. */
@@ -354,10 +377,11 @@ export interface Language {
 
 /**
  * Never throws. `language` is present only when there are no errors. Diagnostics are LK03xx with `file` = options.file.
+ * Additive: with `options.locate` (vibelang-lang-dsl's `locate` of a `.lang` definition) each diagnostic is placed where it says.
  * Additive: with `options.source` (the text of the definition file) each diagnostic is placed where the path its text
  * names is written (locateKeys); without it, at 1:1.
  */
-export function validateDefinition(definition: unknown, options?: { readonly file?: string; readonly source?: string }): { readonly language?: Language; readonly diagnostics: readonly Diagnostic[] }
+export function validateDefinition(definition: unknown, options?: { readonly file?: string; readonly source?: string; readonly locate?: (keys: ReadonlyArray<string | number>) => { readonly line: number; readonly column: number } }): { readonly language?: Language; readonly diagnostics: readonly Diagnostic[] }
 /** Additive: `text` with what the scanner calls non-code blanked (newlines kept), and its string literals with their unquoted values. */
 export function codeOf(text: string): { readonly code: string; readonly strings: ReadonlyArray<{ readonly start: number; readonly end: number; readonly value: string }> }
 /**

@@ -10,7 +10,7 @@
 # Idempotent. Only packages that run alone may pass --runtime (the copy is shared by every kit package).
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-packages="lang-syntax lang lang-code lang-ontology lang-cli lang-dev lang-grammar lang-editor lang-skill lang-agent lang-pages lang-quality"
+packages="lang-syntax lang lang-dsl lang-code lang-ontology lang-cli lang-dev lang-grammar lang-editor lang-skill lang-agent lang-pages lang-quality"
 link_only=0 runtime=0 runtime_next=0
 for arg in "$@"; do
   case "$arg" in

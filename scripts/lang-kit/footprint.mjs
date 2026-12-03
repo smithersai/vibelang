@@ -8,7 +8,7 @@ import { existsSync, readdirSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-export const KIT_PACKAGES = ["lang-syntax", "lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
+export const KIT_PACKAGES = ["lang-syntax", "lang", "lang-dsl", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
 export const LIMIT = 40_000
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 
