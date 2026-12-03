@@ -163,6 +163,7 @@ export function lower(ctx: LowerContext): void {
     const body = c.inline(pattern, path, { ...ctxIs, locals }), block = !!(ctxIs.cache || locals.length)
     if (dry) return
     if (captured && !locals.length) {
+      // The cache's type witness, in the text vibelangmapper writes (its `any[]` is output, not a type of this module).
       if (block) outs.push({ start: tokens[0].start, end: tokens[0].start, insert: true, x: [`declare const ${ctxIs.cache}: typeof `, CACHE, " extends (...args: any[]) => infer Cached ? Cached : never;\n"] })
       outs.push({ ...range, x: [{ capture: name, x: "" }, "(", read ? "" : ["void ", captured().x, ", "], block ? c.plain(body) : body, ")"] })
       return
