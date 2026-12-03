@@ -30,16 +30,17 @@ export function lower(ctx: LowerContext): void {
   })
   useIsKinds(K)
   let counter = 0, tag: string | undefined
-  const temps: string[] = [], outs: Out[] = [], sites: Site[] = []
+  const temps: string[] = [], outs: Out[] = [], sites: Site[] = [], arms = new Set<number>()
   const src: Source = {
     tokens, text, next: prefix => src.temp(`${prefix}${++counter}`), temp: name => { temps.push(name); return name },
     clone: s => clone(s.first, s.last), tag: () => tag ??= ctx.scope.fresh("$tag"),
   }
   const at = new Map(tokens.map((t, i) => [t.start, i]))
-  // The host finds `match` as written; the Go parser also reads an escaped spelling (match, TS1260).
+  // The host finds `match` as written; the Go parser also reads an escaped spelling, with TS1260.
   const escaped = tokens.filter((t, i) => t.text !== "match" && isWord(t, "match") && tokens[i + 1]?.text === "(").map(t => t.start)
   for (const offset of [...ctx.keywords.get("match") ?? [], ...escaped].sort((a, b) => a - b)) {
     const m = parseMatch(tokens, at.get(offset)!)
+    if (m) arms.add(tokens[m.close].match)
     if (m) sites.push({ start: tokens[m.async >= 0 ? m.async : m.keyword].start, end: tokens[m.close].end, subject: m.subject, run: dry => lowerMatch(m, dry) })
   }
   const inType = typeTokens(tokens), declaredBrands = brands(tokens)
@@ -154,7 +155,7 @@ export function lower(ctx: LowerContext): void {
     let j = i - 1
     for (; j >= 0 && !/^[([{]$/.test(tokens[j].text) && tokens[j].kind !== K.TemplateHead; j--) if (/^[)\]}]$/.test(tokens[j].text) && tokens[j].match >= 0) j = tokens[j].match
     const before = tokens[j - 1]
-    if (j >= 0 && (tokens[j].text !== "{" || before && (/^(=|\(|\[|,|:|\?|return|throw|yield|&&|\|\||\?\?|\+|-|!|>|})$/.test(before.text) || before.kind === K.JsxText || before.kind === K.JsxTextAllWhiteSpaces))) return false
+    if (j >= 0 && (tokens[j].text !== "{" || arms.has(j) || before && (/^(=|\(|\[|,|:|\?|return|throw|yield|&&|\|\||\?\?|\+|-|!|>|})$/.test(before.text) || before.kind === K.JsxText || before.kind === K.JsxTextAllWhiteSpaces))) return false
     const prev = tokens[i - 1]
     if (!prev || /^([;{}:]|else|do)$/.test(prev.text) || prev.text === ")" && prev.controlHeader) return true
     return tokens[i].lineBreak && (isIdent(prev) || /^([)\]]|\+\+|--|this|true|false|null)$/.test(prev.text) || [K.NumericLiteral, K.StringLiteral, K.NoSubstitutionTemplateLiteral, K.TemplateTail].includes(prev.kind))

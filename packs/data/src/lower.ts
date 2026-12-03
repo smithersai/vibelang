@@ -156,7 +156,9 @@ function lowerField(ctx: LowerContext, f: Field, report: (start: number, end: nu
   else if ((property || f.kind === K.IndexSignature) && !f.readonly) ctx.edit.insert(f.start, "readonly ")
   if (!property) {
     const line = ctx.source.slice(f.start, f.end).trim().split("\n")[0].replace(/[;, ]+$/, "")
-    report(f.start, f.end, CodeVariant, `${line} is not a field: a variant holds only fields, each written name: Type or name?: Type.`)
+    // An accessor's error range is its name (TypeScript's getErrorRangeForNode).
+    const [start, end] = (f.kind === K.GetAccessor || f.kind === K.SetAccessor) && f.name ? [f.name.start, f.name.end] : [f.start, f.end]
+    report(start, end, CodeVariant, `${line} is not a field: a variant holds only fields, each written name: Type or name?: Type.`)
   } else if (f.name && !f.typed) report(f.name.start, f.name.end, CodeVariant, `${f.name.text} has no type: write ${f.name.text}: Type.`)
   else if (f.name && f.mutable) report(f.name.start, f.name.end, CodeVariant, `${f.name.text} cannot be mutable: Data.TaggedEnum makes every field of a variant readonly.`)
   else if (f.name?.tag) report(f.name.start, f.name.end, 1601, "_tag cannot name a field: a variant's constructor sets _tag to the variant's name. Rename the field.")
