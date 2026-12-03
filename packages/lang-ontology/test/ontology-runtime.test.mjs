@@ -129,7 +129,7 @@ test("the refund action as a Durable task: type-checks and runs under vibelang 0
   try {
     const io = captureIo(s.root)
     assert.equal(await main(["compile", "shop.ops"], io, { extensions: [] }), 0, io.err.join(""))
-    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src", "language.ts"])
+    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src"])
     assert.deepEqual((await typecheck(s.root, project)).errors, [])
     const r = runVibe(s.root, project, "desk-run.vibe")
     assert.equal(r.code, 0, r.stderr)
@@ -185,7 +185,7 @@ test("the Durable task runs with this package linked rather than copied: effect 
   try {
     const io = captureIo(s.root)
     assert.equal(await main(["compile", "shop.ops"], io, { extensions: [] }), 0, io.err.join(""))
-    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src", "language.ts"])
+    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src"])
     assert.deepEqual((await typecheck(s.root, project)).errors, [])
     const r = runVibe(s.root, project, "desk-run.vibe")
     assert.equal(r.code, 0, r.stderr)

@@ -43,7 +43,13 @@ async function importFrom(loaded, specifier) {
 }
 
 // Position in the definition of the key path `keys`, then of the string `value` inside it (vibelang-lang's locateKeys).
-const locate = (loaded, keys, value) => locateKeys(existsSync(loaded.definitionPath) ? readFileSync(loaded.definitionPath, "utf8") : "", keys, value)
+// A .lang definition carries its own map (vibelang-lang-dsl), keyed by IR paths.
+const locate = (loaded, keys, value) => {
+  const at = loaded.language.definition[Symbol.for("vibelang.lang.locate")]
+  if (!at) return locateKeys(existsSync(loaded.definitionPath) ? readFileSync(loaded.definitionPath, "utf8") : "", keys, value)
+  const { line, column } = at(keys[0] === "actions" ? ["ontology", ...keys] : keys[2] ? [keys[0], keys[1], "fields", keys[2]] : keys)
+  return { line, column }
+}
 
 const generator = {
   id: "conformance",

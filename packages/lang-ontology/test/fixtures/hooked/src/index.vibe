@@ -1,10 +1,10 @@
 // The runtime of the hooked language: `gauge` is what the form hook lowers every declaration to, so the definition's
 // rules are decided over every gauge when it is made, with the interpreter of vibelang-lang-ontology/runtime.
-import { compileDefinition } from "vibelang-lang"
+import { compileDefinition, type LanguageDefinition } from "vibelang-lang"
+import { readDefinition } from "vibelang-lang-dsl/node"
 import { evaluateRules } from "vibelang-lang-ontology/runtime"
-import definition from "../language.ts"
 
-const language = compileDefinition(definition)
+const language = compileDefinition(readDefinition<LanguageDefinition>(new URL("../language.lang", import.meta.url)))
 
 export const BASELINE = 7
 

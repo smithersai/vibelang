@@ -156,6 +156,7 @@ export const LOCATE: unique symbol
 
 // vibelang-lang-dsl/node
 export function readLang(path: string | URL, options?: { readonly file?: string }): LangDocument
-export function readDefinition(path: string | URL, name?: string): LangDefinition
+/** `D` lets a caller name the kit's type: `readDefinition<LanguageDefinition>(url)` (vibelang-lang). */
+export function readDefinition<D extends object = LangDefinition>(path: string | URL, name?: string): D
 /** A definition file's value: `.lang` (first language), `.json`, or an ES module's default export (a legacy language.ts). */
 export function importDefinition(path: string | URL, options?: { readonly file?: string }): Promise<unknown>

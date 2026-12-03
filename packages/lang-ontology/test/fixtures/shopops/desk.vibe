@@ -1,12 +1,12 @@
 // The refund action of shop.ops as a guarded Durable task (design 9.5, static strategy): its tier, capability
 // ceiling and effects come from the definition, the guard runs first, and the workflow's plan lists it.
-import { compileDefinition } from "vibelang-lang"
+import { compileDefinition, type LanguageDefinition } from "vibelang-lang"
+import { readDefinition } from "vibelang-lang-dsl/node"
 import { action } from "vibelang-lang-ontology/runtime"
-import definition from "./language.ts"
 import { Refund } from "./src/index.vibe"
 import { R1 } from "./shop.ops.vibe"
 
-const shop = compileDefinition(definition)
+const shop = compileDefinition(readDefinition<LanguageDefinition>(new URL("./language.lang", import.meta.url)))
 
 export const RefundAction = action(shop, "refund", { payload: { subject: Refund }, success: Schema.String })
 

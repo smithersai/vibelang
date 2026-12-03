@@ -84,9 +84,9 @@ async function differential(name, root, sources) {
     // The driver imports every compiled program and decides each rule on each exported value at run time.
     const driver = [
       'import { compileDefinition } from "vibelang-lang"',
+      'import { readDefinition } from "vibelang-lang-dsl/node"',
       'import { evaluateRules } from "vibelang-lang-ontology/runtime"',
-      `import definition from "./language.ts"`,
-      "const language = compileDefinition(definition)",
+      'const language = compileDefinition(readDefinition(new URL("./language.lang", import.meta.url)))',
       "const out = []",
       ...files.map((f, i) => `import * as m${i} from "./${f}.vibe"`),
       ...files.map((f, i) => `for (const [name, value] of Object.entries(m${i})) { const d = language.forms.find((x) => x.type === (${JSON.stringify(Object.fromEntries(programs[i].declarations.map((d) => [d.name, d.type])))})[name]); if (d) out.push({ file: ${JSON.stringify(f)}, instance: name, rules: evaluateRules(language, d.type, value) }) }`),

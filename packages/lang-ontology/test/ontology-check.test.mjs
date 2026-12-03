@@ -50,10 +50,10 @@ test("a wrong enum in the runtime is LK0507 from check", { timeout: 300_000 }, a
     const path = join(s.root, "src/index.vibe")
     writeFileSync(path, readFileSync(path, "utf8").replace('"shipped" | "refunded"', '"shipped" | "returned"'))
     const r = JSON.parse((await vibeLang(s.root, ["check", "shop.ops", "--json"])).out)
-    // Sorted with the other diagnostics by file, line, column (design 8.1): the enum (line 10) before the field (line 17).
+    // Sorted with the other diagnostics by file, line, column (design 8.1): the enum (line 5) before the field (line 13).
     assert.deepEqual(r.diagnostics.filter((d) => d.code === "LK0507").map((d) => [d.line, d.text.split("\n")[0]]), [
-      [10, "Extern conformance failed for enum `OrderStatus`: the enum `OrderStatus` is \"pending\" | \"paid\" | \"shipped\" | \"refunded\" in the definition; the runtime's `OrderStatus` disagrees."],
-      [17, "Extern conformance failed for form `order` field `status`: the definition implies `status: \"pending\" | \"paid\" | \"shipped\" | \"refunded\"` for `Order`; the runtime type disagrees."],
+      [5, "Extern conformance failed for enum `OrderStatus`: the enum `OrderStatus` is \"pending\" | \"paid\" | \"shipped\" | \"refunded\" in the definition; the runtime's `OrderStatus` disagrees."],
+      [13, "Extern conformance failed for form `order` field `status`: the definition implies `status: \"pending\" | \"paid\" | \"shipped\" | \"refunded\"` for `Order`; the runtime type disagrees."],
     ])
   } finally {
     s.cleanup()
@@ -64,11 +64,12 @@ test("chatops (no forms) checks clean; a capability pattern outside the vocabula
   const s = ontologyProject({ from: fixture("chatops") })
   try {
     assert.deepEqual(await vibeLang(s.root, ["check"]), { code: 0, out: "", err: "" })
-    const path = join(s.root, "language.ts")
+    const path = join(s.root, "language.lang")
     writeFileSync(path, readFileSync(path, "utf8").replace('"model:call:*"', '"model:invoke:*"'))
     const r = await vibeLang(s.root, ["check"])
     assert.equal(r.code, 1)
-    assert.match(r.out, /^language\.ts:20:\d+ - error LK0203: Action `sendTurn`: "model:invoke:\*" is not a capability pattern/)
+    // A .lang definition places LK0203 at its action (`action sendTurn on Turn`, line 26).
+    assert.match(r.out, /^language\.lang:26:\d+ - error LK0203: Action `sendTurn`: "model:invoke:\*" is not a capability pattern/)
   } finally {
     s.cleanup()
   }
@@ -93,7 +94,7 @@ test("run gates on the extension's checks: a runtime that drifted from the defin
     const drifted = await vibeLang(s.root, ["run", "examples/shower-thought.tweet"])
     assert.equal(drifted.code, 1)
     assert.equal(drifted.out, "")
-    assert.match(drifted.err, /language\.ts:\d+:\d+ - error LK0507: Extern conformance failed for enum `Format`/)
+    assert.match(drifted.err, /language\.lang:\d+:\d+ - error LK0507: Extern conformance failed for enum `Format`/)
     writeFileSync(path, model)
     const ok = await vibeLang(s.root, ["run", "examples/shower-thought.tweet"])
     assert.equal(ok.code, 0, ok.err)
@@ -103,16 +104,17 @@ test("run gates on the extension's checks: a runtime that drifted from the defin
   }
 })
 
-// Feature 2 audit: LK0301 for an invalid tier was reported at language.ts:1:1; it is placed at the tier's value.
-test("an invalid tier is LK0301 at the tier's value in language.ts", { timeout: 300_000 }, async () => {
+// Feature 2 audit: LK0301 for an invalid tier was reported at language.ts:1:1; it is placed at the tier's value. In
+// .lang text the parser rejects it (LK0603) at the value, naming the three tiers.
+test("an invalid tier is reported at the tier's value in language.lang", { timeout: 300_000 }, async () => {
   const s = ontologyProject({ from: fixture("chatops") })
   try {
-    const path = join(s.root, "language.ts")
-    writeFileSync(path, readFileSync(path, "utf8").replace('tier: "compensable"', 'tier: "forever"'))
+    const path = join(s.root, "language.lang")
+    writeFileSync(path, readFileSync(path, "utf8").replace("tier compensable", "tier forever"))
     const r = await vibeLang(s.root, ["check"])
-    const line = readFileSync(path, "utf8").split("\n")[19]
+    const line = readFileSync(path, "utf8").split("\n")[26]
     assert.equal(r.code, 2)
-    assert.match(r.err, new RegExp(`^language\\.ts:20:${line.indexOf('"forever"') + 1} - error LK0301: \\$\\.ontology\\.actions\\.sendTurn\\.tier: `))
+    assert.match(r.err, new RegExp(`^language\\.lang:27:${line.indexOf("forever") + 1} - error LK0603: Expected tier: \`sealed\`, \`compensable\`, \`irreversible\`, found \`forever\`\\.`))
   } finally {
     s.cleanup()
   }
