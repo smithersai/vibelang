@@ -11,7 +11,7 @@ import { functionForms } from "./functions.ts"
 import { effectForms, retainedForms } from "./control.ts"
 import { render, splices, withoutKeywords } from "./plan.ts"
 import { CodeUnprojectedForm, Projector } from "./projector.ts"
-import { readSource, type SourceToken } from "./source.ts"
+import { readSource, skipTrivia, type SourceToken } from "./source.ts"
 import { parseVibe, type DoCalls } from "./parse.ts"
 import { throwForm, tryForms } from "./try.ts"
 import { bangOf, typeForms } from "./types.ts"
@@ -37,6 +37,14 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   const bangs = readBangTypes(t, reading.parse, tokens, jsx, reading.dos)
   const doCalls: DoCalls = new Map()
   const file = parseVibe(t, bangs.text, reading.dos, jsx, doCalls)
+  // An effect block parenthesized for the parser only starts where its word does, as the mapper's arrow does.
+  const unwrap = (node: ts.Node): void => {
+    if (t.isParenthesizedExpression(node) && reading.standInParens.has(node.pos === 0 ? 0 : skipTrivia(bangs.text, node.pos)) && t.isArrowFunction(node.expression)) {
+      Object.defineProperty(node.expression, "pos", { value: skipTrivia(bangs.text, node.pos), writable: true, configurable: true, enumerable: true })
+    }
+    t.forEachChild(node, unwrap)
+  }
+  if (reading.standInParens.size) unwrap(file)
   const p = new Projector(t, file, reading, bangs.types, bangs.text)
   p.doCalls = doCalls
   p.forms.push(tryForms, retainedForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, doForm, functionForms)

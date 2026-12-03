@@ -96,6 +96,7 @@ export class Printer {
   statement(n: ts.Statement, e: Env): void {
     const p = this.p, t = p.t
     if (p.completions_.has(n) && t.isExpressionStatement(n)) { this.returnValue(n.expression, e); return }
+    if (p.completions_.has(n) && t.isForOfStatement(n)) { this.write("return "); this.walk(n, e); this.write("; "); return }
     if (isSource(p, n) || t.isForOfStatement(n) && p.reading.loops.get(p.tokenStart(n))?.kind === "concurrent" ||
       p.maskWordOf(n) !== "" || p.isScopeRegion(n, e)) {
       this.walk(n, e)

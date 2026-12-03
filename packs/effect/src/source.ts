@@ -49,6 +49,8 @@ export interface Reading {
   readonly masks: Map<number, MaskMark>
   /** Do expressions (parse.ts). */
   readonly dos: readonly DoRegion[]
+  /** Effect blocks that read parenthesized for the parser only, as a fork or join operand, by the effect word. */
+  readonly standInParens: Set<number>
 }
 
 export interface TryValue {
@@ -111,7 +113,7 @@ interface Candidate {
   at: number
   /** The token after the word: where the function's own syntax starts. */
   next: number
-  kind: "function" | "arrow" | "method" | "block"
+  kind: "function" | "arrow" | "method" | "block" | "conflict"
   /** A method shape at a statement's start: the shorthand declaration `effect load() { … }` (EK0101). */
   statement?: boolean
 }
@@ -130,6 +132,9 @@ function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candida
     const after = tokens[i + 2]
     switch (next.kind) {
       case K.FunctionKeyword: out.push({ at: token.start, next: next.start, kind: "function" }); continue
+      case K.AsyncKeyword:
+        if (after && !after.lineBreak && (after.kind === K.FunctionKeyword || after.kind === K.OpenParenToken)) out.push({ at: token.start, next: next.start, kind: "conflict" })
+        continue
       case K.OpenBraceToken: out.push({ at: token.start, next: next.start, kind: "block" }); continue
       case K.OpenParenToken: {
         const close = tokens[next.match + 1]
@@ -230,7 +235,23 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const candidates = effectCandidates(t, tokens)
   // Pass 1: every candidate written over, every operand try as `~`, to see which candidates are functions.
   const first: Keyword[] = [...parseOnly]
-  for (const c of candidates) first.push({ at: c.at, with: c.kind === "block" ? "()=>  " : "      " })
+  const classBodies = classBodyRanges(t, tokens)
+  const blockEnds = new Map<number, number>()
+  for (const c of candidates) {
+    const index = tokens.findIndex(token => token.start === c.next)
+    if (c.kind === "block") {
+      const end = tokens[tokens[index].match]?.end ?? -1
+      blockEnds.set(c.at, end)
+      if (end >= 0 && (catchFollows(text, end) || operandBlock(t, tokens, index - 1) && /[ \t\r\n]/.test(text[end] ?? ""))) {
+        first.push({ at: c.at, with: catchFollows(text, end) && startsDeclaration(t, tokens, index - 1) ? ";(()=>" : "(()=> " }, { at: end, with: ")" })
+        continue
+      }
+      first.push({ at: c.at, with: "()=>  " })
+      continue
+    }
+    const inClass = classBodies.some(([open, close]) => open < c.at && c.at < close && innermostBrace(tokens, index - 1) === open)
+    first.push({ at: c.at, with: c.kind === "method" && inClass && (tokens[index].kind === K.OpenBracketToken || tokens[index].kind === K.AsteriskToken) ? ";     " : "      " })
+  }
   const tryWords: { at: number; operation?: string; nameEnd: number; index: number }[] = []
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
@@ -250,6 +271,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     const operand = tokens[w.index + 1]
     if (!w.operation && operand && operand.text === "effect" && blockAt.has(tokens[w.index + 2]?.start ?? -1)) {
       tryOfBlockWords.add(w.at)
+      first.push({ at: w.at, with: "   " })
       continue
     }
     first.push({ at: w.at, with: "~" + " ".repeat(w.nameEnd - w.at - 1) })
@@ -277,12 +299,13 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const effectNodes = new Set<ts.Node>()
   for (const c of candidates) {
     if (c.kind === "block") {
-      const node = byOwnStart.get(c.at)
+      const node = byOwnStart.get(c.at) ?? byOwnStart.get(c.at + 1)
       if (!node || !t.isArrowFunction(node) || !t.isBlock(node.body) || startOf(node.body) !== c.next) continue
       effectBlockStarts.add(c.at)
       effectNodes.add(node)
       continue
     }
+    if (c.kind === "conflict") { keywords.push({ at: c.at, with: "      " }); continue }
     const node = byOwnStart.get(c.next)
     if (c.statement && !(node && t.isMethodDeclaration(node))) { keywords.push({ at: c.at, with: "      " }); continue }
     if (!node) continue
@@ -298,13 +321,19 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   }
   // Effect blocks: ()=> over effect, parenthesized before catch, and the try that runs one directly.
   const effectBlocks = new Set<string>()
+  const standInParens = new Set<number>()
   const tried = new Set<string>()
   for (const at of effectBlockStarts) {
-    const node = byOwnStart.get(at) as ts.ArrowFunction
+    const node = (byOwnStart.get(at) ?? byOwnStart.get(at + 1)) as ts.ArrowFunction
     const body = node.body
     const end = body.end
     effectBlocks.add(`${skipTrivia(text1, body.pos)}:${end}`)
     let width = "()=>  "
+    const index = tokens.findIndex(token => token.start === at)
+    if (!catchFollows(text, end) && operandBlock(t, tokens, index) && (text[end] === " " || text[end] === "\n" || text[end] === "\t" || text[end] === "\r")) {
+      parseOnly.push({ at, with: "(()=> " }, { at: end, with: ")" })
+      standInParens.add(at)
+    }
     if (catchFollows(text, end)) {
       width = "(()=> "
       for (let parent: ts.Node | undefined = node.parent; parent && skipTrivia(text1, parent.pos) === at; parent = parent.parent) {
@@ -365,7 +394,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas, catches,
-    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos }
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens }
 }
 
 /** A fiber form the parser writes as a call: fork, a fork owner, or join, by the stand-in's position. */
@@ -389,6 +418,7 @@ function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffect: (pos
     const prev = tokens[i - 1], next = tokens[i + 1]
     if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
     if (!next) continue
+    if (prev && [K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword].includes(prev.kind)) continue
     const effect = inEffect(token.start)
     if (token.text === "fork" && next.kind === K.DotToken) {
       const owner = tokens[i + 2]?.text
@@ -547,4 +577,39 @@ function errorWords(t: typeof ts, tokens: readonly SourceToken[]): { names: Set<
     }
   }
   return { names, mutable, commas, parseOnly }
+}
+
+/** The brace ranges of class bodies: the first { after `class` outside parentheses and type arguments. */
+function classBodyRanges(t: typeof ts, tokens: readonly SourceToken[]): [number, number][] {
+  const K = t.SyntaxKind
+  const out: [number, number][] = []
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].kind !== K.ClassKeyword) continue
+    for (let j = i + 1; j < tokens.length; j++) {
+      const k = tokens[j].kind
+      if ((k === K.OpenParenToken || k === K.OpenBracketToken) && tokens[j].match > j) { j = tokens[j].match; continue }
+      if (k === K.OpenBraceToken) { if (tokens[j].match > j) out.push([tokens[j].start, tokens[tokens[j].match].start]); break }
+      if (k === K.SemicolonToken || k === K.CloseBraceToken) break
+    }
+  }
+  return out
+}
+
+/** The start of the innermost { that encloses token i. */
+function innermostBrace(tokens: readonly SourceToken[], i: number): number {
+  for (let j = i; j >= 0; j--) {
+    const token = tokens[j]
+    if (token.text === "}" && token.match >= 0 && token.match < j) { j = token.match; continue }
+    if ((token.text === ")" || token.text === "]") && token.match >= 0 && token.match < j) { j = token.match; continue }
+    if (token.text === "{") return token.start
+  }
+  return -1
+}
+
+/** Whether the effect word at token i stands as the operand of fork, join or a fork owner. */
+function operandBlock(t: typeof ts, tokens: readonly SourceToken[], i: number): boolean {
+  const prev = tokens[i - 1]
+  if (!prev) return false
+  if (prev.text === "fork" || prev.text === "join") return true
+  return (prev.text === "scoped" || prev.text === "detached") && tokens[i - 2]?.text === "." && tokens[i - 3]?.text === "fork"
 }

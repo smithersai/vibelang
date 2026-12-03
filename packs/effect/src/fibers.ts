@@ -11,6 +11,12 @@ import { effectSlots, isEffectTypeNode } from "./types.ts"
 import { preludeNames } from "./names.ts"
 import { syntaxDiagnostic } from "./loops.ts"
 
+/** A fiber form's operand: an effect block the pass parenthesized for the parser reads as itself. */
+function operandOf(p: Projector, node: ts.VoidExpression): ts.Expression {
+  const e = node.expression
+  return p.t.isParenthesizedExpression(e) && p.reading.standInParens.has(p.tokenStart(e)) ? e.expression : e
+}
+
 /** The fiber form a `void` stand-in is. */
 export function fiberOf(p: Projector, node: ts.Node): FiberMark | undefined {
   return p.t.isVoidExpression(node) ? p.reading.fibers.get(p.tokenStart(node)) : undefined
@@ -44,13 +50,14 @@ function forkCall(p: Projector, node: ts.VoidExpression, mark: FiberMark, e: Env
     p.plan.witness(calleeEnd, ")")
   }
   if (p.names.declared.has("fork") || p.names.topLevel.has("fork")) p.plan.replace(mark.at, calleeEnd, p.names.prelude("fork"))
-  const operand = node.expression
+  const operand = operandOf(p, node)
+  const end = operand.end
   const bare = p.tokenStart(operand) === skip(p, calleeEnd)
   if (bare) p.plan.replace(calleeEnd, p.tokenStart(operand), "(")
   p.visit(operand, e)
-  if (bare) p.plan.insert(node.end, ")")
-  if (scoped) p.plan.mark("scoped", "close", node.end, node.end, "")
-  p.plan.mark("run", "close", node.end, node.end, "")
+  if (bare) p.plan.insert(end, ")")
+  if (scoped) p.plan.mark("scoped", "close", end, end, "")
+  p.plan.mark("run", "close", end, end, "")
 }
 
 const skip = (p: Projector, pos: number): number => {
@@ -67,21 +74,23 @@ const skip = (p: Projector, pos: number): number => {
 /** forkOwner: Effect's own operation at the source position (fork.scoped, fork.detached). */
 function forkOwner(p: Projector, node: ts.VoidExpression, mark: FiberMark, e: Env): void {
   if (!e.effect) { p.formChoice(node, "A fork must run in an Effect body; move it into an Effect function with an explicit contract."); return }
-  const operand = node.expression
+  const operand = operandOf(p, node)
+  const end = operand.end
   const start = p.tokenStart(node)
   p.guardStatementStart(start)
   p.plan.mark("run", "open", start, start, "")
   const effect = p.names.prelude("Effect")
   p.plan.replace(start, p.tokenStart(operand), effect + (mark.kind === "forkScoped" ? ".forkScoped(" : ".forkDetach("))
   p.visit(operand, e)
-  p.plan.insert(node.end, ")")
-  p.plan.mark("run", "close", node.end, node.end, "")
+  p.plan.insert(end, ")")
+  p.plan.mark("run", "close", end, end, "")
 }
 
 /** join: `$join(operand)`, run where it stands; its operand must be known to hold fibers. */
 function join(p: Projector, node: ts.VoidExpression, e: Env): void {
   if (!e.effect) { p.formChoice(node, "A join must run in an Effect body; move it into an Effect function with an explicit contract."); return }
-  const operand = node.expression
+  const operand = operandOf(p, node)
+  const end = operand.end
   const [valid, known] = joinValue(p, operand, 0, 0)
   if (!known) p.formChoice(operand, "The mapper cannot determine whether this join operand holds fibers. Add an explicit Fiber annotation, or an array or object annotation with Fiber elements.")
   else if (!valid) p.report(operand, 1704, "join cannot read a Fiber result from this operand. Annotate the operand with its Fiber type.")
@@ -90,8 +99,8 @@ function join(p: Projector, node: ts.VoidExpression, e: Env): void {
   p.plan.mark("run", "open", start, start, "")
   p.plan.replace(start, p.tokenStart(operand), helperRef("$join") + "(")
   p.visit(operand, e)
-  p.plan.insert(node.end, ")")
-  p.plan.mark("run", "close", node.end, node.end, "")
+  p.plan.insert(end, ")")
+  p.plan.mark("run", "close", end, end, "")
 }
 
 const skipParens = (p: Projector, n: ts.Expression): ts.Expression => {
