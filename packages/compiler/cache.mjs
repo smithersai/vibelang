@@ -43,7 +43,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 // 12: private emission preserves the configured declaration sidecar layout.
 // 13: a module's native declaration x.d.ts is an output like its sidecar.
 // 14: key entries on package module format and record absent ancestor package.json files.
-const format = 14
+// 15: stock+patched tsgo + vibelang-lang-mapper cutover.
+const format = 15
 const version = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version
 
 // A file whose timestamp is this close to a compile's start may have changed

@@ -38,7 +38,7 @@ vibe-lang explain EK4402
 vibe-lang explain TS2322
 ```
 
-It is generated from three files in the repository: `docs/design/inventory/lint-codes.json` (the imported lint rules), Appendix B of `docs/design/src/900-appendices.md` (the other `EK` codes, including retired ones) and TypeScript's `typescript/tsc/internal/diagnostics/diagnosticMessages.json`. TypeScript publishes only a message template for each of its codes, so a `TS` entry has that template and its category.
+It is generated from three files in the repository: `docs/design/inventory/lint-codes.json` (the imported lint rules), Appendix B of `docs/design/src/900-appendices.md` (the other `EK` codes, including retired ones) and TypeScript's `docs/design/inventory/ts-diagnosticMessages.json`. TypeScript publishes only a message template for each of its codes, so a `TS` entry has that template and its category.
 
 ```sh
 node packages/lang-dev/scripts/vibe-codes.mjs --write   # regenerate

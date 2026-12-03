@@ -2,8 +2,8 @@
   "name": "vibelang-ts-mapper",
   "private": true,
   "version": "0.0.1",
-  "description": "Vibe's TypeScript 7 content mapper: stock tsc and the TypeScript 7 language server check .vibe files.",
-  "keywords": ["vibe", "vibelang", "effect", "typescript", "content-mapper"],
+  "description": "Type declarations for the VibeLang projection prelude (vibelang-ts-mapper/prelude).",
+  "keywords": ["vibe", "vibelang", "effect", "typescript", "prelude"],
   "homepage": "https://vibelang.sh",
   "license": "Apache-2.0",
   "type": "module",
@@ -13,20 +13,9 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["bin", "prelude.d.ts"],
-  "typescript": {
-    "contentMapper": {
-      "exec": ["./bin/vibelang-mapper"],
-      "compilerOptions": ["jsx", "jsxFactory", "jsxFragmentFactory", "jsxImportSource", "reactNamespace"],
-      "dynamicConfig": true
-    }
-  },
+  "files": ["prelude.d.ts"],
   "peerDependencies": {
     "effect": "^4.1.0",
     "vibelang-runtime": "0.0.16"
-  },
-  "devDependencies": {
-    "fast-check": "4.10.2",
-    "typescript": "7.1.0-beta"
   }
 }

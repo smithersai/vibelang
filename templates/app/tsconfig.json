@@ -24,6 +24,27 @@
       }
     ]
   },
+  "contentMappers": [
+    {
+      "package": "vibelang-lang-mapper",
+      "extensions": [
+        ".vibe",
+        ".vibex"
+      ],
+      "outputExtensions": {
+        ".vibe": ".js",
+        ".vibex": ".js"
+      }
+    },
+    {
+      "package": "vibelang-lang-mapper",
+      "extensions": [
+        ".ts",
+        ".tsx"
+      ],
+      "directive": "@vibe"
+    }
+  ],
   "include": [
     "src"
   ],

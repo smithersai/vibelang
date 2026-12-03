@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Test content mapper for the patched tsgo. It forwards the stock protocol
-// (initialize, openProject, transform, closeProject) to the existing Go
-// mapper, $VIBELANG_GO_MAPPER or ./vibelang-mapper beside this file, and
-// answers the patch's extension methods itself:
+// Pure JS test content mapper for patched tsgo (packages/tsgo/test/e2e.test.mjs).
+// Answers the stock protocol (initialize, openProject, transform, closeProject)
+// for the small test fixture (`|>` pipes and `effect function ...: T!!`) and
+// exercises the patch's extension methods:
 //
 //   checkFile      asks the host queryType for the type at `answer` and adds
 //                  a warning TSGO9001 naming it, with a fix; replaces any
@@ -11,12 +11,7 @@
 //                  renames `__rewriteMe` to `rewritten`; leaves JavaScript.
 //
 // JSON-RPC 2.0 over stdio with Content-Length framing, as internal/contentmapper.
-import { spawn } from 'node:child_process';
-import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const goMapper = process.env.VIBELANG_GO_MAPPER || join(here, 'vibelang-mapper');
 
 export function encode(message) {
   const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -52,6 +47,54 @@ function callHost(method, params) {
   });
 }
 
+// Lower fixture syntax (`lhs |> fn(%)` and `effect function ...: T!! { ... }`)
+// with exact verbatim segment mappings back to original offsets.
+function transformSource(content) {
+  const edits = [];
+  if (/\beffect\s+function\b/.test(content)) {
+    edits.push({
+      start: 0,
+      end: 0,
+      text: 'import { Effect, $gen, type $PreludeLoaded } from "vibelang-ts-mapper/prelude"; true satisfies $PreludeLoaded;\n',
+    });
+  }
+  for (const m of content.matchAll(/([^\s=;()]+)\s*\|>\s*([A-Za-z_$][\w$]*)\(%\)/g)) {
+    edits.push({ start: m.index, end: m.index + m[0].length, text: `${m[2]}(${m[1]})` });
+  }
+  for (const m of content.matchAll(/\beffect\s+(function\s+[A-Za-z_$][\w$]*\([^)]*\)\s*:\s*)([^!{}\s]+)(!!)(\s*\{)([\s\S]*?)(\n\})/g)) {
+    edits.push({
+      start: m.index,
+      end: m.index + m[0].length,
+      text: `${m[1]}Effect.Effect<${m[2]}>${m[4]}\n  return $gen(function* () {${m[5]}\n  })\n}`,
+    });
+  }
+  edits.sort((a, b) => a.start - b.start);
+
+  let out = '';
+  const mappings = [];
+  let cursor = 0;
+  for (const edit of edits) {
+    if (edit.start > cursor) {
+      const len = edit.start - cursor;
+      mappings.push([out.length, len, cursor, len, 0]);
+      out += content.slice(cursor, edit.start);
+    }
+    if (edit.text.length > 0 && edit.end > edit.start) {
+      mappings.push([out.length, edit.text.length, edit.start, edit.end - edit.start, 1]);
+    }
+    out += edit.text;
+    cursor = edit.end;
+  }
+  if (cursor < content.length) {
+    const len = content.length - cursor;
+    mappings.push([out.length, len, cursor, len, 0]);
+    out += content.slice(cursor);
+  }
+  return { text: out, extension: '.ts', mappings };
+}
+
+const originals = new Map();
+
 async function checkFile(params) {
   const result = { diagnostics: [], replaceDiagnostics: [] };
   for (const d of params.diagnostics) {
@@ -83,12 +126,35 @@ function transformEmit(params) {
   return { text: `// transformEmit: ${params.outputFileName.split('/').pop()}\n${params.text.replaceAll('__rewriteMe', 'rewritten')}` };
 }
 
-// transform requests carry the original text; checkFile does not, so keep it.
-const originals = new Map();
-
-async function local(message) {
+async function handle(message) {
   try {
-    const result = message.method === 'checkFile' ? await checkFile(message.params) : transformEmit(message.params);
+    let result;
+    switch (message.method) {
+      case 'initialize': {
+        const offered = message.params?.positionEncodings ?? [];
+        const positionEncoding = offered.includes('utf-16') ? 'utf-16' : 'utf-8';
+        result = { positionEncoding, diagnosticSource: 'TSGO' };
+        break;
+      }
+      case 'openProject':
+        result = { configIdentity: 'tsgo-test-mapper-v1', watchedFiles: [] };
+        break;
+      case 'closeProject':
+        result = null;
+        break;
+      case 'transform':
+        originals.set(message.params.fileName, message.params.content);
+        result = transformSource(message.params.content);
+        break;
+      case 'checkFile':
+        result = await checkFile(message.params);
+        break;
+      case 'transformEmit':
+        result = transformEmit(message.params);
+        break;
+      default:
+        throw new Error(`unknown method ${message.method}`);
+    }
     toHost({ id: message.id, result });
   } catch (error) {
     toHost({ id: message.id, error: { code: -32603, message: String(error?.message ?? error) } });
@@ -96,21 +162,14 @@ async function local(message) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const child = spawn(goMapper, [], { stdio: ['pipe', 'pipe', 'inherit'] });
-  child.on('exit', (code) => process.exit(code ?? 1));
-  child.stdout.on('data', decoder((message) => toHost(message)));
-  process.stdin.on('end', () => child.stdin.end());
   process.stdin.on('data', decoder((message) => {
-    if (message.method === 'checkFile' || message.method === 'transformEmit') {
-      void local(message);
-    } else if (!message.method && pending.has(message.id)) {
+    if (message.method) {
+      void handle(message);
+    } else if (pending.has(message.id)) {
       const p = pending.get(message.id);
       pending.delete(message.id);
       if (message.error) p.reject(new Error(message.error.message));
       else p.resolve(message.result);
-    } else {
-      if (message.method === 'transform') originals.set(message.params.fileName, message.params.content);
-      child.stdin.write(encode(message));
     }
   }));
 }

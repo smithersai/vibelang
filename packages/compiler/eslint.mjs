@@ -508,7 +508,7 @@ function vibeSourceOf(path) {
 // compatibility sidecars retain x.vibe, including beside an unrelated x.ts.
 function vibeDeclarations(compiler, project, root) {
   const result = spawnSync(compiler, [
-    "--project", project, "--loader-root", root, "--pretty", "false", "--noEmit", "true", "--listFiles"
+    "--project", project, "--runExternalCode", "--pretty", "false", "--noEmit", "true", "--listFiles"
   ], { cwd: root, encoding: "utf8", maxBuffer: 1024 * 1024 * 1024 })
   if (result.error) throw new Error("vibelang/eslint: cannot run the compiler: " + result.error.message)
   if (result.status !== 0) {

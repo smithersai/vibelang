@@ -718,7 +718,7 @@ export const unplugin = createUnplugin((options = {}, meta) => {
       compiler.hooks.thisCompilation.tap("vibelang-backend", (compilation) => {
         // The backend is selected from the app, so record the actual files
         // rather than a static dependency on the plugin's fallback install.
-        for (const file of [backend.backendPath, compilerPath(), join(dirname(backend.backendPath), "native/vibelang")]) {
+        for (const file of [backend.backendPath, compilerPath()]) {
           if (existsSync(file)) compilation.buildDependencies.add(file)
         }
       })

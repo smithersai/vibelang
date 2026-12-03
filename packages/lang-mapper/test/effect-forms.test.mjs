@@ -1,6 +1,5 @@
-// The effect pack's forms table (packs/effect/data/forms.json, packs/effect/src/forms): the committed data matches
-// its sources, it holds the Go table's every entry, it loads lazily and once, and EK9203 (D282, D296) follows the
-// Go mapper's plain-contract check.
+// The effect pack's forms table (packs/effect/data/forms.json, packs/effect/src/forms): the committed data holds
+// every entry, it loads lazily and once, and EK9203 (D282, D296) follows the plain-contract check.
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
@@ -10,27 +9,20 @@ import { fileURLToPath } from "node:url"
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 const repo = join(here, "../../..")
-const generator = join(repo, "packs/effect/tools/forms-data.mjs")
 
-test("forms.json is what forms-data.mjs generates from the Go mapper's sources", () => {
-  assert.match(execFileSync(process.execPath, [generator, "--check"], { encoding: "utf8" }), /up to date/)
-})
-
-test("the table answers every key, alias and value of forms_table.jsonl as forms.go reads them", async () => {
+test("the table answers every key, alias and value of packs/effect/data/forms.json", async () => {
   const { formsTable } = await import("../../../packs/effect/src/forms/table.ts")
   const table = formsTable()
-  const lines = readFileSync(join(repo, "typescript/tsc/internal/vibelangmapper/forms_table.jsonl"), "utf8").split("\n").filter(Boolean).slice(1)
+  const data = JSON.parse(readFileSync(join(repo, "packs/effect/data/forms.json"), "utf8"))
   let keys = 0
-  for (const line of lines) {
-    const entry = JSON.parse(line)
-    if (entry.key) {
+  for (const [module, entries] of Object.entries(data.keys)) {
+    for (const [path, sigIdx] of Object.entries(entries)) {
       keys++
-      const found = table.lookup(entry.key)
-      assert.equal(found?.key, entry.key)
-      assert.equal(found.sigs.length, entry.sigs.length, entry.key)
-      const n = s => `${s.min}${s.max !== s.min ? "-" + s.max : ""}${s.rest ? "+" : ""}`
-      assert.deepEqual(found.sigs.map(n), entry.sigs.map(s => s.n), entry.key)
-    } else if (entry.value) assert.equal(table.valueModule(entry.value), entry.module, entry.value)
+      const key = `${module}#${path}`
+      const found = table.lookup(key)
+      assert.equal(found?.key, key)
+      assert.equal(found.sigs.length, data.sigs[sigIdx].length, key)
+    }
   }
   assert.equal(keys, 10077)
   assert.equal(table.canonical("effect#Effect.forEach"), "effect/Effect#forEach")

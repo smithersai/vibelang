@@ -71,8 +71,8 @@ test("README shows the experimental opt-in and marks the VIP-55 exports", () => 
 })
 
 test("README names the module generated code imports, as the compiler emits it", () => {
-  const prelude = readFileSync(new URL("../../../typescript/tsc/internal/vibelang/prelude.go", import.meta.url), "utf8")
-  const generated = /const generatedRuntimeModule = "([^"]+)"/.exec(prelude)?.[1]
+  const render = readFileSync(new URL("../../../packs/effect/src/exec/render.ts", import.meta.url), "utf8")
+  const generated = /return \["(vibelang-runtime\/internal)", name\]/.exec(render)?.[1]
   assert.equal(generated, "vibelang-runtime/internal")
   const claims = [...readme.matchAll(/(?:Generated (?:code|modules)|Code the `vibelang` compiler generates)[^.]*?`(vibelang-runtime[^`]*)`/g)].map(m => m[1])
   assert.ok(claims.length >= 2, String(claims))

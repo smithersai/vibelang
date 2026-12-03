@@ -94,6 +94,7 @@
     "bin",
     "binary.mjs",
     "binary.d.mts",
+    "tsgo-config.mjs",
     "compiler-override.mjs",
     "editor",
     "agents.mjs",

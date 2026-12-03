@@ -34,7 +34,7 @@ export function declarationEmitter({ backend, compiler, debug }) {
     debug(`declaration compile start: ${project}`)
     try {
       const [file, args] = api.compilerCommand(compiler(), [
-        "--project", project, "--project-emit", "--loader-root", root, "--pretty", "false",
+        "--project", project, "--runExternalCode", "--pretty", "false",
         "--rootDir", filesystemRoot, "--outDir", directory, "--declarationDir", directory,
         "--declaration", "true", "--declarationMap", "false", "--emitDeclarationOnly", "true",
         "--noEmit", "false", "--noEmitOnError", "false", "--composite", "false", "--incremental", "false",

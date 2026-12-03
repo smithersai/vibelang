@@ -36,7 +36,7 @@ test("the table covers the three inputs: 130 imported lint rules, Appendix B and
   assert.match(table.codes.EK4402.explain, /reaches the platform/)
   assert.match(table.codes.EK4402.explain, /VIP: 33\./)
   assert.equal(table.codes.EK0708.title, "Retired code; it will never be reassigned")
-  assert.deepEqual(table.inputs.map((i) => i.file), ["docs/design/inventory/lint-codes.json", "docs/design/src/900-appendices.md", "typescript/tsc/internal/diagnostics/diagnosticMessages.json"])
+  assert.deepEqual(table.inputs.map((i) => i.file), ["docs/design/inventory/lint-codes.json", "docs/design/src/900-appendices.md", "docs/design/inventory/ts-diagnosticMessages.json"])
 })
 
 test("explain prints text for EK4402, TS2322, TS2552 and TS2741", async () => {

@@ -19,6 +19,7 @@ import { basename, dirname, isAbsolute, join, parse, relative, resolve } from "n
 import { launcherBinary, loaderRecord, loaderRecordFile, parseJsonc, projectCache } from "./cache.mjs"
 import { refreshLoaderRecord } from "./loader-refresh.mjs"
 import { executablePath, isNodeScript } from "./compiler-override.mjs"
+import { prepareProjectConfig } from "./tsgo-config.mjs"
 
 const slash = (path) => path.replaceAll("\\", "/")
 const located = /^(.+?)\((\d+),(\d+)\):\s+(error|warning|suggestion)\s+(\w+\d+):\s?(.*)$/
@@ -196,8 +197,14 @@ function projectProgram({ project, root, compiler }) {
   project = resolve(project)
   root = resolve(root ?? dirname(project))
   compiler ??= findCompiler(root)
-  const [file, argv] = command(compiler, ["--project", project, "--pretty", "false", "--explainFiles", "--listFilesOnly"])
-  const run = spawnSync(file, argv, { cwd: root, env: compilerEnvironment(root), encoding: "utf8", maxBuffer: 1 << 30 })
+  const prepared = prepareProjectConfig(project)
+  let run
+  try {
+    const [file, argv] = command(compiler, ["--project", prepared.project, "--runExternalCode", "--pretty", "false", "--explainFiles", "--listFilesOnly"])
+    run = spawnSync(file, argv, { cwd: root, env: compilerEnvironment(root), encoding: "utf8", maxBuffer: 1 << 30 })
+  } finally {
+    prepared.cleanup()
+  }
   if (run.error) throw new Error(`vibelang: ${run.error.message}\nCompiler: ${compiler}`)
   const output = run.stdout + run.stderr
   const { files, roots, imports, diagnostics } = parseExplainFiles(output, root)
@@ -216,8 +223,8 @@ export { formatDiagnostic } from "./diagnostics.mjs"
 // privately narrow checking and emission to their own Vibe sources.
 const emitRoot = (root) => parse(resolve(root)).root
 
-const emitArgs = (project, root, out, loader, extra = []) => [
-  "--project", project, "--project-emit", ...(loader ? ["--loader-root", resolve(root)] : []),
+const emitArgs = (project, root, out, _loader, extra = []) => [
+  "--project", project, "--runExternalCode",
   "--pretty", "false", "--listFiles", "true", "--rootDir", emitRoot(root),
   "--outDir", out, "--sourceMap", "true", "--inlineSources", "true",
   "--inlineSourceMap", "false", "--sourceRoot", slash(emitRoot(root)).replace(/\/?$/, "/"), "--declaration", "false", "--declarationMap", "false",
@@ -532,10 +539,12 @@ export function projectBackend({ root, compiler, cache, debug = () => {}, preser
       return cachedAsync({ project, root, compiler, cache, debug, loader, ...(extra.length ? { scope: "tool-jsx" } : {}) }, async (stages) => {
         // Outside the project: webpack and esbuild rebuild when a directory they resolved through changes.
         const out = mkdtempSync(join(temporaryRoot(), "vibelang-project-"))
+        const prepared = prepareProjectConfig(project)
         try {
-          const output = await stages.time("compiler", () => run(emitArgs(project, root, out, loader, extra)))
+          const output = await stages.time("compiler", () => run(emitArgs(prepared.project, root, out, loader, extra)))
           return stages.time("collect", () => collect(output, root, out))
         } finally {
+          prepared.cleanup()
           // Outputs are in memory now. The next compile starts from an empty directory.
           rmSync(out, { recursive: true, force: true })
         }
@@ -585,12 +594,14 @@ function preservedJsxArgs(config, preserveJsx) {
 // One compiler run over a project, as a loader runs it.
 function compileOnce(project, root, compiler, stages = stopwatch(), loader = true, extra = []) {
   const out = mkdtempSync(join(temporaryRoot(), "vibelang-project-"))
+  const prepared = prepareProjectConfig(project)
   try {
-    const [file, argv] = command(compiler, emitArgs(project, root, out, loader, extra))
+    const [file, argv] = command(compiler, emitArgs(prepared.project, root, out, loader, extra))
     const run = stages.time("compiler", () => spawnSync(file, argv, { cwd: root, env: compilerEnvironment(root), encoding: "utf8", maxBuffer: 1 << 30 }))
     if (run.error) throw new Error(`vibelang: ${run.error.message}\nCompiler: ${compiler}`)
     return stages.time("collect", () => collect({ status: run.status, signal: run.signal, output: run.stdout + run.stderr }, root, out))
   } finally {
+    prepared.cleanup()
     rmSync(out, { recursive: true, force: true })
   }
 }

@@ -35,6 +35,9 @@ try {
   pkg.dependencies["vibelang-runtime"] = `file:${join(root, "packages/runtime/vibelang-runtime.tgz")}`
   pkg.devDependencies["vibelang"] = `file:${join(root, "packages/compiler")}`
   pkg.devDependencies["vibelang-vite"] = `file:${join(root, "packages/vite")}`
+  pkg.devDependencies["vibelang-lang-mapper"] = `link:${join(root, "packages/lang-mapper")}`
+  pkg.devDependencies["vibelang-tsgo"] = `link:${join(root, "packages/tsgo")}`
+  pkg.devDependencies["vibelang-ts-mapper"] = `file:${join(root, "packages/ts-mapper/vibelang-ts-mapper.tgz")}`
   writeFileSync(packagePath, JSON.stringify(pkg, null, 2) + "\n")
   const hadPrevious = lstatSync(destination, { throwIfNoEntry: false }) !== undefined
   if (hadPrevious) renameSync(destination, previous)

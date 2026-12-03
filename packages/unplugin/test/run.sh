@@ -20,9 +20,8 @@ repo=$(cd "$package/../.." && pwd)
 runtime=$repo/packages/runtime
 
 if [ -z "${VIBELANG_BINARY:-}" ]; then
-	VIBELANG_BINARY=$repo/packages/compiler/native/vibelang
-	echo "build: go build -o packages/compiler/native/vibelang ./cmd/tsc"
-	(cd "$repo/typescript/tsc" && CGO_ENABLED=0 sh "$repo/scripts/native-output.sh" build "$VIBELANG_BINARY" -trimpath ./cmd/tsc)
+	sh "$repo/scripts/build-vibelang.sh"
+	VIBELANG_BINARY=$repo/packages/compiler/bin/vibelang
 fi
 export VIBELANG_BINARY
 if [ "${VIBELANG_TEST_PREPARE_ONLY:-}" = 1 ]; then

@@ -27,6 +27,11 @@ else
   echo "setup: WARNING: packages/runtime is absent. The compiler is ready; projects need packages/runtime before they can install." >&2
 fi
 
+if [ -f "$root/packages/ts-mapper/package.json" ]; then
+  echo "setup: pack prelude types"
+  (cd "$root/packages/ts-mapper" && bun pm pack --quiet --filename "$root/packages/ts-mapper/vibelang-ts-mapper.tgz" >/dev/null)
+fi
+
 node "$root/scripts/install-template.mjs"
 
 bin_dir=${VIBELANG_BIN_DIR:-$HOME/.local/bin}

@@ -16,4 +16,4 @@ node --test test/tsgo-path.test.mjs test/proxy.test.mjs
 sh ../../scripts/tsgo/build.sh && VIBELANG_TSGO_REQUIRE=1 node --test test/e2e.test.mjs
 ```
 
-`test/e2e.test.mjs` runs `tsgo -p` on `test/fixture` with the existing Go mapper (`typescript/tsc/cmd/vibelang-mapper`) behind `test/mapper/proxy.mjs`, which adds `checkFile` (a replaced TS2322, a warning built from a reverse `queryType`) and `transformEmit` (a `.d.ts` rewrite). A `.vibe` file and a `// @vibe` `.ts` file use `|>`, so they parse only through the mapper. A stand-in prelude replaces `vibelang-ts-mapper/prelude` so the test needs no Effect install.
+`test/e2e.test.mjs` runs `tsgo -p` on `test/fixture` with the pure JS test mapper (`test/mapper/proxy.mjs`), which handles `transform`, `checkFile` (a replaced TS2322, a warning built from a reverse `queryType`), and `transformEmit` (a `.d.ts` rewrite). A `.vibe` file and a `// @vibe` `.ts` file use `|>`, so they parse only through the mapper. A stand-in prelude replaces `vibelang-ts-mapper/prelude` so the test needs no Effect install.

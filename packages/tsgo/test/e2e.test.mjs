@@ -1,14 +1,13 @@
 // End to end on stock TypeScript 7 + patches/tsgo-contentmappers-ext.patch,
-// driven by the existing Go mapper (typescript/tsc/cmd/vibelang-mapper)
-// behind test/mapper/proxy.mjs, which adds checkFile and transformEmit.
+// driven by the pure JS test mapper in test/mapper/proxy.mjs, which handles
+// transform, checkFile, queryType, and transformEmit.
 //
 //   sh scripts/tsgo/build.sh && VIBELANG_TSGO_REQUIRE=1 node --test packages/tsgo/test/e2e.test.mjs
 //
 // Without a built tsgo the test skips, unless VIBELANG_TSGO_REQUIRE=1.
-// VIBELANG_GO_MAPPER names a prebuilt Go mapper; otherwise it is built.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -16,7 +15,6 @@ import { fileURLToPath } from 'node:url';
 import { tsgoPath } from '../index.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const root = join(here, '../../..');
 
 let tsgo;
 try {
@@ -31,20 +29,11 @@ let run;
 before(() => {
   if (skip) return;
   work = mkdtempSync(join(tmpdir(), 'vibelang-tsgo-e2e-'));
-  let goMapper = process.env.VIBELANG_GO_MAPPER;
-  if (!goMapper) {
-    goMapper = join(work, '.bin', 'vibelang-mapper');
-    const built = spawnSync('go', ['build', '-trimpath', '-o', goMapper, './cmd/vibelang-mapper'], {
-      cwd: join(root, 'typescript/tsc'), env: { ...process.env, CGO_ENABLED: '0' }, stdio: 'inherit',
-    });
-    assert.equal(built.status, 0, 'go build ./cmd/vibelang-mapper');
-  }
   cpSync(join(here, 'fixture'), work, { recursive: true });
   const mapper = join(work, 'node_modules/vibelang-tsgo-test-mapper');
   mkdirSync(mapper, { recursive: true });
   cpSync(join(here, 'mapper/package.json'), join(mapper, 'package.json'));
   cpSync(join(here, 'mapper/proxy.mjs'), join(mapper, 'proxy.mjs'));
-  symlinkSync(goMapper, join(mapper, 'vibelang-mapper'));
   cpSync(join(here, 'mapper/prelude'), join(work, 'node_modules/vibelang-ts-mapper'), { recursive: true });
   const result = spawnSync(tsgo, ['-p', '.', '--pretty', 'false', '--runExternalCode'], { cwd: work, encoding: 'utf8' });
   run = { status: result.status, out: result.stdout + result.stderr };
@@ -55,7 +44,7 @@ after(() => {
 
 const lines = () => run.out.split('\n').filter(Boolean);
 
-test('tsc -p checks .vibe and // @vibe .ts through the Go mapper', { skip }, () => {
+test('tsc -p checks .vibe and // @vibe .ts through the test mapper', { skip }, () => {
   // Errors reported, outputs written: exit status 2.
   assert.equal(run.status, 2, run.out);
   // A `|>` parses only because the mapper projected the file: no syntax

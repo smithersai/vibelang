@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
 const OUT = "packages/lang-dev/codes/vibe-codes.json"
-const INPUTS = { lint: "docs/design/inventory/lint-codes.json", appendix: "docs/design/src/900-appendices.md", ts: "typescript/tsc/internal/diagnostics/diagnosticMessages.json" }
+const INPUTS = { lint: "docs/design/inventory/lint-codes.json", appendix: "docs/design/src/900-appendices.md", ts: "docs/design/inventory/ts-diagnosticMessages.json" }
 const read = (p) => readFileSync(join(ROOT, p), "utf8")
 const clean = (t) => t.replace(/\s*Replay \[example:[^\]]*\]\([^)]*\)\.?/g, "").replace(/\[([^\]]+)\]\(([^)]*)\)/g, "$1").replace(/\\\|/g, "|").replace(/\s+/g, " ").trim()
 // The title is the rule's first sentence, after a leading severity clause ("interim warning ...; error otherwise: ").

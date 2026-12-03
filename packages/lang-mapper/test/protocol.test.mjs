@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, before, test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { client } from "../../ts-mapper/test/protocol-client.mjs"
+import { client } from "./protocol-client.mjs"
 import { encodeFrame, FrameDecoder } from "../../../typescript/vibelang/lsp-framing.mjs"
 
 const here = fileURLToPath(new URL(".", import.meta.url))

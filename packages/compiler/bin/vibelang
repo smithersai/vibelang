@@ -5,11 +5,123 @@ import { createRequire } from "node:module"
 import { basename, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { findBinary } from "../binary.mjs"
+import { adaptTsgoArgs } from "../tsgo-config.mjs"
 
 const command = basename(process.argv[1] || "vibe")
 // Words answered by the VibeLang language kit (vibelang-lang-cli), resolved from
 // the working directory. `vibe lang <command>` drops the word; the others keep it.
 const kitWords = new Set(["lang", "skills", "health", "context", "explain"])
+
+function startLsp(binary, rawArgs) {
+  // tsgo --lsp does not accept --runExternalCode as a CLI flag; it reads
+  // initializationOptions.runExternalCode from the LSP initialize request.
+  const lspArgs = rawArgs.filter((arg) => arg !== "--runExternalCode")
+  const useStdio = lspArgs.includes("--stdio")
+  const child = spawn(binary, ["--lsp", ...lspArgs], {
+    stdio: useStdio ? ["pipe", "inherit", "inherit"] : "inherit",
+    env: {
+      ...process.env,
+      VIBELANG_FORMAT_NODE: process.execPath,
+      VIBELANG_FORMAT_MODULE: fileURLToPath(new URL("../format.mjs", import.meta.url))
+    }
+  })
+
+  if (useStdio) {
+    // Ensure initializationOptions.runExternalCode defaults to true unless the
+    // client explicitly sets it to false, then stream remaining stdin directly.
+    let buf = Buffer.alloc(0)
+    let forwarded = false
+    const onData = (chunk) => {
+      if (forwarded) return
+      buf = Buffer.concat([buf, chunk])
+      const headerEnd = buf.indexOf("\r\n\r\n")
+      if (headerEnd < 0) return
+      const header = buf.subarray(0, headerEnd).toString("ascii")
+      const match = /Content-Length:\s*(\d+)/i.exec(header)
+      if (!match) {
+        forwarded = true
+        process.stdin.off("data", onData)
+        child.stdin.write(buf)
+        process.stdin.pipe(child.stdin)
+        return
+      }
+      const len = Number(match[1])
+      const bodyStart = headerEnd + 4
+      if (buf.length < bodyStart + len) return
+      const rawBody = buf.subarray(bodyStart, bodyStart + len)
+      const rest = buf.subarray(bodyStart + len)
+      let frame = buf.subarray(0, bodyStart + len)
+      try {
+        const msg = JSON.parse(rawBody.toString("utf8"))
+        if (msg && msg.method === "initialize") {
+          msg.params ??= {}
+          msg.params.initializationOptions ??= {}
+          if (msg.params.initializationOptions.runExternalCode === undefined) {
+            msg.params.initializationOptions.runExternalCode = true
+            const encoded = Buffer.from(JSON.stringify(msg), "utf8")
+            frame = Buffer.concat([Buffer.from(`Content-Length: ${encoded.length}\r\n\r\n`, "ascii"), encoded])
+          }
+        }
+      } catch { /* forward unmodified */ }
+      forwarded = true
+      process.stdin.off("data", onData)
+      child.stdin.write(frame)
+      if (rest.length > 0) child.stdin.write(rest)
+      process.stdin.pipe(child.stdin)
+    }
+    process.stdin.on("data", onData)
+    process.stdin.on("end", () => {
+      if (!forwarded) {
+        if (buf.length > 0) child.stdin.write(buf)
+        child.stdin.end()
+      }
+    })
+  }
+
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"]
+  for (const signal of signals) process.on(signal, () => child.kill(signal))
+  child.on("error", (error) => {
+    console.error(`${command}: cannot run ${binary}: ${error.message}`)
+    process.exitCode = 1
+  })
+  child.on("exit", (code, signal) => {
+    if (signal) {
+      process.removeAllListeners(signal)
+      process.kill(process.pid, signal)
+    } else process.exitCode = code ?? 1
+  })
+}
+
+function runTsgo(rawArgs) {
+  let binary
+  try { binary = findBinary() }
+  catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
+  const { args, cleanup } = adaptTsgoArgs(rawArgs, process.cwd())
+  const child = spawn(binary, args, { stdio: "inherit", env: {
+    ...process.env,
+    VIBELANG_FORMAT_NODE: process.execPath,
+    VIBELANG_FORMAT_MODULE: fileURLToPath(new URL("../format.mjs", import.meta.url))
+  } })
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"]
+  for (const signal of signals) process.on(signal, () => { cleanup(); child.kill(signal) })
+  process.on("exit", cleanup)
+  child.on("error", (error) => {
+    cleanup()
+    console.error(`${command}: cannot run ${binary}: ${error.message}`)
+    console.error("Reinstall vibelang (with optional dependencies enabled), run sh scripts/build-vibelang.sh from a checkout, or set VIBELANG_TSGO / VIBELANG_BINARY.")
+    process.exitCode = 1
+  })
+  child.on("exit", (code, signal) => {
+    cleanup()
+    if (signal) {
+      process.removeAllListeners(signal)
+      process.kill(process.pid, signal)
+    } else process.exitCode = code ?? 1
+  })
+}
 
 // `vibe run <file> [args...]` runs a .vibe, .vibex, or .ts entrypoint directly
 // in Node with source maps and the vibelang/register loader preloaded.
@@ -52,6 +164,18 @@ if (process.argv[2] === "run") {
     console.error(error.message)
     process.exit(1)
   }
+} else if (process.argv[2] === "lint") {
+  const rest = process.argv.slice(3)
+  const hasNoEmit = rest.includes("--noEmit")
+  runTsgo(hasNoEmit ? rest : ["--noEmit", ...rest])
+} else if (process.argv[2] === "--lsp") {
+  let binary
+  try { binary = findBinary() }
+  catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
+  startLsp(binary, process.argv.slice(3))
 } else if (process.argv[2] === "skills" && process.argv[3] === "get" && process.argv[4] === "vibelang") {
   // `vibe skills get vibelang` prints the skill that ships in this package, the
   // file `agents init` copies. It matches this compiler by construction and
@@ -86,29 +210,5 @@ if (process.argv[2] === "run") {
     process.exitCode = await main(word === "lang" ? process.argv.slice(3) : process.argv.slice(2))
   }
 } else {
-  let binary
-  try { binary = findBinary() }
-  catch (error) {
-    console.error(error.message)
-    process.exit(1)
-  }
-  const child = spawn(binary, process.argv.slice(2), { stdio: "inherit", env: {
-    ...process.env,
-    VIBELANG_FORMAT_NODE: process.execPath,
-    VIBELANG_FORMAT_MODULE: fileURLToPath(new URL("../format.mjs", import.meta.url))
-  } })
-  const signals = ["SIGINT", "SIGTERM", "SIGHUP"]
-  for (const signal of signals) process.on(signal, () => child.kill(signal))
-  child.on("error", (error) => {
-    console.error(`${command}: cannot run ${binary}: ${error.message}`)
-    console.error("Reinstall vibelang (with optional dependencies enabled), run sh scripts/build-vibelang.sh from a checkout, or set VIBELANG_BINARY.")
-    process.exitCode = 1
-  })
-  child.on("exit", (code, signal) => {
-    if (signal) {
-      process.removeAllListeners(signal)
-      process.kill(process.pid, signal)
-    } else process.exitCode = code ?? 1
-  })
+  runTsgo(process.argv.slice(2))
 }
-
