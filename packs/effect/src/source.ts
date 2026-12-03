@@ -248,7 +248,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       const end = tokens[tokens[index].match]?.end ?? -1
       blockEnds.set(c.at, end)
       if (end >= 0 && (catchFollows(text, end) || operandBlock(t, tokens, index - 1) && /[ \t\r\n]/.test(text[end] ?? ""))) {
-        first.push({ at: c.at, with: catchFollows(text, end) && startsDeclaration(t, tokens, index - 1) ? ";(()=>" : "(()=> " }, { at: end, with: ")" })
+        first.push({ at: c.at, with: catchFollows(text, end) && startsDeclaration(t, tokens, index - 1) ? ";(()=>" : "(()=> " }, { at: end, with: ")" }, ...lineEndGuard(text, end))
         continue
       }
       first.push({ at: c.at, with: "()=>  " })
@@ -342,7 +342,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     let width = "()=>  "
     const index = tokens.findIndex(token => token.start === at)
     if (!catchFollows(text, end) && operandBlock(t, tokens, index) && (text[end] === " " || text[end] === "\n" || text[end] === "\t" || text[end] === "\r")) {
-      parseOnly.push({ at, with: "(()=> " }, { at: end, with: ")" })
+      parseOnly.push({ at, with: "(()=> " }, { at: end, with: ")" }, ...lineEndGuard(text, end))
       standInParens.add(at)
     }
     if (catchFollows(text, end)) {
@@ -442,4 +442,9 @@ export function tryWordBefore(text: string, at: number): number {
   const word = before.length - 3
   if (word > 0 && isIdentifierChar(text[word - 1])) return -1
   return word
+}
+
+/** A `)` written over a line break ends no statement: a `;` over the next line's indent keeps it ended. */
+function lineEndGuard(text: string, end: number): Keyword[] {
+  return (text[end] === "\n" || text[end] === "\r") && (text[end + 1] === " " || text[end + 1] === "\t") ? [{ at: end + 1, with: ";" }] : []
 }
