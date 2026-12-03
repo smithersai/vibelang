@@ -20,6 +20,11 @@ export async function scaffold(payload, options, p) {
   writeText(p.log("scaffold"), `$ create-vibelang ${args.join(" ")}\nexit ${created.code}\n${created.stdout}${created.stderr}`)
   if (created.code !== 0) throw new Error(`create-vibelang exited ${created.code}: ${tail(created.stdout + created.stderr, 4)}`)
   copyFileSync(p.accepted, join(p.language, "language.ts"))
+  // The agents still draft a language.ts (an object for the IR constructor), so it replaces the template's
+  // language.lang; the kit loads either (plugin-architecture plan, item C).
+  rmSync(join(p.language, "language.lang"), { force: true })
+  const manifest = readJson(join(p.language, "package.json"))
+  writeJson(join(p.language, "package.json"), { ...manifest, vibelang: { ...manifest.vibelang, definition: "language.ts" } })
   const removed = templateExample(extension).filter((f) => existsSync(join(p.language, f)))
   for (const f of removed) rmSync(join(p.language, f))
   // The kit packages are unpublished: the new repository installs them by linking the checkout's kit install.
