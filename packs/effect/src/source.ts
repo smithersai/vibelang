@@ -6,6 +6,7 @@
 import type { ts } from "vibelang-lang-mapper"
 import type { Keyword } from "./plan.ts"
 import { doRegions, parseVibe, type DoRegion } from "./parse.ts"
+import { readBangTypes } from "./bang.ts"
 
 export interface SourceToken {
   readonly kind: ts.SyntaxKind
@@ -111,6 +112,8 @@ interface Candidate {
   /** The token after the word: where the function's own syntax starts. */
   next: number
   kind: "function" | "arrow" | "method" | "block"
+  /** A method shape at a statement's start: the shorthand declaration `effect load() { … }` (EK0101). */
+  statement?: boolean
 }
 
 /** The `effect` words that may mark a function or a block, by what follows them on their line. */
@@ -142,7 +145,9 @@ function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candida
     if (isWord(next) && next.kind !== K.AsKeyword && next.kind !== K.SatisfiesKeyword && next.kind !== K.IsKeyword &&
       next.kind !== K.InKeyword && next.kind !== K.InstanceOfKeyword) {
       if (after?.kind === K.EqualsGreaterThanToken && !after.lineBreak) out.push({ at: token.start, next: next.start, kind: "arrow" })
-      else if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken) out.push({ at: token.start, next: next.start, kind: "method" })
+      else if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken) {
+        out.push({ at: token.start, next: next.start, kind: "method", statement: startsDeclaration(t, tokens, i) })
+      }
     }
   }
   return out
@@ -213,7 +218,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     const token = tokens[i], prev = tokens[i - 1]
     if (token.kind !== K.CatchKeyword) continue
     if (prev.kind === K.CloseBraceToken && prev.match > 0 && (tokens[prev.match - 1]?.kind === K.TryKeyword || tokens[prev.match - 1]?.kind === K.FinallyKeyword)) continue
-    if (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken) continue
+    if (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken || prev.kind === K.OpenBraceToken || prev.kind === K.CommaToken) continue
+    if (tokens[i + 1]?.kind === K.ColonToken || tokens[i + 1]?.kind === K.QuestionToken) continue
     catches.add(token.start)
     parseOnly.push({ at: token.start, with: "?0:  " })
   }
@@ -250,7 +256,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   }
   const dos = doRegions(t, tokens)
   const text1 = blank(text, first)
-  const file1 = parseVibe(t, text1, dos, jsx)
+  const file1 = parseVibe(t, readBangTypes(t, text1, tokens, jsx, dos).text, dos, jsx)
   const startOf = (node: ts.Node): number => skipTrivia(text1, node.pos)
   const effectFunctions = new Set<number>()
   const effectBlockStarts = new Set<number>()
@@ -278,6 +284,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       continue
     }
     const node = byOwnStart.get(c.next)
+    if (c.statement && !(node && t.isMethodDeclaration(node))) { keywords.push({ at: c.at, with: "      " }); continue }
     if (!node) continue
     if (c.kind === "arrow" && !t.isArrowFunction(node)) continue
     if (c.kind === "method" && !t.isMethodDeclaration(node)) continue
