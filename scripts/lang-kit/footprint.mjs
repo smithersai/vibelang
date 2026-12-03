@@ -1,4 +1,4 @@
-// Source bytes of the twelve language-kit packages, measured the way .agents/uphill/metrics/footprint.ts measures
+// Source bytes of the language-kit packages (and the contentMapper's lang-lower, lang-dag and lang-mapper), measured the way .agents/uphill/metrics/footprint.ts measures
 // pkg-source-bytes: every .ts, .tsx, .mjs and .js file under the package, skipping node_modules, dist, native,
 // testdata and dot-directories, and skipping any path containing ".test.", "/test/" or "/tests/" (design 3, item 5).
 //
@@ -9,6 +9,8 @@ import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 export const KIT_PACKAGES = ["lang-syntax", "lang", "lang-dsl", "lang-compose", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
+/** The contentMapper's packages: held to the same limit, but not kit packages (no index.d.mts for dts-check). */
+export const MAPPER_PACKAGES = ["lang-lower", "lang-dag", "lang-mapper"]
 export const LIMIT = 40_000
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 
@@ -25,7 +27,7 @@ function walk(dir, out = []) {
 
 /** { package -> { bytes, files } } for the kit packages. */
 export function measureFootprint(root = ROOT) {
-  return Object.fromEntries(KIT_PACKAGES.map((p) => {
+  return Object.fromEntries([...KIT_PACKAGES, ...MAPPER_PACKAGES].map((p) => {
     const files = walk(join(root, "packages", p)).filter((f) => !f.includes(".test.") && !f.includes("/test/") && !f.includes("/tests/"))
     return [`packages/${p}`, { bytes: files.reduce((n, f) => n + statSync(join(root, f)).size, 0), files }]
   }))
