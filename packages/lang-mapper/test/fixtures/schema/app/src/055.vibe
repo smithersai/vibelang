@@ -1,0 +1,54 @@
+export error EntryPlain0 { id: string, count: number }
+const valuePlain0 = new EntryPlain0({ id: "x", count: 1 })
+export const checkedPlain0: number = valuePlain0.count
+export error EntryPlain1 { id?: string, count: number }
+const valuePlain1 = new EntryPlain1({ count: 1 })
+export const checkedPlain1: number = valuePlain1.count
+export error EntryPlain2 { "id": string, 7: number }
+const valuePlain2 = new EntryPlain2({ id: "x", 7: 1 })
+export const checkedPlain2: number = valuePlain2[7]
+export error EntryPlain3 { id: string, get label(): string { return this.id } count: number }
+const valuePlain3 = new EntryPlain3({ id: "x", count: 1 })
+export const checkedPlain3: string = valuePlain3.label
+export error EntryPlain4 { readonly id: string, readonly count: number }
+const valuePlain4 = new EntryPlain4({ id: "x", count: 1 })
+export const checkedPlain4: number = valuePlain4.count
+export error EntryPlain5 { id: string /* before */, /** @internal */ count: number, }
+const valuePlain5 = new EntryPlain5({ id: "x", count: 1 })
+export const checkedPlain5: number = valuePlain5.count
+export error EntryPlain6 { id:
+ string |
+ number,
+count?: number }
+const valuePlain6 = new EntryPlain6({ id: "x" })
+export const checkedPlain6: string | number = valuePlain6.id
+export error EntryPlain7 { id: string, }
+const valuePlain7 = new EntryPlain7({ id: "x" })
+export const checkedPlain7: string = valuePlain7.id
+export schema error EntrySchema0 { id: string, count: number }
+const valueSchema0 = new EntrySchema0({ id: "x", count: 1 })
+export const checkedSchema0: number = valueSchema0.count
+export schema error EntrySchema1 { id?: string, count: number }
+const valueSchema1 = new EntrySchema1({ count: 1 })
+export const checkedSchema1: number = valueSchema1.count
+export schema error EntrySchema2 { "id": string, 7: number }
+const valueSchema2 = new EntrySchema2({ id: "x", 7: 1 })
+export const checkedSchema2: number = valueSchema2[7]
+export schema error EntrySchema3 { id: string, get label(): string { return this.id } count: number }
+const valueSchema3 = new EntrySchema3({ id: "x", count: 1 })
+export const checkedSchema3: string = valueSchema3.label
+export schema error EntrySchema4 { readonly id: string, readonly count: number }
+const valueSchema4 = new EntrySchema4({ id: "x", count: 1 })
+export const checkedSchema4: number = valueSchema4.count
+export schema error EntrySchema5 { id: string /* before */, /** @internal */ count: number, }
+const valueSchema5 = new EntrySchema5({ id: "x", count: 1 })
+export const checkedSchema5: number = valueSchema5.count
+export schema error EntrySchema6 { id:
+ string |
+ number,
+count?: number }
+const valueSchema6 = new EntrySchema6({ id: "x" })
+export const checkedSchema6: string | number = valueSchema6.id
+export schema error EntrySchema7 { id: string, }
+const valueSchema7 = new EntrySchema7({ id: "x" })
+export const checkedSchema7: string = valueSchema7.id

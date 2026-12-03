@@ -1,0 +1,5 @@
+export schema Address { readonly city: string }
+export schema data Delivery {
+  Waiting
+  Sent { readonly tracking: string; note?: string; address: Address }
+}

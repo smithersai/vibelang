@@ -30,11 +30,16 @@ export interface StageDiagnostic extends PackDiagnostic {
   readonly pack: string
 }
 
+/** Prelude imports by module: export name -> local name. */
+export type PreludeUses = Map<string, Map<string, string>>
+
 export interface StageOutput extends Rendered {
   readonly diagnostics: StageDiagnostic[]
   /** The packs whose edits apply. */
   readonly edited: string[]
   readonly supplemental: (Rendered & { readonly name: string })[]
+  /** With `forward`, the prelude names this stage used and did not render, for the next stage. */
+  readonly prelude: PreludeUses
 }
 
 interface Edit {
@@ -132,10 +137,14 @@ export interface StageRun {
   readonly packs: readonly Pack[]
   /** Fresh names already taken by earlier stages. */
   readonly taken: Set<string>
+  /** Prelude names earlier stages used: this stage's packs may `take` them, the rest stay this stage's own. */
+  readonly inherited?: PreludeUses
+  /** A later stage follows: hand the prelude on in `StageOutput.prelude` instead of rendering import lines. */
+  readonly forward?: boolean
 }
 
 /** Runs the lower hooks of one stage and renders their merged edits. */
-export function runStage({ input, file, packs, taken }: StageRun): StageOutput {
+export function runStage({ input, file, packs, taken, inherited, forward }: StageRun): StageOutput {
   const jsx = file.virtualExtension === ".tsx"
   let tokens: Token[] | undefined, ast: ts.SourceFile | undefined
   const allTokens = (): Token[] => tokens ??= scanTokens(input, jsx)
@@ -152,7 +161,7 @@ export function runStage({ input, file, packs, taken }: StageRun): StageOutput {
     taken.add(candidate)
     return candidate
   }
-  const prelude = new Map<string, Map<string, string>>()
+  const prelude: PreludeUses = new Map([...inherited ?? []].map(([module, names]) => [module, new Map(names)]))
   const edits: Edit[] = [], diagnostics: StageDiagnostic[] = []
   const supplementalParts: { name: string; parts: readonly (string | SourceCopy)[] }[] = []
   for (const pack of packs) {
@@ -176,12 +185,18 @@ export function runStage({ input, file, packs, taken }: StageRun): StageOutput {
       scope: { fresh },
       prelude: {
         use(module, name, options) {
+          const { type = false, as } = typeof options === "string" ? { as: options } : options ?? {}
           const names = prelude.get(module) ?? new Map<string, string>()
           prelude.set(module, names)
-          const key = options?.type ? `type ${name}` : name
+          const key = type ? `type ${name}` : name
           let local = names.get(key)
-          if (!local) names.set(key, local = words.has(name) ? fresh(name) : name)
+          if (!local) names.set(key, local = as ?? (words.has(name) ? fresh(name) : name))
           return local
+        },
+        take(module) {
+          const names = prelude.get(module) ?? new Map<string, string>()
+          prelude.delete(module)
+          return names
         },
       },
     }
@@ -206,12 +221,13 @@ export function runStage({ input, file, packs, taken }: StageRun): StageOutput {
   }
   if (losers.size) sorted = sorted.filter(edit => !losers.has(edit.pack))
   const body = render(input, sorted)
-  const head = [...prelude].map(([module, names]) => `import { ${[...names].map(([name, local]) =>
+  const head = forward ? "" : [...prelude].map(([module, names]) => `import { ${[...names].map(([name, local]) =>
     name.endsWith(` ${local}`) || name === local ? name : `${name} as ${local}`).join(", ")} } from ${JSON.stringify(module)};\n`).join("")
   const shift = head.length
   for (const s of body.segments) { s.virtualStart += shift; s.virtualEnd += shift }
   for (const d of body.directives) { d.virtualStart += shift; d.virtualEnd += shift }
   const supplemental = supplementalParts.map(({ name, parts }) => ({ name, ...render(input, [{ start: 0, end: input.length, parts, pack: "" }]) }))
   const edited = [...new Set(sorted.map(edit => edit.pack))]
-  return { text: head + body.text, segments: body.segments, directives: body.directives, diagnostics, supplemental, edited }
+  return { text: head + body.text, segments: body.segments, directives: body.directives, diagnostics, supplemental, edited,
+    prelude: forward ? prelude : new Map() }
 }

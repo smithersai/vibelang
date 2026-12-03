@@ -1,0 +1,4 @@
+export schema service Calc {
+  add(a: number, b: number): number!!
+  fail(): void!CalcError
+}

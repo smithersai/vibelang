@@ -1,0 +1,7 @@
+schema Address { city: string }
+schema User {
+  id: string
+  home: Adress
+  age: Schema.NumberFromStrin
+}
+export const u: User = { id: "1", home: { city: "x" }, age: 1 }

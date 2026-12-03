@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Schema } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\ninterface Date extends Schema.Schema.Type<typeof Date> {}\nconst Date = Schema.Struct({ iso: Schema.String });\n","extension":".ts","segments":[[169,173,7,11,0,1048575],[192,195,23,26,0,1048575],[214,215,36,37,0,1048575]],"diagnostics":[],"supplemental":[]}

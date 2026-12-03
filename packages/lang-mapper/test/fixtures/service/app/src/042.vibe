@@ -1,0 +1,3 @@
+declare service Ambient { n: number }
+service Missing
+const after = 1

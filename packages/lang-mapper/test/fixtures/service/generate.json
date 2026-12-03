@@ -1,0 +1,11 @@
+{
+  "pattern": "(^|[;{}])\\s*(export\\s+)?(default\\s+)?(declare\\s+)?service\\s+(class\\s+)?[A-Za-z_$]|(^|[;{}])\\s*provide\\s+[^(\\[=.;\\s]",
+  "globs": [
+    "vibelangmapper/*service*_test.go",
+    "parser/*service*_test.go",
+    "parser/*provide*_test.go",
+    "vibelangmapper/project_test.go",
+    "vibelangmapper/member_type_safety_test.go",
+    "vibelangmapper/plain_contract_*_test.go"
+  ]
+}

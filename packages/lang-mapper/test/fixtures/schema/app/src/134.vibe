@@ -1,0 +1,20 @@
+export schema Profile {
+  id: string
+  mutable name: string,
+  nickname?: string;
+  age: number | undefined
+  role: "admin" | "member" | 1 | true
+  tags: ReadonlyArray<string>
+  list: number[]
+  pair: [string, number?]
+  rest: [string, ...number[]]
+  counts: Record<string, number>
+  nested: { a: bigint; b?: symbol; mutable c: null }
+  big: 1n
+  either: string | number
+  never: never
+  unknown: unknown
+  any: any
+  void: void
+  obj: object
+}

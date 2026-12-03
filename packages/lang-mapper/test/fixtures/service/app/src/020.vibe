@@ -1,0 +1,1 @@
+service Box {read():string};export function f(Box:{key():string}):string{return Box.key()}

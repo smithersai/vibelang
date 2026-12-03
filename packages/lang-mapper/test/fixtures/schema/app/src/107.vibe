@@ -1,0 +1,2 @@
+function f() { schema Local { x: Xx } }
+namespace N { export schema Inner = Yy }

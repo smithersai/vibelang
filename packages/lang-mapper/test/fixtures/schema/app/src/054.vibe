@@ -1,0 +1,1 @@
+schema Message = string; schema Message = string; type Message = typeof Message.Type;

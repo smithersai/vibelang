@@ -1,0 +1,1 @@
+const key = "value"; schema Count { [key]: Partial<{ value: string }> }

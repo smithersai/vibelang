@@ -1,0 +1,1 @@
+class Base { key = "value" } class Holder extends Base { effect main() { schema Count { [(() => super.key)()]: number }; return 0 } }

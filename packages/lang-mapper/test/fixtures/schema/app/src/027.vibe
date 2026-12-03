@@ -1,0 +1,5 @@
+schema service Remote {
+  only(id: string): number!RpcClientError
+  both(id: string): number!(Missing | RpcClientError.RpcClientError)
+  none(id: string): number!Missing
+}

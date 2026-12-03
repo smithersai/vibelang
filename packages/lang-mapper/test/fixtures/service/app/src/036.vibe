@@ -1,0 +1,1 @@
+service Rates { lookup(): string | undefined }

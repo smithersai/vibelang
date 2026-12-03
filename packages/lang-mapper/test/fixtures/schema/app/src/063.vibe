@@ -1,0 +1,2 @@
+schema Address { city: string }
+schema User { home: Address; point: { x: number } }

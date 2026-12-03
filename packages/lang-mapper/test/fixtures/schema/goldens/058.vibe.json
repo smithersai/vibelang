@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Schema } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\ninterface alias extends Schema.Schema.Type<typeof alias> {}\nconst alias = Schema.Struct({}); of a literal union (D280)\n","extension":".ts","segments":[[171,176,7,12,0,1048575],[197,224,12,39,0,1048575]],"diagnostics":[],"supplemental":[]}

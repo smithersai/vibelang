@@ -1,0 +1,1 @@
+effect function main() { schema Count { [import.meta.url]: number }; return 0 }

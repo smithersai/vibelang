@@ -1,0 +1,4 @@
+export service Users {
+  static readonly key = "app/Users"
+}
+service Clock { abstract now(): number }

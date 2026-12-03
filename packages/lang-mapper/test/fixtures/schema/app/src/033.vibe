@@ -1,0 +1,1 @@
+export schema service Stats { ping(): void!! }

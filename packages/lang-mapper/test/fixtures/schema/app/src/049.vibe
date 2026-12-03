@@ -1,0 +1,1 @@
+schema error Failure<T> {value:T}

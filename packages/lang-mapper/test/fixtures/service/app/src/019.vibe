@@ -1,0 +1,1 @@
+service Names { lookup(): Effect<string, never, never> }; export function invalid(): number { Names.lookup(); return 1 }

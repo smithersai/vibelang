@@ -1,0 +1,1 @@
+effect function* main() { schema Count { readonly item: { [(yield 42) as any]: number } }; yield 0 }

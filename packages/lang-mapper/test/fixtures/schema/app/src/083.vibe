@@ -1,0 +1,1 @@
+schema Count { [(1 is Number) ? "value" : "other"]: number }

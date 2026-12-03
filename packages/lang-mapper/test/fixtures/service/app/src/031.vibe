@@ -1,0 +1,5 @@
+effect function main() {
+  provide AppLive, Clock = clock {
+    return try greet("42")
+  }
+}

@@ -1,0 +1,5 @@
+import { Schema } from "effect"
+export effect function scenario(this: { key: string }) {
+ schema Count { [this.key]: number }
+ return [Schema.is(Count)({ [this.key]: 7 }), Schema.is(Count)({ [this.key]: "wrong" })]
+}

@@ -1,0 +1,1 @@
+export service S { static readonly key = "m/S"; n: number }

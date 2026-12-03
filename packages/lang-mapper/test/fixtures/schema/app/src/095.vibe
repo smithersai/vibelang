@@ -1,0 +1,1 @@
+effect function main() { schema Count { [((function*() { yield "value" })().next().value) as string]: number }; return 0 }

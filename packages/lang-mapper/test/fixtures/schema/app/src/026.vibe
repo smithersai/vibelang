@@ -1,0 +1,11 @@
+schema service Bad {
+  readonly region: string
+  find(id: string): Point!!
+  find(id: number): Point!!
+  pick<T>(value: T): T!!
+  plain(id: string): string
+  aliased(id: string): Later
+  rest(...ids: string[]): number!!
+  spread({ id }: { id: string }): number!!
+  ok(id: string): Point!!
+}

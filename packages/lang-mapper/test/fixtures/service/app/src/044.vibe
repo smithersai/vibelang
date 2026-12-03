@@ -1,0 +1,2 @@
+export service Search: SearchApi { static readonly key = "app/Search"; static readonly defaultValue = () => api }
+service Pair: readonly [string, number] {}

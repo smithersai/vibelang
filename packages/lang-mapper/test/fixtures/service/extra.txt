@@ -1,0 +1,50 @@
+// ---- separators: commas, semicolons, line breaks
+service Users {
+  find(id: string): string!NotFound,
+  region: string,
+  list(): ReadonlyArray<string>!!;
+}
+// ---- explicit key, export and a written abstract member
+export service Users {
+  static readonly key = "app/Users"
+}
+service Clock { abstract now(): number }
+// ---- interleaved statics and methods
+service Counter {
+  increment(): void!!
+  static readonly key = "app/Counter"
+  read(): number!!
+  label: string;
+}
+// ---- a generic service and one whose member has a body stay classes
+service Repo<T> { get(): T }
+service Helper { help(): string { return "x" } }
+// ---- declare and a missing body
+declare service Ambient { n: number }
+service Missing
+const after = 1
+// ---- local services
+function make() {
+  service Local { static readonly key = "app/Local"; value: number }
+  return Local
+}
+// ---- shapes with defaults and keys
+export service Search: SearchApi { static readonly key = "app/Search"; static readonly defaultValue = () => api }
+service Pair: readonly [string, number] {}
+// ---- provide with layers and keyed providers
+effect function main() {
+  provide AppLive {
+    try run()
+  }
+  provide Users = testUsers, Clock = clock {
+    const user = try (try Users).find("1")
+  }
+  provide [AppLive, DbLive] { try run() }
+}
+// ---- unicode keys and comments
+// ünïcode 🎉
+service Émoji { /* 🎉 */ say(): string; }
+// ---- layers
+service Counter { static readonly key = "example/Counter"; value: number }
+export layer Live: Counter { readonly value = 1 }
+layer Two: Counter { get(n: number) { return n } }

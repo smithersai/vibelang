@@ -1,0 +1,4 @@
+function make() {
+  service Local { static readonly key = "app/Local"; value: number }
+  return Local
+}

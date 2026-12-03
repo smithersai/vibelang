@@ -1,0 +1,1 @@
+export function f():string{service Store {static readonly key="method/Store";read():string};return Store.read()}

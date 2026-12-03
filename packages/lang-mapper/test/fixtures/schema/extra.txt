@@ -1,0 +1,90 @@
+// ---- library Date
+ schema Order { readonly at: Date }
+// ---- library URL
+ schema Order { readonly at: URL }
+// ---- library RegExp
+ schema Order { readonly at: RegExp }
+// ---- library Uint8Array
+ schema Order { readonly at: Uint8Array }
+// ---- library Error
+ schema Order { readonly at: Error }
+// ---- library ReadonlySet<string>
+ schema Order { readonly at: ReadonlySet<string> }
+// ---- library ReadonlyMap<string, number>
+ schema Order { readonly at: ReadonlyMap<string, number> }
+// ---- library ReadonlyMap<Date, number>
+ schema Order { readonly at: ReadonlyMap<Date, number> }
+// ---- library ReadonlyMap<ReadonlySet<string>, number>
+ schema Order { readonly at: ReadonlyMap<ReadonlySet<string>, number> }
+// ---- library ReadonlyMap<readonly [string, number], string>
+ schema Order { readonly at: ReadonlyMap<readonly [string, number], string> }
+// ---- library ReadonlyArray<ReadonlyMap<Date, number>>
+ schema Order { readonly at: ReadonlyArray<ReadonlyMap<Date, number>> }
+// ---- library globalThis.Date
+ schema Order { readonly at: globalThis.Date }
+// ---- library shadow
+schema Date { readonly iso: string } schema Order { readonly at: Date }
+// ---- written type after
+/** Value docs. */
+export schema Message { id: string }
+/** Type docs. */
+export type Message = typeof Message.Type;
+// ---- written type before
+/** Type docs. */
+export type Message = typeof Message.Type;
+/** Value docs. */
+export schema Message { id: string }
+// ---- written type after
+/** Value docs. */
+export schema Message = string;
+/** Type docs. */
+export type Message = typeof Message.Type;
+// ---- written type before
+/** Type docs. */
+export type Message = typeof Message.Type;
+/** Value docs. */
+export schema Message = string;
+// ---- fields: optional, mutable, literals, arrays, tuples, records, unions, nested
+export schema Profile {
+  id: string
+  mutable name: string,
+  nickname?: string;
+  age: number | undefined
+  role: "admin" | "member" | 1 | true
+  tags: ReadonlyArray<string>
+  list: number[]
+  pair: [string, number?]
+  rest: [string, ...number[]]
+  counts: Record<string, number>
+  nested: { a: bigint; b?: symbol; mutable c: null }
+  big: 1n
+  either: string | number
+  never: never
+  unknown: unknown
+  any: any
+  void: void
+  obj: object
+}
+// ---- schema error forms
+export schema error NotFound { id: string }
+schema error Timeout
+schema error Conflict { readonly key: string, mutable count: number }
+export default schema error Gone { at: number }
+// ---- schema error family
+schema error FsError { _tag: "Read" | "Write"; path: string }
+schema error ReadFailed extends FsError { _tag: "Read"; bytes: number }
+// ---- schema data variants
+schema data Shape {
+  Circle { radius: number }
+  Square { side: number }
+  Empty
+}
+export schema data Event { Start; Stop { reason?: string } }
+// ---- schema service with workers
+export schema service Calc {
+  add(a: number, b: number): number!!
+  fail(): void!CalcError
+}
+// ---- unicode
+// ünïcode 🎉
+schema Émoji { name: string; "🎉": number }

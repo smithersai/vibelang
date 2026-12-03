@@ -1,0 +1,2 @@
+schema User {name:string}
+<T,>(value:T) => value

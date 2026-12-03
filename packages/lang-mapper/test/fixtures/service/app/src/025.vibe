@@ -1,0 +1,5 @@
+export service Counter {
+ increment(): void!!
+ static readonly layer = Layer.succeed(Counter, { increment: () => {}, read: () => 2 })
+ read(): number!!
+}

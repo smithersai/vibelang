@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-pack-service",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The service pack: VIP-9 `service` declarations (body, shape, defaults, keys) lowered by vibelang-lang-mapper; `provide` blocks are Effect regions.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["service.lang", "src"],
+  "exports": {
+    "./service.lang": "./service.lang",
+    "./lower": "./src/lower.ts"
+  }
+}
