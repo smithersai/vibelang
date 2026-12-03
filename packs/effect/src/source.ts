@@ -8,7 +8,7 @@ import type { Keyword } from "./plan.ts"
 import { doRegions, parseVibe, type DoRegion } from "./parse.ts"
 import { readBangTypes } from "./bang.ts"
 import { provideWords } from "./provide.ts"
-import { classBodyRanges, errorWords, fiberWords, innermostBrace, loopWords, maskWords, mutableWords, operandBlock, startsDeclaration, startsOperand, voidWords, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
+import { classBodyRanges, errorWords, fiberWords, forkBlockWords, innermostBrace, loopWords, maskWords, mutableWords, operandBlock, startsDeclaration, startsOperand, voidWords, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
 export { startsDeclaration, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
 
 export interface SourceToken {
@@ -404,7 +404,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     return !!best?.effect
   }
   const fibers = fiberWords(t, tokens, inEffect)
-  parseOnly.push(...fibers.parseOnly)
+  parseOnly.push(...fibers.parseOnly, ...forkBlockWords(t, text, tokens, inEffect, fibers.marks))
   // VibeLang's await ($await): in effect code, an operand on its line.
   const awaits = new Set<number>()
   for (let i = 0; i + 1 < tokens.length; i++) {

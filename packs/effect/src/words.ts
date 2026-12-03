@@ -28,6 +28,28 @@ export interface FiberMark {
   /** For fork.in(scope): the scope's parentheses. */
   readonly open?: number
   readonly close?: number
+  /** fork { … }, the retired bare block (EK1707): it reads as a program lambda the parser sees as `(()=>{ … })`. */
+  readonly block?: boolean
+}
+
+/** fork { … } (vibelang_fibers.go parseVibeLangFork): the mapper's parse reads every brace after fork as a block. */
+export function forkBlockWords(t: typeof ts, text: string, tokens: readonly SourceToken[], inEffect: (pos: number) => boolean, marks: Map<number, FiberMark>): Keyword[] {
+  const K = t.SyntaxKind
+  const parseOnly: Keyword[] = []
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    const token = tokens[i], next = tokens[i + 1], prev = tokens[i - 1]
+    if (token.kind !== K.Identifier || token.text !== "fork" || token.end !== token.start + 4 || next.kind !== K.OpenBraceToken || next.lineBreak) continue
+    if (prev && [K.DotToken, K.QuestionDotToken, K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword].includes(prev.kind)) continue
+    if (!inEffect(token.start) || next.match <= i + 1 || text[token.end] !== " " && text[token.end] !== "\t") continue
+    const end = tokens[next.match].end
+    if (end < text.length && text[end] !== " " && text[end] !== "\n" && text[end] !== "\t" && text[end] !== "\r") continue
+    marks.set(token.start, { kind: "fork", at: token.start, block: true })
+    parseOnly.push({ at: token.start, with: "(()=>" }, { at: end, with: ")" })
+    // A line that starts with ( would continue the previous one.
+    if (token.lineBreak && (text[token.start - 1] === " " || text[token.start - 1] === "\t")) parseOnly.push({ at: token.start - 1, with: ";" })
+    if ((text[end] === "\n" || text[end] === "\r") && (text[end + 1] === " " || text[end + 1] === "\t")) parseOnly.push({ at: end + 1, with: ";" })
+  }
+  return parseOnly
 }
 
 /** fork and join operators (vibelang_fibers.go): their words read as `void`, an owner's tail as spaces. */

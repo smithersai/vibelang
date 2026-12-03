@@ -2,7 +2,7 @@
 // a fiber the region around it owns, `fork.scoped`/`fork.detached`/`fork.in(s)` name their owner, `join f` joins
 // fibers keeping their shape, and `for concurrent` runs Effect.forEach over items with a concurrency.
 import type { ts } from "vibelang-lang-mapper"
-import { callArguments, selfArg } from "./functions.ts"
+import { callArguments, selfArg, usesThis } from "./functions.ts"
 import { helperRef } from "./plan.ts"
 import { isStatementListItem, newEffectEnv, type Env, type Projector } from "./projector.ts"
 import { binding, moduleSpecifier, typeBinding, unwrapType } from "./resolver.ts"
@@ -21,7 +21,10 @@ function operandOf(p: Projector, node: ts.VoidExpression): ts.Expression {
 
 /** The fiber form a `void` stand-in is. */
 export function fiberOf(p: Projector, node: ts.Node): FiberMark | undefined {
-  return p.t.isVoidExpression(node) ? p.reading.fibers.get(p.tokenStart(node)) : undefined
+  if (p.t.isVoidExpression(node)) return p.reading.fibers.get(p.tokenStart(node))
+  if (!p.t.isParenthesizedExpression(node) || !p.t.isArrowFunction(node.expression)) return undefined
+  const mark = p.reading.fibers.get(p.tokenStart(node))
+  return mark?.block ? mark : undefined
 }
 
 /** isPreludeFork: the name fork means the prelude's (or the runtime's imported by name). */
@@ -40,7 +43,8 @@ export function isPreludeForkCall(p: Projector, node: ts.Node): boolean {
 }
 
 /** forkCall: `fork x` is `(yield* $run($scoped(fork)(x)))`; the region around it owns the fiber. */
-function forkCall(p: Projector, node: ts.VoidExpression, mark: FiberMark, e: Env): void {
+function forkCall(p: Projector, node: ts.VoidExpression | ts.ParenthesizedExpression, mark: FiberMark, e: Env): void {
+  if (mark.block) { forkBlock(p, node.expression as ts.ArrowFunction, mark, e); return }
   const start = p.tokenStart(node)
   p.guardStatementStart(start)
   p.plan.mark("run", "open", start, start, "")
@@ -58,6 +62,29 @@ function forkCall(p: Projector, node: ts.VoidExpression, mark: FiberMark, e: Env
   if (bare) p.plan.replace(calleeEnd, p.tokenStart(operand), "(")
   p.visit(operand, e)
   if (bare) p.plan.insert(end, ")")
+  if (scoped) p.plan.mark("scoped", "close", end, end, "")
+  p.plan.mark("run", "close", end, end, "")
+}
+
+/** fork { … }: the mapper's parse reads the block as fork(() => { … }), whose program lambda runs in the fiber. */
+function forkBlock(p: Projector, fn: ts.ArrowFunction, mark: FiberMark, e: Env): void {
+  const start = mark.at, calleeEnd = mark.at + 4
+  p.guardStatementStart(start)
+  p.plan.mark("run", "open", start, start, "")
+  const scoped = !!e.frame
+  if (scoped) {
+    p.plan.mark("scoped", "open", start, start, "")
+    p.plan.witness(mark.at, helperRef("$scoped") + "(")
+    p.plan.witness(calleeEnd, ")")
+  }
+  if (p.names.declared.has("fork") || p.names.topLevel.has("fork")) p.plan.replace(mark.at, calleeEnd, p.names.prelude("fork"))
+  const body = fn.body as ts.Block, open = p.tokenStart(body), end = body.end
+  p.plan.insert(open, "(")
+  const arg = usesThis(p, body) ? "self" : ""
+  p.plan.mark("program", "open", open, open, arg)
+  p.visitList(body.statements, newEffectEnv())
+  p.plan.mark("program", "close", end, end, arg)
+  p.plan.insert(end, ")")
   if (scoped) p.plan.mark("scoped", "close", end, end, "")
   p.plan.mark("run", "close", end, end, "")
 }
@@ -144,6 +171,7 @@ const FORKS = new Set(["fork", "forkChild", "forkDaemon", "forkDetach", "forkIn"
 function joinValue(p: Projector, n: ts.Expression | undefined, level: number, depth: number): [boolean, boolean] {
   const t = p.t
   if (!n || depth > 16) return [false, false]
+  if (fiberOf(p, n)) return [true, true]
   n = skipParens(p, n)
   if (t.isAsExpression(n) || t.isSatisfiesExpression(n)) return joinType(p, n.type, level, depth + 1)
   if (t.isNonNullExpression(n)) return joinValue(p, n.expression, level, depth + 1)
@@ -170,7 +198,7 @@ function joinValue(p: Projector, n: ts.Expression | undefined, level: number, de
     }
     return [valid, known]
   }
-  if (t.isVoidExpression(n) && fiberOf(p, n)) return [fiberOf(p, n)!.kind !== "join", true]
+  if (fiberOf(p, n)) return [fiberOf(p, n)!.kind !== "join", true]
   if (t.isCallExpression(n)) {
     const callee = skipParens(p, n.expression)
     if (t.isPropertyAccessExpression(callee) && t.isIdentifier(callee.expression)) {
@@ -354,6 +382,11 @@ function concurrentJumps(p: Projector, body: ts.Node): ts.ContinueStatement[] {
 export function fiberForms(p: Projector, node: ts.Node, e: Env): boolean {
   const t = p.t
   const mark = fiberOf(p, node)
+  if (mark && t.isParenthesizedExpression(node)) {
+    if (e.effect) forkCall(p, node, mark, e)
+    else p.visit(node.expression, e)
+    return true
+  }
   if (mark && t.isVoidExpression(node)) {
     if (mark.kind === "join") join(p, node, e)
     else if (mark.kind === "fork") {
