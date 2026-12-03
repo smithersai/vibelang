@@ -1,307 +1,222 @@
-// A written type to its schema expression (VIP-15, VIP-44): a port of the Go parser's vibelangSchemaOf,
-// vibelangSchemaFields, vibelangOptionalSchema, vibelangSchemaTuple and the library references
-// (typescript/tsc/internal/parser/vibelang.go, vibelang_schema_optional.go, vibelang_schema_tuple.go,
-// vibelang_schema_generic.go) over a TypeScript type node.
+// A written type to its schema expression (VIP-15, VIP-44): the Go parser's vibelangSchemaOf, fields, optionals,
+// tuples and library references (parser/vibelang.go, vibelang_schema_{optional,tuple,generic}.go).
 import type ts from "typescript"
-import { addRef, call, isCallOf, member, type Expr, type Key, type Prop, type Span } from "./ir.ts"
+import { addRef, call, isCallOf, member, type Expr, type Key, type Prop, type Ref, type Span } from "./ir.ts"
 import { calleeAnchor, skipTrivia } from "./text.ts"
 
 export interface TypeContext {
   readonly ts: typeof ts
+  /** The text the nodes were parsed from (offsets are the source's). */
   readonly text: string
   /** In a schema or variant body a member that is no field is Schema.Never (SC1505), elsewhere Schema.Unknown. */
   readonly body: boolean
 }
 
-const keywordSchema = (K: typeof ts.SyntaxKind, kind: ts.SyntaxKind): string | undefined =>
-  kind === K.StringKeyword ? "String" : kind === K.NumberKeyword ? "Number" : kind === K.BooleanKeyword ? "Boolean" :
-  kind === K.BigIntKeyword ? "BigInt" : kind === K.SymbolKeyword ? "Symbol" : kind === K.UndefinedKeyword ? "Undefined" : undefined
-const SCALARS = ["Date", "URL", "RegExp", "Uint8Array", "Error"]
-
-const span = (node: ts.Node): Span => ({ pos: node.pos, end: node.end })
-const startOf = (cx: TypeContext, node: ts.Node): number => Math.min(skipTrivia(cx.text, node.pos), node.end)
-const src = (cx: TypeContext, node: ts.Node, check: boolean): Expr => ({ k: "src", pos: startOf(cx, node), end: node.end, check })
-
-function unparen(cx: TypeContext, node: ts.TypeNode): ts.TypeNode {
-  while (cx.ts.isParenthesizedTypeNode(node)) node = node.type
-  return node
+let t: typeof ts, text: string, body: boolean
+/** Runs fn with the context the module's functions read. */
+export function withTypes<T>(cx: TypeContext, fn: () => T): T {
+  const saved = [t, text, body] as const
+  ;({ ts: t, text, body } = cx)
+  try { return fn() } finally { [t, text, body] = saved }
 }
 
-/** vibelangSchemaUnionMembers: grouped unions flattened in source order. */
-function unionMembers(cx: TypeContext, node: ts.TypeNode, out: ts.TypeNode[] = []): ts.TypeNode[] {
-  node = unparen(cx, node)
-  if (cx.ts.isUnionTypeNode(node)) for (const t of node.types) unionMembers(cx, t, out)
-  else out.push(node)
+/** A union the parser synthesizes from written types, spanning the first. */
+type Union = { readonly union: readonly ts.TypeNode[]; readonly pos: number; readonly end: number }
+type Typ = ts.TypeNode | Union
+
+const span = (n: Span): Span => ({ pos: n.pos, end: n.end })
+const startOf = (n: ts.Node): number => Math.min(skipTrivia(text, n.pos), n.end)
+const src = (n: ts.Node, check: boolean): Expr => ({ k: "src", pos: startOf(n), end: n.end, check })
+const unparen = (n: ts.TypeNode): ts.TypeNode => t.isParenthesizedTypeNode(n) ? unparen(n.type) : n
+const isReadonly = (n: ts.TypeNode): n is ts.TypeOperatorNode => t.isTypeOperatorNode(n) && n.operator === t.SyntaxKind.ReadonlyKeyword
+const idOf = (n: ts.EntityName): string | undefined => t.isIdentifier(n) ? n.text : undefined
+
+function unionMembers(n: ts.TypeNode, out: ts.TypeNode[] = []): ts.TypeNode[] {
+  n = unparen(n)
+  if (t.isUnionTypeNode(n)) for (const m of n.types) unionMembers(m, out)
+  else out.push(n)
   return out
 }
 
-function literalOf(cx: TypeContext, node: ts.TypeNode): ts.Node | undefined {
-  node = unparen(cx, node)
-  return cx.ts.isLiteralTypeNode(node) && node.literal.kind !== cx.ts.SyntaxKind.NullKeyword ? node.literal : undefined
-}
-
-/** A union of several written types, as the parser synthesizes one (spanning the first). */
-type Typ = ts.TypeNode | { readonly union: readonly ts.TypeNode[]; readonly pos: number; readonly end: number } | { readonly undefinedAt: Span }
-
-export function schemaOf(cx: TypeContext, node: ts.TypeNode): Expr { return schemaOfTyp(cx, node) }
-
-function schemaOfTyp(cx: TypeContext, typ: Typ): Expr {
-  if ("undefinedAt" in typ) return member("Undefined", calleeAnchor(cx.text, typ.undefinedAt))
-  if ("union" in typ) return unionSchema(cx, typ.union, typ)
-  const { ts: t, text } = cx
+function keyword(kind: ts.SyntaxKind): string | undefined {
   const K = t.SyntaxKind
-  const node = typ
-  if (t.isParenthesizedTypeNode(node)) return schemaOf(cx, node.type)
-  const keyword = keywordSchema(K, node.kind)
-  if (keyword) return member(keyword, calleeAnchor(text, span(node)))
-  if (t.isLiteralTypeNode(node)) {
-    if (node.literal.kind === K.NullKeyword) return member("Null", calleeAnchor(text, span(node)))
-    return call("Literal", span(node), src(cx, node.literal, false))
-  }
-  if (t.isUnionTypeNode(node)) return unionSchema(cx, unionMembers(cx, node), span(node))
-  if (t.isArrayTypeNode(node)) return call("mutable", span(node), call("Array", span(node), schemaOf(cx, node.elementType)))
-  if (t.isTypeOperatorNode(node) && node.operator === K.ReadonlyKeyword && (t.isArrayTypeNode(node.type) || t.isTupleTypeNode(node.type))) {
-    if (t.isTupleTypeNode(node.type)) return tupleSchema(cx, node.type)
-    const value = schemaOf(cx, node.type)
-    return isCallOf(value, "mutable") ? value.args[0] : value
-  }
-  if (t.isTupleTypeNode(node)) return call("mutable", span(node), tupleSchema(cx, node))
-  if (t.isTypeLiteralNode(node)) return fieldsSchema(cx, node.members, span(node))
-  if (t.isTypeReferenceNode(node)) {
-    const reference = referenceSchema(cx, node)
-    if (reference) return reference
-  }
-  return member("Unknown", span(node), "unknown")
+  return kind === K.StringKeyword ? "String" : kind === K.NumberKeyword ? "Number" : kind === K.BooleanKeyword ? "Boolean" :
+    kind === K.BigIntKeyword ? "BigInt" : kind === K.SymbolKeyword ? "Symbol" : kind === K.UndefinedKeyword ? "Undefined" : undefined
 }
 
-function unionSchema(cx: TypeContext, members: readonly ts.TypeNode[], at: Span): Expr {
-  const literals = members.map(m => literalOf(cx, m))
+export function schemaOf(typ: Typ): Expr {
+  if ("union" in typ) return unionSchema(typ.union, typ)
+  const n = typ, K = t.SyntaxKind
+  if (t.isParenthesizedTypeNode(n)) return schemaOf(n.type)
+  const kw = keyword(n.kind)
+  if (kw) return member(kw, calleeAnchor(text, n))
+  if (t.isLiteralTypeNode(n)) return n.literal.kind === K.NullKeyword ? member("Null", calleeAnchor(text, n)) : call("Literal", span(n), src(n.literal, false))
+  if (t.isUnionTypeNode(n)) return unionSchema(unionMembers(n), n)
+  if (t.isArrayTypeNode(n)) return call("mutable", n, call("Array", n, schemaOf(n.elementType)))
+  if (isReadonly(n) && t.isTupleTypeNode(n.type)) return tupleSchema(n.type)
+  if (isReadonly(n) && t.isArrayTypeNode(n.type)) { const v = schemaOf(n.type); return isCallOf(v, "mutable") ? v.args[0] : v }
+  if (t.isTupleTypeNode(n)) return call("mutable", n, tupleSchema(n))
+  if (t.isTypeLiteralNode(n)) return fieldsSchema(n.members, n)
+  return t.isTypeReferenceNode(n) && referenceSchema(n) || member("Unknown", span(n), "unknown")
+}
+
+function unionSchema(members: readonly ts.TypeNode[], at: Span): Expr {
+  const literals = members.map(m => { const u = unparen(m); return t.isLiteralTypeNode(u) && u.literal.kind !== t.SyntaxKind.NullKeyword ? u.literal : undefined })
   const array = (items: Expr[]): Expr => ({ k: "arr", items, pos: at.pos, end: at.end })
-  if (literals.every(l => l)) return call("Literals", at, array(literals.map(l => src(cx, l as ts.Node, false))))
-  return call("Union", at, array(members.map(m => schemaOf(cx, m))))
+  if (literals.every(l => l)) return call("Literals", at, array(literals.map(l => src(l as ts.Node, false))))
+  return call("Union", at, array(members.map(schemaOf)))
 }
 
-const nameParts = (cx: TypeContext, name: ts.EntityName): string[] =>
-  cx.ts.isQualifiedName(name) ? [...nameParts(cx, name.left), name.right.text] : [name.text]
+const parts = (n: ts.EntityName): string[] => t.isQualifiedName(n) ? [...parts(n.left), n.right.text] : [n.text]
+const ref = (name: ts.EntityName, arity: Ref["arity"], legacy: boolean, library?: Expr): Ref =>
+  ({ arity, name: { start: startOf(name), end: name.end, parts: parts(name) }, library, legacy })
 
-function refName(cx: TypeContext, name: ts.EntityName): Ref["name"] {
-  return { start: startOf(cx, name), end: name.end, parts: nameParts(cx, name) }
-}
-type Ref = Parameters<typeof addRef>[1]
-
-function referenceSchema(cx: TypeContext, node: ts.TypeReferenceNode): Expr | undefined {
-  const { ts: t } = cx
-  const args = node.typeArguments ?? []
-  const name = node.typeName
-  const nameSpan = span(name)
-  if (args.length === 1) {
-    const inner = unparen(cx, args[0])
-    if (t.isTypeReferenceNode(inner) && inner.typeArguments?.length === 2) return readonlyRecord(cx, name, inner.typeName, inner.typeArguments)
+function referenceSchema(n: ts.TypeReferenceNode): Expr | undefined {
+  const args = n.typeArguments ?? [], name = n.typeName, id = idOf(name)
+  const inner = args.length === 1 ? unparen(args[0]) : undefined
+  if (inner && t.isTypeReferenceNode(inner) && inner.typeArguments?.length === 2) return readonlyRecord(name, inner.typeName, inner.typeArguments)
+  if (!args.length) {
+    // vibelangLibrarySchemaReference: the written name, or the library scalar it names when nothing shadows it.
+    const last = parts(name).at(-1) as string
+    const library: Expr | undefined = last === "Error" ? { k: "error", pos: name.pos, end: name.end } :
+      ["Date", "URL", "RegExp", "Uint8Array"].includes(last) ? member(last, calleeAnchor(text, name)) : undefined
+    const visible = src(name, true)
+    addRef(visible, ref(name, 0, false, library))
+    return visible
   }
-  const id = t.isIdentifier(name) ? name.text : undefined
-  if (!args.length) return libraryReference(cx, name)
-  if (args.length === 1 && (id === "Array" || id === "ReadonlyArray")) {
-    let value: Expr = call("Array", nameSpan, schemaOf(cx, args[0]))
-    if (id === "Array") value = call("mutable", nameSpan, value)
-    return arrayReference(cx, name, value, true)
-  }
-  if (args.length === 1 && id !== "Readonly") return arrayReference(cx, name, call("Array", nameSpan, schemaOf(cx, args[0])), false)
-  if (args.length === 2) {
-    const key = schemaOf(cx, args[0]), mapped = schemaOf(cx, args[1])
-    const value = call("Record", nameSpan, key, call("mutableKey", span(args[1]), mapped))
-    addRef(value, { arity: 2, name: refName(cx, name), library: call("ReadonlyMap", nameSpan, key, mapped), legacy: id === "Record" })
+  if (args.length === 1 && id !== "Readonly") {
+    // vibelangArraySchemaReference: an array codec, or ReadonlySet for a library ReadonlySet.
+    const element = schemaOf(args[0]), array = call("Array", name, element)
+    const value = id === "Array" ? call("mutable", name, array) : array
+    addRef(value, ref(name, 1, id === "Array" || id === "ReadonlyArray", call("ReadonlySet", name, element)))
     return value
   }
-  return undefined
-}
-
-/** vibelangArraySchemaReference: the visible array codec, with ReadonlySet for a library ReadonlySet. */
-function arrayReference(cx: TypeContext, name: ts.EntityName, value: Expr, legacy: boolean): Expr {
-  const array = isCallOf(value, "mutable") ? value.args[0] : value
-  const argument = (array as { args: readonly Expr[] }).args[0]
-  addRef(value, { arity: 1, name: refName(cx, name), library: call("ReadonlySet", span(name), argument), legacy })
+  if (args.length !== 2) return undefined
+  const key = schemaOf(args[0]), mapped = schemaOf(args[1])
+  const value = call("Record", name, key, call("mutableKey", args[1], mapped))
+  addRef(value, ref(name, 2, id === "Record", call("ReadonlyMap", name, key, mapped)))
   return value
 }
 
-/** vibelangLibrarySchemaReference: the written name, or the library scalar it names when nothing shadows it. */
-function libraryReference(cx: TypeContext, name: ts.EntityName): Expr {
-  const visible: Expr = { k: "src", pos: startOf(cx, name), end: name.end, check: true }
-  const parts = nameParts(cx, name)
-  const last = parts[parts.length - 1]
-  let library: Expr | undefined
-  if (SCALARS.includes(last)) library = last === "Error" ? { k: "error", pos: name.pos, end: name.end } : member(last, calleeAnchor(cx.text, span(name)))
-  addRef(visible, { arity: 0, name: refName(cx, name), library, legacy: false })
-  return visible
-}
-
 /** vibelangReadonlyRecordReference: Outer<Inner<K, V>>, a Readonly<Record>, or an array or set of a record or map. */
-function readonlyRecord(cx: TypeContext, outer: ts.EntityName, inner: ts.EntityName, parts: readonly ts.TypeNode[]): Expr {
-  const { ts: t } = cx
-  const key = schemaOf(cx, parts[0]), value = schemaOf(cx, parts[1])
-  const readonlyRecordValue = call("Record", span(outer), key, value)
-  const mutableRecord = call("Record", span(inner), key, call("mutableKey", span(parts[1]), value))
-  const innerId = t.isIdentifier(inner) ? inner.text : undefined
-  addRef(mutableRecord, { arity: 2, name: refName(cx, inner), library: call("ReadonlyMap", span(inner), key, value), legacy: innerId === "Record" })
-  const readonlyArray = call("Array", span(outer), mutableRecord)
-  const mutableArray = call("mutable", span(outer), call("Array", span(outer), mutableRecord))
-  const set = call("ReadonlySet", span(outer), mutableRecord)
-  let kind = 2, legacy = false
-  const outerId = t.isIdentifier(outer) ? outer.text : undefined
-  if (outerId === "Array") { kind = 1; legacy = true }
-  else if (outerId === "ReadonlyArray") legacy = true
-  else if (outerId === "Readonly" && innerId === "Record") { kind = 4; legacy = true }
-  legacy = legacy && (innerId === "Record" || kind !== 4 && innerId === "ReadonlyMap")
-  const visible = kind === 1 ? mutableArray : kind === 4 ? readonlyRecordValue : readonlyArray
-  addRef(visible, { arity: 1, name: refName(cx, outer), library: set, legacy })
+function readonlyRecord(outer: ts.EntityName, inner: ts.EntityName, args: readonly ts.TypeNode[]): Expr {
+  const key = schemaOf(args[0]), value = schemaOf(args[1])
+  const record = call("Record", inner, key, call("mutableKey", args[1], value))
+  const innerId = idOf(inner), outerId = idOf(outer)
+  addRef(record, ref(inner, 2, innerId === "Record", call("ReadonlyMap", inner, key, value)))
+  const kind = outerId === "Array" ? 1 : outerId === "Readonly" && innerId === "Record" ? 4 : 2
+  const legacy = (kind !== 2 || outerId === "ReadonlyArray") && (innerId === "Record" || kind !== 4 && innerId === "ReadonlyMap")
+  const visible = kind === 1 ? call("mutable", outer, call("Array", outer, record)) : kind === 4 ? call("Record", outer, key, value) : call("Array", outer, record)
+  addRef(visible, ref(outer, 1, legacy, call("ReadonlySet", outer, record)))
   return visible
 }
 
 /** vibelangOptionalSchema: Schema.optional of the type without its top-level undefined arms. */
-export function optionalSchema(cx: TypeContext, typ: ts.TypeNode | Typ, anchor: Span): Expr {
-  let inner: Typ = typ
-  if (!("union" in typ) && !("undefinedAt" in typ)) {
-    const members = unionMembers(cx, typ)
-    const kept = members.filter(m => m.kind !== cx.ts.SyntaxKind.UndefinedKeyword)
+export function optionalSchema(typ: Typ, anchor: Span): Expr {
+  let inner = typ
+  if (!("union" in typ)) {
+    const members = unionMembers(typ), kept = members.filter(m => m.kind !== t.SyntaxKind.UndefinedKeyword)
     if (kept.length && kept.length !== members.length) inner = kept.length === 1 ? kept[0] : { union: kept, pos: typ.pos, end: typ.end }
   }
-  return call("optional", anchor, schemaOfTyp(cx, inner))
+  return call("optional", anchor, schemaOf(inner))
 }
 
-/** A property key as the parser writes it: `__proto__` becomes the computed `["__proto__"]` (decided detail 111). */
-export function keyOf(cx: TypeContext, name: ts.PropertyName): Key {
-  const start = startOf(cx, name)
-  if ((cx.ts.isIdentifier(name) || cx.ts.isStringLiteral(name)) && name.text === "__proto__") {
-    const written = cx.text.slice(start, name.end)
-    if (written !== "__proto__" && written.slice(1, -1) !== "__proto__") return { kind: "atom", start, end: name.end, text: "[\"__proto__\"]" }
-    return { kind: "proto", start, end: name.end, quote: cx.ts.isIdentifier(name) }
-  }
-  return { kind: "src", start, end: name.end }
+/** A property key as written; `__proto__` becomes the computed `["__proto__"]` (decided detail 111). */
+export function keyOf(name: ts.PropertyName): Key {
+  const start = startOf(name), written = text.slice(start, name.end)
+  if (!(t.isIdentifier(name) || t.isStringLiteral(name)) || name.text !== "__proto__") return { kind: "src", start, end: name.end }
+  if (written !== "__proto__" && written.slice(1, -1) !== "__proto__") return { kind: "atom", start, end: name.end, text: "[\"__proto__\"]" }
+  return { kind: "proto", start, end: name.end, quote: t.isIdentifier(name) }
 }
 
-const writtenReadonly = (cx: TypeContext, m: ts.TypeElement): boolean =>
-  !!cx.ts.canHaveModifiers(m) && !!cx.ts.getModifiers(m)?.some(x => x.kind === cx.ts.SyntaxKind.ReadonlyKeyword)
-
-/** vibelangSchemaProperties + vibelangSchemaFieldProperties: a field is mutableKey unless written readonly. */
-export function fieldProps(cx: TypeContext, members: readonly ts.TypeElement[]): Prop[] {
-  const { ts: t } = cx
-  return members.map(m => {
-    const at = span(m)
+/** vibelangSchemaFieldProperties: a field is mutableKey unless written readonly; a non-field is Never or Unknown. */
+export function fieldProps(members: readonly ts.TypeElement[]): Prop[] {
+  return members.map((m): Prop => {
     if (!m.name || !t.isPropertySignature(m) || !m.type) {
-      const value = member(cx.body ? "Never" : "Unknown", at, cx.body ? "never" : "unknown")
-      return { key: m.name ? keyOf(cx, m.name) : { kind: "text", text: "\"\"" }, value }
+      return { key: m.name ? keyOf(m.name) : { kind: "text", text: "\"\"" }, value: member(body ? "Never" : "Unknown", span(m), body ? "never" : "unknown") }
     }
-    let value = m.questionToken ? optionalSchema(cx, m.type, span(m.questionToken)) : schemaOf(cx, m.type)
-    if (!writtenReadonly(cx, m)) value = call("mutableKey", span(m.name), value)
-    return { key: keyOf(cx, m.name), value }
+    let value = m.questionToken ? optionalSchema(m.type, m.questionToken) : schemaOf(m.type)
+    if (!m.modifiers?.some(x => x.kind === t.SyntaxKind.ReadonlyKeyword)) value = call("mutableKey", m.name, value)
+    return { key: keyOf(m.name), value }
   })
 }
 
 /** vibelangSchemaFields: Schema.Struct({ fields }) of a body or object type spanning at. */
-export function fieldsSchema(cx: TypeContext, members: readonly ts.TypeElement[], at: Span): Expr {
-  const brace = skipTrivia(cx.text, at.pos)
-  const object: Expr = { k: "obj", props: fieldProps(cx, members), pos: at.pos, end: at.end }
-  return call("Struct", { pos: at.pos, end: Math.min(brace + 1, at.end) }, object)
+export function fieldsSchema(members: readonly ts.TypeElement[], at: Span): Expr {
+  const object: Expr = { k: "obj", props: fieldProps(members), pos: at.pos, end: at.end }
+  return call("Struct", { pos: at.pos, end: Math.min(skipTrivia(text, at.pos) + 1, at.end) }, object)
 }
 
-// Tuples (vibelang_schema_tuple.go): fixed, optional and rest positions normalized as TypeScript's TupleNormalizer.
+// Tuples (vibelang_schema_tuple.go): positions normalized as TypeScript's TupleNormalizer.
 interface Position { typ: Typ; optional: boolean; rest: boolean; restNames: ts.EntityName[] }
 
-function element(cx: TypeContext, node: ts.TypeNode): Position {
-  const { ts: t } = cx
-  if (t.isNamedTupleMember(node)) return { typ: node.type, optional: !!node.questionToken, rest: !!node.dotDotDotToken, restNames: [] }
-  if (t.isOptionalTypeNode(node)) return { typ: node.type, optional: true, rest: false, restNames: [] }
-  if (t.isRestTypeNode(node)) return { typ: node.type, optional: false, rest: true, restNames: [] }
-  return { typ: node, optional: false, rest: false, restNames: [] }
+function element(n: ts.TypeNode): Position {
+  if (t.isNamedTupleMember(n)) return { typ: n.type, optional: !!n.questionToken, rest: !!n.dotDotDotToken, restNames: [] }
+  return { typ: t.isOptionalTypeNode(n) || t.isRestTypeNode(n) ? n.type : n, optional: t.isOptionalTypeNode(n), rest: t.isRestTypeNode(n), restNames: [] }
 }
 
-function restElement(cx: TypeContext, node: ts.TypeNode | undefined): ts.TypeNode | undefined {
-  const { ts: t } = cx
-  if (!node) return undefined
-  node = unparen(cx, node)
-  if (t.isTypeOperatorNode(node) && node.operator === t.SyntaxKind.ReadonlyKeyword && t.isArrayTypeNode(node.type)) node = node.type
-  if (t.isArrayTypeNode(node)) return node.elementType
-  if (t.isTypeReferenceNode(node) && node.typeArguments?.length === 1) return node.typeArguments[0]
-  return undefined
+function restElement(n: ts.TypeNode): ts.TypeNode | undefined {
+  n = unparen(n)
+  if (isReadonly(n) && t.isArrayTypeNode(n.type)) n = n.type
+  return t.isArrayTypeNode(n) ? n.elementType : t.isTypeReferenceNode(n) && n.typeArguments?.length === 1 ? n.typeArguments[0] : undefined
 }
 
-function literalRestTuple(cx: TypeContext, node: ts.TypeNode): ts.TupleTypeNode | undefined {
-  const { ts: t } = cx
-  node = unparen(cx, node)
-  if (t.isTypeOperatorNode(node) && node.operator === t.SyntaxKind.ReadonlyKeyword) node = node.type
-  return t.isTupleTypeNode(node) ? node : undefined
+function literalRestTuple(n: ts.TypeNode): ts.TupleTypeNode | undefined {
+  n = unparen(n)
+  if (isReadonly(n)) n = n.type
+  return t.isTupleTypeNode(n) ? n : undefined
 }
 
-function hasArrayRest(cx: TypeContext, tuple: ts.TupleTypeNode): boolean {
-  return tuple.elements.some(n => {
-    const e = element(cx, n)
-    if (!e.rest) return false
-    const nested = literalRestTuple(cx, e.typ as ts.TypeNode)
-    return !!restElement(cx, e.typ as ts.TypeNode) || !!nested && hasArrayRest(cx, nested)
-  })
+const arrayRest = (n: ts.TypeNode): boolean | undefined => {
+  if (restElement(n)) return true
+  const nested = literalRestTuple(n)
+  return nested ? nested.elements.some(e => { const p = element(e); return p.rest && !!arrayRest(p.typ as ts.TypeNode) }) : undefined
 }
 
-function grammarValid(cx: TypeContext, tuple: ts.TupleTypeNode): boolean {
-  const { ts: t } = cx
+function grammarValid(tuple: ts.TupleTypeNode): boolean {
   let seenOptional = false, seenRest = false
   for (const n of tuple.elements) {
-    const e = element(cx, n)
-    let arrayRest = false
-    if (e.rest) {
-      const nested = literalRestTuple(cx, e.typ as ts.TypeNode)
-      if (restElement(cx, e.typ as ts.TypeNode)) arrayRest = true
-      else if (nested) arrayRest = hasArrayRest(cx, nested)
-      else break
-    }
-    if (arrayRest) { if (seenRest) return false; seenRest = true }
+    const e = element(n)
+    const rest = e.rest ? arrayRest(e.typ as ts.TypeNode) : false
+    if (rest === undefined) break
+    if (rest) { if (seenRest) return false; seenRest = true }
     else if (e.optional) { if (seenRest) return false; seenOptional = true }
     else if (!e.rest && seenOptional) return false
   }
   return !tuple.elements.some(n => t.isNamedTupleMember(n) && (n.dotDotDotToken && n.questionToken || t.isOptionalTypeNode(n.type) || t.isRestTypeNode(n.type)))
 }
 
-function flattenTyps(cx: TypeContext, types: readonly Typ[]): Typ {
+/** schemaTupleUnion: written types (and their unions) flattened; one type stays itself. */
+function flatten(types: readonly Typ[]): Typ {
   const flat: ts.TypeNode[] = []
   const add = (typ: Typ): void => {
-    if ("undefinedAt" in typ) { flat.push(undefinedNode(cx, typ.undefinedAt)); return }
     if ("union" in typ) { typ.union.forEach(add); return }
-    const node = unparen(cx, typ)
-    if (cx.ts.isUnionTypeNode(node)) node.types.forEach(add)
-    else flat.push(node)
+    const n = unparen(typ)
+    if (t.isUnionTypeNode(n)) n.types.forEach(add)
+    else flat.push(n)
   }
   types.forEach(add)
-  if (flat.length === 1) return flat[0]
-  const first = types[0]
-  const at = "undefinedAt" in first ? first.undefinedAt : first
-  return { union: flat, pos: at.pos, end: at.end }
+  return flat.length === 1 ? flat[0] : { union: flat, pos: types[0].pos, end: types[0].end }
 }
 
-/** A synthesized `undefined` keyword type at a span: a factory node with the span's range. */
-function undefinedNode(cx: TypeContext, at: Span): ts.TypeNode {
-  const node = cx.ts.factory.createKeywordTypeNode(cx.ts.SyntaxKind.UndefinedKeyword)
-  return cx.ts.setTextRange(node, at)
-}
+const withUndefined = (typ: Typ): Typ => flatten([typ, t.setTextRange(t.factory.createKeywordTypeNode(t.SyntaxKind.UndefinedKeyword), span(typ))])
 
-const withUndefined = (cx: TypeContext, typ: Typ): Typ => {
-  const at = "undefinedAt" in typ ? typ.undefinedAt : { pos: typ.pos, end: typ.end }
-  return flattenTyps(cx, [typ, { undefinedAt: at }])
-}
-
-function positionsOf(cx: TypeContext, tuple: ts.TupleTypeNode): Position[] | "invalid" | "unsupported" {
-  if (!grammarValid(cx, tuple)) return "invalid"
+function positionsOf(tuple: ts.TupleTypeNode): Position[] | "invalid" | "unsupported" {
+  if (!grammarValid(tuple)) return "invalid"
   const positions: Position[] = []
   for (const n of tuple.elements) {
-    const e = element(cx, n)
+    const e = element(n)
     if (e.rest) {
-      const nested = literalRestTuple(cx, e.typ as ts.TypeNode)
+      const nested = literalRestTuple(e.typ as ts.TypeNode)
       if (nested) {
-        const expanded = positionsOf(cx, nested)
+        const expanded = positionsOf(nested)
         if (typeof expanded === "string") return expanded
         positions.push(...expanded)
         continue
       }
-      const original = unparen(cx, e.typ as ts.TypeNode)
-      if (cx.ts.isTypeReferenceNode(original) && original.typeArguments?.length === 1) e.restNames.push(original.typeName)
-      const repeated = restElement(cx, e.typ as ts.TypeNode)
+      const original = unparen(e.typ as ts.TypeNode)
+      if (t.isTypeReferenceNode(original) && original.typeArguments?.length === 1) e.restNames.push(original.typeName)
+      const repeated = restElement(e.typ as ts.TypeNode)
       if (!repeated) return "unsupported"
       e.typ = repeated
     }
@@ -313,35 +228,27 @@ function positionsOf(cx: TypeContext, tuple: ts.TupleTypeNode): Position[] | "in
     if (e.rest && firstRest < 0) firstRest = i
     if (e.optional || e.rest) lastOptionalOrRest = i
   })
-  for (let i = 0; i < lastRequired; i++) {
-    if (positions[i].optional) { positions[i].typ = withUndefined(cx, positions[i].typ); positions[i].optional = false }
-  }
+  for (const e of positions.slice(0, Math.max(0, lastRequired))) if (e.optional) { e.typ = withUndefined(e.typ); e.optional = false }
   if (firstRest >= 0 && firstRest < lastOptionalOrRest) {
     const merged = positions.slice(firstRest, lastOptionalOrRest + 1)
-    const typ = flattenTyps(cx, merged.map(e => e.optional ? withUndefined(cx, e.typ) : e.typ))
+    const typ = flatten(merged.map(e => e.optional ? withUndefined(e.typ) : e.typ))
     positions.splice(firstRest, merged.length, { typ, rest: true, optional: false, restNames: merged.flatMap(e => e.restNames) })
   }
   return positions
 }
 
-function tupleSchema(cx: TypeContext, tuple: ts.TupleTypeNode): Expr {
-  const at = span(tuple)
-  const positions = positionsOf(cx, tuple)
-  if (positions === "invalid") return member("Unknown", at)
-  if (positions === "unsupported") return member("Unknown", at, "unknown")
+function tupleSchema(tuple: ts.TupleTypeNode): Expr {
+  const positions = positionsOf(tuple)
+  if (typeof positions === "string") return member("Unknown", span(tuple), positions === "unsupported" ? "unknown" : undefined)
   const fixed: Expr[] = [], rest: Expr[] = []
   let inRest = false
   for (const p of positions) {
     inRest ||= p.rest
-    const typSpan = "undefinedAt" in p.typ ? p.typ.undefinedAt : { pos: p.typ.pos, end: p.typ.end }
-    const value = p.optional ? optionalSchema(cx, p.typ, typSpan) : schemaOfTyp(cx, p.typ)
-    for (const name of p.restNames) {
-      const id = cx.ts.isIdentifier(name) ? name.text : undefined
-      addRef(value, { arity: 1, name: refName(cx, name), legacy: id === "Array" || id === "ReadonlyArray" })
-    }
+    const value = p.optional ? optionalSchema(p.typ, span(p.typ)) : schemaOf(p.typ)
+    for (const name of p.restNames) addRef(value, ref(name, 1, idOf(name) === "Array" || idOf(name) === "ReadonlyArray"))
     ;(inRest ? rest : fixed).push(value)
   }
-  let result = call("Tuple", at, { k: "arr", items: fixed, pos: at.pos, end: at.end })
-  if (inRest) result = call("TupleWithRest", at, result, { k: "arr", items: rest, pos: at.pos, end: at.end })
-  return result
+  const arr = (items: Expr[]): Expr => ({ k: "arr", items, pos: tuple.pos, end: tuple.end })
+  const result = call("Tuple", tuple, arr(fixed))
+  return inRest ? call("TupleWithRest", tuple, result, arr(rest)) : result
 }
