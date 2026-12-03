@@ -51,3 +51,6 @@ packages/compiler/test/source-maps/.prepared/
 # scripts/release/prepare.mjs holds this while it runs
 /.vibelang-prepare*
 /test-tmp/
+
+# Patched tsgo built by scripts/tsgo/build.sh; never committed.
+/packages/tsgo/native/
