@@ -1,0 +1,1 @@
+a schema error's base is Schema.TaggedError<Self>()(...)

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nfunction f() { (typeof async === \"string\") }","extension":".ts","segments":[[97,112,0,15,0,1048575],[139,141,32,34,0,1048575]],"diagnostics":[],"supplemental":[]}

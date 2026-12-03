@@ -1,0 +1,1 @@
+export function bigintPat(o: any) { const { 1n: x } = o; return match (o) { when { 1n: let v }: v; default: x; } }

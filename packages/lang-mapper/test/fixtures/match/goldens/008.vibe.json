@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nis expression parsed as a shorthand declaration","extension":".ts","segments":[[97,144,0,47,0,1048575]],"diagnostics":[],"supplemental":[]}

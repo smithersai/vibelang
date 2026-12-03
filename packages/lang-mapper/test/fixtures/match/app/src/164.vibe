@@ -1,0 +1,1 @@
+effect function key():"value"!!{return "value" as const};export effect function select(s:{value:number}):number!!{return match(s){when {[try key()]:let value}:value;default:0;}}

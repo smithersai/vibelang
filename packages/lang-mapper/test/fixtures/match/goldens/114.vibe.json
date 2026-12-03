@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, $is } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nthe table was generated under rules %d; the ($is(at, resolver)) %d: run scripts/check-forms-table.sh --write","extension":".ts","segments":[[102,146,0,44,0,1048575],[151,153,56,58,0,1048575],[165,210,58,103,0,1048575]],"diagnostics":[],"supplemental":[]}

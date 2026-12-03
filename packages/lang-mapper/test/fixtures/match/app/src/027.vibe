@@ -1,0 +1,1 @@
+function f(){label:{const x=async match(1){default:do{break label};};}}

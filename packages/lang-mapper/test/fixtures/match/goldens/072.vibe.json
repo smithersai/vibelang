@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nthe alias is typeof Code.Type","extension":".ts","segments":[[97,126,0,29,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+export function pick(subject:unknown):boolean{return subject is []}

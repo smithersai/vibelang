@@ -1,0 +1,20 @@
+export error Missing%d { id: string }
+
+export schema Rec%d {
+  id: string
+  count: number
+  tag?: "a" | "b"
+}
+
+export service Store%d {
+  get(id: string): number!Missing%d
+  size: number
+}
+
+export effect function load%d(id: string) {
+  const store = try Store%d
+  const v = store.get(id) catch (e) => match (e) {
+    when Missing%d: 0;
+  }
+  return v + %d
+}

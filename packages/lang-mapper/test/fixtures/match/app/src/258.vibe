@@ -1,0 +1,2 @@
+declare const x: any, ns: any, isEmpty: any, Some: any, k: any, Option: any, Map: any
+export const r = match (x) { when String: 1; default: 0; }

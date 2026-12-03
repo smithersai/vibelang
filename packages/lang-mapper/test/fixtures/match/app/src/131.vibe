@@ -1,0 +1,1 @@
+export effect function scenario(xs: unknown, ys: unknown) { if (xs is [let n,...]) { if (ys is [let m,...]) return [n,m]; } return [] }

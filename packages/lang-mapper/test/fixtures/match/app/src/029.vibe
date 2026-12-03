@@ -1,0 +1,37 @@
+export error Missing%d { id: string }
+export error Busy%d
+
+export interface Item%d { id: string; value: number }
+
+export schema Rec%d {
+  id: string
+  count: number
+  tag?: "a" | "b"
+}
+
+export service Store%d {
+  get(id: string): Item%d!Missing%d
+  size: number
+}
+
+export const Store%dLive = Layer.effect(Store%d, effect {
+  const items = new Map<string, Item%d>([["k1", { id: "k1", value: %d }]])
+  return {
+    effect get(id: string): Item%d!Missing%d {
+      const item = items.get(id)
+      if (item === undefined) throw new Missing%d({ id })
+      return item
+    },
+    size: 1
+  }
+})
+
+export effect function run%d(id: string): number!!Store%d {
+  const store = try Store%d
+  const value = (store.get(id) |> Effect.map(%%, (v) => v.value + 1)) catch (e) => match (e) {
+    when Missing%d: 0;
+  }
+  const left = fork effect { return value + 1 }
+  const right = fork effect { return value + 2 }
+  return (join left) + (join right)
+}

@@ -1,0 +1,4 @@
+const v = match (x) {
+  when 1: "one";
+  default: "other"
+}

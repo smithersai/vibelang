@@ -1,0 +1,1 @@
+export function select(s:{value:number}):number{return match(s){when {[do {"value" as const}]:let value}:value;default:0;}}

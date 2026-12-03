@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nthe test's binding is declared:\n%s","extension":".ts","segments":[[97,131,0,34,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nthe word effect in a module name is not the keyword","extension":".ts","segments":[[97,148,0,51,0,1048575]],"diagnostics":[],"supplemental":[]}

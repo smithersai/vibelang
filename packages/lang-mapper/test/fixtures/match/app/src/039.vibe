@@ -1,0 +1,1 @@
+const k = (n: 0 | 1) => [ 'head', ...match (n) { when 0: []; when 1: do { const a = 'x'; [a] }; } ]

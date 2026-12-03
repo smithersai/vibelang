@@ -1,0 +1,1 @@
+declare const token:unique symbol;function key():typeof token{return token};export function select(s:{[token]:number}):number{return match(s){when {[key()]:let value}:value;default:0;}}

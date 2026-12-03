@@ -1,0 +1,1 @@
+Cannot tell whether the lambda assigned to hooks.onResume is a plain function or an Effect function: no call gives it a form, and a host that calls it may ignore what it returns. Write `(depth): T =>` for a plain function or `(depth): T!! =>` for an Effect function.

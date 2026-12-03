@@ -1,0 +1,27 @@
+
+	js, _, diagnostics := Emit(source, testContext)
+	assert.Equal(t, len(diagnostics), 0, "%v\n%s", diagnostics, js)
+	assert.Assert(t, strings.Contains(js, "$region(($scope) => $gen(function* () {"), js)
+	assert.Assert(t, !strings.Contains(js, "f$fast"), js)
+	assert.Assert(t, strings.Contains(js, "const kept = (yield* $try(acquire(\"kept\")))"), js)
+	// An if branch owns nothing, so the function body's region owns both fibers.
+	assert.Equal(t, strings.Count(js, "$region("), 1, js)
+	assert.Assert(t, !strings.Contains(js, "$scopedBody"), js)
+	// using is TypeScript's (VIP-8): the resource is disposed by the
+	// generated JavaScript, and no Effect Scope is opened for it.
+	js, _, diagnostics = Emit("effect function g() { using log = acquire(\"log\"); return 1 }", testContext)
+	assert.Equal(t, len(diagnostics), 0, "%v\n%s", diagnostics, js)
+	assert.Assert(t, strings.Contains(js, "__addDisposableResource(env_1, acquire(\"log\"), false)") && !strings.Contains(js, "$region(") && !strings.Contains(js, "$acquire"), js)
+}
+
+// TestEmitForkRegions gives a fork to the region the source names (D408): an
+// arrow's expression body owns its fork (D353), an if branch and a do block
+// own nothing, so the function body's region owns theirs, and a loop body
+// block owns each iteration's.
+func TestEmitForkRegions(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, source string
+		regions      int
+	}{
+		{"arrow expression body", 

@@ -1,0 +1,42 @@
+, "pure"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			assert.DeepEqual(t, purityOf(t, c.source), map[string]string{"f": c.want})
+		})
+	}
+}
+
+// TestPurityCorpus records all case functions and checks that executable
+// direct entries agree with the purity decision, including exported names.
+func TestPurityCorpus(t *testing.T) {
+	var files []string
+	err := filepath.WalkDir("../../../vibelang/cases", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && strings.HasSuffix(path, ".vibe") {
+			files = append(files, path)
+		}
+		return nil
+	})
+	assert.NilError(t, err)
+	var rows []string
+	pure, plain, total := 0, 0, 0
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		assert.NilError(t, err)
+		source := string(data)
+		result := Project(source, testContext)
+		js, _, diagnostics := Emit(source, testContext)
+		for _, f := range result.Purity {
+			total++
+			if f.ProvablyPure {
+				pure++
+			}
+			if f.PlainLooking {
+				plain++
+			}
+			rows = append(rows, fmt.Sprintf("%s:%d:%s %t %t", file, f.Start, f.Name, f.ProvablyPure, f.PlainLooking))
+			// The direct entry's name is fresh: f$direct, or f$direct_1 when
+			// the file spells f$direct (freshWord).
+			direct := regexp.MustCompile(

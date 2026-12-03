@@ -1,0 +1,1 @@
+function f(){return async match(await async match(1){default:2;}){default:3;}}

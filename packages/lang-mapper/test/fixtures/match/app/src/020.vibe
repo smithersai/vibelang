@@ -1,0 +1,1 @@
+function f(){return async match(true){default:do{while(true){break}; 1};}}

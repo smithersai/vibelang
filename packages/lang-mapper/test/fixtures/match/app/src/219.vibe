@@ -1,0 +1,60 @@
+))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := ".ts"
+		if extension == ".vibex" {
+			want = ".tsx"
+		}
+		if got := result.(contentmapper.TransformResult).Extension; got != want {
+			t.Fatalf("%s projects as %s, want %s", extension, got, want)
+		}
+	}
+}
+
+func TestVibexMapperCacheOptions(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "packages/ts-mapper/package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		TypeScript struct {
+			ContentMapper struct{ CompilerOptions []string }
+		}
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	mapper := contentmapper.Mapper{Manifest: contentmapper.Manifest{
+		Name: "vibelang-ts-mapper", CompilerOptions: manifest.TypeScript.ContentMapper.CompilerOptions,
+	}}
+	base := mapper.TransformIdentity(&core.CompilerOptions{})
+	for name, options := range map[string]*core.CompilerOptions{
+		"jsx preserve":       {Jsx: core.JsxEmitPreserve},
+		"jsx react":          {Jsx: core.JsxEmitReact},
+		"jsx react-jsx":      {Jsx: core.JsxEmitReactJSX},
+		"jsx react-jsxdev":   {Jsx: core.JsxEmitReactJSXDev},
+		"jsx react-native":   {Jsx: core.JsxEmitReactNative},
+		"jsxFactory":         {JsxFactory: "h"},
+		"jsxFragmentFactory": {JsxFragmentFactory: "Fragment"},
+		"jsxImportSource":    {JsxImportSource: "custom-jsx"},
+		"reactNamespace":     {ReactNamespace: "CustomReact"},
+	} {
+		if mapper.TransformIdentity(options) == base {
+			t.Errorf("mapper cache does not invalidate for %s", name)
+		}
+		twin := options.Clone()
+		if mapper.TransformIdentity(twin) != mapper.TransformIdentity(options) {
+			t.Errorf("cache is unstable for %s", name)
+		}
+	}
+}
+
+func TestVibexModuleKey(t *testing.T) {
+	read := func(name string) ([]byte, error) {
+		if name == "/app/package.json" {
+			return []byte(

@@ -14,18 +14,24 @@ import { fileURLToPath } from "node:url"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, "../../../..")
-const [pack, ...files] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const grepAt = args.indexOf("--grep")
+const grep = grepAt >= 0 ? new RegExp(args.splice(grepAt, 2)[1]) : undefined
+const [pack, ...files] = args
 if (!pack || !files.length) throw new Error("usage: generate-go.mjs <pack> <go test files under typescript/tsc>...")
 const quoted = String.raw`"(?:[^"\\\n]|\\.)*"`, raw = "`[^`]*`"
 const literal = `(?:${quoted}|${raw})`
-const expr = new RegExp(String.raw`\b(source|src|input|text|code)(?::|\s*:?=)\s*(${literal}(?:\s*\+\s*${literal})*)(?!\s*\+)`, "g")
+// With --grep RE, every literal (or concatenation) matching RE is a source; else the ones named source, src, ...
+const expr = grep ? new RegExp(String.raw`()(${literal}(?:\s*\+\s*${literal})*)(?!\s*\+)`, "g")
+  : new RegExp(String.raw`\b(source|src|input|text|code)(?::|\s*:?=)\s*(${literal}(?:\s*\+\s*${literal})*)(?!\s*\+)`, "g")
 const value = text => [...text.matchAll(new RegExp(literal, "g"))].map(m => m[0][0] === "`" ? m[0].slice(1, -1) : JSON.parse(m[0])).join("")
 const seen = new Set(), sources = []
 for (const file of files) {
   const go = readFileSync(join(root, "typescript/tsc", file), "utf8")
   for (const match of go.matchAll(expr)) {
-    const text = value(match[2])
-    if (text.length < 4 || seen.has(text)) continue
+    let text
+    try { text = value(match[2]) } catch { continue }
+    if (text.length < 4 || seen.has(text) || grep && !grep.test(text)) continue
     seen.add(text)
     sources.push(text)
   }

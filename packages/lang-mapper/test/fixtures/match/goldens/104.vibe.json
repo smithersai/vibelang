@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nEK1602 $is variant","extension":".ts","segments":[[97,115,0,18,0,1048575]],"diagnostics":[],"supplemental":[]}

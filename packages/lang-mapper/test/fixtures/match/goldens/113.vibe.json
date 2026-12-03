@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, $is } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nthe receiver of ($is(a, map)) value whose type this file does not name","extension":".ts","segments":[[102,118,0,16,0,1048575],[123,124,23,24,0,1048575],[131,172,24,65,0,1048575]],"diagnostics":[],"supplemental":[]}

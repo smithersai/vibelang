@@ -1,0 +1,1 @@
+export function pick(tag: string): number { return match (tag) { when "a": 1; default: throw tag; } }

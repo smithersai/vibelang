@@ -1,0 +1,1 @@
+function key():"_tag"{return "_tag"};type S={_tag:"A";a:number}|{_tag:"B";b:string};export function select(s:S){return "label"+(match(s){when {[key()]:"A"}:s.a;when {[key()]:"B"}:s.b;})}

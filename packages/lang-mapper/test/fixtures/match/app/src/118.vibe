@@ -1,0 +1,1 @@
+const test = (x: unknown) => { if (x is {let value}) return value; return undefined; };

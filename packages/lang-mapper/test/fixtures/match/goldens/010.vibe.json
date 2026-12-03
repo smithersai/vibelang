@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, $is } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\na form (!($is(a, that))) misplaced modifier got %s","extension":".ts","segments":[[102,109,0,7,0,1048575],[116,117,19,20,0,1048575],[126,152,20,46,0,1048575]],"diagnostics":[],"supplemental":[]}

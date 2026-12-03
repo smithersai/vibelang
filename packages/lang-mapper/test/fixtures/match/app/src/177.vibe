@@ -1,0 +1,6 @@
+effect function g(o: Option.Option<number>) {
+  return match (o) {
+    when Option.Some(let v): v;
+    when Option.None: 0;
+  }
+}

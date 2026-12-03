@@ -1,0 +1,1 @@
+effect function home(xs: unknown[]) { const readers: (()=>unknown)[]=[]; for try(const x of Stream.fromIterable(xs)) (x is {id:let id}) && readers.push(()=>id); return readers; }

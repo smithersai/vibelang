@@ -1,0 +1,1 @@
+export function m(x: unknown) { return match (x) { when 1: "a"; when { _tag: "Sent", let tracking }: tracking; when 0 or 1: "b"; default: "c"; } }

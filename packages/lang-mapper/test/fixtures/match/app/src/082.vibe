@@ -1,0 +1,4 @@
+catch range="read() catch effect (e) => match (e) { when Gone: 0; default: throw e; }" word="catch" left="read()" right="effect (e) => match (e) { when Gone: 0; default: throw e; }"
+effect range="effect (e) => match (e) { when Gone: 0; default: throw e; }" word="effect"
+match range="match (e) { when Gone: 0; default: throw e; }" word="match" left="e" open="{" close="}" arm("when Gone" "0" ";") arm("default" "throw e" ";")
+prefix range="throw e" word="throw"

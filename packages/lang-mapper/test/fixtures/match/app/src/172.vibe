@@ -1,0 +1,1 @@
+export function %s%s(%s): %s | undefined { return match(s) { when %s: value; default: undefined; } }

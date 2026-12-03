@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, $is } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\na ($is(tagged, subclass)) with its own name (D278)","extension":".ts","segments":[[102,104,0,2,0,1048575],[109,115,14,20,0,1048575],[127,152,20,45,0,1048575]],"diagnostics":[],"supplemental":[]}

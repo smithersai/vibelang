@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, $is } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\na rejected retired ($is(a, form)) rejection test","extension":".ts","segments":[[102,121,0,19,0,1048575],[126,127,27,28,0,1048575],[135,150,28,43,0,1048575]],"diagnostics":[],"supplemental":[]}

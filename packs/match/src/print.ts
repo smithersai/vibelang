@@ -1,0 +1,77 @@
+// Printing lowered forms as splice edits. Each form replaces its source range; the source spans it prints in
+// order stay untouched between the edits (so a form nested in an arm value lowers by its own edits), and a
+// span printed again or out of order is a mapped copy.
+import type ts from "typescript"
+import type { LowerContext, SourceCopy } from "vibelang-lang-mapper"
+import type { X } from "./ir.ts"
+
+const PRELUDE = "vibelang-ts-mapper/prelude"
+
+/** One lowered form: replace [start, end) with x. A witness is an insert at start. */
+export interface Out { start: number; end: number; x: X; witness?: boolean }
+
+/** Names some declaration of the file declares, at any depth (vibelangmapper names.go `declared`). */
+export function declaredNames(ctx: LowerContext): Set<string> {
+  const t = ctx.ts, names = new Set<string>()
+  const members = new Set([t.SyntaxKind.PropertyAssignment, t.SyntaxKind.PropertyDeclaration, t.SyntaxKind.PropertySignature,
+    t.SyntaxKind.MethodDeclaration, t.SyntaxKind.MethodSignature, t.SyntaxKind.GetAccessor, t.SyntaxKind.SetAccessor,
+    t.SyntaxKind.EnumMember, t.SyntaxKind.PropertyAccessExpression, t.SyntaxKind.ShorthandPropertyAssignment, t.SyntaxKind.JsxAttribute])
+  const visit = (node: ts.Node): void => {
+    const name = (node as ts.Node & { name?: ts.Node }).name
+    if (name && t.isIdentifier(name) && !members.has(node.kind)) names.add(name.text)
+    t.forEachChild(node, visit)
+  }
+  visit(ctx.ast)
+  return names
+}
+
+type Part = string | SourceCopy | { from: number; to: number; inOrder: true }
+
+export function emit(ctx: LowerContext, outs: Out[], declared: Set<string>): void {
+  const flatten = (x: X, parts: Part[]): void => {
+    if (typeof x === "string") { if (x) parts.push(x); return }
+    if (Array.isArray(x)) { for (const y of x as readonly X[]) flatten(y, parts); return }
+    const o = x as { src?: { start: number; end: number }; helper?: string; module?: string }
+    if (o.src) parts.push({ from: o.src.start, to: o.src.end })
+    else if (o.helper) parts.push(ctx.prelude.use(PRELUDE, o.helper))
+    else if (o.module) parts.push(declared.has(o.module) ? ctx.prelude.use(PRELUDE, o.module) : o.module)
+  }
+  outs.sort((a, b) => a.start - b.start || b.end - a.end)
+  // Spans each outer form leaves in place: forms nested in them keep their own edits.
+  const kept: [number, number][] = []
+  const inside = (o: Out): boolean => kept.some(([s, e]) => o.start >= s && o.end <= e)
+  const outer: Out[] = []
+  let reach = -1
+  for (const o of outs) {
+    if (o.witness) { ctx.edit.insert(o.start, render(o, [])); continue }
+    if (o.start < reach && !inside(o)) continue
+    const parts: Part[] = []
+    flatten(o.x, parts)
+    let cursor = o.start, pending: (string | SourceCopy)[] = []
+    const flush = (to: number): void => {
+      if (to > cursor || pending.length) ctx.edit.replace(cursor, to, merge(pending))
+      pending = []
+    }
+    for (const p of parts) {
+      if (typeof p === "string") { pending.push(p); continue }
+      if (p.from >= cursor && p.to <= o.end) {
+        flush(p.from)
+        cursor = p.to
+        kept.push([p.from, p.to])
+      } else pending.push({ from: p.from, to: p.to })
+    }
+    flush(o.end)
+    if (o.end > reach) reach = o.end
+    outer.push(o)
+  }
+  function render(o: Out, parts: Part[]): string { flatten(o.x, parts); return parts.filter(p => typeof p === "string").join("") }
+}
+
+function merge(parts: readonly (string | SourceCopy)[]): string | (string | SourceCopy)[] {
+  const out: (string | SourceCopy)[] = []
+  for (const p of parts) {
+    if (typeof p === "string" && typeof out[out.length - 1] === "string") out[out.length - 1] += p
+    else out.push(p)
+  }
+  return out.length === 1 && typeof out[0] === "string" ? out[0] : out.length ? out : ""
+}

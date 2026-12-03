@@ -1,0 +1,24 @@
+
+	js, _, diagnostics := Emit(source, testContext)
+	assert.Equal(t, len(diagnostics), 0, "%v\n%s", diagnostics, js)
+	// using is TypeScript's (VIP-8): it opens no Effect Scope.
+	assert.Assert(t, strings.Contains(js, "$produce(() => $producerGen(function* () {"), js)
+	assert.Assert(t, strings.Contains(js, "__disposeResources(env_1)"), js)
+	assert.Assert(t, strings.Contains(js, "$onExit($gen(() => it)"), js)
+	assert.Assert(t, strings.Contains(js, "it.return(undefined)"), js)
+}
+
+// TestThrowCauseRuntime checks D406 through the ordinary catch and exit
+// boundaries: Effect.failCause preserves a cause's reasons, defects in a
+// combined cause included, and throw fails with the value it is given, a
+// Cause held as unknown too, which the text projector cannot tell apart.
+func TestThrowCauseRuntime(t *testing.T) {
+	t.Parallel()
+	root, err := filepath.Abs("../../../..")
+	assert.NilError(t, err)
+	scope := mapperTestScope(t, root)
+	node, err := exec.LookPath("node")
+	assert.NilError(t, err)
+	// Use a local fixture: the language corpus awaits D253's separate
+	// annotation migration, while this test exercises Cause boundaries.
+	source := 

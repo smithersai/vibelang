@@ -98,7 +98,7 @@ const isName = (K: typeof ts.SyntaxKind, tok: Token | undefined): boolean =>
 export function parseDecl(ctx: LowerContext, tokens: readonly Token[], k: number, diagnostics: PackDiagnostic[]): Decl | undefined {
   const K = ctx.ts.SyntaxKind
   const keyword = tokens[k], name = tokens[k + 1]
-  if (!name || name.lineBreak || name.kind !== K.Identifier && !(name.kind >= K.FirstContextualKeyword && name.kind <= K.LastContextualKeyword)) return undefined
+  if (!name || name.lineBreak || name.kind !== K.Identifier && !(name.kind >= K.AbstractKeyword && name.kind <= K.LastKeyword)) return undefined
   let exported = false, declared = false, defaultExport: Token | undefined
   for (let j = k - 1; j >= 0 && ["export", "declare", "default"].includes(tokens[j].text); j--) {
     if (tokens[j].text === "export") exported = true
