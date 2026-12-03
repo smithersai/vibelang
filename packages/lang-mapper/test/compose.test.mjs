@@ -63,6 +63,7 @@ for (const c of cases) {
     assert.equal(errors.includes(line("task Fetch")), !c.durable, `a TypeScript syntax error at task Fetch: ${errors}`)
     assert.equal(errors.includes(line("theorem idStable")), !c.proofs, `a TypeScript syntax error at theorem: ${errors}`)
     assert.equal(errors.includes(line("proof {")), !c.proofs, `a TypeScript syntax error at proof: ${errors}`)
-    if (!c.durable) assert.ok(p.text.includes("task Fetch {\n  effect call(id: string): number!string\n}"), "verbatim")
+    // Without durable the declaration's head stays verbatim; the effect pack still lowers the effect syntax inside it.
+    if (!c.durable) assert.ok(p.text.includes("task Fetch {\n"), "verbatim")
   })
 }
