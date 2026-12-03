@@ -170,7 +170,11 @@ export function optionalSchema(cx: TypeContext, typ: ts.TypeNode | Typ, anchor: 
 /** A property key as the parser writes it: `__proto__` becomes the computed `["__proto__"]` (decided detail 111). */
 export function keyOf(cx: TypeContext, name: ts.PropertyName): Key {
   const start = startOf(cx, name)
-  if ((cx.ts.isIdentifier(name) || cx.ts.isStringLiteral(name)) && name.text === "__proto__") return { kind: "proto", start, end: name.end, quote: cx.ts.isIdentifier(name) }
+  if ((cx.ts.isIdentifier(name) || cx.ts.isStringLiteral(name)) && name.text === "__proto__") {
+    const written = cx.text.slice(start, name.end)
+    if (written !== "__proto__" && written.slice(1, -1) !== "__proto__") return { kind: "atom", start, end: name.end, text: "[\"__proto__\"]" }
+    return { kind: "proto", start, end: name.end, quote: cx.ts.isIdentifier(name) }
+  }
   return { kind: "src", start, end: name.end }
 }
 

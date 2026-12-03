@@ -11,6 +11,7 @@ export interface Decl {
   readonly at: number
   readonly start: number
   readonly exported: boolean
+  readonly abstract: boolean
   /** The name token: raw text and range. */
   readonly nameIdx: number
   readonly nameStart: number
@@ -46,8 +47,8 @@ export function skipTypeParameters(K: SyntaxKinds, tokens: readonly Token[], i: 
 
 const modifierWords = new Set(["export", "default", "declare", "abstract"])
 
-function exportedBefore(tokens: readonly Token[], i: number): boolean {
-  for (let j = i - 1; j >= 0 && modifierWords.has(tokens[j].text); j--) if (tokens[j].text === "export") return true
+function modifierBefore(tokens: readonly Token[], i: number, word: string): boolean {
+  for (let j = i - 1; j >= 0 && modifierWords.has(tokens[j].text); j--) if (tokens[j].text === word) return true
   return false
 }
 
@@ -60,7 +61,7 @@ export function declAt(K: SyntaxKinds, tokens: readonly Token[], i: number, cook
   }
   if (!isWord(K, tokens[nameIdx])) return undefined
   const name = tokens[nameIdx]
-  const base = { at: i, start: tokens[i].start, exported: exportedBefore(tokens, i), nameIdx, nameStart: name.start, nameEnd: name.end, raw: name.text }
+  const base = { at: i, start: tokens[i].start, exported: modifierBefore(tokens, i, "export"), abstract: modifierBefore(tokens, i, "abstract"), nameIdx, nameStart: name.start, nameEnd: name.end, raw: name.text }
   const raw = cook(name.text)
   if (kind === "service") return { ...base, raw, kind, head: name.end, open: -1, end: name.end }
   let j = skipTypeParameters(K, tokens, nameIdx + 1)
@@ -94,15 +95,36 @@ function errorExtent(K: SyntaxKinds, tokens: readonly Token[], d: Decl, j: numbe
 }
 
 /** The `mutable` words of a class body: a member start followed on its line by a member name (parseVibeLangMutable). */
-export function mutables(cx: LowerContext, open: number): Set<number> {
+export function mutables(cx: LowerContext, open: number, word = "mutable", to = -1): Set<number> {
   const K = cx.ts.SyntaxKind, tokens = cx.tokens, found = new Set<number>()
-  for (let i = open + 1, close = tokens[open].match > open ? tokens[open].match : tokens.length; i < close; i++) {
+  const close = to >= 0 ? to : tokens[open].match > open ? tokens[open].match : tokens.length
+  for (let i = open + 1; i < close; i++) {
     const t: Token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1]
-    if (t.kind !== K.Identifier || t.text !== "mutable" || !next || next.lineBreak) continue
-    if (!(t.lineBreak || [K.OpenBraceToken, K.SemicolonToken, K.CommaToken].includes(prev.kind))) continue
+    if (t.kind !== K.Identifier || t.text !== word || !next || next.lineBreak) continue
+    if (!(t.lineBreak || [K.OpenBraceToken, K.SemicolonToken, K.CommaToken].includes(prev.kind) || word === "effect" && prev.kind === K.ReadonlyKeyword)) continue
     if (next.kind === K.Identifier || next.kind === K.StringLiteral || next.kind === K.NumericLiteral || next.kind === K.OpenBracketToken ||
       next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword) found.add(t.start)
   }
   return found
 }
 
+
+/**
+ * The insides of computed member keys in tokens (from, to), which may hold other packs' syntax (`[try x]`,
+ * `[match (x) {..}]`): keys are written from the source, so the parse reads `[0]`. Index signatures stay.
+ */
+export function computedKeys(cx: LowerContext, from: number, to: number): [number, number][] {
+  const K = cx.ts.SyntaxKind, tokens = cx.tokens, out: [number, number][] = []
+  const starts = (j: number): boolean => tokens[j].lineBreak || [K.OpenBraceToken, K.SemicolonToken, K.CommaToken].includes(tokens[j - 1].kind)
+  for (let i = from + 1; i < to; i++) {
+    const t = tokens[i], prev = tokens[i - 1]
+    if (t.kind !== K.OpenBracketToken || t.match <= i) continue
+    const member = starts(i) || (prev.kind === K.ReadonlyKeyword || prev.text === "mutable") && !t.lineBreak && starts(i - 1)
+    const after = tokens[t.match + 1]?.kind
+    if (member && tokens[i + 2]?.kind !== K.ColonToken && (after === K.ColonToken || after === K.QuestionToken || after === K.OpenParenToken)) {
+      out.push([t.end, tokens[t.match].start])
+      i = t.match
+    }
+  }
+  return out
+}

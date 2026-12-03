@@ -10,7 +10,7 @@ export const CodeSchemaForm = 2109
 export const CodeSchemaNonField = 1505
 
 /** A piece of a projected declaration: generated text, or the source text in [start, end). */
-export type Piece = { readonly text: string } | { readonly start: number; readonly end: number; readonly text: string }
+export type Piece = { readonly text: string } | { readonly start: number; readonly end: number; readonly text: string; readonly atom?: boolean }
 
 export interface WriteContext {
   readonly text: string
@@ -52,6 +52,7 @@ function checkName(cx: WriteContext, start: number, end: number): void {
 
 export function writeKey(cx: WriteContext, out: Pieces, key: Key): void {
   if (key.kind === "text") out.write(key.text)
+  else if (key.kind === "atom") out.list.push({ start: key.start, end: key.end, text: key.text, atom: true })
   else if (key.kind === "src") out.source(cx.text, key.start, key.end)
   else { out.write(key.quote ? "[\"" : "["); out.source(cx.text, key.start, key.end); out.write(key.quote ? "\"]" : "]") }
 }
@@ -113,7 +114,7 @@ export function write(cx: WriteContext, out: Pieces, e: Expr): void {
  * replacePieces: replaces [start, end) with pieces. A source stretch that follows the one before it stays where it
  * is and only the text between two of them is replaced; one out of source order is written as text.
  */
-export function replacePieces(replace: (start: number, end: number, text: string) => void, start: number, end: number, pieces: readonly Piece[]): void {
+export function replacePieces(replace: (start: number, end: number, text: string, atom?: boolean) => void, start: number, end: number, pieces: readonly Piece[]): void {
   let cursor = start, written = ""
   const flush = (to: number): void => {
     if (written || to > cursor) replace(cursor, to, written)
@@ -122,6 +123,7 @@ export function replacePieces(replace: (start: number, end: number, text: string
   for (const p of pieces) {
     if (!("start" in p) || p.end <= p.start || p.start < cursor || p.end > end) { written += p.text; continue }
     flush(p.start)
+    if (p.atom) replace(p.start, p.end, p.text, true)
     cursor = p.end
   }
   flush(end)

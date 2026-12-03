@@ -30,6 +30,7 @@ export type Key =
   | { readonly kind: "src"; readonly start: number; readonly end: number }
   | { readonly kind: "proto"; readonly start: number; readonly end: number; readonly quote: boolean }
   | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "atom"; readonly start: number; readonly end: number; readonly text: string }
 export interface Prop { readonly key: Key; readonly value: Expr }
 
 export interface Span { readonly pos: number; readonly end: number }

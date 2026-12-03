@@ -5,7 +5,7 @@
 // `schema service` is left to the service pack's lowering (it lowers as a service; see parity-accepted.json).
 import type ts from "typescript"
 import type { LowerContext, PackDiagnostic } from "vibelang-lang-mapper"
-import { declAt, mutables, type Decl } from "./decls.ts"
+import { computedKeys, declAt, mutables, type Decl } from "./decls.ts"
 import { lowerError } from "./errors.ts"
 import { call, type Expr, type Prop } from "./ir.ts"
 import { Scopes } from "./scope.ts"
@@ -16,52 +16,32 @@ import { Pieces, replacePieces, write, type WriteContext } from "./write.ts"
 const PRELUDE = "vibelang-ts-mapper/prelude"
 
 /** A TypeScript parse of `prefix` written just before text[at] with every earlier character blanked. */
-function parseAt(cx: LowerContext, prefix: string, at: number, end: number): ts.SourceFile {
-  const before = blank(cx.source.slice(0, Math.max(0, at - prefix.length)))
-  return cx.ts.createSourceFile("schema.ts", before + prefix + cx.source.slice(at, end), cx.ts.ScriptTarget.Latest, true)
+/**
+ * A TypeScript parse of `prefix` written just before text[at] with every earlier character blanked, and the
+ * `mutable` and `effect` member words of tokens (from, to) blanked (their own diagnostics are the checker's).
+ */
+function parseAt(cx: LowerContext, prefix: string, at: number, end: number, from: number, to: number, cuts: [number, number, string][] = []): ts.SourceFile {
+  let text = blank(cx.source.slice(0, Math.max(0, at - prefix.length))) + prefix + cx.source.slice(at, end)
+  for (const m of mutables(cx, from, "mutable", to)) cuts.push([m, m + 7, ""])
+  for (const m of mutables(cx, from, "effect", to)) cuts.push([m, m + 6, ""])
+  for (const [a, b] of computedKeys(cx, from, to)) cuts.push([a, b, "0"])
+  for (const [a, b, fill] of cuts) if (b <= text.length) text = text.slice(0, a) + fill.padEnd(b - a) + text.slice(b)
+  return cx.ts.createSourceFile("schema.ts", text, cx.ts.ScriptTarget.Latest, true)
 }
 
 /** The type literal of a `{ fields }` body whose `{` is at open. */
 function bodyMembers(cx: LowerContext, openIdx: number): ts.TypeLiteralNode | undefined {
   const match = cx.tokens[openIdx].match
   const open = cx.tokens[openIdx].start, close = match > openIdx ? cx.tokens[match].end : cx.source.length
-  let file = parseAt(cx, "type _=", open, close)
-  const cuts: [number, number, string][] = [...mutables(cx, openIdx)].map(m => [m, m + 7, ""])
-  for (const [from, to] of computedKeys(cx, openIdx)) cuts.push([from, to, "0"])
-  if (cuts.length) {
-    let text = file.text
-    for (const [from, to, fill] of cuts) text = text.slice(0, from) + fill.padEnd(to - from) + text.slice(to)
-    file = cx.ts.createSourceFile("schema.ts", text, cx.ts.ScriptTarget.Latest, true)
-  }
+  const file = parseAt(cx, "type _=", open, close, openIdx, match > openIdx ? match : cx.tokens.length)
   const statement = file.statements[file.statements.length - 1]
   return statement && cx.ts.isTypeAliasDeclaration(statement) && cx.ts.isTypeLiteralNode(statement.type) ? statement.type : undefined
 }
 
-/**
- * The insides of computed field keys at depth one of a body, which may hold other packs' syntax (`[match (x) {..}]`):
- * the key is written from the source, so the parse reads `[0]`. An index signature (`[k: string]`) stays.
- */
-function computedKeys(cx: LowerContext, openIdx: number): [number, number][] {
-  const K = cx.ts.SyntaxKind, tokens = cx.tokens, out: [number, number][] = []
-  const close = tokens[openIdx].match > openIdx ? tokens[openIdx].match : tokens.length
-  for (let i = openIdx + 1; i < close; i++) {
-    const t = tokens[i]
-    if (t.kind === K.OpenBraceToken || t.kind === K.OpenParenToken) { if (t.match > i) i = t.match; continue }
-    if (t.kind !== K.OpenBracketToken || t.match <= i) continue
-    const starts = (j: number): boolean => tokens[j].lineBreak || [K.OpenBraceToken, K.SemicolonToken, K.CommaToken].includes(tokens[j - 1].kind)
-    const prev = tokens[i - 1]
-    const memberStart = starts(i) || (prev.kind === K.ReadonlyKeyword || prev.text === "mutable") && !t.lineBreak && starts(i - 1)
-    const colon = tokens[i + 2]?.kind === K.ColonToken
-    if (memberStart && !colon) out.push([t.end, tokens[t.match].start])
-    i = t.match
-  }
-  return out
-}
-
 /** The value of an alias, `schema Name = Type`, and where the declaration ends (its `;` included). */
-function aliasType(cx: LowerContext, d: Decl, next: number): [ts.TypeNode, number] | undefined {
+function aliasType(cx: LowerContext, d: Decl, next: number, nextIdx: number): [ts.TypeNode, number] | undefined {
   const equals = cx.tokens[d.open].start
-  const statement = parseAt(cx, "type _", equals, next).statements[0]
+  const statement = parseAt(cx, "type _", equals, next, d.open, nextIdx).statements[0]
   if (!statement || !cx.ts.isTypeAliasDeclaration(statement)) return undefined
   return [statement.type, statement.end]
 }
@@ -126,7 +106,7 @@ export function lower(ctx: LowerContext): void {
     let value: Expr
     if (d.kind === "alias") {
       const next = decls[n + 1]?.start ?? text.length
-      const parsed = aliasType(ctx, d, next)
+      const parsed = aliasType(ctx, d, next, decls[n + 1]?.at ?? tokens.length)
       if (!parsed) return
       value = schemaOf({ ...tc, text: parsed[0].getSourceFile().text }, parsed[0])
       d.end = parsed[1]
@@ -151,7 +131,7 @@ export function lower(ctx: LowerContext): void {
     out.write(" = ")
     write(wc, out, value)
     out.write(";")
-    replacePieces((s, e, t) => ctx.edit.replace(s, e, t), d.start, d.end, out.list)
+    replacePieces((s, e, t, atom) => ctx.edit.replace(s, e, t, atom ? {} : undefined), d.start, d.end, out.list)
   })
   diagnostics.sort((a, b) => a.start - b.start)
   for (const d of diagnostics) ctx.report(d)

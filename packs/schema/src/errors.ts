@@ -5,7 +5,7 @@
 // as a declare member, readonly unless written mutable.
 import type ts from "typescript"
 import type { LowerContext } from "vibelang-lang-mapper"
-import { mutables, type Decl } from "./decls.ts"
+import { computedKeys, mutables, type Decl } from "./decls.ts"
 import { call, type Expr } from "./ir.ts"
 import { blank, skipTrivia } from "./text.ts"
 import { keyOf, optionalSchema, schemaOf, type TypeContext } from "./types.ts"
@@ -17,7 +17,10 @@ interface Field { member: ts.PropertyDeclaration; mutable?: number; readonly?: n
 function parseClass(cx: LowerContext, d: Decl, mutable: Set<number>): ts.ClassDeclaration | undefined {
   const text = cx.source
   let body = text.slice(d.nameStart, d.end)
-  for (const m of mutable) body = body.slice(0, m - d.nameStart) + "       " + body.slice(m - d.nameStart + 7)
+  const close = d.open < 0 ? d.open : cx.tokens[d.open].match > d.open ? cx.tokens[d.open].match : cx.tokens.length
+  const cuts: [number, number, string][] = [...mutable].map(m => [m, m + 7, ""])
+  if (d.open >= 0) for (const [a, b] of computedKeys(cx, d.open, close)) cuts.push([a, b, "0"])
+  for (const [a, b, fill] of cuts) body = body.slice(0, a - d.nameStart) + fill.padEnd(b - a) + body.slice(b - d.nameStart)
   // A field named constructor is a field here, not TypeScript's constructor.
   body = body.replace(/\bconstructor(\s*[?:])/g, "Constructor$1").replace(/"constructor"(\s*[?:])/g, "\"Constructor\"$1")
   const snippet = blank(text.slice(0, d.start)) + "class".padEnd(d.nameStart - d.start) + body + (d.open < 0 ? "{}" : "")
@@ -47,13 +50,13 @@ export function lowerError(cx: LowerContext, d: Decl, written0: TypeContext, wc:
     const start = skipTrivia(text, m.pos)
     const field: Field = { member: m, constructorName: (t.isIdentifier(m.name) || t.isStringLiteral(m.name)) && nm === "constructor",
       mutable: mutable.has(start) ? start : undefined,
-      readonly: t.getModifiers(m)?.find(x => x.kind === t.SyntaxKind.ReadonlyKeyword) ? skipTrivia(text, t.getModifiers(m)![0].pos) : undefined }
+      readonly: modifierBefore(cx, m.name, "readonly") }
     if (nm === "_tag" && !t.isComputedPropertyName(m.name) && !tag) tag = m
     else fields.push(field)
   }
   const self = d.raw + (node.typeParameters ? "<" + node.typeParameters.map(p => p.name.text).join(", ") + ">" : "")
   const quoted = JSON.stringify(d.raw)
-  const abstract = false
+  const abstract = d.abstract
   let tagText = quoted
   if (tag?.type) {
     tagText += " as " + written(tag.type)
@@ -81,6 +84,13 @@ export function lowerError(cx: LowerContext, d: Decl, written0: TypeContext, wc:
   }
   if (!base && d.open >= 0) payloadCommas(cx, d, node)
   if (d.open < 0) cx.edit.insert(d.end, " {}")
+}
+
+/** fieldModifier: the start of word when it is the token right before the field's name. */
+function modifierBefore(cx: LowerContext, name: ts.Node, word: string): number | undefined {
+  const start = skipTrivia(cx.source, name.pos)
+  const i = cx.tokens.findIndex(t => t.start === start)
+  return i > 0 && cx.tokens[i - 1].text === word ? cx.tokens[i - 1].start : undefined
 }
 
 const tokenEnd = (cx: LowerContext, i: number): number => cx.tokens[i].end
