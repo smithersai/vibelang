@@ -1,0 +1,28 @@
+{
+  "name": "vibelang-lang-dsl",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Browser-safe `.lang` front-end of the VibeLang language kit: the text parser and formatter for language definitions, and compileComposition, which checks a composition of languages statically.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "index.d.mts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./node": {
+      "types": "./index.d.mts",
+      "default": "./src/node.mjs"
+    },
+    "./codes.json": "./src/codes.json",
+    "./package.json": "./package.json"
+  }
+}

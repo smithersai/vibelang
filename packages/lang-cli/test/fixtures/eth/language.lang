@@ -1,0 +1,116 @@
+// The shared eth-lang slice (design 5.6): five of eth-lang's six forms (`abi` is a second keyword of `contract`),
+// its three literal kinds, `require`, a named prelude, the Compiler service as three loaders and lazy ontology.
+// eth-lang's `chain` form fits the format too; it is kept out of this shared fixture (the code-forms gate adds it,
+// packages/lang-code/test/fixtures/eth-gate.mjs). Each code field's doc holds one `backticked` example, which the
+// sampler (vibelang-lang-quality/sample) uses as island text; nothing else in those docs is backticked.
+language eth-slice {
+  codes "ES"
+  doc "Contracts, ledger queries and an ontology over an in-memory ledger, after eth-lang."
+  runtime "eth-slice" dev "./src/index.vibe"
+  hooks "./language.hooks.mjs"
+  prelude {
+    namespace __eth
+    values Eth, Local, Mainnet, RequireFailed
+    types Address, Hex, Fx
+  }
+  enum KeyKind { address, hash, number, string }
+  enum ContractLanguage { solidity, vyper, abi }
+  loader solidity version "0.8.30"
+  loader vyper version "0.4.3"
+  loader abi version "1"
+  rewrite match address "0x[0-9a-fA-F]{40}" as "$lower.str" hook checksum
+  rewrite match hash "0x[0-9a-fA-F]{64}" as "$lower.str"
+  rewrite unit bigint {
+    wei = 1e0
+    gwei = 1e9
+    ether = 1e18
+    seconds = 1
+    minutes = 60
+    hours = 3600
+    days = 86400
+    weeks = 604800
+  }
+  rewrite stmt require cond: code:expression "else" message: string in action, query -> {
+    if (!($cond)) throw new $ns.RequireFailed({ where: $name.str, rule: $cond.str, message: $message.raw })
+  }
+  form contract {
+    keywords contract, abi
+    type ContractDef
+    doc "A contract written inline in Solidity or Vyper and compiled by a loader, or (`abi`) an interface in human-readable signatures."
+    header from source, language
+    body optional
+    emit call "contract" meta "{ name: $name.str, language: $language.str, $artifact?, $source? }"
+    field language: ContractLanguage key none = keyword { contract: "solidity", abi: "abi" }
+    field source: string key none loader solidity
+    field artifact: code:foreign key none loader solidity dialect by language { solidity: c, vyper: python, abi: c } {
+      doc "The body in the contract's language, for example `uint256 public total;` in Solidity."
+    }
+  }
+  form object {
+    type ObjectType
+    doc "An object type: a key, an optional backing contract, and properties and links evaluated on demand."
+    emit ontology object backing "typeof $value.abi"
+    field key: KeyKind required role key
+    field backing: ContractDef key implements role backing
+    field title: word role title
+    field props: (name: word ":" type: code:type "=" body: code:expression) repeat key prop role prop {
+      doc "A property, evaluated on demand: `supply: bigint = 1000 ether`"
+    }
+    field links: (name: word ":" to: ObjectType ("[]")? "=" body: code:expression) repeat key link role link {
+      doc "A link to another object type, by key: `treasury: Holder = \"0x00000000000000000000000000000000000000a1\"`"
+    }
+  }
+  form action {
+    type ActionType
+    doc "An action on an object type: parameters, `require` rules checked when it is called, and a body."
+    header "on" target, params
+    emit ontology action lead "sender: $ns.Address"
+    field target: ObjectType key none role on
+    field params: code:params key none role params {
+      doc "Parameters, for example `to: Address, amount: bigint`"
+    }
+    field run: code:block key none role body {
+      doc "The body; require rules come first: `require amount > 0n else \"amount must be positive\"; return amount`"
+    }
+  }
+  form query {
+    type Query
+    doc "A named effect over the ledger, with typed parameters."
+    header "on" chain, params
+    emit call "query" meta "{ name: $name.str, chain: $chain?, params: [$params.specs] }" body run prefix "effect ($params) =>"
+    field chain: word key none {
+      doc "The chain it runs on, for example `Local`"
+    }
+    field params: code:params key none {
+      doc "Parameters, for example `floor: bigint = 1n`"
+    }
+    field run: code:block key none {
+      doc "The body: `require floor > 0n else \"no floor\"; return floor`"
+    }
+  }
+  ontology {
+    reserved key, type, load, toJSON, address, read, write, simulate, events, with
+    rule BackedByAddress on ObjectType {
+      code ES2101
+      when backing exists
+      require key == "address"
+      message "An object that implements a contract is keyed by address."
+    }
+  }
+  run {
+    call runProgram
+    provide live
+    options { only: string }
+    effects Ledger schema LedgerSchema
+  }
+  skill {
+    budget 2400
+  }
+  cli {
+    bin "eth-slice"
+  }
+}
+
+file "*.eth" {
+  virtual main.ts = eth-slice(self)
+}

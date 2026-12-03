@@ -1,0 +1,15 @@
+// The brand pack: nominal, subtype, refined and composed brands (VIP-83, typescript/tsc/internal/vibelangmapper/
+// brand.go). `x is Brand` narrowing reuses the match pack's `is`. Skeleton for work item E.
+language brand {
+  codes "BR"
+  doc "Brand declarations: `brand UserId = string`, `brand Port = number where (n) => n > 0`."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+  }
+  form brand {
+    syntax "brand" name: word "=" base: code:type ("where" pred: expr)?
+    lower via "./src/lower.ts"
+  }
+}

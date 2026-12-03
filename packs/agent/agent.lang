@@ -1,0 +1,11 @@
+// The agent pack (docs/plugins/agent): Experimental.Model, Agent, Tools, McpClient, Memory, Sandbox and Secrets.
+// Library only: no surface syntax, so no forms and no hooks; it targets effect for the modules it puts in scope.
+language agent {
+  target effect
+  codes "AG"
+  doc "Agentic standard-library modules on Effect: models, agents, tools, MCP, memory, sandboxes and secrets."
+  runtime "vibelang-runtime"
+  prelude {
+    namespace __agent
+  }
+}

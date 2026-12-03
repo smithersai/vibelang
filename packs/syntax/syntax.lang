@@ -1,0 +1,23 @@
+// The syntax pack (docs/plugins/syntax): the Hack pipe `|>` and inline `module` declarations. Skeleton for item E.
+language syntax {
+  codes "SX"
+  doc "General-purpose syntax: the `|>` pipe operator and TypeScript `module` blocks."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+    emit via "./src/emit.ts"
+  }
+  form pipe {
+    keywords "|>"
+    slot operator
+    doc "`fetchUser(id) |> retry(%, policy)`: `%` is the topic."
+    syntax head: expr "|>" body: expr
+    lower via "./src/lower.ts"
+  }
+  form module {
+    doc "`module parse { export function port(raw: string): number { ... } }`: a virtual TypeScript module."
+    syntax "module" name: word "{" body: block "}"
+    lower via "./src/lower.ts"
+  }
+}

@@ -1,0 +1,79 @@
+// The effect pack (docs/plugins/effect): explicit effect coloring, try/catch/throw, A!E!R, error declarations,
+// fork/join, try.all and friends, for concurrent, for try, producers and interruption blocks. Skeleton: the
+// porting worker writes the hooks under ./src (plugin-architecture plan, work item E).
+language effect {
+  codes "EK"
+  doc "Effect programs on TypeScript: effect functions and blocks, try, typed errors, concurrency and streams."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+    emit via "./src/emit.ts"
+  }
+  prelude {
+    namespace __effect
+  }
+  monad effect {
+    bind try
+    doc "`effect function`, `effect () =>`, `effect function*` and `effect { }` are colored; `try` runs an Effect inside them."
+    combinators all -> Effect.all, race -> Effect.raceAll, any -> Effect.raceAllFirst, allSettled -> Effect.allSettled
+    throw -> Effect.fail
+    type Effect<A, E = never, R = never>
+    return A ! E ! R
+    lower run $gen, bind yield*
+    explicitColor true
+    disallow async
+    diagnostics {
+      awaitInEffect EK0102 "`await` belongs to `async` functions; use `try` to run an Effect inside an `effect` function"
+      unrunEffect EK0103 "An Effect is created here but never run; run it with `try`"
+    }
+  }
+  form block {
+    slot expression
+    doc "`effect { ... }`: an Effect-producing block."
+    syntax "effect" "{" body: block "}"
+    lower via "./src/lower.ts"
+  }
+  form error {
+    doc "`error NotFound { id: string }`: a tagged error class (Data.TaggedError)."
+    syntax "error" name: word ("{" members: block "}")?
+    lower via "./src/lower.ts"
+  }
+  form fork {
+    slot expression
+    syntax "fork" ("in" scope: expr)? effect: expr
+    lower via "./src/lower.ts"
+  }
+  form join {
+    slot expression
+    syntax "join" fiber: expr
+    lower via "./src/lower.ts"
+  }
+  form forConcurrent {
+    keywords for
+    slot statement
+    doc "`for concurrent (const x of xs) { ... }` (Effect.forEach with concurrency); `for try (const x of stream)` iterates a Stream."
+    syntax "for" kind: ["concurrent", "try"] "(" head: expr ")" body: block
+    lower via "./src/lower.ts"
+  }
+  form uninterruptible {
+    keywords uninterruptible, interruptible, restore
+    slot statement
+    syntax "uninterruptible" body: block
+    lower via "./src/lower.ts"
+  }
+  form taggedCatch {
+    keywords catch
+    slot operator
+    doc "`e catch { when NotFound: ... }`: the concise tagged catch."
+    syntax value: expr "catch" "{" arms: block "}"
+    lower via "./src/lower.ts"
+  }
+  form effectType {
+    keywords "!"
+    slot type
+    doc "`A!E!R` is `Effect<A, E, R>`."
+    syntax success: code:type "!" error: code:type ("!" requirements: code:type)?
+    lower via "./src/lower.ts"
+  }
+}

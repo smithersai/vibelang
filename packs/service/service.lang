@@ -1,0 +1,22 @@
+// The service pack (docs/plugins/service): `service` declarations and `provide` blocks. Skeleton for work item E.
+language service {
+  target effect
+  codes "SV"
+  doc "Dependency-injection services (Context.Service) and scoped layer provision."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+  }
+  form service {
+    doc "`service Users { find(id: string): User!NotFound }`"
+    syntax "service" name: word (":" shape: code:type)? ("{" members: block "}")?
+    lower via "./src/lower.ts"
+  }
+  form provide {
+    slot statement
+    doc "`provide AppLive, Users = testUsers { ... }`: runs the block with the layers provided."
+    syntax "provide" layers: expr "{" body: block "}"
+    lower via "./src/lower.ts"
+  }
+}

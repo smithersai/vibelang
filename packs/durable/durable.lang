@@ -1,0 +1,38 @@
+// The durable pack (docs/plugins/durable): `task` and `workflow` declarations, durable values and waits, capability
+// plan metadata. A workflow body is its own color: every `try` in it is a recorded step. Skeleton for work item E.
+language durable {
+  target effect
+  codes "DUR"
+  doc "Durable execution: recorded tasks, static-plan workflows, durable values, waits and triggers."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+    emit via "./src/emit.ts"
+  }
+  monad workflow {
+    bind try
+    doc "A workflow's `effect call` runs tasks; each `try` of a task is a journaled step, so the body must be deterministic."
+    type Experimental.Durable.Flow<A, E = never, R = never>
+    explicitColor true
+    disallow async
+    diagnostics {
+      nondeterministic DUR5801 "A workflow body must be deterministic: move this call into a `task`"
+    }
+  }
+  form task {
+    doc "`task FetchIssues { effect call(repo: string): Issues!string { ... } }`: one recorded step."
+    syntax "task" name: word "{" members: block "}"
+    lower via "./src/lower.ts"
+  }
+  form workflow {
+    doc "`workflow Triage { effect call(repo: string) { ... } }`: a static plan over tasks."
+    syntax "workflow" name: word "{" members: block "}"
+    lower via "./src/lower.ts"
+  }
+  form spawn {
+    slot expression
+    syntax "spawn" child: expr
+    lower via "./src/lower.ts"
+  }
+}
