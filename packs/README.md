@@ -7,7 +7,7 @@ These are skeletons (plugin-architecture plan, work item C). The hook modules th
 | Pack | Prefix | Targets | Declares |
 | --- | --- | --- | --- |
 | effect | EK | typescript | monad `effect` (bind `try`), `effect { }`, `error`, `fork`, `join`, `for concurrent` / `for try`, interruption blocks, tagged `catch`, `A!E!R` |
-| service | SV | effect | `service`, `provide` |
+| service | SV | effect | `service`, `provide`, retired `layer` |
 | schema | SC | effect | `schema` (error, data, service kinds) |
 | data | DT | effect | `data` |
 | match | MT | typescript | `match`, `is` |
@@ -23,6 +23,10 @@ These are skeletons (plugin-architecture plan, work item C). The hook modules th
 A composition's prefixes are unique (spec section 3, invariant 4), so effect keeps `EK` and every other pack reports under the prefix in its `.lang` file. `packs/<p>/codes.json` maps each legacy Go-mapper code the pack owns to its new code, keeping the number: `{ "EK8301": "BR8301" }` (effect's map is the identity). A legacy code is in exactly one map; ownership follows the docs' code families (07xx match, 09xx/12xx/30xx service, 15xx schema, 16xx/28xx data, 23xx/40xx/44xx syntax, 39xx jsx, 43xx proofs, 55xx/56xx/58xx durable, 83xx brand, the rest effect). A pack's hook reports the number only (`code: 8301`); lang-mapper adds the pack's prefix. Moving a code to another pack means moving its entry between the two maps.
 
 Check them with `sh packages/lang-compose/test/run.sh`: every pack parses, `vibelang` composes clean with the bridge `durable.workflow extends effect.effect`, and all eleven compose together.
+
+## Helpers and the prelude line
+
+A pack that writes a runtime helper (`$service`) calls `ctx.prelude.use("vibelang-ts-mapper/prelude", "$service")` and writes the local name it returns (an alias when the file spells the word). When the pack's stage targets another stage, the engine does not render that import: it hands the names on, and the effect pack's prelude rule takes them with `ctx.prelude.take(module)` into its one import line. Names nobody takes are rendered as an ordinary import. Prelude names in synthesized text (`Effect`, `Layer`, `Schema`) are written bare, and the effect pack imports them as free names, unless the file declares the name, in which case `prelude.use` gives the alias (`Layer as Layer_1`).
 
 ## Parity
 
@@ -40,7 +44,7 @@ It prints the differences (`--show N` of them, with the first differing bytes), 
 The porter's loop:
 
 1. Write `packs/<p>/src/lower.ts` (and `check.ts`/`emit.ts`) as `packs/<p>/<p>.lang` names them; a hook module that does not exist yet is skipped, so the composition loads at every step.
-2. Optionally add fixtures: `packages/lang-mapper/test/fixtures/<p>/app/src/*` inputs with Go goldens in `goldens/<rel>.json` (see `fixtures/brand/generate.mjs`), and `parity.json` `{ "composition": "<path to a .lang>" }` when the pack needs a stand-in composition (brand uses `test/packs/vibe-prelude/vibe.lang`; the default is `packs/vibelang/vibelang.lang`).
+2. Optionally add fixtures (`test/fixtures/generate-from-go.mjs <p>` builds them from the Go tests' string literals, with `generate.json` and `extra.txt`; service and schema use it): `packages/lang-mapper/test/fixtures/<p>/app/src/*` inputs with Go goldens in `goldens/<rel>.json` (see `fixtures/brand/generate.mjs`), and `parity.json` `{ "composition": "<path to a .lang>" }` when the pack needs a stand-in composition (brand uses `test/packs/vibe-prelude/vibe.lang`; the default is `packs/vibelang/vibelang.lang`).
 3. Run `node test/parity.mjs --pack <p>` (fixtures) or `--corpus --pack <p>` and work down the top reasons.
 4. Register each difference that belongs to another, unported pack as accepted, keyed by the golden's path without `.json`, with the reason: `test/fixtures/<p>/accepted.json` for fixtures (`{ "22.vibe": "effect function + try: the effect pack's lowering" }`), `packs/<p>/parity-accepted.json` for the corpus (`{ "typescript/vibelang/cases/x/main.vibe": "..." }`). Fixture mode fails while any difference is unaccepted; corpus mode reports only. Remove an entry when the other pack lands and the golden matches.
 
