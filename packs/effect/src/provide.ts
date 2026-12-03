@@ -8,13 +8,16 @@ import { canCompleteNormally, dispatch, freshCompletion, generatorClose, generat
 import { skipTrivia, startsDeclaration, type SourceToken } from "./source.ts"
 
 /** provide statements: the word's position, and the parse-only stand-ins. */
-export function provideWords(t: typeof ts, tokens: readonly SourceToken[], text: string): { marks: Set<number>; parseOnly: Keyword[] } {
+export function provideWords(t: typeof ts, tokens: readonly SourceToken[], text: string): { marks: Set<number>; parseOnly: Keyword[]; expressions: [number, number][] } {
   const K = t.SyntaxKind
   const marks = new Set<number>()
   const parseOnly: Keyword[] = []
+  const expressions: [number, number][] = []
   for (let i = 0; i + 1 < tokens.length; i++) {
     const token = tokens[i], next = tokens[i + 1]
-    if (token.kind !== K.Identifier || token.text !== "provide" || next.lineBreak || !startsDeclaration(t, tokens, i)) continue
+    if (token.kind !== K.Identifier || token.text !== "provide" || next.lineBreak) continue
+    const statement = startsDeclaration(t, tokens, i)
+    if (!statement && next.kind !== K.Identifier && next.kind !== K.LessThanToken) continue
     if ([K.OpenParenToken, K.DotToken, K.EqualsToken, K.ColonToken, K.SemicolonToken, K.OpenBraceToken].includes(next.kind)) continue
     let j = i + 1
     for (; j < tokens.length; j++) {
@@ -25,15 +28,17 @@ export function provideWords(t: typeof ts, tokens: readonly SourceToken[], text:
         break
       }
       if ((k === K.OpenParenToken || k === K.OpenBracketToken) && tokens[j].match > j) { j = tokens[j].match; continue }
-      if (k === K.SemicolonToken || k === K.CloseBraceToken) { j = -1; break }
+      if (k === K.SemicolonToken || k === K.CloseBraceToken || !statement && (k === K.CommaToken || k === K.EqualsGreaterThanToken || tokens[j].lineBreak)) { j = -1; break }
     }
     if (j < 0 || j >= tokens.length || tokens[j].match < 0) continue
     const brace = tokens[j].start
     if (!/[ \t]/.test(text[brace - 1] ?? "")) continue
+    // A provide expression (EK1017): the fork parser's form, which the mapper leaves as written (EK9001).
+    if (!statement) { expressions.push([token.start, brace]); continue }
     marks.add(token.start)
     parseOnly.push({ at: token.start, with: "if    (" }, { at: brace - 1, with: ")" })
   }
-  return { marks, parseOnly }
+  return { marks, parseOnly, expressions }
 }
 
 /** A provide statement: the if the source pass read it as. */

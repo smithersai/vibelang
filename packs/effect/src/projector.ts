@@ -163,7 +163,8 @@ export class Projector {
     link(file)
     visit(file)
     for (const children of parts.values()) children.forEach(visit)
-    this.names = new Names(t, file, this.text, () => false, node => parts.get(node) ?? [])
+    this.names = new Names(t, file, this.text, node => reading.provideExpressions.some(([at, brace]) => at <= node.pos && node.end <= brace), node => parts.get(node) ?? [])
+    for (const mark of reading.retired.values()) for (const name of mark.names) this.names.useFree(name)
   }
 
   /** The position of node's first token (scanner.GetTokenPosOfNode). */
@@ -217,6 +218,9 @@ export class Projector {
   }
 
   visit(node: ts.Node, e: Env): void {
+    const defining = this.computedNameEnvs.get(node)
+    if (defining) e = defining
+    if (this.t.isClassLike(node) || this.t.isObjectLiteralExpression(node)) this.rememberComputedNames(node, e)
     for (const form of this.forms) if (form(this, node, e)) return
     if (e.effect) {
       for (const form of this.effectForms) if (form(this, node, e)) return
@@ -227,7 +231,17 @@ export class Projector {
     this.visitChildren(node, e)
   }
 
+  /** Computed names run where their object or class is defined; member bodies keep their own environments. */
+  readonly computedNameEnvs = new Map<ts.Node, Env>()
+  rememberComputedNames(node: ts.Node, e: Env): void {
+    this.t.forEachChild(node, member => {
+      const name = (member as ts.Node & { name?: ts.Node }).name
+      if (name && this.t.isComputedPropertyName(name) && !this.computedNameEnvs.has(name)) this.computedNameEnvs.set(name, e)
+    })
+  }
+
   visitChildren(node: ts.Node, e: Env): void {
+    if (this.t.isObjectLiteralExpression(node)) this.rememberComputedNames(node, e)
     if (this.t.isBlock(node)) { this.visitList(node.statements, e); return }
     this.t.forEachChild(node, child => { this.visit(child, e) })
   }

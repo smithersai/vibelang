@@ -8,6 +8,7 @@ import type { Keyword } from "./plan.ts"
 import { doRegions, parseVibe, type DoRegion } from "./parse.ts"
 import { readBangTypes } from "./bang.ts"
 import { provideWords } from "./provide.ts"
+import { retiredWords, type RetiredMark } from "./retired.ts"
 import { classBodyRanges, errorWords, fiberWords, forkBlockWords, innermostBrace, loopWords, maskWords, mutableWords, operandBlock, startsDeclaration, startsOperand, voidWords, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
 export { startsDeclaration, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
 
@@ -65,6 +66,12 @@ export interface Reading {
   readonly throws: Set<number>
   /** Retired await operations (`await.race x`), by the keyword's position. */
   readonly retiredAwaits: Set<number>
+  /** Words of forms the mapper leaves as written (EK9001): `async effect { … }`, a provide expression. */
+  readonly unlowered: readonly (readonly [number, number])[]
+  /** Retired continuation forms (retired.ts), by their first token. */
+  readonly retired: ReadonlyMap<number, RetiredMark>
+  /** [provide word, brace) of provide expressions, whose names the fork parser leaves out of the tree. */
+  readonly provideExpressions: readonly (readonly [number, number])[]
 }
 
 export interface TryValue {
@@ -127,9 +134,11 @@ interface Candidate {
   at: number
   /** The token after the word: where the function's own syntax starts. */
   next: number
-  kind: "function" | "arrow" | "method" | "block" | "conflict"
+  kind: "function" | "arrow" | "method" | "block" | "conflict" | "asyncBlock" | "badHead"
   /** A method shape at a statement's start: the shorthand declaration `effect load() { … }` (EK0101). */
   statement?: boolean
+  /** `async effect …`: the async word's position. */
+  afterAsync?: number
 }
 
 /** The `effect` words that may mark a function or a block, by what follows them on their line. */
@@ -144,28 +153,44 @@ function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candida
     if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
     if (!next || next.lineBreak) continue
     const after = tokens[i + 2]
+    const afterAsync = prev?.kind === K.AsyncKeyword && !token.lineBreak ? prev.start : undefined
+    if (afterAsync !== undefined && next.kind === K.OpenBraceToken) { out.push({ at: token.start, next: next.start, kind: "asyncBlock" }); continue }
+    const push = (c: Candidate): void => { out.push(afterAsync !== undefined ? { ...c, afterAsync } : c) }
+    // An arrow head the fork parser reads but rejects (EK0109): a typed or generic bare parameter.
+    if (next.kind === K.Identifier && after?.kind === K.ColonToken && !after.lineBreak) { out.push({ at: token.start, next: next.start, kind: "badHead" }); continue }
+    if (next.kind === K.LessThanToken && next.match < 0) {
+      let close = i + 2
+      while (close < tokens.length && tokens[close].kind !== K.GreaterThanToken && !tokens[close].lineBreak) close++
+      const param = tokens[close + 1], arrow = tokens[close + 2]
+      if (tokens[close]?.kind === K.GreaterThanToken && param?.kind === K.Identifier && arrow?.kind === K.EqualsGreaterThanToken) {
+        out.push({ at: token.start, next: next.start, kind: "badHead" })
+        continue
+      }
+    }
     switch (next.kind) {
-      case K.FunctionKeyword: out.push({ at: token.start, next: next.start, kind: "function" }); continue
+      case K.FunctionKeyword: push({ at: token.start, next: next.start, kind: "function" }); continue
       case K.AsyncKeyword:
-        if (after && !after.lineBreak && (after.kind === K.FunctionKeyword || after.kind === K.OpenParenToken)) out.push({ at: token.start, next: next.start, kind: "conflict" })
+        if (after && !after.lineBreak && (after.kind === K.FunctionKeyword || after.kind === K.OpenParenToken || after.kind === K.OpenBraceToken ||
+          after.kind === K.LessThanToken || after.kind === K.Identifier)) out.push({ at: token.start, next: next.start, kind: "conflict" })
         continue
       case K.OpenBraceToken: out.push({ at: token.start, next: next.start, kind: "block" }); continue
       case K.OpenParenToken: {
         const close = tokens[next.match + 1]
-        if (next.match > 0 && close && (close.kind === K.EqualsGreaterThanToken || close.kind === K.ColonToken)) out.push({ at: token.start, next: next.start, kind: "arrow" })
+        if (next.match > 0 && close && (close.kind === K.EqualsGreaterThanToken || close.kind === K.ColonToken)) push({ at: token.start, next: next.start, kind: "arrow" })
         continue
       }
-      case K.LessThanToken: out.push({ at: token.start, next: next.start, kind: "arrow" }); continue
-      case K.AsteriskToken: case K.OpenBracketToken: case K.PrivateIdentifier: out.push({ at: token.start, next: next.start, kind: "method" }); continue
+      case K.LessThanToken: push({ at: token.start, next: next.start, kind: "arrow" }); continue
+      case K.AsteriskToken: case K.OpenBracketToken: case K.PrivateIdentifier: push({ at: token.start, next: next.start, kind: "method" }); continue
       case K.StringLiteral: case K.NumericLiteral: case K.BigIntLiteral:
-        if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken) out.push({ at: token.start, next: next.start, kind: "method" })
+        if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken) push({ at: token.start, next: next.start, kind: "method" })
         continue
     }
     if (isWord(next) && next.kind !== K.AsKeyword && next.kind !== K.SatisfiesKeyword && next.kind !== K.IsKeyword &&
       next.kind !== K.InKeyword && next.kind !== K.InstanceOfKeyword) {
-      if (after?.kind === K.EqualsGreaterThanToken && !after.lineBreak) out.push({ at: token.start, next: next.start, kind: "arrow" })
-      else if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken) {
-        out.push({ at: token.start, next: next.start, kind: "method", statement: startsDeclaration(t, tokens, i) })
+      if (after?.kind === K.EqualsGreaterThanToken && !after.lineBreak) push({ at: token.start, next: next.start, kind: "arrow" })
+      else if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken ||
+        after?.kind === K.QuestionToken && !after.lineBreak && tokens[i + 3]?.kind === K.OpenParenToken) {
+        push({ at: token.start, next: next.start, kind: "method", statement: startsDeclaration(t, tokens, i) })
       }
     }
   }
@@ -237,6 +262,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   parseOnly.push(...provides.parseOnly)
   const voids = voidWords(t, tokens)
   parseOnly.push(...voids.parseOnly)
+  const retired = retiredWords(t, tokens, text)
+  parseOnly.push(...retired.parseOnly)
   const candidates = effectCandidates(t, tokens)
   // Pass 1: every candidate written over, every operand try as `~`, to see which candidates are functions.
   const first: Keyword[] = [...parseOnly]
@@ -291,7 +318,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const unaries = new Map<number, ts.PrefixUnaryExpression>()
   const functions: ts.Node[] = []
   const visit1 = (node: ts.Node): void => {
-    if (isFunctionLike(t, node)) {
+    if (isFunctionLike(t, node) || t.isMethodSignature(node)) {
       const at = ownStart(t, node, text1)
       if (!byOwnStart.has(at)) byOwnStart.set(at, node)
     }
@@ -303,6 +330,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   visit1(file1)
   const keywords: Keyword[] = []
   const dropped = new Map<number, number>()
+  const asyncBlocks: number[] = []
   const effectNodes = new Set<ts.Node>()
   for (const c of candidates) {
     if (c.kind === "block") {
@@ -312,15 +340,21 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       effectNodes.add(node)
       continue
     }
-    if (c.kind === "conflict") { keywords.push({ at: c.at, with: "      " }); continue }
+    if (c.kind === "conflict" || c.kind === "badHead") { keywords.push({ at: c.at, with: "      " }); continue }
+    if (c.kind === "asyncBlock") { parseOnly.push({ at: c.at, with: "      " }); asyncBlocks.push(c.at); continue }
     const node = byOwnStart.get(c.next)
+    if (c.afterAsync !== undefined && node && !t.isFunctionExpression(node) && !t.isArrowFunction(node)) { keywords.push({ at: c.at, with: "      " }); continue }
     if (c.statement && !(node && t.isMethodDeclaration(node))) { keywords.push({ at: c.at, with: "      " }); continue }
     if (!node) continue
+    // An effect method signature (a type member): the word goes; the signature has no body to lower.
+    if (c.kind === "method" && t.isMethodSignature(node)) { keywords.push({ at: c.at, with: "      " }); continue }
     if (c.kind === "arrow" && !t.isArrowFunction(node)) continue
     if (c.kind === "method" && !t.isMethodDeclaration(node)) continue
     if (c.kind === "function" && !t.isFunctionDeclaration(node) && !t.isFunctionExpression(node)) continue
     effectFunctions.add(c.next)
     effectNodes.add(node)
+    // The fork parser drops the async of an `async effect` lambda: both words stay, and it lowers as effect.
+    if (c.afterAsync !== undefined) { parseOnly.push({ at: c.afterAsync, with: "     " }, { at: c.at, with: "      " }); continue }
     // An earlier stage's `effect function` argument of its helper call ($task, $workflow) is spelled `function`.
     let callee: ts.Node | undefined = t.isCallExpression(node.parent) ? node.parent.expression : undefined
     while (callee && t.isCallExpression(callee)) callee = callee.expression
@@ -418,7 +452,9 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: mutable.words, commas: errors.commas, catches,
-    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, dropped, throws: voids.throws, retiredAwaits: voids.awaits }
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, dropped, throws: voids.throws, retiredAwaits: voids.awaits,
+    unlowered: [...asyncBlocks.map(at => [at, at + 6] as const), ...provides.expressions.map(([at]) => [at, at + 7] as const)].sort((a, b) => a[0] - b[0]),
+    provideExpressions: provides.expressions, retired: retired.marks }
 }
 
 /** A try operand that is itself a try (a call or parentheses holding one): try (try f()) runs the inner value. */
