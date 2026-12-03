@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n(A{try{break 00(}","extension":".ts","segments":[[97,114,0,17,0,1048575]],"diagnostics":[],"supplemental":[]}

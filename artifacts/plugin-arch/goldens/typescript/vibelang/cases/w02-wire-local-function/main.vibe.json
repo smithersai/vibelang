@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const witness = \"wire-local-function\"\n","extension":".ts","segments":[[97,142,0,45,0,1048575]],"diagnostics":[],"supplemental":[]}

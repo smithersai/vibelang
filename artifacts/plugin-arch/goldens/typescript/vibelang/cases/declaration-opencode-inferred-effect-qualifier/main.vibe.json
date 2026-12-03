@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport { Layer } from \"effect\"\nimport { make } from \"./helper.ts\"\nexport const create = () => make()\nexport const empty = Layer.empty\n","extension":".ts","segments":[[97,231,0,134,0,1048575]],"diagnostics":[],"supplemental":[]}

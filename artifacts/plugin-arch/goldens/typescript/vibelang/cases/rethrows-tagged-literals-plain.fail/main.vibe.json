@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK0401\nimport { parse, tag } from \"./helpers.js\"\nexport function direct(s: string) { return tag`value: ${() => parse(s)}` }\n","extension":".ts","segments":[[97,232,0,135,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nconst protocol = Symbol.customMatcher\nexport function main(): unknown[] { return [typeof protocol, protocol === Symbol.customMatcher] }\n","extension":".ts","segments":[[97,233,0,136,0,1048575]],"diagnostics":[],"supplemental":[]}

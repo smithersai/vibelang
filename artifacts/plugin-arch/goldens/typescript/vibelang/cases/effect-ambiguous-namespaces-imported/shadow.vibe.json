@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nconst Model = 1, Prompt = 2, Utils = 3\nexport const sum = Model + Prompt + Utils\n","extension":".ts","segments":[[97,178,0,81,0,1048575]],"diagnostics":[],"supplemental":[]}

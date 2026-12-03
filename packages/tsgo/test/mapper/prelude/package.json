@@ -1,0 +1,1 @@
+{ "name": "vibelang-ts-mapper", "private": true, "version": "0.0.1", "type": "module", "exports": { "./prelude": { "types": "./prelude.d.ts" } } }

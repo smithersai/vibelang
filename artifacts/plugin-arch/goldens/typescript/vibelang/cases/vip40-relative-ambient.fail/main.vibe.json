@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2436\n// VIP-40: a declaration file cannot hold the body inline — spec-rule: docs/design/vips/0040-module-declarations.md#1043fb2d3f9cae38\nexport const kept = 1\n","extension":".ts","segments":[[97,272,0,175,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n       function task() { return input catch <E>(e: E) => 1 }\n","extension":".tsx","segments":[[103,158,6,61,0,1048575]],"diagnostics":[],"supplemental":[]}

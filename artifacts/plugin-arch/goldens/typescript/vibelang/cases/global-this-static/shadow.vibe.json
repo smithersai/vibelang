@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nconst globalThis = { URL: \"local\" }\nexport const copied = globalThis\n","extension":".ts","segments":[[97,166,0,69,0,1048575]],"diagnostics":[],"supplemental":[]}

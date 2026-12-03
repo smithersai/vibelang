@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, $gen } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport default        function (n: number) { return $gen(function* () { return n + 5 })}\n","extension":".ts","segments":[[103,118,0,15,0,1048575],[124,147,21,44,0,1048575],[174,188,44,58,0,1048575],[190,192,58,60,0,1048575]],"diagnostics":[],"supplemental":[]}

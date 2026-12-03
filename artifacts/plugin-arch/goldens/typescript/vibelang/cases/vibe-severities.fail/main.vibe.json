@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK4609\nimport type { Fiber } from \"effect\"\nexport async function wait(fiber: Fiber.Fiber<number>) { return await fiber }\n","extension":".ts","segments":[[97,229,0,132,0,1048575]],"diagnostics":[],"supplemental":[]}

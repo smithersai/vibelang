@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport interface User {\n  name: string\n}\n\nexport const ada: User = { name: \"ada\" }\n","extension":".ts","segments":[[97,180,0,83,0,1048575]],"diagnostics":[],"supplemental":[]}

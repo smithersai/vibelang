@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// Chapter 007 / run-phase-bindings: docs/design/src/007-tooling.md#6eefb2c31fd7eb98\nexport const witness = 1\n","extension":".ts","segments":[[97,207,0,110,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport default function increment(n: number) { return n + 1 }\n","extension":".ts","segments":[[97,159,0,62,0,1048575]],"diagnostics":[],"supplemental":[]}

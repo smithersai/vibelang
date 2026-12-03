@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport { triple as multiplied } from \"./listed.vibe\"\nimport { threeTimes as imported } from \"./listed.vibe\"\nexport { imported as forwarded }\n","extension":".ts","segments":[[97,238,0,141,0,1048575]],"diagnostics":[],"supplemental":[]}

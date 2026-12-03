@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// Shared type/Exit oracle controls run in normal compiler smoke.\nexport {}\n","extension":".ts","segments":[[97,173,0,76,0,1048575]],"diagnostics":[],"supplemental":[]}

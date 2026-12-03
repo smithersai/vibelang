@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// docs/design/src/900-appendices.md#9d1b868d72ef693a — Chapter 900: cov900-platform-example.fail.\nexport {}\n","extension":".ts","segments":[[97,208,0,111,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport { Console, Effect } from \"effect\"\n// A plain function named main is just as ordinary.\nexport function main() { Effect.runSyncExit(Console.log(\"plain main ran\")) }\n","extension":".ts","segments":[[97,267,0,170,0,1048575]],"diagnostics":[],"supplemental":[]}

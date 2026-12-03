@@ -1,16 +1,16 @@
 diff --git a/internal/ast/ast.go b/internal/ast/ast.go
-index f2ddfb8e..a12652f5 100644
+index 48ff1a8..f0f8d90 100644
 --- a/internal/ast/ast.go
 +++ b/internal/ast/ast.go
-@@ -2594,6 +2594,7 @@ type ContentMapperSourceFileInfo struct {
+@@ -2552,6 +2552,7 @@ type ContentMapperSourceFileInfo struct {
  	DiagnosticDirectives    []MappedDiagnosticDirective
  	SupplementalSourceFiles []*SourceFile
  	CanonicalSourceFile     *SourceFile
 +	EmitsScript             bool
- 	// EmbeddedModule is set on the file that holds a module declaration's body,
- 	// a supplemental file of the VibeLang file that declares it (vibelang_modules.go).
- 	EmbeddedModule *EmbeddedModule
-@@ -2622,6 +2623,10 @@ func (node *SourceFile) DiagnosticDirectives() []MappedDiagnosticDirective {
+ }
+ 
+ // ContentMapperParseOptions returns the parse options used to acquire this file from the mapped parse cache.
+@@ -2577,6 +2578,10 @@ func (node *SourceFile) DiagnosticDirectives() []MappedDiagnosticDirective {
  	return node.contentMapperInfo.DiagnosticDirectives
  }
  
@@ -23,10 +23,10 @@ index f2ddfb8e..a12652f5 100644
  	if node.contentMapperInfo == nil {
 diff --git a/internal/compiler/contentmapper_ext.go b/internal/compiler/contentmapper_ext.go
 new file mode 100644
-index 00000000..d6ae27d2
+index 0000000..e7c3ff5
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext.go
-@@ -0,0 +1,541 @@
+@@ -0,0 +1,540 @@
 +package compiler
 +
 +import (
@@ -555,9 +555,8 @@ index 00000000..d6ae27d2
 +func classifyTransformEmitKind(fileName tspath.RootedFilePath) (contentmapper.TransformEmitKind, bool) {
 +	name := fileName.AsString()
 +	switch {
-+	case strings.HasSuffix(name, tspath.ExtensionDts),
-+		strings.HasSuffix(name, tspath.ExtensionDmts),
-+		strings.HasSuffix(name, tspath.ExtensionDcts):
++	// IsDeclarationFileName also matches a mapped file's declaration, e.g. a.d.ext.ts.
++	case tspath.IsDeclarationFileName(name):
 +		return contentmapper.TransformEmitKindDTS, true
 +	case strings.HasSuffix(name, tspath.ExtensionJs),
 +		strings.HasSuffix(name, tspath.ExtensionMjs),
@@ -568,9 +567,44 @@ index 00000000..d6ae27d2
 +		return "", false
 +	}
 +}
+diff --git a/internal/compiler/contentmapper_ext_internal_test.go b/internal/compiler/contentmapper_ext_internal_test.go
+new file mode 100644
+index 0000000..c38dd9a
+--- /dev/null
++++ b/internal/compiler/contentmapper_ext_internal_test.go
+@@ -0,0 +1,29 @@
++package compiler
++
++import (
++	"testing"
++
++	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
++	"github.com/microsoft/TypeScript/tsc/internal/tspath"
++	"gotest.tools/v3/assert"
++)
++
++func TestClassifyTransformEmitKind(t *testing.T) {
++	t.Parallel()
++	for name, want := range map[string]contentmapper.TransformEmitKind{
++		"/out/a.d.ts":        contentmapper.TransformEmitKindDTS,
++		"/out/a.d.mts":       contentmapper.TransformEmitKindDTS,
++		"/out/a.d.cts":       contentmapper.TransformEmitKindDTS,
++		"/out/a.d.vue.ts":    contentmapper.TransformEmitKindDTS, // a mapped file's declaration
++		"/out/a.js":          contentmapper.TransformEmitKindJS,
++		"/out/a.mjs":         contentmapper.TransformEmitKindJS,
++		"/out/a.cjs":         contentmapper.TransformEmitKindJS,
++		"/out/a.jsx":         contentmapper.TransformEmitKindJS,
++		"/out/a.js.map":      "",
++		"/out/a.tsbuildinfo": "",
++	} {
++		kind, ok := classifyTransformEmitKind(tspath.RootedFilePath(name))
++		assert.Equal(t, kind, want, name)
++		assert.Equal(t, ok, want != "", name)
++	}
++}
 diff --git a/internal/compiler/contentmapper_ext_test.go b/internal/compiler/contentmapper_ext_test.go
 new file mode 100644
-index 00000000..f513d69a
+index 0000000..f513d69
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext_test.go
 @@ -0,0 +1,819 @@
@@ -1394,7 +1428,7 @@ index 00000000..f513d69a
 +	})
 +}
 diff --git a/internal/compiler/contentmapper_test.go b/internal/compiler/contentmapper_test.go
-index 31b8f831..b3290c62 100644
+index 31b8f83..b3290c6 100644
 --- a/internal/compiler/contentmapper_test.go
 +++ b/internal/compiler/contentmapper_test.go
 @@ -37,6 +37,14 @@ func (r fakeContentMapperHost) Transform(mapper *contentmapper.Mapper, request c
@@ -1413,23 +1447,23 @@ index 31b8f831..b3290c62 100644
  	return newContentMapperProgramWithOptions(t, contentMapperProject, files, rootFiles, &core.CompilerOptions{
  		SkipLibCheck:     core.TSTrue,
 diff --git a/internal/compiler/emitter.go b/internal/compiler/emitter.go
-index 4d2e945c..3b8f059d 100644
+index 7cf9d58..977b28a 100644
 --- a/internal/compiler/emitter.go
 +++ b/internal/compiler/emitter.go
-@@ -514,7 +514,7 @@ func sourceFileMayBeEmitted(sourceFile *ast.SourceFile, host SourceFileMayBeEmit
+@@ -490,7 +490,7 @@ func sourceFileMayBeEmitted(sourceFile *ast.SourceFile, host SourceFileMayBeEmit
+ 
  	// Runtime output for content-mapped files is owned by the external content mapper or build tool. Only
- 	// include them in the emit set when their transformed TypeScript can produce declarations. A VibeLang
- 	// module declaration's body is the exception: it emits JavaScript of its own (D403).
--	if sourceFile.ContentMapper() != "" && sourceFile.EmbeddedModule() == nil && !forceDtsEmit && !options.GetEmitDeclarations() {
-+	if sourceFile.ContentMapper() != "" && !sourceFile.ContentMapperEmitsScript() && sourceFile.EmbeddedModule() == nil && !forceDtsEmit && !options.GetEmitDeclarations() {
+ 	// include them in the emit set when their transformed TypeScript can produce declarations.
+-	if sourceFile.ContentMapper() != "" && !forceDtsEmit && !options.GetEmitDeclarations() {
++	if sourceFile.ContentMapper() != "" && !sourceFile.ContentMapperEmitsScript() && !forceDtsEmit && !options.GetEmitDeclarations() {
  		return false
  	}
  
 diff --git a/internal/compiler/fileloader.go b/internal/compiler/fileloader.go
-index ccd3ad09..6096069e 100644
+index 46bee2d..158d52b 100644
 --- a/internal/compiler/fileloader.go
 +++ b/internal/compiler/fileloader.go
-@@ -439,6 +439,13 @@ func (p *fileLoader) parseSourceFile(t *parseTask) *ast.SourceFile {
+@@ -435,6 +435,13 @@ func (p *fileLoader) parseSourceFile(t *parseTask) *ast.SourceFile {
  // files are silently substituted with empty files. It returns nil only if the file cannot be read.
  func (p *fileLoader) parseContentMappedFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
  	mapper := p.opts.Config.GetContentMapperForFileName(opts.FileName)
@@ -1444,10 +1478,10 @@ index ccd3ad09..6096069e 100644
  	transformIdentity := p.getContentMapperTransformIdentity(mapper)
  	if p.contentMapperUnavailable(mapper) {
 diff --git a/internal/compiler/program.go b/internal/compiler/program.go
-index 6f6f8aa3..5a2f0d6c 100644
+index 0e9a59a..1bcde70 100644
 --- a/internal/compiler/program.go
 +++ b/internal/compiler/program.go
-@@ -414,6 +414,9 @@ func (p *Program) ReuseProgram(
+@@ -363,6 +363,9 @@ func (p *Program) ReuseProgram(
  	createModuleResolver func(module.ResolverOptions) module.Resolver,
  ) (*Program, *ast.SourceFile, bool) {
  	oldFile := p.filesByPath[changedFilePath]
@@ -1457,7 +1491,7 @@ index 6f6f8aa3..5a2f0d6c 100644
  	var newFile *ast.SourceFile
  	var oldSupplementalFiles []*ast.SourceFile
  	var newSupplementalFiles []*ast.SourceFile
-@@ -1684,6 +1687,7 @@ func (p *Program) getBindAndCheckDiagnosticsWithChecker(ctx context.Context, fil
+@@ -1571,6 +1574,7 @@ func (p *Program) getBindAndCheckDiagnosticsWithChecker(ctx context.Context, fil
  		}
  	}
  	filtered = applyContentMapperDiagnosticDirectives(sourceFile, filtered)
@@ -1465,7 +1499,7 @@ index 6f6f8aa3..5a2f0d6c 100644
  	return filtered
  }
  
-@@ -2065,6 +2069,7 @@ func (p *Program) Emit(ctx context.Context, options EmitOptions) *EmitResult {
+@@ -1940,6 +1944,7 @@ func (p *Program) Emit(ctx context.Context, options EmitOptions) *EmitResult {
  			host, done := newEmitHost(ctx, p, sourceFile)
  			defer done()
  			emitter.host = host
@@ -1474,7 +1508,7 @@ index 6f6f8aa3..5a2f0d6c 100644
  			// take an unused writer
  			writer := writerPool.Get().(printer.EmitTextWriter)
 diff --git a/internal/contentmapper/contentmapper.go b/internal/contentmapper/contentmapper.go
-index d799a4d5..48f3a0db 100644
+index d799a4d..48f3a0d 100644
 --- a/internal/contentmapper/contentmapper.go
 +++ b/internal/contentmapper/contentmapper.go
 @@ -33,6 +33,7 @@ var ErrProjectUnavailable = errors.New("content mapper project is unavailable")
@@ -1527,7 +1561,7 @@ index d799a4d5..48f3a0db 100644
  
 diff --git a/internal/contentmapper/ext_directive.go b/internal/contentmapper/ext_directive.go
 new file mode 100644
-index 00000000..76418431
+index 0000000..7641843
 --- /dev/null
 +++ b/internal/contentmapper/ext_directive.go
 @@ -0,0 +1,289 @@
@@ -1822,7 +1856,7 @@ index 00000000..76418431
 +}
 diff --git a/internal/contentmapper/ext_protocol.go b/internal/contentmapper/ext_protocol.go
 new file mode 100644
-index 00000000..78bfa30b
+index 0000000..78bfa30
 --- /dev/null
 +++ b/internal/contentmapper/ext_protocol.go
 @@ -0,0 +1,517 @@
@@ -2345,7 +2379,7 @@ index 00000000..78bfa30b
 +}
 diff --git a/internal/contentmapper/ext_test.go b/internal/contentmapper/ext_test.go
 new file mode 100644
-index 00000000..15676828
+index 0000000..a301377
 --- /dev/null
 +++ b/internal/contentmapper/ext_test.go
 @@ -0,0 +1,491 @@
@@ -2484,11 +2518,11 @@ index 00000000..15676828
 +}
 +
 +type bidirectionalExtMapper struct {
-+	encoding   contentmapper.PositionEncoding
-+	connMu     sync.Mutex
-+	conn       ipc.Conn
-+	onCheck    func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error)
-+	onEmit     func(ctx context.Context, p contentmapper.TransformEmitParams) (any, error)
++	encoding contentmapper.PositionEncoding
++	connMu   sync.Mutex
++	conn     ipc.Conn
++	onCheck  func(ctx context.Context, conn ipc.Conn, p contentmapper.CheckFileParams) (any, error)
++	onEmit   func(ctx context.Context, p contentmapper.TransformEmitParams) (any, error)
 +}
 +
 +func (m *bidirectionalExtMapper) setConn(c ipc.Conn) {
@@ -2841,7 +2875,7 @@ index 00000000..15676828
 +	assert.Equal(t, res.Diagnostics[0].Fixes[0].Edits[0].Length, 5)
 +}
 diff --git a/internal/contentmapper/host.go b/internal/contentmapper/host.go
-index beef743f..9d22c637 100644
+index beef743..9d22c63 100644
 --- a/internal/contentmapper/host.go
 +++ b/internal/contentmapper/host.go
 @@ -287,6 +287,10 @@ type Project interface {
@@ -2856,7 +2890,7 @@ index beef743f..9d22c637 100644
  	Close() error
  }
 diff --git a/internal/contentmapper/hostimpl.go b/internal/contentmapper/hostimpl.go
-index 0aec1f87..dfab00d6 100644
+index 0aec1f8..dfab00d 100644
 --- a/internal/contentmapper/hostimpl.go
 +++ b/internal/contentmapper/hostimpl.go
 @@ -233,6 +233,7 @@ type host struct {
@@ -2896,7 +2930,7 @@ index 0aec1f87..dfab00d6 100644
  
  func newWithDial(ctx context.Context, diagnosticLocale locale.Locale, timing *timingCollector, dial dialFunc) *host {
 diff --git a/internal/contentmapper/transform.go b/internal/contentmapper/transform.go
-index 886c89cb..87d272c9 100644
+index 886c89c..87d272c 100644
 --- a/internal/contentmapper/transform.go
 +++ b/internal/contentmapper/transform.go
 @@ -103,6 +103,7 @@ func ParseResult(parseOptions ast.SourceFileParseOptions, content string, mapper
@@ -2908,7 +2942,7 @@ index 886c89cb..87d272c9 100644
  	for i, file := range files.Supplemental {
  		supplemental := result.Supplemental[i]
 diff --git a/internal/execute/incremental/buildinfo_contentmapper_test.go b/internal/execute/incremental/buildinfo_contentmapper_test.go
-index 8ff10941..e98e569d 100644
+index a3b935d..5ff53a6 100644
 --- a/internal/execute/incremental/buildinfo_contentmapper_test.go
 +++ b/internal/execute/incremental/buildinfo_contentmapper_test.go
 @@ -95,6 +95,14 @@ func (p fakeContentMapperProject) Transform(*contentmapper.Mapper, contentmapper
@@ -2927,19 +2961,19 @@ index 8ff10941..e98e569d 100644
  
  func TestDynamicContentMapperIdentities(t *testing.T) {
 diff --git a/internal/outputpaths/outputpaths.go b/internal/outputpaths/outputpaths.go
-index 5cf52e45..2df9a4e1 100644
+index a68837c..d1712de 100644
 --- a/internal/outputpaths/outputpaths.go
 +++ b/internal/outputpaths/outputpaths.go
-@@ -63,7 +63,7 @@ func GetOutputPathsFor(sourceFile *ast.SourceFile, options *core.CompilerOptions
- 	// A content mapper or build tool owns a mapped file's runtime output, except
- 	// a VibeLang module declaration's body: it is a JavaScript module of its own,
- 	// beside its file's (D403).
--	ownsScript := sourceFile.ContentMapper() == "" || sourceFile.EmbeddedModule() != nil
-+	ownsScript := sourceFile.ContentMapper() == "" || sourceFile.ContentMapperEmitsScript() || sourceFile.EmbeddedModule() != nil
- 	if ownsScript && (force.Js || options.EmitDeclarationOnly != core.TSTrue) && !isJsonEmittedToSameLocation {
+@@ -60,7 +60,7 @@ func GetOutputPathsFor(sourceFile *ast.SourceFile, options *core.CompilerOptions
+ 	if sourceFile.ContentMapper() != "" {
+ 		paths.externalOutputFilePath = GetExternalOutputFileName(sourceFile.FileName(), options, host)
+ 	}
+-	if sourceFile.ContentMapper() == "" && (force.Js || options.EmitDeclarationOnly != core.TSTrue) && !isJsonEmittedToSameLocation {
++	if (sourceFile.ContentMapper() == "" || sourceFile.ContentMapperEmitsScript()) && (force.Js || options.EmitDeclarationOnly != core.TSTrue) && !isJsonEmittedToSameLocation {
  		paths.jsFilePath = ownOutputFilePath
  		if !ast.IsJsonSourceFile(sourceFile) {
-@@ -107,7 +107,7 @@ func ForEachEmittedFile(
+ 			paths.sourceMapFilePath = GetSourceMapFilePath(paths.jsFilePath, options)
+@@ -103,7 +103,7 @@ func ForEachEmittedFile(
  }
  
  func GetOutputJSFileName(inputFileName tspath.RootedFilePath, options *core.CompilerOptions, host OutputPathsHost) tspath.RootedFilePath {
@@ -2948,7 +2982,7 @@ index 5cf52e45..2df9a4e1 100644
  		return ""
  	}
  	outputFileName := GetOutputJSFileNameWorker(inputFileName, options, host)
-@@ -191,7 +191,7 @@ func ChangeToDeclarationExtension(path tspath.RootedFilePath, host OutputPathsHo
+@@ -187,7 +187,7 @@ func ChangeToDeclarationExtension(path tspath.RootedFilePath, host OutputPathsHo
  	if rewritten, ok := path.RewriteExtension(host.ContentMapperExtensionRewrites(), host.CaseSensitivity()); ok {
  		return changeToDeclarationExtension(rewritten)
  	}
@@ -2958,7 +2992,7 @@ index 5cf52e45..2df9a4e1 100644
  	}
  	return changeToDeclarationExtension(path)
 diff --git a/internal/packagejson/packagejson.go b/internal/packagejson/packagejson.go
-index 5251e876..c199b96a 100644
+index 5251e87..c199b96 100644
 --- a/internal/packagejson/packagejson.go
 +++ b/internal/packagejson/packagejson.go
 @@ -119,6 +119,7 @@ type ContentMapperFields struct {
@@ -2970,7 +3004,7 @@ index 5251e876..c199b96a 100644
  
  type typeScriptFields struct {
 diff --git a/internal/tsoptions/contentmappers.go b/internal/tsoptions/contentmappers.go
-index d05bfa3b..0b3b1873 100644
+index d05bfa3..0b3b187 100644
 --- a/internal/tsoptions/contentmappers.go
 +++ b/internal/tsoptions/contentmappers.go
 @@ -70,6 +70,14 @@ func resolveContentMapperManifest(fs vfs.FS, containingFile tspath.RootedFilePat
@@ -2996,7 +3030,7 @@ index d05bfa3b..0b3b1873 100644
 +	return contentmapper.Manifest{Name: name, Version: version, Exec: exec, CompilerOptions: compilerOptions, DynamicConfig: dynamicConfig, DefaultOutputExtensions: outputExtensions, Capabilities: capabilities}, packageDirectory, nil
  }
 diff --git a/internal/tsoptions/parsedoptions_test.go b/internal/tsoptions/parsedoptions_test.go
-index 3bfd5dc5..c087785c 100644
+index 3bfd5dc..c087785 100644
 --- a/internal/tsoptions/parsedoptions_test.go
 +++ b/internal/tsoptions/parsedoptions_test.go
 @@ -32,8 +32,12 @@ func TestParsedOptionsEquality(t *testing.T) {
@@ -3031,10 +3065,18 @@ index 3bfd5dc5..c087785c 100644
  		{"mapper contribution", func(p *ParsedOptions) { p.ContentMappers[0].ContributionID = "other" }},
  		{"nil mapper", func(p *ParsedOptions) { p.ContentMappers[0] = nil }},
 diff --git a/internal/tsoptions/parsinghelpers.go b/internal/tsoptions/parsinghelpers.go
-index 7562506d..e7aa8aa5 100644
+index a4fa63f..f377814 100644
 --- a/internal/tsoptions/parsinghelpers.go
 +++ b/internal/tsoptions/parsinghelpers.go
-@@ -171,6 +171,13 @@ func parseContentMapper(value any) (*contentmapper.Mapper, []*ast.Diagnostic) {
+@@ -2,6 +2,7 @@ package tsoptions
+ 
+ import (
+ 	"maps"
++	"strings"
+ 
+ 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+ 	"github.com/microsoft/TypeScript/tsc/internal/collections"
+@@ -160,6 +161,13 @@ func parseContentMapper(value any) (*contentmapper.Mapper, []*ast.Diagnostic) {
  	} else {
  		errors = append(errors, ast.NewCompilerDiagnostic(diagnostics.Compiler_option_0_requires_a_value_of_type_1, "contentMapper.extensions", "string[]"))
  	}
@@ -3049,10 +3091,10 @@ index 7562506d..e7aa8aa5 100644
  		if values, isStringMap := parseStringStringMapStrict(outputExtensions); isStringMap {
  			mapper.Definition.OutputExtensions = values
 diff --git a/internal/tsoptions/tsconfigparsing.go b/internal/tsoptions/tsconfigparsing.go
-index fa7f802b..1f8df039 100644
+index d08c8a9..321731d 100644
 --- a/internal/tsoptions/tsconfigparsing.go
 +++ b/internal/tsoptions/tsconfigparsing.go
-@@ -1388,7 +1388,7 @@ func parseJsonConfigFileContentWorker(
+@@ -1314,7 +1314,7 @@ func parseJsonConfigFileContentWorker(
  				errors = append(errors, setContentMapperDiagnosticLocation(ast.NewCompilerDiagnostic(diagnostics.Content_mapper_file_extension_0_must_begin_with_a, ext), contentMapperSourceFile, extNode))
  			case strings.ContainsAny(ext, "/\\"):
  				errors = append(errors, setContentMapperDiagnosticLocation(ast.NewCompilerDiagnostic(diagnostics.Content_mapper_extension_0_must_not_contain_path_separators, ext), contentMapperSourceFile, extNode))

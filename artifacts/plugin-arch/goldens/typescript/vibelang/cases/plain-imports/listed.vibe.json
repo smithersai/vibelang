@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nfunction triple(n: number): number { return n * 3 }\nexport { triple, triple as threeTimes }\n","extension":".ts","segments":[[97,189,0,92,0,1048575]],"diagnostics":[],"supplemental":[]}

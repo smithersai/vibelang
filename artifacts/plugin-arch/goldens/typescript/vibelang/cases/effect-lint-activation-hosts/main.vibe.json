@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// The scenarios are separate projects built by run.mjs.\nexport const ok = 1\n","extension":".ts","segments":[[97,174,0,77,0,1048575]],"diagnostics":[],"supplemental":[]}

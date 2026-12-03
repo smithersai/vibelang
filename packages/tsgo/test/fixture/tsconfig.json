@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "module": "nodenext",
+    "target": "es2024",
+    "skipLibCheck": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "out"
+  },
+  "contentMappers": [
+    { "package": "vibelang-tsgo-test-mapper", "extensions": [".vibe"] },
+    { "package": "vibelang-tsgo-test-mapper", "extensions": [".ts"], "directive": "@vibe" }
+  ],
+  "include": ["src"]
+}

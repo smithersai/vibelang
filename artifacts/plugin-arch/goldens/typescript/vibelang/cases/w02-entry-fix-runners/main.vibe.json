@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// The marked modules under test live in inputs/; run.mjs migrates copies of\n// them, so this project holds only ordinary source.\nexport const ordinary = true\n","extension":".ts","segments":[[97,256,0,159,0,1048575]],"diagnostics":[],"supplemental":[]}

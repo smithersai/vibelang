@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// The same holds for a plain function named main.\nimport { say } from \"./say.ts\"\n\nexport function main(): void {\n  say(\"plain main ran\")\n}\n","extension":".ts","segments":[[97,237,0,140,0,1048575]],"diagnostics":[],"supplemental":[]}

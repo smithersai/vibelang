@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK0401\nimport { many, risky } from \"./foreign.js\"\n\nconst callbacks: readonly (typeof risky)[] = [risky]\n\nexport function main() { return many(...callbacks) }\n","extension":".ts","segments":[[97,266,0,169,0,1048575]],"diagnostics":[],"supplemental":[]}

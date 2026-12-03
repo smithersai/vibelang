@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport { twice as renamed } from \"./math.vibe\"\nimport { double as imported } from \"./math.vibe\"\nexport { imported as forwarded }\nexport type { Effect } from \"effect\"\n","extension":".ts","segments":[[97,263,0,166,0,1048575]],"diagnostics":[],"supplemental":[]}

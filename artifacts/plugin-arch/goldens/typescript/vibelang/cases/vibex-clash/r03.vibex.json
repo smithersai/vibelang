@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: native\nconst s = <string>y\n","extension":".tsx","segments":[[97,135,0,38,0,1048575]],"diagnostics":[],"supplemental":[]}

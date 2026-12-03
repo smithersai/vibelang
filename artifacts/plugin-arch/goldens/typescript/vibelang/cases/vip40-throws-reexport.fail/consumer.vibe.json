@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK0401\nimport { port } from \"./main.vibe\"\n\nexport function viaReexport(raw: string): number {\n  return port(raw)\n}\n","extension":".ts","segments":[[97,223,0,126,0,1048575]],"diagnostics":[],"supplemental":[]}

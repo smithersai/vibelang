@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nconst interruptible=1;export function probe(){interruptible\n{let x=2};return interruptible}\n","extension":".ts","segments":[[97,189,0,92,0,1048575]],"diagnostics":[],"supplemental":[]}

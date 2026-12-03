@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const value = new (class {\n  private hidden = 1\n  read() { return this.hidden }\n})()\n","extension":".ts","segments":[[97,189,0,92,0,1048575]],"diagnostics":[],"supplemental":[]}

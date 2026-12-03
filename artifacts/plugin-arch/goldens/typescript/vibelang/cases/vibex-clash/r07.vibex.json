@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: native\nconst x = <Box v={id<T>(x)} less={a < b} />\n","extension":".tsx","segments":[[97,159,0,62,0,1048575]],"diagnostics":[],"supplemental":[]}

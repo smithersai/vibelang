@@ -1,0 +1,31 @@
+{
+  "name": "vibelang-tsgo",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Stock TypeScript 7 (tsgo) plus the contentMappers extension patch: directive, checkFile, queryType and transformEmit. Resolves the patched binary for this platform.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts",
+    "bin/vibelang-tsgo.mjs"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "vibelang-tsgo": "./bin/vibelang-tsgo.mjs"
+  },
+  "scripts": {
+    "build": "sh ../../scripts/tsgo/build.sh",
+    "test": "node --test test/*.test.mjs"
+  }
+}

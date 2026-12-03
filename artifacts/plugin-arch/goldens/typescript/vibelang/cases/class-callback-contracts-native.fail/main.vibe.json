@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2416\nimport {type API,wrong} from \"./helpers.js\"\nexport class Native implements API {run=wrong}\n","extension":".ts","segments":[[97,206,0,109,0,1048575]],"diagnostics":[],"supplemental":[]}

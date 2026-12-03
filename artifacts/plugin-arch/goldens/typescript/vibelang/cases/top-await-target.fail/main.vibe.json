@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS1378\nexport {}\nconst value = await -1\n// VIP-26 supported-target-required\n// rule: docs/design/vips/0026-top-level-and-main.md#62576f853a8abb03\n","extension":".ts","segments":[[97,254,0,157,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const namespace=Jwk\n\n// Spec rule: docs/design/src/005-services.md#9dd920dd2d24bc97\n// Chapter 005: the current twenty-third lowercase subpath is effect/jose.\n","extension":".ts","segments":[[97,263,0,166,0,1048575]],"diagnostics":[],"supplemental":[]}

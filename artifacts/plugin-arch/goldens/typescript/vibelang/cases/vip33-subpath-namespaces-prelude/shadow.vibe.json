@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// An import shadows the prelude's subpath namespace (VIP-14).\nimport { HttpClient } from \"./local.ts\"\nexport const imported = HttpClient.label\n","extension":".ts","segments":[[97,241,0,144,0,1048575]],"diagnostics":[],"supplemental":[]}

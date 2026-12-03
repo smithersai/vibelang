@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: invalid\nconst id = effect <T>(x: T) => x\n","extension":".tsx","segments":[[97,149,0,52,0,1048575]],"diagnostics":[],"supplemental":[]}

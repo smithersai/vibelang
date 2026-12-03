@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2322\nexport function* invalid(): Generator<number, void, unknown> {\n  yield \"not a number\"\n}\n","extension":".ts","segments":[[97,203,0,106,0,1048575]],"diagnostics":[],"supplemental":[]}

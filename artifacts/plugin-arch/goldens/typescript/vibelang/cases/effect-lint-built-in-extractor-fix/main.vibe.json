@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// docs/design/vips/0038-effect-lint-built-in.md#4cd6a7363d77eb15\n// VIP-38: effect-lint-built-in-extractor-fix.\nexport const witness = 1;\n","extension":".ts","segments":[[97,236,0,139,0,1048575]],"diagnostics":[],"supplemental":[]}

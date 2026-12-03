@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS1089\nexport class Native {static constructor(){}}\n","extension":".ts","segments":[[97,160,0,63,0,1048575]],"diagnostics":[],"supplemental":[]}

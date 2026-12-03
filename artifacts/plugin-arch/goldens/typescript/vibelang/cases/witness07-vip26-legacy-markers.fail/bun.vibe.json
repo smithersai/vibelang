@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// A marker reports EK2601 even without main.\nimport \"vibelang/platform/bun\"\nexport const value = 1\n","extension":".ts","segments":[[97,197,0,100,0,1048575]],"diagnostics":[],"supplemental":[]}

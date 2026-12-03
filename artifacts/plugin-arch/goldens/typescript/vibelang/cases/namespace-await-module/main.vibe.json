@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// VIP-26: namespace wrappers are synchronous; async scopes and module await stay native.\nnamespace N { export const x = 42 }\nexport const answer = [await Promise.resolve(N.x)]\n","extension":".ts","segments":[[97,274,0,177,0,1048575]],"diagnostics":[],"supplemental":[]}

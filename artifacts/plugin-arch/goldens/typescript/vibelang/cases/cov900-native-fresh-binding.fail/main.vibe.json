@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2454\n// Chapter 900: cov900-native-fresh-binding.fail.\nfunction use(n: number) {}\nlet v: number\nuse(v)\nexport {}\n","extension":".ts","segments":[[97,223,0,126,0,1048575]],"diagnostics":[],"supplemental":[]}

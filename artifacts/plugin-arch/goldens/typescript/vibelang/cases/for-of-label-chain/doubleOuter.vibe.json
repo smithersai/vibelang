@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport function doubleOuter(): number {\n  let total = 0\n  outer: inner: for (const x of [1, 2]) {\n    total += x\n    continue outer\n  }\n  return total\n}\n","extension":".ts","segments":[[97,250,0,153,0,1048575]],"diagnostics":[],"supplemental":[]}

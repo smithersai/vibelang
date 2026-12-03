@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK4402\n// VIP-33: host clock reads still require an injected service.\n\nexport function stamp() {\n  return performance.now()\n}\n","extension":".ts","segments":[[97,234,0,137,0,1048575]],"diagnostics":[],"supplemental":[]}

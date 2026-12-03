@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport class User { private readonly brand = \"other\"; constructor(readonly name: string) {} }\n","extension":".ts","segments":[[97,191,0,94,0,1048575]],"diagnostics":[],"supplemental":[]}

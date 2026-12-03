@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// The retired setting warns for every value and does not stop compilation.\nexport const one = 1\n","extension":".ts","segments":[[97,194,0,97,0,1048575]],"diagnostics":[],"supplemental":[]}

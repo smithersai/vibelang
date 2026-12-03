@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const held = AbortSignal.timeout\n","extension":".ts","segments":[[97,137,0,40,0,1048575]],"diagnostics":[],"supplemental":[]}
