@@ -98,9 +98,16 @@ export function returnStatement(p: Projector, node: ts.ReturnStatement, e: Env):
     p.plan.mark("record", "close", node.end, node.end, "return")
     return
   }
-  let from = start
-  if (p.isCompletionReturn(node)) from = p.tokenStart(expression)
-  p.plan.mark("record", "open", from, p.tokenStart(expression), "return value")
+  p.plan.mark("record", "open", start, p.tokenStart(expression), "return value")
+  p.visit(expression, e)
+  p.plan.mark("record", "close", expression.end, expression.end, "return value")
+}
+
+/** A do expression's completion value in a region's block: no return keyword to replace. */
+export function completionReturn(p: Projector, expression: ts.Expression, e: Env): void {
+  addJump(regionOf(e.frame)!, { kind: "return", label: "" })
+  const from = p.tokenStart(expression)
+  p.plan.mark("record", "open", from, from, "return value")
   p.visit(expression, e)
   p.plan.mark("record", "close", expression.end, expression.end, "return value")
 }

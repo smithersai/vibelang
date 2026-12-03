@@ -26,7 +26,8 @@ function markCompletionOf(p: Projector, statement: ts.Statement): void {
   const t = p.t
   if (t.isExpressionStatement(statement)) { p.completions_.add(statement); return }
   if (t.isForOfStatement(statement) && p.reading.loops.get(p.tokenStart(statement))?.kind === "concurrent") { p.completions_.add(statement); return }
-  if (t.isBlock(statement)) { if (statement.statements.length && !p.maskWordOf(statement)) markCompletion(p, statement.statements); return }
+  // An interruption block's statements follow the parser's marker call, which is its last statement when it is empty.
+  if (t.isBlock(statement)) { if (statement.statements.length) markCompletion(p, statement.statements); return }
   if (t.isIfStatement(statement)) {
     if (statement.elseStatement) { markCompletionOf(p, statement.thenStatement); markCompletionOf(p, statement.elseStatement) }
     return

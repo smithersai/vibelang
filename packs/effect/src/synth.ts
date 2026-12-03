@@ -279,7 +279,8 @@ export function isSource(p: Projector, n: ts.Node): boolean {
 
 function checkSource(p: Projector, n: ts.Node): boolean {
   const t = p.t, K = t.SyntaxKind
-  if (n.end <= n.pos || p.isSynthesizedNode(n)) return false
+  // An interruption block holds the parser's marker call first (vibelang_blocks.go): it is never source text.
+  if (n.end <= n.pos || p.isSynthesizedNode(n) || p.maskWordOf(n) !== "") return false
   const start = p.tokenStart(n)
   if (start >= n.end || start > p.text.length) return false
   const at = (word: string): boolean => p.text.startsWith(word, start)

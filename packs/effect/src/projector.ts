@@ -106,7 +106,6 @@ export class Projector {
   /** A node the fork parser synthesizes (NodeFlagsReparsed): one of the pass's stand-ins. */
   isSynthesizedNode: (node: ts.Node) => boolean = () => false
   /** Whether a return is the one the parser writes for a do expression's completion value. */
-  isCompletionReturn: (node: ts.ReturnStatement) => boolean = () => false
   /** Forms dispatched before the generic walk (registered by lower.ts). */
   readonly forms: FormHook[] = []
   /** Forms dispatched in Effect bodies only, before the generic Effect cases. */
