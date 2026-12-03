@@ -214,6 +214,9 @@ export interface PackHooks {
   readonly emit?: (ctx: EmitContext) => EmitResult | undefined | Promise<EmitResult | undefined>
 }
 
+/** The host parser's `typescript` namespace, for packs that type the nodes of `ctx.ast` or their own parses. */
+export type { ts }
+
 /** The host's SyntaxKind enum and values, for packs that compare token and node kinds. */
 export type SyntaxKinds = typeof ts.SyntaxKind
 export type SyntaxKind = ts.SyntaxKind

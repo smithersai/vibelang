@@ -1,0 +1,9 @@
+// A bodyless task's schemas: primitives, literals, arrays, records, objects and library types.
+task Store {
+  static readonly key = "app/Store"
+  effect call(id: string, n: number, flag: boolean, big: bigint, tags: string[], names: ReadonlyArray<string>, kind: "a" | "b", maybe: string | null, at: Date, map: Record<string, number>, point: { x: number; readonly y: number }, list: Array<number>): void!never
+}
+task Nothing
+{}
+const task = 1, workflow = 2
+const words = [task, workflow, task as number]

@@ -1,0 +1,12 @@
+export task Generic<T> {
+  effect call(x: string): string!!
+}
+task NotEffect {
+  call(id: string): number { return 1 }
+}
+workflow Mutable {
+  static mutable = 1
+  readonly retries = 1
+}
+task Untyped { effect call(id, ...rest: string[]): number!string }
+task WithR { effect call(id: string): number!string!Db }

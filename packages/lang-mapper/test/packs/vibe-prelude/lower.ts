@@ -49,14 +49,18 @@ export function lower(ctx: LowerContext): void {
     t.forEachChild(node, visit)
   }
   t.forEachChild(file, visit)
+  const module = typeof ctx.options.module === "string" ? ctx.options.module : "vibelang-ts-mapper/prelude"
+  // An earlier stage's ctx.prelude.use line from the same module (durable's helpers) joins this one, as the Go
+  // mapper's one prelude line holds every helper; the effect pack's own prelude must do the same.
+  const prior = new RegExp(`^import \\{ ([^}]*) \\} from ${JSON.stringify(module).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")};\\n`).exec(ctx.source)
+  const joined = prior ? prior[1].split(", ") : []
   // A supplemental virtual (the proofs file) imports the prelude only when it uses a name of it.
-  if (ctx.file.supplemental && !imports.size) return
+  if (ctx.file.supplemental && !imports.size && !joined.length) return
   const loaded = ctx.scope.fresh("$PreludeLoaded")
   const specifiers = [...imports, "$PreludeLoaded"].map(name => {
     let spec = name === "$PreludeLoaded" ? (loaded === name ? name : `${name} as ${loaded}`) : name
     if (TYPE_ONLY.has(name)) spec = "type " + spec
     return spec
-  }).sort((a, b) => { const x = a.replace(/^type /, ""), y = b.replace(/^type /, ""); return x < y ? -1 : x > y ? 1 : 0 })
-  const module = typeof ctx.options.module === "string" ? ctx.options.module : "vibelang-ts-mapper/prelude"
-  ctx.edit.insert(0, `import { ${specifiers.join(", ")} } from "${module}"; true satisfies ${loaded};\n`)
+  }).concat(joined).sort((a, b) => { const x = a.replace(/^type /, ""), y = b.replace(/^type /, ""); return x < y ? -1 : x > y ? 1 : 0 })
+  ctx.edit.replace(0, prior ? prior[0].length : 0, `import { ${specifiers.join(", ")} } from "${module}"; true satisfies ${loaded};\n`)
 }

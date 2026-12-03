@@ -1,8 +1,7 @@
 // What the supplemental proof file blanks before lowering (proofSupplementalBlanks): top-level export and default
 // modifiers and re-export statements, so the file is a module that exports nothing. An anonymous default export
 // that holds proof syntax is kept as `void (…)` so its proofs still check.
-import type ts from "typescript"
-import type { LowerContext } from "vibelang-lang-mapper"
+import type { LowerContext, ts } from "vibelang-lang-mapper"
 import type { Scan } from "./scan.ts"
 
 /** Spaces for text, line breaks kept, one per UTF-8 byte as vibelangmapper blanks it. */
@@ -13,13 +12,23 @@ export const blankText = (text: string): string => text.replace(/[^\r\n]/gu, c =
 
 /** True when the next token after end would continue a statement written before it (continuesStatement). */
 function continues(ctx: LowerContext, end: number): boolean {
-  const next = ctx.ts.skipTrivia(ctx.source, end)
+  const next = skipTrivia(ctx.source, end)
   return next < ctx.source.length && "([`+-/".includes(ctx.source[next])
 }
 
 export function erasedText(ctx: LowerContext, start: number, end: number): string {
   const text = blankText(ctx.source.slice(start, end))
   return continues(ctx, end) ? ";" + text.slice(1) : text
+}
+
+/** The offset of the first non-whitespace, non-comment character at or after pos. */
+export function skipTrivia(text: string, pos: number): number {
+  for (;;) {
+    while (pos < text.length && /\s/.test(text[pos])) pos++
+    if (text.startsWith("//", pos)) { while (pos < text.length && text[pos] !== "\n") pos++; continue }
+    if (text.startsWith("/*", pos)) { const end = text.indexOf("*/", pos + 2); pos = end < 0 ? text.length : end + 2; continue }
+    return pos
+  }
 }
 
 export interface Blank { readonly start: number; readonly end: number; readonly text: string }

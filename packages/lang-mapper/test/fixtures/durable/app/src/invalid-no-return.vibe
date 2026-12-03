@@ -1,0 +1,1 @@
+task NoRet { effect call(x: string) { return x } }

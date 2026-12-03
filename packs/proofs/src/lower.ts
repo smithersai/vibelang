@@ -4,7 +4,7 @@
 // TypeScript for the checker: `theorem T(…)` is `function T(…): void {…}; void T;`, `spec` and `proof` go, proof
 // statements call hygienic ambient helpers, exports go, and everything outside proof syntax maps nothing and has
 // its diagnostics ignored.
-import type { LowerContext, SpanFeatures } from "vibelang-lang-mapper"
+import type { LowerContext, SpanFeatures, ts } from "vibelang-lang-mapper"
 import { findWords, scan, type Form, type Scan } from "./scan.ts"
 import { blankText, erasedText, supplementalBlanks, type Blank } from "./exports.ts"
 
@@ -46,7 +46,7 @@ function proofEdits(ctx: LowerContext, s: Scan, helpers: Readonly<Record<string,
       for (const [from, to] of form.word.blanks) edits.push({ start: from, end: to, text: blankText(ctx.source.slice(from, to)), mapped: false })
       continue
     }
-    const fn = form.node as import("typescript").FunctionDeclaration
+    const fn = form.node as ts.FunctionDeclaration
     edits.push({ start: form.word.at, end: form.word.end, text: "function", mapped: true })
     const async = t.getModifiers(fn)?.some(m => m.kind === t.SyntaxKind.AsyncKeyword)
     if (!fn.type && fn.body && !async) { const at = s.start(fn.body); edits.push({ start: at, end: at, text: ": void ", mapped: false }) }

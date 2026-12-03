@@ -1,0 +1,14 @@
+service Db { static readonly key = "app/Db"; lookup(id: string): string!! }
+schema error Declined { reason: string }
+task Charge {
+  effect call(order: { id: string; cents: bigint }): string!(Declined | string) {
+    const db = try Db
+    return try db.lookup(order.id)
+  }
+}
+task Log {
+  effect call(line: string): void!never {}
+}
+task Ping {
+  effect call(): number!! { return 1 }
+}

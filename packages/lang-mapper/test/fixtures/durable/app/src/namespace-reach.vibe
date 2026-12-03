@@ -1,0 +1,15 @@
+import * as tasks from "./tasks.js"
+import { Remote } from "./remote.js"
+workflow Uses {
+  effect call(id: string): number!string {
+    const local = (x: string) => x.length
+    const a = try tasks.Fetch(id)
+    const b = try Remote(id)
+    const c = try tasks.Other.child(id)
+    for (const k of [id]) { try Inner(k) }
+    function Shadow() { return 1 }
+    try Shadow()
+    return a + b + c + local(id)
+  }
+}
+task Inner { effect call(k: string): number!string { return 1 } }

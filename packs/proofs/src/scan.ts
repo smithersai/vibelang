@@ -2,8 +2,8 @@
 // proof blocks and the proof statements in them. The words are found on the scanner's tokens, then the input is
 // parsed by TypeScript with each `theorem` written `function` and each `spec` and `proof` blanked, so every form
 // is a function declaration or a block; offsets map back by the one character each `theorem` grew.
-import type ts from "typescript"
-import type { LowerContext, Token } from "vibelang-lang-mapper"
+import type { LowerContext, Token, ts } from "vibelang-lang-mapper"
+import { skipTrivia } from "./exports.ts"
 
 export type Kind = "theorem" | "spec" | "proof"
 
@@ -34,7 +34,7 @@ export function findWords(t: typeof ts, tokens: readonly Token[]): Word[] {
   const words: Word[] = []
   const sameLine = (i: number): Token | undefined => tokens[i] && !tokens[i].lineBreak ? tokens[i] : undefined
   const isName = (token: Token | undefined): boolean => !!token && (token.kind === K.Identifier ||
-    token.kind >= K.FirstContextualKeyword && token.kind <= K.LastContextualKeyword) && !["as", "satisfies", "is"].includes(token.text)
+    token.kind > K.LastReservedWord && token.kind <= K.LastKeyword) && !["as", "satisfies", "is"].includes(token.text)
   const statement = (i: number, modifiers: boolean): boolean => {
     let j = i
     while (modifiers && j > 0 && !tokens[j].lineBreak && MODIFIERS.has(tokens[j - 1].text)) j--
@@ -95,7 +95,7 @@ export function scan(ctx: LowerContext, words: readonly Word[]): Scan {
   const anchorOf = (node: ts.Node): number => {
     if (t.isBlock(node)) return node.getStart(file)
     const modifiers = t.canHaveModifiers(node) ? t.getModifiers(node) : undefined
-    return t.skipTrivia(synthetic, modifiers?.length ? modifiers[modifiers.length - 1].end : node.getStart(file))
+    return skipTrivia(synthetic, modifiers?.length ? modifiers[modifiers.length - 1].end : node.getStart(file))
   }
   const visit = (node: ts.Node, outer: boolean): void => {
     const word = (t.isFunctionDeclaration(node) || t.isBlock(node)) ? byAnchor.get(anchorOf(node)) : undefined

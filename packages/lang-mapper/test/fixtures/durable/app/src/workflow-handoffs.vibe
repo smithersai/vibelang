@@ -1,0 +1,34 @@
+task Check {
+  effect call(patch: string): boolean!string { return patch.length > 0 }
+}
+export workflow Fix {
+  static readonly maxRounds = 4
+  effect call(issue: string, attempt: number) {
+    const ok = try Check(issue)
+    if (ok) return issue
+    return Fix.to(issue, attempt + 1)
+  }
+}
+export workflow Annotated {
+  effect call(issue: string): string!string {
+    if (try Check(issue)) return issue
+    return Annotated.to(issue)
+  }
+}
+workflow Zero {
+  effect call() {
+    return Zero.to()
+  }
+}
+export workflow Even {
+  effect call(n: number): number!never {
+    if (n <= 0) return 0
+    return Odd.to(n - 1)
+  }
+}
+export workflow Odd {
+  effect call(n: number): number!never {
+    if (n <= 0) return 1
+    return Even.to(n - 1)
+  }
+}
