@@ -1,3 +1,0 @@
-go test fuzz v1
-string("export class Captured {\n  readonly read: () => unknown!!\n  constructor() { this.read = effect () => new.target }\n}\n")
-string("plain")

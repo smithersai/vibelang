@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declaration-global-throws")
-byte(0)

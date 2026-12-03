@@ -1,4 +1,0 @@
-go test fuzz v1
-string("function-type-control")
-string("method")
-byte(2)

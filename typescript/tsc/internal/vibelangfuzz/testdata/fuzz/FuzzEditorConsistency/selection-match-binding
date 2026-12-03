@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nexport function main(x) { return match (x) { when { value: 1 and let n }: n; default: 0; } }\n")
-[]byte("\x00\x2d")

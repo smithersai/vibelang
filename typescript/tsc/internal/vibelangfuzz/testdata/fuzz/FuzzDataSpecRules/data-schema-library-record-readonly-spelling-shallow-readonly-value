@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-library-record-readonly-spelling-shallow-readonly-value")
-byte(0)

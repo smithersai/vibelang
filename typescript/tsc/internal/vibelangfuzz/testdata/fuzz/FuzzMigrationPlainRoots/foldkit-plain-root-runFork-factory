@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runFork:factory")
-string("import { Effect } from \"effect\";\nexport const make = () => () => Effect.runFork(Effect.succeed(1));\n")

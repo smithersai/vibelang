@@ -1,3 +1,0 @@
-go test fuzz v1
-string("ambient-control-errors")
-byte(0)

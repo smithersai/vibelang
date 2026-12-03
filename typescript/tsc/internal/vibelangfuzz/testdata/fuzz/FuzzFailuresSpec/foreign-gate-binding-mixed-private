@@ -1,3 +1,0 @@
-go test fuzz v1
-string("foreign-gate-binding-mixed-private")
-byte(1)

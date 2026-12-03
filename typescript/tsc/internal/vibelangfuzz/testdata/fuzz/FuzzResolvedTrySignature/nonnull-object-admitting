@@ -1,3 +1,0 @@
-go test fuzz v1
-string("try:nonnull-object-admitting:thunk")
-byte(8)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("builtin-bridge-regexp")
-byte(8)

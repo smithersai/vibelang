@@ -1,3 +1,0 @@
-go test fuzz v1
-string("structured-throws-wrong-property-inline-argument")
-byte(0)

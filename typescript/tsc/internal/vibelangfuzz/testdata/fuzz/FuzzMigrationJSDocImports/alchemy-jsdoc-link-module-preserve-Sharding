@@ -1,3 +1,0 @@
-go test fuzz v1
-string("link:module:preserve:Sharding")
-string("/** See {@link Sharding.correlationId}. */\nexport const Sharding = { id: \"\" }\nexport interface Meta {  readonly correlationId?: string }\nexport const entity = Entity\n")

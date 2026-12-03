@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("key:body-in-error-local")
-uint8(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member-value-string-singleton")
-byte(0)

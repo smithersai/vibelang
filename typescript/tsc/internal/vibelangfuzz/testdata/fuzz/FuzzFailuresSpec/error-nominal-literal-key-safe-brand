@@ -1,3 +1,0 @@
-go test fuzz v1
-string("error-nominal-literal-key-safe-brand")
-byte(0)

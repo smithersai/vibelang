@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tagged-shared-cases-guarded")
-uint8(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("enum-catch-call-nested-catch")
-byte(0)

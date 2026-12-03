@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-inline-value-and-or-call-caught")
-byte(0)

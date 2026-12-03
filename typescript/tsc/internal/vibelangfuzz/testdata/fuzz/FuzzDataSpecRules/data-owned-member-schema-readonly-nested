@@ -1,3 +1,0 @@
-go test fuzz v1
-string("owned-member-schema-readonly-nested")
-byte(0)

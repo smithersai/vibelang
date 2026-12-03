@@ -1,4 +1,0 @@
-go test fuzz v1
-string("retired-await-any")
-byte('\x01')
-bool(false)

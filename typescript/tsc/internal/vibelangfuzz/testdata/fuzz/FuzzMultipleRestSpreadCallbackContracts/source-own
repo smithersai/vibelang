@@ -1,3 +1,0 @@
-go test fuzz v1
-string("readonly:own:risky:after")
-byte(16)

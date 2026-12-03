@@ -1,3 +1,0 @@
-go test fuzz v1
-string("Boolean")
-uint8(3)

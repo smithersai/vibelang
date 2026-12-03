@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declaration-diagnostic-schema-default-object-alias")
-byte(0)

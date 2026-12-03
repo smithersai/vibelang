@@ -1,3 +1,0 @@
-go test fuzz v1
-string("operand-nested-async-arrow-control")
-byte(1)

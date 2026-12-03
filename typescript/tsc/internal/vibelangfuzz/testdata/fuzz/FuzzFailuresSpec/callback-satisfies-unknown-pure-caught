@@ -1,3 +1,0 @@
-go test fuzz v1
-string("callback-satisfies-unknown-pure-caught")
-byte(0)

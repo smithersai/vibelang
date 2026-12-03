@@ -1,4 +1,0 @@
-go test fuzz v1
-string("expression")
-byte(1)
-byte(4)

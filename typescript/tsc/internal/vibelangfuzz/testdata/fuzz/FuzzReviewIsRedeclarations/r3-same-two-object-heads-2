@@ -1,3 +1,0 @@
-go test fuzz v1
-string("same-two-object-heads")
-uint8(2)

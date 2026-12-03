@@ -1,3 +1,0 @@
-go test fuzz v1
-string("list-grammar-double-elision-rest-is")
-byte(0)

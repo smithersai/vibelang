@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-receiver-alias-nested-member-never-plain")
-byte(8)

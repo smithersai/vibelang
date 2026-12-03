@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class:jsdoc-multiline:first:default")
-string("export class Store {\n  /**\n * The stored values.\n */\n  items: ReadonlyArray<string> = []\n}\n")

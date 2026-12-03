@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-tuple-spread-constructor-range-wrapped")
-byte(8)

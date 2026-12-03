@@ -1,6 +1,0 @@
-error EmptyName { name: string }
-
-export effect function hello(name: string) {
-  if (name.length === 0) throw new EmptyName({ name })
-  return `Hello, ${name}!`
-}

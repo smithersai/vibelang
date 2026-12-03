@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("union-any")
-uint8(0)

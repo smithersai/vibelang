@@ -1,3 +1,0 @@
-go test fuzz v1
-string("exhaustive-not-does-not-cover")
-byte('\x00')

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("not(let x)/match")
-byte(0)

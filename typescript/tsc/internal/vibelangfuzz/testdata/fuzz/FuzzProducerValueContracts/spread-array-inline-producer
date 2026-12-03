@@ -1,3 +1,0 @@
-go test fuzz v1
-string("spread-array-inline-producer")
-byte(1)

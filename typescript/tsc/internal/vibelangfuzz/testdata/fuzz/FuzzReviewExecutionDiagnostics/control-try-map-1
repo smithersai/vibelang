@@ -1,4 +1,0 @@
-go test fuzz v1
-string("try-map")
-byte('\x01')
-bool(false)

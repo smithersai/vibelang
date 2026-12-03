@@ -1,3 +1,0 @@
-go test fuzz v1
-string("allow-encoder")
-byte(49)

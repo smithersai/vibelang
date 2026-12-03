@@ -1,3 +1,0 @@
-go test fuzz v1
-string("parenthesized:untagged:caught")
-byte(0)

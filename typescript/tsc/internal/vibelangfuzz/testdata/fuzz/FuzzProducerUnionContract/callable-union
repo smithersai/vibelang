@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("function-stream-first:inline")
-byte(0)

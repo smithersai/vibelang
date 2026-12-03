@@ -1,3 +1,0 @@
-go test fuzz v1
-string("variant-class-alias-empty-is")
-byte(0)

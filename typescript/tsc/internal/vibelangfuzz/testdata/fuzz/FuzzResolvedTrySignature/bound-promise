@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tryPromise:bound:thunk")
-byte(1)

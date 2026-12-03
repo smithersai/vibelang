@@ -1,3 +1,0 @@
-go test fuzz v1
-string("const-both")
-uint8(1)

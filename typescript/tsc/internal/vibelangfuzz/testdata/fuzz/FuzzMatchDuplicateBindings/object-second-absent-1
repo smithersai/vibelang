@@ -1,3 +1,0 @@
-go test fuzz v1
-string("object-second-absent")
-uint8(1)

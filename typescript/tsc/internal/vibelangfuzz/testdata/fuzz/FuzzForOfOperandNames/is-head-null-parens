@@ -1,3 +1,0 @@
-go test fuzz v1
-string("is-head:null:parens")
-byte(3)

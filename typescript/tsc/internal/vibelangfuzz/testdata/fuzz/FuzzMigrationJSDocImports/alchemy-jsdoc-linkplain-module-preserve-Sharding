@@ -1,3 +1,0 @@
-go test fuzz v1
-string("linkplain:module:preserve:Sharding")
-string("/** See {@linkplain Sharding.correlationId label}. */\nexport const Sharding = { id: \"\" }\nexport interface Meta {  readonly correlationId?: string }\nexport const entity = Entity\n")

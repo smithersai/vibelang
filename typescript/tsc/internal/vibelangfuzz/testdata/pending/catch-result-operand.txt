@@ -1,6 +1,0 @@
-FuzzCatchResultOperand arrow/effect/annotated compiler VIP-5/002 Catch Meaning: a written Effect value annotation retains an extra outer Effect around the recovered value and reports TS2322
-FuzzCatchResultOperand block/effect/annotated compiler VIP-5/002 Catch Meaning: a written Effect value annotation retains an extra outer Effect around the recovered value and reports TS2322
-FuzzCatchResultOperand function/effect/annotated compiler VIP-5/002 Catch Meaning: a written Effect value annotation retains an extra outer Effect around the recovered value and reports TS2322
-FuzzCatchResultOperand effect/effect/annotated compiler VIP-5/002 Catch Meaning: a written Effect value annotation retains an extra outer Effect around the recovered value and reports TS2322
-FuzzCatchResultOperand corpus:returned-effect-annotation compiler VIP-5/002 Catch Meaning: a written Effect value annotation retains an extra outer Effect around the recovered value and reports TS2322
-FuzzCatchResultOperand corpus:returned-effect-annotation-vibex compiler VIP-5/002 Catch Meaning: a written Effect value annotation retains an extra outer Effect around the recovered value and reports TS2322

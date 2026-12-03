@@ -1,3 +1,0 @@
-go test fuzz v1
-string("shadow-satisfies-nested")
-byte(7)

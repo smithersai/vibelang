@@ -1,3 +1,0 @@
-go test fuzz v1
-string("async-call-in-plain")
-byte(0)

@@ -1,1 +1,0 @@
-effect function f() { return Effect.fail("x") catch effect (error) => { return try Effect.die(error) } }

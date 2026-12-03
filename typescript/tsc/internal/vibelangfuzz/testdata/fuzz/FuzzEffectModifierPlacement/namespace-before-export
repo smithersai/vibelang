@@ -1,3 +1,0 @@
-go test fuzz v1
-string("namespace:before-export")
-byte(0)

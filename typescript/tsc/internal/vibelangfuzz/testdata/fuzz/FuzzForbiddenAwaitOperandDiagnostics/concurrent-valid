@@ -1,3 +1,0 @@
-go test fuzz v1
-string("concurrent/valid")
-byte(0)

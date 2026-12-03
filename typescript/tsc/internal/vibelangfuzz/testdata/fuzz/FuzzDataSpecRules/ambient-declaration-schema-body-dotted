@@ -1,3 +1,0 @@
-go test fuzz v1
-string("ambient-declaration-schema-body-dotted")
-byte(0)

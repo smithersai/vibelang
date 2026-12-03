@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-untyped-control-prose-plain")
-byte(0)

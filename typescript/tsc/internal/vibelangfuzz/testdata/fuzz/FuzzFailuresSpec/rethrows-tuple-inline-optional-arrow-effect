@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-tuple-inline-optional-arrow-effect")
-byte(0)

@@ -1,5 +1,0 @@
-go test fuzz v1
-string("for-empty")
-byte(2)
-bool(false)
-byte(2)

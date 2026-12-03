@@ -1,3 +1,0 @@
-go test fuzz v1
-string("files")
-[]byte("\x01\x2a\x01\x01\x00")

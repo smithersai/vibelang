@@ -1,3 +1,0 @@
-go test fuzz v1
-string("subpath:Codec:shadow-SchemaAST-type")
-byte(0)

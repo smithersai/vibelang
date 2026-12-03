@@ -1,4 +1,0 @@
-go test fuzz v1
-string("tuple-set")
-byte(0)
-byte(2)

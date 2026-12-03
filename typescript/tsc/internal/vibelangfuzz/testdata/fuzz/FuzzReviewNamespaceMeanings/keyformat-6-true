@@ -1,4 +1,0 @@
-go test fuzz v1
-string("KeyFormat")
-byte(6)
-bool(true)

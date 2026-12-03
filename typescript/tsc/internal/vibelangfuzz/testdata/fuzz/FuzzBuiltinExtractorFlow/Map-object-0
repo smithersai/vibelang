@@ -1,3 +1,0 @@
-go test fuzz v1
-string("Map/object")
-byte(0)

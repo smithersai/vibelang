@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-tuple-rest-binding-qualified-array-rest-mutable")
-byte(28)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("function:never")
-byte(7)

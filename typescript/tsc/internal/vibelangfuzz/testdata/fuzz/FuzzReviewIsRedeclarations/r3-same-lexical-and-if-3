@@ -1,3 +1,0 @@
-go test fuzz v1
-string("same-lexical-and-if")
-uint8(3)

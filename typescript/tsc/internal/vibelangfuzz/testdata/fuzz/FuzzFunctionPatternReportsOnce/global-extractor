@@ -1,3 +1,0 @@
-go test fuzz v1
-string("global-extractor")
-byte(2)

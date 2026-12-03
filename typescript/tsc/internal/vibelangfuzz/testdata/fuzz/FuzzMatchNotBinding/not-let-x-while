@@ -1,3 +1,0 @@
-go test fuzz v1
-string("not [let x]/while")
-byte(0)

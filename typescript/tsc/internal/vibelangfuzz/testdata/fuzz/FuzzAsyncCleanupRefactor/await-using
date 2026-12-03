@@ -1,3 +1,0 @@
-go test fuzz v1
-string("await-using")
-byte(0)

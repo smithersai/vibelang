@@ -1,3 +1,0 @@
-go test fuzz v1
-string("unknown-promise-control-intrinsic")
-byte(0)

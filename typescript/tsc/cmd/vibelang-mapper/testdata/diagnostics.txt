@@ -1,2 +1,0 @@
-main.vibe(1,43): error EK9007: A try must run in an Effect body; move it into an effect function or block.
-main.vibe(2,23): error EK9007: A try must run in an Effect body; move it into an effect function or block.

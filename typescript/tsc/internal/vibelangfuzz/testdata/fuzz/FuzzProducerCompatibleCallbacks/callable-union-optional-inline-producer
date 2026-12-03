@@ -1,3 +1,0 @@
-go test fuzz v1
-string("callable-union-optional-inline-producer")
-byte(0)

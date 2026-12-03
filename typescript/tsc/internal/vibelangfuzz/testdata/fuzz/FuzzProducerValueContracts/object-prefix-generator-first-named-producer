@@ -1,3 +1,0 @@
-go test fuzz v1
-string("object-prefix-generator-first-named-producer")
-byte(2)

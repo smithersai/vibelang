@@ -1,3 +1,0 @@
-go test fuzz v1
-string("{\"severities\":{\"EK4834\":\"off\"}}")
-string("export {}\n")

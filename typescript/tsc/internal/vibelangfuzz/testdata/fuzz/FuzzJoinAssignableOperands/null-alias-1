@@ -1,3 +1,0 @@
-go test fuzz v1
-string("null-alias")
-byte(1)

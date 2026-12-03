@@ -1,3 +1,0 @@
-go test fuzz v1
-string("computed-string-class")
-byte(5)

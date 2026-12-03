@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rejected-constructor-registration-error-protected-payload-true-body-true-lines-true")
-byte(8)

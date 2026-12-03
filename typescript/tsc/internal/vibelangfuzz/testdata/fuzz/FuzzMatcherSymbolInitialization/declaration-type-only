@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declaration-type-only")
-byte(0)

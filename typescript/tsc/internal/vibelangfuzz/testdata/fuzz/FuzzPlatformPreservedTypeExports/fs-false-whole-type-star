@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fs-false-whole-type-star")
-byte(23)

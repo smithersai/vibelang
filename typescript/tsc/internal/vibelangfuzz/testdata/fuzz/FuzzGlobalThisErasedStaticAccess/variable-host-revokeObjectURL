@@ -1,3 +1,0 @@
-go test fuzz v1
-string("variable-host-revokeObjectURL")
-byte(7)

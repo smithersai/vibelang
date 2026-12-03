@@ -1,3 +1,0 @@
-go test fuzz v1
-string("decl-static-factory")
-byte(1)

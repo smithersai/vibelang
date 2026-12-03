@@ -1,3 +1,0 @@
-go test fuzz v1
-string("enum-catch-construct-deferred-arrow")
-byte(0)

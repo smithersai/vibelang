@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-revokeObjectURL-nested-rest")
-byte(23)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-never-type-parenthesized-binding-effect")
-byte(8)

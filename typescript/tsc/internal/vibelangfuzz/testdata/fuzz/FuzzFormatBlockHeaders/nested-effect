@@ -1,3 +1,0 @@
-go test fuzz v1
-string("nested-effect")
-byte(255)

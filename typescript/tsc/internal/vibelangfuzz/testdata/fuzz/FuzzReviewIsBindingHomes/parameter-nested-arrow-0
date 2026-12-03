@@ -1,3 +1,0 @@
-go test fuzz v1
-string("parameter-nested-arrow")
-byte(0)

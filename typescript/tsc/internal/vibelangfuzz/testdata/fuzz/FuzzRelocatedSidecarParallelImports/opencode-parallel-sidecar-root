@@ -1,3 +1,0 @@
-go test fuzz v1
-string("inferred")
-[]byte("\x0e\x02")

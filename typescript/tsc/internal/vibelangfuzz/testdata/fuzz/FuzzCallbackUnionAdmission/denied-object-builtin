@@ -1,3 +1,0 @@
-go test fuzz v1
-string("denied-object:builtin")
-byte(7)

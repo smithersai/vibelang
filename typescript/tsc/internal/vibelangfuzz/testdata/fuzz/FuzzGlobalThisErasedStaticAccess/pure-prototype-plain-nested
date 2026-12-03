@@ -1,3 +1,0 @@
-go test fuzz v1
-string("pure-prototype-plain-nested")
-byte(7)

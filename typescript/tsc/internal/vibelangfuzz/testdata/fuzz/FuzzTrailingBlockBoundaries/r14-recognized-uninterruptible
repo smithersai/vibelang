@@ -1,4 +1,0 @@
-go test fuzz v1
-string("uninterruptible")
-byte(0)
-bool(false)

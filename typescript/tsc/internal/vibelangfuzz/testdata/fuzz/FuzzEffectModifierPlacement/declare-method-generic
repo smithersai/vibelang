@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declare-method-generic:forbidden")
-byte(0)

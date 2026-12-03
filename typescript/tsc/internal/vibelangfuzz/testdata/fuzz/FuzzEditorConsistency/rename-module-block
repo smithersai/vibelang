@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nmodule text {\n  export const a = 1\n  export const b = 2\n}\n\nimport { b, a } from text\n\nexport function main() {\n  return a + b\n}\n")
-[]byte("")

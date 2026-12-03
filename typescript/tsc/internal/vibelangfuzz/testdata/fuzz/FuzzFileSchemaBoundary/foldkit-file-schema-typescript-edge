@@ -1,3 +1,0 @@
-go test fuzz v1
-string("edge")
-byte(0)

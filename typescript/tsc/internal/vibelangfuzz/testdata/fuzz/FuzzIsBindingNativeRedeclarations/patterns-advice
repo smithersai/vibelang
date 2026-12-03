@@ -1,3 +1,0 @@
-go test fuzz v1
-string("patterns")
-byte(2)

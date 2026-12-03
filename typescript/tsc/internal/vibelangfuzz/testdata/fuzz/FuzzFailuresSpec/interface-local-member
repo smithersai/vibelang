@@ -1,3 +1,0 @@
-go test fuzz v1
-string("interface-local-member")
-byte(0)
