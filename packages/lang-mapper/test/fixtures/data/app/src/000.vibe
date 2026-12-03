@@ -1,0 +1,6 @@
+data Delivery {
+  Waiting
+  Sent { tracking: string }
+  Rejected { readonly reason: string; code?: number; meta: { retries: number } }
+}
+const d: Delivery = Delivery.Sent({ tracking: "1Z" })

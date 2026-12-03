@@ -1,0 +1,1 @@
+data D { A { "_tag": string; readonly b: number } }

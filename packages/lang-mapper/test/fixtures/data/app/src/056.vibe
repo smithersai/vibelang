@@ -1,0 +1,5 @@
+export data Tree<T> {
+  Leaf
+  Node { left: Tree<T>; value: T; right: Tree<T> }
+}
+const t: Tree<number> = Tree.Leaf()

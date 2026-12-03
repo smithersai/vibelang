@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-pack-match",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The match pack: TC39 pattern matching (`match`, `async match`) and `is`, lowered by vibelang-lang-mapper.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["match.lang", "src"],
+  "exports": {
+    "./match.lang": "./match.lang",
+    "./lower": "./src/lower.ts"
+  }
+}

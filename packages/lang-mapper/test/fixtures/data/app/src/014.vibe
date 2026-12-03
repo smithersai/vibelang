@@ -1,0 +1,4 @@
+/** Constructor docs. */
+export const Item = Data.taggedEnum<Item>();
+/** Type docs. */
+export data Item { A; B { value: number } }

@@ -1,0 +1,12 @@
+{
+  "012.vibe": "`number!string` in a payload field is the effect pack's A!E type lowering (Effect.Effect<…>), not ported yet",
+  "028.vibe": "DT1603 is the Go fork parser's diagnostic, outside vibelangmapper's projection, so the golden omits it; with no fork parser the data pack reports it (text and segments match)",
+  "029.vibe": "DT1603 is the Go fork parser's diagnostic, outside vibelangmapper's projection, so the golden omits it; with no fork parser the data pack reports it (text and segments match)",
+  "035.vibe": "DT1606 (a variant needs an identifier name) is the Go fork parser's diagnostic, outside vibelangmapper's projection; the data pack reports it (text and segments match)",
+  "036.vibe": "DT1606 (a variant needs an identifier name) is the Go fork parser's diagnostic, outside vibelangmapper's projection; the data pack reports it (text and segments match)",
+  "038.vibe": "DT1606 (a variant needs an identifier name) is the Go fork parser's diagnostic, outside vibelangmapper's projection; the data pack reports it (text and segments match)",
+  "039.vibe": "DT1606 (a variant needs an identifier name) is the Go fork parser's diagnostic, outside vibelangmapper's projection; the data pack reports it (text and segments match)",
+  "044.vibe": "DT1604 (missing variant body) is the Go fork parser's diagnostic, outside vibelangmapper's projection; the data pack reports it (text and segments match)",
+  "052.vibe": "DT1605 (missing member separator) is the Go fork parser's diagnostic, outside vibelangmapper's projection; the data pack reports it (text and segments match)",
+  "053.vibe": "DT1605 (missing member separator) is the Go fork parser's diagnostic, outside vibelangmapper's projection; the data pack reports it (text and segments match)"
+}

@@ -1,0 +1,6 @@
+data D {
+  /** first */
+  A
+  // second
+  B { /** x */ x: number }
+}

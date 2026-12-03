@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-pack-data",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The data pack: VIP-16/VIP-28 `data Name { Variant; Variant { fields } }` tagged unions and generic ADTs, lowered to Effect's Data.TaggedEnum by vibelang-lang-mapper.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["data.lang", "src"],
+  "exports": {
+    "./data.lang": "./data.lang",
+    "./lower": "./src/lower.ts"
+  }
+}

@@ -1,6 +1,7 @@
 // The match pack (docs/plugins/match): TC39 pattern matching, `is`, and exhaustiveness in checkFile. Skeleton for
 // work item E.
 language match {
+  target effect
   codes "MT"
   doc "TC39 pattern matching (`match`, `async match`, `is`) with compile-time exhaustiveness."
   runtime "vibelang-runtime"

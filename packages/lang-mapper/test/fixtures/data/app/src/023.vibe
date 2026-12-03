@@ -1,0 +1,1 @@
+data Box<A extends string> { V { value: A } }

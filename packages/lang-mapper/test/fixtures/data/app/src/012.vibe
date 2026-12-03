@@ -1,0 +1,1 @@
+data Action { Idle; Run { work: number!string } }

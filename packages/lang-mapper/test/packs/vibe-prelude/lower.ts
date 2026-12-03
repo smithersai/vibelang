@@ -49,12 +49,25 @@ export function lower(ctx: LowerContext): void {
     t.forEachChild(node, visit)
   }
   t.forEachChild(file, visit)
+  // Earlier stages' ctx.prelude.use imports of the prelude module (data, match) fold into the one line.
+  const module = typeof ctx.options.module === "string" ? ctx.options.module : "vibelang-ts-mapper/prelude"
+  const head = new RegExp(`^import \\{ ([^}]*) \\} from ${JSON.stringify(module).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")};\n`)
+  let folded = 0
+  const aliases = new Map<string, string>()
+  for (let m = head.exec(ctx.source); m; m = head.exec(ctx.source.slice(folded))) {
+    for (const spec of m[1].split(", ")) {
+      const [name, local = name] = spec.split(" as ")
+      aliases.set(name, local)
+      imports.delete(local)
+    }
+    folded += m[0].length
+  }
   const loaded = ctx.scope.fresh("$PreludeLoaded")
-  const specifiers = [...imports, "$PreludeLoaded"].map(name => {
-    let spec = name === "$PreludeLoaded" ? (loaded === name ? name : `${name} as ${loaded}`) : name
+  const specifiers = [...imports, ...aliases.keys(), "$PreludeLoaded"].map(name => {
+    let spec = name === "$PreludeLoaded" ? (loaded === name ? name : `${name} as ${loaded}`) : aliases.has(name) && aliases.get(name) !== name ? `${name} as ${aliases.get(name)}` : name
     if (TYPE_ONLY.has(name)) spec = "type " + spec
     return spec
   }).sort((a, b) => { const x = a.replace(/^type /, ""), y = b.replace(/^type /, ""); return x < y ? -1 : x > y ? 1 : 0 })
-  const module = typeof ctx.options.module === "string" ? ctx.options.module : "vibelang-ts-mapper/prelude"
+  if (folded) ctx.edit.replace(0, folded, "")
   ctx.edit.insert(0, `import { ${specifiers.join(", ")} } from "${module}"; true satisfies ${loaded};\n`)
 }

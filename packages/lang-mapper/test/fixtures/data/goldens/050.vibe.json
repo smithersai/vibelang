@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Data } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\ndeclare module \"m\" { type D = Data.TaggedEnum<{}>; const D = Data.taggedEnum<D>();; }","extension":".ts","segments":[[103,124,0,21,0,1048575],[128,130,25,27,0,1048575],[185,188,27,30,0,1048575]],"diagnostics":[],"supplemental":[]}

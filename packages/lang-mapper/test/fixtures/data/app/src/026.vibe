@@ -1,0 +1,26 @@
+export data Delivery {
+  Waiting
+  Sent { tracking: string; code?: number }
+}
+
+export data Option<T> {
+  None
+  Some { value: T }
+}
+
+export data Pair<A, B> {
+  Both { left: A; right: B }
+}
+
+export const waiting: Delivery = Delivery.Waiting();
+export const sent: Delivery = Delivery.Sent({ tracking: "1Z" });
+export function describe(d: Delivery): string {
+  if (d._tag === "Sent") {
+    return d.tracking;
+  }
+  return "waiting";
+}
+
+export const none: Option<number> = Option.None<number>();
+export const some: Option<number> = Option.Some({ value: 42 });
+export const pair: Pair<string, boolean> = Pair.Both({ left: "ok", right: true });

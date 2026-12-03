@@ -1,0 +1,2 @@
+const data = 1; const value = data as
+number

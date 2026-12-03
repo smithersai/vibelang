@@ -1,0 +1,4 @@
+function f() {
+  data Local { A; B { n: number } }
+  return Local.A()
+}

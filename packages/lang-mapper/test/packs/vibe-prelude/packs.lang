@@ -1,0 +1,21 @@
+// Parity composition for the data and match packs: data, match and brand, plus the stand-in for the effect pack's
+// prelude import line (lower.ts), so their lowering compares byte for byte with vibelang-mapper's.
+language vibe {
+  compose data, match, brand
+}
+
+language effect {
+  target typescript
+  codes "EK"
+  hooks {
+    lower via "./lower.ts"
+  }
+}
+
+file "*.vibe" {
+  virtual main.ts = vibe(self)
+}
+
+file "*.vibex" {
+  virtual main.tsx = vibe(self)
+}

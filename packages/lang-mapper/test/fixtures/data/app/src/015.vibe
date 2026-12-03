@@ -1,0 +1,6 @@
+export data Result<OkT, ErrT> {
+  Ok { value: OkT }
+  Err { message: ErrT; code?: number }
+  Empty
+}
+export const ok = Result.Ok({ value: 42 })

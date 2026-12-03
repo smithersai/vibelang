@@ -1,0 +1,2 @@
+data Five<A, B, C, D, E> { V { a: A; e: E } }
+const f = Five.V({ a: 1, e: 2 })

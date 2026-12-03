@@ -1,0 +1,1 @@
+data Quad<A, B, C, D> { Empty; Full { a: A; b: B; c: C; d: D } }

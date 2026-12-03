@@ -1,0 +1,3 @@
+data Name
+<T>
+{ Ok { value: T } }
