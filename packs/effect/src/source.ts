@@ -155,8 +155,8 @@ function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candida
       }
       case K.LessThanToken: out.push({ at: token.start, next: next.start, kind: "arrow" }); continue
       case K.AsteriskToken: case K.OpenBracketToken: case K.PrivateIdentifier: out.push({ at: token.start, next: next.start, kind: "method" }); continue
-      case K.StringLiteral: case K.NumericLiteral:
-        if (after?.kind === K.OpenParenToken) out.push({ at: token.start, next: next.start, kind: "method" })
+      case K.StringLiteral: case K.NumericLiteral: case K.BigIntLiteral:
+        if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken) out.push({ at: token.start, next: next.start, kind: "method" })
         continue
     }
     if (isWord(next) && next.kind !== K.AsKeyword && next.kind !== K.SatisfiesKeyword && next.kind !== K.IsKeyword &&
@@ -384,13 +384,14 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     const operandStart = startOf(operand)
     if (w.operation) {
       tryOperations.set(w.at, w.operation)
-      tryValues.set(operandStart, { at: w.at, operand: operandStart, helper: w.operation })
+      tryValues.set(w.at, { at: w.at, operand: operandStart, helper: w.operation })
       parseOnly.push({ at: w.at, with: "~" + " ".repeat(w.nameEnd - w.at - 1) })
       continue
     }
     let inner: ts.Expression = operand
     while (t.isParenthesizedExpression(inner)) inner = inner.expression
-    const call = (t.isCallExpression(inner) || t.isTaggedTemplateExpression(inner)) && !holdsTry(t, operand, unaries, startOf) && !isFormCall(t, inner, unaries)
+    const call = (t.isCallExpression(inner) || t.isTaggedTemplateExpression(inner)) && !holdsTry(t, operand, unaries, startOf) &&
+      !dos.some(d => d.at === startOf(inner))
     if (call) {
       keywords.push({ at: w.at, with: "   " })
       const gap = restrictedTryGap(text, w.at)
@@ -398,7 +399,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       tried.add(nodeKey(operand, operandStart))
       continue
     }
-    tryValues.set(operandStart, { at: w.at, operand: operandStart, helper: "$try" })
+    tryValues.set(w.at, { at: w.at, operand: operandStart, helper: "$try" })
     parseOnly.push({ at: w.at, with: "~  " })
   }
   // fork and join: reserved in effect code (the innermost function is written effect), else recovered only in

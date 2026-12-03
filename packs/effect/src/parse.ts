@@ -71,6 +71,8 @@ export function parseVibe(t: typeof ts, text: string, dos: readonly DoRegion[], 
     set(arrow, "pos", r.at); set(arrow, "end", r.end)
     set(call.arguments, "pos", r.end); set(call.arguments, "end", r.end)
     replaceChild(placeholder.parent, placeholder, call)
+    // Nodes that ended with the placeholder end with the do expression.
+    for (let n: ts.Node | undefined = placeholder.parent; n && n.end === placeholder.end; n = n.parent) set(n, "end", r.end)
     set(call, "parent", placeholder.parent)
     calls?.set(r.at, call)
   }

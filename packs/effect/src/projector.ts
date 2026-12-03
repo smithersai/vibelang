@@ -137,7 +137,7 @@ export class Projector {
       const start = node.pos === node.end ? node.pos : skipTrivia(this.parseText, node.pos)
       if (reading.tried.has(nodeKey(node, start))) this.triedNodes.add(node)
       if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) {
-        const value = reading.tryValues.get(skipTrivia(this.parseText, node.operand.pos))
+        const value = reading.tryValues.get(start)
         if (value && value.at === start) this.tryValueNodes.set(node, value.helper)
       }
       t.forEachChild(node, visit)
