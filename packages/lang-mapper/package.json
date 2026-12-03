@@ -27,7 +27,11 @@
         "./bin/vibelang-lang-mapper.mjs"
       ],
       "compilerOptions": [
-        "jsx"
+        "target",
+        "jsx",
+        "jsxFactory",
+        "jsxFragmentFactory",
+        "jsxImportSource"
       ],
       "dynamicConfig": true,
       "capabilities": [

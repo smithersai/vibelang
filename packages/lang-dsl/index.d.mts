@@ -61,6 +61,8 @@ export interface BridgeDefinition {
 export interface HooksDefinition {
   readonly module?: string
   readonly lower?: string
+  /** The executable rendering's lowering (lang-mapper's transformEmit), in place of `lower`. */
+  readonly exec?: string
   readonly check?: string
   readonly emit?: string
 }

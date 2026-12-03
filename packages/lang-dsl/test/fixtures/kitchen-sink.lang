@@ -10,6 +10,7 @@ language sink {
   hooks {
     module via "./hooks.mjs"
     lower via "./src/lower.ts"
+    exec via "./src/exec.ts"
     check via "./src/check.ts"
     emit via "./src/emit.ts"
   }

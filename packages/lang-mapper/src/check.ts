@@ -2,6 +2,7 @@
 // that exports `check` or `emit` runs in composition order; rule severities and project overrides apply.
 import type { Engine, Projection, ProjectedDiagnostic } from "vibelang-lang-dag"
 import type { CheckDiagnostic, CheckFileDiagnostic, DiagnosticFix, QueryTypeRequest, QueryTypeResult } from "vibelang-lang-lower"
+import { executableScript, type EmitOptions } from "./exec.ts"
 
 export interface WireCheckDiagnostic {
   readonly messageText: string
@@ -70,11 +71,18 @@ export interface EmitRequest {
   readonly kind: "js" | "dts"
   readonly text: string
   readonly sourceMap?: string
+  readonly originalText?: string
+  readonly options?: EmitOptions
 }
 
-/** Chains the packs' emit hooks; undefined keeps the host's output untouched. */
+/** Runs the executable rendering for JavaScript, then chains the packs' emit hooks; undefined keeps the host's output. */
 export async function transformEmit(request: EmitRequest): Promise<{ text: string; sourceMap?: string } | undefined> {
   let text = request.text, sourceMap = request.sourceMap, changed = false
+  if (request.kind === "js" && request.originalText !== undefined) {
+    const script = executableScript({ engine: request.engine, fileName: request.fileName, outputFileName: request.outputFileName,
+      originalText: request.originalText, text, sourceMap, options: request.options ?? {} })
+    if (script) { changed = true; text = script.text; sourceMap = script.sourceMap ?? sourceMap }
+  }
   for (const name of request.projection.packs) {
     const pack = request.engine.packs.get(name)
     if (!pack?.hooks.emit) continue

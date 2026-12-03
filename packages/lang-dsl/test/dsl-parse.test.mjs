@@ -53,7 +53,7 @@ test("every fenced example of the spec parses without a diagnostic", () => {
 
 test("the kitchen sink holds each construct as the IR says", () => {
   const L = definitionOf(parseFile("packages/lang-dsl/test/fixtures/kitchen-sink.lang").document)
-  assert.deepEqual(L.hooks, { module: "./hooks.mjs", lower: "./src/lower.ts", check: "./src/check.ts", emit: "./src/emit.ts" })
+  assert.deepEqual(L.hooks, { module: "./hooks.mjs", lower: "./src/lower.ts", exec: "./src/exec.ts", check: "./src/check.ts", emit: "./src/emit.ts" })
   assert.deepEqual(L.loaders.sol, { module: "./sol.ts", hook: "compileSol", version: "1.2", options: { strict: true, level: 2, name: "x", tags: ["a", "b"] } })
   assert.deepEqual(L.rewrite.literals[0], { kind: "match", id: "addr", match: "0x[0-9a-f]{4}\\b", as: "$lower.str", hook: "check" })
   assert.deepEqual(L.rewrite.literals[1].units, { k: { decimals: 3 }, dozen: { times: "12" } })

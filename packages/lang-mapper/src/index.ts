@@ -3,4 +3,5 @@
 export * from "vibelang-lang-lower"
 export * from "vibelang-lang-dag"
 export { Server, serve } from "./server.ts"
+export { executable, executableScript } from "./exec.ts"
 export { print } from "./print.ts"

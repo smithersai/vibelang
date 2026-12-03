@@ -32,9 +32,9 @@ export interface LanguageDefinition {
   readonly rewrite?: RewriteDefinition
   /**
    * Path of the hooks module, relative to the definition file. Needed only when a form, literal rule or loader names a hook.
-   * The object form (`.lang`: `hooks lower via "..."`) adds a pack's lower/check/emit hook modules; `module` is then the kit's.
+   * The object form (`.lang`: `hooks lower via "..."`) adds a pack's lower/exec/check/emit hook modules; `module` is then the kit's.
    */
-  readonly hooks?: string | { readonly module?: string; readonly lower?: string; readonly check?: string; readonly emit?: string }
+  readonly hooks?: string | { readonly module?: string; readonly lower?: string; readonly exec?: string; readonly check?: string; readonly emit?: string }
   /** `.lang` composition members (vibelang-lang-dsl): what the language lowers into (default "typescript"), the languages it composes, its bridge. */
   readonly target?: string
   readonly compose?: readonly string[]

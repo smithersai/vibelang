@@ -7,6 +7,7 @@ language effect {
   runtime "vibelang-runtime"
   hooks {
     lower via "./src/lower.ts"
+    exec via "./src/exec/index.ts"
     check via "./src/check.ts"
     emit via "./src/emit.ts"
   }

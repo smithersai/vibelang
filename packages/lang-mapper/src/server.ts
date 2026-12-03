@@ -4,6 +4,7 @@ import { createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { checkFile, transformEmit, type WireCheckDiagnostic } from "./check.ts"
+import type { EmitOptions } from "./exec.ts"
 import { codesOf, DEFAULT_COMPOSITION, Engine, hooksOf, loadComposition, loadPacks, type Output, type ProjectedDiagnostic, type Projection } from "vibelang-lang-dag"
 import { codecFor, encodeSegments, type CheckDiagnostic, type OffsetCodec, type QueryTypeRequest, type QueryTypeResult } from "vibelang-lang-lower"
 import { Connection, RpcError } from "./rpc.ts"
@@ -18,6 +19,7 @@ const OPTIONS = new Set(["composition", "rules"])
 interface Project {
   engine?: Engine
   failure?: string
+  options: EmitOptions
   /** Last transformed content and projection per file, for checkFile and transformEmit. */
   readonly files: Map<string, { content: string; projection: Projection; deferred: ProjectedDiagnostic[] }>
 }
@@ -28,6 +30,7 @@ interface Params {
   readonly content?: string
   readonly configFileName?: string
   readonly options?: unknown
+  readonly compilerOptions?: EmitOptions
   readonly positionEncodings?: readonly string[]
   readonly diagnostics?: readonly CheckDiagnostic[]
   readonly projectFileNames?: readonly string[]
@@ -73,7 +76,8 @@ export class Server {
   }
 
   private async openProject(params: Params): Promise<unknown> {
-    const project: Project = { files: new Map() }
+    const optionsObj = params.compilerOptions && typeof params.compilerOptions === "object" ? params.compilerOptions : {}
+    const project: Project = { files: new Map(), options: optionsObj }
     this.projects.set(params.projectHandle ?? "", project)
     const base = params.configFileName ? dirname(params.configFileName) : process.cwd()
     const optionDiagnostics: { path: unknown[]; messageText: string; code: number }[] = []
@@ -218,6 +222,7 @@ export class Server {
     if (!file || !project.engine) return null
     return (await transformEmit({ engine: project.engine, projection: file.projection, fileName: params.fileName ?? "",
       outputFileName: params.outputFileName ?? "", kind: params.kind ?? "js", text: params.text ?? "",
+      originalText: file.content, options: project.options,
       ...params.sourceMap ? { sourceMap: params.sourceMap } : {} })) ?? null
   }
 }
