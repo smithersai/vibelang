@@ -1,24 +1,27 @@
 // The match pack's lower hook (chapter 004, VIP-7): `match (subject) { arms }`, `async match` and `subject is P`
-// as splice edits. It reproduces what the Go fork's parser writes for them (vibelang_match.go) and how
-// vibelangmapper prints it (synth.go, captures.go): a match expression is a function called where it stands, a
-// returned match a block whose arms return, a match statement a labeled block, and an is without bindings one
-// boolean expression. Temporaries ($match1, $matchCache2, ...) are numbered per file in the parser's order.
-import type { EditText, LowerContext, Token } from "vibelang-lang-mapper"
-import { Compiler, hasBindings, usesCache, type Ctx, type Source } from "./compile.ts"
-import { call, declText, helper, join, paren, type Decl, type Path, type Step, type X } from "./ir.ts"
+// as splice edits, reproducing what the Go fork's parser writes for them (vibelang_match.go) as vibelangmapper
+// prints it (synth.go, captures.go): a match expression is a function called where it stands, a returned match a
+// block whose arms return, a match statement a labeled block, an is without bindings one boolean expression.
+// Temporaries ($match1, $matchCache2, ...) are numbered per file in the order the parser writes them.
+import type ts from "typescript"
+import type { LowerContext, SourceCopy } from "vibelang-lang-mapper"
+import { call, Compiler, decl, hasBindings, join, paren, usesCache, type Ctx, type Decl, type Path, type Source, type Step, type X } from "./compile.ts"
 import { brandClaims, brands, isTypePredicate, lhsStart, typeTokens, useIsKinds } from "./is.ts"
-import { isIdent, isWord, parseMatch, Parser, useKinds, type Match, type Pattern, type Span } from "./parse.ts"
-import { DECLARATIONS, declaredNames, emit, type Out } from "./print.ts"
+import { isIdent, isWord, parseMatch, Parser, span, useKinds, type Match, type Pattern, type Span } from "./parse.ts"
 
-/** A construct the Go parser compiles when it finishes parsing it, at `end`; `run(true)` only consumes temporaries. */
-const MEMBER_MODIFIERS = new Set(["get", "set", "static", "async", "readonly", "public", "private", "protected", "declare", "abstract", "override", "accessor"])
+const PRELUDE = "vibelang-ts-mapper/prelude"
+const DECLARATIONS = new Set(["data", "schema", "error", "service", "brand", "task", "workflow"])
+const MODIFIERS = new Set(["get", "set", "static", "async", "readonly", "public", "private", "protected", "declare", "abstract", "override", "accessor"])
+const CACHE: X = { helper: "$matchCache" }
 
-interface Site { start: number; end: number; subject?: [number, number]; run(dry: boolean): void }
+/** A lowered form: replace [start, end) with x; a witness inserts x at start. */
+interface Out { start: number; end: number; x: X; witness?: boolean }
+/** A construct the parser compiles once it has read it (at end); a dry run only takes its temporaries. */
+interface Site { start: number; end: number; subject?: Span; run(dry: boolean): void }
 
 export function lower(ctx: LowerContext): void {
-  const text = ctx.source
+  const text = ctx.source, K = ctx.ts.SyntaxKind, tokens = ctx.tokens
   if (!text.includes("match") && !/\bis\b/.test(text)) return
-  const K = ctx.ts.SyntaxKind
   const scanner = ctx.ts.createScanner(ctx.ts.ScriptTarget.Latest, false, ctx.ts.LanguageVariant.Standard, text)
   useKinds(K, start => {
     scanner.resetTokenState(start)
@@ -26,216 +29,208 @@ export function lower(ctx: LowerContext): void {
     return scanner.reScanSlashToken() === K.RegularExpressionLiteral && !scanner.isUnterminated() ? scanner.getTokenEnd() : -1
   })
   useIsKinds(K)
-  const tokens = ctx.tokens
   let counter = 0, tag: string | undefined
-  const temps: string[] = []
-  const tokenAt = new Map(tokens.map((t, i) => [t.start, i]))
+  const temps: string[] = [], outs: Out[] = [], sites: Site[] = []
   const src: Source = {
-    tokens, text,
-    next: prefix => src.temp(`${prefix}${++counter}`),
-    temp: name => { temps.push(name); return name },
-    clone: s => cloneText(tokens, s.first, s.last, K),
-    isKind: (s, kind) => kind === "regex" && text[s.start] === "/",
-    tagName: () => tag ??= ctx.scope.fresh("$tag"),
+    tokens, text, next: prefix => src.temp(`${prefix}${++counter}`), temp: name => { temps.push(name); return name },
+    clone: s => clone(s.first, s.last), tag: () => tag ??= ctx.scope.fresh("$tag"),
   }
-  const outs: Out[] = []
-  const sites: Site[] = []
-  // The host recognizes `match` as written; the Go parser also reads an escaped spelling (m\u0061tch), with TS1260.
-  const escaped = tokens.filter((t, i) => t.text !== "match" && isWord(t, "match") && tokens[i + 1]?.kind === K.OpenParenToken).map(t => t.start)
+  const at = new Map(tokens.map((t, i) => [t.start, i]))
+  // The host finds `match` as written; the Go parser also reads an escaped spelling (match, TS1260).
+  const escaped = tokens.filter((t, i) => t.text !== "match" && isWord(t, "match") && tokens[i + 1]?.text === "(").map(t => t.start)
   for (const offset of [...ctx.keywords.get("match") ?? [], ...escaped].sort((a, b) => a - b)) {
-    const k = tokenAt.get(offset)
-    if (k === undefined) continue
-    const m = parseMatch(tokens, k)
-    if (!m || m.close >= tokens.length) continue
-    sites.push({ start: tokens[m.async >= 0 ? m.async : m.keyword].start, end: tokens[m.close].end, subject: [m.subject.start, m.subject.end], run: dry => lowerMatch(m, dry) })
+    const m = parseMatch(tokens, at.get(offset)!)
+    if (m) sites.push({ start: tokens[m.async >= 0 ? m.async : m.keyword].start, end: tokens[m.close].end, subject: m.subject, run: dry => lowerMatch(m, dry) })
   }
   const inType = typeTokens(tokens), declaredBrands = brands(tokens)
   for (let i = 1; i < tokens.length - 1; i++) {
-    const t = tokens[i]
-    if (t.kind !== K.IsKeyword || t.lineBreak || [K.DotToken, K.QuestionDotToken].includes(tokens[i - 1].kind)) continue
-    if (DECLARATIONS.has(tokens[i - 1].text) && statementStart(i - 1)) continue // `data is …` declares a data type named is
-    // `get is() { … }`: a method named is, not an is expression.
-    const after = tokens[i + 1].kind === K.OpenParenToken && tokens[i + 1].match > 0 ? tokens[tokens[i + 1].match + 1] : undefined
-    if (MEMBER_MODIFIERS.has(tokens[i - 1].text) && (after?.kind === K.OpenBraceToken || after?.kind === K.ColonToken)) continue
-    const p = new Parser(tokens, i + 1, tokens.length)
-    if (!p.startsPattern(i + 1)) continue
-    const lhs = lhsStart(tokens, i)
-    if (lhs < 0 || isTypePredicate(tokens, lhs, inType)) continue
-    const pattern = p.pattern()
-    if (pattern.kind === "value" && pattern.expr!.first === pattern.expr!.last && brandClaims(declaredBrands, tokens[i + 1].text)) continue
-    if (hasBindings(pattern)) continue // an is that binds names hoists into its home: not ported (packs/match/README)
-    const last = p.i - 1
-    sites.push({ start: tokens[lhs].start, end: tokens[last].end, run: dry => lowerIs(lhs, i - 1, pattern, last, dry) })
+    const t = tokens[i], prev = tokens[i - 1], next = tokens[i + 1]
+    if (t.kind !== K.IsKeyword || t.lineBreak || prev.text === "." || prev.text === "?.") continue
+    if (DECLARATIONS.has(prev.text) && statementStart(i - 1)) continue // `data is …` declares a data type named is
+    if (MODIFIERS.has(prev.text) && next.text === "(" && /^[{:]$/.test(tokens[next.match + 1]?.text)) continue // a method named is
+    const p = new Parser(tokens, i + 1, tokens.length), lhs = lhsStart(tokens, i)
+    if (!p.startsPattern(i + 1) || lhs < 0 || isTypePredicate(tokens, lhs, inType)) continue
+    const pattern = p.pattern(), last = p.i - 1
+    if (pattern.kind === "value" && pattern.expr!.first === pattern.expr!.last && brandClaims(declaredBrands, next.text)) continue
+    // An is that binds names hoists its lets into its home's statement list, which vibelangmapper reprints: not ported.
+    if (!hasBindings(pattern)) sites.push({ start: tokens[lhs].start, end: tokens[last].end, run: dry => lowerIs(span(tokens, lhs, i - 1), pattern, last, dry) })
   }
-  // The parser compiles each construct when it finishes it, and once more for each enclosing match whose
-  // subject its lookahead (scanStartOfVibeLangMatch) parsed first.
+  // The parser compiles each construct when it has read it, and once more for each enclosing match whose subject
+  // its lookahead (scanStartOfVibeLangMatch) parsed first.
   const events: [number, number, Site, boolean][] = sites.map(s => [s.end, 0, s, false])
-  for (const m of sites) {
-    if (!m.subject) continue
-    for (const s of sites) if (s !== m && s.start >= m.subject[0] && s.end <= m.subject[1]) events.push([m.start, s.end, s, true])
-  }
+  for (const m of sites) for (const s of sites) if (m.subject && s !== m && s.start >= m.subject.start && s.end <= m.subject.end) events.push([m.start, s.end, s, true])
   events.sort((a, b) => a[0] - b[0] || a[1] - b[1])
   for (const [, , site, dry] of events) site.run(dry)
-  if (!outs.length) return
-  emit(ctx, outs, declaredNames(ctx), freshen())
+  if (outs.length) emit()
 
-  /** freshenVibeLangTemps: a temporary the file spells takes the next free number, in every reference. */
-  function freshen(): Map<string, string> {
-    const spelled = new Set(tokens.filter(t => t.kind === K.Identifier).map(t => t.text))
-    const names = new Set(temps), renamed = new Map<string, string>()
-    for (const name of temps) {
-      if (renamed.has(name) || !spelled.has(name)) continue
-      const prefix = name.replace(/\d+$/, "")
-      let fresh: string
-      do fresh = `${prefix}${++counter}`; while (spelled.has(fresh) || names.has(fresh))
-      names.add(fresh)
-      renamed.set(name, fresh)
+  /** An identifier expression's text (cloneIdentExpression): a name or this, then `.name` and literal `[i]`. */
+  function clone(first: number, last: number): string | undefined {
+    if (first > last || !(isIdent(tokens[first]) || tokens[first].text === "this")) return undefined
+    let out = tokens[first].text
+    for (let j = first + 1; j <= last;) {
+      const u = tokens[j], v = tokens[j + 1]
+      if (u.text === "." && j < last && (v.kind === K.Identifier || v.kind >= K.FirstKeyword && v.kind <= K.LastKeyword)) { out += "." + v.text; j += 2 }
+      else if (u.text === "[" && u.match === j + 2 && j + 2 <= last && (v.kind === K.StringLiteral || v.kind === K.NumericLiteral)) { out += `[${v.kind === K.StringLiteral ? JSON.stringify(v.text.slice(1, -1)) : v.text}]`; j += 3 }
+      else return undefined
     }
-    return renamed
+    return out
   }
-
-  /** The text of the subject as the checking rendering reads a capture: the source as written. */
-  function subjectRead(s: Span): Path | undefined {
+  /** The subject without its parentheses, when an identifier expression: the checking rendering reads it in place. */
+  function inner(s: Span): Span | undefined {
     let first = s.first, last = s.last
-    while (tokens[first].kind === K.OpenParenToken && tokens[first].match === last) { first++; last-- }
-    if (cloneText(tokens, first, last, K, true) === undefined) return undefined
+    while (tokens[first].text === "(" && tokens[first].match === last) { first++; last-- }
+    return clone(first, last) === undefined ? undefined : span(tokens, first, last)
+  }
+  function capture(s: Span): Path | undefined {
     const copy = text.slice(s.start, s.end)
-    return () => ({ x: copy, ident: true, id: true, chain: true, subject: copy })
+    return inner(s) && (() => ({ x: copy, ident: true, id: true, chain: true, subject: copy }))
   }
 
   function statements(m: Match, success: (value: Span) => X[], unmatched: (noMatch: X) => X): X[] {
-    const c = new Compiler(src)
-    const temp = src.next("$match")
-    const capture = subjectRead(m.subject)
-    const path: Path = capture ?? (() => ({ x: temp, ident: true, id: true, chain: true, temp }))
+    const c = new Compiler(src), temp = src.next("$match"), captured = capture(m.subject)
+    const path: Path = captured ?? (() => ({ x: temp, ident: true, id: true, chain: true }))
     const cache = m.arms.some(a => usesCache(a.pattern)) ? src.next("$matchCache") : ""
-    const out: X[] = []
-    if (cache) out.push(declText({ keyword: "const", name: cache, value: call(helper("$matchCache")), temp: true }))
-    out.push(capture ? ["void ", { src: m.subject }, "; "] : declText({ keyword: "const", name: temp, value: { src: m.subject }, temp: true }))
-    for (const e of m.errors) out.push([c.error(e.code, e.detail), "; "])
-    const hasDefault = m.arms.some(a => !a.pattern)
-    let defaulted = false
+    const out: X[] = cache ? [decl({ keyword: "const", name: cache, value: call(CACHE), temp: true })] : []
+    out.push(captured ? ["void ", { src: m.subject }, "; "] : decl({ keyword: "const", name: temp, value: { src: m.subject }, temp: true }))
+    for (const [code, detail] of m.errors) out.push([c.error(code, detail), "; "])
+    const uncovered = !m.arms.some(a => !a.pattern)
     for (const arm of m.arms) {
-      if (!arm.pattern) { out.push(...success(arm.value)); defaulted = true; continue }
-      const steps: Step[] = []
-      const mark = c.hoists.length
-      c.compile(arm.pattern, path, steps, { cache, inline: false, coverage: true, uncovered: !hasDefault, bound: new Set() })
+      if (!arm.pattern) { out.push(...success(arm.value)); continue }
+      const steps: Step[] = [], mark = c.hoists.length
+      c.compile(arm.pattern, path, steps, { cache, inline: false, coverage: true, uncovered, bound: new Set() })
       const hoisted = c.hoists.splice(mark)
-      const hoists = [...hoisted.filter(h => !h.temp), ...hoisted.filter(h => h.temp)]
-      out.push(["{ ", ...hoists.map(declText), ...emitSteps(steps, success(arm.value)), "} "])
+      out.push(["{ ", ...[...hoisted.filter(h => !h.temp), ...hoisted.filter(h => h.temp)].map(decl), ...emitSteps(steps, success(arm.value)), "} "])
     }
-    if (!defaulted && m.arms.length) out.push(unmatched(call(helper("$noMatch"), path().x)))
+    if (uncovered && m.arms.length) out.push(unmatched(call({ helper: "$noMatch" }, path().x)))
     return out
   }
 
   function lowerMatch(m: Match, dry: boolean): void {
-    const ret: (v: Span) => X[] = v => [["return ", { src: v }, "; "]]
-    const iife = statements(m, ret, n => ["return ", n, "; "])
+    const ret = (v: Span): X[] => [["return ", { src: v }, "; "]], returned = (n: X): X => ["return ", n, "; "]
+    const iife = statements(m, ret, returned)
     if (dry) return
-    const start = tokens[m.async >= 0 ? m.async : m.keyword].start
-    const before = tokens[(m.async >= 0 ? m.async : m.keyword) - 1]
-    const after = tokens[m.close + 1]
-    const ends = !after || after.lineBreak || after.kind === K.SemicolonToken || after.kind === K.CloseBraceToken
-    const stmtEnd = after?.kind === K.SemicolonToken ? after.end : tokens[m.close].end
-    if (m.async < 0 && ends && before?.kind === K.ReturnKeyword && !tokens[m.keyword].lineBreak) {
-      const body = statements(m, ret, n => ["return ", n, "; "])
-      outs.push({ start: before.start, end: stmtEnd, x: ["{ ", ...body, "}"] })
-    } else if (m.async < 0 && ends && statementStart(m.keyword)) {
+    const first = m.async >= 0 ? m.async : m.keyword, start = tokens[first].start, before = tokens[first - 1], after = tokens[m.close + 1]
+    const ends = m.async < 0 && (!after || after.lineBreak || after.text === ";" || after.text === "}")
+    const end = after?.text === ";" ? after.end : tokens[m.close].end
+    if (ends && before?.text === "return" && !tokens[m.keyword].lineBreak) outs.push({ start: before.start, end, x: ["{ ", ...statements(m, ret, returned), "}"] })
+    else if (ends && statementStart(m.keyword)) {
       const label = src.next("$match")
-      const body = statements(m, v => [[{ src: v }, "; "], `break ${label}; `], n => [n, "; "])
-      outs.push({ start, end: stmtEnd, x: [`${label}: { `, ...body, "} "] })
+      outs.push({ start, end, x: [`${label}: { `, ...statements(m, v => [[{ src: v }, "; "], `break ${label}; `], n => [n, "; "]), "} "] })
     } else outs.push({ start, end: tokens[m.close].end, x: ["(() => { ", ...iife, "})()"] })
   }
 
-  function lowerIs(lhs: number, subjectLast: number, pattern: Pattern, last: number, dry: boolean): void {
-    const subject: Span = { first: lhs, last: subjectLast, start: tokens[lhs].start, end: tokens[subjectLast].end }
-    const c = new Compiler(src)
+  function lowerIs(subject: Span, pattern: Pattern, last: number, dry: boolean): void {
+    const c = new Compiler(src), range = { start: subject.start, end: tokens[last].end }
     const ctxIs: Ctx = { cache: usesCache(pattern) ? src.next("$matchCache") : "", inline: true, bound: new Set() }
-    let first = lhs, inner = subjectLast
-    while (tokens[first].kind === K.OpenParenToken && tokens[first].match === inner) { first++; inner-- }
-    const range = { start: subject.start, end: tokens[last].end }
-    if (cloneText(tokens, first, inner, K) !== undefined) {
-      const saved = counter
+    const s = inner(subject)
+    if (s) {
+      // A pattern that reads an identifier expression once tests it where it stands (isExpression).
+      const saved = counter, locals: Decl[] = []
       let reads = 0
-      const locals: Decl[] = []
       new Compiler(src).inline(pattern, () => { reads++; return { x: "", chain: true } }, { ...ctxIs, bound: new Set(), locals })
       counter = saved
       if (reads === 1 && !ctxIs.cache && !locals.length) {
-        if (dry) return
-        const innerSpan: Span = { first, last: inner, start: tokens[first].start, end: tokens[inner].end }
-        const chain = cloneText(tokens, first, inner, K, true) !== undefined && !text.slice(innerSpan.start, innerSpan.end).includes("[")
-        outs.push({ ...range, x: paren(c.inline(pattern, () => ({ x: { src: innerSpan }, chain, ident: first === inner }), ctxIs)) })
+        if (!dry) outs.push({ ...range, x: paren(c.inline(pattern, () => ({ x: { src: s }, chain: !text.slice(s.start, s.end).includes("["), ident: s.first === s.last }), ctxIs)) })
         return
       }
     }
-    const name = src.next("$is")
-    const capture = subjectRead(subject)
+    const name = src.next("$is"), captured = capture(subject), locals: Decl[] = []
     let read = false
-    const locals: Decl[] = []
-    // A read is the subject's text when the checking rendering inlines the function (isFunction), else $isN.
-    const path: Path = () => { read = true; return capture ? { ...capture(), x: { read: name, x: capture().x } } : { x: name, ident: true, id: true, chain: true, temp: name } }
-    const body = c.inline(pattern, path, { ...ctxIs, locals })
-    const block = ctxIs.cache || locals.length
+    // A read prints the subject when the checking rendering inlines the function (isFunction), else $isN.
+    const path: Path = () => { read = true; return captured ? { ...captured(), x: { read: name, x: captured().x } } : { x: name, ident: true, id: true, chain: true } }
+    const body = c.inline(pattern, path, { ...ctxIs, locals }), block = !!(ctxIs.cache || locals.length)
     if (dry) return
-    if (capture && !locals.length) {
-      if (block) outs.push({ start: witnessAt(), end: witnessAt(), x: [`declare const ${ctxIs.cache}: typeof `, helper("$matchCache"), " extends (...args: any[]) => infer Cached ? Cached : never;\n"], witness: true })
-      outs.push({ ...range, x: [{ capture: name, x: "" }, "(", read ? "" : ["void ", capture().x, ", "], block ? c.plain(body) : body, ")"] })
+    if (captured && !locals.length) {
+      if (block) outs.push({ start: tokens[0].start, end: tokens[0].start, witness: true, x: [`declare const ${ctxIs.cache}: typeof `, CACHE, " extends (...args: any[]) => infer Cached ? Cached : never;\n"] })
+      outs.push({ ...range, x: [{ capture: name, x: "" }, "(", read ? "" : ["void ", captured().x, ", "], block ? c.plain(body) : body, ")"] })
       return
     }
-    const fnBody: X = block ? ["{ ", ...ctxIs.cache ? [declText({ keyword: "const", name: ctxIs.cache, value: call(helper("$matchCache")), temp: true })] : [], ...locals.map(declText), "return ", body, "; }"] : body
-    outs.push({ ...range, x: [`((${name}) => `, fnBody, ")(", capture ? text.slice(subject.start, subject.end) : { src: subject }, ")"] })
+    const fn: X = block ? ["{ ", ctxIs.cache ? decl({ keyword: "const", name: ctxIs.cache, value: call(CACHE), temp: true }) : "", ...locals.map(decl), "return ", body, "; }"] : body
+    outs.push({ ...range, x: [`((${name}) => `, fn, ")(", captured ? text.slice(subject.start, subject.end) : { src: subject }, ")"] })
   }
 
   /** Whether tokens[i] starts a statement: in a block or at top level, after one statement ends. */
   function statementStart(i: number): boolean {
     let j = i - 1
-    for (; j >= 0; j--) {
-      const t = tokens[j]
-      if ([K.CloseParenToken, K.CloseBracketToken, K.CloseBraceToken].includes(t.kind) && t.match >= 0 && t.match < j) j = t.match
-      else if ([K.OpenParenToken, K.OpenBracketToken, K.OpenBraceToken, K.TemplateHead].includes(t.kind)) break
-    }
-    if (j >= 0 && (tokens[j].kind !== K.OpenBraceToken || j > 0 && [K.EqualsToken, K.OpenParenToken, K.OpenBracketToken,
-      K.CommaToken, K.ColonToken, K.QuestionToken, K.ReturnKeyword, K.ThrowKeyword, K.YieldKeyword, K.AmpersandAmpersandToken,
-      K.BarBarToken, K.QuestionQuestionToken, K.PlusToken, K.MinusToken, K.ExclamationToken, K.GreaterThanToken, K.JsxText,
-      K.JsxTextAllWhiteSpaces, K.CloseBraceToken].includes(tokens[j - 1].kind))) return false
+    for (; j >= 0 && !/^[([{]$/.test(tokens[j].text) && tokens[j].kind !== K.TemplateHead; j--) if (/^[)\]}]$/.test(tokens[j].text) && tokens[j].match >= 0) j = tokens[j].match
+    const before = tokens[j - 1]
+    if (j >= 0 && (tokens[j].text !== "{" || before && (/^(=|\(|\[|,|:|\?|return|throw|yield|&&|\|\||\?\?|\+|-|!|>|})$/.test(before.text) || before.kind === K.JsxText || before.kind === K.JsxTextAllWhiteSpaces))) return false
     const prev = tokens[i - 1]
-    if (!prev || [K.SemicolonToken, K.OpenBraceToken, K.CloseBraceToken, K.ElseKeyword, K.DoKeyword, K.ColonToken].includes(prev.kind)) return true
-    if (prev.kind === K.CloseParenToken && prev.controlHeader) return true
-    return tokens[i].lineBreak && (isIdent(prev) || [K.NumericLiteral, K.StringLiteral, K.CloseParenToken, K.CloseBracketToken,
-      K.PlusPlusToken, K.MinusMinusToken, K.NoSubstitutionTemplateLiteral, K.TemplateTail, K.ThisKeyword, K.TrueKeyword, K.FalseKeyword, K.NullKeyword].includes(prev.kind))
+    if (!prev || /^([;{}:]|else|do)$/.test(prev.text) || prev.text === ")" && prev.controlHeader) return true
+    return tokens[i].lineBreak && (isIdent(prev) || /^([)\]]|\+\+|--|this|true|false|null)$/.test(prev.text) || [K.NumericLiteral, K.StringLiteral, K.NoSubstitutionTemplateLiteral, K.TemplateTail].includes(prev.kind))
   }
 
-  function witnessAt(): number { return tokens[0]?.start ?? 0 }
+  /** Names some declaration of the file declares, at any depth (vibelangmapper names.go `declared`). */
+  function declared(): Set<string> {
+    const t = ctx.ts, names = new Set<string>(), S = t.SyntaxKind
+    const members = new Set([S.PropertyAssignment, S.PropertyDeclaration, S.PropertySignature, S.MethodDeclaration, S.MethodSignature,
+      S.GetAccessor, S.SetAccessor, S.EnumMember, S.PropertyAccessExpression, S.ShorthandPropertyAssignment, S.JsxAttribute])
+    const visit = (node: ts.Node): void => {
+      const name = (node as ts.Node & { name?: ts.Node }).name
+      if (name && t.isIdentifier(name) && !members.has(node.kind)) names.add(name.text)
+      t.forEachChild(node, visit)
+    }
+    visit(ctx.ast)
+    // The host AST masks other packs' declaration keywords: `data Option { … }` reads as an expression there.
+    tokens.forEach((tok, i) => { if (DECLARATIONS.has(tok.text) && tokens[i + 1]?.kind === K.Identifier && !tokens[i + 1].lineBreak) names.add(tokens[i + 1].text) })
+    return names
+  }
+
+  /**
+   * The forms as edits: each replaces its range, leaving the source spans it prints in order untouched between its
+   * edits (so a form nested in an arm value lowers by its own); a span printed again or out of order is a copy.
+   * A temporary the file spells takes the next free number (freshenVibeLangTemps).
+   */
+  function emit(): void {
+    const spelled = new Set(tokens.filter(t => t.kind === K.Identifier).map(t => t.text)), names = new Set(temps), renamed = new Map<string, string>()
+    for (const name of temps) {
+      if (renamed.has(name) || !spelled.has(name)) continue
+      let fresh: string
+      do fresh = name.replace(/\d+$/, "") + ++counter; while (spelled.has(fresh) || names.has(fresh))
+      names.add(fresh)
+      renamed.set(name, fresh)
+    }
+    const declaredNames = declared(), captured = new Set<string>(), kept: [number, number][] = []
+    type Part = string | SourceCopy
+    const flatten = (x: X, parts: Part[]): void => {
+      if (typeof x === "string") { if (x) parts.push(renamed.size ? x.replace(/\$(match|matchCache|matchKey|extracted|is)\d+\b/g, t => renamed.get(t) ?? t) : x); return }
+      if (Array.isArray(x)) { for (const y of x as X[]) flatten(y, parts); return }
+      const o = x as { src?: Span; helper?: string; module?: string; capture?: string; read?: string; x?: X }
+      if (o.capture) { captured.add(o.capture); if (o.x) flatten(["void ", o.x, "; "], parts) }
+      else if (o.read) flatten(captured.has(o.read) ? o.x! : o.read, parts)
+      else if (o.src) parts.push({ from: o.src.start, to: o.src.end })
+      else if (o.helper) parts.push(ctx.prelude.use(PRELUDE, o.helper))
+      else if (o.module) parts.push(declaredNames.has(o.module) ? ctx.prelude.use(PRELUDE, o.module) : o.module)
+    }
+    let reach = -1
+    for (const o of outs.sort((a, b) => a.start - b.start || b.end - a.end)) {
+      const parts: Part[] = []
+      flatten(o.x, parts)
+      if (o.witness) { ctx.edit.insert(o.start, parts.filter(p => typeof p === "string").join("")); continue }
+      if (o.start < reach && !kept.some(([s, e]) => o.start >= s && o.end <= e)) continue
+      let cursor = o.start, pending: Part[] = []
+      const flush = (to: number): void => {
+        if (to > cursor || pending.length) ctx.edit.replace(cursor, to, pending.reduce<Part[]>((a, p) => typeof p === "string" && typeof a.at(-1) === "string" ? [...a.slice(0, -1), a.at(-1) + p] : [...a, p], []))
+        pending = []
+      }
+      for (const p of parts) {
+        if (typeof p === "string") pending.push(p)
+        else if (p.from >= cursor && p.to <= o.end) { flush(p.from); cursor = p.to; kept.push([p.from, p.to]) }
+        else pending.push(text.slice(p.from, p.to))
+      }
+      flush(o.end)
+      reach = Math.max(reach, o.end)
+    }
+  }
 }
 
 function emitSteps(steps: readonly Step[], success: X[]): X[] {
-  const out: X[] = []
   let i = 0
-  for (; i < steps.length && steps[i].decl; i++) out.push(declText(steps[i].decl!))
+  const out: X[] = []
+  for (; i < steps.length && steps[i].decl; i++) out.push(decl(steps[i].decl!))
   if (i === steps.length) return [...out, ...success]
   const tests: X[] = []
   for (; i < steps.length && steps[i].test !== undefined; i++) tests.push(steps[i].test!)
-  out.push(["if (", join(tests, "&&"), ") { ", ...emitSteps(steps.slice(i), success), "} "])
-  return out
+  return [...out, ["if (", join(tests, "&&"), ") { ", ...emitSteps(steps.slice(i), success), "} "]]
 }
 
-/** An identifier expression's text (cloneIdentExpression): a name or this, then `.name` and literal `[i]`. */
-function cloneText(tokens: readonly Token[], first: number, last: number, K: LowerContext["ts"]["SyntaxKind"], capture = false): string | undefined {
-  const t = tokens[first]
-  if (!t || first > last || !(isIdent(t) || t.kind === K.ThisKeyword)) return undefined
-  let out = t.text
-  for (let j = first + 1; j <= last;) {
-    const u = tokens[j]
-    if (u.kind === K.DotToken && j + 1 <= last && (tokens[j + 1].kind === K.Identifier || tokens[j + 1].kind >= K.FirstKeyword && tokens[j + 1].kind <= K.LastKeyword)) { out += "." + tokens[j + 1].text; j += 2; continue }
-    if (u.kind === K.OpenBracketToken && u.match === j + 2 && j + 2 <= last && (tokens[j + 1].kind === K.StringLiteral || tokens[j + 1].kind === K.NumericLiteral)) {
-      out += `[${tokens[j + 1].kind === K.StringLiteral ? JSON.stringify(tokens[j + 1].text.slice(1, -1)) : tokens[j + 1].text}]`
-      j += 3
-      continue
-    }
-    return undefined
-  }
-  void capture
-  return out
-}
-
-export type { EditText }
