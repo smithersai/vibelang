@@ -30,6 +30,8 @@ export interface Source {
   readonly tokens: readonly Token[]
   readonly text: string
   next(prefix: string): string
+  /** Records a temporary named without the counter ($matchKey3Source). */
+  temp(name: string): string
   /** The text of an identifier expression (name or this, then .name and literal [i]), or undefined. */
   clone(span: Span): string | undefined
   isKind(span: Span, kind: string): boolean
@@ -47,6 +49,14 @@ export class Compiler {
     if (decl.value === undefined) { this.hoists.push(decl); return "true" }
     this.hoists.push({ keyword: "let", name: decl.name, temp: decl.temp, type: decl.type })
     return paren(bin(paren(bin(decl.name, "=", decl.value)), ",", "true"))
+  }
+
+  /** x with its source spans as unmapped copies (the printer's patternText). */
+  plain(x: X): X {
+    if (typeof x === "string") return x
+    if (Array.isArray(x)) return (x as readonly X[]).map(y => this.plain(y))
+    const o = x as { src?: Span }
+    return o.src ? this.src.text.slice(o.src.start, o.src.end) : x
   }
 
   cacheCall(ctx: Ctx, method: string, ...args: X[]): X { return call(prop(ctx.cache, method), ...args) }
@@ -92,7 +102,7 @@ export class Compiler {
   matcherTest(expr: Span, path: Path): X {
     const builtin = BUILTINS[this.dotted(expr)]
     const subject = path()
-    if (builtin?.typeOf) return ["typeof ", subject.subject ?? subject.x, ` === ${jsonString(builtin.typeOf)}`]
+    if (builtin?.typeOf) return ["typeof ", subject.subject ?? this.plain(subject.x), ` === ${jsonString(builtin.typeOf)}`]
     if (builtin?.guard) return [{ module: builtin.module! }, `.${builtin.guard}(`, subject.x, ")"]
     return call(helper("$is"), { src: expr }, subject.x)
   }
@@ -101,8 +111,8 @@ export class Compiler {
     const builtin = BUILTINS[this.dotted(expr)]
     const subject = path().x
     if (builtin?.guard) return ["(", { module: builtin.module! }, `.${builtin.guard}(`, subject, ") ? [", ...builtin.values!.flatMap((v, i) => [i ? ", " : "", subject, `.${v}`]), "] : false)"]
-    const t = this.src.tokens[expr.first]
-    const global = expr.first === expr.last && this.src.isKind(expr, "regex") && t.text.slice(t.text.lastIndexOf("/") + 1).includes("g")
+    const t = this.src.text.slice(expr.start, expr.end)
+    const global = this.src.isKind(expr, "regex") && t.slice(t.lastIndexOf("/") + 1).includes("g")
     return [helper("$extract"), global ? "<\"g\">" : "", "(", { src: expr }, ", ", subject, ")"]
   }
 
@@ -290,9 +300,10 @@ export class Compiler {
     const push = (decl: Decl): void => { if (ctx.inline) steps.push({ test: this.hoist(decl) }); else steps.push({ decl }) }
     let key: X = { src: clause.key }, type: X = cloned ? `typeof ${cloned}` : ""
     if (!cloned) {
-      push({ keyword: "const", name: `${name}Source`, value: ["(([", { src: clause.key }, "] as const) satisfies unknown)"], temp: true })
-      key = `${name}Source[0]`
-      type = ""
+      const raw = this.src.temp(`${name}Source`)
+      push({ keyword: "const", name: raw, value: ["(([", { src: clause.key }, "] as const) satisfies unknown)"], temp: true })
+      key = `${raw}[0]`
+      type = `typeof ${raw}[0]`
     }
     const value: X = ["((", call(helper("$propertyKey"), key), " as unknown)", type ? [" as ", type] : "", ")"]
     push({ keyword: "const", name, value, temp: true, type: type || undefined })

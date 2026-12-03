@@ -1,1 +1,1 @@
-const a = x is n\u{6f}t 1
+const r = match (x) { when 0: 0; one two three default: 0; }

@@ -1,1 +1,1 @@
-EK1602 $is variant
+export effect function scenario(xs: unknown) { if (xs is [9,...let rest]) return rest.length; return -1 }

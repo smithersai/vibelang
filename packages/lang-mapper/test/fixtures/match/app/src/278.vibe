@@ -1,8 +1,0 @@
-declare const x: unknown
-export function f() {
-  return match (x) {
-    when { kind: "a", let id }: id;
-    when [let first, ...let rest]: first;
-    when String: x.length;
-  }
-}

@@ -1,1 +1,0 @@
-{"text":"import { type $PreludeLoaded, $is, Effect } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\na lambda in a position that takes an ($is(still, Effect)) plain","extension":".ts","segments":[[110,147,0,37,0,1048575],[152,157,47,52,0,1048575],[167,173,52,58,0,1048575]],"diagnostics":[],"supplemental":[]}

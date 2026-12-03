@@ -1,1 +1,1 @@
-const a = match (x) { when not 1: "one"; when 1 and 2: "two"; when 1 or 2: "three"; default: "other"; }
+const r = match (x) { when 1: 1; one two three }

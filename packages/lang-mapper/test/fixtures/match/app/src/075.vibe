@@ -1,1 +1,1 @@
-each argument is a call of the intrinsic Rpc.make
+match range="match (x) {\n  when 1: \"one\";\n  default: \"other\"\n}" word="match" left="x" open="{" close="}" arm("when 1" "\"one\"" ";") arm("default" "\"other\"" "")

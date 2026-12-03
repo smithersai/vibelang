@@ -1,1 +1,43 @@
-match range="match (x) {\n  when 1: \"one\";\n  default: \"other\"\n}" word="match" left="x" open="{" close="}" arm("when 1" "\"one\"" ";") arm("default" "\"other\"" "")
+export type $PreludeLoaded = true;
+export namespace Data {
+  export type TaggedEnum<A extends Record<string, Record<string, any>>> = {
+    readonly [Tag in keyof A]: { readonly _tag: Tag } & { readonly [K in keyof A[Tag]]: A[Tag][K] };
+  }[keyof A];
+  export namespace TaggedEnum {
+    export interface WithGenerics<Count extends number> {
+      readonly A: unknown;
+      readonly B: unknown;
+      readonly C: unknown;
+      readonly D: unknown;
+      readonly taggedEnum: { readonly _tag: string };
+    }
+    export type Constructor<A extends { readonly _tag: string }> = {
+      readonly [Tag in A["_tag"]]: (
+        args: Omit<Extract<A, { readonly _tag: Tag }>, "_tag"> extends Record<string, never>
+          ? void
+          : Omit<Extract<A, { readonly _tag: Tag }>, "_tag">
+      ) => Extract<A, { readonly _tag: Tag }>;
+    } & {
+      readonly $is: <Tag extends A["_tag"]>(tag: Tag) => (u: unknown) => u is Extract<A, { readonly _tag: Tag }>;
+      readonly $match: unknown;
+    };
+    type Kind<Z extends WithGenerics<any>, A, B, C, D> = (Z & {
+      readonly A: A;
+      readonly B: B;
+      readonly C: C;
+      readonly D: D;
+    })["taggedEnum"];
+    export type GenericConstructor<Z extends WithGenerics<any>> = {
+      readonly [Tag in Z["taggedEnum"]["_tag"]]: <A = never, B = never, C = never, D = never>(
+        args: Omit<Extract<Kind<Z, A, B, C, D>, { readonly _tag: Tag }>, "_tag"> extends Record<string, never>
+          ? void
+          : Omit<Extract<Kind<Z, A, B, C, D>, { readonly _tag: Tag }>, "_tag">
+      ) => Extract<Kind<Z, A, B, C, D>, { readonly _tag: Tag }>;
+    } & {
+      readonly $is: <Tag extends Z["taggedEnum"]["_tag"]>(tag: Tag) => (u: unknown) => u is Extract<Z["taggedEnum"], { readonly _tag: Tag }>;
+      readonly $match: unknown;
+    };
+  }
+  export declare function taggedEnum<A extends { readonly _tag: string }>(): TaggedEnum.Constructor<A>;
+  export declare function taggedEnum<Z extends TaggedEnum.WithGenerics<any>>(): TaggedEnum.GenericConstructor<Z>;
+}

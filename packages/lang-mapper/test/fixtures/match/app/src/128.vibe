@@ -1,1 +1,1 @@
-export effect function scenario(xs: unknown) { if (xs is [let n,...]) return n; return 0 }
+function key():"value"{return "value"};export function select(s:{value:number}):number{return match(s){when {[key()]:let value}:value;default:0;}}

@@ -1,1 +1,1 @@
-async match(true){default:2;}
+function f(){const result=async match(true){default:do{await Promise.resolve(); 1};}; return result}

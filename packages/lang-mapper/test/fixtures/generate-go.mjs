@@ -31,7 +31,7 @@ for (const file of files) {
   for (const match of go.matchAll(expr)) {
     let text
     try { text = value(match[2]) } catch { continue }
-    if (text.length < 4 || seen.has(text) || grep && !grep.test(text)) continue
+    if (text.length < 4 || seen.has(text) || grep && (!grep.test(text) || /%[+#]?[vqsdwT]/.test(text) || /^[A-Z][a-z]+ [a-z]+ [a-z]+/.test(text) || !/[(){}=;]/.test(text))) continue
     seen.add(text)
     sources.push(text)
   }

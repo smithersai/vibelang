@@ -1,1 +1,1 @@
-for (let i = match (1) { when 1: "x" in o ? 5 : 0; default: 0; }; i < 6; i++) out++
+const r = match (x) { when 1: 1; default: 0, }

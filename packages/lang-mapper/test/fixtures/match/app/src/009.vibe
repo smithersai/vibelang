@@ -1,2 +1,1 @@
- is (Number)
-{}
+function f(o: unknown) { return match (o) { when { let x }: x; default: 0; } }

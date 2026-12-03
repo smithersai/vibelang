@@ -1,1 +1,1 @@
-a method error after ASI is not a throw lookahead error
+const test = (x: unknown) => { if (x is {let value}) return value; return undefined; };

@@ -10,21 +10,30 @@ import { brandClaims, brands, isTypePredicate, lhsStart, typeTokens, useIsKinds 
 import { isIdent, parseMatch, Parser, useKinds, type Match, type Pattern, type Span } from "./parse.ts"
 import { declaredNames, emit, type Out } from "./print.ts"
 
-interface Site { end: number; run(): void }
+/** A construct the Go parser compiles when it finishes parsing it, at `end`; `run(true)` only consumes temporaries. */
+interface Site { start: number; end: number; subject?: [number, number]; run(dry: boolean): void }
 
 export function lower(ctx: LowerContext): void {
   const text = ctx.source
   if (!text.includes("match") && !/\bis\b/.test(text)) return
   const K = ctx.ts.SyntaxKind
-  useKinds(K); useIsKinds(K)
+  const scanner = ctx.ts.createScanner(ctx.ts.ScriptTarget.Latest, false, ctx.ts.LanguageVariant.Standard, text)
+  useKinds(K, start => {
+    scanner.resetTokenState(start)
+    scanner.scan()
+    return scanner.reScanSlashToken() === K.RegularExpressionLiteral && !scanner.isUnterminated() ? scanner.getTokenEnd() : -1
+  })
+  useIsKinds(K)
   const tokens = ctx.tokens
   let counter = 0, tag: string | undefined
+  const temps: string[] = []
   const tokenAt = new Map(tokens.map((t, i) => [t.start, i]))
   const src: Source = {
     tokens, text,
-    next: prefix => `${prefix}${++counter}`,
+    next: prefix => src.temp(`${prefix}${++counter}`),
+    temp: name => { temps.push(name); return name },
     clone: s => cloneText(tokens, s.first, s.last, K),
-    isKind: (s, kind) => kind === "regex" && tokens[s.first].kind === K.RegularExpressionLiteral,
+    isKind: (s, kind) => kind === "regex" && text[s.start] === "/",
     tagName: () => tag ??= ctx.scope.fresh("$tag"),
   }
   const outs: Out[] = []
@@ -34,7 +43,7 @@ export function lower(ctx: LowerContext): void {
     if (k === undefined) continue
     const m = parseMatch(tokens, k)
     if (!m || m.close >= tokens.length) continue
-    sites.push({ end: tokens[m.close].end, run: () => lowerMatch(m) })
+    sites.push({ start: tokens[m.async >= 0 ? m.async : m.keyword].start, end: tokens[m.close].end, subject: [m.subject.start, m.subject.end], run: dry => lowerMatch(m, dry) })
   }
   const inType = typeTokens(tokens), declaredBrands = brands(tokens)
   for (let i = 1; i < tokens.length - 1; i++) {
@@ -48,12 +57,34 @@ export function lower(ctx: LowerContext): void {
     if (pattern.kind === "value" && pattern.expr!.first === pattern.expr!.last && brandClaims(declaredBrands, tokens[i + 1].text)) continue
     if (hasBindings(pattern)) continue // an is that binds names hoists into its home: not ported (packs/match/README)
     const last = p.i - 1
-    sites.push({ end: tokens[last].end, run: () => lowerIs(lhs, i - 1, pattern, last) })
+    sites.push({ start: tokens[lhs].start, end: tokens[last].end, run: dry => lowerIs(lhs, i - 1, pattern, last, dry) })
   }
-  sites.sort((a, b) => a.end - b.end)
-  for (const site of sites) site.run()
+  // The parser compiles each construct when it finishes it, and once more for each enclosing match whose
+  // subject its lookahead (scanStartOfVibeLangMatch) parsed first.
+  const events: [number, number, Site, boolean][] = sites.map(s => [s.end, 0, s, false])
+  for (const m of sites) {
+    if (!m.subject) continue
+    for (const s of sites) if (s !== m && s.start >= m.subject[0] && s.end <= m.subject[1]) events.push([m.start, s.end, s, true])
+  }
+  events.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  for (const [, , site, dry] of events) site.run(dry)
   if (!outs.length) return
-  emit(ctx, outs, declaredNames(ctx))
+  emit(ctx, outs, declaredNames(ctx), freshen())
+
+  /** freshenVibeLangTemps: a temporary the file spells takes the next free number, in every reference. */
+  function freshen(): Map<string, string> {
+    const spelled = new Set(tokens.filter(t => t.kind === K.Identifier).map(t => t.text))
+    const names = new Set(temps), renamed = new Map<string, string>()
+    for (const name of temps) {
+      if (renamed.has(name) || !spelled.has(name)) continue
+      const prefix = name.replace(/\d+$/, "")
+      let fresh: string
+      do fresh = `${prefix}${++counter}`; while (spelled.has(fresh) || names.has(fresh))
+      names.add(fresh)
+      renamed.set(name, fresh)
+    }
+    return renamed
+  }
 
   /** The text of the subject as the checking rendering reads a capture: the source as written. */
   function subjectRead(s: Span): Path | undefined {
@@ -89,9 +120,10 @@ export function lower(ctx: LowerContext): void {
     return out
   }
 
-  function lowerMatch(m: Match): void {
+  function lowerMatch(m: Match, dry: boolean): void {
     const ret: (v: Span) => X[] = v => [["return ", { src: v }, "; "]]
     const iife = statements(m, ret, n => ["return ", n, "; "])
+    if (dry) return
     const start = tokens[m.async >= 0 ? m.async : m.keyword].start
     const before = tokens[(m.async >= 0 ? m.async : m.keyword) - 1]
     const after = tokens[m.close + 1]
@@ -107,7 +139,7 @@ export function lower(ctx: LowerContext): void {
     } else outs.push({ start, end: tokens[m.close].end, x: ["(() => { ", ...iife, "})()"] })
   }
 
-  function lowerIs(lhs: number, subjectLast: number, pattern: Pattern, last: number): void {
+  function lowerIs(lhs: number, subjectLast: number, pattern: Pattern, last: number, dry: boolean): void {
     const subject: Span = { first: lhs, last: subjectLast, start: tokens[lhs].start, end: tokens[subjectLast].end }
     const c = new Compiler(src)
     const ctxIs: Ctx = { cache: usesCache(pattern) ? src.next("$matchCache") : "", inline: true, bound: new Set() }
@@ -121,6 +153,7 @@ export function lower(ctx: LowerContext): void {
       new Compiler(src).inline(pattern, () => { reads++; return { x: "", chain: true } }, { ...ctxIs, bound: new Set(), locals })
       counter = saved
       if (reads === 1 && !ctxIs.cache && !locals.length) {
+        if (dry) return
         const innerSpan: Span = { first, last: inner, start: tokens[first].start, end: tokens[inner].end }
         const chain = cloneText(tokens, first, inner, K, true) !== undefined && !text.slice(innerSpan.start, innerSpan.end).includes("[")
         outs.push({ ...range, x: paren(c.inline(pattern, () => ({ x: { src: innerSpan }, chain, ident: first === inner }), ctxIs)) })
@@ -134,19 +167,17 @@ export function lower(ctx: LowerContext): void {
     const path: Path = () => { read = true; return capture ? capture() : { x: name, ident: true, chain: true, temp: name } }
     const body = c.inline(pattern, path, { ...ctxIs, locals })
     const block = ctxIs.cache || locals.length
+    if (dry) return
     if (capture && !locals.length) {
       if (block) outs.push({ start: witnessAt(), end: witnessAt(), x: [`declare const ${ctxIs.cache}: typeof `, helper("$matchCache"), " extends (...args: any[]) => infer Cached ? Cached : never;\n"], witness: true })
-      outs.push({ ...range, x: ["(", read ? "" : ["void ", capture().x, ", "], body, ")"] })
+      outs.push({ ...range, x: ["(", read ? "" : ["void ", capture().x, ", "], block ? c.plain(body) : body, ")"] })
       return
     }
     const fnBody: X = block ? ["{ ", ...ctxIs.cache ? [declText({ keyword: "const", name: ctxIs.cache, value: call(helper("$matchCache")), temp: true })] : [], ...locals.map(declText), "return ", body, "; }"] : body
     outs.push({ ...range, x: [`((${name}) => `, fnBody, ")(", capture ? text.slice(subject.start, subject.end) : { src: subject }, ")"] })
   }
 
-  function witnessAt(): number {
-    const first = ctx.ast.statements[0]
-    return first ? first.getStart(ctx.ast) : 0
-  }
+  function witnessAt(): number { return tokens[0]?.start ?? 0 }
 }
 
 function emitSteps(steps: readonly Step[], success: X[]): X[] {

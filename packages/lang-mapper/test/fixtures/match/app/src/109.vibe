@@ -1,1 +1,1 @@
-node is unavailable, so the emitted JavaScript's syntax is unchecked
+function use(value: boolean) { return value } export function fresh() { use(1 is let captured); return captured }

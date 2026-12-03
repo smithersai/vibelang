@@ -1,1 +1,3 @@
-function f() { return do { match (0) { default: do { match (1) { default: 4; } }; } } }
+const m = (n: 0 | 1) => { const items = match (n) { when 0: []; when 1: do { const y = 'y'; [y] } }
+  return items
+}

@@ -1,1 +1,1 @@
-match (x) { when { 1n: 
+const r = match (x) { when 1: n, when(x); default: 0; }

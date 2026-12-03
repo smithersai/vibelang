@@ -1,1 +1,4 @@
-export function pick(subject:unknown):boolean{return subject is [1]}
+export const f = (r: unknown) => {
+  if ((r as any) is [let e]) return e
+  return 0
+}

@@ -1,2 +1,5 @@
-the next field is not declare readonly:
-%s
+declare const x: any
+if (x is { id: let id }) console.log(id)
+while (x is [let a]) console.log(a)
+const b = x is String
+const c = x is { a: 1 } and not null

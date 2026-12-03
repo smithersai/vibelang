@@ -1,1 +1,1 @@
-function f() { expect(error is Bad).toBe(true) }
+a service of any shape with a static default is a reference to its shape (D281, D40)

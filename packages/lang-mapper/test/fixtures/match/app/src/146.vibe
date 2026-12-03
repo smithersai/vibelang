@@ -1,1 +1,7 @@
-function use(value: boolean) { return value } export function fresh() { use(1 is let captured); return captured }
+effect function h(n: number) {
+  match (n) {
+    when 1: try log("one");
+    default: try log("other");
+  }
+  return n is 1 or 2
+}

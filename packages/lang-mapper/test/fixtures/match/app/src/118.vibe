@@ -1,1 +1,1 @@
-const test = (x: unknown) => { if (x is {let value}) return value; return undefined; };
+export function select(s: readonly number[]): number { return match(s) { when [0]: 0; when [let value]: value; default: -1; } }

@@ -1,4 +1,1 @@
-export const f = (r: unknown) => {
-  if ((r as any) is [let e]) return e
-  return 0
-}
+export function select(s:{value:number}):number{return match(s){when {[do {"value" as const}]:let value}:value;default:0;}}

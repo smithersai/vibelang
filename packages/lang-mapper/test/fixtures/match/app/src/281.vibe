@@ -1,6 +1,0 @@
-declare const x: any
-export function g() {
-  if (!(x is { id: let id })) return
-  return id
-}
-for (let i = 0; x is [let y]; i++) console.log(y)

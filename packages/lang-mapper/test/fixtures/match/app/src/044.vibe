@@ -1,1 +1,5 @@
-export function m(x: unknown) { return match (x) { when 1: "a"; when { _tag: "Sent", let tracking }: tracking; when 0 or 1: "b"; default: "c"; } }
+export effect function main() {
+  const x: unknown = { a: 1 }
+  const r = match (x) { when { 1n: 1 }: "one"; default: "other"; }
+  return r
+}

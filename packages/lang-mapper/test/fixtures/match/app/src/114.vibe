@@ -1,1 +1,1 @@
-the table was generated under rules %d; the resolver is at %d: run scripts/check-forms-table.sh --write
+export function select(s: {value: number}): number { return match(s) { when {value: 0}: 0; when {let value}: value; default: -1; } }

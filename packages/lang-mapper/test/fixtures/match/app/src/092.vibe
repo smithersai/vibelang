@@ -1,1 +1,1 @@
-a missing operand is not a throw lookahead error: %s
+const test = (x: unknown) => { x is {let value}; return value; };

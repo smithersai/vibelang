@@ -1,1 +1,4 @@
-function f() { return do { if (true) match (0) { default: 2; }; else 3 } }
+const f = (o: Option.Option<string>): ReadonlyArray<string> => match (o) {
+  when Option.None: [];
+  when Option.Some(let s): do { const t = s; [t] };
+}

@@ -1,1 +1,1 @@
-function f(){outer:while(true){const x=async match(1){default:do{continue outer};};}}
+function f(){return async match(1){default:do{return match(2){default:3;}};}}

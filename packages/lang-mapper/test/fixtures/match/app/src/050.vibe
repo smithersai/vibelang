@@ -1,1 +1,1 @@
-const r = match (x) { when 1: n; default: n++, "other"; }
+for (let i = match (1) { when 1: 1; default: throw "x" in o; }; i < 6; i++) out++

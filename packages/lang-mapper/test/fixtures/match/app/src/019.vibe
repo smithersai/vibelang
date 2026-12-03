@@ -1,1 +1,1 @@
-function f(){return async match(true){default:(()=>{return 1})();}}
+function f(){return async match(true){default:do{inner:while(true){continue inner}; 1};}}

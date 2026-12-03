@@ -1,1 +1,1 @@
-const r = match (x) { when 0: 0; one two three when 1: 1; default: 0; }
+const r = match (x) { when 0: 0; one two; three four; default: 0; }

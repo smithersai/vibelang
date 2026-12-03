@@ -1,7 +1,0 @@
-declare const x: unknown
-export function f() {
-  match (x) {
-    when 1: console.log(1);
-    default: console.log(0);
-  }
-}

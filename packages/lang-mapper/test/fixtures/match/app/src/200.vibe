@@ -1,11 +1,8 @@
-} {
-		assert.Assert(t, strings.Contains(projection.Text, checking), "%s", projection.Text)
-	}
+declare const x: unknown
+export function f() {
+  return match (x) {
+    when { kind: "a", let id }: id;
+    when [let first, ...let rest]: first;
+    when String: x.length;
+  }
 }
-
-// An is whose pattern reads its subject not at all, such as a guard, still
-// reads it when checking, so the subject counts as read under
-// noUnusedParameters, and once when the program runs.
-func TestCapturedSubjectReadByAGuard(t *testing.T) {
-	t.Parallel()
-	source := 

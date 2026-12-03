@@ -1,1 +1,4 @@
-an optional parameter's field is Schema.optional(…)
+/** Doubling is even. */
+theorem doubled<T>(n: number, xs: readonly T[]): void {
+  assert(n + n === 2 * n)
+}

@@ -1,1 +1,4 @@
-function f() { return do { { match (0) { when 0: 2; default: 3; } } } }
+const g = (o: Option.Option<string>) => ({ before: [], after: match (o) {
+  when Option.None: [];
+  when Option.Some(let s): do { const t = s; [t] };
+} })

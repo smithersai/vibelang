@@ -1,1 +1,0 @@
-{"text":"import { type $PreludeLoaded, $is } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nthe mapper still compiles a do expression to a function, so a return (($is1) => $is(EK0204, $is1))( in it)","extension":".ts","segments":[[102,171,0,69,0,1048575],[186,192,78,84,0,1048575]],"diagnostics":[],"supplemental":[]}

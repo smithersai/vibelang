@@ -1,1 +1,1 @@
-const test = (x: unknown) => x is { value: 1 };
+const key = "value"; export function select(s: {value: number}): number { return match(s) { when {[key]: Number(let value)}: value; default: 0; } }

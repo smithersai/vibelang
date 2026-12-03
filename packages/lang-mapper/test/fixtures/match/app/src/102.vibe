@@ -1,1 +1,1 @@
-effect function home(xs: unknown[]) { const readers: (()=>unknown)[]=[]; for concurrent(1)(const x of xs) {(x is {id:let id}) && readers.push(()=>id);} return readers; }
+export effect function scenario(xs: unknown) { { if (xs is [let n,...]) return n; } return 0 }

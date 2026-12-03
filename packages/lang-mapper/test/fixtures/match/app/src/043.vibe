@@ -1,1 +1,1 @@
-schema error { ... } is still a schema named error: got %v
+match (x) { when { 1n: 

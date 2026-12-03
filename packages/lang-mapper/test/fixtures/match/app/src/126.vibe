@@ -1,4 +1,1 @@
-export const f = (r: unknown) => {
-  while ((r as any) is { next: let r2 }) r = r2
-  return 0
-}
+effect function key():"value"!!{return "value" as const};export effect function select(s:{value:number}):number!!{return match(s){when {[try key()]:let value}:value;default:0;}}

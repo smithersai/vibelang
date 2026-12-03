@@ -27,9 +27,10 @@ export function declaredNames(ctx: LowerContext): Set<string> {
 
 type Part = string | SourceCopy | { from: number; to: number; inOrder: true }
 
-export function emit(ctx: LowerContext, outs: Out[], declared: Set<string>): void {
+export function emit(ctx: LowerContext, outs: Out[], declared: Set<string>, renamed: Map<string, string>): void {
+  const temp = /\$(?:match|matchCache|matchKey|extracted|is|for|do)\d+\b/g
   const flatten = (x: X, parts: Part[]): void => {
-    if (typeof x === "string") { if (x) parts.push(x); return }
+    if (typeof x === "string") { if (x) parts.push(renamed.size ? x.replace(temp, t => renamed.get(t) ?? t) : x); return }
     if (Array.isArray(x)) { for (const y of x as readonly X[]) flatten(y, parts); return }
     const o = x as { src?: { start: number; end: number }; helper?: string; module?: string }
     if (o.src) parts.push({ from: o.src.start, to: o.src.end })
@@ -58,7 +59,7 @@ export function emit(ctx: LowerContext, outs: Out[], declared: Set<string>): voi
         flush(p.from)
         cursor = p.to
         kept.push([p.from, p.to])
-      } else pending.push({ from: p.from, to: p.to })
+      } else pending.push(ctx.source.slice(p.from, p.to)) // a span printed again or out of order: an unmapped copy
     }
     flush(o.end)
     if (o.end > reach) reach = o.end

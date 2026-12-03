@@ -1,10 +1,4 @@
-import { Effect, Data } from "effect"
-class First extends Data.TaggedError("First")<{}> {}
-class Second extends Data.TaggedError("Second")<{}> {}
-effect function fail(second: boolean): never!(First | Second)! {
-  if (second) throw new Second()
-  throw new First()
-}
-export effect function incomplete(): number!! {
-  return fail(true) catch effect (e) => match (e) { when { _tag: "First" }: 1; default: throw e; }
+export const f = (r: unknown) => {
+  while ((r as any) is { next: let r2 }) r = r2
+  return 0
 }

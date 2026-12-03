@@ -1,3 +1,6 @@
-a golden row records retired language and is not in %s:
-  %s
-Write the row in the current language: `effect` on the function, `try` on a call that runs, a function literal after `catch`. A retired form belongs in a test of its diagnostic.
+effect function g(o: Option.Option<number>) {
+  return match (o) {
+    when Option.Some(let v): v;
+    when Option.None: 0;
+  }
+}

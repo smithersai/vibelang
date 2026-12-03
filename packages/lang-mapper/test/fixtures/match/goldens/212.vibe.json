@@ -1,1 +1,0 @@
-{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nawait using is not part of VibeLang: a call already waits.","extension":".ts","segments":[[97,155,0,58,0,1048575]],"diagnostics":[{"start":0,"length":5,"code":1003,"message":"await using is not part of VibeLang: a call already waits."}],"supplemental":[]}

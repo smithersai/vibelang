@@ -1,1 +1,1 @@
-Range: segment at generated %d:%d is outside the file
+function f() { expect(error is Bad).toBe(true) }

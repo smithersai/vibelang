@@ -1,1 +1,1 @@
-if (item is {n:let value}) total += value
+function f() { return a.b is C.D }

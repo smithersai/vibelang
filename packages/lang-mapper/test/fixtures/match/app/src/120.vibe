@@ -1,1 +1,1 @@
-const test = (x: unknown) => { { x is {let value}; return value; } };
+export function select(s:{value:number}):number{while(s is {[do {"value" as const}]:let value})return value;return 0}

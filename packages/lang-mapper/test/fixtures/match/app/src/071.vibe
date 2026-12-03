@@ -1,1 +1,1 @@
-an escaped assume is an ordinary call, got %q
+await.allSettled is EK1802 (VIP-18), which the checker reports (vibelang/retired_await_operations.go)

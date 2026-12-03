@@ -1,1 +1,2 @@
-function key():"value"{return "value"};export function select(s:{value:number}):boolean{return s is {[key()]:let value}}
+declare const x: any, ns: any, isEmpty: any, Some: any, k: any, Option: any, Map: any
+export const r = match (x) { when >= 1: 1; default: 0; }

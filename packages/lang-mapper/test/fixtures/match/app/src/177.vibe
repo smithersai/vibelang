@@ -1,6 +1,2 @@
-effect function g(o: Option.Option<number>) {
-  return match (o) {
-    when Option.Some(let v): v;
-    when Option.None: 0;
-  }
-}
+declare const x: any, ns: any, isEmpty: any, Some: any, k: any, Option: any, Map: any
+export const r = match (x) { when { kind: "x", let id }: 1; default: 0; }

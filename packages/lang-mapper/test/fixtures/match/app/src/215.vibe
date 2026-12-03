@@ -1,1 +1,0 @@
-export const a = (s: string) => match (s) { when /(\d+)/%s: 1; default: 2; }

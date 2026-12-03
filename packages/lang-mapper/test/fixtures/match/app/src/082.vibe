@@ -1,4 +1,10 @@
-catch range="read() catch effect (e) => match (e) { when Gone: 0; default: throw e; }" word="catch" left="read()" right="effect (e) => match (e) { when Gone: 0; default: throw e; }"
-effect range="effect (e) => match (e) { when Gone: 0; default: throw e; }" word="effect"
-match range="match (e) { when Gone: 0; default: throw e; }" word="match" left="e" open="{" close="}" arm("when Gone" "0" ";") arm("default" "throw e" ";")
-prefix range="throw e" word="throw"
+import { Effect, Data } from "effect"
+class First extends Data.TaggedError("First")<{}> {}
+class Second extends Data.TaggedError("Second")<{}> {}
+effect function fail(second: boolean): never!(First | Second)! {
+  if (second) throw new Second()
+  throw new First()
+}
+export effect function incomplete(): number!! {
+  return fail(true) catch effect (e) => match (e) { when { _tag: "First" }: 1; default: throw e; }
+}

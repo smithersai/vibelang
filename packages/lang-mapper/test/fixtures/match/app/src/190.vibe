@@ -1,1 +1,2 @@
-%s projection is not deterministic for %q
+declare const x: any, ns: any, isEmpty: any, Some: any, k: any, Option: any, Map: any
+export const r = match (x) { when [let a, ...let rest]: 1; default: 0; }

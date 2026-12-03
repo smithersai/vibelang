@@ -1,1 +1,1 @@
-the receiver of map is a value whose type this file does not name
+function use(n: number) {} export function fresh(it: {next(): IteratorResult<number>}) { for (; (it.next()) is {done: false, value: let v}; use(v)) {} }

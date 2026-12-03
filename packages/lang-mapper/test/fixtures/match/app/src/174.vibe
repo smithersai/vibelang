@@ -1,2 +1,2 @@
-the test's binding is declared:
-%s
+declare const x: any, ns: any, isEmpty: any, Some: any, k: any, Option: any, Map: any
+export const r = match (x) { when "a" or "b": 1; default: 0; }

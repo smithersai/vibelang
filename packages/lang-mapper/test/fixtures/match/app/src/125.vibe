@@ -1,4 +1,1 @@
-export const f = (r: unknown) => {
-  if (([3, r] as const) is [let n, [{ a: let e }]]) return [n, e]
-  return 0
-}
+async function key():Promise<"value">{return "value"};export async function select(s:{value:number}):Promise<number>{return match(s){when {[await key()]:let value}:value;default:0;}}

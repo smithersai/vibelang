@@ -1,1 +1,1 @@
-export function isCheck(x: unknown) { const a = x is 1; const b = x is 0 or 1; if (x is NotFound(let e)) return e.id; return a || b }
+const r = match (x) { when 1: n++, "one"; default: "other"; }

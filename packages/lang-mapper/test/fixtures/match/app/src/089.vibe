@@ -1,4 +1,1 @@
-/** Doubling is even. */
-theorem doubled<T>(n: number, xs: readonly T[]): void {
-  assert(n + n === 2 * n)
-}
+if (item is {n:let value}) total += value

@@ -1,1 +1,1 @@
-effect function home(xs: unknown[]) { const readers: (()=>unknown)[]=[]; for try(const x of Stream.fromIterable(xs)) (x is {id:let id}) && readers.push(()=>id); return readers; }
+export effect function scenario(xs: unknown, ys: unknown) { if (xs is [let n,...]) { if (ys is [let m,...]) return [n,m]; } return [] }

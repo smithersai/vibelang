@@ -1,1 +1,1 @@
-container expression is not a VibeLang pipe: %v
+const test = (x: unknown) => { { x is {let value}; return value; } };

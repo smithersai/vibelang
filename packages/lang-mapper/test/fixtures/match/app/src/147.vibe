@@ -1,1 +1,1 @@
-function use(value: boolean) { return value } export function fresh(value: unknown) { use(value is {id: let captured}); return captured }
+effect function f(a: Fiber.Fiber<number>) { return match (1) { when 1: join a; default: 0; } }

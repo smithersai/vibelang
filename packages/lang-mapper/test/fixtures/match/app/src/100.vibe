@@ -1,2 +1,1 @@
-head initialization is effect code: %v
-%s
+export effect function scenario(xs: unknown) { if (xs is [let n,...]) return n; return 0 }

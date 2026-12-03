@@ -45,13 +45,17 @@ export interface Match {
 }
 
 let K: typeof ts.SyntaxKind
-export const useKinds = (kinds: typeof ts.SyntaxKind): void => { K = kinds }
+let regexEnd: (start: number) => number = () => -1
+/** Sets the host's SyntaxKind and a rescan of `/` at an offset as a regular expression (its end, or -1). */
+export const useKinds = (kinds: typeof ts.SyntaxKind, regex: (start: number) => number = () => -1): void => { K = kinds; regexEnd = regex }
 
 const isWordKind = (t: Token | undefined): boolean => !!t && (t.kind === K.Identifier || t.kind >= K.FirstKeyword && t.kind <= K.LastKeyword)
 const isReserved = (t: Token): boolean => t.kind >= K.FirstReservedWord && t.kind <= K.LastReservedWord
 /** An identifier or contextual keyword, as TypeScript's isIdentifier. */
 export const isIdent = (t: Token | undefined): boolean => !!t && isWordKind(t) && !isReserved(t) && !(t.kind >= K.FirstFutureReservedWord && t.kind <= K.LastFutureReservedWord)
-export const isWord = (t: Token | undefined, word: string): boolean => !!t && t.kind === K.Identifier && t.text === word
+/** A word spelled literally or with escapes (the scanner's cooked value): `wh\u0065n` is `when`. */
+const cooked = (text: string): string => text.includes("\\") ? text.replace(/\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g, (_, a: string, b: string) => String.fromCodePoint(parseInt(a ?? b, 16))) : text
+export const isWord = (t: Token | undefined, word: string): boolean => !!t && t.kind === K.Identifier && cooked(t.text) === word
 
 const span = (tokens: readonly Token[], first: number, last: number): Span => ({ first, last, start: tokens[first].start, end: tokens[last].end })
 
@@ -167,11 +171,34 @@ export class Parser {
       this.valueExpression()
       return { ...base, kind: "value", expr: span(this.tokens, start, this.i - 1) }
     }
-    if (k === K.RegularExpressionLiteral) {
-      this.i++
-      const expr = span(this.tokens, this.i - 1, this.i - 1)
+    if (k === K.RegularExpressionLiteral || (k === K.SlashToken || k === K.SlashEqualsToken) && regexEnd(anchor.start) > 0) {
+      // After `when` the shared scanner read `/` as division; the pattern rescans it as a regular expression.
+      const first = this.i, end = k === K.RegularExpressionLiteral ? anchor.end : regexEnd(anchor.start)
+      while (this.i < this.limit && this.tokens[this.i].start < end) this.i++
+      const expr: Span = { first, last: this.i - 1, start: anchor.start, end }
       if (this.at(K.OpenParenToken) && !this.tok!.lineBreak) { const r: Pattern = { ...base, kind: "extractor", expr }; this.list(r, K.CloseParenToken); return r }
       return { ...base, kind: "value", expr }
+    }
+    if (k === K.GreaterThanToken) {
+      // The scanner reads `>` alone; the parser rescans `>=`, `>>`, `>>>`, `>>=` and `>>>=`.
+      let op = ">", j = this.i + 1
+      while (j < this.limit && this.tokens[j].start === this.tokens[j - 1].end && [">>>=", ">>=", ">>>", ">>", ">="].some(o => o.startsWith(op + this.tokens[j].text))) op += this.tokens[j++].text
+      if (op !== ">") {
+        this.i = j
+        const start = this.i
+        if (op === ">=") this.relationOperand(K.GreaterThanEqualsToken)
+        const expr = this.i > start ? span(this.tokens, start, this.i - 1) : undefined
+        if (op !== ">=") {
+          this.relationOperand(K.GreaterThanToken)
+          if (this.at(K.OpenParenToken) && !this.tok!.lineBreak) this.skipGroup()
+          return this.invalid(anchor, `${op} starts no pattern. A relational pattern compares with <, <=, > or >=. Compute anything else in a guard: when let v and if (…): ….`)
+        }
+        if (this.at(K.OpenParenToken) && !this.tok!.lineBreak) {
+          this.skipGroup()
+          return this.invalid(anchor, "A relational pattern compares with a literal or a property, not a call. Bind the value and compare it in a guard: when let v and if (v <= limit()): ….")
+        }
+        return { ...base, kind: "relation", operator: op, expr }
+      }
     }
     const relational = [K.LessThanToken, K.GreaterThanToken, K.LessThanEqualsToken, K.GreaterThanEqualsToken, K.EqualsEqualsToken,
       K.ExclamationEqualsToken, K.EqualsEqualsEqualsToken, K.ExclamationEqualsEqualsToken, K.InstanceOfKeyword, K.InKeyword]
@@ -374,7 +401,8 @@ export function parseMatch(tokens: readonly Token[], k: number): Match | undefin
   if (tokens[brace]?.kind !== K.OpenBraceToken || tokens[brace].lineBreak || closeParen === open + 1) return undefined
   const first = tokens[brace + 1]
   if (!first || !(isWord(first, "when") || first.kind === K.DefaultKeyword || first.kind === K.CloseBraceToken)) return undefined
-  const close = tokens[brace].match < 0 ? tokens.length : tokens[brace].match
+  if (tokens[brace].match < 0) return undefined // an unclosed match: the Go parser's recovery is not ported
+  const close = tokens[brace].match
   const asyncIndex = k > 0 && tokens[k - 1].kind === K.AsyncKeyword && !tokens[k].lineBreak ? k - 1 : -1
   const arms: Arm[] = [], errors: MatchError[] = []
   let sawDefault = false

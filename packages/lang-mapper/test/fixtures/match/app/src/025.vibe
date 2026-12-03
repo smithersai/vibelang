@@ -1,1 +1,1 @@
-function f(){const x=async match(do{return 1}){default:2;};}
+function f(){label:{const x=async match(1){default:do{break label};};}}

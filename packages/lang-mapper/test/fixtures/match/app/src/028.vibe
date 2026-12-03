@@ -1,1 +1,1 @@
-function f(){return async match(await async match(1){default:2;}){default:3;}}
+const data=1; type T=number; (data as T); (data satisfies T); (data is Number);

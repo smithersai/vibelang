@@ -1,24 +1,7 @@
-), "%s", executable.Text)
+declare const x: unknown
+export function f() {
+  match (x) {
+    when 1: console.log(1);
+    default: console.log(0);
+  }
 }
-
-// VIP-21: the same native generator keeps its iterator and finally body.
-func TestEmitNativeGeneratorCleanup(t *testing.T) {
-	source := "function* values() { try { yield 1; return 2 } finally { release() } }"
-	js, _, diagnostics := Emit(source, testContext)
-	assert.Equal(t, len(diagnostics), 0, "%v\n%s", diagnostics, js)
-	assert.Assert(t, strings.Contains(js, "function* values"), js)
-	assert.Assert(t, strings.Contains(js, "finally"), js)
-	assert.Assert(t, !strings.Contains(js, "$produce("), js)
-}
-
-// The checking witness narrows native property paths; only execution caches
-// observations across arms. Inline is patterns and shared nested objects use
-// the same cache, and a subsequent evaluation starts again.
-func TestMatchPropertyCache(t *testing.T) {
-	t.Parallel()
-	root, err := filepath.Abs("../../../..")
-	assert.NilError(t, err)
-	scope := mapperTestScope(t, root)
-	node, err := exec.LookPath("node")
-	assert.NilError(t, err)
-	source := 

@@ -1,1 +1,15 @@
-A function with no modifier is plain
+effect function load(n: number) { return n }
+export effect function main() {
+  const u: { id: string } | undefined = { id: "a" }
+  const [a, b] = try.all [load(1), load(2)]
+  const first: number = try.race [load(3), load(4)]
+  const any: number = try.any [load(5), load(6)]
+  const settled = try.allSettled [load(7), load(8)]
+  uninterruptible {
+    try log("x")
+    restore { try load(any) }
+  }
+  interruptible { try load(first) }
+  if (u is { id: let who }) { try log(who) }
+  return a + b + first
+}

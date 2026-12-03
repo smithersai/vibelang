@@ -1,14 +1,2 @@
-)
-}
-
-// A match or is reads its subject once when the program runs (D214), in every
-// form, while the checking rendering keeps its tests on a subject that is an
-// identifier expression, so stock TypeScript narrows it in each arm.
-func TestCapturedSubjectReads(t *testing.T) {
-	t.Parallel()
-	root, err := filepath.Abs("../../../..")
-	assert.NilError(t, err)
-	scope := mapperTestScope(t, root)
-	node, err := exec.LookPath("node")
-	assert.NilError(t, err)
-	source := 
+declare const x: any, ns: any, isEmpty: any, Some: any, k: any, Option: any, Map: any
+export const r = match (x) { when new.target: 1; default: 0; }

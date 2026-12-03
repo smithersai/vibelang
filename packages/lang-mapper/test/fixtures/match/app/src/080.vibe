@@ -1,1 +1,1 @@
-service class is EK0909, which the checker reports (vibelang/declaration_forms.go)
+export function pick(subject:unknown):boolean{return subject is [1]}

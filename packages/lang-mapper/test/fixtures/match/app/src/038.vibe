@@ -1,3 +1,1 @@
-const m = (n: 0 | 1) => { const items = match (n) { when 0: []; when 1: do { const y = 'y'; [y] } }
-  return items
-}
+a schema error's base is Schema.TaggedError<Self>()(...)

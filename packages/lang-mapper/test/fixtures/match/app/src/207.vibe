@@ -1,7 +1,0 @@
-).MatchString(imports[1]) {
-			t.Errorf("%s is not imported from effect/Effect:\n%s", name, text)
-		}
-	}
-	// A file's own declaration shadows the global.
-	text = Executable("const succeed = (n: number) => n\nexport const one = succeed(1)\n", testContext).Text
-	if strings.Contains(text, 

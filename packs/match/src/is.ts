@@ -75,9 +75,9 @@ export function typeTokens(tokens: readonly Token[]): boolean[] {
       let j = i + 2, depth = 0
       for (; j < tokens.length; j++) {
         const u = tokens[j]
+        if (depth === 0 && j > i + 3 && (u.kind === K.SemicolonToken || u.lineBreak && ![K.BarToken, K.AmpersandToken].includes(u.kind) && ![K.BarToken, K.AmpersandToken, K.EqualsToken, K.ColonToken, K.EqualsGreaterThanToken].includes(tokens[j - 1].kind))) break
         if ([K.OpenParenToken, K.OpenBracketToken, K.OpenBraceToken, K.LessThanToken].includes(u.kind)) depth++
         else if ([K.CloseParenToken, K.CloseBracketToken, K.CloseBraceToken, K.GreaterThanToken].includes(u.kind)) { if (depth > 0) depth--; else break }
-        if (depth === 0 && j > i + 3 && (u.kind === K.SemicolonToken || u.lineBreak && ![K.BarToken, K.AmpersandToken].includes(u.kind) && ![K.BarToken, K.AmpersandToken, K.EqualsToken, K.ColonToken, K.EqualsGreaterThanToken].includes(tokens[j - 1].kind))) break
       }
       for (let k = i; k < j; k++) inType[k] = true
     }

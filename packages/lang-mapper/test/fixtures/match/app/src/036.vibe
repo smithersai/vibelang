@@ -1,4 +1,1 @@
-const f = (o: Option.Option<string>): ReadonlyArray<string> => match (o) {
-  when Option.None: [];
-  when Option.Some(let s): do { const t = s; [t] };
-}
+const k = (n: 0 | 1) => [ 'head', ...match (n) { when 0: []; when 1: do { const a = 'x'; [a] }; } ]

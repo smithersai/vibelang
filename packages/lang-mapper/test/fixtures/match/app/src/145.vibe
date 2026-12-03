@@ -1,1 +1,7 @@
-function f() { return a.b is C.D }
+effect function f(e: Failure) {
+  const label = match (e) {
+    when NotFound and { let id }: `no user ${id}`;
+    default: try describe(e);
+  }
+  return label
+}

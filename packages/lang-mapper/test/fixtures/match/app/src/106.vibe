@@ -1,14 +1,1 @@
-// leading comment
-data Delivery {
-  Waiting
-  Sent { tracking: string }
-}
-function describe(d: Delivery): string {
-  return match (d) {
-    when { _tag: "Waiting" }: "waiting";
-    when { _tag: "Sent", let tracking }: tracking;
-  }
-}
-function isSent(value: unknown): boolean {
-  return value is { _tag: "Sent" }
-}
+export effect function scenario(xs: unknown) { if (xs is [{id:let n},...]) return n; return 0 }

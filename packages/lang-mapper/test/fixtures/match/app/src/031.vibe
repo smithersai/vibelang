@@ -1,1 +1,1 @@
-const data=1; type T=number; (data as T); (data satisfies T); (data is Number);
+function f() { return do { { match (0) { when 0: 2; default: 3; } } } }
