@@ -155,9 +155,11 @@ func (c *converter) concurrentStatement(n *ast.Node) *obj {
 // concurrentHead keeps the lexical cells that shadow outer names in the
 // iterable, without exposing the generated jump that leaves them uninitialized.
 // That jump is runtime bookkeeping, not unreachable code in the source.
+// Applies to both $concurrentHead (for concurrent) and $doHead (for try and
+// loops whose head evaluates a do expression).
 func (c *converter) concurrentHead(n *ast.Node) *obj {
 	labeled := n.AsLabeledStatement()
-	if !synthesized(labeled.Label) || !strings.HasPrefix(labeled.Label.Text(), "$concurrentHead") || labeled.Statement.Kind != ast.KindBlock {
+	if !synthesized(labeled.Label) || (!strings.HasPrefix(labeled.Label.Text(), "$concurrentHead") && !strings.HasPrefix(labeled.Label.Text(), "$doHead")) || labeled.Statement.Kind != ast.KindBlock {
 		return nil
 	}
 	var statements []*ast.Node

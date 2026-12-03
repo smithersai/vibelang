@@ -33,12 +33,19 @@ import { registerHooks } from "node:module"
 import { dirname, resolve } from "node:path"
 import { performance } from "node:perf_hooks"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { cacheDirectory } from "./cache.mjs"
+import { cacheDirectory, pinCacheDirectory } from "./cache.mjs"
 import { compileProjectSync, findCompiler, findProject, formatDiagnostic, moduleDeclarationSource, nearestProject, packageRoot, workspaceProject } from "./project.mjs"
 
 if (typeof registerHooks !== "function") {
   throw new Error(`vibelang/register needs module.registerHooks, in Node 22.15 or later; this is Node ${process.version}`)
 }
+
+// Pin the resolved default cache directory in the environment so child
+// processes spawned by this process inherit the exact same cache directory even
+// when tests give each child a private TMPDIR.
+pinCacheDirectory()
+
+const warningMode = (process.env.VIBELANG_REGISTER_WARNINGS || "file").trim().toLowerCase()
 
 // A .vibe module's frames name its .vibe path; without source maps they would
 // carry the emitted JavaScript's line numbers. Node 22.14+ (every Node with
@@ -147,7 +154,10 @@ function emitted(file) {
     }
     throw failure("ERR_VIBELANG_PROJECT", `vibelang/register: ${project} does not include ${file}; set VIBELANG_PROJECT to a tsconfig that does`)
   }
-  reportWarnings(result, file, (text) => process.stderr.write(`vibelang/register: ${text}\n`))
+  reportWarnings(result, file, (text) => process.stderr.write(`vibelang/register: ${text}\n`), {
+    mode: warningMode,
+    maxPerFile: 20
+  })
   return output
 }
 

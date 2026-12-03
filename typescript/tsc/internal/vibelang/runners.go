@@ -33,25 +33,36 @@ var effectContextRunners = []string{"runPromiseWith", "runPromiseExitWith", "run
 // managedRuntimeRunners are the run methods of effect's ManagedRuntime.
 var managedRuntimeRunners = []string{"runPromise", "runPromiseExit", "runSync", "runSyncExit", "runFork", "runCallback"}
 
-// runnerKind tells a test registration from a runner that starts a program.
+// runnerKind tells a test registration from a runner that starts a program or
+// creates a runtime boundary.
 type runnerKind uint8
 
 const (
 	notRunner runnerKind = iota
 	programRunner
 	testRunner
+	managedRuntimeMaker
 )
 
+// ek1005ManagedRuntime is EK1005 for ManagedRuntime.make inside an Effect,
+// service, or layer boundary. {0} is the call, {1} the enclosing boundary.
+var ek1005ManagedRuntime = EK1005.With("{0} creates a new ManagedRuntime, but {1} already runs inside an Effect boundary.")
+
 // runnerOf reports whether call calls a runner, and which kind: Effect's
-// run functions and their *With forms, ManagedRuntime's run methods,
+// run functions and their *With forms, ManagedRuntime's make and run methods,
 // NodeRuntime.runMain, BunRuntime.runMain and BrowserRuntime.runMain, and
 // @effect/vitest's it.effect
 // and it.live with their modifiers, .each, and .prop forms, and layer(…).
 func runnerOf(c *checker.Checker, call *ast.Node) runnerKind {
+	if isEffectFunction(c, call.Expression(), "ManagedRuntime", "make") {
+		return managedRuntimeMaker
+	}
 	d, ok := calleeIdentity(c, call)
 	switch {
 	case !ok:
 		return notRunner
+	case d.pkg == "effect" && d.module == "ManagedRuntime" && d.name == "make":
+		return managedRuntimeMaker
 	case d.pkg == "effect" && d.module == "Effect" && d.owner.Kind == ast.KindVariableDeclaration && slices.Contains(effectContextRunners, d.name):
 		// Effect.runPromiseWith(context) returns a runner and starts nothing;
 		// applying that runner to a program, whose signature is the one the
@@ -81,6 +92,15 @@ func runnerOf(c *checker.Checker, call *ast.Node) runnerKind {
 func isRootRunner(c *checker.Checker, call *ast.Node) bool {
 	d, ok := calleeIdentity(c, call)
 	return ok && isRootRunnerIdentity(d)
+}
+
+// isContextRunner reports whether call invokes a runner returned by Effect's
+// *With forms (such as Effect.runForkWith(services)(program)), which carries a
+// captured Context across a synchronous callback boundary.
+func isContextRunner(c *checker.Checker, call *ast.Node) bool {
+	d, ok := calleeIdentity(c, call)
+	return ok && d.pkg == "effect" && d.module == "Effect" && d.owner.Kind == ast.KindVariableDeclaration &&
+		slices.Contains(effectContextRunners, d.name) && signatureDeclaration(c, call).Parent != d.owner
 }
 
 func isRootRunnerIdentity(d identity) bool {
@@ -126,10 +146,12 @@ func init() {
 	fileChecks = append(fileChecks, checkProgramStarts)
 }
 
-// checkProgramStarts reports EK1005 when code already running in a fiber
-// calls a root runner instead of composing the Effect. Synchronous parameter
-// initializers, class fields, and static blocks run outside any fiber (VIP-1,
-// D282) where try and fork.detached are invalid, so they follow effectCodeOwner.
+// checkProgramStarts reports EK1005 when code already running in a fiber, or
+// inside a service or layer body, calls a root runner or ManagedRuntime.make
+// instead of composing the Effect. Synchronous parameter initializers, class
+// fields, and static blocks run outside any fiber (VIP-1, D282) where try and
+// fork.detached are invalid, so they follow effectCodeOwner; service and layer
+// bodies are checked explicitly because runtime boundaries belong outside them.
 func checkProgramStarts(c *checker.Checker, file *ast.SourceFile) {
 	a := analyzerFor(c)
 	var visit func(*ast.Node) bool
@@ -137,13 +159,50 @@ func checkProgramStarts(c *checker.Checker, file *ast.SourceFile) {
 		if ast.IsCallExpression(node) {
 			if kind := runnerOf(c, node); kind != notRunner && !isRunnerCallee(c, node) && !inHatch(node) {
 				if owner := effectCodeOwner(node); owner != nil && a.isEffect(owner) {
-					reportNestedRunner(c, file, node, owner, kind)
+					reportNestedRunner(c, file, node, runningFunctionName(owner), kind)
+				} else if boundary := enclosingServiceOrLayerBoundary(c, node); boundary != "" && !(owner != nil && isContextRunner(c, node)) {
+					reportNestedRunner(c, file, node, boundary, kind)
 				}
 			}
 		}
 		return node.ForEachChild(visit)
 	}
 	file.AsNode().ForEachChild(visit)
+}
+
+// enclosingServiceOrLayerBoundary returns the name of the enclosing service
+// declaration or layer body if node sits inside one, or "" otherwise.
+func enclosingServiceOrLayerBoundary(c *checker.Checker, node *ast.Node) string {
+	for child, parent := node, node.Parent; parent != nil; child, parent = parent, parent.Parent {
+		if ast.IsClassLike(parent) && (declarationWord(parent) == "service" || classKindOf(parent) != ordinaryClass) {
+			if parent.Name() != nil {
+				return "service " + parent.Name().Text()
+			}
+			return "this service"
+		}
+		if ast.IsCallExpression(parent) && child != parent.Expression() && isLayerBodyCall(c, parent) {
+			if name := declaredName(parent); name != "" {
+				return "layer " + name
+			}
+			return "this layer"
+		}
+	}
+	return ""
+}
+
+// isLayerBodyCall reports whether call constructs a Layer from a body or
+// service implementation (either a layer declaration lowered by the parser or
+// a Layer.effect / scoped / sync / succeed / suspend / unwrap call).
+func isLayerBodyCall(c *checker.Checker, call *ast.Node) bool {
+	callee := call.Expression()
+	if callee.Flags&ast.NodeFlagsReparsed != 0 && ast.IsPropertyAccessExpression(callee) && callee.Name().Text() == "effect" {
+		return true
+	}
+	return isEffectFunction(c, callee, "Layer",
+		"effect", "scoped", "sync", "succeed", "suspend",
+		"unwrap", "unwrapEffect", "effectContext", "effectDiscard",
+		"syncContext", "succeedContext",
+	)
 }
 
 // isTryOperationElement reports whether node is an element of the array
@@ -209,11 +268,16 @@ func isRunnerCallee(c *checker.Checker, call *ast.Node) bool {
 	return parent != nil && ast.IsCallExpression(parent) && parent.Expression() == call && runnerOf(c, parent) != notRunner
 }
 
-// reportNestedRunner reports EK1005 for call, a runner inside code a fiber
-// runs.
-func reportNestedRunner(c *checker.Checker, file *ast.SourceFile, call, owner *ast.Node, kind runnerKind) {
+// reportNestedRunner reports EK1005 for call, a runner or ManagedRuntime.make
+// inside code a fiber runs, or inside a service or layer body.
+func reportNestedRunner(c *checker.Checker, file *ast.SourceFile, call *ast.Node, boundaryName string, kind runnerKind) {
 	runner := nodeText(file, call.Expression())
-	d := report(c, call.Expression(), EK1005, runner, runningFunctionName(owner))
+	if kind == managedRuntimeMaker {
+		d := report(c, call.Expression(), ek1005ManagedRuntime, runner, boundaryName)
+		note(d, "Create ManagedRuntime.make outside effect functions, services, and layers, at the application boundary.")
+		return
+	}
+	d := report(c, call.Expression(), EK1005, runner, boundaryName)
 	if kind == testRunner {
 		note(d, "Register tests at the module's top level, or in a describe callback.")
 		return

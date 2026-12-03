@@ -508,6 +508,29 @@ export default function vibelang(options = {}) {
     return [...updates]
   }
 
+  const seenWarnings = new Set()
+  function reportViteWarnings(warnings, file) {
+    const mode = process.env.VIBELANG_VITE_WARNINGS
+    if (mode === "none" || !warnings?.length) return
+    const cap = mode === "all" ? Infinity : 5
+    let emitted = 0
+    let suppressed = 0
+    for (const warning of warnings) {
+      const formatted = backend.formatDiagnostic(warning)
+      if (seenWarnings.has(formatted)) continue
+      seenWarnings.add(formatted)
+      if (emitted < cap) {
+        logger.warn(formatted)
+        emitted++
+      } else {
+        suppressed++
+      }
+    }
+    if (suppressed > 0) {
+      logger.warn(`${file}: ${suppressed} more warning(s) suppressed; set VIBELANG_VITE_WARNINGS=all to show all.`)
+    }
+  }
+
   function resolveSource(source, importer, resolveOptions) {
     const original = cleanId(source)
     // A worker entry this plugin emitted, by its module's absolute path.
@@ -643,7 +666,7 @@ export default function vibelang(options = {}) {
         }
       }
       if (errors.length) this.error(diagnostics(errors, file))
-      for (const warning of warnings) logger.warn(backend.formatDiagnostic(warning))
+      reportViteWarnings(warnings, file)
       if (error) this.error(error)
       // Vite relativizes sources and annotates maps in place. The backend
       // caches these objects across requests, so each caller owns its copy.

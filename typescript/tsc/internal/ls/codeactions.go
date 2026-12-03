@@ -217,6 +217,13 @@ type RefactorContext struct {
 
 var refactorProviders []RefactorProvider
 
+// RegisterCodeFixProvider adds provider to the quick-fix providers. Call it
+// only from the init function of an in-tree package that tsc/cmd/tsc imports;
+// registration is not synchronized.
+func RegisterCodeFixProvider(provider *CodeFixProvider) {
+	codeFixProviders = append(codeFixProviders, provider)
+}
+
 // RegisterRefactorProvider adds provider to the code actions. Call it only
 // from the init function of an in-tree package that tsc/cmd/tsc imports;
 // registration is not synchronized.
