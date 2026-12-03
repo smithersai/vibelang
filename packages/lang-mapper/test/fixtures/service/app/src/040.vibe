@@ -1,0 +1,6 @@
+service Counter {
+  increment(): void!!
+  static readonly key = "app/Counter"
+  read(): number!!
+  label: string;
+}

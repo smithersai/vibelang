@@ -1,0 +1,1 @@
+import { Effect } from "effect"; service Users { find(): Effect<string> }; Layer.succeed(Users, { [Symbol.iterator](): string { return "x" }, find(): Effect<string> { return () => "x" } })

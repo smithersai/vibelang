@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { codesOf, depth, HOOK_KINDS, hooksOf, keywordsOf, packsOf, ruleSeverity, type Composition, type VirtualFile } from "./composition.ts"
-import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type DiagnosticFix,
+import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type PreludeUses, type DiagnosticFix,
   type Directive, type FileInfo, type Pack, type PackHooks, type Segment } from "vibelang-lang-lower"
 import { moduleKey, route } from "./route.ts"
 
@@ -117,8 +117,11 @@ export class Engine {
       const taken = new Set<string>()
       const own = virtual.language ?? this.composition.root
       let owned = false
-      for (const packs of this.stages(own)) {
-        const out = runStage({ input: text, file, packs, taken })
+      const stages = this.stages(own)
+      let inherited: PreludeUses | undefined
+      for (const [i, packs] of stages.entries()) {
+        const out = runStage({ input: text, file, packs, taken, inherited, forward: i < stages.length - 1 })
+        inherited = out.prelude
         owned ||= this.packs.has(own) ? out.edited.includes(own) : out.edited.length > 0
         const toSource = (start: number, end: number): [number, number] => {
           if (!map) return [start, end]

@@ -1,0 +1,1 @@
+function main(value: string): number { schema Count { [arguments[0] as string]: number }; return 0 }

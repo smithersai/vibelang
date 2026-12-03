@@ -1,0 +1,1 @@
+effect function main() { schema Count { [(class { static value = this.name }).value]: number }; return 0 }

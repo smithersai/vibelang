@@ -22,6 +22,9 @@
       ],
       "vibelang-lang-dag": [
         "../lang-dag/src/index.ts"
+      ],
+      "typescript": [
+        "./node_modules/typescript/lib/typescript.d.ts"
       ]
     }
   },

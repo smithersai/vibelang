@@ -1,0 +1,18 @@
+{
+  "013.vibe": "needs effect: the member contract `string!!` lowers to Effect.Effect<string, never, never> (effect pack's A!E!R types); the service lowering matches",
+  "018.vibe": "needs effect: a written Effect<string> contract under an `effect` import is rewritten to the prelude alias Effect_1 (effect pack's contract rule)",
+  "019.vibe": "needs effect: EK9203 (plain return contract calling a service member) is the effect pack's mapper diagnostic; the text matches",
+  "021.vibe": "needs effect: EK9203 (plain return contract calling a service member) is the effect pack's mapper diagnostic; the text matches",
+  "022.vibe": "needs effect: EK9203 (plain return contract calling a service key) is the effect pack's mapper diagnostic; the text matches",
+  "023.vibe": "needs effect: EK9203 (plain return contract calling a service member) is the effect pack's mapper diagnostic; the text matches",
+  "024.vibe": "needs effect: EK9203 (plain return contract calling a service member) is the effect pack's mapper diagnostic; the text matches",
+  "025.vibe": "needs effect: `void!!`/`number!!` contracts, moved and in place, lower to Effect.Effect (effect pack's A!E!R types); the interleaved layout matches",
+  "026.vibe": "needs effect: the `User!NotFound` contract lowers to Effect.Effect<User, NotFound, never> (effect pack's A!E!R types)",
+  "029.vibe": "needs effect: the shape `(value: string) => string!!` lowers to Effect.Effect (effect pack's A!E!R types); the D281 shape services match",
+  "031.vibe": "needs effect: provide lowers to an Effect region ($provideEntries/$provideService, $gen, completion boxing) inside an effect function",
+  "032.vibe": "needs effect: the effect function, try and fork lower to $gen/$run/$scoped (effect pack); the $reference service matches",
+  "038.vibe": "needs effect: `!NotFound` / `!!` contracts lower to Effect.Effect (effect pack's A!E!R types); comma and semicolon separators match",
+  "040.vibe": "needs effect: `void!!`/`number!!` contracts lower to Effect.Effect (effect pack's A!E!R types); the interleaved layout matches",
+  "042.vibe": "EK9001 (unprojected form) is the effect pack's code: the service pack reports the same diagnostic as SV9001; text matches",
+  "045.vibe": "needs effect: provide lowers to an Effect region (Effect.provide/$provideEntries, $gen) inside an effect function"
+}

@@ -128,8 +128,20 @@ export interface LowerContext {
     fresh(name: string): string
   }
   readonly prelude: {
-    /** Imports `name` from `module` at the top of the stage output; returns the local name to write. */
-    use(module: string, name: string, options?: { readonly type?: boolean }): string
+    /**
+     * Imports `name` from `module` at the top of the stage output; returns the local name to write. Options: `type`
+     * for a type-only import (its key in `take` is `type <name>`), and `as` (or a string in place of the options)
+     * for the local name to use (a prelude name the file does not declare keeps its own spelling); otherwise a fresh
+     * name when the file spells `name`.
+     */
+    use(module: string, name: string, options?: string | { readonly type?: boolean; readonly as?: string }): string
+    /**
+     * Removes and returns the names used from `module` so far, earlier stages' included (export -> local; type-only
+     * imports are keyed `type <name>`), for a pack that writes that module's import itself. A stage that targets
+     * another stage hands its prelude on instead of rendering it, so the target's pack writes one import for the
+     * names of every stage.
+     */
+    take(module: string): ReadonlyMap<string, string>
   }
 }
 

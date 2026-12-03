@@ -1,0 +1,1 @@
+effect function main(this: { key: string }) { schema Count { [(class { [this.key]() {} }) as any]: number }; return 0 }

@@ -1,0 +1,1 @@
+schema service Stats { summarize(values: Sample, limit?: "a" | "b"): Summary!EmptySample }

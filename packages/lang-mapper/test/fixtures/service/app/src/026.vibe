@@ -1,0 +1,4 @@
+export service Users {
+  find(id: string): User!NotFound
+  region: string
+}

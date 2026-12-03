@@ -1,0 +1,1 @@
+export schema E { readonly value: { readonly __proto__: string } }

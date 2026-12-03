@@ -1,0 +1,1 @@
+effect function main() { schema Count { [new.target as any]: number }; return 0 }

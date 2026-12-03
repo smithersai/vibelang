@@ -1,0 +1,1 @@
+schema User<T extends {value: [string, number]}> {name:string}

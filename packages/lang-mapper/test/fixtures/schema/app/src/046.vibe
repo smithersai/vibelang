@@ -1,0 +1,1 @@
+function f() { schema Local<T> {name:string}; return 0 }

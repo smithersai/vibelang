@@ -1,0 +1,1 @@
+import { Effect } from "effect"; effect function main() { schema Count { [try Effect.succeed(42)]: number }; return 0 }

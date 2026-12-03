@@ -1,0 +1,7 @@
+export schema service Stats {
+  summarize(values: readonly number[]): Summary!EmptySample
+  count(values: readonly number[], floor?: number): number!!
+  ticks(upTo: number): Stream<number, EmptySample>
+  reset(): void!!
+}
+const after = 1

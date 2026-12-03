@@ -1,0 +1,1 @@
+async function* main() { schema Count { [await Promise.resolve(42)]: number }; yield Count }

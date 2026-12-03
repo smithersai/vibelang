@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nabstract class Repo<T> { get(): T }\nabstract class Helper { help(): string { return \"x\" } }\n","extension":".ts","segments":[[111,133,7,29,0,1048575],[147,189,36,78,0,1048575]],"diagnostics":[],"supplemental":[]}

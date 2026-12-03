@@ -1,4 +1,5 @@
-// The service pack (docs/plugins/service): `service` declarations and `provide` blocks. Skeleton for work item E.
+// The service pack (docs/plugins/service): `service` declarations, `provide` blocks and the retired `layer`
+// declaration (EK2121), which still lowers to the Layer.succeed it abbreviates.
 language service {
   target effect
   codes "SV"
@@ -11,6 +12,11 @@ language service {
   form service {
     doc "`service Users { find(id: string): User!NotFound }`"
     syntax "service" name: word (":" shape: code:type)? ("{" members: block "}")?
+    lower via "./src/lower.ts"
+  }
+  form layer {
+    doc "Retired (EK2121): `layer UsersLive: Users { readonly region = \"eu\" }` is `const UsersLive = Layer.succeed(Users, { region: \"eu\" })`."
+    syntax "layer" name: word ":" service: expr "{" members: block "}"
     lower via "./src/lower.ts"
   }
   form provide {

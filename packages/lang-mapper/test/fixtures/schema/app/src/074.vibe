@@ -1,0 +1,1 @@
+const When = Schema.DateTimeUtc; schema Event { when: When }

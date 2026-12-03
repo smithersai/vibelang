@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Schema } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\ntype Code = typeof Code.Type;\nconst Code = Schema.Literal(\"a\");\n","extension":".ts","segments":[[141,145,7,11,0,1048575],[163,166,14,17,0,1048575],[168,169,17,18,0,1048575]],"diagnostics":[],"supplemental":[]}

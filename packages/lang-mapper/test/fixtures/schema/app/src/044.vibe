@@ -1,0 +1,2 @@
+schema User
+<T> {name:string}

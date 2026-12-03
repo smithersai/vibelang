@@ -1,0 +1,2 @@
+export schema Code = "a" | "b";
+const after = 1

@@ -1,0 +1,4 @@
+{
+  "pattern": "(^|[;{}])\\s*(export\\s+)?(default\\s+)?(declare\\s+)?schema\\s+(error\\s+|data\\s+|service\\s+)?[A-Za-z_$]",
+  "globs": ["vibelangmapper/*schema*_test.go", "parser/*schema*_test.go", "vibelangmapper/project_test.go", "vibelangmapper/error_payload_commas_test.go", "vibelangmapper/review_projection_fixes_test.go", "parser/vibelang_missing_body_test.go", "parser/vibelang_errors_test.go", "parser/vibelang_computed_errors_test.go", "parser/vibelang_escaped_declaration_test.go", "parser/vibelang_default_data_schema_export_test.go"]
+}
