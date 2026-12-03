@@ -71,8 +71,12 @@ test("openProject reports configIdentity, watched files and option diagnostics",
   const bad = await rpc.request("openProject", { configFileName: join(work, "tsconfig.json"), projectHandle: "bad",
     options: { composition: brandLang, stray: 1, rules: { X: "loud" } }, compilerOptions: {} })
   assert.deepEqual(bad.optionDiagnostics.map(d => d.path), [["stray"], ["rules", "X"]])
-  const missing = await rpc.request("openProject", { configFileName: join(work, "tsconfig.json"), projectHandle: "none", compilerOptions: {} })
-  assert.match(missing.optionDiagnostics[0].messageText, /options\.composition/)
+  const defaulted = await rpc.request("openProject", { configFileName: join(work, "tsconfig.json"), projectHandle: "none", compilerOptions: {} })
+  assert.equal(defaulted.optionDiagnostics, undefined, "no options.composition loads packs/vibelang/vibelang.lang")
+  assert.ok(defaulted.watchedFiles.some(f => f.endsWith("packs/vibelang/vibelang.lang")))
+  assert.ok(defaulted.watchedFiles.some(f => f.endsWith("packs/effect/effect.lang")))
+  const wrong = await rpc.request("openProject", { configFileName: join(work, "tsconfig.json"), projectHandle: "wrong", options: { composition: 1 }, compilerOptions: {} })
+  assert.match(wrong.optionDiagnostics[0].messageText, /options\.composition/)
   const broken = await rpc.request("openProject", { configFileName: join(work, "tsconfig.json"), projectHandle: "broken",
     options: { composition: "./nope.json" }, compilerOptions: {} })
   assert.deepEqual(broken.optionDiagnostics[0].path, ["composition"])

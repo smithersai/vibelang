@@ -53,7 +53,7 @@ export function hasDirective(content: string, directive: string): boolean {
 }
 
 export function route(composition: Composition, fileName: string, content: string): FileBinding | undefined {
-  return composition.files.find(binding => globMatches(binding.pattern, fileName) &&
+  return composition.files.find(binding => globMatches(binding.glob, fileName) &&
     (!binding.directive || hasDirective(content, binding.directive)))
 }
 

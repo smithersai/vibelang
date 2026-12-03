@@ -2,12 +2,16 @@
   "name": "vibelang-lang-dag",
   "private": true,
   "version": "0.0.1",
-  "description": "The .lang composition adapter, file/virtual routing and the target-DAG pipeline that chains pack stages and composes their span maps back to the source.",
+  "description": "The .lang composition adapter (over vibelang-lang-compose), file/virtual routing and the target-DAG pipeline that chains pack stages and composes their span maps back to the source.",
   "homepage": "https://vibelang.sh",
   "license": "Apache-2.0",
   "type": "module",
   "engines": { "node": ">=24.11.1" },
   "files": ["src"],
   "exports": { ".": "./src/index.ts", "./package.json": "./package.json" },
-  "dependencies": { "vibelang-lang-lower": "link:../lang-lower" }
+  "dependencies": {
+    "vibelang-lang-compose": "link:../lang-compose",
+    "vibelang-lang-dsl": "link:../lang-dsl",
+    "vibelang-lang-lower": "link:../lang-lower"
+  }
 }

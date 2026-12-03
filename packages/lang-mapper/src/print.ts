@@ -2,7 +2,7 @@
 // (UTF-8 byte offsets), so test/parity.mjs can diff the two mappers line for line.
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { Engine, loadComposition, loadPacks } from "vibelang-lang-dag"
+import { codesOf, Engine, loadComposition, loadPacks } from "vibelang-lang-dag"
 import { codecFor } from "vibelang-lang-lower"
 
 export async function print(compositionPath: string, file: string, diagnosticSource = "EK"): Promise<string> {
@@ -18,7 +18,7 @@ export async function print(compositionPath: string, file: string, diagnosticSou
     lines.push(`// [${virtual.toWire(s.virtualStart)}, ${virtual.toWire(s.virtualEnd)}) <- [${original.toWire(s.originalStart)}, ${original.toWire(s.originalEnd)})\n`)
   }
   for (const d of projection?.diagnostics ?? []) {
-    const codes = composition.languages[d.pack]?.codes ?? diagnosticSource
+    const codes = codesOf(composition.languages[d.pack]) ?? diagnosticSource
     lines.push(`// ${codes}${String(d.code).padStart(4, "0")} at [${original.toWire(d.start)}, ${original.toWire(d.start + d.length)}): ${d.message}\n`)
   }
   return lines.join("")

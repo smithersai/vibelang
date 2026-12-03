@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { loadComposition, normalize, packsOf } from "vibelang-lang-dag"
+import { compileComposition, hooksOf, keywordsOf, loadComposition, packsOf } from "vibelang-lang-dag"
 import { codecFor } from "vibelang-lang-lower"
 import { findKeywords, mask, scanTokens, wordsOf } from "vibelang-lang-lower"
 import { CodeEditCollision, CodeHookFailure, render } from "vibelang-lang-lower"
@@ -17,12 +17,26 @@ import { composeSegments, encodeSegments, FeatureAll, featureMask, virtualToOrig
 const here = fileURLToPath(new URL(".", import.meta.url))
 const seg = (vs, ve, os, oe, kind = 0, features = FeatureAll) => ({ virtualStart: vs, virtualEnd: ve, originalStart: os, originalEnd: oe, kind, features })
 
+/** In-memory `.lang` definitions: keywords become syntax forms (declaration, prefix) or monad colors (modifier). */
+function definition(name, { target, keywords = [], rules = {} } = {}) {
+  const syntaxForms = {}, monads = {}
+  for (const { word, slot } of keywords) {
+    if (slot === "modifier") monads[word] = { bind: `${word}Bind` }
+    else syntaxForms[word] = { syntax: [{ lit: word }], ...slot === "prefix" ? { slot: "expression" } : {} }
+  }
+  const ruleDefs = Object.entries(rules).map(([id, r]) => [id, { on: "T", code: `EK${String(r.code).padStart(4, "0")}`, severity: r.severity, require: true, message: id }])
+  return { kit: 1, name, target: target ?? "typescript", syntaxForms, monads, forms: {}, hooks: { lower: "inline" },
+    ...ruleDefs.length ? { ontology: { objects: { T: {} }, rules: Object.fromEntries(ruleDefs) } } : {} }
+}
+
 /** An engine over in-memory packs: { name: { target?, keywords?, lower?, rules? } }. */
 function engine(languages, { root = "lang", pattern = "*.x", rules = {}, virtuals } = {}) {
-  const composition = normalize({ name: root, languages: { [root]: { compose: Object.keys(languages) }, ...Object.fromEntries(
-    Object.entries(languages).map(([name, l]) => [name, { target: l.target ?? "typescript", codes: "EK", keywords: l.keywords,
-      rules: l.rules, hooks: { lower: "inline" } }])) }, files: [{ pattern, virtuals: virtuals ?? [{ name: "main.ts", language: root }] }] }, "/")
-  const packs = new Map(Object.entries(languages).map(([name, l]) => [name, { name, language: composition.languages[name], hooks: { lower: l.lower } }]))
+  // Prefixes are unique in a composition: the first pack declares "EK"; every pack reports under it here.
+  const names = Object.keys(languages)
+  const defs = names.map((name, i) => ({ ...definition(name, languages[name]), codes: i === 0 ? "EK" : undefined }))
+  const files = [{ glob: pattern, virtuals: (virtuals ?? [{ name: "main.ts", language: root }]).map(v => ({ source: { self: true }, ...v })) }]
+  const composition = compileComposition([{ kit: 1, name: root, compose: names, forms: {} }, ...defs], { root, files })
+  const packs = new Map(names.map(name => [name, { name, language: { name, codes: "EK", keywords: keywordsOf(composition, name) }, hooks: { lower: languages[name].lower } }]))
   return new Engine(composition, packs, rules)
 }
 
@@ -202,21 +216,26 @@ test("moduleKey follows the nearest package.json, as vibelangmapper.moduleKey", 
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
-test("the composition adapter reads .lang text and JSON, orders the DAG and rejects cycles", () => {
+test("the composition adapter reads .lang files with vibelang-lang-dsl, composes them and resolves hooks", () => {
   const { composition, files } = loadComposition(join(here, "packs/vibe-prelude/vibe.lang"))
   assert.ok(files.some(f => f.endsWith("packs/brand/brand.lang")))
-  assert.deepEqual(composition.languages.brand.keywords, [{ word: "brand", slot: "declaration" }])
+  assert.deepEqual(keywordsOf(composition, "brand"), [{ word: "brand", slot: "declaration" }])
   assert.equal(composition.languages.brand.target, "effect")
-  assert.deepEqual(composition.languages.brand.rules.BrandNominalIs, { code: 8301, severity: "error" })
-  assert.ok(composition.languages.brand.hooks.lower.endsWith("packs/brand/src/lower.ts"))
+  assert.equal(composition.diagnosticPrefixes.BR, "brand")
+  assert.ok(hooksOf(composition.languages.brand).lower.endsWith("packs/brand/src/lower.ts"), "relative to brand.lang")
+  assert.ok(hooksOf(composition.languages.effect).lower.endsWith("packs/vibe-prelude/lower.ts"), "relative to vibe.lang")
   assert.ok(composition.order.indexOf("brand") < composition.order.indexOf("effect"))
   assert.deepEqual(packsOf(composition, "vibe").sort(), ["brand", "effect"])
-  assert.deepEqual(composition.files.map(f => f.pattern), ["*.vibe", "*.vibex"])
-  assert.throws(() => normalize({ name: "a", languages: { a: { target: "b" }, b: { target: "a" } }, files: [] }, "/"), /target cycle/)
+  assert.deepEqual(composition.files.map(f => f.glob), ["*.vibe", "*.vibex"])
+  const vibelang = loadComposition(join(here, "../../../packs/vibelang/vibelang.lang"))
+  assert.equal(vibelang.composition.root, "vibelang")
+  assert.deepEqual(Object.keys(vibelang.composition.diagnosticPrefixes).sort(), ["BR", "DT", "DUR", "EK", "MT", "PF", "SC", "SV", "SX"])
   const dir = mkdtempSync(join(tmpdir(), "lang-mapper-json-"))
   try {
-    writeFileSync(join(dir, "c.json"), JSON.stringify({ name: "x", languages: { x: { hooks: { lower: "./l.ts" } } }, files: [] }))
-    assert.equal(loadComposition(join(dir, "c.json")).composition.languages.x.hooks.lower, join(dir, "l.ts"))
+    writeFileSync(join(dir, "a.lang"), "language a {\n  target b\n}\nlanguage b {\n  target a\n}\n")
+    assert.throws(() => loadComposition(join(dir, "a.lang")), /LK0702/)
+    writeFileSync(join(dir, "c.json"), JSON.stringify(compileComposition({ kit: 1, name: "x", forms: {}, hooks: { lower: "./l.ts" } })))
+    assert.equal(hooksOf(loadComposition(join(dir, "c.json")).composition.languages.x).lower, join(dir, "l.ts"))
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { checkFile, transformEmit, type WireCheckDiagnostic } from "./check.ts"
-import { Engine, loadComposition, loadPacks, type Output, type ProjectedDiagnostic, type Projection } from "vibelang-lang-dag"
+import { codesOf, DEFAULT_COMPOSITION, Engine, hooksOf, loadComposition, loadPacks, type Output, type ProjectedDiagnostic, type Projection } from "vibelang-lang-dag"
 import { codecFor, encodeSegments, type CheckDiagnostic, type OffsetCodec, type QueryTypeRequest, type QueryTypeResult } from "vibelang-lang-lower"
 import { Connection, RpcError } from "./rpc.ts"
 
@@ -83,11 +83,12 @@ export class Server {
       watched.add(join(dir, "package.json"))
       if (dirname(dir) === dir) break
     }
-    if (!options || typeof options !== "object" || Array.isArray(options) || typeof (options as Record<string, unknown>).composition !== "string") {
-      project.failure = "vibelang-lang-mapper needs options.composition: the path of the composition's .lang file or compiled JSON."
-      optionDiagnostics.push({ path: [], messageText: project.failure, code: CodeInvalidOption })
+    const given = options as Record<string, unknown> | undefined
+    if (options !== undefined && (!options || typeof options !== "object" || Array.isArray(options)) || given?.composition !== undefined && typeof given.composition !== "string") {
+      project.failure = "vibelang-lang-mapper options.composition is the path of the composition's .lang file or compiled JSON (default: VibeLang, packs/vibelang/vibelang.lang)."
+      optionDiagnostics.push({ path: given?.composition === undefined ? [] : ["composition"], messageText: project.failure, code: CodeInvalidOption })
     } else {
-      const record = options as Record<string, unknown>
+      const record = given ?? {}
       for (const key of Object.keys(record).sort()) {
         if (!OPTIONS.has(key)) optionDiagnostics.push({ path: [key], messageText: `Unknown vibelang-lang-mapper option ${JSON.stringify(key)}; remove it.`, code: CodeInvalidOption })
       }
@@ -97,13 +98,13 @@ export class Server {
           optionDiagnostics.push({ path: ["rules", rule], messageText: `Severity of ${rule} must be "error", "warning", "suggestion" or "off".`, code: CodeInvalidOption })
         }
       }
-      const path = resolve(base, record.composition as string)
+      const path = typeof record.composition === "string" ? resolve(base, record.composition) : DEFAULT_COMPOSITION
       try {
         const { composition, files } = loadComposition(path)
         const packs = await loadPacks(composition)
         project.engine = new Engine(composition, packs, rules)
         for (const file of files) watched.add(file)
-        for (const language of Object.values(composition.languages)) for (const hook of Object.values(language.hooks ?? {})) if (hook) watched.add(hook)
+        for (const language of Object.values(composition.languages)) for (const hook of Object.values(hooksOf(language))) if (hook) watched.add(hook)
       } catch (error) {
         project.failure = `The composition ${path} could not be loaded: ${error instanceof Error ? error.message : String(error)}`
         optionDiagnostics.push({ path: ["composition"], messageText: project.failure, code: CodeCompositionFailed })
@@ -122,7 +123,7 @@ export class Server {
 
   /** The diagnostic message, prefixed with the pack's own code when its prefix is not the process's source. */
   private message = (engine: Engine | undefined, pack: string, code: number, message: string): string => {
-    const codes = engine?.composition.languages[pack]?.codes
+    const codes = codesOf(engine?.composition.languages[pack])
     return codes && codes !== this.diagnosticSource ? `${codes}${String(code).padStart(4, "0")}: ${message}` : message
   }
 

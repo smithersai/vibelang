@@ -7,7 +7,7 @@ language vibe {
 language effect {
   target typescript
   codes "EK"
-  form prelude {
+  hooks {
     lower via "./lower.ts"
   }
 }

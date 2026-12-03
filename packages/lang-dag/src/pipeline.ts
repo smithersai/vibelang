@@ -1,7 +1,8 @@
 // The target DAG for one file: route it to a `file` binding, run each virtual's packs stage by stage (the
 // deepest `target` chain first), and compose every stage's span map back onto the source file.
+import { existsSync } from "node:fs"
 import { pathToFileURL } from "node:url"
-import { depth, packsOf, type Composition, type VirtualBinding } from "./composition.ts"
+import { codesOf, depth, HOOK_KINDS, hooksOf, keywordsOf, packsOf, ruleSeverity, type Composition, type VirtualFile } from "./composition.ts"
 import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type DiagnosticFix,
   type Directive, type FileInfo, type Pack, type PackHooks, type Segment } from "vibelang-lang-lower"
 import { moduleKey, route } from "./route.ts"
@@ -36,22 +37,28 @@ const extensionOf = (name: string): string => /\.[^.]+$/.exec(name)?.[0] ?? ".ts
 const identity = (text: string): Segment[] => text ? [{ virtualStart: 0, virtualEnd: text.length, originalStart: 0,
   originalEnd: text.length, kind: KindVerbatim, features: FeatureAll }] : []
 
-/** Loads every hook module of the composition. Hook modules are ESM; `.ts` runs through Node's type stripping. */
+/**
+ * Loads every hook module of the composition. Hook modules are ESM; `.ts` runs through Node's type stripping.
+ * A hook module that does not exist yet (a pack skeleton not ported) is skipped: that pack contributes nothing.
+ */
 export async function loadPacks(composition: Composition): Promise<Map<string, Pack>> {
   const packs = new Map<string, Pack>()
   for (const name of composition.order) {
     const language = composition.languages[name]
-    if (!language?.hooks) continue
+    const paths = hooksOf(language)
+    if (!language || !Object.keys(paths).length) continue
     const hooks: { -readonly [K in keyof PackHooks]: PackHooks[K] } = {}
-    for (const kind of ["lower", "check", "emit"] as const) {
-      const path = language.hooks[kind]
-      if (!path) continue
+    for (const kind of HOOK_KINDS) {
+      const path = paths[kind]
+      if (!path || !existsSync(path)) continue
       const module = await import(pathToFileURL(path).href) as Record<string, unknown>
       const hook = module[kind] ?? (module.default as Record<string, unknown> | undefined)?.[kind]
       if (typeof hook !== "function") throw new Error(`${path} exports no ${kind} hook for language ${name}`)
       Object.assign(hooks, { [kind]: hook })
     }
-    packs.set(name, { name, language, hooks })
+    if (!Object.keys(hooks).length) continue
+    const options = language.options && typeof language.options === "object" ? language.options as Record<string, unknown> : undefined
+    packs.set(name, { name, language: { name, codes: codesOf(language), keywords: keywordsOf(composition, name), ...options ? { options } : {} }, hooks })
   }
   return packs
 }
@@ -78,10 +85,9 @@ export class Engine {
 
   /** Effective category of a pack diagnostic: project override, then the rule's severity, then its own. */
   severity(pack: string, code: number, rule: string | undefined, category: Category | undefined): Category | "off" {
-    const language = this.composition.languages[pack]
-    const key = `${language?.codes ?? ""}${String(code).padStart(4, "0")}`
+    const key = `${codesOf(this.composition.languages[pack]) ?? ""}${String(code).padStart(4, "0")}`
     const override = (rule && this.rules[rule]) || this.rules[key]
-    const severity = override ?? (rule ? language?.rules?.[rule]?.severity : undefined) ?? category ?? "error"
+    const severity = override ?? (rule ? ruleSeverity(this.composition, pack, rule) : undefined) ?? category ?? "error"
     return severity === "off" || severity === "warning" || severity === "suggestion" ? severity : "error"
   }
 
@@ -91,7 +97,7 @@ export class Engine {
     for (const name of packsOf(this.composition, language)) {
       const pack = this.packs.get(name)
       if (!pack?.hooks.lower) continue
-      const d = depth(name, this.composition.languages, new Set())
+      const d = depth(name, this.composition.languages)
       byDepth.set(d, [...byDepth.get(d) ?? [], pack])
     }
     return [...byDepth].sort((a, b) => b[0] - a[0]).map(([, packs]) => packs)
@@ -103,12 +109,12 @@ export class Engine {
     const key = moduleKey(fileName, this.packageNames)
     const diagnostics: ProjectedDiagnostic[] = []
     const supplemental: Output[] = []
-    const run = (virtual: VirtualBinding): Output => {
+    const run = (virtual: VirtualFile): Output => {
       const file: FileInfo = { fileName, moduleKey: key, virtualExtension: extensionOf(virtual.name) }
       let text = content, map: Segment[] | undefined
       let directives: Directive[] = []
       const taken = new Set<string>()
-      for (const packs of this.stages(virtual.language)) {
+      for (const packs of this.stages(virtual.language ?? this.composition.root)) {
         const out = runStage({ input: text, file, packs, taken })
         const toSource = (start: number, end: number): [number, number] => {
           if (!map) return [start, end]
@@ -140,6 +146,6 @@ export class Engine {
     const [main, ...rest] = binding.virtuals
     const output = run(main)
     for (const virtual of rest) supplemental.push(run(virtual))
-    return { ...output, diagnostics, supplemental, packs: packsOf(this.composition, main.language) }
+    return { ...output, diagnostics, supplemental, packs: packsOf(this.composition, main.language ?? this.composition.root) }
   }
 }
