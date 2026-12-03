@@ -6,7 +6,7 @@ import type { LowerContext } from "vibelang-lang-mapper"
 import { readBangTypes } from "./bang.ts"
 import { catchForm, checkCatchPlacement } from "./catch.ts"
 import { errorForm, mutableMember } from "./errors.ts"
-import { checkSyntax, hatchForms, inHatch } from "./hatch.ts"
+import { checkPlainContract, checkSyntax, hatchForms, inHatch } from "./hatch.ts"
 import { fiberForms, isPreludeForkCall } from "./fibers.ts"
 import { functionForms } from "./functions.ts"
 import { effectForms, retainedForms, voidForms } from "./control.ts"
@@ -57,6 +57,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
   p.isRegionTransparent = node => p.doArrow(node)
+  p.checkPlainContract = fn => checkPlainContract(p, fn)
   p.maskWordOf = node => maskWord(p, node)
   p.isSpannedForm = node => !!p.tryValueHelper(node) || !!catchParts(p, node) || (fiberOf(p, node) !== undefined && fiberOf(p, node)!.kind !== "fork") ||
     t.isForOfStatement(node) && p.reading.loops.get(p.tokenStart(node))?.kind === "concurrent"
