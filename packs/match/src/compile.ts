@@ -55,7 +55,8 @@ export class Compiler {
   plain(x: X): X {
     if (typeof x === "string") return x
     if (Array.isArray(x)) return (x as readonly X[]).map(y => this.plain(y))
-    const o = x as { src?: Span }
+    const o = x as { src?: Span; read?: string; x?: X }
+    if (o.read) return { read: o.read, x: this.plain(o.x!) }
     return o.src ? this.src.text.slice(o.src.start, o.src.end) : x
   }
 
@@ -93,9 +94,9 @@ export class Compiler {
 
   enter(path: Path, pat: Pattern, steps: Step[], ctx: Ctx): Path {
     if (this.reads(pat) < 2 || ctx.inline && path().chain) return path
-    const name = this.src.next("$match")
-    steps.push({ decl: { keyword: "const", name, value: path().x, temp: true } })
-    return () => ({ x: name, ident: true, chain: true, temp: name })
+    const name = this.src.next("$match"), value = path()
+    steps.push({ decl: { keyword: "const", name, value: value.x, temp: true, capture: value.id ? name : undefined } })
+    return () => ({ x: value.id ? { read: name, x: this.plain(value.x) } : name, ident: true, id: true, chain: true, temp: name, subject: value.id ? this.plain(value.x) : undefined })
   }
 
   /** $is(matcher, subject), or the built-in test vibelangmapper writes for String or Option.None. */
@@ -110,7 +111,7 @@ export class Compiler {
   extraction(expr: Span, path: Path): X {
     const builtin = BUILTINS[this.dotted(expr)]
     const subject = path().x
-    if (builtin?.guard) return ["(", { module: builtin.module! }, `.${builtin.guard}(`, subject, ") ? [", ...builtin.values!.flatMap((v, i) => [i ? ", " : "", subject, `.${v}`]), "] : false)"]
+    if (builtin?.guard) return ["(", { module: builtin.module! }, `.${builtin.guard}(`, subject, ") ? [", ...(builtin.values ?? []).flatMap((v, i) => [i ? ", " : "", subject, `.${v}`]), "] : false)"]
     const t = this.src.text.slice(expr.start, expr.end)
     const global = this.src.isKind(expr, "regex") && t.slice(t.lastIndexOf("/") + 1).includes("g")
     return [helper("$extract"), global ? "<\"g\">" : "", "(", { src: expr }, ", ", subject, ")"]
@@ -151,7 +152,7 @@ export class Compiler {
       case "literal": {
         const p = path()
         const tok = this.src.tokens[pat.expr!.first]
-        if (signedZero(this.src.tokens, pat.expr!)) test(call([helper("$global"), ".Object.is"], p.x, { src: pat.expr! }))
+        if (signedZero(this.src.tokens, pat.expr!)) test(call("$global.Object.is", p.x, { src: pat.expr! }))
         else if (p.tagOf && pat.expr!.first === pat.expr!.last && tok.text[0] !== "`" && (tok.text[0] === "\"" || tok.text[0] === "'")) test(this.tagTest(p.tagOf, pat.expr!))
         else test(bin(p.x, "===", { src: pat.expr! }))
         return
@@ -286,9 +287,9 @@ export class Compiler {
   propertyPath(base: Path, clause: Clause): Path {
     return () => {
       const b = base()
-      if (!clause.computed && clause.keyKind === "ident") return { x: prop(b.x, clause.keyText), chain: b.chain, tagOf: clause.keyText === "_tag" && b.ident ? b : undefined }
+      if (!clause.computed && clause.keyKind === "ident") return { x: prop(b.x, clause.keyText), chain: b.chain, id: b.id, tagOf: clause.keyText === "_tag" && b.ident ? b : undefined }
       const index = clause.computed ? clause.keyText : clause.keyKind === "number" ? clause.keyText : jsonString(clause.keyText)
-      return read([b.x, "[", index, "]"])
+      return { x: [b.x, "[", index, "]"], chain: false, id: b.id && !clause.computed }
     }
   }
 

@@ -54,7 +54,7 @@ const isReserved = (t: Token): boolean => t.kind >= K.FirstReservedWord && t.kin
 /** An identifier or contextual keyword, as TypeScript's isIdentifier. */
 export const isIdent = (t: Token | undefined): boolean => !!t && isWordKind(t) && !isReserved(t) && !(t.kind >= K.FirstFutureReservedWord && t.kind <= K.LastFutureReservedWord)
 /** A word spelled literally or with escapes (the scanner's cooked value): `wh\u0065n` is `when`. */
-const cooked = (text: string): string => text.includes("\\") ? text.replace(/\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g, (_, a: string, b: string) => String.fromCodePoint(parseInt(a ?? b, 16))) : text
+export const cooked = (text: string): string => text.includes("\\") ? text.replace(/\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g, (_, a: string, b: string) => String.fromCodePoint(parseInt(a ?? b, 16))) : text
 export const isWord = (t: Token | undefined, word: string): boolean => !!t && t.kind === K.Identifier && cooked(t.text) === word
 
 const span = (tokens: readonly Token[], first: number, last: number): Span => ({ first, last, start: tokens[first].start, end: tokens[last].end })
@@ -330,7 +330,7 @@ export class Parser {
         this.i++
         const key = span(this.tokens, this.i - 1, this.i - 1)
         let keyKind: Clause["keyKind"] = t.kind === K.StringLiteral ? "string" : t.kind === K.NumericLiteral ? "number" : t.kind === K.BigIntLiteral ? "bigint" : t.kind === K.PrivateIdentifier ? "private" : "ident"
-        let keyText = t.kind === K.StringLiteral ? literalText(t) : t.text
+        let keyText = t.kind === K.StringLiteral ? literalText(t) : t.kind === K.Identifier ? cooked(t.text) : t.text
         if (keyKind === "private") {
           result.items.push(this.invalid(t, `A pattern key cannot be a private name. Test it in a guard: when let v and if (${t.text} in v).`))
           keyKind = "string"

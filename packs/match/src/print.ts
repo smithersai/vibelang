@@ -28,12 +28,15 @@ export function declaredNames(ctx: LowerContext): Set<string> {
 type Part = string | SourceCopy | { from: number; to: number; inOrder: true }
 
 export function emit(ctx: LowerContext, outs: Out[], declared: Set<string>, renamed: Map<string, string>): void {
+  const captured = new Set<string>()
   const temp = /\$(?:match|matchCache|matchKey|extracted|is|for|do)\d+\b/g
   const flatten = (x: X, parts: Part[]): void => {
     if (typeof x === "string") { if (x) parts.push(renamed.size ? x.replace(temp, t => renamed.get(t) ?? t) : x); return }
     if (Array.isArray(x)) { for (const y of x as readonly X[]) flatten(y, parts); return }
-    const o = x as { src?: { start: number; end: number }; helper?: string; module?: string }
-    if (o.src) parts.push({ from: o.src.start, to: o.src.end })
+    const o = x as { src?: { start: number; end: number }; helper?: string; module?: string; capture?: string; read?: string; x?: X }
+    if (o.capture) { captured.add(o.capture); if (o.x) { parts.push("void "); flatten(o.x, parts); parts.push("; ") } }
+    else if (o.read) flatten(captured.has(o.read) ? o.x! : o.read, parts)
+    else if (o.src) parts.push({ from: o.src.start, to: o.src.end })
     else if (o.helper) parts.push(ctx.prelude.use(PRELUDE, o.helper))
     else if (o.module) parts.push(declared.has(o.module) ? ctx.prelude.use(PRELUDE, o.module) : o.module)
   }

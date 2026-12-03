@@ -92,14 +92,14 @@ export function lower(ctx: LowerContext): void {
     while (tokens[first].kind === K.OpenParenToken && tokens[first].match === last) { first++; last-- }
     if (cloneText(tokens, first, last, K, true) === undefined) return undefined
     const copy = text.slice(s.start, s.end)
-    return () => ({ x: copy, ident: true, chain: true, subject: copy })
+    return () => ({ x: copy, ident: true, id: true, chain: true, subject: copy })
   }
 
   function statements(m: Match, success: (value: Span) => X[], unmatched: (noMatch: X) => X): X[] {
     const c = new Compiler(src)
     const temp = src.next("$match")
     const capture = subjectRead(m.subject)
-    const path: Path = capture ?? (() => ({ x: temp, ident: true, chain: true, temp }))
+    const path: Path = capture ?? (() => ({ x: temp, ident: true, id: true, chain: true, temp }))
     const cache = m.arms.some(a => usesCache(a.pattern)) ? src.next("$matchCache") : ""
     const out: X[] = []
     if (cache) out.push(declText({ keyword: "const", name: cache, value: call(helper("$matchCache")), temp: true }))
@@ -132,7 +132,7 @@ export function lower(ctx: LowerContext): void {
     if (m.async < 0 && ends && before?.kind === K.ReturnKeyword && !tokens[m.keyword].lineBreak) {
       const body = statements(m, ret, n => ["return ", n, "; "])
       outs.push({ start: before.start, end: stmtEnd, x: ["{ ", ...body, "}"] })
-    } else if (m.async < 0 && ends && (!before || tokens[m.keyword].lineBreak || [K.SemicolonToken, K.OpenBraceToken, K.CloseBraceToken].includes(before.kind))) {
+    } else if (m.async < 0 && ends && statementStart(m.keyword)) {
       const label = src.next("$match")
       const body = statements(m, v => [[{ src: v }, "; "], `break ${label}; `], n => [n, "; "])
       outs.push({ start, end: stmtEnd, x: [`${label}: { `, ...body, "} "] })
@@ -164,17 +164,36 @@ export function lower(ctx: LowerContext): void {
     const capture = subjectRead(subject)
     let read = false
     const locals: Decl[] = []
-    const path: Path = () => { read = true; return capture ? capture() : { x: name, ident: true, chain: true, temp: name } }
+    // A read is the subject's text when the checking rendering inlines the function (isFunction), else $isN.
+    const path: Path = () => { read = true; return capture ? { ...capture(), x: { read: name, x: capture().x } } : { x: name, ident: true, id: true, chain: true, temp: name } }
     const body = c.inline(pattern, path, { ...ctxIs, locals })
     const block = ctxIs.cache || locals.length
     if (dry) return
     if (capture && !locals.length) {
       if (block) outs.push({ start: witnessAt(), end: witnessAt(), x: [`declare const ${ctxIs.cache}: typeof `, helper("$matchCache"), " extends (...args: any[]) => infer Cached ? Cached : never;\n"], witness: true })
-      outs.push({ ...range, x: ["(", read ? "" : ["void ", capture().x, ", "], block ? c.plain(body) : body, ")"] })
+      outs.push({ ...range, x: [{ capture: name, x: "" }, "(", read ? "" : ["void ", capture().x, ", "], block ? c.plain(body) : body, ")"] })
       return
     }
     const fnBody: X = block ? ["{ ", ...ctxIs.cache ? [declText({ keyword: "const", name: ctxIs.cache, value: call(helper("$matchCache")), temp: true })] : [], ...locals.map(declText), "return ", body, "; }"] : body
     outs.push({ ...range, x: [`((${name}) => `, fnBody, ")(", capture ? text.slice(subject.start, subject.end) : { src: subject }, ")"] })
+  }
+
+  /** Whether tokens[i] starts a statement: in a block or at top level, after one statement ends. */
+  function statementStart(i: number): boolean {
+    let j = i - 1
+    for (; j >= 0; j--) {
+      const t = tokens[j]
+      if ([K.CloseParenToken, K.CloseBracketToken, K.CloseBraceToken].includes(t.kind) && t.match >= 0 && t.match < j) j = t.match
+      else if ([K.OpenParenToken, K.OpenBracketToken, K.OpenBraceToken, K.TemplateHead].includes(t.kind)) break
+    }
+    if (j >= 0 && (tokens[j].kind !== K.OpenBraceToken || j > 0 && [K.EqualsToken, K.OpenParenToken, K.OpenBracketToken,
+      K.CommaToken, K.ColonToken, K.QuestionToken, K.ReturnKeyword, K.ThrowKeyword, K.YieldKeyword, K.AmpersandAmpersandToken,
+      K.BarBarToken, K.QuestionQuestionToken, K.PlusToken, K.MinusToken, K.ExclamationToken].includes(tokens[j - 1].kind))) return false
+    const prev = tokens[i - 1]
+    if (!prev || [K.SemicolonToken, K.OpenBraceToken, K.CloseBraceToken, K.ElseKeyword, K.DoKeyword, K.ColonToken].includes(prev.kind)) return true
+    if (prev.kind === K.CloseParenToken && prev.controlHeader) return true
+    return tokens[i].lineBreak && (isIdent(prev) || [K.NumericLiteral, K.StringLiteral, K.CloseParenToken, K.CloseBracketToken,
+      K.PlusPlusToken, K.MinusMinusToken, K.NoSubstitutionTemplateLiteral, K.TemplateTail, K.ThisKeyword, K.TrueKeyword, K.FalseKeyword, K.NullKeyword].includes(prev.kind))
   }
 
   function witnessAt(): number { return tokens[0]?.start ?? 0 }
