@@ -75,14 +75,40 @@ export function keyNeedsCompiler(cx: LowerContext, start: number, end: number): 
   return !!t.forEachChild(cx.ast, visit)
 }
 
-/** The prefix `try` words in [start, end), which the fork's projection blanks in a key it copies. */
+/**
+ * The prefix `try` words in [start, end) whose operand is a call, which the fork's projection blanks in a key it
+ * copies (a try call's keyword; a try of a value stays as written).
+ */
 export function prefixTries(cx: LowerContext, start: number, end: number): Token[] {
-  const K = cx.ts.SyntaxKind, tokens = cx.tokens, out: Token[] = []
+  const t = cx.ts, K = t.SyntaxKind, tokens = cx.tokens, candidates: Token[] = []
+  // A `try` a property name or a punctuator follows is a word, not the prefix (`{ try: f }`).
+  const notOperand = new Set([K.ColonToken, K.CommaToken, K.CloseParenToken, K.CloseBracketToken, K.CloseBraceToken,
+    K.SemicolonToken, K.EqualsToken, K.DotToken, K.QuestionToken, K.QuestionDotToken, K.OpenBraceToken])
   for (let i = Math.max(0, tokenAt(tokens, start)); i >= 0 && i < tokens.length && tokens[i].end <= end; i++) {
     const tok = tokens[i], next = tokens[i + 1], before = tokens[i - 1]
-    if (tok.kind !== K.TryKeyword || !next || next.lineBreak || next.kind === K.OpenBraceToken) continue
+    if (tok.kind !== K.TryKeyword || !next || next.lineBreak || notOperand.has(next.kind)) continue
     if (before?.kind === K.DotToken || before?.kind === K.QuestionDotToken) continue
-    out.push(tok)
+    candidates.push(tok)
   }
-  return out
+  if (!candidates.length) return []
+  // The key without its try words, parsed at its own offsets: each operand is the call chain at the next token.
+  let key = cx.source.slice(start, end)
+  for (const k of candidates) key = key.slice(0, k.start - start) + " ".repeat(k.end - k.start) + key.slice(k.end - start)
+  const head = "({ "
+  const file = t.createSourceFile("/key.ts", " ".repeat(Math.max(0, start - head.length)) + head + key + ": 0 })", t.ScriptTarget.Latest, true)
+  const CHAIN = new Set([K.CallExpression, K.PropertyAccessExpression, K.ElementAccessExpression, K.NonNullExpression, K.TaggedTemplateExpression])
+  const operand = (at: number): ts.Node | undefined => {
+    let found: ts.Node | undefined
+    const visit = (n: ts.Node): void => {
+      if (n.getStart(file) === at && t.isExpression(n)) found = n
+      if (n.pos <= at && at < n.end) t.forEachChild(n, visit)
+    }
+    visit(file)
+    while (found?.parent && found.parent.getStart(file) === at && CHAIN.has(found.parent.kind)) found = found.parent
+    return found
+  }
+  return candidates.filter(k => {
+    const next = tokens[tokenAt(tokens, k.end)]
+    return operand(next.start)?.kind === K.CallExpression
+  })
 }

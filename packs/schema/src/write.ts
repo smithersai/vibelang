@@ -1,9 +1,9 @@
 // Writing schema expressions (vibelangmapper.schemaWrite): written names stay in place; failures are SC2109/SC1505.
-import type { PackDiagnostic } from "vibelang-lang-mapper"
+import type { FrozenText, PackDiagnostic } from "vibelang-lang-mapper"
 import { skipTrivia, type Expr, type Key, type Ref } from "./ir.ts"
 import type { Binding } from "./scope.ts"
 
-export type Piece = { readonly text: string; readonly start?: number; readonly end?: number; readonly atom?: boolean }
+export type Piece = { readonly text: string; readonly start?: number; readonly end?: number; readonly atom?: boolean; readonly frozen?: boolean }
 
 export interface WriteContext {
   readonly text: string
@@ -19,9 +19,20 @@ export class Pieces {
   readonly list: Piece[] = []
   write(text: string): void { this.list.push({ text }) }
   source(text: string, start: number, end: number, atom?: string): void { this.list.push({ start, end, text: atom ?? text.slice(start, end), atom: atom !== undefined }) }
-  /** A source stretch that stays in place, whose text other edits change to `text`. */
-  edited(start: number, end: number, text: string): void { this.list.push({ start, end, text }) }
+  /** A frozen source stretch (a computed key the fork copies unlowered) that stays in place, whose text is `text`. */
+  frozen(start: number, end: number, text: string): void { this.list.push({ start, end, text, frozen: true }) }
   toString(): string { return this.list.map(p => p.text).join("") }
+  /** The pieces as synthesized edit text: frozen stretches stay frozen (no later lowering edits them). */
+  parts(): (string | FrozenText)[] {
+    const out: (string | FrozenText)[] = []
+    for (const p of this.list) {
+      const last = out.at(-1)
+      if (p.frozen) out.push({ frozen: p.text })
+      else if (typeof last === "string") out[out.length - 1] = last + p.text
+      else out.push(p.text)
+    }
+    return out
+  }
 }
 
 function diag(cx: WriteContext, e: { pos: number; end: number }, code: number, message: string): void {
@@ -38,7 +49,7 @@ function library(cx: WriteContext, ref: Ref): boolean {
 export function writeKey(cx: WriteContext, out: Pieces, key: Key): void {
   if (key.kind === "text") return out.write(key.text)
   const computed = key.kind === "src" && key.field !== undefined ? cx.computedKey?.(key.start, key.end, key.field) : undefined
-  if (computed !== undefined) return out.edited(key.start, key.end, computed)
+  if (computed !== undefined) return out.frozen(key.start, key.end, computed)
   const quote = key.kind === "proto" ? key.quote ? "\"" : "" : undefined
   if (quote !== undefined) out.write("[" + quote)
   out.source(cx.text, key.start, key.end, key.kind === "atom" ? key.text : undefined)

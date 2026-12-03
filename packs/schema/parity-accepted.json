@@ -1,5 +1,4 @@
 {
-  "typescript/vibelang/cases/appendix-ek1013-archived-input.fail/main.vibe": "needs effect: the prelude import line; needs effect: $ErrorArgs, $errorSubclass, Effect; effect: plain `error` declarations (TaggedError); effect: `error` declarations (TaggedError); effect: A!E!R contracts (Effect.Effect)",
   "typescript/vibelang/cases/cov-ch900a-error-member-priority.fail/main.vibe": "needs effect: the prelude import line; needs effect: effect syntax; effect: plain `error` declarations (TaggedError); effect: `error` declarations (TaggedError)",
   "typescript/vibelang/cases/decl-error-family-own-tag.fail/main.vibe": "needs effect: the prelude import line; needs effect: $ErrorArgs, $errorSubclass; effect: plain `error` declarations (TaggedError); effect: `error` declarations (TaggedError)",
   "typescript/vibelang/cases/decl-error-family-tag.fail/main.vibe": "needs effect: the prelude import line; needs effect: $errorSubclass; effect: plain `error` declarations (TaggedError); effect: `error` declarations (TaggedError)",
@@ -26,11 +25,6 @@
   "typescript/vibelang/cases/schema-effect-collection-reference.fail/main.vibe": "needs effect: the prelude import line; needs effect: its prelude rule imports Option from a schema error's field types, which the Go parser moves out of the class",
   "typescript/vibelang/cases/schema-effect-field.fail/main.vibe": "needs effect: the prelude import line (effect's prelude rule; schema output matches the Go golden with the stand-in prelude)",
   "typescript/vibelang/cases/schema-erased-member-grammar.fail/main.vibe": "needs effect: the prelude import line; needs effect: `join !` effect type syntax in a schema alias",
-  "typescript/vibelang/cases/schema-error-effect-key-channels.fail/main.vibe": "needs effect: the prelude import line; needs effect: $gen; effect: plain `error` declarations (TaggedError); effect: `error` declarations (TaggedError); EK9001 (the effect pack's mapper-wide code)",
-  "typescript/vibelang/cases/schema-error-effect-key-defects/main.vibe": "needs effect: the prelude import line; needs effect: $gen, $run, $try; EK9001 (the effect pack's mapper-wide code)",
-  "typescript/vibelang/cases/schema-error-effect-keys-runtime/main.vibe": "needs effect: the prelude import line; needs effect: $catch, $gen, $run, $try; effect: plain `error` declarations (TaggedError); effect: `error` declarations (TaggedError); EK9001 (the effect pack's mapper-wide code)",
-  "typescript/vibelang/cases/schema-error-effect-keys/main.vibe": "needs effect: the prelude import line; needs effect: $gen; EK9001 (the effect pack's mapper-wide code)",
-  "typescript/vibelang/cases/schema-error-namespace-imports/main.vibe": "needs effect: the prelude import line; needs effect: $gen, Effect; effect: A!E!R contracts (Effect.Effect); EK9001 (the effect pack's mapper-wide code)",
   "typescript/vibelang/cases/schema-error-type-parameters.fail/main.vibe": "needs effect: the prelude import line; needs effect: its prelude rule imports Record from a schema error's field types, which the Go parser moves out of the class",
   "typescript/vibelang/cases/schema-grouped-codec-upgrade/main.vibe": "needs effect: the prelude import line; needs match: `match`/`is` ($is, $extract)",
   "typescript/vibelang/cases/schema-named-optional-tuples/main.vibe": "needs effect: the prelude import line; needs effect: $gen, $run, $try",

@@ -299,3 +299,32 @@ test("offset codecs convert UTF-16 and UTF-8 positions", () => {
   assert.deepEqual([0, 1, 3, 7, 8].map(c.fromWire), [0, 1, 2, 4, 5])
   assert.equal(codecFor(text, "utf-16").toWire(4), 4)
 })
+
+test("a frozen range or frozen text keeps other packs' edits and diagnostics out, in its stage and the later ones", () => {
+  const source = "a [k] b\n"
+  const e = engine({
+    sugar: { target: "core", lower: ctx => {
+      ctx.edit.freeze(2, 5)
+      ctx.edit.replace(3, 4, "K")
+      ctx.edit.insert(7, [" = ", { frozen: "[k]" }])
+    } },
+    peer: { target: "core", lower: ctx => { ctx.edit.replace(3, 4, "x"); ctx.edit.insert(2, "<") } },
+    core: { lower: ctx => {
+      assert.equal(ctx.source, "a <[K] b = [k]\n")
+      for (const at of [4, 12]) { ctx.edit.replace(at, at + 1, "!"); ctx.report({ start: at, length: 1, code: 3, message: "in a key" }) }
+      ctx.edit.replace(0, 1, "A")
+      ctx.report({ start: 0, length: 1, code: 4, message: "outside" })
+    } },
+  })
+  const p = e.project("/f.x", source)
+  assert.equal(p.text, "A <[K] b = [k]\n", "the peer's edit inside, and every later edit inside a copy, are dropped; an insert at the edge stays")
+  assert.deepEqual(p.diagnostics.map(d => d.code), [4])
+})
+
+test("a pack reports another pack's code with owner; stages' diagnostics merge in source order", () => {
+  const e = engine({
+    sugar: { target: "core", lower: ctx => { ctx.report({ start: 4, length: 1, code: 9001, message: "owned", owner: "core" }) } },
+    core: { lower: ctx => { ctx.report({ start: 0, length: 1, code: 2, message: "first" }) } },
+  })
+  assert.deepEqual(e.project("/f.x", "a b c\n").diagnostics.map(d => [d.pack, d.code, d.start]), [["core", 2, 0], ["core", 9001, 4]])
+})

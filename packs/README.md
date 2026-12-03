@@ -22,9 +22,11 @@ Proofs targets effect so its erasure runs a stage before effect's: no other pack
 
 ## Diagnostic codes
 
-A composition's prefixes are unique (spec section 3, invariant 4), so effect keeps `EK` and every other pack reports under the prefix in its `.lang` file. `packs/<p>/codes.json` maps each legacy Go-mapper code the pack owns to its new code, keeping the number: `{ "EK8301": "BR8301" }` (effect's map is the identity). A legacy code is in exactly one map; ownership follows the docs' code families (07xx match, 09xx/12xx/30xx service, 15xx schema, 16xx/28xx data, 23xx/40xx/44xx syntax, 39xx jsx, 43xx proofs, 55xx/56xx/58xx durable, 83xx brand, the rest effect). A pack's hook reports the number only (`code: 8301`); lang-mapper adds the pack's prefix. Moving a code to another pack means moving its entry between the two maps.
+A composition's prefixes are unique (spec section 3, invariant 4), so effect keeps `EK` and every other pack reports under the prefix in its `.lang` file. `packs/<p>/codes.json` maps each legacy Go-mapper code the pack owns to its new code, keeping the number: `{ "EK8301": "BR8301" }` (effect's map is the identity). A legacy code is in exactly one map; ownership follows the docs' code families (07xx match, 09xx/12xx/30xx service, 15xx schema, 16xx/28xx data, 23xx/40xx/44xx syntax, 39xx jsx, 43xx proofs, 55xx/56xx/58xx durable, 83xx brand, the rest effect). A pack's hook reports the number only (`code: 8301`); lang-mapper adds the pack's prefix. Moving a code to another pack means moving its entry between the two maps. A pack that reports a code another pack owns (EK9001, the effect pack's unprojected form, for a form the pack leaves unlowered) sets `owner: "effect"` on the diagnostic, and the code takes that pack's prefix. Diagnostics of the stages merge in source order, each stage keeping its own order.
 
 Check them with `sh packages/lang-compose/test/run.sh`: every pack parses, `vibelang` composes clean with the bridge `durable.workflow extends effect.effect`, and all eleven compose together.
+
+A form vibelangmapper copies without lowering what it holds (a computed schema key that needs the compiler) is frozen: `ctx.edit.freeze(start, end)` for written text, a `{ frozen: text }` part for synthesized text. Edits and diagnostics of other packs inside it, in that stage and the later ones, are dropped.
 
 ## Helpers and the prelude line
 

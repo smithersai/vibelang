@@ -1,9 +1,3 @@
 {
-  "014.vibe": "not VibeLang: a Go format string; the Go parser recovers `schema named` mid-line, the host keyword scan only takes a statement-start `schema`",
-  "082.vibe": "computed key that needs the compiler: vibelangmapper copies it unlowered with EK9001; the EK9001 matches, but the match/is/producer lowerings of other packs still edit inside the copied key",
-  "083.vibe": "computed key that needs the compiler: vibelangmapper copies it unlowered with EK9001; the EK9001 matches, but the match/is/producer lowerings of other packs still edit inside the copied key",
-  "084.vibe": "computed key that needs the compiler: vibelangmapper copies it unlowered with EK9001; the EK9001 matches, but the match/is/producer lowerings of other packs still edit inside the copied key",
-  "098.vibe": "computed key that needs the compiler: vibelangmapper copies it unlowered with EK9001; the EK9001 matches, but the match/is/producer lowerings of other packs still edit inside the copied key",
-  "099.vibe": "computed key that needs the compiler: vibelangmapper copies it unlowered with EK9001; the EK9001 matches, but the match/is/producer lowerings of other packs still edit inside the copied key",
   "113.vibe": "needs syntax: the `%` topic reference (the syntax pack's pipes) is the form vibelangmapper reports as EK9001; the schema lowering matches"
 }

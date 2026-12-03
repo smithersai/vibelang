@@ -22,8 +22,13 @@ export interface SourceCopy {
   readonly features?: SpanFeatures
 }
 
-/** Replacement text: plain synthesized text, or a sequence of synthesized strings and source copies. */
-export type EditText = string | readonly (string | SourceCopy)[]
+/** Synthesized text that no other pack, of this stage or a later one, edits or reports inside (see `edit.freeze`). */
+export interface FrozenText {
+  readonly frozen: string
+}
+
+/** Replacement text: plain synthesized text, or a sequence of synthesized strings, source copies and frozen text. */
+export type EditText = string | readonly (string | SourceCopy | FrozenText)[]
 
 /** Where a recognized keyword may stand (spec 3, invariant 1 "typed syntactic slot"). */
 export type KeywordSlot = "declaration" | "modifier" | "prefix"
@@ -124,6 +129,12 @@ export interface LowerContext {
   readonly edit: {
     replace(start: number, end: number, text: EditText, features?: SpanFeatures): void
     insert(at: number, text: EditText, features?: SpanFeatures): void
+    /**
+     * Keeps [start, end) as this pack leaves it: edits and diagnostics of other packs strictly inside it, in this
+     * stage and the later ones, are dropped (a form vibelangmapper copies without lowering what it holds, such as a
+     * computed schema key). `FrozenText` does the same for synthesized text.
+     */
+    freeze(start: number, end: number): void
   }
   report(diagnostic: PackDiagnostic): void
   /** Adds a supplemental virtual file (type-checked, erased from emit). Its text maps nothing unless `copies` say so. */
@@ -227,6 +238,12 @@ export interface EmitResult {
 /** The shape of a pack hook module. */
 export interface PackHooks {
   readonly lower?: (ctx: LowerContext) => void
+  /**
+   * The executable rendering's lowering, run in place of `lower` when lang-mapper renders the file's JavaScript for
+   * transformEmit (the projection `lower` writes is for type checking). A pack without it lowers both renderings
+   * with `lower`.
+   */
+  readonly exec?: (ctx: LowerContext) => void
   readonly check?: (ctx: CheckContext) => CheckFileResult | undefined | Promise<CheckFileResult | undefined>
   readonly emit?: (ctx: EmitContext) => EmitResult | undefined | Promise<EmitResult | undefined>
 }

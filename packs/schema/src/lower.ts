@@ -69,9 +69,28 @@ function valueOf(cx: LowerContext, d: Decl, next: number): Expr | undefined {
   return call("Struct", at, { k: "obj", props: [], ...at })
 }
 
+/**
+ * The `schema` words the host did not take that start a statement in TypeScript's recovery (`a schema named`): the
+ * Go parser starts a statement there too, and reads a schema declaration when a name follows on the line.
+ */
+function recovered(ctx: LowerContext): number[] {
+  const t = ctx.ts, taken = new Set(ctx.keywords.get("schema") ?? [])
+  if (!ctx.tokens.some(k => k.text === "schema" && !taken.has(k.start))) return []
+  const out: number[] = []
+  const visit = (n: ts.Node): void => {
+    if (t.isExpressionStatement(n) && t.isIdentifier(n.expression) && n.expression.text === "schema" && n.end === n.expression.end) {
+      const at = n.expression.getStart(ctx.ast), next = ctx.tokens.find(k => k.start >= n.end)
+      if (!taken.has(at) && next && !next.lineBreak) out.push(at)
+    }
+    t.forEachChild(n, visit)
+  }
+  visit(ctx.ast)
+  return out
+}
+
 export function lower(ctx: LowerContext): void {
-  const keywords = ctx.keywords.get("schema")
-  if (!keywords?.length) return
+  const keywords = [...ctx.keywords.get("schema") ?? [], ...recovered(ctx)].sort((a, b) => a - b)
+  if (!keywords.length) return
   const t = ctx.ts, tokens = ctx.tokens, text = ctx.source
   const index = new Map(tokens.map((tok, i) => [tok.start, i]))
   const cook = (raw: string): string => raw.replace(/\\u\{?([\da-fA-F]+)\}?/g, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
@@ -95,6 +114,8 @@ export function lower(ctx: LowerContext): void {
     if (keys.has(start)) return written
     keys.add(start)
     for (const k of tries) ctx.edit.replace(k.start, k.end, " ".repeat(k.end - k.start))
+    // The fork copies the key unlowered: no other pack's lowering edits inside it.
+    ctx.edit.freeze(start, end)
     const d: PackDiagnostic = { start, length: end - start, code: CodeUnprojectedForm, owner: "effect",
       message: "The TypeScript mapper cannot preserve this computed schema key's execution context; build with vibelang." }
     diagnostics.push(d)
