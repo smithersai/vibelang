@@ -2,7 +2,7 @@
 // Writes packs/effect/parity-accepted.json: each corpus golden the effect pack touches that differs and whose
 // source also uses another pack's syntax, attributed "needs <pack>" (keywords as parity.mjs reads them, plus the
 // syntax pack's `|>` and the match pack's `match (…)` and `x is P`). Prints what stays unexplained.
-// Run from packages/lang-mapper: node ../../packs/effect/tools/accepted.mjs [--write]
+// Run from packages/lang-mapper: node ../../packs/effect/tools/accepted.mjs [--write] [--list]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
 import { codeMap, createProjector, difference, normalizeGolden } from "../../../packages/lang-mapper/test/parity.mjs"
@@ -63,5 +63,9 @@ for (const path of walk(goldens).sort()) {
 if (process.argv.includes("--write")) writeFileSync(join(repo, "packs/effect/parity-accepted.json"), JSON.stringify(accepted, null, 2) + "\n")
 const reasons = new Map()
 for (const u of unexplained) reasons.set(u.reason, [...reasons.get(u.reason) ?? [], u.rel])
-for (const [r, rels] of [...reasons].sort((a, b) => b[1].length - a[1].length)) console.log(String(rels.length).padStart(4), r, rels[0])
+const list = process.argv.includes("--list")
+for (const [r, rels] of [...reasons].sort((a, b) => b[1].length - a[1].length)) {
+  console.log(String(rels.length).padStart(4), r, rels[0])
+  if (list) for (const rel of rels.slice(1)) console.log("        ", rel)
+}
 console.log(`effect: ${matched}/${total} match, ${Object.keys(accepted).length} accepted (needs another pack), ${unexplained.length} unexplained`)
