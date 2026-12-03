@@ -97,7 +97,8 @@ export function errorDeclaration(p: Projector, node: ts.ClassDeclaration): void 
   const members = node.members.filter(m => !isField(p, m))
   const fields = node.members.filter(m => isField(p, m)) as ts.PropertyDeclaration[]
   const abstract = hasModifier(p, node, t.SyntaxKind.AbstractKeyword)
-  if (!extendsClause && !members.length && !abstract && !implementsClause) { simpleError(p, node, fields); return }
+  const commas = fields.filter(f => p.reading.commas.has(f.end - 1))
+  if (!extendsClause && !members.length && !abstract && !implementsClause && !commas.length) { simpleError(p, node, fields); return }
   const start = keywordBefore(p, name, "error")
   if (start < 0) { p.unprojected(node); return }
   let head = name.end
@@ -122,6 +123,7 @@ export function errorDeclaration(p: Projector, node: ts.ClassDeclaration): void 
       }
       errorField(p, field.name)
       if (field.type) p.visit(field.type, {})
+      if (commas.includes(field)) p.plan.replace(field.end - 1, field.end, ";")
     }
     if (abstract && !tag.includes(" as ")) tag += " as string"
     p.plan.insert(head, " extends " + p.names.prelude("TaggedError") + "(" + tag + ")<" + literal + "}>")
