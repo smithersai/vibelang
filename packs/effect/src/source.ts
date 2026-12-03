@@ -132,8 +132,23 @@ interface Candidate {
   statement?: boolean
 }
 
+/** Whether `=` at index `eqIdx` is a JSX attribute assignment (`<Box task=...>`), where bare VibeLang forms are invalid (VIP-39 #32). */
+function isJsxAttributeEquals(t: typeof ts, tokens: readonly SourceToken[], eqIdx: number): boolean {
+  const K = t.SyntaxKind
+  if (eqIdx < 2 || tokens[eqIdx].kind !== K.EqualsToken) return false
+  const attr = tokens[eqIdx - 1]
+  if (attr.kind !== K.Identifier && !(attr.kind >= K.FirstKeyword && attr.kind <= K.LastKeyword)) return false
+  for (let k = eqIdx - 2; k >= 0; k--) {
+    const cur = tokens[k]
+    if (cur.kind === K.CloseBraceToken && cur.match >= 0) { k = cur.match; continue }
+    if (cur.kind === K.LessThanToken) return k + 1 < eqIdx && (tokens[k + 1].kind === K.Identifier || (tokens[k + 1].kind >= K.FirstKeyword && tokens[k + 1].kind <= K.LastKeyword))
+    if (cur.kind === K.GreaterThanToken || cur.kind === K.SemicolonToken || cur.kind === K.OpenBraceToken || cur.kind === K.OpenParenToken || cur.kind === K.OpenBracketToken) return false
+  }
+  return false
+}
+
 /** The `effect` words that may mark a function or a block, by what follows them on their line. */
-function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candidate[] {
+function effectCandidates(t: typeof ts, tokens: readonly SourceToken[], jsx: boolean): Candidate[] {
   const K = t.SyntaxKind
   const out: Candidate[] = []
   const isWord = (token: SourceToken | undefined): boolean => !!token && (token.kind === K.Identifier || token.kind >= K.FirstKeyword && token.kind <= K.LastKeyword)
@@ -142,6 +157,7 @@ function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candida
     if (token.kind !== K.Identifier || token.text !== "effect") continue
     const prev = tokens[i - 1], next = tokens[i + 1]
     if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
+    if (jsx && prev?.kind === K.EqualsToken && isJsxAttributeEquals(t, tokens, i - 1)) continue
     if (!next || next.lineBreak) continue
     const after = tokens[i + 2]
     switch (next.kind) {
@@ -237,7 +253,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   parseOnly.push(...provides.parseOnly)
   const voids = voidWords(t, tokens)
   parseOnly.push(...voids.parseOnly)
-  const candidates = effectCandidates(t, tokens)
+  const candidates = effectCandidates(t, tokens, jsx)
   // Pass 1: every candidate written over, every operand try as `~`, to see which candidates are functions.
   const first: Keyword[] = [...parseOnly]
   const classBodies = classBodyRanges(t, tokens)

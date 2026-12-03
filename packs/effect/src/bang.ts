@@ -41,10 +41,13 @@ class TypeScanner {
     const token = this.tokens[i], K = this.t.SyntaxKind
     if (!token) return false
     switch (token.kind) {
-      case K.Identifier: case K.OpenParenToken: case K.OpenBracketToken: case K.OpenBraceToken: case K.LessThanToken:
+      case K.Identifier: case K.OpenParenToken: case K.OpenBracketToken: case K.OpenBraceToken:
       case K.StringLiteral: case K.NumericLiteral: case K.BigIntLiteral: case K.NoSubstitutionTemplateLiteral:
       case K.TemplateHead: case K.MinusToken: case K.BarToken: case K.AmpersandToken:
         return true
+      case K.LessThanToken:
+        // `<` starts a type only for a generic function type `<T>(...) => R`, never binary `< 3` (VIP-39 #17).
+        return this.tokens[this.group(i)]?.kind === K.OpenParenToken
     }
     return TYPE_KEYWORDS.has(token.text) || token.kind >= K.FirstKeyword && token.kind <= K.LastKeyword && !this.reserved(token.kind)
   }
@@ -182,7 +185,7 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
     if (prev.end !== token.start || next.lineBreak) continue
     const prevEndsType = prev.kind === K.Identifier || prev.kind === K.CloseParenToken || prev.kind === K.CloseBracketToken ||
       prev.kind === K.GreaterThanToken || prev.kind === K.StringLiteral || prev.kind >= K.FirstKeyword && prev.kind <= K.LastKeyword
-    const nextStartsSlot = next.kind === K.ExclamationToken || next.kind === K.Identifier || next.kind === K.OpenBraceToken ||
+    const nextStartsSlot = next.kind === K.ExclamationToken || next.kind === K.ExclamationEqualsToken || next.kind === K.Identifier || next.kind === K.OpenBraceToken ||
       next.kind === K.StringLiteral || TYPE_KEYWORDS.has(next.text)
     if (!prevEndsType || !nextStartsSlot || prev.kind === K.ThisKeyword && next.kind === K.Identifier && false) continue
     const start = resultStart(t, tokens, i)
@@ -239,13 +242,15 @@ function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceT
   let i = tokenAt.get(bang)
   if (i === undefined) return undefined
   const isBang = (j: number): boolean => tokens[j]?.kind === K.ExclamationToken
+  // VIP-39 #15: `User!!=src` scans as `!` followed by `!=`; the `!` of `!=` is the second bang before `=`.
+  const isBangEquals = (j: number): boolean => tokens[j]?.kind === K.ExclamationEqualsToken
   // Dangling: no slot on the line and no second !.
   const next = tokens[i + 1]
-  if (!next || next.lineBreak || !isBang(i + 1) && !scanner.startsType(i + 1)) return undefined
+  if (!next || next.lineBreak || !isBang(i + 1) && !isBangEquals(i + 1) && !scanner.startsType(i + 1)) return undefined
   const slots: Region["slots"] = []
   const slot = (bangIndex: number, allowObject: boolean): number => {
     const after = tokens[bangIndex + 1]
-    if (!after || isBang(bangIndex + 1) || after.kind === K.OpenBraceToken && !allowObject || after.lineBreak || !scanner.startsType(bangIndex + 1) ||
+    if (!after || isBang(bangIndex + 1) || isBangEquals(bangIndex + 1) || after.kind === K.OpenBraceToken && !allowObject || after.lineBreak || !scanner.startsType(bangIndex + 1) ||
       after.kind === K.AsteriskToken || after.kind === K.QuestionToken) {
       slots.push({ bang: tokens[bangIndex].start })
       return bangIndex + 1
@@ -257,7 +262,9 @@ function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceT
   const errorsEnd = slot(i, true)
   const omittedError = !slots[0].range
   i = errorsEnd
-  if (!isBang(i) || tokens[i].lineBreak) {
+  if (isBangEquals(i) && !tokens[i].lineBreak) {
+    slots.push({ bang: tokens[i].start })
+  } else if (!isBang(i) || tokens[i].lineBreak) {
     slots.push({ bang: -1 })
   } else {
     let allowObject = !omittedError

@@ -30,6 +30,18 @@ export interface FiberMark {
   readonly close?: number
 }
 
+/** Whether token `i` is an attribute name inside a JSX opening/self-closing tag (`<Show fork provide="y" />`). */
+function inJsxOpeningTag(t: typeof ts, tokens: readonly SourceToken[], i: number): boolean {
+  const K = t.SyntaxKind
+  for (let k = i - 1; k >= 0; k--) {
+    const cur = tokens[k]
+    if (cur.kind === K.CloseBraceToken && cur.match >= 0) { k = cur.match; continue }
+    if (cur.kind === K.LessThanToken) return k + 1 < i && (tokens[k + 1].kind === K.Identifier || (tokens[k + 1].kind >= K.FirstKeyword && tokens[k + 1].kind <= K.LastKeyword))
+    if (cur.kind === K.GreaterThanToken || cur.kind === K.SemicolonToken || cur.kind === K.OpenBraceToken || cur.kind === K.OpenParenToken || cur.kind === K.OpenBracketToken) return false
+  }
+  return false
+}
+
 /** fork and join operators (vibelang_fibers.go): their words read as `void`, an owner's tail as spaces. */
 export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffect: (pos: number) => boolean): { marks: Map<number, FiberMark>; parseOnly: Keyword[] } {
   const K = t.SyntaxKind
@@ -42,6 +54,7 @@ export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffec
     if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
     if (!next) continue
     if (prev && [K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword].includes(prev.kind)) continue
+    if (inJsxOpeningTag(t, tokens, i)) continue
     const effect = inEffect(token.start)
     if (token.text === "fork" && next.kind === K.DotToken) {
       const owner = tokens[i + 2]?.text

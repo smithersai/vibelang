@@ -1,5 +1,8 @@
-// The syntax pack (docs/plugins/syntax): the Hack pipe `|>` and inline `module` declarations. Skeleton for item E.
+// The syntax pack (docs/plugins/syntax): the Hack pipe `|>` and inline `module` declarations. Targets `effect`
+// so pipes in effect bodies can lower to `effect { ... }` and inline module bodies are separated before the effect
+// pack scans the file.
 language syntax {
+  target effect
   codes "SX"
   doc "General-purpose syntax: the `|>` pipe operator and TypeScript `module` blocks."
   runtime "vibelang-runtime"

@@ -1,0 +1,12 @@
+{
+  "typescript/vibelang/cases/vibex-census-containers/main.vibex": "match/effect pack interaction: pure match inside effect function lowered as IIFE instead of $run($gen(...))",
+  "typescript/vibelang/cases/vibex-census-declarations-block/main.vibex": "service/schema pack lowering: service class semicolon and schema declaration projection differ from Go mapper's partial lowering",
+  "typescript/vibelang/cases/vibex-census-is-home/main.vibex": "match pack splice lowering (spec 5B): $matchCache declaration placement in block body",
+  "typescript/vibelang/cases/vibex-census-relational-jsx.fail/main.vibex": "match pack omits unused $noMatch prelude import on invalid relational JSX recovery",
+  "typescript/vibelang/cases/vibex-clash/r11.vibex": "match pack omits unused $noMatch prelude import on JSX relational clash",
+  "typescript/vibelang/cases/vibex-clash/r34.vibex": "match pack declares top-level is binding let (Go mapper left it undeclared with EK9001)",
+  "typescript/vibelang/cases/vibex-clash/r35.vibex": "invalid provide/service/error inside JSX expression containers left unlowered for TS parse error (Go mapper emitted EK9001)",
+  "typescript/vibelang/cases/vip40-encoded-output-stems/app/main.vibex": "VIP-40 inline module lowering: Go mapper refuses inline modules with EK9005 and leaves them verbatim; syntax pack lowers declarations, emits supplemental .tsx modules, and rewrites specifiers",
+  "typescript/vibelang/cases/vip40-vibex-body-tsx/main.vibex": "VIP-40 inline module lowering: Go mapper refuses inline modules with EK9005 and leaves them verbatim; syntax pack lowers declarations, emits supplemental .tsx modules, and rewrites specifiers",
+  "typescript/vibelang/cases/witness-module-body-stems/main.vibex": "VIP-40 inline module lowering: Go mapper refuses inline modules with EK9005 and leaves them verbatim; syntax pack lowers declarations, emits supplemental .tsx modules, and rewrites specifiers"
+}

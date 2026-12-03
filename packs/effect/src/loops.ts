@@ -142,9 +142,16 @@ export function producerDeclaration(p: Projector, node: ts.FunctionDeclaration |
 
 /** yieldExpression: in a producer, yield x emits x and yield* s emits each element of s. */
 export function yieldExpression(p: Projector, node: ts.YieldExpression, e: Env): void {
+  const t = p.t
   const expression = node.expression
   if (node.asteriskToken) {
     if (!expression) return
+    // A `yield* $run(...)` synthesized by an earlier stage (such as `syntax`'s pipe lowering) runs an Effect
+    // inside the producer rather than delegating a Stream.
+    if (t.isCallExpression(expression) && t.isIdentifier(expression.expression) && /^\$run(?:_\d+)?$/.test(expression.expression.text)) {
+      p.visit(expression, e)
+      return
+    }
     const start = p.tokenStart(expression)
     p.plan.mark("emit", "open", start, start, "delegate")
     p.visit(expression, e)

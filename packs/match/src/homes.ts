@@ -35,7 +35,25 @@ export class Structure {
   block(j: number): boolean {
     const t = this.tokens, before = t[j - 1]
     if (t[j].text !== "{" || this.arms.has(j)) return false
-    return !before || !(/^(=|\(|\[|,|:|\?|return|throw|yield|&&|\|\||\?\?|\+|-|!|>|}|\.\.\.|typeof|void|await|case|in|of|delete|new)$/.test(before.text) ||
+    if (!before) return true
+    // `function f(): Foo<Bar> {` ends its return type with `>` or `>>`; distinguish that from JSX `<p>{`.
+    if (before.text === ">" || before.text === ">>") {
+      let depth = 0
+      for (let k = j - 1; k >= 0; k--) {
+        if (t[k].text === ">") depth++
+        else if (t[k].text === ">>") depth += 2
+        else if (t[k].text === "<") {
+          if (--depth <= 0) {
+            let m = k - 1
+            while (m >= 0 && (isIdent(t[m]) || t[m].text === ".")) m--
+            if (m >= 0 && t[m].text === ":") return true
+            break
+          }
+        } else if (t[k].text === ";" || t[k].text === "{") break
+      }
+      return false
+    }
+    return !(/^(=|\(|\[|,|:|\?|return|throw|yield|&&|\|\||\?\?|\+|-|!|}|\.\.\.|typeof|void|await|case|in|of|delete|new)$/.test(before.text) ||
       before.kind === this.K.JsxText || before.kind === this.K.JsxTextAllWhiteSpaces || before.kind === this.K.TemplateHead || before.kind === this.K.TemplateMiddle)
   }
 

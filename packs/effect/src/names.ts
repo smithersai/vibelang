@@ -50,6 +50,7 @@ export function isMemberName(t: typeof ts, id: ts.Node): boolean {
     case K.QualifiedName: return (parent as ts.QualifiedName).right === id
     case K.PropertyAssignment: case K.MethodDeclaration: case K.PropertyDeclaration: case K.PropertySignature:
     case K.MethodSignature: case K.GetAccessor: case K.SetAccessor: case K.EnumMember:
+    case K.JsxAttribute:
       return (parent as ts.NamedDeclaration).name === id
   }
   return false

@@ -112,6 +112,9 @@ export function lower(ctx: LowerContext): void {
   for (const start of starts) {
     if (start < reach) continue
     const k = tokenAt(tokens, start)
+    // VIP-39 #35: a JSX expression container (`<p>{service S {}}</p>`) expects an expression, not a declaration.
+    if (ctx.file.virtualExtension === ".tsx" && k > 1 && tokens[k - 1].text === "{" &&
+      (tokens[k - 2].text === ">" || tokens[k - 2].text === "}" || tokens[k - 2].text === "=")) continue
     const d = k < 0 ? undefined : parseDecl(ctx, k)
     if (!d) continue
     reach = d.end

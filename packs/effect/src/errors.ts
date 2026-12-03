@@ -181,9 +181,11 @@ function simpleError(p: Projector, node: ts.ClassDeclaration, fields: readonly t
   if (keywordStart < 0) { p.unprojected(node); return }
   p.plan.replace(keywordStart, name.pos, "class")
   let head = name.end
-  if (node.typeParameters) {
+  // VIP-39 rule #12: `<` continues an error declaration only on the name's line (so `error Timeout\n<App/>` is a bodyless error followed by JSX).
+  const hasSameLineTypeParams = !!node.typeParameters && !/[\r\n]/.test(p.text.slice(name.end, skipTrivia(p.text, node.typeParameters.pos)))
+  if (hasSameLineTypeParams) {
     p.visitList(node.typeParameters, {})
-    const closing = skipTrivia(p.text, node.typeParameters.end)
+    const closing = skipTrivia(p.text, node.typeParameters!.end)
     if (closing >= p.text.length || p.text[closing] !== ">") { p.unprojected(node); return }
     head = closing + 1
   }
@@ -194,7 +196,7 @@ function simpleError(p: Projector, node: ts.ClassDeclaration, fields: readonly t
     }
   }
   const base = "extends " + p.names.prelude("TaggedError") + "(" + tag + ")<"
-  const open = bodyOpen(p, node, head)
+  const open = hasSameLineTypeParams || !node.typeParameters ? bodyOpen(p, node, head) : -1
   if (open < 0) { p.plan.insert(head, " " + base + "{}> {}"); return }
   p.plan.insert(open - 1, base)
   for (const field of fields) readonlyField(p, field)
