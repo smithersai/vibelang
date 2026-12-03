@@ -82,7 +82,12 @@ function forkOwner(p: Projector, node: ts.VoidExpression, mark: FiberMark, e: En
   p.guardStatementStart(start)
   p.plan.mark("run", "open", start, start, "")
   const effect = p.names.prelude("Effect")
-  p.plan.replace(start, p.tokenStart(operand), effect + (mark.kind === "forkScoped" ? ".forkScoped(" : ".forkDetach("))
+  const scope = p.forkScopes.get(start)
+  if (mark.kind === "forkIn" && scope) {
+    p.plan.replace(start, p.tokenStart(scope), effect + ".forkIn(")
+    p.visit(scope, e)
+    p.plan.replace(scope.end, p.tokenStart(operand), ")(")
+  } else p.plan.replace(start, p.tokenStart(operand), effect + (mark.kind === "forkScoped" ? ".forkScoped(" : ".forkDetach("))
   p.visit(operand, e)
   p.plan.insert(end, ")")
   p.plan.mark("run", "close", end, end, "")

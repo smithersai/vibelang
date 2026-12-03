@@ -459,6 +459,13 @@ function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffect: (pos
     const effect = inEffect(token.start)
     if (token.text === "fork" && next.kind === K.DotToken) {
       const owner = tokens[i + 2]?.text
+      if (owner === "in" && tokens[i + 3]?.kind === K.OpenParenToken && tokens[i + 3].match > 0) {
+        const close = tokens[i + 3].match, operand = tokens[close + 1]
+        if (!operand || !effect && (operand.lineBreak || !startsOperand(t, operand))) continue
+        marks.set(token.start, { kind: "forkIn", at: token.start, open: tokens[i + 3].start, close: tokens[close].start })
+        parseOnly.push({ at: token.start, with: "void" + " ".repeat(tokens[close].end - token.start - 4) })
+        continue
+      }
       if (owner === "scoped" || owner === "detached") {
         const operand = tokens[i + 3]
         if (!operand || !effect && (operand.lineBreak || !startsOperand(t, operand))) continue

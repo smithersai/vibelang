@@ -81,6 +81,10 @@ export class Projector {
   readonly lateDiagnostics: Diagnostic[] = []
   /** isSource memo (synth.ts). */
   readonly sources = new Map<ts.Node, boolean>()
+  /** Ranges parsed on their own frames, whose positions read against the base text. */
+  readonly frames: [number, number][] = []
+  /** fork.in scopes, parsed on their own, by the fork keyword's position. */
+  readonly forkScopes = new Map<number, ts.Expression>()
   /** for concurrent limits, parsed on their own, by the for keyword's position. */
   readonly limits = new Map<number, ts.Expression>()
   /** Completion records named so far (regions.ts freshCompletion). */
@@ -164,7 +168,9 @@ export class Projector {
 
   /** The position of node's first token (scanner.GetTokenPosOfNode). */
   tokenStart(node: ts.Node): number {
-    return node.pos === node.end && node.pos >= 0 ? node.pos : skipTrivia(this.parseText, node.pos)
+    if (node.pos === node.end && node.pos >= 0) return node.pos
+    for (const [start, end] of this.frames) if (start <= node.pos && node.pos < end) return skipTrivia(this.text, node.pos)
+    return skipTrivia(this.parseText, node.pos)
   }
 
   /** The do expression call at node, if node is one. */
