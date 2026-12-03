@@ -51,8 +51,7 @@ class TypeScanner {
 
   private reserved(kind: ts.SyntaxKind): boolean {
     const K = this.t.SyntaxKind
-    return [K.ExtendsKeyword, K.ImplementsKeyword, K.InKeyword, K.InstanceOfKeyword, K.AsKeyword, K.SatisfiesKeyword,
-      K.IsKeyword, K.ReturnKeyword, K.ThrowKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.IfKeyword, K.ElseKeyword].includes(kind)
+    return [K.ExtendsKeyword, K.ImplementsKeyword, K.InKeyword, K.InstanceOfKeyword, K.ReturnKeyword, K.ThrowKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.IfKeyword, K.ElseKeyword].includes(kind)
   }
 
   /** Index after the balanced group opened at i (uses the scanner's matches for ( [ {, counts < >). */
@@ -164,7 +163,7 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
       let outer: ts.Node = node.type
       for (let n: ts.Node = node; n.parent && (t.isUnionTypeNode(n.parent) || t.isIntersectionTypeNode(n.parent) || t.isTypeOperatorNode(n.parent)) && n.parent.end === node.end; n = n.parent) outer = n.parent
       const resultStart = skipTrivia(text, (outer === node.type ? node.type : outer).pos)
-      const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang) : undefined
+      const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang, callableAt(t, tokens, tokenAt, resultStart)) : undefined
       if (region) found.push({ ...region, start: resultStart, result: [resultStart, outer === node.type ? node.type.end : bang] })
       return
     }
@@ -181,11 +180,11 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
     const prevEndsType = prev.kind === K.Identifier || prev.kind === K.CloseParenToken || prev.kind === K.CloseBracketToken ||
       prev.kind === K.GreaterThanToken || prev.kind === K.StringLiteral || prev.kind >= K.FirstKeyword && prev.kind <= K.LastKeyword
     const nextStartsSlot = next.kind === K.ExclamationToken || next.kind === K.Identifier || next.kind === K.OpenBraceToken ||
-      next.kind === K.StringLiteral || next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword
+      next.kind === K.StringLiteral || TYPE_KEYWORDS.has(next.text)
     if (!prevEndsType || !nextStartsSlot || prev.kind === K.ThisKeyword && next.kind === K.Identifier && false) continue
     const start = resultStart(t, tokens, i)
     if (start < 0) continue
-    const region = slotsAfter(t, scanner, tokens, tokenAt, token.start)
+    const region = slotsAfter(t, scanner, tokens, tokenAt, token.start, callableAt(t, tokens, tokenAt, start))
     if (region) found.push({ ...region, start, result: [start, token.start] })
   }
   return found
@@ -231,7 +230,7 @@ function resultStart(t: typeof ts, tokens: readonly SourceToken[], bang: number)
   return start
 }
 
-function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number):
+function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number, callable: boolean):
   Omit<Region, "start" | "result"> | undefined {
   const K = t.SyntaxKind
   let i = tokenAt.get(bang)
@@ -259,7 +258,7 @@ function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceT
     slots.push({ bang: -1 })
   } else {
     let allowObject = !omittedError
-    if (allowObject && tokens[i + 1]?.kind === K.OpenBraceToken) {
+    if (allowObject && callable && tokens[i + 1]?.kind === K.OpenBraceToken) {
       const close = tokens[i + 1].match
       const after = tokens[close + 1]
       allowObject = close > i + 2 && !!after && (after.kind === K.OpenBraceToken || after.kind === K.EqualsGreaterThanToken)
@@ -321,3 +320,9 @@ function parseTypeAt(t: typeof ts, text: string, [start, end]: [number, number],
 }
 
 export { isTypeNode }
+
+/** Whether the type starting at start is a callable's return annotation: `): T`. */
+function callableAt(t: typeof ts, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, start: number): boolean {
+  const i = tokenAt.get(start)
+  return i !== undefined && tokens[i - 1]?.kind === t.SyntaxKind.ColonToken && tokens[i - 2]?.kind === t.SyntaxKind.CloseParenToken
+}

@@ -5,7 +5,7 @@ import type { ts } from "vibelang-lang-mapper"
 import type { LowerContext } from "vibelang-lang-mapper"
 import { readBangTypes } from "./bang.ts"
 import { catchForm, checkCatchPlacement } from "./catch.ts"
-import { errorForm } from "./errors.ts"
+import { errorForm, mutableMember } from "./errors.ts"
 import { checkSyntax, hatchForms, inHatch } from "./hatch.ts"
 import { fiberForms, isPreludeForkCall } from "./fibers.ts"
 import { functionForms } from "./functions.ts"
@@ -53,7 +53,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     Object.defineProperty(limit, "parent", { value: node, writable: true, configurable: true })
     p.limits.set(at, limit)
   }
-  p.forms.push(tryForms, retainedForms, voidForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
+  p.forms.push(tryForms, retainedForms, voidForms, errorForm, mutableMember, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
   p.isRegionTransparent = node => p.doArrow(node)

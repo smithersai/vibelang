@@ -54,18 +54,16 @@ function readonlyField(p: Projector, member: ts.PropertyDeclaration): void {
   const t = p.t
   const start = p.tokenStart(member)
   const written = t.getModifiers(member)?.some(m => m.kind === t.SyntaxKind.ReadonlyKeyword)
-  const mutable = p.reading.mutableWords.has(start)
-  if (mutable) {
-    const next = skipTrivia(p.text, start + "mutable".length)
-    p.plan.replace(start, next, "")
-  } else if (!written) p.plan.insert(start, "readonly ")
+  const word = p.reading.mutableWords.get(start)
+  if (word !== undefined) p.plan.replace(word, skipTrivia(p.text, word + "mutable".length), "")
+  else if (!written) p.plan.insert(start, "readonly ")
   t.forEachChild(member, child => { if (!t.isModifier(child)) p.visit(child, {}) })
 }
 
 /** errorField: the field becomes a declare member, readonly unless mutable or written readonly. */
 function errorField(p: Projector, name: ts.PropertyName): void {
   const nameStart = p.tokenStart(name)
-  const mutable = (): number => p.reading.mutableWords.has(p.tokenStart(name.parent)) ? p.tokenStart(name.parent) : -1
+  const mutable = (): number => p.reading.mutableWords.get(p.tokenStart(name.parent)) ?? -1
   if ((p.t.isIdentifier(name) || p.t.isStringLiteral(name)) && name.text === "constructor") {
     let prefix = "declare readonly "
     const m = mutable(), r = fieldModifier(p, name, "readonly")
@@ -205,5 +203,17 @@ function simpleError(p: Projector, node: ts.ClassDeclaration, fields: readonly t
 export function errorForm(p: Projector, node: ts.Node, _e: Env): boolean {
   if (!p.t.isClassDeclaration(node) || !node.name || !p.reading.errorDeclarations.has(p.tokenStart(node.name))) return false
   errorDeclaration(p, node)
+  return true
+}
+
+/** readonlyMember: a type member written mutable loses the word (D134); its other children are walked. */
+export function mutableMember(p: Projector, node: ts.Node, _e: Env): boolean {
+  const t = p.t
+  if (!t.isPropertySignature(node) && !t.isIndexSignatureDeclaration(node)) return false
+  const start = p.tokenStart(node)
+  const word = p.reading.mutableWords.get(start)
+  if (word === undefined) return false
+  p.plan.replace(word, skipTrivia(p.text, word + "mutable".length), "")
+  t.forEachChild(node, child => { if (!t.isModifier(child)) p.visit(child, _e) })
   return true
 }

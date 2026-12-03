@@ -38,7 +38,7 @@ export interface Reading {
   /** Name starts of `error Name` declarations, which parse as classes. */
   readonly errorDeclarations: Set<number>
   /** Starts of the `mutable` words of error fields. */
-  readonly mutableWords: Set<number>
+  readonly mutableWords: Map<number, number>
   /** Field separator commas of error bodies, which parse as semicolons. */
   readonly commas: Set<number>
   /** Starts of the `catch` words of catch expressions, which parse as `?0:  `. */
@@ -228,6 +228,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const parseOnly: Keyword[] = []
   const errors = errorWords(t, tokens)
   parseOnly.push(...errors.parseOnly)
+  const mutable = mutableWords(t, tokens)
+  parseOnly.push(...mutable.parseOnly)
   const catches = new Set<number>()
   for (let i = 1; i < tokens.length; i++) {
     const token = tokens[i], prev = tokens[i - 1]
@@ -415,7 +417,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   keywords.sort((a, b) => a.at - b.at)
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
-    errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas, catches,
+    errorDeclarations: errors.names, mutableWords: mutable.words, commas: errors.commas, catches,
     fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, throws: voids.throws, retiredAwaits: voids.awaits }
 }
 
@@ -587,11 +589,6 @@ function errorWords(t: typeof ts, tokens: readonly SourceToken[]): { names: Set<
       const member = tokens[m]
       const memberStart = tokens[m - 1].kind === K.OpenBraceToken && m - 1 === j || tokens[m - 1].kind === K.SemicolonToken ||
         tokens[m - 1].kind === K.CommaToken || member.lineBreak
-      if (member.text === "mutable" && memberStart && tokens[m + 1] && !tokens[m + 1].lineBreak && tokens[m + 1].kind !== K.ColonToken &&
-        tokens[m + 1].kind !== K.QuestionToken && tokens[m + 1].kind !== K.OpenParenToken) {
-        mutable.add(member.start)
-        parseOnly.push({ at: member.start, with: "       " })
-      }
       if (member.kind === K.CommaToken) { commas.add(member.start); parseOnly.push({ at: member.start, with: ";" }) }
       if (member.kind === K.OpenBraceToken || member.kind === K.OpenParenToken || member.kind === K.OpenBracketToken) {
         if (member.match > m) m = member.match
@@ -656,4 +653,22 @@ function voidWords(t: typeof ts, tokens: readonly SourceToken[]): { throws: Set<
     }
   }
   return { throws, awaits, parseOnly }
+}
+
+/** `mutable` before a member name (parseVibeLangMutable): the word reads as spaces; by the name's position. */
+function mutableWords(t: typeof ts, tokens: readonly SourceToken[]): { words: Map<number, number>; parseOnly: Keyword[] } {
+  const K = t.SyntaxKind
+  const words = new Map<number, number>()
+  const parseOnly: Keyword[] = []
+  for (let i = 1; i + 2 < tokens.length; i++) {
+    const token = tokens[i], prev = tokens[i - 1], name = tokens[i + 1], after = tokens[i + 2]
+    if (token.kind !== K.Identifier || token.text !== "mutable" || name.lineBreak) continue
+    if (!token.lineBreak && ![K.OpenBraceToken, K.SemicolonToken, K.CommaToken].includes(prev.kind)) continue
+    const isName = name.kind === K.Identifier || name.kind === K.StringLiteral || name.kind === K.NumericLiteral ||
+      name.kind >= K.FirstKeyword && name.kind <= K.LastKeyword || name.kind === K.OpenBracketToken
+    if (!isName || name.kind !== K.OpenBracketToken && ![K.ColonToken, K.QuestionToken, K.OpenParenToken, K.SemicolonToken, K.CommaToken].includes(after.kind)) continue
+    words.set(name.start, token.start)
+    parseOnly.push({ at: token.start, with: "       " })
+  }
+  return { words, parseOnly }
 }
