@@ -145,7 +145,7 @@ function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candida
         continue
       }
       case K.LessThanToken: out.push({ at: token.start, next: next.start, kind: "arrow" }); continue
-      case K.AsteriskToken: case K.OpenBracketToken: out.push({ at: token.start, next: next.start, kind: "method" }); continue
+      case K.AsteriskToken: case K.OpenBracketToken: case K.PrivateIdentifier: out.push({ at: token.start, next: next.start, kind: "method" }); continue
       case K.StringLiteral: case K.NumericLiteral:
         if (after?.kind === K.OpenParenToken) out.push({ at: token.start, next: next.start, kind: "method" })
         continue
@@ -282,8 +282,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     first.push({ at: w.at, with: "~" + " ".repeat(w.nameEnd - w.at - 1) })
   }
   const dos = doRegions(t, tokens)
-  const text1 = blank(text, first)
-  const file1 = parseVibe(t, readBangTypes(t, text1, tokens, jsx, dos).text, dos, jsx)
+  const text1 = readBangTypes(t, blank(text, first), tokens, jsx, dos).text
+  const file1 = parseVibe(t, text1, dos, jsx)
   const startOf = (node: ts.Node): number => skipTrivia(text1, node.pos)
   const effectFunctions = new Set<number>()
   const effectBlockStarts = new Set<number>()

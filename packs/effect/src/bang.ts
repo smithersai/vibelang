@@ -171,8 +171,64 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
     t.forEachChild(start, visit)
   }
   visit(file)
-  void K
+  // Bangs the parse could not reach (an arrow's head TypeScript gave up on): a ! after a type's end and before a
+  // slot on its line is never TypeScript, so it is an Effect type's; its result runs back to the annotation.
+  const covered = (pos: number): boolean => found.some(r => r.start <= pos && pos < r.end)
+  for (let i = 1; i + 1 < tokens.length; i++) {
+    const token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1]
+    if (token.kind !== K.ExclamationToken || token.start >= text.length || text[token.start] !== "!" || covered(token.start)) continue
+    if (prev.end !== token.start || next.lineBreak) continue
+    const prevEndsType = prev.kind === K.Identifier || prev.kind === K.CloseParenToken || prev.kind === K.CloseBracketToken ||
+      prev.kind === K.GreaterThanToken || prev.kind === K.StringLiteral || prev.kind >= K.FirstKeyword && prev.kind <= K.LastKeyword
+    const nextStartsSlot = next.kind === K.ExclamationToken || next.kind === K.Identifier || next.kind === K.OpenBraceToken ||
+      next.kind === K.StringLiteral || next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword
+    if (!prevEndsType || !nextStartsSlot || prev.kind === K.ThisKeyword && next.kind === K.Identifier && false) continue
+    const start = resultStart(t, tokens, i)
+    if (start < 0) continue
+    const region = slotsAfter(t, scanner, tokens, tokenAt, token.start)
+    if (region) found.push({ ...region, start, result: [start, token.start] })
+  }
   return found
+}
+
+/** The start of the union-level type that ends before the ! at token index bang, scanning back to its context. */
+function resultStart(t: typeof ts, tokens: readonly SourceToken[], bang: number): number {
+  const K = t.SyntaxKind
+  let i = bang - 1
+  let start = -1
+  for (; i >= 0; i--) {
+    const token = tokens[i]
+    if (token.kind === K.CloseParenToken || token.kind === K.CloseBracketToken || token.kind === K.CloseBraceToken) {
+      if (token.match < 0 || token.match > i) return -1
+      i = token.match
+      start = tokens[i].start
+      continue
+    }
+    if (token.kind === K.GreaterThanToken) {
+      let depth = 0, j = i
+      for (; j >= 0; j--) {
+        if (tokens[j].kind === K.GreaterThanToken) depth++
+        else if (tokens[j].kind === K.LessThanToken && --depth === 0) break
+      }
+      if (j < 0) return -1
+      i = j
+      continue
+    }
+    if (token.kind === K.ColonToken || token.kind === K.EqualsToken || token.kind === K.EqualsGreaterThanToken || token.kind === K.CommaToken ||
+      token.kind === K.OpenParenToken || token.kind === K.OpenBracketToken || token.kind === K.OpenBraceToken || token.kind === K.LessThanToken ||
+      token.kind === K.SemicolonToken || token.kind === K.AsKeyword || token.kind === K.SatisfiesKeyword || token.kind === K.QuestionToken ||
+      token.kind === K.ExtendsKeyword || token.kind === K.ReturnKeyword) break
+    if (token.kind === K.Identifier || token.kind === K.DotToken || token.kind === K.BarToken || token.kind === K.AmpersandToken ||
+      token.kind === K.StringLiteral || token.kind === K.NumericLiteral || token.kind >= K.FirstKeyword && token.kind <= K.LastKeyword) {
+      start = token.start
+      continue
+    }
+    return -1
+  }
+  if (i < 0 || tokens[i].kind !== K.ColonToken && tokens[i].kind !== K.LessThanToken && tokens[i].kind !== K.CommaToken &&
+    tokens[i].kind !== K.EqualsToken && tokens[i].kind !== K.EqualsGreaterThanToken && tokens[i].kind !== K.AsKeyword && tokens[i].kind !== K.SatisfiesKeyword) return -1
+  // A leading | or & belongs to the union.
+  return start
 }
 
 function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number):
