@@ -27,7 +27,9 @@ export function unionMembers(type: string): string[] {
   return members.filter(Boolean)
 }
 
-const tagOf = (member: string): string | undefined => /^\{\s*(?:readonly\s+)?_tag:\s*"([^"]+)"/.exec(member)?.[1]
+const tagOf = (member: string): string | undefined => /^\{\s*(?:readonly\s+)?_tag:\s*"([^"]+)";/.exec(member)?.[1]
+/** An object type with a property of one literal type (`kind: "square"`): a case of a literal-discriminant domain. */
+const discriminated = (member: string): boolean => /[{;]\s*(?:readonly\s+)?[\w$]+\??:\s*("[^"]*"|-?\d[\d.]*|true|false|null|undefined);/.test(member)
 const isLiteral = (member: string): boolean => /^(".*"|'.*'|-?\d[\d_.e+-]*n?|true|false|null|undefined)$/.test(member)
 const isName = (member: string): boolean => /^[A-Za-z_$][\w$.]*(<.*>)?$/.test(member)
 
@@ -37,8 +39,9 @@ export function remainder(declared: string, left: string): string | undefined {
   if (!members.length || members.some(m => BROAD.has(m))) return undefined
   const declaredMembers = unionMembers(declared)
   // A remainder narrower than the declared type comes from a union the declared name (an alias) stands for.
-  const union = members.length > 1 || declaredMembers.length > 1 || declared !== left && !left.includes("&")
-  const finite = members.every(m => isLiteral(m) || tagOf(m) !== undefined || (isName(m) || m.startsWith("{")) && union)
+  // A lone plain name narrowed from another (a brand of a brand) is not a case; Option<A> -> None<A> is.
+  const union = members.length > 1 || declaredMembers.length > 1 || declared !== left && !left.includes("&") && (left.includes("<") || !isName(left))
+  const finite = members.every(m => isLiteral(m) || tagOf(m) !== undefined || (isName(m) || discriminated(m)) && union)
   if (!finite) return undefined
   const dataName = declaredMembers.length === 1 && isName(declared) && !declared.includes("<") ? declared : undefined
   return members.map(m => { const tag = tagOf(m); return tag !== undefined && dataName ? `${dataName}.${tag}` : tag !== undefined ? `{ _tag: "${tag}" }` : m }).join(" | ")
@@ -81,9 +84,81 @@ function arms(t: typeof ts, call: ts.CallExpression): ts.IfStatement[] {
   const found: ts.IfStatement[] = []
   for (const s of ret.parent.statements) {
     if (s === ret) break
-    if (t.isBlock(s) && s.statements.length && t.isIfStatement(s.statements[0])) found.push(s.statements[0])
+    const test = t.isBlock(s) ? s.statements.find(x => t.isIfStatement(x)) : undefined
+    if (test) found.push(test as ts.IfStatement)
   }
   return found
+}
+
+/**
+ * The host does not narrow a generic subject or a union whose members do not share the tested key; an arm whose only
+ * value test is `subject.key === literal` (or the lowering's `$TagMatch` tag test) covers every member with that key.
+ */
+function dropCovered(t: typeof ts, call: ts.CallExpression, subject: string, left: string): string {
+  const covered = new Set<string>(), generic = isGenericSubject(t, call, subject)
+  for (const arm of arms(t, call)) {
+    if (hasUncovered(t, arm.expression, new Set())) continue
+    const pairs: string[] = []
+    const visit = (n: ts.Node): void => {
+      if (t.isBinaryExpression(n) && n.operatorToken.kind === t.SyntaxKind.EqualsEqualsEqualsToken && isLiteralNode(t, n.right)) {
+        const key = t.isPropertyAccessExpression(n.left) ? n.left.name.text : t.isElementAccessExpression(n.left) && t.isStringLiteral(n.left.argumentExpression) ? n.left.argumentExpression.text : ""
+        if (key && (n.left as ts.PropertyAccessExpression).expression.getText() === subject) pairs.push(`${key}:${n.right.getText()}`)
+      }
+      // A tag case (`when { _tag: "A" }`) covers one member at a time; the host narrows it, except on a type parameter.
+      const tag = /^\$TagMatch<typeof (.+), (".*")>$/.exec(t.isTypePredicateNode(n) && n.type ? n.type.getText() : "")
+      if (tag && tag[1] === subject && generic) pairs.push(`_tag:${tag[2]}`)
+      t.forEachChild(n, visit)
+    }
+    visit(arm.expression)
+    if (pairs.length === 1) covered.add(pairs[0])
+  }
+  if (!covered.size) return left
+  const kept = unionMembers(left).filter(m => ![...covered].some(pair => {
+    const [key, value] = [pair.slice(0, pair.indexOf(":")), pair.slice(pair.indexOf(":") + 1)]
+    return new RegExp(`[{;]\\s*(?:readonly\\s+)?${key}\\??:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")};`).test(m)
+  }))
+  return kept.length ? kept.join(" | ") : "never"
+}
+
+/** Whether the subject is a parameter typed by a type parameter of its function (the host does not narrow it). */
+function isGenericSubject(t: typeof ts, call: ts.CallExpression, subject: string): boolean {
+  for (let n: ts.Node | undefined = call.parent; n; n = n.parent) {
+    if (!t.isFunctionLike(n)) continue
+    const param = n.parameters.find(p => t.isIdentifier(p.name) && p.name.text === subject)
+    if (!param) continue
+    const type = param.type
+    return !!type && t.isTypeReferenceNode(type) && t.isIdentifier(type.typeName) && !!n.typeParameters?.some(p => p.name.text === (type.typeName as ts.Identifier).text)
+  }
+  return false
+}
+
+/** An arm with no test (`when let x`) matches everything, so nothing reaches $noMatch. */
+function afterIrrefutableArm(t: typeof ts, call: ts.CallExpression): boolean {
+  const ret = call.parent
+  if (!ret || !t.isReturnStatement(ret) || !t.isBlock(ret.parent)) return false
+  const list = ret.parent.statements
+  return list.slice(0, list.indexOf(ret)).some(s => t.isBlock(s) && s.statements.length > 0 && !s.statements.some(x => t.isIfStatement(x)))
+}
+
+/** The host narrows nothing in unreachable code: a statement before the match always leaves the function. */
+function unreachable(t: typeof ts, call: ts.CallExpression): boolean {
+  const exits = (s: ts.Statement): boolean => t.isReturnStatement(s) || t.isThrowStatement(s) ||
+    t.isBlock(s) && s.statements.length > 0 && exits(s.statements[s.statements.length - 1]) || t.isLabeledStatement(s) && exits(s.statement)
+  for (let n: ts.Node = call; n.parent && !t.isFunctionLike(n.parent); n = n.parent) {
+    const p = n.parent
+    if (!t.isBlock(p) && !t.isSourceFile(p)) continue
+    const list = p.statements as ts.NodeArray<ts.Statement>
+    if (list.slice(0, list.indexOf(n as ts.Statement)).some(exits)) return true
+  }
+  return false
+}
+
+/** Whether a test holds a part that covers nothing: `(a) && (b)`, `!a`, or a user predicate. */
+function hasUncovered(t: typeof ts, e: ts.Node, predicates: ReadonlySet<ts.Node>): boolean {
+  if (predicates.has(e)) return true
+  if (t.isPrefixUnaryExpression(e) && e.operator === t.SyntaxKind.ExclamationToken) return true
+  if (t.isBinaryExpression(e) && e.operatorToken.kind === t.SyntaxKind.AmpersandAmpersandToken && t.isParenthesizedExpression(e.left) && t.isParenthesizedExpression(e.right)) return true
+  return !!t.forEachChild(e, c => hasUncovered(t, c, predicates) || undefined)
 }
 
 /** The `$is(matcher, subject)` calls of an arm's test. */
@@ -129,7 +204,17 @@ export async function check(ctx: CheckContext): Promise<CheckFileResult | undefi
   for (const { call, subject, declaredAt } of calls) {
     const [hostLeft, declared] = await Promise.all([typeAt(subject), declaredAt ? typeAt(declaredAt) : undefined])
     if (!hostLeft) continue
-    const left = await addBack(t, call, subject.getText(), hostLeft, declared, typeAt)
+    if (afterIrrefutableArm(t, call) || unreachable(t, call)) continue
+    const extractors = arms(t, call).some(arm => /\$extracted/.test(arm.parent.getText()))
+    let left = await addBack(t, call, subject.getText(), hostLeft, declared, typeAt)
+    if (extractors && unionMembers(left).some(isName)) continue
+    left = dropCovered(t, call, subject.getText(), left)
+    // An error declaration's arm (`when Missing`) covers its tag: structural copies with `_tag: "Missing"` too.
+    if (declared) {
+      const gone = unionMembers(declared).filter(m => isName(m) && !unionMembers(left).includes(m))
+      const kept = unionMembers(left).filter(m => !gone.includes(tagOf(m) ?? "\u0000"))
+      left = kept.length ? kept.join(" | ") : "never"
+    }
     const leftText = remainder(declared ?? left, left)
     if (!leftText) continue
     const at = matchKeyword(ctx, t, file, call)
@@ -164,7 +249,8 @@ async function addBack(t: typeof ts, call: ts.CallExpression, subject: string, l
   const result = expand(left)
   for (let i = 0; i < list.length; i++) {
     const cov = tests[i], now = before[i], next = i + 1 < list.length ? before[i + 1] : left
-    if (cov === "host" || now === undefined || next === undefined) continue
+    // Only an arm with an and, not, guard or predicate narrows where chapter 004 does not.
+    if (cov === "host" || now === undefined || next === undefined || !hasUncovered(t, list[i].expression, predicates)) continue
     const later = tests.slice(i + 1)
     if (later.includes("host")) continue
     const covered = new Set([...cov, ...later.flatMap(c => [...c as Set<string>])])
