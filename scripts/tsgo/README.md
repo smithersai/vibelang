@@ -3,7 +3,7 @@
 VibeLang runs on stock TypeScript 7 (`microsoft/TypeScript`, the Go compiler under `tsc/`) plus one patch, [`patches/tsgo-contentmappers-ext.patch`](../../patches/tsgo-contentmappers-ext.patch). The patch extends stock `contentMappers` and contains no VibeLang code:
 
 - `directive`: a mapper registered for `.ts`/`.js` extensions only takes files whose leading comment or prologue matches (`// @vibe`).
-- `checkFile` (manifest capability `check`): after checking a mapped file, the host sends its diagnostics in original coordinates plus `projectFileNames`; the mapper adds diagnostics or replaces them (`category`, `fixes`) and may call back `queryType` (type, symbol, call signature, assignability) while the request is open.
+- `checkFile` (manifest capability `check`): after checking a mapped file, the host sends its diagnostics in original coordinates plus `projectFileNames`; the mapper adds diagnostics or replaces them (`category`, `fixes`) and may call back `queryType` (type, symbol, call signature, assignability) while the request is open. A symbol or call-signature answer carries its declarations: file, span, kind, text, attached JSDoc, and whether the file is a declaration file, a default library or found in node_modules.
 - `transformEmit` (capability `emit`): the host passes each emitted `.js`/`.d.ts` (and its map) of a mapped file through the mapper before writing it.
 
 ## Build

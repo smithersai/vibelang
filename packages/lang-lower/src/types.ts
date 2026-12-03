@@ -136,6 +136,28 @@ export interface QueryTypeResult {
   readonly symbolName?: string
   readonly returnTypeString?: string
   readonly assignable?: boolean
+  /** symbolAtOffset: the symbol's declarations (aliases resolved); callSignatureAtOffset: the resolved signature's. */
+  readonly declarations?: readonly QueryDeclaration[]
+}
+
+/** A declaration behind a queryType answer, in its own file (a mapped file's virtual text). */
+export interface QueryDeclaration {
+  readonly fileName: string
+  /** Offsets of the declaration's first token and end, in the host's encoding of that file. */
+  readonly start: number
+  readonly end: number
+  /** The syntax kind's name: "FunctionDeclaration", "MethodSignature", "ClassDeclaration", … */
+  readonly kind: string
+  readonly text: string
+  /** Name of the nearest enclosing interface, class, module or type alias, if any. */
+  readonly containerName?: string
+  /** Each JSDoc comment before the declaration, or before the variable statement that declares it. */
+  readonly jsDoc?: readonly string[]
+  readonly declarationFile?: boolean
+  /** A default library file (lib.*.d.ts). */
+  readonly defaultLibrary?: boolean
+  /** A file the host found by searching node_modules. */
+  readonly externalLibrary?: boolean
 }
 
 export interface CheckFileDiagnostic {

@@ -23,10 +23,10 @@ index 48ff1a8..f0f8d90 100644
  	if node.contentMapperInfo == nil {
 diff --git a/internal/compiler/contentmapper_ext.go b/internal/compiler/contentmapper_ext.go
 new file mode 100644
-index 0000000..e7c3ff5
+index 0000000..431672f
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext.go
-@@ -0,0 +1,540 @@
+@@ -0,0 +1,616 @@
 +package compiler
 +
 +import (
@@ -41,6 +41,7 @@ index 0000000..e7c3ff5
 +	"github.com/microsoft/TypeScript/tsc/internal/core"
 +	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 +	"github.com/microsoft/TypeScript/tsc/internal/locale"
++	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 +	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
 +	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 +)
@@ -158,6 +159,7 @@ index 0000000..e7c3ff5
 +	res, err := project.CheckFile(mapper, contentmapper.CheckFileRequest{
 +		FileName:         sourceFile.FileName(),
 +		OriginalText:     sourceFile.OriginalText(),
++		VirtualText:      sourceFile.Text(),
 +		Diagnostics:      checkDiags,
 +		ProjectFileNames: projectFileNames,
 +	}, queryHandler)
@@ -267,7 +269,17 @@ index 0000000..e7c3ff5
 +		}
 +
 +	case contentmapper.QueryTypeKindSymbolAtOffset:
-+		sym := c.GetSymbolAtLocation(node)
++		var sym *ast.Symbol
++		if ast.IsIdentifier(node) && node.Parent != nil && ast.IsShorthandPropertyAssignment(node.Parent) && node.Parent.Name() == node {
++			sym = c.GetShorthandAssignmentValueSymbol(node.Parent)
++		} else {
++			sym = c.GetSymbolAtLocation(node)
++		}
++		if sym == nil && ast.IsStringLiteralLike(node) && node.Parent != nil && ast.IsElementAccessExpression(node.Parent) && node.Parent.AsElementAccessExpression().ArgumentExpression == node {
++			if recvType := c.GetTypeAtLocation(node.Parent.Expression()); recvType != nil {
++				sym = c.GetPropertyOfType(c.GetApparentType(recvType), node.Text())
++			}
++		}
 +		if sym == nil {
 +			return contentmapper.QueryTypeResult{}
 +		}
@@ -277,6 +289,15 @@ index 0000000..e7c3ff5
 +		}
 +		if t := c.GetTypeOfSymbolAtLocation(sym, node); t != nil {
 +			res.TypeString = c.TypeToString(t)
++		}
++		target := sym
++		if target.Flags()&ast.SymbolFlagsAlias != 0 {
++			if aliased := c.GetAliasedSymbol(target); aliased != nil {
++				target = aliased
++			}
++		}
++		for _, decl := range target.Declarations() {
++			res.Declarations = append(res.Declarations, p.contentMapperQueryDeclaration(decl))
 +		}
 +		return res
 +
@@ -295,6 +316,9 @@ index 0000000..e7c3ff5
 +		}
 +		if retType := c.GetReturnTypeOfSignature(sig); retType != nil {
 +			res.ReturnTypeString = c.TypeToString(retType)
++		}
++		if decl := sig.Declaration(); decl != nil {
++			res.Declarations = append(res.Declarations, p.contentMapperQueryDeclaration(decl))
 +		}
 +		return res
 +
@@ -371,6 +395,58 @@ index 0000000..e7c3ff5
 +		}
 +	}
 +	return 0, false
++}
++
++// contentMapperQueryDeclaration describes decl for a queryType answer: its file, span from its first token,
++// source text, and the JSDoc comments before it or before the statement that declares it.
++func (p *Program) contentMapperQueryDeclaration(decl *ast.Node) contentmapper.QueryDeclaration {
++	file := ast.GetSourceFileOfNode(decl)
++	if file == nil {
++		return contentmapper.QueryDeclaration{Kind: strings.TrimPrefix(decl.Kind.String(), "Kind")}
++	}
++	text := file.Text()
++	start := scanner.GetTokenPosOfNode(decl, file, false)
++	res := contentmapper.QueryDeclaration{
++		FileName:        file.FileName().AsString(),
++		Start:           start,
++		End:             decl.End(),
++		Kind:            strings.TrimPrefix(decl.Kind.String(), "Kind"),
++		Text:            text[start:decl.End()],
++		DeclarationFile: file.IsDeclarationFile,
++		DefaultLibrary:  p.IsSourceFileDefaultLibrary(file.PathKey()),
++		ExternalLibrary: p.IsSourceFileFromExternalLibrary(file),
++	}
++	for parent := decl.Parent; parent != nil; parent = parent.Parent {
++		if ast.IsInterfaceDeclaration(parent) || ast.IsClassDeclaration(parent) || ast.IsModuleDeclaration(parent) || ast.IsTypeAliasDeclaration(parent) {
++			if name := parent.Name(); name != nil {
++				res.ContainerName = name.Text()
++			}
++			break
++		}
++	}
++	var hosts []*ast.Node
++	for n := decl; n != nil; n = n.Parent {
++		hosts = append(hosts, n)
++		if ast.IsInJSFile(n) && ast.IsAssignmentExpression(n, true) {
++			continue
++		}
++		switch n.Kind {
++		case ast.KindArrowFunction, ast.KindFunctionExpression, ast.KindFunctionType, ast.KindParenthesizedExpression,
++			ast.KindParenthesizedType, ast.KindAsExpression, ast.KindSatisfiesExpression,
++			ast.KindVariableDeclaration, ast.KindVariableDeclarationList:
++			continue
++		}
++		break
++	}
++	factory := &ast.NodeFactory{}
++	for _, host := range hosts {
++		for comment := range scanner.GetLeadingCommentRanges(factory, text, host.Pos()) {
++			if comment.Kind == ast.KindMultiLineCommentTrivia && strings.HasPrefix(text[comment.Pos():comment.End()], "/**") {
++				res.JSDoc = append(res.JSDoc, text[comment.Pos():comment.End()])
++			}
++		}
++	}
++	return res
 +}
 +
 +func findContentMapperQueryNode(sourceFile *ast.SourceFile, offset int) *ast.Node {
@@ -604,10 +680,10 @@ index 0000000..c38dd9a
 +}
 diff --git a/internal/compiler/contentmapper_ext_test.go b/internal/compiler/contentmapper_ext_test.go
 new file mode 100644
-index 0000000..6e55aab
+index 0000000..c23364b
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext_test.go
-@@ -0,0 +1,888 @@
+@@ -0,0 +1,901 @@
 +package compiler_test
 +
 +import (
@@ -958,6 +1034,7 @@ index 0000000..6e55aab
 +
 +	const source = `// @custom
 +const num = 42;
++/** Says hello. @throws {RangeError} */
 +function greet(name: string): boolean { return name.length > 0; }
 +const called = greet("world");
 +const suppressed: number = "suppress_me";
@@ -1097,13 +1174,22 @@ index 0000000..6e55aab
 +				}
 +			}
 +
-+			summary := fmt.Sprintf("type=%s sym=%s ret=%s num=%v str=%v boolOffset=%v",
++			describe := func(decls []contentmapper.QueryDeclaration) string {
++				var parts []string
++				for _, d := range decls {
++					parts = append(parts, fmt.Sprintf("%s@%d-%d:%q:%q:%v", d.Kind, d.Start, d.End, d.Text[:min(len(d.Text), 14)], d.JSDoc, d.DeclarationFile))
++				}
++				return strings.Join(parts, ",")
++			}
++			summary := fmt.Sprintf("type=%s sym=%s ret=%s num=%v str=%v boolOffset=%v symDecl=%s callDecl=%s",
 +				typeRes.TypeString,
 +				symRes.SymbolName,
 +				callRes.ReturnTypeString,
 +				assignNumRes.Assignable != nil && *assignNumRes.Assignable,
 +				assignStrRes.Assignable != nil && *assignStrRes.Assignable,
 +				assignBoolOffsetRes.Assignable != nil && *assignBoolOffsetRes.Assignable,
++				describe(symRes.Declarations),
++				describe(callRes.Declarations),
 +			)
 +			return contentmapper.CheckFileResult{
 +				Diagnostics: []contentmapper.CheckFileDiagnostic{
@@ -1169,6 +1255,8 @@ index 0000000..6e55aab
 +
 +	file := program.GetSourceFile("/src/app.ts")
 +	assert.Equal(t, file.Text(), virtualText)
++	greetText := `function greet(name: string): boolean { return name.length > 0; }`
++	greetDecl := strings.Index(virtualText, greetText)
 +
 +	diags := program.GetSemanticDiagnostics(t.Context(), file)
 +	assert.Equal(t, len(diags), 3)
@@ -1182,7 +1270,8 @@ index 0000000..6e55aab
 +	d9001 := byCode[9001]
 +	assert.Assert(t, d9001 != nil)
 +	assert.Equal(t, d9001.Category(), diagnostics.CategoryError)
-+	assert.Equal(t, d9001.Localize(locale.Default), "type=42 sym=greet ret=boolean num=true str=false boolOffset=false")
++	assert.Equal(t, d9001.Localize(locale.Default), "type=42 sym=greet ret=boolean num=true str=false boolOffset=false"+
++		fmt.Sprintf(" symDecl=%[1]s callDecl=%[1]s", fmt.Sprintf("FunctionDeclaration@%d-%d:%q:%q:false", greetDecl, greetDecl+len(greetText), "function greet", []string{"/** Says hello. @throws {RangeError} */"})))
 +	assert.Equal(t, d9001.Pos(), numOrigOffset)
 +	assert.Equal(t, d9001.Len(), 3)
 +	assert.Assert(t, contentmapper.GetDiagnosticFixes(d9001) == nil)
@@ -1925,10 +2014,10 @@ index 0000000..7641843
 +}
 diff --git a/internal/contentmapper/ext_protocol.go b/internal/contentmapper/ext_protocol.go
 new file mode 100644
-index 0000000..78bfa30
+index 0000000..2303f4f
 --- /dev/null
 +++ b/internal/contentmapper/ext_protocol.go
-@@ -0,0 +1,517 @@
+@@ -0,0 +1,559 @@
 +package contentmapper
 +
 +import (
@@ -2009,6 +2098,7 @@ index 0000000..78bfa30
 +type CheckFileRequest struct {
 +	FileName         tspath.RootedFilePath
 +	OriginalText     string
++	VirtualText      string
 +	Diagnostics      []CheckDiagnostic
 +	ProjectFileNames []string
 +}
@@ -2115,6 +2205,25 @@ index 0000000..78bfa30
 +	SymbolName       string `json:"symbolName,omitempty"`
 +	ReturnTypeString string `json:"returnTypeString,omitempty"`
 +	Assignable       *bool  `json:"assignable,omitempty"`
++	// Declarations are the declarations behind the answer: those of the symbol (aliases resolved) for
++	// symbolAtOffset, and the resolved signature's declaration for callSignatureAtOffset.
++	Declarations []QueryDeclaration `json:"declarations,omitempty"`
++}
++
++// QueryDeclaration describes one declaration in the program. Start and End are offsets in that file's text
++// (for a mapped file, its virtual text); Text is the declaration's source text and JSDoc the text of each
++// JSDoc comment attached to it or to the statement that declares it.
++type QueryDeclaration struct {
++	FileName        string   `json:"fileName"`
++	Start           int      `json:"start"`
++	End             int      `json:"end"`
++	Kind            string   `json:"kind"`
++	Text            string   `json:"text"`
++	ContainerName   string   `json:"containerName,omitempty"`
++	JSDoc           []string `json:"jsDoc,omitempty"`
++	DeclarationFile bool     `json:"declarationFile,omitempty"`
++	DefaultLibrary  bool     `json:"defaultLibrary,omitempty"`
++	ExternalLibrary bool     `json:"externalLibrary,omitempty"`
 +}
 +
 +// TypeQueryHandler answers reverse queryType requests from a mapper during an active checkFile call.
@@ -2163,6 +2272,7 @@ index 0000000..78bfa30
 +	fn               TypeQueryHandler
 +	positionEncoding PositionEncoding
 +	originalText     string
++	virtualText      string
 +}
 +
 +// hostRequestHandler handles incoming JSON-RPC requests initiated by a mapper process.
@@ -2234,22 +2344,28 @@ index 0000000..78bfa30
 +	if entry == nil || entry.fn == nil {
 +		return nil, fmt.Errorf("no active checkFile handler for project %q file %q", p.ProjectHandle, p.FileName)
 +	}
-+	if p.OriginalOffset && entry.positionEncoding == PositionEncodingUTF16 && entry.originalText != "" {
-+		origPos, err := newPositionNormalizer(entry.originalText, entry.positionEncoding)
-+		if err != nil {
-+			return nil, err
++	if entry.positionEncoding == PositionEncodingUTF16 {
++		basis := entry.virtualText
++		if p.OriginalOffset {
++			basis = entry.originalText
 +		}
-+		offset, err := origPos.normalize(p.Offset)
-+		if err != nil {
-+			return nil, fmt.Errorf("invalid queryType offset: %w", err)
-+		}
-+		p.Offset = offset
-+		if p.Kind == QueryTypeKindIsAssignableTo && p.TargetTypeName == "" {
-+			targetOffset, err := origPos.normalize(p.TargetOffset)
++		if basis != "" {
++			posNorm, err := newPositionNormalizer(basis, entry.positionEncoding)
 +			if err != nil {
-+				return nil, fmt.Errorf("invalid queryType targetOffset: %w", err)
++				return nil, err
 +			}
-+			p.TargetOffset = targetOffset
++			offset, err := posNorm.normalize(p.Offset)
++			if err != nil {
++				return nil, fmt.Errorf("invalid queryType offset: %w", err)
++			}
++			p.Offset = offset
++			if p.Kind == QueryTypeKindIsAssignableTo && p.TargetTypeName == "" {
++				targetOffset, err := posNorm.normalize(p.TargetOffset)
++				if err != nil {
++					return nil, fmt.Errorf("invalid queryType targetOffset: %w", err)
++				}
++				p.TargetOffset = targetOffset
++			}
 +		}
 +	}
 +	return entry.fn(ctx, p)
@@ -2292,11 +2408,12 @@ index 0000000..78bfa30
 +			fn:               queryHandler,
 +			positionEncoding: positionEncoding,
 +			originalText:     request.OriginalText,
++			virtualText:      request.VirtualText,
 +		})
 +		defer unregister()
 +	}
 +
-+	wireDiagnostics := encodeCheckDiagnostics(request.Diagnostics, request.OriginalText, positionEncoding)
++	wireDiagnostics := encodeCheckDiagnostics(request.Diagnostics, request.OriginalText, request.VirtualText, positionEncoding)
 +	raw, err := conn.Call(h.ctx, MethodCheckFile, CheckFileParams{
 +		FileName:         request.FileName.AsString(),
 +		ProjectHandle:    projectHandle,
@@ -2312,20 +2429,34 @@ index 0000000..78bfa30
 +	return decodeCheckFileResult(raw, request.FileName.AsString(), request.OriginalText, positionEncoding, diagnosticSource)
 +}
 +
-+func encodeCheckDiagnostics(diags []CheckDiagnostic, originalText string, encoding PositionEncoding) []CheckDiagnostic {
++func encodeCheckDiagnostics(diags []CheckDiagnostic, originalText string, virtualText string, encoding PositionEncoding) []CheckDiagnostic {
 +	if len(diags) == 0 {
 +		return []CheckDiagnostic{}
 +	}
-+	if encoding != PositionEncodingUTF16 || originalText == "" {
++	if encoding != PositionEncodingUTF16 || (originalText == "" && virtualText == "") {
 +		return diags
 +	}
-+	posMap := ast.ComputePositionMap(originalText)
++	var origMap, virtMap *ast.PositionMap
++	if originalText != "" {
++		origMap = ast.ComputePositionMap(originalText)
++	}
++	if virtualText != "" {
++		virtMap = ast.ComputePositionMap(virtualText)
++	}
 +	encoded := make([]CheckDiagnostic, len(diags))
 +	for i, d := range diags {
-+		start := posMap.UTF8ToUTF16(min(max(d.Start, 0), len(originalText)))
-+		end := posMap.UTF8ToUTF16(min(max(d.Start+d.Length, 0), len(originalText)))
-+		d.Start = start
-+		d.Length = max(end-start, 0)
++		if origMap != nil {
++			start := origMap.UTF8ToUTF16(min(max(d.Start, 0), len(originalText)))
++			end := origMap.UTF8ToUTF16(min(max(d.Start+d.Length, 0), len(originalText)))
++			d.Start = start
++			d.Length = max(end-start, 0)
++		}
++		if virtMap != nil && (d.VirtualStart > 0 || d.VirtualLength > 0) {
++			vStart := virtMap.UTF8ToUTF16(min(max(d.VirtualStart, 0), len(virtualText)))
++			vEnd := virtMap.UTF8ToUTF16(min(max(d.VirtualStart+d.VirtualLength, 0), len(virtualText)))
++			d.VirtualStart = vStart
++			d.VirtualLength = max(vEnd-vStart, 0)
++		}
 +		encoded[i] = d
 +	}
 +	return encoded

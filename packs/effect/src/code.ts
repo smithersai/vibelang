@@ -15,11 +15,70 @@ export class File {
   readonly diagnostics: CheckFileDiagnostic[] = []
   readonly replacements = new Map<number, CheckFileDiagnostic | null>()
   private readonly types = new Map<number, Promise<string | undefined>>()
+  private directives?: { lineStarts: number[]; rules: { line: number; nextLine: boolean; entries: { code: string; level: string }[] }[] }
 
   constructor(ctx: CheckContext) {
     this.ctx = ctx
     this.t = ctx.ts
     this.ast = ctx.virtual.ast
+  }
+
+  private isSuppressed(code: number, start: number): boolean {
+    const text = this.ctx.originalText
+    if (!text.includes("@vibelang-diagnostics")) return false
+    if (!this.directives) {
+      const lineStarts = [0]
+      for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) lineStarts.push(i + 1)
+      const rules: { line: number; nextLine: boolean; entries: { code: string; level: string }[] }[] = []
+      const re = /^\/\/\s*@vibelang-diagnostics(-next-line)?\s+([^\r\n]+)/
+      const scanner = this.t.createScanner(this.t.ScriptTarget.Latest, false, this.t.LanguageVariant.Standard, text)
+      const tplStack: number[] = []
+      for (let tok = scanner.scan(); tok !== this.t.SyntaxKind.EndOfFileToken; tok = scanner.scan()) {
+        if (tok === this.t.SyntaxKind.TemplateHead) { tplStack.push(0); continue }
+        if (tplStack.length) {
+          if (tok === this.t.SyntaxKind.OpenBraceToken) { tplStack[tplStack.length - 1]++; continue }
+          if (tok === this.t.SyntaxKind.CloseBraceToken) {
+            if (tplStack[tplStack.length - 1] > 0) { tplStack[tplStack.length - 1]--; continue }
+            const res = scanner.reScanTemplateToken(false)
+            if (res === this.t.SyntaxKind.TemplateTail) tplStack.pop()
+            continue
+          }
+        }
+        if (tok !== this.t.SyntaxKind.SingleLineCommentTrivia) continue
+        const m = re.exec(scanner.getTokenText())
+        if (!m) continue
+        const line = this.lineOf(lineStarts, scanner.getTokenStart())
+        const body = m[2].split("--")[0]
+        const entries: { code: string; level: string }[] = []
+        for (const tokText of body.trim().split(/\s+/)) {
+          const kv = /^(\*|[A-Za-z]+\d+):([A-Za-z]+)$/.exec(tokText)
+          if (kv) entries.push({ code: kv[1], level: kv[2].toLowerCase() })
+        }
+        if (entries.length) rules.push({ line, nextLine: !!m[1], entries })
+      }
+      this.directives = { lineStarts, rules }
+    }
+    if (!this.directives.rules.length) return false
+    const diagLine = this.lineOf(this.directives.lineStarts, start)
+    const codeStr = `EK${String(code).padStart(4, "0")}`
+    let level: string | undefined
+    for (const r of this.directives.rules) {
+      if (r.nextLine ? r.line + 1 === diagLine : r.line <= diagLine) {
+        for (const e of r.entries) {
+          if (e.code === "*" || e.code === codeStr) level = e.level
+        }
+      }
+    }
+    return level === "off"
+  }
+
+  private lineOf(starts: number[], pos: number): number {
+    let lo = 0, hi = starts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (starts[mid] <= pos) lo = mid; else hi = mid - 1
+    }
+    return lo
   }
 
   /** The source span of a virtual node, and whether it maps verbatim (fixes need that). */
@@ -36,6 +95,7 @@ export class File {
 
   report(node: ts.Node | { start: number; end: number }, code: number, messageText: string, extra: { category?: Severity; fixes?: DiagnosticFix[] } = {}): void {
     const { start, end } = "kind" in node ? this.span(node) : node
+    if (this.isSuppressed(code, start)) return
     if (this.diagnostics.some(d => d.code === code && d.start === start)) return
     this.diagnostics.push({ start, length: end - start, code, messageText, ...extra.category ? { category: extra.category } : {}, ...extra.fixes?.length ? { fixes: extra.fixes } : {} })
   }
@@ -99,20 +159,27 @@ export function bodyGenerator(t: typeof ts, gen: ts.FunctionExpression): ts.Sign
   return undefined
 }
 
-/** Effect code: the nearest function is a `$gen` generator (an effect function's body, or an effect block). */
-export const inEffectCode = (t: typeof ts, node: ts.Node): boolean => {
-  const fn = nearestFunction(t, node)
-  return !!fn && isGenerator(t, fn)
+/** Effect code: the nearest enclosing execution boundary is a `$gen` generator (not a class field, static block, enum, or `$service` member). */
+export function inEffectCode(t: typeof ts, node: ts.Node): boolean {
+  for (let n: ts.Node | undefined = node.parent, prev: ts.Node = node; n && !t.isSourceFile(n); prev = n, n = n.parent) {
+    if (t.isClassStaticBlockDeclaration(n) || t.isEnumDeclaration(n)) return false
+    if (t.isPropertyDeclaration(n) && n.initializer === prev) return false
+    if (t.isCallExpression(n) && isHelper(t, n.expression, "$service")) return false
+    if (t.isFunctionLike(n)) return isGenerator(t, n)
+  }
+  return false
 }
 
-/** An effect function's parameter initializer (`effect function f(x = await g())`). */
+/** An effect function's parameter initializer (`effect function f(x = await g())`), stopping at class field / static / enum boundaries. */
 export function inEffectParameter(t: typeof ts, node: ts.Node): boolean {
-  for (let n: ts.Node | undefined = node.parent; n && !t.isSourceFile(n); n = n.parent) {
+  for (let n: ts.Node | undefined = node.parent, prev: ts.Node = node; n && !t.isSourceFile(n); prev = n, n = n.parent) {
+    if (t.isClassStaticBlockDeclaration(n) || t.isEnumDeclaration(n)) return false
+    if (t.isPropertyDeclaration(n) && n.initializer === prev) return false
     if (t.isParameter(n)) {
       const fn = n.parent
       const body = t.isFunctionLike(fn) ? (fn as ts.FunctionLikeDeclaration).body : undefined
       const ret = body && t.isBlock(body) && body.statements.length === 1 && t.isReturnStatement(body.statements[0]) ? body.statements[0].expression : body
-      return !!ret && t.isCallExpression(ret) && isHelper(t, ret.expression, "$gen")
+      return !!ret && t.isCallExpression(ret) && (isHelper(t, ret.expression, "$gen") || isHelper(t, ret.expression, "$produce"))
     }
     if (t.isFunctionLike(n)) return false
   }
