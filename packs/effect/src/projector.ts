@@ -77,6 +77,8 @@ export class Projector {
   readonly completions_ = new Set<ts.Node>()
   /** The parser's do diagnostics, reported after the walk's (do_control.go). */
   readonly doDiagnostics: Diagnostic[] = []
+  /** Diagnostics reported after the do diagnostics (catch expressions in hatches). */
+  readonly lateDiagnostics: Diagnostic[] = []
   /** isSource memo (synth.ts). */
   readonly sources = new Map<ts.Node, boolean>()
   /** Completion records named so far (regions.ts freshCompletion). */

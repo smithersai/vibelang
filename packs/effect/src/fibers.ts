@@ -10,6 +10,7 @@ import type { FiberMark } from "./source.ts"
 import { effectSlots, isEffectTypeNode } from "./types.ts"
 import { preludeNames } from "./names.ts"
 import { syntaxDiagnostic } from "./loops.ts"
+import { inHatch } from "./hatch.ts"
 
 /** A fiber form's operand: an effect block the pass parenthesized for the parser reads as itself. */
 function operandOf(p: Projector, node: ts.VoidExpression): ts.Expression {
@@ -88,6 +89,7 @@ function forkOwner(p: Projector, node: ts.VoidExpression, mark: FiberMark, e: En
 
 /** join: `$join(operand)`, run where it stands; its operand must be known to hold fibers. */
 function join(p: Projector, node: ts.VoidExpression, e: Env): void {
+  if (inHatch(p, node)) { p.report(node, 4612, "join is VibeLang syntax, but a hatch body is plain TypeScript. Move the join out of the hatch."); return }
   if (!e.effect) { p.formChoice(node, "A join must run in an Effect body; move it into an Effect function with an explicit contract."); return }
   const operand = operandOf(p, node)
   const end = operand.end

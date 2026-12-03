@@ -6,6 +6,7 @@ import type { LowerContext } from "vibelang-lang-mapper"
 import { readBangTypes } from "./bang.ts"
 import { catchForm, checkCatchPlacement } from "./catch.ts"
 import { errorForm } from "./errors.ts"
+import { checkSyntax, hatchForms, inHatch } from "./hatch.ts"
 import { fiberForms, isPreludeForkCall } from "./fibers.ts"
 import { functionForms } from "./functions.ts"
 import { effectForms, retainedForms } from "./control.ts"
@@ -38,7 +39,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   if (reading.standInParens.size) unwrap(file)
   const p = new Projector(t, file, reading, bangs.types, bangs.text)
   p.doCalls = doCalls
-  p.forms.push(tryForms, retainedForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, doForm, functionForms)
+  p.forms.push(tryForms, retainedForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
   p.isRegionTransparent = node => p.doArrow(node)
@@ -67,6 +68,15 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     p.statement = statement
     p.visit(statement, {})
   }
+  checkSyntax(p)
+  // checkCatchExpressionHatches (D239): a catch expression in a hatch body, reported after the do diagnostics.
+  const hatched = (node: ts.Node): void => {
+    const parts = catchParts(p, node)
+    if (parts && inHatch(p, node)) p.lateDiagnostics.push({ start: p.tokenStart(parts.node.questionToken), length: 5, code: 2114,
+      message: "A catch expression is VibeLang syntax, but a hatch body is plain TypeScript. Move the catch out of the hatch, or use a try statement inside it." })
+    t.forEachChild(node, hatched)
+  }
+  t.forEachChild(file, hatched)
   return p
 }
 
@@ -95,5 +105,5 @@ export function lower(ctx: LowerContext): void {
   }
   // The supplemental view's projection reports nothing: its diagnostics are the main view's (Go: proofMode).
   if (ctx.file.supplemental) return
-  for (const d of [...p.diagnostics, ...p.doDiagnostics]) ctx.report({ start: d.start, length: d.length, code: d.code, message: d.message })
+  for (const d of [...p.diagnostics, ...p.doDiagnostics, ...p.lateDiagnostics]) ctx.report({ start: d.start, length: d.length, code: d.code, message: d.message })
 }

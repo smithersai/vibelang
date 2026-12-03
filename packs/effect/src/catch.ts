@@ -6,6 +6,7 @@ import { effectLambda } from "./functions.ts"
 import { helperRef } from "./plan.ts"
 import { expressionEnv, type Env, type Projector } from "./projector.ts"
 import { selfArg } from "./functions.ts"
+import { inHatch } from "./hatch.ts"
 
 /** The parts of a catch expression: its left side, and a handler function or a fallback value. */
 export interface CatchParts {
@@ -34,6 +35,7 @@ function isHandlerShape(p: Projector, node: ts.Node): boolean {
 /** catchExpression: `$catch(left, handler)`, run where it stands in an Effect body. */
 export function catchExpression(p: Projector, parts: CatchParts, e: Env): void {
   const { node, left, handler, fallback } = parts
+  if (inHatch(p, node)) return
   const start = p.tokenStart(node)
   if (e.effect) {
     p.guardStatementStart(start)
@@ -87,7 +89,7 @@ export function checkCatchPlacement(p: Projector): void {
   const t = p.t
   const visit = (node: ts.Node): void => {
     const parts = catchParts(p, node)
-    if (parts && !inEffectCode(p, node)) {
+    if (parts && !inHatch(p, node) && !inEffectCode(p, node)) {
       const at = p.tokenStart(parts.node.questionToken)
       p.diagnostics.push({ start: at, length: 5, code: 504,
         message: "catch runs an Effect, so it belongs in effect code: an effect function, a producer or an effect block." })

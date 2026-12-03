@@ -54,6 +54,8 @@ export interface Reading {
   readonly standInParens: Set<number>
   /** provide statements, by the word's position (provide.ts). */
   readonly provides: Set<number>
+  /** VibeLang awaits (in effect code), by the keyword's position. */
+  readonly awaits: Set<number>
 }
 
 export interface TryValue {
@@ -395,11 +397,19 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   }
   const fibers = fiberWords(t, tokens, inEffect)
   parseOnly.push(...fibers.parseOnly)
+  // VibeLang's await ($await): in effect code, an operand on its line.
+  const awaits = new Set<number>()
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    const token = tokens[i], next = tokens[i + 1]
+    if (token.kind !== K.AwaitKeyword || next.lineBreak || !inEffect(token.start)) continue
+    if ([K.OpenBracketToken, K.OpenBraceToken, K.OpenParenToken, K.NoSubstitutionTemplateLiteral, K.TemplateHead, K.Identifier,
+      K.StringLiteral, K.NumericLiteral, K.BigIntLiteral].includes(next.kind) || next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword) awaits.add(token.start)
+  }
   keywords.sort((a, b) => a.at - b.at)
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas, catches,
-    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks }
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits }
 }
 
 /** A fiber form the parser writes as a call: fork, a fork owner, or join, by the stand-in's position. */

@@ -31,7 +31,7 @@ export function effectForms(p: Projector, node: ts.Node, e: Env): boolean {
  * outside an Effect body (its marker statement). */
 export function retainedForms(p: Projector, node: ts.Node, e: Env): boolean {
   const t = p.t
-  if (t.isAwaitExpression(node) && e.effect) {
+  if (t.isAwaitExpression(node) && p.reading.awaits.has(p.tokenStart(node))) {
     const start = p.tokenStart(node)
     p.unprojectedAt(start, start + 5)
     p.visit(node.expression, e)
