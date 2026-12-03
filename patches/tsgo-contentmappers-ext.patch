@@ -23,10 +23,10 @@ index 48ff1a8..f0f8d90 100644
  	if node.contentMapperInfo == nil {
 diff --git a/internal/compiler/contentmapper_ext.go b/internal/compiler/contentmapper_ext.go
 new file mode 100644
-index 0000000..d6ae27d
+index 0000000..e7c3ff5
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext.go
-@@ -0,0 +1,541 @@
+@@ -0,0 +1,540 @@
 +package compiler
 +
 +import (
@@ -555,9 +555,8 @@ index 0000000..d6ae27d
 +func classifyTransformEmitKind(fileName tspath.RootedFilePath) (contentmapper.TransformEmitKind, bool) {
 +	name := fileName.AsString()
 +	switch {
-+	case strings.HasSuffix(name, tspath.ExtensionDts),
-+		strings.HasSuffix(name, tspath.ExtensionDmts),
-+		strings.HasSuffix(name, tspath.ExtensionDcts):
++	// IsDeclarationFileName also matches a mapped file's declaration, e.g. a.d.ext.ts.
++	case tspath.IsDeclarationFileName(name):
 +		return contentmapper.TransformEmitKindDTS, true
 +	case strings.HasSuffix(name, tspath.ExtensionJs),
 +		strings.HasSuffix(name, tspath.ExtensionMjs),
@@ -566,6 +565,41 @@ index 0000000..d6ae27d
 +		return contentmapper.TransformEmitKindJS, true
 +	default:
 +		return "", false
++	}
++}
+diff --git a/internal/compiler/contentmapper_ext_internal_test.go b/internal/compiler/contentmapper_ext_internal_test.go
+new file mode 100644
+index 0000000..c38dd9a
+--- /dev/null
++++ b/internal/compiler/contentmapper_ext_internal_test.go
+@@ -0,0 +1,29 @@
++package compiler
++
++import (
++	"testing"
++
++	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
++	"github.com/microsoft/TypeScript/tsc/internal/tspath"
++	"gotest.tools/v3/assert"
++)
++
++func TestClassifyTransformEmitKind(t *testing.T) {
++	t.Parallel()
++	for name, want := range map[string]contentmapper.TransformEmitKind{
++		"/out/a.d.ts":        contentmapper.TransformEmitKindDTS,
++		"/out/a.d.mts":       contentmapper.TransformEmitKindDTS,
++		"/out/a.d.cts":       contentmapper.TransformEmitKindDTS,
++		"/out/a.d.vue.ts":    contentmapper.TransformEmitKindDTS, // a mapped file's declaration
++		"/out/a.js":          contentmapper.TransformEmitKindJS,
++		"/out/a.mjs":         contentmapper.TransformEmitKindJS,
++		"/out/a.cjs":         contentmapper.TransformEmitKindJS,
++		"/out/a.jsx":         contentmapper.TransformEmitKindJS,
++		"/out/a.js.map":      "",
++		"/out/a.tsbuildinfo": "",
++	} {
++		kind, ok := classifyTransformEmitKind(tspath.RootedFilePath(name))
++		assert.Equal(t, kind, want, name)
++		assert.Equal(t, ok, want != "", name)
 +	}
 +}
 diff --git a/internal/compiler/contentmapper_ext_test.go b/internal/compiler/contentmapper_ext_test.go

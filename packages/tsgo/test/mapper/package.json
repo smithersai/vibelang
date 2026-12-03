@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-tsgo-test-mapper",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "typescript": {
+    "contentMapper": {
+      "exec": ["./proxy.mjs"],
+      "dynamicConfig": true,
+      "capabilities": ["check", "emit"]
+    }
+  }
+}
