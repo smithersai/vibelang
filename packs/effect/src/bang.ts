@@ -166,7 +166,9 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
         if (!t.isJSDocNonNullableType(n.parent)) { if (n.parent.end === node.end || n.parent.end > node.end && t.isTypeOperatorNode(n.parent)) outer = n.parent; else break }
       }
       const resultStart = skipTrivia(text, (outer === node.type ? node.type : outer).pos)
-      const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang, callableAt(t, tokens, tokenAt, resultStart)) : undefined
+      const before = tokens[(tokenAt.get(resultStart) ?? 0) - 1]
+      const assertion = !!before && (before.kind === K.AsKeyword || before.kind === K.SatisfiesKeyword)
+      const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang, callableAt(t, tokens, tokenAt, resultStart), assertion) : undefined
       if (region) found.push({ ...region, start: resultStart, result: [resultStart, outer === node.type ? node.type.end : bang] })
       return
     }
@@ -233,8 +235,22 @@ function resultStart(t: typeof ts, tokens: readonly SourceToken[], bang: number)
   return start
 }
 
-function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number, callable: boolean):
-  Omit<Region, "start" | "result"> | undefined {
+/** Whether the < at index i starts a generic function type: `<T, U>(…) =>`. */
+function genericFunctionType(t: typeof ts, tokens: readonly SourceToken[], i: number): boolean {
+  const K = t.SyntaxKind
+  let depth = 0, j = i
+  for (; j < tokens.length; j++) {
+    if (tokens[j].kind === K.LessThanToken) depth++
+    else if (tokens[j].kind === K.GreaterThanToken && --depth === 0) break
+    else if (tokens[j].kind !== K.Identifier && tokens[j].kind !== K.CommaToken && tokens[j].kind !== K.ExtendsKeyword && tokens[j].kind !== K.EqualsToken &&
+      !TYPE_KEYWORDS.has(tokens[j].text)) return false
+  }
+  const open = tokens[j + 1]
+  return !!open && open.kind === K.OpenParenToken && open.match > j + 1 && tokens[open.match + 1]?.kind === K.EqualsGreaterThanToken
+}
+
+function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number, callable: boolean,
+  assertion = false): Omit<Region, "start" | "result"> | undefined {
   const K = t.SyntaxKind
   let i = tokenAt.get(bang)
   if (i === undefined) return undefined
@@ -266,7 +282,21 @@ function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceT
       const after = tokens[close + 1]
       allowObject = close > i + 2 && !!after && (after.kind === K.OpenBraceToken || after.kind === K.EqualsGreaterThanToken)
     }
-    i = slot(i, allowObject)
+    const r = tokens[i + 1]
+    if (omittedError && r?.kind === K.LessThanToken && !r.lineBreak && !genericFunctionType(t, tokens, i + 1)) {
+      // A relational < continues the enclosing expression (nextVibeLangRequirementIsComparison, detail 211).
+      slots.push({ bang: tokens[i].start })
+    } else {
+      const bangIndex = i
+      i = slot(i, allowObject)
+      // An assertion's omitted E before the keyword as or satisfies: R is that keyword only when the expression
+      // still completes with it (optionalVibeLangRequirementKeyword); a name after it means the keyword continues.
+      const range = slots[1].range, after = tokens[i]
+      if (assertion && omittedError && range && i === bangIndex + 2 && (tokens[bangIndex + 1].text === "as" || tokens[bangIndex + 1].text === "satisfies") &&
+        after && !after.lineBreak && (after.kind === K.Identifier || TYPE_KEYWORDS.has(after.text)) && !["as", "satisfies", "in", "instanceof"].includes(after.text)) {
+        slots[1] = { bang: tokens[bangIndex].start }
+      }
+    }
   }
   const last = slots[1].range ?? slots[0].range
   const end = slots[1].bang >= 0 && !slots[1].range ? slots[1].bang + 1 : last ? last[1] : slots[0].bang + 1
