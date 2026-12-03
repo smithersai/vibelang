@@ -23,16 +23,7 @@ import { holdsScope, isLoopStatementRegion, maskWord, ownsForks } from "./region
 export const PreludeModule = "vibelang-ts-mapper/prelude"
 
 /** Builds the projector of a source text: the reading, the parse and the registered forms. */
-/** An earlier stage's prelude line (ctx.prelude.use) from the module: its length and its specifiers. */
-export function priorPrelude(source: string, module: string): { length: number; specifiers: string[] } | undefined {
-  const tail = `} from ${JSON.stringify(module)};\n`
-  if (!source.startsWith("import { ")) return undefined
-  const end = source.indexOf(tail)
-  if (end < 0 || source.slice(0, end).includes("\n")) return undefined
-  return { length: end + tail.length, specifiers: source.slice(9, end).split(",").map(s => s.trim()).filter(Boolean) }
-}
-
-export function project(t: typeof ts, source: string, tokens: readonly SourceToken[], jsx: boolean, prior: readonly string[] = []): Projector {
+export function project(t: typeof ts, source: string, tokens: readonly SourceToken[], jsx: boolean, prior: ReadonlyMap<string, string> = new Map()): Projector {
   const reading = readSource(t, source, tokens, jsx)
   const bangs = readBangTypes(t, reading.parse, tokens, jsx, reading.dos)
   const doCalls: DoCalls = new Map()
@@ -64,10 +55,11 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   }
   // The keyword fork's callee is a source identifier naming the prelude's fork.
   if ([...p.reading.fibers.values()].some(m => m.kind === "fork") && !p.names.topLevel.has("fork")) p.names.imports.set("fork", "fork")
-  for (const specifier of prior) {
-    const bare = specifier.replace(/^type /, "")
-    const [exported, local] = bare.split(/ as /)
-    p.names.imports.set(exported, local ?? exported)
+  // Helpers earlier stages wrote (ctx.prelude.take), under the local names they chose.
+  for (const [key, local] of prior) {
+    const exported = key.replace(/^type /, "")
+    if (key.startsWith("type ")) p.names.typeOnly.add(exported)
+    p.names.imports.set(exported, local)
   }
   prepareDos(p)
   checkCatchPlacement(p)
@@ -82,9 +74,7 @@ export function lower(ctx: LowerContext): void {
   const t = ctx.ts
   const jsx = ctx.file.virtualExtension === ".tsx"
   const module = typeof ctx.options.preludeModule === "string" ? ctx.options.preludeModule : PreludeModule
-  const prior = priorPrelude(ctx.source, module)
-  const p = project(t, ctx.source, ctx.tokens, jsx, prior?.specifiers)
-  if (prior) p.plan.replace(0, prior.length, "")
+  const p = project(t, ctx.source, ctx.tokens, jsx, ctx.prelude.take(module))
   // A supplemental virtual (the proofs file) imports the prelude only when it uses a name of it.
   const head = (): string => ctx.file.supplemental && !p.names.imports.size ? "" : p.names.importLine(module)
   let rendered = render(p.plan.edits, p.text, p.names, head)

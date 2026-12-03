@@ -97,6 +97,8 @@ export class Names {
   readonly importedFrom = new Map<string, string>()
   /** Imported prelude export (or "\0name" for an alias of a declared name) to its local name, in first-use order. */
   readonly imports = new Map<string, string>()
+  /** Exports an earlier stage imported type-only. */
+  readonly typeOnly = new Set<string>()
 
   constructor(t: typeof ts, file: ts.SourceFile, text: string, synthesized: (node: ts.Node) => boolean, children: (node: ts.Node) => readonly ts.Node[] = () => []) {
     this.words = wordsOf(text)
@@ -187,7 +189,7 @@ export class Names {
     for (const [key, local] of this.imports) {
       const exported = key.startsWith("\0") ? key.slice(1) : key
       let specifier = local !== exported ? `${exported} as ${local}` : exported
-      if (TYPE_ONLY.has(exported)) specifier = "type " + specifier
+      if (TYPE_ONLY.has(exported) || this.typeOnly.has(exported)) specifier = "type " + specifier
       specifiers.push(specifier)
     }
     const bare = (s: string): string => s.startsWith("type ") ? s.slice(5) : s
