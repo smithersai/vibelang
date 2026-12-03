@@ -450,7 +450,7 @@ const specInputs = S.Filegroup({ srcs: [...S.glob([
 const specSharedTables = S.Generate({
   command: "node docs/tools/spec-rules.mjs generate",
   changes: ["docs/design/generated/resolution.md"],
-  data: [S.Filegroup({ srcs: [...S.glob(["docs/tools/**", "docs/design/vips/0039-vibex.md"])] })],
+  data: [S.Filegroup({ srcs: [...S.glob(["docs/tools/**", "docs/plugins/jsx/vibex.md"])] })],
   mode: "check", sandbox: "none"
 })
 const specCopySections = S.Generate({
@@ -1882,7 +1882,7 @@ const targets = {
     summary: "Published documentation contracts and their native counterparts remain consistent.",
     shell: "node --test --test-concurrency=2 docs/tools/spec-colon-leads.test.mjs docs/tools/spec-catch-pipe-input.test.mjs docs/tools/spec-sidecar-roots.test.mjs docs/tools/spec-ts-custom-matcher.test.mjs docs/tools/spec-schema-jsdoc.test.mjs docs/tools/spec-direct-try-advisories.test.mjs docs/tools/spec-sidecar-input-protection.test.mjs docs/tools/spec-sidecar-final-path.test.mjs docs/tools/spec-async-throws.test.mjs docs/tools/spec-constructor-static-contract.test.mjs docs/tools/spec-generator-call-phase.test.mjs docs/tools/spec-handler-initialization.test.mjs docs/tools/spec-callable-contracts.test.mjs docs/tools/spec-contracts-overload.test.mjs docs/tools/spec-throw-contracts.test.mjs docs/tools/vip34-diagnostic-ownership.test.mjs docs/tools/spec-legacy-effect-alias-transition.test.mjs docs/tools/spec-builtins-contracts.test.mjs docs/tools/spec-foreign-call-contract.test.mjs docs/tools/spec-r16-carried.test.mjs docs/tools/spec-is-statement-body-home.test.mjs docs/tools/spec-is-limit-catch-homes.test.mjs docs/tools/throw-escape-hatch-guidance.test.mjs docs/tools/relative-url-docs.test.mjs && node docs/tools/relative-url-docs.mjs && node --test --test-name-pattern='^Appendix B' docs/tools/spec-nothrow.test.mjs && bun test --timeout 30000 docs/tools/public-proposal-overview.test.ts",
     data: S.glob([
-      "docs/design/src/**", "docs/design/vips/**", "docs/user/src/**",
+      "docs/design/src/**", "docs/plugins/**", "docs/user/src/**",
       "docs/tools/package.json", "docs/tools/bun.lock", "docs/tools/spec-witness.mjs",
       "docs/tools/spec-sidecar-roots.mjs", "docs/tools/spec-ts-custom-matcher.test.mjs",
       "scripts/api-identity*.mjs", "typescript/vibelang/test/cov-ch004-twin.mjs", "docs/tools/spec-colon-leads.test.mjs",
@@ -2167,7 +2167,7 @@ const targets = {
     [node, bun],
     "10m",
     {},
-    [Vibelang.tree, S.Filegroup({srcs: [...S.glob(["scripts/api-identity*.mjs", "docs/design/src/001-functions.md", "docs/design/vips/0027-declaration-output.md", "docs/tools/package.json", "docs/tools/bun.lock"])]})]
+    [Vibelang.tree, S.Filegroup({srcs: [...S.glob(["scripts/api-identity*.mjs", "docs/design/src/001-functions.md", "docs/plugins/tooling/declaration-output.md", "docs/tools/package.json", "docs/tools/bun.lock"])]})]
   ),
   "emission-snapshots": check(
     "Coverage-preserving and native tail delegation emitters keep their exact JavaScript, declarations and runtime observations.",

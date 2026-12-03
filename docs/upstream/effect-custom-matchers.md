@@ -5,7 +5,7 @@
 
 ## Current behavior
 
-The TC39 pattern-matching proposal ([pinned snapshot](../design/vips/tc39-pattern-matching/README.md)) resolves every class or extractor pattern through the matcher's `Symbol.customMatcher` method. No Effect export has one in `effect@4.1.1`: `grep -rn customMatcher node_modules/effect/src` finds nothing. `Option`, `Exit` and `Result` values are plain objects built from shared prototypes (`SomeProto`, `NoneProto` in `internal/option.ts`), and their only tests are the guards `Option.isSome`, `Exit.isSuccess` and `Result.isSuccess`. There is no `Option.Some` value to name in a pattern.
+The TC39 pattern-matching proposal ([pinned snapshot](../plugins/match/tc39-pattern-matching/README.md)) resolves every class or extractor pattern through the matcher's `Symbol.customMatcher` method. No Effect export has one in `effect@4.1.1`: `grep -rn customMatcher node_modules/effect/src` finds nothing. `Option`, `Exit` and `Result` values are plain objects built from shared prototypes (`SomeProto`, `NoneProto` in `internal/option.ts`), and their only tests are the guards `Option.isSome`, `Exit.isSuccess` and `Result.isSuccess`. There is no `Option.Some` value to name in a pattern.
 
 ```ts
 // Under the proposal, with no matcher on Effect's side:

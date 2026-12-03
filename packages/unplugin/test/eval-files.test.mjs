@@ -11,7 +11,7 @@ import { unplugin } from "../src/index.js"
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url))
 const compiler = process.env.VIBELANG_BINARY || join(repo, "packages/compiler/native/vibelang")
-const vip = readFileSync(join(repo, "docs/design/vips/0059-eval-declarations.md"), "utf8")
+const vip = readFileSync(join(repo, "docs/plugins/tooling/eval-declarations.md"), "utf8")
 const frameworks = ["vite", "rollup", "rolldown", "webpack", "rspack", "esbuild"]
 
 const tsconfig = JSON.stringify({
@@ -57,8 +57,8 @@ const refused = (importer, label) => (error) => {
 }
 
 test("VIP-59 states the bundle rule", () => {
-  assert.ok(vip.includes("**Bundles.** An eval file is never reachable from an application entry. The bundler plugins refuse an import of one from a non-eval file."))
-  assert.ok(vip.includes("The bundler plugins refuse to bundle an eval file into an application."))
+  assert.ok(vip.includes("**Production bundle exclusion.** Eval files are never reachable from an application entry. Bundler plugins (`vibelang-vite` and `vibelang-unplugin`) refuse imports of eval files from non-eval files."))
+  assert.ok(vip.includes("`vibelang-vite` and `vibelang-unplugin` refuse imports that resolve to an eval file from any non-eval importer"))
 })
 
 // Hook level: every spelling of an import of an eval file, in every bundler's hook.

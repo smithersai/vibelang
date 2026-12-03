@@ -413,7 +413,7 @@ function checkNativeIndexJsx({ depth, leadingDot, trailingSlash, tag, runtimeNam
 }
 
 test("bun-native-index-jsx", { skip: !hasBun && "bun is not on PATH" }, async () => {
-  const vip = readFileSync(new URL("../../../docs/design/vips/0039-vibex.md", import.meta.url), "utf8")
+  const vip = readFileSync(new URL("../../../docs/plugins/jsx/vibex.md", import.meta.url), "utf8")
   assert.ok(vip.includes("`.ts` and `.tsx` are unchanged"))
   await checkProperty(fc, {
     name: "bun-native-index-jsx", rule: nativeIndexJsxRule,

@@ -85,13 +85,13 @@ func TestVibeLangDoEarlyErrors(t *testing.T) {
 // TestVibeLangDoSnapshot keeps the pinned snapshot's constants and its
 // vendored copy in step.
 func TestVibeLangDoSnapshot(t *testing.T) {
-	readme, err := os.ReadFile("../../../../docs/design/vips/tc39-do-expressions/README.md")
+	readme, err := os.ReadFile("../../../../docs/plugins/effect/tc39-do-expressions/README.md")
 	if err != nil {
 		t.Skipf("vendored snapshot not found: %v", err)
 	}
 	for _, want := range []string{parser.DoExpressionsCommit, parser.DoExpressionsDate} {
 		if !strings.Contains(string(readme), want) {
-			t.Errorf("docs/design/vips/tc39-do-expressions/README.md does not name %s", want)
+			t.Errorf("docs/plugins/effect/tc39-do-expressions/README.md does not name %s", want)
 		}
 	}
 }

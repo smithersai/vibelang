@@ -245,8 +245,8 @@ test("VIP-39: Zed settings associate .vibex with TSX and the configured server",
 })
 
 test("VIP-39: the literal-text oracle quotes the accepted rule", () => {
-  const spec = readFileSync(new URL("../../../docs/design/vips/0039-vibex.md", import.meta.url), "utf8")
-  assert.ok(spec.includes("Tag names, attribute names, attribute strings and JSX text are JSX's alone."))
+  const spec = readFileSync(new URL("../../../docs/plugins/jsx/vibex.md", import.meta.url), "utf8")
+  assert.ok(spec.includes("Tag names, attribute names, attribute strings, and JSX text are JSX's alone"))
 })
 
 test("contextual declaration keywords stay identifiers before operators, inline when is scoped, and retired forms are not highlighted (#572)", () => {
