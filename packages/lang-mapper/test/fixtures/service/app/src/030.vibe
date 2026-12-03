@@ -1,0 +1,1 @@
+service Version: number { static readonly defaultValue = () => 4 }

@@ -1,0 +1,21 @@
+// Parity composition for the service and schema packs: both packs plus the stand-in for the effect pack's prelude
+// import line (./lower.ts), so their projections compare byte for byte with vibelang-mapper's.
+language vibe {
+  compose service, schema
+}
+
+language effect {
+  target typescript
+  codes "EK"
+  hooks {
+    lower via "./lower.ts"
+  }
+}
+
+file "*.vibe" {
+  virtual main.ts = vibe(self)
+}
+
+file "*.vibex" {
+  virtual main.tsx = vibe(self)
+}

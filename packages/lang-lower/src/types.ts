@@ -125,6 +125,12 @@ export interface LowerContext {
   readonly prelude: {
     /** Imports `name` from `module` at the top of the stage output; returns the local name to write. */
     use(module: string, name: string): string
+    /**
+     * Removes and returns the names used from `module` so far, earlier stages' included (export -> local), for a
+     * pack that writes that module's import itself. A stage that targets another stage hands its prelude on
+     * instead of rendering it, so the target's pack writes one import for the names of every stage.
+     */
+    take(module: string): ReadonlyMap<string, string>
   }
 }
 

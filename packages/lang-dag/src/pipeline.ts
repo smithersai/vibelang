@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { codesOf, depth, HOOK_KINDS, hooksOf, keywordsOf, packsOf, ruleSeverity, type Composition, type VirtualFile } from "./composition.ts"
-import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type DiagnosticFix,
+import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type PreludeUses, type DiagnosticFix,
   type Directive, type FileInfo, type Pack, type PackHooks, type Segment } from "vibelang-lang-lower"
 import { moduleKey, route } from "./route.ts"
 
@@ -114,8 +114,11 @@ export class Engine {
       let text = content, map: Segment[] | undefined
       let directives: Directive[] = []
       const taken = new Set<string>()
-      for (const packs of this.stages(virtual.language ?? this.composition.root)) {
-        const out = runStage({ input: text, file, packs, taken })
+      const stages = this.stages(virtual.language ?? this.composition.root)
+      let inherited: PreludeUses | undefined
+      for (const [i, packs] of stages.entries()) {
+        const out = runStage({ input: text, file, packs, taken, inherited, forward: i < stages.length - 1 })
+        inherited = out.prelude
         const toSource = (start: number, end: number): [number, number] => {
           if (!map) return [start, end]
           const [from, to] = virtualToOriginalSpan(map, start, end)

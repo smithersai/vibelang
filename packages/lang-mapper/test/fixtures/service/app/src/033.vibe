@@ -1,0 +1,2 @@
+service Prefix: string {}
+service Version: number { static readonly defaultValue = () => 4 }

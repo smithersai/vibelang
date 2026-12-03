@@ -1,0 +1,9 @@
+effect function main() {
+  provide AppLive {
+    try run()
+  }
+  provide Users = testUsers, Clock = clock {
+    const user = try (try Users).find("1")
+  }
+  provide [AppLive, DbLive] { try run() }
+}

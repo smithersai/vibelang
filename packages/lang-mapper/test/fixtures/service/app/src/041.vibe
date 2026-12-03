@@ -1,0 +1,2 @@
+service Repo<T> { get(): T }
+service Helper { help(): string { return "x" } }

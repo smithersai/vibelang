@@ -1,0 +1,7 @@
+service Flags { readonly beta: boolean; static readonly defaultValue = () => ({ beta: true }) }
+effect function f() {
+  try g(1)
+  for (;;) {
+    fork g(2)
+  }
+}

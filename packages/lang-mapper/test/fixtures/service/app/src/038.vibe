@@ -1,0 +1,5 @@
+service Users {
+  find(id: string): string!NotFound,
+  region: string,
+  list(): ReadonlyArray<string>!!;
+}

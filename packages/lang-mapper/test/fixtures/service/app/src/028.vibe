@@ -1,0 +1,4 @@
+service Flags {
+  readonly beta: boolean
+  static readonly defaultValue = () => ({ beta: true })
+}

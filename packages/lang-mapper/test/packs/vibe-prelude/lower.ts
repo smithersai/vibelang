@@ -49,12 +49,16 @@ export function lower(ctx: LowerContext): void {
     t.forEachChild(node, visit)
   }
   t.forEachChild(file, visit)
+  const module = typeof ctx.options.module === "string" ? ctx.options.module : "vibelang-ts-mapper/prelude"
+  // Helpers earlier stages wrote (`$service`), under the local names they chose.
+  const locals = new Map([...ctx.prelude.take(module)].map(([name, local]) => [name, local]))
+  for (const name of imports) locals.set(name, name)
   const loaded = ctx.scope.fresh("$PreludeLoaded")
-  const specifiers = [...imports, "$PreludeLoaded"].map(name => {
-    let spec = name === "$PreludeLoaded" ? (loaded === name ? name : `${name} as ${loaded}`) : name
+  locals.set("$PreludeLoaded", loaded)
+  const specifiers = [...locals].map(([name, local]) => {
+    let spec = local === name ? name : `${name} as ${local}`
     if (TYPE_ONLY.has(name)) spec = "type " + spec
     return spec
   }).sort((a, b) => { const x = a.replace(/^type /, ""), y = b.replace(/^type /, ""); return x < y ? -1 : x > y ? 1 : 0 })
-  const module = typeof ctx.options.module === "string" ? ctx.options.module : "vibelang-ts-mapper/prelude"
   ctx.edit.insert(0, `import { ${specifiers.join(", ")} } from "${module}"; true satisfies ${loaded};\n`)
 }

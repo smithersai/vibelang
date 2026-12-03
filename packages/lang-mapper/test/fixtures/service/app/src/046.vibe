@@ -1,0 +1,2 @@
+// ünïcode 🎉
+service Émoji { /* 🎉 */ say(): string; }
