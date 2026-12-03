@@ -3,11 +3,15 @@
 import type ts from "typescript"
 import type { LowerContext, PackDiagnostic } from "vibelang-lang-mapper"
 import { closeOf, declAt, masks, type Decl } from "./decls.ts"
+import { keyNeedsCompiler, prefixTries } from "./keys.ts"
 import { lowerError } from "./errors.ts"
 import { blank, call, type Expr, type Prop } from "./ir.ts"
 import { Scopes } from "./scope.ts"
 import { fieldProps, fieldsSchema, schemaOf, typed } from "./types.ts"
 import { Pieces, replacePieces, write, type WriteContext } from "./write.ts"
+
+/** EK9001, the effect pack's unprojected form (reported with `owner`). */
+const CodeUnprojectedForm = 9001
 
 /** A TypeScript parse of `prefix` written just before text[at], every earlier character blanked, masks applied. */
 export function parseAt(cx: LowerContext, prefix: string, at: number, end: number, cuts: [number, number, string][]): ts.SourceFile {
@@ -81,9 +85,25 @@ export function lower(ctx: LowerContext): void {
   const companions = new Map<string, number>()
   const ownerKey = (d: Decl): string => { const o = scopes.ownerAt(d.start); return `${o.pos}:${o.end}:${o.kind}:${d.raw}` }
   for (const d of decls) if (d.kind !== "error" && d.kind !== "service") companions.set(ownerKey(d), (companions.get(ownerKey(d)) ?? 0) + 1)
+  // A key's EK9001 sorts at its field, before the field's own diagnostics (schemaPropertyKey runs first).
+  const order = new Map<PackDiagnostic, number>(), keys = new Set<number>()
+  const computedKey = (start: number, end: number, field: number): string | undefined => {
+    if (!keyNeedsCompiler(ctx, start, end)) return undefined
+    let written = text.slice(start, end)
+    const tries = prefixTries(ctx, start, end)
+    for (const k of tries) written = written.slice(0, k.start - start) + " ".repeat(k.end - k.start) + written.slice(k.end - start)
+    if (keys.has(start)) return written
+    keys.add(start)
+    for (const k of tries) ctx.edit.replace(k.start, k.end, " ".repeat(k.end - k.start))
+    const d: PackDiagnostic = { start, length: end - start, code: CodeUnprojectedForm, owner: "effect",
+      message: "The TypeScript mapper cannot preserve this computed schema key's execution context; build with vibelang." }
+    diagnostics.push(d)
+    order.set(d, field)
+    return written
+  }
   decls.forEach((d, n) => {
     if (d.kind === "service") return
-    const wc: WriteContext = { text, schema, diagnostics, isError: () => ctx.prelude.use(module, "$isError"), lookup: name => scopes.lookup(d.start, name) }
+    const wc: WriteContext = { text, schema, diagnostics, computedKey, isError: () => ctx.prelude.use(module, "$isError"), lookup: name => scopes.lookup(d.start, name) }
     if (d.kind === "error") return lowerError(ctx, d, wc)
     const value = valueOf(ctx, d, decls[n + 1]?.at ?? tokens.length)
     if (!value) return
@@ -99,6 +119,6 @@ export function lower(ctx: LowerContext): void {
     out.write(";")
     replacePieces((s, e, txt, atom) => ctx.edit.replace(s, e, txt, atom ? {} : undefined), d.start, d.end, out.list)
   })
-  diagnostics.sort((a, b) => a.start - b.start)
+  diagnostics.sort((a, b) => (order.get(a) ?? a.start) - (order.get(b) ?? b.start))
   for (const d of diagnostics) ctx.report(d)
 }

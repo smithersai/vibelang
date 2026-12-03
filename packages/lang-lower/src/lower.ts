@@ -180,7 +180,7 @@ export function runStage({ input, file, packs, taken, inherited, forward }: Stag
         replace: (start, end, text, features) => { packEdits.push({ start, end, parts: partsOf(text), features, pack: pack.name }) },
         insert: (at, text, features) => { packEdits.push({ start: at, end: at, parts: partsOf(text), features, pack: pack.name }) },
       },
-      report: diagnostic => { packDiagnostics.push({ ...diagnostic, pack: pack.name }) },
+      report: diagnostic => { packDiagnostics.push({ ...diagnostic, pack: diagnostic.owner ?? pack.name }) },
       supplemental: (name, text) => { supplementalParts.push({ name, parts: partsOf(text) }) },
       scope: { fresh },
       prelude: {

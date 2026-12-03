@@ -63,6 +63,11 @@ export interface PackDiagnostic {
   readonly code: number
   readonly message: string
   readonly rule?: string
+  /**
+   * The composed pack whose code this is, when the reporting pack does not own it: the code takes that pack's prefix
+   * (the effect pack's mapper-wide EK9001, unprojected form, reported by a pack that leaves a form unlowered).
+   */
+  readonly owner?: string
   readonly category?: Category
   readonly fixes?: readonly DiagnosticFix[]
 }

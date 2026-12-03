@@ -5,12 +5,22 @@ import type { Binding } from "./scope.ts"
 
 export type Piece = { readonly text: string; readonly start?: number; readonly end?: number; readonly atom?: boolean }
 
-export interface WriteContext { readonly text: string; readonly schema: string; isError(): string; lookup(name: string): Binding; readonly diagnostics: PackDiagnostic[] }
+export interface WriteContext {
+  readonly text: string
+  readonly schema: string
+  isError(): string
+  lookup(name: string): Binding
+  readonly diagnostics: PackDiagnostic[]
+  /** A computed key over [start, end) of the field at `field`: the text it is copied as, or undefined when native. */
+  computedKey?(start: number, end: number, field: number): string | undefined
+}
 
 export class Pieces {
   readonly list: Piece[] = []
   write(text: string): void { this.list.push({ text }) }
   source(text: string, start: number, end: number, atom?: string): void { this.list.push({ start, end, text: atom ?? text.slice(start, end), atom: atom !== undefined }) }
+  /** A source stretch that stays in place, whose text other edits change to `text`. */
+  edited(start: number, end: number, text: string): void { this.list.push({ start, end, text }) }
   toString(): string { return this.list.map(p => p.text).join("") }
 }
 
@@ -27,6 +37,8 @@ function library(cx: WriteContext, ref: Ref): boolean {
 
 export function writeKey(cx: WriteContext, out: Pieces, key: Key): void {
   if (key.kind === "text") return out.write(key.text)
+  const computed = key.kind === "src" && key.field !== undefined ? cx.computedKey?.(key.start, key.end, key.field) : undefined
+  if (computed !== undefined) return out.edited(key.start, key.end, computed)
   const quote = key.kind === "proto" ? key.quote ? "\"" : "" : undefined
   if (quote !== undefined) out.write("[" + quote)
   out.source(cx.text, key.start, key.end, key.kind === "atom" ? key.text : undefined)

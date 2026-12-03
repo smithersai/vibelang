@@ -16,7 +16,7 @@ export type Expr = Node & (
   | { readonly k: "arr"; readonly items: readonly Expr[] }
   | { readonly k: "error" })
 export type Key = { readonly kind: "text"; readonly text: string } | ({ readonly start: number; readonly end: number } &
-  ({ readonly kind: "src" } | { readonly kind: "proto"; readonly quote: boolean } | { readonly kind: "atom"; readonly text: string }))
+  ({ readonly kind: "src"; readonly field?: number } | { readonly kind: "proto"; readonly quote: boolean } | { readonly kind: "atom"; readonly text: string }))
 export interface Prop { readonly key: Key; readonly value: Expr }
 
 export const member = (name: string, at: Span, flag?: "unknown" | "never"): Expr => ({ k: "member", name, pos: at.pos, end: at.end, flag })

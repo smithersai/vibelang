@@ -11,6 +11,8 @@ import { virtualToOriginalSpan } from "vibelang-lang-lower"
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 const composition = join(here, "packs/vibe-prelude/service-schema.lang")
+// The fixtures compare under the whole vibelang composition: the effect pack lowers the contracts services carry.
+const full = join(here, "../../../packs/vibelang/vibelang.lang")
 const fixtures = join(here, "fixtures/service")
 
 async function engine() {
@@ -20,7 +22,7 @@ async function engine() {
 
 test("service fixtures match the Go mapper byte for byte, except recorded differences", async () => {
   const accepted = JSON.parse(readFileSync(join(fixtures, "accepted.json"), "utf8"))
-  const result = await parity({ composition, goldens: join(fixtures, "goldens"), root: join(fixtures, "app/src"), accepted, show: 0 })
+  const result = await parity({ composition: full, goldens: join(fixtures, "goldens"), root: join(fixtures, "app/src"), accepted, show: 0 })
   assert.deepEqual(result.failed, [])
   assert.equal(result.total, 48)
   assert.equal(result.matched, 48 - Object.keys(accepted).length)
@@ -58,4 +60,24 @@ test("a retired layer lowers to Layer.succeed, aliasing a Layer the file declare
   const p = (await engine()).project(join(fixtures, "app/src/layer.vibe"), source)
   assert.match(p.text, /const Live = Layer_1\.succeed\(C, \{\n {2}value: 1\n\}\)/)
   assert.match(p.text, /^import \{ type \$PreludeLoaded, \$service, Layer as Layer_1 \}/)
+})
+
+test("a schema service lowers as its service, with the effect pack's EK9001 over its schema word (VIP-57)", async () => {
+  const { composition: c } = loadComposition(full)
+  const e = new Engine(c, await loadPacks(c))
+  const source = "export schema service Stats {\n  ping(): void!!\n}\n"
+  const p = e.project(join(fixtures, "app/src/stats.vibe"), source)
+  assert.match(p.text, /export interface Stats \{\n {2}ping\(\): Effect\.Effect<void, never, never>; readonly "~vibelang\/service"\?: "app\/src\/stats#Stats" \} export abstract class Stats extends \$service<Stats>\("app\/src\/stats#Stats"\) \{\}/)
+  assert.deepEqual(p.diagnostics.map(d => [d.pack, d.code, d.start, d.length]), [["effect", 9001, 7, 6]])
+})
+
+test("a computed schema key that needs the compiler is copied with the effect pack's EK9001", async () => {
+  const { composition: c } = loadComposition(full)
+  const e = new Engine(c, await loadPacks(c))
+  const source = "effect function main() { schema Count { [arguments[0] as any]: number }; return 0 }\n"
+  const p = e.project(join(fixtures, "app/src/key.vibe"), source)
+  assert.match(p.text, /Schema\.Struct\(\{ \[arguments\[0\] as any\]: Schema\.mutableKey\(Schema\.Number\) \}\)/)
+  assert.deepEqual(p.diagnostics.map(d => [d.pack, d.code, d.start, d.length]), [["effect", 9001, 40, 21]])
+  const native = e.project(join(fixtures, "app/src/key.vibe"), "function main(v: string): number { schema Count { [arguments[0] as string]: number }; return 0 }\n")
+  assert.deepEqual(native.diagnostics, [])
 })

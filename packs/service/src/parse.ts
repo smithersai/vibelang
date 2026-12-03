@@ -183,8 +183,28 @@ function shapeOf(ctx: LowerContext, keyword: Token, colon: Token): { start: numb
 
 const MODIFIER_WORDS = new Set(["export", "default", "declare", "abstract"])
 
-/** The service declaration whose keyword is the token at `k`, or undefined when the fork reads none there. */
-export function parseDecl(ctx: LowerContext, k: number): Decl | undefined {
+/**
+ * The `schema service Name` heads (VIP-57): the token indices of `schema` and of `service`, with `service` and the
+ * name on the schema's line (the fork's isStartOfVibeLangSchemaService) and `schema` starting a statement.
+ */
+export function schemaServices(ctx: LowerContext): { schema: number; service: number }[] {
+  const K = ctx.ts.SyntaxKind, tokens = ctx.tokens, out: { schema: number; service: number }[] = []
+  tokens.forEach((t, i) => {
+    const next = tokens[i + 1], name = tokens[i + 2], before = tokens[i - 1]
+    if (t.kind !== K.Identifier || t.text !== "schema" || before?.kind === K.DotToken || before?.kind === K.QuestionDotToken) return
+    if (next?.kind !== K.Identifier || next.text !== "service" || next.lineBreak || !isIdentifierToken(K, name) || name.lineBreak) return
+    let j = i
+    while (j > 0 && !tokens[j].lineBreak && MODIFIER_WORDS.has(tokens[j - 1].text)) j--
+    if (j === 0 || tokens[j].lineBreak || [K.SemicolonToken, K.OpenBraceToken, K.CloseBraceToken].includes(tokens[j - 1].kind)) out.push({ schema: i, service: i + 1 })
+  })
+  return out
+}
+
+/**
+ * The service declaration whose keyword is the token at `k`, or undefined when the fork reads none there. A schema
+ * service's head starts at its `schema`, the token at `schema` (vibelangServiceHead).
+ */
+export function parseDecl(ctx: LowerContext, k: number, schema = k): Decl | undefined {
   const K = ctx.ts.SyntaxKind, tokens = ctx.tokens
   const keyword = tokens[k]
   // `<p>{service S {}}</p>`: a JSX expression container holds an expression, never a declaration.
@@ -194,15 +214,15 @@ export function parseDecl(ctx: LowerContext, k: number): Decl | undefined {
   const nameTok = tokens[n]
   if (!isIdentifierToken(K, nameTok) || nameTok.lineBreak) return undefined
   // Written modifiers: export and default may end a line, declare may not.
-  let first = k
+  let first = schema
   while (first > 0 && MODIFIER_WORDS.has(tokens[first - 1].text) && (!tokens[first].lineBreak || tokens[first - 1].text !== "declare")) first--
-  const words = tokens.slice(first, k).map(m => m.text)
+  const words = tokens.slice(first, schema).map(m => m.text)
   const defaultExport = words.length >= 2 && words.at(-1) === "default" && words.at(-2) === "export"
   if (defaultExport && (nameTok.kind === K.AsKeyword || nameTok.kind === K.SatisfiesKeyword)) return undefined
   let headStart = tokens[first].start
   const kept: string[] = []
   // A written abstract is dropped (TS1042) and replaced with the head.
-  if (!defaultExport) for (let i = first; i < k; i++) if (tokens[i].text !== "abstract") { kept.push(tokens[i].text); headStart = tokens[i].end }
+  if (!defaultExport) for (let i = first; i < schema; i++) if (tokens[i].text !== "abstract") { kept.push(tokens[i].text); headStart = tokens[i].end }
   if (!defaultExport) headStart = tokens[tokenAt(tokens, headStart)]?.start ?? keyword.start
   let i = n + 1
   const typeParameters = tokens[i]?.kind === K.LessThanToken
