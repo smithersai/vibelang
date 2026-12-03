@@ -5,7 +5,7 @@
 // becomes spaces. The remaining operand tries read `~  ` for the parser only. Marks keep what the words said.
 import type { ts } from "vibelang-lang-mapper"
 import type { Keyword } from "./plan.ts"
-import { doRegions, parseExpressionAt, parseVibe, type DoRegion } from "./parse.ts"
+import { doRegions, handlerRegions, parseExpressionAt, parseVibe, type DoRegion } from "./parse.ts"
 import { readBangTypes } from "./bang.ts"
 import { provideWords } from "./provide.ts"
 import { retiredWords, type RetiredMark } from "./retired.ts"
@@ -310,7 +310,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     }
     first.push({ at: w.at, with: "~" + " ".repeat(w.nameEnd - w.at - 1) })
   }
-  const dos = doRegions(t, tokens)
+  const dos = [...doRegions(t, tokens), ...handlerRegions(t, tokens, catches)]
   const text1 = readBangTypes(t, blank(text, first), tokens, jsx, dos).text
   const file1 = parseVibe(t, text1, dos, jsx)
   // A for concurrent limit is blanked for the parser; its own parse sees the stand-ins inside it.
@@ -426,7 +426,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     let inner: ts.Expression = operand
     while (t.isParenthesizedExpression(inner)) inner = inner.expression
     const call = (t.isCallExpression(inner) || t.isTaggedTemplateExpression(inner)) && !holdsTry(t, operand, unaries, startOf) &&
-      !dos.some(d => d.at === startOf(inner))
+      !dos.some(d => !d.handler && d.at === startOf(inner))
     if (call) {
       keywords.push({ at: w.at, with: "   " })
       const gap = restrictedTryGap(text, w.at)
@@ -440,7 +440,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   // fork and join: reserved in effect code (the innermost function is written effect), else recovered only in
   // their unambiguous legacy shapes.
   // A do expression's arrow is no function of its own: its code is the enclosing function's.
-  const doStarts = new Set(dos.map(d => d.at))
+  const doStarts = new Set(dos.filter(d => !d.handler).map(d => d.at))
   const ranges = functions.filter(fn => !(t.isArrowFunction(fn) && doStarts.has(skipTrivia(text1, fn.pos)))).map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn),
     async: !!(t.canHaveModifiers(fn) && t.getModifiers(fn)?.some(m => m.kind === K.AsyncKeyword)), fn }))
   const innermost = (pos: number): (typeof ranges)[number] | undefined => {
@@ -461,7 +461,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     return !!best?.effect
   }
   const fibers = fiberWords(t, tokens, inEffect)
-  parseOnly.push(...fibers.parseOnly, ...forkBlockWords(t, text, tokens, inEffect, fibers.marks))
+  parseOnly.push(...fibers.parseOnly, ...forkBlockWords(t, text, tokens, fibers.marks))
   // VibeLang's await ($await): in effect code, an operand on its line.
   const awaits = new Set<number>()
   for (let i = 0; i + 1 < tokens.length; i++) {

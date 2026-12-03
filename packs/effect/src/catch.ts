@@ -20,6 +20,8 @@ export interface CatchParts {
   readonly node: ts.ConditionalExpression
   readonly left: ts.Expression
   readonly handlers: readonly CatchHandler[]
+  /** `a catch (h) ? x : y`: the conditional the parse nested in the last handler, which applies to the catch. */
+  readonly conditional?: ts.ConditionalExpression
 }
 
 export const isCatch = (p: Projector, node: ts.Node): node is ts.ConditionalExpression =>
@@ -41,8 +43,19 @@ export function catchParts(p: Projector, node: ts.Node): CatchParts | undefined 
   const handlers: CatchHandler[] = []
   let cur: ts.Expression = node.whenFalse
   while (isCatch(p, cur) && isHandlerShape(p, cur.condition)) { handlers.push(handlerOf(p, cur.condition)); cur = cur.whenFalse }
+  // A closed handler (parenthesized, a function expression, a block-bodied arrow) takes no ? : of its own.
+  if (p.t.isConditionalExpression(cur) && !isCatch(p, cur) && isClosedHandler(p, cur.condition)) {
+    handlers.push(handlerOf(p, cur.condition))
+    return { node, left: node.condition, handlers, conditional: cur }
+  }
   handlers.push(handlerOf(p, cur))
   return { node, left: node.condition, handlers }
+}
+
+function isClosedHandler(p: Projector, node: ts.Expression): boolean {
+  const t = p.t
+  if (t.isParenthesizedExpression(node)) return isHandlerShape(p, node)
+  return t.isFunctionExpression(node) || t.isArrowFunction(node) && t.isBlock(node.body)
 }
 
 function isHandlerShape(p: Projector, node: ts.Node): boolean {
@@ -77,6 +90,7 @@ export function catchExpression(p: Projector, parts: CatchParts, e: Env): void {
     if (e.effect) p.plan.mark("run", "close", end, end, "")
     previous = end
   }
+  if (parts.conditional) { p.visit(parts.conditional.whenTrue, e); p.visit(parts.conditional.whenFalse, e) }
 }
 
 /** catchProgram: a fallback operand as a lazy program. */
