@@ -1,11 +1,12 @@
 // The brand pack against the Go mapper's goldens (test/fixtures/brand), plus exact span-map positions.
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { parity } from "./parity.mjs"
+import { codeMap, createProjector, normalizeGolden, parity } from "./parity.mjs"
 import { loadComposition } from "vibelang-lang-dag"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 import { Engine, loadPacks } from "vibelang-lang-dag"
 import { virtualToOriginalSpan } from "vibelang-lang-lower"
 
@@ -31,4 +32,22 @@ test("brand names, bases, predicates and narrowed subjects map exactly", async (
   assert.deepEqual(virtualToOriginalSpan(p.segments, subject, subject + 3), [source.indexOf("val is"), source.indexOf("val is") + 3, 0])
   const pred = "(n) => n >= 0n && n <= 255n"
   assert.deepEqual(virtualToOriginalSpan(p.segments, p.text.indexOf(pred), p.text.indexOf(pred) + pred.length), [source.indexOf(pred), source.indexOf(pred) + pred.length, 0])
+})
+
+test("brand reports BR codes; packs/*/codes.json rename each legacy EK code once, under the pack's .lang prefix", async () => {
+  const project = await createProjector(composition)
+  const out = project(join(here, "fixtures/brand/app/src/34.vibe"), readFileSync(join(here, "fixtures/brand/app/src/34.vibe"), "utf8"))
+  assert.deepEqual(out.diagnostics.map(d => d.code), ["BR8301"])
+  const packs = join(here, "../../../packs"), seen = new Map()
+  for (const pack of readdirSync(packs).filter(p => existsSync(join(packs, p, "codes.json")))) {
+    const prefix = readDefinition(join(packs, pack, `${pack}.lang`)).codes
+    for (const [legacy, code] of Object.entries(JSON.parse(readFileSync(join(packs, pack, "codes.json"), "utf8")))) {
+      assert.match(legacy, /^EK\d{4}$/)
+      assert.equal(code, `${prefix}${legacy.slice(2)}`, `${pack}: ${legacy}`)
+      assert.ok(!seen.has(legacy), `${legacy} is in ${seen.get(legacy)} and ${pack}`)
+      seen.set(legacy, pack)
+    }
+  }
+  assert.equal(seen.get("EK8301"), "brand")
+  assert.deepEqual(normalizeGolden({ diagnostics: [{ code: 8301, message: "x (EK8301)" }] }, codeMap(packs)).diagnostics, [{ code: "BR8301", message: "x (BR8301)" }])
 })

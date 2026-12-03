@@ -1,8 +1,8 @@
 {
   "22.vibe": "effect function + try: the effect pack's lowering ($gen/$run/$try), not ported yet",
-  "34.vibe": "a rejected `x is UserId` (EK8301) stays for the match pack's `is` operator ($is), not ported yet",
+  "34.vibe": "a rejected `x is UserId` (BR8301) stays for the match pack's `is` operator ($is), not ported yet",
   "39.vibe": "`try` outside an effect: the effect pack's EK placement diagnostic and keyword blanking",
   "43.vibe": "error declaration + effect function: the effect and data packs, not ported yet",
-  "46.vibe": "`try` keyword blanking inside the predicate belongs to the effect pack (EK8304 itself matches)",
-  "47.vibe": "`await` in a predicate also draws the effect pack's EK9001 (EK8304 itself matches)"
+  "46.vibe": "`try` keyword blanking inside the predicate belongs to the effect pack (BR8304 itself matches)",
+  "47.vibe": "`await` in a predicate also draws the effect pack's EK9001 (BR8304 itself matches)"
 }

@@ -1,6 +1,6 @@
 // The brand pack's lower hook (VIP-83): `brand Name = Base [where pred]` declarations and `expr is Name`
 // narrowing, as splice edits. It reproduces vibelangmapper.rewriteBrands byte for byte: the same text, the
-// same verbatim segments and the same EK83xx diagnostics.
+// same verbatim segments and the same diagnostics, renumbered BR83xx (EK83xx in the Go mapper, packs/brand/codes.json).
 import type { EditText, LowerContext, PackDiagnostic, Token } from "vibelang-lang-mapper"
 import { findIsExpressionLHSStart, isTypeScriptTypePredicate, markTypeContextTokens } from "./narrow.ts"
 import { CodeBrandIncompatibleComposition, CodeBrandNominalIs, isIdent, K, parseDecl, isDeclStart, useKinds, type Decl } from "./parse.ts"

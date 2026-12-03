@@ -3,6 +3,7 @@
 // markTypeContextTokens, findIsExpressionLHSStart and helpers) over lang-mapper's shared scanner tokens.
 import type { PackDiagnostic, SyntaxKind, SyntaxKinds, Token } from "vibelang-lang-mapper"
 
+// Codes are the number after the pack's prefix: BR8301 and so on (EK8301 in the Go mapper, see packs/brand/codes.json).
 export const CodeBrandNominalIs = 8301
 export const CodeBrandExportDefault = 8302
 export const CodeBrandInvalidDecl = 8303
