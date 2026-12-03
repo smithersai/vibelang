@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS1308\nnamespace N { export const x = await Promise.resolve(42) }\nexport const answer = N.x\n","extension":".ts","segments":[[97,200,0,103,0,1048575]],"diagnostics":[],"supplemental":[]}

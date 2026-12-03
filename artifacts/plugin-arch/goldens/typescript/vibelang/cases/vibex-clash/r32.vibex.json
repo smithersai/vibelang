@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: invalid\nconst x = <Box task=effect { return 1 } />; const y = <Box v=do { 1 } />\n","extension":".tsx","segments":[[97,189,0,92,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Schema } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK1503\nexport {};\ninterface X extends Schema.Schema.Type<typeof X> {}\nconst X = Schema.Struct({});\n","extension":".ts","segments":[[105,134,0,29,0,1048575],[192,193,36,37,0,1048575],[214,215,37,38,0,1048575]],"diagnostics":[],"supplemental":[]}

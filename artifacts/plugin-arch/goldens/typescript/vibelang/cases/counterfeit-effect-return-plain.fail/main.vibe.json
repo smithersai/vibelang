@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK0401\nimport {make} from \"./foreign.js\"\nexport const value=make()\n","extension":".ts","segments":[[97,175,0,78,0,1048575]],"diagnostics":[],"supplemental":[]}

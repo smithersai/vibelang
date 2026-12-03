@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// docs/design/src/900-appendices.md#f1a33cc5c9e3b95c — Chapter 900: cov900-nested-native-yield.fail.\nexport {}\n","extension":".ts","segments":[[97,211,0,114,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS5023\n// An obsolete clock severity setting is rejected independently of source code.\nexport const value = 1\n","extension":".ts","segments":[[97,218,0,121,0,1048575]],"diagnostics":[],"supplemental":[]}

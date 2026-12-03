@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, sync } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2304\nexport const task=sync(()=>1)\n// VIP-6 configurable-globals\n// rule: docs/design/vips/0006-effect-globals.md#21c3dfdfe28b671a\n","extension":".ts","segments":[[103,247,0,144,0,1048575]],"diagnostics":[],"supplemental":[]}

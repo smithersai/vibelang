@@ -41,12 +41,12 @@ type diagnostic struct {
 }
 
 type directive struct {
-	OriginalRange     [2]int `json:"originalRange"`
-	VirtualRange      [2]int `json:"virtualRange"`
-	Policy            uint8  `json:"policy"`
-	UnusedCode        int32  `json:"unusedCode"`
-	UnusedMessageText string `json:"unusedMessageText"`
-	Source            string `json:"source"`
+	OriginalStart              int  `json:"originalStart"`
+	OriginalLength             int  `json:"originalLength"`
+	VirtualStart               int  `json:"virtualStart"`
+	VirtualEnd                 int  `json:"virtualEnd"`
+	Policy                     int  `json:"policy"`
+	UnusedExpectDirectiveIndex *int `json:"unusedExpectDirectiveIndex,omitempty"`
 }
 
 type supplemental struct {
@@ -122,12 +122,12 @@ func project(req request) (*golden, error) {
 		sup := supplemental{Extension: s.Extension, Text: s.Text, Segments: segments(s.Segments), DiagnosticDirectives: []directive{}}
 		for _, d := range s.DiagnosticDirectives {
 			sup.DiagnosticDirectives = append(sup.DiagnosticDirectives, directive{
-				OriginalRange:     [2]int{d.OriginalRange.Pos(), d.OriginalRange.End()},
-				VirtualRange:      [2]int{d.VirtualRange.Pos(), d.VirtualRange.End()},
-				Policy:            uint8(d.Policy),
-				UnusedCode:        d.UnusedCode,
-				UnusedMessageText: d.UnusedMessageText,
-				Source:            d.Source,
+				OriginalStart:              d.OriginalStart,
+				OriginalLength:             d.OriginalLength,
+				VirtualStart:               d.VirtualStart,
+				VirtualEnd:                 d.VirtualEnd,
+				Policy:                     int(d.Policy),
+				UnusedExpectDirectiveIndex: d.UnusedExpectDirectiveIndex,
 			})
 		}
 		g.Supplemental = append(g.Supplemental, sup)

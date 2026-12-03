@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// The project run.mjs copies into each output-name probe.\nexport const value = 1\n","extension":".ts","segments":[[97,179,0,82,0,1048575]],"diagnostics":[],"supplemental":[]}

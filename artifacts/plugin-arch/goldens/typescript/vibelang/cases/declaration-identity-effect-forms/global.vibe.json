@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, sleep } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// A bare Effect global is Effect.sleep in Effect TypeScript, so its copied\n// signature names Effect.\nexport const wait = sleep\n","extension":".ts","segments":[[104,233,0,129,0,1048575]],"diagnostics":[],"supplemental":[]}

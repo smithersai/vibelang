@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nconst restore=1;export function probe(){restore\n{let x=2};return restore}\n","extension":".ts","segments":[[97,171,0,74,0,1048575]],"diagnostics":[],"supplemental":[]}

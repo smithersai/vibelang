@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Effect } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: valid KindJsxElement KindBinaryExpression\nconst x = <p>{x as Effect.Effect<A, never, never> < 3}</p>\n","extension":".tsx","segments":[[105,177,0,72,0,1048575],[191,192,72,73,0,1048575],[207,217,75,85,0,1048575]],"diagnostics":[],"supplemental":[]}

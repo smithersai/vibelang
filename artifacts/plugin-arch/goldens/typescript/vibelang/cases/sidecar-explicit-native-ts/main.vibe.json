@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport { value } from \"./model.ts\"\n","extension":".ts","segments":[[97,132,0,35,0,1048575]],"diagnostics":[],"supplemental":[]}

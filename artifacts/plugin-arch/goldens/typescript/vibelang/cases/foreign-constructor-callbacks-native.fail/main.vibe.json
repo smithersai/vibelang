@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2345 TS2345\nimport { Risky, Abstract, wrong, take } from \"./helpers.js\"\nexport function check() {wrong(Risky);take(Abstract)}\n","extension":".ts","segments":[[97,236,0,139,0,1048575]],"diagnostics":[],"supplemental":[]}

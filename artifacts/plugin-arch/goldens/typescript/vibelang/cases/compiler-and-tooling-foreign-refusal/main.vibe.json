@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// docs/design/vips/0034-compiler-and-tooling.md#377eaea3641b20d1\n// VIP-34: compiler-and-tooling-foreign-refusal.\nexport const witness = 1;\n","extension":".ts","segments":[[97,238,0,141,0,1048575]],"diagnostics":[],"supplemental":[]}

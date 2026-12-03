@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK3009\nexport const x = 1\n\n// Appendix B: EK3009 — spec-rule: docs/design/src/900-appendices.md#425e3a319094302a\n","extension":".ts","segments":[[97,223,0,126,0,1048575]],"diagnostics":[],"supplemental":[]}

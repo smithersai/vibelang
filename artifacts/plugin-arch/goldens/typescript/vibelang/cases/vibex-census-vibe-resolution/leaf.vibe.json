@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const kind=\"source\"\n","extension":".ts","segments":[[97,124,0,27,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, pipe } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport { four } from \"./helper.ts\"\n\nexport function main() {\n  return pipe(four, (n: number) => n + 1)\n}\n","extension":".ts","segments":[[103,208,0,105,0,1048575]],"diagnostics":[],"supplemental":[]}

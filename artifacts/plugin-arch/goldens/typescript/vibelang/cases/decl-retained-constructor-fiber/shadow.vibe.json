@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Fiber } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport {AsyncFiberError as Imported} from \"effect/Cause\"\nexport const ctor=Imported\nexport function identity<Fiber>(value:Fiber):Fiber{return value}\n","extension":".ts","segments":[[104,253,0,149,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK0107 EK0401\nfunction bad() { return Function(\"return 1\") }\n\n","extension":".ts","segments":[[97,170,0,73,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport type /* keep */ FS = require(\"node:fs\")\nexport type Stat = FS.Stats\nexport const n = 42\n","extension":".ts","segments":[[97,192,0,95,0,1048575]],"diagnostics":[],"supplemental":[]}

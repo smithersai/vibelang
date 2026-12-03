@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nconst x = <p>{render { return 1 }}</p>\n","extension":".tsx","segments":[[97,136,0,39,0,1048575]],"diagnostics":[],"supplemental":[]}

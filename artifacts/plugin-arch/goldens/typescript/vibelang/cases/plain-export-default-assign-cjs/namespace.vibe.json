@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport * as lib from \"./lib.vibe\"\nexport default lib.other\n","extension":".ts","segments":[[97,156,0,59,0,1048575]],"diagnostics":[],"supplemental":[]}

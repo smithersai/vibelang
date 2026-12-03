@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, TaggedError } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport class CoverageError extends TaggedError(\"CoverageError\")<{}> {}\n","extension":".ts","segments":[[110,117,0,7,0,1048575],[122,137,12,27,0,1048575],[174,176,27,29,0,1048575],[180,181,29,30,0,1048575]],"diagnostics":[],"supplemental":[]}

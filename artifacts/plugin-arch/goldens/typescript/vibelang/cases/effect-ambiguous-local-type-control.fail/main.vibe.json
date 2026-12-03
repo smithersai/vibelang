@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2503\nconst Model = 1\nexport type Missing = Model.Type\n","extension":".ts","segments":[[97,164,0,67,0,1048575]],"diagnostics":[],"supplemental":[]}

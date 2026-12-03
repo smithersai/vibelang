@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Schema } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// An actual library reference stays eligible when written as object shorthand.\nexport const modules = { Schema }\n","extension":".ts","segments":[[105,219,0,114,0,1048575]],"diagnostics":[],"supplemental":[]}

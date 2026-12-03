@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK0109\nconst typed =        x: number => x\nconst generic =        <T> x: T => x\n","extension":".ts","segments":[[97,129,0,32,0,1048575],[135,167,38,70,0,1048575],[173,188,76,91,0,1048575]],"diagnostics":[],"supplemental":[]}

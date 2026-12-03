@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const witness = \"prelude-shorthand-migration\"\n","extension":".ts","segments":[[97,150,0,53,0,1048575]],"diagnostics":[],"supplemental":[]}

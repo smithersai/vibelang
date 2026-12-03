@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2741\nclass PrototypeMethods { second(): string { return \"b\" } }\nconst invalid: { second: () => string } = { ...new PrototypeMethods() }\n","extension":".ts","segments":[[97,246,0,149,0,1048575]],"diagnostics":[],"supplemental":[]}

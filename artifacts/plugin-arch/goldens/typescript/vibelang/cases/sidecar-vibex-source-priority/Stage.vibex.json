@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport class Stage {\n  private n = 0\n  readonly sourceOnly: 42 = 42\n}\n","extension":".tsx","segments":[[97,167,0,70,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport { Stage } from \"./Stage.vibex\"\n\n// The compatibility declaration is stale: only the source has this member.\nexport const value: 42 = new Stage().sourceOnly\n","extension":".ts","segments":[[97,260,0,163,0,1048575]],"diagnostics":[],"supplemental":[]}

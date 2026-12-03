@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\ntype Effect<A> = { readonly value: A }\nexport type Local = Effect<number>\nexport const local: Local = { value: 1 }\n","extension":".ts","segments":[[97,212,0,115,0,1048575]],"diagnostics":[],"supplemental":[]}

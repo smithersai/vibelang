@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// docs/design/vips/0027-declaration-output.md#af0d109226341bb8\n// VIP-27: compiler-and-tooling-native-recursion.\nexport const witness = 1;\n","extension":".ts","segments":[[97,237,0,140,0,1048575]],"diagnostics":[],"supplemental":[]}

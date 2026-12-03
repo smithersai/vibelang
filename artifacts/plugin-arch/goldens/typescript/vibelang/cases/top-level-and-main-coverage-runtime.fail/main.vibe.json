@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: TS2304\n// VIP-26 platform-runtime-requires-an-import\nexport const runner=NodeRuntime.runMain\n// rule: docs/design/vips/0026-top-level-and-main.md#6fe6b872cde3e319\n","extension":".ts","segments":[[97,271,0,174,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const live: number = 42\n\nexport class NotFound {\n  readonly tag = \"NotFound\"\n}\n\nexport const find = (id: string): string => id\n","extension":".ts","segments":[[97,231,0,134,0,1048575]],"diagnostics":[],"supplemental":[]}

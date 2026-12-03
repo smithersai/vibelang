@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// The custom runner checks rejected service heritage.\n","extension":".ts","segments":[[97,152,0,55,0,1048575]],"diagnostics":[],"supplemental":[]}

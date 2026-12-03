@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Record } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const consume = (present: boolean): Readonly<Record<string, string>> => {\n  const cache = present ? { URL: \"cache\" } : {}\n  return cache\n}\n","extension":".ts","segments":[[105,251,0,146,0,1048575]],"diagnostics":[],"supplemental":[]}

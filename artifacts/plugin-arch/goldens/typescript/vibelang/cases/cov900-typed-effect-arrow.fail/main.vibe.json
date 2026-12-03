@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// docs/design/src/900-appendices.md#ccd4affb04e6b7e4 — Chapter 900: cov900-typed-effect-arrow.fail.\nexport {}\n","extension":".ts","segments":[[97,210,0,113,0,1048575]],"diagnostics":[],"supplemental":[]}

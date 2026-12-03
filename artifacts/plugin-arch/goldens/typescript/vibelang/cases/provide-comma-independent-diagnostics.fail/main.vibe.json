@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Layer } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK1201 EK1202 TS2322\nexport function inspect(){provide Layer.empty,\n Layer.empty {};return 1}\nexport const unrelated:number=\"wrong\"\n","extension":".ts","segments":[[104,247,0,143,0,1048575]],"diagnostics":[],"supplemental":[]}

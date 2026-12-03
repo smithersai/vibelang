@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport { key } from \"../../helper/index.ts\"\n\nexport function produce() {\n  return key() + 1\n}\n","extension":".ts","segments":[[97,191,0,94,0,1048575]],"diagnostics":[],"supplemental":[]}

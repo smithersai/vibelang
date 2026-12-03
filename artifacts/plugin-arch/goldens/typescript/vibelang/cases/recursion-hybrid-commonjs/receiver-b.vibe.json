@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nimport * as A from \"./receiver-a.vibe\"\nexport const value = 2\nexport function g(this: { value: number }, n: number): number {\n  return n === 0 ? this.value : A.f(n - 1)\n}\n","extension":".ts","segments":[[97,268,0,171,0,1048575]],"diagnostics":[],"supplemental":[]}
