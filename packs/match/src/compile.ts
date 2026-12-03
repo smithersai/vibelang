@@ -14,9 +14,11 @@ export type X = string | { src: Span } | { helper: string } | { module: string }
  */
 export interface Read { x: X; chain: boolean; ident?: boolean; id?: boolean; subject?: X; tagOf?: Read }
 export type Path = () => Read
-export interface Decl { keyword: string; name: X; value?: X; temp: boolean; type?: X; capture?: string }
+/** `wrapped`: a hoisted assignment the printer writes in its own parentheses (computedPatternKeyAssignment). */
+export interface Decl { keyword: string; name: X; value?: X; temp: boolean; type?: X; capture?: string; wrapped?: boolean }
 export interface Step { test?: X; decl?: Decl }
-export interface Ctx { cache: string; inline: boolean; narrow?: boolean; coverage?: boolean; uncovered?: boolean; bound: Set<string>; locals?: Decl[] }
+/** `hoist`: the declarations become lets of a binding is's home, assigned by its tests (bind.ts). */
+export interface Ctx { cache: string; inline: boolean; hoist?: boolean; narrow?: boolean; coverage?: boolean; uncovered?: boolean; bound: Set<string>; locals?: Decl[] }
 /** What compilation needs of the file: its tokens and text, and the per-file temporaries. */
 export interface Source { tokens: readonly Token[]; text: string; next(prefix: string): string; temp(name: string): string; clone(s: Span): string | undefined; tag(): string }
 
@@ -44,7 +46,9 @@ export class Compiler {
 
   hoist(d: Decl): X {
     this.hoists.push(d.value === undefined ? d : { keyword: "let", name: d.name, temp: d.temp, type: d.type })
-    return d.value === undefined ? "true" : paren(bin(paren(bin(d.name, "=", d.value)), ",", "true"))
+    if (d.value === undefined) return "true"
+    const assign = paren(bin(d.name, "=", d.value))
+    return paren(bin(d.wrapped ? paren(assign) : assign, ",", "true"))
   }
   /** x with its source spans as unmapped copies (the printer's patternText). */
   plain(x: X): X {
@@ -246,6 +250,8 @@ export class Compiler {
       k = `${raw}[0]`
       type = `typeof ${raw}[0]`
     }
+    // A hoisted key keeps its source's literal type in a readonly tuple, as the checking rendering writes it.
+    if (ctx.hoist) { push({ keyword: "const", name, value: ["[", k, "] as const"], temp: true, wrapped: true }); return { ...c, key: `${name}[0]` } }
     push({ keyword: "const", name, value: ["((", call({ helper: "$propertyKey" }, k), ` as unknown) as ${type})`], temp: true, type })
     return { ...c, key: name }
   }
