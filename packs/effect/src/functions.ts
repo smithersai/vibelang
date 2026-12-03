@@ -167,6 +167,7 @@ export function callArgument(p: Projector, argument: ts.Node, e: Env): void {
   }
   if (t.isArrayLiteralExpression(argument)) { for (const element of argument.elements) callArgument(p, element, e); return }
   if (t.isObjectLiteralExpression(argument)) {
+    p.rememberComputedNames(argument, e)
     for (const property of argument.properties) {
       if (t.isPropertyAssignment(property)) { p.visit(property.name, e); callArgument(p, property.initializer, e) }
       else p.visit(property, e)

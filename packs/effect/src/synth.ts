@@ -248,7 +248,9 @@ export function synthesizedChunks(p: Projector, node: ts.Node, chunks: readonly 
   }
   for (const c of chunks) {
     if (!c.node) { pending.push(c); continue }
-    const s = p.tokenStart(c.node)
+    // An interruption block's lowering starts at its word, before the block's brace.
+    const mask = p.t.isBlock(c.node) ? p.reading.masks.get(p.tokenStart(c.node)) : undefined
+    const s = mask ? mask.at : p.tokenStart(c.node)
     if (s >= cursor && c.node.end <= end && c.node !== node) {
       flush(s)
       const f = c.env?.frame
