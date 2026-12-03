@@ -12,11 +12,13 @@ These are skeletons (plugin-architecture plan, work item C). The hook modules th
 | data | DT | effect | `data` |
 | match | MT | typescript | `match`, `is` |
 | brand | BR | typescript | `brand` |
-| durable | DUR | effect | monad `workflow` (bind `try`), `task`, `workflow`, `spawn` |
-| proofs | PF | typescript | `theorem`, `spec function`, `proof` |
+| durable | DUR | effect | monad `workflow` (bind `try`), `task`, `workflow` (ported: `src/lower.ts`) |
+| proofs | PF | effect | `theorem`, `spec function`, `proof`, and the `proofs.ts` supplemental (ported: `src/lower.ts`) |
 | agent | AG | effect | no syntax (library modules) |
 | jsx | JX | typescript | no syntax of its own (`.vibex` is projected to `.tsx`) |
 | syntax | SX | typescript | `\|>`, `module` |
+
+Proofs targets effect so its erasure runs a stage before effect's: no other pack of that stage reads proof syntax, as in the Go mapper, where proof syntax "erases before every other mark is taken". Durable writes the effect language (`effect function call(…)` stays for the effect pack) and imports its runtime helpers (`$task`, `$workflow`, `$handoff`, `type $Handoff`) with `ctx.prelude.use`; the effect pack's prelude line must absorb an earlier stage's prelude line from the same module, as the stand-in `packages/lang-mapper/test/packs/vibe-prelude/lower.ts` does, and must leave a `supplemental` virtual without a prelude line unless it uses a prelude name.
 
 ## Diagnostic codes
 
