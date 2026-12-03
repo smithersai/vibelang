@@ -30,6 +30,8 @@ export interface FiberMark {
   readonly close?: number
   /** fork { … }, the retired bare block (EK1707): it reads as a program lambda the parser sees as `(()=>{ … })`. */
   readonly block?: boolean
+  /** fork.name with another name than an owner's (EK1705): the name stays after the callee. */
+  readonly owner?: boolean
 }
 
 /** fork { … } (vibelang_fibers.go parseVibeLangFork): the mapper's parse reads every brace after fork as a block. */
@@ -78,6 +80,10 @@ export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffec
         const operand = tokens[i + 3]
         if (!operand || !effect && (operand.lineBreak || !startsOperand(t, operand))) continue
         marks.set(token.start, { kind: owner === "scoped" ? "forkScoped" : "forkDetach", at: token.start })
+        parseOnly.push({ at: token.start, with: "void" + " ".repeat(tokens[i + 2].end - token.start - 4) })
+      } else if (effect && tokens[i + 2] && /^[A-Za-z_$]/.test(owner ?? "") && tokens[i + 3]) {
+        // Another name is EK1705 and reads as fork for recovery (parseVibeLangForkOwner).
+        marks.set(token.start, { kind: "fork", at: token.start, owner: true })
         parseOnly.push({ at: token.start, with: "void" + " ".repeat(tokens[i + 2].end - token.start - 4) })
       }
       continue

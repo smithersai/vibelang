@@ -58,7 +58,7 @@ function forkCall(p: Projector, node: ts.VoidExpression | ts.ParenthesizedExpres
   if (p.names.declared.has("fork") || p.names.topLevel.has("fork")) p.plan.replace(mark.at, calleeEnd, p.names.prelude("fork"))
   const operand = operandOf(p, node)
   const end = operand.end
-  const bare = p.tokenStart(operand) === skip(p, calleeEnd)
+  const bare = !mark.owner && p.tokenStart(operand) === skip(p, calleeEnd)
   if (bare) p.plan.replace(calleeEnd, p.tokenStart(operand), "(")
   p.visit(operand, e)
   if (bare) p.plan.insert(end, ")")
