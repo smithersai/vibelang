@@ -6,6 +6,7 @@ import type { EditKind, Part } from "./plan.ts"
 import { helperRef } from "./plan.ts"
 import { newEffectEnv, type Env, type Projector, type Target } from "./projector.ts"
 import { addJump, lands, regionOf, type Jump } from "./regions.ts"
+import { isProvideBlock } from "./provide.ts"
 
 export interface Chunk {
   kind: EditKind
@@ -34,7 +35,7 @@ export class Printer {
   node(n: ts.Node | undefined, e: Env): void {
     const p = this.p, t = p.t, K = t.SyntaxKind
     if (!n) return
-    if (p.isSpannedForm(n) || p.maskWordOf(n) !== "" || p.isScopeRegion(n, e) || isWrittenLambda(p, n) || isSource(p, n) ||
+    if (p.isSpannedForm(n) || isProvideBlock(p, n) || p.maskWordOf(n) !== "" || p.isScopeRegion(n, e) || isWrittenLambda(p, n) || isSource(p, n) ||
       t.isCallExpression(n) && !p.doCallAt(n) && isSource(p, n.expression)) {
       this.walk(n, e)
       return
@@ -98,7 +99,7 @@ export class Printer {
     if (p.completions_.has(n) && t.isExpressionStatement(n)) { this.returnValue(n.expression, e); return }
     if (p.completions_.has(n) && t.isForOfStatement(n)) { this.write("return "); this.walk(n, e); this.write("; "); return }
     if (isSource(p, n) || t.isForOfStatement(n) && p.reading.loops.get(p.tokenStart(n))?.kind === "concurrent" ||
-      p.maskWordOf(n) !== "" || p.isScopeRegion(n, e)) {
+      isProvideBlock(p, n) || p.maskWordOf(n) !== "" || p.isScopeRegion(n, e)) {
       this.walk(n, e)
       this.write("; ")
       return

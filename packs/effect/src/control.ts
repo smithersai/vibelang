@@ -3,6 +3,7 @@
 import type { ts } from "vibelang-lang-mapper"
 import { forOfStatement, isJumpTarget, jumpStatement, jumpTarget, returnStatement, yieldExpression } from "./loops.ts"
 import type { Env, Projector } from "./projector.ts"
+import { isProvideBlock, provideBlock } from "./provide.ts"
 import { holdsScope, isLoopStatementRegion, maskBlock, maskWord, ownsForks, scopeLoopStatement, scopeStatement } from "./regions.ts"
 
 export function effectForms(p: Projector, node: ts.Node, e: Env): boolean {
@@ -18,6 +19,7 @@ export function effectForms(p: Projector, node: ts.Node, e: Env): boolean {
   if (t.isYieldExpression(node) && e.producer) { yieldExpression(p, node, e); return true }
   if (t.isForOfStatement(node)) { forOfStatement(p, node, e); return true }
   if (isJumpTarget(p, node)) { jumpTarget(p, node, e); return true }
+  if (isProvideBlock(p, node) && !e.producer) { provideBlock(p, node, e); return true }
   const word = maskWord(p, node)
   if (word && !e.producer) { maskBlock(p, node as ts.Block, word, e); return true }
   if (!e.producer && node !== p.loopRegion && isLoopStatementRegion(p, node)) { scopeLoopStatement(p, node as ts.Statement, e); return true }

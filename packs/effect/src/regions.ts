@@ -6,6 +6,7 @@ import { usesThis } from "./functions.ts"
 import { helperRef } from "./plan.ts"
 import type { Env, Frame, Projector } from "./projector.ts"
 import { skipTrivia } from "./source.ts"
+import { isProvideBlock } from "./provide.ts"
 
 export interface Jump {
   readonly kind: "return" | "break" | "continue"
@@ -261,6 +262,7 @@ export function ownsForks(p: Projector, node: ts.Node): boolean {
   const parent = node.parent
   if (!parent) return false
   if (t.isIterationStatement(parent, false)) return (parent as ts.IterationStatement).statement === node
+  if (isProvideBlock(p, node)) return true
   if (!t.isBlock(node)) return false
   if (t.isTryStatement(parent) || t.isCatchClause(parent)) return true
   return maskWord(p, node) !== ""

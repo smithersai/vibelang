@@ -7,6 +7,7 @@ import type { ts } from "vibelang-lang-mapper"
 import type { Keyword } from "./plan.ts"
 import { doRegions, parseVibe, type DoRegion } from "./parse.ts"
 import { readBangTypes } from "./bang.ts"
+import { provideWords } from "./provide.ts"
 
 export interface SourceToken {
   readonly kind: ts.SyntaxKind
@@ -51,6 +52,8 @@ export interface Reading {
   readonly dos: readonly DoRegion[]
   /** Effect blocks that read parenthesized for the parser only, as a fork or join operand, by the effect word. */
   readonly standInParens: Set<number>
+  /** provide statements, by the word's position (provide.ts). */
+  readonly provides: Set<number>
 }
 
 export interface TryValue {
@@ -232,6 +235,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   parseOnly.push(...loops.parseOnly)
   const masks = maskWords(t, tokens)
   parseOnly.push(...masks.parseOnly)
+  const provides = provideWords(t, tokens, text)
+  parseOnly.push(...provides.parseOnly)
   const candidates = effectCandidates(t, tokens)
   // Pass 1: every candidate written over, every operand try as `~`, to see which candidates are functions.
   const first: Keyword[] = [...parseOnly]
@@ -394,7 +399,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas, catches,
-    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens }
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks }
 }
 
 /** A fiber form the parser writes as a call: fork, a fork owner, or join, by the stand-in's position. */
