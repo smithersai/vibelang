@@ -123,8 +123,11 @@ export interface LowerContext {
     fresh(name: string): string
   }
   readonly prelude: {
-    /** Imports `name` from `module` at the top of the stage output; returns the local name to write. */
-    use(module: string, name: string): string
+    /**
+     * Imports `name` from `module` at the top of the stage output; returns the local name to write: `as` when given
+     * (a prelude name the file does not declare keeps its own spelling), else a fresh name when the file spells `name`.
+     */
+    use(module: string, name: string, as?: string): string
     /**
      * Removes and returns the names used from `module` so far, earlier stages' included (export -> local), for a
      * pack that writes that module's import itself. A stage that targets another stage hands its prelude on

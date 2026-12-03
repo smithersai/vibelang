@@ -140,6 +140,11 @@ test("prelude.use in a stage with a target hands the names on; the target takes 
   assert.equal(keeping.project("/f.x", "x\n").text, "import { $service } from \"rt\";\n$service;x\n")
 })
 
+test("prelude.use with an explicit local name keeps it although the file spells the name", () => {
+  const e = engine({ p: { lower: ctx => { ctx.edit.insert(0, ctx.prelude.use("rt", "Schema", "Schema") + ";") } } })
+  assert.equal(e.project("/f.x", "Schema.String\n").text, "import { Schema } from \"rt\";\nSchema;Schema.String\n")
+})
+
 test("the host scanner skips strings, comments, templates and regexes; keywords match their slots", () => {
   const text = "brand A = 1\nconst brand = 2; x.brand = `brand ${brand}`; // brand B\n/brand C/.test(s)\nexport brand D = 3\ntry x\ntry { }\neffect function f() {}\n"
   const tokens = scanTokens(text, false)

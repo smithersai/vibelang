@@ -164,11 +164,11 @@ export function runStage({ input, file, packs, taken, inherited, forward }: Stag
       supplemental: (name, text) => { supplementalParts.push({ name, parts: partsOf(text) }) },
       scope: { fresh },
       prelude: {
-        use(module, name) {
+        use(module, name, as) {
           const names = prelude.get(module) ?? new Map<string, string>()
           prelude.set(module, names)
           let local = names.get(name)
-          if (!local) names.set(name, local = words.has(name) ? fresh(name) : name)
+          if (!local) names.set(name, local = as ?? (words.has(name) ? fresh(name) : name))
           return local
         },
         take(module) {
