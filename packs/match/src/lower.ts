@@ -195,7 +195,8 @@ export function lower(ctx: LowerContext): void {
     }
     if (j >= 0 && (tokens[j].kind !== K.OpenBraceToken || j > 0 && [K.EqualsToken, K.OpenParenToken, K.OpenBracketToken,
       K.CommaToken, K.ColonToken, K.QuestionToken, K.ReturnKeyword, K.ThrowKeyword, K.YieldKeyword, K.AmpersandAmpersandToken,
-      K.BarBarToken, K.QuestionQuestionToken, K.PlusToken, K.MinusToken, K.ExclamationToken].includes(tokens[j - 1].kind))) return false
+      K.BarBarToken, K.QuestionQuestionToken, K.PlusToken, K.MinusToken, K.ExclamationToken, K.GreaterThanToken, K.JsxText,
+      K.JsxTextAllWhiteSpaces, K.CloseBraceToken].includes(tokens[j - 1].kind))) return false
     const prev = tokens[i - 1]
     if (!prev || [K.SemicolonToken, K.OpenBraceToken, K.CloseBraceToken, K.ElseKeyword, K.DoKeyword, K.ColonToken].includes(prev.kind)) return true
     if (prev.kind === K.CloseParenToken && prev.controlHeader) return true
