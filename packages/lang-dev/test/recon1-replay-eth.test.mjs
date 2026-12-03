@@ -21,8 +21,8 @@ const TWO_64 = 2n ** 64n
 const bigints = (text) => [...text.matchAll(/(\d+)n\b/g)].map((m) => BigInt(m[1]))
 
 function withoutSchema(root) {
-  const path = join(root, "language.ts"), text = readFileSync(path, "utf8")
-  const next = text.replace("effects: [{ service: \"Ledger\", schema: \"LedgerSchema\" }]", "effects: [\"Ledger\"]")
+  const path = join(root, "language.lang"), text = readFileSync(path, "utf8")
+  const next = text.replace("effects Ledger schema LedgerSchema", "effects Ledger")
   assert.notEqual(next, text, "the definition names LedgerSchema")
   writeFileSync(path, next)
 }
