@@ -4,7 +4,7 @@
 import ts from "typescript"
 import { findKeywords, mask, parse, scanTokens, wordsOf } from "./host.ts"
 import { appendSegment, featureMask, FeatureAll, KindAtom, KindVerbatim, type Segment } from "./spanmap.ts"
-import type { EditText, FileInfo, LowerContext, PackDiagnostic, PackHooks, PackLanguage, SourceCopy, SpanFeatures, Token } from "./types.ts"
+import type { EditText, FileInfo, FrozenText, LowerContext, PackDiagnostic, PackHooks, PackLanguage, SourceCopy, SpanFeatures, Token } from "./types.ts"
 
 export interface Pack {
   readonly name: string
@@ -24,6 +24,8 @@ export interface Rendered {
   readonly text: string
   readonly segments: Segment[]
   readonly directives: Directive[]
+  /** The output ranges of frozen text (`FrozenText` parts). */
+  readonly frozen?: Range[]
 }
 
 export interface StageDiagnostic extends PackDiagnostic {
@@ -40,12 +42,17 @@ export interface StageOutput extends Rendered {
   readonly supplemental: (Rendered & { readonly name: string })[]
   /** With `forward`, the prelude names this stage used and did not render, for the next stage. */
   readonly prelude: PreludeUses
+  /** The frozen ranges (`edit.freeze`, and the stage's `frozen` that survive), in output offsets. */
+  readonly frozen: Range[]
 }
+
+/** A range of a stage's text. */
+export interface Range { readonly start: number; readonly end: number }
 
 interface Edit {
   readonly start: number
   readonly end: number
-  readonly parts: readonly (string | SourceCopy)[]
+  readonly parts: readonly Part[]
   readonly features?: SpanFeatures
   readonly pack: string
 }
@@ -54,12 +61,15 @@ interface Edit {
 export const CodeEditCollision = 9901
 export const CodeHookFailure = 9902
 
-const partsOf = (text: EditText): readonly (string | SourceCopy)[] => typeof text === "string" ? [text] : text
+type Part = string | SourceCopy | FrozenText
+const partsOf = (text: EditText): readonly Part[] => typeof text === "string" ? [text] : text
+/** Synthesized text (a string or frozen text) as a string, else undefined for a source copy. */
+const synthesized = (part: Part): string | undefined => typeof part === "string" ? part : "frozen" in part ? part.frozen : undefined
 
 /** Renders edits over input; edits must be sorted and disjoint (inserts may share a position). */
 export function render(input: string, edits: readonly Edit[]): Rendered {
   let out = ""
-  const segments: Segment[] = [], directives: Directive[] = []
+  const segments: Segment[] = [], directives: Directive[] = [], frozen: Range[] = []
   let cursor = 0
   const verbatim = (from: number, to: number, features: number): void => {
     if (to <= from) return
@@ -76,14 +86,17 @@ export function render(input: string, edits: readonly Edit[]): Rendered {
     // An edit whose features are all off but verify maps nothing: its text has no original span.
     const mapped = !edit.features || featureMask(edit.features) !== 0
     for (const part of edit.parts) {
-      if (typeof part === "string") {
-        if (edit.features && mapped && part && edit.end > edit.start) {
-          segments.push({ virtualStart: out.length, virtualEnd: out.length + part.length, originalStart: edit.start,
+      const text = synthesized(part)
+      if (text !== undefined) {
+        if (edit.features && mapped && text && edit.end > edit.start) {
+          segments.push({ virtualStart: out.length, virtualEnd: out.length + text.length, originalStart: edit.start,
             originalEnd: edit.end, kind: KindAtom, features: featureMask(edit.features) })
         }
-        out += part
+        if (text && typeof part !== "string") frozen.push({ start: out.length, end: out.length + text.length })
+        out += text
         continue
       }
+      if (typeof part === "string" || "frozen" in part) continue
       const copyStart = out.length
       verbatim(part.from, part.to, featureMask(part.features))
       if (part.features?.verify === false) suppress(copyStart, part.from, part.to)
@@ -92,7 +105,7 @@ export function render(input: string, edits: readonly Edit[]): Rendered {
     cursor = Math.max(cursor, edit.end)
   }
   verbatim(cursor, input.length, FeatureAll)
-  return { text: out, segments, directives }
+  return { text: out, segments, directives, frozen }
 }
 
 /** Sorts edits stably by start, inserts before replacements at one position (plan.render's order). */
@@ -109,7 +122,7 @@ export function subsumed(sorted: readonly Edit[]): Edit[] {
     const c = best && best.pack !== e.pack ? best : other
     const moot = !!c && c.start <= e.start && (e.start === e.end ? c.start < e.start && e.start < c.end
       : e.end <= c.end && (c.start < e.start || e.end < c.end))
-    if (e.end > e.start && e.parts.every(part => typeof part === "string")) {
+    if (e.end > e.start && e.parts.every(part => synthesized(part) !== undefined)) {
       if (!best || e.end > best.end) { if (best && best.pack !== e.pack) other = best; best = e }
       else if (e.pack !== best.pack && (!other || e.end > other.end)) other = e
     }
@@ -141,10 +154,32 @@ export interface StageRun {
   readonly inherited?: PreludeUses
   /** A later stage follows: hand the prelude on in `StageOutput.prelude` instead of rendering import lines. */
   readonly forward?: boolean
+  /** Ranges an earlier stage froze, in input offsets: no edit of this stage lands strictly inside one. */
+  readonly frozen?: readonly Range[]
+}
+
+/** Whether edit lands strictly inside f: an insert at either end of f stands outside it. */
+const inside = (edit: Edit, f: Range): boolean => f.start <= edit.start && edit.end <= f.end &&
+  (edit.start < edit.end ? edit.start > f.start || edit.end < f.end : edit.start > f.start && edit.start < f.end)
+
+/**
+ * The output ranges that copy input range f, through the verbatim segments of a rendered stage: each run of
+ * segments, in output order, from one holding f's start to one holding its end, every one inside f.
+ */
+function copies(segments: readonly Segment[], f: Range): Range[] {
+  const out: Range[] = []
+  let open = -1
+  for (const s of segments) {
+    if (s.kind !== KindVerbatim) continue
+    if (s.originalStart <= f.start && f.start < s.originalEnd) open = s.virtualStart + f.start - s.originalStart
+    else if (s.originalStart < f.start || s.originalStart >= f.end) { open = -1; continue }
+    if (open >= 0 && s.originalStart < f.end && f.end <= s.originalEnd) { out.push({ start: open, end: s.virtualStart + f.end - s.originalStart }); open = -1 }
+  }
+  return out
 }
 
 /** Runs the lower hooks of one stage and renders their merged edits. */
-export function runStage({ input, file, packs, taken, inherited, forward }: StageRun): StageOutput {
+export function runStage({ input, file, packs, taken, inherited, forward, frozen: earlier = [] }: StageRun): StageOutput {
   const jsx = file.virtualExtension === ".tsx"
   let tokens: Token[] | undefined, ast: ts.SourceFile | undefined
   const allTokens = (): Token[] => tokens ??= scanTokens(input, jsx)
@@ -163,7 +198,10 @@ export function runStage({ input, file, packs, taken, inherited, forward }: Stag
   }
   const prelude: PreludeUses = new Map([...inherited ?? []].map(([module, names]) => [module, new Map(names)]))
   const edits: Edit[] = [], diagnostics: StageDiagnostic[] = []
-  const supplementalParts: { name: string; parts: readonly (string | SourceCopy)[] }[] = []
+  const frozen: (Range & { readonly pack: string })[] = earlier.map(f => ({ ...f, pack: "" }))
+  /** The pack that reported each diagnostic (its `pack` is the code's owner). */
+  const reporter = new Map<StageDiagnostic, string>()
+  const supplementalParts: { name: string; parts: readonly Part[] }[] = []
   for (const pack of packs) {
     const lower = pack.hooks.lower
     if (!lower) continue
@@ -179,8 +217,13 @@ export function runStage({ input, file, packs, taken, inherited, forward }: Stag
       edit: {
         replace: (start, end, text, features) => { packEdits.push({ start, end, parts: partsOf(text), features, pack: pack.name }) },
         insert: (at, text, features) => { packEdits.push({ start: at, end: at, parts: partsOf(text), features, pack: pack.name }) },
+        freeze: (start, end) => { if (start < end) frozen.push({ start, end, pack: pack.name }) },
       },
-      report: diagnostic => { packDiagnostics.push({ ...diagnostic, pack: pack.name }) },
+      report: diagnostic => {
+        const reported = { ...diagnostic, pack: diagnostic.owner ?? pack.name }
+        reporter.set(reported, pack.name)
+        packDiagnostics.push(reported)
+      },
       supplemental: (name, text) => { supplementalParts.push({ name, parts: partsOf(text) }) },
       scope: { fresh },
       prelude: {
@@ -213,7 +256,7 @@ export function runStage({ input, file, packs, taken, inherited, forward }: Stag
     edits.push(...packEdits)
     diagnostics.push(...packDiagnostics)
   }
-  let sorted = subsumed(sortEdits(edits))
+  let sorted = subsumed(sortEdits(edits.filter(e => !frozen.some(f => f.pack !== e.pack && inside(e, f)))))
   const losers = collisions(sorted, packs.map(p => p.name))
   for (const [loser, [winner, at]] of losers) {
     diagnostics.push({ pack: loser, start: at, length: 0, code: CodeEditCollision,
@@ -228,6 +271,9 @@ export function runStage({ input, file, packs, taken, inherited, forward }: Stag
   for (const d of body.directives) { d.virtualStart += shift; d.virtualEnd += shift }
   const supplemental = supplementalParts.map(({ name, parts }) => ({ name, ...render(input, [{ start: 0, end: input.length, parts, pack: "" }]) }))
   const edited = [...new Set(sorted.map(edit => edit.pack))]
-  return { text: head + body.text, segments: body.segments, directives: body.directives, diagnostics, supplemental, edited,
-    prelude: forward ? prelude : new Map() }
+  const kept = [...frozen.flatMap(f => copies(body.segments, f)), ...(body.frozen ?? []).map(f => ({ start: f.start + shift, end: f.end + shift }))]
+  // A diagnostic of another pack inside a frozen range reports on text that pack does not lower.
+  const shown = diagnostics.filter(d => !frozen.some(f => f.pack !== (reporter.get(d) ?? d.pack) && f.start <= d.start && d.start + d.length <= f.end))
+  return { text: head + body.text, segments: body.segments, directives: body.directives, diagnostics: shown, supplemental, edited,
+    prelude: forward ? prelude : new Map(), frozen: kept }
 }

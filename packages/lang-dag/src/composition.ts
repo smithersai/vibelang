@@ -15,15 +15,15 @@ export { compileComposition, CompositionError }
 /** The default composition: VibeLang, every pack. */
 export const DEFAULT_COMPOSITION: string = fileURLToPath(new URL("../../../packs/vibelang/vibelang.lang", import.meta.url))
 
-export type HookKind = "lower" | "check" | "emit"
-export const HOOK_KINDS: readonly HookKind[] = ["lower", "check", "emit"]
+export type HookKind = "lower" | "exec" | "check" | "emit"
+export const HOOK_KINDS: readonly HookKind[] = ["lower", "exec", "check", "emit"]
 
 /** The pack hooks of a language: `hooks { lower via ... }`, else a form's `lower via`. A string `hooks` is the kit's module. */
-export function hooksOf(language: LangDefinition | undefined): { readonly lower?: string; readonly check?: string; readonly emit?: string } {
+export function hooksOf(language: LangDefinition | undefined): { readonly lower?: string; readonly exec?: string; readonly check?: string; readonly emit?: string } {
   const hooks: HooksDefinition = typeof language?.hooks === "object" ? language.hooks : {}
   const formLower = Object.values(language?.syntaxForms ?? {}).find(form => form.lower)?.lower
   const lower = hooks.lower ?? formLower
-  return { ...lower ? { lower } : {}, ...hooks.check ? { check: hooks.check } : {}, ...hooks.emit ? { emit: hooks.emit } : {} }
+  return { ...lower ? { lower } : {}, ...hooks.exec ? { exec: hooks.exec } : {}, ...hooks.check ? { check: hooks.check } : {}, ...hooks.emit ? { emit: hooks.emit } : {} }
 }
 
 export const targetOf = (language: LangDefinition | undefined): string => language?.target ?? "typescript"

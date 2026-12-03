@@ -15,8 +15,10 @@ import { CodeUnprojectedForm, Projector } from "./projector.ts"
 import { readSource, skipTrivia, type SourceToken } from "./source.ts"
 import { parseExpressionAt, parseVibe, type DoCalls } from "./parse.ts"
 import { throwForm, tryForms } from "./try.ts"
+import { nestedNamespaceForms, retiredForms } from "./retired.ts"
 import { bangOf, typeForms } from "./types.ts"
 import { doForm, prepareDos } from "./dos.ts"
+import { checkThrowLookahead } from "./lookahead.ts"
 import { catchParts } from "./catch.ts"
 import { fiberOf } from "./fibers.ts"
 import { holdsScope, isLoopStatementRegion, maskWord, ownsForks } from "./regions.ts"
@@ -41,7 +43,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   // Node positions read against the parsed text, with the limits the parser saw as spaces restored.
   let positions = bangs.text
   for (const loop of reading.loops.values()) {
-    if (loop.limit) positions = positions.slice(0, loop.limit[0]) + reading.base.slice(loop.limit[0], loop.limit[1]) + positions.slice(loop.limit[1])
+    if (loop.limit) positions = positions.slice(0, loop.limit[0]) + reading.limitParse.slice(loop.limit[0], loop.limit[1]) + positions.slice(loop.limit[1])
   }
   const p = new Projector(t, file, reading, bangs.types, positions)
   p.doCalls = doCalls
@@ -52,14 +54,15 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     const limit = parseExpressionAt(t, positions, loop.limit[0], loop.limit[1], reading.dos, jsx, doCalls)
     if (!limit) continue
     Object.defineProperty(limit, "parent", { value: node, writable: true, configurable: true })
+    p.markParsed(limit)
     p.limits.set(at, limit)
   }
   for (const mark of reading.fibers.values()) {
     if (mark.kind !== "forkIn" || mark.open === undefined || mark.close === undefined) continue
     const scope = parseExpressionAt(t, reading.base, mark.open + 1, mark.close, reading.dos, jsx, doCalls)
-    if (scope) { p.forkScopes.set(mark.at, scope); p.frames.push([mark.open + 1, mark.close]) }
+    if (scope) { p.forkScopes.set(mark.at, scope); p.frames.push([mark.open + 1, mark.close]); p.markParsed(scope) }
   }
-  p.forms.push(tryForms, retainedForms, voidForms, errorForm, mutableMember, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
+  p.forms.push(retiredForms, nestedNamespaceForms, tryForms, retainedForms, voidForms, errorForm, mutableMember, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
   p.isRegionTransparent = node => p.doArrow(node)
@@ -86,9 +89,12 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   }
   for (const [at, next] of reading.dropped) p.plan.replace(at, next, "")
   prepareDos(p)
+  checkThrowLookahead(p)
   checkCatchPlacement(p)
+  const unlowered = [...reading.unlowered]
   for (const statement of file.statements) {
     p.statement = statement
+    while (unlowered.length && unlowered[0][0] < statement.end) { const [at, end] = unlowered.shift()!; p.unprojectedAt(at, end) }
     p.visit(statement, {})
   }
   checkSyntax(p)

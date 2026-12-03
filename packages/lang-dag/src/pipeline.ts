@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { codesOf, depth, HOOK_KINDS, hooksOf, keywordsOf, packsOf, ruleSeverity, type Composition, type VirtualFile } from "./composition.ts"
-import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type PreludeUses, type DiagnosticFix,
+import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type PreludeUses, type Range, type DiagnosticFix,
   type Directive, type FileInfo, type Pack, type PackHooks, type Segment } from "vibelang-lang-lower"
 import { moduleKey, route } from "./route.ts"
 
@@ -118,21 +118,25 @@ export class Engine {
       const own = virtual.language ?? this.composition.root
       let owned = false
       const stages = this.stages(own)
-      let inherited: PreludeUses | undefined
+      let inherited: PreludeUses | undefined, frozen: readonly Range[] = []
+      const lists: ProjectedDiagnostic[][] = []
       for (const [i, packs] of stages.entries()) {
-        const out = runStage({ input: text, file, packs, taken, inherited, forward: i < stages.length - 1 })
+        const out = runStage({ input: text, file, packs, taken, inherited, frozen, forward: i < stages.length - 1 })
         inherited = out.prelude
+        frozen = out.frozen
         owned ||= this.packs.has(own) ? out.edited.includes(own) : out.edited.length > 0
         const toSource = (start: number, end: number): [number, number] => {
           if (!map) return [start, end]
           const [from, to] = virtualToOriginalSpan(map, start, end)
           return [from, Math.max(from, to)]
         }
+        const stageDiagnostics: ProjectedDiagnostic[] = []
+        lists.push(stageDiagnostics)
         for (const d of out.diagnostics) {
           const category = this.severity(d.pack, d.code, d.rule, d.category)
           if (category === "off") continue
           const [start, end] = toSource(d.start, d.start + d.length)
-          diagnostics.push({ start, length: end - start, code: d.code, message: d.message, pack: d.pack, category,
+          stageDiagnostics.push({ start, length: end - start, code: d.code, message: d.message, pack: d.pack, category,
             ...d.fixes ? { fixes: d.fixes } : {} })
         }
         for (const s of out.supplemental) {
@@ -148,6 +152,7 @@ export class Engine {
         map = composeSegments(out.segments, map)
         text = out.text
       }
+      diagnostics.push(...mergeByStart(lists))
       // A supplemental virtual its own language did not lower adds nothing to type-check (no proofs, no proofs.ts).
       if (virtual.supplemental && !owned) return undefined
       return { text, extension: file.virtualExtension, segments: map ?? identity(text), directives }
@@ -159,5 +164,19 @@ export class Engine {
       if (out) supplemental.push(out)
     }
     return { ...output, diagnostics, supplemental, packs: packsOf(this.composition, main.language ?? this.composition.root) }
+  }
+}
+
+/**
+ * The stages' diagnostics in source order, as one walk of the file reports them: each stage's list keeps its own
+ * order, and the lists merge by start (an earlier stage first at the same start).
+ */
+function mergeByStart(lists: readonly (readonly ProjectedDiagnostic[])[]): ProjectedDiagnostic[] {
+  const at = lists.map(() => 0), out: ProjectedDiagnostic[] = []
+  for (;;) {
+    let best = -1
+    lists.forEach((list, i) => { if (at[i] < list.length && (best < 0 || list[at[i]].start < lists[best][at[best]].start)) best = i })
+    if (best < 0) return out
+    out.push(lists[best][at[best]++])
   }
 }

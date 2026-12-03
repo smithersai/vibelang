@@ -1,7 +1,8 @@
 // Effect types and contracts (declarations.go effectType, project.go contractOf): `A!E!R` is
 // `Effect.Effect<A, E, R>`; a function's return annotation decides whether its body is plain or an Effect.
 import type { ts } from "vibelang-lang-mapper"
-import type { BangType } from "./bang.ts"
+import { isBangPlaceholder, type BangType } from "./bang.ts"
+import { effectQualifiedModules } from "./names.ts"
 import { helperRef } from "./plan.ts"
 import type { Projector } from "./projector.ts"
 import { binding, moduleSpecifier, typeBinding, unwrapType } from "./resolver.ts"
@@ -11,7 +12,7 @@ export type ContractKind = "none" | "effect" | "infer" | "plain"
 
 /** The `A!E!R` type a placeholder stands for. */
 export function bangOf(p: Projector, node: ts.Node | undefined): BangType | undefined {
-  if (!node || !p.t.isTypeReferenceNode(node) || !p.t.isIdentifier(node.typeName) || node.typeName.text !== "_") return undefined
+  if (!isBangPlaceholder(p.t, node)) return undefined
   return p.bangTypes.get(p.tokenStart(node))
 }
 
@@ -125,6 +126,22 @@ export function effectType(p: Projector, node: ts.TypeNode, slotsOnly: boolean):
   if (!slotsOnly) p.plan.insert(bang.end, ">")
 }
 
+/** Whether node is `Effect.<module>` (VIP-14) through the implicit prelude Effect. */
+function isEffectQualifiedModule(p: Projector, node: ts.Node): ts.Identifier | undefined {
+  const t = p.t
+  let left: ts.Node, right: ts.Node
+  if (t.isPropertyAccessExpression(node)) {
+    if (node.questionDotToken) return undefined
+    left = node.expression; right = node.name
+  } else if (t.isQualifiedName(node)) {
+    left = node.left; right = node.right
+  } else return undefined
+  if (t.isIdentifier(left) && left.text === "Effect" && !p.isSynthesizedNode(left) &&
+    t.isIdentifier(right) && !p.isSynthesizedNode(right) && effectQualifiedModules.has(right.text) &&
+    !p.names.declared.has("Effect") && !p.names.topLevel.has("Effect")) return right
+  return undefined
+}
+
 /** The walk's type forms: Effect types, the prelude's Effect type behind an effect import, Effect.<module>. */
 export function typeForms(p: Projector, node: ts.Node): boolean {
   const t = p.t
@@ -133,6 +150,11 @@ export function typeForms(p: Projector, node: ts.Node): boolean {
     const name = node.typeName
     p.plan.replace(p.tokenStart(name), name.end, p.names.prelude(name.text))
     p.visitList(node.typeArguments, {})
+    return true
+  }
+  const mod = isEffectQualifiedModule(p, node)
+  if (mod) {
+    p.plan.replace(p.tokenStart(node), node.end, p.names.qualifiedModule(mod.text))
     return true
   }
   return false

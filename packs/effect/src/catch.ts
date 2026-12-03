@@ -20,6 +20,8 @@ export interface CatchParts {
   readonly node: ts.ConditionalExpression
   readonly left: ts.Expression
   readonly handlers: readonly CatchHandler[]
+  /** `a catch (h) ? x : y`: the conditional the parse nested in the last handler, which applies to the catch. */
+  readonly conditional?: ts.ConditionalExpression
 }
 
 export const isCatch = (p: Projector, node: ts.Node): node is ts.ConditionalExpression =>
@@ -41,8 +43,19 @@ export function catchParts(p: Projector, node: ts.Node): CatchParts | undefined 
   const handlers: CatchHandler[] = []
   let cur: ts.Expression = node.whenFalse
   while (isCatch(p, cur) && isHandlerShape(p, cur.condition)) { handlers.push(handlerOf(p, cur.condition)); cur = cur.whenFalse }
+  // A closed handler (parenthesized, a function expression, a block-bodied arrow) takes no ? : of its own.
+  if (p.t.isConditionalExpression(cur) && !isCatch(p, cur as ts.Node) && isClosedHandler(p, cur.condition)) {
+    handlers.push(handlerOf(p, cur.condition))
+    return { node, left: node.condition, handlers, conditional: cur }
+  }
   handlers.push(handlerOf(p, cur))
   return { node, left: node.condition, handlers }
+}
+
+function isClosedHandler(p: Projector, node: ts.Expression): boolean {
+  const t = p.t
+  if (t.isParenthesizedExpression(node)) return isHandlerShape(p, node)
+  return t.isFunctionExpression(node) || t.isArrowFunction(node) && t.isBlock(node.body)
 }
 
 function isHandlerShape(p: Projector, node: ts.Node): boolean {
@@ -64,28 +77,32 @@ export function catchExpression(p: Projector, parts: CatchParts, e: Env): void {
   p.visit(left, e)
   let previous = left.end
   for (const { handler, fallback, end } of handlers) {
+    let closeAt = end
     if (fallback) {
-      p.plan.replace(previous, p.tokenStart(fallback), ", () => ")
-      catchProgram(p, fallback)
+      const fbStart = fallback.pos === fallback.end ? Math.max(p.tokenStart(fallback), p.tokenStart(node.questionToken) + 5) : p.tokenStart(fallback)
+      if (fallback.pos === fallback.end) closeAt = fbStart
+      p.plan.replace(previous, fbStart, ", () => ")
+      catchProgram(p, fallback, fbStart)
     } else if (handler) {
       p.plan.replace(previous, p.tokenStart(handler), ", ")
       if (p.isWrittenEffect(handler)) effectLambda(p, handler)
       else plainCatchHandler(p, handler)
       if (handler.end < end) p.plan.replace(handler.end, end, "")
     }
-    p.plan.insert(end, ")")
-    if (e.effect) p.plan.mark("run", "close", end, end, "")
-    previous = end
+    p.plan.insert(closeAt, ")")
+    if (e.effect) p.plan.mark("run", "close", closeAt, closeAt, "")
+    previous = closeAt
   }
+  if (parts.conditional) { p.visit(parts.conditional.whenTrue, e); p.visit(parts.conditional.whenFalse, e) }
 }
 
 /** catchProgram: a fallback operand as a lazy program. */
-function catchProgram(p: Projector, operand: ts.Expression): void {
-  const start = p.tokenStart(operand)
+function catchProgram(p: Projector, operand: ts.Expression, start = p.tokenStart(operand)): void {
+  const end = operand.pos === operand.end ? start : operand.end
   const arg = "expr " + selfArg(p, operand)
   p.plan.mark("program", "open", start, start, arg)
   p.visit(operand, expressionEnv())
-  p.plan.mark("program", "close", operand.end, operand.end, arg)
+  p.plan.mark("program", "close", end, end, arg)
 }
 
 /** plainCatchHandler: the written function, its result lifted with Effect.succeed. */

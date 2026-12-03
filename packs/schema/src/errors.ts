@@ -1,6 +1,6 @@
 // `schema error` (D279, D304): the Go parser's parseErrorDeclaration and vibelangmapper.errorClassDeclaration.
 import type ts from "typescript"
-import type { LowerContext } from "vibelang-lang-mapper"
+import type { FrozenText, LowerContext } from "vibelang-lang-mapper"
 import { closeOf, masks, type Decl } from "./decls.ts"
 import { call, skipTrivia } from "./ir.ts"
 import { parseAt } from "./lower.ts"
@@ -48,12 +48,15 @@ export function lowerError(cx: LowerContext, d: Decl, wc: WriteContext): void {
     else if (ro !== undefined) edit.insert(ro, "declare ")
     else if (!ctor) edit.insert(nameStart, "declare readonly ")
     if (ctor) edit.replace(nameStart, m.name.end, (mut ?? ro) === undefined ? "declare readonly [\"constructor\"]" : "[\"constructor\"]")
-    return out.toString()
+    return out.parts()
   })
+  /** Edit text: strings and frozen keys, the lists joined by `, `. */
+  const parts = (...items: (string | (string | FrozenText)[])[]): (string | FrozenText)[] => items.flatMap(i => typeof i === "string" ? [i] : i)
+  const joined = (lists: (string | FrozenText)[][]): (string | FrozenText)[] => lists.flatMap((l, i) => i ? [", ", ...l] : l)
   const schema = wc.schema
   edit.replace(d.start, tokens[d.nameIdx - 1].end, "class")
-  if (!base) edit.insert(d.head, ` extends ${schema}.TaggedError<${self}>()(${tagText}, { ${schemas.join(", ")} })`)
-  else edit.insert(base.expression.end, `.extend<${self}>(${quoted})({ ${[`_tag: ${schema}.tag(${tagText})`, ...schemas].join(", ")} })`)
+  if (!base) edit.insert(d.head, parts(` extends ${schema}.TaggedError<${self}>()(${tagText}, { `, joined(schemas), " })"))
+  else edit.insert(base.expression.end, parts(`.extend<${self}>(${quoted})({ `, joined([[`_tag: ${schema}.tag(${tagText})`], ...schemas]), " })"))
   if (d.open < 0) { edit.insert(d.end, " {}"); return }
   if (base) return
   // A comma after a payload field is a class separator: `;` (errorPayloadComma).

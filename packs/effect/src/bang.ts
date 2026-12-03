@@ -89,7 +89,8 @@ class TypeScanner {
       const after = this.group(j)
       if (tokens[after]?.kind === K.OpenParenToken) j = after
     }
-    if (tokens[j]?.kind === K.OpenParenToken && tokens[j].match > 0 && tokens[tokens[j].match + 1]?.kind === K.EqualsGreaterThanToken) {
+    if (tokens[j]?.kind === K.OpenParenToken && tokens[j].match > 0 && tokens[tokens[j].match + 1]?.kind === K.EqualsGreaterThanToken &&
+      this.isParamList(j, tokens[j].match)) {
       return this.returnType(tokens[j].match + 2)
     }
     if (tokens[i]?.kind === K.BarToken || tokens[i]?.kind === K.AmpersandToken) i++
@@ -99,6 +100,38 @@ class TypeScanner {
       if (next && (next.kind === K.BarToken || next.kind === K.AmpersandToken)) { i++; continue }
       return i
     }
+  }
+
+  /** Whether tokens[open..close] can be a function type's parameter list (not e.g. `(infer E)` before an arrow's `=>`). */
+  private isParamList(open: number, close: number): boolean {
+    const K = this.t.SyntaxKind, tokens = this.tokens
+    let i = open + 1
+    while (i < close) {
+      if (tokens[i].kind === K.DotDotDotToken) i++
+      const name = tokens[i]
+      if (!name) return false
+      if (name.kind === K.OpenBraceToken || name.kind === K.OpenBracketToken) {
+        if (name.match < 0 || name.match >= close) return false
+        i = name.match + 1
+      } else if (name.kind === K.Identifier || name.kind === K.ThisKeyword || name.kind >= K.AbstractKeyword && name.kind <= K.LastKeyword) {
+        if (name.text === "infer" && i + 1 < close && tokens[i + 1].kind !== K.ColonToken && tokens[i + 1].kind !== K.QuestionToken && tokens[i + 1].kind !== K.CommaToken) return false
+        i++
+      } else return false
+      if (tokens[i]?.kind === K.QuestionToken) i++
+      if (tokens[i]?.kind === K.ColonToken) {
+        i++
+        let depth = 0
+        while (i < close && (depth > 0 || tokens[i].kind !== K.CommaToken)) {
+          const k = tokens[i].kind
+          if (k === K.OpenParenToken || k === K.OpenBracketToken || k === K.OpenBraceToken) { if (tokens[i].match < 0) return false; i = tokens[i].match + 1; continue }
+          if (k === K.LessThanToken) depth++
+          else if (k === K.GreaterThanToken && depth > 0) depth--
+          i++
+        }
+      }
+      if (i < close) { if (tokens[i].kind !== K.CommaToken) return false; i++ }
+    }
+    return true
   }
 
   private returnType(i: number): number {
@@ -169,7 +202,9 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
         if (!t.isJSDocNonNullableType(n.parent)) { if (n.parent.end === node.end || n.parent.end > node.end && t.isTypeOperatorNode(n.parent)) outer = n.parent; else break }
       }
       const resultStart = skipTrivia(text, (outer === node.type ? node.type : outer).pos)
-      const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang, callableAt(t, tokens, tokenAt, resultStart)) : undefined
+      const before = tokens[(tokenAt.get(resultStart) ?? 0) - 1]
+      const assertion = !!before && (before.kind === K.AsKeyword || before.kind === K.SatisfiesKeyword)
+      const region = bang >= 0 ? slotsAfter(t, text, scanner, tokens, tokenAt, bang, callableAt(t, tokens, tokenAt, resultStart), assertion) : undefined
       if (region) found.push({ ...region, start: resultStart, result: [resultStart, outer === node.type ? node.type.end : bang] })
       return
     }
@@ -185,12 +220,12 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
     if (prev.end !== token.start || next.lineBreak) continue
     const prevEndsType = prev.kind === K.Identifier || prev.kind === K.CloseParenToken || prev.kind === K.CloseBracketToken ||
       prev.kind === K.GreaterThanToken || prev.kind === K.StringLiteral || prev.kind >= K.FirstKeyword && prev.kind <= K.LastKeyword
-    const nextStartsSlot = next.kind === K.ExclamationToken || next.kind === K.ExclamationEqualsToken || next.kind === K.Identifier || next.kind === K.OpenBraceToken ||
-      next.kind === K.StringLiteral || TYPE_KEYWORDS.has(next.text)
-    if (!prevEndsType || !nextStartsSlot || prev.kind === K.ThisKeyword && next.kind === K.Identifier && false) continue
+    const nextStartsSlot = next.kind === K.ExclamationToken || next.kind === K.ExclamationEqualsToken || next.kind === K.ExclamationEqualsEqualsToken ||
+      next.kind === K.Identifier || next.kind === K.OpenBraceToken || next.kind === K.StringLiteral || TYPE_KEYWORDS.has(next.text)
+    if (!prevEndsType || !nextStartsSlot) continue
     const start = resultStart(t, tokens, i)
     if (start < 0) continue
-    const region = slotsAfter(t, scanner, tokens, tokenAt, token.start, callableAt(t, tokens, tokenAt, start))
+    const region = slotsAfter(t, text, scanner, tokens, tokenAt, token.start, callableAt(t, tokens, tokenAt, start))
     if (region) found.push({ ...region, start, result: [start, token.start] })
   }
   return found
@@ -236,21 +271,37 @@ function resultStart(t: typeof ts, tokens: readonly SourceToken[], bang: number)
   return start
 }
 
-function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number, callable: boolean):
-  Omit<Region, "start" | "result"> | undefined {
+/** Whether the < at index i starts a generic function type: `<T, U>(…) =>`. */
+function genericFunctionType(t: typeof ts, tokens: readonly SourceToken[], i: number): boolean {
+  const K = t.SyntaxKind
+  let depth = 0, j = i
+  for (; j < tokens.length; j++) {
+    if (tokens[j].kind === K.LessThanToken) depth++
+    else if (tokens[j].kind === K.GreaterThanToken && --depth === 0) break
+    else if (tokens[j].kind !== K.Identifier && tokens[j].kind !== K.CommaToken && tokens[j].kind !== K.ExtendsKeyword && tokens[j].kind !== K.EqualsToken &&
+      !TYPE_KEYWORDS.has(tokens[j].text)) return false
+  }
+  const open = tokens[j + 1]
+  return !!open && open.kind === K.OpenParenToken && open.match > j + 1 && tokens[open.match + 1]?.kind === K.EqualsGreaterThanToken
+}
+
+function slotsAfter(t: typeof ts, text: string, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number, callable: boolean,
+  assertion = false): Omit<Region, "start" | "result"> | undefined {
   const K = t.SyntaxKind
   let i = tokenAt.get(bang)
   if (i === undefined) return undefined
   const isBang = (j: number): boolean => tokens[j]?.kind === K.ExclamationToken
-  // VIP-39 #15: `User!!=src` scans as `!` followed by `!=`; the `!` of `!=` is the second bang before `=`.
-  const isBangEquals = (j: number): boolean => tokens[j]?.kind === K.ExclamationEqualsToken
-  // Dangling: no slot on the line and no second !.
+  const isRescanBang = (j: number): boolean => {
+    const k = tokens[j]?.kind
+    return k === K.ExclamationToken || k === K.ExclamationEqualsToken || k === K.ExclamationEqualsEqualsToken
+  }
+  // Dangling: no slot on the line and no second ! (including != / !== rescanned as ! + = / ==).
   const next = tokens[i + 1]
-  if (!next || next.lineBreak || !isBang(i + 1) && !isBangEquals(i + 1) && !scanner.startsType(i + 1)) return undefined
+  if (!next || next.lineBreak || !isRescanBang(i + 1) && !scanner.startsType(i + 1)) return undefined
   const slots: Region["slots"] = []
   const slot = (bangIndex: number, allowObject: boolean): number => {
     const after = tokens[bangIndex + 1]
-    if (!after || isBang(bangIndex + 1) || isBangEquals(bangIndex + 1) || after.kind === K.OpenBraceToken && !allowObject || after.lineBreak || !scanner.startsType(bangIndex + 1) ||
+    if (!after || isRescanBang(bangIndex + 1) || after.kind === K.OpenBraceToken && !allowObject || after.lineBreak || !scanner.startsType(bangIndex + 1) ||
       after.kind === K.AsteriskToken || after.kind === K.QuestionToken) {
       slots.push({ bang: tokens[bangIndex].start })
       return bangIndex + 1
@@ -262,27 +313,53 @@ function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceT
   const errorsEnd = slot(i, true)
   const omittedError = !slots[0].range
   i = errorsEnd
-  if (isBangEquals(i) && !tokens[i].lineBreak) {
-    slots.push({ bang: tokens[i].start })
-  } else if (!isBang(i) || tokens[i].lineBreak) {
+  if (!(omittedError ? isRescanBang(i) : isBang(i)) || tokens[i].lineBreak) {
     slots.push({ bang: -1 })
+  } else if (omittedError && !isBang(i)) {
+    // ReScanExclamationToken: `!=` or `!==` splits into `!` (the second bang) followed by `=` or `==`.
+    slots.push({ bang: tokens[i].start })
   } else {
     let allowObject = !omittedError
     if (allowObject && callable && tokens[i + 1]?.kind === K.OpenBraceToken) {
       const close = tokens[i + 1].match
       const after = tokens[close + 1]
-      allowObject = close > i + 2 && !!after && (after.kind === K.OpenBraceToken || after.kind === K.EqualsGreaterThanToken)
+      allowObject = close > i + 1 && (isValidNonEmptyTypeLiteral(t, text, tokens[i + 1].start, tokens[close].end) ||
+        !!after && (after.kind === K.OpenBraceToken || after.kind === K.EqualsGreaterThanToken))
     }
-    i = slot(i, allowObject)
+    const r = tokens[i + 1]
+    if (omittedError && r?.kind === K.LessThanToken && !r.lineBreak && !genericFunctionType(t, tokens, i + 1)) {
+      // A relational < continues the enclosing expression (nextVibeLangRequirementIsComparison, detail 211).
+      slots.push({ bang: tokens[i].start })
+    } else {
+      const bangIndex = i
+      i = slot(i, allowObject)
+      // An assertion's omitted E before the keyword as or satisfies: R is that keyword only when the expression
+      // still completes with it (optionalVibeLangRequirementKeyword); a name after it means the keyword continues.
+      const range = slots[1].range, after = tokens[i]
+      if (assertion && omittedError && range && i === bangIndex + 2 && (tokens[bangIndex + 1].text === "as" || tokens[bangIndex + 1].text === "satisfies") &&
+        after && !after.lineBreak && (after.kind === K.Identifier || TYPE_KEYWORDS.has(after.text)) && !["as", "satisfies", "in", "instanceof"].includes(after.text)) {
+        slots[1] = { bang: tokens[bangIndex].start }
+      }
+    }
   }
   const last = slots[1].range ?? slots[0].range
   const end = slots[1].bang >= 0 && !slots[1].range ? slots[1].bang + 1 : last ? last[1] : slots[0].bang + 1
   return { end, slots }
 }
 
-/** Writes `_` and spaces (line breaks kept) over [start, end). */
-const placeholder = (text: string, start: number, end: number): string =>
-  text.slice(0, start) + "_" + text.slice(start + 1, end).replace(/[^\r\n]/g, " ") + text.slice(end)
+/** Writes `_._` (a non-parameter TypeReferenceNode) and spaces (line breaks kept) over [start, end). */
+const placeholder = (text: string, start: number, end: number): string => {
+  const mark = end - start >= 3 && !/[\r\n]/.test(text.slice(start, start + 3)) ? "_._" : "_"
+  return text.slice(0, start) + mark + text.slice(start + mark.length, end).replace(/[^\r\n]/g, " ") + text.slice(end)
+}
+
+/** Whether node is a TypeReferenceNode standing for a BangType placeholder (`_._` or `_`). */
+export function isBangPlaceholder(t: typeof ts, node: ts.Node | undefined): node is ts.TypeReferenceNode {
+  if (!node || !t.isTypeReferenceNode(node)) return false
+  const name = node.typeName
+  return t.isQualifiedName(name) && t.isIdentifier(name.left) && name.left.text === "_" && name.right.text === "_" ||
+    t.isIdentifier(name) && name.text === "_"
+}
 
 export interface BangReading {
   /** The parse text with every outermost Effect type written over by a placeholder. */
@@ -330,6 +407,15 @@ function parseTypeAt(t: typeof ts, text: string, [start, end]: [number, number],
 }
 
 export { isTypeNode }
+
+/** Whether `{ ... }` parses cleanly as a non-empty TypeLiteralNode (vibelang.go parseVibeLangEffectType). */
+function isValidNonEmptyTypeLiteral(t: typeof ts, text: string, start: number, end: number): boolean {
+  const file = parseFile(t, "type _ = " + text.slice(start, end) + ";", false)
+  const diags = (file as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics
+  if (diags?.length) return false
+  const alias = file.statements[0]
+  return !!alias && t.isTypeAliasDeclaration(alias) && t.isTypeLiteralNode(alias.type) && alias.type.members.length > 0
+}
 
 /** Whether the type starting at start is a callable's return annotation: `): T`. */
 function callableAt(t: typeof ts, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, start: number): boolean {

@@ -1,7 +1,7 @@
 // Function bodies (project.go rule 3, lambdas.go): a function, method or lambda is an Effect function only when
 // written effect (VIP-1), and `effect { … }` is a program (VIP-2). One with no modifier is plain.
 import type { ts } from "vibelang-lang-mapper"
-import { contractOf, effectType, isEffectType } from "./types.ts"
+import { bangOf, contractOf, effectType, isEffectType } from "./types.ts"
 import { skipTrivia } from "./source.ts"
 import { isProducer, producerDeclaration } from "./loops.ts"
 import { expressionEnv, newEffectEnv, type Env, type Projector } from "./projector.ts"
@@ -105,7 +105,7 @@ export function functionLike(p: Projector, fn: ts.SignatureDeclaration, body: ts
       if (t.isArrowFunction(fn)) self += " arrow"
       p.plan.mark("contract", "open", colon, p.tokenStart(returnType!), self)
       effectType(p, returnType!, true)
-      p.plan.mark("contract", "middle", returnType!.end, open, self)
+      p.plan.mark("contract", "middle", bangOf(p, returnType!)?.end ?? returnType!.end, open, self)
       p.visitList(body.statements, bodyEnv(p, fn, body))
       p.plan.mark("contract", "close", closing + 1, closing + 1, self)
       return
@@ -167,6 +167,7 @@ export function callArgument(p: Projector, argument: ts.Node, e: Env): void {
   }
   if (t.isArrayLiteralExpression(argument)) { for (const element of argument.elements) callArgument(p, element, e); return }
   if (t.isObjectLiteralExpression(argument)) {
+    p.rememberComputedNames(argument, e)
     for (const property of argument.properties) {
       if (t.isPropertyAssignment(property)) { p.visit(property.name, e); callArgument(p, property.initializer, e) }
       else p.visit(property, e)

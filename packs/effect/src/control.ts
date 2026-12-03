@@ -1,7 +1,7 @@
 // The Effect-body cases of the walk (project.go visit, `if e.effect`): returns and jumps that leave regions,
 // producer yields, for...of, jump targets, interruption blocks and the regions that own forks.
 import type { ts } from "vibelang-lang-mapper"
-import { forOfStatement, isJumpTarget, jumpStatement, jumpTarget, returnStatement, yieldExpression } from "./loops.ts"
+import { completionReturn, forOfStatement, isJumpTarget, jumpStatement, jumpTarget, returnStatement, yieldExpression } from "./loops.ts"
 import { newEffectEnv, type Env, type Projector } from "./projector.ts"
 import { isProvideBlock, provideBlock } from "./provide.ts"
 import { holdsScope, isLoopStatementRegion, maskBlock, maskWord, ownsForks, scopeLoopStatement, scopeStatement } from "./regions.ts"
@@ -10,7 +10,9 @@ export function effectForms(p: Projector, node: ts.Node, e: Env): boolean {
   const t = p.t
   const frame = e.frame!
   if (t.isReturnStatement(node) && frame.region) { returnStatement(p, node, e); return true }
-  if (t.isReturnStatement(node) && node.expression && p.isCompletionReturn(node)) {
+  // A do expression's completion inside an interruption block the walk lowers: the parser's return (isCompletionReturn).
+  if (t.isExpressionStatement(node) && p.completions_.has(node)) {
+    if (frame.region) { completionReturn(p, node.expression, e); return true }
     p.plan.insert(p.tokenStart(node.expression), "return ")
     p.visit(node.expression, e)
     return true
@@ -35,6 +37,15 @@ export function retainedForms(p: Projector, node: ts.Node, e: Env): boolean {
     const start = p.tokenStart(node)
     p.unprojectedAt(start, start + 5)
     p.visit(node.expression, e)
+    return true
+  }
+  // `await (x)` and `await [x]` read as a call or an element access of the name await to stock TypeScript.
+  if ((t.isCallExpression(node) && !node.typeArguments || t.isElementAccessExpression(node)) && t.isIdentifier(node.expression) &&
+    node.expression.text === "await" && p.reading.awaits.has(p.tokenStart(node))) {
+    const start = p.tokenStart(node)
+    p.unprojectedAt(start, start + 5)
+    if (t.isCallExpression(node)) for (const argument of node.arguments) p.visit(argument, e)
+    else p.visit(node.argumentExpression, e)
     return true
   }
   const word = maskWord(p, node)

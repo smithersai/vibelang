@@ -79,5 +79,6 @@ test("the effect pack's corpus parity does not regress (packs/effect/parity-acce
   const accepted = JSON.parse(readFileSync(join(repo, "packs/effect/parity-accepted.json"), "utf8"))
   const result = await parity({ composition: DEFAULT_COMPOSITION, goldens: join(repo, "artifacts/plugin-arch/goldens"), root: repo,
     filter: /^typescript\/vibelang\/cases\/(effect|fibers|concurrent|catch|do-|try|for-try|producer|interruption|primitives)/, accepted, show: 0, pack: "effect" })
+  assert.deepEqual(result.failed, [])
   assert.ok(result.matched >= 300, `${result.matched}/${result.total}`)
 })

@@ -530,7 +530,7 @@ export function parseLang(text, options = {}) {
         if (tok().t === "str") return set("hooks", typeof L.hooks === "object" ? { ...L.hooks, module: str() } : str(), k)
         const h = typeof L.hooks === "string" ? { module: L.hooks } : { ...L.hooks }
         section(() => {
-          const kind = oneOf(["lower", "check", "emit", "module"], "hooks")
+          const kind = oneOf(["lower", "exec", "check", "emit", "module"], "hooks")
           want("via")
           h[kind] = str("a module path")
         })

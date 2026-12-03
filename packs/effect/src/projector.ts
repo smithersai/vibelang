@@ -4,7 +4,7 @@ import type { ts } from "vibelang-lang-mapper"
 import { Names } from "./names.ts"
 import { Plan, type Keyword } from "./plan.ts"
 import { nodeKey, ownStart, skipTrivia, type Reading } from "./source.ts"
-import type { BangType } from "./bang.ts"
+import { isBangPlaceholder, type BangType } from "./bang.ts"
 
 /** A diagnostic in stage coordinates, before the engine adds the EK prefix. */
 export interface Diagnostic {
@@ -12,6 +12,8 @@ export interface Diagnostic {
   length: number
   code: number
   message: string
+  /** Where the fork parser reports a parser diagnostic (do expressions, throw lookahead): their order. */
+  emit?: number
 }
 
 /** A break or continue target: a loop, a switch, or a labeled statement. */
@@ -75,6 +77,8 @@ export class Projector {
   doCalls: ReadonlyMap<number, ts.CallExpression> = new Map()
   /** The completion statements of do expressions, which return their value (dos.ts). */
   readonly completions_ = new Set<ts.Node>()
+  /** Continue statements targeting an enclosing for concurrent loop (lowered as returns in the callback). */
+  readonly concurrentContinues = new Set<ts.ContinueStatement>()
   /** The parser's do diagnostics, reported after the walk's (do_control.go). */
   readonly doDiagnostics: Diagnostic[] = []
   /** Diagnostics reported after the do diagnostics (catch expressions in hatches). */
@@ -83,6 +87,8 @@ export class Projector {
   readonly sources = new Map<ts.Node, boolean>()
   /** Ranges parsed on their own frames, whose positions read against the base text. */
   readonly frames: [number, number][] = []
+  /** Nodes parsed inside an Effect type's own frame (bang.ts), whose positions read against the base text. */
+  private readonly bangParts = new WeakSet<ts.Node>()
   /** fork.in scopes, parsed on their own, by the fork keyword's position. */
   readonly forkScopes = new Map<number, ts.Expression>()
   /** for concurrent limits, parsed on their own, by the for keyword's position. */
@@ -104,12 +110,13 @@ export class Projector {
   /** A node the fork parser synthesizes (NodeFlagsReparsed): one of the pass's stand-ins. */
   isSynthesizedNode: (node: ts.Node) => boolean = () => false
   /** Whether a return is the one the parser writes for a do expression's completion value. */
-  isCompletionReturn: (node: ts.ReturnStatement) => boolean = () => false
   /** Forms dispatched before the generic walk (registered by lower.ts). */
   readonly forms: FormHook[] = []
   /** Forms dispatched in Effect bodies only, before the generic Effect cases. */
   readonly effectForms: FormHook[] = []
   private readonly effectFunctionNodes = new Set<ts.Node>()
+  /** Registers the forms of a node parsed on its own (a for concurrent limit) as the file's are. */
+  readonly markParsed: (node: ts.Node) => void
   private readonly triedNodes = new Set<ts.Node>()
   private readonly tryValueNodes = new Map<ts.Node, string>()
   private readonly effectBlockNodes = new Set<ts.Node>()
@@ -138,7 +145,7 @@ export class Projector {
           this.effectBlockNodes.add(node)
         }
       }
-      const start = node.pos === node.end ? node.pos : skipTrivia(this.parseText, node.pos)
+      const start = this.tokenStart(node)
       if (reading.tried.has(nodeKey(node, start))) this.triedNodes.add(node)
       if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) {
         const value = reading.tryValues.get(start)
@@ -148,12 +155,16 @@ export class Projector {
     }
     // Link each Effect type's parts under its placeholder, so walks up from them reach the file's scopes.
     const parts = new Map<ts.Node, ts.Node[]>()
+    const markBangPart = (n: ts.Node): void => { this.bangParts.add(n); t.forEachChild(n, markBangPart) }
     const link = (node: ts.Node): void => {
-      if (t.isTypeReferenceNode(node) && t.isIdentifier(node.typeName) && node.typeName.text === "_") {
-        const bang = bangTypes.get(skipTrivia(this.parseText, node.pos))
+      if (isBangPlaceholder(t, node)) {
+        const bang = bangTypes.get(this.tokenStart(node))
         if (bang) {
           const children = [bang.result, ...bang.slots.flatMap(s => s.node ? [s.node] : [])]
-          for (const child of children) Object.defineProperty(child, "parent", { value: node, configurable: true, writable: true })
+          for (const child of children) {
+            Object.defineProperty(child, "parent", { value: node, configurable: true, writable: true })
+            markBangPart(child)
+          }
           parts.set(node, children)
           children.forEach(link)
         }
@@ -162,13 +173,22 @@ export class Projector {
     }
     link(file)
     visit(file)
+    this.markParsed = visit
     for (const children of parts.values()) children.forEach(visit)
-    this.names = new Names(t, file, this.text, () => false, node => parts.get(node) ?? [])
+    const inRetiredCatchType = (node: ts.Node): boolean => {
+      for (let n: ts.Node | undefined = node; n?.parent; n = n.parent) {
+        if (t.isVariableDeclaration(n.parent) && n.parent.type === n && n.parent.parent && t.isCatchClause(n.parent.parent)) return true
+      }
+      return false
+    }
+    this.names = new Names(t, file, this.text, node => inRetiredCatchType(node) || reading.provideExpressions.some(([at, brace]) => at <= node.pos && node.end <= brace), node => parts.get(node) ?? [])
+    for (const mark of reading.retired.values()) for (const name of mark.names) this.names.useFree(name)
   }
 
   /** The position of node's first token (scanner.GetTokenPosOfNode). */
   tokenStart(node: ts.Node): number {
     if (node.pos === node.end && node.pos >= 0) return node.pos
+    if (this.bangParts.has(node)) return skipTrivia(this.text, node.pos)
     for (const [start, end] of this.frames) if (start <= node.pos && node.pos < end) return skipTrivia(this.text, node.pos)
     return skipTrivia(this.parseText, node.pos)
   }
@@ -217,6 +237,9 @@ export class Projector {
   }
 
   visit(node: ts.Node, e: Env): void {
+    const defining = this.computedNameEnvs.get(node)
+    if (defining) e = defining
+    if (this.t.isClassLike(node) || this.t.isObjectLiteralExpression(node)) this.rememberComputedNames(node, e)
     for (const form of this.forms) if (form(this, node, e)) return
     if (e.effect) {
       for (const form of this.effectForms) if (form(this, node, e)) return
@@ -227,7 +250,17 @@ export class Projector {
     this.visitChildren(node, e)
   }
 
+  /** Computed names run where their object or class is defined; member bodies keep their own environments. */
+  readonly computedNameEnvs = new Map<ts.Node, Env>()
+  rememberComputedNames(node: ts.Node, e: Env): void {
+    this.t.forEachChild(node, member => {
+      const name = (member as ts.Node & { name?: ts.Node }).name
+      if (name && this.t.isComputedPropertyName(name) && !this.computedNameEnvs.has(name)) this.computedNameEnvs.set(name, e)
+    })
+  }
+
   visitChildren(node: ts.Node, e: Env): void {
+    if (this.t.isObjectLiteralExpression(node)) this.rememberComputedNames(node, e)
     if (this.t.isBlock(node)) { this.visitList(node.statements, e); return }
     this.t.forEachChild(node, child => { this.visit(child, e) })
   }

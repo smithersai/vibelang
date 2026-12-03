@@ -128,6 +128,11 @@ export class Names {
     t.forEachChild(file, visit)
   }
 
+  /** A free identifier the walk's tree does not hold: imported as the walk's own would be. */
+  useFree(name: string): void {
+    if (preludeNames.has(name) && !builtinGlobals.has(name) && !this.topLevel.has(name)) this.imports.set(name, name)
+  }
+
   /** name, or name with the first numeric suffix, that is no word of the text and no other import's local name. */
   fresh(name: string): string {
     const taken = (candidate: string): boolean => {

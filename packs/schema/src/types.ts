@@ -102,6 +102,8 @@ export function optionalSchema(typ: Typ, anchor: Span): Expr {
 /** A property key as written; `__proto__` becomes the computed `["__proto__"]` (decided detail 111). */
 export function keyOf(name: ts.PropertyName): Key {
   const start = startOf(name), written = text.slice(start, name.end)
+  // A computed key keeps its field's start, where the fork reports what the key cannot carry (EK9001).
+  if (t.isComputedPropertyName(name)) return { kind: "src", start, end: name.end, field: startOf(name.parent) }
   if (!(t.isIdentifier(name) || t.isStringLiteral(name)) || name.text !== "__proto__") return { kind: "src", start, end: name.end }
   if (written !== "__proto__" && written.slice(1, -1) !== "__proto__") return { kind: "atom", start, end: name.end, text: "[\"__proto__\"]" }
   return { kind: "proto", start, end: name.end, quote: t.isIdentifier(name) }

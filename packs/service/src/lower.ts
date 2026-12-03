@@ -5,13 +5,15 @@
 // Effect regions ($gen, completions), which the effect pack's region lowering owns; this hook leaves them as written.
 import type { LowerContext } from "vibelang-lang-mapper"
 import { declares, lowerLayer } from "./layer.ts"
-import { parseDecl, tokenAt, type Decl, type Member } from "./parse.ts"
+import { parseDecl, schemaServices, tokenAt, type Decl, type Member } from "./parse.ts"
 
 /** The module the effect pack's prelude line imports helpers from (vibelang-ts-mapper/prelude). */
 const PRELUDE = "vibelang-ts-mapper/prelude"
 
-// Codes are the number after the pack's prefix (EK9001 in the Go mapper is the effect pack's; see packs/service/codes.json).
+// Codes are the number after the pack's prefix. EK9001, the mapper-wide unprojected form, is the effect pack's: the
+// hook reports it with `owner`.
 export const CodeUnprojectedForm = 9001
+const EFFECT = "effect"
 const UNPROJECTED = "The TypeScript 7 mapper does not lower this VibeLang form yet; TypeScript sees its source text unchanged."
 
 const quote = (s: string): string => JSON.stringify(s)
@@ -37,7 +39,10 @@ function hasInterleavedMembers(d: Decl): boolean {
 }
 
 export function lower(ctx: LowerContext): void {
-  const starts = ctx.keywords.get("service") ?? [], layers = ctx.keywords.get("layer") ?? []
+  const layers = ctx.keywords.get("layer") ?? []
+  // A schema service is the service its `service` declares, headed by its `schema` (VIP-57).
+  const schemas = new Map(schemaServices(ctx).map(s => [ctx.tokens[s.service].start, s.schema]))
+  const starts = [...new Set([...ctx.keywords.get("service") ?? [], ...schemas.keys()])].sort((a, b) => a - b)
   if (!starts.length && !layers.length) return
   const tokens = ctx.tokens
   const module = typeof ctx.options.prelude === "string" ? ctx.options.prelude : PRELUDE
@@ -48,7 +53,7 @@ export function lower(ctx: LowerContext): void {
   for (const start of layers) lowerLayer(ctx, tokenAt(tokens, start), prelude)
   const { replace, insert } = ctx.edit
   const unprojected = (start: number, end: number): void => {
-    ctx.report({ start, length: Math.max(0, end - start), code: CodeUnprojectedForm, message: UNPROJECTED })
+    ctx.report({ start, length: Math.max(0, end - start), code: CodeUnprojectedForm, message: UNPROJECTED, owner: EFFECT })
   }
   const base = (d: Decl, key: string): string => `${helper(hasDefaultValue(d) ? "$reference" : "$service")}<${d.name}>(${quote(key)})`
   const brand = (key: string): string => `readonly "~vibelang/service"?: ${quote(key)}`
@@ -111,13 +116,18 @@ export function lower(ctx: LowerContext): void {
   let reach = 0
   for (const start of starts) {
     if (start < reach) continue
-    const k = tokenAt(tokens, start)
+    const k = tokenAt(tokens, start), schema = schemas.get(start)
     // VIP-39 #35: a JSX expression container (`<p>{service S {}}</p>`) expects an expression, not a declaration.
     if (ctx.file.virtualExtension === ".tsx" && k > 1 && tokens[k - 1].text === "{" &&
       (tokens[k - 2].text === ">" || tokens[k - 2].text === "}" || tokens[k - 2].text === "=")) continue
-    const d = k < 0 ? undefined : parseDecl(ctx, k)
+    const d = k < 0 ? undefined : parseDecl(ctx, k, schema)
     if (!d) continue
     reach = d.end
+    // The fork writes the schema service's Rpc group, a class this mapper does not project, over its `schema`.
+    if (schema !== undefined) {
+      const word = tokens[schema]
+      ctx.report({ start: word.start, length: word.end - word.start, code: CodeUnprojectedForm, message: UNPROJECTED, owner: EFFECT })
+    }
     if (d.shape) shapeDeclaration(d, d.shape)
     else if (isServiceClass(d) && hasInterleavedMembers(d)) interleavedDeclaration(d)
     else if (isServiceClass(d)) serviceDeclaration(d)

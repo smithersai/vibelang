@@ -122,6 +122,7 @@ export function canCompleteNormally(p: Projector, statements: readonly ts.Statem
 
 function completes(p: Projector, statement: ts.Statement): boolean {
   const t = p.t
+  if (p.completions_.has(statement)) return false
   if (t.isReturnStatement(statement) || t.isThrowStatement(statement) || t.isBreakStatement(statement) || t.isContinueStatement(statement)) return false
   if (t.isBlock(statement)) return canCompleteNormally(p, statement.statements)
   if (t.isIfStatement(statement)) return !statement.elseStatement || completes(p, statement.thenStatement) || completes(p, statement.elseStatement)
@@ -170,7 +171,7 @@ export function maskBlock(p: Projector, node: ts.Block, word: string, e: Env): v
   const brace = skipTrivia(p.text, start + word.length)
   const closing = node.end - 1
   if (!p.text.startsWith(word, start) || brace >= p.text.length || p.text[brace] !== "{" || p.text[closing] !== "}") {
-    p.unprojected(node)
+    p.unprojectedAt(start, node.end)
     return
   }
   const r = newRegion(isTailRegion(p, node, e), !!node.parent && p.t.isLabeledStatement(node.parent))

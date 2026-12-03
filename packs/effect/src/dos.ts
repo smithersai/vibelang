@@ -26,7 +26,8 @@ function markCompletionOf(p: Projector, statement: ts.Statement): void {
   const t = p.t
   if (t.isExpressionStatement(statement)) { p.completions_.add(statement); return }
   if (t.isForOfStatement(statement) && p.reading.loops.get(p.tokenStart(statement))?.kind === "concurrent") { p.completions_.add(statement); return }
-  if (t.isBlock(statement)) { if (statement.statements.length && !p.maskWordOf(statement)) markCompletion(p, statement.statements); return }
+  // An interruption block's statements follow the parser's marker call, which is its last statement when it is empty.
+  if (t.isBlock(statement)) { if (statement.statements.length) markCompletion(p, statement.statements); return }
   if (t.isIfStatement(statement)) {
     if (statement.elseStatement) { markCompletionOf(p, statement.thenStatement); markCompletionOf(p, statement.elseStatement) }
     return
@@ -44,7 +45,11 @@ export function prepareDos(p: Projector): void {
     const block = doArrowOf(p, call).body as ts.Block
     if (block.statements.length) markCompletion(p, block.statements)
   }
-  for (const call of calls) checkDo(p, call)
+  for (const call of calls) {
+    const from = p.doDiagnostics.length
+    checkDo(p, call)
+    for (const d of p.doDiagnostics.slice(from)) d.emit = call.end
+  }
 }
 
 const span = (p: Projector, node: ts.Node): [number, number] => {
@@ -102,9 +107,11 @@ function checkDo(p: Projector, call: ts.CallExpression): void {
     else if (t.isBreakStatement(n) || t.isContinueStatement(n)) {
       if (!targetWithin(p, n, arrow) && !loopHeadJumps.has(n)) keyword = t.isBreakStatement(n) ? "break" : "continue"
     } else if (t.isAwaitExpression(n)) keyword = "await"
-    else if (t.isYieldExpression(n)) { if (!yieldOutsideProducer(p, n)) keyword = "yield" }
+    else if (t.isYieldExpression(n)) keyword = "yield"
     if (!keyword) return
-    if (concurrentItemJump(p, arrow, n) || effectBlockJump(p, n) || producerValuedReturn(p, n)) return
+    // The mapper's parse sees no effect word (it is blanked), so the parser's VIP-21 yield placement,
+    // effect block jump and producer return exemptions never apply there: only the loop items' do.
+    if (forTryItemJump(p, arrow, n) || concurrentItemJump(p, arrow, n)) return
     doError(p, n, 204, BoundaryMessage(keyword))
   }, false)
 }
@@ -244,57 +251,100 @@ function isBreak(p: Projector, s: ts.Statement, labels: string[]): boolean {
   return false
 }
 
-/** VibeLangYieldOutsideProducer: a yield whose activation is an effect function other than a producer. */
-function yieldOutsideProducer(p: Projector, node: ts.Node): boolean {
-  const t = p.t
-  for (let child: ts.Node = node, n = node.parent; n; child = n, n = n.parent) {
-    if (t.isParameter(n) && n.parent && t.isFunctionLike(n.parent)) return p.isWrittenEffect(n.parent)
-    if (t.isPropertyDeclaration(n) && child === n.initializer) return false
-    if (t.isClassStaticBlockDeclaration(n) || t.isEnumDeclaration(n)) return false
-    if (!t.isFunctionLike(n) || child !== (n as ts.FunctionLikeDeclaration).body) continue
-    if (isDoArrow(p, n)) continue
-    return p.isWrittenEffect(n) && (!(n as ts.FunctionLikeDeclaration).asteriskToken || node.pos < (n as ts.FunctionLikeDeclaration).parameters.end)
-  }
-  return false
+/** A computed member name or a decorator runs where its class is defined, so a walk passes through its member. */
+function transparent(p: Projector, n: ts.Node, child: ts.Node): boolean {
+  const name = (n as ts.Node & { name?: ts.Node }).name
+  return name === child && p.t.isComputedPropertyName(child) || p.t.isDecorator(child)
 }
 
-/** A return in a do inside a for concurrent item: EK1904 owns it. */
-function concurrentItemJump(p: Projector, boundary: ts.Node, jump: ts.Node): boolean {
-  const t = p.t
-  if (!t.isReturnStatement(jump)) return false
-  for (let n = boundary.parent; n; n = n.parent) {
-    if (t.isForOfStatement(n) && p.reading.loops.get(p.tokenStart(n))?.kind === "concurrent") return true
-    if (t.isFunctionLike(n) && !isDoArrow(p, n)) return false
-  }
-  return false
-}
+const loopKind = (p: Projector, n: ts.Node): string | undefined =>
+  p.t.isForOfStatement(n) ? p.reading.loops.get(p.tokenStart(n))?.kind : undefined
 
-/** A jump inside an effect block that leaves it: the effect block owns its diagnostic. */
-function effectBlockJump(p: Projector, jump: ts.Node): boolean {
+/** An item of a for concurrent or for try loop: its head's binding or its body (the parser's item function). */
+const itemOf = (p: Projector, n: ts.Node, child: ts.Node, kind: string): boolean =>
+  loopKind(p, n) === kind && ((n as ts.ForOfStatement).statement === child || (n as ts.ForOfStatement).initializer === child)
+
+/** doForTryItemJump: a per-item jump of a for try loop belongs to VIP-20 (EK2002/EK2003). */
+function forTryItemJump(p: Projector, boundary: ts.Node, jump: ts.Node): boolean {
   const t = p.t
-  if (!t.isBreakStatement(jump) && !t.isContinueStatement(jump)) return false
-  for (let n = jump.parent; n; n = n.parent) {
-    if (t.isFunctionLike(n)) {
-      if (isDoArrow(p, n)) continue
-      return p.isEffectBlock(n)
+  if (!t.isReturnStatement(jump) && !((t.isBreakStatement(jump) || t.isContinueStatement(jump)) && jump.label)) return false
+  let loop: ts.Node | undefined
+  for (let child = boundary, n = boundary.parent; n; child = n, n = n.parent) {
+    if (t.isFunctionLike(n) || t.isClassElement(n)) {
+      if (transparent(p, n, child) || isDoArrow(p, n)) continue
+      return false
     }
     if (t.isClassStaticBlockDeclaration(n) || t.isEnumDeclaration(n)) return false
-    if (jump.label) { if (t.isLabeledStatement(n) && n.label.text === jump.label.text) return false }
-    else if (t.isIterationStatement(n, false) || t.isBreakStatement(jump) && t.isSwitchStatement(n)) return false
+    if (itemOf(p, n, child, "try")) { loop = n; break }
+  }
+  if (!loop) return false
+  if (t.isReturnStatement(jump)) return true
+  const label = (jump as ts.BreakOrContinueStatement).label!.text
+  for (let child: ts.Node = jump, n = jump.parent; n; child = n, n = n.parent) {
+    if (t.isFunctionLike(n) || t.isClassElement(n)) {
+      if (transparent(p, n, child) || isDoArrow(p, n)) continue
+      return false
+    }
+    if (t.isClassStaticBlockDeclaration(n) || t.isEnumDeclaration(n)) return false
+    if (!t.isLabeledStatement(n) || n.label.text !== label) continue
+    let target: ts.Node = n.statement
+    while (t.isLabeledStatement(target)) target = target.statement
+    if (target === loop) return false
+    for (let parent: ts.Node | undefined = n; parent; parent = parent.parent) if (parent === loop) return false
+    return true
   }
   return false
 }
 
-/** A valued return in a producer: EK2128 (the parser's own) owns it. */
-function producerValuedReturn(p: Projector, jump: ts.Node): boolean {
+/** doConcurrentItemJump: a jump leaving a for concurrent item belongs to EK1903/EK1904/EK1905. */
+function concurrentItemJump(p: Projector, boundary: ts.Node, jump: ts.Node): boolean {
   const t = p.t
-  if (!t.isReturnStatement(jump) || !jump.expression) return false
+  if (!t.isReturnStatement(jump) && !t.isBreakStatement(jump) && !t.isContinueStatement(jump)) return false
+  if (t.isContinueStatement(jump) && !jump.label) return false
+  let item: ts.Node | undefined
+  for (let child = boundary, n = boundary.parent; n; child = n, n = n.parent) {
+    if (!t.isReturnStatement(jump) && loopKind(p, n) === "try") return false
+    if (itemOf(p, n, child, "concurrent")) { item = n; break }
+    if (t.isFunctionLike(n)) {
+      if (isDoArrow(p, n) || transparent(p, n, child)) continue
+      return false
+    }
+    if (t.isClassElement(n)) {
+      if (transparent(p, n, child)) continue
+      return false
+    }
+  }
+  if (!item) return false
+  if (t.isReturnStatement(jump)) return true
+  const label = (jump as ts.BreakOrContinueStatement).label?.text
+  let outside = false
   for (let child: ts.Node = jump, n = jump.parent; n; child = n, n = n.parent) {
-    if (t.isParameter(n) && n.parent && t.isFunctionLike(n.parent)) return false
-    if (t.isPropertyDeclaration(n) && child === n.initializer) return false
-    if (t.isClassStaticBlockDeclaration(n) || t.isEnumDeclaration(n)) return false
-    if (!t.isFunctionLike(n) || child !== (n as ts.FunctionLikeDeclaration).body || isDoArrow(p, n)) continue
-    return p.isWrittenEffect(n) && !!(n as ts.FunctionLikeDeclaration).asteriskToken
+    if (loopKind(p, n) === "concurrent") {
+      if (itemOf(p, n, child, "concurrent") && n === item) {
+        outside = true
+        if (label === undefined) return true
+      }
+      continue
+    }
+    if (t.isFunctionLike(n)) {
+      if (isDoArrow(p, n) || transparent(p, n, child)) continue
+      return false
+    }
+    if (t.isClassElement(n)) {
+      if (transparent(p, n, child)) continue
+      return false
+    }
+    if (label === undefined) {
+      if (t.isIterationStatement(n, false) || t.isSwitchStatement(n)) return false
+      continue
+    }
+    if (!t.isLabeledStatement(n) || n.label.text !== label) continue
+    let target: ts.Node = n.statement
+    while (t.isLabeledStatement(target)) target = target.statement
+    if (t.isBreakStatement(jump)) return outside
+    if (loopKind(p, target) === "concurrent") return outside && target !== item
+    if (t.isIterationStatement(target, false)) return outside
+    return false
   }
   return false
 }
