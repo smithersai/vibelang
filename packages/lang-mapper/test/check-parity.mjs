@@ -11,6 +11,7 @@
 //                                                 mapper (replay lowering + the analyzer packs), real queryType
 //   options: --pack P (effect|durable|match|brand)  --filter RE  --all  --show N  --jobs N  --keep  --located  --verbose
 //            --dump FILE (append every case's compiler output)  --dts-diff  --require-all
+//            --sweep (also the cases that expect no owned code; prints the false positives)  --sample N (every k-th case)
 // In tsgo mode a case with expected/*.d.ts also compares the declarations tsgo wrote through the packs' emit hooks.
 //
 // A case counts as matched when the owned codes it reports equal the owned codes it expects. Cases listed in
@@ -45,6 +46,8 @@ const filter = option("--filter") ? new RegExp(option("--filter")) : undefined
 const acceptedPath = join(here, "check-parity-accepted.json")
 const accepted = existsSync(acceptedPath) ? JSON.parse(readFileSync(acceptedPath, "utf8")) : {}
 const mode = flag("--tsgo") ? "tsgo" : "golden"
+/** --sweep: every case with an input, including the ones that expect no owned code (the false-positive sweep). */
+const sweep = flag("--sweep")
 
 /** Packs' keywords: a case that uses none of the selected packs' syntax is not run unless it expects an owned code. */
 const KEYWORDS = { effect: /\beffect\b|\btry\b|Effect\.|Schema\.|Layer\./, durable: /\b(task|workflow)\b|Durable|Human/, match: /\bmatch\s*\(/, brand: /\bbrand\b/,
@@ -62,10 +65,12 @@ function selectCases() {
     const inputs = caseInputs(name)
     if (!inputs.length) continue
     const expecting = errors.size || listed?.length
-    if (!expecting && !filter && (mode === "tsgo" || !flag("--all") && !inputs.some(i => uses.test(readFileSync(i.path, "utf8"))))) continue
+    if (!expecting && !filter && !sweep && (mode === "tsgo" || !flag("--all") && !inputs.some(i => uses.test(readFileSync(i.path, "utf8"))))) continue
     cases.push({ name, errors, listed, inputs })
   }
-  return cases
+  // --sample N: every k-th case, so a CI run covers the whole alphabet with N cases.
+  const sample = Number(option("--sample", "0"))
+  return sample > 0 && cases.length > sample ? cases.filter((_, i) => i % Math.ceil(cases.length / sample) === 0) : cases
 }
 
 const key = d => `${d.file}(${d.line},${d.column}): ${d.category} ${d.code}`
@@ -204,6 +209,18 @@ async function tsgoRun(c, tsgo, root) {
   return { reported: [...reported, ...loweringDiagnostics(c)], output: out }
 }
 
+/** The lines of expected/messages.txt that name an owned code, with legacy codes renamed (EK4402 -> SX4402). */
+function messageLines(name) {
+  const file = join(casesDir, name, "expected/messages.txt")
+  if (!existsSync(file)) return []
+  return readFileSync(file, "utf8").split("\n").map(l => l.trim().replace(/\b[A-Z]+\d{4,5}\b/g, rename))
+    .filter(l => l && [...l.matchAll(/\b[A-Z]+\d{4,5}\b/g)].some(m => owned.has(m[0])))
+}
+
+/** tsgo's output with each diagnostic's code as the pack's: `error EK401: ` and `error EK4701: MT4701: ` -> `error EK0401: `, `error MT4701: `. */
+const normalized = out => out.replace(/(error|warning|suggestion|message) ([A-Z]+)(\d+): (?:([A-Z]+\d+): )?/g,
+  (_, category, prefix, number, own) => `${category} ${own ?? prefix + number.padStart(4, "0")}: `)
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -236,6 +253,8 @@ async function main() {
           if (h && !w) extra.push(code + "(warning)")
         }
       }
+      // expected/messages.txt: each line naming an owned code must appear in the output (tsgo mode), codes renamed.
+      if (mode === "tsgo") for (const line of messageLines(c.name)) if (!normalized(output).includes(line)) missing.push(`message "${line}"`)
       if (option("--dump")) appendFileSync(option("--dump"), `=== ${c.name}\n${output}\n`)
       results.push({ name: c.name, ok: !missing.length && !extra.length, missing, extra, located, output, expected: [...c.errors, ...c.listed?.map(d => d.code) ?? []] })
     }
@@ -269,9 +288,11 @@ async function main() {
   console.log(`check-parity (${mode}): ${results.length - differing.length}/${results.length} cases match; ${unaccepted.length} unaccepted; ` +
     `cases expecting owned codes, per pack: ${byPack.join(", ")}; positions match in ${locatedOk.length}/${withLocations.length} cases with expected/diagnostics.txt; ` +
     `${falsePositives.length} cases expecting none report one`)
+  if (sweep) console.log(`sweep (${mode}): ${results.length} cases, ${results.filter(r => !r.expected.length).length} expecting no owned code; false positives: ${falsePositives.length}` +
+    (falsePositives.length ? ` (${falsePositives.map(r => `${r.name}: ${r.extra.join(" ")}`).join("; ")})` : ""))
   if (root && !flag("--keep")) rmSync(root, { recursive: true, force: true })
   else if (root) console.log(`kept ${root}`)
-  if (flag("--require-all") && unaccepted.length) process.exitCode = 1
+  if (flag("--require-all") && (unaccepted.length || sweep && falsePositives.length)) process.exitCode = 1
 }
 
 await main()
