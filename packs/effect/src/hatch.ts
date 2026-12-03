@@ -219,6 +219,9 @@ export function checkPlainContract(p: Projector, fn: ts.SignatureDeclaration): v
         message: "A plain function can't throw: its return annotation makes it a plain function, which never fails. Make it an Effect function, A!E!; or fail with a defect instead, die(error), annotated A!!; or escape to TypeScript in a .ts file or a module block." })
       return
     }
+    // An argument or a field's value is taken by name or held (D147, D265): constructing it runs nothing.
+    if ((t.isCallExpression(node.parent) || t.isNewExpression(node.parent)) && node.parent.arguments?.includes(node as ts.Expression) ||
+      t.isPropertyAssignment(node.parent) && node.parent.initializer === node) return
     if (t.isCallExpression(node) && effectOperation(p, node)) {
       const start = p.tokenStart(node)
       p.diagnostics.push({ start, length: node.end - start, code: 9203, message: "A function with a plain return contract cannot run an Effect. Write an Effect return contract instead." })
