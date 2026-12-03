@@ -4,7 +4,7 @@
 import type { ts } from "vibelang-lang-mapper"
 import type { LowerContext } from "vibelang-lang-mapper"
 import { readBangTypes } from "./bang.ts"
-import { catchForm, checkCatchPlacement } from "./catch.ts"
+import { catchForm, checkCatchPlacement, isCatch } from "./catch.ts"
 import { errorForm, mutableMember } from "./errors.ts"
 import { checkPlainContract, checkSyntax, hatchForms, inHatch } from "./hatch.ts"
 import { fiberForms, isPreludeForkCall } from "./fibers.ts"
@@ -94,8 +94,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   checkSyntax(p)
   // checkCatchExpressionHatches (D239): a catch expression in a hatch body, reported after the do diagnostics.
   const hatched = (node: ts.Node): void => {
-    const parts = catchParts(p, node)
-    if (parts && inHatch(p, node)) p.lateDiagnostics.push({ start: p.tokenStart(parts.node.questionToken), length: 5, code: 2114,
+    if (isCatch(p, node) && inHatch(p, node)) p.lateDiagnostics.push({ start: p.tokenStart(node.questionToken), length: 5, code: 2114,
       message: "A catch expression is VibeLang syntax, but a hatch body is plain TypeScript. Move the catch out of the hatch, or use a try statement inside it." })
     t.forEachChild(node, hatched)
   }

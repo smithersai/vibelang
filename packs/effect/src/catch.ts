@@ -8,22 +8,41 @@ import { expressionEnv, type Env, type Projector } from "./projector.ts"
 import { selfArg } from "./functions.ts"
 import { inHatch } from "./hatch.ts"
 
-/** The parts of a catch expression: its left side, and a handler function or a fallback value. */
+/** One handler of a catch expression: a handler function or a fallback value, and the written operand's end. */
+export interface CatchHandler {
+  readonly handler?: ts.ArrowFunction | ts.FunctionExpression
+  readonly fallback?: ts.Expression
+  readonly end: number
+}
+
+/** A catch expression: its left side and its handlers, left to right (`a catch h1 catch h2`). */
 export interface CatchParts {
   readonly node: ts.ConditionalExpression
   readonly left: ts.Expression
-  readonly handler?: ts.ArrowFunction | ts.FunctionExpression
-  readonly fallback?: ts.Expression
+  readonly handlers: readonly CatchHandler[]
 }
 
-/** A conditional the source pass wrote for `catch`. */
-export function catchParts(p: Projector, node: ts.Node): CatchParts | undefined {
+export const isCatch = (p: Projector, node: ts.Node): node is ts.ConditionalExpression =>
+  p.t.isConditionalExpression(node) && p.reading.catches.has(p.tokenStart(node.questionToken))
+
+function handlerOf(p: Projector, written: ts.Expression): CatchHandler {
   const t = p.t
-  if (!t.isConditionalExpression(node) || !p.reading.catches.has(p.tokenStart(node.questionToken))) return undefined
-  let handler: ts.Expression = node.whenFalse
+  let handler: ts.Expression = written
   while (t.isParenthesizedExpression(handler) && isHandlerShape(p, handler.expression)) handler = handler.expression
-  if (t.isArrowFunction(handler) || t.isFunctionExpression(handler)) return { node, left: node.condition, handler }
-  return { node, left: node.condition, fallback: node.whenFalse }
+  if (t.isArrowFunction(handler) || t.isFunctionExpression(handler)) return { handler, end: written.end }
+  return { fallback: written, end: written.end }
+}
+
+/** A conditional the source pass wrote for `catch`. The parse nests a chain to the right; catch binds to the left. */
+export function catchParts(p: Projector, node: ts.Node): CatchParts | undefined {
+  if (!isCatch(p, node)) return undefined
+  const parent = node.parent
+  if (parent && isCatch(p, parent) && parent.whenFalse === node && isHandlerShape(p, node.condition)) return undefined
+  const handlers: CatchHandler[] = []
+  let cur: ts.Expression = node.whenFalse
+  while (isCatch(p, cur) && isHandlerShape(p, cur.condition)) { handlers.push(handlerOf(p, cur.condition)); cur = cur.whenFalse }
+  handlers.push(handlerOf(p, cur))
+  return { node, left: node.condition, handlers }
 }
 
 function isHandlerShape(p: Projector, node: ts.Node): boolean {
@@ -32,28 +51,32 @@ function isHandlerShape(p: Projector, node: ts.Node): boolean {
   return p.t.isArrowFunction(inner) || p.t.isFunctionExpression(inner)
 }
 
-/** catchExpression: `$catch(left, handler)`, run where it stands in an Effect body. */
+/** catchExpression: `$catch(left, handler)`, run where it stands in an Effect body; a chain nests to the left. */
 export function catchExpression(p: Projector, parts: CatchParts, e: Env): void {
-  const { node, left, handler, fallback } = parts
+  const { node, left, handlers } = parts
   if (inHatch(p, node)) return
   const start = p.tokenStart(node)
-  if (e.effect) {
-    p.guardStatementStart(start)
-    p.plan.mark("run", "open", start, start, "")
+  if (e.effect) p.guardStatementStart(start)
+  for (let k = handlers.length - 1; k >= 0; k--) {
+    if (e.effect) p.plan.mark("run", "open", start, start, "")
+    p.plan.insert(start, helperRef("$catch") + "(")
   }
-  p.plan.insert(start, helperRef("$catch") + "(")
   p.visit(left, e)
-  if (fallback) {
-    p.plan.replace(left.end, p.tokenStart(fallback), ", () => ")
-    catchProgram(p, fallback)
-  } else if (handler) {
-    p.plan.replace(left.end, p.tokenStart(handler), ", ")
-    if (p.isWrittenEffect(handler)) effectLambda(p, handler)
-    else plainCatchHandler(p, handler)
-    if (handler.end < node.end) p.plan.replace(handler.end, node.end, "")
+  let previous = left.end
+  for (const { handler, fallback, end } of handlers) {
+    if (fallback) {
+      p.plan.replace(previous, p.tokenStart(fallback), ", () => ")
+      catchProgram(p, fallback)
+    } else if (handler) {
+      p.plan.replace(previous, p.tokenStart(handler), ", ")
+      if (p.isWrittenEffect(handler)) effectLambda(p, handler)
+      else plainCatchHandler(p, handler)
+      if (handler.end < end) p.plan.replace(handler.end, end, "")
+    }
+    p.plan.insert(end, ")")
+    if (e.effect) p.plan.mark("run", "close", end, end, "")
+    previous = end
   }
-  p.plan.insert(node.end, ")")
-  if (e.effect) p.plan.mark("run", "close", node.end, node.end, "")
 }
 
 /** catchProgram: a fallback operand as a lazy program. */
@@ -88,9 +111,8 @@ function plainCatchHandler(p: Projector, handler: ts.ArrowFunction | ts.Function
 export function checkCatchPlacement(p: Projector): void {
   const t = p.t
   const visit = (node: ts.Node): void => {
-    const parts = catchParts(p, node)
-    if (parts && !inHatch(p, node) && !inEffectCode(p, node)) {
-      const at = p.tokenStart(parts.node.questionToken)
+    if (isCatch(p, node) && !inHatch(p, node) && !inEffectCode(p, node)) {
+      const at = p.tokenStart(node.questionToken)
       p.diagnostics.push({ start: at, length: 5, code: 504,
         message: "catch runs an Effect, so it belongs in effect code: an effect function, a producer or an effect block." })
     }
