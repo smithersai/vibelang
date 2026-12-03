@@ -27,6 +27,8 @@ export interface Reading {
   readonly base: string
   /** The text the parser reads: base plus parse-only stand-ins. */
   readonly parse: string
+  /** The parse text with the for concurrent limits' own stand-ins in place of their blanks: each limit parses on its own. */
+  readonly limitParse: string
   readonly keywords: Keyword[]
   /** Positions after `effect` (the function's own first token past its modifiers) of written effect functions. */
   readonly effectFunctions: Set<number>
@@ -437,11 +439,20 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   }
   // fork and join: reserved in effect code (the innermost function is written effect), else recovered only in
   // their unambiguous legacy shapes.
-  const ranges = functions.map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn),
+  // A do expression's arrow is no function of its own: its code is the enclosing function's.
+  const doStarts = new Set(dos.map(d => d.at))
+  const ranges = functions.filter(fn => !(t.isArrowFunction(fn) && doStarts.has(skipTrivia(text1, fn.pos)))).map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn),
     async: !!(t.canHaveModifiers(fn) && t.getModifiers(fn)?.some(m => m.kind === K.AsyncKeyword)), fn }))
   const innermost = (pos: number): (typeof ranges)[number] | undefined => {
     let best: (typeof ranges)[number] | undefined
     for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
+    return best
+  }
+  // A function's own scope starts at its parameters: its decorators and computed name run in the enclosing one.
+  const scopes = ranges.map(r => t.isFunctionLike(r.fn) ? { ...r, start: Math.max(r.start, (r.fn as ts.SignatureDeclaration).parameters.pos - 1) } : r)
+  const innermostScope = (pos: number): (typeof ranges)[number] | undefined => {
+    let best: (typeof ranges)[number] | undefined
+    for (const r of scopes) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
     return best
   }
   const inEffect = (pos: number): boolean => {
@@ -455,7 +466,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const awaits = new Set<number>()
   for (let i = 0; i + 1 < tokens.length; i++) {
     const token = tokens[i], next = tokens[i + 1]
-    const home = innermost(token.start)
+    const home = innermostScope(token.start)
     if (token.kind !== K.AwaitKeyword || next.lineBreak || !home || home.async || !t.isFunctionLike(home.fn)) continue
     if (nativeAwaits.some(([from, to]) => from <= token.start && token.start < to)) continue
     if ([K.OpenBracketToken, K.OpenBraceToken, K.OpenParenToken, K.NoSubstitutionTemplateLiteral, K.TemplateHead, K.Identifier,
@@ -463,7 +474,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   }
   keywords.sort((a, b) => a.at - b.at)
   const base = blank(text, keywords)
-  return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
+  return { base, parse: blank(base, parseOnly), limitParse: limits.length ? blank(base, parseOnly.filter(k => !loops.parseOnly.includes(k))) : base, keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: mutable.words, commas: errors.commas, catches,
     fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, dropped, throws: voids.throws, retiredAwaits: voids.awaits,
     unlowered: [...asyncBlocks.map(at => [at, at + 6] as const), ...provides.expressions.map(([at]) => [at, at + 7] as const)].sort((a, b) => a[0] - b[0]),

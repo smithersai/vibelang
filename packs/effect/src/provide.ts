@@ -33,6 +33,8 @@ export function provideWords(t: typeof ts, tokens: readonly SourceToken[], text:
     if (j < 0 || j >= tokens.length || tokens[j].match < 0) continue
     const brace = tokens[j].start
     if (!/[ \t]/.test(text[brace - 1] ?? "")) continue
+    // An expression's providers end where its block starts: an operator before the brace starts an operand.
+    if (!statement && (!/^[\w$)\]'"`]/.test(tokens[j - 1].text) || next.kind === K.LessThanToken && next.start === token.end)) continue
     // A provide expression (EK1017): the fork parser's form, which the mapper leaves as written (EK9001).
     if (!statement) { expressions.push([token.start, brace]); continue }
     marks.add(token.start)
