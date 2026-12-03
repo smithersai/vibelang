@@ -6,7 +6,7 @@ import type { LowerContext, SourceCopy } from "vibelang-lang-mapper"
 import type { X } from "./ir.ts"
 
 const PRELUDE = "vibelang-ts-mapper/prelude"
-const DECLARATIONS = new Set(["data", "schema", "error", "service", "brand", "task", "workflow"])
+export const DECLARATIONS = new Set(["data", "schema", "error", "service", "brand", "task", "workflow"])
 
 /** One lowered form: replace [start, end) with x. A witness is an insert at start. */
 export interface Out { start: number; end: number; x: X; witness?: boolean }

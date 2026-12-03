@@ -8,7 +8,7 @@ import { Compiler, hasBindings, usesCache, type Ctx, type Source } from "./compi
 import { call, declText, helper, join, paren, type Decl, type Path, type Step, type X } from "./ir.ts"
 import { brandClaims, brands, isTypePredicate, lhsStart, typeTokens, useIsKinds } from "./is.ts"
 import { isIdent, isWord, parseMatch, Parser, useKinds, type Match, type Pattern, type Span } from "./parse.ts"
-import { declaredNames, emit, type Out } from "./print.ts"
+import { DECLARATIONS, declaredNames, emit, type Out } from "./print.ts"
 
 /** A construct the Go parser compiles when it finishes parsing it, at `end`; `run(true)` only consumes temporaries. */
 const MEMBER_MODIFIERS = new Set(["get", "set", "static", "async", "readonly", "public", "private", "protected", "declare", "abstract", "override", "accessor"])
@@ -53,6 +53,7 @@ export function lower(ctx: LowerContext): void {
   for (let i = 1; i < tokens.length - 1; i++) {
     const t = tokens[i]
     if (t.kind !== K.IsKeyword || t.lineBreak || [K.DotToken, K.QuestionDotToken].includes(tokens[i - 1].kind)) continue
+    if (DECLARATIONS.has(tokens[i - 1].text) && statementStart(i - 1)) continue // `data is …` declares a data type named is
     // `get is() { … }`: a method named is, not an is expression.
     const after = tokens[i + 1].kind === K.OpenParenToken && tokens[i + 1].match > 0 ? tokens[tokens[i + 1].match + 1] : undefined
     if (MEMBER_MODIFIERS.has(tokens[i - 1].text) && (after?.kind === K.OpenBraceToken || after?.kind === K.ColonToken)) continue
