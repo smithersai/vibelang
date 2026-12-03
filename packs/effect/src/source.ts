@@ -297,7 +297,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       const at = ownStart(t, node, text1)
       if (!byOwnStart.has(at)) byOwnStart.set(at, node)
     }
-    if (t.isFunctionLike(node) && (node as ts.FunctionLikeDeclaration).body) functions.push(node)
+    if (t.isFunctionLike(node) && (node as ts.FunctionLikeDeclaration).body || t.isClassLike(node) || t.isEnumDeclaration(node)) functions.push(node)
     if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) unaries.set(startOf(node), node)
     t.forEachChild(node, visit1)
   }
