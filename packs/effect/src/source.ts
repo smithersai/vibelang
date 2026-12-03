@@ -361,7 +361,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     if (callee && t.isIdentifier(callee) && dropCallees.has(callee.text)) dropped.set(c.at, c.next)
     let width = "      "
     if (t.isMethodDeclaration(node) && t.isClassLike(node.parent) && (node.asteriskToken || t.isComputedPropertyName(node.name)) &&
-      !(t.canHaveModifiers(node) && t.getModifiers(node)?.length)) width = ";     "
+      !(t.canHaveModifiers(node) && t.getModifiers(node)?.length) && !MEMBER_MODIFIERS.has(text.slice(Math.max(0, c.at - 64), c.at).trimEnd().match(/[A-Za-z]+$/)?.[0] ?? "")) width = ";     "
     keywords.push({ at: c.at, with: width })
   }
   // Effect blocks: ()=> over effect, parenthesized before catch, and the try that runs one directly.
@@ -484,3 +484,6 @@ export function tryWordBefore(text: string, at: number): number {
 function lineEndGuard(text: string, end: number): Keyword[] {
   return (text[end] === "\n" || text[end] === "\r") && (text[end + 1] === " " || text[end + 1] === "\t") ? [{ at: end + 1, with: ";" }] : []
 }
+
+/** The modifier words the fork parser reads before `effect` as the member's own (`static effect *m()`). */
+const MEMBER_MODIFIERS = new Set(["static", "public", "protected", "private", "override", "readonly", "abstract", "declare", "accessor", "async"])
