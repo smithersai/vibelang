@@ -1,8 +1,7 @@
-// vibelang-lang-dsl: the `.lang` text front-end of the language kit and the composition compiler. Browser-safe.
-import { ORIGIN, parseLang } from "./parse.mjs"
-export { parseLang } from "./parse.mjs"
-export { formatLang } from "./format.mjs"
-export { checkComposition, compileComposition, CompositionError, HOST } from "./compose.mjs"
+// vibelang-lang-dsl: the `.lang` text front-end of the language kit. Browser-safe. The formatter and the composition
+// compiler are vibelang-lang-compose (split for the 40 kB package limit).
+import { LOCATE, parseLang } from "./parse.mjs"
+export { LOCATE, parseLang } from "./parse.mjs"
 
 export class LangError extends Error {
   constructor(diagnostics) {
@@ -23,7 +22,4 @@ export function compileLang(text, options) {
 export const definitionOf = (document, name) => name === undefined ? document.languages[0] : document.languages.find((L) => L.name === name)
 
 /** Where the IR path `keys` (["forms", "tweet", "fields", "max"]) of a parsed definition is written, or undefined. */
-export function locate(definition, keys) {
-  const o = definition && ORIGIN.get(definition)
-  return o && { ...(o.file !== undefined && { file: o.file }), ...o.locate(keys) }
-}
+export const locate = (definition, keys) => definition?.[LOCATE]?.(keys)

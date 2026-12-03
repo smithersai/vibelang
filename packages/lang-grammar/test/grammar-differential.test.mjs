@@ -13,10 +13,11 @@ import { fileURLToPath } from "node:url"
 import { compileDefinition, sha256 } from "vibelang-lang"
 import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { kitVerdict, larkGrammar } from "vibelang-lang-grammar"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
 const committed = JSON.parse(readFileSync(new URL("./cases/grammar/differential.json", import.meta.url), "utf8"))
-const L = compileDefinition((await import(join(tweetFixture(), "language.ts"))).default)
-const E = compileDefinition((await import(join(ethFixture(), "language.ts"))).default)
+const L = compileDefinition(readDefinition(join(tweetFixture(), "language.lang")))
+const E = compileDefinition(readDefinition(join(ethFixture(), "language.lang")))
 const lang = (g) => (g.language ?? committed.language) === E.name ? E : L
 const grammars = [{ label: "forms", profile: committed.profile, grammarSha256: committed.grammarSha256, inputs: committed.inputs, disagreements: committed.disagreements }, ...committed.profiles]
 

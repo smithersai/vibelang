@@ -8,9 +8,10 @@ import { compileDefinition, parse } from "vibelang-lang"
 import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { formatProgram, sameForms } from "../src/format.mjs"
 import { comment, meaning, perturb } from "./fixtures/format/noise.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
 const { sampleProgram } = await import(new URL("../../lang-quality/src/sample.mjs", import.meta.url).href)
-const tweet = compileDefinition((await import(`${tweetFixture()}/language.ts`)).default)
+const tweet = compileDefinition(readDefinition(`${tweetFixture()}/language.lang`))
 const SEED = 20261201, RUNS = 150
 
 test("sampled programs are already canonical, and formatting them is idempotent", () => {
@@ -49,7 +50,7 @@ test("with comments and blank lines added, formatting is idempotent and keeps ev
 })
 
 test("eth slice (code-bearing forms): idempotent, and everything but keyed record-like statements is byte-identical", async () => {
-  const eth = compileDefinition((await import(`${ethFixture()}/language.ts`)).default)
+  const eth = compileDefinition(readDefinition(`${ethFixture()}/language.lang`))
   const plain = (s) => s.field !== undefined && !s.host && !s.rule && !s.values.some((v) => v.kind === "code")
   const skeleton = (source) => parse(eth, source).declarations.map((d) => {
     let out = "", at = d.start

@@ -9,7 +9,7 @@
     "kit": 1,
     "name": "tweet-fixture",
     "extension": ".tweet",
-    "definition": "language.ts",
+    "definition": "language.lang",
     "language": "generated/language.json",
     "hash": "cb9ddb240fee3bef312db25be3a95288b4e2134cc90f4a4c06cef18fcc15b88f",
     "compiler": "0.0.15",

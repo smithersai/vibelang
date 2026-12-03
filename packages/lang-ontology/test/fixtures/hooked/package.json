@@ -5,5 +5,5 @@
   "description": "The third ontology lowering strategy of the language kit: a form hook lowers each declaration to a constructor that decides the definition's rules at run time.",
   "type": "module",
   "license": "Apache-2.0",
-  "vibelang": { "kit": 1, "name": "hooked", "extension": ".gauge", "definition": "language.ts" }
+  "vibelang": { "kit": 1, "name": "hooked", "extension": ".gauge", "definition": "language.lang" }
 }

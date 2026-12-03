@@ -6,8 +6,12 @@ class Stop extends Error {}
 const CODE = { expr: "code:expression", expression: "code:expression", block: "code:block", params: "code:params", foreign: "code:foreign" }
 const SEVERITY = ["error", "warning", "suggestion", "off"]
 const CMP = { "==": "equals", "!=": "notEquals", ">": "gt", ">=": "gte", "<": "lt", "<=": "lte" }
-/** Definitions made by parseLang -> { file, text, spans }: compileComposition places its diagnostics with it. */
-export const ORIGIN = new WeakMap()
+/**
+ * Each definition parseLang makes carries, under this non-enumerable key (so not part of the IR), a function from an
+ * IR path to where it is written: { file?, line, column, start, end }. vibelang-lang's validateDefinition and
+ * vibelang-lang-compose place their diagnostics with it.
+ */
+export const LOCATE = Symbol.for("vibelang.lang.locate")
 
 export function parseLang(text, options = {}) {
   const { tokens, diagnostics: lexed } = lex(text)
@@ -672,12 +676,7 @@ export function parseLang(text, options = {}) {
     return { ...positionOf(text, s), start: s, end: s }
   }
   const locate = (path) => find(path)
-  languages.forEach((L, i) => {
-    const at = (path) => find(path, starts[i])
-    ORIGIN.set(L, { file: options.file, text, locate: at })
-    // vibelang-lang's validateDefinition places its LK03xx diagnostics with this (non-enumerable: not part of the IR).
-    Object.defineProperty(L, Symbol.for("vibelang.lang.locate"), { value: at })
-  })
+  languages.forEach((L, i) => Object.defineProperty(L, LOCATE, { value: (path) => ({ ...(options.file !== undefined && { file: options.file }), ...find(path, starts[i]) }) }))
   const all = diagnostics.sort((a, b) => a.start - b.start)
   return { document: { languages, files }, diagnostics: all, locate }
 }

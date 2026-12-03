@@ -13,8 +13,9 @@ import { main } from "vibelang-lang-cli"
 import { checkOntology } from "../src/ontology.mjs"
 import { ActionNotAllowed, action, evaluateAction, evaluateRules, guard } from "../src/runtime.mjs"
 import { fixture, ontologyProject, projectConfig, runVibe, typecheck } from "./fixtures/support.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const shop = compileDefinition((await import(join(fixture("shopops"), "language.ts"))).default)
+const shop = compileDefinition(readDefinition(join(fixture("shopops"), "language.lang")))
 const Ada = { name: "Ada", email: "ada@example.com" }
 const O1 = { name: "O1", customer: Ada, status: "pending", total: 40 }
 const R1 = { name: "R1", order: O1, amount: 55, reason: "damaged" }

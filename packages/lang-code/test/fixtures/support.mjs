@@ -1,8 +1,9 @@
 // Shared by the code-forms tests: the eth slice (as its package loads it) and the kody port.
 import { compileDefinition } from "vibelang-lang"
+import { readDefinition } from "../../../lang-dsl/src/node.mjs"
 
 export const ethDir = new URL("../../../lang-cli/test/fixtures/eth/", import.meta.url)
-export const ethDefinition = (await import(new URL("language.ts", ethDir).href)).default
+export const ethDefinition = readDefinition(new URL("language.lang", ethDir).href)
 export const eth = compileDefinition(ethDefinition)
 export const hooks = (await import(new URL("language.hooks.mjs", ethDir).href)).default
 export const kody = compileDefinition((await import("./kody/language.mjs")).default)

@@ -8,10 +8,11 @@ import { test } from "node:test"
 import { compileDefinition } from "vibelang-lang"
 import { tweetFixture } from "vibelang-lang-cli/testing"
 import { textmateGrammar } from "vibelang-lang-grammar"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
 const require = createRequire(import.meta.url)
 const textmate = require("vscode-textmate"), onig = require("vscode-oniguruma")
-const root = tweetFixture(), L = compileDefinition((await import(join(root, "language.ts"))).default), mine = textmateGrammar(L)
+const root = tweetFixture(), L = compileDefinition(readDefinition(join(root, "language.lang"))), mine = textmateGrammar(L)
 const vibePath = new URL("../../../editors/vscode/syntaxes/VibeLang.tmLanguage.json", import.meta.url)
 const vibe = existsSync(vibePath) ? JSON.parse(readFileSync(vibePath, "utf8")) : undefined
 

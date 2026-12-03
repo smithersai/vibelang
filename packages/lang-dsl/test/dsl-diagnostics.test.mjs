@@ -73,13 +73,13 @@ test("file bindings: sources are self, blocks(\"tag\") or extract(source, langua
   assert.deepEqual(diag('file "*.x" when "@x" { }'), ["1:17-1:21 LK0603 Expected `directive`, found \"@x\"."])
 })
 
-test("codes.json explains every code the parser and the composition raise, and each Bad example raises it", async () => {
+test("codes.json explains every code the parser raises, and each Bad example raises it", async () => {
   const { default: CODES } = await import("../src/codes.json", { with: { type: "json" } })
   const { readFileSync } = await import("node:fs")
-  const src = ["parse.mjs", "lex.mjs", "compose.mjs"].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8")).join("\n")
-  const raised = [...new Set(src.match(/LK0[67]\d\d/g))].sort()
+  const src = ["parse.mjs", "lex.mjs", "node.mjs"].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8")).join("\n")
+  const raised = [...new Set(src.match(/LK06\d\d/g))].sort()
   assert.deepEqual(Object.keys(CODES).filter((k) => k !== "//").sort(), raised)
-  for (const code of raised.filter((c) => c.startsWith("LK06"))) {
+  for (const code of raised) {
     assert.ok(parseLang(CODES[code].bad).diagnostics.some((d) => d.code === code), code)
     assert.deepEqual(parseLang(CODES[code].good).diagnostics, [], code)
   }

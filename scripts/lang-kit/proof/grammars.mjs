@@ -10,6 +10,7 @@ import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { LIMIT, ROOT, measureFootprint, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
+import { readDefinition } from "../../../packages/lang-dsl/src/node.mjs"
 
 const ID = "grammars", PKG = join(ROOT, "packages/lang-grammar")
 const commands = [], problems = [], artifacts = [], notRun = []
@@ -53,13 +54,13 @@ const { compileDefinition, parse } = await imp("vibelang-lang")
 const { ethFixture, tweetFixture } = await imp("vibelang-lang-cli/testing")
 const { extension } = await import(join(PKG, "src/ext.mjs"))
 const { kitVerdict, larkGrammar, textmateGrammar } = await import(join(PKG, "src/index.mjs"))
-const root = tweetFixture(), L = compileDefinition((await import(join(root, "language.ts"))).default)
-const loaded = { language: L, root, definitionPath: join(root, "language.ts") }
+const root = tweetFixture(), L = compileDefinition(readDefinition(join(root, "language.lang")))
+const loaded = { language: L, root, definitionPath: join(root, "language.lang") }
 const generated = async (id, from = loaded) => extension.generators.find((g) => g.id === id).generate({ loaded: from })
 const [lark, manifest] = await generated("lark")
 artifacts.push(writeArtifact(ID, "tweet.lark", lark.content), writeArtifact(ID, "tweet.lark.manifest.json", manifest.content))
-const ethRoot = ethFixture(), E = compileDefinition((await import(join(ethRoot, "language.ts"))).default)
-const [ethLark, ethManifest] = await generated("lark", { language: E, root: ethRoot, definitionPath: join(ethRoot, "language.ts") })
+const ethRoot = ethFixture(), E = compileDefinition(readDefinition(join(ethRoot, "language.lang")))
+const [ethLark, ethManifest] = await generated("lark", { language: E, root: ethRoot, definitionPath: join(ethRoot, "language.lang") })
 artifacts.push(writeArtifact(ID, "eth.lark", ethLark.content), writeArtifact(ID, "eth.lark.manifest.json", ethManifest.content))
 
 // 3b. Soundness for constrained decoding: programs finished under llguidance's token mask (byte tokenizer, random

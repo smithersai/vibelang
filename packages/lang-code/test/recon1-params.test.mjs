@@ -9,8 +9,9 @@ import { parameters } from "vibelang-lang/scan"
 import { declaredOntology } from "../../lang-ontology/src/ontology.mjs"
 import { lowerAsync } from "../src/index.mjs"
 import { parameters as emitted } from "../src/emit.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const eth = compileDefinition((await import(new URL("../../lang-cli/test/fixtures/eth/language.ts", import.meta.url).href)).default)
+const eth = compileDefinition(readDefinition(new URL("../../lang-cli/test/fixtures/eth/language.lang", import.meta.url).href))
 const PARAMS = [
   ['(note: string = "a<b, c", y: number)', ["note", "y"]],
   ["(note: string = `x${a < b}, ${c}`, y: number)", ["note", "y"]],

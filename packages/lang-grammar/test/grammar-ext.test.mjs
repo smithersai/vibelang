@@ -9,8 +9,9 @@ import { COMMAND_TABLE, main } from "vibelang-lang-cli"
 import { captureIo, scratchProject, tweetFixture } from "vibelang-lang-cli/testing"
 import { larkGrammar, textmateGrammar, treeSitterGrammar } from "vibelang-lang-grammar"
 import { extension } from "vibelang-lang-grammar/ext"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const L = compileDefinition((await import(join(tweetFixture(), "language.ts"))).default)
+const L = compileDefinition(readDefinition(join(tweetFixture(), "language.lang")))
 async function vibeLang(root, ...argv) {
   const io = captureIo(root)
   const code = await main(argv, io, { extensions: [extension] })

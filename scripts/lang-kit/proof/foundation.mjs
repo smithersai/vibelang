@@ -6,6 +6,7 @@ import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import { ROOT, LIMIT, measureFootprint, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
+import { readDefinition } from "../../../packages/lang-dsl/src/node.mjs"
 
 const ID = "foundation"
 const KIT = ["lang-syntax", "lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
@@ -65,7 +66,7 @@ if (provenance.exit !== 0) problems.push("docs/tools/check-public-provenance.mjs
 
 // 5. Conformance with the hand-written lowerer's goldens, after the normalisation of design 5.3.
 const lang = await import(join(ROOT, "packages/lang/src/index.mjs"))
-const tweetDef = (await import(join(ROOT, "packages/lang-cli/test/fixtures/tweet/language.ts"))).default
+const tweetDef = readDefinition(join(ROOT, "packages/lang-cli/test/fixtures/tweet/language.lang"))
 const tweet = lang.compileDefinition(tweetDef)
 const goldens = join(ROOT, "packages/lang/test/cases/tweet")
 const conformance = { normalisation: "drop the kit's prelude and `__tweetfixture.` prefixes; drop the reference's footer imports", reference: JSON.parse(readFileSync(join(goldens, "reference.json"), "utf8")), inputs: [] }

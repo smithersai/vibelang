@@ -2,7 +2,8 @@
 // at the `.lang` text that breaks it.
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { checkComposition, compileComposition, CompositionError, parseLang } from "../src/index.mjs"
+import { parseLang } from "vibelang-lang-dsl"
+import { checkComposition, compileComposition, CompositionError } from "../src/index.mjs"
 import { PACKS, packPath, parseFile, where } from "./support.mjs"
 
 const docs = (...texts) => texts.map((t, i) => {
@@ -130,4 +131,12 @@ test("compose lists and duplicate languages are LK0708; compileComposition throw
   // Plain definitions (no `.lang` origin) are accepted and placed at 1:1.
   const plain = checkComposition([{ kit: 1, name: "p", target: "q", forms: {} }])
   assert.deepEqual(plain.diagnostics.map((d) => [d.line, d.column, d.code, d.language]), [[1, 1, "LK0702", "p"]])
+})
+
+test("codes.json explains every code compileComposition raises", async () => {
+  const { default: CODES } = await import("../src/codes.json", { with: { type: "json" } })
+  const { readFileSync } = await import("node:fs")
+  const raised = [...new Set(readFileSync(new URL("../src/compose.mjs", import.meta.url), "utf8").match(/LK07\d\d/g))].sort()
+  assert.deepEqual(Object.keys(CODES).filter((k) => k !== "//").sort(), raised)
+  for (const code of raised) assert.ok(CODES[code].title && CODES[code].explain && CODES[code].bad && CODES[code].good, code)
 })

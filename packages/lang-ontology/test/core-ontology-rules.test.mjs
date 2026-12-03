@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { compileDefinition, parse } from "vibelang-lang"
 import { ABSENT, checkOntology, declaredOntology, evaluatePredicate, UNKNOWN } from "../src/ontology.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
 const fixture = (name, path) => new URL(`../../lang-cli/test/fixtures/${name}/${path}`, import.meta.url)
-const tweet = compileDefinition((await import(fixture("tweet", "language.ts").href)).default)
+const tweet = compileDefinition(readDefinition(fixture("tweet", "language.lang").href))
 const at = (d) => `${d.code} ${d.line}:${d.column}`
 const check = (language, source, options) => checkOntology(language, [parse(language, source, { file: "x" })], options)
 

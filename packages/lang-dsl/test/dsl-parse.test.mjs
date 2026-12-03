@@ -1,12 +1,12 @@
 // The `.lang` parser: the converted fixtures give exactly the definitions (and hashes) they had as language.ts, the
-// spec's examples parse, and the formatter round-trips every construct.
+// spec's examples parse, and the kitchen sink holds every construct (vibelang-lang-compose round-trips it).
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { compileDefinition } from "../../lang/src/index.mjs"
-import { compileLang, definitionOf, formatLang, LangError, locate, parseLang } from "../src/index.mjs"
+import { compileLang, definitionOf, LangError, locate, parseLang } from "../src/index.mjs"
 import { readDefinition, readLang } from "../src/node.mjs"
-import { PACKS, packPath, parseFile, read, repo, where } from "./support.mjs"
+import { parseFile, read, repo, where } from "./support.mjs"
 
 const FIXTURES = ["packages/lang-cli/test/fixtures/tweet", "packages/lang-cli/test/fixtures/eth"]
 
@@ -49,18 +49,6 @@ test("every fenced example of the spec parses without a diagnostic", () => {
   assert.deepEqual(effect.syntaxForms.brand.syntax.at(-1), { optional: [{ lit: "where" }, { name: "pred", type: "code:expression" }] })
   assert.deepEqual(docs[3].document.files.map((f) => [f.glob, f.directive, f.virtuals.map((v) => v.name)]), [["*.vibe", undefined, ["main.ts", "proofs.ts"]], ["*.ts", "@vibe", ["main.ts"]], ["*.eth", undefined, ["main.ts", "contract.sol"]], ["*.vibe.md", undefined, ["code.ts"]]])
   assert.deepEqual(docs[3].document.files[2].virtuals[1].source, { extract: "solidity", from: { self: true } })
-})
-
-test("formatLang round-trips every construct, the fixtures and the packs, and is idempotent", () => {
-  const sources = ["packages/lang-dsl/test/fixtures/kitchen-sink.lang", ...FIXTURES.map((d) => `${d}/language.lang`), "templates/lang/language.lang", ...PACKS.map(packPath)]
-  for (const rel of sources) {
-    const first = parseFile(rel)
-    assert.deepEqual(where(first.diagnostics), [], rel)
-    const text = formatLang(first.document), again = parseLang(text)
-    assert.deepEqual(where(again.diagnostics), [], `${rel}\n${text}`)
-    assert.deepEqual(again.document, first.document, rel)
-    assert.equal(formatLang(again.document), text, rel)
-  }
 })
 
 test("the kitchen sink holds each construct as the IR says", () => {

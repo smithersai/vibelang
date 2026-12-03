@@ -2,7 +2,8 @@
 // 1 disjoint syntax slots (LK0701), 2 acyclic `target` DAG (LK0702), 3 explicit monad lattice (LK0703),
 // 4 unique diagnostic prefixes and helper namespaces (LK0704), 5 additive ontology (LK0705). Bridge references
 // (LK0706), file bindings (LK0707) and `compose` lists (LK0708) are checked too.
-import { ORIGIN } from "./parse.mjs"
+
+const LOCATE = Symbol.for("vibelang.lang.locate")
 
 export const HOST = "typescript"
 const KEYWORD_SLOTS = ["declaration", "statement", "expression", "member", "type", "color", "bind"]
@@ -22,8 +23,8 @@ export function checkComposition(inputs, options = {}) {
   for (const x of [].concat(inputs)) isDocument(x) ? (languages.push(...x.languages), files.push(...(x.files ?? []))) : languages.push(x)
   files.push(...(options.files ?? []))
   const where = (L, path = []) => {
-    const o = L && ORIGIN.get(L), at = o ? o.locate(path) : { line: 1, column: 1 }
-    return { ...(o?.file !== undefined && { file: o.file }), line: at.line, column: at.column }
+    const at = L?.[LOCATE]?.(path) ?? { line: 1, column: 1 }
+    return { ...(at.file !== undefined && { file: at.file }), line: at.line, column: at.column }
   }
   const report = (code, text, L, path) => diagnostics.push({ ...where(L, path), category: "error", code, text, origin: "kit", ...(L && { language: L.name }) })
   const byName = new Map()

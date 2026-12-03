@@ -6,8 +6,9 @@ import { test } from "node:test"
 import { compileDefinition } from "vibelang-lang"
 import { tweetFixture } from "vibelang-lang-cli/testing"
 import { fuzzLowerer, HISTORICAL, runControl, tweetRepo } from "./fixtures/control.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const L = compileDefinition((await import(`${tweetFixture()}/language.ts`)).default)
+const L = compileDefinition(readDefinition(`${tweetFixture()}/language.lang`))
 
 /** A lowerer that finds headers at line start and counts braces with no masking at all, as many hand-written ones did. */
 function naive(text) {

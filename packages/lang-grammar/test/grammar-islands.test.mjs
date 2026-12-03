@@ -12,9 +12,10 @@ import { fileURLToPath } from "node:url"
 import { compileDefinition, parse } from "vibelang-lang"
 import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { kitVerdict, larkGrammar } from "vibelang-lang-grammar"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const E = compileDefinition((await import(join(ethFixture(), "language.ts"))).default)
-const T = compileDefinition((await import(join(tweetFixture(), "language.ts"))).default)
+const E = compileDefinition(readDefinition(join(ethFixture(), "language.lang")))
+const T = compileDefinition(readDefinition(join(tweetFixture(), "language.lang")))
 const LARK = JSON.parse(readFileSync(new URL("../src/lark.json", import.meta.url), "utf8"))
 const verdict = (source) => kitVerdict(E, source)
 const rule = (text, name) => text.split("\n").find((l) => l.startsWith(`${name}: `)) ?? ""

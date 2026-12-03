@@ -11,8 +11,9 @@ import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { conformanceChecks, conformanceModule, ontologyModule } from "../src/conformance.mjs"
 import { capabilityDiagnostics, conformanceDiagnostics, extension } from "../src/ext.mjs"
 import { fixture, ontologyProject, projectConfig, runVibe, typecheck } from "./fixtures/support.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const load = async (path) => compileDefinition((await import(join(path, "language.ts"))).default)
+const load = async (path) => compileDefinition(readDefinition(join(path, "language.lang")))
 const tweet = await load(tweetFixture()), shop = await load(fixture("shopops")), chat = await load(fixture("chatops")), eth = await load(ethFixture())
 
 test("the conformance module: a key-set check per record form, a two-way check per field, one per enum; none for lazy or form-less languages", () => {

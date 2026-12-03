@@ -8,9 +8,10 @@ import { compileDefinition, parse, positionAt } from "vibelang-lang"
 import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { checkOntology, declaredOntology } from "../src/ontology.mjs"
 import { paramNames } from "../src/declared.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const eth = compileDefinition((await import(`${ethFixture()}/language.ts`)).default)
-const tweet = compileDefinition((await import(`${tweetFixture()}/language.ts`)).default)
+const eth = compileDefinition(readDefinition(`${ethFixture()}/language.lang`))
+const tweet = compileDefinition(readDefinition(`${tweetFixture()}/language.lang`))
 
 const SOURCE = `contract Coin solidity {
 }

@@ -19,7 +19,7 @@ export function readDefinition(path, name) {
 /**
  * The definition a file holds: a `.lang` file's first language, a `.json` definition (or a generated/language.json),
  * or the default export of an ES module (a legacy `language.ts` that calls the IR constructor `defineLanguage`).
- * Throws LangError: LK06xx for `.lang` text, LK0401 when a module does not load (`file` names it).
+ * Throws LangError: LK06xx for `.lang` text, LK0401 when a module does not load.
  */
 export async function importDefinition(path, options = {}) {
   path = pathOf(path)
@@ -31,7 +31,7 @@ export async function importDefinition(path, options = {}) {
   }
   const v = createHash("sha256").update(text).digest("hex").slice(0, 16)
   const mod = await import(`${pathToFileURL(path).href}?v=${v}`).catch((e) => {
-    throw new LangError([{ file: options.file, line: 1, column: 1, category: "error", code: "LK0401", text: `${path} could not be loaded (${e.message}). Install the language's dependencies beside it.`, origin: "kit" }])
+    throw new LangError([{ line: 1, column: 1, category: "error", code: "LK0401", text: `${path} could not be loaded (${e.message}). Install the language's dependencies beside it.`, origin: "kit" }])
   })
   return mod.default ?? mod.definition
 }

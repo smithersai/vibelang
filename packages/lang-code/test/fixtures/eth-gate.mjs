@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { compileDefinition } from "vibelang-lang"
 import { lowerAsync } from "../../src/index.mjs"
+import { readDefinition } from "../../../lang-dsl/src/node.mjs"
 
 export const ethDir = new URL("../../../lang-cli/test/fixtures/eth/", import.meta.url)
 export const referenceDir = new URL("reference/", ethDir)
@@ -16,7 +17,7 @@ export const ETH_LANG = {
 export const FORMS = ["chain", "contract", "abi", "object", "action", "query"]
 
 export async function sliceDefinition() {
-  return (await import(new URL("language.ts", ethDir).href)).default
+  return readDefinition(new URL("language.lang", ethDir).href)
 }
 export async function sliceHooks() {
   return (await import(new URL("language.hooks.mjs", ethDir).href)).default

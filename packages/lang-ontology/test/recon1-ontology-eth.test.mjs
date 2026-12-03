@@ -12,8 +12,9 @@ import { main } from "vibelang-lang-cli"
 import { captureIo, ethFixture } from "vibelang-lang-cli/testing"
 import { declaredOntology } from "../src/ontology.mjs"
 import { fixture, ontologyProject } from "./fixtures/support.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const L = compileDefinition((await import(join(ethFixture(), "language.ts"))).default)
+const L = compileDefinition(readDefinition(join(ethFixture(), "language.lang")))
 const ledger = readFileSync(join(ethFixture(), "examples/ledger.eth"), "utf8")
 async function vibeLang(root, ...argv) {
   const io = captureIo(root)

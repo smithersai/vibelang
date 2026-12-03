@@ -21,11 +21,11 @@ greet Grace {
 ## First steps
 
 ```sh
-bun run build    # write generated/ from language.ts; commit generated/
+bun run build    # write generated/ from language.lang; commit generated/
 bun run test     # the checks CI runs
 ```
 
-`bun run build` writes `generated/`: the definition as JSON, the grammars, the editor files, the SKILL an agent reads, an explainer page and a playground. It also fills the `vibelang` field of `package.json`. Run it after every change to `language.ts` or `examples/`, and commit the result.
+`bun run build` writes `generated/`: the definition as JSON, the grammars, the editor files, the SKILL an agent reads, an explainer page and a playground. It also fills the `vibelang` field of `package.json`. Run it after every change to `language.lang` or `examples/`, and commit the result.
 
 `bun run test` runs, in order:
 
@@ -45,13 +45,13 @@ vibe-lang replay examples/hello.__EXT__                 # the same, answered fro
 vibe-lang replay examples/hello.__EXT__ --record --live # records the Greeter calls again
 ```
 
-`Greeter` is listed in `run.effects` in `language.ts`, so its calls are recorded at the service boundary and replayed in tests: `vibe-lang test` replays every example that has a recording and compares its output with `test/replay/<name>.stdout.txt`. The scripted `Greeter` in `src/index.vibe` needs no network and no credentials.
+`Greeter` is listed in `run { effects }` in `language.lang`, so its calls are recorded at the service boundary and replayed in tests: `vibe-lang test` replays every example that has a recording and compares its output with `test/replay/<name>.stdout.txt`. The scripted `Greeter` in `src/index.vibe` needs no network and no credentials.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
-| `language.ts` | The definition: forms, enums, rules, the run entry and the bin |
+| `language.lang` | The definition, in the `.lang` DSL: forms, enums, rules, the run entry, the bin and the `file` binding |
 | `src/index.vibe` | The runtime: the `Greeting` type, the `Greeter` service and `runProgram` |
 | `examples/` | Real programs; goldens, the SKILL examples and recordings come from here |
 | `corpus/` | Programs for `vibe-lang health`; the first line says `// corpus: ok` |

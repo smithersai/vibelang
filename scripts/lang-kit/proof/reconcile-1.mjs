@@ -8,6 +8,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { LIMIT, ROOT, measureFootprint, runBunTests, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
+import { readDefinition } from "../../../packages/lang-dsl/src/node.mjs"
 
 const ID = "reconcile-1"
 const KIT = ["lang-syntax", "lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
@@ -67,7 +68,7 @@ const lang = await import(at("packages/lang/src/index.mjs"))
 const cli = await import(at("packages/lang-cli/src/index.mjs"))
 const testing = await import(at("packages/lang-cli/test/support/testing.mjs"))
 const { sampleProgram } = await import(at("packages/lang-quality/src/sample.mjs"))
-const ethRoot = testing.ethFixture(), L = lang.compileDefinition((await import(join(ethRoot, "language.ts"))).default)
+const ethRoot = testing.ethFixture(), L = lang.compileDefinition(readDefinition(join(ethRoot, "language.lang")))
 const ethFiles = ["examples", "cases", "corpus"].flatMap((d) => readdirSync(join(ethRoot, d)).filter((f) => f.endsWith(".eth")).sort().map((f) => `${d}/${f}`))
 const samples = Array.from({ length: 60 }, (_, i) => sampleProgram(L, { seed: i + 1, declarations: 1 + (i % 8) }))
 const vibeLang = (cwd, args, label) => record(runCommand(`node ${JSON.stringify(BIN)} ${args}`, { cwd }), `vibe-lang ${args}${label ? `  (in ${label})` : ""}`)
@@ -114,7 +115,7 @@ const verdict = (tool, fixture, ok, detail) => ((compat.tools[tool] ??= {})[fixt
 {
   const { extension } = await import(at("packages/lang-grammar/src/ext.mjs"))
   const { kitVerdict } = await import(at("packages/lang-grammar/src/index.mjs"))
-  const loaded = { language: L, root: ethRoot, definitionPath: join(ethRoot, "language.ts") }
+  const loaded = { language: L, root: ethRoot, definitionPath: join(ethRoot, "language.lang") }
   const [lark, manifest] = await extension.generators.find((g) => g.id === "lark").generate({ loaded })
   artifacts.push(writeArtifact(ID, "grammars/eth.lark", lark.content), writeArtifact(ID, "grammars/eth.lark.manifest.json", manifest.content))
   const m = JSON.parse(manifest.content), forms = ["contract", "object", "action", "query"]

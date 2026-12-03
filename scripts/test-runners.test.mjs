@@ -108,6 +108,7 @@ const runs = [
   ["packages/lang-syntax/test/*.test.mjs", "packages/lang-syntax/test/run.sh", "test/*.test.mjs"],
   ["packages/lang/test/*.test.mjs", "packages/lang/test/run.sh", "test/*.test.mjs"],
   ["packages/lang-dsl/test/*.test.mjs", "packages/lang-dsl/test/run.sh", "test/*.test.mjs"],
+  ["packages/lang-compose/test/*.test.mjs", "packages/lang-compose/test/run.sh", "test/*.test.mjs"],
   ["packages/lang-code/test/*.test.mjs", "packages/lang-code/test/run.sh", "test/*.test.mjs"],
   ["packages/lang-ontology/test/*.test.mjs", "packages/lang-ontology/test/run.sh", "test/*.test.mjs"],
   ["packages/lang-cli/test/*.test.mjs", "packages/lang-cli/test/run.sh", "test/*.test.mjs"],

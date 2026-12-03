@@ -35,7 +35,7 @@ install packages/unplugin
 # The twelve language-kit packages install from their own lockfiles (lang-syntax has no dependencies, so bun
 # keeps no lockfile for it); the links and the checkout runtime copy (a tsc build of packages/runtime) come from
 # their installer, so the lang-kit-* targets find them.
-for dir in packages/lang-syntax packages/lang packages/lang-dsl packages/lang-code packages/lang-ontology packages/lang-cli packages/lang-dev packages/lang-grammar packages/lang-editor packages/lang-skill packages/lang-agent packages/lang-pages packages/lang-quality; do install "$dir"; done
+for dir in packages/lang-syntax packages/lang packages/lang-dsl packages/lang-compose packages/lang-code packages/lang-ontology packages/lang-cli packages/lang-dev packages/lang-grammar packages/lang-editor packages/lang-skill packages/lang-agent packages/lang-pages packages/lang-quality; do install "$dir"; done
 sh scripts/lang-kit/install.sh --link-only --runtime
 node scripts/share-effect.mjs
 

@@ -2,7 +2,7 @@
   "name": "vibelang-lang-dsl",
   "private": true,
   "version": "0.0.1",
-  "description": "Browser-safe `.lang` front-end of the VibeLang language kit: the text parser and formatter for language definitions, and compileComposition, which checks a composition of languages statically.",
+  "description": "Browser-safe `.lang` front-end of the VibeLang language kit: the text parser of language definitions, with LK06xx diagnostics. The formatter and the composition compiler are vibelang-lang-compose.",
   "homepage": "https://vibelang.sh",
   "license": "Apache-2.0",
   "type": "module",
