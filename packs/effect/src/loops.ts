@@ -38,13 +38,14 @@ export function syntaxDiagnostic(p: Projector, node: ts.Node, code: number, mess
 /** The statement a break or continue targets (execJumpTarget). */
 function jumpTargetOf(p: Projector, n: ts.BreakOrContinueStatement): ts.Node | undefined {
   const t = p.t
+  const isConcurrent = (q: ts.Node): boolean => t.isForOfStatement(q) && p.reading.loops.get(p.tokenStart(q))?.kind === "concurrent"
   if (n.label) {
-    for (let q = n.parent; q && !t.isFunctionLike(q); q = q.parent) {
+    for (let q = n.parent; q && !t.isFunctionLike(q) && !isConcurrent(q); q = q.parent) {
       if (t.isLabeledStatement(q) && q.label.text === n.label.text) return q.statement
     }
     return undefined
   }
-  for (let q = n.parent; q && !t.isFunctionLike(q); q = q.parent) {
+  for (let q = n.parent; q && !t.isFunctionLike(q) && !isConcurrent(q); q = q.parent) {
     if (t.isIterationStatement(q, false) || t.isBreakStatement(n) && t.isSwitchStatement(q)) return q
   }
   return undefined
@@ -59,7 +60,7 @@ export function forOfStatement(p: Projector, node: ts.ForOfStatement, e: Env): v
   if (loop?.kind === "try") {
     kind = "stream"
     const check = (n: ts.Node): void => {
-      if (t.isFunctionLike(n) || t.isClassLike(n)) return
+      if (t.isFunctionLike(n) || t.isClassLike(n) || t.isForOfStatement(n) && p.reading.loops.get(p.tokenStart(n))?.kind === "concurrent") return
       if ((t.isBreakStatement(n) || t.isContinueStatement(n)) && n.label) {
         let target = jumpTargetOf(p, n)
         while (target && t.isLabeledStatement(target)) target = target.statement
@@ -114,9 +115,18 @@ export function completionReturn(p: Projector, expression: ts.Expression, e: Env
 
 /** jumpStatement: a break or continue that leaves the region of e's frame is `return $jump("break:label")`. */
 export function jumpStatement(p: Projector, node: ts.BreakOrContinueStatement, e: Env): void {
-  const j: Jump = { kind: p.t.isBreakStatement(node) ? "break" : "continue", label: node.label?.text ?? "" }
   const frame = e.frame!
   const region = regionOf(frame)
+  if (p.t.isContinueStatement(node) && p.concurrentContinues.has(node)) {
+    if (region) {
+      addJump(region, { kind: "return", label: "" })
+      const start = p.tokenStart(node)
+      p.plan.mark("record", "open", start, start, "return")
+      p.plan.mark("record", "close", node.end, node.end, "return")
+    }
+    return
+  }
+  const j: Jump = { kind: p.t.isBreakStatement(node) ? "break" : "continue", label: node.label?.text ?? "" }
   if (lands(frame, j) || !region) return
   addJump(region, j)
   let text = "return " + helperRef("$jump") + "(" + JSON.stringify((j.kind === "break" ? "break:" : "continue:") + j.label) + ")"

@@ -7,10 +7,10 @@ import { helperRef } from "./plan.ts"
 import type { Env, Projector } from "./projector.ts"
 import { isIdentifierChar, skipTrivia } from "./source.ts"
 
-/** A field of an error body: a property without an initializer, not static. */
+/** A field of an error body: a property with a type and no initializer, not static. */
 function isField(p: Projector, member: ts.ClassElement): member is ts.PropertyDeclaration {
   const t = p.t
-  return t.isPropertyDeclaration(member) && !member.initializer &&
+  return t.isPropertyDeclaration(member) && !!member.type && !member.initializer &&
     !(t.getModifiers(member)?.some(m => m.kind === t.SyntaxKind.StaticKeyword || m.kind === t.SyntaxKind.DeclareKeyword))
 }
 
@@ -98,7 +98,8 @@ export function errorDeclaration(p: Projector, node: ts.ClassDeclaration): void 
   const fields = node.members.filter(m => isField(p, m)) as ts.PropertyDeclaration[]
   const abstract = hasModifier(p, node, t.SyntaxKind.AbstractKeyword)
   const commas = fields.filter(f => p.reading.commas.has(f.end - 1))
-  if (!extendsClause && !members.length && !abstract && !implementsClause && !commas.length) { simpleError(p, node, fields); return }
+  const missingSeparator = fields.some((f, i) => i > 0 && !/[\r\n;,]/.test(p.text.slice(Math.max(0, fields[i - 1].end - 1), p.tokenStart(f))))
+  if (!extendsClause && !members.length && !abstract && !implementsClause && !commas.length && !missingSeparator) { simpleError(p, node, fields); return }
   const start = keywordBefore(p, name, "error")
   if (start < 0) { p.unprojected(node); return }
   let head = name.end

@@ -9,7 +9,7 @@ import { doRegions, handlerRegions, parseExpressionAt, parseVibe, type DoRegion 
 import { readBangTypes } from "./bang.ts"
 import { provideWords } from "./provide.ts"
 import { retiredWords, type RetiredMark } from "./retired.ts"
-import { classBodyRanges, errorWords, fiberWords, forkBlockWords, innermostBrace, loopWords, maskWords, mutableWords, operandBlock, startsDeclaration, startsOperand, voidWords, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
+import { classBodyRanges, errorWords, fiberWords, forkBlockWords, identifierValue, innermostBrace, loopWords, maskWords, mutableWords, operandBlock, startsDeclaration, startsOperand, voidWords, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
 export { startsDeclaration, type FiberMark, type LoopMark, type MaskMark } from "./words.ts"
 
 export interface SourceToken {
@@ -134,48 +134,100 @@ export function parseFile(t: typeof ts, text: string, jsx: boolean): ts.SourceFi
 interface Candidate {
   /** The effect word. */
   at: number
-  /** The token after the word: where the function's own syntax starts. */
+  /** End of the effect word (may exceed at + 6 when Unicode-escaped). */
+  wordEnd: number
+  /** The token after the word (or after misplaced modifiers): where the function's own syntax starts. */
   next: number
   kind: "function" | "arrow" | "method" | "block" | "conflict" | "asyncBlock" | "badHead"
   /** A method shape at a statement's start: the shorthand declaration `effect load() { … }` (EK0101). */
   statement?: boolean
   /** `async effect …`: the async word's position. */
   afterAsync?: number
+  /** Unicode-escaped `effect` (TS1260): stays verbatim in output, blanked in parseOnly. */
+  escaped?: boolean
+  /** Misplaced `effect` before another modifier (`effect static m()`, `effect export function f()`): stays verbatim in output. */
+  misplaced?: boolean
+  /** Duplicate `effect effect m()`: first word blanked in output, second stays verbatim. */
+  duplicateAt?: number
 }
+
+const MODIFIER_WORDS = new Set(["static", "public", "protected", "private", "override", "readonly", "abstract", "declare", "accessor", "export", "default"])
 
 /** The `effect` words that may mark a function or a block, by what follows them on their line. */
 function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candidate[] {
   const K = t.SyntaxKind
   const out: Candidate[] = []
   const isWord = (token: SourceToken | undefined): boolean => !!token && (token.kind === K.Identifier || token.kind >= K.FirstKeyword && token.kind <= K.LastKeyword)
+  const hasArrowOnLine = (from: number): boolean => {
+    for (let j = from; j < tokens.length && !tokens[j].lineBreak; j++) {
+      if (tokens[j].kind === K.EqualsGreaterThanToken) return true
+      if (tokens[j].kind === K.OpenBraceToken || tokens[j].kind === K.SemicolonToken) return false
+    }
+    return false
+  }
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
-    if (token.kind !== K.Identifier || token.text !== "effect") continue
+    if (token.kind !== K.Identifier || identifierValue(token.text) !== "effect") continue
+    const escaped = token.text !== "effect"
     const prev = tokens[i - 1], next = tokens[i + 1]
-    if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
+    if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken || prev.kind === K.ExtendsKeyword || prev.kind === K.ImplementsKeyword)) continue
     if (!next || next.lineBreak) continue
+    // Duplicate `effect effect ...`: handled on the first `effect`.
+    if (prev?.kind === K.Identifier && prev.text === "effect" && !token.lineBreak) continue
     const after = tokens[i + 2]
     const afterAsync = prev?.kind === K.AsyncKeyword && !token.lineBreak ? prev.start : undefined
-    if (afterAsync !== undefined && next.kind === K.OpenBraceToken) { out.push({ at: token.start, next: next.start, kind: "asyncBlock" }); continue }
-    const push = (c: Candidate): void => { out.push(afterAsync !== undefined ? { ...c, afterAsync } : c) }
+    if (afterAsync !== undefined && next.kind === K.OpenBraceToken && !escaped) { out.push({ at: token.start, wordEnd: token.end, next: next.start, kind: "asyncBlock" }); continue }
+    const base = { wordEnd: token.end, ...escaped ? { escaped: true } : {}, ...afterAsync !== undefined ? { afterAsync } : {} }
+    const push = (c: Omit<Candidate, "wordEnd" | "escaped" | "afterAsync">): void => { out.push({ ...c, ...base }) }
+    // Misplaced `effect` before another modifier (`effect static load()`, `effect export function f()`, `effect effect both()`).
+    if (!escaped && (MODIFIER_WORDS.has(next.text) || next.kind === K.Identifier && next.text === "effect")) {
+      let j = i + 1
+      let dup = -1
+      while (j < tokens.length && !tokens[j].lineBreak && (MODIFIER_WORDS.has(tokens[j].text) || tokens[j].kind === K.Identifier && tokens[j].text === "effect")) {
+        if (tokens[j].text === "effect" && dup < 0) dup = tokens[j].start
+        j++
+      }
+      const target = tokens[j], targetAfter = tokens[j + 1]
+      if (target && !target.lineBreak) {
+        if (target.kind === K.FunctionKeyword) {
+          out.push({ at: token.start, wordEnd: token.end, next: target.start, kind: "function", misplaced: dup < 0, ...dup >= 0 ? { duplicateAt: dup } : {} })
+          continue
+        }
+        if (isWord(target) && target.kind !== K.ConstructorKeyword && (targetAfter?.kind === K.OpenParenToken || targetAfter?.kind === K.LessThanToken ||
+          targetAfter?.kind === K.QuestionToken && !targetAfter.lineBreak && (tokens[j + 2]?.kind === K.OpenParenToken || tokens[j + 2]?.kind === K.LessThanToken))) {
+          out.push({ at: token.start, wordEnd: token.end, next: target.start, kind: "method", misplaced: dup < 0, ...dup >= 0 ? { duplicateAt: dup } : {} })
+          continue
+        }
+      }
+    }
     // An arrow head the fork parser reads but rejects (EK0109): a typed or generic bare parameter.
-    if (next.kind === K.Identifier && after?.kind === K.ColonToken && !after.lineBreak) { out.push({ at: token.start, next: next.start, kind: "badHead" }); continue }
-    if (next.kind === K.LessThanToken && next.match < 0) {
+    if (!escaped && next.kind === K.Identifier && after?.kind === K.ColonToken && !after.lineBreak && hasArrowOnLine(i + 3)) {
+      out.push({ at: token.start, wordEnd: token.end, next: next.start, kind: "badHead" }); continue
+    }
+    if (!escaped && next.kind === K.LessThanToken && next.match < 0) {
       let close = i + 2
       while (close < tokens.length && tokens[close].kind !== K.GreaterThanToken && !tokens[close].lineBreak) close++
       const param = tokens[close + 1], arrow = tokens[close + 2]
-      if (tokens[close]?.kind === K.GreaterThanToken && param?.kind === K.Identifier && arrow?.kind === K.EqualsGreaterThanToken) {
-        out.push({ at: token.start, next: next.start, kind: "badHead" })
+      if (tokens[close]?.kind === K.GreaterThanToken && param?.kind === K.Identifier &&
+        (arrow?.kind === K.EqualsGreaterThanToken || arrow?.kind === K.ColonToken && !arrow.lineBreak && hasArrowOnLine(close + 3))) {
+        out.push({ at: token.start, wordEnd: token.end, next: next.start, kind: "badHead" })
         continue
       }
     }
     switch (next.kind) {
       case K.FunctionKeyword: push({ at: token.start, next: next.start, kind: "function" }); continue
       case K.AsyncKeyword:
+        // A method literally named `async` (`{ effect async() { ... } }`), vs `effect async () =>` / `effect async function`.
+        if (after?.kind === K.OpenParenToken && after.match > 0 && tokens[after.match + 1]?.kind === K.OpenBraceToken) {
+          push({ at: token.start, next: next.start, kind: "method" })
+          continue
+        }
         if (after && !after.lineBreak && (after.kind === K.FunctionKeyword || after.kind === K.OpenParenToken || after.kind === K.OpenBraceToken ||
-          after.kind === K.LessThanToken || after.kind === K.Identifier)) out.push({ at: token.start, next: next.start, kind: "conflict" })
+          after.kind === K.LessThanToken || after.kind === K.Identifier)) out.push({ at: token.start, wordEnd: token.end, next: next.start, kind: "conflict" })
         continue
-      case K.OpenBraceToken: out.push({ at: token.start, next: next.start, kind: "block" }); continue
+      case K.OpenBraceToken:
+        out.push({ at: token.start, wordEnd: token.end, next: next.start, kind: escaped ? "asyncBlock" : "block" })
+        continue
       case K.OpenParenToken: {
         const close = tokens[next.match + 1]
         if (next.match > 0 && close && (close.kind === K.EqualsGreaterThanToken || close.kind === K.ColonToken)) push({ at: token.start, next: next.start, kind: "arrow" })
@@ -191,8 +243,8 @@ function effectCandidates(t: typeof ts, tokens: readonly SourceToken[]): Candida
       next.kind !== K.InKeyword && next.kind !== K.InstanceOfKeyword) {
       if (after?.kind === K.EqualsGreaterThanToken && !after.lineBreak) push({ at: token.start, next: next.start, kind: "arrow" })
       else if (after?.kind === K.OpenParenToken || after?.kind === K.LessThanToken ||
-        after?.kind === K.QuestionToken && !after.lineBreak && tokens[i + 3]?.kind === K.OpenParenToken) {
-        push({ at: token.start, next: next.start, kind: "method", statement: startsDeclaration(t, tokens, i) })
+        after?.kind === K.QuestionToken && !after.lineBreak && (tokens[i + 3]?.kind === K.OpenParenToken || tokens[i + 3]?.kind === K.LessThanToken)) {
+        push({ at: token.start, next: next.start, kind: "method", statement: next.kind !== K.ConstructorKeyword && startsDeclaration(t, tokens, i) })
       }
     }
   }
@@ -250,7 +302,11 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   for (let i = 1; i < tokens.length; i++) {
     const token = tokens[i], prev = tokens[i - 1]
     if (token.kind !== K.CatchKeyword) continue
-    if (prev.kind === K.CloseBraceToken && prev.match > 0 && (tokens[prev.match - 1]?.kind === K.TryKeyword || tokens[prev.match - 1]?.kind === K.FinallyKeyword)) continue
+    if (prev.kind === K.CloseBraceToken && prev.match > 0) {
+      const beforeBrace = tokens[prev.match - 1]
+      if (beforeBrace?.kind === K.TryKeyword || beforeBrace?.kind === K.FinallyKeyword || beforeBrace?.kind === K.CatchKeyword ||
+        beforeBrace?.kind === K.CloseParenToken && beforeBrace.match > 0 && tokens[beforeBrace.match - 1]?.kind === K.CatchKeyword) continue
+    }
     if (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken || prev.kind === K.OpenBraceToken || prev.kind === K.CommaToken) continue
     if (tokens[i + 1]?.kind === K.ColonToken || tokens[i + 1]?.kind === K.QuestionToken) continue
     catches.add(token.start)
@@ -276,15 +332,22 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     if (c.kind === "block") {
       const end = tokens[tokens[index].match]?.end ?? -1
       blockEnds.set(c.at, end)
+      const wordTok = tokens[index - 1], prevTok = tokens[index - 2]
+      const needsSemi = wordTok?.lineBreak && !!prevTok && [K.Identifier, K.NumericLiteral, K.StringLiteral, K.CloseParenToken, K.CloseBracketToken,
+        K.CloseBraceToken, K.NoSubstitutionTemplateLiteral, K.TemplateTail, K.ThisKeyword, K.TrueKeyword, K.FalseKeyword, K.NullKeyword,
+        K.PlusPlusToken, K.MinusMinusToken].includes(prevTok.kind) && (text[c.at - 1] === " " || text[c.at - 1] === "\t")
       if (end >= 0 && (catchFollows(text, end) || operandBlock(t, tokens, index - 1) && /[ \t\r\n]/.test(text[end] ?? ""))) {
         first.push({ at: c.at, with: catchFollows(text, end) && startsDeclaration(t, tokens, index - 1) ? ";(()=>" : "(()=> " }, { at: end, with: ")" }, ...lineEndGuard(text, end))
         continue
       }
+      if (needsSemi) first.push({ at: c.at - 1, with: ";" })
       first.push({ at: c.at, with: "()=>  " })
       continue
     }
     const inClass = classBodies.some(([open, close]) => open < c.at && c.at < close && innermostBrace(tokens, index - 1) === open)
-    first.push({ at: c.at, with: c.kind === "method" && inClass && (tokens[index].kind === K.OpenBracketToken || tokens[index].kind === K.AsteriskToken) ? ";     " : "      " })
+    const blankWord = " ".repeat(c.wordEnd - c.at)
+    first.push({ at: c.at, with: c.kind === "method" && !c.escaped && !c.misplaced && inClass && (tokens[index].kind === K.OpenBracketToken || tokens[index].kind === K.AsteriskToken) ? ";     " : blankWord })
+    if (c.duplicateAt !== undefined) first.push({ at: c.duplicateAt, with: "      " })
   }
   const tryWords: { at: number; operation?: string; nameEnd: number; index: number }[] = []
   for (let i = 0; i < tokens.length; i++) {
@@ -292,10 +355,15 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     if (token.kind !== K.TryKeyword) continue
     const prev = tokens[i - 1], next = tokens[i + 1]
     if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken || prev.kind === K.ForKeyword)) continue
-    if (next?.kind === K.DotToken && tokens[i + 2] && /^[A-Za-z_$][\w$]*$/.test(tokens[i + 2].text)) {
-      const name = tokens[i + 2].text
-      tryWords.push({ at: token.start, operation: TRY_OPERATIONS[name] ?? "$try", nameEnd: tokens[i + 2].end, index: i })
-      continue
+    // Method shorthand `{ try() { ... } }` is an object/class method name, not a try expression.
+    if (prev && [K.OpenBraceToken, K.CommaToken, K.SemicolonToken].includes(prev.kind) && next?.kind === K.OpenParenToken && next.match > i &&
+      (tokens[next.match + 1]?.kind === K.OpenBraceToken || tokens[next.match + 1]?.kind === K.ColonToken)) continue
+    if (next?.kind === K.DotToken && tokens[i + 2] && (tokens[i + 2].kind === K.Identifier || tokens[i + 2].kind >= K.FirstKeyword && tokens[i + 2].kind <= K.LastKeyword)) {
+      const name = identifierValue(tokens[i + 2].text)
+      if (/^[A-Za-z_$][\w$]*$/.test(name)) {
+        tryWords.push({ at: token.start, operation: TRY_OPERATIONS[name] ?? "$try", nameEnd: tokens[i + 2].end, index: i })
+        continue
+      }
     }
     if (startsOperand(t, next)) tryWords.push({ at: token.start, nameEnd: token.end, index: i })
   }
@@ -305,7 +373,11 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     const operand = tokens[w.index + 1]
     if (!w.operation && operand && operand.text === "effect" && blockAt.has(tokens[w.index + 2]?.start ?? -1)) {
       tryOfBlockWords.add(w.at)
-      first.push({ at: w.at, with: "   " })
+      const prevTok = tokens[w.index - 1]
+      const needsSemi = tokens[w.index].lineBreak && !!prevTok && [K.Identifier, K.NumericLiteral, K.StringLiteral, K.CloseParenToken,
+        K.CloseBracketToken, K.CloseBraceToken, K.NoSubstitutionTemplateLiteral, K.TemplateTail, K.ThisKeyword, K.TrueKeyword,
+        K.FalseKeyword, K.NullKeyword, K.PlusPlusToken, K.MinusMinusToken].includes(prevTok.kind)
+      first.push({ at: w.at, with: needsSemi ? ";  " : "   " })
       continue
     }
     first.push({ at: w.at, with: "~" + " ".repeat(w.nameEnd - w.at - 1) })
@@ -328,7 +400,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const functions: ts.Node[] = []
   const nativeAwaits: [number, number][] = []
   const visit1 = (node: ts.Node): void => {
-    if (isFunctionLike(t, node) || t.isMethodSignature(node)) {
+    if (isFunctionLike(t, node) || t.isMethodSignature(node) || t.isIndexSignatureDeclaration(node)) {
       const at = ownStart(t, node, text1)
       if (!byOwnStart.has(at)) byOwnStart.set(at, node)
     }
@@ -344,7 +416,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   for (const [from, to] of limits) { const limit = parseExpressionAt(t, positions1, from, to, dos, jsx); if (limit) visit1(limit) }
   const keywords: Keyword[] = []
   const dropped = new Map<number, number>()
-  const asyncBlocks: number[] = []
+  const asyncBlocks: [number, number][] = []
   const effectNodes = new Set<ts.Node>()
   for (const c of candidates) {
     if (c.kind === "block") {
@@ -355,18 +427,21 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       continue
     }
     if (c.kind === "conflict" || c.kind === "badHead") { keywords.push({ at: c.at, with: "      " }); continue }
-    if (c.kind === "asyncBlock") { parseOnly.push({ at: c.at, with: "      " }); asyncBlocks.push(c.at); continue }
+    if (c.kind === "asyncBlock") { parseOnly.push({ at: c.at, with: " ".repeat(c.wordEnd - c.at) }); asyncBlocks.push([c.at, c.wordEnd]); continue }
     const node = byOwnStart.get(c.next)
     if (c.afterAsync !== undefined && node && !t.isFunctionExpression(node) && !t.isArrowFunction(node)) { keywords.push({ at: c.at, with: "      " }); continue }
     if (c.statement && !(node && t.isMethodDeclaration(node))) { keywords.push({ at: c.at, with: "      " }); continue }
     if (!node) continue
-    // An effect method signature (a type member): the word goes; the signature has no body to lower.
-    if (c.kind === "method" && t.isMethodSignature(node)) { keywords.push({ at: c.at, with: "      " }); continue }
+    // An effect method or index signature (a type member): the word goes; the signature has no body to lower.
+    if (c.kind === "method" && (t.isMethodSignature(node) || t.isIndexSignatureDeclaration(node))) { keywords.push({ at: c.at, with: "      " }); continue }
     if (c.kind === "arrow" && !t.isArrowFunction(node)) continue
     if (c.kind === "method" && !t.isMethodDeclaration(node)) continue
     if (c.kind === "function" && !t.isFunctionDeclaration(node) && !t.isFunctionExpression(node)) continue
     effectFunctions.add(c.next)
     effectNodes.add(node)
+    // Unicode-escaped or misplaced `effect` (before another modifier) stays in output so TS reports TS1260/TS1029.
+    if (c.escaped || c.misplaced) { parseOnly.push({ at: c.at, with: " ".repeat(c.wordEnd - c.at) }); continue }
+    if (c.duplicateAt !== undefined) { keywords.push({ at: c.at, with: "      " }); parseOnly.push({ at: c.duplicateAt, with: "      " }); continue }
     // The fork parser drops the async of an `async effect` lambda: both words stay, and it lowers as effect.
     if (c.afterAsync !== undefined) { parseOnly.push({ at: c.afterAsync, with: "     " }, { at: c.at, with: "      " }); continue }
     // An earlier stage's `effect function` argument of its helper call ($task, $workflow) is spelled `function`.
@@ -392,6 +467,11 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     if (!catchFollows(text, end) && operandBlock(t, tokens, index) && (text[end] === " " || text[end] === "\n" || text[end] === "\t" || text[end] === "\r")) {
       parseOnly.push({ at, with: "(()=> " }, { at: end, with: ")" }, ...lineEndGuard(text, end))
       standInParens.add(at)
+    } else if (!catchFollows(text, end) && tokens[index]?.lineBreak && !!tokens[index - 1] && [K.Identifier, K.NumericLiteral, K.StringLiteral,
+      K.CloseParenToken, K.CloseBracketToken, K.CloseBraceToken, K.NoSubstitutionTemplateLiteral, K.TemplateTail, K.ThisKeyword,
+      K.TrueKeyword, K.FalseKeyword, K.NullKeyword, K.PlusPlusToken, K.MinusMinusToken].includes(tokens[index - 1].kind) && (text[at - 1] === " " || text[at - 1] === "\t")) {
+      // Guard `()=>` on a new line from continuing the previous statement's expression in parseOnly.
+      parseOnly.push({ at: at - 1, with: ";" })
     }
     if (catchFollows(text, end)) {
       width = startsDeclaration(t, tokens, tokens.findIndex(token => token.start === at)) ? ";(()=>" : "(()=> "
@@ -406,6 +486,43 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       }
     }
     keywords.push({ at, with: width })
+  }
+  // fork and join: reserved in effect code (the innermost function is written effect), else recovered only in
+  // their unambiguous legacy shapes. Computed before operand tries so `try (fork f()).join()` parses as a call.
+  // A do expression's arrow is no function of its own: its code is the enclosing function's.
+  const doStarts = new Set(dos.filter(d => !d.handler).map(d => d.at))
+  const ranges = functions.filter(fn => !(t.isArrowFunction(fn) && doStarts.has(skipTrivia(text1, fn.pos)))).map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn),
+    async: !!(t.canHaveModifiers(fn) && t.getModifiers(fn)?.some(m => m.kind === K.AsyncKeyword)), fn }))
+  // A function's own scope starts at its parameters: its decorators and computed name run in the enclosing one.
+  const scopes = ranges.map(r => t.isFunctionLike(r.fn) ? { ...r, start: Math.max(r.start, (r.fn as ts.SignatureDeclaration).parameters.pos - 1) } : r)
+  const innermostScope = (pos: number): (typeof ranges)[number] | undefined => {
+    let best: (typeof ranges)[number] | undefined
+    for (const r of scopes) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
+    return best
+  }
+  const inEffect = (pos: number): boolean => {
+    let best: { start: number; end: number; effect: boolean } | undefined
+    for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
+    return !!best?.effect
+  }
+  const fibers = fiberWords(t, tokens, inEffect)
+  const fiberStandIns = [...fibers.parseOnly, ...forkBlockWords(t, text, tokens, fibers.marks)]
+  parseOnly.push(...fiberStandIns)
+  if (fiberStandIns.length && tryWords.length) {
+    const withFibers = parseVibe(t, blank(text1, fiberStandIns), dos, jsx)
+    unaries.clear()
+    const collectUnaries = (node: ts.Node): void => {
+      if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) unaries.set(startOf(node), node)
+      t.forEachChild(node, collectUnaries)
+    }
+    collectUnaries(withFibers)
+    for (const [from, to] of limits) { const limit = parseExpressionAt(t, blank(positions1, fiberStandIns), from, to, dos, jsx); if (limit) collectUnaries(limit) }
+    for (const mark of fibers.marks.values()) {
+      if (mark.kind === "forkIn" && mark.open !== undefined && mark.close !== undefined) {
+        const scope = parseExpressionAt(t, text1, mark.open + 1, mark.close, dos, jsx)
+        if (scope) collectUnaries(scope)
+      }
+    }
   }
   // Operand tries: a call (or tagged template) operand loses its try and runs where it stands; any other
   // operand stays $try(operand).
@@ -437,31 +554,6 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     tryValues.set(w.at, { at: w.at, operand: operandStart, helper: "$try" })
     parseOnly.push({ at: w.at, with: "~  " })
   }
-  // fork and join: reserved in effect code (the innermost function is written effect), else recovered only in
-  // their unambiguous legacy shapes.
-  // A do expression's arrow is no function of its own: its code is the enclosing function's.
-  const doStarts = new Set(dos.filter(d => !d.handler).map(d => d.at))
-  const ranges = functions.filter(fn => !(t.isArrowFunction(fn) && doStarts.has(skipTrivia(text1, fn.pos)))).map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn),
-    async: !!(t.canHaveModifiers(fn) && t.getModifiers(fn)?.some(m => m.kind === K.AsyncKeyword)), fn }))
-  const innermost = (pos: number): (typeof ranges)[number] | undefined => {
-    let best: (typeof ranges)[number] | undefined
-    for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
-    return best
-  }
-  // A function's own scope starts at its parameters: its decorators and computed name run in the enclosing one.
-  const scopes = ranges.map(r => t.isFunctionLike(r.fn) ? { ...r, start: Math.max(r.start, (r.fn as ts.SignatureDeclaration).parameters.pos - 1) } : r)
-  const innermostScope = (pos: number): (typeof ranges)[number] | undefined => {
-    let best: (typeof ranges)[number] | undefined
-    for (const r of scopes) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
-    return best
-  }
-  const inEffect = (pos: number): boolean => {
-    let best: { start: number; end: number; effect: boolean } | undefined
-    for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
-    return !!best?.effect
-  }
-  const fibers = fiberWords(t, tokens, inEffect)
-  parseOnly.push(...fibers.parseOnly, ...forkBlockWords(t, text, tokens, fibers.marks))
   // VibeLang's await ($await): in effect code, an operand on its line.
   const awaits = new Set<number>()
   for (let i = 0; i + 1 < tokens.length; i++) {
@@ -477,7 +569,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   return { base, parse: blank(base, parseOnly), limitParse: limits.length ? blank(base, parseOnly.filter(k => !loops.parseOnly.includes(k))) : base, keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: mutable.words, commas: errors.commas, catches,
     fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, dropped, throws: voids.throws, retiredAwaits: voids.awaits,
-    unlowered: [...asyncBlocks.map(at => [at, at + 6] as const), ...provides.expressions.map(([at]) => [at, at + 7] as const)].sort((a, b) => a[0] - b[0]),
+    unlowered: [...asyncBlocks, ...provides.expressions.map(([at]) => [at, at + 7] as const)].sort((a, b) => a[0] - b[0]),
     provideExpressions: provides.expressions, retired: retired.marks }
 }
 

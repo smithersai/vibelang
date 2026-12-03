@@ -22,9 +22,16 @@ function operandOf(p: Projector, node: ts.VoidExpression): ts.Expression {
 /** The fiber form a `void` stand-in is. */
 export function fiberOf(p: Projector, node: ts.Node): FiberMark | undefined {
   if (p.t.isVoidExpression(node)) return p.reading.fibers.get(p.tokenStart(node))
-  if (!p.t.isParenthesizedExpression(node) || !p.t.isArrowFunction(node.expression)) return undefined
+  if (!forkArrow(p, node)) return undefined
   const mark = p.reading.fibers.get(p.tokenStart(node))
   return mark?.block ? mark : undefined
+}
+
+/** The arrow a fork block's stand-in parses as: `(()=>{ … })`, or `()=> { … }` where no `)` fits after the block. */
+function forkArrow(p: Projector, node: ts.Node): ts.ArrowFunction | undefined {
+  const t = p.t
+  if (t.isParenthesizedExpression(node) && t.isArrowFunction(node.expression)) return node.expression
+  return t.isArrowFunction(node) && !t.isParenthesizedExpression(node.parent) ? node : undefined
 }
 
 /** isPreludeFork: the name fork means the prelude's (or the runtime's imported by name). */
@@ -43,8 +50,7 @@ export function isPreludeForkCall(p: Projector, node: ts.Node): boolean {
 }
 
 /** forkCall: `fork x` is `(yield* $run($scoped(fork)(x)))`; the region around it owns the fiber. */
-function forkCall(p: Projector, node: ts.VoidExpression | ts.ParenthesizedExpression, mark: FiberMark, e: Env): void {
-  if (mark.block) { forkBlock(p, node.expression as ts.ArrowFunction, mark, e); return }
+function forkCall(p: Projector, node: ts.VoidExpression, mark: FiberMark, e: Env): void {
   const start = p.tokenStart(node)
   p.guardStatementStart(start)
   p.plan.mark("run", "open", start, start, "")
@@ -67,11 +73,13 @@ function forkCall(p: Projector, node: ts.VoidExpression | ts.ParenthesizedExpres
 }
 
 /** fork { … }: the mapper's parse reads the block as fork(() => { … }), whose program lambda runs in the fiber. */
-function forkBlock(p: Projector, fn: ts.ArrowFunction, mark: FiberMark, e: Env): void {
+function forkBlock(p: Projector, fn: ts.ArrowFunction, mark: FiberMark, e: Env, run: boolean): void {
   const start = mark.at, calleeEnd = mark.at + 4
-  p.guardStatementStart(start)
-  p.plan.mark("run", "open", start, start, "")
-  const scoped = !!e.frame
+  if (run) {
+    p.guardStatementStart(start)
+    p.plan.mark("run", "open", start, start, "")
+  }
+  const scoped = run && !!e.frame
   if (scoped) {
     p.plan.mark("scoped", "open", start, start, "")
     p.plan.witness(mark.at, helperRef("$scoped") + "(")
@@ -86,7 +94,7 @@ function forkBlock(p: Projector, fn: ts.ArrowFunction, mark: FiberMark, e: Env):
   p.plan.mark("program", "close", end, end, arg)
   p.plan.insert(end, ")")
   if (scoped) p.plan.mark("scoped", "close", end, end, "")
-  p.plan.mark("run", "close", end, end, "")
+  if (run) p.plan.mark("run", "close", end, end, "")
 }
 
 const skip = (p: Projector, pos: number): number => {
@@ -143,11 +151,17 @@ const skipParens = (p: Projector, n: ts.Expression): ts.Expression => {
   return n
 }
 
-/** The effect module a qualified type names, as `Fiber.Fiber` names effect/Fiber (typeModuleOf, for X.X). */
+const LIB_RECEIVERS = new Set(["Array", "ReadonlyArray", "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"])
+
+/** The effect or lib module a type names, as `Fiber.Fiber` names effect/Fiber or `Promise<T>` names lib/Promise. */
 function typeModule(p: Projector, type: ts.TypeNode | undefined): string {
   const t = p.t
   const u = unwrapType(t, type)
-  if (!u || !t.isTypeReferenceNode(u) || !t.isQualifiedName(u.typeName) || !t.isIdentifier(u.typeName.left)) return ""
+  if (!u || !t.isTypeReferenceNode(u)) return ""
+  if (t.isIdentifier(u.typeName)) {
+    return LIB_RECEIVERS.has(u.typeName.text) && !binding(t, u.typeName, u.typeName.text) && !typeBinding(t, u.typeName, u.typeName.text) ? "lib/" + u.typeName.text : ""
+  }
+  if (!t.isQualifiedName(u.typeName) || !t.isIdentifier(u.typeName.left)) return ""
   const left = u.typeName.left, right = u.typeName.right.text
   return moduleOfName(p, left) === "effect/" + right ? "effect/" + right : ""
 }
@@ -203,7 +217,7 @@ function joinValue(p: Projector, n: ts.Expression | undefined, level: number, de
     const callee = skipParens(p, n.expression)
     if (t.isPropertyAccessExpression(callee) && t.isIdentifier(callee.expression)) {
       const module = moduleOfName(p, callee.expression)
-      if (module === "effect/Fiber" || module === "effect/Effect" && FORKS.has(callee.name.text)) return [true, true]
+      if (module === "effect/Fiber") return [true, true]
     }
     if (t.isIdentifier(callee)) {
       const name = callee.text
@@ -316,7 +330,8 @@ function forConcurrent(p: Projector, node: ts.ForOfStatement, limit: readonly [n
   const itemName = p.names.fresh("$concurrentItem")
   p.plan.insert(at, ", (" + itemName + ") => ")
   p.plan.replace(at, bodyStart, "")
-  const continues = concurrentJumps(p, body)
+  const continues = concurrentJumps(p, node, body)
+  for (const c of continues) p.concurrentContinues.add(c)
   p.plan.mark("program", "open", bodyStart, bodyStart, selfArg(p, body))
   const init = node.initializer
   const declaration = t.isVariableDeclarationList(init) ? init.declarations[0] : undefined
@@ -336,7 +351,7 @@ function forConcurrent(p: Projector, node: ts.ForOfStatement, limit: readonly [n
     w.write(" }")
     synthesizedChunks(p, node, w.chunks, bodyStart, body.end)
   }
-  for (const c of continues) p.plan.replace(p.tokenStart(c), c.end, "return")
+  for (const c of continues) { const cs = p.tokenStart(c); p.plan.replace(cs, cs + "continue".length, "return") }
   p.plan.insert(body.end, " }")
   p.plan.mark("program", "close", body.end, body.end, "")
   p.plan.insert(node.end, ", { concurrency: " + (limitName || "\"unbounded\"") + ", discard: true })")
@@ -362,14 +377,17 @@ function concurrentCopy(p: Projector, node: ts.Node, at: number, e: Env): void {
 }
 
 /** The continues that end an item (returns in the parser's reading); a break or return is an error. */
-function concurrentJumps(p: Projector, body: ts.Node): ts.ContinueStatement[] {
+function concurrentJumps(p: Projector, loopNode: ts.ForOfStatement, body: ts.Node): ts.ContinueStatement[] {
   const t = p.t
+  const ownLabels = new Set<string>()
+  for (let q = loopNode.parent; q && t.isLabeledStatement(q); q = q.parent) ownLabels.add(q.label.text)
   const continues: ts.ContinueStatement[] = []
   const visit = (node: ts.Node, loops: number, switches: number): void => {
     if (t.isFunctionLike(node) || t.isClassLike(node)) return
+    if (t.isForOfStatement(node) && p.reading.loops.has(p.tokenStart(node))) return
     if (t.isBreakStatement(node) && !node.label && loops === 0 && switches === 0) {
       p.report(node, 1903, "break cannot leave a for concurrent loop: each item runs in its own fiber. Use continue to end this item, or throw to stop every item.")
-    } else if (t.isContinueStatement(node) && !node.label && loops === 0) continues.push(node)
+    } else if (t.isContinueStatement(node) && (!node.label && loops === 0 || !!node.label && ownLabels.has(node.label.text))) continues.push(node)
     else if (t.isReturnStatement(node)) {
       p.report(node, 1904, "return cannot leave a for concurrent loop: each item runs in its own fiber. Use continue to end this item.")
     }
@@ -384,9 +402,9 @@ function concurrentJumps(p: Projector, body: ts.Node): ts.ContinueStatement[] {
 export function fiberForms(p: Projector, node: ts.Node, e: Env): boolean {
   const t = p.t
   const mark = fiberOf(p, node)
-  if (mark && t.isParenthesizedExpression(node)) {
-    if (e.effect) forkCall(p, node, mark, e)
-    else p.visit(node.expression, e)
+  if (mark?.block) {
+    // Outside an Effect body the call stays fork(program): the keyword's legacy reading.
+    forkBlock(p, forkArrow(p, node)!, mark, e, Boolean(e.effect))
     return true
   }
   if (mark && t.isVoidExpression(node)) {

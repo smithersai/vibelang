@@ -25,13 +25,14 @@ export function checkThrowLookahead(p: Projector): void {
 
 function report(p: Projector, node: ts.VoidExpression): void {
   const operand = node.expression
-  const operandStart = skipTrivia(p.text, operand.pos)
+  const start = p.tokenStart(node)
+  // `throw` (5 chars) was read as `void ` (4 chars + space), so operand.pos can start at the `w` of `throw`.
+  const operandStart = skipTrivia(p.text, Math.max(operand.pos, start + "throw".length))
   if (operand.end <= operandStart) return // a missing operand: TS1109 already
   const at = skipTrivia(p.text, operand.end)
   const token = INVALID.find(k => p.text.startsWith(k, at))
   if (!token || token === "?" && p.text[at + 1] === "." && !/[0-9]/.test(p.text[at + 2] ?? "")) return
   if (token === "/" && (p.text[at + 1] === "/" || p.text[at + 1] === "*")) return
   if (/[\r\n\u2028\u2029]/.test(p.text.slice(operand.end, at)) && ASI.has(token)) return
-  const start = p.tokenStart(node)
   p.doDiagnostics.push({ start, length: operand.end - start, code: 1010, message: message(p.text.slice(operandStart, operand.end).trim(), token), emit: at })
 }

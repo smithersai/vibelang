@@ -11,8 +11,8 @@ export function startsOperand(t: typeof ts, token: SourceToken | undefined): boo
   switch (token.kind) {
     case K.OpenBraceToken: case K.CloseBraceToken: case K.CloseParenToken: case K.CloseBracketToken: case K.SemicolonToken:
     case K.CommaToken: case K.ColonToken: case K.EqualsToken: case K.DotToken: case K.QuestionToken: case K.EqualsGreaterThanToken:
-    case K.CatchKeyword: case K.FinallyKeyword: case K.ElseKeyword: case K.InKeyword: case K.InstanceOfKeyword: case K.AsKeyword:
-    case K.SatisfiesKeyword: case K.CaseKeyword: case K.DefaultKeyword:
+    case K.CatchKeyword: case K.FinallyKeyword: case K.ElseKeyword: case K.InKeyword: case K.InstanceOfKeyword:
+    case K.CaseKeyword: case K.DefaultKeyword:
       return false
   }
   if (token.kind >= K.FirstBinaryOperator && token.kind <= K.LastBinaryOperator &&
@@ -35,18 +35,30 @@ export interface FiberMark {
 }
 
 /** fork { … } (vibelang_fibers.go parseVibeLangFork): the mapper's parse reads every brace after fork as a block. */
-export function forkBlockWords(t: typeof ts, text: string, tokens: readonly SourceToken[], inEffect: (pos: number) => boolean, marks: Map<number, FiberMark>): Keyword[] {
+export function forkBlockWords(t: typeof ts, text: string, tokens: readonly SourceToken[], marks: Map<number, FiberMark>): Keyword[] {
   const K = t.SyntaxKind
   const parseOnly: Keyword[] = []
   for (let i = 0; i + 1 < tokens.length; i++) {
-    const token = tokens[i], next = tokens[i + 1], prev = tokens[i - 1]
-    if (token.kind !== K.Identifier || token.text !== "fork" || token.end !== token.start + 4 || next.kind !== K.OpenBraceToken || next.lineBreak) continue
-    if (prev && [K.DotToken, K.QuestionDotToken, K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword].includes(prev.kind)) continue
-    if (!inEffect(token.start) || next.match <= i + 1 || text[token.end] !== " " && text[token.end] !== "\t") continue
+    const token = tokens[i], prev = tokens[i - 1]
+    if (token.kind !== K.Identifier || token.text !== "fork" || token.end !== token.start + 4 || tokens[i + 1].lineBreak) continue
+    // fork do { … } is EK1003 (rejectVibeLangBlockDo): the do is read past.
+    const withDo = tokens[i + 1].kind === K.DoKeyword
+    const at = withDo ? i + 2 : i + 1, next = tokens[at]
+    if (!next || next.kind !== K.OpenBraceToken || next.lineBreak) continue
+    if (prev && [K.DotToken, K.QuestionDotToken, K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword,
+      K.EnumKeyword, K.InterfaceKeyword, K.NamespaceKeyword, K.ModuleKeyword].includes(prev.kind)) continue
+    if (next.match <= at || text[token.end] !== " " && text[token.end] !== "\t") continue
     const end = tokens[next.match].end
-    if (end < text.length && text[end] !== " " && text[end] !== "\n" && text[end] !== "\t" && text[end] !== "\r") continue
     marks.set(token.start, { kind: "fork", at: token.start, block: true })
+    // Parenthesized when a space follows the block for the `)`; else the bare arrow, which every place a
+    // statement or an initializer, argument or element starts reads the same.
+    if (end < text.length && text[end] !== " " && text[end] !== "\n" && text[end] !== "\t" && text[end] !== "\r") {
+      parseOnly.push({ at: token.start, with: "()=> " })
+      if (withDo) parseOnly.push({ at: tokens[i + 1].start, with: "  " })
+      continue
+    }
     parseOnly.push({ at: token.start, with: "(()=>" }, { at: end, with: ")" })
+    if (withDo) parseOnly.push({ at: tokens[i + 1].start, with: "  " })
     // A line that starts with ( would continue the previous one.
     if (token.lineBreak && (text[token.start - 1] === " " || text[token.start - 1] === "\t")) parseOnly.push({ at: token.start - 1, with: ";" })
     if ((text[end] === "\n" || text[end] === "\r") && (text[end + 1] === " " || text[end + 1] === "\t")) parseOnly.push({ at: end + 1, with: ";" })
@@ -61,14 +73,27 @@ export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffec
   const parseOnly: Keyword[] = []
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
-    if (token.kind !== K.Identifier || token.text !== "fork" && token.text !== "join") continue
+    const word = token.kind === K.Identifier ? identifierValue(token.text) : ""
+    if (word !== "fork" && word !== "join") continue
     const prev = tokens[i - 1], next = tokens[i + 1]
     if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
     if (!next) continue
-    if (prev && [K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword].includes(prev.kind)) continue
+    if (prev && [K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword,
+      K.NewKeyword, K.ExtendsKeyword, K.ImplementsKeyword, K.TypeKeyword, K.InterfaceKeyword, K.EnumKeyword].includes(prev.kind)) continue
+    if (prev?.kind === K.AsteriskToken && next.kind === K.OpenParenToken) continue
+    if (prev?.kind === K.LessThanToken && next.kind === K.GreaterThanToken) continue
+    if (prev?.kind === K.TryKeyword && next.kind === K.OpenParenToken) continue
+    if (prev?.kind === K.EqualsToken) {
+      let j = i - 2
+      while (j >= 0 && !tokens[j + 1].lineBreak && tokens[j].kind !== K.SemicolonToken && tokens[j].kind !== K.OpenBraceToken) {
+        if (tokens[j].kind === K.TypeKeyword) { j = -2; break }
+        j--
+      }
+      if (j === -2) continue
+    }
     const effect = inEffect(token.start)
-    if (token.text === "fork" && next.kind === K.DotToken) {
-      const owner = tokens[i + 2]?.text
+    if (word === "fork" && next.kind === K.DotToken) {
+      const owner = tokens[i + 2] ? identifierValue(tokens[i + 2].text) : undefined
       if (owner === "in" && tokens[i + 3]?.kind === K.OpenParenToken && tokens[i + 3].match > 0) {
         const close = tokens[i + 3].match, operand = tokens[close + 1]
         if (!operand || !effect && (operand.lineBreak || !startsOperand(t, operand))) continue
@@ -93,13 +118,13 @@ export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffec
       next.kind === K.CloseBracketToken || next.kind === K.DotToken || next.kind === K.QuestionDotToken) continue
     let ok = effect && startsOperand(t, next)
     if (!effect && !next.lineBreak) {
-      ok = token.text === "fork"
+      ok = word === "fork"
         ? [K.Identifier, K.ThisKeyword, K.NewKeyword, K.SuperKeyword, K.AwaitKeyword].includes(next.kind)
-        : [K.Identifier, K.ThisKeyword].includes(next.kind)
+        : [K.Identifier, K.ThisKeyword].includes(next.kind) || next.kind === K.OpenBracketToken && next.start > token.end
     }
     if (!ok || next.kind === K.OpenBraceToken && !effect) continue
-    marks.set(token.start, { kind: token.text === "fork" ? "fork" : "join", at: token.start })
-    parseOnly.push({ at: token.start, with: "void" })
+    marks.set(token.start, { kind: word === "fork" ? "fork" : "join", at: token.start })
+    parseOnly.push({ at: token.start, with: "void" + " ".repeat(token.end - token.start - 4) })
   }
   return { marks, parseOnly }
 }
@@ -125,7 +150,7 @@ export function loopWords(t: typeof ts, tokens: readonly SourceToken[]): { marks
       parseOnly.push({ at: word.start, with: "   " })
       continue
     }
-    if (word.text !== "concurrent" || word.kind !== K.Identifier) continue
+    if (word.kind !== K.Identifier || identifierValue(word.text) !== "concurrent") continue
     let head = i + 2, limit: [number, number] | undefined
     if (tokens[head].kind === K.OpenParenToken && tokens[head].match > 0 && tokens[tokens[head].match + 1]?.kind === K.OpenParenToken) {
       const close = tokens[head].match
@@ -150,11 +175,17 @@ export function maskWords(t: typeof ts, tokens: readonly SourceToken[]): { marks
   const marks = new Map<number, MaskMark>()
   const parseOnly: Keyword[] = []
   for (let i = 0; i + 1 < tokens.length; i++) {
-    const token = tokens[i], next = tokens[i + 1]
-    if (token.kind !== K.Identifier || !["uninterruptible", "restore", "interruptible"].includes(token.text)) continue
-    if (next.kind !== K.OpenBraceToken || next.lineBreak || !startsDeclaration(t, tokens, i)) continue
-    marks.set(next.start, { word: token.text as MaskMark["word"], at: token.start })
-    parseOnly.push({ at: token.start, with: " ".repeat(token.text.length) })
+    const token = tokens[i]
+    // The parser reads the word's value, so an escaped word starts the block too (and the projection refuses it).
+    const word = token.kind === K.Identifier ? identifierValue(token.text) : ""
+    if (!["uninterruptible", "restore", "interruptible"].includes(word) || !startsDeclaration(t, tokens, i)) continue
+    // `word do {` is EK1003 (rejectVibeLangBlockDo): the do is read past, and the projection refuses the block.
+    const withDo = tokens[i + 1].kind === K.DoKeyword && !tokens[i + 1].lineBreak
+    const next = tokens[withDo ? i + 2 : i + 1]
+    if (!next || next.kind !== K.OpenBraceToken || next.lineBreak) continue
+    marks.set(next.start, { word: word as MaskMark["word"], at: token.start })
+    parseOnly.push({ at: token.start, with: " ".repeat(token.end - token.start) })
+    if (withDo) parseOnly.push({ at: tokens[i + 1].start, with: "  " })
   }
   return { marks, parseOnly }
 }
@@ -244,7 +275,33 @@ export function operandBlock(t: typeof ts, tokens: readonly SourceToken[], i: nu
   return (prev.text === "scoped" || prev.text === "detached") && tokens[i - 2]?.text === "." && tokens[i - 3]?.text === "fork"
 }
 
-const STATEMENT_BOUNDARY = new Set(["", ";", "{", "}", "else", "do", ":"])
+const STATEMENT_BOUNDARY = new Set(["", ";", "{", "}", "else", "do"])
+const EXPR_BEFORE_BRACE = new Set(["return", "=", "(", "[", ",", ":", "=>", "?", "??", "||", "&&", "|", "&", "^", "+", "-", "*", "/", "%", "!", "~", "typeof", "void", "await", "yield", "throw", "in", "of", "catch"])
+
+/** Whether a `:` at index c ends a case/default/label clause rather than a ternary or object literal property. */
+function colonStartsStatement(t: typeof ts, tokens: readonly SourceToken[], c: number): boolean {
+  const K = t.SyntaxKind
+  if (tokens[c - 1]?.kind === K.DefaultKeyword) return true
+  for (let j = c - 1; j >= 0; j--) {
+    const tok = tokens[j]
+    if (tok.kind === K.CloseParenToken || tok.kind === K.CloseBracketToken || tok.kind === K.CloseBraceToken) {
+      if (tok.match < 0 || tok.match > j) return false
+      j = tok.match
+      continue
+    }
+    if (tok.kind === K.QuestionToken || tok.kind === K.CommaToken) return false
+    if (tok.kind === K.CaseKeyword) return true
+    if (tok.kind === K.OpenBraceToken) {
+      const before = tokens[j - 1]
+      if (before && EXPR_BEFORE_BRACE.has(before.text)) return false
+      return j === c - 2 && tokens[c - 1].kind === K.Identifier
+    }
+    if (tok.kind === K.SemicolonToken || tok.kind === K.OpenParenToken || tok.kind === K.OpenBracketToken) {
+      return tok.kind === K.SemicolonToken && j === c - 2 && tokens[c - 1].kind === K.Identifier
+    }
+  }
+  return c === 1 && tokens[0].kind === K.Identifier
+}
 
 /** Throw expressions and retired await operations: their words read as `void` and spaces. */
 export function voidWords(t: typeof ts, tokens: readonly SourceToken[]): { throws: Set<number>; awaits: Set<number>; parseOnly: Keyword[] } {
@@ -254,8 +311,9 @@ export function voidWords(t: typeof ts, tokens: readonly SourceToken[]): { throw
   for (let i = 0; i + 1 < tokens.length; i++) {
     const token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1]
     if (token.kind === K.ThrowKeyword) {
-      if (!prev || STATEMENT_BOUNDARY.has(prev.text) || prev.kind === K.CloseParenToken && prev.controlHeader || token.lineBreak && prev.kind !== K.EqualsGreaterThanToken &&
-        ![K.QuestionQuestionToken, K.BarBarToken, K.AmpersandAmpersandToken, K.EqualsToken, K.OpenParenToken, K.CommaToken].includes(prev.kind)) continue
+      if (!prev || STATEMENT_BOUNDARY.has(prev.text) || prev.kind === K.ColonToken && colonStartsStatement(t, tokens, i - 1) ||
+        prev.kind === K.CloseParenToken && prev.controlHeader || token.lineBreak && prev.kind !== K.EqualsGreaterThanToken &&
+        ![K.QuestionQuestionToken, K.BarBarToken, K.AmpersandAmpersandToken, K.EqualsToken, K.OpenParenToken, K.CommaToken, K.ColonToken].includes(prev.kind)) continue
       throws.add(token.start)
       parseOnly.push({ at: token.start, with: "void " })
     } else if (token.kind === K.AwaitKeyword && next.kind === K.DotToken && !next.lineBreak && ["all", "allSettled", "race", "any"].includes(tokens[i + 2]?.text ?? "")) {
@@ -282,4 +340,11 @@ export function mutableWords(t: typeof ts, tokens: readonly SourceToken[]): { wo
     parseOnly.push({ at: token.start, with: "       " })
   }
   return { words, parseOnly }
+}
+
+/** An identifier's value: its \\uXXXX and \\u{X} escapes decoded, as the scanner's TokenValue. */
+export function identifierValue(text: string): string {
+  if (!text.includes("\\")) return text
+  return text.replace(/\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g, (_, braced: string | undefined, plain: string | undefined) =>
+    String.fromCodePoint(parseInt(braced ?? plain ?? "0", 16)))
 }

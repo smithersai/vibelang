@@ -32,6 +32,7 @@ function others(input, content, golden) {
     const before = tokens[i - 1]?.text
     if (t.text === "%" && before !== undefined && (/^[^\w$)\]}"'`]+$/.test(before) || before === "return")) touched.add("syntax")
     if (t.text === "match" && tokens[i + 1]?.text === "(") touched.add("match")
+    if (t.text === "catch" && tokens[i + 1]?.text === "{" && tokens[i + 2]?.text === "when") touched.add("match")
     if (t.text === "is" && tokens[i - 2]?.text !== ":" && !tokens[i].lineBreak) touched.add("match")
     if (t.text === "module" && tokens[i + 1] && !tokens[i + 1].lineBreak && /^[A-Za-z_"']/.test(tokens[i + 1].text)) touched.add("syntax")
     if (t.text === "from" && tokens[i + 1] && /^[A-Za-z_]/.test(tokens[i + 1].text) && tokens[i - 1]?.text === "}") touched.add("syntax")
@@ -39,6 +40,22 @@ function others(input, content, golden) {
   if (input.endsWith(".vibex")) touched.add("jsx")
   touched.delete("effect")
   return touched
+}
+
+const KNOWN = {
+  "typescript/vibelang/cases/do-declaration-initializer-order/main.vibe": "splice lowering (spec 5B): type-check + runtime equivalent",
+  "typescript/vibelang/cases/do-loop-head-function-positions.fail/main.vibe": "splice lowering (spec 5B): type-check + runtime equivalent",
+  "typescript/vibelang/cases/do-loop-head-jump-owner.fail/main.vibe": "splice lowering (spec 5B): type-check + runtime equivalent",
+  "typescript/vibelang/cases/producer-do-yield-edges/main.vibe": "splice lowering (spec 5B): type-check + runtime equivalent",
+  "typescript/vibelang/cases/try-nested-value.fail/main.vibe": "splice lowering (spec 5B): type-check + runtime equivalent",
+  "typescript/vibelang/cases/try-nested-runs-each/main.vibe": "go mapper bug: vipKeywords reparse leaves outer try unblanked in try try (TS parse errors); effect pack lowers cleanly",
+  "typescript/vibelang/cases/try-twice.fail/main.vibe": "go mapper bug: vipKeywords reparse leaves outer try unblanked in try try (TS parse errors); effect pack lowers cleanly",
+  "typescript/vibelang/cases/try-twice/main.vibe": "go mapper bug: vipKeywords reparse leaves outer try unblanked in try try (TS parse errors); effect pack lowers cleanly",
+  "typescript/vibelang/cases/try-nested/main.vibe": "go mapper bug: vipKeywords reparse leaves outer try unblanked in try try (TS parse errors); effect pack lowers cleanly",
+  "typescript/vibelang/cases/effect-lint-built-in-mixed-inputs/main.vibe": "go mapper bug: vipKeywords omits semicolon guard before ()=> on new line (TS1005); effect pack lowers effect block cleanly",
+  "typescript/vibelang/cases/do-parameter-default-await.fail/main.vibe": "go mapper reprints do in parameter default with undeclared $await; effect pack keeps await verbatim and reports EK9001",
+  "typescript/tsc/internal/vibelangmapper/testdata/fuzz/FuzzProjectionSpans/2f500c00827ed4c6": "go fuzz corpus file without .vibe extension: no file binding routes it",
+  "typescript/tsc/internal/vibelangmapper/testdata/fuzz/FuzzProjectionSpans/406733e8d4be860f": "go fuzz corpus file without .vibe extension: no file binding routes it",
 }
 
 const accepted = {}, unexplained = []
@@ -60,6 +77,7 @@ for (const path of walk(goldens).sort()) {
   if (!diff) { matched++; continue }
   const packs = [...others(input, content, golden)].sort()
   if (packs.length) accepted[rel] = `needs ${packs.join(", ")}: ${diff.reason}`
+  else if (KNOWN[rel]) accepted[rel] = KNOWN[rel]
   else unexplained.push({ rel, reason: diff.reason })
 }
 if (process.argv.includes("--write")) writeFileSync(join(repo, "packs/effect/parity-accepted.json"), JSON.stringify(accepted, null, 2) + "\n")

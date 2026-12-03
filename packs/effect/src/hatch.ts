@@ -116,20 +116,46 @@ export function hatchCall(p: Projector, call: ts.CallExpression, e: Env): void {
   void helperRef
 }
 
-/** A try statement whose catch clause tests a type: the retired catch, EK9001. */
-function isRetiredCatch(p: Projector, node: ts.Node): node is ts.TryStatement {
-  const v = p.t.isTryStatement(node) ? node.catchClause?.variableDeclaration : undefined
-  return !!v?.type
+/** A try statement whose catch clause tests a type (or is followed by a second catch clause): the retired catch, EK9001. */
+function retiredCatchAt(p: Projector, node: ts.TryStatement): number {
+  const clause = node.catchClause
+  if (!clause) return -1
+  if (clause.variableDeclaration?.type) return p.tokenStart(clause)
+  const after = skipTrivia(p.text, node.end)
+  if (p.text.startsWith("catch", after) && !/[\w$]/.test(p.text[after + 5] ?? "")) return p.tokenStart(clause)
+  return -1
+}
+
+/** End of a try statement including any chained retired catch clauses that follow it. */
+function tryStatementEnd(p: Projector, node: ts.TryStatement): number {
+  let end = node.end
+  for (;;) {
+    const after = skipTrivia(p.text, end)
+    if (!p.text.startsWith("catch", after) || /[\w$]/.test(p.text[after + 5] ?? "")) return end
+    let i = skipTrivia(p.text, after + 5)
+    if (p.text[i] === "(") {
+      let d = 0
+      while (i < p.text.length) { if (p.text[i] === "(") d++; else if (p.text[i] === ")" && --d === 0) { i++; break }; i++ }
+      i = skipTrivia(p.text, i)
+    }
+    if (p.text[i] !== "{") return end
+    let d = 0
+    while (i < p.text.length) { if (p.text[i] === "{") d++; else if (p.text[i] === "}" && --d === 0) { i++; break }; i++ }
+    end = i
+  }
 }
 
 /** The walk's hatch forms. */
 export function hatchForms(p: Projector, node: ts.Node, e: Env): boolean {
   if (isHatchCall(p, node)) { hatchCall(p, node, e); return true }
-  if (isRetiredCatch(p, node)) {
-    const clause = node.catchClause!
-    p.diagnostics.push({ start: p.tokenStart(clause), length: 5, code: CodeUnprojectedForm,
-      message: "A catch clause no longer tests a failure's type. Catch the failure without an annotation and match on it; to recover a whole Cause, match on exit(program)." })
-    return true
+  if (p.t.isTryStatement(node)) {
+    if (node.tryBlock.pos === node.tryBlock.end) return true
+    const at = retiredCatchAt(p, node)
+    if (at >= 0) {
+      p.diagnostics.push({ start: at, length: 5, code: CodeUnprojectedForm,
+        message: "A catch clause no longer tests a failure's type. Catch the failure without an annotation and match on it; to recover a whole Cause, match on exit(program)." })
+      return true
+    }
   }
   if (isPlainHatchFunction(p, node)) { p.visitChildren(node, {}); return true }
   return false
@@ -166,7 +192,8 @@ export function checkSyntax(p: Projector): void {
     }
     if (t.isTryStatement(n) && tryInEffectCode(p, n)) {
       const start = p.tokenStart(n)
-      p.diagnostics.push({ start, length: n.end - start, code: 503, message: EffectTryMessage })
+      const end = retiredCatchAt(p, n) >= 0 ? tryStatementEnd(p, n) : n.end
+      p.diagnostics.push({ start, length: end - start, code: 503, message: EffectTryMessage })
     }
     t.forEachChild(n, visit)
   }

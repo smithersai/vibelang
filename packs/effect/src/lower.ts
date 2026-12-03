@@ -60,7 +60,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   for (const mark of reading.fibers.values()) {
     if (mark.kind !== "forkIn" || mark.open === undefined || mark.close === undefined) continue
     const scope = parseExpressionAt(t, reading.base, mark.open + 1, mark.close, reading.dos, jsx, doCalls)
-    if (scope) { p.forkScopes.set(mark.at, scope); p.frames.push([mark.open + 1, mark.close]) }
+    if (scope) { p.forkScopes.set(mark.at, scope); p.frames.push([mark.open + 1, mark.close]); p.markParsed(scope) }
   }
   p.forms.push(retiredForms, nestedNamespaceForms, tryForms, retainedForms, voidForms, errorForm, mutableMember, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)

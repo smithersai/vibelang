@@ -6,6 +6,7 @@ import { helperRef, type Keyword } from "./plan.ts"
 import type { Env, Projector } from "./projector.ts"
 import { canCompleteNormally, dispatch, freshCompletion, generatorClose, generatorOpen, isTailRegion, newRegion, openRegion, regionEnv } from "./regions.ts"
 import { skipTrivia, startsDeclaration, type SourceToken } from "./source.ts"
+import { identifierValue } from "./words.ts"
 
 /** provide statements: the word's position, and the parse-only stand-ins. */
 export function provideWords(t: typeof ts, tokens: readonly SourceToken[], text: string): { marks: Set<number>; parseOnly: Keyword[]; expressions: [number, number][] } {
@@ -15,10 +16,11 @@ export function provideWords(t: typeof ts, tokens: readonly SourceToken[], text:
   const expressions: [number, number][] = []
   for (let i = 0; i + 1 < tokens.length; i++) {
     const token = tokens[i], next = tokens[i + 1]
-    if (token.kind !== K.Identifier || token.text !== "provide" || next.lineBreak) continue
+    if (token.kind !== K.Identifier || identifierValue(token.text) !== "provide" || next.lineBreak) continue
     const statement = startsDeclaration(t, tokens, i)
     if (!statement && next.kind !== K.Identifier && next.kind !== K.LessThanToken) continue
-    if ([K.OpenParenToken, K.DotToken, K.EqualsToken, K.ColonToken, K.SemicolonToken, K.OpenBraceToken].includes(next.kind)) continue
+    if ([K.DotToken, K.EqualsToken, K.ColonToken, K.SemicolonToken, K.OpenBraceToken].includes(next.kind)) continue
+    if (!statement && next.kind === K.OpenParenToken) continue
     let j = i + 1
     for (; j < tokens.length; j++) {
       const k = tokens[j].kind
@@ -38,7 +40,7 @@ export function provideWords(t: typeof ts, tokens: readonly SourceToken[], text:
     // A provide expression (EK1017): the fork parser's form, which the mapper leaves as written (EK9001).
     if (!statement) { expressions.push([token.start, brace]); continue }
     marks.add(token.start)
-    parseOnly.push({ at: token.start, with: "if    (" }, { at: brace - 1, with: ")" })
+    parseOnly.push({ at: token.start, with: "if" + " ".repeat(token.end - token.start - 3) + "(" }, { at: brace - 1, with: ")" })
   }
   return { marks, parseOnly, expressions }
 }
