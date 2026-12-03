@@ -1,30 +1,26 @@
-// `schema error` (D279, D304): the Go parser's parseErrorDeclaration and vibelangmapper.errorClassDeclaration. The
-// keywords become `class`, the head gets `extends Schema.TaggedError<Self>()("Name", { field schemas })` or, for a
-// subclass, `Base.extend<Self>("Name")({ _tag: Schema.tag("Name"), ... })`, and each field stays as a declare member.
+// `schema error` (D279, D304): the Go parser's parseErrorDeclaration and vibelangmapper.errorClassDeclaration.
 import type ts from "typescript"
 import type { LowerContext } from "vibelang-lang-mapper"
 import { closeOf, masks, type Decl } from "./decls.ts"
-import { call } from "./ir.ts"
+import { call, skipTrivia } from "./ir.ts"
 import { parseAt } from "./lower.ts"
-import { skipTrivia } from "./text.ts"
-import { keyOf, optionalSchema, schemaOf, withTypes, type TypeContext } from "./types.ts"
+import { keyOf, optionalSchema, schemaOf, typed } from "./types.ts"
 import { Pieces, write, writeKey, type WriteContext } from "./write.ts"
 
-/** A field: a typed property without initializer whose only modifier is readonly. */
 const isField = (t: typeof ts, m: ts.ClassElement): m is ts.PropertyDeclaration => t.isPropertyDeclaration(m) && !m.initializer && !!m.type &&
   !t.isPrivateIdentifier(m.name) && !m.exclamationToken && (m.modifiers ?? []).every(x => x.kind === t.SyntaxKind.ReadonlyKeyword)
 
-export function lowerError(cx: LowerContext, d: Decl, types: TypeContext, wc: WriteContext): void {
+export function lowerError(cx: LowerContext, d: Decl, wc: WriteContext): void {
   const t = cx.ts, text = cx.source, tokens = cx.tokens, edit = cx.edit
   const cuts = d.open >= 0 ? masks(cx, d.open, closeOf(tokens, d.open), false) : []
   const mutable = new Set(cuts.filter(c => !c[2]).map(c => c[0]))
   // Parsed as `class Name<T> extends Base { members }`, offsets kept; a field named constructor stays a field.
-  for (const m of text.slice(d.nameStart, d.end).matchAll(/\b(constructor|"constructor")\s*[?:]/g)) cuts.push([d.nameStart + (m.index ?? 0) + (m[1][0] === "\"" ? 1 : 0), d.nameStart + (m.index ?? 0) + (m[1][0] === "\"" ? 12 : 11), "Constructor"])
+  for (const m of text.slice(d.nameStart, d.end).matchAll(/(?<=\b|")constructor(?="?\s*[?:])/g)) cuts.push([d.nameStart + (m.index ?? 0), d.nameStart + (m.index ?? 0) + 11, "Constructor"])
   const file = parseAt(cx, "class".padEnd(d.nameStart - d.start), d.nameStart, d.end, cuts)
   const node = (d.open < 0 ? t.createSourceFile("e.ts", file.text + "{}", t.ScriptTarget.Latest, true) : file).statements.find(t.isClassDeclaration)
   if (!node?.name) return
-  const tc: TypeContext = { ...types, text: node.getSourceFile().text }
-  const startOf = (n: ts.Node): number => skipTrivia(tc.text, n.pos), written = (n: ts.Node): string => text.slice(startOf(n), n.end)
+  const snippet = node.getSourceFile().text
+  const startOf = (n: ts.Node): number => skipTrivia(snippet, n.pos), written = (n: ts.Node): string => text.slice(startOf(n), n.end)
   const base = node.heritageClauses?.find(h => h.token === t.SyntaxKind.ExtendsKeyword)?.types[0]
   const fields = node.members.filter((m): m is ts.PropertyDeclaration => isField(t, m) && !(base && t.isComputedPropertyName(m.name)))
   const tag = fields.find(m => !t.isComputedPropertyName(m.name) && written(m.name).replace(/^["']|["']$/g, "") === "_tag")
@@ -41,10 +37,10 @@ export function lowerError(cx: LowerContext, d: Decl, types: TypeContext, wc: Wr
     const before = tokens[tokens.findIndex(k => k.start === nameStart) - 1]
     const mut = before && mutable.has(before.start) ? before.start : undefined, ro = before?.text === "readonly" ? before.start : undefined
     const ctor = (t.isIdentifier(m.name) || t.isStringLiteral(m.name)) && written(m.name).replace(/"/g, "") === "constructor"
-    let value = withTypes(tc, () => m.questionToken ? optionalSchema(m.type as ts.TypeNode, m.questionToken) : schemaOf(m.type as ts.TypeNode))
+    let value = typed(t, node, false, () => m.questionToken ? optionalSchema(m.type as ts.TypeNode, m.questionToken) : schemaOf(m.type as ts.TypeNode))
     if (mut !== undefined) value = call("mutableKey", m.name, value)
     const out = new Pieces()
-    writeKey(wc, out, ctor ? { kind: "src", start: nameStart, end: m.name.end } : withTypes(tc, () => keyOf(m.name)))
+    writeKey(wc, out, ctor ? { kind: "src", start: nameStart, end: m.name.end } : typed(t, node, false, () => keyOf(m.name)))
     out.write(": ")
     write(wc, out, value)
     // errorField: a declare member, readonly unless written mutable or readonly already.

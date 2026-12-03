@@ -1,33 +1,19 @@
-// Schema declarations over the shared scanner tokens, as the Go parser dispatches them: `schema service`, `schema
-// data`, `schema error`, the alias `schema Name = Type` and the struct `schema Name { fields }`.
+// Schema declarations over the scanner tokens, dispatched as the Go parser does (struct, alias, error, data, service).
 import type { LowerContext, SyntaxKinds, Token } from "vibelang-lang-mapper"
 
 export type Kind = "struct" | "alias" | "error" | "data" | "service"
 
+/** A declaration: `schema` token index (at) and offset, the name token, head (after type parameters), the body's `{`
+ * (or an alias's `=`) token index or -1, and its end (node.End()). */
 export interface Decl {
-  readonly kind: Kind
-  /** Token index and offset of `schema`. */
-  readonly at: number
-  readonly start: number
-  readonly exported: boolean
-  readonly abstract: boolean
-  readonly nameIdx: number
-  readonly nameStart: number
-  readonly nameEnd: number
-  /** The name's value (escapes cooked). */
-  readonly raw: string
-  /** After the name, or after its type parameters. */
-  readonly head: number
-  /** Token index of the body's `{`, or of an alias's `=`; -1 for none. */
-  readonly open: number
-  /** The declaration's end (node.End()). */
+  readonly kind: Kind; readonly at: number; readonly start: number; readonly exported: boolean; readonly abstract: boolean
+  readonly nameIdx: number; readonly nameStart: number; readonly nameEnd: number; readonly raw: string; readonly head: number; readonly open: number
   end: number
 }
 
 const isWord = (K: SyntaxKinds, t: Token | undefined): boolean => !!t && (t.kind === K.Identifier || t.kind >= K.AbstractKeyword && t.kind <= K.LastKeyword)
 const closeOf = (tokens: readonly Token[], i: number): number => tokens[i].match > i ? tokens[i].match : tokens.length
 
-/** The token after balanced type parameters starting at i (a `<`), or i when there are none. */
 function skipAngles(K: SyntaxKinds, tokens: readonly Token[], i: number): number {
   if (tokens[i]?.kind !== K.LessThanToken) return i
   const deltas = new Map([[K.LessThanToken, 1], [K.GreaterThanToken, -1], [K.GreaterThanGreaterThanToken, -2], [K.GreaterThanGreaterThanGreaterThanToken, -3]])
@@ -44,7 +30,6 @@ function modifier(tokens: readonly Token[], i: number, word: string): boolean {
   return false
 }
 
-/** The schema declaration whose `schema` keyword is token i. */
 export function declAt(K: SyntaxKinds, tokens: readonly Token[], i: number, cook: (raw: string) => string): Decl | undefined {
   const next = tokens[i + 1], after = tokens[i + 2]
   const kind = (["service", "data", "error"] as const).find(w => next?.kind === K.Identifier && next.text === w && !next.lineBreak && isWord(K, after) && !after.lineBreak)
