@@ -43,7 +43,7 @@ export async function check(ctx: CheckContext): Promise<CheckFileResult | undefi
   if (/Brand\.all|\$is/.test(ctx.virtual.text)) visit(file)
   for (const matcher of tests) {
     const type = await ctx.queryType({ kind: "typeAtOffset", offset: matcher.getStart(file), originalOffset: false })
-    if (!type.found || !/^(Brand\.)?Constructor</.test(type.typeString ?? "")) continue
+    if (!type.found || !/^(Brand\.)?Constructor</.test(type.typeString ?? "") || /\breadonly _tag:/.test(type.typeString ?? "")) continue
     const { start, end } = ctx.virtual.toOriginal(matcher.getStart(file), matcher.end)
     diagnostics.push({ start, length: end - start, code: 8301,
       messageText: `Nominal brand \`${matcher.text}\` has no runtime predicate and cannot be narrowed with \`is\`. Construct explicitly with \`${matcher.text}(x)\`.` })

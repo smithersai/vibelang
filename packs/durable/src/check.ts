@@ -201,14 +201,16 @@ async function durableCall(c: Checker, node: ts.Expression): Promise<Durable | "
   return type?.startsWith("Task<") ? "task" : type?.startsWith("Workflow<") ? "workflow" : undefined
 }
 
-/** A call of an imported entity whose type the host did not answer: neither a step nor proof of one. */
+/** A call of an imported entity whose type the host did not answer (or errored via TS2307): neither a step nor proof of one. */
 async function unknownImport(c: Checker, node: ts.Expression): Promise<boolean> {
   const t = c.t
   node = skipParens(t, node)
   if (!t.isCallExpression(node)) return false
   let root: ts.Expression = node.expression
   while (t.isPropertyAccessExpression(root)) root = root.expression
-  return t.isIdentifier(root) && c.imported.has(root.text) && await c.typeOf(node.expression) === undefined
+  if (!t.isIdentifier(root) || !c.imported.has(root.text)) return false
+  const ty = await c.typeOf(node.expression)
+  return ty === undefined || (ty === "any" && c.ctx.diagnostics.some(d => d.code === 2307))
 }
 
 const FIBER_SLEEP = /^(Effect\.)?(sleep|delay|delayWith)$|^Clock\.sleep$/
