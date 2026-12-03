@@ -187,6 +187,8 @@ export interface QueryDeclaration {
   /** The syntax kind's name: "FunctionDeclaration", "MethodSignature", "ClassDeclaration", … */
   readonly kind: string
   readonly text: string
+  /** Name of the nearest enclosing interface, class, module or type alias, if any. */
+  readonly containerName?: string
   /** Each JSDoc comment before the declaration, or before the variable statement that declares it. */
   readonly jsDoc?: readonly string[]
   readonly declarationFile?: boolean
