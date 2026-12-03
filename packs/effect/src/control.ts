@@ -2,7 +2,7 @@
 // producer yields, for...of, jump targets, interruption blocks and the regions that own forks.
 import type { ts } from "vibelang-lang-mapper"
 import { forOfStatement, isJumpTarget, jumpStatement, jumpTarget, returnStatement, yieldExpression } from "./loops.ts"
-import type { Env, Projector } from "./projector.ts"
+import { newEffectEnv, type Env, type Projector } from "./projector.ts"
 import { isProvideBlock, provideBlock } from "./provide.ts"
 import { holdsScope, isLoopStatementRegion, maskBlock, maskWord, ownsForks, scopeLoopStatement, scopeStatement } from "./regions.ts"
 
@@ -45,4 +45,37 @@ export function retainedForms(p: Projector, node: ts.Node, e: Env): boolean {
     return true
   }
   return false
+}
+
+/** A throw expression (VIP-41), `(() => { throw x; })()`, run where it stands in effect code; a retired await
+ * operation, `undefined` with EK1802. */
+export function voidForms(p: Projector, node: ts.Node, e: Env): boolean {
+  const t = p.t
+  if (!t.isVoidExpression(node)) return false
+  const start = p.tokenStart(node)
+  if (p.reading.retiredAwaits.has(start)) {
+    p.diagnostics.push({ start, length: Math.max(0, node.end - start), code: 1802,
+      message: "await operations were removed by VIP-18: write try.all, try.race, try.any or try.allSettled over an array of Effects, or try all({ … }, { concurrency: \"unbounded\" }) for an object." })
+    p.plan.replace(start, node.end, "undefined")
+    return true
+  }
+  if (!p.reading.throws.has(start)) return false
+  const operand = node.expression
+  if (!e.effect) {
+    p.plan.insert(start, "(() => { ")
+    p.visit(operand, {})
+    p.plan.insert(node.end, "; })()")
+    return true
+  }
+  p.plan.markText("run", "open", start, start, "")
+  p.plan.markText("program", "open", start, start, "")
+  p.plan.insert(start, "{ ")
+  p.plan.mark("fail", "open", start, p.tokenStart(operand), "")
+  p.visit(operand, newEffectEnv())
+  p.plan.mark("fail", "close", operand.end, operand.end, "")
+  p.plan.insert(node.end, "; ")
+  p.plan.insert(node.end, "}")
+  p.plan.markText("program", "close", node.end, node.end, "")
+  p.plan.markText("run", "close", node.end, node.end, "")
+  return true
 }

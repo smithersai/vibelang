@@ -162,7 +162,7 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
       while (t.isJSDocNonNullableType(node.type) && node.type.postfix) node = node.type
       const bang = node.type.end <= node.end - 1 ? text.lastIndexOf("!", node.end - 1) : -1
       let outer: ts.Node = node.type
-      for (let n: ts.Node = node; n.parent && (t.isUnionTypeNode(n.parent) || t.isIntersectionTypeNode(n.parent)) && n.parent.end === node.end; n = n.parent) outer = n.parent
+      for (let n: ts.Node = node; n.parent && (t.isUnionTypeNode(n.parent) || t.isIntersectionTypeNode(n.parent) || t.isTypeOperatorNode(n.parent)) && n.parent.end === node.end; n = n.parent) outer = n.parent
       const resultStart = skipTrivia(text, (outer === node.type ? node.type : outer).pos)
       const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang) : undefined
       if (region) found.push({ ...region, start: resultStart, result: [resultStart, outer === node.type ? node.type.end : bang] })

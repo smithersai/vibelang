@@ -16,6 +16,7 @@ export interface SourceToken {
   readonly text: string
   readonly lineBreak: boolean
   readonly match: number
+  readonly controlHeader?: boolean
 }
 
 export interface Reading {
@@ -56,6 +57,10 @@ export interface Reading {
   readonly provides: Set<number>
   /** VibeLang awaits (in effect code), by the keyword's position. */
   readonly awaits: Set<number>
+  /** Throw expressions (VIP-41), by the keyword's position (their stand-in `void `). */
+  readonly throws: Set<number>
+  /** Retired await operations (`await.race x`), by the keyword's position. */
+  readonly retiredAwaits: Set<number>
 }
 
 export interface TryValue {
@@ -239,6 +244,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   parseOnly.push(...masks.parseOnly)
   const provides = provideWords(t, tokens, text)
   parseOnly.push(...provides.parseOnly)
+  const voids = voidWords(t, tokens)
+  parseOnly.push(...voids.parseOnly)
   const candidates = effectCandidates(t, tokens)
   // Pass 1: every candidate written over, every operand try as `~`, to see which candidates are functions.
   const first: Keyword[] = [...parseOnly]
@@ -409,7 +416,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas, catches,
-    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits }
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, throws: voids.throws, retiredAwaits: voids.awaits }
 }
 
 /** A fiber form the parser writes as a call: fork, a fork owner, or join, by the stand-in's position. */
@@ -454,7 +461,7 @@ function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffect: (pos
         ? [K.Identifier, K.ThisKeyword, K.NewKeyword, K.SuperKeyword, K.AwaitKeyword].includes(next.kind)
         : [K.Identifier, K.ThisKeyword].includes(next.kind)
     }
-    if (!ok || next.kind === K.OpenBraceToken) continue
+    if (!ok || next.kind === K.OpenBraceToken && !effect) continue
     marks.set(token.start, { kind: token.text === "fork" ? "fork" : "join", at: token.start })
     parseOnly.push({ at: token.start, with: "void" })
   }
@@ -627,4 +634,26 @@ function operandBlock(t: typeof ts, tokens: readonly SourceToken[], i: number): 
   if (!prev) return false
   if (prev.text === "fork" || prev.text === "join") return true
   return (prev.text === "scoped" || prev.text === "detached") && tokens[i - 2]?.text === "." && tokens[i - 3]?.text === "fork"
+}
+
+const STATEMENT_BOUNDARY = new Set(["", ";", "{", "}", "else", "do", ":"])
+
+/** Throw expressions and retired await operations: their words read as `void` and spaces. */
+function voidWords(t: typeof ts, tokens: readonly SourceToken[]): { throws: Set<number>; awaits: Set<number>; parseOnly: Keyword[] } {
+  const K = t.SyntaxKind
+  const throws = new Set<number>(), awaits = new Set<number>()
+  const parseOnly: Keyword[] = []
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    const token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1]
+    if (token.kind === K.ThrowKeyword) {
+      if (!prev || STATEMENT_BOUNDARY.has(prev.text) || prev.kind === K.CloseParenToken && prev.controlHeader || token.lineBreak && prev.kind !== K.EqualsGreaterThanToken &&
+        ![K.QuestionQuestionToken, K.BarBarToken, K.AmpersandAmpersandToken, K.EqualsToken, K.OpenParenToken, K.CommaToken].includes(prev.kind)) continue
+      throws.add(token.start)
+      parseOnly.push({ at: token.start, with: "void " })
+    } else if (token.kind === K.AwaitKeyword && next.kind === K.DotToken && !next.lineBreak && ["all", "allSettled", "race", "any"].includes(tokens[i + 2]?.text ?? "")) {
+      awaits.add(token.start)
+      parseOnly.push({ at: token.start, with: "void" + " ".repeat(tokens[i + 2].end - token.start - 4) })
+    }
+  }
+  return { throws, awaits, parseOnly }
 }

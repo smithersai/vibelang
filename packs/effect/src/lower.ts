@@ -9,7 +9,7 @@ import { errorForm } from "./errors.ts"
 import { checkSyntax, hatchForms, inHatch } from "./hatch.ts"
 import { fiberForms, isPreludeForkCall } from "./fibers.ts"
 import { functionForms } from "./functions.ts"
-import { effectForms, retainedForms } from "./control.ts"
+import { effectForms, retainedForms, voidForms } from "./control.ts"
 import { render, splices, withoutKeywords } from "./plan.ts"
 import { CodeUnprojectedForm, Projector } from "./projector.ts"
 import { readSource, skipTrivia, type SourceToken } from "./source.ts"
@@ -53,7 +53,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     Object.defineProperty(limit, "parent", { value: node, writable: true, configurable: true })
     p.limits.set(at, limit)
   }
-  p.forms.push(tryForms, retainedForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
+  p.forms.push(tryForms, retainedForms, voidForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
   p.isRegionTransparent = node => p.doArrow(node)
@@ -61,7 +61,8 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   p.isSpannedForm = node => !!p.tryValueHelper(node) || !!catchParts(p, node) || (fiberOf(p, node) !== undefined && fiberOf(p, node)!.kind !== "fork") ||
     t.isForOfStatement(node) && p.reading.loops.get(p.tokenStart(node))?.kind === "concurrent"
   p.isSynthesizedNode = node => !!p.tryValueHelper(node) || !!catchParts(p, node) || (fiberOf(p, node) !== undefined && fiberOf(p, node)!.kind !== "fork") ||
-    !!bangOf(p, node) || p.doCallAt(node) || p.completions_.has(node) ||
+    !!bangOf(p, node) || p.doCallAt(node) || t.isVoidExpression(node) && (p.reading.throws.has(p.tokenStart(node)) || p.reading.retiredAwaits.has(p.tokenStart(node))) ||
+    (fiberOf(p, node)?.kind === "join") || p.completions_.has(node) ||
     t.isClassDeclaration(node) && !!node.name && p.reading.errorDeclarations.has(p.tokenStart(node.name))
   p.isScopeRegion = (node, e) => {
     if (!e.effect || e.producer || !ownsForks(p, node)) return false

@@ -11,6 +11,7 @@ import { effectSlots, isEffectTypeNode } from "./types.ts"
 import { preludeNames } from "./names.ts"
 import { syntaxDiagnostic } from "./loops.ts"
 import { inHatch } from "./hatch.ts"
+import { Printer, synthesizedChunks } from "./synth.ts"
 
 /** A fiber form's operand: an effect block the pass parenthesized for the parser reads as itself. */
 function operandOf(p: Projector, node: ts.VoidExpression): ts.Expression {
@@ -293,7 +294,13 @@ function forConcurrent(p: Projector, node: ts.ForOfStatement, limit: readonly [n
   p.plan.insert(bodyStart, " = " + itemName + "; ")
   const braced = p.text[bodyStart] === "{"
   if (braced && t.isBlock(body)) p.visitList(body.statements, newEffectEnv())
-  else { p.plan.insert(bodyStart, "{ "); p.visit(body, newEffectEnv()); p.plan.insert(body.end, " }") }
+  else {
+    const w = new Printer(p)
+    w.write("{ ")
+    w.blockContents([body], newEffectEnv())
+    w.write(" }")
+    synthesizedChunks(p, node, w.chunks, bodyStart, body.end)
+  }
   for (const c of continues) p.plan.replace(p.tokenStart(c), c.end, "return")
   p.plan.insert(body.end, " }")
   p.plan.mark("program", "close", body.end, body.end, "")
