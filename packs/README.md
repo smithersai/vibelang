@@ -44,3 +44,15 @@ The porter's loop:
 3. Run `node test/parity.mjs --pack <p>` (fixtures) or `--corpus --pack <p>` and work down the top reasons.
 4. Register each difference that belongs to another, unported pack as accepted, keyed by the golden's path without `.json`, with the reason: `test/fixtures/<p>/accepted.json` for fixtures (`{ "22.vibe": "effect function + try: the effect pack's lowering" }`), `packs/<p>/parity-accepted.json` for the corpus (`{ "typescript/vibelang/cases/x/main.vibe": "..." }`). Fixture mode fails while any difference is unaccepted; corpus mode reports only. Remove an entry when the other pack lands and the golden matches.
 
+
+## Analyzers (checkFile and transformEmit)
+
+Type-aware rules run after the host's type check, in each pack's `check` hook over `ctx.virtual` (the lowered text, its AST and the span map back) with `ctx.queryType`; `.d.ts` cleanup runs in `emit` hooks. A rule whose default category is `off` reports only when the project turns its code on (`contentMappers[].options.rules: { "EK3801": "error" }`). `packages/lang-mapper/test/check-parity.mjs` replays the Go goldens as the lowering and compares the analyzers' codes and positions with the acceptance cases:
+
+```sh
+node test/check-parity.mjs [--pack durable] [--all]                 # in process, queryType answers found: false
+VIBELANG_TSGO_REQUIRE=1 node test/check-parity.mjs --tsgo [--filter RE] [--located] [--dts-diff]   # patched tsgo + lang-mapper
+node --test test/packs-check.test.mjs                               # focused fixtures with a scripted queryType
+```
+
+Differences that wait on another pack's lowering are listed with their reason in `test/check-parity-accepted.json`.
