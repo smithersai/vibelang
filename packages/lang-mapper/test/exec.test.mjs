@@ -229,10 +229,10 @@ export effect function serviceDemo(): number!never {
   return total
 }
 
-export function dataBrandSchemaMatch(shape: Shape): { area: number; posOk: boolean; posBad: boolean; decoded: string; matched: string } {
+export effect function dataBrandSchemaMatch(shape: Shape): { area: number; posOk: boolean; posBad: boolean; decoded: string; matched: string }!never {
   const posOk = isPositive(5) && Positive.is(5)
   const posBad = isPositive(-1) || Positive.is(-1)
-  const user = Schema.decodeUnknownSync(User)({ name: "Ada", age: 36 })
+  const user = Schema.decodeUnknownEffect(User)({ name: "Ada", age: 36 }) catch () => ({ name: "", age: 0 })
   const matched = match (shape) {
     when { _tag: "Rect", w: 3, let h }: \`three:\${h}\`;
     when { _tag: "Rect", let w, let h }: \`rect:\${w}x\${h}\`;
@@ -307,7 +307,7 @@ test("emitted JS executes end-to-end in Node against vibelang-runtime + effect",
   assert.equal(await Effect.runPromise(app.sumStream(4)), 10 + 20 + 30 + 40)
   assert.equal(await Effect.runPromise(app.uninterruptibleDemo()), 42)
   assert.equal(await Effect.runPromise(app.serviceDemo()), 11 + 12)
-  assert.deepEqual(app.dataBrandSchemaMatch(app.sampleShape), {
+  assert.deepEqual(await Effect.runPromise(app.dataBrandSchemaMatch(app.sampleShape)), {
     area: 12,
     posOk: true,
     posBad: false,
