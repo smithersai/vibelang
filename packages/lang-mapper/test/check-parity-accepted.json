@@ -1,0 +1,3 @@
+{
+  "vip58-durable-capabilities.fail": "DUR5801 reads the task body's requirements from its type; the golden lowering leaves HttpClient, ChildProcessSpawner and mapError unimported (TS2304), so the type has none. Covered by test/packs-check.test.mjs with a scripted queryType."
+}
