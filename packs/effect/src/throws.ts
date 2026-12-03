@@ -26,7 +26,7 @@ const INTL_LOCALES = /^Intl\.(Collator|DateTimeFormat|DisplayNames|DurationForma
 const TEMPORAL_FROM = /^Temporal\.(Duration|Instant|PlainDate|PlainDateTime|PlainMonthDay|PlainTime|PlainYearMonth|ZonedDateTime)\.from$/
 
 /** What a call of a JavaScript global, or of a value typed any or Function, may throw; undefined when nothing. */
-async function globalThrows(f: File, callee: ts.Expression, declared: ReadonlySet<string>): Promise<string | undefined> {
+async function globalThrows(f: File, callee: ts.Expression, declared: ReadonlySet<string>, untyped: ReadonlySet<string>): Promise<string | undefined> {
   const t = f.t, path = pathOf(t, callee)
   const root = path.split(".")[0]
   if (root.startsWith("$")) return undefined
@@ -37,15 +37,8 @@ async function globalThrows(f: File, callee: ts.Expression, declared: ReadonlySe
     if (/^Uint8Array\.from(Base64|Hex)$/.test(path)) return "SyntaxError"
     if (GLOBAL_THROWS[path]) return GLOBAL_THROWS[path]
   }
-  if (t.isPropertyAccessExpression(callee) && !/^[A-Z$]/.test(root)) {
-    const receiver = await f.typeOf(callee.expression)
-    const base = receiver === "number" || /^\d/.test(receiver ?? "") ? "Number" : receiver === "string" || /^["'`]/.test(receiver ?? "") ? "String" : receiver?.replace(/<.*$/, "")
-    const hit = base && GLOBAL_THROWS[`${base}.${callee.name.text}`]
-    if (hit) return hit
-  }
-  if (/^[A-Z$]/.test(root) && t.isPropertyAccessExpression(callee)) return undefined
-  const type = await f.typeOf(callee)
-  return type === "any" || type === "Function" ? "unknown" : undefined
+  // A value the file declares `any` or `Function` (a parameter, a const): calling it may throw anything.
+  return root && untyped.has(root) ? "unknown" : undefined
 }
 
 interface Foreign { readonly file: ts.SourceFile; readonly name: string }
@@ -149,6 +142,37 @@ function declaredNames(f: File): Set<string> {
   return names
 }
 
+const EFFECTFUL = /^(Effect\.)?(Effect|Stream|Layer)</
+
+/** A foreign declaration whose written return type is an Effect, a Stream or a Layer: its failures are in that value. */
+function returnsEffectful(t: typeof ts, decl: ts.Node): boolean {
+  let fn: ts.Node | undefined = decl
+  if (t.isVariableDeclaration(decl)) fn = decl.type && t.isFunctionTypeNode(decl.type) ? decl.type : decl.initializer
+  if (fn && (t.isPropertySignature(fn) || t.isPropertyDeclaration(fn)) && fn.type && t.isFunctionTypeNode(fn.type)) fn = fn.type
+  const type = fn && (t.isFunctionLike(fn) ? fn.type : undefined)
+  return !!type && EFFECTFUL.test(type.getText())
+}
+
+/** The callee's type, as the host prints it, returns an Effect, a Stream or a Layer. */
+async function effectfulCallee(f: File, callee: ts.Expression): Promise<boolean> {
+  const t = f.t
+  const at = t.isPropertyAccessExpression(callee) ? callee.name : t.isIdentifier(callee) ? callee : undefined
+  const type = at && await f.typeOf(at)
+  return !!type && /=>\s*(Effect|Stream|Layer)</.test(type)
+}
+
+/** Names the file declares with the written type `any` or `Function`. */
+function untypedNames(f: File): Set<string> {
+  const t = f.t, names = new Set<string>()
+  const visit = (n: ts.Node): void => {
+    if ((t.isParameter(n) || t.isVariableDeclaration(n)) && t.isIdentifier(n.name) && n.type &&
+      (n.type.kind === t.SyntaxKind.AnyKeyword || t.isTypeReferenceNode(n.type) && n.type.typeName.getText(f.ast) === "Function")) names.add(n.name.text)
+    t.forEachChild(n, visit)
+  }
+  visit(f.ast)
+  return names
+}
+
 function inModuleBlock(t: typeof ts, node: ts.Node): boolean {
   for (let n = node.parent; n; n = n.parent) if (t.isModuleBlock(n)) return true
   return false
@@ -174,6 +198,7 @@ export async function throws(f: File): Promise<void> {
   if (!/\.vibex?$/.test(f.ctx.fileName) && !/^\s*\/\/\s*@vibe\b/.test(f.ctx.originalText)) return
   const imports = foreignImports(f)
   const declared = declaredNames(f)
+  const untyped = untypedNames(f)
   const pending: Promise<void>[] = []
   const visit = (node: ts.Node): void => {
     if (t.isModuleDeclaration(node)) return
@@ -185,11 +210,12 @@ export async function throws(f: File): Promise<void> {
       const call = node
       pending.push((async () => {
         const decl = await calleeDeclaration(f, skipParens(t, call.expression), imports)
-        const bound = decl ? throwsTag(t, decl) : await globalThrows(f, skipParens(t, call.expression), declared)
-        if (!decl && bound === undefined) return
-        if (bound === "") return
-        if (/^Effect</.test(await f.typeOf(call) ?? "")) return
+        const bound = decl ? throwsTag(t, decl) : await globalThrows(f, skipParens(t, call.expression), declared, untyped)
+        if (!decl && bound === undefined || bound === "") return
+        // Plain code is JavaScript to a foreign callee without a contract; only a known throw reaches it (VIP-4).
+        if (plain && bound === undefined) return
         const callee = skipParens(t, call.expression)
+        if (decl && returnsEffectful(t, decl) || await effectfulCallee(f, callee)) return
         f.report(callee, plain ? 401 : 403, format(plain ? CALL_PLAIN : CALL_EFFECT, f.text(callee), bound ?? "unknown"))
       })())
     }

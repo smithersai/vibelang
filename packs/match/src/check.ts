@@ -196,7 +196,9 @@ export async function check(ctx: CheckContext): Promise<CheckFileResult | undefi
   }
   visit(file)
   const typeAt = async (node: ts.Node): Promise<string | undefined> => {
-    const r = await ctx.queryType({ kind: "typeAtOffset", offset: node.getStart(file), originalOffset: false }).catch(() => ({ found: false, typeString: undefined }))
+    // A member's type is asked at its name: at `value.s`'s first token the host answers for `value`.
+    const at = t.isPropertyAccessExpression(node) ? node.name : node
+    const r = await ctx.queryType({ kind: "typeAtOffset", offset: at.getStart(file), originalOffset: false }).catch(() => ({ found: false, typeString: undefined }))
     return r.found ? r.typeString : undefined
   }
   const diagnostics: CheckFileDiagnostic[] = []

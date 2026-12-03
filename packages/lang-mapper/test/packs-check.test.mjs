@@ -53,7 +53,7 @@ test("durable: imported tasks and workflows are known by their type; an unknown 
 
 test("durable: a task that requires HttpClient declares a tier (EK5801, a warning); a retry policy is bounded (EK5509)", async () => {
   const text = PRELUDE + task("Fetch", "return 1") + task("Tiered", "return 1", `{ tier: "compensable" }`) + task("Retry", "return 1", "{ retryPolicy: { initialMs: 10 } }")
-  const types = request => request.originalOffset === false ? { found: true, typeString: "Effect<number, never, HttpClient | ChildProcessSpawner>" } : undefined
+  const types = request => request.kind === "callSignatureAtOffset" ? { found: true, returnTypeString: "Effect<number, never, HttpClient | ChildProcessSpawner>" } : undefined
   const { diagnostics, at } = await check(text, { types })
   assert.deepEqual(diagnostics.map(d => [d.code, d.category, at(d)]), [
     ["DUR5801", "warning", "\"Fetch\""], ["DUR5801", "warning", "\"Retry\""], ["DUR5509", "warning", "retryPolicy"],
@@ -153,7 +153,7 @@ test("effect: host errors the helpers draw become EK0102 (await), EK0202 (a jump
   assert.equal(replaced[3].replacement.messageText, "try runs an Effect, but input is not an Effect: unknown.")
 })
 
-test("effect: a foreign callable without @throws {never} is EK0403 in effect code and EK0401 in plain code; a throw in plain code is EK0401", async () => {
+test("effect: a foreign callable without @throws {never} is EK0403 in effect code; in plain code only a known throw is EK0401, and so is a throw", async () => {
   const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs")
   const { join } = await import("node:path")
   const { tmpdir } = await import("node:os")
@@ -162,21 +162,21 @@ test("effect: a foreign callable without @throws {never} is EK0403 in effect cod
     writeFileSync(join(dir, "lib.ts"), "export function risky(): number { return 1 }\n/** @throws {never} */\nexport function safe(): number { return 1 }\n/** @throws {RangeError} */\nexport const ranged = (): number => 1\n")
     const text = EFFECT + `import { risky, safe, ranged } from "./lib.js"\n` + [
       "export function eff() { return $gen(function* () { return risky() + safe() + ranged() }) }",
-      "export function plain() { return risky() }",
+      "export function plain() { return risky() + ranged() + JSON.parse(\"1\") }",
       "export function guarded() { try { return risky() } catch { return 0 } }",
       "export function thrower() { throw new Error(\"x\") }",
       "export const wrapped = () => Effect.try(() => risky())",
     ].join("\n")
     const { diagnostics, at } = await check(text, { fileName: join(dir, "main.vibe") })
-    assert.deepEqual(diagnostics.map(d => [d.code, at(d)]), [["EK0403", "risky"], ["EK0403", "ranged"], ["EK0401", "risky"], ["EK0401", "throw new Error(\"x\")"]])
+    assert.deepEqual(diagnostics.map(d => [d.code, at(d)]), [["EK0403", "risky"], ["EK0403", "ranged"], ["EK0401", "ranged"], ["EK0401", "JSON.parse"], ["EK0401", "throw new Error(\"x\")"]])
     assert.equal(diagnostics[1].messageText, "'ranged' may throw 'RangeError'. Wrap the call with 'try Effect.try(() => …)'.")
-    assert.match(diagnostics[2].messageText, /^'risky' may throw 'unknown', and synchronous VibeLang code never throws\./)
+    assert.match(diagnostics[3].messageText, /^'JSON\.parse' may throw 'SyntaxError', and synchronous VibeLang code never throws\./)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test("effect: Effect's imported lint rules are off until the project's rules turn them on", async () => {
   const text = EFFECT + "export const pause = Effect.sleep(0)\nexport class Legacy extends Error {}\nexport const Big = Schema.Literal(Infinity)\nexport const add = (n: number) => { return n + 1 }\nexport function f() { Effect.succeed(1); return 1 }\n"
-  const types = (_r, at) => at === "Effect.succeed" ? { found: true, typeString: "Effect<number, never, never>" } : undefined
+  const types = (r, at) => r.kind === "callSignatureAtOffset" && at === "succeed" ? { found: true, returnTypeString: "Effect<number, never, never>" } : undefined
   assert.deepEqual((await check(text, { types })).codes, [])
   const on = await check(text, { types, rules: { EK3801: "error", EK3833: "suggestion", EK3837: "error", EK38108: "error", EK38123: "warning" } })
   assert.deepEqual(on.diagnostics.map(d => [d.code, d.category, on.at(d)]), [["EK3833", "suggestion", "Effect.sleep(0)"], ["EK3837", "error", "Legacy"],

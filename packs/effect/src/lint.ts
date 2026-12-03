@@ -30,8 +30,8 @@ function replaceFix(f: File, node: ts.Node, text: string, description: string): 
 async function floating(f: File, statement: ts.ExpressionStatement): Promise<void> {
   const t = f.t, e = skipParens(t, statement.expression)
   if (!(t.isIdentifier(e) || t.isPropertyAccessExpression(e) || t.isCallExpression(e) && !isHelper(t, e.expression, "$run") && !isHelper(t, e.expression, "$noMatch"))) return
-  const type = await f.typeOf(e)
-  if (type && /^Effect</.test(type)) f.report(e, 3801, FLOATING, { category: "off" })
+  const type = await f.expressionType(e)
+  if (type && /^(Effect\.)?Effect</.test(type)) f.report(e, 3801, FLOATING, { category: "off" })
 }
 
 function sleepZero(f: File, call: ts.CallExpression): void {
@@ -60,7 +60,13 @@ function arrowBlock(f: File, fn: ts.ArrowFunction | ts.FunctionExpression): void
   const own = t.isArrowFunction(fn) && t.isBlock(fn.body) ? fn.body : isGenerator(t, fn) && bodyGenerator(t, fn) && t.isArrowFunction(bodyGenerator(t, fn)!) ? fn.body : undefined
   if (!own || own.statements.length !== 1) return
   const only = own.statements[0]
-  if (t.isReturnStatement(only) && only.expression && !t.isObjectLiteralExpression(skipParens(t, only.expression))) f.report(own, 38123, ARROW_BLOCK, { category: "off" })
+  if (!t.isReturnStatement(only) || !only.expression || t.isObjectLiteralExpression(skipParens(t, only.expression))) return
+  // Reported at the block's `{` in the source (an effect arrow's generator body starts in synthesized text).
+  const span = f.span(own), text = f.ctx.originalText
+  let start = span.start
+  while (start > 0 && text[start] !== "{" && /\s/.test(text[start - 1] ?? "")) start--
+  if (text[start] !== "{" && text[start - 1] === "{") start--
+  f.report({ start, end: span.end }, 38123, ARROW_BLOCK, { category: "off" })
 }
 
 function layerSucceed(f: File, call: ts.CallExpression): void {

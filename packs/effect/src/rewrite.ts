@@ -20,15 +20,33 @@ function awaitAt(t: typeof ts, node: ts.Node | undefined): ts.Node | undefined {
   return undefined
 }
 
-/** The `$try(x)` or `$run(x)` whose operand holds node, with that operand. */
-function triedOperand(t: typeof ts, node: ts.Node | undefined): ts.Expression | undefined {
+/**
+ * The operand of the `$try(x)` or `$run(x)` a host diagnostic is about: one at the operand's start, or at the helper
+ * call itself ("No overload matches this call" on `$run`). A diagnostic inside the operand is the operand's own.
+ */
+function triedOperand(t: typeof ts, node: ts.Node | undefined, at: number, file: ts.SourceFile): ts.Expression | undefined {
+  // The host reports `yield* $run(…)` at the yield.
+  if (node && t.isYieldExpression(node) && node.expression) node = skipParens(t, node.expression)
   for (let n = node; n && !t.isSourceFile(n); n = n.parent) {
-    const p = n.parent
-    if (p && t.isCallExpression(p) && p.arguments.length === 1 && p.arguments[0] === n && (isHelper(t, p.expression, "$try") ||
-      isHelper(t, p.expression, "$run") && !(t.isCallExpression(n) && isHelper(t, n.expression, "$try")))) return n as ts.Expression
-    if (t.isStatement(n) || t.isFunctionLike(n)) return undefined
+    if (!t.isCallExpression(n) || n.arguments.length !== 1) continue
+    const run = isHelper(t, n.expression, "$run"), tried = isHelper(t, n.expression, "$try")
+    if (!run && !tried) continue
+    let operand = n.arguments[0]
+    if (run && t.isCallExpression(operand) && isHelper(t, operand.expression, "$try") && operand.arguments.length === 1) operand = operand.arguments[0]
+    const start = skipParens(t, operand).getStart(file)
+    return at < operand.getStart(file) || at === start ? operand : undefined
   }
   return undefined
+}
+
+/** The operand's type: asked of the host, else read from the host's message, else a literal's own. */
+async function operandType(f: File, operand: ts.Expression, message: string): Promise<string | undefined> {
+  const t = f.t, e = skipParens(f.t, operand)
+  const asked = await f.expressionType(e)
+  if (asked && asked !== "never" && asked !== "any") return asked
+  const said = /Argument of type '(.+?)' is not assignable to parameter of type '[^']*Effect/.exec(message)?.[1]
+  if (said) return said
+  return t.isNumericLiteral(e) ? "number" : t.isStringLiteral(e) || t.isNoSubstitutionTemplateLiteral(e) ? "string" : undefined
 }
 
 export async function rewrite(f: File): Promise<void> {
@@ -47,17 +65,19 @@ export async function rewrite(f: File): Promise<void> {
       let jump = node
       while (jump && !t.isBreakOrContinueStatement(jump)) jump = jump.parent
       const fn = jump && nearestFunction(t, jump)
-      if (!jump || !fn || !isGenerator(t, fn) || bodyGenerator(t, fn)) continue
+      // Only an effect block: not an effect function's body, nor a `do` expression's immediately run `$run($gen(…))`.
+      const run = fn && isGenerator(t, fn) && fn.parent.parent && t.isCallExpression(fn.parent.parent) && isHelper(t, fn.parent.parent.expression, "$run")
+      if (!jump || !fn || !isGenerator(t, fn) || bodyGenerator(t, fn) || run) continue
       f.replacements.set(d.index, { start: d.start, length: d.length, code: 202, messageText: format(EK0202, f.text(jump).replace(/;$/, "")) })
     } else if (OPERAND.has(d.code)) {
-      const operand = triedOperand(t, node)
+      const operand = triedOperand(t, node, d.virtualStart, f.ast)
       if (!operand) continue
-      const type = await f.typeOf(skipParens(t, operand))
-      if (!type || /^Effect</.test(type)) continue
+      const type = await operandType(f, operand, d.messageText)
+      // The host rejected the operand where `$run`/`$try` takes it; a type that prints as an Effect says nothing more.
       const text = short(f.text(operand), "the operand")
       const span = f.span(operand)
-      f.replacements.set(d.index, { start: span.start, length: span.end - span.start, code: 502, messageText: format(EK0502, text, "not an Effect: " + type) +
-        (/^Promise</.test(type) ? ` Wrap the promise: try Effect.tryPromise(() => ${f.text(operand)}).` : "") })
+      f.replacements.set(d.index, { start: span.start, length: span.end - span.start, code: 502, messageText: format(EK0502, text, type && !/^(Effect\.)?Effect</.test(type) ? "not an Effect: " + type : "not an Effect") +
+        (type && /^Promise</.test(type) ? ` Wrap the promise: try Effect.tryPromise(() => ${f.text(operand)}).` : "") })
     }
   }
 }

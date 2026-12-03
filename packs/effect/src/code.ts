@@ -50,6 +50,25 @@ export class File {
     return found
   }
 
+  /**
+   * The type of an expression as the host prints it: a name's type at the name, a member's at its property name, a
+   * call's return type from its signature; undefined for any other expression (a query at its first token would
+   * answer for that token, not the expression).
+   */
+  async expressionType(node: ts.Expression): Promise<string | undefined> {
+    const t = this.t
+    if (t.isIdentifier(node)) return this.typeOf(node)
+    if (t.isPropertyAccessExpression(node)) return this.typeOf(node.name)
+    if (t.isCallExpression(node)) {
+      const callee = skipParens(t, node.expression)
+      const at = t.isPropertyAccessExpression(callee) ? callee.name : t.isIdentifier(callee) ? callee : undefined
+      if (!at) return undefined
+      const r = await this.ctx.queryType({ kind: "callSignatureAtOffset", offset: at.getStart(this.ast), originalOffset: false }).catch(() => ({ found: false, returnTypeString: undefined }))
+      return r.found ? r.returnTypeString : undefined
+    }
+    return undefined
+  }
+
   /** The innermost virtual node that contains [start, end). */
   nodeAt(start: number, end = start): ts.Node | undefined {
     const t = this.t

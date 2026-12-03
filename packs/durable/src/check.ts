@@ -459,7 +459,10 @@ export function requirementsOf(type: string): string {
 async function checkTier(c: Checker, decl: Declaration): Promise<void> {
   if (hasTier(c, decl.call.arguments[1]) || !decl.body) return
   const gen = decl.body.parent
-  const type = gen && c.t.isCallExpression(gen) ? await c.typeOf(gen) : undefined
+  // The $gen call's type is its signature's return type (a query at its first token would answer for `$gen`).
+  const callee = gen && c.t.isCallExpression(gen) ? gen.expression : undefined
+  const type = callee ? await c.ctx.queryType({ kind: "callSignatureAtOffset", offset: callee.getStart(c.file), originalOffset: false })
+    .then(r => r.found ? r.returnTypeString : undefined, () => undefined) : undefined
   const needed = requirementsOf(type ?? "")
   const services = ["HttpClient", "ChildProcessSpawner"].filter(s => new RegExp(`(^|[^\\w.])${s}\\b`).test(needed))
   if (/\bChildProcess\b(?!Spawner)/.test(needed)) services.push("Experimental.ChildProcess")
