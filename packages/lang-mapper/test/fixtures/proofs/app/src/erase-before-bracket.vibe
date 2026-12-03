@@ -1,0 +1,8 @@
+export function f(n: number): number {
+  let a = n
+  proof {
+    assert(a === n)
+  }
+  ;[a].forEach((x) => x)
+  return a
+}

@@ -1,0 +1,10 @@
+theorem nested(xs: readonly number[]) {
+  { assert(xs.length >= 0) }
+  xs.forEach((x) => assert(x === x))
+  assert?.(true)
+  assert<boolean>(true)
+  proof { invariant(true) }
+}
+const x = theorem as unknown
+const y = spec
+function z() { return proof }

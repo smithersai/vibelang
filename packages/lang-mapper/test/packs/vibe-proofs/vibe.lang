@@ -1,0 +1,24 @@
+// Parity composition: the proofs pack plus the stand-in for the effect pack's prelude import line (../vibe-prelude),
+// with VibeLang's proofs.ts / proofs.tsx supplemental bindings, so proof-only VibeLang compares byte for byte with
+// vibelang-mapper's projection.
+language vibe {
+  compose proofs, effect
+}
+
+language effect {
+  target typescript
+  codes "EK"
+  hooks {
+    lower via "../vibe-prelude/lower.ts"
+  }
+}
+
+file "*.vibe" {
+  virtual main.ts = vibe(self)
+  virtual proofs.ts = proofs(self) supplemental
+}
+
+file "*.vibex" {
+  virtual main.tsx = vibe(self)
+  virtual proofs.tsx = proofs(self) supplemental
+}

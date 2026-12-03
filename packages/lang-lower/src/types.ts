@@ -88,6 +88,9 @@ export interface FileInfo {
   readonly moduleKey: string
   /** Extension of the virtual file this stage lowers into: ".ts" or ".tsx". */
   readonly virtualExtension: string
+  /** Name of that virtual file (`main.ts`, `proofs.ts`), and whether its binding marks it `supplemental`. */
+  readonly virtual?: string
+  readonly supplemental?: boolean
 }
 
 export interface LowerContext {
@@ -108,8 +111,10 @@ export interface LowerContext {
   readonly keywords: ReadonlyMap<string, readonly number[]>
   /**
    * Splice edits over `source`. Synthesized text of a replacement with `features` maps as an atom onto the
-   * replaced range; otherwise synthesized text maps nothing. `verify: false` suppresses TypeScript diagnostics
-   * over the edit's output. Overlapping edits of two packs drop the later pack (EK9901).
+   * replaced range, unless every feature but `verify` is off; otherwise synthesized text maps nothing. `verify: false`
+   * suppresses TypeScript diagnostics over the edit's output. Overlapping edits of two packs drop the later pack
+   * (EK9901), except an edit inside another pack's replacement that copies none of its source: that text is gone,
+   * so the inner edit is moot and only it is dropped.
    */
   readonly edit: {
     replace(start: number, end: number, text: EditText, features?: SpanFeatures): void
@@ -124,7 +129,7 @@ export interface LowerContext {
   }
   readonly prelude: {
     /** Imports `name` from `module` at the top of the stage output; returns the local name to write. */
-    use(module: string, name: string): string
+    use(module: string, name: string, options?: { readonly type?: boolean }): string
   }
 }
 

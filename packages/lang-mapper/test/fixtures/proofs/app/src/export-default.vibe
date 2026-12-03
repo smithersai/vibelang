@@ -1,0 +1,7 @@
+export default function (n: number): number {
+  proof { assert(n === n) }
+  return n
+}
+export { helperName }
+const helperName = 1
+theorem t(n: number): void { if (n) { assert(n === n) } else assume(n === 0) }

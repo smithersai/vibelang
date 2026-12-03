@@ -1,0 +1,51 @@
+export function clamp(x: number, lo: number, hi: number): number {
+  proof {
+    assume(lo <= hi)
+    ensures((r) => lo <= r && r <= hi)
+  }
+  if (x < lo) return lo
+  if (x > hi) return hi
+  return x
+}
+
+theorem clampInRange(x: number, lo: number, hi: number) {
+  assume(lo <= hi)
+  const result = clamp(x, lo, hi)
+  assert(lo <= result && result <= hi)
+}
+
+spec function isSortedFrom(xs: readonly number[], i: number): boolean {
+  proof {
+    assume(0 <= i)
+    decreases(xs.length - i)
+  }
+  return i + 1 >= xs.length || (xs[i] <= xs[i + 1] && isSortedFrom(xs, i + 1))
+}
+
+theorem sortedSuffix(xs: readonly number[], i: number) {
+  assume(0 <= i)
+  assume(isSortedFrom(xs, i))
+  assert(isSortedFrom(xs, i + 1))
+}
+
+export function linearSearch(xs: readonly number[], target: number): number {
+  proof {
+    ensures((r) => r < xs.length)
+    ensures((r) => r < 0 || xs[r] === target)
+  }
+  let i = 0
+  while (i < xs.length) {
+    proof {
+      invariant(0 <= i && i <= xs.length)
+      invariant(!xs.slice(0, i).includes(target))
+      decreases(xs.length - i)
+    }
+    if (xs[i] === target) return i
+    i += 1
+  }
+  return -1
+}
+
+theorem reverseKeepsLength<T>(xs: readonly T[]) {
+  assert(xs.length >= 0)
+}

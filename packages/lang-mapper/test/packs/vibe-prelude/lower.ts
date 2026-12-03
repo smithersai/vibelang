@@ -49,6 +49,8 @@ export function lower(ctx: LowerContext): void {
     t.forEachChild(node, visit)
   }
   t.forEachChild(file, visit)
+  // A supplemental virtual (the proofs file) imports the prelude only when it uses a name of it.
+  if (ctx.file.supplemental && !imports.size) return
   const loaded = ctx.scope.fresh("$PreludeLoaded")
   const specifiers = [...imports, "$PreludeLoaded"].map(name => {
     let spec = name === "$PreludeLoaded" ? (loaded === name ? name : `${name} as ${loaded}`) : name

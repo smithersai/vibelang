@@ -1,0 +1,7 @@
+export function bad(): number {
+  return "oops"
+}
+
+theorem ok(x: number) {
+  assert(x === x)
+}

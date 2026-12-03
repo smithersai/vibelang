@@ -1,0 +1,20 @@
+spec function badSpec(n: number): number {
+  proof {
+    decreases("bad")
+  }
+  return n
+}
+
+export function search(xs: readonly number[]): number {
+  proof {
+    ensures((r) => r.toUpperCase())
+  }
+  for (let i = 0; i < xs.length; i++) {
+    proof {
+      invariant(42)
+      decreases(true)
+      assert(badSpec(i) >= 0)
+    }
+  }
+  return 0
+}

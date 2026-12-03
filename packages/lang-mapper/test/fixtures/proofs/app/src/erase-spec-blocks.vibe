@@ -1,0 +1,23 @@
+spec function countPrefix(xs: readonly boolean[], end: number): number {
+  proof {
+    assume(0 <= end && end <= xs.length)
+    ensures((r) => 0 <= r && r <= end)
+    decreases(end)
+  }
+  if (end <= 0) return 0
+  return countPrefix(xs, end - 1) + (xs[end - 1] ? 1 : 0)
+}
+export function count(xs: readonly boolean[]): number {
+  proof {
+    ensures((r) => r === countPrefix(xs, xs.length))
+  }
+  let total = 0
+  for (let i = 0; i < xs.length; i++) {
+    proof {
+      invariant(total === countPrefix(xs, i))
+      decreases(xs.length - i)
+    }
+    if (xs[i]) total++
+  }
+  return total
+}

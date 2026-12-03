@@ -1,0 +1,11 @@
+export function isPos(n: number): n is number {
+  proof { ensures((r) => r === true) }
+  return n > 0
+}
+export function check(n: number): asserts n {
+  proof { ensures((r) => true) }
+}
+export function untyped(n: number) {
+  proof { ensures((r) => r === n) }
+  return n
+}

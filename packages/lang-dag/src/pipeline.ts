@@ -109,13 +109,17 @@ export class Engine {
     const key = moduleKey(fileName, this.packageNames)
     const diagnostics: ProjectedDiagnostic[] = []
     const supplemental: Output[] = []
-    const run = (virtual: VirtualFile): Output => {
-      const file: FileInfo = { fileName, moduleKey: key, virtualExtension: extensionOf(virtual.name) }
+    const run = (virtual: VirtualFile): Output | undefined => {
+      const file: FileInfo = { fileName, moduleKey: key, virtualExtension: extensionOf(virtual.name), virtual: virtual.name,
+        supplemental: virtual.supplemental === true }
       let text = content, map: Segment[] | undefined
       let directives: Directive[] = []
       const taken = new Set<string>()
-      for (const packs of this.stages(virtual.language ?? this.composition.root)) {
+      const own = virtual.language ?? this.composition.root
+      let owned = false
+      for (const packs of this.stages(own)) {
         const out = runStage({ input: text, file, packs, taken })
+        owned ||= this.packs.has(own) ? out.edited.includes(own) : out.edited.length > 0
         const toSource = (start: number, end: number): [number, number] => {
           if (!map) return [start, end]
           const [from, to] = virtualToOriginalSpan(map, start, end)
@@ -141,11 +145,16 @@ export class Engine {
         map = composeSegments(out.segments, map)
         text = out.text
       }
+      // A supplemental virtual its own language did not lower adds nothing to type-check (no proofs, no proofs.ts).
+      if (virtual.supplemental && !owned) return undefined
       return { text, extension: file.virtualExtension, segments: map ?? identity(text), directives }
     }
     const [main, ...rest] = binding.virtuals
-    const output = run(main)
-    for (const virtual of rest) supplemental.push(run(virtual))
+    const output = run(main) ?? { text: content, extension: extensionOf(main.name), segments: identity(content), directives: [] }
+    for (const virtual of rest) {
+      const out = run(virtual)
+      if (out) supplemental.push(out)
+    }
     return { ...output, diagnostics, supplemental, packs: packsOf(this.composition, main.language ?? this.composition.root) }
   }
 }

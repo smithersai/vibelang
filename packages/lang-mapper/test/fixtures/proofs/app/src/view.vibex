@@ -1,0 +1,9 @@
+export function double(n: number): number {
+  proof {
+    ensures((r) => r === n + n)
+  }
+  return n + n
+}
+theorem doubleEven(n: number) {
+  assert(double(n) === n + n)
+}

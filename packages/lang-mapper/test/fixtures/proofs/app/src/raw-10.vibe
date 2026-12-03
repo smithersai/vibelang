@@ -1,0 +1,14 @@
+spec function helper(n: number): number {
+  return n + 1
+}
+
+export function inc(n: number): number {
+  proof {
+    ensures((r) => r === helper(n))
+  }
+  return n + 1
+}
+
+theorem incGt(n: number) {
+  assert(inc(n) > n)
+}

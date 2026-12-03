@@ -1,0 +1,4 @@
+function f(n: number): number {
+  proof { ensures((café) => café >= n) }
+  return n
+}

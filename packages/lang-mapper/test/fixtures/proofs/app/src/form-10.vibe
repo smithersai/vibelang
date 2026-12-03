@@ -1,0 +1,4 @@
+spec function f(n: number): number {
+  proof { ensures((r) => r >= n) }
+  return n
+}
