@@ -32,6 +32,8 @@ export interface StageDiagnostic extends PackDiagnostic {
 
 export interface StageOutput extends Rendered {
   readonly diagnostics: StageDiagnostic[]
+  /** The packs whose edits apply. */
+  readonly edited: string[]
   readonly supplemental: (Rendered & { readonly name: string })[]
 }
 
@@ -66,9 +68,11 @@ export function render(input: string, edits: readonly Edit[]): Rendered {
   for (const edit of edits) {
     verbatim(cursor, edit.start, FeatureAll)
     const editStart = out.length
+    // An edit whose features are all off but verify maps nothing: its text has no original span.
+    const mapped = !edit.features || featureMask(edit.features) !== 0
     for (const part of edit.parts) {
       if (typeof part === "string") {
-        if (edit.features && part && edit.end > edit.start) {
+        if (edit.features && mapped && part && edit.end > edit.start) {
           segments.push({ virtualStart: out.length, virtualEnd: out.length + part.length, originalStart: edit.start,
             originalEnd: edit.end, kind: KindAtom, features: featureMask(edit.features) })
         }
@@ -79,7 +83,7 @@ export function render(input: string, edits: readonly Edit[]): Rendered {
       verbatim(part.from, part.to, featureMask(part.features))
       if (part.features?.verify === false) suppress(copyStart, part.from, part.to)
     }
-    if (edit.features?.verify === false) suppress(editStart, edit.start, edit.end)
+    if (edit.features?.verify === false) suppress(editStart, mapped ? edit.start : 0, mapped ? edit.end : 0)
     cursor = Math.max(cursor, edit.end)
   }
   verbatim(cursor, input.length, FeatureAll)
@@ -90,6 +94,22 @@ export function render(input: string, edits: readonly Edit[]): Rendered {
 function sortEdits(edits: Edit[]): Edit[] {
   return edits.map((edit, i) => [edit, i] as const).sort(([a, i], [b, j]) =>
     a.start - b.start || Number(b.start === b.end) - Number(a.start === a.end) || i - j).map(([edit]) => edit)
+}
+
+/** Drops each edit inside another pack's replacement that copies no source: the replacement already removed its text. */
+export function subsumed(sorted: readonly Edit[]): Edit[] {
+  // One sweep: the covering replacement reaching farthest, and the farthest of another pack than that one.
+  let best: Edit | undefined, other: Edit | undefined
+  return sorted.filter(e => {
+    const c = best && best.pack !== e.pack ? best : other
+    const moot = !!c && c.start <= e.start && (e.start === e.end ? c.start < e.start && e.start < c.end
+      : e.end <= c.end && (c.start < e.start || e.end < c.end))
+    if (e.end > e.start && e.parts.every(part => typeof part === "string")) {
+      if (!best || e.end > best.end) { if (best && best.pack !== e.pack) other = best; best = e }
+      else if (e.pack !== best.pack && (!other || e.end > other.end)) other = e
+    }
+    return !moot
+  })
 }
 
 /** Packs whose edits overlap an earlier edit; the later pack of each overlapping pair loses. */
@@ -155,11 +175,12 @@ export function runStage({ input, file, packs, taken }: StageRun): StageOutput {
       supplemental: (name, text) => { supplementalParts.push({ name, parts: partsOf(text) }) },
       scope: { fresh },
       prelude: {
-        use(module, name) {
+        use(module, name, options) {
           const names = prelude.get(module) ?? new Map<string, string>()
           prelude.set(module, names)
-          let local = names.get(name)
-          if (!local) names.set(name, local = words.has(name) ? fresh(name) : name)
+          const key = options?.type ? `type ${name}` : name
+          let local = names.get(key)
+          if (!local) names.set(key, local = words.has(name) ? fresh(name) : name)
           return local
         },
       },
@@ -177,7 +198,7 @@ export function runStage({ input, file, packs, taken }: StageRun): StageOutput {
     edits.push(...packEdits)
     diagnostics.push(...packDiagnostics)
   }
-  let sorted = sortEdits(edits)
+  let sorted = subsumed(sortEdits(edits))
   const losers = collisions(sorted, packs.map(p => p.name))
   for (const [loser, [winner, at]] of losers) {
     diagnostics.push({ pack: loser, start: at, length: 0, code: CodeEditCollision,
@@ -186,10 +207,11 @@ export function runStage({ input, file, packs, taken }: StageRun): StageOutput {
   if (losers.size) sorted = sorted.filter(edit => !losers.has(edit.pack))
   const body = render(input, sorted)
   const head = [...prelude].map(([module, names]) => `import { ${[...names].map(([name, local]) =>
-    name === local ? name : `${name} as ${local}`).join(", ")} } from ${JSON.stringify(module)};\n`).join("")
+    name.endsWith(` ${local}`) || name === local ? name : `${name} as ${local}`).join(", ")} } from ${JSON.stringify(module)};\n`).join("")
   const shift = head.length
   for (const s of body.segments) { s.virtualStart += shift; s.virtualEnd += shift }
   for (const d of body.directives) { d.virtualStart += shift; d.virtualEnd += shift }
   const supplemental = supplementalParts.map(({ name, parts }) => ({ name, ...render(input, [{ start: 0, end: input.length, parts, pack: "" }]) }))
-  return { text: head + body.text, segments: body.segments, directives: body.directives, diagnostics, supplemental }
+  const edited = [...new Set(sorted.map(edit => edit.pack))]
+  return { text: head + body.text, segments: body.segments, directives: body.directives, diagnostics, supplemental, edited }
 }

@@ -1,0 +1,5 @@
+const $assume = 1
+theorem t(x: number) {
+  assume(x > $assume)
+  assert(x > 0)
+}

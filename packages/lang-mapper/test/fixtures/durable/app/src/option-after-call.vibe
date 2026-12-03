@@ -1,0 +1,5 @@
+export task Mixed {
+  static readonly tier = "sealed"
+  effect call(id: string): number!never { return id.length }
+  static readonly key = "mixed/Key"
+}

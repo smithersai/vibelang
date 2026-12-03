@@ -1,0 +1,8 @@
+export function f(n: number): number {
+  if (n > 0) proof {
+    assert(n > 0)
+  }
+  else proof { assume(n <= 0) }
+  while (n > 9) proof { decreases(n) }
+  return n
+}

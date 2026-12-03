@@ -1,0 +1,3 @@
+theorem reverseKeepsLength<T>(xs: readonly T[]) {
+  assert(xs.length >= 0)
+}

@@ -1,6 +1,11 @@
-// The proofs pack (docs/plugins/proofs): `theorem`, `spec function` and `proof { }`, erased from emit and checked
-// as a supplemental virtual file. Skeleton for work item E.
+// The proofs pack (docs/plugins/proofs): `theorem`, `spec function` and `proof { }` (VIP-43). The lower hook erases
+// them from the main virtual file and writes them as TypeScript in the `supplemental` one the file binding names
+// (`virtual proofs.ts = proofs(self) supplemental`). Proof syntax erases before every other pack reads the file
+// (vibelangmapper: "before every other mark is taken"), so proofs targets effect: its stage runs before effect's,
+// and the supplemental file gets the effect lowering of the code around the proofs. The checks (EK43xx) are
+// type-aware and run in checkFile.
 language proofs {
+  target effect
   codes "PF"
   doc "Erased formal verification: theorems, spec functions and proof blocks, checked by `vibelang prove`."
   runtime "vibelang-runtime"

@@ -1,0 +1,21 @@
+// Parity composition: the durable pack plus the stand-in for the effect pack's prelude import line (../vibe-prelude),
+// so durable-only VibeLang compares byte for byte with vibelang-mapper's projection.
+language vibe {
+  compose durable
+}
+
+language effect {
+  target typescript
+  codes "EK"
+  hooks {
+    lower via "../vibe-prelude/lower.ts"
+  }
+}
+
+file "*.vibe" {
+  virtual main.ts = vibe(self)
+}
+
+file "*.vibex" {
+  virtual main.tsx = vibe(self)
+}

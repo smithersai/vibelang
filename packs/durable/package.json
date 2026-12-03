@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-pack-durable",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The durable pack: VIP-55 `task` and `workflow` declarations as Experimental.Durable constants, with boundary schemas, self-handoffs and reached-task thunks, lowered by vibelang-lang-mapper into the effect language.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["durable.lang", "src"],
+  "exports": {
+    "./durable.lang": "./durable.lang",
+    "./lower": "./src/lower.ts"
+  }
+}

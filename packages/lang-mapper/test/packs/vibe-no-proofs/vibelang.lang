@@ -1,0 +1,12 @@
+// VibeLang without the proofs pack: `theorem`, `spec function` and `proof { }` are no syntax here, and no file has
+// a proofs supplemental (test/compose.test.mjs).
+language vibelang {
+  compose effect, service, schema, data, match, brand, durable, syntax
+  bridge {
+    durable.workflow extends effect.effect
+  }
+}
+
+file "*.vibe" {
+  virtual main.ts = vibelang(self)
+}

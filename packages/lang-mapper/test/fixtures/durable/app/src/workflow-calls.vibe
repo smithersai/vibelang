@@ -1,0 +1,16 @@
+workflow Plan {
+  static readonly maxRounds = 5
+  effect call(id: string): number!string {
+    const a = try Fetch(id)
+    const [b, c] = try.all [Fetch(id), Child.child(id)]
+    return a + b + c
+  }
+}
+export workflow Child {
+  effect call(id: string) {
+    return try Fetch(id)
+  }
+}
+task Fetch {
+  effect call(id: string): number!string { return id.length }
+}

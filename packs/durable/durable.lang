@@ -1,5 +1,10 @@
-// The durable pack (docs/plugins/durable): `task` and `workflow` declarations, durable values and waits, capability
-// plan metadata. A workflow body is its own color: every `try` in it is a recorded step. Skeleton for work item E.
+// The durable pack (docs/plugins/durable): `task` and `workflow` declarations (VIP-55 / VIP-60). The lower hook
+// writes each as the constant the runtime's `$task` / `$workflow` helpers build, in the effect language it
+// targets: the call stays an `effect function` the effect pack lowers next. A workflow body is its own color,
+// bridged in vibelang.lang as `durable.workflow extends effect.effect`: every `try` in it is a recorded step.
+// Durable values, waits, capabilities and the Experimental.Durable / Trigger / WorkQueue surface are runtime
+// modules and checkFile rules (DUR5504, DUR5601, DUR5801), not syntax. `spawn W(a)` is reserved by the docs but
+// has no lowering in the Go mapper this pack ports, so it is not a form yet: `spawn` stays an identifier.
 language durable {
   target effect
   codes "DUR"
@@ -28,11 +33,6 @@ language durable {
   form workflow {
     doc "`workflow Triage { effect call(repo: string) { ... } }`: a static plan over tasks."
     syntax "workflow" name: word "{" members: block "}"
-    lower via "./src/lower.ts"
-  }
-  form spawn {
-    slot expression
-    syntax "spawn" child: expr
     lower via "./src/lower.ts"
   }
 }

@@ -1,0 +1,11 @@
+function assert(msg: string): string {
+  return msg
+}
+
+export function f(x: number): string {
+  proof {
+    assert(x > 0)
+    ensures((r) => r.length >= 0)
+  }
+  return assert(String(x))
+}

@@ -1,0 +1,4 @@
+export spec function exported(n: number): number { return n }
+spec effect function running(n: number) { return n }
+export theorem exportedThm(n: number) { assert(n === n) }
+export const one = 1

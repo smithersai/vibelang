@@ -1,0 +1,25 @@
+spec function isSortedFrom(xs: readonly number[], i: number): boolean {
+  proof {
+    assume(0 <= i)
+    decreases(xs.length - i)
+  }
+  return i + 1 >= xs.length || (xs[i] <= xs[i + 1] && isSortedFrom(xs, i + 1))
+}
+
+export function linearSearch(xs: readonly number[], target: number): number {
+  proof {
+    ensures((r) => r < xs.length)
+    ensures((r) => r < 0 || xs[r] === target)
+  }
+  let i = 0
+  while (i < xs.length) {
+    proof {
+      invariant(0 <= i && i <= xs.length)
+      invariant(!xs.slice(0, i).includes(target))
+      decreases(xs.length - i)
+    }
+    if (xs[i] === target) return i
+    i += 1
+  }
+  return -1
+}

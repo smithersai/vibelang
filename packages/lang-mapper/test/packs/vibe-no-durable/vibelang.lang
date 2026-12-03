@@ -1,0 +1,9 @@
+// VibeLang without the durable pack: `task` and `workflow` are no syntax here (test/compose.test.mjs).
+language vibelang {
+  compose effect, service, schema, data, match, brand, proofs, syntax
+}
+
+file "*.vibe" {
+  virtual main.ts = vibelang(self)
+  virtual proofs.ts = proofs(self) supplemental
+}

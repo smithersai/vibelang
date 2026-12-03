@@ -1,5 +1,6 @@
 // VibeLang: the packs composed, and the files they read (lang-dsl-spec 3 and 4). agent and jsx are separate packs:
-// agent is library-only, jsx is what `.vibex` adds.
+// agent is library-only, jsx is what `.vibex` adds. Every binding has the proofs supplemental file, as the Go
+// mapper projects one for any file with proof syntax; a file without it gets none.
 language vibelang {
   doc "VibeLang: Effect programs with TypeScript syntax."
   runtime "vibelang-runtime"
@@ -16,12 +17,15 @@ file "*.vibe" {
 
 file "*.vibex" {
   virtual main.tsx = vibelang(self)
+  virtual proofs.tsx = proofs(self) supplemental
 }
 
 file "*.ts" when directive "@vibe" {
   virtual main.ts = vibelang(self)
+  virtual proofs.ts = proofs(self) supplemental
 }
 
 file "*.tsx" when directive "@vibe" {
   virtual main.tsx = vibelang(self)
+  virtual proofs.tsx = proofs(self) supplemental
 }

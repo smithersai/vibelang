@@ -1,0 +1,13 @@
+{
+  "invalid-empty.vibe": "the Go mapper imports Schema for every durable declaration, even one whose schemas are `{ payload: {} }`; the port writes Schema where a schema uses it, so the prelude line lacks an unused Schema",
+  "invalid-extra-member.vibe": "the `effect function call` body: the effect pack's lowering ($gen), not ported yet",
+  "invalid-no-return.vibe": "the `effect function call` body: the effect pack's lowering ($gen), not ported yet",
+  "namespace-reach.vibe": "the `effect function call` body and its `A!E` return type: the effect pack's lowering ($gen, $run, $try, $each, Effect.Effect), not ported yet",
+  "option-after-call.vibe": "the `effect function call` body: the effect pack's lowering ($gen), not ported yet",
+  "plain-shapes.vibe": "SC2109 at the untyped parameter `id` (Schema.Unknown) belongs to the schema pack's checks; every DUR5501 matches",
+  "stock.vibe": "schema, schema error and service declarations (schema and service packs) and the effect function bodies, effect arrow and A!E types (effect pack), not ported yet",
+  "task-options.vibe": "the schema declaration (schema pack) and the effect function body (effect pack), not ported yet",
+  "task-requirements.vibe": "the service and schema error declarations (service and schema packs) and the effect function bodies (effect pack), not ported yet",
+  "workflow-calls.vibe": "the `effect function call` bodies (try, try.all) and A!E return types: the effect pack's lowering, not ported yet",
+  "workflow-handoffs.vibe": "the `effect function call` bodies and A!E return types: the effect pack's lowering, not ported yet; the $handoff rewrites match"
+}

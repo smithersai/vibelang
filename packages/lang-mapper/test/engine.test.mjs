@@ -102,6 +102,41 @@ test("overlapping edits from two packs drop the later pack with a diagnostic", (
   assert.equal(shared.project("/f.x", "ab").text, "a12b", "inserts at one position apply in pack order")
 })
 
+test("an edit inside another pack's replacement that copies no source is moot: only it is dropped", () => {
+  const e = engine({
+    eraser: { lower: ctx => ctx.edit.replace(2, 8, "      ") },
+    inner: { lower: ctx => { ctx.edit.replace(3, 5, "XX"); ctx.edit.insert(5, "!"); ctx.edit.insert(8, "@"); ctx.edit.replace(9, 10, "Z") } },
+  })
+  const p = e.project("/f.x", "abcdefghij")
+  assert.equal(p.text, "ab      @iZ")
+  assert.deepEqual(p.diagnostics, [])
+  const copying = engine({ outer: { lower: ctx => ctx.edit.replace(2, 8, ["<", { from: 2, to: 8 }, ">"]) }, inner: { lower: ctx => ctx.edit.replace(3, 5, "XX") } })
+  assert.deepEqual(copying.project("/f.x", "abcdefghij").diagnostics.map(d => d.code), [CodeEditCollision], "a replacement that copies its source still collides")
+})
+
+test("an edit with every feature but verify off maps nothing, and its directive has no original span", () => {
+  const out = render("abcdef", [{ start: 2, end: 4, parts: ["XYZ"], features: { verify: false, navigation: false, completion: false, semantic: false }, pack: "a" }])
+  assert.equal(out.text, "abXYZef")
+  assert.deepEqual(out.segments, [seg(0, 2, 0, 2), seg(5, 7, 4, 6)])
+  assert.deepEqual(out.directives, [{ originalStart: 0, originalEnd: 0, virtualStart: 2, virtualEnd: 5 }])
+})
+
+test("a supplemental virtual is emitted only when its own language lowers the file; packs see which virtual they lower", () => {
+  const seen = []
+  const e = engine({
+    base: { lower: ctx => { seen.push([ctx.file.virtual, ctx.file.supplemental]); ctx.edit.insert(0, "/*base*/") } },
+    side: { target: "base", lower: ctx => { if (ctx.file.supplemental && ctx.source.includes("side")) ctx.edit.insert(0, "/*side*/") } },
+  }, { virtuals: [{ name: "main.ts", language: "lang" }, { name: "side.ts", language: "side", supplemental: true }] })
+  assert.deepEqual(e.project("/f.x", "x").supplemental, [], "base lowered it, side did not")
+  assert.deepEqual(seen, [["main.ts", false], ["side.ts", true]])
+  assert.deepEqual(e.project("/f.x", "side").supplemental.map(s => s.text), ["/*base*//*side*/side"])
+})
+
+test("prelude.use can import a type", () => {
+  const e = engine({ p: { lower: ctx => ctx.edit.insert(0, `${ctx.prelude.use("rt", "T", { type: true })} ${ctx.prelude.use("rt", "v")} ${ctx.prelude.use("rt", "U", { type: true })}`) } })
+  assert.equal(e.project("/f.x", "let U\n").text, "import { type T, v, type U as U_1 } from \"rt\";\nT v U_1let U\n")
+})
+
 test("a throwing hook is skipped with a diagnostic and its edits never apply", () => {
   const p = engine({ bad: { lower: ctx => { ctx.edit.replace(0, 1, "Z"); throw new Error("boom") } } }).project("/f.x", "abc")
   assert.equal(p.text, "abc")
@@ -141,6 +176,8 @@ test("the host scanner skips strings, comments, templates and regexes; keywords 
   assert.equal(masked.length, text.length)
   assert.ok(masked.startsWith("      A = 1"))
   assert.ok(wordsOf("a $b /* c_d */ é").has("c_d"))
+  const blocks = "proof { x }\nconst proof = 1\nproof\n{ }\n"
+  assert.deepEqual(findKeywords(scanTokens(blocks, false), [{ word: "proof", slot: "declaration" }]).get("proof"), [0], "a declaration word may open a block")
 })
 
 test("ctx.ast parses the masked stage input with exact offsets", () => {

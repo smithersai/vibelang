@@ -1,0 +1,4 @@
+task AfterOpt {
+  effect call(id: string): string!never;
+  static readonly key = "after/Opt"
+}

@@ -1,0 +1,4 @@
+function f(n: number): number {
+  proof { ensures((type) => type >= n) }
+  return n
+}

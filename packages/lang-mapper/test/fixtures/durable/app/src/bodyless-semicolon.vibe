@@ -1,0 +1,1 @@
+task Ping { effect call(): void!never; }

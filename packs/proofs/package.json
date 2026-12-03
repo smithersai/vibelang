@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-pack-proofs",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The proofs pack: VIP-43 theorems, spec functions and proof blocks, erased from the main virtual file and written as TypeScript in a supplemental one, lowered by vibelang-lang-mapper.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["proofs.lang", "src"],
+  "exports": {
+    "./proofs.lang": "./proofs.lang",
+    "./lower": "./src/lower.ts"
+  }
+}

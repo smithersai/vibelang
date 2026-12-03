@@ -1,0 +1,10 @@
+export function clamp(x: number, lo: number, hi: number): number {
+  return x < lo ? lo : x > hi ? hi : x
+}
+
+theorem badTheorem(x: number, lo: number) {
+  assume(123)
+  const r = clamp(x, lo)
+  assert("nope")
+  assert(r > 0)
+}
