@@ -69,7 +69,7 @@ export function render(input: string, edits: readonly Edit[]): Rendered {
     const editStart = out.length
     for (const part of edit.parts) {
       if (typeof part === "string") {
-        if (edit.features && part) {
+        if (edit.features && part && edit.end > edit.start) {
           segments.push({ virtualStart: out.length, virtualEnd: out.length + part.length, originalStart: edit.start,
             originalEnd: edit.end, kind: KindAtom, features: featureMask(edit.features) })
         }

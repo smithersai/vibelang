@@ -1,0 +1,26 @@
+// A stub pack exercising every hook: `twice NAME = EXPR` lowers to `const NAME = [EXPR, EXPR] as const`,
+// with a duplicate copy (navigation off), a verify:false synthesized check, a supplemental view and a hygienic
+// helper (a prelude import when options.prelude); check() answers through queryType; emit() stamps declaration output.
+language probe {
+  target typescript
+  codes "EK"
+
+  form twice {
+    syntax "twice" name "=" value: expr
+    lower via "./lower.ts"
+    check via "./check.ts"
+    emit via "./emit.ts"
+  }
+
+  rule TwiceType { code EK9001 severity warning }
+  rule TwiceReplaced { code EK9002 severity error }
+  rule TwiceNoisy { code EK9003 severity error }
+}
+
+file "*.probe" {
+  virtual main.ts = probe(self)
+}
+
+file "*.ts" when directive "@probe" {
+  virtual main.ts = probe(self)
+}
