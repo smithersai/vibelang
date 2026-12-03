@@ -6,6 +6,7 @@ import type { LowerContext, SourceCopy } from "vibelang-lang-mapper"
 import type { X } from "./ir.ts"
 
 const PRELUDE = "vibelang-ts-mapper/prelude"
+const DECLARATIONS = new Set(["data", "schema", "error", "service", "brand", "task", "workflow"])
 
 /** One lowered form: replace [start, end) with x. A witness is an insert at start. */
 export interface Out { start: number; end: number; x: X; witness?: boolean }
@@ -22,6 +23,12 @@ export function declaredNames(ctx: LowerContext): Set<string> {
     t.forEachChild(node, visit)
   }
   visit(ctx.ast)
+  // The host AST masks other packs' declaration keywords, so `data Option { … }` reads as an expression there.
+  const tokens = ctx.tokens
+  tokens.forEach((tok, i) => {
+    const next = tokens[i + 1]
+    if (next && !next.lineBreak && next.kind === t.SyntaxKind.Identifier && DECLARATIONS.has(tok.text) && tok.kind === t.SyntaxKind.Identifier) names.add(next.text)
+  })
   return names
 }
 

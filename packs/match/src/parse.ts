@@ -371,10 +371,12 @@ function invalidRest(p: Parser, rest: Pattern | undefined): Pattern | undefined 
 
 /** The end (exclusive token index) of an arm value: an expression, the comma operator included. */
 function armValueEnd(tokens: readonly Token[], start: number, close: number): number {
-  let j = start
+  let j = start, conditional = 0
   for (; j < close; j++) {
     const t = tokens[j]
     if (t.kind === K.SemicolonToken) return j
+    if (t.kind === K.QuestionToken) conditional++
+    else if (t.kind === K.ColonToken && conditional-- === 0) return j
     if (t.kind === K.CommaToken && startsArm(tokens, j + 1, close)) return j
     if (j > start && (t.kind === K.DefaultKeyword || isWord(t, "when") && ENDS_EXPRESSION(tokens[j - 1]) && tokens[j + 1]?.kind !== K.OpenParenToken)) return j
     if ((t.kind === K.OpenParenToken || t.kind === K.OpenBracketToken || t.kind === K.OpenBraceToken || t.kind === K.TemplateHead) && t.match > j) j = t.match

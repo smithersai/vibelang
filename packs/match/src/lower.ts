@@ -7,10 +7,12 @@ import type { EditText, LowerContext, Token } from "vibelang-lang-mapper"
 import { Compiler, hasBindings, usesCache, type Ctx, type Source } from "./compile.ts"
 import { call, declText, helper, join, paren, type Decl, type Path, type Step, type X } from "./ir.ts"
 import { brandClaims, brands, isTypePredicate, lhsStart, typeTokens, useIsKinds } from "./is.ts"
-import { isIdent, parseMatch, Parser, useKinds, type Match, type Pattern, type Span } from "./parse.ts"
+import { isIdent, isWord, parseMatch, Parser, useKinds, type Match, type Pattern, type Span } from "./parse.ts"
 import { declaredNames, emit, type Out } from "./print.ts"
 
 /** A construct the Go parser compiles when it finishes parsing it, at `end`; `run(true)` only consumes temporaries. */
+const MEMBER_MODIFIERS = new Set(["get", "set", "static", "async", "readonly", "public", "private", "protected", "declare", "abstract", "override", "accessor"])
+
 interface Site { start: number; end: number; subject?: [number, number]; run(dry: boolean): void }
 
 export function lower(ctx: LowerContext): void {
@@ -38,7 +40,9 @@ export function lower(ctx: LowerContext): void {
   }
   const outs: Out[] = []
   const sites: Site[] = []
-  for (const offset of ctx.keywords.get("match") ?? []) {
+  // The host recognizes `match` as written; the Go parser also reads an escaped spelling (m\u0061tch), with TS1260.
+  const escaped = tokens.filter((t, i) => t.text !== "match" && isWord(t, "match") && tokens[i + 1]?.kind === K.OpenParenToken).map(t => t.start)
+  for (const offset of [...ctx.keywords.get("match") ?? [], ...escaped].sort((a, b) => a - b)) {
     const k = tokenAt.get(offset)
     if (k === undefined) continue
     const m = parseMatch(tokens, k)
@@ -49,6 +53,9 @@ export function lower(ctx: LowerContext): void {
   for (let i = 1; i < tokens.length - 1; i++) {
     const t = tokens[i]
     if (t.kind !== K.IsKeyword || t.lineBreak || [K.DotToken, K.QuestionDotToken].includes(tokens[i - 1].kind)) continue
+    // `get is() { … }`: a method named is, not an is expression.
+    const after = tokens[i + 1].kind === K.OpenParenToken && tokens[i + 1].match > 0 ? tokens[tokens[i + 1].match + 1] : undefined
+    if (MEMBER_MODIFIERS.has(tokens[i - 1].text) && (after?.kind === K.OpenBraceToken || after?.kind === K.ColonToken)) continue
     const p = new Parser(tokens, i + 1, tokens.length)
     if (!p.startsPattern(i + 1)) continue
     const lhs = lhsStart(tokens, i)
