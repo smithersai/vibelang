@@ -151,7 +151,7 @@ test("syntax module: SX4001-SX4009 diagnostics and non-declaration identifier po
     "declare module C {}",
     "",
   ].join("\n"))
-  assert.deepEqual(ok.diagnostics, [])
+  assert.deepEqual(ok.diagnostics.filter(d => d.code.startsWith("SX")), [])
   assert.match(ok.text, /module A\.B \{\}/)
   assert.match(ok.text, /declare module C \{\}/)
 

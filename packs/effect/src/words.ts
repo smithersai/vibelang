@@ -79,7 +79,7 @@ function inJsxOpeningTag(t: typeof ts, tokens: readonly SourceToken[], i: number
 }
 
 /** fork and join operators (vibelang_fibers.go): their words read as `void`, an owner's tail as spaces. */
-export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffect: (pos: number) => boolean): { marks: Map<number, FiberMark>; parseOnly: Keyword[] } {
+export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffect: (pos: number) => boolean, jsx = false): { marks: Map<number, FiberMark>; parseOnly: Keyword[] } {
   const K = t.SyntaxKind
   const marks = new Map<number, FiberMark>()
   const parseOnly: Keyword[] = []
@@ -92,7 +92,7 @@ export function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffec
     if (!next) continue
     if (prev && [K.FunctionKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.ClassKeyword,
       K.NewKeyword, K.ExtendsKeyword, K.ImplementsKeyword, K.TypeKeyword, K.InterfaceKeyword, K.EnumKeyword].includes(prev.kind)) continue
-    if (inJsxOpeningTag(t, tokens, i)) continue
+    if (jsx && inJsxOpeningTag(t, tokens, i)) continue
     if (prev?.kind === K.AsteriskToken && next.kind === K.OpenParenToken) continue
     if (prev?.kind === K.LessThanToken && next.kind === K.GreaterThanToken) continue
     if (prev?.kind === K.TryKeyword && next.kind === K.OpenParenToken) continue

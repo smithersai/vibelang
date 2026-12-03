@@ -521,7 +521,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
     return !!best?.effect
   }
-  const fibers = fiberWords(t, tokens, inEffect)
+  const fibers = fiberWords(t, tokens, inEffect, jsx)
   const fiberStandIns = [...fibers.parseOnly, ...forkBlockWords(t, text, tokens, fibers.marks)]
   parseOnly.push(...fiberStandIns)
   if (fiberStandIns.length && tryWords.length) {
