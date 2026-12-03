@@ -1,0 +1,1 @@
+schema Count { [match (1) { when 1: 42; default: 0; }]: number }

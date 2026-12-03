@@ -1,0 +1,1 @@
+function f(){return async match(true){default:(()=>{return 1})();}}

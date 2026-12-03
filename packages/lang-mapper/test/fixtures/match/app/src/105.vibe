@@ -1,0 +1,1 @@
+export function scenario(xs: unknown): number[] { const $matchCache2 = 9; if (xs is [let n,...]) return [n as number,$matchCache2]; return [] }

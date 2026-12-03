@@ -1,0 +1,1 @@
+if (u is { id: let who }) { try log(who) }

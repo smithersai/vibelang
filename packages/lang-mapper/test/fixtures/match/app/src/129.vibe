@@ -1,0 +1,1 @@
+function key(x:true):"value";function key(x:false):"other";function key(x:boolean):"value"|"other"{return x?"value":"other"};export function select(s:{value:number}):number{return match(s){when {[key(true)]:let value}:value;default:0;}}

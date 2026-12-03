@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nis range=\"is Exit.Failure(let cause)\" word=\"is\" right=\"Exit.Failure(let cause)\"","extension":".ts","segments":[[97,176,0,79,0,1048575]],"diagnostics":[],"supplemental":[]}

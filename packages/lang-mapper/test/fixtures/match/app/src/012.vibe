@@ -1,0 +1,1 @@
+function f(){outer:while(true){const p=(()=>async match(1){default:do{continue outer;1};})()}}

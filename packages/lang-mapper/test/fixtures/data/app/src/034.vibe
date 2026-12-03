@@ -1,0 +1,1 @@
+export data D<A> { Some { value: A } }

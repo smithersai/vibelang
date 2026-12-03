@@ -1,0 +1,1 @@
+export effect function scenario(xs: unknown) { if (xs is [let n,...]) return n; return 0 }

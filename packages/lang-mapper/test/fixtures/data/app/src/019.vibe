@@ -1,0 +1,1 @@
+data D { A(x: number); B }

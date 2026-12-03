@@ -1,0 +1,1 @@
+a schema error subclass's base is FsError.extend<Self>(...)(...)

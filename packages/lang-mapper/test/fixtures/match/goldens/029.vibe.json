@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nfunction f() { return (() => { { const $match4 = 0; return 2; } })() }","extension":".ts","segments":[[97,119,0,22,0,1048575],[146,147,34,35,0,1048575],[156,157,48,49,0,1048575],[165,167,54,56,0,1048575]],"diagnostics":[],"supplemental":[]}

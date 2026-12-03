@@ -1,0 +1,1 @@
+function use(value: boolean) { return value } export function fresh(value: unknown) { use(value is {id: let captured}); return captured }

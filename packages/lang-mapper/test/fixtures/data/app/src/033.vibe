@@ -1,0 +1,2 @@
+data D { A; B }
+export { D as default }

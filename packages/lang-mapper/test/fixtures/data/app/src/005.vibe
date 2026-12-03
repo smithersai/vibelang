@@ -1,0 +1,2 @@
+/** Status docs. */
+export /* keep */ data Flag { On; Off }

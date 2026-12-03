@@ -1,0 +1,2 @@
+const data = <T>(x: T) => x; data
+<number>(1)

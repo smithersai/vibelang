@@ -1,0 +1,3 @@
+data D { A { x: number }; B { y: string } }
+const v = D.A({ x: 1 })
+const w: D = v

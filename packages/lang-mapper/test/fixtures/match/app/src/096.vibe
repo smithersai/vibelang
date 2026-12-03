@@ -1,0 +1,4 @@
+export const f = (r: unknown) => {
+  if ((r as any) is [let e]) return e
+  return 0
+}

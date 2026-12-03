@@ -1,0 +1,1 @@
+function f(){outer:while(true){class C{m(){const p=async match(1){default:do{break outer;1};}}}}}

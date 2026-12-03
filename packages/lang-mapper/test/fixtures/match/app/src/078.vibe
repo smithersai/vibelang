@@ -1,0 +1,1 @@
+const x = match (a) { when 1: throw a + b; default: throw a, b; };

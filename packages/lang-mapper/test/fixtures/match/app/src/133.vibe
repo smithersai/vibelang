@@ -1,0 +1,17 @@
+
+const $matchKey1=11,$matchKey2=12,$matchKey3=13,$matchKey4=14,$matchKey5=15,$matchKey6=16,$matchKey7=17,$matchKey8=18;
+function run():[number,string[]]{
+ const log:string[]=[]
+ function key():"value"{log.push("key");return "value"}
+ const subject={get value():number{log.push("get");return 7}}
+ const value=match(subject){when {[key()]:1}:0;when {[key()]:let value}:value;default:-1;}
+ return [value+$matchKey1,log]
+}
+function predicate():[boolean,number,number]{
+ let calls=0
+ function key():"value"{calls++;return "value"}
+ const subject={value:7}
+ if(subject is {[key()]:let value})return [true,value,calls]
+ return [false,0,calls]
+}
+console.log(JSON.stringify([run(),predicate()]))

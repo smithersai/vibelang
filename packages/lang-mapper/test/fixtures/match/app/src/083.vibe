@@ -1,0 +1,7 @@
+import { Effect } from "effect"
+declare const tag: string
+declare function wide(): Effect.Effect<never, { readonly _tag: string }, never>
+declare function union(): Effect.Effect<never, { readonly _tag: "A" | "B" }, never>
+export function broad() { try { return wide() } catch (e) { return match (e) { when { _tag: "A" }: 1; default: throw e; } } }
+export function several() { try { return union() } catch (e) { return match (e) { when { _tag: "A" }: 1; default: throw e; } } }
+export function value() { try { return wide() } catch (e) { return match (e) { when { _tag: tag }: 1; default: throw e; } } }

@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nfunction f(){while(true){const x=(() => { const $match1 = 1; return (() => {break})(); })();}}","extension":".ts","segments":[[97,130,0,33,0,1048575],[155,156,45,46,0,1048575],[172,179,58,65,0,1048575],[188,191,67,70,0,1048575]],"diagnostics":[],"supplemental":[]}

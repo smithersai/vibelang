@@ -1,0 +1,1 @@
+const $matchKey1=11,$matchKey2=12,$matchKey3=13,$matchKey4=14,$matchKey5=15,$matchKey6=16,$matchKey7=17,$matchKey8=18;function key():"value"{return "value"};export function select(s:{value:number}):number{return match(s){when {[key()]:let value}:value+$matchKey1;default:0;}}

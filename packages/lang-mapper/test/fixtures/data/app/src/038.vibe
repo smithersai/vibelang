@@ -1,0 +1,1 @@
+data Bad { "Quoted" { value: number }; Good { value:number } }; data After { Ready }; const tail=1;

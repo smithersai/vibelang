@@ -1,0 +1,1 @@
+function f() { return do { match (0) { default: 2; } } }

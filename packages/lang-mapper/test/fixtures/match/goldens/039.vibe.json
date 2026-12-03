@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, Schema } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\na class subclass extends Schema.TaggedError<subclass>()(\"subclass\", {  }) {}'s base is FsError.extend<Self>(...)(...)","extension":".ts","segments":[[105,107,0,2,0,1048575],[112,121,14,23,0,1048575],[181,222,23,64,0,1048575]],"diagnostics":[],"supplemental":[]}

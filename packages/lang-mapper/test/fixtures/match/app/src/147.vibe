@@ -1,0 +1,1 @@
+effect function f(a: Fiber.Fiber<number>) { return match (1) { when 1: join a; default: 0; } }

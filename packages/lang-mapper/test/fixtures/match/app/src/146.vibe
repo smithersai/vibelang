@@ -1,0 +1,7 @@
+effect function h(n: number) {
+  match (n) {
+    when 1: try log("one");
+    default: try log("other");
+  }
+  return n is 1 or 2
+}

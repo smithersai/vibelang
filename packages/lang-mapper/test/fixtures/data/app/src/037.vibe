@@ -1,0 +1,1 @@
+data Bad { default; null; class; Good }; data After { Ready }; const tail=1;

@@ -1,0 +1,4 @@
+export const f = (r: unknown) => {
+  if (([3, r] as const) is [let n, [{ a: let e }]]) return [n, e]
+  return 0
+}

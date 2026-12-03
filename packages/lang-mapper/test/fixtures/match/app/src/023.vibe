@@ -1,0 +1,1 @@
+function f(){const x=async match(do{return 1}){default:2;};}

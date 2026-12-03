@@ -1,0 +1,1 @@
+const data=1; type T=number; (data as T); (data satisfies T); (data is Number);

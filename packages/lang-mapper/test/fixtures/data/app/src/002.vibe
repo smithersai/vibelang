@@ -1,0 +1,4 @@
+export data Status {
+  Pending
+  Done { value: number }
+}

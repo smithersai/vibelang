@@ -1,0 +1,2 @@
+type $G$Definition = string;
+export data G<T> { V { value: T } }

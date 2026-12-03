@@ -1,0 +1,1 @@
+const v = read() catch effect (e) => match (e) { when Gone: 0; default: throw e; }

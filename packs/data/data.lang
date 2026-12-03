@@ -1,4 +1,5 @@
-// The data pack (docs/plugins/data): tagged unions, generic up to four type parameters. Skeleton for work item E.
+// The data pack (docs/plugins/data): tagged unions, generic up to four type parameters, lowered by src/lower.ts to
+// Effect's Data.TaggedEnum (the effect pack's prelude imports Data).
 language data {
   target effect
   codes "DT"

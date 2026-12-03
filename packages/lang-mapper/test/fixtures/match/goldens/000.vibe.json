@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n(typeof effect === \"number\")","extension":".ts","segments":[],"diagnostics":[],"supplemental":[]}

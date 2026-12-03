@@ -1,0 +1,1 @@
+effect function home(xs: unknown[]) { const readers: (()=>unknown)[]=[]; for concurrent(1)(const x of xs) (x is {id:let id}) && readers.push(()=>id); return readers; }

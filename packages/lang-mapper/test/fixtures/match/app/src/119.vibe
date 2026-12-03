@@ -1,0 +1,1 @@
+export function select(s:{value:number}):number{if(s is {[do {"value" as const}]:let value})return value;return 0}

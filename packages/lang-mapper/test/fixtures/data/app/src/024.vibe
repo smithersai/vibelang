@@ -1,0 +1,1 @@
+data Five<A, B, C, D, E> { V { a: A; e: E } }

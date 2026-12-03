@@ -1,0 +1,4 @@
+export const f = (r: unknown) => {
+  while ((r as any) is { next: let r2 }) r = r2
+  return 0
+}

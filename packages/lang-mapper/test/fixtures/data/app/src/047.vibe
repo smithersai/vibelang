@@ -1,0 +1,3 @@
+data D
+{ V }; data E<T>
+{ V { value:T } };

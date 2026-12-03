@@ -1,0 +1,1 @@
+function f(o: unknown) { return match (o) { when not 0: 1; default: 0; } }

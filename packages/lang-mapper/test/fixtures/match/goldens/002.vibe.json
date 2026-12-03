@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nfunction f() { (typeof effect === \"number\") }","extension":".ts","segments":[[97,112,0,15,0,1048575],[140,142,33,35,0,1048575]],"diagnostics":[],"supplemental":[]}

@@ -1,0 +1,1 @@
+function use(n: number) {} export function fresh(it: {next(): IteratorResult<number>}) { for (; it.next() is {done: false, value: let v}; use(v)) {} }
