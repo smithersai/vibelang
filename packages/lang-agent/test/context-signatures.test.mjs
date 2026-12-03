@@ -47,8 +47,8 @@ test("re-exports are followed one level deep and named re-exports keep only thei
 test("without runtime.dev the slice says signatures are unavailable instead of dropping them silently", async () => {
   const p = scratchProject({ from: tweetFixture() })
   try {
-    const file = join(p.root, "language.ts")
-    writeFileSync(file, readFileSync(file, "utf8").replace("runtime: { module: \"tweet-fixture\", dev: \"./src/index.vibe\" }", "runtime: { module: \"tweet-fixture\" }"))
+    const file = join(p.root, "language.lang")
+    writeFileSync(file, readFileSync(file, "utf8").replace('runtime "tweet-fixture" dev "./src/index.vibe"', 'runtime "tweet-fixture"'))
     const l = await loadLanguage({ cwd: p.root })
     assert.equal(l.language.definition.runtime.dev, undefined)
     assert.deepEqual(await runtimeSignatures(l), [])
@@ -76,8 +76,8 @@ test("a runtime file the compiler cannot parse is named in the unavailable line"
 test("a missing runtime.dev file is reported too", async () => {
   const p = scratchProject({ from: tweetFixture() })
   try {
-    const file = join(p.root, "language.ts")
-    writeFileSync(file, readFileSync(file, "utf8").replace("dev: \"./src/index.vibe\"", "dev: \"./src/gone.vibe\""))
+    const file = join(p.root, "language.lang")
+    writeFileSync(file, readFileSync(file, "utf8").replace('dev "./src/index.vibe"', 'dev "./src/gone.vibe"'))
     const s = await contextSlice(await loadLanguage({ cwd: p.root }), { focus: "Voice" })
     assert.equal(lastLine(s.text), "signatures: unavailable (./src/gone.vibe does not exist)")
   } finally {

@@ -59,7 +59,7 @@ test("--write writes generated/health.json without timestamps; build --check and
   assert.equal((await run("health", "--write")).code, 0)
   assert.equal(readFileSync(path, "utf8"), first, "deterministic")
   const json = JSON.parse(first)
-  assert.match(json["//"], /^Written by `tweet-fixture health --write` from language\.ts \([0-9a-f]{12}\)\. Do not edit\.$/)
+  assert.match(json["//"], /^Written by `tweet-fixture health --write` from language\.lang \([0-9a-f]{12}\)\. Do not edit\.$/)
   assert.deepEqual(json.badge, { schemaVersion: 1, label: "health", message: "passing", color: "brightgreen" })
   const { loaded } = await project.load()
   assert.equal(first, healthJson(loaded, (({ "//": _n, ...r }) => r)(json), "tweet-fixture"))

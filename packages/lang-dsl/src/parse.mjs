@@ -5,6 +5,7 @@ import { lex, positionOf } from "./lex.mjs"
 class Stop extends Error {}
 const CODE = { expr: "code:expression", expression: "code:expression", block: "code:block", params: "code:params", foreign: "code:foreign" }
 const SEVERITY = ["error", "warning", "suggestion", "off"]
+const FIELD = ["key", "type", "list", "repeat", "required", "default", "pattern", "error", "doc", "as", "collect", "inBody", "loader", "dialect", "role"]
 const CMP = { "==": "equals", "!=": "notEquals", ">": "gt", ">=": "gte", "<": "lt", "<=": "lte" }
 /**
  * Each definition parseLang makes carries, under this non-enumerable key (so not part of the IR), a function from an
@@ -262,7 +263,8 @@ export function parseLang(text, options = {}) {
     }
     while (!ended() && !is("{")) fieldMod(f, fp)
     if (is("{")) block(() => fieldMod(f, fp))
-    fields[n] = f
+    // Members in the order vibelang-lang's FieldDefinition lists them, whatever order the text gives.
+    fields[n] = Object.fromEntries(Object.entries(f).sort(([a], [b]) => FIELD.indexOf(a) - FIELD.indexOf(b)))
     mark(fp, t.s)
   }
 

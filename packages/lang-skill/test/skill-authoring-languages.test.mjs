@@ -114,8 +114,8 @@ test("`skill --json` prints the skill with its counts; `skill --check --lint --j
 test("codebase-to-language step 2: its commands, run as written on its ontology-only definition, all pass", async () => {
   const text = authoringSkill("codebase-to-language")
   const step = extractFences(text.split("\n## 2. ")[1].split("\n## 3. ")[0], "x")
-  const definition = step.find((f) => f.info === "ts language.ts"), commands = step.find((f) => f.lang === "sh")
-  const project = scratchProject({ files: { "package.json": JSON.stringify({ name: "chatops", type: "module", private: true, version: "0.0.1" }), "language.ts": definition.text } })
+  const definition = step.find((f) => f.info === "lang language.lang"), commands = step.find((f) => f.lang === "sh")
+  const project = scratchProject({ files: { "package.json": JSON.stringify({ name: "chatops", type: "module", private: true, version: "0.0.1" }), "language.lang": definition.text } })
   try {
     for (const line of commands.text.split("\n").filter(Boolean)) {
       const [bin, ...argv] = line.split(/\s+/)

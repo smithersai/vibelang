@@ -1,6 +1,6 @@
 ---
 name: codebase-to-language
-description: "Turn an existing codebase into a language built with the VibeLang language kit: inventory its ontology, write an ontology-only language.ts first, add surface forms only where they save tokens, and port an existing superset lowerer as code-bearing forms pinned by a differential. Use when asked to convert a repository, model a domain as a language, or replace a hand-written lowerer."
+description: "Turn an existing codebase into a language built with the VibeLang language kit: inventory its ontology, write an ontology-only language.lang first, add surface forms only where they save tokens, and port an existing superset lowerer as code-bearing forms pinned by a differential. Use when asked to convert a repository, model a domain as a language, or replace a hand-written lowerer."
 ---
 
 # Convert a codebase to a language
@@ -23,31 +23,51 @@ Read the code, not the docs. List:
 - Actions: entry points that change state outside the process (a payment, a post, a transfer). Note their effects and capabilities.
 - Rules: guards and validations, with the error text the code already uses.
 
-## 2. Write an ontology-only `language.ts`
+## 2. Write an ontology-only `language.lang`
 
-No surface forms yet. This already gives `check`, `context`, `explainer` and `health`.
+A language is configured in the `.lang` DSL; its `file` binding names the extension. No surface forms yet. This already gives `check`, `context`, `explainer` and `health`.
 
-```ts language.ts
-import { defineLanguage } from "vibelang-lang"
+```lang language.lang
+language chatops {
+  codes "CH"
+  runtime "chatops"
+  enum Role { user, assistant }
+  ontology {
+    object Provider {
+      key id
+      field id: string required
+      field model: string required
+    }
+    object Thread {
+      key id
+      title title
+      field id: string required
+      field title: string
+      field provider: Provider required
+    }
+    object Turn {
+      key id
+      field id: string required
+      field thread: Thread required
+      field role: Role required
+      field text: string required
+    }
+    action sendTurn on Turn {
+      tier compensable
+      capabilities ["model:call:*"]
+      allowedWhen {
+        code CH2101
+        require role == "user"
+        at role
+        message "Only a user turn is sent to the provider."
+      }
+    }
+  }
+}
 
-export default defineLanguage({
-  kit: 1, name: "chatops", extension: ".chat", codes: "CH", runtime: { module: "chatops" },
-  enums: { Role: ["user", "assistant"] },
-  forms: {},
-  ontology: {
-    objects: {
-      Provider: { key: "id", fields: { id: { type: "string", required: true }, model: { type: "string", required: true } } },
-      Thread: { key: "id", title: "title", fields: { id: { type: "string", required: true }, title: { type: "string" }, provider: { type: "Provider", required: true } } },
-      Turn: { key: "id", fields: { id: { type: "string", required: true }, thread: { type: "Thread", required: true }, role: { type: "Role", required: true }, text: { type: "string", required: true } } },
-    },
-    actions: {
-      sendTurn: {
-        on: "Turn", tier: "compensable", capabilities: ["model:call:*"],
-        allowedWhen: [{ code: "CH2101", at: "role", require: { path: "role", equals: "user" }, message: "Only a user turn is sent to the provider." }],
-      },
-    },
-  },
-})
+file "*.chat" {
+  virtual main.ts = chatops(self)
+}
 ```
 
 ```sh
@@ -63,7 +83,7 @@ Every rule has a code with the language's prefix and the message a user should r
 
 ## 3. Add forms where a surface saves tokens
 
-Add a form only for something people write often and by hand. A form is data: keys, types, defaults, a header. Check each new form against a real program in `examples/`:
+Add a form only for something people write often and by hand. A form is data: `field` statements with types, keys and defaults, and a `header`. Check each new form against a real program in `examples/`:
 
 ```tweet
 thought Parking "parking lots are the only place where everyone agrees that the lines are the law"
@@ -85,30 +105,38 @@ Then `vibe-lang build`, `vibe-lang test --update` once to write goldens, and `vi
 
 When the codebase compiles its own language to VibeLang (a hand-written lexer, header regular expressions, literal rewrites), port it instead of redesigning it:
 
-- Top-level declarations become forms. Forms that hold host code use `code:expression`, `code:type`, `code:params` and `code:block` fields, emitted with `emit: { call }`, `{ ontology: "object" | "action" }` or, last, a `hook`.
-- Literal rewrites (`1 ether`, `7 days`, checksummed addresses) become `rewrite.literals`; line rewrites such as `require ... else` become `rewrite.statements`.
-- Effectful steps (an external compiler, a file read) become named `loaders` implemented in the hooks module and injected in tests.
+- Top-level declarations become forms. Forms that hold host code use `code:expression`, `code:type`, `code:params` and `code:block` fields, emitted with `emit call`, `emit ontology object|action` or, last, `emit hook`.
+- Literal rewrites (`1 ether`, `7 days`, checksummed addresses) become `rewrite unit` and `rewrite match`; line rewrites such as `require ... else` become `rewrite stmt`.
+- Effectful steps (an external compiler, a file read) become named `loader`s implemented in the hooks module (`hooks "./hooks.mjs"`) and injected in tests.
 - Pin the port with a differential: run the old lowerer read-only over its own example programs, commit its outputs as references, and require byte-equal output from the kit. Record every form as declarative, hook or not ported, with the reason.
 
-```ts language.ts
-import { defineLanguage } from "vibelang-lang"
+```lang language.lang
+language ledger-slice {
+  runtime "ledger-slice"
+  prelude {
+    namespace __led
+    values RequireFailed
+  }
+  rewrite unit bigint {
+    wei = 1e0
+    ether = 1e18
+    days = 86400
+  }
+  rewrite stmt require cond: code:expression "else" message: string -> {
+    if (!($cond)) throw new $ns.RequireFailed({ where: $name.str, message: $message.raw })
+  }
+  form query {
+    type Query
+    header params
+    emit call "query" meta "{ name: $name.str }" body run prefix "effect ($params) =>"
+    field params: code:params key none
+    field run: code:block key none
+  }
+}
 
-export default defineLanguage({
-  kit: 1, name: "ledger-slice", extension: ".led", runtime: { module: "ledger-slice" },
-  prelude: { namespace: "__led", values: ["RequireFailed"] },
-  rewrite: {
-    literals: [{ kind: "unit", type: "bigint", units: { wei: { decimals: 0 }, ether: { decimals: 18 }, days: { times: "86400" } } }],
-    statements: [{ keyword: "require", pattern: [{ name: "cond", type: "code:expression" }, { lit: "else" }, { name: "message", type: "string" }], as: "if (!($cond)) throw new $ns.RequireFailed({ where: $name.str, message: $message.raw })" }],
-  },
-  forms: {
-    query: {
-      type: "Query",
-      emit: { call: "query", meta: "{ name: $name.str }", body: "run", prefix: "effect ($params) =>" },
-      header: { parts: [{ field: "params" }] },
-      fields: { params: { key: false, type: "code:params" }, run: { key: false, type: "code:block" } },
-    },
-  },
-})
+file "*.led" {
+  virtual main.ts = ledger-slice(self)
+}
 ```
 
 The kit's eth-lang slice is such a port. Its lowering keeps the old lowerer's output:

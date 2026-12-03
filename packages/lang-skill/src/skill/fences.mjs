@@ -119,9 +119,9 @@ const compileVibe = (loaded, entries) => !entries.length ? {} : scratch(loaded, 
 })
 
 const definitionFence = (loaded, fence) => scratch(loaded, "def", async (dir) => {
-  writeFileSync(join(dir, "language.ts"), fence.text)
+  writeFileSync(join(dir, "language.lang"), fence.text)
   try {
-    await loadLanguage({ cwd: dir, definition: join(dir, "language.ts") })
+    await loadLanguage({ cwd: dir, definition: join(dir, "language.lang") })
     return []
   } catch (error) {
     const found = error instanceof LanguageLoadError ? error.diagnostics : [{ code: "LK0301", text: String(error?.message ?? error).split("\n")[0] }]
@@ -184,7 +184,7 @@ export async function checkMarkdown(loaded, files, options) {
       const above = results.slice(0, i).reverse(), own = above.find((x) => x.fence.lang !== "vibe" && !SHELL.includes(x.fence.lang))
       if (fence.lang === "vibe" && fence.directives.lowered) own?.status === "skipped" || Object.assign(results[i], loweredFence(fence, above.find((x) => x.lowered)))
       else if (SHELL.includes(fence.lang)) Object.assign(results[i], shellFence(fence, shell))
-      else if (fence.lang === "ts" && /\blanguage\.ts\b/.test(fence.info)) {
+      else if (fence.lang === "lang") {
         const ds = await definitionFence(loaded, fence)
         Object.assign(results[i], { status: ds.length ? "fail" : "ok", diagnostics: ds })
       }

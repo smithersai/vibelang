@@ -148,8 +148,8 @@
         },
         "fields": {
           "language": {
-            "type": "ContractLanguage",
             "key": false,
+            "type": "ContractLanguage",
             "default": {
               "keyword": {
                 "contract": "solidity",
@@ -158,13 +158,14 @@
             }
           },
           "source": {
-            "type": "string",
             "key": false,
+            "type": "string",
             "loader": "solidity"
           },
           "artifact": {
-            "type": "code:foreign",
             "key": false,
+            "type": "code:foreign",
+            "doc": "The body in the contract's language, for example `uint256 public total;` in Solidity.",
             "loader": "solidity",
             "dialect": {
               "by": "language",
@@ -173,8 +174,7 @@
                 "vyper": "python",
                 "abi": "c"
               }
-            },
-            "doc": "The body in the contract's language, for example `uint256 public total;` in Solidity."
+            }
           }
         }
       },
@@ -192,8 +192,8 @@
             "role": "key"
           },
           "backing": {
-            "type": "ContractDef",
             "key": "implements",
+            "type": "ContractDef",
             "role": "backing"
           },
           "title": {
@@ -201,6 +201,8 @@
             "role": "title"
           },
           "props": {
+            "key": "prop",
+            "repeat": true,
             "pattern": [
               {
                 "name": "name",
@@ -221,12 +223,12 @@
                 "type": "code:expression"
               }
             ],
-            "repeat": true,
-            "key": "prop",
-            "role": "prop",
-            "doc": "A property, evaluated on demand: `supply: bigint = 1000 ether`"
+            "doc": "A property, evaluated on demand: `supply: bigint = 1000 ether`",
+            "role": "prop"
           },
           "links": {
+            "key": "link",
+            "repeat": true,
             "pattern": [
               {
                 "name": "name",
@@ -254,10 +256,8 @@
                 "type": "code:expression"
               }
             ],
-            "repeat": true,
-            "key": "link",
-            "role": "link",
-            "doc": "A link to another object type, by key: `treasury: Holder = \"0x00000000000000000000000000000000000000a1\"`"
+            "doc": "A link to another object type, by key: `treasury: Holder = \"0x00000000000000000000000000000000000000a1\"`",
+            "role": "link"
           }
         }
       },
@@ -281,21 +281,21 @@
         },
         "fields": {
           "target": {
-            "type": "ObjectType",
             "key": false,
+            "type": "ObjectType",
             "role": "on"
           },
           "params": {
-            "type": "code:params",
             "key": false,
-            "role": "params",
-            "doc": "Parameters, for example `to: Address, amount: bigint`"
+            "type": "code:params",
+            "doc": "Parameters, for example `to: Address, amount: bigint`",
+            "role": "params"
           },
           "run": {
-            "type": "code:block",
             "key": false,
-            "role": "body",
-            "doc": "The body; require rules come first: `require amount > 0n else \"amount must be positive\"; return amount`"
+            "type": "code:block",
+            "doc": "The body; require rules come first: `require amount > 0n else \"amount must be positive\"; return amount`",
+            "role": "body"
           }
         }
       },
@@ -321,18 +321,18 @@
         },
         "fields": {
           "chain": {
-            "type": "word",
             "key": false,
+            "type": "word",
             "doc": "The chain it runs on, for example `Local`"
           },
           "params": {
-            "type": "code:params",
             "key": false,
+            "type": "code:params",
             "doc": "Parameters, for example `floor: bigint = 1n`"
           },
           "run": {
-            "type": "code:block",
             "key": false,
+            "type": "code:block",
             "doc": "The body: `require floor > 0n else \"no floor\"; return floor`"
           }
         }

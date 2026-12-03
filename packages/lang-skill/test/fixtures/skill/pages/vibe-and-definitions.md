@@ -8,18 +8,18 @@ export const answer: number = 42
 export const wrong: number = "forty-two"
 ```
 
-```ts language.ts
-import { defineLanguage } from "vibelang-lang"
+```lang language.lang
+language tiny { runtime "tiny" }
 
-export default defineLanguage({ kit: 1, name: "tiny", extension: ".tiny", runtime: { module: "tiny" }, forms: {} })
+file "*.tiny" { virtual main.ts = tiny(self) }
 ```
 
-```ts language.ts
-import { defineLanguage } from "vibelang-lang"
+```lang language.lang
+language Bad { runtime "tiny"; codes "lk" }
 
-export default defineLanguage({ kit: 1, name: "Bad Name", extension: "tiny", runtime: { module: "tiny" } })
+file "*.tiny" { virtual main.ts = Bad(self) }
 ```
 
 ```ts
-const notADefinition: number = 1 // a ts block without language.ts in its info string is not checked
+const notADefinition: number = 1 // a ts block is not checked; definitions are lang blocks
 ```

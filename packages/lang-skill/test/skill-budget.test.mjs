@@ -15,10 +15,10 @@ after(() => project.cleanup())
 let loaded, skill
 
 before(async () => {
-  const path = join(project.root, "language.ts"), text = readFileSync(path, "utf8")
-  const marker = 'donts: ["Do not write `never hashtags`; list items are quoted strings."'
+  const path = join(project.root, "language.lang"), text = readFileSync(path, "utf8")
+  const marker = 'dont "Do not write `never hashtags`; list items are quoted strings."'
   assert.ok(text.includes(marker))
-  writeFileSync(path, text.replace(marker, `${marker}, ${padding.map((d) => JSON.stringify(d)).join(", ")}`))
+  writeFileSync(path, text.replace(marker, [marker, ...padding.map((d) => `dont ${JSON.stringify(d)}`)].join("\n    ")))
   loaded = await loadLanguage({ cwd: project.root })
   skill = await generateSkill(loaded, await kitContext(loaded, { extensions: [] }))
 })

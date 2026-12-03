@@ -41,7 +41,7 @@ test("every fence of both skills but the eth slice's is checked against the twee
     assert.ok(checked.length >= 4, `${r.file}: ${checked.length} checked blocks`)
     const eth = (b, i) => b.fence.lang === "eth" || (b.fence.lang === "vibe" && r.blocks[i - 1]?.fence.lang === "eth")
     assert.deepEqual(r.blocks.filter((b, i) => !["ok", "expected-error"].includes(b.status) && !(eth(b, i) && b.status === "skipped")).map((b) => `${b.fence.line} ${b.fence.lang} ${b.status}`), [], `${r.file}: every block is checked`)
-    for (const lang of ["sh", "ts", "tweet"]) assert.ok(r.blocks.some((b) => b.fence.lang === lang && b.status === "ok"), `${r.file} has a checked ${lang} block`)
+    for (const lang of ["sh", "lang", "tweet"]) assert.ok(r.blocks.some((b) => b.fence.lang === lang && b.status === "ok"), `${r.file} has a checked ${lang} block`)
   }
 })
 
@@ -55,13 +55,13 @@ test("codebase-to-language covers the ontology-first order, porting a superset l
   const text = authoringSkill("codebase-to-language")
   assert.match(text, /^# Convert a codebase to a language$/m)
   assert.match(text, /- Never clone, install, build or run elizaOS\/eliza or `@elizaos\/\*` code outside a Cloudflare Sandbox\./)
-  assert.match(text, /## 2\. Write an ontology-only `language\.ts`/)
+  assert.match(text, /## 2\. Write an ontology-only `language\.lang`/)
   assert.match(text, /code-bearing forms/)
   assert.match(text, /Pin the port with a differential/)
-  assert.match(text, /rewrite\.literals/)
-  assert.match(text, /`loaders`/)
+  assert.match(text, /`rewrite unit`/)
+  assert.match(text, /`loader`s/)
   for (const command of ["check", "build", "context --focus Thread", "health"]) assert.ok(text.includes(`vibe-lang ${command}`), command)
-  const ts = extractFences(text, "x").filter((f) => f.info === "ts language.ts")
+  const ts = extractFences(text, "x").filter((f) => f.info === "lang language.lang")
   assert.equal(ts.length, 2, "an ontology-only definition and a code-bearing one, both validated")
 })
 
@@ -77,8 +77,8 @@ test("lints: SK01 front matter, SK02 a hand-edited generated page, SK06 a fragme
 test("lints: SK03 a pin to a missing declaration, SK04 a form with no example (a warning), SK05 a badly phrased don't", async () => {
   const copy = scratchProject({ from: tweetFixture() })
   try {
-    const path = join(copy.root, "language.ts"), text = readFileSync(path, "utf8")
-    writeFileSync(path, text.replace('schedule: "examples/launch-thread.tweet#LaunchTuesday"', 'schedule: "examples/launch-thread.tweet#Nowhere"').replace('"Do not write `never hashtags`; list items are quoted strings."', '"never write hashtags"'))
+    const path = join(copy.root, "language.lang"), text = readFileSync(path, "utf8")
+    writeFileSync(path, text.replace('example schedule "examples/launch-thread.tweet#LaunchTuesday"', 'example schedule "examples/launch-thread.tweet#Nowhere"').replace('"Do not write `never hashtags`; list items are quoted strings."', '"never write hashtags"'))
     const example = join(copy.root, "examples/launch-thread.tweet"), program = readFileSync(example, "utf8")
     writeFileSync(example, program.slice(0, program.indexOf("schedule LaunchTuesday")))
     const l = await loadLanguage({ cwd: copy.root })

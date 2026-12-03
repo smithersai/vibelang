@@ -54,8 +54,8 @@
             "required": true
           },
           "soundsLike": {
-            "type": "string",
-            "key": "sounds like"
+            "key": "sounds like",
+            "type": "string"
           },
           "never": {
             "type": "string",
@@ -64,13 +64,13 @@
             "default": []
           },
           "examples": {
-            "type": "string",
-            "list": true,
-            "repeat": true,
             "key": [
               "example",
               "examples"
             ],
+            "type": "string",
+            "list": true,
+            "repeat": true,
             "default": []
           }
         }
@@ -98,6 +98,9 @@
         "doc": "Score gates a draft must meet.",
         "fields": {
           "gates": {
+            "key": false,
+            "repeat": true,
+            "default": [],
             "pattern": [
               {
                 "name": "dimension",
@@ -115,9 +118,6 @@
                 "type": "number"
               }
             ],
-            "repeat": true,
-            "key": false,
-            "default": [],
             "error": "A gate is `<dimension> >= n` or `<dimension> <= n`."
           }
         }
@@ -135,9 +135,9 @@
         },
         "fields": {
           "thought": {
+            "key": false,
             "type": "Thought",
-            "required": true,
-            "key": false
+            "required": true
           },
           "voice": {
             "type": "Voice",
@@ -199,13 +199,13 @@
         "doc": "Post a spec at an instant.",
         "fields": {
           "spec": {
-            "type": "TweetSpec",
-            "required": true,
             "key": [
               "post",
               "tweet",
               "thread"
-            ]
+            ],
+            "type": "TweetSpec",
+            "required": true
           },
           "at": {
             "type": "string",
