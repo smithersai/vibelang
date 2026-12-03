@@ -15,7 +15,7 @@ import { CodeUnprojectedForm, Projector } from "./projector.ts"
 import { readSource, skipTrivia, type SourceToken } from "./source.ts"
 import { parseExpressionAt, parseVibe, type DoCalls } from "./parse.ts"
 import { throwForm, tryForms } from "./try.ts"
-import { retiredForms } from "./retired.ts"
+import { nestedNamespaceForms, retiredForms } from "./retired.ts"
 import { bangOf, typeForms } from "./types.ts"
 import { doForm, prepareDos } from "./dos.ts"
 import { catchParts } from "./catch.ts"
@@ -53,6 +53,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     const limit = parseExpressionAt(t, positions, loop.limit[0], loop.limit[1], reading.dos, jsx, doCalls)
     if (!limit) continue
     Object.defineProperty(limit, "parent", { value: node, writable: true, configurable: true })
+    p.markParsed(limit)
     p.limits.set(at, limit)
   }
   for (const mark of reading.fibers.values()) {
@@ -60,7 +61,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     const scope = parseExpressionAt(t, reading.base, mark.open + 1, mark.close, reading.dos, jsx, doCalls)
     if (scope) { p.forkScopes.set(mark.at, scope); p.frames.push([mark.open + 1, mark.close]) }
   }
-  p.forms.push(retiredForms, tryForms, retainedForms, voidForms, errorForm, mutableMember, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
+  p.forms.push(retiredForms, nestedNamespaceForms, tryForms, retainedForms, voidForms, errorForm, mutableMember, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
   p.isRegionTransparent = node => p.doArrow(node)
@@ -115,7 +116,7 @@ export function lower(ctx: LowerContext): void {
   let rendered = render(p.plan.edits, p.text, p.names, head)
   let keywords = p.keywords
   if (rendered.overlap >= 0) {
-    const overlap = rendered.overlap; if (process.env.FKDEBUG) console.error(JSON.stringify(p.plan.edits.map(e => [e.pos, e.end, e.kind, e.part, e.text, e.arg])))
+    const overlap = rendered.overlap
     rendered = render([], ctx.source, p.names, () => "")
     keywords = []
     p.diagnostics.push({ start: overlap, length: 0, code: CodeUnprojectedForm,

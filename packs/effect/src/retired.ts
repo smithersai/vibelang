@@ -79,3 +79,14 @@ export function retiredForms(p: Projector, node: ts.Node, _e: Env): boolean {
   p.plan.replace(at, mark.end, "")
   return true
 }
+
+/** A dotted namespace's inner declaration carries the parser's synthesized export modifier, which the mapper
+ * reports as a reparsed node (EK9001, empty, at the inner name). The walk goes on into the declaration. */
+export function nestedNamespaceForms(p: Projector, node: ts.Node, _e: Env): boolean {
+  const t = p.t
+  if (t.isModuleDeclaration(node) && node.parent && t.isModuleDeclaration(node.parent)) {
+    const at = p.tokenStart(node.name)
+    p.unprojectedAt(at, at)
+  }
+  return false
+}

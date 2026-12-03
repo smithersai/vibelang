@@ -5,7 +5,7 @@
 // becomes spaces. The remaining operand tries read `~  ` for the parser only. Marks keep what the words said.
 import type { ts } from "vibelang-lang-mapper"
 import type { Keyword } from "./plan.ts"
-import { doRegions, parseVibe, type DoRegion } from "./parse.ts"
+import { doRegions, parseExpressionAt, parseVibe, type DoRegion } from "./parse.ts"
 import { readBangTypes } from "./bang.ts"
 import { provideWords } from "./provide.ts"
 import { retiredWords, type RetiredMark } from "./retired.ts"
@@ -311,12 +311,20 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const dos = doRegions(t, tokens)
   const text1 = readBangTypes(t, blank(text, first), tokens, jsx, dos).text
   const file1 = parseVibe(t, text1, dos, jsx)
-  const startOf = (node: ts.Node): number => skipTrivia(text1, node.pos)
+  // A for concurrent limit is blanked for the parser; its own parse sees the stand-ins inside it.
+  const limits = [...loops.marks.values()].flatMap(m => m.limit ? [m.limit] : [])
+  let positions1 = text1
+  if (limits.length) {
+    const open = blank(text, first.filter(k => !loops.parseOnly.includes(k)))
+    for (const [from, to] of limits) positions1 = positions1.slice(0, from) + open.slice(from, to) + positions1.slice(to)
+  }
+  const startOf = (node: ts.Node): number => skipTrivia(positions1, node.pos)
   const effectFunctions = new Set<number>()
   const effectBlockStarts = new Set<number>()
   const byOwnStart = new Map<number, ts.Node>()
   const unaries = new Map<number, ts.PrefixUnaryExpression>()
   const functions: ts.Node[] = []
+  const nativeAwaits: [number, number][] = []
   const visit1 = (node: ts.Node): void => {
     if (isFunctionLike(t, node) || t.isMethodSignature(node)) {
       const at = ownStart(t, node, text1)
@@ -325,9 +333,13 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     if (t.isFunctionLike(node) && (node as ts.FunctionLikeDeclaration).body || t.isEnumDeclaration(node)) functions.push(node)
     if (t.isPropertyDeclaration(node) && node.initializer) functions.push(node.initializer)
     if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) unaries.set(startOf(node), node)
+    // The fork parser's native await contexts (inNativeAwaitContext), down through nested functions.
+    if (t.isClassStaticBlockDeclaration(node) || t.isModuleBlock(node)) nativeAwaits.push([node.pos, node.end])
+    if ((t.isPropertyDeclaration(node) || t.isEnumMember(node)) && node.initializer) nativeAwaits.push([node.initializer.pos, node.initializer.end])
     t.forEachChild(node, visit1)
   }
   visit1(file1)
+  for (const [from, to] of limits) { const limit = parseExpressionAt(t, positions1, from, to, dos, jsx); if (limit) visit1(limit) }
   const keywords: Keyword[] = []
   const dropped = new Map<number, number>()
   const asyncBlocks: number[] = []
@@ -445,6 +457,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     const token = tokens[i], next = tokens[i + 1]
     const home = innermost(token.start)
     if (token.kind !== K.AwaitKeyword || next.lineBreak || !home || home.async || !t.isFunctionLike(home.fn)) continue
+    if (nativeAwaits.some(([from, to]) => from <= token.start && token.start < to)) continue
     if ([K.OpenBracketToken, K.OpenBraceToken, K.OpenParenToken, K.NoSubstitutionTemplateLiteral, K.TemplateHead, K.Identifier,
       K.StringLiteral, K.NumericLiteral, K.BigIntLiteral].includes(next.kind) || next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword) awaits.add(token.start)
   }

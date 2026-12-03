@@ -28,7 +28,9 @@ function others(input, content, golden) {
   for (const d of golden.diagnostics ?? []) { const o = c.diagnosticPrefixes[/^[A-Z]+/.exec(d.code)?.[0] ?? ""]; if (o) touched.add(o) }
   tokens.forEach((t, i) => {
     if (t.text === "|>" || t.text === "|" && tokens[i + 1]?.text === ">" && tokens[i + 1].start === t.end) touched.add("syntax")
-    if (t.text === "%" && (tokens[i - 1]?.text === "(" || tokens[i - 1]?.text === ",")) touched.add("syntax")
+    // The topic % stands where an operand does: after a punctuator other than a closing one, or after return.
+    const before = tokens[i - 1]?.text
+    if (t.text === "%" && before !== undefined && (/^[^\w$)\]}"'`]+$/.test(before) || before === "return")) touched.add("syntax")
     if (t.text === "match" && tokens[i + 1]?.text === "(") touched.add("match")
     if (t.text === "is" && tokens[i - 2]?.text !== ":" && !tokens[i].lineBreak) touched.add("match")
     if (t.text === "module" && tokens[i + 1] && !tokens[i + 1].lineBreak && /^[A-Za-z_"']/.test(tokens[i + 1].text)) touched.add("syntax")

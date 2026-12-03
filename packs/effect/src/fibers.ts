@@ -323,6 +323,8 @@ function forConcurrent(p: Projector, node: ts.ForOfStatement, limit: readonly [n
   const kind = t.isVariableDeclarationList(init) && init.flags & t.NodeFlags.Let ? "let" : "const"
   p.plan.insert(bodyStart, "{ " + kind + " ")
   const pattern = declaration?.name ?? init
+  // A head that assigns no declared name (a pattern, a member) is the fork's reparsed node (EK9001).
+  if (!declaration && !t.isIdentifier(init)) p.unprojected(init)
   concurrentCopy(p, pattern, bodyStart, newEffectEnv())
   p.plan.insert(bodyStart, " = " + itemName + "; ")
   const braced = p.text[bodyStart] === "{"

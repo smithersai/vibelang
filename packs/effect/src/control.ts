@@ -37,6 +37,15 @@ export function retainedForms(p: Projector, node: ts.Node, e: Env): boolean {
     p.visit(node.expression, e)
     return true
   }
+  // `await (x)` and `await [x]` read as a call or an element access of the name await to stock TypeScript.
+  if ((t.isCallExpression(node) && !node.typeArguments || t.isElementAccessExpression(node)) && t.isIdentifier(node.expression) &&
+    node.expression.text === "await" && p.reading.awaits.has(p.tokenStart(node))) {
+    const start = p.tokenStart(node)
+    p.unprojectedAt(start, start + 5)
+    if (t.isCallExpression(node)) for (const argument of node.arguments) p.visit(argument, e)
+    else p.visit(node.argumentExpression, e)
+    return true
+  }
   const word = maskWord(p, node)
   if (word && (!e.effect || e.producer)) {
     const at = p.reading.masks.get(p.tokenStart(node))!.at
