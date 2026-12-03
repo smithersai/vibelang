@@ -315,7 +315,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const effectNodes = new Set<ts.Node>()
   for (const c of candidates) {
     if (c.kind === "block") {
-      const node = byOwnStart.get(c.at) ?? byOwnStart.get(c.at + 1)
+      const node = byOwnStart.get(c.at) ?? byOwnStart.get(c.at + 1) ?? byOwnStart.get(c.at + 2)
       if (!node || !t.isArrowFunction(node) || !t.isBlock(node.body) || startOf(node.body) !== c.next) continue
       effectBlockStarts.add(c.at)
       effectNodes.add(node)
@@ -340,7 +340,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const standInParens = new Set<number>()
   const tried = new Set<string>()
   for (const at of effectBlockStarts) {
-    const node = (byOwnStart.get(at) ?? byOwnStart.get(at + 1)) as ts.ArrowFunction
+    const node = (byOwnStart.get(at) ?? byOwnStart.get(at + 1) ?? byOwnStart.get(at + 2)) as ts.ArrowFunction
     const body = node.body
     const end = body.end
     effectBlocks.add(`${skipTrivia(text1, body.pos)}:${end}`)
@@ -351,10 +351,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       standInParens.add(at)
     }
     if (catchFollows(text, end)) {
-      width = "(()=> "
-      for (let parent: ts.Node | undefined = node.parent; parent && skipTrivia(text1, parent.pos) === at; parent = parent.parent) {
-        if (t.isExpressionStatement(parent) && isStatementListParent(t, parent.parent)) { width = ";(()=>"; break }
-      }
+      width = startsDeclaration(t, tokens, tokens.findIndex(token => token.start === at)) ? ";(()=>" : "(()=> "
       keywords.push({ at: end, with: ")" })
     } else {
       const word = tryWordBefore(text, at)
