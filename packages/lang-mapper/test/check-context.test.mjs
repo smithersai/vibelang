@@ -33,3 +33,16 @@ test("checkFile hands each pack the virtual view and the host's typescript modul
   assert.equal(seen.virtual.text, projection.text)
   assert.deepEqual(result.diagnostics, [{ messageText: "call", start: 8, length: 4, code: 1, category: "error" }])
 })
+
+test("a check diagnostic whose default category is off reports only when the project's rules turn its code on", async () => {
+  const { Engine } = await import("vibelang-lang-dag")
+  const composition = { root: "p", order: ["p"], languages: { p: { kit: 1, name: "p", codes: "EK", forms: {} } }, files: [] }
+  const hooks = { check: () => ({ diagnostics: [{ start: 0, length: 1, code: 4905, messageText: "opt-in", category: "off" }] }) }
+  const run = async rules => {
+    const engine = new Engine(composition, new Map([["p", { name: "p", language: { name: "p", codes: "EK" }, hooks }]]), rules)
+    return checkFile({ engine, projection, fileName: "/a.vibe", originalText: source, projectFileNames: [], diagnostics: [], deferred: [],
+      queryType: async () => ({ found: false }), message: (_p, _c, m) => m })
+  }
+  assert.deepEqual(await run({}), {})
+  assert.deepEqual((await run({ EK4905: "warning" })).diagnostics, [{ messageText: "opt-in", start: 0, length: 1, code: 4905, category: "warning" }])
+})

@@ -9,13 +9,14 @@
 //   VIBELANG_TSGO_REQUIRE=1 node test/check-parity.mjs --tsgo
 //                                                 patched tsgo -p over a copy of each case, lang-mapper as its content
 //                                                 mapper (replay lowering + the analyzer packs), real queryType
-//   options: --pack P (effect|durable|match|brand)  --filter RE  --show N  --jobs N  --keep  --require-all
+//   options: --pack P (effect|durable|match|brand)  --filter RE  --all  --show N  --jobs N  --keep  --located  --verbose
+//            --dump FILE (append every case's compiler output)  --require-all
 //
 // A case counts as matched when the owned codes it reports equal the owned codes it expects. Cases listed in
 // test/check-parity-accepted.json carry the reason they differ (most: a type-aware answer the in-process mode lacks,
 // or a rule whose input the lowering does not yet write). Exit 1 with --require-all when an unaccepted case differs.
 import { spawn } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -195,6 +196,7 @@ async function main() {
           if (h && !w) extra.push(code + "(warning)")
         }
       }
+      if (option("--dump")) appendFileSync(option("--dump"), `=== ${c.name}\n${output}\n`)
       results.push({ name: c.name, ok: !missing.length && !extra.length, missing, extra, located, output, expected: [...c.errors, ...c.listed?.map(d => d.code) ?? []] })
     }
   }

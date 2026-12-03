@@ -164,7 +164,8 @@ export interface CheckFileDiagnostic {
   readonly start: number
   readonly length: number
   readonly code: number
-  readonly category?: Category
+  /** The default category; "off" reports nothing unless the project's `rules` option turns the code on. */
+  readonly category?: Severity
   readonly fixes?: readonly DiagnosticFix[]
   /** The `.lang` rule this diagnostic enforces; its configured severity applies. */
   readonly rule?: string
