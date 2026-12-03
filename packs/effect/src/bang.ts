@@ -1,0 +1,265 @@
+// Reading `A!E!R` (the fork parser's parseVibeLangEffectType). Stock TypeScript reads the first `!` after a type
+// as a JSDoc postfix non-null type; that tells where an Effect type's result ends. The slots that follow are
+// scanned by tokens. The pass writes a placeholder type reference (`_` and spaces) over the whole Effect type for
+// the main parse, and parses the result and each slot on their own, at their own offsets.
+import type ts from "typescript"
+import { parseFile, type SourceToken } from "./source.ts"
+
+/** One slot after a `!`: written (node), empty on its own `!`, or omitted (no `!`). */
+export interface BangSlot {
+  /** The slot's `!`, or -1 when the slot is omitted. */
+  readonly bang: number
+  readonly node?: ts.TypeNode
+}
+
+export interface BangType {
+  readonly start: number
+  readonly end: number
+  readonly result: ts.TypeNode
+  /** The errors and requirements slots. */
+  readonly slots: readonly [BangSlot, BangSlot]
+}
+
+interface Region {
+  start: number
+  end: number
+  result: [number, number]
+  slots: { bang: number; range?: [number, number] }[]
+}
+
+const TYPE_KEYWORDS = new Set(["string", "number", "boolean", "bigint", "symbol", "object", "any", "unknown", "never", "void",
+  "undefined", "null", "this", "true", "false", "typeof", "keyof", "unique", "readonly", "infer", "new", "asserts"])
+
+/** Scans types by tokens: the end index of a union-level type starting at index i, or i when none starts there. */
+class TypeScanner {
+  private readonly t: typeof ts
+  private readonly tokens: readonly SourceToken[]
+  constructor(t: typeof ts, tokens: readonly SourceToken[]) { this.t = t; this.tokens = tokens }
+
+  startsType(i: number): boolean {
+    const token = this.tokens[i], K = this.t.SyntaxKind
+    if (!token) return false
+    switch (token.kind) {
+      case K.Identifier: case K.OpenParenToken: case K.OpenBracketToken: case K.OpenBraceToken: case K.LessThanToken:
+      case K.StringLiteral: case K.NumericLiteral: case K.BigIntLiteral: case K.NoSubstitutionTemplateLiteral:
+      case K.TemplateHead: case K.MinusToken: case K.BarToken: case K.AmpersandToken:
+        return true
+    }
+    return TYPE_KEYWORDS.has(token.text) || token.kind >= K.FirstKeyword && token.kind <= K.LastKeyword && !this.reserved(token.kind)
+  }
+
+  private reserved(kind: ts.SyntaxKind): boolean {
+    const K = this.t.SyntaxKind
+    return [K.ExtendsKeyword, K.ImplementsKeyword, K.InKeyword, K.InstanceOfKeyword, K.AsKeyword, K.SatisfiesKeyword,
+      K.IsKeyword, K.ReturnKeyword, K.ThrowKeyword, K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.IfKeyword, K.ElseKeyword].includes(kind)
+  }
+
+  /** Index after the balanced group opened at i (uses the scanner's matches for ( [ {, counts < >). */
+  private group(i: number): number {
+    const token = this.tokens[i], K = this.t.SyntaxKind
+    if (token.kind === K.LessThanToken) {
+      let depth = 0
+      for (let j = i; j < this.tokens.length; j++) {
+        const k = this.tokens[j].kind
+        if (k === K.LessThanToken) depth++
+        else if (k === K.GreaterThanToken && --depth === 0) return j + 1
+        else if (k === K.OpenParenToken || k === K.OpenBracketToken || k === K.OpenBraceToken) {
+          if (this.tokens[j].match < 0) return j
+          j = this.tokens[j].match
+        } else if (k === K.SemicolonToken || k === K.CloseParenToken || k === K.CloseBracketToken || k === K.CloseBraceToken) return j
+      }
+      return this.tokens.length
+    }
+    if (token.match < 0) return this.tokens.length
+    if (token.kind === K.TemplateHead) return token.match + 1
+    return token.match + 1
+  }
+
+  /** A union-level type (parseUnionTypeOrHigher, or a function type) from i; returns the index after it. */
+  type(i: number): number {
+    const K = this.t.SyntaxKind
+    const tokens = this.tokens
+    // A function or constructor type: (…) => T, <T>(…) => T, new (…) => T.
+    let j = i
+    if (tokens[j]?.text === "new" || tokens[j]?.text === "abstract" && tokens[j + 1]?.text === "new") j += tokens[j].text === "new" ? 1 : 2
+    if (tokens[j]?.kind === K.LessThanToken) {
+      const after = this.group(j)
+      if (tokens[after]?.kind === K.OpenParenToken) j = after
+    }
+    if (tokens[j]?.kind === K.OpenParenToken && tokens[j].match > 0 && tokens[tokens[j].match + 1]?.kind === K.EqualsGreaterThanToken) {
+      return this.returnType(tokens[j].match + 2)
+    }
+    if (tokens[i]?.kind === K.BarToken || tokens[i]?.kind === K.AmpersandToken) i++
+    for (;;) {
+      i = this.operand(i)
+      const next = tokens[i]
+      if (next && (next.kind === K.BarToken || next.kind === K.AmpersandToken)) { i++; continue }
+      return i
+    }
+  }
+
+  private returnType(i: number): number {
+    const end = this.type(i)
+    // `asserts x is T`, `x is T`
+    if (this.tokens[end]?.kind === this.t.SyntaxKind.IsKeyword) return this.type(end + 1)
+    return end
+  }
+
+  private operand(i: number): number {
+    const K = this.t.SyntaxKind
+    const tokens = this.tokens
+    while (tokens[i] && ["keyof", "unique", "readonly", "infer"].includes(tokens[i].text) && this.startsType(i + 1)) {
+      if (tokens[i].text === "infer") {
+        i += 2
+        if (tokens[i]?.kind === K.ExtendsKeyword) i = this.operand(i + 1)
+        return this.postfix(i)
+      }
+      i++
+    }
+    const token = tokens[i]
+    if (!token) return i
+    if (token.text === "typeof") {
+      i++
+      while (tokens[i] && (tokens[i + 1]?.kind === K.DotToken)) i += 2
+      i++
+      if (tokens[i]?.kind === K.LessThanToken && !tokens[i].lineBreak) i = this.group(i)
+      return this.postfix(i)
+    }
+    if (token.kind === K.MinusToken) i++
+    const primary = tokens[i]
+    if (!primary) return i
+    switch (primary.kind) {
+      case K.OpenParenToken: case K.OpenBracketToken: case K.OpenBraceToken: case K.TemplateHead:
+        i = this.group(i)
+        break
+      default:
+        i++
+        while (tokens[i]?.kind === K.DotToken && tokens[i + 1]) i += 2
+        if (tokens[i]?.kind === K.LessThanToken && !tokens[i].lineBreak) i = this.group(i)
+    }
+    return this.postfix(i)
+  }
+
+  private postfix(i: number): number {
+    const K = this.t.SyntaxKind
+    while (this.tokens[i]?.kind === K.OpenBracketToken && !this.tokens[i].lineBreak) i = this.group(i)
+    return i
+  }
+}
+
+const isTypeNode = (t: typeof ts, node: ts.Node): boolean => node.kind >= t.SyntaxKind.FirstTypeNode && node.kind <= t.SyntaxKind.LastTypeNode
+
+/** The Effect types of text: regions found through the JSDoc postfix ! nodes of a parse of it. */
+function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readonly SourceToken[]): Region[] {
+  const K = t.SyntaxKind
+  const scanner = new TypeScanner(t, tokens)
+  const tokenAt = new Map(tokens.map((token, i) => [token.start, i]))
+  const found: Region[] = []
+  const visit = (start: ts.Node): void => {
+    let node = start
+    if (t.isJSDocNonNullableType(node) && node.postfix) {
+      while (t.isJSDocNonNullableType(node.type) && node.type.postfix) node = node.type
+      const bang = node.type.end <= node.end - 1 ? text.lastIndexOf("!", node.end - 1) : -1
+      let outer: ts.Node = node.type
+      for (let n: ts.Node = node; n.parent && (t.isUnionTypeNode(n.parent) || t.isIntersectionTypeNode(n.parent)) && n.parent.end === node.end; n = n.parent) outer = n.parent
+      const resultStart = outer === node.type ? node.type.getStart(file) : outer.getStart(file)
+      const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang) : undefined
+      if (region) found.push({ ...region, start: resultStart, result: [resultStart, outer === node.type ? node.type.end : bang] })
+      return
+    }
+    t.forEachChild(node, visit)
+  }
+  visit(file)
+  void K
+  return found
+}
+
+function slotsAfter(t: typeof ts, scanner: TypeScanner, tokens: readonly SourceToken[], tokenAt: ReadonlyMap<number, number>, bang: number):
+  Omit<Region, "start" | "result"> | undefined {
+  const K = t.SyntaxKind
+  let i = tokenAt.get(bang)
+  if (i === undefined) return undefined
+  const isBang = (j: number): boolean => tokens[j]?.kind === K.ExclamationToken
+  // Dangling: no slot on the line and no second !.
+  const next = tokens[i + 1]
+  if (!next || next.lineBreak || !isBang(i + 1) && !scanner.startsType(i + 1)) return undefined
+  const slots: Region["slots"] = []
+  const slot = (bangIndex: number, allowObject: boolean): number => {
+    const after = tokens[bangIndex + 1]
+    if (!after || isBang(bangIndex + 1) || after.kind === K.OpenBraceToken && !allowObject || after.lineBreak || !scanner.startsType(bangIndex + 1) ||
+      after.kind === K.AsteriskToken || after.kind === K.QuestionToken) {
+      slots.push({ bang: tokens[bangIndex].start })
+      return bangIndex + 1
+    }
+    const end = scanner.type(bangIndex + 1)
+    slots.push({ bang: tokens[bangIndex].start, range: [after.start, tokens[end - 1].end] })
+    return end
+  }
+  const errorsEnd = slot(i, true)
+  const omittedError = !slots[0].range
+  i = errorsEnd
+  if (!isBang(i) || tokens[i].lineBreak) {
+    slots.push({ bang: -1 })
+  } else {
+    let allowObject = !omittedError
+    if (allowObject && tokens[i + 1]?.kind === K.OpenBraceToken) {
+      const close = tokens[i + 1].match
+      const after = tokens[close + 1]
+      allowObject = close > i + 2 && !!after && (after.kind === K.OpenBraceToken || after.kind === K.EqualsGreaterThanToken)
+    }
+    i = slot(i, allowObject)
+  }
+  const last = slots[1].range ?? slots[0].range
+  const end = slots[1].bang >= 0 && !slots[1].range ? slots[1].bang + 1 : last ? last[1] : slots[0].bang + 1
+  return { end, slots }
+}
+
+/** Writes `_` and spaces (line breaks kept) over [start, end). */
+const placeholder = (text: string, start: number, end: number): string =>
+  text.slice(0, start) + "_" + text.slice(start + 1, end).replace(/[^\r\n]/g, " ") + text.slice(end)
+
+export interface BangReading {
+  /** The parse text with every outermost Effect type written over by a placeholder. */
+  readonly text: string
+  /** Effect types by start, at every depth. */
+  readonly types: Map<number, BangType>
+}
+
+/** Finds the Effect types of text, parses their parts, and returns the text with placeholders. */
+export function readBangTypes(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean): BangReading {
+  const types = new Map<number, BangType>()
+  const out = place(t, text, tokens, jsx, types, 0)
+  return { text: out, types }
+}
+
+function place(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean, types: Map<number, BangType>, depth: number): string {
+  if (depth > 8 || !text.includes("!")) return text
+  const file = parseFile(t, text, jsx)
+  const found = regions(t, text, file, tokens).sort((a, b) => a.start - b.start)
+  let out = text
+  let reach = -1
+  for (const region of found) {
+    if (region.start < reach) continue
+    reach = region.end
+    const part = (range: [number, number]): ts.TypeNode => parseTypeAt(t, text, range, tokens, jsx, types, depth)
+    const result = part(region.result)
+    const slots = region.slots.map(s => ({ bang: s.bang, ...s.range ? { node: part(s.range) } : {} })) as unknown as [BangSlot, BangSlot]
+    types.set(region.start, { start: region.start, end: region.end, result, slots })
+    out = placeholder(out, region.start, region.end)
+  }
+  return out
+}
+
+/** Parses the type at range on its own, at its own offsets (nested Effect types read as placeholders). */
+function parseTypeAt(t: typeof ts, text: string, [start, end]: [number, number], tokens: readonly SourceToken[], jsx: boolean,
+  types: Map<number, BangType>, depth: number): ts.TypeNode {
+  const prefix = "type _ ="
+  const pad = Math.max(0, start - prefix.length)
+  const frame = " ".repeat(pad) + prefix.slice(prefix.length - (start - pad)) + text.slice(start, end) + ";"
+  const inner = place(t, frame, tokens, jsx, types, depth + 1)
+  const file = parseFile(t, inner, jsx)
+  const alias = file.statements.find(s => t.isTypeAliasDeclaration(s)) as ts.TypeAliasDeclaration | undefined
+  return alias!.type
+}
+
+export { isTypeNode }
