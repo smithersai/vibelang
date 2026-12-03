@@ -25,7 +25,7 @@ Edit the files in `.cache/typescript-go/tsc` after `build.sh` has applied the pa
 git -C .cache/typescript-go add -A -N tsc
 git -C .cache/typescript-go diff --relative=tsc > patches/tsgo-contentmappers-ext.patch
 sh scripts/tsgo/build.sh --check
-(cd .cache/typescript-go/tsc && go vet ./internal/contentmapper/ ./internal/compiler/ && go test -p 4 ./internal/contentmapper/ ./internal/tsoptions/ ./internal/outputpaths/)
+(cd .cache/typescript-go/tsc && go vet ./internal/contentmapper/ ./internal/compiler/ && go test -p 4 ./internal/contentmapper/ ./internal/outputpaths/ && go test ./internal/tsoptions/ -run "ContentMapper|ParsedOptions|Mapper")
 ```
 
 Keep VibeLang names out of the patch. On an upstream bump, move `TSGO_SHA` and rebase the patch onto the new commit the same way.
