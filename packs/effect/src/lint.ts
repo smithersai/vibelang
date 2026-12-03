@@ -8,7 +8,7 @@ import type ts from "typescript"
 import type { DiagnosticFix } from "vibelang-lang-mapper"
 import { bodyGenerator, File, format, isGenerator, isHelper, pathOf, short, skipParens } from "./code.ts"
 
-const FLOATING = "This Effect value is neither yielded nor used in an assignment. effect(floatingEffect)"
+const FLOATING = "floatingEffect: This Effect value is neither yielded nor used in an assignment."
 const SLEEP_ZERO = "Consider `Effect.yieldNow` for cooperative yielding instead of sleeping for zero duration. effect(effectSleepZeroToYieldNow)"
 const NATIVE_ERROR = "This class extends the native `Error` type directly. Untagged native errors lose distinction in the Effect failure channel. effect(extendsNativeError)"
 const NON_FINITE = "Schema literal values must be finite numbers; `{0}` throws during schema construction. Use a finite literal or model non-finite values with a refined Schema.Number. effect(schemaLiteralNonFinite)"
@@ -27,11 +27,27 @@ function replaceFix(f: File, node: ts.Node, text: string, description: string): 
   return span.exact ? [{ description, edits: [{ start: span.start, length: span.end - span.start, newText: text }] }] : []
 }
 
+const EFFECT_CONSTRUCTORS = new Set(["succeed", "fail", "die", "sync", "suspend", "try", "tryPromise", "promise", "sleep", "log", "logDebug", "logError", "logInfo", "logWarning", "all", "forEach", "race", "raceAll", "yieldNow", "interrupt", "never", "void"])
+
+function inModuleDeclWithEffectImport(t: typeof ts, node: ts.Node): boolean {
+  for (let n: ts.Node | undefined = node.parent; n; n = n.parent) {
+    if (t.isModuleBlock(n)) {
+      return n.statements.some(s => t.isImportDeclaration(s) && t.isStringLiteral(s.moduleSpecifier) && /^effect(\/Effect)?$/.test(s.moduleSpecifier.text))
+    }
+  }
+  return false
+}
+
 async function floating(f: File, statement: ts.ExpressionStatement): Promise<void> {
   const t = f.t, e = skipParens(t, statement.expression)
   if (!(t.isIdentifier(e) || t.isPropertyAccessExpression(e) || t.isCallExpression(e) && !isHelper(t, e.expression, "$run") && !isHelper(t, e.expression, "$noMatch"))) return
   const type = await f.expressionType(e)
-  if (type && /^(Effect\.)?Effect</.test(type)) f.report(e, 3801, FLOATING, { category: "off" })
+  if (type && /^(Effect\.)?Effect</.test(type)) { f.report(e, 3801, FLOATING, { category: "off" }); return }
+  // Inside an unlowered `module` block, tsgo cannot resolve `import { Effect } from "effect"`; recognize direct Effect.<fn>(...) calls.
+  if ((!type || type === "any") && t.isCallExpression(e) && t.isPropertyAccessExpression(e.expression) && t.isIdentifier(e.expression.expression) &&
+    e.expression.expression.text === "Effect" && EFFECT_CONSTRUCTORS.has(e.expression.name.text) && inModuleDeclWithEffectImport(t, statement)) {
+    f.report(e, 3801, FLOATING, { category: "off" })
+  }
 }
 
 function sleepZero(f: File, call: ts.CallExpression): void {
