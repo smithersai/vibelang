@@ -3,6 +3,7 @@
 import type ts from "typescript"
 import { contractOf, effectType, isEffectType } from "./types.ts"
 import { skipTrivia } from "./source.ts"
+import { isProducer, producerDeclaration } from "./loops.ts"
 import { expressionEnv, newEffectEnv, type Env, type Projector } from "./projector.ts"
 
 /** An arrow, a function expression or an object literal method with a body, neither async nor a generator. */
@@ -196,6 +197,7 @@ export function functionForms(p: Projector, node: ts.Node, e: Env): boolean {
   const t = p.t
   if (isLambda(p, node)) { lambda(p, node); return true }
   if (t.isCallExpression(node)) { moduleCall(p, node, e); return true }
+  if (isProducer(p, node)) { producerDeclaration(p, node); return true }
   if (isProjectedFunction(p, node)) { functionLike(p, node, node.body!); return true }
   if (t.isMethodDeclaration(node) && t.isClassLike(node.parent) && node.body) {
     if (!p.isWrittenEffect(node) && contractOf(p, node.type) === "plain") { functionLike(p, node, node.body); return true }

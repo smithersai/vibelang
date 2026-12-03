@@ -4,8 +4,11 @@
 import type ts from "typescript"
 import type { LowerContext } from "vibelang-lang-mapper"
 import { readBangTypes } from "./bang.ts"
+import { catchForm, checkCatchPlacement } from "./catch.ts"
 import { errorForm } from "./errors.ts"
+import { fiberForms, isPreludeForkCall } from "./fibers.ts"
 import { functionForms } from "./functions.ts"
+import { effectForms } from "./control.ts"
 import { render, splices, withoutKeywords } from "./plan.ts"
 import { CodeUnprojectedForm, Projector } from "./projector.ts"
 import { parseFile, readSource, type SourceToken } from "./source.ts"
@@ -20,8 +23,10 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   const bangs = readBangTypes(t, reading.parse, tokens, jsx)
   const file = parseFile(t, bangs.text, jsx)
   const p = new Projector(t, file, reading, bangs.types)
-  p.forms.push(tryForms, errorForm, (q, node) => typeForms(q, node), functionForms)
-  p.effectForms.push(throwForm)
+  p.forms.push(tryForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, functionForms)
+  p.effectForms.push(effectForms, throwForm)
+  p.isPreludeForkCall = node => isPreludeForkCall(p, node)
+  checkCatchPlacement(p)
   for (const statement of file.statements) {
     p.statement = statement
     p.visit(statement, {})

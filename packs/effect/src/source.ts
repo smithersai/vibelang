@@ -37,6 +37,14 @@ export interface Reading {
   readonly mutableWords: Set<number>
   /** Field separator commas of error bodies, which parse as semicolons. */
   readonly commas: Set<number>
+  /** Starts of the `catch` words of catch expressions, which parse as `?0:  `. */
+  readonly catches: Set<number>
+  /** fork, its owners and join, by the keyword's position (their stand-in `void`). */
+  readonly fibers: Map<number, FiberMark>
+  /** for concurrent and for try loops, by the for keyword's position. */
+  readonly loops: Map<number, LoopMark>
+  /** Interruption blocks, by their brace's position. */
+  readonly masks: Map<number, MaskMark>
 }
 
 export interface TryValue {
@@ -193,16 +201,33 @@ function startsOperand(t: typeof ts, token: SourceToken | undefined): boolean {
 /** Reads the source: the keyword pass over effect and try, and the marks of what they said. */
 export function readSource(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean): Reading {
   const K = t.SyntaxKind
+  // Forms read the same everywhere: parse-only stand-ins in every pass.
+  const parseOnly: Keyword[] = []
+  const errors = errorWords(t, tokens)
+  parseOnly.push(...errors.parseOnly)
+  const catches = new Set<number>()
+  for (let i = 1; i < tokens.length; i++) {
+    const token = tokens[i], prev = tokens[i - 1]
+    if (token.kind !== K.CatchKeyword) continue
+    if (prev.kind === K.CloseBraceToken && prev.match > 0 && (tokens[prev.match - 1]?.kind === K.TryKeyword || tokens[prev.match - 1]?.kind === K.FinallyKeyword)) continue
+    if (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken) continue
+    catches.add(token.start)
+    parseOnly.push({ at: token.start, with: "?0:  " })
+  }
+  const loops = loopWords(t, tokens)
+  parseOnly.push(...loops.parseOnly)
+  const masks = maskWords(t, tokens)
+  parseOnly.push(...masks.parseOnly)
   const candidates = effectCandidates(t, tokens)
   // Pass 1: every candidate written over, every operand try as `~`, to see which candidates are functions.
-  const first: Keyword[] = []
+  const first: Keyword[] = [...parseOnly]
   for (const c of candidates) first.push({ at: c.at, with: c.kind === "block" ? "()=>  " : "      " })
   const tryWords: { at: number; operation?: string; nameEnd: number; index: number }[] = []
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
     if (token.kind !== K.TryKeyword) continue
     const prev = tokens[i - 1], next = tokens[i + 1]
-    if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
+    if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken || prev.kind === K.ForKeyword)) continue
     if (next?.kind === K.DotToken && tokens[i + 2] && /^[A-Za-z_$][\w$]*$/.test(tokens[i + 2].text)) {
       const name = tokens[i + 2].text
       tryWords.push({ at: token.start, operation: TRY_OPERATIONS[name] ?? "$try", nameEnd: tokens[i + 2].end, index: i })
@@ -226,21 +251,25 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const effectBlockStarts = new Set<number>()
   const byOwnStart = new Map<number, ts.Node>()
   const unaries = new Map<number, ts.PrefixUnaryExpression>()
+  const functions: ts.Node[] = []
   const visit1 = (node: ts.Node): void => {
     if (isFunctionLike(t, node)) {
       const at = ownStart(t, node, text1)
       if (!byOwnStart.has(at)) byOwnStart.set(at, node)
     }
+    if (t.isFunctionLike(node) && (node as ts.FunctionLikeDeclaration).body) functions.push(node)
     if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) unaries.set(node.getStart(file1), node)
     t.forEachChild(node, visit1)
   }
   visit1(file1)
   const keywords: Keyword[] = []
+  const effectNodes = new Set<ts.Node>()
   for (const c of candidates) {
     if (c.kind === "block") {
       const node = byOwnStart.get(c.at)
       if (!node || !t.isArrowFunction(node) || !t.isBlock(node.body) || node.body.getStart(file1) !== c.next) continue
       effectBlockStarts.add(c.at)
+      effectNodes.add(node)
       continue
     }
     const node = byOwnStart.get(c.next)
@@ -249,6 +278,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     if (c.kind === "method" && !t.isMethodDeclaration(node)) continue
     if (c.kind === "function" && !t.isFunctionDeclaration(node) && !t.isFunctionExpression(node)) continue
     effectFunctions.add(c.next)
+    effectNodes.add(node)
     let width = "      "
     if (t.isMethodDeclaration(node) && t.isClassLike(node.parent) && (node.asteriskToken || t.isComputedPropertyName(node.name)) &&
       !(t.canHaveModifiers(node) && t.getModifiers(node)?.length)) width = ";     "
@@ -284,7 +314,6 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   // operand stays $try(operand).
   const tryValues = new Map<number, TryValue>()
   const tryOperations = new Map<number, string>()
-  const parseOnly: Keyword[] = []
   for (const w of tryWords) {
     if (tryOfBlockWords.has(w.at)) continue
     const unary = unaries.get(w.at)
@@ -310,12 +339,124 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     tryValues.set(operandStart, { at: w.at, operand: operandStart, helper: "$try" })
     parseOnly.push({ at: w.at, with: "~  " })
   }
+  // fork and join: reserved in effect code (the innermost function is written effect), else recovered only in
+  // their unambiguous legacy shapes.
+  const ranges = functions.map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn) }))
+  const inEffect = (pos: number): boolean => {
+    let best: { start: number; end: number; effect: boolean } | undefined
+    for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
+    return !!best?.effect
+  }
+  const fibers = fiberWords(t, tokens, inEffect)
+  parseOnly.push(...fibers.parseOnly)
   keywords.sort((a, b) => a.at - b.at)
   const base = blank(text, keywords)
-  const errors = errorWords(t, tokens)
-  parseOnly.push(...errors.parseOnly)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
-    errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas }
+    errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas, catches,
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks }
+}
+
+/** A fiber form the parser writes as a call: fork, a fork owner, or join, by the stand-in's position. */
+export interface FiberMark {
+  readonly kind: "fork" | "join" | "forkScoped" | "forkDetach" | "forkIn"
+  /** The keyword's position (the call's start). */
+  readonly at: number
+  /** For fork.in(scope): the scope's parentheses. */
+  readonly open?: number
+  readonly close?: number
+}
+
+/** fork and join operators (vibelang_fibers.go): their words read as `void`, an owner's tail as spaces. */
+function fiberWords(t: typeof ts, tokens: readonly SourceToken[], inEffect: (pos: number) => boolean): { marks: Map<number, FiberMark>; parseOnly: Keyword[] } {
+  const K = t.SyntaxKind
+  const marks = new Map<number, FiberMark>()
+  const parseOnly: Keyword[] = []
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+    if (token.kind !== K.Identifier || token.text !== "fork" && token.text !== "join") continue
+    const prev = tokens[i - 1], next = tokens[i + 1]
+    if (prev && (prev.kind === K.DotToken || prev.kind === K.QuestionDotToken)) continue
+    if (!next) continue
+    const effect = inEffect(token.start)
+    if (token.text === "fork" && next.kind === K.DotToken) {
+      const owner = tokens[i + 2]?.text
+      if (owner === "scoped" || owner === "detached") {
+        const operand = tokens[i + 3]
+        if (!operand || !effect && (operand.lineBreak || !startsOperand(t, operand))) continue
+        marks.set(token.start, { kind: owner === "scoped" ? "forkScoped" : "forkDetach", at: token.start })
+        parseOnly.push({ at: token.start, with: "void" + " ".repeat(tokens[i + 2].end - token.start - 4) })
+      }
+      continue
+    }
+    if (next.kind === K.EqualsGreaterThanToken || next.kind === K.EqualsToken || next.kind === K.ColonToken ||
+      next.kind === K.CommaToken || next.kind === K.CloseParenToken || next.kind === K.SemicolonToken || next.kind === K.CloseBraceToken ||
+      next.kind === K.CloseBracketToken || next.kind === K.DotToken || next.kind === K.QuestionDotToken) continue
+    let ok = effect && startsOperand(t, next)
+    if (!effect && !next.lineBreak) {
+      ok = token.text === "fork"
+        ? [K.Identifier, K.ThisKeyword, K.NewKeyword, K.SuperKeyword, K.AwaitKeyword].includes(next.kind)
+        : [K.Identifier, K.ThisKeyword].includes(next.kind)
+    }
+    if (!ok || next.kind === K.OpenBraceToken) continue
+    marks.set(token.start, { kind: token.text === "fork" ? "fork" : "join", at: token.start })
+    parseOnly.push({ at: token.start, with: "void" })
+  }
+  return { marks, parseOnly }
+}
+
+/** A loop form: `for concurrent [(limit)] (head)` or `for try (head)`, by the for keyword's position. */
+export interface LoopMark {
+  readonly kind: "concurrent" | "try"
+  readonly at: number
+  /** The written limit's range, for concurrent(limit). */
+  readonly limit?: readonly [number, number]
+}
+
+/** for concurrent and for try: the word (and a limit) read as spaces, so the loop parses as for...of. */
+function loopWords(t: typeof ts, tokens: readonly SourceToken[]): { marks: Map<number, LoopMark>; parseOnly: Keyword[] } {
+  const K = t.SyntaxKind
+  const marks = new Map<number, LoopMark>()
+  const parseOnly: Keyword[] = []
+  for (let i = 0; i + 2 < tokens.length; i++) {
+    const token = tokens[i], word = tokens[i + 1]
+    if (token.kind !== K.ForKeyword) continue
+    if (word.kind === K.TryKeyword && tokens[i + 2].kind === K.OpenParenToken) {
+      marks.set(token.start, { kind: "try", at: token.start })
+      parseOnly.push({ at: word.start, with: "   " })
+      continue
+    }
+    if (word.text !== "concurrent" || word.kind !== K.Identifier) continue
+    let head = i + 2, limit: [number, number] | undefined
+    if (tokens[head].kind === K.OpenParenToken && tokens[head].match > 0 && tokens[tokens[head].match + 1]?.kind === K.OpenParenToken) {
+      const close = tokens[head].match
+      limit = [tokens[head + 1].start, tokens[close - 1].end]
+      parseOnly.push({ at: word.start, with: " ".repeat(tokens[close].end - word.start) })
+      head = close + 1
+    } else parseOnly.push({ at: word.start, with: " ".repeat(word.end - word.start) })
+    if (tokens[head]?.kind !== K.OpenParenToken) continue
+    marks.set(token.start, { kind: "concurrent", at: token.start, ...limit ? { limit } : {} })
+  }
+  return { marks, parseOnly }
+}
+
+/** An interruption block, by its brace: uninterruptible, restore or interruptible, and the word's position. */
+export interface MaskMark {
+  readonly word: "uninterruptible" | "restore" | "interruptible"
+  readonly at: number
+}
+
+function maskWords(t: typeof ts, tokens: readonly SourceToken[]): { marks: Map<number, MaskMark>; parseOnly: Keyword[] } {
+  const K = t.SyntaxKind
+  const marks = new Map<number, MaskMark>()
+  const parseOnly: Keyword[] = []
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    const token = tokens[i], next = tokens[i + 1]
+    if (token.kind !== K.Identifier || !["uninterruptible", "restore", "interruptible"].includes(token.text)) continue
+    if (next.kind !== K.OpenBraceToken || next.lineBreak || !startsDeclaration(t, tokens, i)) continue
+    marks.set(next.start, { word: token.text as MaskMark["word"], at: token.start })
+    parseOnly.push({ at: token.start, with: " ".repeat(token.text.length) })
+  }
+  return { marks, parseOnly }
 }
 
 /** A try operand that is itself a try (a call or parentheses holding one): try (try f()) runs the inner value. */

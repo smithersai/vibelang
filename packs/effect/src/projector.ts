@@ -72,6 +72,16 @@ export class Projector {
   readonly reported = new Set<ts.Node>()
   readonly functions = new Set<string>()
   statement: ts.Node | undefined
+  /** Completion records named so far (regions.ts freshCompletion). */
+  completions = 0
+  /** The loop body scopeLoopStatement is lowering inside its region. */
+  loopRegion: ts.Node | undefined
+  /** Whether fn is an arrow the parser writes whose code is the region's (a do block's function). */
+  isRegionTransparent: (fn: ts.Node) => boolean = () => false
+  /** Whether node calls the prelude's fork (fibers.ts). */
+  isPreludeForkCall: (node: ts.Node) => boolean = () => false
+  /** Whether a return is the one the parser writes for a do expression's completion value. */
+  isCompletionReturn: (node: ts.ReturnStatement) => boolean = () => false
   /** Forms dispatched before the generic walk (registered by lower.ts). */
   readonly forms: FormHook[] = []
   /** Forms dispatched in Effect bodies only, before the generic Effect cases. */

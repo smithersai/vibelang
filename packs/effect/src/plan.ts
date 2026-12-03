@@ -72,7 +72,7 @@ export class Plan {
     this.edits.push({ ...blankEdit(pos, pos), text: original.slice(from, to), moved: true, from, to })
   }
   replaceAtom(pos: number, end: number, text: string): void { this.edits.push({ ...blankEdit(pos, end), text, atom: true }) }
-  witness(pos: number, text: string): void { this.edits.push({ ...blankEdit(pos, pos), kind: "witness", text }) }
+  witness(pos: number, text: string, end = pos): void { this.edits.push({ ...blankEdit(pos, end), kind: "witness", text }) }
   mark(kind: EditKind, p: Part, pos: number, end: number, arg: string): void {
     this.edits.push({ ...blankEdit(pos, end), kind, part: p, arg, pair: this.pairFor(kind, p) })
   }
