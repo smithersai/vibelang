@@ -220,3 +220,16 @@ test("effect: declaration output names effect's modules, not the prelude's alias
   assert.equal(out.text, `import { Effect, Scope } from "effect";\nimport type { $Handoff } from "vibelang-runtime";\ninterface Svc {\n    readonly id: string;\n}\nexport declare function f(): Effect.Effect<number, never, Scope.Scope>;\nexport declare function g(): Effect.Effect<number | $Handoff>;\nexport {};\n`)
   assert.equal(await emit({ fileName: "/a.vibe", outputFileName: "/out/a.js", kind: "js", language: "effect", text: "x", options: {} }), undefined)
 })
+
+test("effect: declarations mark VibeLang's synchronous functions @throws {never} and name .vibe modules by their .ts", async () => {
+  const { cleanDeclarations } = await import("../../../packs/effect/src/emit.ts")
+  const virtual = `const done = (value: number): number => value\nconst alias = Other.make\nfunction find(id: string): Effect.Effect<string> { }\nclass Box { describe(): string { return "" } get label() { return "" } }\n`
+  const text = `export declare const done: (value: number) => number;\nexport declare const alias: (x: number) => number;\nexport declare function find(id: string): Effect.Effect<string>;\ndeclare class Box {\n    describe(): string;\n    get label(): string;\n}\nexport { a } from "./a.vibe";\nexport declare const t: import("effect/Schema", { with: { "resolution-mode": "import" } }).Top;\n`
+  assert.equal(cleanDeclarations(text, virtual), `/** @throws {never} */\nexport declare const done: (value: number) => number;\nexport declare const alias: (x: number) => number;\nexport declare function find(id: string): Effect.Effect<string>;\ndeclare class Box {\n    /** @throws {never} */\n    describe(): string;\n    get label(): string;\n}\nexport { a } from "./a.ts";\nexport declare const t: import("effect/Schema").Top;\n`)
+})
+
+test("schema: a schema's declaration names the value first and its type as typeof X.Type", async () => {
+  const { reorderSchemaTypes } = await import("../../../packs/schema/src/emit.ts")
+  const text = `export interface User extends Schema.Schema.Type<typeof User> {\n}\nexport declare const User: Schema.Struct<{\n    readonly id: Schema.String;\n}>;\nexport type Code = typeof Code.Type;\nexport declare const Code: Schema.Literals<readonly ["a"]>;\n`
+  assert.equal(reorderSchemaTypes(text), `export declare const User: Schema.Struct<{\n    readonly id: Schema.String;\n}>;\nexport type User = typeof User.Type;\nexport declare const Code: Schema.Literals<readonly ["a"]>;\nexport type Code = typeof Code.Type;\n`)
+})

@@ -101,7 +101,7 @@ const deps = {
 function compositionText() {
   const pack = name => join(repo, "packs", name, "src")
   const hooks = (name, kinds) => kinds.filter(k => existsSync(join(pack(name), k + ".ts"))).map(k => `    ${k} via "${join(pack(name), k + ".ts")}"`).join("\n")
-  return `language analyzers {\n  compose effect, durable, match, brand\n}\n` +
+  return `language analyzers {\n  compose ${ANALYZER_PACKS.map(([p]) => p).join(", ")}\n}\n` +
     `language effect {\n  target typescript\n  codes "EK"\n  hooks {\n    lower via "${join(here, "packs/replay/replay.ts")}"\n${hooks("effect", ["check", "emit"])}\n  }\n}\n` +
     ANALYZER_PACKS.slice(1).map(([name, codes]) => {
       const own = hooks(name, ["check", "emit"])

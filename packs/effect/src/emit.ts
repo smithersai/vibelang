@@ -11,8 +11,54 @@ const EFFECT_FUNCTIONS = new Set(["all", "die", "exit", "forEach", "interrupt", 
 
 const word = (name: string): RegExp => new RegExp(`(?<![\\w$.])${name.replace(/\$/g, "\\$")}(?![\\w$])`)
 
+const EFFECTFUL = /^(Effect\.Effect|Stream\.Stream|Layer\.Layer|import\("effect\/(Effect|Stream|Layer)"\)\.\w+)</
+
+/** The return type text after a signature's parameter list, from `(` at open. */
+function returnType(line: string, open: number): string | undefined {
+  let depth = 0
+  for (let i = open; i < line.length; i++) {
+    if (line[i] === "(") depth++
+    else if (line[i] === ")" && --depth === 0) return /^\s*(?:=>|:)\s*(.*)$/.exec(line.slice(i + 1))?.[1]
+  }
+  return undefined
+}
+
+/**
+ * VIP-4: a synchronous VibeLang function never throws, so its declaration says so for TypeScript callers:
+ * `/** @throws {never} *\/` above each function, arrow const and method the file declares that returns no Effect,
+ * Stream or Layer. A const that only aliases another callable carries no contract of its own.
+ */
+function neverThrows(text: string, virtualText: string): string {
+  const lines = text.split("\n")
+  const out: string[] = []
+  let inClass = false
+  for (const [i, line] of lines.entries()) {
+    if (/^(export )?declare (abstract )?class /.test(line)) inClass = true
+    else if (/^\S/.test(line)) inClass = false
+    const fn = /^(export )?declare function ([\w$]+)\s*(<[^(]*>)?\(/.exec(line)
+    const arrow = /^(export )?declare const ([\w$]+): (<[^(]*>)?\(/.exec(line)
+    const method = inClass ? /^(\s+)(?:static )?([\w$]+)\??(<[^(]*>)?\(/.exec(line) : null
+    const hit = fn ?? arrow ?? method
+    const name = hit?.[2]
+    const documented = i > 0 && /@throws|\*\/\s*$/.test(lines[i - 1])
+    if (hit && name && name !== "constructor" && !documented) {
+      const ret = returnType(line, line.indexOf("(", hit[0].length - 1))
+      const declared = fn || method ? new RegExp(`(function|^|\\s)${name.replace(/\$/g, "\\$")}\\s*(<[^(]*>)?\\(`, "m").test(virtualText)
+        : new RegExp(`const ${name.replace(/\$/g, "\\$")}(\\s*:[^=]*)?\\s*=\\s*(async\\s*)?(<[^(]*>)?\\(`).test(virtualText)
+      if (ret !== undefined && !EFFECTFUL.test(ret) && !/^Promise</.test(ret) && declared) out.push(`${method?.[1] ?? ""}/** @throws {never} */`)
+    }
+    out.push(line)
+  }
+  return out.join("\n")
+}
+
+/** Declarations name a .vibe module by the .ts it compiles to, and carry no resolution-mode import attributes. */
+const specifiers = (text: string): string =>
+  text.replace(/(["'])(\.{1,2}\/[^"'\n]*?)\.vibe(x?)\1/g, (_m, q: string, path: string, x: string) => `${q}${path}.ts${x}${q}`)
+    .replace(/import\(("[^"]+"), \{ with: \{ "resolution-mode": "(?:import|require)" \} \}\)/g, "import($1)")
+
 /** Rewrites one declaration file; exported for tests. */
-export function cleanDeclarations(text: string): string {
+export function cleanDeclarations(text: string, virtualText = ""): string {
   const names: { name: string; typeOnly: boolean }[] = []
   let body = text.replace(PRELUDE, (_all, typeOnly: string | undefined, list: string) => {
     for (const raw of list.split(",")) {
@@ -23,9 +69,10 @@ export function cleanDeclarations(text: string): string {
     }
     return ""
   })
-  if (!names.length) return text
-  // The prelude's aliases name effect's types.
+  if (!names.length) return specifiers(neverThrows(text, virtualText))
+  // The prelude's aliases name effect's types; written signatures print minimal; an error with no fields has no `<{}>`.
   body = body.replace(/(?<![\w$.])Effect</g, "Effect.Effect<").replace(/(?<![\w$.])Scope(?![\w$.<])/g, "Scope.Scope")
+  body = body.replace(/(extends [\w$]+_base)<\{\}> \{/g, "$1 {")
   body = body.replace(/^[ \t]*readonly "~vibelang\/[^"]*"\??:[^;\n]*;?[ \t]*\n/gm, "")
   const groups = new Map<string, { names: string[]; typeOnly: boolean }>()
   const add = (module: string, name: string, typeOnly: boolean): void => {
@@ -41,11 +88,11 @@ export function cleanDeclarations(text: string): string {
     else add("effect", name, typeOnly)
   }
   const imports = [...groups].map(([module, g]) => `import ${g.typeOnly ? "type " : ""}{ ${g.names.join(", ")} } from "${module}";\n`).join("")
-  return imports + body
+  return specifiers(neverThrows(imports + body, virtualText))
 }
 
 export function emit(ctx: EmitContext): EmitResult | undefined {
   if (ctx.kind !== "dts") return undefined
-  const text = cleanDeclarations(ctx.text)
+  const text = cleanDeclarations(ctx.text, ctx.virtualText)
   return text === ctx.text ? undefined : { text }
 }

@@ -95,7 +95,7 @@ export async function transformEmit(request: EmitRequest): Promise<{ text: strin
     const pack = request.engine.packs.get(name)
     if (!pack?.hooks.emit) continue
     const result = await pack.hooks.emit({ fileName: request.fileName, outputFileName: request.outputFileName,
-      kind: request.kind, language: name, text, sourceMap, options: pack.language.options ?? {} })
+      kind: request.kind, language: name, text, sourceMap, options: pack.language.options ?? {}, virtualText: request.projection.text })
     if (!result) continue
     changed = true
     text = result.text

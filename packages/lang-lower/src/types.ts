@@ -206,6 +206,8 @@ export interface EmitContext {
   readonly kind: "js" | "dts"
   readonly language: string
   readonly text: string
+  /** The lowered TypeScript the output was emitted from (types written there appear verbatim in a .d.ts). */
+  readonly virtualText: string
   readonly sourceMap?: string
   readonly options: Readonly<Record<string, unknown>>
 }

@@ -12,6 +12,42 @@ const THROW_TOP = "A 'throw' is not allowed at the top level of a VibeLang modul
 const CALL_PLAIN = "'{0}' may throw '{1}', and synchronous VibeLang code never throws. Make the function 'effect' and run the call with 'try Effect.try(() => …)', or move the code to a 'module' block with '@throws' on the function."
 const CALL_EFFECT = "'{0}' may throw '{1}'. Wrap the call with 'try Effect.try(() => …)'."
 
+/** JavaScript's globals that may throw (globalthrows_table.go: every entry not "never"), by global key. */
+const GLOBAL_THROWS: Record<string, string> = {
+  "AbortSignal.throwIfAborted": "unknown", "BigIntConstructor()": "SyntaxError | RangeError", "FunctionConstructor()": "SyntaxError",
+  "Headers.append": "TypeError", "Headers.set": "TypeError", "Intl.getCanonicalLocales": "RangeError", "Intl.supportedValuesOf": "RangeError",
+  "JSON.parse": "SyntaxError", "JSON.stringify": "TypeError", "Number.toFixed": "RangeError", "RegExpConstructor()": "SyntaxError",
+  "String.repeat": "RangeError", "TextDecoder.decode": "TypeError", "Uint8Array.setFromBase64": "SyntaxError", "Uint8Array.setFromHex": "SyntaxError",
+  "Uint8ArrayConstructor.fromBase64": "SyntaxError", "Uint8ArrayConstructor.fromHex": "SyntaxError", "atob": "DOMException", "btoa": "DOMException",
+  "decodeURI": "URIError", "decodeURIComponent": "URIError", "encodeURI": "URIError", "encodeURIComponent": "URIError", "eval": "unknown",
+  "structuredClone": "DOMException",
+}
+const INTL_LOCALES = /^Intl\.(Collator|DateTimeFormat|DisplayNames|DurationFormat|ListFormat|NumberFormat|PluralRules|RelativeTimeFormat|Segmenter)\.supportedLocalesOf$/
+const TEMPORAL_FROM = /^Temporal\.(Duration|Instant|PlainDate|PlainDateTime|PlainMonthDay|PlainTime|PlainYearMonth|ZonedDateTime)\.from$/
+
+/** What a call of a JavaScript global, or of a value typed any or Function, may throw; undefined when nothing. */
+async function globalThrows(f: File, callee: ts.Expression, declared: ReadonlySet<string>): Promise<string | undefined> {
+  const t = f.t, path = pathOf(t, callee)
+  const root = path.split(".")[0]
+  if (root.startsWith("$")) return undefined
+  if (path && !declared.has(root)) {
+    if (/^(BigInt|RegExp|Function)$/.test(path)) return GLOBAL_THROWS[`${path}Constructor()`]
+    if (INTL_LOCALES.test(path)) return "RangeError"
+    if (TEMPORAL_FROM.test(path)) return "RangeError"
+    if (/^Uint8Array\.from(Base64|Hex)$/.test(path)) return "SyntaxError"
+    if (GLOBAL_THROWS[path]) return GLOBAL_THROWS[path]
+  }
+  if (t.isPropertyAccessExpression(callee) && !/^[A-Z$]/.test(root)) {
+    const receiver = await f.typeOf(callee.expression)
+    const base = receiver === "number" || /^\d/.test(receiver ?? "") ? "Number" : receiver === "string" || /^["'`]/.test(receiver ?? "") ? "String" : receiver?.replace(/<.*$/, "")
+    const hit = base && GLOBAL_THROWS[`${base}.${callee.name.text}`]
+    if (hit) return hit
+  }
+  if (/^[A-Z$]/.test(root) && t.isPropertyAccessExpression(callee)) return undefined
+  const type = await f.typeOf(callee)
+  return type === "any" || type === "Function" ? "unknown" : undefined
+}
+
 interface Foreign { readonly file: ts.SourceFile; readonly name: string }
 
 const parsed = new Map<string, ts.SourceFile | null>()
@@ -101,6 +137,18 @@ async function calleeDeclaration(f: File, callee: ts.Expression, imports: Map<st
   return undefined
 }
 
+/** Every name the file binds (imports, declarations, parameters): such a name is not JavaScript's global. */
+function declaredNames(f: File): Set<string> {
+  const t = f.t, names = new Set<string>()
+  const visit = (n: ts.Node): void => {
+    if ((t.isVariableDeclaration(n) || t.isParameter(n) || t.isBindingElement(n) || t.isFunctionDeclaration(n) || t.isClassDeclaration(n) ||
+      t.isImportSpecifier(n) || t.isNamespaceImport(n) || t.isImportClause(n)) && n.name && t.isIdentifier(n.name)) names.add(n.name.text)
+    t.forEachChild(n, visit)
+  }
+  visit(f.ast)
+  return names
+}
+
 function inModuleBlock(t: typeof ts, node: ts.Node): boolean {
   for (let n = node.parent; n; n = n.parent) if (t.isModuleBlock(n)) return true
   return false
@@ -125,6 +173,7 @@ export async function throws(f: File): Promise<void> {
   const t = f.t
   if (!/\.vibex?$/.test(f.ctx.fileName) && !/^\s*\/\/\s*@vibe\b/.test(f.ctx.originalText)) return
   const imports = foreignImports(f)
+  const declared = declaredNames(f)
   const pending: Promise<void>[] = []
   const visit = (node: ts.Node): void => {
     if (t.isModuleDeclaration(node)) return
@@ -132,12 +181,12 @@ export async function throws(f: File): Promise<void> {
     const plain = !inEffectCode(t, node) && !isAsync(t, fn) && !(fn && t.isFunctionLike(fn) && "asteriskToken" in fn && fn.asteriskToken)
     if (plain && guarded(t, node, fn)) { t.forEachChild(node, visit); return }
     if (t.isThrowStatement(node) && plain && !inModuleBlock(t, node)) f.report(node, 401, fn ? THROW_PLAIN : THROW_TOP)
-    if (imports.size && (t.isCallExpression(node) || t.isNewExpression(node)) && !isHelper(t, node.expression, "$run") && (fn || !plain)) {
+    if ((t.isCallExpression(node) || t.isNewExpression(node) && node.expression.getText(f.ast) === "RegExp") && !isHelper(t, node.expression, "$run") && (fn || !plain)) {
       const call = node
       pending.push((async () => {
         const decl = await calleeDeclaration(f, skipParens(t, call.expression), imports)
-        if (!decl) return
-        const bound = throwsTag(t, decl)
+        const bound = decl ? throwsTag(t, decl) : await globalThrows(f, skipParens(t, call.expression), declared)
+        if (!decl && bound === undefined) return
         if (bound === "") return
         if (/^Effect</.test(await f.typeOf(call) ?? "")) return
         const callee = skipParens(t, call.expression)
