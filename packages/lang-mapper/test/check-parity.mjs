@@ -121,6 +121,7 @@ function stage(c, root) {
     const p = goldenProjection(source, input.golden)
     writeFileSync(join(work, input.rel + ".golden.json"), JSON.stringify({ text: p.text, segments: p.segments }))
   }
+  linkCaseModules(work)
   const config = JSON.parse(readFileSync(join(work, "tsconfig.json"), "utf8"))
   const composition = join(root, "analyzers.lang")
   const rules = caseRules(c.name)
@@ -133,6 +134,27 @@ function stage(c, root) {
   config.compilerOptions = { ...config.compilerOptions, noEmit: !config.compilerOptions.declaration, ...config.compilerOptions.declaration ? { emitDeclarationOnly: true } : {} }
   writeFileSync(join(work, "tsconfig.json"), JSON.stringify(config, null, 2))
   return work
+}
+
+/**
+ * The case's own node_modules, as typescript/vibelang/harness.mjs links it: each stubs/<dir> with a package.json under
+ * the name it declares, and the case's other dependencies from the runtime's installation. effect and the runtime
+ * resolve from the shared root's node_modules.
+ */
+function linkCaseModules(work) {
+  const modules = join(work, "node_modules"), stubs = join(work, "stubs")
+  const at = name => { const to = join(modules, name); mkdirSync(dirname(to), { recursive: true }); return to }
+  for (const stub of existsSync(stubs) ? readdirSync(stubs) : []) {
+    const manifest = join(stubs, stub, "package.json")
+    if (existsSync(manifest)) symlinkSync(join(stubs, stub), at(JSON.parse(readFileSync(manifest, "utf8")).name))
+  }
+  const manifest = join(work, "package.json")
+  const dependencies = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")).dependencies ?? {} : {}
+  for (const name of Object.keys(dependencies)) {
+    if (name === "effect" || name === "vibelang-runtime" || existsSync(join(modules, name))) continue
+    const source = [join(deps.effect, ".."), join(deps.runtime, "node_modules")].map(base => join(base, name)).find(existsSync)
+    if (source) symlinkSync(source, at(name))
+  }
 }
 
 function prepareRoot() {
