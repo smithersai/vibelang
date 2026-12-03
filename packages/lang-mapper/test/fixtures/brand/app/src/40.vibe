@@ -1,0 +1,5 @@
+export brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+export function ok(val: bigint) {
+  if (val is Uint8) { return val }
+  return 0n
+}

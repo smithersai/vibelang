@@ -1,0 +1,4 @@
+brand Positive = number where (n) => n > 0
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+function wrap(x: boolean): number { return x ? 1 : -1 }
+function f(n: number) { return wrap(n is Positive) is Positive }

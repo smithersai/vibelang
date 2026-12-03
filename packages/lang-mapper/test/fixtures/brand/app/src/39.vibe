@@ -1,0 +1,2 @@
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+const bad = try Uint8(1n)

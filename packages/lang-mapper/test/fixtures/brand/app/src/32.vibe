@@ -1,0 +1,9 @@
+brand Positive = number where (n) => n > 0
+const s1 = "brand Fake = string; n is Positive"
+const s2 = 'brand Fake2 = number'
+const t1 = `brand Fake3 = bigint; n is Positive`
+// brand Fake4 = string
+/* brand Fake5 = number; n is Positive */
+const re1 = /brand Fake6 = string/
+const re2 = /n is Positive/g
+const div = 10 / 2 / 5

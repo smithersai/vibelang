@@ -1,0 +1,2 @@
+brand Bytes4 = Uint8Array
+brand Selector = Bytes4

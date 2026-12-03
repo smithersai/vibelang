@@ -1,0 +1,6 @@
+brand Positive = number where (n) => n > 0
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+effect function setDecimals(n: bigint): Uint8!Brand.BrandError {
+  if (n is Uint8) { return n }
+  return try Uint8(n)
+}

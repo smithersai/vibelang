@@ -1,0 +1,1 @@
+export global brand Hash = Uint8Array where (b) => b.length === 32 || "expected 32 bytes"

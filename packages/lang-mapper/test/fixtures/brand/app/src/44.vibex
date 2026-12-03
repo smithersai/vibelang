@@ -1,0 +1,4 @@
+brand Positive = number where (n) => n > 0
+export function Badge(props: { n: number }) {
+  return <span title="n is Positive">{props.n is Positive ? props.n : 0}</span>
+}

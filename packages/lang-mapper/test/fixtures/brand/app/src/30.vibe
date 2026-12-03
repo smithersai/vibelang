@@ -1,0 +1,4 @@
+const brand = 1
+let foo = 2
+brand
+foo = 3

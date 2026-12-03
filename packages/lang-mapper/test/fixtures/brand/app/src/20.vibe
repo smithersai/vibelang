@@ -1,0 +1,3 @@
+brand Positive = number where (n) => n > 0
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+function f(n: number) { return `${n is Positive}` }

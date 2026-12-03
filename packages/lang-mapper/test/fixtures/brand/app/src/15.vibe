@@ -1,0 +1,4 @@
+brand A = number where (n) => n > 0
+brand B = number where (n) => n < 100
+brand C = number where (n) => n % 2 === 0
+brand ABC = A & B & C

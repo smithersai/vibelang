@@ -1,0 +1,1 @@
+brand Positive = number where (n) => n > 0

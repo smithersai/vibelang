@@ -1,0 +1,1 @@
+brand Merged = { a: number } & { b: string }

@@ -1,0 +1,8 @@
+brand Positive = number where (n) => n > 0
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+function f(a: number, b: number, c: boolean) {
+  const x = a is Positive ? a : 0
+  const y = c ? a is Positive : b is Positive
+  const z = c ? (a) : b is Positive
+  return [x, y, z]
+}

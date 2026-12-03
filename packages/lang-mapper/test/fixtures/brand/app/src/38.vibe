@@ -1,0 +1,3 @@
+brand A = string where (s) => s.length > 0
+brand B = number where (n) => n > 0
+brand Bad = A & B

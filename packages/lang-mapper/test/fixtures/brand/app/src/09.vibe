@@ -1,0 +1,4 @@
+brand NonEmpty = string where (s) => {
+  if (s.length === 0) return "empty"
+  return true
+}

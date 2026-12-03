@@ -1,0 +1,3 @@
+function brand(x: number) { return x }
+const obj = { brand: 1, is: true }
+const v = obj.brand + brand(2)

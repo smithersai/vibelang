@@ -1,0 +1,3 @@
+brand Pair = readonly [number, number]
+brand Rec = Record<string, unknown>
+brand Obj = { a: number; b: string }

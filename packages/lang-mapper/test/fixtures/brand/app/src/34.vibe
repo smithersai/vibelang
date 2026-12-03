@@ -1,0 +1,2 @@
+brand UserId = string
+function f(x: string) { if (x is UserId) return x; return "" }

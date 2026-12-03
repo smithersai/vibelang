@@ -1,0 +1,9 @@
+brand UserId = string
+export brand Uint8 = bigint where (n) => n >= 0n && n <= 255n || "expected 0..255"
+error BadValue { raw: bigint }
+export effect function parse(raw: bigint): Uint8!Brand.BrandError {
+  if (raw is Uint8) {
+    return raw
+  }
+  return try Uint8(raw)
+}

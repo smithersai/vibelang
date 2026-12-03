@@ -1,0 +1,1 @@
+export brand Uint8 = bigint where (n) => n >= 0n && n <= 255n || "expected 0..255"

@@ -1,0 +1,2 @@
+brand Name = string where (s) => s !== "é" // ünïcode 🎉
+const x = "🎉" is Name

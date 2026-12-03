@@ -1,0 +1,3 @@
+brand Positive = number where (n) => n > 0
+brand Int = number where (n) => Number.isInteger(n)
+export brand PositiveInt = Positive & Int

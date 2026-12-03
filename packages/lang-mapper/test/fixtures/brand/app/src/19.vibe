@@ -1,0 +1,12 @@
+brand Positive = number where (n) => n > 0
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+function f(obj: { v: number }, arr: number[], get: () => number, n: number) {
+  const a = obj.v is Positive
+  const b = arr[0] is Positive
+  const c = get() is Positive
+  const d = -n is Positive
+  const e = (n + 1) is Positive
+  const g = n + 1 is Positive
+  const h = !(n is Positive)
+  return [a, b, c, d, e, g, h]
+}

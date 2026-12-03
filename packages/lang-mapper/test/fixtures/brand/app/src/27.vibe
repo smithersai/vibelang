@@ -1,0 +1,2 @@
+const brand = 1
+const y = brand + 2

@@ -1,0 +1,2 @@
+import { Positive, Int } from "./brands"
+export brand PositiveInt = Positive & Int

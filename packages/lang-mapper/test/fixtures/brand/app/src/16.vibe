@@ -1,0 +1,6 @@
+brand Positive = number where (n) => n > 0
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+function f(n: bigint) {
+  if (n is Uint8) { return n }
+  return 0n
+}

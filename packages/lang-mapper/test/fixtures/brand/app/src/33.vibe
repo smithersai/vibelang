@@ -1,0 +1,2 @@
+const brand: unknown = "hi"
+const s = brand as string

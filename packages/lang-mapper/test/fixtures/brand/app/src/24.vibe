@@ -1,0 +1,8 @@
+brand Positive = number where (n) => n > 0
+brand Uint8 = bigint where (n) => n >= 0n && n <= 255n
+function check(n: unknown): n is Positive { return n is Positive }
+const arrow = (n: unknown): n is Positive => n is Positive
+type Guard = (n: unknown) => n is Positive
+interface Checker { check(n: unknown): n is Positive; fn: (n: unknown) => n is Positive }
+const typed: (n: unknown) => n is Positive = (n) => n is Positive
+declare function assertPos(n: unknown): asserts n is Positive
