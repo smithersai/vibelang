@@ -18,7 +18,8 @@ const at = (specifier) => JSON.stringify(require.resolve(specifier))
  * literal hooks and its loaders run in the page, on inline source only (noFiles). The bundle sets `globalThis.vibelangKit`.
  */
 export function playgroundBundle(loaded) {
-  const L = loaded.language, hooksPath = L.definition.hooks && resolve(dirname(loaded.definitionPath), L.definition.hooks)
+  const L = loaded.language, h = L.definition.hooks, module = typeof h === "string" ? h : h?.module
+  const hooksPath = module && resolve(dirname(loaded.definitionPath), module)
   const dir = mkdtempSync(join(tmpdir(), "vibelang-pages-"))
   const build = (withHooks) => {
     const name = withHooks ? "hooks" : "kit", entry = join(dir, `${name}.mjs`), out = join(dir, `${name}.js`)
