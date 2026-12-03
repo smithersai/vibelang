@@ -57,6 +57,8 @@ export interface Reading {
   readonly provides: Set<number>
   /** VibeLang awaits (in effect code), by the keyword's position. */
   readonly awaits: Set<number>
+  /** effect words an earlier stage wrote that go with their space (word position to the function's start). */
+  readonly dropped: Map<number, number>
   /** Throw expressions (VIP-41), by the keyword's position (their stand-in `void `). */
   readonly throws: Set<number>
   /** Retired await operations (`await.race x`), by the keyword's position. */
@@ -222,7 +224,7 @@ function startsOperand(t: typeof ts, token: SourceToken | undefined): boolean {
 }
 
 /** Reads the source: the keyword pass over effect and try, and the marks of what they said. */
-export function readSource(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean): Reading {
+export function readSource(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean, dropCallees: ReadonlySet<string> = new Set()): Reading {
   const K = t.SyntaxKind
   // Forms read the same everywhere: parse-only stand-ins in every pass.
   const parseOnly: Keyword[] = []
@@ -313,6 +315,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   }
   visit1(file1)
   const keywords: Keyword[] = []
+  const dropped = new Map<number, number>()
   const effectNodes = new Set<ts.Node>()
   for (const c of candidates) {
     if (c.kind === "block") {
@@ -331,6 +334,10 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     if (c.kind === "function" && !t.isFunctionDeclaration(node) && !t.isFunctionExpression(node)) continue
     effectFunctions.add(c.next)
     effectNodes.add(node)
+    // An earlier stage's `effect function` argument of its helper call ($task, $workflow) is spelled `function`.
+    let callee: ts.Node | undefined = t.isCallExpression(node.parent) ? node.parent.expression : undefined
+    while (callee && t.isCallExpression(callee)) callee = callee.expression
+    if (callee && t.isIdentifier(callee) && dropCallees.has(callee.text)) dropped.set(c.at, c.next)
     let width = "      "
     if (t.isMethodDeclaration(node) && t.isClassLike(node.parent) && (node.asteriskToken || t.isComputedPropertyName(node.name)) &&
       !(t.canHaveModifiers(node) && t.getModifiers(node)?.length)) width = ";     "
@@ -423,7 +430,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: mutable.words, commas: errors.commas, catches,
-    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, throws: voids.throws, retiredAwaits: voids.awaits }
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos, standInParens, provides: provides.marks, awaits, dropped, throws: voids.throws, retiredAwaits: voids.awaits }
 }
 
 /** A fiber form the parser writes as a call: fork, a fork owner, or join, by the stand-in's position. */

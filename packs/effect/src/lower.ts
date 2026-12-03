@@ -25,7 +25,8 @@ export const PreludeModule = "vibelang-ts-mapper/prelude"
 
 /** Builds the projector of a source text: the reading, the parse and the registered forms. */
 export function project(t: typeof ts, source: string, tokens: readonly SourceToken[], jsx: boolean, prior: ReadonlyMap<string, string> = new Map()): Projector {
-  const reading = readSource(t, source, tokens, jsx)
+  const helpers = new Set([prior.get("$task"), prior.get("$workflow")].filter((name): name is string => !!name))
+  const reading = readSource(t, source, tokens, jsx, helpers)
   const bangs = readBangTypes(t, reading.parse, tokens, jsx, reading.dos)
   const doCalls: DoCalls = new Map()
   const file = parseVibe(t, bangs.text, reading.dos, jsx, doCalls)
@@ -78,6 +79,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     if (key.startsWith("type ")) p.names.typeOnly.add(exported)
     p.names.imports.set(exported, local)
   }
+  for (const [at, next] of reading.dropped) p.plan.replace(at, next, "")
   prepareDos(p)
   checkCatchPlacement(p)
   for (const statement of file.statements) {
