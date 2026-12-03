@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "vibelang-lang-dag",
+      "dependencies": {
+        "vibelang-lang-lower": "link:../lang-lower",
+      },
+    },
+  },
+  "packages": {
+    "vibelang-lang-lower": ["vibelang-lang-lower@link:../lang-lower", {}],
+  }
+}

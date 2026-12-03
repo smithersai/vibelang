@@ -16,11 +16,19 @@
     "paths": {
       "vibelang-lang-mapper": [
         "./src/index.ts"
+      ],
+      "vibelang-lang-lower": [
+        "../lang-lower/src/index.ts"
+      ],
+      "vibelang-lang-dag": [
+        "../lang-dag/src/index.ts"
       ]
     }
   },
   "include": [
     "src/**/*.ts",
+    "../lang-lower/src/**/*.ts",
+    "../lang-dag/src/**/*.ts",
     "../../packs/*/src/**/*.ts",
     "test/packs/**/*.ts"
   ]

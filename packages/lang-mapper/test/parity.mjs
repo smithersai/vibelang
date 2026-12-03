@@ -11,10 +11,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { loadComposition } from "../src/composition.ts"
-import { codecFor } from "../src/encoding.ts"
-import { Engine, loadPacks } from "../src/pipeline.ts"
-import { FeatureAll } from "../src/spanmap.ts"
+import { loadComposition } from "vibelang-lang-dag"
+import { codecFor } from "vibelang-lang-lower"
+import { Engine, loadPacks } from "vibelang-lang-dag"
+import { FeatureAll } from "vibelang-lang-lower"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "../../..")

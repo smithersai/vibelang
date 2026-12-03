@@ -4,12 +4,9 @@ import { createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { checkFile, transformEmit, type WireCheckDiagnostic } from "./check.ts"
-import { loadComposition } from "./composition.ts"
-import { codecFor, type OffsetCodec } from "./encoding.ts"
-import { Engine, loadPacks, type Output, type ProjectedDiagnostic, type Projection } from "./pipeline.ts"
+import { Engine, loadComposition, loadPacks, type Output, type ProjectedDiagnostic, type Projection } from "vibelang-lang-dag"
+import { codecFor, encodeSegments, type CheckDiagnostic, type OffsetCodec, type QueryTypeRequest, type QueryTypeResult } from "vibelang-lang-lower"
 import { Connection, RpcError } from "./rpc.ts"
-import { encodeSegments } from "./spanmap.ts"
-import type { CheckDiagnostic, QueryTypeRequest, QueryTypeResult } from "./types.ts"
 
 /** Option-diagnostic codes, under the diagnostic source. */
 export const CodeInvalidOption = 9903

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import type { ComposedLanguage, Composition, FileBinding, KeywordDefinition, RuleDefinition, VirtualBinding } from "./composition.ts"
-import type { Severity } from "./types.ts"
+import type { Severity } from "vibelang-lang-lower"
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] }
 

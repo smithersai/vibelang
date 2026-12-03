@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-lang-lower",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The .lang pack hook API and lowering engine: shared host parser (TypeScript scanner + masked AST), splice-only rendering with collision detection, per-span feature flags, hygiene and span maps.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=24.11.1" },
+  "files": ["src"],
+  "exports": { ".": "./src/index.ts", "./package.json": "./package.json" },
+  "dependencies": { "typescript": "6.0.3" }
+}

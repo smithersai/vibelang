@@ -2,8 +2,7 @@
 // regex safe, delimiters matched), then a masking pass that blanks every recognized pack keyword to spaces,
 // so `typescript`'s createSourceFile yields an AST of the stage input with exact offsets. Both are lazy.
 import ts from "typescript"
-import type { KeywordDefinition } from "./composition.ts"
-import type { Token } from "./types.ts"
+import type { KeywordDefinition, Token } from "./types.ts"
 
 const K = ts.SyntaxKind
 

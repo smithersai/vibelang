@@ -5,15 +5,9 @@
 import { readFileSync } from "node:fs"
 import { dirname, isAbsolute, resolve } from "node:path"
 import { readLang } from "./lang-stub.ts"
-import type { Severity } from "./types.ts"
+import type { KeywordDefinition, Severity } from "vibelang-lang-lower"
 
-/** Where a recognized keyword may stand (spec 3, invariant 1 "typed syntactic slot"). */
-export type KeywordSlot = "declaration" | "modifier" | "prefix"
-
-export interface KeywordDefinition {
-  readonly word: string
-  readonly slot: KeywordSlot
-}
+export type { KeywordDefinition, KeywordSlot } from "vibelang-lang-lower"
 
 export interface RuleDefinition {
   readonly code: number

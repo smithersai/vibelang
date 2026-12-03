@@ -2,9 +2,8 @@
 // (UTF-8 byte offsets), so test/parity.mjs can diff the two mappers line for line.
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { loadComposition } from "./composition.ts"
-import { codecFor } from "./encoding.ts"
-import { Engine, loadPacks } from "./pipeline.ts"
+import { Engine, loadComposition, loadPacks } from "vibelang-lang-dag"
+import { codecFor } from "vibelang-lang-lower"
 
 export async function print(compositionPath: string, file: string, diagnosticSource = "EK"): Promise<string> {
   const { composition } = loadComposition(resolve(compositionPath))

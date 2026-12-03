@@ -2,14 +2,13 @@
 // edits; the engine checks them for collisions, renders the output (untouched text is copied, never
 // reprinted) and builds the stage's segments, diagnostic directives and supplemental outputs.
 import ts from "typescript"
-import type { ComposedLanguage } from "./composition.ts"
 import { findKeywords, mask, parse, scanTokens, wordsOf } from "./host.ts"
 import { appendSegment, featureMask, FeatureAll, KindAtom, KindVerbatim, type Segment } from "./spanmap.ts"
-import type { EditText, FileInfo, LowerContext, PackDiagnostic, PackHooks, SourceCopy, SpanFeatures, Token } from "./types.ts"
+import type { EditText, FileInfo, LowerContext, PackDiagnostic, PackHooks, PackLanguage, SourceCopy, SpanFeatures, Token } from "./types.ts"
 
 export interface Pack {
   readonly name: string
-  readonly language: ComposedLanguage
+  readonly language: PackLanguage
   readonly hooks: PackHooks
 }
 

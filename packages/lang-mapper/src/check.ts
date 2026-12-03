@@ -1,7 +1,7 @@
 // checkFile and transformEmit dispatch (tsgo-contentmappers-ext.patch): each pack of the file's main virtual
 // that exports `check` or `emit` runs in composition order; rule severities and project overrides apply.
-import type { Engine, Projection, ProjectedDiagnostic } from "./pipeline.ts"
-import type { CheckDiagnostic, CheckFileDiagnostic, DiagnosticFix, QueryTypeRequest, QueryTypeResult } from "./types.ts"
+import type { Engine, Projection, ProjectedDiagnostic } from "vibelang-lang-dag"
+import type { CheckDiagnostic, CheckFileDiagnostic, DiagnosticFix, QueryTypeRequest, QueryTypeResult } from "vibelang-lang-lower"
 
 export interface WireCheckDiagnostic {
   readonly messageText: string

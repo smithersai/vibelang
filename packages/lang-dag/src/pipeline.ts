@@ -2,10 +2,9 @@
 // deepest `target` chain first), and compose every stage's span map back onto the source file.
 import { pathToFileURL } from "node:url"
 import { depth, packsOf, type Composition, type VirtualBinding } from "./composition.ts"
-import { runStage, type Directive, type Pack } from "./lower.ts"
+import { composeSegments, FeatureAll, KindVerbatim, runStage, virtualToOriginalSpan, type Category, type DiagnosticFix,
+  type Directive, type FileInfo, type Pack, type PackHooks, type Segment } from "vibelang-lang-lower"
 import { moduleKey, route } from "./route.ts"
-import { composeSegments, FeatureAll, KindVerbatim, virtualToOriginalSpan, type Segment } from "./spanmap.ts"
-import type { Category, DiagnosticFix, FileInfo, PackHooks } from "./types.ts"
 
 export interface ProjectedDiagnostic {
   readonly start: number

@@ -132,8 +132,10 @@ export function lower(ctx: LowerContext): void {
 
   /** brandEmitter.emitRange: applies the `is` rewrites wholly inside [from, to), nested ones included. */
   const emitRange = (from: number, to: number): void => {
-    let cursor = from
-    for (const rw of rewrites) {
+    let cursor = from, lo = 0, hi = rewrites.length
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (rewrites[mid].startPos < from) lo = mid + 1; else hi = mid }
+    for (let r = lo; r < rewrites.length; r++) {
+      const rw = rewrites[r]
       if (rw.startPos < cursor) continue
       if (rw.startPos >= to) break
       if (rw.endPos > to) continue

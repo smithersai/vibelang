@@ -12,18 +12,28 @@
   "bin": {
     "vibelang-lang-mapper": "./bin/vibelang-lang-mapper.mjs"
   },
-  "files": ["bin", "src"],
+  "files": [
+    "bin",
+    "src"
+  ],
   "exports": {
     ".": "./src/index.ts",
-    "./composition": "./src/composition.ts",
     "./package.json": "./package.json"
   },
   "typescript": {
     "contentMapper": {
-      "exec": ["node", "./bin/vibelang-lang-mapper.mjs"],
-      "compilerOptions": ["jsx"],
+      "exec": [
+        "node",
+        "./bin/vibelang-lang-mapper.mjs"
+      ],
+      "compilerOptions": [
+        "jsx"
+      ],
       "dynamicConfig": true,
-      "capabilities": ["check", "emit"]
+      "capabilities": [
+        "check",
+        "emit"
+      ]
     }
   },
   "scripts": {
@@ -32,9 +42,12 @@
     "parity": "node test/parity.mjs"
   },
   "dependencies": {
-    "typescript": "6.0.3"
+    "vibelang-lang-dag": "link:../lang-dag",
+    "vibelang-lang-lower": "link:../lang-lower"
   },
   "devDependencies": {
-    "@types/node": "24"
+    "@types/node": "24",
+    "typescript": "6.0.3",
+    "typescript7": "npm:typescript@7.1.0-beta"
   }
 }

@@ -25,6 +25,22 @@ export interface SourceCopy {
 /** Replacement text: plain synthesized text, or a sequence of synthesized strings and source copies. */
 export type EditText = string | readonly (string | SourceCopy)[]
 
+/** Where a recognized keyword may stand (spec 3, invariant 1 "typed syntactic slot"). */
+export type KeywordSlot = "declaration" | "modifier" | "prefix"
+
+export interface KeywordDefinition {
+  readonly word: string
+  readonly slot: KeywordSlot
+}
+
+/** What the lowering engine reads of a composed language. */
+export interface PackLanguage {
+  readonly name: string
+  readonly codes?: string
+  readonly keywords?: readonly KeywordDefinition[]
+  readonly options?: Readonly<Record<string, unknown>>
+}
+
 export type Category = "error" | "warning" | "suggestion"
 export type Severity = Category | "off"
 
@@ -90,6 +106,11 @@ export interface LowerContext {
   readonly tokens: readonly Token[]
   /** Offsets of the keyword occurrences the host recognized for this pack, by keyword. */
   readonly keywords: ReadonlyMap<string, readonly number[]>
+  /**
+   * Splice edits over `source`. Synthesized text of a replacement with `features` maps as an atom onto the
+   * replaced range; otherwise synthesized text maps nothing. `verify: false` suppresses TypeScript diagnostics
+   * over the edit's output. Overlapping edits of two packs drop the later pack (EK9901).
+   */
   readonly edit: {
     replace(start: number, end: number, text: EditText, features?: SpanFeatures): void
     insert(at: number, text: EditText, features?: SpanFeatures): void
