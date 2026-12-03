@@ -13,7 +13,8 @@ export interface Pattern {
   hasRest?: boolean; optional?: boolean; rest?: Pattern; parenthesized?: boolean; operator?: string; code?: number; detail?: string
 }
 export interface Arm { pattern?: Pattern; value: Span }
-export interface Match { async: number; keyword: number; subject: Span; close: number; arms: Arm[]; errors: [number, string][] }
+/** `close` is tokens.length for an unclosed match, which the parser recovers by reading its arms to the end of the file. */
+export interface Match { async: number; keyword: number; subject: Span; brace: number; close: number; unclosed: boolean; arms: Arm[]; errors: [number, string][] }
 
 let K: typeof ts.SyntaxKind, regexEnd: (start: number) => number
 /** Sets the host's SyntaxKind and a rescan of `/` at an offset as a regular expression (its end, or -1). */
@@ -242,11 +243,12 @@ function startsArm(tokens: readonly Token[], j: number, close: number): boolean 
 
 /** Parses `match (subject) { arms }` whose `match` is tokens[k]; arm and separator mistakes become $patternError calls. */
 export function parseMatch(tokens: readonly Token[], k: number): Match | undefined {
-  const open = k + 1, paren = tokens[open]?.match ?? -1, brace = paren + 1, close = tokens[brace]?.match ?? -1
+  const open = k + 1, paren = tokens[open]?.match ?? -1, brace = paren + 1, unclosed = (tokens[brace]?.match ?? -1) < 0
   if (tokens[open]?.text !== "(" || tokens[open].lineBreak || paren < open + 2 || tokens[brace]?.text !== "{" || tokens[brace].lineBreak) return undefined
-  // An unclosed match is the Go parser's recovery, not ported.
-  if (!(isWord(tokens[brace + 1], "when") || /^(default|})$/.test(tokens[brace + 1]?.text)) || close < 0) return undefined
-  const m: Match = { async: tokens[k - 1]?.text === "async" && !tokens[k].lineBreak ? k - 1 : -1, keyword: k, subject: span(tokens, open + 1, paren - 1), close, arms: [], errors: [] }
+  if (!(isWord(tokens[brace + 1], "when") || /^(default|})$/.test(tokens[brace + 1]?.text))) return undefined
+  // An unclosed match reads its arms to the end of the file: the parser's recovery, whose missing `}` the host reports.
+  const close = unclosed ? tokens.length : tokens[brace].match
+  const m: Match = { async: tokens[k - 1]?.text === "async" && !tokens[k].lineBreak ? k - 1 : -1, keyword: k, subject: span(tokens, open + 1, paren - 1), brace, close, unclosed, arms: [], errors: [] }
   const error = (detail: string, code = 707): void => { m.errors.push([code, detail]) }
   let sawDefault = false
   for (let j = brace + 1; j < close;) {
@@ -270,13 +272,13 @@ export function parseMatch(tokens: readonly Token[], k: number): Match | undefin
       }
       continue
     }
-    if (tokens[j].text === ":" && j < close) j++
-    else if (j < close) error("Write : after the pattern, when P: value;.")
+    if (j < close && tokens[j].text === ":") j++
+    else if (j < close || unclosed) error("Write : after the pattern, when P: value;.")
     const end = valueEnd(tokens, j, close)
-    m.arms.push({ pattern, value: span(tokens, j, Math.max(j, end - 1)) })
+    m.arms.push({ pattern, value: j < close ? span(tokens, j, Math.max(j, end - 1)) : { first: j, last: j - 1, start: tokens[close - 1].end, end: tokens[close - 1].end } })
     j = end
-    if (tokens[j].text !== ";" || j >= close) error("", 701)
-    if ((tokens[j].text === ";" || tokens[j].text === ",") && j < close) j++
+    if (j >= close || tokens[j].text !== ";") error("", 701)
+    if (j < close && (tokens[j].text === ";" || tokens[j].text === ",")) j++
   }
   if (!m.arms.length) error("A match has at least one arm. Add a when or default arm.")
   return m

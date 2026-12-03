@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import ts from "typescript"
 import { Engine, loadComposition, loadPacks } from "vibelang-lang-dag"
 import { virtualToOriginalSpan } from "vibelang-lang-lower"
 import { parity } from "./parity.mjs"
@@ -13,7 +14,7 @@ const here = fileURLToPath(new URL(".", import.meta.url))
 const composition = join(here, "packs/vibe-prelude/packs.lang")
 const engine = async () => { const { composition: c } = loadComposition(composition); return new Engine(c, await loadPacks(c)) }
 
-for (const [pack, total, matched] of [["data", 66, 56], ["match", 204, 113]]) {
+for (const [pack, total, matched] of [["data", 66, 56], ["match", 204, 114]]) {
   test(`${pack} fixtures match the Go mapper byte for byte, except recorded differences`, async () => {
     const accepted = JSON.parse(readFileSync(join(here, "fixtures", pack, "accepted.json"), "utf8"))
     const result = await parity({ composition, goldens: join(here, "fixtures", pack, "goldens"), root: join(here, "fixtures", pack, "app/src"), accepted, show: 0 })
@@ -60,4 +61,47 @@ test("match: a statement match is a labeled block, a returned match a block, and
     "  if (($matchCache4.iterable(x) && $matchCache4.has(x, 0) && $matchCache4.at(x, 0) === 1 && $matchCache4.has(x, 1) && $matchCache4.at(x, 1) === 2 && $matchCache4.end(x, 2))) return 1",
     "  { void x; { if (((x === 1) || (x === 2))) { return \"small\"; } } return \"big\"; }",
     "}", ""].join("\n"))
+})
+
+test("match: (x) is P lowers as x is P, which vibelangmapper leaves unlowered (fixture 095)", async () => {
+  const e = await engine(), file = join(here, "fixtures/match/app/src/paren.vibe")
+  const body = source => e.project(file, source).text.split("\n").slice(1).join("\n")
+  assert.equal(body("(x) is P"), "($is(P, x))")
+  assert.equal(body("(x) is P"), body("x is P"))
+  assert.equal(body("(x) is [let a]").replace("(($is1 = (x))", "(($is1 = x)"), body("x is [let a]"))
+})
+
+test("match: an is that binds names declares its lets in its home with splices, and the projection parses", async () => {
+  const e = await engine(), file = join(here, "fixtures/match/app/src/homes.vibe")
+  const lets = "const $matchCache2 = $matchCache(); let $is1; let a; "
+  const test = "((($matchCache2.start() && (($is1 = x) , true) && $matchCache2.iterable($is1) && $matchCache2.has($is1, 0) && ((a = $matchCache2.at($is1, 0)) , true) && $matchCache2.end($is1, 1)) && ($matchCache2.finish() , true)))"
+  const cells = "$is1, a, $matchCache2 = $matchCache()"
+  for (const [source, lowered] of [
+    // A statement of a list: the lets go before it; the untouched text around them stays byte for byte.
+    ["function f(x: unknown) {\n  const y = 1\n  if (x is [let a]) {\n    use(a)\n  }\n}", `function f(x: unknown) {\n  const y = 1\n  ${lets}if (${test}) {\n    use(a)\n  }\n}`],
+    ["function f(x: unknown) { switch (x) { case 1: if (x is [let a]) use(a); break } }", `function f(x: unknown) { switch (x) { case 1: ${lets}if (${test}) use(a); break } }`],
+    ["function f(x: unknown) { do { use() } while (x is [let a]) }", `function f(x: unknown) { ${lets}do { use() } while (${test}) }`],
+    ["function f(x: unknown) { for (const k of x is [let a] ? [a] : []) use(k) }", `function f(x: unknown) { ${lets}for (const k of ${test} ? [a] : []) use(k) }`],
+    // An unbraced body: the recovery block, with EK0705.
+    ["function f(x: unknown, y: boolean) { if (y) return 0; else if (x is [let a]) return a; return 1 }", `function f(x: unknown, y: boolean) { if (y) return 0; else { ${lets}$patternError(705); if (${test}) return a; } return 1 }`],
+    ["function f(x: unknown) { L: if (x is [let a]) use(a) }", `function f(x: unknown) { L: { ${lets}$patternError(705); if (${test}) use(a) } }`],
+    // A for head's let list; a while loop becomes a for loop with fresh cells per iteration.
+    ["function f(x: unknown) { for (; x is [let a]; ) use(a) }", `function f(x: unknown) { for (let ${cells}; ${test}; ) use(a) }`],
+    ["function f(x: unknown) { for (let i = 0; x is [let a]; i++) use(a) }", `function f(x: unknown) { for (let ${cells}, i = 0; ${test}; i++) use(a) }`],
+    ["function f(x: unknown) { for (const i = 0; x is [let a]; ) use(a) }", `function f(x: unknown) { for (let ${cells}, i = 0; ${test}; ) use(a) }`],
+    ["function f(x: unknown) { let i; for (i = 0, i++; x is [let a]; ) use(a) }", `function f(x: unknown) { let i; for (let ${cells}, $for3 = (i = 0, i++); ${test}; ) use(a) }`],
+    ["function f(x: unknown) { while (x is [let a]) use(a) }", `function f(x: unknown) { for (let ${cells}; ${test}; ) use(a) }`],
+    // A concise arrow body becomes a block; a class field initializer a function called where it stands.
+    ["const g = (x: unknown) => x is [let a] ? a : 0, h = 1", `const g = (x: unknown) => { ${lets}return ${test} ? a : 0; }, h = 1`],
+    ["class C { f = x is [let a] ? a : 0; g = 1 }", `class C { f = (() => { ${lets}return ${test} ? a : 0; })(); g = 1 }`],
+    // A parameter's default has no home (EK4703).
+    ["function f(a = x is [let b]) { return b }", "function f(a = ($patternError(4703))) { return b }"],
+  ]) {
+    const text = e.project(file, source).text
+    assert.equal(text.split("\n").slice(1).join("\n"), lowered, source)
+    assert.deepEqual(ts.createSourceFile("a.ts", text, ts.ScriptTarget.Latest).parseDiagnostics.map(d => d.messageText), [], source)
+  }
+  // In a match arm, the arm's block declares them.
+  const arm = e.project(file, "export const r = (x: unknown) => match (x) { when [let a]: a is {id: let id} ? id : 0; default: 0; }").text
+  assert.match(arm, /\{ const \$matchCache2 = \$matchCache\(\); let \$is1; let id; if \(\$matchCache4\.iterable\(x\)/)
 })
