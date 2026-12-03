@@ -280,7 +280,7 @@ order.push({
   name: "create-vibelang",
   dir: createDir,
   required: ["bin/create-vibelang.mjs", "template/package.json", "template/gitignore", "template/gitattributes", "template/src/main.vibe", "template/AGENTS.md", "template-ui/package.json", "template-ui/gitignore", "template-ui/gitattributes", "template-ui/src/Counter.vibe", "template-ui/AGENTS.md",
-    "template-lang/package.json", "template-lang/gitignore", "template-lang/gitattributes", "template-lang/language.ts", "template-lang/AGENTS.md", "LICENSE"]
+    "template-lang/package.json", "template-lang/gitignore", "template-lang/gitattributes", "template-lang/language.lang", "template-lang/AGENTS.md", "LICENSE"]
 })
 
 order.push({
