@@ -5,6 +5,7 @@
 // becomes spaces. The remaining operand tries read `~  ` for the parser only. Marks keep what the words said.
 import type ts from "typescript"
 import type { Keyword } from "./plan.ts"
+import { doRegions, parseVibe, type DoRegion } from "./parse.ts"
 
 export interface SourceToken {
   readonly kind: ts.SyntaxKind
@@ -45,6 +46,8 @@ export interface Reading {
   readonly loops: Map<number, LoopMark>
   /** Interruption blocks, by their brace's position. */
   readonly masks: Map<number, MaskMark>
+  /** Do expressions (parse.ts). */
+  readonly dos: readonly DoRegion[]
 }
 
 export interface TryValue {
@@ -245,8 +248,10 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     }
     first.push({ at: w.at, with: "~" + " ".repeat(w.nameEnd - w.at - 1) })
   }
-  const file1 = parseFile(t, blank(text, first), jsx)
-  const text1 = file1.text
+  const dos = doRegions(t, tokens)
+  const text1 = blank(text, first)
+  const file1 = parseVibe(t, text1, dos, jsx)
+  const startOf = (node: ts.Node): number => skipTrivia(text1, node.pos)
   const effectFunctions = new Set<number>()
   const effectBlockStarts = new Set<number>()
   const byOwnStart = new Map<number, ts.Node>()
@@ -258,7 +263,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       if (!byOwnStart.has(at)) byOwnStart.set(at, node)
     }
     if (t.isFunctionLike(node) && (node as ts.FunctionLikeDeclaration).body) functions.push(node)
-    if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) unaries.set(node.getStart(file1), node)
+    if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) unaries.set(startOf(node), node)
     t.forEachChild(node, visit1)
   }
   visit1(file1)
@@ -267,7 +272,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   for (const c of candidates) {
     if (c.kind === "block") {
       const node = byOwnStart.get(c.at)
-      if (!node || !t.isArrowFunction(node) || !t.isBlock(node.body) || node.body.getStart(file1) !== c.next) continue
+      if (!node || !t.isArrowFunction(node) || !t.isBlock(node.body) || startOf(node.body) !== c.next) continue
       effectBlockStarts.add(c.at)
       effectNodes.add(node)
       continue
@@ -319,7 +324,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     const unary = unaries.get(w.at)
     if (!unary) continue
     const operand = unary.operand
-    const operandStart = operand.getStart(file1)
+    const operandStart = startOf(operand)
     if (w.operation) {
       tryOperations.set(w.at, w.operation)
       tryValues.set(operandStart, { at: w.at, operand: operandStart, helper: w.operation })
@@ -328,7 +333,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
     }
     let inner: ts.Expression = operand
     while (t.isParenthesizedExpression(inner)) inner = inner.expression
-    const call = (t.isCallExpression(inner) || t.isTaggedTemplateExpression(inner)) && !holdsTry(t, operand, unaries) && !isFormCall(t, inner, unaries)
+    const call = (t.isCallExpression(inner) || t.isTaggedTemplateExpression(inner)) && !holdsTry(t, operand, unaries, startOf) && !isFormCall(t, inner, unaries)
     if (call) {
       keywords.push({ at: w.at, with: "   " })
       const gap = restrictedTryGap(text, w.at)
@@ -353,7 +358,7 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const base = blank(text, keywords)
   return { base, parse: blank(base, parseOnly), keywords, effectFunctions, effectBlocks, tryValues, tried, tryOperations,
     errorDeclarations: errors.names, mutableWords: errors.mutable, commas: errors.commas, catches,
-    fibers: fibers.marks, loops: loops.marks, masks: masks.marks }
+    fibers: fibers.marks, loops: loops.marks, masks: masks.marks, dos }
 }
 
 /** A fiber form the parser writes as a call: fork, a fork owner, or join, by the stand-in's position. */
@@ -460,9 +465,9 @@ function maskWords(t: typeof ts, tokens: readonly SourceToken[]): { marks: Map<n
 }
 
 /** A try operand that is itself a try (a call or parentheses holding one): try (try f()) runs the inner value. */
-function holdsTry(t: typeof ts, operand: ts.Expression, unaries: ReadonlyMap<number, ts.PrefixUnaryExpression>): boolean {
+function holdsTry(t: typeof ts, operand: ts.Expression, unaries: ReadonlyMap<number, ts.PrefixUnaryExpression>, startOf: (n: ts.Node) => number): boolean {
   for (let n: ts.Expression = operand; ; n = (n as ts.ParenthesizedExpression).expression) {
-    if (t.isPrefixUnaryExpression(n) && n.operator === t.SyntaxKind.TildeToken && unaries.get(n.getStart()) === n) return true
+    if (t.isPrefixUnaryExpression(n) && n.operator === t.SyntaxKind.TildeToken && unaries.get(startOf(n)) === n) return true
     if (!t.isParenthesizedExpression(n)) return false
   }
 }

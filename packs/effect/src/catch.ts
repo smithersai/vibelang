@@ -18,7 +18,7 @@ export interface CatchParts {
 /** A conditional the source pass wrote for `catch`. */
 export function catchParts(p: Projector, node: ts.Node): CatchParts | undefined {
   const t = p.t
-  if (!t.isConditionalExpression(node) || !p.reading.catches.has(node.questionToken.getStart(p.file))) return undefined
+  if (!t.isConditionalExpression(node) || !p.reading.catches.has(p.tokenStart(node.questionToken))) return undefined
   let handler: ts.Expression = node.whenFalse
   while (t.isParenthesizedExpression(handler) && isHandlerShape(p, handler.expression)) handler = handler.expression
   if (t.isArrowFunction(handler) || t.isFunctionExpression(handler)) return { node, left: node.condition, handler }
@@ -88,7 +88,7 @@ export function checkCatchPlacement(p: Projector): void {
   const visit = (node: ts.Node): void => {
     const parts = catchParts(p, node)
     if (parts && !inEffectCode(p, node)) {
-      const at = node.questionToken.getStart(p.file)
+      const at = p.tokenStart(node.questionToken)
       p.diagnostics.push({ start: at, length: 5, code: 504,
         message: "catch runs an Effect, so it belongs in effect code: an effect function, a producer or an effect block." })
     }

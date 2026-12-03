@@ -3,7 +3,8 @@
 // scanned by tokens. The pass writes a placeholder type reference (`_` and spaces) over the whole Effect type for
 // the main parse, and parses the result and each slot on their own, at their own offsets.
 import type ts from "typescript"
-import { parseFile, type SourceToken } from "./source.ts"
+import { parseFile, skipTrivia, type SourceToken } from "./source.ts"
+import { parseVibe, type DoRegion } from "./parse.ts"
 
 /** One slot after a `!`: written (node), empty on its own `!`, or omitted (no `!`). */
 export interface BangSlot {
@@ -162,7 +163,7 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
       const bang = node.type.end <= node.end - 1 ? text.lastIndexOf("!", node.end - 1) : -1
       let outer: ts.Node = node.type
       for (let n: ts.Node = node; n.parent && (t.isUnionTypeNode(n.parent) || t.isIntersectionTypeNode(n.parent)) && n.parent.end === node.end; n = n.parent) outer = n.parent
-      const resultStart = outer === node.type ? node.type.getStart(file) : outer.getStart(file)
+      const resultStart = skipTrivia(text, (outer === node.type ? node.type : outer).pos)
       const region = bang >= 0 ? slotsAfter(t, scanner, tokens, tokenAt, bang) : undefined
       if (region) found.push({ ...region, start: resultStart, result: [resultStart, outer === node.type ? node.type.end : bang] })
       return
@@ -226,15 +227,16 @@ export interface BangReading {
 }
 
 /** Finds the Effect types of text, parses their parts, and returns the text with placeholders. */
-export function readBangTypes(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean): BangReading {
+export function readBangTypes(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean, dos: readonly DoRegion[]): BangReading {
   const types = new Map<number, BangType>()
-  const out = place(t, text, tokens, jsx, types, 0)
+  const out = place(t, text, tokens, jsx, types, 0, dos)
   return { text: out, types }
 }
 
-function place(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean, types: Map<number, BangType>, depth: number): string {
+function place(t: typeof ts, text: string, tokens: readonly SourceToken[], jsx: boolean, types: Map<number, BangType>, depth: number,
+  dos: readonly DoRegion[] = []): string {
   if (depth > 8 || !text.includes("!")) return text
-  const file = parseFile(t, text, jsx)
+  const file = dos.length ? parseVibe(t, text, dos, jsx) : parseFile(t, text, jsx)
   const found = regions(t, text, file, tokens).sort((a, b) => a.start - b.start)
   let out = text
   let reach = -1

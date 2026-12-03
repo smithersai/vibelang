@@ -72,6 +72,14 @@ export class Projector {
   readonly reported = new Set<ts.Node>()
   readonly functions = new Set<string>()
   statement: ts.Node | undefined
+  /** The calls the parse wrote for do expressions, by the do keyword's position (parse.ts). */
+  doCalls: ReadonlyMap<number, ts.CallExpression> = new Map()
+  /** The completion statements of do expressions, which return their value (dos.ts). */
+  readonly completions_ = new Set<ts.Node>()
+  /** The parser's do diagnostics, reported after the walk's (do_control.go). */
+  readonly doDiagnostics: Diagnostic[] = []
+  /** isSource memo (synth.ts). */
+  readonly sources = new Map<ts.Node, boolean>()
   /** Completion records named so far (regions.ts freshCompletion). */
   completions = 0
   /** The loop body scopeLoopStatement is lowering inside its region. */
@@ -80,6 +88,14 @@ export class Projector {
   isRegionTransparent: (fn: ts.Node) => boolean = () => false
   /** Whether node calls the prelude's fork (fibers.ts). */
   isPreludeForkCall: (node: ts.Node) => boolean = () => false
+  /** A spanned form (its own lowering renders it: try, fiber forms, catch, for concurrent). */
+  isSpannedForm: (node: ts.Node) => boolean = () => false
+  /** The interruption word of a block, or "". */
+  maskWordOf: (node: ts.Node) => string = () => ""
+  /** A written block or loop body that owns a fork, run in a scope of its own (synth.go isScopeRegion). */
+  isScopeRegion: (node: ts.Node, e: Env) => boolean = () => false
+  /** A node the fork parser synthesizes (NodeFlagsReparsed): one of the pass's stand-ins. */
+  isSynthesizedNode: (node: ts.Node) => boolean = () => false
   /** Whether a return is the one the parser writes for a do expression's completion value. */
   isCompletionReturn: (node: ts.ReturnStatement) => boolean = () => false
   /** Forms dispatched before the generic walk (registered by lower.ts). */
@@ -96,13 +112,13 @@ export class Projector {
   /** D282's plain-contract check (plain_contract_effects.go), when a module provides it. */
   checkPlainContract?: (fn: ts.SignatureDeclaration) => void
 
-  constructor(t: typeof ts, file: ts.SourceFile, reading: Reading, bangTypes: ReadonlyMap<number, BangType>) {
+  constructor(t: typeof ts, file: ts.SourceFile, reading: Reading, bangTypes: ReadonlyMap<number, BangType>, parseText = file.text) {
     this.bangTypes = bangTypes
     this.t = t
     this.K = t.SyntaxKind
     this.file = file
     this.text = reading.base
-    this.parseText = file.text
+    this.parseText = parseText
     this.reading = reading
     this.keywords = reading.keywords
     const K = t.SyntaxKind
@@ -146,6 +162,17 @@ export class Projector {
   /** The position of node's first token (scanner.GetTokenPosOfNode). */
   tokenStart(node: ts.Node): number {
     return node.pos === node.end && node.pos >= 0 ? node.pos : skipTrivia(this.parseText, node.pos)
+  }
+
+  /** The do expression call at node, if node is one. */
+  doCallAt(node: ts.Node): boolean {
+    return this.t.isCallExpression(node) && this.doCalls.get(this.tokenStart(node)) === node
+  }
+
+  /** The arrow of a do expression's call. */
+  doArrow(node: ts.Node): boolean {
+    const call = node.parent?.parent
+    return this.t.isArrowFunction(node) && !!call && this.doCallAt(call)
   }
 
   /** A function written effect, or the arrow of an effect block (NodeFlagsVibeLangEffect). */

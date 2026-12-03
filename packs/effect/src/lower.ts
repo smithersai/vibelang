@@ -11,21 +11,41 @@ import { functionForms } from "./functions.ts"
 import { effectForms } from "./control.ts"
 import { render, splices, withoutKeywords } from "./plan.ts"
 import { CodeUnprojectedForm, Projector } from "./projector.ts"
-import { parseFile, readSource, type SourceToken } from "./source.ts"
+import { readSource, type SourceToken } from "./source.ts"
+import { parseVibe, type DoCalls } from "./parse.ts"
 import { throwForm, tryForms } from "./try.ts"
-import { typeForms } from "./types.ts"
+import { bangOf, typeForms } from "./types.ts"
+import { doForm, prepareDos } from "./dos.ts"
+import { catchParts } from "./catch.ts"
+import { fiberOf } from "./fibers.ts"
+import { holdsScope, isLoopStatementRegion, maskWord, ownsForks } from "./regions.ts"
 
 export const PreludeModule = "vibelang-ts-mapper/prelude"
 
 /** Builds the projector of a source text: the reading, the parse and the registered forms. */
 export function project(t: typeof ts, source: string, tokens: readonly SourceToken[], jsx: boolean): Projector {
   const reading = readSource(t, source, tokens, jsx)
-  const bangs = readBangTypes(t, reading.parse, tokens, jsx)
-  const file = parseFile(t, bangs.text, jsx)
-  const p = new Projector(t, file, reading, bangs.types)
-  p.forms.push(tryForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, functionForms)
+  const bangs = readBangTypes(t, reading.parse, tokens, jsx, reading.dos)
+  const doCalls: DoCalls = new Map()
+  const file = parseVibe(t, bangs.text, reading.dos, jsx, doCalls)
+  const p = new Projector(t, file, reading, bangs.types, bangs.text)
+  p.doCalls = doCalls
+  p.forms.push(tryForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
+  p.isRegionTransparent = node => p.doArrow(node)
+  p.maskWordOf = node => maskWord(p, node)
+  p.isSpannedForm = node => !!p.tryValueHelper(node) || !!catchParts(p, node) || (fiberOf(p, node) !== undefined && fiberOf(p, node)!.kind !== "fork") ||
+    t.isForOfStatement(node) && p.reading.loops.get(p.tokenStart(node))?.kind === "concurrent"
+  p.isSynthesizedNode = node => !!p.tryValueHelper(node) || !!catchParts(p, node) || (fiberOf(p, node) !== undefined && fiberOf(p, node)!.kind !== "fork") ||
+    !!bangOf(p, node) || p.doCallAt(node) || p.completions_.has(node) ||
+    t.isClassDeclaration(node) && !!node.name && p.reading.errorDeclarations.has(p.tokenStart(node.name))
+  p.isScopeRegion = (node, e) => {
+    if (!e.effect || e.producer || !ownsForks(p, node)) return false
+    if (t.isBlock(node)) { const start = p.tokenStart(node); return p.text[start] === "{" && holdsScope(p, node.statements) }
+    return isLoopStatementRegion(p, node)
+  }
+  prepareDos(p)
   checkCatchPlacement(p)
   for (const statement of file.statements) {
     p.statement = statement
@@ -55,5 +75,5 @@ export function lower(ctx: LowerContext): void {
     else if (s.start === s.end) ctx.edit.insert(s.start, parts)
     else ctx.edit.replace(s.start, s.end, parts)
   }
-  for (const d of p.diagnostics) ctx.report({ start: d.start, length: d.length, code: d.code, message: d.message })
+  for (const d of [...p.diagnostics, ...p.doDiagnostics]) ctx.report({ start: d.start, length: d.length, code: d.code, message: d.message })
 }
