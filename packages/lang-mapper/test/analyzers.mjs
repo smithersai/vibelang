@@ -12,8 +12,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 export const repo = resolve(here, "../../..")
 export const casesDir = join(repo, "typescript/vibelang/cases")
 export const goldensDir = join(repo, "artifacts/plugin-arch/goldens")
-/** The packs whose check and emit hooks this work item owns (schema: emit only), with their diagnostic prefixes. */
-export const ANALYZER_PACKS = [["effect", "EK"], ["durable", "DUR"], ["match", "MT"], ["brand", "BR"], ["schema", "SC"]]
+/** The packs whose check and emit hooks this work item owns (schema: emit only; syntax: check only), with their diagnostic prefixes. */
+export const ANALYZER_PACKS = [["effect", "EK"], ["durable", "DUR"], ["match", "MT"], ["brand", "BR"], ["schema", "SC"], ["syntax", "SX"]]
 
 const renames = codeMap(join(repo, "packs"))
 /** A legacy code (EK5504) under its pack's prefix (DUR5504). */

@@ -36,6 +36,7 @@ export const OWNED = {
   durable: ["DUR5502", "DUR5504", "DUR5505", "DUR5506", "DUR5507", "DUR5508", "DUR5509", "DUR5601", "DUR5801"],
   match: ["MT4701"],
   brand: ["BR8301", "BR8305", "BR8306"],
+  syntax: ["SX4402"],
 }
 
 const only = option("--pack")
@@ -46,7 +47,8 @@ const accepted = existsSync(acceptedPath) ? JSON.parse(readFileSync(acceptedPath
 const mode = flag("--tsgo") ? "tsgo" : "golden"
 
 /** Packs' keywords: a case that uses none of the selected packs' syntax is not run unless it expects an owned code. */
-const KEYWORDS = { effect: /\beffect\b|\btry\b|Effect\.|Schema\.|Layer\./, durable: /\b(task|workflow)\b|Durable|Human/, match: /\bmatch\s*\(/, brand: /\bbrand\b/ }
+const KEYWORDS = { effect: /\beffect\b|\btry\b|Effect\.|Schema\.|Layer\./, durable: /\b(task|workflow)\b|Durable|Human/, match: /\bmatch\s*\(/, brand: /\bbrand\b/,
+  syntax: /\b(process|fetch|console|setTimeout|setInterval|crypto|performance|document|window|Buffer|require|localStorage)\b|["'](node|bun):/ }
 
 function selectCases() {
   const cases = []

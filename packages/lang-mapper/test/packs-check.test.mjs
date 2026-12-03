@@ -123,7 +123,7 @@ test("brand: a duplicate global brand across the project (BR8305); `is` on an im
     const { diagnostics, replaced } = await runChecks({ fileName: main, source, projection: lowered(source), projectFileNames: [main, other],
       types: (_r, a) => a === "Id" ? { found: true, typeString: "Constructor<Id>" } : undefined,
       diagnostics: [{ index: 0, code: 2339, start: at, length: 5, virtualStart: at, virtualLength: 5, messageText: "Property 'brand' does not exist", category: "error" }] })
-    assert.deepEqual(diagnostics.map(d => [d.code, source.slice(d.start, d.start + d.length)]), [["BR8305", "UserId"], ["BR8301", "Id"]])
+    assert.deepEqual(diagnostics.filter(d => d.pack === "brand").map(d => [d.code, source.slice(d.start, d.start + d.length)]), [["BR8305", "UserId"], ["BR8301", "Id"]])
     assert.deepEqual(replaced.map(r => [r.index, r.replacement.code, r.replacement.messageText]), [[0, "BR8306", "Composed brand `P` requires brands over a common base type."]])
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
@@ -232,4 +232,13 @@ test("schema: a schema's declaration names the value first and its type as typeo
   const { reorderSchemaTypes } = await import("../../../packs/schema/src/emit.ts")
   const text = `export interface User extends Schema.Schema.Type<typeof User> {\n}\nexport declare const User: Schema.Struct<{\n    readonly id: Schema.String;\n}>;\nexport type Code = typeof Code.Type;\nexport declare const Code: Schema.Literals<readonly ["a"]>;\n`
   assert.equal(reorderSchemaTypes(text), `export declare const User: Schema.Struct<{\n    readonly id: Schema.String;\n}>;\nexport type User = typeof User.Type;\nexport declare const Code: Schema.Literals<readonly ["a"]>;\nexport type Code = typeof Code.Type;\n`)
+})
+
+test("syntax: platform globals and built-in modules in a .vibe file are SX4402; a type use, a type-only import and a local name are not", async () => {
+  const text = `import { readFile } from "node:fs"\nimport type { Stats } from "node:fs"\nexport const cwd = process.cwd()\nexport const get = () => globalThis.fetch("x")\nexport type T = typeof process\nexport function own(setTimeout: number) { return setTimeout }\nexport const s: Stats | undefined = undefined\n`
+  const { diagnostics, at } = await check(text)
+  assert.deepEqual(diagnostics.map(d => [d.code, at(d), d.messageText]), [
+    ["SX4402", "\"node:fs\"", "node:fs is platform code, which VibeLang code does not use directly."],
+    ["SX4402", "process.cwd", "process.cwd is platform code, which VibeLang code does not use directly."],
+    ["SX4402", "globalThis.fetch", "fetch is platform code, which VibeLang code does not use directly."]])
 })
