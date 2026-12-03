@@ -604,10 +604,10 @@ index 0000000..c38dd9a
 +}
 diff --git a/internal/compiler/contentmapper_ext_test.go b/internal/compiler/contentmapper_ext_test.go
 new file mode 100644
-index 0000000..f513d69
+index 0000000..6e55aab
 --- /dev/null
 +++ b/internal/compiler/contentmapper_ext_test.go
-@@ -0,0 +1,819 @@
+@@ -0,0 +1,888 @@
 +package compiler_test
 +
 +import (
@@ -1426,6 +1426,75 @@ index 0000000..f513d69
 +		"js:/dist/passthrough.js",
 +		"js:/dist/transformed.js",
 +	})
++}
++
++// A mapper with the emit capability writes a custom extension's script at the path its
++// outputExtensions name, where rewritten relative imports point, beside its declaration.
++func TestContentMapperEmitsScriptAtOutputExtension(t *testing.T) {
++	t.Parallel()
++	if !bundled.Embedded {
++		t.Skip("bundled files are not embedded")
++	}
++
++	var mu sync.Mutex
++	var emitCalls []string
++	server := &extTestMapperServer{
++		onTransform: func(p contentmapper.TransformParams) (contentmapper.TransformResult, error) {
++			return contentmapper.TransformResult{
++				MappedOutput: contentmapper.MappedOutput{Text: p.Content, Extension: ".ts", Mappings: identitySpanMapJSON(t, p.Content)},
++			}, nil
++		},
++		onEmit: func(ctx context.Context, p contentmapper.TransformEmitParams) (any, error) {
++			mu.Lock()
++			emitCalls = append(emitCalls, fmt.Sprintf("%s:%s", p.Kind, p.OutputFileName))
++			mu.Unlock()
++			return nil, nil
++		},
++	}
++	cmHost := newExtTestHost(t, server)
++	defer cmHost.Close()
++
++	mapper := &contentmapper.Mapper{
++		Definition: contentmapper.Definition{Package: "ext-mapper", Extensions: []string{".probe"}, OutputExtensions: map[string]string{".probe": ".js"}},
++		Manifest:   contentmapper.Manifest{Name: "ext-mapper", Version: "1.0.0", Exec: []string{"node", "mapper.js"}, Capabilities: []string{contentmapper.CapabilityEmit}},
++	}
++	fs := bundled.WrapFS(vfstest.FromMap(map[string]string{
++		"/src/a.probe": "export const a: number = 1;\n",
++		"/src/b.probe": "import { a } from \"./a.probe\";\nexport const b: number = a;\n",
++	}, tspath.CaseSensitive))
++	options := &core.CompilerOptions{
++		SkipLibCheck:                    core.TSTrue,
++		Module:                          core.ModuleKindESNext,
++		ModuleResolution:                core.ModuleResolutionKindBundler,
++		Declaration:                     core.TSTrue,
++		RewriteRelativeImportExtensions: core.TSTrue,
++		OutDir:                          "/dist",
++		RootDir:                         "/src",
++	}
++	config := tsoptions.NewParsedCommandLine(options, testFileNames("/src/a.probe", "/src/b.probe"), nil, "/", fs.CaseSensitivity())
++	config.ParsedConfig.ContentMappers = []*contentmapper.Mapper{mapper}
++	project := cmHost.Project(contentmapper.ProjectSpec{ConfigFileName: "/tsconfig.json", Mappers: []*contentmapper.Mapper{mapper}, CompilerOptions: options})
++	defer project.Close()
++	program := compiler.NewProgram(compiler.ProgramOptions{
++		Config:         config,
++		Host:           compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, project),
++		SingleThreaded: core.TSTrue,
++	})
++
++	written := map[string]string{}
++	emitRes := program.Emit(t.Context(), compiler.EmitOptions{
++		WriteFile: func(fileName tspath.RootedFilePath, text string, data *compiler.WriteFileData) error {
++			written[fileName.AsString()] = text
++			return nil
++		},
++	})
++	assert.Equal(t, len(emitRes.Diagnostics), 0)
++	assert.Assert(t, strings.Contains(written["/dist/a.js"], "export const a = 1;"), written)
++	assert.Assert(t, strings.Contains(written["/dist/b.js"], `from "./a.js"`), written)
++	_, stray := written["/dist/a.probe.js"]
++	assert.Assert(t, !stray, written)
++	slices.Sort(emitCalls)
++	assert.DeepEqual(t, emitCalls, []string{"dts:/dist/a.d.ts", "dts:/dist/b.d.ts", "js:/dist/a.js", "js:/dist/b.js"})
 +}
 diff --git a/internal/compiler/contentmapper_test.go b/internal/compiler/contentmapper_test.go
 index 31b8f83..b3290c6 100644
@@ -2961,19 +3030,27 @@ index a3b935d..5ff53a6 100644
  
  func TestDynamicContentMapperIdentities(t *testing.T) {
 diff --git a/internal/outputpaths/outputpaths.go b/internal/outputpaths/outputpaths.go
-index a68837c..d1712de 100644
+index a68837c..b5e61ef 100644
 --- a/internal/outputpaths/outputpaths.go
 +++ b/internal/outputpaths/outputpaths.go
-@@ -60,7 +60,7 @@ func GetOutputPathsFor(sourceFile *ast.SourceFile, options *core.CompilerOptions
+@@ -60,8 +60,15 @@ func GetOutputPathsFor(sourceFile *ast.SourceFile, options *core.CompilerOptions
  	if sourceFile.ContentMapper() != "" {
  		paths.externalOutputFilePath = GetExternalOutputFileName(sourceFile.FileName(), options, host)
  	}
 -	if sourceFile.ContentMapper() == "" && (force.Js || options.EmitDeclarationOnly != core.TSTrue) && !isJsonEmittedToSameLocation {
 +	if (sourceFile.ContentMapper() == "" || sourceFile.ContentMapperEmitsScript()) && (force.Js || options.EmitDeclarationOnly != core.TSTrue) && !isJsonEmittedToSameLocation {
  		paths.jsFilePath = ownOutputFilePath
++		// A mapper that emits a mapped file's script writes it where its output extension says
++		// the runtime output lives (outputExtensions), the path relative imports are rewritten to;
++		// that output is then this emit's own, not an external tool's.
++		if sourceFile.ContentMapperEmitsScript() && paths.externalOutputFilePath != "" {
++			paths.jsFilePath = paths.externalOutputFilePath
++			paths.externalOutputFilePath = ""
++		}
  		if !ast.IsJsonSourceFile(sourceFile) {
  			paths.sourceMapFilePath = GetSourceMapFilePath(paths.jsFilePath, options)
-@@ -103,7 +103,7 @@ func ForEachEmittedFile(
+ 		}
+@@ -103,7 +110,7 @@ func ForEachEmittedFile(
  }
  
  func GetOutputJSFileName(inputFileName tspath.RootedFilePath, options *core.CompilerOptions, host OutputPathsHost) tspath.RootedFilePath {
@@ -2982,7 +3059,7 @@ index a68837c..d1712de 100644
  		return ""
  	}
  	outputFileName := GetOutputJSFileNameWorker(inputFileName, options, host)
-@@ -187,7 +187,7 @@ func ChangeToDeclarationExtension(path tspath.RootedFilePath, host OutputPathsHo
+@@ -187,7 +194,7 @@ func ChangeToDeclarationExtension(path tspath.RootedFilePath, host OutputPathsHo
  	if rewritten, ok := path.RewriteExtension(host.ContentMapperExtensionRewrites(), host.CaseSensitivity()); ok {
  		return changeToDeclarationExtension(rewritten)
  	}
