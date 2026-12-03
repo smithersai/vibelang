@@ -4,27 +4,14 @@
 // `Base.extend<Self>("Name")({ _tag: Schema.tag("Name"), field schemas })`, and each field stays where it is
 // as a declare member, readonly unless written mutable.
 import type ts from "typescript"
-import type { LowerContext, Token } from "vibelang-lang-mapper"
-import type { Decl } from "./decls.ts"
+import type { LowerContext } from "vibelang-lang-mapper"
+import { mutables, type Decl } from "./decls.ts"
 import { call, type Expr } from "./ir.ts"
 import { blank, skipTrivia } from "./text.ts"
 import { keyOf, optionalSchema, schemaOf, type TypeContext } from "./types.ts"
 import { Pieces, write, writeKey, type WriteContext } from "./write.ts"
 
 interface Field { member: ts.PropertyDeclaration; mutable?: number; readonly?: number; constructorName: boolean }
-
-/** The `mutable` words of a class body: a member start followed on its line by a member name (parseVibeLangMutable). */
-function mutables(cx: LowerContext, open: number): Set<number> {
-  const K = cx.ts.SyntaxKind, tokens = cx.tokens, found = new Set<number>()
-  for (let i = open + 1; i < tokens[open].match; i++) {
-    const t: Token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1]
-    if (t.kind !== K.Identifier || t.text !== "mutable" || !next || next.lineBreak) continue
-    if (!(t.lineBreak || [K.OpenBraceToken, K.SemicolonToken, K.CommaToken].includes(prev.kind))) continue
-    if (next.kind === K.Identifier || next.kind === K.StringLiteral || next.kind === K.NumericLiteral || next.kind === K.OpenBracketToken ||
-      next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword) found.add(t.start)
-  }
-  return found
-}
 
 /** Parses the declaration as a class with offsets kept: `class Name<T> extends Base { members }`. */
 function parseClass(cx: LowerContext, d: Decl, mutable: Set<number>): ts.ClassDeclaration | undefined {
@@ -42,11 +29,12 @@ const isField = (t: typeof ts, m: ts.ClassElement): m is ts.PropertyDeclaration 
   t.isPropertyDeclaration(m) && !m.initializer && !!m.type && !t.isPrivateIdentifier(m.name) && !m.exclamationToken &&
   (t.getModifiers(m) ?? []).every(x => x.kind === t.SyntaxKind.ReadonlyKeyword)
 
-export function lowerError(cx: LowerContext, d: Decl, tc: TypeContext, wc: WriteContext): void {
+export function lowerError(cx: LowerContext, d: Decl, written0: TypeContext, wc: WriteContext): void {
   const t = cx.ts, text = cx.source
   const mutable = d.open >= 0 ? mutables(cx, d.open) : new Set<number>()
   const node = parseClass(cx, d, mutable)
   if (!node?.name) return
+  const tc: TypeContext = { ...written0, text: node.getSourceFile().text }
   const written = (n: ts.Node): string => text.slice(skipTrivia(text, n.pos), n.end)
   const extendsClause = node.heritageClauses?.find(h => h.token === t.SyntaxKind.ExtendsKeyword)
   const base = extendsClause?.types[0]

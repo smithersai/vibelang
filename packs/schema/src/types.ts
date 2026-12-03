@@ -19,7 +19,8 @@ const keywordSchema = (K: typeof ts.SyntaxKind, kind: ts.SyntaxKind): string | u
 const SCALARS = ["Date", "URL", "RegExp", "Uint8Array", "Error"]
 
 const span = (node: ts.Node): Span => ({ pos: node.pos, end: node.end })
-const src = (cx: TypeContext, node: ts.Node, check: boolean): Expr => ({ k: "src", pos: skipTrivia(cx.text, node.pos), end: node.end, check })
+const startOf = (cx: TypeContext, node: ts.Node): number => Math.min(skipTrivia(cx.text, node.pos), node.end)
+const src = (cx: TypeContext, node: ts.Node, check: boolean): Expr => ({ k: "src", pos: startOf(cx, node), end: node.end, check })
 
 function unparen(cx: TypeContext, node: ts.TypeNode): ts.TypeNode {
   while (cx.ts.isParenthesizedTypeNode(node)) node = node.type
@@ -84,7 +85,7 @@ const nameParts = (cx: TypeContext, name: ts.EntityName): string[] =>
   cx.ts.isQualifiedName(name) ? [...nameParts(cx, name.left), name.right.text] : [name.text]
 
 function refName(cx: TypeContext, name: ts.EntityName): Ref["name"] {
-  return { start: skipTrivia(cx.text, name.pos), end: name.end, parts: nameParts(cx, name) }
+  return { start: startOf(cx, name), end: name.end, parts: nameParts(cx, name) }
 }
 type Ref = Parameters<typeof addRef>[1]
 
@@ -124,7 +125,7 @@ function arrayReference(cx: TypeContext, name: ts.EntityName, value: Expr, legac
 
 /** vibelangLibrarySchemaReference: the written name, or the library scalar it names when nothing shadows it. */
 function libraryReference(cx: TypeContext, name: ts.EntityName): Expr {
-  const visible: Expr = { k: "src", pos: skipTrivia(cx.text, name.pos), end: name.end, check: true }
+  const visible: Expr = { k: "src", pos: startOf(cx, name), end: name.end, check: true }
   const parts = nameParts(cx, name)
   const last = parts[parts.length - 1]
   let library: Expr | undefined
@@ -168,7 +169,7 @@ export function optionalSchema(cx: TypeContext, typ: ts.TypeNode | Typ, anchor: 
 
 /** A property key as the parser writes it: `__proto__` becomes the computed `["__proto__"]` (decided detail 111). */
 export function keyOf(cx: TypeContext, name: ts.PropertyName): Key {
-  const start = skipTrivia(cx.text, name.pos)
+  const start = startOf(cx, name)
   if ((cx.ts.isIdentifier(name) || cx.ts.isStringLiteral(name)) && name.text === "__proto__") return { kind: "proto", start, end: name.end, quote: cx.ts.isIdentifier(name) }
   return { kind: "src", start, end: name.end }
 }

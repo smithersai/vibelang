@@ -1,7 +1,7 @@
 // Recognizing schema declarations over the shared scanner tokens, as the Go parser dispatches them
 // (parseVibeLangDeclaration's schema case): `schema service`, `schema data`, `schema error`, the alias
 // `schema Name = Type` and the struct `schema Name { fields }`, with their modifiers and extents.
-import type { SyntaxKinds, Token } from "vibelang-lang-mapper"
+import type { LowerContext, SyntaxKinds, Token } from "vibelang-lang-mapper"
 
 export type Kind = "struct" | "alias" | "error" | "data" | "service"
 
@@ -71,9 +71,10 @@ export function declAt(K: SyntaxKinds, tokens: readonly Token[], i: number, cook
   const head = j > nameIdx + 1 ? tokens[j - 1].end : name.end
   if (!kind && tokens[j]?.kind === K.EqualsToken) return { ...base, raw, kind: "alias", head, open: j, end: head }
   const open = tokens[j]?.kind === K.OpenBraceToken ? j : -1
-  let end = open >= 0 && tokens[open].match > open ? tokens[tokens[open].match].end : head
+  const last = tokens[tokens.length - 1].end
+  let end = open < 0 ? head : tokens[open].match > open ? tokens[tokens[open].match].end : last
   const close = open >= 0 ? tokens[open].match : j - 1
-  if (open >= 0 && tokens[close + 1]?.kind === K.SemicolonToken) end = tokens[close + 1].end
+  if (open >= 0 && close > open && tokens[close + 1]?.kind === K.SemicolonToken) end = tokens[close + 1].end
   return { ...base, raw, kind: kind ?? "struct", head, open, end }
 }
 
@@ -88,5 +89,20 @@ function errorExtent(K: SyntaxKinds, tokens: readonly Token[], d: Decl, j: numbe
     }
   }
   const open = tokens[k]?.kind === K.OpenBraceToken && !(k > j && tokens[k].lineBreak && false) ? k : -1
-  return { ...d, open, end: open >= 0 && tokens[open].match > open ? tokens[tokens[open].match].end : tokens[k - 1].end }
+  const end = open < 0 ? tokens[k - 1].end : tokens[open].match > open ? tokens[tokens[open].match].end : tokens[tokens.length - 1].end
+  return { ...d, open, end }
 }
+
+/** The `mutable` words of a class body: a member start followed on its line by a member name (parseVibeLangMutable). */
+export function mutables(cx: LowerContext, open: number): Set<number> {
+  const K = cx.ts.SyntaxKind, tokens = cx.tokens, found = new Set<number>()
+  for (let i = open + 1, close = tokens[open].match > open ? tokens[open].match : tokens.length; i < close; i++) {
+    const t: Token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1]
+    if (t.kind !== K.Identifier || t.text !== "mutable" || !next || next.lineBreak) continue
+    if (!(t.lineBreak || [K.OpenBraceToken, K.SemicolonToken, K.CommaToken].includes(prev.kind))) continue
+    if (next.kind === K.Identifier || next.kind === K.StringLiteral || next.kind === K.NumericLiteral || next.kind === K.OpenBracketToken ||
+      next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword) found.add(t.start)
+  }
+  return found
+}
+
