@@ -136,27 +136,19 @@ export interface QueryTypeResult {
   readonly symbolName?: string
   readonly returnTypeString?: string
   readonly assignable?: boolean
-  /** symbolAtOffset: the symbol's declarations (aliases resolved); callSignatureAtOffset: the resolved signature's. */
   readonly declarations?: readonly QueryDeclaration[]
 }
 
-/** A declaration behind a queryType answer, in its own file (a mapped file's virtual text). */
 export interface QueryDeclaration {
   readonly fileName: string
-  /** Offsets of the declaration's first token and end, in the host's encoding of that file. */
   readonly start: number
   readonly end: number
-  /** The syntax kind's name: "FunctionDeclaration", "MethodSignature", "ClassDeclaration", … */
   readonly kind: string
   readonly text: string
-  /** Name of the nearest enclosing interface, class, module or type alias, if any. */
   readonly containerName?: string
-  /** Each JSDoc comment before the declaration, or before the variable statement that declares it. */
   readonly jsDoc?: readonly string[]
   readonly declarationFile?: boolean
-  /** A default library file (lib.*.d.ts). */
   readonly defaultLibrary?: boolean
-  /** A file the host found by searching node_modules. */
   readonly externalLibrary?: boolean
 }
 
@@ -165,7 +157,6 @@ export interface CheckFileDiagnostic {
   readonly start: number
   readonly length: number
   readonly code: number
-  /** The default category; "off" reports nothing unless the project's `rules` option turns the code on. */
   readonly category?: Severity
   readonly fixes?: readonly DiagnosticFix[]
   readonly rule?: string
@@ -184,17 +175,13 @@ export interface CheckContext {
   readonly diagnostics: readonly CheckDiagnostic[]
   readonly options: Readonly<Record<string, unknown>>
   queryType(request: QueryTypeRequest): Promise<QueryTypeResult>
-  /** The `typescript` module `virtual.ast` was parsed with. */
   readonly ts: typeof ts
-  /** The file's main virtual: the lowered TypeScript the host type-checked (offsets are virtual offsets). */
   readonly virtual: VirtualView
 }
 
-/** The lowered text of a file, its AST (lazy) and the span map back to the source. */
 export interface VirtualView {
   readonly text: string
   readonly ast: ts.SourceFile
-  /** The source span of virtual `[start, end)` and its fidelity: 0 verbatim, 1 an atom, 2 approximate, 3 synthesized. */
   toOriginal(start: number, end: number): { readonly start: number; readonly end: number; readonly fidelity: number }
 }
 
@@ -204,7 +191,6 @@ export interface EmitContext {
   readonly kind: "js" | "dts"
   readonly language: string
   readonly text: string
-  /** The lowered TypeScript the output was emitted from (types written there appear verbatim in a .d.ts). */
   readonly virtualText: string
   readonly sourceMap?: string
   readonly options: Readonly<Record<string, unknown>>
