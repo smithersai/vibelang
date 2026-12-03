@@ -38,7 +38,7 @@ export function parseVibe(t: typeof ts, text: string, dos: readonly DoRegion[], 
   const outer: DoRegion[] = []
   let reach = -1
   for (const r of [...dos].sort((a, b) => a.at - b.at)) {
-    if (r.at < reach || r.end > text.length || r.open < PREFIX.length) continue
+    if (r.at < reach || r.end > text.length || r.open < PREFIX.length || !text.startsWith("do", r.at)) continue
     outer.push(r)
     reach = r.end
   }
@@ -64,7 +64,7 @@ export function parseVibe(t: typeof ts, text: string, dos: readonly DoRegion[], 
     const statement = frame.statements[0]
     if (!statement || !t.isExpressionStatement(statement) || !t.isBinaryExpression(statement.expression)) continue
     const call = statement.expression.right
-    if (!t.isCallExpression(call) || !t.isParenthesizedExpression(call.expression) || !t.isArrowFunction(call.expression.expression)) continue
+    if (!t.isCallExpression(call) || !t.isParenthesizedExpression(call.expression) || !t.isArrowFunction(call.expression.expression) || !t.isBlock(call.expression.expression.body)) continue
     const paren = call.expression, arrow = call.expression.expression
     set(call, "pos", placeholder.pos); set(call, "end", r.end)
     set(paren, "pos", r.at); set(paren, "end", r.end)
@@ -93,4 +93,14 @@ function replaceChild(parent: ts.Node, child: ts.Node, replacement: ts.Node): vo
       if (index >= 0) { (value as unknown[])[index] = replacement; return }
     }
   }
+}
+
+/** Parses the expression at [start, end) of text on its own, at its own offsets (`x=` before it). */
+export function parseExpressionAt(t: typeof ts, text: string, start: number, end: number, dos: readonly DoRegion[], jsx: boolean,
+  calls?: DoCalls): ts.Expression | undefined {
+  if (start < 2) return undefined
+  const frame = " ".repeat(start - 2) + "x=" + text.slice(start, end) + ";"
+  const file = parseVibe(t, frame, dos.filter(d => d.at >= start && d.end <= end), jsx, calls)
+  const statement = file.statements[0]
+  return statement && t.isExpressionStatement(statement) && t.isBinaryExpression(statement.expression) ? statement.expression.right : undefined
 }

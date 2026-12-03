@@ -270,7 +270,9 @@ function forConcurrent(p: Projector, node: ts.ForOfStatement, limit: readonly [n
   if (limit) {
     limitName = p.names.fresh("$concurrency")
     p.plan.insert(start, "{ const " + limitName + " = ")
-    p.plan.move(start, p.text, limit[0], limit[1])
+    const expression = p.limits.get(start)
+    if (expression) concurrentCopy(p, expression, start, e)
+    else p.plan.move(start, p.text, limit[0], limit[1])
     p.plan.insert(start, "; ")
   }
   p.plan.mark("run", "open", start, start, "")
@@ -287,20 +289,7 @@ function forConcurrent(p: Projector, node: ts.ForOfStatement, limit: readonly [n
   const kind = t.isVariableDeclarationList(init) && init.flags & t.NodeFlags.Let ? "let" : "const"
   p.plan.insert(bodyStart, "{ " + kind + " ")
   const pattern = declaration?.name ?? init
-  const patternStart = p.tokenStart(pattern)
-  const first = p.plan.edits.length
-  p.visit(pattern, newEffectEnv())
-  const patternEdits = p.plan.edits.splice(first).sort((a, b) => a.pos - b.pos)
-  let cursor = patternStart
-  for (const ed of patternEdits) {
-    if (ed.pos > cursor) p.plan.move(bodyStart, p.text, cursor, ed.pos)
-    cursor = ed.end
-    if (ed.atom && !ed.moved) { ed.moved = true; ed.from = ed.pos; ed.to = ed.end }
-    ed.pos = bodyStart
-    ed.end = bodyStart
-    p.plan.edits.push(ed)
-  }
-  if (cursor < pattern.end) p.plan.move(bodyStart, p.text, cursor, pattern.end)
+  concurrentCopy(p, pattern, bodyStart, newEffectEnv())
   p.plan.insert(bodyStart, " = " + itemName + "; ")
   const braced = p.text[bodyStart] === "{"
   if (braced && t.isBlock(body)) p.visitList(body.statements, newEffectEnv())
@@ -311,6 +300,23 @@ function forConcurrent(p: Projector, node: ts.ForOfStatement, limit: readonly [n
   p.plan.insert(node.end, ", { concurrency: " + (limitName || "\"unbounded\"") + ", discard: true })")
   p.plan.mark("run", "close", node.end, node.end, "")
   p.plan.insert(node.end, limitName ? "; }" : ";")
+}
+
+/** concurrentCopy: a lowered header subtree moved to its helper argument, its source text keeping its mapping. */
+function concurrentCopy(p: Projector, node: ts.Node, at: number, e: Env): void {
+  const first = p.plan.edits.length
+  p.visit(node, e)
+  const edits = p.plan.edits.splice(first).map((ed, i) => [ed, i] as const).sort(([a, i], [b, j]) => a.pos - b.pos || i - j).map(([ed]) => ed)
+  let cursor = p.tokenStart(node)
+  for (const ed of edits) {
+    if (ed.pos > cursor) p.plan.move(at, p.text, cursor, ed.pos)
+    cursor = ed.end
+    if (ed.atom && !ed.moved) { ed.moved = true; ed.from = ed.pos; ed.to = ed.end }
+    ed.pos = at
+    ed.end = at
+    p.plan.edits.push(ed)
+  }
+  if (cursor < node.end) p.plan.move(at, p.text, cursor, node.end)
 }
 
 /** The continues that end an item (returns in the parser's reading); a break or return is an error. */

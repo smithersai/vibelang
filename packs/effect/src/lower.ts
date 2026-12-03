@@ -13,7 +13,7 @@ import { effectForms, retainedForms } from "./control.ts"
 import { render, splices, withoutKeywords } from "./plan.ts"
 import { CodeUnprojectedForm, Projector } from "./projector.ts"
 import { readSource, skipTrivia, type SourceToken } from "./source.ts"
-import { parseVibe, type DoCalls } from "./parse.ts"
+import { parseExpressionAt, parseVibe, type DoCalls } from "./parse.ts"
 import { throwForm, tryForms } from "./try.ts"
 import { bangOf, typeForms } from "./types.ts"
 import { doForm, prepareDos } from "./dos.ts"
@@ -37,8 +37,22 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     t.forEachChild(node, unwrap)
   }
   if (reading.standInParens.size) unwrap(file)
-  const p = new Projector(t, file, reading, bangs.types, bangs.text)
+  // Node positions read against the parsed text, with the limits the parser saw as spaces restored.
+  let positions = bangs.text
+  for (const loop of reading.loops.values()) {
+    if (loop.limit) positions = positions.slice(0, loop.limit[0]) + reading.base.slice(loop.limit[0], loop.limit[1]) + positions.slice(loop.limit[1])
+  }
+  const p = new Projector(t, file, reading, bangs.types, positions)
   p.doCalls = doCalls
+  // A for concurrent limit is blanked for the parser; parse it on its own, under its loop.
+  for (const node of forOfs(t, file)) {
+    const at = p.tokenStart(node), loop = reading.loops.get(at)
+    if (loop?.kind !== "concurrent" || !loop.limit) continue
+    const limit = parseExpressionAt(t, positions, loop.limit[0], loop.limit[1], reading.dos, jsx, doCalls)
+    if (!limit) continue
+    Object.defineProperty(limit, "parent", { value: node, writable: true, configurable: true })
+    p.limits.set(at, limit)
+  }
   p.forms.push(tryForms, retainedForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, hatchForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
@@ -106,4 +120,11 @@ export function lower(ctx: LowerContext): void {
   // The supplemental view's projection reports nothing: its diagnostics are the main view's (Go: proofMode).
   if (ctx.file.supplemental) return
   for (const d of [...p.diagnostics, ...p.doDiagnostics, ...p.lateDiagnostics]) ctx.report({ start: d.start, length: d.length, code: d.code, message: d.message })
+}
+
+function forOfs(t: typeof ts, file: ts.SourceFile): ts.ForOfStatement[] {
+  const out: ts.ForOfStatement[] = []
+  const visit = (node: ts.Node): void => { if (t.isForOfStatement(node)) out.push(node); t.forEachChild(node, visit) }
+  visit(file)
+  return out
 }

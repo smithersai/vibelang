@@ -81,6 +81,8 @@ export class Projector {
   readonly lateDiagnostics: Diagnostic[] = []
   /** isSource memo (synth.ts). */
   readonly sources = new Map<ts.Node, boolean>()
+  /** for concurrent limits, parsed on their own, by the for keyword's position. */
+  readonly limits = new Map<number, ts.Expression>()
   /** Completion records named so far (regions.ts freshCompletion). */
   completions = 0
   /** The loop body scopeLoopStatement is lowering inside its region. */
