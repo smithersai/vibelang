@@ -98,11 +98,18 @@ function sortEdits(edits: Edit[]): Edit[] {
 
 /** Drops each edit inside another pack's replacement that copies no source: the replacement already removed its text. */
 export function subsumed(sorted: readonly Edit[]): Edit[] {
-  const covers = sorted.filter(e => e.end > e.start && e.parts.every(part => typeof part === "string"))
-  if (!covers.length) return [...sorted]
-  return sorted.filter(e => !covers.some(c => c !== e && c.pack !== e.pack && (e.start === e.end
-    ? c.start < e.start && e.start < c.end
-    : c.start <= e.start && e.end <= c.end && (c.start < e.start || e.end < c.end))))
+  // One sweep: the covering replacement reaching farthest, and the farthest of another pack than that one.
+  let best: Edit | undefined, other: Edit | undefined
+  return sorted.filter(e => {
+    const c = best && best.pack !== e.pack ? best : other
+    const moot = !!c && c.start <= e.start && (e.start === e.end ? c.start < e.start && e.start < c.end
+      : e.end <= c.end && (c.start < e.start || e.end < c.end))
+    if (e.end > e.start && e.parts.every(part => typeof part === "string")) {
+      if (!best || e.end > best.end) { if (best && best.pack !== e.pack) other = best; best = e }
+      else if (e.pack !== best.pack && (!other || e.end > other.end)) other = e
+    }
+    return !moot
+  })
 }
 
 /** Packs whose edits overlap an earlier edit; the later pack of each overlapping pair loses. */

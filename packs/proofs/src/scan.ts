@@ -84,7 +84,11 @@ export function scan(ctx: LowerContext, words: readonly Word[]): Scan {
     for (const [from, to] of word.blanks) { synthetic += source.slice(cursor, from) + blank(source.slice(from, to)); cursor = to }
   }
   synthetic += source.slice(cursor)
-  const count = (list: readonly number[], pos: number): number => { let n = 0; while (n < list.length && list[n] <= pos) n++; return n }
+  const count = (list: readonly number[], pos: number): number => {
+    let lo = 0, hi = list.length
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid] <= pos) lo = mid + 1; else hi = mid }
+    return lo
+  }
   const at = (pos: number): number => pos - count(grown, pos)
   const toSynthetic = (pos: number): number => pos + count(ends, pos)
   const jsx = ctx.file.virtualExtension === ".tsx"

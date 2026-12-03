@@ -33,7 +33,7 @@ export function lower(ctx: LowerContext): void {
       const i = index.get(at), name = i === undefined ? undefined : tokens[i + 1]
       if (i === undefined || !name || name.kind !== K.Identifier && !(name.kind > K.LastReservedWord && name.kind <= K.LastKeyword) ||
         ["as", "satisfies", "is"].includes(name.text)) continue
-      const decl = readDecl(ctx, i, kind)
+      const decl = readDecl(ctx, index, i, kind)
       if (decl) decls.push(decl)
     }
   }

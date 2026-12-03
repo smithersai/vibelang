@@ -52,7 +52,8 @@ export function lower(ctx: LowerContext): void {
   const module = typeof ctx.options.module === "string" ? ctx.options.module : "vibelang-ts-mapper/prelude"
   // An earlier stage's ctx.prelude.use line from the same module (durable's helpers) joins this one, as the Go
   // mapper's one prelude line holds every helper; the effect pack's own prelude must do the same.
-  const prior = new RegExp(`^import \\{ ([^}]*) \\} from ${JSON.stringify(module).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")};\\n`).exec(ctx.source)
+  const head = `} from ${JSON.stringify(module)};\n`, lineEnd = ctx.source.startsWith("import { ") ? ctx.source.indexOf(head) : -1
+  const prior = lineEnd > 0 && !ctx.source.slice(0, lineEnd).includes("\n") ? [ctx.source.slice(0, lineEnd + head.length), ctx.source.slice(9, lineEnd - 1)] : undefined
   const joined = prior ? prior[1].split(", ") : []
   // A supplemental virtual (the proofs file) imports the prelude only when it uses a name of it.
   if (ctx.file.supplemental && !imports.size && !joined.length) return

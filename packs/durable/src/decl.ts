@@ -67,7 +67,7 @@ const isWord = (t: typeof ts, token: Token): boolean => token.kind === t.SyntaxK
  * Source ranges to blank so TypeScript parses the members: the `effect` modifier, method return types (kept as
  * `A!E!R` slots) and the inside of method bodies (kept as spans, parsed on their own), all at member level.
  */
-function memberMasks(t: typeof ts, tokens: readonly Token[], from: number, to: number, effects: Set<number>,
+function memberMasks(t: typeof ts, tokens: readonly Token[], from: number, to: number, effects: Map<number, number>,
   types: Map<number, ReturnType>, bodies: Map<number, Span>): [number, number][] {
   const K = t.SyntaxKind, out: [number, number][] = []
   for (let i = from; i < to; i++) {
@@ -75,7 +75,7 @@ function memberMasks(t: typeof ts, tokens: readonly Token[], from: number, to: n
     if (token.match > i && token.kind !== K.TemplateHead) { i = token.match; continue }
     if (!isWord(t, token) || !next) continue
     if (token.text === "effect" && !next.lineBreak && (next.kind === K.Identifier || next.kind === K.AsteriskToken)) {
-      out.push([token.start, token.end]); effects.add(next.start)
+      out.push([token.start, token.end]); effects.set(next.start, token.start)
     } else if (next.kind === K.OpenParenToken && next.match > 0) {
       let k = next.match + 1
       if (tokens[k]?.kind === K.ColonToken) {
@@ -143,7 +143,7 @@ function angleDepth(t: typeof ts, tokens: readonly Token[], from: number, at: nu
 const blank = (text: string): string => text.replace(/[^\r\n]/g, " ")
 
 /** Reads the declaration whose word is tokens[i], or undefined when it has no `{ … }` body to lower. */
-export function readDecl(ctx: LowerContext, i: number, kind: Kind): Decl | undefined {
+export function readDecl(ctx: LowerContext, index: ReadonlyMap<number, number>, i: number, kind: Kind): Decl | undefined {
   const t = ctx.ts, K = t.SyntaxKind, tokens = ctx.tokens, source = ctx.source
   const word = tokens[i], nameToken = tokens[i + 1]
   const errors: (Span & { signature?: boolean })[] = []
@@ -160,7 +160,7 @@ export function readDecl(ctx: LowerContext, i: number, kind: Kind): Decl | undef
   const open = tokens[j]
   if (open?.kind !== K.OpenBraceToken || open.match < 0) return undefined
   const close = tokens[open.match]
-  const effects = new Set<number>(), types = new Map<number, ReturnType>(), bodies = new Map<number, Span>()
+  const effects = new Map<number, number>(), types = new Map<number, ReturnType>(), bodies = new Map<number, Span>()
   const members = memberMasks(t, tokens, j + 1, open.match, effects, types, bodies)
   const body = blanked(source, nameToken.start, close.end, members)
   const base = nameToken.start - "class ".length
@@ -174,17 +174,18 @@ export function readDecl(ctx: LowerContext, i: number, kind: Kind): Decl | undef
   let call: Call | undefined
   for (const member of decl.members) {
     if (t.isSemicolonClassElement(member)) continue
-    const memberStart = start(member), effect = effects.has(memberStart)
-    const from = effect ? tokens.findLast(tk => tk.end <= memberStart && tk.text === "effect")?.start ?? memberStart : memberStart
+    const memberStart = start(member), effect = effects.has(memberStart), from = effects.get(memberStart) ?? memberStart
     const modifiers = (t.canHaveModifiers(member) ? t.getModifiers(member) : undefined) ?? []
     const has = (k: ts.SyntaxKind): boolean => modifiers.some(m => m.kind === k)
     if (t.isMethodDeclaration(member) && t.isIdentifier(member.name) && member.name.text === "call" && !has(K.StaticKeyword) &&
       !call && effect && !member.asteriskToken && !member.questionToken && !member.exclamationToken) {
       const returnType = types.get(start(member.name))
-      const paren = tokens.find(tk => tk.start >= at(member.name.end) && tk.kind === K.OpenParenToken)
+      let k = index.get(start(member.name)) ?? tokens.length
+      while (k < tokens.length && tokens[k].kind !== K.OpenParenToken) k++
+      const paren = tokens[k]
       const closeParen = paren && paren.match > 0 ? tokens[paren.match] : undefined
       const span = bodies.get(start(member.name))
-      call = { start: from, name: { start: start(member.name), end: at(member.name.end) }, fn: member, block: span && parseBody(ctx, span, kindOf),
+      call = { start: from, name: { start: start(member.name), end: at(member.name.end) }, fn: member, block: span && parseBody(ctx, index, span, kindOf),
         params: { start: paren?.start ?? at(member.name.end), end: closeParen?.end ?? at(member.name.end) }, returnType,
         body: member.body ? { start: start(member.body), end: at(member.body.end) } : undefined,
         end: Math.max(at(member.end), returnType?.end ?? 0) }
@@ -201,9 +202,9 @@ export function readDecl(ctx: LowerContext, i: number, kind: Kind): Decl | undef
     open: open.start, close: close.start, options, call, errors, file, start, at }
 }
 
-function parseBody(ctx: LowerContext, span: Span, kind: ts.ScriptKind): Body | undefined {
-  const t = ctx.ts, tokens = ctx.tokens, open = tokens.findIndex(tk => tk.start === span.start)
-  if (open < 0) return undefined
+function parseBody(ctx: LowerContext, index: ReadonlyMap<number, number>, span: Span, kind: ts.ScriptKind): Body | undefined {
+  const t = ctx.ts, tokens = ctx.tokens, open = index.get(span.start)
+  if (open === undefined) return undefined
   const prefix = "function _() ", base = span.start - prefix.length
   const text = prefix + blanked(ctx.source, span.start, span.end, bodyMasks(t, tokens, open + 1, tokens[open].match))
   const file = t.createSourceFile(`call${ctx.file.virtualExtension}`, text, t.ScriptTarget.Latest, true, kind)

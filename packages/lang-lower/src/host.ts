@@ -140,7 +140,8 @@ export function findKeywords(tokens: readonly Token[], keywords: readonly Keywor
     } else {
       let j = i
       while (j > 0 && !tokens[j].lineBreak && (MODIFIERS.has(tokens[j - 1].text) || recognized.has(j - 1))) j--
-      ok = isWord(next) && startsStatement(tokens, j)
+      // A declaration word starts its form with a name (`task T {`) or a block (`proof {`, `uninterruptible {`).
+      ok = (isWord(next) || next.kind === K.OpenBraceToken) && startsStatement(tokens, j)
     }
     if (!ok) continue
     recognized.add(i)

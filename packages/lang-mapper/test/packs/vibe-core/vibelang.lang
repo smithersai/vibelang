@@ -1,0 +1,8 @@
+// VibeLang without the durable and proofs packs (test/compose.test.mjs).
+language vibelang {
+  compose effect, service, schema, data, match, brand, syntax
+}
+
+file "*.vibe" {
+  virtual main.ts = vibelang(self)
+}
