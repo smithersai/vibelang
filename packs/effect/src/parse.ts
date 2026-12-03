@@ -100,9 +100,11 @@ function replaceChild(parent: ts.Node, child: ts.Node, replacement: ts.Node): vo
 /** Parses the expression at [start, end) of text on its own, at its own offsets (`x=` before it). */
 export function parseExpressionAt(t: typeof ts, text: string, start: number, end: number, dos: readonly DoRegion[], jsx: boolean,
   calls?: DoCalls): ts.Expression | undefined {
-  if (start < 2) return undefined
-  const frame = " ".repeat(start - 2) + "x=" + text.slice(start, end) + ";"
+  if (start < 3) return undefined
+  // Parenthesized, so a comma list is one expression, as in a call's argument list.
+  const frame = " ".repeat(start - 3) + "x=(" + text.slice(start, end) + ");"
   const file = parseVibe(t, frame, dos.filter(d => d.at >= start && d.end <= end), jsx, calls)
   const statement = file.statements[0]
-  return statement && t.isExpressionStatement(statement) && t.isBinaryExpression(statement.expression) ? statement.expression.right : undefined
+  const right = statement && t.isExpressionStatement(statement) && t.isBinaryExpression(statement.expression) ? statement.expression.right : undefined
+  return right && t.isParenthesizedExpression(right) ? right.expression : undefined
 }

@@ -110,6 +110,8 @@ export class Projector {
   /** Forms dispatched in Effect bodies only, before the generic Effect cases. */
   readonly effectForms: FormHook[] = []
   private readonly effectFunctionNodes = new Set<ts.Node>()
+  /** Registers the forms of a node parsed on its own (a for concurrent limit) as the file's are. */
+  readonly markParsed: (node: ts.Node) => void
   private readonly triedNodes = new Set<ts.Node>()
   private readonly tryValueNodes = new Map<ts.Node, string>()
   private readonly effectBlockNodes = new Set<ts.Node>()
@@ -162,6 +164,7 @@ export class Projector {
     }
     link(file)
     visit(file)
+    this.markParsed = visit
     for (const children of parts.values()) children.forEach(visit)
     this.names = new Names(t, file, this.text, node => reading.provideExpressions.some(([at, brace]) => at <= node.pos && node.end <= brace), node => parts.get(node) ?? [])
     for (const mark of reading.retired.values()) for (const name of mark.names) this.names.useFree(name)
