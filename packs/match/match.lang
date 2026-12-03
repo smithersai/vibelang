@@ -1,5 +1,6 @@
-// The match pack (docs/plugins/match): TC39 pattern matching, `is`, and exhaustiveness in checkFile. Skeleton for
-// work item E.
+// The match pack (docs/plugins/match): TC39 pattern matching, `is`, and exhaustiveness in checkFile. The lowering
+// (src/lower.ts) writes prelude helpers ($noMatch, $matchCache, ...) that the effect pack's prelude imports, so match
+// targets effect, as brand does.
 language match {
   target effect
   codes "MT"

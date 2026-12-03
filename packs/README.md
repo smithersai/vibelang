@@ -10,7 +10,7 @@ These are skeletons (plugin-architecture plan, work item C). The hook modules th
 | service | SV | effect | `service`, `provide` |
 | schema | SC | effect | `schema` (error, data, service kinds) |
 | data | DT | effect | `data` |
-| match | MT | typescript | `match`, `is` |
+| match | MT | effect | `match`, `is` |
 | brand | BR | typescript | `brand` |
 | durable | DUR | effect | monad `workflow` (bind `try`), `task`, `workflow`, `spawn` |
 | proofs | PF | typescript | `theorem`, `spec function`, `proof` |
@@ -44,3 +44,4 @@ The porter's loop:
 3. Run `node test/parity.mjs --pack <p>` (fixtures) or `--corpus --pack <p>` and work down the top reasons.
 4. Register each difference that belongs to another, unported pack as accepted, keyed by the golden's path without `.json`, with the reason: `test/fixtures/<p>/accepted.json` for fixtures (`{ "22.vibe": "effect function + try: the effect pack's lowering" }`), `packs/<p>/parity-accepted.json` for the corpus (`{ "typescript/vibelang/cases/x/main.vibe": "..." }`). Fixture mode fails while any difference is unaccepted; corpus mode reports only. Remove an entry when the other pack lands and the golden matches.
 
+Packs that target effect (data, match, brand) write the prelude's names and helpers; the effect pack's prelude rule writes the one import line. A pack imports a helper or a shadowed prelude name with `ctx.prelude.use("vibelang-ts-mapper/prelude", name)` (hygienic: `$noMatch_1` when the file spells `$noMatch`), and the prelude rule folds those imports into its line. Until the effect pack lands, `test/packs/vibe-prelude/packs.lang` composes data, match and brand with a stand-in for that rule, so `--composition test/packs/vibe-prelude/packs.lang` compares them byte for byte; the data and match fixtures use it. Generate fixtures from Go tests with `test/fixtures/generate-go.mjs`.
