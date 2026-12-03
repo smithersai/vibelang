@@ -1,6 +1,6 @@
 // The projector's state and walk (vibelangmapper project.go): one Projector per lower call. The walk visits the
 // parsed file in source order and records plan edits; forms live in their own modules and are dispatched here.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { Names } from "./names.ts"
 import { Plan, type Keyword } from "./plan.ts"
 import { nodeKey, ownStart, skipTrivia, type Reading } from "./source.ts"
@@ -30,8 +30,7 @@ export interface Frame {
 
 /** A block of an Effect function that runs as an Effect of its own (regions.go); the regions module fills it. */
 export interface Region {
-  readonly kind: string
-  [key: string]: unknown
+  readonly kind: "region"
 }
 
 /** What the walk knows about the code around a node (project.go env). */

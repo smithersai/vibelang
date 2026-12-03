@@ -1,6 +1,6 @@
 // try runs an Effect (VIP-5), try.all and friends (VIP-18), and throw fails one (D46): try_operations.go,
 // join.go tryValue, project.go throwStatement.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { CodeTryPlacement, type Env, type Projector } from "./projector.ts"
 import { helperRef } from "./plan.ts"
 

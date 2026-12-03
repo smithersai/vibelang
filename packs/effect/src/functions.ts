@@ -1,6 +1,6 @@
 // Function bodies (project.go rule 3, lambdas.go): a function, method or lambda is an Effect function only when
 // written effect (VIP-1), and `effect { … }` is a program (VIP-2). One with no modifier is plain.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { contractOf, effectType, isEffectType } from "./types.ts"
 import { skipTrivia } from "./source.ts"
 import { isProducer, producerDeclaration } from "./loops.ts"

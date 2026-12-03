@@ -3,7 +3,7 @@
 // or the other forms, so the pack writes over them, keeping every offset, as the mapper's own blank-and-reparse
 // does: `effect` before a function becomes spaces, `effect { … }` becomes `()=>  { … }`, the `try` of a call
 // becomes spaces. The remaining operand tries read `~  ` for the parser only. Marks keep what the words said.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import type { Keyword } from "./plan.ts"
 import { doRegions, parseVibe, type DoRegion } from "./parse.ts"
 

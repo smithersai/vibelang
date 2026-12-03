@@ -1,6 +1,6 @@
 // Effect types and contracts (declarations.go effectType, project.go contractOf): `A!E!R` is
 // `Effect.Effect<A, E, R>`; a function's return annotation decides whether its body is plain or an Effect.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import type { BangType } from "./bang.ts"
 import { helperRef } from "./plan.ts"
 import type { Projector } from "./projector.ts"

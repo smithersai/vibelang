@@ -2,7 +2,7 @@
 // length, so its region reads as a placeholder (`_` and spaces) and its block is parsed in a frame of its own,
 // `x=(()=>{ … })()` at the block's own offsets; the frame's call replaces the placeholder in the tree, its range
 // widened to the do expression's, as the fork parser writes `(() => block)()` (vibelang_blocks.go).
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { parseFile, type SourceToken } from "./source.ts"
 
 /** A do expression: the keyword, its block's brace, and the block's end. */

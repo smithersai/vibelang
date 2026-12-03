@@ -2,7 +2,7 @@
 // `class NotFound extends TaggedError("NotFound")<{ readonly id: string }> {}`; an error written with a class's
 // features keeps its body and declares its fields; `error Missing extends NotFound { … }` is an $errorSubclass.
 // The source pass reads the keyword as `class` (source.ts), so the body parses as class members.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { helperRef } from "./plan.ts"
 import type { Env, Projector } from "./projector.ts"
 import { isIdentifierChar, skipTrivia } from "./source.ts"

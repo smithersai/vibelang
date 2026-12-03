@@ -2,7 +2,7 @@
 // as a JSDoc postfix non-null type; that tells where an Effect type's result ends. The slots that follow are
 // scanned by tokens. The pass writes a placeholder type reference (`_` and spaces) over the whole Effect type for
 // the main parse, and parses the result and each slot on their own, at their own offsets.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { parseFile, skipTrivia, type SourceToken } from "./source.ts"
 import { parseVibe, type DoRegion } from "./parse.ts"
 
@@ -157,8 +157,8 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
   const tokenAt = new Map(tokens.map((token, i) => [token.start, i]))
   const found: Region[] = []
   const visit = (start: ts.Node): void => {
-    let node = start
-    if (t.isJSDocNonNullableType(node) && node.postfix) {
+    if (t.isJSDocNonNullableType(start) && start.postfix) {
+      let node: ts.JSDocNonNullableType = start
       while (t.isJSDocNonNullableType(node.type) && node.type.postfix) node = node.type
       const bang = node.type.end <= node.end - 1 ? text.lastIndexOf("!", node.end - 1) : -1
       let outer: ts.Node = node.type
@@ -168,7 +168,7 @@ function regions(t: typeof ts, text: string, file: ts.SourceFile, tokens: readon
       if (region) found.push({ ...region, start: resultStart, result: [resultStart, outer === node.type ? node.type.end : bang] })
       return
     }
-    t.forEachChild(node, visit)
+    t.forEachChild(start, visit)
   }
   visit(file)
   void K

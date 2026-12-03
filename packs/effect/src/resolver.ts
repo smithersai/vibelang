@@ -1,6 +1,6 @@
 // Lexical bindings from syntax alone (vibelangmapper forms_resolve.go binding, type_bindings.go): which declaration
 // a name means where it stands, for the forms that depend on it (Effect types, join operands, fork).
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 
 type Named = ts.Node & { name?: ts.Node }
 

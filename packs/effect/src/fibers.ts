@@ -1,7 +1,7 @@
 // Fibers (VIP-17, VIP-19; project.go forkCall, join.go, fork_owners.go, for_concurrent.go): `fork x` starts x as
 // a fiber the region around it owns, `fork.scoped`/`fork.detached`/`fork.in(s)` name their owner, `join f` joins
 // fibers keeping their shape, and `for concurrent` runs Effect.forEach over items with a concurrency.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { callArguments, selfArg } from "./functions.ts"
 import { helperRef } from "./plan.ts"
 import { isStatementListItem, newEffectEnv, type Env, type Projector } from "./projector.ts"

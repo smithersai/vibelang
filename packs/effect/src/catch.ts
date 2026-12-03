@@ -1,7 +1,7 @@
 // Catch expressions (catch_expressions.go, D236): `x catch h` runs x and, on failure, its handler. The source
 // pass reads `catch` as `?0:  `, so the expression parses as a conditional whose condition is the left side and
 // whose false branch is the handler (or a fallback value).
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { effectLambda } from "./functions.ts"
 import { helperRef } from "./plan.ts"
 import { expressionEnv, type Env, type Projector } from "./projector.ts"
@@ -88,7 +88,7 @@ export function checkCatchPlacement(p: Projector): void {
   const visit = (node: ts.Node): void => {
     const parts = catchParts(p, node)
     if (parts && !inEffectCode(p, node)) {
-      const at = p.tokenStart(node.questionToken)
+      const at = p.tokenStart(parts.node.questionToken)
       p.diagnostics.push({ start: at, length: 5, code: 504,
         message: "catch runs an Effect, so it belongs in effect code: an effect function, a producer or an effect block." })
     }

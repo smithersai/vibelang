@@ -1,7 +1,7 @@
 // The effect pack's lower hook: the Go mapper's projection (vibelangmapper Project) of the effect forms. It reads
 // the source (source.ts, bang.ts), walks the parsed file recording a plan (projector.ts and the form modules),
 // renders the plan behind the prelude import line, and hands lang-lower the result as splice edits.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import type { LowerContext } from "vibelang-lang-mapper"
 import { readBangTypes } from "./bang.ts"
 import { catchForm, checkCatchPlacement } from "./catch.ts"
@@ -23,7 +23,16 @@ import { holdsScope, isLoopStatementRegion, maskWord, ownsForks } from "./region
 export const PreludeModule = "vibelang-ts-mapper/prelude"
 
 /** Builds the projector of a source text: the reading, the parse and the registered forms. */
-export function project(t: typeof ts, source: string, tokens: readonly SourceToken[], jsx: boolean): Projector {
+/** An earlier stage's prelude line (ctx.prelude.use) from the module: its length and its specifiers. */
+export function priorPrelude(source: string, module: string): { length: number; specifiers: string[] } | undefined {
+  const tail = `} from ${JSON.stringify(module)};\n`
+  if (!source.startsWith("import { ")) return undefined
+  const end = source.indexOf(tail)
+  if (end < 0 || source.slice(0, end).includes("\n")) return undefined
+  return { length: end + tail.length, specifiers: source.slice(9, end).split(",").map(s => s.trim()).filter(Boolean) }
+}
+
+export function project(t: typeof ts, source: string, tokens: readonly SourceToken[], jsx: boolean, prior: readonly string[] = []): Projector {
   const reading = readSource(t, source, tokens, jsx)
   const bangs = readBangTypes(t, reading.parse, tokens, jsx, reading.dos)
   const doCalls: DoCalls = new Map()
@@ -45,6 +54,11 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     if (t.isBlock(node)) { const start = p.tokenStart(node); return p.text[start] === "{" && holdsScope(p, node.statements) }
     return isLoopStatementRegion(p, node)
   }
+  for (const specifier of prior) {
+    const bare = specifier.replace(/^type /, "")
+    const [exported, local] = bare.split(/ as /)
+    p.names.imports.set(exported, local ?? exported)
+  }
   prepareDos(p)
   checkCatchPlacement(p)
   for (const statement of file.statements) {
@@ -57,9 +71,13 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
 export function lower(ctx: LowerContext): void {
   const t = ctx.ts
   const jsx = ctx.file.virtualExtension === ".tsx"
-  const p = project(t, ctx.source, ctx.tokens, jsx)
   const module = typeof ctx.options.preludeModule === "string" ? ctx.options.preludeModule : PreludeModule
-  let rendered = render(p.plan.edits, p.text, p.names, () => p.names.importLine(module))
+  const prior = priorPrelude(ctx.source, module)
+  const p = project(t, ctx.source, ctx.tokens, jsx, prior?.specifiers)
+  if (prior) p.plan.replace(0, prior.length, "")
+  // A supplemental virtual (the proofs file) imports the prelude only when it uses a name of it.
+  const head = (): string => ctx.file.supplemental && !p.names.imports.size ? "" : p.names.importLine(module)
+  let rendered = render(p.plan.edits, p.text, p.names, head)
   let keywords = p.keywords
   if (rendered.overlap >= 0) {
     const overlap = rendered.overlap
@@ -75,5 +93,7 @@ export function lower(ctx: LowerContext): void {
     else if (s.start === s.end) ctx.edit.insert(s.start, parts)
     else ctx.edit.replace(s.start, s.end, parts)
   }
+  // The supplemental view's projection reports nothing: its diagnostics are the main view's (Go: proofMode).
+  if (ctx.file.supplemental) return
   for (const d of [...p.diagnostics, ...p.doDiagnostics]) ctx.report({ start: d.start, length: d.length, code: d.code, message: d.message })
 }

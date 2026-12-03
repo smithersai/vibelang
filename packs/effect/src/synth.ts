@@ -1,7 +1,7 @@
 // Synthesized forms (vibelangmapper synth.go): a form the parser writes as TypeScript that is not its source text,
 // such as a do expression's `(() => { … return value })()`, prints from its parts. Source subtrees are walked in
 // place with every other rule; the text between them is synthesized; a source subtree out of order is copied.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import type { EditKind, Part } from "./plan.ts"
 import { helperRef } from "./plan.ts"
 import { newEffectEnv, type Env, type Projector, type Target } from "./projector.ts"

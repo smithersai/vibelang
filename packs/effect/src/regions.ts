@@ -1,7 +1,7 @@
 // Regions (regions.go, rule 6): a block of an Effect function that runs as an Effect of its own (an interruption
 // block, a block that owns a fork, a loop body that owns one). A return, break or continue that leaves it returns
 // a completion record, which the generator that runs the region dispatches on.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { usesThis } from "./functions.ts"
 import { helperRef } from "./plan.ts"
 import type { Env, Frame, Projector } from "./projector.ts"

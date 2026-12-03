@@ -1,6 +1,6 @@
 // The Effect-body cases of the walk (project.go visit, `if e.effect`): returns and jumps that leave regions,
 // producer yields, for...of, jump targets, interruption blocks and the regions that own forks.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { forOfStatement, isJumpTarget, jumpStatement, jumpTarget, returnStatement, yieldExpression } from "./loops.ts"
 import type { Env, Projector } from "./projector.ts"
 import { holdsScope, isLoopStatementRegion, maskBlock, maskWord, ownsForks, scopeLoopStatement, scopeStatement } from "./regions.ts"

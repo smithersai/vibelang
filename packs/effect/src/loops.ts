@@ -1,7 +1,7 @@
 // Loops, jumps and producers in Effect bodies (producers.go, regions.go): for...of iterates `(yield* $each(xs))`,
 // `for try` a Stream's elements; a return, break or continue that leaves a region returns a completion record;
 // an effect function* is a producer, a Stream, whose yield emits.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import { selfArg } from "./functions.ts"
 import { helperRef } from "./plan.ts"
 import { newEffectEnv, type Env, type Projector } from "./projector.ts"

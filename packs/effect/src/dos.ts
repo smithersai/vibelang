@@ -2,7 +2,7 @@
 // stays the function the parser writes, `(() => { … return completion })()`, printed from its parts (synth.ts);
 // its last value-producing statement returns. A return, var, jump, await or yield that would leave the function
 // is EK0204; the block's early errors (EK0201, EK0203, EK0205) are the parser's.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 import type { Env, Projector } from "./projector.ts"
 import { skipTrivia } from "./source.ts"
 import { synthesized } from "./synth.ts"

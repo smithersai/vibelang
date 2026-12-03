@@ -1,6 +1,6 @@
 // Names (vibelangmapper names.go): the prelude names a file uses as free identifiers, and hygienic local names
 // for the helpers the projection writes. The projected file's first line imports both from the prelude module.
-import type ts from "typescript"
+import type { ts } from "vibelang-lang-mapper"
 
 const ROOT_MODULES = `Arbitrary Array BigDecimal BigInt Boolean Brand Bytes ByteSize Cache Cause Channel ChannelSchema Chunk Clock Combiner
 Config ConfigProvider Console Context Cron Data DateTime Deferred Differ Duration Effect Effectable Equal
