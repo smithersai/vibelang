@@ -1,0 +1,41 @@
+// The ontology-only language of design 5.5: no forms, three object types and one guarded action.
+language chatops {
+  codes "CH"
+  runtime "chatops" dev "./src/index.vibe"
+  enum Role { user, assistant }
+  ontology {
+    object Provider {
+      key id
+      field id: string required
+      field model: string required
+    }
+    object Thread {
+      key id
+      title title
+      field id: string required
+      field title: string
+      field provider: Provider required
+    }
+    object Turn {
+      key id
+      field id: string required
+      field thread: Thread required
+      field role: Role required
+      field text: string required
+    }
+    action sendTurn on Turn {
+      tier compensable
+      capabilities ["model:call:*"]
+      allowedWhen {
+        code CH2101
+        require role == "user"
+        at role
+        message "Only a user turn is sent to the provider."
+      }
+    }
+  }
+}
+
+file "*.chat" {
+  virtual main.ts = chatops(self)
+}

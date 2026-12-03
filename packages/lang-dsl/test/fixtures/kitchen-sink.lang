@@ -1,0 +1,165 @@
+// Every construct of the grammar once (round-trip test).
+language sink {
+  target base
+  codes "SK"
+  doc "Every construct."
+  runtime "sink-runtime" dev "./src/index.vibe"
+  compiler ">=0.0.15"
+  exportAll false
+  nameField id
+  hooks {
+    module via "./hooks.mjs"
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+    emit via "./src/emit.ts"
+  }
+  compose base
+  prelude {
+    namespace __sink
+    values Sink, Other
+    types SinkType
+  }
+  enum Color { red, green }
+  loader sol "./sol.ts" hook compileSol version "1.2" options { strict: true, level: 2, name: "x", tags: ["a", "b"] }
+  rewrite match addr '0x[0-9a-f]{4}\b' as "$lower.str" hook check
+  rewrite unit number {
+    k = 1e3
+    dozen = 12
+  }
+  rewrite stmt ensure cond: expr ("else" message: string)? in thing -> {
+    if (!($cond)) throw new Error($message.raw)
+  }
+  form thing {
+    keywords thing, item
+    type Thing
+    doc "A thing."
+    extern false
+    header from parent, inline label, "on" color, params
+    positional label
+    body optional
+    emit call "thing" meta "{ name: $name.str }" body run prefix "effect () =>"
+    field label: string required key "label text", "lbl"
+    field parent: Thing key none
+    field color: Color = keyword { thing: "red", item: "green" }
+    field size: int = when color == "red" and label == "x" then 1 else 2
+    field one: string key ["only"] = "o"
+    field params: code:params key none role params
+    field run: code:block key none role body inBody
+    field ref: string = const DEFAULT_REF collect array as "$value" loader sol dialect c
+    field art: code:foreign key none dialect by color { red: c, green: python }
+    field pairs: (a: word ("=" b: number)? op: ["+", "-"]) repeat list {
+      doc "Pairs, for example `x = 1 +`"
+      error "A pair is `name = n op`."
+    }
+  }
+  form gauge {
+    type Gauge
+    emit hook gauge
+    field v: number
+  }
+  form shape {
+    type Shape
+    emit ontology object backing "typeof $value" lead "sender: $ns.Address"
+  }
+  form arrow {
+    keywords "=>>"
+    slot operator
+    doc "An operator form."
+    syntax left: expr "=>>" (right: expr | "{" body: block "}") ("!" ("?" | "~"))?
+    lower via "./src/arrow.ts"
+  }
+  monad sinkm {
+    bind await2
+    doc "A monad."
+    combinators all -> Sink.all, race -> Sink.race
+    throw -> Sink.fail
+    type Sink<A, E = never>
+    return A ! E
+    lower run $sink, bind yield*
+    explicitColor true
+    disallow async, sync
+    diagnostics {
+      missing SK0101 "needs a color"
+    }
+  }
+  ontology {
+    object Thing {
+      key label
+      title label
+      doc "Things."
+    }
+    object Box {
+      key id
+      field id: string required
+    }
+    object Empty
+    extend object BaseThing {
+      field extra: int
+    }
+    reserved key, type
+    constructors { objectType mkType, prop mkProp }
+    rule Positive on Thing {
+      code SK2001
+      severity warning
+      when color == "red" or not (size > 1 and size < 9)
+      require size >= 1 and parent.color != color and color in ["red", "green"] and parent exists and run absent
+      at size
+      message "Positive."
+      because "Because."
+      fix replace size with "1" description "Set it to one."
+    }
+    rule Lists on Thing {
+      code SK2002
+      require pairs some (b >= 1) and pairs every (a matches '^\w+$') and pairs count >= 1 <= 3 and all(label includes "x") and any(size == -1.5)
+      message "Lists."
+    }
+    action make on Thing {
+      doc "Make it."
+      tier compensable
+      capabilities ["net:*"]
+      effects { reads ["a"], writes [] }
+      allowedWhen {
+        code SK2101
+        severity off
+        require size <= parent.size
+        message "Smaller."
+      }
+    }
+    action plain on Box
+  }
+  bridge {
+    rename base.thing -> basething
+    scope base.check inside base.form
+    sink.sinkm extends base.m
+    lift base.m -> sink.sinkm via Sink.fromBase
+    disallow sink.sinkm with base.other
+  }
+  run {
+    call runIt
+    provide live
+    options { only: string, fast: boolean, n: number }
+    provideOptions { dryRun: live boolean negate, path: store string }
+    effects Logger, Store schema StoreSchema
+  }
+  skill {
+    budget 1200
+    dont "Do not."
+    dont "Never."
+    example thing "examples/a.sink#A"
+  }
+  cli {
+    bin "sink"
+    command go "Go." { usage "sink go <x>"; subcommands now, later; flags fast, dry-run }
+    command "two words" "Quoted."
+  }
+}
+
+file "*.sink" {
+  virtual main.ts = sink(self)
+  virtual proofs.ts = sink(self) supplemental
+  virtual embedded.sol = extract(self, solidity)
+}
+
+file "*.ts" when directive "@sink" {
+  virtual main.ts = sink(blocks("sink"))
+}

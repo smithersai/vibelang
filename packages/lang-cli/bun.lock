@@ -6,6 +6,7 @@
       "name": "vibelang-lang-cli",
       "dependencies": {
         "vibelang-lang": "link:../lang",
+        "vibelang-lang-dsl": "link:../lang-dsl",
         "vibelang-lang-ontology": "link:../lang-ontology",
       },
       "devDependencies": {
@@ -126,6 +127,8 @@
     "vibelang-lang-code": ["vibelang-lang-code@link:../lang-code", {}],
 
     "vibelang-lang-dev": ["vibelang-lang-dev@link:../lang-dev", {}],
+
+    "vibelang-lang-dsl": ["vibelang-lang-dsl@link:../lang-dsl", {}],
 
     "vibelang-lang-ontology": ["vibelang-lang-ontology@link:../lang-ontology", {}],
 

@@ -104,9 +104,11 @@ const runs = [
   [".smithers/flows/spec-review/test/*.test.mjs", "root-test-shards.ts", ".smithers/flows/spec-review/test/*.test.mjs"],
   [".smithers/flows/test/*.test.mjs", "root-test-shards.ts", ".smithers/flows/test/*.test.mjs"],
   ["packages/vite/test/*.test.mjs", "packages/vite/test/run.sh", "test/*.test.mjs"],
-  // The twelve language-kit packages: each run.sh runs every test file beside it (artifacts/lang-kit/foundation).
+  // The language-kit packages: each run.sh runs every test file beside it (artifacts/lang-kit/foundation).
   ["packages/lang-syntax/test/*.test.mjs", "packages/lang-syntax/test/run.sh", "test/*.test.mjs"],
   ["packages/lang/test/*.test.mjs", "packages/lang/test/run.sh", "test/*.test.mjs"],
+  ["packages/lang-dsl/test/*.test.mjs", "packages/lang-dsl/test/run.sh", "test/*.test.mjs"],
+  ["packages/lang-compose/test/*.test.mjs", "packages/lang-compose/test/run.sh", "test/*.test.mjs"],
   ["packages/lang-code/test/*.test.mjs", "packages/lang-code/test/run.sh", "test/*.test.mjs"],
   ["packages/lang-ontology/test/*.test.mjs", "packages/lang-ontology/test/run.sh", "test/*.test.mjs"],
   ["packages/lang-cli/test/*.test.mjs", "packages/lang-cli/test/run.sh", "test/*.test.mjs"],

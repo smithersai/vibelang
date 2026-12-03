@@ -10,6 +10,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { LIMIT, ROOT, measureFootprint, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
+import { readDefinition } from "../../../packages/lang-dsl/src/node.mjs"
 
 const ID = "code-forms"
 const at = (path) => pathToFileURL(join(ROOT, path)).href
@@ -109,7 +110,7 @@ const { literalCases, statementCases } = await import(at("packages/lang-code/tes
 const { compileDefinition, parse } = await import(at("packages/lang/src/index.mjs"))
 const code = await import(at("packages/lang-code/src/index.mjs"))
 const ethDir = join(ROOT, "packages/lang-cli/test/fixtures/eth")
-const slice = compileDefinition((await import(pathToFileURL(join(ethDir, "language.ts")).href)).default)
+const slice = compileDefinition(readDefinition(pathToFileURL(join(ethDir, "language.lang")).href))
 const hooks = (await import(pathToFileURL(join(ethDir, "language.hooks.mjs")).href)).default
 const services = { loaders: hooks.loaders }
 const rewriters = []

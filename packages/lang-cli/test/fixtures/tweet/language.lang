@@ -1,0 +1,121 @@
+// The shared tweet fixture language (design 5.3): fucorytweetlang's six keywords, renamed tweet-fixture.
+language tweet-fixture {
+  codes "TW"
+  doc "Compose, judge and schedule posts on X from shower thoughts."
+  runtime "tweet-fixture" dev "./src/index.vibe"
+  exportAll true
+  enum Dimension { specificity, hook, insight, voice, clarity, slop, overall }
+  enum Format { single, thread, long }
+  enum SearchSource { x, web }
+  enum Stage { draft, lint, judge, humanize, gate }
+  form voice {
+    type Voice
+    doc "Who is talking. The model drafts as this person."
+    field handle: string
+    field about: string required
+    field soundsLike: string key "sounds like"
+    field never: string list repeat = []
+    field examples: string list repeat key example, examples = []
+  }
+  form thought {
+    type Thought
+    doc "The raw input: a shower thought."
+    header inline text
+    positional text
+    body optional
+    field text: string required
+    field context: string
+  }
+  form rubric {
+    type Rubric
+    doc "Score gates a draft must meet."
+    field gates: (dimension: Dimension op: [">=", "<="] value: number) repeat key none = [] {
+      error "A gate is `<dimension> >= n` or `<dimension> <= n`."
+    }
+  }
+  form tweet {
+    keywords tweet, thread
+    type TweetSpec
+    doc "One post (tweet) or a chain of self-replies (thread) composed from a thought."
+    header from thought, inline thought
+    field thought: Thought required key none
+    field voice: Voice = const DEFAULT_VOICE
+    field format: Format = keyword { tweet: "single", thread: "thread" }
+    field max: int = when format == "long" then 25000 else 280
+    field variants: int = 6
+    field rubric: Rubric = const DEFAULT_RUBRIC
+    field model: string = const DEFAULT_MODEL
+    field search: SearchSource list = []
+    field posts: int
+    field stages: Stage list
+  }
+  form schedule {
+    type Scheduled
+    doc "Post a spec at an instant."
+    field spec: TweetSpec required key post, tweet, thread
+    field at: string required
+  }
+  ontology {
+    rule FitsFormat on TweetSpec {
+      code TW2101
+      require format == "long" or max <= 280
+      at max
+      message "A single post or thread post holds at most 280 characters; only `format long` goes to 25000."
+      because "X rejects longer posts unless the post is long-form."
+    }
+    action publish on Scheduled {
+      doc "Put the post on X at its instant."
+      tier irreversible
+      capabilities ["net:post:https://api.x.com/**"]
+      allowedWhen {
+        code TW2201
+        require spec.rubric.gates some (dimension == "slop" and op == "<=")
+        at spec
+        message "Publish is allowed only when the rubric caps `slop`."
+        because "A scheduled post publishes unattended, so the slop gate is the last check."
+      }
+      allowedWhen {
+        code TW2202
+        require at matches '^\d{4}-\d{2}-\d{2} \d{2}:\d{2} \S+$'
+        at at
+        message "`at` is a date and time such as \"2026-12-02 09:00 America/Los_Angeles\"."
+      }
+      allowedWhen {
+        code TW2203
+        require spec.stages absent or spec.stages includes "gate"
+        at spec
+        message "A scheduled post must run the gate stage."
+      }
+    }
+  }
+  run {
+    call runProgram
+    provide live
+    options { only: string, schedule: boolean, json: boolean }
+    provideOptions { dryRun: live boolean negate, storePath: store string }
+    effects Grok, Poster
+  }
+  skill {
+    budget 1800
+    dont "Do not write `never hashtags`; list items are quoted strings."
+    example voice "examples/shower-thought.tweet#Will"
+    example schedule "examples/launch-thread.tweet#LaunchTuesday"
+  }
+  cli {
+    bin "tweet-fixture"
+    command draft "Draft posts from a thought given on the command line." { flags voice, variants, max, thread, long, model, search, context, name, json }
+    command lint "Lint one post." { flags max, allow-links }
+    command schedule "Manage the local schedule queue." { subcommands add, list, cancel; flags at, name, force }
+    command publish-due "Publish every scheduled post that is due." { flags live }
+    command daemon "Run publish-due on an interval." { flags every, live }
+    command post "Post now." { flags force, live }
+    command tweets "Import, pull or summarise past posts." { subcommands import, pull, stats; flags handle, limit }
+    command voice "Derive or show a voice." { subcommands derive, show; flags name, examples, out }
+    command deck "Serve the review deck." { flags host, port, live }
+    command prompt "Print the skill."
+  }
+}
+
+file "*.tweet" {
+  virtual main.ts = tweet-fixture(self)
+}

@@ -1,0 +1,24 @@
+// The proofs pack (docs/plugins/proofs): `theorem`, `spec function` and `proof { }`, erased from emit and checked
+// as a supplemental virtual file. Skeleton for work item E.
+language proofs {
+  codes "PF"
+  doc "Erased formal verification: theorems, spec functions and proof blocks, checked by `vibelang prove`."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+  }
+  form theorem {
+    syntax "theorem" name: word "(" params: code:params ")" body: block
+    lower via "./src/lower.ts"
+  }
+  form spec {
+    syntax "spec" "function" name: word "(" params: code:params ")" (":" result: code:type)? body: block
+    lower via "./src/lower.ts"
+  }
+  form proof {
+    slot statement
+    syntax "proof" body: block
+    lower via "./src/lower.ts"
+  }
+}

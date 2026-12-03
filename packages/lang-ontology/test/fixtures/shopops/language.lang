@@ -1,0 +1,54 @@
+// The order desk of design 5.4: three record forms, an invariant and a guarded, irreversible action.
+language shopops {
+  codes "SO"
+  runtime "shopops" dev "./src/index.vibe"
+  enum OrderStatus { pending, paid, shipped, refunded }
+  form customer {
+    type Customer
+    field email: string required
+  }
+  form order {
+    type Order
+    field customer: Customer required key for
+    field status: OrderStatus = "pending"
+    field total: number required
+  }
+  form refund {
+    type Refund
+    field order: Order required key of
+    field amount: number required
+    field reason: string required
+  }
+  ontology {
+    object Customer {
+      key email
+    }
+    rule PositiveTotal on Order {
+      code SO2001
+      require total > 0
+      at total
+      message "An order total is positive."
+    }
+    action refund on Refund {
+      tier irreversible
+      capabilities ["net:post:https://api.stripe.com/**"]
+      effects { reads [], writes ["net:post:https://api.stripe.com/**"] }
+      allowedWhen {
+        code SO2101
+        require order.status in ["paid", "shipped"]
+        at order
+        message "Only a paid or shipped order can be refunded."
+      }
+      allowedWhen {
+        code SO2102
+        require amount <= order.total
+        at amount
+        message "A refund cannot exceed the order total."
+      }
+    }
+  }
+}
+
+file "*.ops" {
+  virtual main.ts = shopops(self)
+}

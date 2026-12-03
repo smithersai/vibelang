@@ -5,7 +5,7 @@ description: "Keep the generated SKILL.md of a VibeLang language kit language ac
 
 # Write a language skill
 
-A language built with the VibeLang language kit has a generated skill: `generated/skills/<name>/SKILL.md`. `vibe-lang build` writes it from the definition (`language.ts`), the command table and the programs under `examples/`. You change the skill by changing those sources, never the file.
+A language built with the VibeLang language kit has a generated skill: `generated/skills/<name>/SKILL.md`. `vibe-lang build` writes it from the definition (`language.lang`), the command table and the programs under `examples/`. You change the skill by changing those sources, never the file.
 
 ## What is generated
 
@@ -25,29 +25,30 @@ vibe-lang skill --check --lint
 
 ## The `skill` block of the definition
 
-```ts language.ts
-import { defineLanguage } from "vibelang-lang"
+```lang language.lang
+language greeter {
+  doc "Greet people by name."
+  runtime "greeter" dev "./src/index.vibe"
+  form greeting {
+    type Greeting
+    field to: string required
+    field times: int = 1
+  }
+  skill {
+    budget 1200
+    dont "Do not write `to Ada`; the name is a quoted string."
+    example greeting "examples/hello.greet#Hello"
+  }
+}
 
-export default defineLanguage({
-  kit: 1,
-  name: "greeter",
-  extension: ".greet",
-  doc: "Greet people by name.",
-  runtime: { module: "greeter", dev: "./src/index.vibe" },
-  forms: {
-    greeting: { type: "Greeting", fields: { to: { type: "string", required: true }, times: { type: "int", default: 1 } } },
-  },
-  skill: {
-    budget: 1200,
-    examples: { greeting: "examples/hello.greet#Hello" },
-    donts: ["Do not write `to Ada`; the name is a quoted string."],
-  },
-})
+file "*.greet" {
+  virtual main.ts = greeter(self)
+}
 ```
 
 - `budget`: tokens (o200k_base). Default 3000. Over budget is LK0503 with a per-section table; nothing is trimmed.
-- `examples`: form id to `path#Declaration`. Unpinned forms get the shortest declaration of that form under `examples/` that checks clean, with the declarations it references.
-- `donts`: extra don'ts, after the ones the kit derives.
+- `example <form> "path#Declaration"`: pins a form's example. Unpinned forms get the shortest declaration of that form under `examples/` that checks clean, with the declarations it references.
+- `dont "..."`: an extra don't, after the ones the kit derives.
 
 ## Examples
 

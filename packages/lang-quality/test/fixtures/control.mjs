@@ -9,6 +9,7 @@ import { existsSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { readDefinition } from "../../../lang-dsl/src/node.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const repoRoot = resolve(here, "../../../..")
@@ -85,7 +86,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const repo = tweetRepo()
   const { compileDefinition } = await import("vibelang-lang")
   const { tweetFixture } = await import("vibelang-lang-cli/testing")
-  const L = compileDefinition((await import(pathToFileURL(join(tweetFixture(), "language.ts")).href)).default)
+  const L = compileDefinition(readDefinition(pathToFileURL(join(tweetFixture(), "language.lang")).href))
   const { lowerer, path } = which === "dist" ? await distLowerer(repo.path) : await gitLowerer(repo.path, which.slice(4))
   const report = await fuzzLowerer(L, lowerer, { seed: Number(seed), executions: Number(executions), store: false, id: which.replace(/\W+/g, "-"), maxFindings: 6 })
   const classes = { BraceInString: "brace-in-string", CommentContext: "comment-context", TemplateContext: "template-context" }

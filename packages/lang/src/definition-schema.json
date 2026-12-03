@@ -297,6 +297,31 @@
      "additionalProperties": {
       "type": "string"
      }
+    },
+    "extensions": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "doc": {
+        "type": "string"
+       },
+       "fields": {
+        "type": "object",
+        "additionalProperties": {
+         "$ref": "#/$defs/field"
+        }
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
     }
    },
    "required": [],
@@ -552,7 +577,30 @@
    "additionalProperties": false
   },
   "hooks": {
-   "type": "string"
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "module": {
+       "type": "string"
+      },
+      "lower": {
+       "type": "string"
+      },
+      "check": {
+       "type": "string"
+      },
+      "emit": {
+       "type": "string"
+      }
+     },
+     "required": [],
+     "additionalProperties": false
+    }
+   ]
   },
   "loaders": {
    "type": "object",
@@ -570,6 +618,9 @@
       "additionalProperties": {
        "$ref": "#/$defs/literal"
       }
+     },
+     "module": {
+      "type": "string"
      }
     },
     "required": [
@@ -621,6 +672,228 @@
    },
    "required": [],
    "additionalProperties": false
+  },
+  "target": {
+   "type": "string"
+  },
+  "compose": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "bridge": {
+   "type": "object",
+   "properties": {
+    "rename": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "from",
+       "to"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "scope": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "inside": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "inside"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "extends": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "monad": {
+        "type": "string"
+       },
+       "base": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "monad",
+       "base"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "lift": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       },
+       "via": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "from",
+       "to",
+       "via"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "disallow": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "b": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "a",
+       "b"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "monads": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "bind": {
+      "type": "string"
+     },
+     "doc": {
+      "type": "string"
+     },
+     "combinators": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "throw": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "return": {
+      "type": "string"
+     },
+     "lower": {
+      "type": "object",
+      "properties": {
+       "run": {
+        "type": "string"
+       },
+       "bind": {
+        "type": "string"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     },
+     "explicitColor": {
+      "type": "boolean"
+     },
+     "disallow": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "diagnostics": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "bind"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "syntaxForms": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "slot": {
+      "type": "string"
+     },
+     "syntax": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/syntaxPart"
+      }
+     },
+     "lower": {
+      "type": "string"
+     },
+     "doc": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "syntax"
+    ],
+    "additionalProperties": false
+   }
   }
  },
  "required": [
@@ -1258,6 +1531,33 @@
     },
     "because": {
      "type": "string"
+    },
+    "severity": {
+     "enum": [
+      "error",
+      "warning",
+      "suggestion",
+      "off"
+     ]
+    },
+    "fix": {
+     "type": "object",
+     "properties": {
+      "replace": {
+       "type": "string"
+      },
+      "with": {
+       "type": "string"
+      },
+      "description": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "replace",
+      "with"
+     ],
+     "additionalProperties": false
     }
    },
    "required": [
@@ -1290,6 +1590,33 @@
     },
     "because": {
      "type": "string"
+    },
+    "severity": {
+     "enum": [
+      "error",
+      "warning",
+      "suggestion",
+      "off"
+     ]
+    },
+    "fix": {
+     "type": "object",
+     "properties": {
+      "replace": {
+       "type": "string"
+      },
+      "with": {
+       "type": "string"
+      },
+      "description": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "replace",
+      "with"
+     ],
+     "additionalProperties": false
     }
    },
    "required": [
@@ -1299,6 +1626,80 @@
     "message"
    ],
    "additionalProperties": false
+  },
+  "syntaxPart": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "lit": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "lit"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "type": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ]
+      }
+     },
+     "required": [
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "optional": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/syntaxPart"
+       }
+      }
+     },
+     "required": [
+      "optional"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "oneOf": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/syntaxPart"
+        }
+       }
+      }
+     },
+     "required": [
+      "oneOf"
+     ],
+     "additionalProperties": false
+    }
+   ]
   }
  }
 }

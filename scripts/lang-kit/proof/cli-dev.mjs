@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { LIMIT, ROOT, measureFootprint, runCommand, runNodeTests, scrub, writeArtifact, writeProof } from "./lib.mjs"
+import { readDefinition } from "../../../packages/lang-dsl/src/node.mjs"
 
 const ID = "cli-dev"
 const commands = [], problems = [], artifacts = [], notes = []
@@ -68,7 +69,7 @@ const { formatProgram, sameForms } = await import(join(ROOT, "packages/lang-dev/
 const { sampleProgram } = await import(join(ROOT, "packages/lang-quality/src/sample.mjs"))
 const { comment, meaning, perturb } = await import(join(ROOT, "packages/lang-dev/test/fixtures/format/noise.mjs"))
 const tweetDir = join(ROOT, "packages/lang-cli/test/fixtures/tweet")
-const tweet = lang.compileDefinition((await import(join(tweetDir, "language.ts"))).default)
+const tweet = lang.compileDefinition(readDefinition(join(tweetDir, "language.lang")))
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const tally = () => ({ programs: 0, parsedClean: 0, idempotent: 0, parsePreserved: 0, loweringPreserved: 0 })
 const sampled = { ...tally(), alreadyCanonical: 0 }, noisy = { ...tally(), printedBackToSample: 0 }, commented = tally()

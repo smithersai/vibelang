@@ -1,0 +1,23 @@
+// The match pack (docs/plugins/match): TC39 pattern matching, `is`, and exhaustiveness in checkFile. Skeleton for
+// work item E.
+language match {
+  codes "MT"
+  doc "TC39 pattern matching (`match`, `async match`, `is`) with compile-time exhaustiveness."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+  }
+  form match {
+    slot expression
+    doc "`match (value) { when NotFound: guest; default: fallback; }`"
+    syntax ("async")? "match" "(" subject: expr ")" "{" arms: block "}"
+    lower via "./src/lower.ts"
+  }
+  form is {
+    slot operator
+    doc "`input is { _tag: \"Sent\", let tracking }`"
+    syntax subject: expr "is" pattern: expr
+    lower via "./src/lower.ts"
+  }
+}

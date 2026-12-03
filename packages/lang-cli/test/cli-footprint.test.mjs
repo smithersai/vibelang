@@ -5,8 +5,9 @@ import { LIMIT, measureFootprint } from "../../../scripts/lang-kit/footprint.mjs
 
 test("every kit package is at most 40,000 bytes of source", () => {
   const sizes = measureFootprint()
-  // Twelve: the eleven of design 4.1 plus vibelang-lang-syntax, split out of vibelang-lang by amendment 5.
-  assert.deepEqual(Object.keys(sizes), ["packages/lang-syntax", "packages/lang", "packages/lang-code", "packages/lang-ontology", "packages/lang-cli", "packages/lang-dev",
+  // Fourteen: the eleven of design 4.1, vibelang-lang-syntax (split out of vibelang-lang by amendment 5), and the
+  // .lang front-end vibelang-lang-dsl with vibelang-lang-compose (plugin-architecture plan, item C).
+  assert.deepEqual(Object.keys(sizes), ["packages/lang-syntax", "packages/lang", "packages/lang-dsl", "packages/lang-compose", "packages/lang-code", "packages/lang-ontology", "packages/lang-cli", "packages/lang-dev",
     "packages/lang-grammar", "packages/lang-editor", "packages/lang-skill", "packages/lang-agent", "packages/lang-pages", "packages/lang-quality"])
   const over = Object.entries(sizes).filter(([, { bytes }]) => bytes > LIMIT).map(([p, { bytes }]) => `${p} is ${bytes} bytes`)
   assert.deepEqual(over, [])

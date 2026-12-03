@@ -152,7 +152,7 @@ if (install) {
 }
 
 const nextCommands = lang !== undefined
-  ? `  ${manager} run build    write generated/ from language.ts (commit it)
+  ? `  ${manager} run build    write generated/ from language.lang (commit it)
   ${manager} run test     check generated/, type-check, compare goldens, replay test/replay, check the SKILL
   ./node_modules/.bin/vibe-lang run examples/hello${ext}`
   : ui

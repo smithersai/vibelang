@@ -1,6 +1,6 @@
 # tweet-fixture
 
-The shared test language of the VibeLang language kit. It is fucorytweetlang's surface, renamed `tweet-fixture` and cut down to what the kit's tests need: the definition in [language.ts](language.ts), a small runtime in [src/](src/index.vibe), examples, seeded-defect cases and a corpus.
+The shared test language of the VibeLang language kit. It is fucorytweetlang's surface, renamed `tweet-fixture` and cut down to what the kit's tests need: the definition in [language.lang](language.lang), a small runtime in [src/](src/index.vibe), examples, seeded-defect cases and a corpus.
 
 A `.tweet` file is a VibeLang module plus six declaration forms: `voice`, `thought`, `rubric`, `tweet`, `thread` and `schedule`. The kit lowers them to typed VibeLang constants, line for line, so compiler diagnostics and stack frames point at the `.tweet` lines.
 

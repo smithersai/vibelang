@@ -5,8 +5,9 @@ import { test } from "node:test"
 import { compileDefinition, parse } from "vibelang-lang"
 import { tweetFixture } from "vibelang-lang-cli/testing"
 import { formatProgram, sameForms } from "../src/format.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const tweet = compileDefinition((await import(`${tweetFixture()}/language.ts`)).default)
+const tweet = compileDefinition(readDefinition(`${tweetFixture()}/language.lang`))
 const read = (name) => readFileSync(new URL(`fixtures/format/${name}`, import.meta.url), "utf8")
 const fmt = (source, options) => formatProgram(tweet, source, options)
 
@@ -94,7 +95,7 @@ test("the shared tweet fixture's examples and corpus are already canonical", () 
 
 test("code-bearing forms (eth slice): statements of record-like fields are spaced around their islands; islands, statement-rule lines and block host statements are kept byte for byte", async (t) => {
   const { ethFixture } = await import("vibelang-lang-cli/testing")
-  const eth = compileDefinition((await import(`${ethFixture()}/language.ts`)).default)
+  const eth = compileDefinition(readDefinition(`${ethFixture()}/language.lang`))
   const src = [
     "object CoinToken {",
     "  key   address  // k",
@@ -116,7 +117,7 @@ test("code-bearing forms (eth slice): statements of record-like fields are space
 
 test("code-bearing forms: the header on one line with one space between tokens, statements at the two-space indent", async () => {
   const { ethFixture } = await import("vibelang-lang-cli/testing")
-  const eth = compileDefinition((await import(`${ethFixture()}/language.ts`)).default)
+  const eth = compileDefinition(readDefinition(`${ethFixture()}/language.lang`))
   const src = [
     "object   Spaced {",
     "    key address",

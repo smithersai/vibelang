@@ -10,9 +10,10 @@ import { compileDefinition, parse } from "vibelang-lang"
 import { ethFixture } from "vibelang-lang-cli/testing"
 import { formatProgram, sameForms } from "../src/format.mjs"
 import { layoutNoise, untouchableText } from "./fixtures/format/eth-noise.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
 const { sampleProgram } = await import(new URL("../../lang-quality/src/sample.mjs", import.meta.url).href)
-const root = ethFixture(), L = compileDefinition((await import(join(root, "language.ts"))).default)
+const root = ethFixture(), L = compileDefinition(readDefinition(join(root, "language.lang")))
 const files = ["examples", "cases", "corpus"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".eth")).sort().map((f) => `${d}/${f}`))
 
 const untouchable = (source) => untouchableText(L, source), noisy = (source, seed, kind) => layoutNoise(L, source, seed, kind)

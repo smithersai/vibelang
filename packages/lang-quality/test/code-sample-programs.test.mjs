@@ -3,10 +3,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { compileDefinition, parse } from "vibelang-lang"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 import { sampleProgram } from "../src/sample.mjs"
 
-const fixture = (name, file = "language.ts") => new URL(`../../lang-cli/test/fixtures/${name}/${file}`, import.meta.url)
-const ethDefinition = (await import(fixture("eth").href)).default
+const fixture = (name, file = "language.lang") => new URL(`../../lang-cli/test/fixtures/${name}/${file}`, import.meta.url)
+const ethDefinition = readDefinition(fixture("eth"))
 
 /** The eth slice with doc examples on its code fields, as a language author would write them. */
 function documented() {

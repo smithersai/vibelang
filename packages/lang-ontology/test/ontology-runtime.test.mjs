@@ -13,8 +13,9 @@ import { main } from "vibelang-lang-cli"
 import { checkOntology } from "../src/ontology.mjs"
 import { ActionNotAllowed, action, evaluateAction, evaluateRules, guard } from "../src/runtime.mjs"
 import { fixture, ontologyProject, projectConfig, runVibe, typecheck } from "./fixtures/support.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const shop = compileDefinition((await import(join(fixture("shopops"), "language.ts"))).default)
+const shop = compileDefinition(readDefinition(join(fixture("shopops"), "language.lang")))
 const Ada = { name: "Ada", email: "ada@example.com" }
 const O1 = { name: "O1", customer: Ada, status: "pending", total: 40 }
 const R1 = { name: "R1", order: O1, amount: 55, reason: "damaged" }
@@ -128,7 +129,7 @@ test("the refund action as a Durable task: type-checks and runs under vibelang 0
   try {
     const io = captureIo(s.root)
     assert.equal(await main(["compile", "shop.ops"], io, { extensions: [] }), 0, io.err.join(""))
-    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src", "language.ts"])
+    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src"])
     assert.deepEqual((await typecheck(s.root, project)).errors, [])
     const r = runVibe(s.root, project, "desk-run.vibe")
     assert.equal(r.code, 0, r.stderr)
@@ -184,7 +185,7 @@ test("the Durable task runs with this package linked rather than copied: effect 
   try {
     const io = captureIo(s.root)
     assert.equal(await main(["compile", "shop.ops"], io, { extensions: [] }), 0, io.err.join(""))
-    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src", "language.ts"])
+    const project = projectConfig(s.root, "tsconfig.desk.json", ["desk.vibe", "desk-run.vibe", "shop.ops.vibe", "src"])
     assert.deepEqual((await typecheck(s.root, project)).errors, [])
     const r = runVibe(s.root, project, "desk-run.vibe")
     assert.equal(r.code, 0, r.stderr)

@@ -90,7 +90,7 @@ test("assembles every package in publish order with pinned versions, platform bi
   const expectedLang = execFileSync("find", [".", "-type", "f"], { cwd: join(repo, "templates/lang"), encoding: "utf8" }).split("\n").filter(Boolean)
     .map((file) => file.slice(2).replace(/^\.(gitignore|gitattributes)$/, "$1")).sort()
   assert.deepEqual(langFiles, expectedLang)
-  for (const file of ["language.ts", "AGENTS.md", "README.md", "src/index.vibe", "examples/hello.__EXT__", "bin/__LANG__.mjs", ".github/workflows/ci.yml",
+  for (const file of ["language.lang", "AGENTS.md", "README.md", "src/index.vibe", "examples/hello.__EXT__", "bin/__LANG__.mjs", ".github/workflows/ci.yml",
     "test/cases/hello.golden.json", "test/replay/hello.replay.json", "test/replay/hello.stdout.txt"]) {
     assert.deepEqual(archive(root, "create-vibelang", `template-lang/${file}`), readFileSync(join(repo, "templates/lang", file)), file)
   }

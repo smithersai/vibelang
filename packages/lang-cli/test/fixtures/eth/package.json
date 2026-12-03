@@ -9,7 +9,7 @@
     "kit": 1,
     "name": "eth-slice",
     "extension": ".eth",
-    "definition": "language.ts",
+    "definition": "language.lang",
     "language": "generated/language.json",
     "hash": "50d82a8f8c9e2251c2de79318b5bb5fc520f34e4c8608f035850e09c5c047dfd",
     "compiler": "0.0.15",

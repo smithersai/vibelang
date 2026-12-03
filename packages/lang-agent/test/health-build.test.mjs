@@ -33,7 +33,7 @@ test("a generator that throws is reported at the definition with its code, and t
   // The skill generator over its budget throws `LK0503: ...` (vibelang-lang-skill/ext); here it throws the same way.
   const boom = (context) => ({ ...context, extensions: context.extensions.map((e) => e.id !== "skill" ? e : { ...e, generators: e.generators.map((g) => ({ ...g, generate: async () => { throw new Error("LK0503: the skill of tweet-fixture is 1824 tokens, over its budget of 10.") } })) }) })
   const r = await report(p, boom)
-  assert.deepEqual(where(r), ["generated/language.json:3:1 LK0402", "language.ts:1:1 LK0503"])
+  assert.deepEqual(where(r), ["generated/language.json:3:1 LK0402", "language.lang:1:1 LK0503"])
   assert.match(r.failures[1].text, /^`build --check` could not run `skill`: LK0503: the skill of tweet-fixture is 1824 tokens/)
   // package.json is not reported: without the skill's file its registry field would differ, and that is not drift.
   assert.ok(!r.failures.some((d) => d.file === "package.json" || d.file === "generated"))
@@ -50,7 +50,7 @@ test("the registry field's `health` path must exist unless it is generated/healt
 
 test("a bin not built on the kit declares its own `compile --out` and `run --runtime`; `vibe-lang` keeps the kit's rows", async () => {
   const p = await built()
-  p.write("language.ts", p.read("language.ts").replace("    commands: {\n", '    commands: {\n      compile: { summary: "Compile a file.", flags: ["out"] },\n      run: { summary: "Run a file.", flags: ["runtime"] },\n'))
+  p.write("language.lang", p.read("language.lang").replace("    command draft ", '    command compile "Compile a file." { flags out }\n    command run "Run a file." { flags runtime }\n    command draft '))
   // Not rebuilt: two more commands put the generated SKILL over its budget, and only the LK0504s matter here.
   const readme = p.read("README.md")
   p.write("README.md", `${readme}\n\`\`\`sh\ntweet-fixture compile examples/shower-thought.tweet --out dist/a.vibe\ntweet-fixture run examples/shower-thought.tweet --runtime fixture\nvibe-lang compile examples/shower-thought.tweet --out dist/a.vibe\n\`\`\`\n`)

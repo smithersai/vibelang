@@ -1,0 +1,18 @@
+// The schema pack (docs/plugins/schema): `schema`, `schema error`, `schema data` and `schema service`, plus worker
+// imports. Skeleton for work item E.
+language schema {
+  target effect
+  codes "SC"
+  doc "Serializable types, errors, tagged unions and RPC/worker services as effect/Schema declarations."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+    emit via "./src/emit.ts"
+  }
+  form schema {
+    doc "`schema User { id: string }`, `schema Code = \"a\" | \"b\"`, `schema error NotFound { id: string }`, `schema data Shape { ... }`, `schema service Stats { ... }`."
+    syntax "schema" (kind: ["error", "data", "service"])? name: word ("=" alias: code:type | "{" members: block "}")
+    lower via "./src/lower.ts"
+  }
+}

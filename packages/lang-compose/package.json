@@ -1,0 +1,27 @@
+{
+  "name": "vibelang-lang-compose",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Browser-safe composition compiler of the VibeLang language kit: compileComposition checks the five static invariants of a composition of `.lang` languages (LK07xx) and returns the Composition lang-mapper runs; also formatLang, the `.lang` formatter.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || >=24.11.1"
+  },
+  "files": [
+    "src",
+    "index.d.mts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./codes.json": "./src/codes.json",
+    "./package.json": "./package.json"
+  },
+  "devDependencies": {
+    "vibelang-lang-dsl": "link:../lang-dsl"
+  }
+}

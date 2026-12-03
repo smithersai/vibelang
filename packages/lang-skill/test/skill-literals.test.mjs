@@ -7,19 +7,14 @@ import { kitContext, loadLanguage } from "vibelang-lang-cli"
 import { ethFixture, scratchProject } from "vibelang-lang-cli/testing"
 import { literalExamples, renderSection } from "../src/index.mjs"
 
-const definition = `import { defineLanguage } from "vibelang-lang"
-export default defineLanguage({
-  kit: 1, name: "units", extension: ".units", runtime: { module: "units" },
-  rewrite: {
-    literals: [
-      { kind: "match", id: "address", match: "0x[0-9a-fA-F]{40}", as: "$lower.str" },
-      { kind: "unit", type: "bigint", units: { wei: { decimals: 0 }, ether: { decimals: 18 } } },
-      { kind: "match", id: "percent", match: "[0-9]+%", as: "$text" },
-    ],
-    statements: [{ keyword: "require", pattern: [{ name: "cond", type: "code:expression" }, { lit: "else" }, { name: "message", type: "string" }], as: "if (!($cond)) throw new Error($message.raw)" }],
-  },
-  forms: {},
-})
+const definition = `language units {
+  runtime "units"
+  rewrite match address "0x[0-9a-fA-F]{40}" as "$lower.str"
+  rewrite unit bigint { wei = 1e0, ether = 1e18 }
+  rewrite match percent "[0-9]+%" as "$text"
+  rewrite stmt require cond: code:expression "else" message: string -> "if (!($cond)) throw new Error($message.raw)"
+}
+file "*.units" { virtual main.ts = units(self) }
 `
 const example = `const fee = 2 ether
 const owner = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
@@ -28,7 +23,7 @@ export function pay(amount: bigint) {
   require amount > 0n else "positive"
 }
 `
-const project = scratchProject({ files: { "language.ts": definition, "examples/a.units": example } })
+const project = scratchProject({ files: { "language.lang": definition, "examples/a.units": example } })
 after(() => project.cleanup())
 
 /** A scripted lowering of `example`: two rewritten tokens as kind-1 segments and a rewritten `require` line. */
@@ -71,7 +66,7 @@ test("each rule gets the first example its lowering rewrote; a rule with none is
 })
 
 test("a definition without `rewrite` has no Literals section", async () => {
-  const plain = scratchProject({ files: { "language.ts": definition.replace(/ {2}rewrite: \{[^]*?\n {2}\},\n/, "") } })
+  const plain = scratchProject({ files: { "language.lang": definition.replace(/^ {2}rewrite .*\n/gm, "") } })
   try {
     const loaded = await loadLanguage({ cwd: plain.root })
     assert.equal(loaded.language.definition.rewrite, undefined)

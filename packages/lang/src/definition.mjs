@@ -55,7 +55,10 @@ const CODE = ["expression", "type", "block", "params", "foreign"].map((k) => `co
 export function validateDefinition(d, options = {}) {
   const diagnostics = []
   // With the definition's source, each diagnostic is placed where its path is written (`$.a.b[0].c`).
-  const where = (path) => options.source === undefined ? { line: 1, column: 1 } : locateKeys(options.source, path.slice(2).split(/\.|\[(\d+)\]/).filter(Boolean).map((k) => /^\d+$/.test(k) ? Number(k) : k))
+  // `locate` (or the map a .lang definition carries, vibelang-lang-dsl) wins over `source` (an object literal or JSON).
+  const keysOf = (path) => path.slice(2).split(/\.|\[(\d+)\]/).filter(Boolean).map((k) => /^\d+$/.test(k) ? Number(k) : k)
+  const locate = options.locate ?? (d && typeof d === "object" ? d[Symbol.for("vibelang.lang.locate")] : undefined)
+  const where = (path) => locate ? (({ line, column }) => ({ line, column }))(locate(keysOf(path))) : options.source === undefined ? { line: 1, column: 1 } : locateKeys(options.source, keysOf(path))
   const add = (key, path, v) => diagnostics.push({ file: options.file, ...where(path), category: "error", code: key.slice(0, 6), text: `${path}: ${v?.raw ?? say(key, v)}`, origin: "kit" })
   const shape = []
   check(d, SHAPE.root, "$", shape)
@@ -70,7 +73,7 @@ export function validateDefinition(d, options = {}) {
   const types = [...PRIMS, ...Object.keys(enums), ...objects, ...CODE]
   const typeOk = (t, p) => Array.isArray(t) || types.includes(t) || add("LK0302", p, { type: t, valid: list(types) })
   const partsOk = (ps, p) => ps.forEach((x, i) => x.optional ? partsOk(x.optional, `${p}[${i}].optional`) : x.name !== undefined && typeOk(x.type, `${p}[${i}].type`))
-  const hook = (name, p) => d.hooks !== undefined || add("LK0307.hook", p, { name })
+  const hook = (name, p) => (typeof d.hooks === "string" || d.hooks?.module !== undefined) || add("LK0307.hook", p, { name })
   const owner = new Map(), seen = new Set()
   for (const [id, form] of Object.entries(forms)) {
     const base = `$.forms.${id}`, names = Object.keys(form.fields), keys = new Map(), kws = form.keywords ?? [id]

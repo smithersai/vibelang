@@ -1,6 +1,6 @@
 // The static command table (D15, D20, acceptance test 5), the dispatcher, explain, schema and loadLanguage.
 import assert from "node:assert/strict"
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
 import { COMMAND_HOME, COMMAND_TABLE, EXTENSION_MODULES, kitContext, languageCommands, LanguageLoadError, loadLanguage, main, parseArgs } from "../src/index.mjs"
@@ -92,11 +92,11 @@ test("schema prints the JSON Schema without a language; explain reads codes.json
   assert.match(rule.out, /Rule publish\/TW2201 on Scheduled\./)
 })
 
-test("loadLanguage: a value, a path, a package name, package.json's vibelang field, then ./language.ts", async () => {
+test("loadLanguage: a value, a path, a package name, package.json's vibelang field, then ./language.lang", async () => {
   const value = await loadLanguage({ cwd: tweet.root, definition: { kit: 1, name: "tiny", extension: ".tiny", runtime: { module: "tiny" }, forms: {} } })
   assert.equal(value.language.name, "tiny")
   assert.equal((await loadLanguage({ cwd: tweet.root })).language.name, "tweet-fixture")
-  assert.equal((await loadLanguage({ cwd: "/", lang: join(tweet.root, "language.ts") })).language.name, "tweet-fixture")
+  assert.equal((await loadLanguage({ cwd: "/", lang: join(tweet.root, "language.lang") })).language.name, "tweet-fixture")
   assert.equal((await loadLanguage({ cwd: "/", lang: ethFixture() })).language.name, "eth-slice")
   assert.equal((await loadLanguage({ cwd: tweet.root, definition: join(tweet.root, "generated/language.json") })).language.name, "tweet-fixture")
   const host = scratchProject({ files: { "package.json": "{\"name\":\"host\",\"type\":\"module\"}" } })
@@ -115,17 +115,39 @@ test("loadLanguage: a value, a path, a package name, package.json's vibelang fie
   }
 })
 // Feature 9 audit: a project copy whose language.ts cannot resolve vibelang-lang crashed every command with an
-// ERR_MODULE_NOT_FOUND stack trace instead of a diagnostic.
+// ERR_MODULE_NOT_FOUND stack trace instead of a diagnostic. A legacy language.ts (an ES module calling the IR
+// constructor) still loads, so the case stays covered.
 test("a definition whose imports do not resolve is LK0401 with the reason, not a stack trace", async () => {
-  const copy = scratchProject({ from: tweetFixture() })
+  const definition = readFileSync(join(tweetFixture(), "generated/language.json"), "utf8")
+  const copy = scratchProject({ files: { "language.ts": `import { defineLanguage } from "vibelang-lang"\nexport default defineLanguage(${JSON.stringify(JSON.parse(definition).definition)})\n` } })
   try {
+    assert.equal((await loadLanguage({ cwd: copy.root })).language.name, "tweet-fixture")
     rmSync(join(copy.root, "node_modules", "vibelang-lang"))
+    writeFileSync(join(copy.root, "language.ts"), readFileSync(join(copy.root, "language.ts"), "utf8") + "// edited\n")
     await assert.rejects(loadLanguage({ cwd: copy.root }), (e) => e instanceof LanguageLoadError && e.diagnostics[0].code === "LK0401" && /language\.ts could not be loaded \(Cannot find package 'vibelang-lang'/.test(e.diagnostics[0].text))
     const r = await vibeLang(copy.root, ["check", "--no-typecheck"])
     assert.equal(r.code, 2)
     assert.match(r.err, /^error LK0401: .*language\.ts could not be loaded \(Cannot find package 'vibelang-lang'.*\)\. Install the language's dependencies beside it\.\n$/)
   } finally {
     copy.cleanup()
+  }
+})
+
+// Plugin-architecture plan, item C: a language is configured through `.lang` text.
+test("a .lang syntax error is LK06xx at its text; a kit error in a .lang definition is placed at the .lang text", async () => {
+  const lang = scratchProject({ files: { "language.lang": 'language demo {\n  runtime "demo"\n  form greet {\n    field who: string = 12\n  }\n}\nfile "*.demo" { virtual main.ts = demo(self) }\n' } })
+  try {
+    await assert.rejects(loadLanguage({ cwd: lang.root }), (e) => e instanceof LanguageLoadError && e.diagnostics.map((d) => [d.code, d.file, d.line, d.column]).join() === "LK0305,language.lang,4,23")
+    writeFileSync(join(lang.root, "language.lang"), 'language demo {\n  runtime "demo"\n  uses effect\n}\n')
+    await assert.rejects(loadLanguage({ cwd: lang.root }), (e) => e instanceof LanguageLoadError && e.diagnostics.map((d) => [d.code, d.file, d.line, d.column]).join() === "LK0608,language.lang,3,3")
+    const r = await vibeLang(lang.root, ["check", "--no-typecheck"])
+    assert.equal(r.code, 2)
+    assert.match(r.err, /^language\.lang:3:3 - error LK0608: `uses` is not a keyword/)
+    writeFileSync(join(lang.root, "language.lang"), 'language demo {\n  runtime "demo"\n  form greet { field who: string required }\n}\nfile "*.demo" { virtual main.ts = demo(self) }\n')
+    const loaded = await loadLanguage({ cwd: lang.root })
+    assert.deepEqual([loaded.language.name, loaded.language.extension, loaded.definitionPath], ["demo", ".demo", join(lang.root, "language.lang")])
+  } finally {
+    lang.cleanup()
   }
 })
 

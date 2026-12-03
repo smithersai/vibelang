@@ -10,13 +10,14 @@ import { compileDefinition, parse, sha256 } from "vibelang-lang"
 import { mutateProgram, sampleProgram } from "vibelang-lang-quality/sample"
 import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { kitVerdict, larkGrammar } from "../../../src/index.mjs"
+import { readDefinition } from "../../../../lang-dsl/src/node.mjs"
 
 const arg = (name, fallback) => process.argv.includes(`--${name}`) ? Number(process.argv[process.argv.indexOf(`--${name}`) + 1]) : fallback
 const data = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"))
 // The byte mutants' alphabet and the edge cases are data, beside this file.
 const BYTES = data("./mutation-bytes.json")
 const SYNTACTIC = ["misspell-key", "drop-required", "bad-enum", "wrong-kind", "duplicate-key", "delete-token", "swap-tokens"]
-const load = async (root) => ({ root, L: compileDefinition((await import(join(root, "language.ts"))).default) })
+const load = async (root) => ({ root, L: compileDefinition(readDefinition(join(root, "language.lang"))) })
 const tweet = await load(tweetFixture()), eth = await load(ethFixture())
 const pad = (n) => String(n).padStart(2, "0")
 

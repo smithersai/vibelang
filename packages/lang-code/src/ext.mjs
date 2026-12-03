@@ -24,7 +24,9 @@ export function cacheKey(language, input, hooksDigest) {
 export async function prepareLoaders({ loaded: lang, file, source, program, noFiles }) {
   const { language, root, hooks } = lang, dir = join(root, ".vibelang", "cache", "loaders")
   program ??= parse(language, source, { file: isAbsolute(file) ? relative(root, file).split(sep).join("/") : file })
-  const hooksFile = language.definition.hooks && lang.definitionPath && resolve(dirname(lang.definitionPath), language.definition.hooks)
+  // `hooks` is the kit's hooks module, or (a .lang pack) { module?, lower?, check?, emit? }.
+  const h = language.definition.hooks, module = typeof h === "string" ? h : h?.module
+  const hooksFile = module && lang.definitionPath && resolve(dirname(lang.definitionPath), module)
   const hooksDigest = hooksFile ? digest(hooksFile) : null, base = resolve(root, dirname(program.file ?? "."))
   const loaded = {}, diagnostics = []
   let hits = 0, misses = 0

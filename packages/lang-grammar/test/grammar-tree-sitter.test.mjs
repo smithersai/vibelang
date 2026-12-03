@@ -11,8 +11,9 @@ import { compileDefinition } from "vibelang-lang"
 import { tweetFixture } from "vibelang-lang-cli/testing"
 import { treeSitterGrammar } from "vibelang-lang-grammar"
 import { extension } from "vibelang-lang-grammar/ext"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const root = tweetFixture(), L = compileDefinition((await import(join(root, "language.ts"))).default)
+const root = tweetFixture(), L = compileDefinition(readDefinition(join(root, "language.lang")))
 const cli = spawnSync("tree-sitter", ["--version"], { encoding: "utf8" }), cc = spawnSync("cc", ["--version"], { encoding: "utf8" })
 const missing = cli.error ? `tree-sitter CLI not found (${cli.error.code})` : cc.error ? `no C compiler (${cc.error.code})` : undefined
 
@@ -32,7 +33,7 @@ test("the grammar files: grammar.js, tree-sitter.json and the two queries", () =
 test("tree-sitter generates, builds and parses the examples with no ERROR or MISSING node", { skip: missing }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "lang-grammar-ts-"))
   try {
-    const loaded = { language: L, root, definitionPath: join(root, "language.ts") }
+    const loaded = { language: L, root, definitionPath: join(root, "language.lang") }
     const files = await extension.generators.find((g) => g.id === "tree-sitter").generate({ loaded })
     for (const f of files) {
       const path = join(dir, f.path.replace(/^generated\/tree-sitter\//, ""))

@@ -16,8 +16,9 @@ import { ethFixture } from "vibelang-lang-cli/testing"
 import { sampleProgram } from "vibelang-lang-quality/sample"
 import { kitVerdict, larkGrammar } from "../src/index.mjs"
 import { extension } from "../src/ext.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const root = ethFixture(), L = compileDefinition((await import(join(root, "language.ts"))).default)
+const root = ethFixture(), L = compileDefinition(readDefinition(join(root, "language.lang")))
 const pkg = fileURLToPath(new URL("..", import.meta.url)), python = join(pkg, ".cache/venv/bin/python")
 const files = ["examples", "corpus"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".eth")).sort().map((f) => `${d}/${f}`)).concat("cases/host-ledger.eth")
 const samples = Array.from({ length: 40 }, (_, i) => sampleProgram(L, { seed: i + 1, declarations: 1 + (i % 8) }))
@@ -62,7 +63,7 @@ const dir = mkdtempSync(join(tmpdir(), "lang-grammar-eth-"))
 after(() => rmSync(dir, { recursive: true, force: true }))
 
 test("tree-sitter generates, builds and parses the eth files and samples with no ERROR or MISSING node outside the stated limit", { skip: tsMissing }, async () => {
-  for (const f of await extension.generators.find((g) => g.id === "tree-sitter").generate({ loaded: { language: L, root, definitionPath: join(root, "language.ts") } })) {
+  for (const f of await extension.generators.find((g) => g.id === "tree-sitter").generate({ loaded: { language: L, root, definitionPath: join(root, "language.lang") } })) {
     const path = join(dir, f.path.replace(/^generated\/tree-sitter\//, ""))
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, f.content)

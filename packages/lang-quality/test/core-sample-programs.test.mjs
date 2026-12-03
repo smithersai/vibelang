@@ -3,11 +3,12 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { compileDefinition, parse } from "vibelang-lang"
 import { checkOntology } from "../../lang-ontology/src/ontology.mjs"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 import { mutateProgram, sampleProgram } from "../src/sample.mjs"
 
-const fixture = (name) => new URL(`../../lang-cli/test/fixtures/${name}/language.ts`, import.meta.url)
-const tweet = compileDefinition((await import(fixture("tweet").href)).default)
-const eth = compileDefinition((await import(fixture("eth").href)).default)
+const fixture = (name) => new URL(`../../lang-cli/test/fixtures/${name}/language.lang`, import.meta.url)
+const tweet = compileDefinition(readDefinition(fixture("tweet")))
+const eth = compileDefinition(readDefinition(fixture("eth")))
 
 test("sampled tweet programs parse with no diagnostics and references name earlier declarations of the right type", () => {
   for (let seed = 1; seed <= 60; seed++) {

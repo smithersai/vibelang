@@ -1,5 +1,5 @@
 // The fence checker (feature 4): extraction, language blocks lowered and type-checked at Markdown lines, `vibe`
-// blocks, `// lowered` comparison, shell lines against the command table (LK0504), `language.ts` blocks, LK0502,
+// blocks, `// lowered` comparison, shell lines against the command table (LK0504), `lang` definition blocks, LK0502,
 // and `skill --check` exiting 1 with the Markdown line of a broken block.
 import assert from "node:assert/strict"
 import { join } from "node:path"
@@ -96,11 +96,11 @@ test("directives: continues, // lowered (in order), expect-error, fragment, and 
   assert.match(reports.directives.failures[2].text, /TS2304 Cannot find name 'Missing'/)
 })
 
-test("vibe blocks are type-checked by the compiler; language.ts blocks must validate; other ts blocks are skipped", () => {
-  assert.deepEqual(statuses(reports["vibe-and-definitions"]), ["3 vibe ok", "7 vibe fail", "11 ts ok", "17 ts fail", "23 ts skipped"])
+test("vibe blocks are type-checked by the compiler; lang (language.lang) blocks must validate; ts blocks are skipped", () => {
+  assert.deepEqual(statuses(reports["vibe-and-definitions"]), ["3 vibe ok", "7 vibe fail", "11 lang ok", "17 lang fail", "23 ts skipped"])
   assert.deepEqual(failures(reports["vibe-and-definitions"]), ["LK0501 8:14", "LK0501 17:1", "LK0501 17:1"])
   assert.match(reports["vibe-and-definitions"].failures[0].text, /TS2322/)
-  assert.match(reports["vibe-and-definitions"].failures[1].text, /LK0301 \$\.extension|LK0301 \$\.name/)
+  assert.match(reports["vibe-and-definitions"].failures[1].text, /LK0301 \$\.codes|LK0301 \$\.name/)
 })
 
 test("the token budget of a page is LK0503 when exceeded", async () => {

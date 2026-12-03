@@ -93,7 +93,7 @@ test("--lang demo scaffolds a language that builds, passes its own test script, 
   assert.match(res.stdout, /vibe-lang run examples\/hello\.demo/)
   const listed = files(root)
   for (const file of [".gitignore", ".gitattributes", ".github/workflows/ci.yml", "AGENTS.md", "README.md", "bin/demo.mjs", "corpus/ok.demo",
-    "examples/hello.demo", "language.ts", "package.json", "src/index.vibe", "test/cases/hello.golden.json", "test/replay/hello.replay.json",
+    "examples/hello.demo", "language.lang", "package.json", "src/index.vibe", "test/cases/hello.golden.json", "test/replay/hello.replay.json",
     "test/replay/hello.stdout.txt", "tsconfig.json"]) assert.ok(listed.includes(file), `missing ${file}`)
   assert.ok(!listed.some((f) => f.startsWith("generated/")), "generated/ is written by bun run build, not by the scaffold")
   for (const file of listed) {
@@ -107,7 +107,7 @@ test("--lang demo scaffolds a language that builds, passes its own test script, 
   assert.equal(pkg.devDependencies.vibelang, own.version)
   assert.equal(pkg.dependencies["vibelang-runtime"], JSON.parse(readFileSync(join(template, "package.json"), "utf8")).dependencies["vibelang-runtime"])
   assert.equal(pkg.devDependencies["vibelang-vite"], undefined)
-  assert.deepEqual(pkg.vibelang, { kit: 1, name: "demo", extension: ".demo", definition: "language.ts", language: "generated/language.json", hash: "", compiler: "0.0.15", health: "generated/health.json" })
+  assert.deepEqual(pkg.vibelang, { kit: 1, name: "demo", extension: ".demo", definition: "language.lang", language: "generated/language.json", hash: "", compiler: "0.0.15", health: "generated/health.json" })
   const ignore = readFileSync(join(root, ".gitignore"), "utf8").split("\n")
   for (const line of ["*.demo.vibe", "*.demo.vibe.map", "*.demo.d.ts", "*.d.vibe.ts", ".vibelang-sidecar-*.owner", ".vibelang/"]) assert.ok(ignore.includes(line), `.gitignore lacks ${line}`)
   assert.match(readFileSync(join(root, ".github/workflows/ci.yml"), "utf8"), /run: bun run test/)
@@ -136,7 +136,7 @@ test("--lang=my-lang --ext .ml: the committed golden and recording do not depend
   for (const file of ["test/cases/hello.golden.json", "test/replay/hello.replay.json", "test/replay/hello.stdout.txt"]) {
     assert.equal(readFileSync(join(root, file), "utf8"), readFileSync(join(template, file), "utf8"), `${file} is the template's, byte for byte`)
   }
-  assert.match(readFileSync(join(root, "language.ts"), "utf8"), /name: "my-lang",\n {2}extension: "\.ml",/)
+  assert.match(readFileSync(join(root, "language.lang"), "utf8"), /^language my-lang \{$[^]*^file "\*\.ml" \{\n {2}virtual main\.ts = my-lang\(self\)\n\}$/m)
   assert.ok(readFileSync(join(root, ".gitignore"), "utf8").split("\n").includes("*.ml.vibe.map"))
   exercise(root, ".ml")
   for (const file of ["test/cases/hello.golden.json", "test/replay/hello.replay.json", "test/replay/hello.stdout.txt"]) {

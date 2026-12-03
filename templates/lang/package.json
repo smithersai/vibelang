@@ -37,7 +37,7 @@
     "kit": 1,
     "name": "__LANG__",
     "extension": ".__EXT__",
-    "definition": "language.ts",
+    "definition": "language.lang",
     "language": "generated/language.json",
     "hash": "",
     "compiler": "0.0.15",

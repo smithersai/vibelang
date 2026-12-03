@@ -1,17 +1,17 @@
-// VIP-83 branded types. Minimal stand-in until the lang-dsl worker's pack definitions land; the lowering
-// writes `Brand.*` and `Effect.fromResult`, which the effect pack's prelude imports, so brand targets effect.
+// The brand pack: nominal, subtype, refined and composed brands (VIP-83, typescript/tsc/internal/vibelangmapper/
+// brand.go). `x is Brand` narrowing reuses the match pack's `is`. The lowering writes `Brand.*` and
+// `Effect.fromResult`, which the effect pack's prelude imports, so brand targets effect.
 language brand {
   target effect
-  codes "EK"
-
+  codes "BR"
+  doc "Brand declarations: `brand UserId = string`, `brand Port = number where (n) => n > 0`."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+  }
   form brand {
-    syntax "brand" name "=" base ("where" pred: expr)?
+    syntax "brand" name: word "=" base: code:type ("where" pred: expr)?
     lower via "./src/lower.ts"
   }
-
-  rule BrandNominalIs { code EK8301 severity error }
-  rule BrandExportDefault { code EK8302 severity error }
-  rule BrandInvalidDecl { code EK8303 severity error }
-  rule BrandImpurePredicate { code EK8304 severity error }
-  rule BrandIncompatibleComposition { code EK8306 severity error }
 }

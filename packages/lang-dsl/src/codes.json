@@ -1,0 +1,10 @@
+{
+  "//": "Diagnostic codes of the `.lang` front-end (LK06xx), in the shape of vibelang-lang/codes.json. Composition codes (LK07xx) are vibelang-lang-compose's.",
+  "LK0601": {"title": "Unexpected character in a .lang file", "explain": "A .lang file holds words, quoted strings, numbers, comments and the operators of the grammar. Any other character, and an unknown escape in a double-quoted string, is reported where it appears.", "bad": "language a { doc `x` }", "good": "language a { doc \"x\" }"},
+  "LK0602": {"title": "Unterminated string or comment", "explain": "A string closes on the line it opens; a block comment needs its closing `*/`.", "bad": "language a { doc \"x\n}", "good": "language a { doc \"x\" }"},
+  "LK0603": {"title": "Syntax error in a .lang file", "explain": "The text says what was expected and what was found. The statement is skipped and parsing goes on with the next one.", "bad": "language a { codes 12 }", "good": "language a { codes \"AB\" }"},
+  "LK0604": {"title": "Unknown statement", "explain": "Each block (language, form, monad, ontology, rule, bridge, run, skill, cli) accepts its own statements; the message lists them.", "bad": "language a { frm x {} }", "good": "language a { form x { type X } }"},
+  "LK0605": {"title": "Declared twice", "explain": "A language, form, field, enum, monad, unit, rule, action or single-valued statement is declared once.", "bad": "language a { codes \"AB\"; codes \"CD\" }", "good": "language a { codes \"AB\" }"},
+  "LK0606": {"title": "Statement not allowed here", "explain": "A `syntax` form takes keywords, syntax, lower, doc and slot only; a pattern header takes `name: Type`, `\"lead\" name: Type` and `\"from\" name: file using <loader>` parts.", "bad": "language a { form f { syntax \"f\" x: expr; field y: int } }", "good": "language a { form f { syntax \"f\" x: expr } }"},
+  "LK0608": {"title": "`uses` is not a keyword", "explain": "A language names the language it lowers into with `target <language>`.", "bad": "language eth { uses effect }", "good": "language eth { target effect }"}
+}

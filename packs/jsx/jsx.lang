@@ -1,0 +1,11 @@
+// The jsx pack (docs/plugins/jsx): `.vibex` is VibeLang with JSX, projected to a virtual `.tsx`. No syntax of its
+// own beyond what TypeScript's JSX scanner reads; the hook fixes `<` disambiguation and emit. Skeleton for item E.
+language jsx {
+  codes "JX"
+  doc "VibeLang with JSX: `.vibex` files lowered to `.tsx`."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    emit via "./src/emit.ts"
+  }
+}

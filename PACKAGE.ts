@@ -828,11 +828,13 @@ const siteDeploy = S.Shell.Run({
   manual: true, sandbox: "none", timeout: "30m"
 })
 
-// The twelve VibeLang language-kit packages (artifacts/lang-kit, design section 4). Each runs its own
+// The VibeLang language-kit packages (artifacts/lang-kit, design section 4). Each runs its own
 // test/run.sh against its committed bun.lock and the link: siblings it imports; scripts/ci.sh installs them.
-// lang-syntax has no dependencies, so bun keeps no lockfile for it.
-const langKitLockless = new Set(["lang-syntax"])
-const langKitPackages = ["lang-syntax", "lang", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
+// lang-syntax and lang-dsl have no dependencies, so bun keeps no lockfile for them. Every kit test reads the
+// fixtures' language.lang through lang-dsl (plugin-architecture plan, item C); lang-compose holds the
+// composition compiler and the formatter.
+const langKitLockless = new Set(["lang-syntax", "lang-dsl"])
+const langKitPackages = ["lang-syntax", "lang", "lang-dsl", "lang-compose", "lang-code", "lang-ontology", "lang-cli", "lang-dev", "lang-grammar", "lang-editor", "lang-skill", "lang-agent", "lang-pages", "lang-quality"]
 const langKitTest = (dir: string, summary: string, siblings: ReadonlyArray<string>, extra: ReadonlyArray<ReturnType<typeof S.glob>> = []) =>
   S.Shell.Test({
     summary,
@@ -841,6 +843,7 @@ const langKitTest = (dir: string, summary: string, siblings: ReadonlyArray<strin
       S.glob(`packages/${dir}/**`),
       ...(langKitLockless.has(dir) ? [] : [S.file(`packages/${dir}/bun.lock`)]),
       ...siblings.map((sibling) => S.glob(`packages/${sibling}/**`)),
+      S.glob("packages/lang-dsl/**"),
       S.glob("packages/lang-cli/test/fixtures/**"),
       S.glob("scripts/lang-kit/**"),
       ...extra
@@ -910,6 +913,8 @@ const targets = {
     timeout: "1m"
   }),
   "lang-kit-syntax": langKitTest("lang-syntax", "Run the language kit syntax package's tests: its manifest, browser safety and scanner totality.", []),
+  "lang-kit-dsl": langKitTest("lang-dsl", "Run the .lang front-end's tests: the parser and its diagnostics, the converted fixtures and the spec's examples.", ["lang"], [S.file("docs/plugins/tooling/lang-dsl-spec.md"), S.glob("templates/lang/**"), S.glob("packages/lang-ontology/test/fixtures/**")]),
+  "lang-kit-compose": langKitTest("lang-compose", "Run the composition compiler's and formatter's tests: the packs compose, each invariant fails with its code, and every construct round-trips.", [], [S.glob("packs/**"), S.glob("templates/lang/**")]),
   "lang-kit-lang": langKitTest("lang", "Run the language kit core's tests: definitions, the scanner and its compiler oracle, parser, lowering and source maps.", ["lang-syntax"]),
   "lang-kit-code": langKitTest("lang-code", "Run the language kit's code-bearing forms tests.", ["lang-syntax", "lang", "lang-cli"]),
   "lang-kit-ontology": langKitTest("lang-ontology", "Run the language kit's ontology tests.", ["lang-syntax", "lang", "lang-cli"]),

@@ -1,0 +1,16 @@
+// The data pack (docs/plugins/data): tagged unions, generic up to four type parameters. Skeleton for work item E.
+language data {
+  target effect
+  codes "DT"
+  doc "Tagged-union `data` declarations lowered to Data.TaggedEnum."
+  runtime "vibelang-runtime"
+  hooks {
+    lower via "./src/lower.ts"
+    check via "./src/check.ts"
+  }
+  form data {
+    doc "`data Delivery { Waiting; Sent { tracking: string } }`, `data Outcome<A, E> { Ok { value: A }; Err { error: E } }`."
+    syntax "data" name: word ("<" params: code:params ">")? "{" variants: block "}"
+    lower via "./src/lower.ts"
+  }
+}

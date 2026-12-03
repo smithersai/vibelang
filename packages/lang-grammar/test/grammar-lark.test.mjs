@@ -6,9 +6,10 @@ import { test } from "node:test"
 import { compileDefinition } from "vibelang-lang"
 import { ethFixture, tweetFixture } from "vibelang-lang-cli/testing"
 import { kitVerdict, larkGrammar, reservedWords } from "vibelang-lang-grammar"
+import { readDefinition } from "../../lang-dsl/src/node.mjs"
 
-const tweet = compileDefinition((await import(join(tweetFixture(), "language.ts"))).default)
-const eth = compileDefinition((await import(join(ethFixture(), "language.ts"))).default)
+const tweet = compileDefinition(readDefinition(join(tweetFixture(), "language.lang")))
+const eth = compileDefinition(readDefinition(join(ethFixture(), "language.lang")))
 const rule = (text, name) => text.split("\n").find((l) => l.startsWith(`${name}:`))
 
 test("the grammar opens with the llguidance header and is deterministic", () => {

@@ -1,0 +1,27 @@
+// VibeLang: the packs composed, and the files they read (lang-dsl-spec 3 and 4). agent and jsx are separate packs:
+// agent is library-only, jsx is what `.vibex` adds.
+language vibelang {
+  doc "VibeLang: Effect programs with TypeScript syntax."
+  runtime "vibelang-runtime"
+  compose effect, service, schema, data, match, brand, durable, proofs, syntax
+  bridge {
+    durable.workflow extends effect.effect
+  }
+}
+
+file "*.vibe" {
+  virtual main.ts = vibelang(self)
+  virtual proofs.ts = proofs(self) supplemental
+}
+
+file "*.vibex" {
+  virtual main.tsx = vibelang(self)
+}
+
+file "*.ts" when directive "@vibe" {
+  virtual main.ts = vibelang(self)
+}
+
+file "*.tsx" when directive "@vibe" {
+  virtual main.tsx = vibelang(self)
+}

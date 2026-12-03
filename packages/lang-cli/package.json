@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "vibelang-lang": "link:../lang",
+    "vibelang-lang-dsl": "link:../lang-dsl",
     "vibelang-lang-ontology": "link:../lang-ontology"
   },
   "peerDependencies": {
