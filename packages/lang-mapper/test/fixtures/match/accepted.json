@@ -2,7 +2,7 @@
   "004.vibe": "effect pack: effect functions, try, fork or catch (the Go output runs them through $gen/$run), not ported yet",
   "005.vibe": "effect pack: effect functions, try, fork or catch (the Go output runs them through $gen/$run), not ported yet",
   "011.vibe": "do expression in an arm: the effect pack's do-block lowering, not ported yet",
-  "012.vibe": "`number!string` in a payload field is the effect pack's A!E type lowering (Effect.Effect<…>), not ported yet",
+  "012.vibe": "do expression in an arm: the effect pack's do-block lowering, not ported yet",
   "013.vibe": "do expression in an arm: the effect pack's do-block lowering, not ported yet",
   "016.vibe": "do expression in an arm: the effect pack's do-block lowering, not ported yet",
   "018.vibe": "do expression in an arm: the effect pack's do-block lowering, not ported yet",
