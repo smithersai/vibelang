@@ -108,3 +108,22 @@ test("match: a host TS2345 into never on the synthesized $noMatch is replaced", 
     messageText: "Argument of type '\"a\"' is not assignable to parameter of type 'never'.", category: "error" }] })
   assert.deepEqual(replaced, [{ index: 3, replacement: null }])
 })
+
+test("brand: a duplicate global brand across the project (BR8305); `is` on an imported nominal brand (BR8301); a composed brand's host error is BR8306", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs")
+  const { join } = await import("node:path")
+  const { tmpdir } = await import("node:os")
+  const dir = mkdtempSync(join(tmpdir(), "brand-check-"))
+  try {
+    const other = join(dir, "other.vibe"), main = join(dir, "main.vibe")
+    writeFileSync(other, "export global brand UserId = string\n")
+    const text = `import { Port, Id } from "./b"\n// global brand UserId = string\nexport type P = Port & Id; const __P: Brand.Constructor<P> = Brand.all(Port.brand, Id.brand);\nexport const ok = $is(Id, 1)\n`
+    const source = "export global brand UserId = string\n" + text
+    const at = source.indexOf("Port.brand") + 5
+    const { diagnostics, replaced } = await runChecks({ fileName: main, source, projection: lowered(source), projectFileNames: [main, other],
+      types: (_r, a) => a === "Id" ? { found: true, typeString: "Constructor<Id>" } : undefined,
+      diagnostics: [{ index: 0, code: 2339, start: at, length: 5, virtualStart: at, virtualLength: 5, messageText: "Property 'brand' does not exist", category: "error" }] })
+    assert.deepEqual(diagnostics.map(d => [d.code, source.slice(d.start, d.start + d.length)]), [["BR8305", "UserId"], ["BR8301", "Id"]])
+    assert.deepEqual(replaced.map(r => [r.index, r.replacement.code, r.replacement.messageText]), [[0, "BR8306", "Composed brand `P` requires brands over a common base type."]])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})

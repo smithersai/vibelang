@@ -20,7 +20,8 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { tsgoPath } from "../../tsgo/index.mjs"
-import { ANALYZER_PACKS, casesDir, caseInputs, expectations, goldenProjection, lineColumn, repo, runChecks } from "./analyzers.mjs"
+import { codecFor } from "vibelang-lang-lower"
+import { ANALYZER_PACKS, casesDir, caseInputs, expectations, goldenProjection, lineColumn, rename, repo, runChecks } from "./analyzers.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -77,7 +78,16 @@ async function goldenRun(c) {
       if (owned.has(d.code)) reported.push({ file: input.rel, ...lineColumn(source, d.start), category: d.category ?? "error", code: d.code, message: d.messageText })
     }
   }
-  return { reported, output: reported.map(d => `${key(d)}: ${d.message}`).join("\n") }
+  return { reported: [...reported, ...loweringDiagnostics(c)], output: reported.map(d => `${key(d)}: ${d.message}`).join("\n") }
+}
+
+/** The Go mapper's own diagnostics (the lowering reports them, not the analyzers), renamed, in owned codes. */
+function loweringDiagnostics(c) {
+  return c.inputs.flatMap(input => (input.golden.diagnostics ?? []).map(d => {
+    const source = readFileSync(input.path, "utf8")
+    const offset = codecFor(source, "utf-8").fromWire(d.start)
+    return { file: input.rel, ...lineColumn(source, offset), category: "error", code: rename(`EK${String(d.code).padStart(4, "0")}`) }
+  })).filter(d => owned.has(d.code))
 }
 
 // ---------------------------------------------------------------- tsgo mode
@@ -150,7 +160,7 @@ async function tsgoRun(c, tsgo, root) {
     const code = m[6] ?? m[5]
     if (owned.has(code)) reported.push({ file: m[1], line: +m[2], column: +m[3], category: m[4], code })
   }
-  return { reported, output: out }
+  return { reported: [...reported, ...loweringDiagnostics(c)], output: out }
 }
 
 // ---------------------------------------------------------------- main
