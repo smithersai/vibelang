@@ -12,6 +12,7 @@
 //      assignments), lang-mapper's in strict mode.
 //
 //   node test/equivalence.mjs --pack match              fixtures whose accepted.json reason starts with REASON
+//   node test/equivalence.mjs --pack match --corpus     the same for packs/match/parity-accepted.json's corpus goldens
 //   options: --all (every accepted fixture)  --filter RE  --show N
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -34,6 +35,8 @@ export const REASON = "splice lowering (spec 5B): type-check + runtime equivalen
  */
 export const REASON_UNDECLARED = `${REASON} once vibelangmapper's undeclared top-level is lets (EK9001) are declared`
 
+/** Whether text has no syntax error (TypeScript then reports no semantic diagnostic of any file). */
+const parses = text => ts.createSourceFile("a.ts", text, ts.ScriptTarget.Latest).parseDiagnostics.length === 0
 const notFound = d => (d.code === 2304 || d.code === 2552) && /^Cannot find name '([^']*)'/.exec(d.message)?.[1]
 
 /** The Go projection with `names` declared at the end of its prelude line (match caches from the prelude's $matchCache). */
@@ -79,20 +82,27 @@ function typecheck(work, projections) {
   const names = new Set(projections.flatMap(p => importedNames(p.text)))
   writePrelude(join(work, "prelude"), names)
   for (const p of projections) writeFileSync(join(work, `${p.key}.ts`), p.text)
-  writeFileSync(join(work, "tsconfig.json"), JSON.stringify({
-    compilerOptions: { strict: true, noEmit: true, target: "es2024", module: "esnext", moduleResolution: "bundler", lib: ["esnext", "dom"],
-      types: [], skipLibCheck: true, allowImportingTsExtensions: true, paths: { "vibelang-ts-mapper/prelude": ["./prelude/prelude.ts"] } },
-    files: projections.map(p => `${p.key}.ts`),
-  }))
-  const run = spawnSync(tsgoPath(), ["-p", ".", "--pretty", "false"], { cwd: work, encoding: "utf8" })
+  // TypeScript reports no semantic diagnostic while any file has a syntax error: a file with one keeps its syntax
+  // errors (all a check of it alone reports) and the rest are checked again without it.
   const byFile = new Map(projections.map(p => [p.key, []]))
-  for (const line of (run.stdout + run.stderr).split("\n")) {
-    const m = /^(.+?)\.ts\((\d+),(\d+)\): error TS(\d+): (.*)$/.exec(line)
-    if (!m) { if (/error TS/.test(line) && !/^prelude\//.test(line)) throw new Error(`tsgo: ${line}`); continue }
-    if (m[1].startsWith("prelude/")) throw new Error(`the stub prelude does not check: ${line}`)
-    const p = projections.find(q => q.key === m[1]), lines = p.text.split("\n")
-    const offset = lines.slice(0, Number(m[2]) - 1).reduce((n, l) => n + l.length + 1, 0) + Number(m[3]) - 1
-    byFile.get(m[1]).push({ code: Number(m[4]), offset, message: m[5] })
+  for (let pending = projections; pending.length;) {
+    writeFileSync(join(work, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { strict: true, noEmit: true, target: "es2024", module: "esnext", moduleResolution: "bundler", lib: ["esnext", "dom"],
+        types: [], skipLibCheck: true, allowImportingTsExtensions: true, paths: { "vibelang-ts-mapper/prelude": ["./prelude/prelude.ts"] } },
+      files: pending.map(p => `${p.key}.ts`),
+    }))
+    const run = spawnSync(tsgoPath(), ["-p", ".", "--pretty", "false"], { cwd: work, encoding: "utf8" })
+    for (const p of pending) byFile.set(p.key, [])
+    for (const line of (run.stdout + run.stderr).split("\n")) {
+      const m = /^(.+?)\.ts\((\d+),(\d+)\): error TS(\d+): (.*)$/.exec(line)
+      if (!m) { if (/error TS/.test(line)) throw new Error(`tsgo: ${line}`); continue }
+      if (m[1].startsWith("prelude/")) throw new Error(`the stub prelude does not check: ${line}`)
+      const p = projections.find(q => q.key === m[1]), lines = p.text.split("\n")
+      const offset = lines.slice(0, Number(m[2]) - 1).reduce((n, l) => n + l.length + 1, 0) + Number(m[3]) - 1
+      byFile.get(m[1]).push({ code: Number(m[4]), offset, message: m[5] })
+    }
+    const syntax = pending.filter(p => !parses(p.text))
+    pending = syntax.length && syntax.length < pending.length ? pending.filter(p => !syntax.includes(p)) : []
   }
   return new Map(projections.map(p => {
     const virtual = codecFor(p.text, "utf-8"), segments = p.segments.map(([vs, ve, os, oe, kind]) => ({ virtualStart: vs, virtualEnd: ve, originalStart: os, originalEnd: oe, kind }))
@@ -129,10 +139,10 @@ function __ser(v, depth = 0, seen = new Set()) {
 }
 function __samples() {
   class Sample { constructor(v) { this.v = v } }
-  return [undefined, null, 0, 1, 2, -0, "a", "value", true, 3n, [], [1], [1, 2], [3, [{ a: 4 }]], [[1], 2], { id: 1 },
+  return [undefined, null, 0, 1, 2, -0, "a", "value", true, 3n, [], [1], [1, 2], [3, [{ a: 4 }]], [[1], 2], v => [v], { id: 1 },
     { id: 2, kind: "x" }, { value: 2 }, { n: 3 }, { a: 1, b: 2 }, { next: { next: null } }, { done: false, value: 5 }, { done: true },
     { _tag: "Failure", cause: 7 }, { _tag: "Some", value: 8 }, [1, 2, 3][Symbol.iterator](), new Map([["k", 1]]), Sample,
-    function matcher(v) { return [v] }, new Sample(9), { value: { value: 1 } }, v => [v], { [Symbol.for("Symbol.customMatcher")]: v => v != null && [v] },
+    function matcher(v) { return [v] }, new Sample(9), { value: { value: 1 } }, { [Symbol.for("Symbol.customMatcher")]: v => v != null && [v] },
     [{ id: 1 }, { id: 2 }], { a: { b: { c: 1 } } }]
 }
 function __call(f, args) { try { return __ser(f(...args)) } catch (e) { return "throws " + __ser(e) } }
@@ -205,7 +215,7 @@ export async function equivalence({ composition, goldens, root, fixtures, repair
       const go = checked.get(c.go.key), lang = checked.get(c.lang.key)
       const key = d => `TS${d.code}@${d.from}-${d.to}`
       const types = { equal: JSON.stringify(go.map(key)) === JSON.stringify(lang.map(key)), go, lang }
-      const syntax = [...go, ...lang].some(d => d.code < 2000)
+      const syntax = !parses(c.go.text) || !parses(c.lang.text)
       // A name both projections use undeclared is the program's free name, which a scenario binds to a sample.
       const goFree = new Set(go.map(notFound))
       const free = [...new Set(lang.map(notFound).filter(n => n && !n.startsWith("$") && goFree.has(n))
@@ -223,18 +233,24 @@ export async function equivalence({ composition, goldens, root, fixtures, repair
   } finally { if (process.env.KEEP !== "1") rmSync(work, { recursive: true, force: true }); else console.log(`kept ${work}`) }
 }
 
-/** The fixtures of a pack (test/fixtures/<pack>) whose accepted reason starts with `reason`, and the options to check them. */
-export function packFixtures(pack, reason = REASON) {
-  const dir = join(here, "fixtures", pack), accepted = JSON.parse(readFileSync(join(dir, "accepted.json"), "utf8"))
+/**
+ * A pack's fixtures (test/fixtures/<pack>, accepted.json) or, with `corpus`, its corpus goldens (artifacts/plugin-arch/
+ * goldens over the repository, packs/<pack>/parity-accepted.json) whose accepted reason starts with `reason` (null:
+ * every accepted one), with the options to check them. Both use the composition of the pack's fixtures (parity.json).
+ */
+export function packFixtures(pack, reason = REASON, corpus = false) {
+  const dir = join(here, "fixtures", pack), repo = resolve(here, "../../..")
+  const accepted = JSON.parse(readFileSync(corpus ? join(repo, "packs", pack, "parity-accepted.json") : join(dir, "accepted.json"), "utf8"))
   const config = existsSync(join(dir, "parity.json")) ? JSON.parse(readFileSync(join(dir, "parity.json"), "utf8")) : {}
-  return { composition: config.composition ? resolve(dir, config.composition) : DEFAULT_COMPOSITION, goldens: join(dir, "goldens"), root: join(dir, "app/src"),
+  return { composition: config.composition ? resolve(dir, config.composition) : DEFAULT_COMPOSITION,
+    goldens: corpus ? join(repo, "artifacts/plugin-arch/goldens") : join(dir, "goldens"), root: corpus ? repo : join(dir, "app/src"),
     fixtures: Object.keys(accepted).filter(rel => reason === null || accepted[rel].startsWith(reason)).sort(),
     repaired: Object.keys(accepted).filter(rel => accepted[rel] === REASON_UNDECLARED) }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), value = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
-  const options = packFixtures(value("--pack") ?? "match", args.includes("--all") ? null : REASON)
+  const options = packFixtures(value("--pack") ?? "match", args.includes("--all") ? null : REASON, args.includes("--corpus"))
   if (value("--filter")) options.fixtures = options.fixtures.filter(rel => new RegExp(value("--filter")).test(rel))
   const results = await equivalence(options)
   let shown = 0

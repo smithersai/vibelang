@@ -4,12 +4,14 @@
 //
 //   sh scripts/tsgo/build.sh && VIBELANG_TSGO_REQUIRE=1 node --test packages/lang-mapper/test/equivalence.test.mjs
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { tsgoPath } from "../../tsgo/index.mjs"
 import { equivalence, packFixtures, REASON, REASON_UNDECLARED } from "./equivalence.mjs"
+import { createProjector } from "./parity.mjs"
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 let tsgo
@@ -17,20 +19,21 @@ try { tsgo = tsgoPath() } catch (error) { if (process.env.VIBELANG_TSGO_REQUIRE 
 const skip = tsgo ? false : "no patched tsgo; run sh scripts/tsgo/build.sh"
 
 const packs = readdirSync(join(here, "fixtures")).filter(p => existsSync(join(here, "fixtures", p, "accepted.json")))
+const corpus = existsSync(join(here, "../../../artifacts/plugin-arch/goldens"))
+const acceptedFiles = pack => [join(here, "fixtures", pack, "accepted.json"), join(here, "../../../packs", pack, "parity-accepted.json")].filter(existsSync)
 
 test("an accepted splice-lowering difference carries one of the equivalence reasons exactly", () => {
-  for (const pack of packs) {
-    const accepted = JSON.parse(readFileSync(join(here, "fixtures", pack, "accepted.json"), "utf8"))
-    for (const [rel, reason] of Object.entries(accepted)) {
-      if (/splice lowering/.test(reason)) assert.ok(reason === REASON || reason === REASON_UNDECLARED, `${pack}/${rel}: ${reason}`)
+  for (const file of packs.flatMap(acceptedFiles)) {
+    for (const [rel, reason] of Object.entries(JSON.parse(readFileSync(file, "utf8")))) {
+      if (/splice lowering/.test(reason)) assert.ok(reason === REASON || reason === REASON_UNDECLARED, `${file}: ${rel}: ${reason}`)
     }
   }
 })
 
-for (const pack of packs) {
-  const options = packFixtures(pack)
+for (const [pack, inCorpus] of packs.flatMap(p => [[p, false], ...corpus && acceptedFiles(p).length > 1 ? [[p, true]] : []])) {
+  const options = packFixtures(pack, REASON, inCorpus)
   if (!options.fixtures.length) continue
-  test(`${pack}: every fixture accepted as "${REASON}" is equivalent`, { skip }, async () => {
+  test(`${pack}${inCorpus ? " corpus" : ""}: every golden accepted as "${REASON}" is equivalent`, { skip }, async () => {
     const results = await equivalence(options)
     assert.equal(results.length, options.fixtures.length)
     for (const r of results) {
@@ -41,3 +44,20 @@ for (const pack of packs) {
     assert.ok(results.some(r => r.runtime.executable && r.runtime.scenarios > 1))
   })
 }
+
+test("the harness tells a projection that runs or checks differently apart", { skip }, async () => {
+  const match = packFixtures("match"), dir = mkdtempSync(join(tmpdir(), "equivalence-self-")), source = join(match.root, "041.vibe")
+  try {
+    mkdirSync(join(dir, "src")), mkdirSync(join(dir, "goldens"))
+    const project = await createProjector(match.composition), p = project(source, readFileSync(source, "utf8"))
+    const variants = { same: p.text, runs: p.text.replace("return e.id", "return e.Id"), checks: p.text.replace("true satisfies $PreludeLoaded", "1    satisfies $PreludeLoaded") }
+    for (const [name, text] of Object.entries(variants)) {
+      assert.notEqual(name !== "same" && text, p.text)
+      cpSync(source, join(dir, "src", `${name}.vibe`))
+      writeFileSync(join(dir, "goldens", `${name}.vibe.json`), JSON.stringify({ text, segments: p.segments }))
+    }
+    const results = await equivalence({ composition: match.composition, goldens: join(dir, "goldens"), root: join(dir, "src"), fixtures: ["same.vibe", "runs.vibe", "checks.vibe"] })
+    assert.deepEqual(results.map(r => [r.rel, r.types.equal, r.runtime.equal]), [["same.vibe", true, true], ["runs.vibe", true, false], ["checks.vibe", false, true]])
+    assert.ok(results.every(r => r.runtime.executable))
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
