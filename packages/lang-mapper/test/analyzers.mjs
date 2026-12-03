@@ -83,7 +83,7 @@ export async function analyzerPacks() {
  * checkFile does, and returns their diagnostics with prefixed codes (`DUR5504`) in source offsets, plus every
  * queryType request. `types(request, at)` answers queryType; `at` is the text at the request's offset.
  */
-export async function runChecks({ fileName, source, golden, projection, diagnostics = [], projectFileNames = [fileName], types, options = {} }) {
+export async function runChecks({ fileName, source, golden, projection, diagnostics = [], projectFileNames = [fileName], types, options = {}, rules = {} }) {
   const packs = await analyzerPacks()
   projection ??= goldenProjection(source, golden)
   const virtual = virtualView(fileName, projection)
@@ -99,11 +99,33 @@ export async function runChecks({ fileName, source, golden, projection, diagnost
     if (!pack.hooks.check) continue
     const result = await pack.hooks.check({ fileName, language: name, originalText: source, projectFileNames, diagnostics, options,
       queryType, ts: hostTypeScript, virtual })
-    const tag = d => ({ ...d, code: `${pack.language.codes}${String(d.code).padStart(4, "0")}`, pack: name })
-    for (const d of result?.diagnostics ?? []) found.push(tag(d))
+    // The project's rules option over each diagnostic's default category, as lang-mapper's Engine.severity does.
+    const tag = d => { const code = `${pack.language.codes}${String(d.code).padStart(4, "0")}`; return { ...d, code, category: rules[code] ?? d.category ?? "error", pack: name } }
+    for (const d of result?.diagnostics ?? []) { const out = tag(d); if (out.category !== "off") found.push(out) }
     for (const r of result?.replaceDiagnostics ?? []) replaced.push({ index: r.index, replacement: r.replacement && tag(r.replacement) })
   }
   return { diagnostics: found, replaced, queries }
+}
+
+/** Effect's lint rules VibeLang imports, by the plugin's rule name, with the plugin's default severity. */
+export const EFFECT_RULES = { floatingEffect: ["EK3801", "error"], effectSleepZeroToYieldNow: ["EK3833", "suggestion"], extendsNativeError: ["EK3837", "off"],
+  schemaLiteralNonFinite: ["EK38108", "error"], unnecessaryArrowBlock: ["EK38123", "off"] }
+
+/**
+ * The lang-mapper `rules` option a case's tsconfig.json stands for: the @effect/language-service plugin turns the
+ * imported lint rules on at their defaults and its diagnosticSeverity overrides them; `vibe.severities` sets codes.
+ */
+export function caseRules(name) {
+  let config
+  try { config = JSON.parse(readFileSync(join(casesDir, name, "tsconfig.json"), "utf8")) } catch { return {} }
+  const rules = {}
+  const plugin = (config.compilerOptions?.plugins ?? []).find(p => p?.name === "@effect/language-service")
+  if (plugin) {
+    for (const [code, severity] of Object.values(EFFECT_RULES)) rules[code] = severity
+    for (const [rule, severity] of Object.entries(plugin.diagnosticSeverity ?? {})) if (EFFECT_RULES[rule]) rules[EFFECT_RULES[rule][0]] = severity
+  }
+  for (const [code, severity] of Object.entries(config.vibe?.severities ?? config.compilerOptions?.vibelang?.severities ?? {})) rules[rename(code)] = severity
+  return rules
 }
 
 /** Line and 1-based column of offset in text. */

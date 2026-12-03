@@ -10,7 +10,8 @@
 //                                                 patched tsgo -p over a copy of each case, lang-mapper as its content
 //                                                 mapper (replay lowering + the analyzer packs), real queryType
 //   options: --pack P (effect|durable|match|brand)  --filter RE  --all  --show N  --jobs N  --keep  --located  --verbose
-//            --dump FILE (append every case's compiler output)  --require-all
+//            --dump FILE (append every case's compiler output)  --dts-diff  --require-all
+// In tsgo mode a case with expected/*.d.ts also compares the declarations tsgo wrote through the packs' emit hooks.
 //
 // A case counts as matched when the owned codes it reports equal the owned codes it expects. Cases listed in
 // test/check-parity-accepted.json carry the reason they differ (most: a type-aware answer the in-process mode lacks,
@@ -22,7 +23,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { tsgoPath } from "../../tsgo/index.mjs"
 import { codecFor } from "vibelang-lang-lower"
-import { ANALYZER_PACKS, casesDir, caseInputs, expectations, goldenProjection, lineColumn, rename, repo, runChecks } from "./analyzers.mjs"
+import { ANALYZER_PACKS, caseRules, casesDir, caseInputs, expectations, goldenProjection, lineColumn, rename, repo, runChecks } from "./analyzers.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -31,8 +32,7 @@ const option = (name, fallback) => { const i = args.indexOf(name); return i >= 0
 
 /** The codes each analyzer pack reports (legacy EK codes renamed through codes.json). */
 export const OWNED = {
-  effect: ["EK0401", "EK0403", "EK1003", "EK1005", "EK4601", "EK4602", "EK4609", "EK4610", "EK3801", "EK3833", "EK3837", "EK38108", "EK38123",
-    "EK4901", "EK4903", "EK4904", "EK4905", "EK4906", "EK9001"],
+  effect: ["EK0102", "EK0202", "EK0401", "EK0403", "EK0502", "EK3801", "EK3833", "EK3837", "EK38108", "EK38123", "EK4901", "EK4903", "EK4904", "EK4905", "EK4906"],
   durable: ["DUR5502", "DUR5504", "DUR5505", "DUR5506", "DUR5507", "DUR5508", "DUR5509", "DUR5601", "DUR5801"],
   match: ["MT4701"],
   brand: ["BR8301", "BR8305", "BR8306"],
@@ -74,7 +74,7 @@ async function goldenRun(c) {
     if (!/\.(vibe|vibex|ts|tsx)$/.test(input.rel)) continue
     const source = readFileSync(input.path, "utf8")
     const projectFileNames = c.inputs.map(i => i.path)
-    const { diagnostics } = await runChecks({ fileName: input.path, source, golden: input.golden, projectFileNames })
+    const { diagnostics } = await runChecks({ fileName: input.path, source, golden: input.golden, projectFileNames, rules: caseRules(c.name) })
     for (const d of diagnostics) {
       if (owned.has(d.code)) reported.push({ file: input.rel, ...lineColumn(source, d.start), category: d.category ?? "error", code: d.code, message: d.messageText })
     }
@@ -121,11 +121,14 @@ function stage(c, root) {
   }
   const config = JSON.parse(readFileSync(join(work, "tsconfig.json"), "utf8"))
   const composition = join(root, "analyzers.lang")
+  const rules = caseRules(c.name)
   config.contentMappers = [
-    { package: "vibelang-lang-mapper", extensions: [".vibe", ".vibex"], options: { composition } },
-    { package: "vibelang-lang-mapper", extensions: [".ts"], directive: "@vibe", options: { composition } },
+    { package: "vibelang-lang-mapper", extensions: [".vibe", ".vibex"], options: { composition, rules } },
+    { package: "vibelang-lang-mapper", extensions: [".ts"], directive: "@vibe", options: { composition, rules } },
   ]
-  config.compilerOptions = { ...config.compilerOptions, noEmit: !config.compilerOptions?.declaration, ...config.compilerOptions?.declaration ? { emitDeclarationOnly: true } : {} }
+  const dts = existsSync(join(casesDir, c.name, "expected")) && readdirSync(join(casesDir, c.name, "expected")).some(f => f.endsWith(".d.ts"))
+  config.compilerOptions = { ...config.compilerOptions, ...dts ? { declaration: true } : {} }
+  config.compilerOptions = { ...config.compilerOptions, noEmit: !config.compilerOptions.declaration, ...config.compilerOptions.declaration ? { emitDeclarationOnly: true } : {} }
   writeFileSync(join(work, "tsconfig.json"), JSON.stringify(config, null, 2))
   return work
 }
@@ -152,13 +155,26 @@ function run(tsgo, cwd) {
   })
 }
 
+/** expected/<x>.d.ts beside what tsgo wrote for it (out/<x>.d.ts, or out/<x>.d.vibe.ts for a .vibe input). */
+function declarations(c, work) {
+  const dir = join(casesDir, c.name, "expected")
+  if (!existsSync(dir)) return []
+  return readdirSync(dir).filter(f => f.endsWith(".d.ts")).map(f => {
+    const stem = f.slice(0, -5)
+    const got = [`${stem}.d.ts`, `${stem}.d.vibe.ts`, `${stem}.d.vibex.ts`].map(g => join(work, "out", g)).find(existsSync)
+    return { file: f, want: readFileSync(join(dir, f), "utf8"), got: got ? readFileSync(got, "utf8") : undefined }
+  })
+}
+
 async function tsgoRun(c, tsgo, root) {
   const work = stage(c, root)
   const { out } = await run(tsgo, work)
+  c.dts = declarations(c, work)
   const reported = []
   // The host prints its own prefix (EK) with the number; lang-mapper starts the message with the pack's code.
   for (const m of out.matchAll(/^([^\n(]+)\((\d+),(\d+)\): (error|warning|suggestion|message) ([A-Z]+\d+): (?:([A-Z]+\d+): )?/gm)) {
-    const code = m[6] ?? m[5]
+    // tsgo prints the host's prefix and the bare number (EK202); diagnostic codes have at least four digits.
+    const code = m[6] ?? m[5].replace(/^([A-Z]+)(\d{1,3})$/, (_, p, n) => p + n.padStart(4, "0"))
     if (owned.has(code)) reported.push({ file: m[1], line: +m[2], column: +m[3], category: m[4], code })
   }
   return { reported: [...reported, ...loweringDiagnostics(c)], output: out }
@@ -220,6 +236,10 @@ async function main() {
     const ok = touching.filter(r => !r.missing.some(x => codes.has(x.replace("(warning)", ""))) && !r.extra.some(x => codes.has(x.replace("(warning)", ""))))
     return `${p} ${ok.length}/${touching.length}`
   })
+  const dts = cases.flatMap(c => (c.dts ?? []).map(d => ({ ...d, name: c.name })))
+  const dtsOk = dts.filter(d => d.got === d.want)
+  if (flag("--dts-diff")) for (const d of dts.filter(x => x.got !== x.want).slice(0, show)) console.log(`DTS ${d.name}/${d.file}:\n--- want\n${d.want}--- got\n${d.got ?? "(not written)"}`)
+  if (dts.length) console.log(`declarations: ${dtsOk.length}/${dts.length} expected .d.ts files match byte for byte`)
   const withLocations = results.filter(r => r.located), locatedOk = withLocations.filter(r => !r.located.want.length && !r.located.have.length)
   const falsePositives = results.filter(r => !r.expected.length && r.extra.length)
   console.log(`check-parity (${mode}): ${results.length - differing.length}/${results.length} cases match; ${unaccepted.length} unaccepted; ` +
