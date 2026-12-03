@@ -75,3 +75,36 @@ test("the analyzer packs load", async () => {
   const packs = await analyzerPacks()
   assert.equal(typeof packs.get("durable").hooks.check, "function")
 })
+
+const MATCH = `import { $noMatch } from "vibelang-ts-mapper/prelude";\n`
+
+test("match: the subject's type at $noMatch is what no arm matched; a finite remainder is MT4701 at `match`", async () => {
+  // Source "match (s) { when "a": 1; }" lowered; the virtual maps onto itself here, so the keyword is found in the text.
+  const text = MATCH + `export function f(s: "a" | "b" | "c") {\n  { /* return match (s) */ void s; { if (s === "a") { return 1; } } return $noMatch(s); }\n}\n`
+  const types = (request, at) => request.offset > text.lastIndexOf("$noMatch(s)") ? { found: true, typeString: "\"b\" | \"c\"" } : at === "s" ? { found: true, typeString: "\"a\" | \"b\" | \"c\"" } : undefined
+  const { diagnostics, at } = await check(text, { types })
+  assert.deepEqual(diagnostics.map(d => [d.code, at(d)]), [["MT4701", "match"]])
+  assert.equal(diagnostics[0].messageText, "This match does not handle every case of \"a\" | \"b\" | \"c\": \"b\" | \"c\" is left. Add an arm for each case that is left, or a default arm.")
+  // never, a broad remainder and an unanswered query report nothing.
+  for (const left of ["never", "string", undefined]) {
+    const quiet = await check(text, { types: (r, a) => r.offset > text.lastIndexOf("$noMatch(s)") ? left && { found: true, typeString: left } : types(r, a) })
+    assert.deepEqual(quiet.codes, [], String(left))
+  }
+})
+
+test("match: and, not, guards and user predicates cover nothing, though the host narrows on them", async () => {
+  const text = MATCH + `export function f(x: boolean, flag: boolean) {\n  /* return match (x) */ { void x; { if ((x === true) && ((flag))) { return 1; } } { if (x === false) { return 0; } } return $noMatch(x); }\n}\n`
+  const arm2 = text.indexOf("x === false")
+  const types = (request, at) => at !== "x" ? undefined : request.offset >= text.lastIndexOf("$noMatch") ? { found: true, typeString: "never" }
+    : request.offset === arm2 ? { found: true, typeString: "false" } : { found: true, typeString: "boolean" }
+  const { diagnostics } = await check(text, { types })
+  assert.deepEqual(diagnostics.map(d => d.messageText.split(":")[1].trim()), ["true is left. Add an arm for each case that is left, or a default arm."])
+})
+
+test("match: a host TS2345 into never on the synthesized $noMatch is replaced", async () => {
+  const text = MATCH + `export function f(s: "a" | "b") { { void s; return $noMatch(s); } }\n`
+  const at = text.lastIndexOf("$noMatch(s)") + 9
+  const { replaced } = await check(text, { diagnostics: [{ index: 3, code: 2345, start: at, length: 1, virtualStart: at, virtualLength: 1,
+    messageText: "Argument of type '\"a\"' is not assignable to parameter of type 'never'.", category: "error" }] })
+  assert.deepEqual(replaced, [{ index: 3, replacement: null }])
+})
