@@ -44,7 +44,11 @@ export function prepareDos(p: Projector): void {
     const block = doArrowOf(p, call).body as ts.Block
     if (block.statements.length) markCompletion(p, block.statements)
   }
-  for (const call of calls) checkDo(p, call)
+  for (const call of calls) {
+    const from = p.doDiagnostics.length
+    checkDo(p, call)
+    for (const d of p.doDiagnostics.slice(from)) d.emit = call.end
+  }
 }
 
 const span = (p: Projector, node: ts.Node): [number, number] => {

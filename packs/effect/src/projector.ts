@@ -12,6 +12,8 @@ export interface Diagnostic {
   length: number
   code: number
   message: string
+  /** Where the fork parser reports a parser diagnostic (do expressions, throw lookahead): their order. */
+  emit?: number
 }
 
 /** A break or continue target: a loop, a switch, or a labeled statement. */
