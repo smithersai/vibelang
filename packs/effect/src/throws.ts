@@ -549,7 +549,8 @@ function inEffectBody(t: typeof ts, node: ts.Node, f: File): boolean {
       if (isTransparentMatchOrDo(t, n, f)) continue
       if (isGenerator(t, n)) return true
       // `$produce(function* () { ... })`
-      if (t.isFunctionExpression(n) && n.asteriskToken && n.parent && t.isCallExpression(n.parent) && isHelper(t, n.parent.expression, "$produce")) return true
+      const fn: ts.Node = n
+      if (t.isFunctionExpression(fn) && fn.asteriskToken && fn.parent && t.isCallExpression(fn.parent) && isHelper(t, fn.parent.expression, "$produce")) return true
       return false
     }
   }
@@ -565,7 +566,7 @@ function inBoundary(t: typeof ts, node: ts.Node, isBoundaryCallFn: (call: ts.Cal
         const owner = await ownerOf(n)
         if (owner && t.isCallExpression(owner.call) && await isBoundaryCallFn(owner.call)) return true
       }
-      const p = n.parent
+      const p: ts.Node = n.parent
       if (t.isCallExpression(p) && p.arguments[0] === n && t.isIdentifier(p.expression) && (p.expression.text === "sync" || p.expression.text === "callback")) {
         return true
       }
@@ -1420,7 +1421,7 @@ export async function throws(f: File): Promise<void> {
     }
     if (t.isPropertyAccessExpression(cur)) {
       const prop = cur.name.text
-      let base = cur.expression
+      let base: ts.Expression = cur.expression
       while (t.isParenthesizedExpression(base) || t.isNonNullExpression(base) || t.isAsExpression(base) || t.isSatisfiesExpression(base)) base = base.expression
       if (t.isConditionalExpression(base)) {
         const extractProp = (branch: ts.Expression): ts.Expression | undefined => {

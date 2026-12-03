@@ -247,7 +247,7 @@ function inFormerPlatformBoundary(t: typeof ts, node: ts.Node): boolean {
   for (let n: ts.Node | undefined = node; n && n.parent; n = n.parent) {
     if (isGenerator(t, n)) return false
     if (isHatchArgument(t, n)) return true
-    const p = n.parent
+    const p: ts.Node = n.parent
     if (t.isCallExpression(p) && p.arguments[0] === n && t.isIdentifier(p.expression)) {
       const name = p.expression.text
       if ((name === "callback" || name === "sync" && (t.isFunctionExpression(skipOuter(t, n as ts.Expression, false)) || t.isArrowFunction(skipOuter(t, n as ts.Expression, false)))) &&
