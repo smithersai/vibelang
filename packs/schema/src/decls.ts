@@ -1,0 +1,92 @@
+// Recognizing schema declarations over the shared scanner tokens, as the Go parser dispatches them
+// (parseVibeLangDeclaration's schema case): `schema service`, `schema data`, `schema error`, the alias
+// `schema Name = Type` and the struct `schema Name { fields }`, with their modifiers and extents.
+import type { SyntaxKinds, Token } from "vibelang-lang-mapper"
+
+export type Kind = "struct" | "alias" | "error" | "data" | "service"
+
+export interface Decl {
+  readonly kind: Kind
+  /** Token index and offset of `schema`. */
+  readonly at: number
+  readonly start: number
+  readonly exported: boolean
+  /** The name token: raw text and range. */
+  readonly nameIdx: number
+  readonly nameStart: number
+  readonly nameEnd: number
+  readonly raw: string
+  /** After the name, or after type parameters when the form reads them. */
+  readonly head: number
+  /** Token index of the body's `{` (struct, data, error), or of `=` (alias); -1 for none. */
+  readonly open: number
+  /** The declaration's end (node.End()). */
+  end: number
+}
+
+export function isWord(K: SyntaxKinds, t: Token | undefined): boolean {
+  return !!t && (t.kind === K.Identifier || t.kind >= K.AbstractKeyword && t.kind <= K.LastKeyword)
+}
+
+/** The token after balanced type parameters starting at i (a `<`), or i when there are none. */
+export function skipTypeParameters(K: SyntaxKinds, tokens: readonly Token[], i: number): number {
+  if (tokens[i]?.kind !== K.LessThanToken) return i
+  let depth = 0
+  for (let j = i; j < tokens.length; j++) {
+    const k = tokens[j].kind
+    if (k === K.LessThanToken) depth++
+    else if (k === K.GreaterThanToken) depth--
+    else if (k === K.GreaterThanGreaterThanToken) depth -= 2
+    else if (k === K.GreaterThanGreaterThanGreaterThanToken) depth -= 3
+    else if ((k === K.OpenParenToken || k === K.OpenBracketToken || k === K.OpenBraceToken) && tokens[j].match > j) j = tokens[j].match
+    if (depth <= 0) return j + 1
+  }
+  return tokens.length
+}
+
+const modifierWords = new Set(["export", "default", "declare", "abstract"])
+
+function exportedBefore(tokens: readonly Token[], i: number): boolean {
+  for (let j = i - 1; j >= 0 && modifierWords.has(tokens[j].text); j--) if (tokens[j].text === "export") return true
+  return false
+}
+
+/** The schema declaration whose `schema` keyword is token i. */
+export function declAt(K: SyntaxKinds, tokens: readonly Token[], i: number, cook: (raw: string) => string): Decl | undefined {
+  const next = tokens[i + 1], after = tokens[i + 2]
+  let kind: Kind | undefined, nameIdx = i + 1
+  for (const word of ["service", "data", "error"] as const) {
+    if (next?.kind === K.Identifier && next.text === word && !next.lineBreak && isWord(K, after) && !after.lineBreak) { kind = word; nameIdx = i + 2 }
+  }
+  if (!isWord(K, tokens[nameIdx])) return undefined
+  const name = tokens[nameIdx]
+  const base = { at: i, start: tokens[i].start, exported: exportedBefore(tokens, i), nameIdx, nameStart: name.start, nameEnd: name.end, raw: name.text }
+  const raw = cook(name.text)
+  if (kind === "service") return { ...base, raw, kind, head: name.end, open: -1, end: name.end }
+  let j = skipTypeParameters(K, tokens, nameIdx + 1)
+  if (kind === "error") {
+    if (tokens[nameIdx + 1]?.lineBreak) j = nameIdx + 1
+    return errorExtent(K, tokens, { ...base, raw, kind, head: j > nameIdx + 1 ? tokens[j - 1].end : name.end, open: -1, end: name.end }, j)
+  }
+  const head = j > nameIdx + 1 ? tokens[j - 1].end : name.end
+  if (!kind && tokens[j]?.kind === K.EqualsToken) return { ...base, raw, kind: "alias", head, open: j, end: head }
+  const open = tokens[j]?.kind === K.OpenBraceToken ? j : -1
+  let end = open >= 0 && tokens[open].match > open ? tokens[tokens[open].match].end : head
+  const close = open >= 0 ? tokens[open].match : j - 1
+  if (open >= 0 && tokens[close + 1]?.kind === K.SemicolonToken) end = tokens[close + 1].end
+  return { ...base, raw, kind: kind ?? "struct", head, open, end }
+}
+
+/** An error's heritage clauses run to its body's `{`, or to the end of the line without a body. */
+function errorExtent(K: SyntaxKinds, tokens: readonly Token[], d: Decl, j: number): Decl {
+  let k = j
+  if (tokens[k]?.kind === K.ExtendsKeyword || tokens[k]?.kind === K.ImplementsKeyword) {
+    while (k < tokens.length && tokens[k].kind !== K.OpenBraceToken && (k === j || !tokens[k].lineBreak) && tokens[k].kind !== K.SemicolonToken) {
+      if ((tokens[k].kind === K.OpenParenToken || tokens[k].kind === K.OpenBracketToken) && tokens[k].match > k) k = tokens[k].match
+      else if (tokens[k].kind === K.LessThanToken) { k = skipTypeParameters(K, tokens, k); continue }
+      k++
+    }
+  }
+  const open = tokens[k]?.kind === K.OpenBraceToken && !(k > j && tokens[k].lineBreak && false) ? k : -1
+  return { ...d, open, end: open >= 0 && tokens[open].match > open ? tokens[tokens[open].match].end : tokens[k - 1].end }
+}

@@ -1,0 +1,1 @@
+schema Date { readonly iso: string } schema Order { readonly at: Date }

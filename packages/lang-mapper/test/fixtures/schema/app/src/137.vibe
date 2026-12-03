@@ -1,0 +1,6 @@
+schema data Shape {
+  Circle { radius: number }
+  Square { side: number }
+  Empty
+}
+export schema data Event { Start; Stop { reason?: string } }

@@ -1,0 +1,1 @@
+schema User<const T> {name:string}

@@ -1,0 +1,4 @@
+/** Value docs. */
+export schema Message = string;
+/** Type docs. */
+export type Message = typeof Message.Type;

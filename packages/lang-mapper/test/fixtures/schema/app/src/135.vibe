@@ -1,0 +1,4 @@
+export schema error NotFound { id: string }
+schema error Timeout
+schema error Conflict { readonly key: string, mutable count: number }
+export default schema error Gone { at: number }

@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-pack-schema",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The schema pack: `schema`, `schema error` and `schema data` declarations as effect/Schema values, lowered by vibelang-lang-mapper.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["schema.lang", "src"],
+  "exports": {
+    "./schema.lang": "./schema.lang",
+    "./lower": "./src/lower.ts"
+  }
+}

@@ -1,0 +1,5 @@
+type Immutable = { readonly a: number }
+schema error Bad {
+  state: Immutable
+  next: string
+}

@@ -1,0 +1,1 @@
+export schema Box { readonly "quoted-key": Inner; opt?: Other; list: Elem[]; pair: ReadonlyMap<KeyT, ValT>; nested: { deep: DeepT }; either: LeftT | RightT; lit: "a" | "b"; tup: [TupA, TupB]; rec: Record<string, RecT>; n: number | null; [computed]: CompT; 12: NumT }

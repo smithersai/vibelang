@@ -1,0 +1,2 @@
+schema error FsError { _tag: "Read" | "Write"; path: string }
+schema error ReadFailed extends FsError { _tag: "Read"; bytes: number }

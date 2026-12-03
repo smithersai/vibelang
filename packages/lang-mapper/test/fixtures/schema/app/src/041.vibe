@@ -1,0 +1,1 @@
+schema User<in T, out U> {name:string}

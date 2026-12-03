@@ -1,0 +1,1 @@
+export schema User { readonly id: string; home?: number; role: "a" | "b"; tags: string[]; mutable active: boolean }

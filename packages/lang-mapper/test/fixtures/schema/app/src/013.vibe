@@ -1,0 +1,3 @@
+schema error FsError { _tag: string; method: string }
+schema error Missing extends FsError { path: string }
+schema error { id: string }

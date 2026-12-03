@@ -1,0 +1,1 @@
+class Holder { key = "value"; main(): number { schema Count { [this.key]: number }; return 0 } }

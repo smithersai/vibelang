@@ -1,0 +1,2 @@
+schema error FsError { _tag: string; method: string; path?: string }
+schema error Locked extends FsError { holder: string }

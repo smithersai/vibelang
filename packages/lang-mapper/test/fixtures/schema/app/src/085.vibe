@@ -1,0 +1,1 @@
+effect function main() { schema Count { [arguments[0] as any]: number }; return 0 }

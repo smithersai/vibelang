@@ -1,0 +1,4 @@
+schema Address { city: string }
+schema Home = Address | null;
+schema Pairs = ReadonlyArray<[string, number]>
+schema Point = { x: number }

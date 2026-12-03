@@ -1,0 +1,1 @@
+schema Event { when: ArrayBuffer; run(): void; parts: Partial<{ a: string }> }

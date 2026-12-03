@@ -1,0 +1,2 @@
+// ünïcode 🎉
+schema Émoji { name: string; "🎉": number }

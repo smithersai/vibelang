@@ -1,0 +1,1 @@
+const When = Schema.is(Schema.String); schema Event { when: When }
