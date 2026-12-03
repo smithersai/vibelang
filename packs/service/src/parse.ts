@@ -45,6 +45,13 @@ export interface Decl {
 
 type Kinds = typeof ts.SyntaxKind
 
+/** The index of the first token starting at or after `pos`, or -1 (binary search). */
+export function tokenAt(tokens: readonly Token[], pos: number): number {
+  let lo = 0, hi = tokens.length
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (tokens[mid].start < pos) lo = mid + 1; else hi = mid }
+  return lo < tokens.length ? lo : -1
+}
+
 const isIdentifierToken = (K: Kinds, t: Token | undefined): boolean =>
   !!t && (t.kind === K.Identifier || t.kind > K.LastReservedWord && t.kind <= K.LastKeyword)
 
@@ -115,7 +122,7 @@ function membersOf(ctx: LowerContext, open: number, close: number): { members: M
   for (const m of statement.members) {
     let start = m.getStart(sf)
     // An `effect` member's word, blanked for the parse, is the member's first token.
-    const at = ctx.tokens.findIndex(tok => tok.start >= start)
+    const at = tokenAt(ctx.tokens, start)
     if (at > 0 && ctx.tokens[at - 1].text === "effect" && ctx.tokens[at - 1].start > open) start = ctx.tokens[at - 1].start
     let end = m.end
     const modifiers = t.canHaveModifiers(m) ? t.getModifiers(m) ?? [] : []
@@ -125,11 +132,11 @@ function membersOf(ctx: LowerContext, open: number, close: number): { members: M
     // TypeScript recovers `find(): T,` with a missing body.
     const body = method && m.body && m.body.end > m.body.pos
     // Trailing bangs of an `A!E!R` contract (`string!`, `T!!`) are the member's, as the fork parses them.
-    let next = ctx.tokens.findIndex(tok => tok.start >= end)
+    let next = tokenAt(ctx.tokens, end)
     while (next >= 0 && ctx.tokens[next].kind === K.ExclamationToken && !ctx.tokens[next].lineBreak && ctx.tokens[next].start < close) end = ctx.tokens[next++].end
     if (method && !body && !/[;,]/.test(text[end - 1]) && ctx.tokens[next]?.kind === K.CommaToken) end = ctx.tokens[next].end
     const written = modifiers.find(x => x.kind === K.AbstractKeyword)
-    const after = written ? ctx.tokens.find(tok => tok.start >= written.end) : undefined
+    const after = written ? ctx.tokens[tokenAt(ctx.tokens, written.end)] : undefined
     const name = (t.isMethodDeclaration(m) || property) && t.isIdentifier(m.name) ? m.name.text : undefined
     const readonly = modifiers.some(x => x.kind === K.ReadonlyKeyword)
     const init = property ? m.initializer : undefined
@@ -149,7 +156,7 @@ function membersOf(ctx: LowerContext, open: number, close: number): { members: M
 /** The member TypeScript could not read, from the first token at `from` to its line's end, as an instance member. */
 function unreadMember(ctx: LowerContext, from: number, close: number): Member {
   const K = ctx.ts.SyntaxKind, tokens = ctx.tokens
-  let j = tokens.findIndex(tok => tok.start >= from)
+  let j = tokenAt(tokens, from)
   const start = tokens[j].start
   let end = tokens[j].end
   for (; j < tokens.length && tokens[j].start < close; j++) {
@@ -196,7 +203,7 @@ export function parseDecl(ctx: LowerContext, k: number): Decl | undefined {
   const kept: string[] = []
   // A written abstract is dropped (TS1042) and replaced with the head.
   if (!defaultExport) for (let i = first; i < k; i++) if (tokens[i].text !== "abstract") { kept.push(tokens[i].text); headStart = tokens[i].end }
-  if (!defaultExport) headStart = tokens.find(tok => tok.start >= headStart)?.start ?? keyword.start
+  if (!defaultExport) headStart = tokens[tokenAt(tokens, headStart)]?.start ?? keyword.start
   let i = n + 1
   const typeParameters = tokens[i]?.kind === K.LessThanToken
   if (typeParameters) { i = skipAngles(K, tokens, i); if (i < 0) return undefined }
@@ -209,7 +216,7 @@ export function parseDecl(ctx: LowerContext, k: number): Decl | undefined {
     shape = shapeOf(ctx, keyword, tokens[i])
     if (!shape) return undefined
     const end = shape.end
-    i = tokens.findIndex(tok => tok.start >= end)
+    i = tokenAt(tokens, end)
   } else {
     // A written heritage clause (EK0904) is dropped by the parser and stays in the text.
     while (i >= 0 && i < tokens.length && (tokens[i].kind === K.ExtendsKeyword || tokens[i].kind === K.ImplementsKeyword)) {

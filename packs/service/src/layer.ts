@@ -3,6 +3,7 @@
 // A layer with setup statements is Layer.effect over a $gen program, the effect pack's region; it stays as written.
 import type ts from "typescript"
 import type { LowerContext } from "vibelang-lang-mapper"
+import { tokenAt } from "./parse.ts"
 
 /** Whether some declaration of the file, at any depth, or an import declares `name` (names.declared). */
 export function declares(ctx: LowerContext, name: string): boolean {
@@ -23,6 +24,7 @@ export function declares(ctx: LowerContext, name: string): boolean {
 /** Lowers the layer whose keyword is the token at `k`; returns its end, or -1 when it is left as written. */
 export function lowerLayer(ctx: LowerContext, k: number, prelude: (name: string) => string): number {
   const t = ctx.ts, K = t.SyntaxKind, tokens = ctx.tokens, text = ctx.source
+  if (k < 0) return -1
   const keyword = tokens[k], name = tokens[k + 1], colon = tokens[k + 2]
   if (name?.kind !== K.Identifier || colon?.kind !== K.ColonToken) return -1
   let i = k + 3
@@ -63,7 +65,7 @@ export function lowerLayer(ctx: LowerContext, k: number, prelude: (name: string)
     if (!t.isPropertyDeclaration(m) || !m.initializer) { insert(m.end, separator); return }
     const start = m.getStart(sf), nameStart = m.name.getStart(sf)
     if (nameStart > start) replace(start, nameStart, "")
-    const equals = tokens.find(tok => tok.start >= m.name.end)
+    const equals = tokens[tokenAt(tokens, m.name.end)]
     if (equals?.kind === K.EqualsToken) replace(m.name.end, equals.end, ":")
     const end = m.initializer.end
     if (end < m.end) replace(end, m.end, separator)

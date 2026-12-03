@@ -5,7 +5,7 @@
 // Effect regions ($gen, completions), which the effect pack's region lowering owns; this hook leaves them as written.
 import type { LowerContext } from "vibelang-lang-mapper"
 import { declares, lowerLayer } from "./layer.ts"
-import { parseDecl, type Decl, type Member } from "./parse.ts"
+import { parseDecl, tokenAt, type Decl, type Member } from "./parse.ts"
 
 /** The module the effect pack's prelude line imports helpers from (vibelang-ts-mapper/prelude). */
 const PRELUDE = "vibelang-ts-mapper/prelude"
@@ -45,7 +45,7 @@ export function lower(ctx: LowerContext): void {
   const helper = (name: string): string => ctx.prelude.use(module, name)
   /** A prelude name in synthesized text: itself, or an alias when the file declares it (names.prelude). */
   const prelude = (name: string): string => declares(ctx, name) ? ctx.prelude.use(module, name) : name
-  for (const start of layers) lowerLayer(ctx, tokens.findIndex(t => t.start === start), prelude)
+  for (const start of layers) lowerLayer(ctx, tokenAt(tokens, start), prelude)
   const { replace, insert } = ctx.edit
   const unprojected = (start: number, end: number): void => {
     ctx.report({ start, length: Math.max(0, end - start), code: CodeUnprojectedForm, message: UNPROJECTED })
@@ -111,7 +111,7 @@ export function lower(ctx: LowerContext): void {
   let reach = 0
   for (const start of starts) {
     if (start < reach) continue
-    const k = tokens.findIndex(t => t.start === start)
+    const k = tokenAt(tokens, start)
     const d = k < 0 ? undefined : parseDecl(ctx, k)
     if (!d) continue
     reach = d.end
