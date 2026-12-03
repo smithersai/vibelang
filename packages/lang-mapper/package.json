@@ -1,0 +1,40 @@
+{
+  "name": "vibelang-lang-mapper",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The one TypeScript 7 contentMapper process for every .lang composition: file/virtual routing, the target DAG of pack lowerings with spanmap chaining, checkFile and transformEmit dispatch.",
+  "homepage": "https://vibelang.sh",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.11.1"
+  },
+  "bin": {
+    "vibelang-lang-mapper": "./bin/vibelang-lang-mapper.mjs"
+  },
+  "files": ["bin", "src"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./composition": "./src/composition.ts",
+    "./package.json": "./package.json"
+  },
+  "typescript": {
+    "contentMapper": {
+      "exec": ["node", "./bin/vibelang-lang-mapper.mjs"],
+      "compilerOptions": ["jsx"],
+      "dynamicConfig": true,
+      "capabilities": ["check", "emit"]
+    }
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=2 test/*.test.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "parity": "node test/parity.mjs"
+  },
+  "dependencies": {
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "24"
+  }
+}

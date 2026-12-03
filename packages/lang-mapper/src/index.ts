@@ -1,0 +1,11 @@
+// vibelang-lang-mapper: the one contentMapper process for every .lang composition.
+export type * from "./types.ts"
+export type { Composition, ComposedLanguage, FileBinding, VirtualBinding, KeywordDefinition, KeywordSlot, RuleDefinition, Bridge } from "./composition.ts"
+export { loadComposition, normalize, packsOf, CompositionError } from "./composition.ts"
+export { Engine, loadPacks, type Projection, type Output, type ProjectedDiagnostic } from "./pipeline.ts"
+export { runStage, render, CodeEditCollision, CodeHookFailure, type Pack, type StageOutput } from "./lower.ts"
+export { composeSegments, encodeSegments, featureMask, virtualToOriginalSpan, virtualToOriginalPosition, FeatureAll, type Segment } from "./spanmap.ts"
+export { scanTokens, findKeywords, mask, parse, wordsOf, isContextual, isIdentifier } from "./host.ts"
+export { globMatches, hasDirective, moduleKey } from "./route.ts"
+export { Server, serve } from "./server.ts"
+export { print } from "./print.ts"
