@@ -1,0 +1,13 @@
+{
+  "name": "vibelang-pack-brand",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The brand pack: VIP-83 `brand Name = Base [where pred]` declarations and `expr is Name` narrowing, lowered by vibelang-lang-mapper.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["brand.lang", "src"],
+  "exports": {
+    "./brand.lang": "./brand.lang",
+    "./lower": "./src/lower.ts"
+  }
+}

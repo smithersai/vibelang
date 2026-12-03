@@ -10,7 +10,18 @@
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": false,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "vibelang-lang-mapper": [
+        "./src/index.ts"
+      ]
+    }
   },
-  "include": ["src/**/*.ts", "../../packs/*/src/**/*.ts", "test/packs/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "../../packs/*/src/**/*.ts",
+    "test/packs/**/*.ts"
+  ]
 }

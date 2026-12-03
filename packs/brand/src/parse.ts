@@ -1,8 +1,7 @@
 // Token-level recognition of VIP-83 `brand` declarations and `expr is Brand` narrowing: a line-for-line port
 // of typescript/tsc/internal/vibelangmapper/brand.go (parseBrandDecl, scanWherePredicate,
 // markTypeContextTokens, findIsExpressionLHSStart and helpers) over lang-mapper's shared scanner tokens.
-import type ts from "typescript"
-import type { PackDiagnostic, Token } from "vibelang-lang-mapper"
+import type { PackDiagnostic, SyntaxKind, SyntaxKinds, Token } from "vibelang-lang-mapper"
 
 export const CodeBrandNominalIs = 8301
 export const CodeBrandExportDefault = 8302
@@ -27,8 +26,8 @@ export interface Decl {
 const GO_CONTEXTUAL = new Set(["immediate", "source"])
 
 /** SyntaxKind of the host's typescript module, set by lower() before any parse. */
-export let K: typeof ts.SyntaxKind
-export function useKinds(kinds: typeof ts.SyntaxKind): void { K = kinds }
+export let K: SyntaxKinds
+export function useKinds(kinds: SyntaxKinds): void { K = kinds }
 
 export const isIdent = (t: Token): boolean => t.kind === K.Identifier && !GO_CONTEXTUAL.has(t.text)
 export const isContextual = (t: Token): boolean =>
@@ -41,14 +40,14 @@ export function isDeclStart(tokens: readonly Token[], i: number): boolean {
   return prev === K.SemicolonToken || prev === K.OpenBraceToken || prev === K.CloseBraceToken
 }
 
-export function isTypePrevContinuation(k: ts.SyntaxKind): boolean {
+export function isTypePrevContinuation(k: SyntaxKind): boolean {
   return [K.AmpersandToken, K.BarToken, K.CommaToken, K.EqualsToken, K.QuestionToken, K.ColonToken, K.ExtendsKeyword,
     K.ReadonlyKeyword, K.KeyOfKeyword, K.TypeOfKeyword, K.UniqueKeyword, K.InferKeyword, K.InKeyword, K.OutKeyword,
     K.NewKeyword, K.AssertsKeyword, K.IsKeyword, K.DotToken].includes(k)
 }
-export const isTypeNextContinuation = (k: ts.SyntaxKind): boolean =>
+export const isTypeNextContinuation = (k: SyntaxKind): boolean =>
   [K.AmpersandToken, K.BarToken, K.ExtendsKeyword, K.QuestionToken, K.ColonToken].includes(k)
-function isStatementKeywordNotType(k: ts.SyntaxKind): boolean {
+function isStatementKeywordNotType(k: SyntaxKind): boolean {
   return [K.ConstKeyword, K.LetKeyword, K.VarKeyword, K.FunctionKeyword, K.ClassKeyword, K.InterfaceKeyword,
     K.EnumKeyword, K.ExportKeyword, K.ImportKeyword, K.IfKeyword, K.ForKeyword, K.WhileKeyword, K.DoKeyword,
     K.SwitchKeyword, K.ReturnKeyword, K.ThrowKeyword, K.TryKeyword, K.BreakKeyword, K.ContinueKeyword,
@@ -56,7 +55,7 @@ function isStatementKeywordNotType(k: ts.SyntaxKind): boolean {
 }
 
 /** Depth bookkeeping shared by the base-type and type-alias scans. */
-function trackDepth(k: ts.SyntaxKind, d: number[], angles: boolean): void {
+function trackDepth(k: SyntaxKind, d: number[], angles: boolean): void {
   switch (k) {
     case K.OpenParenToken: d[0]++; break
     case K.CloseParenToken: if (d[0] > 0) d[0]--; break
@@ -275,7 +274,7 @@ function findArrowAfterParams(tokens: readonly Token[], afterParen: number): num
   return -1
 }
 
-function isExprPrevContinuation(k: ts.SyntaxKind): boolean {
+function isExprPrevContinuation(k: SyntaxKind): boolean {
   return [K.EqualsGreaterThanToken, K.AmpersandAmpersandToken, K.BarBarToken, K.QuestionQuestionToken, K.PlusToken,
     K.MinusToken, K.AsteriskToken, K.SlashToken, K.PercentToken, K.AsteriskAsteriskToken, K.EqualsEqualsToken,
     K.ExclamationEqualsToken, K.EqualsEqualsEqualsToken, K.ExclamationEqualsEqualsToken, K.LessThanToken,
@@ -284,7 +283,7 @@ function isExprPrevContinuation(k: ts.SyntaxKind): boolean {
     K.ColonToken, K.CommaToken, K.DotToken, K.QuestionDotToken, K.ExclamationToken, K.TildeToken, K.TypeOfKeyword,
     K.VoidKeyword, K.InstanceOfKeyword, K.InKeyword, K.IsKeyword].includes(k)
 }
-function isExprNextContinuation(k: ts.SyntaxKind): boolean {
+function isExprNextContinuation(k: SyntaxKind): boolean {
   return [K.DotToken, K.QuestionDotToken, K.AmpersandAmpersandToken, K.BarBarToken, K.QuestionQuestionToken,
     K.QuestionToken, K.ColonToken, K.EqualsEqualsToken, K.ExclamationEqualsToken, K.EqualsEqualsEqualsToken,
     K.ExclamationEqualsEqualsToken, K.LessThanToken, K.LessThanEqualsToken, K.GreaterThanToken,

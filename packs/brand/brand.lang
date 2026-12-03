@@ -1,0 +1,17 @@
+// VIP-83 branded types. Minimal stand-in until the lang-dsl worker's pack definitions land; the lowering
+// writes `Brand.*` and `Effect.fromResult`, which the effect pack's prelude imports, so brand targets effect.
+language brand {
+  target effect
+  codes "EK"
+
+  form brand {
+    syntax "brand" name "=" base ("where" pred: expr)?
+    lower via "./src/lower.ts"
+  }
+
+  rule BrandNominalIs { code EK8301 severity error }
+  rule BrandExportDefault { code EK8302 severity error }
+  rule BrandInvalidDecl { code EK8303 severity error }
+  rule BrandImpurePredicate { code EK8304 severity error }
+  rule BrandIncompatibleComposition { code EK8306 severity error }
+}

@@ -1,0 +1,21 @@
+// Parity composition: the brand pack plus a stand-in for the effect pack's prelude import line, so the
+// lang-mapper projection of brand-only VibeLang can be compared byte for byte with vibelang-mapper's.
+language vibe {
+  compose brand
+}
+
+language effect {
+  target typescript
+  codes "EK"
+  form prelude {
+    lower via "./lower.ts"
+  }
+}
+
+file "*.vibe" {
+  virtual main.ts = vibe(self)
+}
+
+file "*.vibex" {
+  virtual main.tsx = vibe(self)
+}
