@@ -168,7 +168,7 @@ test("effect: a foreign callable without @throws {never} is EK0403 in effect cod
       "export const wrapped = () => Effect.try(() => risky())",
     ].join("\n")
     const { diagnostics, at } = await check(text, { fileName: join(dir, "main.vibe") })
-    assert.deepEqual(diagnostics.map(d => [d.code, at(d)]), [["EK0403", "risky"], ["EK0403", "ranged"], ["EK0401", "ranged"], ["EK0401", "JSON.parse"], ["EK0401", "throw new Error(\"x\")"]])
+    assert.deepEqual(diagnostics.map(d => [d.code, at(d)]), [["EK0403", "risky"], ["EK0403", "ranged"], ["EK0401", "ranged()"], ["EK0401", "JSON.parse(\"1\")"], ["EK0401", "throw new Error(\"x\")"]])
     assert.equal(diagnostics[1].messageText, "'ranged' may throw 'RangeError'. Wrap the call with 'try Effect.try(() => …)'.")
     assert.match(diagnostics[3].messageText, /^'JSON\.parse' may throw 'SyntaxError', and synchronous VibeLang code never throws\./)
   } finally { rmSync(dir, { recursive: true, force: true }) }
@@ -238,7 +238,7 @@ test("syntax: platform globals and built-in modules in a .vibe file are SX4402; 
   const text = `import { readFile } from "node:fs"\nimport type { Stats } from "node:fs"\nexport const cwd = process.cwd()\nexport const get = () => globalThis.fetch("x")\nexport type T = typeof process\nexport function own(setTimeout: number) { return setTimeout }\nexport const s: Stats | undefined = undefined\n`
   const { diagnostics, at } = await check(text)
   assert.deepEqual(diagnostics.map(d => [d.code, at(d), d.messageText]), [
-    ["SX4402", "\"node:fs\"", "node:fs is platform code, which VibeLang code does not use directly."],
+    ["SX4402", "readFile", "readFile from node:fs is platform code, which a .vibe file does not import as a value."],
     ["SX4402", "process.cwd", "process.cwd is platform code, which VibeLang code does not use directly."],
     ["SX4402", "globalThis.fetch", "fetch is platform code, which VibeLang code does not use directly."]])
 })

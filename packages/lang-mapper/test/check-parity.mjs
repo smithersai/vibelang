@@ -121,13 +121,37 @@ function compositionText() {
 function stage(c, root) {
   const work = join(root, c.name)
   cpSync(join(casesDir, c.name), work, { recursive: true, filter: src => !src.includes("/expected") })
+  const config = JSON.parse(readFileSync(join(work, "tsconfig.json"), "utf8"))
+  const effectModulesOff = config.vibe?.effectModules === false || config.compilerOptions?.vibelang?.effectModules === false
   for (const input of c.inputs) {
     const source = readFileSync(input.path, "utf8")
     const p = goldenProjection(source, input.golden)
-    writeFileSync(join(work, input.rel + ".golden.json"), JSON.stringify({ text: p.text, segments: p.segments }))
+    let text = p.text, segments = p.segments
+    // When tsconfig sets vibe.effectModules: false, strip Effect module namespaces from the golden's prelude import line
+    // (goldens were generated with default options) so tsgo resolves DOM globals like FileSystem instead of the prelude.
+    if (effectModulesOff) {
+      const m = /^(import\s*\{)([^}]*)(\}\s*from\s*"vibelang-ts-mapper\/prelude";[^\n]*\n)/.exec(text)
+      if (m) {
+        const kept = m[2].split(",").map(s => s.trim()).filter(s => s && (/^(type\s+)?\$/.test(s) || /^[a-z]/.test(s)))
+        const nextLine = `${m[1]} ${kept.join(", ")} ${m[3]}`
+        const delta = nextLine.length - m[0].length
+        text = nextLine + text.slice(m[0].length)
+        segments = segments.map(s => ({ ...s, virtualStart: s.virtualStart + delta, virtualEnd: s.virtualEnd + delta }))
+      }
+    }
+    // The Go golden puts its prelude import at offset 0, pushing leading `/// <reference ... />` directives past a
+    // statement where TypeScript ignores them. Copy leading triple-slash directives above the prelude so tsgo loads them.
+    if (/^import\s/.test(text)) {
+      const lead = /^(?:[ \t]*(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/)?\r?\n)*/.exec(source)?.[0] ?? ""
+      const refs = lead.match(/^[ \t]*\/\/\/[ \t]*<reference\b[^\n]*\r?\n/gm)?.join("") ?? ""
+      if (refs) {
+        text = refs + text
+        segments = segments.map(s => ({ ...s, virtualStart: s.virtualStart + refs.length, virtualEnd: s.virtualEnd + refs.length }))
+      }
+    }
+    writeFileSync(join(work, input.rel + ".golden.json"), JSON.stringify({ text, segments }))
   }
   linkCaseModules(work)
-  const config = JSON.parse(readFileSync(join(work, "tsconfig.json"), "utf8"))
   const composition = join(root, "analyzers.lang")
   const rules = caseRules(c.name)
   config.contentMappers = [
