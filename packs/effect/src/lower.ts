@@ -8,7 +8,7 @@ import { catchForm, checkCatchPlacement } from "./catch.ts"
 import { errorForm } from "./errors.ts"
 import { fiberForms, isPreludeForkCall } from "./fibers.ts"
 import { functionForms } from "./functions.ts"
-import { effectForms } from "./control.ts"
+import { effectForms, retainedForms } from "./control.ts"
 import { render, splices, withoutKeywords } from "./plan.ts"
 import { CodeUnprojectedForm, Projector } from "./projector.ts"
 import { readSource, type SourceToken } from "./source.ts"
@@ -39,7 +39,7 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
   const file = parseVibe(t, bangs.text, reading.dos, jsx, doCalls)
   const p = new Projector(t, file, reading, bangs.types, bangs.text)
   p.doCalls = doCalls
-  p.forms.push(tryForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, doForm, functionForms)
+  p.forms.push(tryForms, retainedForms, errorForm, (q, node) => typeForms(q, node), catchForm, fiberForms, doForm, functionForms)
   p.effectForms.push(effectForms, throwForm)
   p.isPreludeForkCall = node => isPreludeForkCall(p, node)
   p.isRegionTransparent = node => p.doArrow(node)
@@ -54,6 +54,8 @@ export function project(t: typeof ts, source: string, tokens: readonly SourceTok
     if (t.isBlock(node)) { const start = p.tokenStart(node); return p.text[start] === "{" && holdsScope(p, node.statements) }
     return isLoopStatementRegion(p, node)
   }
+  // The keyword fork's callee is a source identifier naming the prelude's fork.
+  if ([...p.reading.fibers.values()].some(m => m.kind === "fork") && !p.names.topLevel.has("fork")) p.names.imports.set("fork", "fork")
   for (const specifier of prior) {
     const bare = specifier.replace(/^type /, "")
     const [exported, local] = bare.split(/ as /)

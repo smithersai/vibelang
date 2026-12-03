@@ -199,6 +199,13 @@ export class Projector {
     this.diagnostics.push({ start, length: Math.max(node.end, start) - start, code: CodeUnprojectedForm, message: UnprojectedMessage })
   }
 
+  /** EK9001 over [start, end), at most once per top-level statement. */
+  unprojectedAt(start: number, end: number): void {
+    if (this.statement && this.reported.has(this.statement)) return
+    if (this.statement) this.reported.add(this.statement)
+    this.diagnostics.push({ start, length: end - start, code: CodeUnprojectedForm, message: UnprojectedMessage })
+  }
+
   visit(node: ts.Node, e: Env): void {
     for (const form of this.forms) if (form(this, node, e)) return
     if (e.effect) {

@@ -24,3 +24,23 @@ export function effectForms(p: Projector, node: ts.Node, e: Env): boolean {
   if (t.isBlock(node) && !word && !e.producer && ownsForks(p, node) && holdsScope(p, node.statements)) { scopeStatement(p, node, e); return true }
   return false
 }
+
+/** Forms the projection leaves as written, with EK9001: VibeLang's await (`$await`), and an interruption block
+ * outside an Effect body (its marker statement). */
+export function retainedForms(p: Projector, node: ts.Node, e: Env): boolean {
+  const t = p.t
+  if (t.isAwaitExpression(node) && e.effect) {
+    const start = p.tokenStart(node)
+    p.unprojectedAt(start, start + 5)
+    p.visit(node.expression, e)
+    return true
+  }
+  const word = maskWord(p, node)
+  if (word && (!e.effect || e.producer)) {
+    const at = p.reading.masks.get(p.tokenStart(node))!.at
+    p.unprojectedAt(at, at + word.length)
+    p.visitList((node as ts.Block).statements, e)
+    return true
+  }
+  return false
+}
