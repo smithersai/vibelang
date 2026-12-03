@@ -47,11 +47,14 @@ export function parseVibe(t: typeof ts, text: string, dos: readonly DoRegion[], 
   const file = parseFile(t, main, jsx)
   if (!outer.length) return file
   const placeholders = new Map<number, ts.Identifier>()
+  // A node whose leading trivia starts after a placeholder starts after its do expression.
+  const follows = new Map<number, ts.Node[]>(outer.map(r => [r.at + 1, []]))
   const find = (node: ts.Node): void => {
     if (t.isIdentifier(node) && node.text === "_" && node.end - 1 >= 0) {
       const start = node.end - 1
       if (outer.some(r => r.at === start)) placeholders.set(start, node)
     }
+    follows.get(node.pos)?.push(node)
     t.forEachChild(node, find)
   }
   find(file)
@@ -71,6 +74,7 @@ export function parseVibe(t: typeof ts, text: string, dos: readonly DoRegion[], 
     set(arrow, "pos", r.at); set(arrow, "end", r.end)
     set(call.arguments, "pos", r.end); set(call.arguments, "end", r.end)
     replaceChild(placeholder.parent, placeholder, call)
+    for (const n of follows.get(r.at + 1) ?? []) if (n !== placeholder) set(n, "pos", r.end)
     // Nodes that ended with the placeholder end with the do expression.
     for (let n: ts.Node | undefined = placeholder.parent; n && n.end === placeholder.end; n = n.parent) set(n, "end", r.end)
     set(call, "parent", placeholder.parent)
