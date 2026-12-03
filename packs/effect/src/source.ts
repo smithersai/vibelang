@@ -306,7 +306,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
       const at = ownStart(t, node, text1)
       if (!byOwnStart.has(at)) byOwnStart.set(at, node)
     }
-    if (t.isFunctionLike(node) && (node as ts.FunctionLikeDeclaration).body || t.isClassLike(node) || t.isEnumDeclaration(node)) functions.push(node)
+    if (t.isFunctionLike(node) && (node as ts.FunctionLikeDeclaration).body || t.isEnumDeclaration(node)) functions.push(node)
+    if (t.isPropertyDeclaration(node) && node.initializer) functions.push(node.initializer)
     if (t.isPrefixUnaryExpression(node) && node.operator === K.TildeToken) unaries.set(startOf(node), node)
     t.forEachChild(node, visit1)
   }
@@ -395,7 +396,13 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   }
   // fork and join: reserved in effect code (the innermost function is written effect), else recovered only in
   // their unambiguous legacy shapes.
-  const ranges = functions.map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn) }))
+  const ranges = functions.map(fn => ({ start: skipTrivia(text1, fn.pos), end: fn.end, effect: effectNodes.has(fn),
+    async: !!(t.canHaveModifiers(fn) && t.getModifiers(fn)?.some(m => m.kind === K.AsyncKeyword)), fn }))
+  const innermost = (pos: number): (typeof ranges)[number] | undefined => {
+    let best: (typeof ranges)[number] | undefined
+    for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
+    return best
+  }
   const inEffect = (pos: number): boolean => {
     let best: { start: number; end: number; effect: boolean } | undefined
     for (const r of ranges) if (r.start <= pos && pos < r.end && (!best || r.start >= best.start)) best = r
@@ -407,7 +414,8 @@ export function readSource(t: typeof ts, text: string, tokens: readonly SourceTo
   const awaits = new Set<number>()
   for (let i = 0; i + 1 < tokens.length; i++) {
     const token = tokens[i], next = tokens[i + 1]
-    if (token.kind !== K.AwaitKeyword || next.lineBreak || !inEffect(token.start)) continue
+    const home = innermost(token.start)
+    if (token.kind !== K.AwaitKeyword || next.lineBreak || !home || home.async || !t.isFunctionLike(home.fn)) continue
     if ([K.OpenBracketToken, K.OpenBraceToken, K.OpenParenToken, K.NoSubstitutionTemplateLiteral, K.TemplateHead, K.Identifier,
       K.StringLiteral, K.NumericLiteral, K.BigIntLiteral].includes(next.kind) || next.kind >= K.FirstKeyword && next.kind <= K.LastKeyword) awaits.add(token.start)
   }
