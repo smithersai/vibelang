@@ -185,6 +185,18 @@ export interface CheckContext {
   readonly diagnostics: readonly CheckDiagnostic[]
   readonly options: Readonly<Record<string, unknown>>
   queryType(request: QueryTypeRequest): Promise<QueryTypeResult>
+  /** The `typescript` module `virtual.ast` was parsed with. */
+  readonly ts: typeof ts
+  /** The file's main virtual: the lowered TypeScript the host type-checked (offsets are virtual offsets). */
+  readonly virtual: VirtualView
+}
+
+/** The lowered text of a file, its AST (lazy) and the span map back to the source. */
+export interface VirtualView {
+  readonly text: string
+  readonly ast: ts.SourceFile
+  /** The source span of virtual `[start, end)` and its fidelity: 0 verbatim, 1 an atom, 2 approximate, 3 synthesized. */
+  toOriginal(start: number, end: number): { readonly start: number; readonly end: number; readonly fidelity: number }
 }
 
 export interface EmitContext {

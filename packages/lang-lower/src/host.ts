@@ -162,6 +162,9 @@ export function mask(text: string, occurrences: Iterable<[string, readonly numbe
   return out + text.slice(cursor)
 }
 
+/** The `typescript` module of the host parser (check hooks compare `virtual.ast` kinds against its SyntaxKind). */
+export const hostTypeScript: typeof ts = ts
+
 export function parse(fileName: string, text: string, jsx: boolean): ts.SourceFile {
   return ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, jsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
 }

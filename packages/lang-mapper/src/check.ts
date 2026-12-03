@@ -1,7 +1,9 @@
 // checkFile and transformEmit dispatch (tsgo-contentmappers-ext.patch): each pack of the file's main virtual
 // that exports `check` or `emit` runs in composition order; rule severities and project overrides apply.
 import type { Engine, Projection, ProjectedDiagnostic } from "vibelang-lang-dag"
-import type { CheckDiagnostic, CheckFileDiagnostic, DiagnosticFix, QueryTypeRequest, QueryTypeResult } from "vibelang-lang-lower"
+import type ts from "typescript"
+import { hostTypeScript, parse, virtualToOriginalSpan, type CheckDiagnostic, type CheckFileDiagnostic, type DiagnosticFix, type QueryTypeRequest,
+  type QueryTypeResult, type VirtualView } from "vibelang-lang-lower"
 
 export interface WireCheckDiagnostic {
   readonly messageText: string
@@ -30,8 +32,22 @@ export interface CheckRequest {
   readonly message: (pack: string, code: number, message: string) => string
 }
 
+/** The main virtual a check hook reads: its text, a lazily parsed AST and the map back to the source. */
+export function virtualView(fileName: string, projection: Projection): VirtualView {
+  let ast: ts.SourceFile | undefined
+  return {
+    text: projection.text,
+    get ast() { return ast ??= parse(fileName.replace(/\.[^./]*$/, "") + projection.extension, projection.text, projection.extension === ".tsx") },
+    toOriginal(start, end) {
+      const [from, to, fidelity] = virtualToOriginalSpan(projection.segments, start, end)
+      return { start: from, end: to, fidelity }
+    },
+  }
+}
+
 export async function checkFile(request: CheckRequest): Promise<WireCheckResult> {
   const { engine, projection } = request
+  const virtual = virtualView(request.fileName, projection)
   const diagnostics: WireCheckDiagnostic[] = request.deferred.map(d => ({ messageText: request.message(d.pack, d.code, d.message),
     start: d.start, length: d.length, code: d.code, category: d.category, ...d.fixes ? { fixes: d.fixes } : {} }))
   const replaced = new Map<number, WireCheckDiagnostic | null>()
@@ -46,7 +62,7 @@ export async function checkFile(request: CheckRequest): Promise<WireCheckResult>
     if (!pack?.hooks.check) continue
     const result = await pack.hooks.check({ fileName: request.fileName, language: name, originalText: request.originalText,
       projectFileNames: request.projectFileNames, diagnostics: request.diagnostics, options: pack.language.options ?? {},
-      queryType: request.queryType })
+      queryType: request.queryType, ts: hostTypeScript, virtual })
     for (const d of result?.diagnostics ?? []) {
       const out = finish(name, d)
       if (out) diagnostics.push(out)
