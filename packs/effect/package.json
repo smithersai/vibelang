@@ -5,7 +5,7 @@
   "description": "The effect pack: effect functions and blocks, try, throw, catch, A!E!R, error declarations, fork/join, try operations, for concurrent, for try, producers, interruption blocks, do expressions and the implicit Effect prelude, lowered by vibelang-lang-mapper.",
   "license": "Apache-2.0",
   "type": "module",
-  "files": ["effect.lang", "src"],
+  "files": ["effect.lang", "src", "data"],
   "exports": {
     "./effect.lang": "./effect.lang",
     "./lower": "./src/lower.ts"

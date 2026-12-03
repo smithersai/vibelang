@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+// Writes packs/effect/data/forms.json, the effect pack's compact copy of the Go mapper's forms table and built-in
+// contracts, from the same sources Go reads:
+//   - typescript/tsc/internal/vibelangmapper/forms_table.jsonl (scripts/check-forms-table.sh generates it from the
+//     pinned declarations of effect, @effect/* and vibelang-runtime; forms.go embeds it), and
+//   - typescript/tsc/internal/vibelang/globalthrows_table.go, filtered as gen_builtin_contracts.go filters it into
+//     builtin_contracts_generated.go (the projector's shipped JavaScript failures, VIP-4).
+// The table keeps every key, alias, value export and signature; keys and values are grouped by module and each
+// distinct signature list is stored once. packs/effect/src/forms/table.ts reads it lazily.
+//
+//   node packs/effect/tools/forms-data.mjs           write the data file
+//   node packs/effect/tools/forms-data.mjs --check   exit 1 when the committed file differs from the sources
+import { createHash } from "node:crypto"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
+
+const repo = resolve(import.meta.dirname, "../../..")
+const mapper = join(repo, "typescript/tsc/internal/vibelangmapper")
+const TABLE = join(mapper, "forms_table.jsonl")
+const THROWS = join(repo, "typescript/tsc/internal/vibelang/globalthrows_table.go")
+const GENERATED = join(mapper, "builtin_contracts_generated.go")
+export const OUTPUT = join(repo, "packs/effect/data/forms.json")
+
+/** The forms table, compacted: { methodModules, sigs, keys, aliases, values }. */
+function compactTable(text) {
+  const lines = text.split("\n").filter(Boolean)
+  const header = JSON.parse(lines[0])
+  const sigs = [], sigIndex = new Map(), keys = {}, aliases = {}, values = {}
+  const split = key => { const hash = key.indexOf("#"); return [key.slice(0, hash), key.slice(hash + 1)] }
+  for (const line of lines.slice(1)) {
+    const entry = JSON.parse(line)
+    if ("module" in entry && !("value" in entry)) continue
+    if ("alias" in entry) { aliases[entry.alias] = entry.to; continue }
+    if ("value" in entry) {
+      const [module, path] = split(entry.value)
+      ;(values[module] ??= {})[path] = entry.module
+      continue
+    }
+    const list = JSON.stringify(entry.sigs)
+    let index = sigIndex.get(list)
+    if (index === undefined) { index = sigs.length; sigIndex.set(list, index); sigs.push(entry.sigs) }
+    const [module, path] = split(entry.key)
+    ;(keys[module] ??= {})[path] = index
+  }
+  if (header.keys !== Object.values(keys).reduce((n, m) => n + Object.keys(m).length, 0)) throw new Error("forms table: key count differs from its header")
+  if (header.aliases !== Object.keys(aliases).length) throw new Error("forms table: alias count differs from its header")
+  return { rules: header.rules, methodModules: header.methodModules ?? [], sigs, keys, aliases, values }
+}
+
+/** gen_builtin_contracts.go's staticMember. */
+const GLOBAL_OBJECTS = new Set(["Atomics", "Intl", "JSON", "Math", "Reflect"])
+function staticMember(parts) {
+  if (parts.length === 1) return true
+  const owner = parts[parts.length - 2]
+  return owner.endsWith("Constructor") || parts.length === 2 && GLOBAL_OBJECTS.has(owner) ||
+    parts[0] === "Intl" && parts.length === 3 && parts[2] === "supportedLocalesOf"
+}
+
+/** gen_builtin_contracts.go over globalthrows_table.go: members that throw one class and that code calls by name. */
+function builtinContracts(source) {
+  const start = source.indexOf("var globalThrowsTable = map[string]string{")
+  if (start < 0) throw new Error("missing globalThrowsTable")
+  const body = source.slice(start, source.indexOf("\n}", start))
+  const contracts = {}
+  for (const [, rawKey, rawThrows] of body.matchAll(/^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*"),/gm)) {
+    const key = JSON.parse(rawKey), throws = JSON.parse(rawThrows)
+    if (throws === "never" || throws === "unknown" || throws.includes("|") || key.endsWith("()")) continue
+    const parts = key.split(".")
+    if (!staticMember(parts)) continue
+    contracts[parts.map(p => p.replace(/Constructor$/, "")).join(".")] = throws
+  }
+  return Object.fromEntries(Object.entries(contracts).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+}
+
+/** The map builtin_contracts_generated.go holds, to confirm the filter reproduces Go's output. */
+function goBuiltins(source) {
+  const out = {}
+  for (const [, k, v] of source.matchAll(/^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*"),/gm)) out[JSON.parse(k)] = JSON.parse(v)
+  return out
+}
+
+export function generate() {
+  const table = readFileSync(TABLE, "utf8")
+  const builtins = builtinContracts(readFileSync(THROWS, "utf8"))
+  const go = goBuiltins(readFileSync(GENERATED, "utf8"))
+  if (JSON.stringify(go) !== JSON.stringify(builtins)) throw new Error("builtin contracts differ from builtin_contracts_generated.go; run go generate in vibelangmapper")
+  const data = {
+    generated: "generated by packs/effect/tools/forms-data.mjs; do not edit",
+    source: "typescript/tsc/internal/vibelangmapper/forms_table.jsonl",
+    sha256: createHash("sha256").update(table).digest("hex"),
+    builtins,
+    ...compactTable(table),
+  }
+  return JSON.stringify(data) + "\n"
+}
+
+if (import.meta.main ?? process.argv[1] === import.meta.filename) {
+  const text = generate()
+  if (process.argv.includes("--check")) {
+    let current = ""
+    try { current = readFileSync(OUTPUT, "utf8") } catch { /* missing */ }
+    if (current !== text) {
+      console.error(`forms-data: ${OUTPUT} is stale; run node packs/effect/tools/forms-data.mjs`)
+      process.exit(1)
+    }
+    console.log("forms-data: up to date")
+  } else {
+    mkdirSync(dirname(OUTPUT), { recursive: true })
+    writeFileSync(OUTPUT, text)
+    console.log(`forms-data: wrote ${OUTPUT} (${text.length} bytes)`)
+  }
+}
