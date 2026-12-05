@@ -47,6 +47,13 @@ interface RecordState {
   values: unknown[]
   done: boolean
 }
+interface SlowState {
+  records: Map<unknown, RecordState | false> | undefined
+  presence: Map<object, Map<PropertyKey, boolean>> | undefined
+  values: Map<object, Map<PropertyKey, unknown>> | undefined
+  failed: boolean
+  failure: unknown
+}
 const object = (value: unknown): value is object =>
   value !== null && (typeof value === "object" || typeof value === "function")
 
@@ -67,37 +74,46 @@ function pullEntry(entry: RecordState, index: number): boolean {
 }
 
 class MatchCacheImpl {
-  #records: Map<unknown, RecordState | false> | undefined = undefined
-  #presence: Map<object, Map<PropertyKey, boolean>> | undefined = undefined
-  #values: Map<object, Map<PropertyKey, unknown>> | undefined = undefined
-  #failed = false
-  #failure: unknown = undefined
+  // Fast inline single-subject, two-key slots avoid per-call Map allocations
+  // for ordinary discriminated-union object patterns while preserving VIP-7's
+  // observable-once semantics for every subject, getter, Proxy, and symbol key.
+  // Overflow subjects, extra keys, iterables, and thrown errors lazily allocate
+  // `#slow`, keeping the common fast path small and `finish()` a single check.
+  #obj: object | undefined = undefined
+  #hk0: PropertyKey | undefined = undefined
+  #hv0 = false
+  #hk1: PropertyKey | undefined = undefined
+  #hv1 = false
+  #gk0: PropertyKey | undefined = undefined
+  #gv0: unknown = undefined
+  #gk1: PropertyKey | undefined = undefined
+  #gv1: unknown = undefined
+  #slow: SlowState | undefined = undefined
+
+  #ensureSlow(): SlowState {
+    let slow = this.#slow
+    if (slow === undefined) {
+      slow = { records: undefined, presence: undefined, values: undefined, failed: false, failure: undefined }
+      this.#slow = slow
+    }
+    return slow
+  }
 
   #record(subject: unknown): RecordState {
-    const entry = this.#records === undefined ? undefined : mapGet(this.#records, subject) as RecordState | false | undefined
+    const records = this.#slow?.records
+    const entry = records === undefined ? undefined : mapGet(records, subject) as RecordState | false | undefined
     if (!entry) throw new TypeError("Missing match iterator")
     return entry
   }
 
-  start(): true {
-    if (this.#presence !== undefined) mapClear(this.#presence)
-    if (this.#values !== undefined) mapClear(this.#values)
-    if (this.#records !== undefined) mapClear(this.#records)
-    this.#failed = false
-    this.#failure = undefined
-    return true
-  }
-
-  propertyHas(subject: object, key: PropertyKey): boolean {
-    const name = typeof key === "symbol" ? key : propertyKeyString(key)
-    let groups = this.#presence
-    let cache = groups === undefined ? undefined : mapGet(groups, subject) as Map<PropertyKey, boolean> | undefined
-    if (cache !== undefined && mapHas(cache, name)) return mapGet(cache, name) as boolean
-    const value = key in subject
+  #storePresenceSlow(subject: object, name: PropertyKey, value: boolean): boolean {
+    const slow = this.#ensureSlow()
+    let groups = slow.presence
     if (groups === undefined) {
       groups = new PropertyCacheMap<object, Map<PropertyKey, boolean>>()
-      this.#presence = groups
+      slow.presence = groups
     }
+    let cache = mapGet(groups, subject) as Map<PropertyKey, boolean> | undefined
     if (cache === undefined) {
       cache = new PropertyCacheMap<PropertyKey, boolean>()
       mapSet(groups, subject, cache)
@@ -106,16 +122,36 @@ class MatchCacheImpl {
     return value
   }
 
-  get(subject: object, key: PropertyKey): unknown {
-    const name = typeof key === "symbol" ? key : propertyKeyString(key)
-    let groups = this.#values
-    let cache = groups === undefined ? undefined : mapGet(groups, subject) as Map<PropertyKey, unknown> | undefined
-    if (cache !== undefined && mapHas(cache, name)) return mapGet(cache, name)
-    const value = (subject as Record<PropertyKey, unknown>)[key]
+  #putHas(subject: object, name: PropertyKey, value: boolean): boolean {
+    if (this.#obj === undefined) {
+      this.#obj = subject
+      this.#hk0 = name
+      this.#hv0 = value
+      return value
+    }
+    if (this.#obj === subject) {
+      if (this.#hk0 === undefined || this.#hk0 === name) { this.#hk0 = name; this.#hv0 = value; return value }
+      if (this.#hk1 === undefined || this.#hk1 === name) { this.#hk1 = name; this.#hv1 = value; return value }
+    }
+    return this.#storePresenceSlow(subject, name, value)
+  }
+
+  #propertyHasSlow(subject: object, key: PropertyKey, name: PropertyKey): boolean {
+    const groups = this.#slow?.presence
+    const cache = groups === undefined ? undefined : mapGet(groups, subject) as Map<PropertyKey, boolean> | undefined
+    if (cache !== undefined && mapHas(cache, name)) return mapGet(cache, name) as boolean
+    const value = key in subject
+    return this.#storePresenceSlow(subject, name, value)
+  }
+
+  #storeValueSlow(subject: object, name: PropertyKey, value: unknown): unknown {
+    const slow = this.#ensureSlow()
+    let groups = slow.values
     if (groups === undefined) {
       groups = new PropertyCacheMap<object, Map<PropertyKey, unknown>>()
-      this.#values = groups
+      slow.values = groups
     }
+    let cache = mapGet(groups, subject) as Map<PropertyKey, unknown> | undefined
     if (cache === undefined) {
       cache = new PropertyCacheMap<PropertyKey, unknown>()
       mapSet(groups, subject, cache)
@@ -124,12 +160,128 @@ class MatchCacheImpl {
     return value
   }
 
+  #putGet(subject: object, name: PropertyKey, value: unknown): unknown {
+    if (this.#obj === undefined) {
+      this.#obj = subject
+      this.#gk0 = name
+      this.#gv0 = value
+      return value
+    }
+    if (this.#obj === subject) {
+      if (this.#gk0 === undefined || this.#gk0 === name) { this.#gk0 = name; this.#gv0 = value; return value }
+      if (this.#gk1 === undefined || this.#gk1 === name) { this.#gk1 = name; this.#gv1 = value; return value }
+    }
+    return this.#storeValueSlow(subject, name, value)
+  }
+
+  #getSlow(subject: object, key: PropertyKey, name: PropertyKey): unknown {
+    const groups = this.#slow?.values
+    const cache = groups === undefined ? undefined : mapGet(groups, subject) as Map<PropertyKey, unknown> | undefined
+    if (cache !== undefined && mapHas(cache, name)) return mapGet(cache, name)
+    const value = (subject as Record<PropertyKey, unknown>)[key]
+    return this.#storeValueSlow(subject, name, value)
+  }
+
+  start(): true {
+    this.#obj = undefined
+    this.#hk0 = undefined
+    this.#hk1 = undefined
+    this.#gk0 = undefined
+    this.#gk1 = undefined
+    this.#gv0 = undefined
+    this.#gv1 = undefined
+    const slow = this.#slow
+    if (slow !== undefined) {
+      if (slow.presence !== undefined) mapClear(slow.presence)
+      if (slow.values !== undefined) mapClear(slow.values)
+      if (slow.records !== undefined) mapClear(slow.records)
+      slow.failed = false
+      slow.failure = undefined
+    }
+    return true
+  }
+
+  propertyHas(subject: object, key: PropertyKey): boolean {
+    const name: PropertyKey = typeof key === "string" || typeof key === "symbol" ? key : propertyKeyString(key)
+    const obj = this.#obj
+    if (obj === subject) {
+      if (this.#hk0 === name) return this.#hv0
+      if (this.#hk1 === name) return this.#hv1
+      if (this.#hk0 === undefined) {
+        const value = key in subject
+        if (this.#obj === subject && this.#hk0 === undefined) {
+          this.#hk0 = name
+          this.#hv0 = value
+          return value
+        }
+        return this.#putHas(subject, name, value)
+      }
+      if (this.#hk1 === undefined) {
+        const value = key in subject
+        if (this.#obj === subject && this.#hk1 === undefined) {
+          this.#hk1 = name
+          this.#hv1 = value
+          return value
+        }
+        return this.#putHas(subject, name, value)
+      }
+    } else if (obj === undefined) {
+      const value = key in subject
+      if (this.#obj === undefined) {
+        this.#obj = subject
+        this.#hk0 = name
+        this.#hv0 = value
+        return value
+      }
+      return this.#putHas(subject, name, value)
+    }
+    return this.#propertyHasSlow(subject, key, name)
+  }
+
+  get(subject: object, key: PropertyKey): unknown {
+    const name: PropertyKey = typeof key === "string" || typeof key === "symbol" ? key : propertyKeyString(key)
+    const obj = this.#obj
+    if (obj === subject) {
+      if (this.#gk0 === name) return this.#gv0
+      if (this.#gk1 === name) return this.#gv1
+      if (this.#gk0 === undefined) {
+        const value = (subject as Record<PropertyKey, unknown>)[key]
+        if (this.#obj === subject && this.#gk0 === undefined) {
+          this.#gk0 = name
+          this.#gv0 = value
+          return value
+        }
+        return this.#putGet(subject, name, value)
+      }
+      if (this.#gk1 === undefined) {
+        const value = (subject as Record<PropertyKey, unknown>)[key]
+        if (this.#obj === subject && this.#gk1 === undefined) {
+          this.#gk1 = name
+          this.#gv1 = value
+          return value
+        }
+        return this.#putGet(subject, name, value)
+      }
+    } else if (obj === undefined) {
+      const value = (subject as Record<PropertyKey, unknown>)[key]
+      if (this.#obj === undefined) {
+        this.#obj = subject
+        this.#gk0 = name
+        this.#gv0 = value
+        return value
+      }
+      return this.#putGet(subject, name, value)
+    }
+    return this.#getSlow(subject, key, name)
+  }
+
   iterable<S>(subject: S): subject is S & Iterable<Item<S>> {
-    let records = this.#records
+    const slow = this.#ensureSlow()
+    let records = slow.records
     if (records !== undefined && mapHas(records, subject)) return mapGet(records, subject) !== false
     if (records === undefined) {
       records = new PropertyCacheMap<unknown, RecordState | false>()
-      this.#records = records
+      slow.records = records
     }
     if (subject === null || subject === undefined) { mapSet(records, subject, false); return false }
     const method = (subject as { readonly [Symbol.iterator]?: unknown })[Symbol.iterator]
@@ -155,14 +307,20 @@ class MatchCacheImpl {
     return entry.values.slice(index) as Rest<S, I>
   }
 
-  threw(error: unknown): void { this.#failed = true; this.#failure = error }
+  threw(error: unknown): void {
+    const slow = this.#ensureSlow()
+    slow.failed = true
+    slow.failure = error
+  }
 
   finish(): void {
-    const failed = this.#failed
-    const failure = this.#failure
-    this.#failed = false
-    this.#failure = undefined
-    const records = this.#records
+    const slow = this.#slow
+    if (slow === undefined) return
+    const failed = slow.failed
+    const failure = slow.failure
+    slow.failed = false
+    slow.failure = undefined
+    const records = slow.records
     if (records === undefined) {
       if (failed) throw failure
       return

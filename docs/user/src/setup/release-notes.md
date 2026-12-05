@@ -64,6 +64,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 - Compiler, Vite, ESLint, and Knip fixes: long VibeLang declarations now refer to earlier constants via `typeof` to avoid huge serialized types; `vibelang-vite` serves the named file for query imports (such as `?raw` / `?url`), deduplicates and caps per-file compiler warnings (`VIBELANG_VITE_WARNINGS`), and fast-paths native TypeScript `writtenImports` without spawning `--estree` when no literal `.js` exists on disk; `vibelang/eslint` keeps `for try` loop-head bindings reachable; and `vibelang/knip` excludes `module`-block imports from the TypeScript it projects.
 
 - `vibelang/register` resolves CJS extensionless relative imports, strips comments and string/template literals before classifying emitted CJS vs. ESM output, and strips UTF-8 BOMs from `package.json` when determining module format.
+
+- Object-pattern `match` arms previously allocated multiple per-call `Map` instances inside `vibelang-runtime`'s `$matchCache()`, making hot discriminated-union pattern matches over 20x slower than matching on `_tag`. `$matchCache()` now uses a zero-`Map` inline single-subject fast path with lazy overflow state for extra keys, nested subjects, iterables, and errors, speeding up object-pattern matching by roughly 5x while preserving VIP-7's observable-once semantics, and `packages/runtime/README.md` documents the VIP-83 `$brandNominal`, `$brandRefined`, and `$brandAll` helpers.
 ## 0.0.15
 
 ### Effect 4.1+ compatibility and Effect UI support

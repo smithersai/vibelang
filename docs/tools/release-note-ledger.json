@@ -37,11 +37,11 @@
       ]
     },
     "package:vibelang-runtime": {
-      "digest": "4b2c25d14a61544c",
+      "digest": "65dba20be39aa126",
       "notes": [
         {
-          "file": "runtime-total-forms.md",
-          "text": "`vibelang-runtime/total` now exports total helpers (`jsonText`, `uriComponent`, `uriText`, `fixed`, `repeated`, `revealed`, `ranSync`) that return fallbacks where built-ins throw, plus `check(assertion, ...args)` to run assertions as Effects failing with `UnknownError`."
+          "file": "match-cache-fast-path.md",
+          "text": "Object-pattern `match` arms previously allocated multiple per-call `Map` instances inside `vibelang-runtime`'s `$matchCache()`, making hot discriminated-union pattern matches over 20x slower than matching on `_tag`. `$matchCache()` now uses a zero-`Map` inline single-subject fast path with lazy overflow state for extra keys, nested subjects, iterables, and errors, speeding up object-pattern matching by roughly 5x while preserving VIP-7's observable-once semantics, and `packages/runtime/README.md` documents the VIP-83 `$brandNominal`, `$brandRefined`, and `$brandAll` helpers."
         }
       ]
     },
