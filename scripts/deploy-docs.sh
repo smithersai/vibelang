@@ -70,9 +70,20 @@ if $check_snippets || [ "$hovers" = 1 ]; then
 			{ echo "deploy-docs: missing $tarballs/$name-$release.tgz; set VIBELANG_RELEASE_TARBALLS" >&2; exit 1; }
 	done
 	# Give the extracted runtime the pinned dependencies npm installs beside it:
-	# Effect, the optional platform peers, and Node's shared platform package.
-	# Experimental platform entry points import these packages at runtime too.
-	for package in effect @effect/platform-node @effect/platform-node-shared @effect/platform-bun @effect/platform-browser; do
+	# Effect, the optional platform peers, Node's shared platform package, and
+	# vibelang-runtime's own runtime dependencies (AI providers and QuickJS).
+	for package in \
+		effect \
+		@effect/platform-node \
+		@effect/platform-node-shared \
+		@effect/platform-bun \
+		@effect/platform-browser \
+		@effect/ai-anthropic \
+		@effect/ai-openai \
+		@effect/ai-openai-compat \
+		@jitl/quickjs-ffi-types \
+		@jitl/quickjs-singlefile-browser-release-sync \
+		quickjs-emscripten-core; do
 		source_dir="$root/packages/runtime/node_modules/$package"
 		[ -d "$source_dir" ] ||
 			{ echo "deploy-docs: missing pinned runtime dependency $package in $source_dir" >&2; exit 1; }

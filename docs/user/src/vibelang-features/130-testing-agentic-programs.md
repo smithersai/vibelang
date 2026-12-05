@@ -72,28 +72,34 @@ Each recorded call is claimed once, so two equal requests need two recordings. A
 
 ## Record a fixture
 
-To make or refresh a recording, switch the test from `replay` to `record` and name the live model. `record` needs Effect's `FileSystem`. This sample supplies an in-memory one and a scripted "live" model, so it runs offline.
+To make or refresh a recording, switch the test from `replay` to `record` and name the live model. `record` needs Effect's `FileSystem`. This sample writes to a temporary directory via `NodeFileSystem.layer` and supplies a scripted "live" model, so it runs offline.
 
 ```vibe
 // experimental: builtins
 // run: try Console.log(try refresh())
+import { NodeFileSystem } from "@effect/platform-node"
+
 const live = Experimental.Test.replay({ calls: [{ request: { prompt: "Say hi" }, response: [{ type: "text", text: "hi" }] }] })
-const disk = Experimental.Test.host({ files: { "/fixtures/hi.json": `{"calls":[]}` } })
 
 export effect function refresh() {
-  provide disk {
-    const fs = try FileSystem.FileSystem
-    provide Experimental.Test.record("/fixtures/hi.json", { live }) {
-      const reply = try LanguageModel.generateText({ prompt: "Say hi" })
-      const file = try fs.readFileString("/fixtures/hi.json")
-      return [reply.text, file.includes(`"content": "Say hi"`), file.includes(`"text": "hi"`)]
-    }
+  provide NodeFileSystem.layer {
+    return try scoped(effect {
+      const fs = try FileSystem.FileSystem
+      const dir = try fs.makeTempDirectoryScoped()
+      const fixture = `${dir}/hi.json`
+      try fs.writeFileString(fixture, `{"calls":[]}`)
+      provide Experimental.Test.record(fixture, { live }) {
+        const reply = try LanguageModel.generateText({ prompt: "Say hi" })
+        const file = try fs.readFileString(fixture)
+        return [reply.text, file.includes(`"content": "Say hi"`), file.includes(`"text": "hi"`)]
+      }
+    })
   }
 }
 // Output: [ 'hi', true, true ]
 ```
 
-The file did not answer the request, so `record` asked the live model and appended the call before the caller saw the answer. In a real test, `live` is a provider's layer and the file system is `NodeFileSystem.layer`. `record` builds the live layer at the first miss, so a complete recording runs with no key. It writes nothing for an interrupted call or a defect. A call that holds a credential dies with `Experimental.Test.CredentialInRecording` and is not written.
+The file did not answer the request, so `record` asked the live model and appended the call before the caller saw the answer. In a real test, `live` is a provider's layer and the fixture lives in your repository. `record` builds the live layer at the first miss, so a complete recording runs with no key. It writes nothing for an interrupted call or a defect. A call that holds a credential dies with `Experimental.Test.CredentialInRecording` and is not written.
 
 ## Script a decision model
 
@@ -153,7 +159,7 @@ The first request claims the recording. The second finds none and gets `501` wit
 
 ## Describe a machine
 
-`Experimental.Test.host({ files, commands })` provides a machine from the test's own description. `files` maps POSIX paths to text. `commands` maps a command line, the command and its arguments joined by spaces, to optional `stdout`, `stderr` and `exitCode`. The `record` sample above uses this double as its disk, and [Sandboxes](129-sandboxes.md#test-with-a-fixed-machine) has a sample that scripts a `git` command. Nothing reaches the operating system. A command that the table does not list fails to spawn with a `NotFound` `PlatformError`, and a piped command fails with `BadArgument`. Each build of the layer starts from its options again.
+`Experimental.Test.host({ files, commands })` provides a machine from the test's own description. `files` maps POSIX paths to text. `commands` maps a command line, the command and its arguments joined by spaces, to optional `stdout`, `stderr` and `exitCode`. [Sandboxes](129-sandboxes.md#test-with-a-fixed-machine) has a sample that scripts a `git` command with this double. Nothing reaches the operating system. A command that the table does not list fails to spawn with a `NotFound` `PlatformError`, and a piped command fails with `BadArgument`. Each build of the layer starts from its options again.
 
 ## Crash a durable workflow and assert on its journal
 

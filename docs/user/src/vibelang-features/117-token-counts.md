@@ -156,7 +156,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | Page | Tokens |
 | --- | ---: |
 | [Set up VibeLang](../setup.md) | 1,900 |
-| [What is in the alpha](../setup/alpha.md) | 3,800 |
+| [What is in the alpha](../setup/alpha.md) | 3,700 |
 | [Source maps](../setup/source-maps.md) | 920 |
 | [Docs freshness](../setup/docs-freshness.md) | 1,800 |
 | **Start a project** | **5,500** |
