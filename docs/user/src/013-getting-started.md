@@ -1,6 +1,6 @@
 # Getting Started
 
-Vibe is TypeScript for agents. Create a project, run it and test it, then see how the pieces fit together. ([Welcome](001-onboarding.md) explains the language; this page gets code running on your machine.)
+Vibe lets you vibe your own language on TypeScript, starting with `.vibe` as its built-in Effect language. Create a project, run it and test it, then see how the pieces fit together. ([Vibe a Lang](vibelang-features/vibe-a-lang.md) explains the domain-language vision and [Welcome](001-onboarding.md) explains `.vibe`; this page gets code running on your machine.)
 
 ## 1. Create and run the starter
 

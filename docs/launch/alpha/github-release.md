@@ -1,8 +1,8 @@
 # GitHub release body
 
-## Vibe alpha: TypeScript for agents
+## Vibe alpha: Vibe your own language on TypeScript
 
-Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency. It compiles to JavaScript with TypeScript declarations, so your `.ts` files, npm packages and editor keep working.
+Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem. Its built-in `.vibe` language is the base Effect DSL (typed errors, services, `brand` types, structured concurrency, and experimental durable workflows), compiled to JavaScript with TypeScript declarations so your `.ts` files, npm packages, and editor keep working.
 
 > [!WARNING]
 > This is an alpha. The language will change in breaking ways, and it is not suitable for production use.
@@ -13,17 +13,24 @@ Vibe is TypeScript for agents, with durable workflows, typed errors the compiler
 npm create vibelang@latest my-app
 ```
 
-To add Vibe to an existing project, see [Installation](https://vibelang.sh/getting-started/004-installation). Update `vibelang`, `vibelang-runtime` and `vibelang-vite` together.
+Read [Vibe a Lang](https://vibelang.sh/vibelang-features/vibe-a-lang) to build your own domain language on Vibe, or see [Installation](https://vibelang.sh/getting-started/004-installation) to add Vibe to an existing project. Update `vibelang`, `vibelang-runtime` and `vibelang-vite` together.
 
 ### What is in the alpha
 
-**Supported: the core language.**
+**Supported: the base `.vibe` language and compiler.**
 
-- `effect` functions, `try`, and typed errors with `error`, `throw` and `catch`
+- `effect` functions, `try`, and typed errors with `error`, `throw` and `catch` (including tagged `catch`, VIP-75)
+- `brand` declarations (VIP-83): nominal, refined (`where`), composed (`A & B`), and `global brand` types with `is` narrowing
 - `service` and `provide` for dependencies
 - `try.all`, `try.race`, `fork` and `for concurrent` for structured concurrency
-- `schema`, `data` and exhaustive `match`
-- One compiler for `.vibe` and `.ts` files, a language server, a formatter and a Vite plugin
+- `schema`, `schema data` (VIP-74), `data`, and exhaustive `match`
+- Typed JSX / TSRX (VIP-76), `schema` brands/refinements (VIP-77), `api` declarations (VIP-78), `defer` (VIP-79), typed `sql` (VIP-80), native FFI (VIP-81), and lossless human/machine syntax mode (`vibe convert`, VIP-82)
+- `vibelang-runtime/total` total helpers and `check`
+- One forked TypeScript 7 compiler for `.vibe` and `.ts` files, a language server, a formatter, and a Vite plugin
+
+**Proposed for domain languages:**
+
+- **Project file types (VIP-84, open proposal):** register custom domain extensions (such as `.onto` or `.tweet`) and a line-for-line lowering module directly in `tsconfig.json`.
 
 **Experimental: needs `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json`.** Any release may change or remove these.
 
@@ -35,7 +42,7 @@ To add Vibe to an existing project, see [Installation](https://vibelang.sh/getti
 
 [What is in the alpha](https://vibelang.sh/setup/alpha) lists the status of every proposal.
 
-### A durable workflow
+### A durable workflow in `.vibe`
 
 ```vibe
 // experimental: builtins
@@ -57,7 +64,7 @@ export workflow Release {
 
 ### For coding agents
 
-The package ships an agent skill of 5,201 tokens. Run `npx vibelang agents init` to install it with language-server hooks.
+The package ships an agent skill of 5,187 tokens. Run `npx vibelang agents init` to install it with language-server hooks.
 
 ### Changes
 
@@ -71,4 +78,4 @@ The [release notes](https://vibelang.sh/setup/release-notes) list each version's
 
 ### Evidence
 
-[Why we trust Vibe works](https://vibelang.sh/trust) · [Specification](https://vibelang.sh/spec) · [Release notes](https://vibelang.sh/setup/release-notes)
+[Why we trust Vibe works](https://vibelang.sh/trust) · [Vibe a Lang](https://vibelang.sh/vibelang-features/vibe-a-lang) · [Specification](https://vibelang.sh/spec) · [Release notes](https://vibelang.sh/setup/release-notes)

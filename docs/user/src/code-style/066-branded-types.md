@@ -133,20 +133,20 @@ InvalidCharge
 VibeLang also provides first-class `brand` declarations ([VIP-83](https://vibelang.sh/vips/0083-brand-declarations)) that lower directly to Effect 4's `Brand` module and bind both the type and constructor under one name:
 
 ```vibe
-// run: try Console.log(UserId("u_42"), try PositiveInt(7), (5 is PositiveInt), (-1 is PositiveInt))
-brand UserId = string
-brand Positive = number where (n) => n > 0 || "must be positive"
-brand Int = number where (n) => Number.isInteger(n) || "must be an integer"
-brand PositiveInt = Positive & Int
+// run: try Console.log(AccountId("u_42"), try PositiveWhole(7), (5 is PositiveWhole), (-1 is PositiveWhole))
+brand AccountId = string
+brand PositiveAmount = number where (n) => n > 0 || "must be positive"
+brand WholeNumber = number where (n) => Number.isInteger(n) || "must be an integer"
+brand PositiveWhole = PositiveAmount & WholeNumber
 ```
 
 ```output
 u_42 7 true false
 ```
 
-- **Nominal brands** (`brand UserId = string`) are pure and infallible at runtime (`UserId("u_42")`).
-- **Refined brands** (`brand Positive = number where (n) => n > 0`) return an Effect failing with `Brand.BrandError` when called (`try Positive(n)`), expose `.is`, `.option`, `.result`, and `.unsafe`, and narrow directly with `x is Positive` and `match`.
-- **Composed brands** (`brand PositiveInt = Positive & Int`) combine brands over a common base type (`EK8306` otherwise).
+- **Nominal brands** (`brand AccountId = string`) are pure and infallible at runtime (`AccountId("u_42")`).
+- **Refined brands** (`brand PositiveAmount = number where (n) => n > 0`) return an Effect failing with `Brand.BrandError` when called (`try PositiveAmount(n)`), expose `.is`, `.option`, `.result`, and `.unsafe`, and narrow directly with `x is PositiveAmount` and `match`.
+- **Composed brands** (`brand PositiveWhole = PositiveAmount & WholeNumber`) combine brands over a common base type (`EK8306` otherwise).
 - **Program-global brands** (`export global brand Hash = Uint8Array where (b) => b.length === 32`) are in scope across every file in the program without an import (`EK8305` on collisions).
 
 The compiler reports `EK8301`–`EK8306` when a nominal brand is narrowed with `is`, a `brand` is default-exported, declared generic or incomplete, uses `try`/`await`/`throw` inside `where`, collides as a `global brand`, or composes unrelated base types.

@@ -1,13 +1,17 @@
 ---
 title: "Why VibeLang?"
-description: "Vibe is TypeScript for agents: typed errors, structured concurrency and durable workflows in TypeScript syntax. It is built on Effect: the compiler turns each form into ordinary Effect code that..."
+description: "Vibe lets you vibe your own language on TypeScript, so domain code reads like a concise spec, runs on Effect, and keeps the TypeScript ecosystem intact. Its built-in .vibe language is the first..."
 ---
 
 # Why VibeLang?
 
-Vibe is TypeScript for agents: typed errors, structured concurrency and durable workflows in TypeScript syntax. It is built on [Effect](https://effect.website): the compiler turns each form into ordinary Effect code that your team can read and ship, and `.ts` files, npm packages and the rest of the TypeScript ecosystem stay one import away.
+Vibe lets you **vibe your own language on TypeScript**, so domain code reads like a concise spec, runs on [Effect](https://effect.website), and keeps the TypeScript ecosystem intact. Its built-in `.vibe` language is the first DSL in that stack: typed errors, services, `brand` types, structured concurrency, and experimental durable workflows in TypeScript syntax. The compiler turns each form into ordinary Effect code that your team can read and ship, and `.ts` files, npm packages, and the rest of the TypeScript ecosystem stay one import away.
 
-This page makes the case in four steps: what Effect adds to TypeScript, what writing it as a library costs, what Effect's own docs say against a language, and what VibeLang costs you. Before the costs, [one use case](#use-case-a-domain-model-that-typescript-imports) shows a business domain model that TypeScript imports.
+This page makes the case in five steps: why Vibe sits between Effect and your own domain languages, what Effect adds to TypeScript, what writing Effect as a library costs, what Effect's own docs say against a language, and what VibeLang costs you. Before the costs, [one use case](#use-case-a-domain-model-that-typescript-imports) shows a business domain model that TypeScript imports.
+
+## Why Vibe builds on Effect as its first language
+
+Every team invents vocabulary for its domain, and coding agents make maintaining a tailored domain language cheap while raising the value of ~120 ms compile-time feedback over prose conventions. Rather than asking every domain language to reinvent typed errors, dependency injection, structured concurrency, resource cleanup, and TypeScript interop from scratch, Vibe solves those universal engineering invariants once in `.vibe` on top of Effect — so your own domain language (`TypeScript -> Effect -> Vibe -> Your Lang`) can spend its syntax purely on your domain ([Vibe a Lang](/vibelang-features/vibe-a-lang)).
 
 ## What Effect adds to TypeScript
 
@@ -186,7 +190,7 @@ export async function example() {
 
 The three blocks use only forms the compiler has today: [`schema`](/schema/087-basic-usage), [`data`](/data-types/073-data), `error`, [`match`](/vibelang-features/116-match-and-is) and `effect function`. VibeLang is an alpha, and the next section lists what that costs.
 
-> **Not designed yet.** Can a company add its own declaration keywords, such as an `entity` or `ledger` form that checks tenant scoping, audit rules or legal state transitions at compile time? No VIP proposes this. The compiler has no such forms and no extension interface. Model those rules with the declarations above.
+> **Extending beyond core `.vibe`.** Today you can model domain invariants directly with `brand` (VIP-83), `schema`, `data`, `error`, `service`, and `match`, write a line-for-line front end that lowers custom files (such as `.onto` or `.tweet`) to typed `.vibe`, or extend the Apache-2.0 compiler directly. Native project file type registration (`"vibe": { "fileTypes": { ... } }`) is proposed in [VIP-84](https://vibelang.sh/vips/0084-project-file-types) and is not yet implemented in the compiler. See [Vibe a Lang](/vibelang-features/vibe-a-lang).
 
 ## What VibeLang costs
 

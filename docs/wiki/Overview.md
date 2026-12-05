@@ -5,7 +5,7 @@ tags: [overview, vibelang, smithers-cloud, world-model]
 
 # VibeLang Repository Wiki
 
-VibeLang is a language for building reliable TypeScript in the AI era built on top of Effect.ts. VibeLang creates a simple readable syntax for writing Effect.ts that compiles into TypeScript. This allows you to build production-ready systems your team can ship while having full first-class access to the TypeScript ecosystem via first class support for TypeScript interop.
+VibeLang lets you **vibe your own language on TypeScript** — so domain code reads like a concise spec, runs on Effect 4, and keeps the entire TypeScript ecosystem intact (`TypeScript -> Effect -> Vibe -> Your Lang`). Its built-in `.vibe` language is the base Effect DSL (typed errors, services, `brand` declarations, structured concurrency, and experimental durable workflows), compiled by a Go TypeScript 7 fork alongside `.ts` files with full LSP, formatter, and bundler tooling.
 
 This Obsidian-compatible knowledge base is the shared source of truth for humans and agents working on `smithersai/vibelang` through Smithers Cloud (`https://smithers.sh/smithersai/vibelang/-/wiki`).
 
@@ -48,6 +48,6 @@ This Obsidian-compatible knowledge base is the shared source of truth for humans
 | Build and test targets | 5,709 | `.smithers/WORKSPACE.ts`, `PACKAGE.ts` |
 | Compiler acceptance cases | 4,027+ | `typescript/vibelang/cases/` |
 | Go fuzz targets | 932+ | `typescript/tsc/internal/vibelangfuzz/` |
-| Language proposals | VIP-0001 through VIP-0075 | `docs/design/vips/` |
+| Language proposals | VIP-0001 through VIP-0084 | `docs/design/vips/` |
 | Published platform binaries | 6 (macOS, Linux, Windows on arm64 and x64) | `scripts/release/build-binaries.sh` |
 | Published npm packages | 12 tarballs + VS Code VSIX | `scripts/release/make-packages.mjs` |

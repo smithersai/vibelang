@@ -1,11 +1,11 @@
 {
   "areas": {
     "compiler": {
-      "digest": "7e997161460c81a9",
+      "digest": "0c1fa17f4266e193",
       "notes": [
         {
-          "file": "compiler-gate-fixes.md",
-          "text": "A tagged catch handler (`x catch { when E: ...; default: ... }`) compiled in an earlier 0.0.16 build to a handler that failed with `ReferenceError: $catch1 is not defined` when it ran; it now binds the caught error again. The formatter and `vibe convert` keep a tight schema body's trailing comments outside the schema, indent the later lines of a block comment with the line it starts on, and print a tagged catch handler's head the same whatever precedes its brace, so a file and its machine form emit the same JavaScript. `host.Promise.try(...)` on a value typed `typeof globalThis` gets no callback exemption, and a comment touching a regular-expression match arm's closing slash no longer crashes the checker."
+          "file": "vip83-brand-declarations.md",
+          "text": "First-class `brand` declarations (VIP-83): declare nominal brands (`brand UserId = string`), refined brands (`brand Positive = number where (n) => n > 0`), composed brands (`brand PositiveInt = Positive & Int`), and program-global brands (`export global brand Hash = Uint8Array where (b) => b.length === 32`), with control-flow narrowing via `x is Brand` and `match`, lowering to Effect 4's `Brand` module (`EK8301`–`EK8306`). See [Branded Types](../code-style/066-branded-types.md#brand-declarations-vip-83)."
         }
       ]
     },
@@ -19,29 +19,29 @@
       ]
     },
     "package:create-vibelang": {
-      "digest": "61b1dd2226ab1ce2",
+      "digest": "867438aaef9b95d5",
       "notes": [
         {
           "file": "starters-line-endings.md",
-          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+          "text": "Documentation, homepage, README, package descriptions, and launch copy now frame Vibe around **vibing your own language on TypeScript** (`TypeScript -> Effect -> Vibe -> Your Lang`), with `.vibe` positioned as the built-in base Effect language and foundation for custom domain languages (see [Vibe a Lang](../vibelang-features/vibe-a-lang.md) and proposed VIP-84). Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
         }
       ]
     },
     "package:vibelang": {
-      "digest": "2c972dc5d9694751",
+      "digest": "ebfe56cfb3c257d2",
       "notes": [
         {
-          "file": "prelude-catch-reasons.md",
-          "text": "The `vibelang` prelude's `.catchReasons` method named three helper types (`RequiredCaseKeys`, `CaseReturn` and `UnhandledParent`) that it never declared under Effect 4.1.6, so its parameter and result types did not resolve; the prelude now declares them."
+          "file": "compiler-vite-tooling-fixes.md",
+          "text": "Compiler, Vite, ESLint, and Knip fixes: long VibeLang declarations now refer to earlier constants via `typeof` to avoid huge serialized types; `vibelang-vite` serves the named file for query imports (such as `?raw` / `?url`), deduplicates and caps per-file compiler warnings (`VIBELANG_VITE_WARNINGS`), and fast-paths native TypeScript `writtenImports` without spawning `--estree` when no literal `.js` exists on disk; `vibelang/eslint` keeps `for try` loop-head bindings reachable; and `vibelang/knip` excludes `module`-block imports from the TypeScript it projects."
         }
       ]
     },
     "package:vibelang-runtime": {
-      "digest": "c57e7a465725ecd6",
+      "digest": "4b2c25d14a61544c",
       "notes": [
         {
-          "file": "durable-class-stores.md",
-          "text": "`vibelang-runtime`'s durable engine copied a frozen store's methods in a way that broke a store written as a class with private fields; it now calls each operation on the store itself, so class stores with private fields keep working."
+          "file": "runtime-total-forms.md",
+          "text": "`vibelang-runtime/total` now exports total helpers (`jsonText`, `uriComponent`, `uriText`, `fixed`, `repeated`, `revealed`, `ranSync`) that return fallbacks where built-ins throw, plus `check(assertion, ...args)` to run assertions as Effects failing with `UnknownError`."
         }
       ]
     },
@@ -54,11 +54,11 @@
       "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
     },
     "package:vibelang-vite": {
-      "digest": "1bd976d059c0e637",
+      "digest": "934600975db012cc",
       "notes": [
         {
           "file": "starters-line-endings.md",
-          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+          "text": "Documentation, homepage, README, package descriptions, and launch copy now frame Vibe around **vibing your own language on TypeScript** (`TypeScript -> Effect -> Vibe -> Your Lang`), with `.vibe` positioned as the built-in base Effect language and foundation for custom domain languages (see [Vibe a Lang](../vibelang-features/vibe-a-lang.md) and proposed VIP-84). Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
         }
       ]
     },
@@ -67,7 +67,7 @@
       "notes": [
         {
           "file": "starters-line-endings.md",
-          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+          "text": "Documentation, homepage, README, package descriptions, and launch copy now frame Vibe around **vibing your own language on TypeScript** (`TypeScript -> Effect -> Vibe -> Your Lang`), with `.vibe` positioned as the built-in base Effect language and foundation for custom domain languages (see [Vibe a Lang](../vibelang-features/vibe-a-lang.md) and proposed VIP-84). Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
         }
       ]
     },
@@ -76,7 +76,7 @@
       "notes": [
         {
           "file": "starters-line-endings.md",
-          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+          "text": "Documentation, homepage, README, package descriptions, and launch copy now frame Vibe around **vibing your own language on TypeScript** (`TypeScript -> Effect -> Vibe -> Your Lang`), with `.vibe` positioned as the built-in base Effect language and foundation for custom domain languages (see [Vibe a Lang](../vibelang-features/vibe-a-lang.md) and proposed VIP-84). Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
         }
       ]
     }

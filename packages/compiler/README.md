@@ -2,13 +2,12 @@
 
 > **Warning:** VibeLang is v0. The language will change in major, breaking ways. It is not suitable for production use.
 
-0.0.13 is the alpha. It supports the core language: the 33 accepted VIPs numbered 1 to 41.
+0.0.16 is the early alpha. It supports the core `.vibe` language — the base Effect DSL and foundation for vibing your own domain languages on TypeScript — including VIP-1 to VIP-41 and VIP-74 to VIP-83 (`brand`, `schema data`, tagged `catch`, `api`, `defer`, `sql`, FFI, machine mode).
 Features built from open proposals (`task`, `workflow`, and the `Experimental.Durable`, `Human`, `Eval`, `Scorer`, `Memory`, `Fuzz`, `FuzzSimulation` and `Test` modules)
 need `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json`. Without it the compiler reports `EK3013`.
 [What is in the alpha](https://vibelang.sh/setup/alpha) has the detail. Report a bug in [Issues](https://github.com/smithersai/vibelang/issues/new/choose).
 
-The Vibe compiler and language server. Vibe is TypeScript for agents: TypeScript
-syntax plus typed errors, structured concurrency and durable workflows, compiled to JavaScript with TypeScript declarations. `vibelang` checks `.vibe` and `.ts` files
+The Vibe compiler and language server. Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem. Its built-in `.vibe` language ships typed errors, services, `brand` types, structured concurrency, and experimental durable workflows, compiled to JavaScript with TypeScript declarations. `vibelang` checks `.vibe` and `.ts` files
 together and emits JavaScript that runs on Effect 4. Enable `declaration`
 to emit `.d.ts` files. Documentation:
 [vibelang.sh](https://vibelang.sh).

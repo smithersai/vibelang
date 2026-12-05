@@ -1,6 +1,6 @@
 # VibeLang for your team
 
-Vibe is TypeScript for agents. Book a 30-minute call with the VibeLang team to decide whether it fits what your team builds.
+Vibe lets you vibe your own language on TypeScript — so your team's domain code, ontologies, and agent workflows read like a spec, run on Effect, and keep the TypeScript ecosystem. Book a 30-minute call with the VibeLang team to decide whether it fits what your team builds.
 
 [Book the call](https://intake.vibelang.sh/book)
 
@@ -15,7 +15,7 @@ The booking appears on your calendar as "VibeLang Technical Scoping (30 min)". I
 ## What to bring
 
 - Your current stack: runtime, bundler, test runner, and any Effect code you already run.
-- One candidate use case: an agent, a durable workflow or a service you would write in Vibe first.
+- One candidate use case: a company domain or ontology DSL, a durable workflow, or a service you would write in Vibe first.
 
 ## What VibeLang is today
 
@@ -23,4 +23,4 @@ VibeLang is in early alpha. The language will change in major, breaking ways, an
 
 ## Try it before the call
 
-You don't need a call to evaluate Vibe. [Welcome](001-onboarding.md) walks through a first program, [Set up VibeLang](setup.md) adds it to a new or existing project, and [Durable tasks and workflows](vibelang-features/119-tasks-and-workflows.md) declares a workflow that waits for a person.
+You don't need a call to evaluate Vibe. [Vibe a Lang](vibelang-features/vibe-a-lang.md) explains how to design a domain language on Vibe, [Welcome](001-onboarding.md) walks through a first program, [Set up VibeLang](setup.md) adds it to a new or existing project, and [Durable tasks and workflows](vibelang-features/119-tasks-and-workflows.md) declares a workflow that waits for a person.

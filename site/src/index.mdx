@@ -1,7 +1,7 @@
 ---
-title: Vibe · TypeScript for agents
+title: Vibe · Vibe your own language
 layout: minimal
-description: Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.
+description: Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem.
 showAskAi: false
 showLogo: true
 showOutline: false
@@ -16,13 +16,14 @@ import { CopyPromptButton } from '../components/CopyPromptButton'
 
   <section className="vibe-home__hero">
     <div className="vibe-home__intro">
-      <div className="vibe-home__eyebrow">TypeScript for agents</div>
+      <div className="vibe-home__eyebrow">Vibe your own language</div>
       <h1><span className="vibe-gradient">Vibe</span></h1>
       <div className="vibe-home__tagline">
-        Vibe is TypeScript for agents, with <span>durable workflows</span>, <span>typed errors the compiler checks</span> and structured concurrency.
+        Vibe lets you <span>vibe your own language</span> on TypeScript, so domain code <span>reads like a spec</span>, runs on Effect, and keeps the TypeScript ecosystem.
       </div>
       <div className="vibe-home__actions">
         <CopyPromptButton />
+        <HomePage.Button href="/vibelang-features/vibe-a-lang">Vibe a Lang</HomePage.Button>
         <HomePage.Button href="/013-getting-started">Get started</HomePage.Button>
         <HomePage.Button href="/play">Playground</HomePage.Button>
         <HomePage.Button href="/business">Business &amp; FDE</HomePage.Button>
@@ -73,11 +74,28 @@ import { CopyPromptButton } from '../components/CopyPromptButton'
 
 <article className="vibe-home__content" data-v-content>
 
-## Overview
+## Vibe your own language
 
-Vibe (published on npm as `vibelang`) is a language for TypeScript developers who build agents, and for the coding agents that write the code. A `.vibe` file is TypeScript with a few more declarations, such as `error`, `service`, `task` and `workflow`. The compiler checks `.vibe` and `.ts` files in one program and emits JavaScript with `.d.vibe.ts` declarations, so `.ts` files, npm packages and the rest of the TypeScript ecosystem stay one import away. [Effect](https://effect.website) is the runtime underneath, and you don't need to know Effect to start.
+Every group that works together invents shared vocabulary — communities, professions, engineering teams, even families. Every serious codebase does the same, except its domain language usually stays trapped in prose docs, helper conventions, and code-review checklists.
+
+Coding agents change the economics in both directions: maintaining a language tailored to your domain is now cheap, and every fresh agent session gets immediate ~120 ms compile-time feedback at the point of use instead of hunting markdown guidelines. **The goal of a domain language is code that reads like a concise spec.**
+
+Vibe (published on npm as `vibelang`) is the foundation for building domain languages on TypeScript without giving up TypeScript's editors, bundlers, linters, formatters, or npm packages:
+
+- **TypeScript** supplies the host ecosystem: `.ts` files, npm packages, types, and tools.
+- **[Effect](https://effect.website)** supplies the reliability runtime: typed success, expected errors, required services, structured concurrency, and resource safety.
+- **Vibe (`.vibe`)** is the base language and first built-in DSL: flat TypeScript-shaped syntax on a forked TypeScript 7 Go compiler, shipping typed errors, services, `brand` types, schemas, exhaustive `match`, and experimental durable workflows out of the box.
+- **Your Lang** sits on top — as a line-for-line front end lowering to `.vibe`, via proposed project file types ([VIP-84](/vips/0084-project-file-types)), or by extending the Apache-2.0 compiler — so your dialect spends its syntax purely on domain rules and can ship its own browser playground.
+
+Real languages already built on Vibe include [`onto`](https://github.com/smithersai/t3code) (`.onto` domain ontologies with `object`, `shape`, `link`, `lifecycle`, `action`, `derive`, `event`), [`fucorytweetlang`](https://github.com/roninjin10/fucorytweetlang) (`.tweet` editorial workflows with `voice`, `thought`, `rubric`, `tweet`, `thread`, `schedule`), and composable Ethereum language stacks built on `brand` declarations and sandboxed execution.
+
+Read [Vibe a Lang: Vibe Your Own Language](/vibelang-features/vibe-a-lang) for the full design rules, real dialect examples, and compiler extension architecture.
 
 <figure className="vibe-video"><video controls preload="metadata" playsInline poster="/videos/runthrough.jpg"><source src="/videos/runthrough.mp4" type="video/mp4" /></video><figcaption>Vibe in three minutes</figcaption></figure>
+
+## The built-in base language (`.vibe`)
+
+You don't have to design a new language on day one. Vibe ships `.vibe` as its first built-in DSL so universal reliability concerns — typed errors, services, concurrency, branded primitives, and durable workflows — are solved once at the base layer. Any custom dialect built on Vibe inherits all of them automatically.
 
 ### Durable workflows
 
@@ -121,13 +139,13 @@ await runPromise(main())
 
 The program prints `build-42: deployed`. `Experimental.Durable.memory` keeps runs in the process that started them: when it stops, its runs are gone, and no other process can answer them. `Experimental.Durable.layerSql` keeps runs in a SQL database, and the kill-and-resume tests run it on a SQLite file: there, a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a real deploy sends an idempotency key. A run also parks on a durable timer or a typed signal. [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) covers both declarations, and they are experimental in the alpha: add `"vibe": { "experimental": ["builtins"] }` to `tsconfig.json`.
 
-### Typed errors and structured concurrency
+### Typed errors, brands, and structured concurrency
 
-`error` declares a failure and `throw` raises it. The compiler infers the expected failures a function can raise and puts them in the function's type, so a caller sees what it must handle. An exception thrown inside imported TypeScript is not an expected failure: wrap the call with `Effect.try` to make it one. Leave a variant out of a `match` and the compiler reports the missing case. `try.all`, `try.race`, `fork` and `for concurrent` run work in parallel, and a forked child is interrupted when its parent ends. [Expected errors](/error-management/014-expected-errors) and [Basic concurrency](/concurrency/007-basic-concurrency) show each form with its output.
+`error` declares a failure and `throw` raises it. The compiler infers the expected failures a function can raise and puts them in the function's type, so a caller sees what it must handle. An exception thrown inside imported TypeScript is not an expected failure: wrap the call with `Effect.try` to make it one. `brand` declares nominal, refined, and program-global domain primitives (`brand Positive = number where (n) => n > 0`) with `is` narrowing. Leave a variant out of a `match` and the compiler reports the missing case. `try.all`, `try.race`, `fork` and `for concurrent` run work in parallel, and a forked child is interrupted when its parent ends. [Expected errors](/error-management/014-expected-errors), [Branded types](/code-style/066-branded-types), and [Basic concurrency](/concurrency/007-basic-concurrency) show each form with its output.
 
 ### Built for coding agents
 
-The `vibelang` package ships its own agent skill: every form, rule and idiom in fewer than 5,000 tokens ([token counts](/vibelang-features/117-token-counts)). `npx vibelang agents init` installs it ([Coding agents](/setup/coding-agents)). An agent's program gets the same care as the agent that writes it:
+The `vibelang` package ships its own agent skill: every form, rule and idiom in around 5,000 tokens ([token counts](/vibelang-features/117-token-counts)). `npx vibelang agents init` installs it ([Coding agents](/setup/coding-agents)). An agent's program gets the same care as the agent that writes it:
 
 - **Capabilities.** A task declares its `tier` and `capabilities`, and the runtime enforces them as a ceiling.
 - **Secrets.** With `Experimental.Secrets`, a step holds a placeholder. The value enters only an HTTPS request to the host the secret is bound to.
@@ -137,7 +155,7 @@ The `vibelang` package ships its own agent skill: every form, rule and idiom in 
 
 ## Effect underneath
 
-Vibe runs on Effect, and every Vibe form is exact sugar for the Effect TypeScript it replaces. The rest of this page is for readers who want to see that layer.
+Vibe runs on Effect, and every Vibe form is exact sugar for the Effect TypeScript it replaces. You don't need to know Effect to start; the rest of this page is for readers who want to see that layer.
 
 ### Effect UI in Vibe
 
@@ -173,7 +191,7 @@ const actionButton = (h: Html.H<typeof Msg.Type>, upload: Upload) =>
   }
 ```
 
-Start an Effect UI app with `npm create vibelang@latest my-app -- --ui`, compare the official Effect UI docs side by side in [Effect UI: VibeLang + TSRX vs TypeScript](/effect-ui-docs), try live presets in the [Playground](/play), or explore the [Effect UI guide](/setup/effect-ui) and showcase apps: [Domains](https://github.com/smithersai/vibelang/tree/vibe/examples/effect-ui-domains), [Concurrent Uploads](https://github.com/smithersai/vibelang/tree/vibe/examples/effect-ui-uploads), and [Web + OpenTUI Snake](https://github.com/smithersai/vibelang/tree/vibe/examples/effect-ui-snake).
+Start an Effect UI app with `npm create vibelang@latest my-app -- --ui`, compare the official Effect UI docs side by side in [Effect UI: VibeLang + TSRX vs TypeScript](/effect-ui-docs), try live presets in the [Playground](/play), or explore the [Effect UI guide](/setup/effect-ui) and showcase apps: [Domains](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-domains), [Concurrent Uploads](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-uploads), and [Web + OpenTUI Snake](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-snake).
 
 ### One program, twice
 
@@ -272,7 +290,7 @@ effect function todoOrFallback(id: number) {
 
 ### Effect, with syntax
 
-Effect's functions and modules are in scope without imports. `error`, `service`, `provide`, `try.all`, `fork`, `for concurrent`, `schema`, `data` and `match` give the common features their own syntax, and every other Effect API keeps its library form. The [cheat sheet](/vibelang-features/115-cheat-sheet) puts every form beside the Effect code it replaces.
+Effect's functions and modules are in scope without imports. `error`, `service`, `provide`, `try.all`, `fork`, `for concurrent`, `schema`, `data`, `brand`, and `match` give the common features their own syntax, and every other Effect API keeps its library form. The [cheat sheet](/vibelang-features/115-cheat-sheet) puts every form beside the Effect code it replaces.
 
 {/* token-headline:start */}
 
@@ -294,19 +312,13 @@ Read the full data, methodology, and limits in [Benchmarks: humans and agents](/
 
 Vibe ships two lossless surface views of the **exact same AST and compiled JavaScript**: readable human `.vibe` for code review and compact machine `.vibe` (`ef`/`ef*`, `unint`/`intr`, 1-space or flat indentation, BPE-tight spacing) that cuts tokens to **`-15.5%` vs human `.vibe` (`-36.0%` vs Effect 4 TS; `-38.2%` at `--indent=0`)** while keeping TypeScript expressions intact. Switch cleanly in either direction with AST-verified round-trip checks (`vibe convert --to=machine` / `--to=human`) and enforce a mode per project with `"vibe": { "syntax": "human" | "machine" | "both" }` ([Human & machine syntax mode](/vibelang-features/machine-mode)).
 
-### Vibe a Lang: extend Vibe for your business ontology & DSLs
-
-Because Vibe solves the shared-tooling tradeoff, extending VibeLang into a **company-specific ontology DSL** is a major use case. Keep TypeScript/Vibe expressions intact while encoding your business invariants — multi-tenant scoping, role/capability checks, PII redaction, mandatory audit logging, entity state machines, or financial conservation laws — directly into contextual declarations that fail in ~120 ms at compile time instead of leaking into runtime bugs.
-
-- **Build it yourself (open source):** Read [Vibe a Lang: Building Ontology & Domain DSLs](/vibelang-features/vibe-a-lang) for design rules, ontology blueprints, and compiler extension architecture.
-
 ## Where to go next
 
+- **Vibe your own language:** Read [Vibe a Lang: Vibe Your Own Language](/vibelang-features/vibe-a-lang) for the thesis, real dialects (`onto`, `fucorytweetlang`, Ethereum language stacks), design rules, and proposed [VIP-84 (Project file types)](/vips/0084-project-file-types).
 - **Write a durable workflow:** [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) declares a `task` and a `workflow`, and [Waits](/vibelang-features/118-experimental-platform-apis#waits-timers-signals-and-human-answers) parks a run on a timer, a signal or a person's answer.
-- **Know the alpha's scope:** The alpha supports the language the accepted [VIPs](/vips/) numbered 1 to 41 define, plus VIP-74 and VIP-75. Durable workflows, capabilities, secrets and evals are experimental: each can change or be removed in any release. [What is in the alpha](/setup/alpha) lists them.
+- **Know the alpha's scope:** The alpha supports the language the accepted [VIPs](/vips/) define, including VIP-74 through VIP-83. Durable workflows, capabilities, secrets and evals are experimental: each can change or be removed in any release. [What is in the alpha](/setup/alpha) lists them.
 - **Try in the browser:** open the interactive [Playground](/play) with live Effect UI previews, compiled Effect TypeScript output, and real-time diagnostics.
 - **Start:** [Welcome](/001-onboarding), [Effect UI setup](/setup/effect-ui), or [Getting Started](/013-getting-started) for the starter project. You need Node `22.22.3` (`22.x`) or Node `24.11.1` or later. Bun is optional, at 1.4 or later; [running sources with Bun](/setup/vibelang-cli#run-sources-with-bun) needs 1.4.2 or later.
-- **Build a custom domain DSL:** [Vibe a Lang: ontology & domain DSLs](/vibelang-features/vibe-a-lang), [Human & machine syntax mode](/vibelang-features/machine-mode), and [Benchmarks: humans and agents](/vibelang-features/benchmarks).
 - **Coming from Effect:** the [cheat sheet](/vibelang-features/115-cheat-sheet) shows every change, and [Vibe for Effect users](/vibelang-features/114-vibelang-for-effect-users) explains the rules.
 - **Model a business domain:** [one use case](/getting-started/002-why-effect#use-case-a-domain-model-that-typescript-imports) declares an order's states with `schema`, `data` and `match`, and a TypeScript file imports the compiled model.
 - **Set up a project or editor:** [Set up Vibe](/setup) covers new and existing projects, Effect UI, Vite, React, Vue, Svelte, VS Code, Neovim and Zed.

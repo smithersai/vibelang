@@ -141,6 +141,29 @@ InvalidCharge
 
 `Brand.all` intersects multiple brand constructors over the same base type, enforcing every check and attaching every constituent brand. Derive the type alias with `Brand.Brand.FromConstructor<typeof Charge>` so the type stays synchronized with its constraints.
 
+## `brand` declarations (VIP-83)
+
+VibeLang also provides first-class `brand` declarations ([VIP-83](https://vibelang.sh/vips/0083-brand-declarations)) that lower directly to Effect 4's `Brand` module and bind both the type and constructor under one name:
+
+```vibe
+brand AccountId = string
+brand PositiveAmount = number where (n) => n > 0 || "must be positive"
+brand WholeNumber = number where (n) => Number.isInteger(n) || "must be an integer"
+brand PositiveWhole = PositiveAmount & WholeNumber
+// Run in an effect function: try Console.log(AccountId("u_42"), try PositiveWhole(7), (5 is PositiveWhole), (-1 is PositiveWhole))
+```
+
+```text
+u_42 7 true false
+```
+
+- **Nominal brands** (`brand AccountId = string`) are pure and infallible at runtime (`AccountId("u_42")`).
+- **Refined brands** (`brand PositiveAmount = number where (n) => n > 0`) return an Effect failing with `Brand.BrandError` when called (`try PositiveAmount(n)`), expose `.is`, `.option`, `.result`, and `.unsafe`, and narrow directly with `x is PositiveAmount` and `match`.
+- **Composed brands** (`brand PositiveWhole = PositiveAmount & WholeNumber`) combine brands over a common base type (`EK8306` otherwise).
+- **Program-global brands** (`export global brand Hash = Uint8Array where (b) => b.length === 32`) are in scope across every file in the program without an import (`EK8305` on collisions).
+
+The compiler reports `EK8301`–`EK8306` when a nominal brand is narrowed with `is`, a `brand` is default-exported, declared generic or incomplete, uses `try`/`await`/`throw` inside `where`, collides as a `global brand`, or composes unrelated base types.
+
 ## Coming from Effect
 
 Branded types retain their standard Effect types and runtime behavior. For typed failures in VibeLang, lift validation with `fromResult(Ctor.result(raw))` or `Effect.try`, then execute with `try` or recover with `catch`.

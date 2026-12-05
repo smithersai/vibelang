@@ -175,7 +175,7 @@ export function buildMarkdown(site: string, facts: Record<string, string>, relea
   const llms = [
     "# VibeLang",
     "",
-    "> Vibe (`vibelang` on npm) is TypeScript for agents: typed errors, structured concurrency and durable workflows in TypeScript syntax. It compiles to JavaScript with TypeScript declarations and runs on Effect.",
+    "> Vibe (`vibelang` on npm) lets you vibe your own language on TypeScript: domain code reads like a spec, runs on Effect, and compiles to JavaScript with TypeScript declarations.",
     "",
     essentials,
     "",

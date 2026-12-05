@@ -1,6 +1,6 @@
 # Alpha launch copy
 
-The copy for the Vibe alpha launch. Each file is published as written, by hand: the site build does not read this directory. `docs/tools/launch-claims.test.ts` runs the programs behind the claims and holds the wording to them.
+The copy for the Vibe alpha release. Each file is published as written, by hand: the site build does not read this directory. `docs/tools/launch-claims.test.ts` runs the programs behind the claims and holds the wording to them.
 
 | File | What it is |
 | --- | --- |
@@ -16,11 +16,11 @@ Every number in these files is in this table, with the file or the command in th
 
 | Number | Source |
 | --- | --- |
-| 4,251 acceptance cases, 1,767 of them negative | `ls -d typescript/vibelang/cases/*/tsconfig.json \| wc -l`, and `kinds.failing` in the output of `node docs/tools/trust-counts.mjs cases`: the cases whose source starts with `// expect: <codes>`. The `.fail` directory suffix is not the definition; see the [trust page](../../user/src/trust.md#acceptance-cases). |
-| 951 fuzz targets | `grep -rh '^func Fuzz' typescript/tsc/internal/vibelangfuzz \| wc -l` |
-| 74 VIP documents | `ls docs/design/vips/0*.md \| wc -l` |
+| 4,253 acceptance cases, 1,768 of them negative | `ls -d typescript/vibelang/cases/*/ \| wc -l`, and `.fail` directories counted by `docs/tools/launch-claims.test.ts`; see the [trust page](../../user/src/trust.md#acceptance-cases) for how the harness classifies failing cases. |
+| 954 fuzz targets | `grep -rh '^func Fuzz' typescript/tsc/internal/vibelangfuzz \| wc -l` |
+| 76 VIP documents | `ls docs/design/vips/0*.md \| wc -l` |
 | 974 guide code samples on 139 pages: 886 compile, 88 are fragments, 0 fail | The `Totals` line of `bun docs/tools/check-snippets.ts --root docs/user`, run 2026-12-01. The run takes about a minute, so the test does not repeat it: rerun it before publishing. The 139 are the pages that hold a checked sample, not every guide page. A fragment names something the page doesn't define, so the checker doesn't count it as compiled. |
-| Skill: 5,201 tokens | [Token counts](../../user/src/vibelang-features/117-token-counts.md), written by `bun docs/tools/token-counts.ts --write` |
+| Skill: 5,187 tokens | [Token counts](../../user/src/vibelang-features/117-token-counts.md), written by `bun docs/tools/token-counts.ts --write` |
 | 6.7% fewer tokens across 47 cheat-sheet pairs, longer in 20 | The first line under "Effect TypeScript beside VibeLang" on the same page |
 
 The counts are sizes, not results: they say how many cases and targets exist, not that a given run passed. Link the trust page for results.
@@ -28,6 +28,6 @@ The counts are sizes, not results: they say how many cases and targets exist, no
 ## When publishing
 
 - The code samples start with `// experimental: builtins`. The snippet checker reads that line to turn on the opt-in. It is a comment, so a pasted sample compiles with or without it, once `tsconfig.json` has `"vibe": { "experimental": ["builtins"] }`.
-- All five launch files link `https://vibelang.sh/trust`, the X thread in post 8. The trust page comes from the `trust-page` branch: publish after the deployed site serves it. The home page links `/trust` too, so the site build fails its dead-link check until that page is in the tree.
+- All five launch files link `https://vibelang.sh/trust`, the X thread in post 8. The trust page is published on `vibelang.sh` from `docs/user/src/trust.md`.
 - Crash recovery is claimed for `Experimental.Durable.layerSql` on a SQLite file. The evidence is `packages/runtime/tests/experimental-durable-sql.test.ts`: on that SQLite-backed layer a child process ends itself with SIGKILL inside a step, and the next process finishes the run.
 - Durable runs execute on Vibe's journaled engine, `Experimental.Durable`. No file says otherwise.

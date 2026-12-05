@@ -51,6 +51,12 @@ In late November 2026, `smithersai/vibelang` completed its switchover to a fully
 - **BYOA Cloud MCP**: Every coding agent connects via authenticated OAuth 2.1 Streamable HTTP MCP and one-time-use sandbox credentials ([[Agent-Workflow-Guide]]).
 - **Automated Mirror to Release**: Landing on `main` pushes to GitHub and triggers full cross-platform npm releases and `vibelang.sh` docs deployments automatically ([[Release-and-Security]]).
 
+## Age VI: Vibe Your Own Language (VIP-76 through VIP-84 and `0.0.16`)
+
+As real projects began building domain languages on top of VibeLang — `onto` (`.onto` domain ontologies in `smithersai/t3code`), `fucorytweetlang` (`.tweet` editorial specs in `roninjin10/fucorytweetlang`), and composable Ethereum language stacks (`voltairelang` -> `evmlang` -> `tevmlang`) — the true mission crystallized: **Vibe is about vibing your own language on TypeScript**, with `.vibe` serving as the built-in base Effect DSL rather than a one-off syntax wrapper.
+
+In `vibelang@0.0.16`, Vibe integrated `VIP-76` through `VIP-83` (TSRX typed JSX, `schema` brands/refinements, `api`, `defer`, typed `sql`, native FFI, lossless human/machine syntax mode, and first-class `brand` declarations with `is` narrowing), proposed `VIP-84` (project file types for registering custom domain extensions and line-for-line lowering modules directly in `tsconfig.json`), and re-centered all public documentation and launch messaging on `TypeScript -> Effect -> Vibe -> Your Lang`.
+
 ## Related Notes
 
 - [[Overview]]

@@ -1,6 +1,8 @@
 # Welcome to Vibe
 
-Vibe (published on npm as `vibelang`, like Go/Golang) is TypeScript for agents: typed errors, structured concurrency and durable workflows in TypeScript syntax. It compiles to JavaScript with TypeScript declarations, so `.ts` files, npm packages and the rest of the TypeScript ecosystem stay one import away. [Effect](https://effect.website) is the runtime underneath, and you can start without knowing it.
+Vibe (published on npm as `vibelang`, like Go/Golang) lets you **vibe your own language on TypeScript** — so domain code reads like a concise spec, runs on [Effect](https://effect.website), and keeps the TypeScript ecosystem intact.
+
+Vibe ships with its first built-in language, `.vibe`: typed errors, services, `brand` types, structured concurrency, and experimental durable workflows in TypeScript syntax. It compiles to JavaScript with TypeScript declarations, so `.ts` files, npm packages, and your editor stay one import away. Use `.vibe` directly as a reliable Effect language, or use it as the base layer your own domain language lowers to ([Vibe a Lang](vibelang-features/vibe-a-lang.md)). You can start without knowing Effect.
 
 Here is one program twice: a typed error, a service, a fallback and the layer that provides the service. First in Effect TypeScript, then in Vibe.
 
@@ -108,12 +110,12 @@ A common assumption is that humans want readable syntax while coding agents want
 
 See [Benchmarks: humans and agents](vibelang-features/benchmarks.md) for the full tables, read+edit results, and reproduction commands, [Human & machine syntax mode](vibelang-features/machine-mode.md) for lossless 2-way conversion (`vibe convert --to=machine|human`), and [Coding agents](setup/coding-agents.md) to wire `vibelang agents init` into a repository.
 
-## Vibe a Lang: extending VibeLang for your domain
+## Vibe a Lang: vibe your own language
 
-Because VibeLang keeps TypeScript's shared tooling intact, extending VibeLang into a **company-specific ontology DSL** is a major use case: encode business invariants (multi-tenant isolation, PII boundaries, audited actions, entity state machines, or financial ledgers) as thin contextual declarations on top of VibeLang so both humans and agents get ~120 ms compile-time checks instead of prose checklists.
+Every team and codebase invents shared vocabulary. Because VibeLang keeps TypeScript's shared tooling intact, the built-in `.vibe` Effect language is the base layer — not the end of the story. Build your own domain language on top (`TypeScript -> Effect -> Vibe -> Your Lang`) using VIP-83 `brand` declarations, line-for-line `.vibe` lowering (as in `onto` and `fucorytweetlang`, with native registration proposed in [VIP-84](https://vibelang.sh/vips/0084-project-file-types)), or by extending the Apache-2.0 compiler directly so both humans and agents get ~120 ms compile-time checks instead of prose checklists.
 
-- **Learn the methodology:** [Vibe a Lang: Building Ontology & Domain DSLs](vibelang-features/vibe-a-lang.md) covers design rules, concrete ontology blueprints, and compiler extension surfaces.
-- **Work with us:** [Business enquiries](business.md) covers **Consulting**, **Forward Deployed Engineering** inside your team, and self-serve open source.
+- **Read the full guide:** [Vibe a Lang: Vibe Your Own Language](vibelang-features/vibe-a-lang.md) covers the thesis, real dialects, design rules, and compiler extension surfaces.
+- **Work with us:** [VibeLang for your team](business.md) covers scoping a custom domain language or pilot with the VibeLang team.
 
 ## TypeScript stays one step away
 

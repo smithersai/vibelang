@@ -393,6 +393,12 @@ Every code the compiler reports that the tables above and the [imported lint dia
 | `EK8103` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
 | `EK8104` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
 | `EK8105` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
+| `EK8301` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
+| `EK8302` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
+| `EK8303` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
+| `EK8304` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
+| `EK8305` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
+| `EK8306` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
 | `EK9100` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
 | `EK9101` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |
 | `EK9201` | [Appendix B](../../../design/src/900-appendices.md#appendix-b-diagnostics) |

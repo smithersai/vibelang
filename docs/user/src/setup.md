@@ -1,6 +1,6 @@
 # Set up Vibe
 
-Vibe (published on npm as `vibelang`) is TypeScript for agents. Its compiler is a fork of TypeScript's, and compiled programs run on Effect. Follow these steps in order; if a command's output differs from what is shown, stop and report the command and output. Vibe is v0: expect breaking changes and do not use it in production.
+Vibe (published on npm as `vibelang`) lets you vibe your own language on TypeScript. Its compiler is a fork of TypeScript's, and compiled programs run on Effect. Follow these steps in order; if a command's output differs from what is shown, stop and report the command and output. Vibe is v0: expect breaking changes and do not use it in production.
 
 ![VibeLang with your TypeScript tools](/videos/ecosystem.mp4)
 

@@ -60,6 +60,7 @@ npx vibelang format --write src/view.tsx
 ```
 
 - **Exit status & selection:** `--check` exits `1` when formatting is needed and writes nothing; `--write` updates files; the two flags cannot be combined. Unmarked TypeScript files are untouched.
+- **Ignored files:** The default scan, a directory argument and a glob pattern skip files that a `.gitignore` file ignores, including nested `.gitignore` files and those of parent directories, as dprint's own scan does. A file named on the command line is formatted even when ignored, as with `vibelang format --check src/x.gen.vibe`.
 - **Paths vs. globs:** An existing literal path (e.g. `'src/[id]/page.vibe'`) is selected before glob expansion. Missing explicit files, unmatched explicit globs, and unknown options fail before writing any file (a default scan with no matches succeeds). Use `--` before paths starting with `-`.
 - **Caching:** Unchanged files are cached per quote style, width, and syntax kind so clean checks skip launching dprint. Control with `VIBELANG_DISABLE_CACHE=1` and `VIBELANG_CACHE_DIR`.
 

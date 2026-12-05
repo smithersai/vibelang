@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 // What a link preview or a search result shows comes from the built pages' head tags.
 const site = fileURLToPath(new URL('../dist/public', import.meta.url))
-const tagline = 'Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.'
+const tagline = 'Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem.'
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 const decode = text => text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (match, name) =>
   name[0] === '#' ? String.fromCodePoint(Number(name[1].toLowerCase() === 'x' ? '0' + name.slice(1) : name.slice(1))) : entities[name] ?? match)

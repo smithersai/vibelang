@@ -160,7 +160,7 @@ function section(command) {
   return `${sectionStart}
 ## VibeLang
 
-\`.vibe\` and \`.vibex\` files are Vibe (VibeLang): TypeScript for agents, compiled to JavaScript that runs on Effect. Load the \`vibelang\` skill (\`.agents/skills/vibelang/SKILL.md\`) before you write or review one.
+\`.vibe\` and \`.vibex\` files are Vibe (VibeLang): vibe your own language on TypeScript, compiled to JavaScript that runs on Effect. Load the \`vibelang\` skill (\`.agents/skills/vibelang/SKILL.md\`) before you write or review one.
 
 - After you edit \`.vibe\` or \`.vibex\` files, run \`${run} agents check <file>...\`. It prints each diagnostic left; fix every error before you finish. Claude Code, Codex and opencode run it for you after each edit and show you the result.
 - \`${run} --noEmit\` checks the whole project. Each \`EKxxxx\` diagnostic says how to fix it.

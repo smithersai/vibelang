@@ -58,7 +58,7 @@ test("benchmark content provides runnable instructions without implying results"
 })
 
 test("both homes and site metadata use the README's tagline verbatim", () => {
-  const tagline = read("README.md").match(/^Vibe is TypeScript for agents.+$/m)?.[0]
+  const tagline = read("README.md").match(/^Vibe lets you vibe your own language.+$/m)?.[0]
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
   assert.ok(tagline, "README introductory sentence")
   assert.equal(blocks().find(block => block.type === "hero").tagline, tagline)

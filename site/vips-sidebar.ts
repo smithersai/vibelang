@@ -273,6 +273,14 @@ export const vipsSidebar = [
           {
             "text": "82. Machine representation mode and lossless human ↔ machine conversion",
             "link": "/vips/0082-machine-syntax-mode"
+          },
+          {
+            "text": "83. brand declarations, is narrowing, and program-global brands",
+            "link": "/vips/0083-brand-declarations"
+          },
+          {
+            "text": "84. Project file types (register a domain extension and lowering module)",
+            "link": "/vips/0084-project-file-types"
           }
         ]
       },

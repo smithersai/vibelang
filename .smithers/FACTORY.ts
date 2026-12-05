@@ -362,17 +362,17 @@ export const homeDefinition = {
         {
           type: "hero",
           title: "VibeLang",
-          tagline: "Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.",
-          text: "A language for TypeScript developers who build agents, and for the coding agents that write the code. It compiles to JavaScript with TypeScript declarations and runs on Effect.",
+          tagline: "Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem.",
+          text: "Build domain-specific languages on TypeScript without losing editors, bundlers, or npm. Ships with .vibe — typed errors, services, brand types, concurrency, and experimental durable workflows on Effect — as the base layer.",
           install: "npm create vibelang@latest my-app",
           actions: [
             {
-              label: "Get started",
-              url: "https://vibelang.sh/getting-started/004-installation"
+              label: "Vibe a Lang",
+              url: "https://vibelang.sh/vibelang-features/vibe-a-lang"
             },
             {
-              label: "Cheat sheet",
-              url: "https://vibelang.sh/vibelang-features/115-cheat-sheet"
+              label: "Get started",
+              url: "https://vibelang.sh/getting-started/004-installation"
             },
             {
               label: "Docs",
@@ -430,28 +430,28 @@ export const homeDefinition = {
           title: "Why VibeLang",
           cards: [
             {
+              title: "Vibe your own language",
+              text: "Build domain and ontology DSLs on TypeScript with brand types, line-for-line .vibe lowering, and shared editors and bundlers."
+            },
+            {
               title: "Explicit effect functions",
               text: "Plain functions stay plain JavaScript; effect functions run Effects with try — no generators, no yield*."
             },
             {
-              title: "Typed errors",
-              text: "error NotFound { id } and User!NotFound in the signature."
+              title: "Typed errors and brands",
+              text: "error NotFound { id }, brand Positive = number where (n) => n > 0, and User!NotFound in the signature."
             },
             {
-              title: "Services and layers",
-              text: "service, provide and Layer as language."
-            },
-            {
-              title: "Concurrency",
-              text: "try.all, try.race, fork and join."
+              title: "Services, layers, and concurrency",
+              text: "service, provide, try.all, try.race, fork, join, and experimental durable workflows."
             },
             {
               title: "Your editor knows it",
-              text: "Diagnostics, hovers and completions from the compiler."
+              text: "Diagnostics, hovers and completions from the forked TypeScript 7 language server."
             },
             {
               title: "TypeScript interop",
-              text: "Checks .vibe and .ts together and emits JavaScript and types."
+              text: "Checks .vibe and .ts together and emits JavaScript and .d.vibe.ts declarations."
             }
           ]
         },
@@ -525,6 +525,18 @@ export const homeDefinition = {
           type: "releases",
           title: "Releases",
           releases: [
+            {
+              name: "vibelang@0.0.16",
+              url: "https://www.npmjs.com/package/vibelang/v/0.0.16",
+              date: "2026-12-05",
+              summary: "Repositioned around vibing your own language, VIP-83 brand declarations, VIP-84 project file types proposal, VIP-76..82, and vibelang-runtime/total."
+            },
+            {
+              name: "vibelang@0.0.15",
+              url: "https://www.npmjs.com/package/vibelang/v/0.0.15",
+              date: "2026-11-29",
+              summary: "Semver effect@^4.1.0 support, Effect UI starter and showcase apps, browser Playground, schema data (VIP-74), and tagged catch (VIP-75)."
+            },
             {
               name: "vibelang@0.0.14",
               url: "https://www.npmjs.com/package/vibelang/v/0.0.14",

@@ -76,10 +76,10 @@ File a [bug report](https://github.com/smithersai/vibelang/issues/new?template=b
 | [74](https://vibelang.sh/vips/0074-schema-data) | Serializable tagged unions: `schema data` | Implemented in 0.0.15: lowers `schema data Name { … }` to `Schema.TaggedUnion` + type alias |
 | [75](https://vibelang.sh/vips/0075-tagged-catch) | Concise tagged `catch` (`e catch { when … }`) | Implemented in 0.0.15: effectful `when` / `default` arms with residual error narrowing |
 | [76](https://vibelang.sh/vips/0076-tsrx-typed-jsx) | TSRX Typed JSX for `@effect/ui` (`.vibex`) | Implemented in 0.0.16: typed JSX builder lowering and `@if`/`@for` directives |
-| [77](https://vibelang.sh/vips/0077-schema-brand-where) | Nominal `brand` and refinement `where` on `schema` | Implemented in 0.0.16: `schema Name brand` and `where` refinements (`EK7701`–`EK7705`) |
-| [78](https://vibelang.sh/vips/0078-api-declarations) | First-class `api` declarations (`export api Name { … }`) | Implemented in 0.0.16: typed HTTP API groups and endpoints (`EK7801`–`EK7806`) |
+| [77](https://vibelang.sh/vips/0077-schema-brand-where) | Nominal `brand` and refinement `where` on `schema` | Implemented in 0.0.16: `schema Name brand` and `where` refinements (`EK7704`–`EK7705`) |
+| [78](https://vibelang.sh/vips/0078-api-declarations) | First-class `api` declarations (`export api Name { … }`) | Implemented in 0.0.16: typed HTTP API groups and endpoints (`EK7806`) |
 | [79](https://vibelang.sh/vips/0079-defer-finalizers) | `defer` scoped finalizers in `effect` code | Implemented in 0.0.16: scoped cleanup statements (`EK7901`–`EK7903`) |
-| [80](https://vibelang.sh/vips/0080-typesafe-sql) | Compile-time checked `sql\`…\`` tagged template queries | Implemented in 0.0.16: `schema database` and checked `sql` templates (`EK8001`–`EK8008`) |
+| [80](https://vibelang.sh/vips/0080-typesafe-sql) | Compile-time checked `sql` tagged template queries | Implemented in 0.0.16: `schema database` and checked `sql` templates (`EK8001`–`EK8008`) |
 | [81](https://vibelang.sh/vips/0081-native-ffi) | Built-in zero-dependency multi-language native FFI | Implemented in 0.0.16: `foreign`, `@repr("C") schema`, and `with { type: "ffi" }` (`EK8101`–`EK8105`) |
 | [82](https://vibelang.sh/vips/0082-machine-syntax-mode) | Machine representation mode and lossless human ↔ machine conversion | Implemented in 0.0.16: `vibe convert --to=machine\|human` and `vibe.syntax` |
 | [83](https://vibelang.sh/vips/0083-brand-declarations) | `brand` declarations, `is` narrowing, and program-global brands | Implemented in 0.0.16: nominal, refined, composed, and `global brand` declarations (`EK8301`–`EK8306`) |
