@@ -50,3 +50,4 @@ packages/compiler/test/source-maps/.prepared/
 .vibe/ffi-cache/
 # scripts/release/prepare.mjs holds this while it runs
 /.vibelang-prepare*
+/test-tmp/

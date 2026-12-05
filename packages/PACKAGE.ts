@@ -554,10 +554,20 @@ const createVibelangE2e = S.Shell.Test({
   timeout: "15m"
 })
 
+const aotRuntimeTest = S.Shell.Test({
+  summary: "Run @vibelang/aot-runtime unit and property tests.",
+  shell: "cd packages/aot-runtime && bun test --timeout 30000 test/",
+  data: [S.file("aot-runtime/package.json"), S.file("aot-runtime/bun.lock"), S.glob("aot-runtime/src/**"), S.glob("aot-runtime/test/**")],
+  tools: [S.Host.bin("bun")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 export const Package = S.Package({
   targets: {
     ...Object.fromEntries([...compilerTestEntries, ...runtimeTestEntries, ...viteTestEntries, ...unpluginTestEntries,
       ...compilerToolsTestEntries, ...sourceMapToolsTestEntries, ...typescriptShimTestEntries].map(([label, target]) => [label, target] as const)),
+    "aot-runtime-test": aotRuntimeTest,
     "vite-test-prepare": vitePrepare,
     "unplugin-test-prepare": unpluginPrepare,
     "compiler-tools-test-prepare": compilerToolsPrepare,

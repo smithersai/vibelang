@@ -916,6 +916,22 @@ const targets = {
     sandbox: "none",
     timeout: "10m"
   }),
+  "intake-test": S.Shell.Test({
+    summary: "Run the intake worker webhook, redirect, and sink fanout tests.",
+    shell: "node --test docs/intake/index.test.mjs",
+    data: [S.Filegroup({ srcs: [...S.glob(["docs/intake/**"])] })],
+    tools: [node],
+    sandbox: "none",
+    timeout: "2m"
+  }),
+  "machine-mode-checks-test": S.Shell.Test({
+    summary: "Run the VIP-82 machine-mode benchmark check tests.",
+    shell: "node --test docs/user/benchmarks/agent-syntax/machine-mode-checks.test.mjs",
+    data: [S.Filegroup({ srcs: [...S.glob(["docs/user/benchmarks/agent-syntax/**"])] })],
+    tools: [node],
+    sandbox: "none",
+    timeout: "2m"
+  }),
   "schedule-coverage-census": S.Cron({
     schedule: "0,30 * * * *",
     refresh: [scheduleRefresh],

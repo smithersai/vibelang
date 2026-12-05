@@ -384,6 +384,29 @@ test("the compiler digest reads tracked build inputs, so an untracked local bina
   assert.notEqual(digest(context(root), sources, "9.9.9"), before)
 })
 
+test("trackedFiles falls back to jj in a non-colocated jj workspace, ignoring untracked output and keeping tracked dotfiles", t => {
+  const probe = spawnSync("jj", ["--version"], { encoding: "utf8" })
+  if (probe.status !== 0 || probe.error) t.skip("jj unavailable")
+  const root = mkdtempSync(join(tmpdir(), "docs-freshness-jj-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const jj = (...args) => assert.equal(spawnSync("jj", ["--no-pager", ...args], { cwd: root, encoding: "utf8" }).status, 0, args.join(" "))
+  jj("git", "init", "--no-colocate")
+  mkdirSync(join(root, "templates/app"), { recursive: true })
+  writeFileSync(join(root, "templates/app/.gitattributes"), "*.vibe text eol=lf\n")
+  writeFileSync(join(root, "templates/app/package.json"), '{"name":"app"}\n')
+  writeFileSync(join(root, ".gitignore"), "untracked-local\n")
+  jj("status")
+  const sources = ["templates/app"]
+  const before = digest(context(root), sources, "9.9.9")
+  assert.ok(context(root).tracked("templates/app").includes("templates/app/.gitattributes"))
+  writeFileSync(join(root, "templates/app/untracked-local"), "ignored output")
+  jj("status")
+  assert.equal(digest(context(root), sources, "9.9.9"), before)
+  writeFileSync(join(root, "templates/app/index.vibe"), "export const n = 1\n")
+  jj("status")
+  assert.notEqual(digest(context(root), sources, "9.9.9"), before)
+})
+
 test("a retired diagnostic a guide still prints fails after its reference rows are removed too", () => {
   const declaration = "typescript/tsc/internal/vibelang/declaration_body.go"
   const registry = "typescript/tsc/internal/core/vibe_diagnostic_registry.go"

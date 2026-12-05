@@ -69,11 +69,14 @@ export function context(root = repository, overlay = {}) {
   return { root, read, exists, list, tracked }
 }
 
-/** The paths git's index tracks under `root`, or undefined outside a git checkout. */
+/** The paths git's index or a Jujutsu workspace tracks under `root`, or undefined outside a checkout. */
 export function trackedFiles(root) {
-  const run = spawnSync("git", ["ls-files", "-z", "--cached"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
-  if (run.status !== 0 || run.error) return undefined
-  return run.stdout.split("\0").filter(Boolean)
+  const gitRun = spawnSync("git", ["ls-files", "-z", "--cached"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
+  if (gitRun.status === 0 && !gitRun.error) return gitRun.stdout.split("\0").filter(Boolean)
+  if (!existsSync(join(root, ".jj"))) return undefined
+  const jjRun = spawnSync("jj", ["--no-pager", "--ignore-working-copy", "file", "list"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
+  if (jjRun.status !== 0 || jjRun.error) return undefined
+  return jjRun.stdout.split(/\r?\n/).filter(Boolean).map(path => path.replaceAll("\\", "/"))
 }
 
 // ---------------------------------------------------------------------------

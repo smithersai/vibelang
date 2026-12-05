@@ -276,9 +276,7 @@
     "scripts/bench/PACKAGE.ts"
   ],
   "scripts/test-runners.test.mjs": [
-    "artifacts/**",
-    "test-tmp/**",
-    "test-tmp/vibelang-cache-0/**"
+    "artifacts/**"
   ],
   "scripts/tooling-witness-inputs.test.mjs": [
     "docs/design/history/src/217-part2-ch17-failures.md",
