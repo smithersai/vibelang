@@ -21,6 +21,7 @@ const factorySources = S.Filegroup({
     S.file("//docs/tools/home.ts"),
     S.glob("flows/**", { exclude: ["**/node_modules/**", "**/fixture*/**"] }),
     S.glob("workflows/**"),
+    S.glob("prompts/**"),
     S.glob("instructions/**")
   ]
 })

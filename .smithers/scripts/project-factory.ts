@@ -12,7 +12,7 @@ import { join, relative, resolve } from "node:path"
 import * as Factory from "@smthrs/targets/Factory"
 import * as FlowCatalog from "@smthrs/targets/FlowCatalog"
 import * as Home from "../../docs/tools/home.ts"
-import { factory, homeDefinition } from "../FACTORY.ts"
+import { cloudTriggers, factory, homeDefinition } from "../FACTORY.ts"
 
 const repoRoot = resolve(import.meta.dir, "../..")
 const factoryJsonPath = join(repoRoot, ".smithers/factory.json")
@@ -198,7 +198,14 @@ export function renderFactoryJson(): string {
       }
     }
   }
-  return JSON.stringify(projected, null, 2) + "\n"
+  const rendered = {
+    apiVersion: 1,
+    ...projected,
+    contributes: {
+      triggers: cloudTriggers
+    }
+  }
+  return JSON.stringify(rendered, null, 2) + "\n"
 }
 
 export function renderHomeJson(): string {

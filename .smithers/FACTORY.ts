@@ -118,11 +118,112 @@ export const migrate = S.Flow({
   summary: "Migrate an Effect TypeScript codebase to idiomatic VibeLang in verified batches."
 })
 
+export const gardening = S.Flow({
+  flow: "gardening",
+  featured: true,
+  summary: "Daily repository gardening: prompt, factory projection, wiki, test inventory, docs freshness, gofmt, and Uphill."
+})
+
+export const nightlyFuzz = S.Flow({
+  flow: "nightly-fuzz",
+  featured: false,
+  summary: "Nightly Go compiler fuzz seed corpus, bounded fuzz campaign, and race checks on Smithers Cloud."
+})
+
+export const docsLint = S.Flow({
+  flow: "docs-lint",
+  featured: false,
+  summary: "Daily docs, test-inventory, test-runners, gofmt, Obsidian wiki, and Uphill lint."
+})
+
+export const cloudTriggers = [
+  {
+    on: "github.push",
+    flow: "ci",
+    branches: ["main"],
+    title: "Run CI on main"
+  },
+  {
+    on: "github.pull_request",
+    flow: "ci",
+    title: "Run CI on pull request"
+  },
+  {
+    on: "cron",
+    flow: "gardening",
+    cron: "5 8 * * *",
+    timezone: "America/Los_Angeles",
+    overlap: "skip",
+    catchUp: "none",
+    title: "Daily repository gardening"
+  },
+  {
+    on: "manual",
+    flow: "gardening",
+    title: "Run daily repository gardening"
+  },
+  {
+    on: "cron",
+    flow: "nightly-fuzz",
+    cron: "0 2 * * *",
+    timezone: "America/Los_Angeles",
+    overlap: "skip",
+    catchUp: "none",
+    title: "Nightly Go compiler fuzz campaign"
+  },
+  {
+    on: "manual",
+    flow: "nightly-fuzz",
+    title: "Run nightly Go compiler fuzz campaign"
+  },
+  {
+    on: "cron",
+    flow: "docs-lint",
+    cron: "50 5 * * *",
+    timezone: "America/Los_Angeles",
+    overlap: "skip",
+    catchUp: "none",
+    title: "Daily docs, inventory, gofmt, wiki, and Uphill lint"
+  },
+  {
+    on: "manual",
+    flow: "docs-lint",
+    title: "Run daily docs, inventory, gofmt, wiki, and Uphill lint"
+  },
+  {
+    on: "cron",
+    flow: "uphill",
+    cron: "0 6 * * *",
+    timezone: "America/Los_Angeles",
+    overlap: "skip",
+    catchUp: "none",
+    title: "Daily Lighthouse Uphill audit"
+  },
+  {
+    on: "manual",
+    flow: "uphill",
+    title: "Run Lighthouse Uphill audit"
+  },
+  {
+    on: "manual",
+    flow: "wiki",
+    title: "Run Obsidian wiki check"
+  },
+  {
+    on: "manual",
+    flow: "sandbox-auth",
+    title: "Run sandbox auth check"
+  }
+] as const
+
 export const factory = S.Factory({
   summary: "VibeLang public coding factory: incremental build graph, Lighthouse backpressure audit, Obsidian wiki, and Cloud MCP.",
   flows: [
     ci,
     uphill,
+    gardening,
+    nightlyFuzz,
+    docsLint,
     review,
     issueRepro,
     issuePoc,
