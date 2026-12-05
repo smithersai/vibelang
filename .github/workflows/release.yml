@@ -107,8 +107,8 @@ jobs:
           if [ -n "${NPM_TOKEN:-}" ]; then
             printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$HOME/.npmrc"
             chmod 600 "$HOME/.npmrc"
-          elif ! npm view vibelang-typescript version >/dev/null 2>&1; then
-            echo "publish: skipping brand-new vibelang-typescript under OIDC (publish once manually to enable trusted publishing)"
+          elif [ -z "$(npm view vibelang-typescript version 2>/dev/null || echo "")" ] || [ "$(npm view vibelang-typescript version 2>/dev/null || echo "")" = "0.0.0" ]; then
+            echo "publish: skipping placeholder vibelang-typescript under OIDC (configure npm trusted publishing on vibelang-typescript to include it)"
             export VIBELANG_SKIP="vibelang-typescript"
           fi
           sh scripts/release/publish.sh
