@@ -9,11 +9,53 @@ VibeLang is v0, so a new version can change the language in breaking ways.
 Before you update, read the notes for every version between yours and the new
 one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
-## 0.0.16 (unreleased)
+## 0.0.16
+
+### Language and compiler
+
+- New language forms, each with a reference page. In `.vibex` files, TSRX typed JSX (`@{ … }`, `@if`, `@for … @empty`, `@switch`, `@try`) lowers to `@effect/ui` builder calls before type checking (VIP-76; see [Effect UI](/setup/effect-ui)). A `schema` declaration or field takes `brand` and `where` clauses that lower to `Schema.brand` and `Schema.check`, and a literal passed to `.make` that breaks a constraint is `EK7704` (VIP-77; see [Brands and refinements on schemas](/vibelang-features/134-schema-brand-where)). An `api` declaration compiles to an Effect `HttpApi` with typed endpoints, statuses and groups (VIP-78; see [Declare HTTP APIs with api](/vibelang-features/135-api-declarations)). `defer` registers a scoped finalizer in effect code, with `EK7901` to `EK7903` (VIP-79; see [Clean up with defer](/vibelang-features/136-defer)). A machine form of the syntax (`ef`, `ef*`, `unint`, `intr`) converts losslessly to and from the human form with `vibe convert --to=machine` and `--to=human`, and the `vibe.syntax` option rejects the other form with `EK3014` (VIP-82; see [Human & machine syntax mode](/vibelang-features/machine-mode)).
+- `vibelang aot` (experimental) compiles a whole `.vibe` program into one standalone Bun executable that does not run Effect's fiber runtime, and reports a form it cannot lower as a diagnostic (`AOT001` to `AOT004`) instead of writing output. The new package `@vibelang/aot-runtime` is the runtime that compiled code imports: its scopes, fibers, cancellation, worker pool and the bridge that runs Effect 4 values. See [Ahead-of-time compilation](/vibelang-features/aot).
+
+### Guides for durable workflows and agents
+
+- **Durable workflows guide:** [Durable workflows](/vibelang-features/122-durable-workflows) is a new guide to `task` and `workflow`: durable values, retries, timers, signals and human answers, resuming after a crash, the plan the compiler derives, inspecting a run, cron triggers and work queues. Every sample on the page compiles, and the runnable ones show their real output. The page names the one switch the feature needs, `"vibe": { "experimental": ["builtins"] }`.
+- **Build agents guide:** [Build agents](/vibelang-features/123-building-agents) is a new guide to `Experimental.Model`, `Agent`, `Tools`, `McpClient` and `Memory`, capabilities and secrets, and evals with `*.eval.vibe` files and `vibelang eval`, with one worked agent example.
+
+### Reference pages for every accepted feature
+
+- **Language features:** New pages document [`schema data`](/vibelang-features/124-schema-data) (VIP-74), [tagged `catch`](/vibelang-features/125-tagged-catch) (VIP-75), [`schema service` and worker imports](/vibelang-features/126-schema-services-and-workers) (VIP-57), [`// @vibe` in `.ts` files](/vibelang-features/127-vibe-in-ts-files) (VIP-42), [`module` declarations](/vibelang-features/132-module-declarations) (VIP-40), and [JSX in `.vibex` files](/vibelang-features/133-vibex) (VIP-39). [Spec functions and proofs](/vibelang-features/121-proofs) (VIP-43) is brought up to date.
+- **Standard library modules:** New pages document [`Experimental.Otlp`](/vibelang-features/128-observability) (VIP-72), [`Experimental.Sandbox`](/vibelang-features/129-sandboxes) (VIP-67), [`Experimental.Test`](/vibelang-features/130-testing-agentic-programs) (VIP-71), and [`Experimental.Patterns` and `PACKAGE.vibe`](/vibelang-features/131-patterns-and-package-vibe) (VIP-73). The [`Experimental.Fuzz`](/vibelang-features/120-fuzzing) page (VIP-70) is brought up to date.
+- **TypeScript consumer example:** The onboarding and "Why Effect" pages now show a TypeScript file that imports and uses a Vibe domain model.
+- **Reproducible token counts:** The token benchmark publishes counts for 30 reference programs, with the script that regenerates them.
+- **Known limitations page removed:** Every limitation that the page listed is closed, so the page is gone. See the entry that begins "Closed the remaining limitations" under "Bugs fixed since 0.0.15".
+- **For teams:** [VibeLang for your team](/business) describes how to book a technical scoping call.
+
+### Site
+
+- **The site follows `main`:** `vibelang.sh` is deployed on each landing on `main`, so the published docs match the released line.
+- **Homepage wordmark:** The homepage now paints the full wordmark.
 
 ### Bugs fixed since 0.0.15
 
+- `Experimental.Agent.run` and `Experimental.Agent.stream` rejected every typed toolkit passed as `tools` with `TS2322`, including `Experimental.Tools.readOnly`, `Experimental.Memory.tools(bank)` and a `Toolkit.make(...)` with handlers, so each call needed a cast. The `tools` option now infers the toolkit's own tools, and a typed toolkit, or an Effect that gives one, is accepted as written.
+
 - Closed the remaining limitations that were previously listed on the Known limitations page and removed that page from the documentation: `vibelang/register` now detects CommonJS versus ESM compiler output and keys its compile cache on the resolved package module format and absent ancestor `package.json` files; `EK3013` now enforces the experimental built-ins opt-in across destructuring assignments, computed keys, union/type-parameter/asserted element accesses, derived namespace types, type-only indexed/utility/mapped/conditional queries, `vibelang-runtime/internal` durable helpers, direct file-path imports, and `.ts`/`.js`/`.d.ts`/inline-`module` bridges; `EK4409` now tracks `any` calls through intermediate local variables, mutable assignments, and local object/array containers; and the final stale VIP-4 `compiler-gap` marker in the specification (`JSON.stringify` and `String.prototype.repeat`) is removed.
+
+- `npm create vibelang` on Node 22 failed again with "Cannot read properties of null (reading 'edgesOut')" once Vitest 5.1.0's dependencies moved on npm. Both starters, the three Effect UI examples and the install commands on the installation, existing-project, Foldkit and Effect UI setup pages now pin Vitest 5.1.2, which npm 10 resolves. The Alchemy guide and the other examples keep Vitest 5.0.5, which was not affected.
+
+- A workflow whose task called `Experimental.WorkQueue.process` could not be started with `runPromise`: the compiler reported `EK9211`, "Nothing provides WorkflowInstance", although the engine supplies the run to every task body. A task's layer no longer asks the program for `WorkflowInstance`, so a program that provides the engine and the queue runs as written.
+
+- Typed SQL (VIP-80): a `schema database` declaration names your tables, and a `sql` template tagged with it is checked at compile time for its tables, columns and parameter types, with the row type inferred and every `${…}` value bound, never spliced. Boolean columns read back as `true` and `false` under SQLite and MySQL. Native FFI (VIP-81): a `foreign "c" from "lib"` block declares the functions of a C-ABI shared library, a `@repr("C") schema` declares a struct with C layout, and `import { f } from "./lib.c" with { type: "ffi" }` builds a C, Zig, Rust or Go source and binds its exports; the runtime calls them with no N-API and no added dependency under Bun, and under Node started with `--experimental-ffi`. The diagnostic codes are `EK8001` to `EK8008` and `EK8101` to `EK8105`. See [Typed SQL queries](/vibelang-features/typed-sql) and [Calling native code](/vibelang-features/native-ffi) for what works today and what does not.
+
+- `vibelang-runtime` fixes for agents, memory, recording and native calls: `Experimental.Agent.cli` records a finished session and replays it, reports a confirmed loss as `session_lost`, and tries a session load that failed or timed out again on a later run; `Experimental.Tools.merge` joins handled toolkits, keeps their tool names and refuses an undeclared tool before any handler runs; `Experimental.Memory.sqlite` and `Experimental.Memory.postgres` recall by full text or meaning (VIP-66), and a rolled-back index setup or a failed embedding batch no longer corrupts later recalls; `Experimental.Test.record` locks its fixture per process by its canonical path, keeps decisions named `constructor` or `__proto__` as ordinary names, and records no call the permission kernel refused; `Logger.journal` writes a run's log records in order, before the engine's writes; `Experimental.Otlp` counts and times durable runs and steps; the model client retries a transport fault within a bound; `trusted` keeps a generic function's type parameters and rejects an asynchronous overload or union member; and the native FFI runtime (VIP-81) checks `Capability.Ffi` on every pure foreign call, refuses a slice view whose element width is not `T`'s, and keeps a `node:ffi` library open while its callbacks live.
+
+- The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do.
+
+- A tagged catch handler (`x catch { when E: ...; default: ... }`) compiled in an earlier 0.0.16 build to a handler that failed with `ReferenceError: $catch1 is not defined` when it ran; it now binds the caught error again. The formatter and `vibe convert` keep a tight schema body's trailing comments outside the schema, indent the later lines of a block comment with the line it starts on, and print a tagged catch handler's head the same whatever precedes its brace, so a file and its machine form emit the same JavaScript. `host.Promise.try(...)` on a value typed `typeof globalThis` gets no callback exemption, and a comment touching a regular-expression match arm's closing slash no longer crashes the checker.
+
+- The `vibelang` prelude's `.catchReasons` method named three helper types (`RequiredCaseKeys`, `CaseReturn` and `UnhandledParent`) that it never declared under Effect 4.1.6, so its parameter and result types did not resolve; the prelude now declares them.
+
+- `vibelang-runtime`'s durable engine copied a frozen store's methods in a way that broke a store written as a class with private fields; it now calls each operation on the store itself, so class stores with private fields keep working.
 
 ## 0.0.15
 

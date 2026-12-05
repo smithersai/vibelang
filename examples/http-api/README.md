@@ -34,4 +34,7 @@ const createUser = Effect.fnUntraced(function* () {
   return yield* HttpServerResponse.json(user, { status: 201 })
 })
 ```
-The HTTP server runs until interrupted and has no output fixture.
+The HTTP server listens on `PORT` (default 3000), logs `Listening on http://…`
+once it accepts connections, and runs until interrupted. It has no output
+fixture: `scripts/check-examples-packed.mjs` starts it with `bun run start` on a
+free port and posts one valid and one invalid user to that port.

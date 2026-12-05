@@ -14,12 +14,23 @@ const catchResultPromiseQuote = "| a plain handler whose result type is a Promis
 const catchResultEffectQuote = "| effect function | `7` |"
 const catchResultUnknownQuote = "`never` and `any` pass this test, `never` as the success of an Effect that only fails; `unknown` does not, as TypeScript doesn't assign it to `Effect.Effect<any, any, any>`"
 
+// VIP-5's 2026-11-28 amendment: try directly over a catch expression whose
+// result is not an Effect is an idempotent run boundary.
+const catchResultIdempotentQuote = "`try` is accepted as an idempotent run boundary: it reports no `EK0502`"
+
 func TestCatchResultOperandQuoted(t *testing.T) {
 	chapter := SpecText("002-running.md")
 	for _, quote := range []string{catchResultRunsQuote, catchResultOperandQuote, catchResultValueQuote, catchResultEffectQuote, catchResultPromiseQuote, catchResultUnknownQuote} {
 		if !strings.Contains(chapter, quote) {
 			t.Fatalf("stale catch result operand quote: %s", quote)
 		}
+	}
+	vip, err := vipText(5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(vip, catchResultIdempotentQuote) {
+		t.Fatalf("stale VIP-5 idempotent try quote: %s", catchResultIdempotentQuote)
 	}
 }
 
@@ -110,7 +121,10 @@ func checkCatchResultOperand(t *testing.T, w *Workspace, c catchResultOperandCas
 		return ""
 	}
 	var expected []string
-	if !c.effect {
+	// The direct shape, try (head catch h), is the idempotent boundary of
+	// catchResultIdempotentQuote; a value bound first keeps the operand test.
+	direct := int(flags&15)%3 == 0
+	if !c.effect && !direct {
 		expected = append(expected, codeFor(catchResultOperandQuote))
 	}
 	if c.key == "promise" && form != "effect" {

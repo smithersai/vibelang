@@ -1,0 +1,29 @@
+// expect: EK8005
+// ORDER BY takes a column, never a bound value: a parameter there would be SQL text.
+export schema NoteId = brand string
+export schema UserId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly authorId: UserId
+  readonly title: string
+  readonly score: number
+}
+
+export schema User {
+  readonly id: UserId
+  readonly name: string
+}
+
+export schema database AppDb (dialect: "sqlite") {
+  table notes: Note {
+    primary key (id)
+  }
+  table users: User {
+    primary key (id)
+  }
+}
+
+export effect function run(direction: string) {
+  return try AppDb.sql`SELECT id FROM notes ORDER BY ${direction}`
+}

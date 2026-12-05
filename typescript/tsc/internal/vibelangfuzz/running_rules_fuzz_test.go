@@ -22,7 +22,7 @@ var runningRules = []struct{ key, quote, good, bad string }{
 	{"try-statement", "a `try` statement", "effect function f() { return 1 }", "effect function f() { try { return 1 } catch { return 2 } }"},
 	{"try-finally", "a `try` statement", "effect function f() { return 1 }", "effect function f() { try { return 1 } finally { } }"},
 	{"catch-plain", "`catch` outside effect code", "function f() { return 1 }", "function f() { return Effect.fail(1) catch (() => 2) }"},
-	{"try-catch", "`try x catch h`: write `try x` or `x catch h`, never both", "effect function f() { return Effect.fail(1) catch (() => 2) }", "effect function f() { return try Effect.fail(1) catch (() => 2) }"},
+	{"try-catch", "A compound `try` head (`try a + b catch h`, `-try a catch h`, `x + try a catch h`)", "effect function f() { return Effect.fail(1) catch (() => 2) }", "effect function f() { return try Effect.fail(1) + 1 catch (() => 2) }"},
 	{"catch-number", "`e catch h` where `e` is not an Effect", "effect function f() { return Effect.fail(1) catch (() => 2) }", "effect function f() { return 1 catch (() => 2) }"},
 	{"catch-nullish", "without them it is a syntax error", "effect function f() { return (Effect.fail(1) catch (() => 2)) ?? 3 }", "effect function f() { return Effect.fail(1) catch (() => 2) ?? 3 }"},
 	{"catch-or", "without them it is a syntax error", "effect function f() { return (Effect.fail(1) catch (() => 2)) || 3 }", "effect function f() { return Effect.fail(1) catch (() => 2) || 3 }"},
@@ -102,13 +102,12 @@ var runningRules = []struct{ key, quote, good, bad string }{
 	{"r11-astra1-catch-function-union", "a plain handler whose result type is a Promise or thenable", "type Query = PromiseLike<number>; effect function f(input: number | null) { return Effect.fail(1) catch function () { return input } }", "type Query = PromiseLike<number>; effect function f(input: number | Promise<number>) { return Effect.fail(1) catch function () { return input } }"},
 	{"r11-astra1-catch-function-alias", "a plain handler whose result type is a Promise or thenable", "type Query = PromiseLike<number>; effect function f(input: { then: number }) { return Effect.fail(1) catch function () { return input } }", "type Query = PromiseLike<number>; effect function f(input: Query) { return Effect.fail(1) catch function () { return input } }"},
 	{"r11-astra1-catch-function-intersection", "a plain handler whose result type is a Promise or thenable", "type Query = PromiseLike<number>; effect function f(input: { value: number }) { return Effect.fail(1) catch function () { return input } }", "type Query = PromiseLike<number>; effect function f(input: PromiseLike<number> & { id: string }) { return Effect.fail(1) catch function () { return input } }"},
-	{"try-recovered-plain-string", "`try e` where `e` is not an Effect.", "effect function f() { return (Effect.fail(1) catch (e) => \"fallback\") }", "effect function f() { return try (Effect.fail(1) catch (e) => \"fallback\") }"},
-	{"try-recovered-effect-string", "`try e` where `e` is not an Effect.", "effect function f() { return (Effect.fail(1) catch effect (e) => \"fallback\") }", "effect function f() { return try (Effect.fail(1) catch effect (e) => \"fallback\") }"},
-	{"try-recovered-effect-number", "`try e` where `e` is not an Effect.", "effect function f() { return (Effect.fail(1) catch effect (e) => { return 42 }) }", "effect function f() { return try (Effect.fail(1) catch effect (e) => { return 42 }) }"},
-	{"try-recovered-plain-array", "`try e` where `e` is not an Effect.", "effect function f() { return (Effect.fail(1) catch (e) => [42]) }", "effect function f() { return try (Effect.fail(1) catch (e) => [42]) }"},
-	{"try-recovered-plain-object", "`try e` where `e` is not an Effect.", "effect function f() { return (Effect.fail(1) catch (e) => ({ tag: \"fallback\" })) }", "effect function f() { return try (Effect.fail(1) catch (e) => ({ tag: \"fallback\" })) }"},
-	{"try-recovered-plain-undefined", "`try e` where `e` is not an Effect.", "effect function f() { return (Effect.fail(1) catch (e) => undefined) }", "effect function f() { return try (Effect.fail(1) catch (e) => undefined) }"},
-	{"try-recovered-effect-control", "`try e` where `e` is not an Effect.", "effect function f() { return try (Effect.fail(1) catch (e) => Effect.succeed(\"fallback\")) }", "effect function f() { return try (Effect.fail(1) catch (e) => \"fallback\") }"},
+	{"try-non-effect-string", "`try e` where `e` is not an Effect.", "effect function f() { return try Effect.succeed(\"fallback\") }", "effect function f() { return try \"fallback\" }"},
+	{"try-non-effect-number", "`try e` where `e` is not an Effect.", "effect function f() { return try Effect.succeed(42) }", "effect function f() { return try 42 }"},
+	{"try-non-effect-array", "`try e` where `e` is not an Effect.", "effect function f() { return try Effect.succeed([42]) }", "effect function f() { return try [42] }"},
+	{"try-non-effect-object", "`try e` where `e` is not an Effect.", "effect function f() { return try Effect.succeed({ tag: \"fallback\" }) }", "effect function f() { return try ({ tag: \"fallback\" }) }"},
+	{"try-non-effect-undefined", "`try e` where `e` is not an Effect.", "effect function f() { return try Effect.succeed(undefined) }", "effect function f() { return try undefined }"},
+	{"try-double-recovered-catch", "`try e` where `e` is not an Effect.", "effect function f() { return try (Effect.fail(1) catch (e) => \"fallback\") }", "effect function f() { return try (try (Effect.fail(1) catch (e) => \"fallback\")) }"},
 }
 
 func runningRulesChapter(f testing.TB) string {
@@ -220,7 +219,15 @@ func runningRuleDiagnostic(chapter, key, quote string) int32 {
 		if !strings.HasPrefix(line, "|") || !strings.Contains(line, quote) {
 			continue
 		}
-		if match := pattern.FindStringSubmatch(line); match != nil {
+		// The code column is the row's last cell; the rule's prose before it
+		// may cite another code, as the try-catch row's fork example cites
+		// EK1703.
+		cells := strings.Split(strings.TrimSuffix(strings.TrimSpace(line), "|"), "|")
+		match := pattern.FindStringSubmatch(cells[len(cells)-1])
+		if match == nil {
+			match = pattern.FindStringSubmatch(line)
+		}
+		if match != nil {
 			code, _ := strconv.Atoi(match[1])
 			return int32(code)
 		}

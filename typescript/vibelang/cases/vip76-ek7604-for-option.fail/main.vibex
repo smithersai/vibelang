@@ -1,0 +1,11 @@
+// expect: EK7604 TS1005 EK7603
+// VIP-76 section 4: @for takes only index and key options.
+import { type HtmlH, makeHtmlComponent } from "./ui.js"
+type Msg = "Go"
+declare const show: boolean
+declare const items: ReadonlyArray<string>
+export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
+  <ul>
+    @for (const item of items; reverse true) { <li>{item}</li> }
+  </ul>
+})

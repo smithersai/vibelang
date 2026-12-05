@@ -1,0 +1,364 @@
+import { SqliteClient } from "@effect/sql-sqlite-node"
+
+// Where the tasks leave their marks. Each attempt of a task appends one line
+// to `effects.log`, so a reader (and the test) can count how often each
+// really ran. `published/` is Publish's destination.
+// `fault` names a place to stall, for the test that kills the process there.
+export service Workspace { directory: string; fault: string }
+
+schema Review { reviewer: string; approved: boolean }
+
+// A typed value that enters a parked run from outside (VIP-56).
+export const reviewed = Experimental.Durable.signal("reviewed", Review)
+
+// A command line the program does not act on: nothing starts, nothing is
+// published and the process exits nonzero.
+export error Refused { message: string }
+
+// One line of `effects.log`: an attempt of a task. `goal` and `cooldownMs`
+// are the run's whole input, which names the run (VIP-44): two runs can share
+// a goal, and the cooldown tells their attempts apart. Each line is one JSON
+// value, so a goal that holds a newline is still one record.
+schema Attempt { task: string; goal: string; cooldownMs: number; outcome: string }
+const AttemptJson = Schema.fromJsonString(Attempt)
+
+effect function effectsLog() {
+  const fs = try FileSystem.FileSystem
+  const path = try Path.Path
+  const file = path.join((try Workspace).directory, "effects.log")
+  return (fs.readFileString(file) catch () => "").split("\n").filter((line) => line !== "")
+}
+
+effect function record(attempt: Attempt) {
+  const fs = try FileSystem.FileSystem
+  const path = try Path.Path
+  const file = path.join((try Workspace).directory, "effects.log")
+  const line = try Effect.orDie(Schema.encodeEffect(AttemptJson)(attempt))
+  try Effect.orDie(fs.writeFileString(file, `${line}\n`, { flag: "a" }))
+}
+
+effect function recorded(attempt: Attempt) {
+  return (try effectsLog()).includes(try Effect.orDie(Schema.encodeEffect(AttemptJson)(attempt)))
+}
+
+task Outline {
+  effect call(goal: string, cooldownMs: number): ReadonlyArray<string>!never {
+    try record({ task: "Outline", goal, cooldownMs, outcome: "done" })
+    return ["context", "risks", "next steps"]
+  }
+}
+
+// The first attempt in each run fails as a rate-limited model call would.
+// The engine retries it from the persisted attempt count, so the backoff
+// survives a restart.
+task Research {
+  static readonly retryPolicy = { initialMs: 100, factor: 2, maxMs: 1000, maxAttempts: 3 }
+  effect call(goal: string, cooldownMs: number, sections: ReadonlyArray<string>): string!string {
+    const limited = { task: "Research", goal, cooldownMs, outcome: "rate limited" }
+    if (!(try recorded(limited))) {
+      try record(limited)
+      throw "rate limited"
+    }
+    try record({ task: "Research", goal, cooldownMs, outcome: "done" })
+    return `${goal}: ${sections.join(", ")}`
+  }
+}
+
+task Draft {
+  effect call(goal: string, cooldownMs: number, notes: string): string!never {
+    try record({ task: "Draft", goal, cooldownMs, outcome: "done" })
+    return `Report on ${notes}`
+  }
+}
+
+// What names one publication: the run's whole input and the report it made.
+// Two runs can share a goal and so a report; each still publishes its own, so
+// one run never reads back the receipt, and the reviewer, of another. The
+// goal carries its length, so no two inputs spell the same key.
+const publishKey = (goal: string, cooldownMs: number, report: string) => `publish:${goal.length}:${goal}:${cooldownMs}:${report}`
+
+// What the destination keeps for one publication.
+schema Receipt { key: string; reviewer: string }
+const ReceiptJson = Schema.fromJsonString(Receipt)
+
+// Writes `contents` to a new file beside `file` and returns its path. The
+// file is created exclusively: if the name is taken, by another delivery's
+// draft or by anything else, that file is left as it is and another name is
+// tried. A draft is therefore never a file some other writer has linked.
+effect function draftBeside(file: string, contents: string) {
+  const fs = try FileSystem.FileSystem
+  while (true) {
+    const draft = `${file}.${try Random.nextIntBetween(0, 1_000_000_000)}.tmp`
+    const created = Effect.as(fs.writeFileString(draft, contents, { flag: "wx" }), true) catch effect (error) => {
+      if (error.reason._tag !== "AlreadyExists") try Effect.die(error)
+      return false
+    }
+    if (created) return draft
+  }
+}
+
+// Where Publish's destination keeps the receipt of `key`: a file named by the
+// SHA-256 of the whole key, so two keys never share a file.
+effect function receiptFile(key: string) {
+  const fs = try FileSystem.FileSystem
+  const path = try Path.Path
+  const crypto = try Experimental.Crypto.Crypto
+  const directory = path.join((try Workspace).directory, "published")
+  try Effect.orDie(fs.makeDirectory(directory, { recursive: true }))
+  const digest = try Effect.orDie(crypto.digest("SHA-256", new TextEncoder().encode(key)))
+  return path.join(directory, `${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}.json`)
+}
+
+// Publish's destination: one file per idempotency key, linked into place in
+// one step that fails when the key is already there. A second delivery of a
+// key changes nothing and reads back the first.
+export effect function deliver(key: string, reviewer: string) {
+  const fs = try FileSystem.FileSystem
+  const file = try receiptFile(key)
+  const draft = try draftBeside(file, try Effect.orDie(Schema.encodeEffect(ReceiptJson)({ key, reviewer })))
+  const delivered = Effect.as(fs.link(draft, file), true) catch () => false
+  try Effect.orDie(fs.remove(draft))
+  const stored = try Effect.orDie(Schema.decodeEffect(ReceiptJson)(try Effect.orDie(fs.readFileString(file))))
+  if (stored.key !== key) try Effect.die(`${file} holds the publication of another key`)
+  return { delivered, reviewer: stored.reviewer }
+}
+
+// An earlier build keyed a publication by its report alone. A run that build
+// was killed in, after the receipt was linked and before Publish returned,
+// resumes in this one, where a receipt under the new key would be a second
+// publication. So the earlier receipt is looked for first. It names no run:
+// when this is the only stored run with its goal, the receipt is this run's
+// and stands as its delivery. When another run shares the goal, and so the
+// report, the receipt's owner cannot be established; nothing is delivered and
+// the run fails.
+effect function deliveredEarlier(goal: string, report: string) {
+  const fs = try FileSystem.FileSystem
+  const key = `publish:${report}`
+  const file = try receiptFile(key)
+  if (!(try Effect.orDie(fs.exists(file)))) return undefined
+  const stored = try Effect.orDie(Schema.decodeEffect(ReceiptJson)(try Effect.orDie(fs.readFileString(file))))
+  if (stored.key !== key) try Effect.die(`${file} holds the publication of another key`)
+  const sharing = (try Stream.runCollect(Experimental.Durable.runs())).filter((run) => (run.payload as { goal?: unknown }).goal === goal)
+  if (sharing.length !== 1) {
+    throw `${file} is a publication of "${report}" by an earlier build, and ${sharing.length} runs share that goal: which run it belongs to cannot be established, so nothing is published`
+  }
+  return { delivered: false, reviewer: stored.reviewer }
+}
+
+// A task that was killed before it returned has no result in the journal, so
+// the engine runs it again: delivery is at-least-once. Publish cannot be
+// undone, so its destination deduplicates by the idempotency key.
+task Publish {
+  static readonly tier = "irreversible"
+  static readonly idempotencyKey = (goal: string, cooldownMs: number, report: string, reviewer: string) => publishKey(goal, cooldownMs, report)
+  effect call(goal: string, cooldownMs: number, report: string, reviewer: string): string!string {
+    const receipt = (try deliveredEarlier(goal, report)) ?? (try deliver(publishKey(goal, cooldownMs, report), reviewer))
+    try record({ task: "Publish", goal, cooldownMs, outcome: receipt.delivered ? "delivered" : "already delivered" })
+    if ((try Workspace).fault === "after-publish") {
+      try Console.log("fault: stalled after publish")
+      try Effect.never
+    }
+    return `published "${report}" (approved by ${receipt.reviewer})`
+  }
+}
+
+// The plan: three tasks, a durable timer and a signal wait, then the
+// irreversible step. Every `try` is a recorded step; a restart skips the
+// finished ones and parks again on the same wait.
+export workflow AgentRun {
+  effect call(goal: string, cooldownMs: number) {
+    const sections = try Outline(goal, cooldownMs)
+    const notes = try Research(goal, cooldownMs, sections)
+    try Experimental.Durable.sleep(cooldownMs)
+    const report = try Draft(goal, cooldownMs, notes)
+    const review = try reviewed.wait()
+    if (!review.approved) return `held by ${review.reviewer}`
+    return try Publish(goal, cooldownMs, report, review.reviewer)
+  }
+}
+
+// One SQLite file holds the runs, so they outlive the process.
+const durable = (workspace: Workspace.Shape) =>
+  Layer.provide(
+    Layer.provideMerge(AgentRun.layer, Layer.provide(Experimental.Durable.layerSql, SqliteClient.layer({ filename: `${workspace.directory}/runs.db` }))),
+    Layer.merge(Layer.succeed(Workspace, workspace), Experimental.Crypto.layerWebCrypto)
+  )
+
+const instant = (millis: number) =>
+  match (DateTime.make(millis)) { when { _tag: "Some", let value }: DateTime.formatIso(value); default: String(millis); }
+
+// One journal entry as a line: its number, the event, the step it belongs to
+// and a timer's wake time. `stamps` adds the times, which differ on every run.
+const line = (entry: Experimental.Durable.JournalEntry, stamps: boolean) => {
+  const step = entry.payload as { step?: string; name?: string; wakeAt?: number; wait?: { wakeAt?: number } }
+  const name = step.step ?? step.name
+  const wakeAt = step.wait?.wakeAt ?? step.wakeAt
+  const until = stamps && wakeAt !== undefined ? ` until ${instant(wakeAt)}` : ""
+  return `journal: ${entry.seq}${stamps ? ` ${instant(entry.at)}` : ""} ${entry.eventType}${name === undefined ? "" : ` ${name}`}${until}`
+}
+
+// Prints the journal entries after `cursor`, in the order they were recorded,
+// and moves the cursor. The journal keeps every step and wait after it ends,
+// so nothing is missed or reordered however late this runs.
+effect function print(run: string, cursor: Ref.Ref<number>, stamps: boolean) {
+  uninterruptible {
+    const from = try Ref.get(cursor)
+    for try (const entry of Experimental.Durable.history(run)) {
+      if (entry.seq <= from) continue
+      try Console.log(line(entry, stamps))
+      try Ref.set(cursor, entry.seq)
+    }
+  }
+}
+
+// Prints the journal as it grows until the run ends, then its result.
+effect function follow(run: string, cursor: Ref.Ref<number>, stamps: boolean) {
+  const follower = fork forever(effect {
+    try print(run, cursor, stamps)
+    try Effect.sleep("20 millis")
+  })
+  const result = try Experimental.Durable.run(AgentRun, run).result
+  try Fiber.interrupt(follower)
+  try print(run, cursor, stamps)
+  try Console.log(`result: ${result}`)
+}
+
+const isParked = (waits: ReadonlyArray<Experimental.Durable.Waiting>) =>
+  waits.some((wait) => wait.reason === "event" && wait.name === "reviewed")
+
+// Whether the run has recorded the review wait and everything before it: the
+// wait is open and the journal ends with the suspension that followed it.
+effect function suspendedOnReview(run: string) {
+  const journal = try Stream.runCollect(Experimental.Durable.history(run))
+  return journal.at(-1)?.eventType === "RunSuspended" && isParked(try Experimental.Durable.waiting(run))
+}
+
+// The stored runs that `target` names: the run with that id, whatever state
+// it is in, and only when there is none, every run whose goal it is. An id
+// therefore never falls through to another run that took it as its goal.
+// It reads the store and starts nothing.
+effect function runsFor(target: string) {
+  const runs = try Stream.runCollect(Experimental.Durable.runs())
+  const named = runs.filter((run) => run.run === target)
+  const goals = runs.filter((run) => (run.payload as { goal?: unknown }).goal === target)
+  return (named.length > 0 ? named : goals).map((run) => run.run)
+}
+
+// Starts the run for this input, or resumes the one an earlier process left
+// behind: equal input names one run (VIP-44), so no run id has to be saved.
+// A resumed run prints its journal from the start.
+export effect function drive(goal: string, cooldownMs: number) {
+  const handle = try Experimental.Durable.spawn(AgentRun, { goal, cooldownMs })
+  try Console.log(`run ${handle.id}`)
+  try follow(handle.id, try Ref.make(0), true)
+}
+
+// Delivers the review to the one run `target` names, by goal or by run id,
+// and returns that run's id and the last journal entry before the review. A
+// review publishes, so every match is found before anything is sent: a
+// target that no parked run answers to is refused, and so is a goal that two
+// parked runs share, which only a run id tells apart. A run id names that
+// run alone, so the id of a finished run is refused.
+export effect function review(target: string, reviewer: string, approved: boolean) {
+  const parked: Array<string> = []
+  for (const run of try runsFor(target)) {
+    if (isParked(try Experimental.Durable.waiting(run))) parked.push(run)
+  }
+  const [run, ...others] = parked
+  if (run === undefined) throw new Refused({ message: `no run for "${target}" is waiting for a review` })
+  if (others.length > 0) {
+    throw new Refused({ message: `${parked.length} runs for "${target}" are waiting for a review; name one by its run id: ${parked.join(", ")}` })
+  }
+  const journal = try Stream.runCollect(Experimental.Durable.history(run))
+  try Experimental.Durable.run(AgentRun, run).send(reviewed, { reviewer, approved })
+  try Console.log(`review: ${reviewer} ${approved ? "approved" : "held"} run ${run}`)
+  return { run, seq: journal.reduce((seq, entry) => Math.max(seq, entry.seq), 0) }
+}
+
+// Prints the journal of each run `target` names: every step with the time it
+// was recorded, and each timer with its wake time, then what the run is
+// parked on now. It resumes nothing.
+export effect function journal(target: string) {
+  const runs = try runsFor(target)
+  if (runs.length === 0) throw new Refused({ message: `no run for "${target}"` })
+  for (const run of runs) {
+    try Console.log(`run ${run}`)
+    try print(run, try Ref.make(0), true)
+    for (const wait of try Experimental.Durable.waiting(run)) {
+      try Console.log(`waiting: ${wait.reason} ${wait.name}${wait.wakeAt === undefined ? "" : ` until ${instant(wait.wakeAt)}`}`)
+    }
+  }
+}
+
+// The clock moved forward by `skewMs`. The test uses it to bring a process
+// close to a wake time that is an hour away.
+effect function skewed(skewMs: number) {
+  const clock = try Clock.Clock
+  const nanos = (try Effect.orDie(Effect.try(() => BigInt(skewMs)))) * 1_000_000n
+  return {
+    currentTimeMillisUnsafe: () => clock.currentTimeMillisUnsafe() + skewMs,
+    currentTimeMillis: Effect.map(clock.currentTimeMillis, (millis) => millis + skewMs),
+    currentTimeNanosUnsafe: () => clock.currentTimeNanosUnsafe() + nanos,
+    currentTimeNanos: Effect.map(clock.currentTimeNanos, (now) => now + nanos),
+    monotonicTimeNanosUnsafe: () => clock.monotonicTimeNanosUnsafe(),
+    monotonicTimeNanos: clock.monotonicTimeNanos,
+    sleep: (duration: Duration.Duration) => clock.sleep(duration)
+  }
+}
+
+// The whole story in one process on the in-memory engine. It waits until the
+// run is parked on the review, which it stays on until answered, and then
+// prints what the journal recorded up to there.
+export effect function demo(goal: string) {
+  const fs = try FileSystem.FileSystem
+  const directory = try fs.makeTempDirectoryScoped()
+  const workspace = Layer.merge(Layer.succeed(Workspace, { directory, fault: "" }), Experimental.Crypto.layerWebCrypto)
+  provide Layer.provide(Layer.provideMerge(AgentRun.layer, Experimental.Durable.memory), workspace), workspace {
+    const handle = try Experimental.Durable.spawn(AgentRun, { goal, cooldownMs: 1500 })
+    while (!(try suspendedOnReview(handle.id))) try Effect.sleep("20 millis")
+    const cursor = try Ref.make(0)
+    try print(handle.id, cursor, false)
+    try review(handle.id, "ada", true)
+    try follow(handle.id, cursor, false)
+    for (const attempt of try effectsLog()) try Console.log(`attempt: ${attempt}`)
+  }
+}
+
+const usage = "use demo [goal], run <goal>, approve <goal|run id> <reviewer>, hold <goal|run id> <reviewer> or journal <goal|run id>"
+
+// `approve` and `hold` decide a publication, so they take every word and
+// nothing has a default.
+effect function command(args: ReadonlyArray<string>) {
+  const [name = "demo", target, reviewer] = args
+  if (name === "demo" && args.length <= 2) return try scoped(demo(target ?? "ship the alpha"))
+  const expects: Record<string, ReadonlyArray<string>> = { demo: ["[goal]"], run: ["<goal>"], journal: ["<goal|run id>"], approve: ["<goal|run id>", "<reviewer>"], hold: ["<goal|run id>", "<reviewer>"] }
+  if (!Object.hasOwn(expects, name)) throw new Refused({ message: `unknown command ${name}: ${usage}` })
+  const expected = expects[name] ?? []
+  if (target === undefined || args.length !== expected.length + 1) throw new Refused({ message: `usage: ${name} ${expected.join(" ")}` })
+  const fs = try FileSystem.FileSystem
+  const directory = try Config.withDefault(Config.String("AGENT_WORKFLOW_DIR"), ".agent-workflow")
+  const cooldownMs = try Config.withDefault(Config.Int("AGENT_WORKFLOW_COOLDOWN_MS"), 1500)
+  const fault = try Config.withDefault(Config.String("AGENT_WORKFLOW_FAULT"), "")
+  const clock = try skewed(try Config.withDefault(Config.Int("AGENT_WORKFLOW_CLOCK_SKEW_MS"), 0))
+  try fs.makeDirectory(directory, { recursive: true })
+  provide Layer.provideMerge(durable({ directory, fault }), Layer.succeed(Clock.Clock, clock)) {
+    if (name === "run") return try drive(target, cooldownMs)
+    if (name === "journal") return try journal(target)
+    if (reviewer !== undefined) {
+      const sent = try review(target, reviewer, name === "approve")
+      return try follow(sent.run, try Ref.make(sent.seq), true)
+    }
+  }
+}
+
+// A refused command prints its reason alone on standard error, and any other
+// failure is logged. The failure still reaches `runMain`, which exits with
+// status 1.
+export effect function main() {
+  const args = try (try Stdio.Stdio).args
+  return command(args) catch effect (error) => {
+    if (error instanceof Refused) try Console.error(error.message)
+    else try Effect.logError(error)
+    throw error
+  }
+}

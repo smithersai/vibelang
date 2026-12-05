@@ -1,0 +1,21 @@
+// expect: EK0401 EK0401 EK0401
+// Only the native Promise.try's own callback admits throws: a user method
+// named try admits nothing, a function nested in the callback is its own plain
+// code, and a throw statement in the callback is still EK0401 (chapter 003).
+const fake = { try: (run: () => void) => run() }
+export function other(value: object) {
+  return fake.try(() => {
+    JSON.stringify(value)
+  })
+}
+export function nested(value: object) {
+  return Promise.try(() => {
+    const later = () => JSON.stringify(value)
+    return later()
+  })
+}
+export function own() {
+  return Promise.try(() => {
+    throw new Error("own")
+  })
+}

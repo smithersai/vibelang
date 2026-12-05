@@ -34,7 +34,7 @@ test("current publication omits the contrast helper-renderer record", { skip: !f
 function fixture(t) {
   const place = mkdtempSync(join(tmpdir(), "vibelang-note-coverage-"))
   t.after(() => rmSync(place, { recursive: true, force: true }))
-  for (const file of ["docs/tools/release-docs.test.mjs", "docs/tools/release-docs.mjs", "docs/tools/release-publication-checks.mjs", "docs/tools/release-history.mjs"]) {
+  for (const file of ["docs/tools/release-docs.test.mjs", "docs/tools/release-docs.mjs", "docs/tools/release-publication-checks.mjs", "docs/tools/release-history.mjs", "docs/tools/release-changes.mjs"]) {
     mkdirSync(dirname(join(place, file)), { recursive: true })
     copyFileSync(join(root, file), join(place, file))
   }

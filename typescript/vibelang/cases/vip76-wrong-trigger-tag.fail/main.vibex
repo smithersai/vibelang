@@ -1,0 +1,6 @@
+// expect: TS2379
+import { type HtmlH, makeHtmlComponent, dialogTrigger } from "./ui.js"
+type Msg = "Go"
+export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
+  <div>{dialogTrigger(<div>Not a button</div>)}</div>
+})

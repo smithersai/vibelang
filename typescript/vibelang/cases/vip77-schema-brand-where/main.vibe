@@ -1,0 +1,60 @@
+// expect-result: {"noteId":"n_1","customId":"c_1","port":8080,"ratio":0.5,"weight":1.25,"email":"a@b.com","slug":"hello-world","age":30,"madePort":443,"madeEmail":"ok@example.com","badPort":true,"badRatio":true,"badEmail":true,"badSlug":true,"brand":"acme","where":42,"int":3}
+export schema NoteId = brand string
+export schema CustomId = brand "app/CustomId" string
+export schema OrgId = brand string
+export schema Port = int where 1..65535
+export schema Ratio = number where 0..<1
+export schema Weight = number where 0..1.5
+export schema Email = brand string where /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+export schema Slug = string where /^[a-z0-9-]+$/ && (s) => s.length <= 16
+
+export schema User {
+  readonly id: brand string
+  readonly age: int where 0..150
+  readonly bio?: string where (s) => s.length <= 50
+}
+
+// Contextual keywords stay ordinary identifiers outside schema definitions.
+const brand = "acme"
+const where = 42
+const int = 3
+
+// Valid compile-time constant literals on .make(...) pass EK7704 cleanly.
+const madePort: Port = Port.make(443)
+const madeEmail: Email = Email.make("ok@example.com")
+
+export effect function main() {
+  const noteId: NoteId = try Schema.decodeUnknownEffect(NoteId)("n_1")
+  const customId: CustomId = try Schema.decodeUnknownEffect(CustomId)("c_1")
+  const port: Port = try Schema.decodeUnknownEffect(Port)(8080)
+  const ratio: Ratio = try Schema.decodeUnknownEffect(Ratio)(0.5)
+  const weight: Weight = try Schema.decodeUnknownEffect(Weight)(1.25)
+  const email: Email = try Schema.decodeUnknownEffect(Email)("a@b.com")
+  const slug: Slug = try Schema.decodeUnknownEffect(Slug)("hello-world")
+  const user: User = try Schema.decodeUnknownEffect(User)({ id: "u_1", age: 30, bio: "hi" })
+
+  const badPort = Schema.decodeUnknownEffect(Port)(70000) catch () => "rejected"
+  const badRatio = Schema.decodeUnknownEffect(Ratio)(1) catch () => "rejected"
+  const badEmail = Schema.decodeUnknownEffect(Email)("invalid") catch () => "rejected"
+  const badSlug = Schema.decodeUnknownEffect(Slug)("this-slug-is-way-too-long") catch () => "rejected"
+
+  return {
+    noteId: String(noteId),
+    customId: String(customId),
+    port: Number(port),
+    ratio: Number(ratio),
+    weight: Number(weight),
+    email: String(email),
+    slug: String(slug),
+    age: Number(user.age),
+    madePort: Number(madePort),
+    madeEmail: String(madeEmail),
+    badPort: badPort === "rejected",
+    badRatio: badRatio === "rejected",
+    badEmail: badEmail === "rejected",
+    badSlug: badSlug === "rejected",
+    brand,
+    where,
+    int,
+  }
+}

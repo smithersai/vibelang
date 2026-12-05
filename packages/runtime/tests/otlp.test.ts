@@ -91,14 +91,14 @@ test("VIP-72 rule 1: an export that fails never fails the step", async () => {
 test("VIP-72 rule 3: a resource is validated when the layer is built", async () => {
   const bad: ReadonlyArray<Partial<Otlp.Options>> = [
     { service: "" },
-    { service: "s".repeat(1025) },
-    { version: "v".repeat(1025) },
-    { attributes: { ["k".repeat(1025)]: "x" } },
+    { service: "s".repeat(Otlp.maximumFieldLength + 1) },
+    { version: "v".repeat(Otlp.maximumFieldLength + 1) },
+    { attributes: { ["k".repeat(Otlp.maximumFieldLength + 1)]: "x" } },
     { attributes: { nested: { a: 1 } } },
     { attributes: { mixed: [1, "a"] } },
     { attributes: { "service.name": "other" } },
     { attributes: { infinite: Number.POSITIVE_INFINITY } },
-    { attributes: { big: "x".repeat(130 * 1024) } },
+    { attributes: { big: "x".repeat(Otlp.maximumResourceBytes) } },
     { service: "line\nbreak" }
   ]
   for (const options of bad) {
@@ -110,10 +110,10 @@ test("VIP-72 rule 3: a resource is validated when the layer is built", async () 
     expect(JSON.stringify(exit)).toContain("InvalidResourceConfiguration")
   }
   const ok = await Effect.runPromise(Otlp.resource({
-    service: "s".repeat(1024),
-    attributes: { ["k".repeat(1024)]: "x", list: ["a", "b"], n: 1, b: true }
+    service: "s".repeat(Otlp.maximumFieldLength),
+    attributes: { ["k".repeat(Otlp.maximumFieldLength)]: "x", list: ["a", "b"], n: 1, b: true }
   }))
-  expect(ok.serviceName.length).toBe(1024)
+  expect(ok.serviceName.length).toBe(Otlp.maximumFieldLength)
 })
 
 test("VIP-72: a bad collector URL fails the layer, and credentials need https off this machine", async () => {
@@ -130,6 +130,7 @@ test("VIP-72: a bad collector URL fails the layer, and credentials need https of
   for (const item of bad) {
     const exit = await Effect.runPromiseExit(Otlp.endpoint(item.url, item.headers))
     expect([item.url, Exit.isFailure(exit)]).toEqual([item.url, true])
+    expect(JSON.stringify(exit)).toContain("InvalidExporterEndpoint")
   }
   expect(await Effect.runPromise(Otlp.endpoint("http://127.0.0.1:4318/", { authorization: "Bearer x" }))).toBe(
     "http://127.0.0.1:4318"
@@ -213,9 +214,9 @@ test("VIP-72 rule 4: beyond four requests in flight a batch is discarded as satu
   )
   const statuses = await Effect.runPromise(Effect.provide(
     Effect.gen(function*() {
-      const held = yield* Effect.forEach([1, 2, 3, 4], () => Effect.forkChild(post(10)))
+      const held = yield* Effect.forEach(Array.from({ length: Otlp.maxInFlight }), () => Effect.forkChild(post(10)))
       yield* Effect.yieldNow
-      while (host.sent.length < 4) yield* Effect.yieldNow
+      while (host.sent.length < Otlp.maxInFlight) yield* Effect.yieldNow
       const fifth = (yield* post(10)).status
       yield* Deferred.succeed(gate, undefined)
       const rest = yield* Effect.forEach(held, (fiber) => Effect.map(Fiber.join(fiber), (answer) => answer.status))
@@ -223,8 +224,9 @@ test("VIP-72 rule 4: beyond four requests in flight a batch is discarded as satu
     }),
     layer
   ))
+  expect(Otlp.maxInFlight).toBe(4)
   expect(statuses).toEqual([200, 200, 200, 200, 204])
-  expect(host.sent).toHaveLength(4)
+  expect(host.sent).toHaveLength(Otlp.maxInFlight)
   expect(logs.warnings.some((warning) => warning.annotations["reason"] === "saturated")).toBe(true)
 })
 
@@ -282,4 +284,21 @@ test("VIP-72: relay forwards a browser's export scrubbed, with the collector's c
   expect(await call({ body: JSON.stringify({ pad: "x".repeat(4096) }) })).toBe(413)
   expect(await call({ body: "{not json" })).toBe(400)
   expect(host.sent).toHaveLength(1)
+
+  // A larger maxBodyBytes is capped at maxRequestBytes.
+  const capped = await Effect.runPromise(Otlp.relay({ url: "https://collector.example.com/otlp", maxBodyBytes: Otlp.maxRequestBytes * 2 }))
+  const status = (body: string) =>
+    Effect.runPromise(Effect.provide(
+      Effect.map(
+        capped(HttpServerRequest.fromWeb(new Request("https://app.example.com/telemetry/v1/traces", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body
+        }))),
+        (response) => HttpServerResponse.toWeb(response).status
+      ),
+      host.layer
+    ))
+  expect(await status(JSON.stringify({ pad: "x".repeat(Otlp.maxRequestBytes) }))).toBe(413)
+  expect(await status(JSON.stringify({ pad: "x".repeat(Otlp.maxRequestBytes - 64) }))).toBe(202)
 })

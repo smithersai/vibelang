@@ -145,8 +145,8 @@
         {
           "type": "hero",
           "title": "VibeLang",
-          "tagline": "Write Effect programs in TypeScript syntax, with typed errors and services the compiler checks.",
-          "text": "A simple, readable syntax for Effect that compiles to JavaScript with TypeScript declarations, with first-class access to the TypeScript ecosystem.",
+          "tagline": "Vibe is TypeScript for agents, with durable workflows, typed errors the compiler checks and structured concurrency.",
+          "text": "A language for TypeScript developers who build agents, and for the coding agents that write the code. It compiles to JavaScript with TypeScript declarations and runs on Effect.",
           "install": "npm create vibelang@latest my-app",
           "actions": [
             {

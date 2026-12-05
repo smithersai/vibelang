@@ -1,0 +1,17 @@
+// rule-evidence: docs/design/src/900-appendices.md#the-lowering-file | An import alias (`import { f as g }`), a namespace qualifier (`M.f`), a default import and a re-export resolve to the copied declaration, which the reference then names directly.
+// rule-evidence: docs/design/src/900-appendices.md#the-lowering-file | If two copied declarations from different modules share a name, each one not from the lowered module is renamed to the first of `name_mN`, `name_mN_2`, `name_mN_3`, … that no identifier in the file spells, where `N` is the 1-based position of its module among the copied modules other than the lowered one, in path order.
+import zero, { twice as double, limit as cap } from "./lib.js"
+import * as lib from "./lib.js"
+import { helper } from "./other.js"
+
+function helperOf(n: number, pair: lib.Pair): number {
+  proof { assert(double(n) === lib.twice(n)) }
+  const copy = { cap }
+  return lib.helper(n) + helper(n) + copy.cap + pair.left
+}
+
+theorem named(n: number) {
+  assert(double(n) === lib.twice(n) && lib.helper(n) === n && helper(n) === n + 1 && cap === 3 && zero() === 0)
+}
+
+export const one = helperOf(1, { left: 1, right: 2 })

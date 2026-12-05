@@ -34,6 +34,36 @@ test('contrast resource events omit the build host name', () => {
 })
 
 
+test('the home page and Welcome link to user-docs headings that exist, including the domain-model use case', () => {
+  const pages = 'docs/user/src'
+  const page = route => new URL('../../' + pages + '/' + route + '.md', import.meta.url)
+  const useCase = 'getting-started/002-why-effect'
+  const heading = 'use-case-a-domain-model-that-typescript-imports'
+  const linked = (text, pattern) => readFences(text.split('\n')).filter(part => part.type === 'text')
+    .flatMap(part => [...part.line.replace(/\x60[^\x60]*\x60/g, '').matchAll(pattern)])
+
+  // The home page links by route. Routes outside the user docs (the specification, the VIPs) have their own checks.
+  const home = read('site/src/index.mdx')
+  const routes = linked(home, /\]\(\/([^()\s#]+)#([^()\s]+)\)/g).filter(([, route]) => existsSync(page(route)))
+  assert.ok(routes.some(([, route, fragment]) => route === useCase && fragment === heading), 'the home page links to the use case')
+  for (const [, route, fragment] of routes) {
+    assert.ok(headingIds(readFileSync(page(route), 'utf8')).has(decodeURIComponent(fragment)), `home page links to missing heading /${route}#${fragment}`)
+  }
+
+  // Welcome links by source path, which the site build turns into the same route.
+  const welcome = linked(read('docs/user/src/001-onboarding.md'), /\]\(([^()\s#:]+)\.md#([^()\s]+)\)/g)
+    .filter(([, route]) => !route.startsWith('.'))
+  assert.ok(welcome.some(([, route, fragment]) => route === useCase && fragment === heading), 'Welcome links to the use case')
+  for (const [, route, fragment] of welcome) {
+    assert.ok(headingIds(readFileSync(page(route), 'utf8')).has(decodeURIComponent(fragment)), `Welcome links to missing heading ${route}.md#${fragment}`)
+  }
+
+  // The published copies carry the same link and heading.
+  assert.ok(read('site/src/pages/index.mdx').includes(`](/${useCase}#${heading})`), 'published home page')
+  assert.ok(read('site/src/pages/001-onboarding.mdx').includes(`](/${useCase}#${heading})`), 'published Welcome')
+  assert.ok(headingIds(read('site/src/pages/getting-started/002-why-effect.mdx')).has(heading), 'published use-case heading')
+})
+
 test('relative links between archived Markdown pages and headings resolve', () => {
   const archive = fileURLToPath(new URL('../../docs/design/history', import.meta.url))
   for (const name of readdirSync(archive, { recursive: true }).filter(path => path.endsWith('.md'))) {

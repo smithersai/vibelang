@@ -1,0 +1,2 @@
+main.vibe(4,9): error EK1606
+main.vibe(5,3): error EK1606

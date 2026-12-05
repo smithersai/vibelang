@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-const generatorParameterActivationQuote = "A function literal passed where the parameter's function type admits throws, as the thunks of `Effect.try` and `Effect.tryPromise` and the `Promise` executor do, or passed to a `@rethrows` parameter, may contain calls known to throw: they belong to the enclosing call."
+const generatorParameterActivationQuote = "A function literal passed where the parameter's function type admits throws, as the thunks of `Effect.try` and `Effect.tryPromise`, the `Promise` executor and the callback of `Promise.try` do (only when called directly as `Promise.try` or `globalThis.Promise.try` on the global values; `const P = Promise; P.try(…)` or a value typed `PromiseConstructor` or `typeof globalThis` gets nothing), or passed to a `@rethrows` parameter, may contain calls known to throw: they belong to the enclosing call."
 
 func TestGeneratorParameterActivationQuoted(t *testing.T) {
 	if !strings.Contains(SpecText(failuresChapter), generatorParameterActivationQuote) {

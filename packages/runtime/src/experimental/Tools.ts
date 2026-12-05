@@ -47,6 +47,7 @@ import * as Option from "effect/Option"
 import * as Path from "effect/Path"
 import * as Schema from "effect/Schema"
 import * as Stream from "effect/Stream"
+import type * as AiError from "effect/ai/AiError"
 import * as Tool from "effect/ai/Tool"
 import * as Toolkit from "effect/ai/Toolkit"
 import * as HttpBody from "effect/http/HttpBody"
@@ -56,6 +57,7 @@ import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
 import * as Capability from "./Capability.js"
 import { commandResource } from "./internal/capabilityGuard.js"
 import * as Patch from "./internal/toolsPatch.js"
+import * as merging from "./internal/toolsMerge.js"
 import { recorded } from "./internal/toolsRecord.js"
 import * as Text from "./internal/toolsText.js"
 
@@ -1485,6 +1487,60 @@ export const readOnly = kit(
   "diagnostics",
   "symbols"
 )
+
+// `WithHandler` is invariant in its tools, so a toolkit is taken by shape:
+// the tool names are widened, and the handler keeps its return contract. Its
+// Effect and its result stream need no services: a call is dispatched with
+// none of the caller's, so a handler provides its own first.
+interface Handled {
+  readonly tools: Record<string, Tool.Any>
+  readonly handle: (
+    name: never,
+    params: never,
+    toolCallId?: string
+  ) => Effect.Effect<Stream.Stream<Tool.HandlerResult<Tool.Any>, unknown>, AiError.AiError>
+}
+type Given = Handled | Effect.Effect<Handled, unknown, unknown>
+type KitOf<T> = T extends Effect.Effect<infer K, infer _E, infer _R> ? K : T
+type ErrorOf<T> = T extends Effect.Effect<infer _K, infer E, infer _R> ? E : never
+type NeedsOf<T> = T extends Effect.Effect<infer _K, infer _E, infer R> ? R : never
+// The parts' declarations as one record. The tool names stay the union the
+// parts declared, so a name none of them holds is not a call of the result.
+type Joined<U> = (U extends unknown ? (tools: U) => void : never) extends (tools: infer I extends Record<string, Tool.Any>) => void ? I
+  : never
+
+/**
+ * Joins toolkits that have handlers into one: the standard sets, a custom
+ * `Toolkit` with its handlers provided, `Experimental.McpClient.toolkit`,
+ * `Experimental.Memory.tools`. Each call reaches the handler of the toolkit
+ * that brought the tool, and a name none of them declared fails with
+ * Effect's `ToolNotFoundError` before any handler runs. There is still no `Tools.all`: every set is named.
+ * A toolkit's handlers have their services provided already; the services
+ * the merge needs are those of the Effects that give the toolkits.
+ *
+ * Fails with `invalid_input` when two toolkits hold a tool of the same name.
+ *
+ * **Example** (Standard tools and memory for one agent)
+ *
+ * ```ts
+ * import { Memory, Tools } from "vibelang-runtime/experimental"
+ *
+ * const tools = Tools.merge(Tools.readOnly, Memory.tools("agent-reviewer"))
+ * ```
+ *
+ * @category toolkits
+ * @since 0.0.16
+ */
+export const merge = <const Toolkits extends ReadonlyArray<Given>>(
+  ...toolkits: Toolkits
+): Effect.Effect<
+  // Every part's handlers are provided, so the joined handler is too.
+  Toolkit.WithHandler<Joined<KitOf<Toolkits[number]>["tools"]>> & Handled,
+  ToolError | ErrorOf<Toolkits[number]>,
+  NeedsOf<Toolkits[number]>
+> =>
+  merging.merge(toolkits as never, (name) =>
+    new ToolError({ code: "invalid_input", message: `Two toolkits both hold a tool named ${JSON.stringify(name)}.` })) as never
 
 /**
  * Searches with ripgrep (`rg`) through the `ChildProcessSpawner` in context.

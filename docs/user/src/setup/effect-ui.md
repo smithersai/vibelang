@@ -37,15 +37,15 @@ VibeLang supports any stable Effect release matching `effect@^4.1.0` (including 
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@22128c6",
     "effect": "4.1.6",
-    "vibelang-runtime": "0.0.14"
+    "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.6",
     "happy-dom": "20.14.6",
-    "vibelang": "0.0.14",
-    "vibelang-vite": "0.0.14",
+    "vibelang": "0.0.16",
+    "vibelang-vite": "0.0.16",
     "vite": "8.3.5",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
@@ -384,7 +384,15 @@ describe("Uploads", () => {
 
 Keep the DOM mount (`document.getElementById("root")!`) in a small `src/entry.ts` entrypoint beside your `.vibe` components so platform DOM lookups stay at the TypeScript boundary.
 
-## 4. Complete showcase examples
+## 4. TSRX Typed JSX for `@effect/ui` (VIP-76, accepted)
+
+[VIP-76](https://vibelang.sh/vips/0076-tsrx-typed-jsx), accepted by Will on 2026-11-30, specifies **TSRX Typed JSX** inside `.vibex` files: [`tsrx-org/tsrx`](https://github.com/tsrx-org/tsrx) statement containers (`@{ ... }`, `@(h){ ... }`) and template control flow (`@if`/`@else`, `@for ... @empty`, `@switch`/`@case`/`@default`, `@try`/`@pending`/`@catch`) lowered directly to `@effect/ui` builder chains **before typechecking**.
+
+Unlike standard TypeScript JSX (which widens every element to global `JSX.Element`, erasing Effect `R` requirements, `Msg`, exact DOM `Tag`, and host vocabulary), VIP-76 preserves **100% identical type safety** across all five `@effect/ui` channels — formally verified in Z3 SMT-LIB2 and Lean 4 and differentially fuzzed against the TypeScript API.
+
+Explore the full side-by-side rewrite of the official `@effect/ui` docs (toggle between **VibeLang + TSRX** and **TypeScript API**) at [Effect UI Docs: VibeLang + TSRX vs TypeScript](https://vibelang.sh/effect-ui-docs).
+
+## 5. Complete showcase examples
 
 All three flagship examples install real `@effect/ui` packages, compile under `strict: true` and `exactOptionalPropertyTypes: true`, pass `vibe --noEmit`, Vitest `Story`/`HtmlScene` suites, and `vite build`:
 

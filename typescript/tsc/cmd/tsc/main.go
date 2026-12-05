@@ -14,6 +14,7 @@ import (
 
 	// VibeLang registers its compiler hooks from init.
 	"github.com/microsoft/TypeScript/tsc/internal/vibelang"
+	vibelangaotcli "github.com/microsoft/TypeScript/tsc/internal/vibelangaot/cli"
 
 	// Effect's type-aware lint rules (VIP-38) register their checker hooks from init.
 	"github.com/microsoft/TypeScript/tsc/internal/effecttsgo/lint"
@@ -54,6 +55,12 @@ func runMain() (status int) {
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 			return lint.Command(ctx, newSystem(), args[1:]) // Effect's lint rules on .vibe files (VIP-38)
+		case "aot":
+			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+			defer stop()
+			return vibelangaotcli.Command(ctx, newSystem(), args[1:]) // Effect-aware AOT compiler (Bun + Native)
+		case "convert", "--convert":
+			return runConvert(args[1:]) // Lossless human <-> machine conversion (VIP-82, convert.go)
 		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -75,6 +82,13 @@ func runMain() (status int) {
 		fmt.Fprintln(os.Stderr, "vibelang:", err)
 		return 1
 	}
+	args, syntaxMode, err := vibelang.SyntaxModeArguments(args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "vibelang:", err)
+		return 2
+	}
+	vibelang.SetCLISyntaxMode(syntaxMode)
+	defer vibelang.SetCLISyntaxMode("")
 	compiler.SetLoaderRoot(loaderRoot)
 	compiler.SetProjectSidecarOptions(projectEmit)
 	result := execute.CommandLine(ctx, sys, args, nil)

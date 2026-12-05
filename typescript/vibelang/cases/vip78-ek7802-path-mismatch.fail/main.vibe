@@ -1,0 +1,9 @@
+// expect: EK7802
+// VIP-78 §4: the keys of `path:` are exactly the route's `:param`
+// placeholders, and none is optional.
+export api BadParamsApi {
+  GET "/notes/:id" as renamed (path: { noteId: string }) -> string
+  GET "/notes/:id/tags/:tag" as missing (path: { id: string }) -> string
+  GET "/items/:id" as optional (path: { id?: string }) -> string
+  GET "/static" as extra (path: { id: string }) -> string
+}

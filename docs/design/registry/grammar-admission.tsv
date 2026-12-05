@@ -43,7 +43,9 @@ parser/vibelang.go:Parser.parseSchemaDeclaration@jsdoc-field-type	admission:sche
 parser/vibelang.go:Parser.vibelangSchemaMember	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
 parser/vibelang.go:Parser.vibelangSchemaCall	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
 parser/vibelang.go:Parser.vibelangCalleeAnchor	admission:declaration-support	900-appendices.md#DeclarationStart	support	Declaration dispatch and synthesized node support
+parser/vibelang.go:Parser.vibelangTightCalleeAnchor	admission:declaration-support	900-appendices.md#DeclarationStart	support	VIP-82 guarantee 3: a callee anchor on the byte before a missing blank
 parser/vibelang.go:Parser.vibelangSchemaFields	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
+parser/vibelang.go:Parser.vibelangSchemaFieldsInside	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping: the property list ends inside the body brace
 parser/vibelang.go:Parser.vibelangSchemaProperties	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
 parser/vibelang.go:Parser.vibelangUnsupportedSchema	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 schema mapping
 parser/vibelang.go:Parser.vibelangNonFieldSchema	admission:schema	900-appendices.md#SchemaDeclaration	support	VIP-15 and detail 247 retain non-field members for EK1505
@@ -84,6 +86,15 @@ parser/vibelang_data.go:IsDataDeclaration	admission:data	900-appendices.md#DataD
 parser/vibelang_data.go:DataVariants	admission:data	900-appendices.md#DataDeclaration	support	VIP-16/28 declarations and generated constructors
 parser/vibelang_data.go:IsDataConstructors	admission:data	900-appendices.md#DataDeclaration	support	VIP-16/28 declarations and generated constructors
 parser/vibelang_effect.go:Parser.isVibeLangEffectWord	admission:effect	900-appendices.md#EffectFunction	support	VIP-1 function-kind parsing and recovery
+parser/vibelang_machine.go:Parser.isVibeLangMachineEffectWord	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 contextual machine-mode ef keyword
+parser/vibelang_machine.go:Parser.scanStartOfMachineEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	support	VIP-82 machine-mode ef/ef* declaration lookahead
+parser/vibelang_machine.go:Parser.scanBalancedFunctionHeadHasBodyOrReturn	admission:effect	900-appendices.md#Producer	support	VIP-82 ef* producer head disambiguation from multiplication
+parser/vibelang_machine.go:Parser.parseMachineEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer	admitted	VIP-82 machine-mode ef/ef* function and producer declarations
+parser/vibelang_machine.go:MachineEffectHead	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 machine-mode head shape the ef/ef* lookahead and converter share
+parser/vibelang_machine.go:hasLineBreak	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 same-line test for ef and callee anchors
+parser/vibelang_machine.go:isExpressionOperatorName	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 ef followed by as, satisfies or is continues an expression
+parser/vibelang_machine.go:onlyExportOrDeclareBefore	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 ef starts a declaration only after export or declare
+parser/vibelang_machine.go:vibeLangNodeAt	admission:effect	900-appendices.md#EffectFunction	support	VIP-82 innermost written node at a position, leaving out synthesized nodes
 parser/vibelang_effect.go:Parser.scanStartOfShorthandFunction	admission:effect	900-appendices.md#EffectShorthand	recovery	VIP-1: shorthand recognition only for its specified rejection
 parser/vibelang_effect.go:Parser.scanStartOfEffectDeclaration	admission:effect	900-appendices.md#EffectFunction,900-appendices.md#Producer,900-appendices.md#EffectShorthand	support	Appendix A: EffectFunction, Producer, EffectShorthand; inherited TypeScript helpers and diagnostic recovery retain their stated boundaries
 parser/vibelang_effect.go:Parser.isStartOfAsyncShorthand	admission:async-shorthand	900-appendices.md#EffectShorthand	recovery	VIP-1: explicitly specified recovery for EK0101; not language admission
@@ -495,25 +506,25 @@ vibelang/lower.go:lowering.visitSource	admission:function-lowering	001-functions
 vibelang/lower.go:lowering.visitNode	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
 vibelang/lower.go:lowering.visitCatchLeftValue	admission:catch	900-appendices.md#CatchExpression,002-running.md	support	VIP-5 (amended 2026-10-29): a try in a catch's left side runs before the catch, which receives the value the left side gives
 vibelang/lower.go:lowering.visitSourceFile	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.namespaceImport	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.fileName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.effectName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.visitThrowStatement	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.runtimeMember	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.succeedByName	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
-vibelang/lower.go:lowering.runtimeCall	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.visitRunningCall	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
-vibelang/lower.go:lowering.lowerFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.lowerProgram	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.namespaceImport	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.fileName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.effectName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.visitThrowStatement	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.runtimeMember	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.succeedByName	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
+vibelang/lower_calls.go:lowering.runtimeCall	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_calls.go:lowering.visitRunningCall	admission:implicit-running	-	pending	VIP-1/5 require explicit effect kind and execution; implicit conversion is legacy
+vibelang/lower_functions.go:lowering.lowerFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.lowerProgram	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
 vibelang/frames_lower.go:lowering.lexicalReceiver	admission:effect-function-support	001-functions.md,002-running.md	support	VIP-1/2: capture lexical `this` without reading it until execution reaches the body read
-vibelang/lower.go:lowering.generatorOf	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.generatorFrom	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.loweredBody	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.directFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.wrapGenerator	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:functionName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.visitEffectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
-vibelang/lower.go:lowering.effectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.generatorOf	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.generatorFrom	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.loweredBody	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.directFunction	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.wrapGenerator	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:functionName	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.visitEffectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
+vibelang/lower_functions.go:lowering.effectFunctionDeclaration	admission:function-lowering	001-functions.md	support	Function lowering machinery; legacy implicit conversions below
 vibelang/match_builtins.go:init	admission:match-builtins	004-match.md	support	VIP-7 fixed built-in matchers
 vibelang/match_builtins.go:checkBuiltinPatterns	admission:match-builtins	004-match.md	support	VIP-7 fixed built-in matchers
 vibelang/match_builtins.go:builtinMatcherOf	admission:match-builtins	004-match.md	support	VIP-7 fixed built-in matchers
@@ -843,7 +854,7 @@ parser/vibelang_match_cache.go:VibeLangMatchCacheCondition	admission:match	004-m
 parser/vibelang_match_cache.go:VibeLangMatchCacheDeclaration	admission:match	004-match.md,008-runtime.md	support	VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment
 parser/vibelang_match_cache.go:VibeLangMatchCacheFinish	admission:match	004-match.md,008-runtime.md	support	VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment
 parser/vibelang_match_cache.go:patternUsesIterator	admission:match	004-match.md,008-runtime.md	support	VIP-7/31: private per-evaluation iterator caches and native completion cleanup preserve Effect abandonment
-vibelang/lower.go:bodyStatements	admission:effect-function-support	001-functions.md,002-running.md	support	VIP-1: callable body helper relocated from retired plain-function lowering
+vibelang/lower_functions.go:bodyStatements	admission:effect-function-support	001-functions.md,002-running.md	support	VIP-1: callable body helper relocated from retired plain-function lowering
 vibelang/trust_lower.go:inCatchingTry	admission:trusted	-	pending	Legacy trusted-exception hatch catch-context helper; no accepted VIP grants the trusted API
 parser/vibelang_do.go:Parser.completionSite	admission:do	900-appendices.md,002-running.md	support	VIP-2: completion temporary retains the contextual type of the source do-expression site
 parser/vibelang_do.go:anonymousDoValue	admission:do	900-appendices.md,002-running.md	support	VIP-2: identify anonymous source values so a do temporary does not infer a new native name
@@ -1093,6 +1104,9 @@ parser/vibelang_effect.go:Parser.scanStartOfRestrictedMember	admission:effect-re
 parser/vibelang_effect_misplaced.go:Parser.skipMisplacedEffectParameter	admission:effect	001-functions.md	recovery	VIP-1 modifier placement: read `effect` before a parameter name as TypeScript reads `async`, to report `TS1090`; diagnostic recovery, not language admission
 parser/vibelang_effect.go:Parser.parseVibeLangDeclaredEffectMember	admission:effect	001-functions.md	recovery	VIP-1: retain a written class-member `declare` context while parsing an `effect` method so `EK0108` applies and native ambient recovery is preserved
 parser/vibelang_match_members.go:advisoryCoverageArm	admission:match	900-appendices.md#MatchExpression,004-match.md	support	Literal-discriminant coverage metadata only; preserves executable pattern tests and existing finite-case proofs
+parser/vibelang_match_members.go:presenceCoverageArm	admission:match	900-appendices.md#MatchExpression,004-match.md	support	VIP-7 coverage metadata for a nested object pattern that tests no value; no new syntax and no change to executable pattern tests
+parser/vibelang_match.go:Parser.missingArmSeparator	admission:match	900-appendices.md#MatchExpression,004-match.md	recovery	VIP-7: EK0701 for an arm with no separator stands on the arm's last character, so its recovery statement prints as valid JavaScript
+parser/vibelang_match.go:VibeLangMatchSeparatorRange	admission:match	900-appendices.md#MatchExpression,004-match.md	recovery	VIP-7: where EK0701 is reported, the mistaken comma or the empty range after an arm with no separator
 parser/vibelang_fiber_context.go:Parser.setVibeLangFiberContext@type-syntax	admission:fiber-type-name	000-intro.md,900-appendices.md	support	Callable type-parameter lists use the enclosing context; TypeScript clears `Await` and `Yield` in type syntax
 parser/vibelang.go:Parser.parseVibeLangDeclaration@ambient-custom-declaration	admission:ambient-custom-declaration	-	pending	Chapters 003 and 006 define static ambient-custom rejection, but Appendix A's `DeclareDeclaration` omits the explicit `declare error`, `declare schema` and `declare data` forms; the parser retains the native modifiers
 parser/vibelang_match.go:Parser.parseMatchPrimaryPattern@pattern-name-object	admission:pattern-name-object	-	pending	VIP-7 pinned `MemberExpressionPattern` has a member or extractor call, never a member followed by `ObjectPattern`; the parser consumes the field list after a name and leaves a static error
@@ -1151,3 +1165,391 @@ parser/vibelang_tagged_catch.go:Parser.parseTaggedCatchArms	admission:tagged-cat
 parser/vibelang_tagged_catch.go:Parser.parseVibeLangTaggedCatch	admission:tagged-catch	900-appendices.md#CatchExpression,900-appendices.md#CatchHandler,002-running.md	admitted	VIP-75 concise tagged catch { when ... } expression lowering to effect match handler with residual rethrow
 parser/vibelang_tagged_catch.go:Parser.scanStartOfVibeLangTaggedCatch	admission:tagged-catch	900-appendices.md#CatchExpression,900-appendices.md#CatchHandler,002-running.md	support	VIP-75 tagged catch lookahead distinguishing arm blocks from object literals
 parser/vibelang_tagged_catch.go:Parser.taggedCatchStatements	admission:tagged-catch	900-appendices.md#CatchExpression,900-appendices.md#CatchHandler,002-running.md	support	VIP-75 tagged catch match body lowering with implicit residual rethrow
+parser/vibelang_tsrx.go:Parser.reportTsrxError	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.noteVibeLangTsrxImport	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.pushVibeLangTsrxParams	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.pushVibeLangKeepAliveCall	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:isKeepAliveCallee	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:tsrxFirstParamName	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.isStartOfVibeLangTsrx	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.isStartOfVibeLangTsrxCodeBlock	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.scanStartOfVibeLangTsrx	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.scanStartOfVibeLangTsrxCodeBlock	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.scanTsrxBuilderParensFollowedByBrace	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseVibeLangTsrxExpression	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseVibeLangTsrxFunctionBody	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseTsrxExplicitBuilder	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseTsrxCodeBlockExpr	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseTsrxCodeBlockStatements	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.finalizeTsrxCodeBlock	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.resolveTsrxBuilder	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.reparseForTsrxImport	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.hoistTsrxBuilderExpr	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.enterTsrxRegion	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.cloneTsrxBuilder	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.vibelangTsrxEventModifierName	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.tsrxIIFE	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.atVibeLangTsrxJsxStart	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.isDirectKeepAliveCallback	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.markVibeLangCounters	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseKeepAliveArgument	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.parseVibeLangCallArguments	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:Parser.rewindVibeLangCounters	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx.go:tsrxAngleDepth	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxIfExpression	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxForExpression	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxForOptions	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.lowerTsrxFor	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.attachTsrxForKey	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:tsrxChainHasMethod	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxSwitchExpression	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxSwitchClause	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxTryExpression	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxTemplateBlock	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.finalizeTsrxTemplateBlock	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseTsrxParenExpr	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.isTsrxDirectiveKeyword	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:Parser.parseVibeLangTsrxJsxChild	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:findTsrxDirectiveInText	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_directives.go:isTsrxDirectiveAt	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerVibeLangTsrxJsx	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxFragment	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxElement	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxIntrinsicElement	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxMemberPart	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxComponentElement	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxIntrinsicAttrs	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxIntrinsicAttr	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxNamespacedAttr	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxEventAttr	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.tsrxEventModifierOptions	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxPopoverAttr	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.lowerTsrxComponentAttrs	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.tsrxAttrValue	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.tsrxChildExpressions	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.applyTsrxScopeClasses	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:normalizeTsrxJsxText	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:isTsrxIntrinsicTag	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:isTsrxLowercaseMemberTag	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:tsrxTagNameText	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:tsrxAttrNameText	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.tsrxPropertyAccess	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:Parser.tsrxObjectProp	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_builder.go:isValidTsrxIdent	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:isTsrxRawTag	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:Parser.parseVibeLangTsrxRawElement	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:scanTsrxRawClose	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:Parser.lowerTsrxScriptElement	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:Parser.lowerTsrxStyleElement	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:Parser.lowerTsrxSelfClosingStyle	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:Parser.registerTsrxScopeClasses	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:Parser.extractTsrxStyleApply	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:Parser.buildTsrxStyleThemeMap	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:tsrxStyleHash	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:tsrxExtractClassSelectors	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:isTsrxSpace	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang_tsrx_style.go:isTsrxIdentPart	admission:tsrx-typed-jsx	-	pending	VIP-76 (accepted 2026-11-30; specification admission pending): TSRX typed JSX parser and @effect/ui builder lowering
+parser/vibelang.go:Parser.vibelangSchemaBaseOf	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:IsSchemaRefinedPipe	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseVibeLangSchemaFieldTypeAnnotation	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseVibeLangSchemaTypeExpr	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseSchemaBrandPrefix	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.scanSchemaBrandPrefix	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseSchemaWhereSuffix	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseSchemaWhereConstraint	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.scanSignedNumericStart	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseSchemaRangeConstraint	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseSchemaRangeBound	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.applyVibeLangSchemaRefinement	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.lowerSchemaWhereChecks	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.lowerSchemaBetweenCheck	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:schemaBaseAllowsNumeric	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:schemaBaseAllowsString	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:isVibeLangIntType	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.reportSchemaBrandWhereError	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+vibelang/schema_brand_where.go:init	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:checkSchemaBrandWhere	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:checkSchemaFilterPurity	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:checkPureWhereFilter	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:isVibeLangThrowCall	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:checkSchemaMakeLiteral	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:resolveSchemaInitializer	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:validateSchemaConstraints	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:validateOneSchemaCheck	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:extractBetweenBounds	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:extractRegexPattern	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:isSchemaIntExpr	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:unwrapParen	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:staticNumericLiteral	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+vibelang/schema_brand_where.go:staticStringLiteral	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement checker
+parser/vibelang_schema_brand_where.go:Parser.parseSchemaLeadingDotBound	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): nominal brand and where refinement schema lowering
+parser/vibelang_schema_brand_where.go:Parser.parseVibeLangTypeAliasType	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): diagnose misplaced brand/where on type aliases (EK7701)
+parser/vibelang_schema_brand_where.go:Parser.parseVibeLangNonSchemaFieldTypeAnnotation	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): diagnose misplaced brand/where on non-schema fields (EK7701)
+parser/vibelang_schema_brand_where.go:Parser.parseVibeLangClassFieldTypeAnnotation	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): diagnose misplaced brand/where on class fields (EK7701)
+vibelang/schema_brand_where.go:filterImpureWhereDiagnostics	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): suppress secondary errors covered by EK7705
+vibelang/schema_brand_where.go:impureWhereFilterSpans	admission:schema-brand-where	-	pending	VIP-77 (accepted 2026-11-30; specification admission pending): find refined schema spans covering EK7705
+parser/vibelang_sql.go:Parser.isStartOfVibeLangSchemaDatabase	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSchemaDatabaseDeclaration	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSchemaDatabaseOptions	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSchemaDatabaseBody	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSchemaDatabaseTable	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSchemaDatabaseRefExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSchemaDatabaseConstraints	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSqlKeyClause	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSqlForeignKeyClause	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.parseSqlIdentifierParenList	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.buildSchemaDatabaseObject	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.buildSqlTablesObject	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.cloneSqlRefExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.buildSqlConstraintsObject	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.buildSqlMetaObject	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.buildSqlRunnerObject	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.buildSqlTagFn	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.buildSqlModeBody	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.vibelangSchemaDatabaseType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.sqlProp	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.sqlStr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql.go:Parser.reportSchemaDatabaseError	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlIdent	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlAccess	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlArrow	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.buildSqlTagTypeParameters	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.buildSqlInFn	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.buildSqlBoundParams	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlBinary	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlBooleanAsInteger	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+parser/vibelang_sql_fragments.go:Parser.sqlToken	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): schema database declaration parser and lowering
+vibelang/sql_analyze.go:analyzeSqlQuery	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.addDiag	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.lookupTable	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.analyzeSelect	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.bindJoin	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.analyzeInsert	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.resolveInsertColumns	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.checkInsertValue	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.analyzeUpdate	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.analyzeDelete	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.resolveProjections	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.expandStar	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_analyze.go:sqlAnalyzer.defaultProjName	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:isSqlIdentStart	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:isSqlIdentCont	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:lexSqlTemplate	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:holeRangeAt	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:nextChunkText	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:holeFusedToIdent	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:lexSqlChunk	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:skipSqlLineComment	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:skipSqlBlockComment	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:lexSqlNumber	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:lexSqlIdent	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:lexSqlQuoted	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_ast.go:lexSqlSymbol	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:init	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:sqlStateOf	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:sqlExpressionType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:checkSqlQueries	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:reportSqlDiagnostics	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:sqlDiagMessage	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:resolveSqlTemplateTarget	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:sqlTagModeFromName	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:extractSqlDbFromMetaOwner	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:extractSqlDbFromType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:extractSqlDbFromMeta	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:stringLiteralOf	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:analyzeSqlTaggedTemplate	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:extractSqlTemplateParts	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:clampPos	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:rewriteSqlEffectReturnType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:buildSqlRowType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseInsert	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseValueTuples	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseOnConflict	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseUpdate	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseSetList	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseDelete	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseOrExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseAndExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseNotExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseComparisonExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseInExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseAdditiveExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseMultiplicativeExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseUnaryExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parsePostfixExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parsePrimaryExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseIdentOrCallExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseCallExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseCastExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:sqlParser.parseCaseExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_expr_parser.go:isSqlCmpOp	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.checkConditionExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.inferExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.inferUnaryExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.inferBinaryExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.inferCallExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.inferCoalesceExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.inferCaseExpr	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.resolveQualifiedCol	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.resolveUnqualifiedCol	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.tryResolveUnqualified	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.checkHoleType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.sqlValueCompatible	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.sqlCastType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlAnalyzer.widenNullable	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:typeAllowsNull	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:stripNullType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:findBoundTable	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:findTableColumn	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:tableAliasOf	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_infer.go:sqlColumnName	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:parseSqlTemplate	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.cur	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.peek	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.next	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.isKW	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.matchKW	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.matchPunct	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.matchOp	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.addDiag	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseQuery	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseCTEs	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseSelect	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseProjectionList	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseProjection	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseTableRef	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseJoins	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseJoinPrefix	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseGroupByList	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseOrderByList	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:sqlParser.parseIdentOrRejectHole	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_parser.go:isSqlClauseKeyword	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_check.go:rewriteSqlOptionType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+parser/vibelang_api.go:Parser.scanStartOfVibeLangApi	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiDeclaration	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiBody	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiBaseClause	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiGroup	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiEndpoint	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiInputSpec	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.assignApiInputSection	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiArrow	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiOutputSpec	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiStatusAnnotation	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api.go:Parser.parseApiSchemaTypeExpr	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiExpression	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiGroup	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiEndpoint	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiEndpointOptions	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiAutoParams	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiSuccess	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiErrorEntry	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiWithStatus	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.lowerApiSchemaExpr	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.checkApiUnsupportedSchema	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.vibelangApiMember	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.vibelangApiCall	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.vibelangApiMethodCall	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.vibelangApiString	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_lower.go:Parser.vibelangApiProp	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:newApiGroupTracker	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:apiGroupTracker.recordEndpoint	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:apiMethodEndpointName	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:apiMethodForbidsBody	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:validateApiBasePath	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:parseApiRoutePath	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:isValidApiParamName	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:deriveApiEndpointName	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:writeApiCamelWords	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:extractApiInlinePathKeys	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:checkApiPathParamsMatch	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:validateApiStatusCode	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_api_route.go:Parser.reportApiError	admission:api-declaration	-	pending	VIP-78 (accepted 2026-11-30; specification admission pending): first-class api declaration parser and HttpApi lowering
+parser/vibelang_defer.go:VibeLangDeferStatements	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.recordVibeLangDefer	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.attachVibeLangDefers	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.isStartOfVibeLangDefer	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.scanStartOfVibeLangDefer	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.scanDeferExpressionStart	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.scanDeferExitBlock	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.parseVibeLangDeferStatement	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.parseVibeLangDeferBlock	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.parseVibeLangDeferExitBlock	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+parser/vibelang_defer.go:Parser.parseVibeLangDeferExpression	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers parser hook
+vibelang/defer.go:init	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:deferInfoOf	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:isDeferBlock	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:deferUserStatements	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:isDeferExitMarker	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:deferExitType	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:analyzer.deferBodyFlow	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:analyzer.deferFlow	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:checkDeferStatements	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:checkOneDeferStatement	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:checkDeferEscapingControl	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:deferStmtsContainYield	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:lowering.visitDeferBlock	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:lowering.deferFinalizerEffect	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/defer.go:lowering.visitMaskOrDeferBlock	admission:defer-finalizers	-	pending	VIP-79 (accepted 2026-11-30; specification admission pending): defer scoped finalizers checker and Effect.addFinalizer lowering
+vibelang/sql_check.go:sqlModeResultType	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_decode.go:isSqlColumnOfKind	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_decode.go:lowering.sqlDecodeCall	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_decode.go:lowering.visitSqlDecodedTag	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_decode.go:planSqlDecodes	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+vibelang/sql_decode.go:sqlDecodeOf	admission:typesafe-sql	-	pending	VIP-80 (accepted 2026-11-30; specification admission pending): compile-time SQL parser, analyzer, and checker
+parser/vibelang_ffi.go:Parser.scanStartOfVibeLangForeign	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.isStartOfVibeLangForeign	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.extractVibeLangReprCDecorator	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:isVibeReprCDecorator	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.parseVibeLangReprCSchemaDeclaration	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.parseVibeFfiSchemaBody	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.parseVibeFfiSchemaFields	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_target.go:VibeFfiMaxScalarAlign	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_target.go:vibeFfiFieldSizeAlign	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_target.go:vibeFfiLayoutFields	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.buildVibeFfiSchemaConstExpr	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.buildVibeFfiSchemaTypeAlias	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.parseVibeLangForeignDeclaration	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:hasVibeExportModifier	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.parseVibeForeignEntry	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.parseVibeForeignParams	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.buildVibeForeignFuncDecl	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.buildVibeForeignEffectReturn	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.reportVibeFfiError	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:vibeFfiAlignUp	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:vibeFfiScalarSizeAlign	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.parseVibeFfiType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.parseVibeFfiPtrOrSlice	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.parseVibeFfiTypeArgText	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:vibeFfiValidSliceElement	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.parseVibeFfiNominalType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.classifyVibeFfiTypeRef	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.lowerVibeFfiTypeNode	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.lowerVibeFfiScalarType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.lowerVibeFfiSliceType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.lowerVibeFfiPtrType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.vibeFfiMutBrandType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.vibeFfiNumericLit	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.vibeFfiIsSimpleNominal	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.classifyVibeFfiSimpleName	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi.go:Parser.parseVibeForeignValueType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_lower.go:vibeFfiSpec	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_lower.go:Parser.vibeFfiString	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_lower.go:Parser.vibeFfiRuntimeType	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_lower.go:isVibeForeignErrorClass	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_lower.go:Parser.buildVibeForeignBinding	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_lower.go:Parser.buildVibeFfiReprCCall	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:Parser.lowerVibeFfiFieldTypeNode	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+parser/vibelang_ffi_types.go:vibeFfiSliceArray	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiCacheDir	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiEmitDiagnostics	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiEmitState	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiImportSource	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:ffiURLPath	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:hasFfiImport	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:init	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.ffiLibrary	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.ffiLibraryReference	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.ffiSourceBinding	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering
+vibelang/ffi_emit.go:lowering.visitFfiImport	admission:native-ffi	-	pending	VIP-81 (accepted 2026-11-30; specification admission pending): native FFI foreign blocks and @repr("C") schema parser and lowering

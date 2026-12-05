@@ -13,7 +13,7 @@ export const CounterMessage = UiSchema.TaggedEnum({
   ClickedIncrement: {},
   ClickedReset: {},
   ClickedSave: {},
-  SucceededSave: { saved: Schema.Number }
+  SucceededSave: { saved: Schema.Number },
 })
 export type CounterMessage = typeof CounterMessage.Type
 
@@ -22,31 +22,29 @@ export class SaveCount extends Command.Service<SaveCount>()(
   {
     args: { count: Schema.Number },
     success: CounterMessage,
-    mode: "switch"
-  }
+    mode: "switch",
+  },
 ) {
   static readonly layer = this.toLayer(
     effect ({ count }) => {
       try sleep("150 millis")
       return CounterMessage.SucceededSave({ saved: count })
-    }
+    },
   )
 }
 
 export const CounterNoDeps = Html.component({
   name: "Counter",
   model: CounterModel,
-  message: CounterMessage
+  message: CounterMessage,
 }).make({
   init: () => ({ count: 0, saving: false, lastSaved: null }),
   update: {
     ClickedDecrement: ($) => $.evolve({ count: (count) => count - 1 }),
     ClickedIncrement: ($) => $.evolve({ count: (count) => count + 1 }),
     ClickedReset: ($) => $.evolve({ count: 0 }),
-    ClickedSave: ($) =>
-      $.evolve({ saving: true }).run(SaveCount.make({ count: $.model.count })),
-    SucceededSave: ($, { saved }) =>
-      $.evolve({ saving: false, lastSaved: saved })
+    ClickedSave: ($) => $.evolve({ saving: true }).run(SaveCount.make({ count: $.model.count })),
+    SucceededSave: ($, { saved }) => $.evolve({ saving: false, lastSaved: saved }),
   },
   head: ({ model }) => [Head.title(`Counter: ${model.count}`)],
   view: (h, model) =>
@@ -68,17 +66,17 @@ export const CounterNoDeps = Html.component({
             .children("+"),
           Button(h, { onPress: CounterMessage.ClickedSave() })
             .class("btn btn-primary")
-            .children(model.saving ? "Saving…" : "Save")
+            .children(model.saving ? "Saving…" : "Save"),
         ),
         h.p.class("status").attr("role", "status").children(
           model.saving
             ? "Saving count…"
             : model.lastSaved === null
             ? "Not saved yet"
-            : `Saved: ${model.lastSaved}`
-        )
-      )
-    )
+            : `Saved: ${model.lastSaved}`,
+        ),
+      ),
+    ),
 })
 
 export const Counter = CounterNoDeps.pipe(Component.provide(SaveCount.layer))

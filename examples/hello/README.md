@@ -9,6 +9,7 @@ From this directory, with `vibelang` on `PATH`:
 bun install
 bun run build
 bun run start
+bun run test
 ```
 
 Expected output: `Hello, VibeLang!`.
@@ -22,3 +23,6 @@ const main = Effect.fnUntraced(function* () {
 
 The written runner in `entry.vibe` starts the application. Importing
 `main.vibe` leaves its exported function unrun.
+
+`bun run test` runs `src/main.test.vibe`, which provides a recording
+`Console.Console` and asserts the logged line.

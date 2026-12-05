@@ -1,11 +1,13 @@
-// Chapter 004 reference twin: the TypeScript 5.9.3 / Effect 4.1.0 cache install.
+// Chapter 004 reference twin: stock TypeScript and Effect at the versions
+// cases/reference-install/package.json locks, loaded from the stock install.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { createRequire } from "node:module"
-import { assertReferenceTypes } from "./test/cov-ch004-twin.mjs"
+import { assertReferenceTypes, referenceToolchain } from "./test/cov-ch004-twin.mjs"
+import { referenceVersions } from "./test/vip7-reference.mjs"
 import { loadTypeScript } from "../../scripts/api-identity.mjs"
 
 function fixture(t) {
@@ -13,6 +15,61 @@ function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   return { root }
 }
+
+// A stand-in package: typescript exports its version like the real module;
+// effect is read only through effect/package.json.
+function stockPackage(modules, name, version) {
+  const root = path.join(modules, name)
+  fs.mkdirSync(root, { recursive: true })
+  fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name, version, main: "index.js" }))
+  fs.writeFileSync(path.join(root, "index.js"), `module.exports = { version: ${JSON.stringify(version)} }\n`)
+}
+
+test("reference toolchain loads only the locked stock install", t => {
+  const { root } = fixture(t)
+
+  // Genuine: both packages at the locked versions inside the install.
+  const genuine = path.join(root, "genuine/node_modules")
+  stockPackage(genuine, "typescript", referenceVersions.typescript)
+  stockPackage(genuine, "effect", referenceVersions.effect)
+  const { require, ts } = referenceToolchain(genuine)
+  assert.equal(ts.version, referenceVersions.typescript)
+  assert.equal(ts, require("typescript"))
+  assert.equal(fs.realpathSync(require.resolve("typescript")),
+    fs.realpathSync(path.join(genuine, "typescript/index.js")))
+  assert.equal(fs.realpathSync(require.resolve("effect/package.json")),
+    fs.realpathSync(path.join(genuine, "effect/package.json")))
+  assert.equal(require("effect/package.json").version, referenceVersions.effect)
+
+  // Old pin: Effect 4.1.0 was the previous lock.
+  const oldEffect = "4.1.0"
+  assert.notEqual(oldEffect, referenceVersions.effect)
+  const oldPin = path.join(root, "old-pin/node_modules")
+  stockPackage(oldPin, "typescript", referenceVersions.typescript)
+  stockPackage(oldPin, "effect", oldEffect)
+  assert.throws(() => referenceToolchain(oldPin), error =>
+    /stock Effect version/.test(error.message) && error.actual === oldEffect &&
+    error.expected === referenceVersions.effect)
+
+  const oldTypeScript = path.join(root, "old-typescript/node_modules")
+  stockPackage(oldTypeScript, "typescript", "5.9.2")
+  stockPackage(oldTypeScript, "effect", referenceVersions.effect)
+  assert.throws(() => referenceToolchain(oldTypeScript), error =>
+    /stock TypeScript version/.test(error.message) && error.actual === "5.9.2")
+
+  // Parent: an ancestor node_modules supplies the package the install lacks.
+  const parent = path.join(root, "parent/node_modules")
+  stockPackage(parent, "effect", referenceVersions.effect)
+  stockPackage(parent, "typescript", referenceVersions.typescript)
+  const missingEffect = path.join(root, "parent/install/node_modules")
+  stockPackage(missingEffect, "typescript", referenceVersions.typescript)
+  assert.throws(() => referenceToolchain(missingEffect),
+    /effect\/package\.json resolved to .*parent\/node_modules\/effect\/package\.json, outside the stock reference/)
+  const missingTypeScript = path.join(root, "parent/other/node_modules")
+  stockPackage(missingTypeScript, "effect", referenceVersions.effect)
+  assert.throws(() => referenceToolchain(missingTypeScript),
+    /typescript resolved to .*parent\/node_modules\/typescript\/index\.js, outside the stock reference/)
+})
 
 // VIP-27: "Compare the ordinary stock-`tsc` twin without adding generated
 // tags to it." Only generated never contracts may be added to the output.

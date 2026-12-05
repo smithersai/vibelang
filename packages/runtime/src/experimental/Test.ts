@@ -38,11 +38,11 @@ import * as Option from "effect/Option"
 import * as Path from "effect/Path"
 import type { PlatformError } from "effect/PlatformError"
 import * as Ref from "effect/Ref"
+import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import * as Scope from "effect/Scope"
-import * as Semaphore from "effect/Semaphore"
 import * as Stream from "effect/Stream"
-import { AiError, DecisionModel, LanguageModel, Prompt, Response, Tool, Toolkit } from "effect/ai"
+import { AiError, Decision, DecisionModel, LanguageModel, Prompt, Response, Tool, Toolkit } from "effect/ai"
 import type { HttpServer, HttpServerRequest } from "effect/http"
 import { HttpRouter, HttpServerResponse } from "effect/http"
 import { ChildProcessSpawner } from "effect/process"
@@ -50,7 +50,11 @@ import { WorkflowEngine } from "effect/workflow"
 import type { Workflow } from "effect/workflow"
 import * as Durable from "./Durable.js"
 import * as canonical from "./internal/canonical.js"
+import * as decisionUnanswered from "./internal/decisionUnanswered.js"
 import * as engineConformance from "./internal/engineConformance.js"
+import * as fixtureLock from "./internal/fixtureLock.js"
+import * as hostConformance from "./internal/hostConformance.js"
+import { refusedByKernel } from "./internal/kernelRefusal.js"
 import * as testHost from "./internal/testHost.js"
 
 /**
@@ -446,10 +450,11 @@ const streamedTexts = (parts: ReadonlyArray<{ readonly type: string; readonly [k
   return [...joined.values()]
 }
 
-const credentialIn = (call: RecordedCall): string | undefined => {
-  const texts = [JSON.stringify(call), ...streamedTexts(call.stream ?? [])]
-  return credentialRules.find((rule) => texts.some((text) => rule.pattern.test(text)))?.id
-}
+const credentialInText = (texts: ReadonlyArray<string>): string | undefined =>
+  credentialRules.find((rule) => texts.some((text) => rule.pattern.test(text)))?.id
+
+const credentialIn = (call: RecordedCall): string | undefined =>
+  credentialInText([JSON.stringify(call), ...streamedTexts(call.stream ?? [])])
 
 // The request as a provider received it, in the form a recording stores.
 const recordedRequest = (options: LanguageModel.ProviderOptions): RecordedCall["request"] =>
@@ -497,14 +502,24 @@ export interface RecordOptions<E, R> {
  *   answered with is written as `failure`.
  * - Never an interrupted call or a defect: a truncated stream would replay
  *   as an aborted turn.
+ * - Never a call the permission kernel refused: the provider never saw it.
  * - Never a call that holds a credential: the call dies with
  *   {@link CredentialInRecording} and nothing is written.
  *
- * Each append rewrites the file through a temporary file and a rename, so a
- * crash leaves the old recording or the new one. The live layer is built at
+ * Each append rereads the file and rewrites it through a temporary file of
+ * its own and a rename, under a lock every recorder in the process shares for
+ * that path: a crash leaves the old recording or the new one, and two
+ * recorders on one file keep both their calls. A call whose write failed is
+ * never written later. The lock is a file beside the fixture
+ * (`<path>.lock`), made with a hard link, so the file system must support
+ * `link` and `realPath`. A recorder waiting for it can be interrupted, and
+ * fails after 30 seconds under one unchanged holder, naming the lock and the
+ * holder's process ID. The live layer is built at
  * the first miss, so a complete recording runs without a key; a live layer
- * that fails to build is a defect. The path is resolved as Effect's
- * `FileSystem` resolves it, from the working directory.
+ * that fails to build is a defect. The path is resolved once, when the
+ * layer is built, from the working directory of that moment: the recorder
+ * reads and writes that file from then on, wherever the working directory
+ * goes.
  *
  * @category layers
  * @since 0.0.13
@@ -515,12 +530,17 @@ export const record = <E, R>(
 ): Layer.Layer<LanguageModel.LanguageModel | Recording, PlatformError, FileSystem.FileSystem | Exclude<R, Scope.Scope>> =>
   Layer.effectContext(Effect.gen(function*() {
     const fs = yield* FileSystem.FileSystem
-    const existing = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : undefined
-    const fixture = existing === undefined ? { calls: [] } : yield* Effect.try({
-      try: () => decodeFixture(JSON.parse(existing)),
-      catch: (error) => error
-    }).pipe(Effect.orDie)
-    const state = yield* Ref.make(initialState(fixture))
+    // The fixture is the file `path` names now, wherever the working directory goes later.
+    const fixture = yield* fixtureLock.absolutePath(fs, path)
+    const read = (file: string) =>
+      Effect.gen(function*() {
+        const existing = (yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined
+        return existing === undefined ? { calls: [] } : yield* Effect.try({
+          try: () => decodeFixture(JSON.parse(existing)),
+          catch: (error) => error
+        }).pipe(Effect.orDie)
+      })
+    const state = yield* Ref.make(initialState(yield* read(fixture)))
     const scope = yield* Effect.scope
     const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
     const live = yield* Effect.cached(
@@ -530,9 +550,6 @@ export const record = <E, R>(
         Effect.orDie
       )
     )
-    const lock = yield* Semaphore.make(1)
-    const slash = path.lastIndexOf("/")
-    const directory = slash > 0 ? path.slice(0, slash) : undefined
     const save = (call: RecordedCall) => {
       const rule = credentialIn(call)
       if (rule !== undefined) {
@@ -540,17 +557,11 @@ export const record = <E, R>(
           new CredentialInRecording({ rule, message: `the model call holds a credential (${rule}); it was not recorded` })
         )
       }
-      return lock.withPermits(1)(Effect.gen(function*() {
-        const current = yield* Ref.updateAndGet(state, (current) => ({
+      return appendCall(fs, fixture, read, call, Ref.update(state, (current) => ({
           calls: [...current.calls, call],
           keys: [...current.keys, recordedKey(call, current.calls.length)],
           used: [...current.used, true]
-        }))
-        if (directory !== undefined) yield* fs.makeDirectory(directory, { recursive: true })
-        const temporary = `${path}.${Date.now()}.tmp`
-        yield* fs.writeFileString(temporary, `${JSON.stringify({ calls: current.calls }, null, 2)}\n`)
-        yield* fs.rename(temporary, path)
-      })).pipe(Effect.orDie)
+        })))
     }
     const miss: Miss = {
       generateText: (request) =>
@@ -571,7 +582,9 @@ export const record = <E, R>(
             } as never)
             : model.generateText(generate as never)
           const answered = yield* (response as Effect.Effect<LanguageModel.GenerateTextResponse<Record<string, Tool.Any>>, AiError.AiError>).pipe(
-            Effect.tapError((error) => save({ request: recordedRequest(request), failure: encodeFailure(error) }))
+            Effect.tapError((error) =>
+              refusedByKernel(error) ? Effect.void : save({ request: recordedRequest(request), failure: encodeFailure(error) })
+            )
           )
           const encode = Schema.encodeSync(Response.Part(toolkit) as unknown as Schema.Codec<unknown, Response.PartEncoded>)
           const parts = answered.content.map((part) => plain(encode(part)) as Response.PartEncoded)
@@ -599,7 +612,9 @@ export const record = <E, R>(
               if (Exit.isSuccess(exit)) return save(stored)
               if (Cause.hasInterrupts(exit.cause) || Cause.hasDies(exit.cause)) return Effect.void
               const error = Cause.findErrorOption(exit.cause)
-              return error._tag === "Some" ? save({ ...stored, failure: encodeFailure(error.value) }) : Effect.void
+              return error._tag === "Some" && !refusedByKernel(error.value)
+                ? save({ ...stored, failure: encodeFailure(error.value) })
+                : Effect.void
             })
           )
         }))
@@ -1015,6 +1030,8 @@ export interface RecordedDecision {
     readonly id?: string
     readonly modelId?: string
     readonly metadata?: { readonly [key: string]: unknown }
+    /** Decisions the live model left unanswered for a reason other than a refusal, by name. */
+    readonly unanswered?: { readonly [name: string]: decisionUnanswered.Stored }
   }
   readonly failure?: unknown
 }
@@ -1052,7 +1069,11 @@ const DecisionFixtureSchema = Schema.Struct({
       })),
       id: Schema.optional(Schema.String),
       modelId: Schema.optional(Schema.String),
-      metadata: Schema.optional(Schema.Record(Schema.String, Json))
+      metadata: Schema.optional(Schema.Record(Schema.String, Json)),
+      unanswered: Schema.optional(Schema.Record(
+        Schema.String,
+        Schema.Struct({ reason: Schema.Literals(["Missing", "NoDistribution", "Invalid"]), description: Schema.String })
+      ))
     })),
     failure: Schema.optional(Json)
   }))
@@ -1073,7 +1094,8 @@ const canonicalOrUndefined = (value: unknown) => (value === undefined ? undefine
  * provider. It is built with Effect's `DecisionModel.make`, so each recorded
  * answer is validated against the program's decision definition as a
  * provider's would be: a recorded label the definition does not have is
- * `Invalid`, and a `Refusal` answer is refused.
+ * `Invalid`, and a `Refusal` answer is refused. A decision a recording
+ * lists under `response.unanswered` is unanswered for the reason stored there.
  *
  * Each recorded call is claimed once; a request no unclaimed recording
  * matches dies with {@link UnrecordedDecision}. A malformed fixture dies with
@@ -1085,53 +1107,444 @@ const canonicalOrUndefined = (value: unknown) => (value === undefined ? undefine
 export const decisions = (fixture: DecisionFixture): Layer.Layer<DecisionModel.DecisionModel> =>
   Layer.effect(
     DecisionModel.DecisionModel,
-    Effect.suspend(() => {
-      const recorded = decodeDecisionFixture(fixture)
-      const keys = recorded.calls.map((call) => ({
-        state: canonical.canonicalJson(plain(call.request.state)),
-        decisions: canonicalOrUndefined(call.request.decisions),
-        images: canonicalOrUndefined(call.request.images)
-      }))
-      const used = recorded.calls.map(() => false)
-      return DecisionModel.make({
+    Effect.suspend(() =>
+      DecisionModel.make({
         supportsImages: true,
-        decide: (options) =>
-          Effect.suspend(() => {
-            const state = canonical.canonicalJson(plain(options.state))
-            const asked = canonical.canonicalJson(plain(options.decisions))
-            const images = canonicalOrUndefined(options.images)
-            // Claimed in the same synchronous step that finds it.
-            const index = keys.findIndex((key, i) =>
-              !used[i] && key.state === state &&
-              (key.decisions === undefined || key.decisions === asked) &&
-              (key.images === undefined || key.images === images)
-            )
-            if (index < 0) {
-              const names = Object.keys(options.decisions)
-              return Effect.die(new UnrecordedDecision({
-                decisions: names,
-                message: `no unclaimed recording matches this decision request for [${names.join(", ")}]`
-              }))
-            }
-            used[index] = true
-            const call = recorded.calls[index]!
-            if (call.failure !== undefined) {
-              return Effect.fail(recordedFailure(call as unknown as RecordedCall, index))
-            }
-            if (call.response === undefined) {
-              return Effect.die(new InvalidFixture({ message: `calls[${index}] has no response` }))
-            }
-            const response = call.response
-            return Effect.succeed({
-              answers: response.answers as DecisionModel.ProviderResponse["answers"],
-              usage: { inputTokens: response.usage?.inputTokens, outputTokens: response.usage?.outputTokens },
-              ...(response.id === undefined ? {} : { id: response.id }),
-              ...(response.modelId === undefined ? {} : { modelId: response.modelId }),
-              ...(response.metadata === undefined ? {} : { metadata: response.metadata as DecisionModel.DecideResponseMetadata })
-            })
-          })
+        decide: replayDecide(decisionTape(decodeDecisionFixture(fixture)), (options) => {
+          const names = Object.keys(options.decisions)
+          return Effect.die(new UnrecordedDecision({
+            decisions: names,
+            message: `no unclaimed recording matches this decision request for [${names.join(", ")}]`
+          }))
+        })
       })
+    ).pipe(Effect.map(decisionUnanswered.restoring))
+  )
+
+interface DecisionKey {
+  readonly state: string
+  readonly decisions: string | undefined
+  readonly images: string | undefined
+}
+
+// The recorded calls, their keys and which are claimed; a recorder appends.
+interface DecisionTape {
+  readonly calls: Array<RecordedDecision>
+  readonly keys: Array<DecisionKey>
+  readonly used: Array<boolean>
+}
+
+// A request's key. `DecisionModel` replaces each image in the state with a
+// reference it draws at random, so the key numbers the references in the
+// order the images came instead: the same images in the same places match.
+const requestKey = (state: unknown, decisions: unknown, images: unknown): DecisionKey => {
+  const listed: ReadonlyArray<{ readonly reference?: unknown; readonly path?: unknown; readonly image?: unknown }> =
+    Array.isArray(images) ? images : []
+  const references = new Map(listed.map(({ reference }, index) => [reference, `~image/${index}`]))
+  const walk = (value: unknown): unknown => {
+    if (typeof value === "string") return references.get(value) ?? value
+    if (Array.isArray(value)) return value.map(walk)
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)]))
+    }
+    return value
+  }
+  return {
+    state: canonical.canonicalJson(plain(walk(plain(state)))),
+    decisions: canonicalOrUndefined(decisions),
+    images: canonicalOrUndefined(Array.isArray(images) ? listed.map(({ path, image }) => ({ path, image })) : images)
+  }
+}
+
+const decisionKey = (call: RecordedDecision): DecisionKey =>
+  requestKey(call.request.state, call.request.decisions, call.request.images)
+
+const decisionTape = (fixture: DecisionFixture): DecisionTape => ({
+  calls: [...fixture.calls],
+  keys: fixture.calls.map(decisionKey),
+  used: fixture.calls.map(() => false)
+})
+
+type DecisionMiss = (options: DecisionModel.ProviderOptions) => Effect.Effect<DecisionModel.ProviderResponse, AiError.AiError>
+
+// The provider half of a decision double: answers from the tape, or asks `miss`.
+const replayDecide = (tape: DecisionTape, miss: DecisionMiss) => (options: DecisionModel.ProviderOptions) =>
+  Effect.suspend(() => {
+    const { state, decisions: asked, images } = requestKey(options.state, options.decisions, options.images)
+    // Claimed in the same synchronous step that finds it.
+    const index = tape.keys.findIndex((key, i) =>
+      !tape.used[i] && key.state === state &&
+      (key.decisions === undefined || key.decisions === asked) &&
+      (key.images === undefined || key.images === images)
+    )
+    if (index < 0) return miss(options)
+    tape.used[index] = true
+    return recordedDecision(tape.calls[index]!, index)
+  })
+
+const recordedDecision = (call: RecordedDecision, index: number): Effect.Effect<DecisionModel.ProviderResponse, AiError.AiError> => {
+  if (call.failure !== undefined) {
+    return Effect.fail(recordedFailure(call as unknown as RecordedCall, index))
+  }
+  if (call.response === undefined) {
+    return Effect.die(new InvalidFixture({ message: `calls[${index}] has no response` }))
+  }
+  const response = call.response
+  return Effect.succeed(decisionUnanswered.attach({
+    answers: response.answers as DecisionModel.ProviderResponse["answers"],
+    usage: { inputTokens: response.usage?.inputTokens, outputTokens: response.usage?.outputTokens },
+    ...(response.id === undefined ? {} : { id: response.id }),
+    ...(response.modelId === undefined ? {} : { modelId: response.modelId }),
+    ...(response.metadata === undefined ? {} : { metadata: response.metadata as DecisionModel.DecideResponseMetadata })
+  }, response.unanswered))
+}
+
+/**
+ * Options for {@link recordDecisions}.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export interface RecordDecisionsOptions<E, R> {
+  /** The decision model a miss calls. It is built at the first miss. */
+  readonly live: Layer.Layer<DecisionModel.DecisionModel, E, R>
+}
+
+// A live model's settled outcome, as the provider answer that replays as it.
+// An answer the live model's validation rejected for another reason than a
+// refusal is stored apart, as its reason (`decisionUnanswered`).
+const providerAnswers = (
+  decisions: DecisionModel.ProviderOptions["decisions"],
+  outcomes: { readonly [name: string]: Result.Result<unknown, Decision.Unanswered> }
+): DecisionModel.ProviderResponse["answers"] => {
+  // Null-prototype, so a decision named `__proto__` or `constructor` is an ordinary key.
+  const answers: Record<string, DecisionModel.ProviderAnswer> = Object.create(null)
+  for (const [name, decision] of Object.entries(decisions)) {
+    if (!Object.hasOwn(outcomes, name)) continue
+    const outcome = outcomes[name]!
+    if (Result.isSuccess(outcome)) {
+      const { label: _, ...rest } = outcome.success as { readonly label?: string }
+      const answer = decision._tag === "Rate" ? rest : (outcome.success as object)
+      answers[name] = { _tag: decision._tag, ...answer } as DecisionModel.ProviderAnswer
+    } else if (outcome.failure.reason === "Refused") {
+      answers[name] = { _tag: "Refusal" }
+    }
+  }
+  return answers
+}
+
+const decisionRequest = (options: DecisionModel.ProviderOptions): RecordedDecision["request"] =>
+  plain({
+    state: options.state,
+    decisions: options.decisions,
+    ...(options.images === undefined ? {} : { images: options.images })
+  }) as RecordedDecision["request"]
+
+/**
+ * A `DecisionModel` that replays the recording at `path` and records what it
+ * is missing: {@link record}'s pair for decision models. A request an
+ * unclaimed recording matches is answered from it, as {@link decisions}
+ * answers; a request none matches goes to the `live` model, and its settled
+ * answers are appended to the file before the caller sees them, then
+ * validated against the caller's definition as a replay would be.
+ *
+ * It writes a finished call and a typed `AiError` the provider answered
+ * with, never an interrupted call, a defect, a call the permission kernel
+ * refused, or a call that holds a credential ({@link CredentialInRecording}). The live layer is built at the
+ * first miss, so a complete recording runs without a key.
+ *
+ * @category layers
+ * @since 0.0.15
+ */
+export const recordDecisions = <E, R>(
+  path: string,
+  options: RecordDecisionsOptions<E, R>
+): Layer.Layer<DecisionModel.DecisionModel, PlatformError, FileSystem.FileSystem | Exclude<R, Scope.Scope>> =>
+  Layer.effect(
+    DecisionModel.DecisionModel,
+    Effect.gen(function*() {
+      const fs = yield* FileSystem.FileSystem
+      // The fixture is the file `path` names now, wherever the working directory goes later.
+      const fixture = yield* fixtureLock.absolutePath(fs, path)
+      const read = (file: string) =>
+        Effect.gen(function*() {
+          const existing = (yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined
+          return existing === undefined ? { calls: [] } : yield* Effect.try({
+            try: () => decodeDecisionFixture(JSON.parse(existing)),
+            catch: (error) => error
+          }).pipe(Effect.orDie)
+        })
+      const tape = decisionTape(yield* read(fixture))
+      const scope = yield* Effect.scope
+      const services = yield* Effect.context<Exclude<R, Scope.Scope>>()
+      const live = yield* Effect.cached(
+        Layer.buildWithScope(options.live, scope).pipe(
+          Effect.map((context) => Context.get(context, DecisionModel.DecisionModel)),
+          Effect.provideContext(services as Context.Context<R>),
+          Effect.orDie
+        )
+      )
+      const save = appender(fs, fixture, tape, read)
+      const miss: DecisionMiss = (request) =>
+        Effect.gen(function*() {
+          const model = yield* live
+          const definition = Decision.make({ input: Schema.Json, decisions: request.decisions as never })
+          const input = withImages(request.state, request.images)
+          const settled = yield* model.decideSettled(definition, { input }).pipe(
+            Effect.tapError((error) =>
+              refusedByKernel(error) ? Effect.void : save({ request: decisionRequest(request), failure: encodeFailure(error) })
+            )
+          )
+          const response: DecisionModel.ProviderResponse = {
+            answers: providerAnswers(request.decisions, settled.outcomes as never),
+            usage: { inputTokens: settled.usage.inputTokens, outputTokens: settled.usage.outputTokens },
+            ...(settled.id === undefined ? {} : { id: settled.id }),
+            ...(settled.modelId === undefined ? {} : { modelId: settled.modelId }),
+            ...(Object.keys(settled.metadata).length === 0 ? {} : { metadata: settled.metadata })
+          }
+          const unanswered = decisionUnanswered.ofOutcomes(settled.outcomes as never)
+          const recorded = { ...plain(response) as object, ...(unanswered === undefined ? {} : { unanswered }) }
+          yield* save({ request: decisionRequest(request), response: recorded as RecordedDecision["response"] })
+          return decisionUnanswered.attach(response, unanswered)
+        })
+      return decisionUnanswered.restoring(yield* DecisionModel.make({ supportsImages: true, decide: replayDecide(tape, miss) }))
     })
+  )
+
+// The miss's input: the provider state with each image reference put back
+// as the encoded `Decision.Image` it stood for, so the live model is shown
+// the images the recording keys the call by.
+const withImages = (state: Schema.Json, images: DecisionModel.ProviderOptions["images"]): Schema.Json => {
+  if (images === undefined || images.length === 0) return state
+  const byReference = new Map<string, Schema.Json>(images.map(({ reference, image }) => {
+    const encoded: Schema.Json = typeof image.data === "string"
+      ? { mediaType: image.mediaType, base64: image.data }
+      : { mediaType: image.mediaType, url: image.data.href }
+    return [reference, { [Decision.ImageKey]: encoded }]
+  }))
+  const walk = (value: Schema.Json): Schema.Json => {
+    if (typeof value === "string") return byReference.get(value) ?? value
+    if (Array.isArray(value)) return value.map(walk)
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)]))
+    }
+    return value
+  }
+  return walk(state)
+}
+
+// Appends a call to the recording at `path`, holding the file's lock across
+// processes and path spellings: it rereads the file, writes the calls it
+// holds and this one to a temporary file of its own, and renames that over
+// the file, so a crash leaves the old recording or the new one. Only then
+// does `commit` add the call to the caller's tape, so a call whose write
+// failed is never written by a later one.
+const appendCall = <Call>(
+  fs: FileSystem.FileSystem,
+  path: string,
+  read: (file: string) => Effect.Effect<{ readonly calls: ReadonlyArray<Call> }, PlatformError>,
+  call: Call,
+  commit: Effect.Effect<void>
+): Effect.Effect<void> =>
+  fixtureLock.withFixtureLock(fs, path, (file) =>
+    Effect.gen(function*() {
+      // The file the lock is on: reread, extended and replaced under one name.
+      const current = yield* read(file)
+      const temporary = `${file}.${globalThis.crypto.randomUUID()}.tmp`
+      const contents = `${JSON.stringify({ calls: [...current.calls, call] }, null, 2)}\n`
+      yield* fs.writeFileString(temporary, contents).pipe(
+        Effect.andThen(fs.rename(temporary, file)),
+        Effect.onError(() => Effect.ignore(fs.remove(temporary, { force: true })))
+      )
+      yield* commit
+    })).pipe(Effect.orDie)
+
+// A decision call's append: a call holding a credential dies unwritten.
+const appender = (
+  fs: FileSystem.FileSystem,
+  path: string,
+  tape: DecisionTape,
+  read: (file: string) => Effect.Effect<DecisionFixture, PlatformError>
+) =>
+(call: RecordedDecision): Effect.Effect<void> => {
+  const rule = credentialInText([JSON.stringify(call)])
+  if (rule !== undefined) {
+    return Effect.die(
+      new CredentialInRecording({ rule, message: `the decision call holds a credential (${rule}); it was not recorded` })
+    )
+  }
+  return appendCall(fs, path, read, call, Effect.sync(() => {
+    tape.calls.push(call)
+    tape.keys.push(decisionKey(call))
+    tape.used.push(true)
+  }))
+}
+
+// -----------------------------------------------------------------------------
+// Plans and purity
+// -----------------------------------------------------------------------------
+
+/**
+ * A plan assertion that does not hold.
+ *
+ * @category errors
+ * @since 0.0.15
+ */
+export class PlanMismatch extends Data.TaggedError("PlanMismatch")<{
+  readonly message: string
+  readonly expected: unknown
+  readonly actual: unknown
+}> {}
+
+/**
+ * A plan edge: `[from, to]`, where `to` lists `from` in its `after`.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export type PlanEdge = readonly [from: string, to: string]
+
+/**
+ * A workflow's plan for one payload, read before anything runs, with its
+ * assertions. Nodes are the plan's `nodes`, each with a `key`; an edge is a
+ * key a node lists in its `after`.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export interface PlanAssertions {
+  readonly plan: unknown
+  readonly digest: string | null
+  readonly nodes: ReadonlyArray<{ readonly key: string; readonly [field: string]: unknown }>
+  readonly keys: ReadonlyArray<string>
+  readonly edges: ReadonlyArray<PlanEdge>
+  /** The node keys are exactly `keys`, in this order. */
+  readonly hasKeys: (keys: ReadonlyArray<string>) => Effect.Effect<void, PlanMismatch>
+  /** A node has `key`, and each of `fields` equals the node's field of that name. */
+  readonly hasNode: (key: string, fields?: { readonly [field: string]: unknown }) => Effect.Effect<void, PlanMismatch>
+  /** `to` runs after `from`. */
+  readonly hasEdge: (from: string, to: string) => Effect.Effect<void, PlanMismatch>
+  /** The edges are exactly `edges`, in any order. */
+  readonly hasEdges: (edges: ReadonlyArray<PlanEdge>) => Effect.Effect<void, PlanMismatch>
+}
+
+type PlanNode = PlanAssertions["nodes"][number]
+
+const planNodes = (plan: unknown): ReadonlyArray<PlanNode> | undefined => {
+  if (typeof plan !== "object" || plan === null) return undefined
+  const nodes = (plan as { readonly nodes?: unknown }).nodes
+  if (!Array.isArray(nodes)) return undefined
+  return nodes.every((node) => typeof node === "object" && node !== null && typeof node.key === "string")
+    ? nodes as ReadonlyArray<PlanNode>
+    : undefined
+}
+
+const planEdges = (nodes: ReadonlyArray<PlanNode>): ReadonlyArray<PlanEdge> =>
+  nodes.flatMap((node) => {
+    const after = node["after"]
+    return Array.isArray(after) ? after.filter((from) => typeof from === "string").map((from): PlanEdge => [from, node.key]) : []
+  })
+
+// Each edge as the JSON of its pair, so no key's text can make two edges equal.
+const edgeText = (edges: ReadonlyArray<PlanEdge>) => edges.map(([from, to]) => JSON.stringify([from, to])).sort()
+
+const readPlan = (plan: unknown, digest: string | null, nodes: ReadonlyArray<PlanNode>): PlanAssertions => {
+  const keys = nodes.map((node) => node.key)
+  const edges = planEdges(nodes)
+  const mismatch = (message: string, expected: unknown, actual: unknown) =>
+    Effect.fail(new PlanMismatch({ message, expected, actual }))
+  const same = (a: unknown, b: unknown) => canonical.canonicalJson(plain(a)) === canonical.canonicalJson(plain(b))
+  return {
+    plan,
+    digest,
+    nodes,
+    keys,
+    edges,
+    hasKeys: (wanted) =>
+      same(wanted, keys) ? Effect.void : mismatch(`expected plan keys ${JSON.stringify(wanted)}, got ${JSON.stringify(keys)}`, wanted, keys),
+    hasNode: (key, fields = {}) => {
+      const node = nodes.find((candidate) => candidate.key === key)
+      if (node === undefined) return mismatch(`expected a plan node ${JSON.stringify(key)}; the plan has ${JSON.stringify(keys)}`, key, keys)
+      const differs = Object.keys(fields).filter((field) => !same(fields[field], node[field]))
+      return differs.length === 0
+        ? Effect.void
+        : mismatch(`plan node ${JSON.stringify(key)} differs in ${differs.join(", ")}`, fields, node)
+    },
+    hasEdge: (from, to) =>
+      edges.some(([a, b]) => a === from && b === to)
+        ? Effect.void
+        : mismatch(`expected plan node ${JSON.stringify(to)} to run after ${JSON.stringify(from)}`, [from, to], edges),
+    hasEdges: (wanted) =>
+      same(edgeText(wanted), edgeText(edges))
+        ? Effect.void
+        : mismatch(`expected plan edges ${JSON.stringify(edgeText(wanted))}, got ${JSON.stringify(edgeText(edges))}`, wanted, edges)
+  }
+}
+
+const durablePlan = Durable.plan as (
+  W: unknown,
+  ...args: ReadonlyArray<unknown>
+) => Effect.Effect<{ readonly plan: unknown; readonly digest: string | null }>
+
+/**
+ * The plan `W` builds for its arguments, with assertions over its nodes,
+ * edges and keys, read before anything runs: no engine, no handler and no
+ * step is needed. A workflow whose plan lists no `nodes` fails with
+ * {@link PlanMismatch}.
+ *
+ * @category assertions
+ * @since 0.0.15
+ */
+export function plan<W extends Workflow.Any>(
+  W: W,
+  payload: Schema.Struct.Type<W["payloadSchema"]["fields"]>
+): Effect.Effect<PlanAssertions, PlanMismatch>
+export function plan(W: Durable.WorkflowTarget, ...args: ReadonlyArray<unknown>): Effect.Effect<PlanAssertions, PlanMismatch>
+export function plan(W: Durable.WorkflowTarget, ...args: ReadonlyArray<unknown>): Effect.Effect<PlanAssertions, PlanMismatch> {
+  return Effect.flatMap(durablePlan(W, ...args), ({ plan, digest }) => {
+    const nodes = planNodes(plan)
+    return nodes === undefined
+      ? Effect.fail(new PlanMismatch({ message: "the workflow's plan lists no nodes", expected: "nodes", actual: plan }))
+      : Effect.succeed(readPlan(plan, digest, nodes))
+  })
+}
+
+/**
+ * A service read under {@link poisoned}: a defect naming the service.
+ *
+ * @category errors
+ * @since 0.0.15
+ */
+export class ServiceRead extends Data.TaggedError("ServiceRead")<{
+  readonly message: string
+}> {}
+
+/**
+ * Runs `effect` with every service hidden: a required service read
+ * (`yield* MyService`, `Effect.service`), even of one provided around it,
+ * dies with {@link ServiceRead}. An optional read (`Effect.serviceOption`)
+ * does not die: it finds no service, as if none were provided, because
+ * Effect's `Context` cannot tell an optional service from a reference with
+ * a default. References with a default value, such as the log level, keep
+ * their defaults.
+ *
+ * So a workflow body or a plan that passes under it needs no service, and
+ * its result cannot depend on the services its caller provides. It does not
+ * prove the body never asks for one optionally.
+ *
+ * Effect's layers can only add services, never hide one, so the reference
+ * engine's poisoned layer is this wrapper.
+ *
+ * @category layers
+ * @since 0.0.15
+ */
+export const poisoned = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E> =>
+  (Effect.updateContext(effect, () => Context.empty() as Context.Context<R>) as Effect.Effect<A, E>).pipe(
+    Effect.catchDefect((defect) =>
+      defect instanceof Error && defect.message.startsWith("Service not found")
+        ? Effect.die(new ServiceRead({ message: `${defect.message}: a poisoned effect read a service` }))
+        : Effect.die(defect)
+    )
   )
 
 // -----------------------------------------------------------------------------
@@ -1193,9 +1606,37 @@ export type ConformanceCase = engineConformance.ConformanceCase
  */
 export const conformance: {
   readonly engine: () => ReadonlyArray<ConformanceCase>
+  readonly host: () => ReadonlyArray<HostCase>
 } = {
-  engine: () => engineConformance.engineCases
+  engine: () => engineConformance.engineCases,
+  host: () => hostConformance.hostCases
 }
+
+/**
+ * A host bundle a conformance suite certifies: a layer providing
+ * `FileSystem`, `Path` and `ChildProcessSpawner`, and an absolute directory
+ * the cases may create and write under.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export type HostSubject = hostConformance.HostSubject
+
+/**
+ * A black-box host case: a name and an Effect that runs it against a host,
+ * failing with {@link ConformanceViolation}.
+ *
+ * `conformance.host()` is ten cases: `filesystem/round-trip`,
+ * `filesystem/directories`, `filesystem/stat`, `filesystem/rename`,
+ * `filesystem/remove`, `filesystem/not-found`, `path/posix`,
+ * `process/stdout` (`echo hello`), `process/exit-code` (`false`) and
+ * `process/missing-binary`. {@link host} passes them with those two
+ * commands scripted.
+ *
+ * @category models
+ * @since 0.0.15
+ */
+export type HostCase = hostConformance.HostCase
 
 // -----------------------------------------------------------------------------
 // Model server

@@ -175,7 +175,7 @@ export function buildMarkdown(site: string, facts: Record<string, string>, relea
   const llms = [
     "# VibeLang",
     "",
-    "> VibeLang is a language for building reliable TypeScript in the AI era, built on Effect. It gives Effect a simple, readable syntax that compiles to JavaScript with TypeScript declarations, with a typed boundary to TypeScript and npm.",
+    "> Vibe (`vibelang` on npm) is TypeScript for agents: typed errors, structured concurrency and durable workflows in TypeScript syntax. It compiles to JavaScript with TypeScript declarations and runs on Effect.",
     "",
     essentials,
     "",

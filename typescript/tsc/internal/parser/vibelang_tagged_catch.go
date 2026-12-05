@@ -57,8 +57,15 @@ func (p *Parser) parseVibeLangTaggedCatch(pos int, form *VibeSyntax) *ast.Node {
 	defer p.setVibeLangFiberContext(true)()
 	p.vibelangMatchTemps++
 	errName := "$catch" + strconv.Itoa(p.vibelangMatchTemps)
+	// The parameter sits just inside the brace, never at the handler's start,
+	// so the head prints as ($catchN) => whatever trivia precedes the brace
+	// (VIP-82 guarantee 3: the machine form, which drops that trivia, emits
+	// the same JavaScript). Its name keeps the brace's range: the printer
+	// reads an identifier's text from its range, and an empty one prints
+	// nothing, which left the handler's body reading an undeclared $catchN.
+	paramAt := core.NewTextRange(openBrace.End(), openBrace.End())
 	paramName := p.mTemp(errName, openBrace)
-	param := p.vibelangSynthesized(p.factory.NewParameterDeclaration(nil, nil, paramName, nil, nil, nil), openBrace)
+	param := p.vibelangSynthesized(p.factory.NewParameterDeclaration(nil, nil, paramName, nil, nil, nil), paramAt)
 	info := &matchInfo{
 		pos:             openBrace.Pos(),
 		anchor:          openBrace,

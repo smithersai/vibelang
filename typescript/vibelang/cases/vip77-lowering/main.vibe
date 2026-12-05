@@ -1,0 +1,46 @@
+// expect-result: {"offset":-3,"tagged":"t_1","event":"Created","failure":"Rejected","encodedId":"u_1","roundTrip":true,"wherePassesBeforeBrand":true}
+// VIP-77 §2 and §5: every form lowers to Schema.check and Schema.brand, with
+// `where` before `brand`, and the declarations are plain Effect types.
+export schema NoteId = brand string
+export schema TaggedId = brand "app/TaggedId" string
+export schema Port = int where 1..65535
+export schema Ratio = number where 0..<1
+export schema Offset = int where -10..10
+export schema Email = brand string where /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+export schema Slug = string where /^[a-z0-9-]+$/ && (s) => s.length <= 64
+
+export schema User {
+  readonly id: brand string
+  readonly age: int where 0..150
+  readonly bio?: string where (s) => s.length <= 500
+}
+
+export schema data Event {
+  Created { readonly id: brand string }
+  Resized { readonly width: int where 1..4096 }
+}
+
+export schema error Rejected {
+  readonly code: int where 400..599
+}
+
+export effect function main() {
+  const offset = try Schema.decodeUnknownEffect(Offset)(-3)
+  const tagged = try Schema.decodeUnknownEffect(TaggedId)("t_1")
+  const event = try Schema.decodeUnknownEffect(Event)({ _tag: "Created", id: "e_1" })
+  const failure = try Schema.decodeUnknownEffect(Rejected)({ _tag: "Rejected", code: 404 })
+  const user = try Schema.decodeUnknownEffect(User)({ id: "u_1", age: 30 })
+  const encoded = try Schema.encodeEffect(User)(user)
+  const again = try Schema.decodeUnknownEffect(User)(encoded)
+  // A branded value cannot exist without passing its refinement.
+  const rejected = Schema.decodeUnknownEffect(Email)("not-an-email") catch () => "rejected"
+  return {
+    offset: Number(offset),
+    tagged: String(tagged),
+    event: event._tag,
+    failure: failure._tag,
+    encodedId: encoded.id,
+    roundTrip: again.id === user.id && again.age === user.age,
+    wherePassesBeforeBrand: rejected === "rejected",
+  }
+}

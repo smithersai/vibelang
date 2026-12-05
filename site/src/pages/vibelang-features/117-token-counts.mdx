@@ -14,7 +14,53 @@ An agent that writes VibeLang loads the skill first: its forms, rules and idioms
 - **Tokenizer:** OpenAI's `o200k_base` encoding, through js-tiktoken 1.0.21. No Anthropic count is published: Anthropic offers no verified offline tokenizer for its current models, and these docs do not estimate one.
 - **Pages:** each file's exact, complete Markdown source, nothing stripped. This page is not counted.
 - **Cheat-sheet pairs:** each entry's paired code blocks as written, after removing the docs checker's directives. Imports written in those blocks are counted. Shared declarations and companion files outside the paired blocks are excluded. Some fragments need a surrounding `Effect.gen` body.
-- **Script:** `docs/tools/token-counts.ts` in the VibeLang repository measures every number below. `bun docs/tools/token-counts.ts --check` fails when this page drifts from what it measures, and `--write` updates it.
+- **Reference programs:** each program's exact, complete source, with its imports, whitespace and final newline. Nothing is removed.
+- **Scripts:** `docs/tools/token-counts.ts` in the VibeLang repository measures the loads, the cheat-sheet pairs and the page sizes. `bun docs/tools/token-counts.ts --check` fails when this page drifts from what it measures, and `--write` updates it. `docs/user/benchmarks/reference-tokens/count.mjs` measures the reference programs.
+
+## Thirty reference pairs
+
+The repository's `benchmark-30/v1` suite has 30 tasks in six categories. Each task has a reference pair: two programs that solve it, one in VibeLang and one in Effect TypeScript. This table counts both programs of every reference pair.
+
+| Category | Reference pairs | Effect TypeScript | VibeLang | Saved |
+| --- | ---: | ---: | ---: | ---: |
+| Typed Errors & Recovery | 5 | 1,170 | 790 | 32.5% |
+| Services & Layers | 5 | 937 | 659 | 29.7% |
+| Structured Concurrency | 5 | 671 | 478 | 28.8% |
+| Resource Safety & Streams | 5 | 822 | 590 | 28.2% |
+| Platform & Boundary Soundness | 5 | 822 | 669 | 18.6% |
+| Effect UI Components | 5 | 1,761 | 1,502 | 14.7% |
+| **All 30 reference pairs** | **30** | **6,183** | **4,688** | **24.2%** |
+
+- Across the 30 reference pairs, the VibeLang programs take 4,688 tokens and the Effect TypeScript programs take 6,183: 24.2% fewer in total.
+- VibeLang is shorter in all 30 reference pairs.
+- The saving in one reference pair runs from 5.4% to 43.7%, with a median of 26.9%.
+- In characters, the totals are 17,391 and 23,982: 27.5% fewer.
+- The Effect TypeScript programs run from 102 to 481 tokens each.
+
+The [reference token count](https://github.com/smithersai/vibelang/tree/main/docs/user/benchmarks/reference-tokens) produced these numbers. Its `results.json` records both counts of every reference pair and the SHA-256 of each source file. `node count.mjs` there counts again and fails when `results.json` differs.
+
+### What the count shows
+
+A token count is the size of the source text. A person reads that text and a model reads or writes it, so a smaller count means less text for either. The count is exact for a model that uses `o200k_base`. Other models' tokenizers give other counts.
+
+The count does not show more than that:
+
+- **No model ran.** The count says nothing about whether an agent finishes a task, how long it takes or what it costs.
+- **The project wrote both programs of every pair.** A different author could write either side shorter or longer.
+- **The count does not compile or run the programs.** The suite's own verifier does that. It needs a compiler build, and the linked README names it.
+
+### Two measurements, two totals
+
+This page reports two savings, and they do not combine. Each has its own programs and its own total.
+
+| Aspect | Reference pairs | Cheat-sheet entries |
+| --- | --- | --- |
+| Table | [Thirty reference pairs](#thirty-reference-pairs) | [Effect TypeScript beside VibeLang](#effect-typescript-beside-vibelang) |
+| One row | A category of five reference pairs | One snippet that shows one form |
+| What is counted | The whole file. Every Effect TypeScript program imports from `effect`. | The paired code blocks. Shared declarations outside them are excluded. |
+| Where VibeLang is longer | In no reference pair | In the entries that table marks with a negative saving |
+
+A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling is the longer one. A reference program solves a whole task, so it also counts the imports, declarations and signatures around those forms. Quote each saving with its own count of reference pairs or entries.
 
 
 
@@ -22,11 +68,11 @@ An agent that writes VibeLang loads the skill first: its forms, rules and idioms
 
 | Load | Tokens |
 | --- | ---: |
-| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 4,713 |
-| The skill and the [cheat sheet](/vibelang-features/115-cheat-sheet) | 17,078 |
-| The skill and the user guide (149 pages) | 540,000 |
-| The user guide alone | 540,000 |
-| The specification (11 chapters) | 290,000 |
+| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 5,201 |
+| The skill and the [cheat sheet](/vibelang-features/115-cheat-sheet) | 17,566 |
+| The skill and the user guide (170 pages) | 630,000 |
+| The user guide alone | 620,000 |
+| The specification (11 chapters) | 310,000 |
 | The decision log, `docs/design/history/DECISIONS.md` | 140,000 |
 
 ## Effect TypeScript beside VibeLang
@@ -92,9 +138,9 @@ Each row is one [cheat sheet](/vibelang-features/115-cheat-sheet) entry: its Eff
 
 | Page | Tokens |
 | --- | ---: |
-| **Start Here** | **5,600** |
-| [Welcome](/001-onboarding) | 2,200 |
-| [Why VibeLang?](/getting-started/002-why-effect) | 1,900 |
+| **Start Here** | **7,700** |
+| [Welcome](/001-onboarding) | 3,300 |
+| [Why VibeLang?](/getting-started/002-why-effect) | 2,900 |
 | [A Real Provider, Before and After](/getting-started/real-provider-before-after) | 1,500 |
 | **Learning Path** | **11,000** |
 | [The Effect Type](/getting-started/003-the-effect-type) | 2,100 |
@@ -108,7 +154,7 @@ Each row is one [cheat sheet](/vibelang-features/115-cheat-sheet) entry: its Eff
 | [Sequencing Effects](/getting-started/010-using-generators) | 1,200 |
 | [Building Pipelines](/getting-started/011-building-pipelines) | 1,500 |
 | [Devtools](/getting-started/012-devtools) | 9,100 |
-| **All 13 pages** | **31,000** |
+| **All 13 pages** | **34,000** |
 
 ### Setup
 
@@ -117,18 +163,19 @@ Each row is one [cheat sheet](/vibelang-features/115-cheat-sheet) entry: its Eff
 | [Set up VibeLang](/setup) | 1,800 |
 | [What is in the alpha](/setup/alpha) | 3,200 |
 | [Source maps](/setup/source-maps) | 920 |
+| [Docs freshness](/setup/docs-freshness) | 1,800 |
 | **Start a project** | **5,500** |
 | [New project](/setup/new-project) | 620 |
 | [Existing project](/setup/existing-project) | 2,000 |
 | [Migrating retired forms](/setup/migrating-retired-forms) | 2,900 |
-| **Build and test** | **8,700** |
-| [vibelang CLI](/setup/vibelang-cli) | 6,300 |
+| **Build and test** | **8,800** |
+| [vibelang CLI](/setup/vibelang-cli) | 6,400 |
 | [Vite and Vitest](/setup/vite) | 2,400 |
 | **Format and lint** | **11,000** |
 | [Format with dprint](/setup/formatting) | 1,900 |
 | [Developer tools](/setup/developer-tools) | 8,600 |
-| **Frameworks** | **14,000** |
-| [Effect UI](/setup/effect-ui) | 3,600 |
+| **Frameworks** | **15,000** |
+| [Effect UI](/setup/effect-ui) | 3,900 |
 | [React](/setup/react) | 1,900 |
 | [React Native and Metro](/setup/react-native) | 530 |
 | [Vue](/setup/vue) | 2,700 |
@@ -144,7 +191,7 @@ Each row is one [cheat sheet](/vibelang-features/115-cheat-sheet) entry: its Eff
 | [VibeLang in .ts files](/setup/typescript-shim) | 1,700 |
 | **Upgrade** | **210,000** |
 | [Release notes](/setup/release-notes) | 210,000 |
-| **All 23 pages** | **260,000** |
+| **All 24 pages** | **260,000** |
 
 ### Guides
 
@@ -280,19 +327,45 @@ Each row is one [cheat sheet](/vibelang-features/115-cheat-sheet) entry: its Eff
 | [VibeLang for Effect users](/vibelang-features/114-vibelang-for-effect-users) | 4,700 |
 | [Cheat sheet](/vibelang-features/115-cheat-sheet) | 12,000 |
 | [Pattern matching with match and is](/vibelang-features/116-match-and-is) | 3,900 |
-| [Diagnostic code map](/vibelang-features/diagnostic-code-map) | 6,200 |
+| [Benchmarks: humans and agents](/vibelang-features/benchmarks) | 4,400 |
+| [Vibe a Lang: ontology & domain DSLs](/vibelang-features/vibe-a-lang) | 3,000 |
+| [Human & machine syntax mode](/vibelang-features/machine-mode) | 2,200 |
+| [Typed SQL queries](/vibelang-features/typed-sql) | 1,700 |
+| [Calling native code](/vibelang-features/native-ffi) | 2,300 |
+| [Diagnostic code map](/vibelang-features/diagnostic-code-map) | 11,000 |
 | [Imported lint diagnostics](/vibelang-features/imported-lint-diagnostics) | 13,000 |
-| [Experimental platform APIs](/vibelang-features/118-experimental-platform-apis) | 36,000 |
-| **All 9 pages** | **80,000** |
+| [Experimental platform APIs](/vibelang-features/118-experimental-platform-apis) | 37,000 |
+| [Serializable tagged unions with schema data](/vibelang-features/124-schema-data) | 2,300 |
+| [Handle errors by tag with catch](/vibelang-features/125-tagged-catch) | 2,100 |
+| [Vibe in .ts files with // @vibe](/vibelang-features/127-vibe-in-ts-files) | 1,900 |
+| [TypeScript inside a .vibe file with module declarations](/vibelang-features/132-module-declarations) | 1,100 |
+| [JSX in .vibex files](/vibelang-features/133-vibex) | 910 |
+| **All 19 pages** | **110,000** |
 
 ### Experimental
 
 | Page | Tokens |
 | --- | ---: |
-| [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) | 1,400 |
-| [Fuzzing with Experimental.Fuzz](/vibelang-features/120-fuzzing) | 2,300 |
-| [Spec functions and proofs](/vibelang-features/121-proofs) | 2,600 |
-| **All 3 pages** | **6,300** |
+| [Durable workflows](/vibelang-features/122-durable-workflows) | 9,000 |
+| [Build agents](/vibelang-features/123-building-agents) | 8,000 |
+| [Durable tasks and workflows](/vibelang-features/119-tasks-and-workflows) | 2,000 |
+| [Fuzzing with Experimental.Fuzz](/vibelang-features/120-fuzzing) | 3,400 |
+| [Spec functions and proofs](/vibelang-features/121-proofs) | 3,600 |
+| [Observability with Experimental.Otlp](/vibelang-features/128-observability) | 3,200 |
+| [Sandboxes with Experimental.Sandbox](/vibelang-features/129-sandboxes) | 3,100 |
+| [Test agentic programs with Experimental.Test](/vibelang-features/130-testing-agentic-programs) | 3,900 |
+| [Schema services and worker imports](/vibelang-features/126-schema-services-and-workers) | 2,800 |
+| [Orchestration patterns and PACKAGE.vibe](/vibelang-features/131-patterns-and-package-vibe) | 3,200 |
+| [Ahead-of-time compilation](/vibelang-features/aot) | 4,000 |
+| **All 11 pages** | **46,000** |
+
+### For teams
+
+| Page | Tokens |
+| --- | ---: |
+| [VibeLang for your team](/business) | 300 |
+| [Why we trust Vibe works](/trust) | 13,000 |
+| **All 2 pages** | **14,000** |
 
 ### Specification
 
@@ -303,12 +376,12 @@ Each row is one [cheat sheet](/vibelang-features/115-cheat-sheet) entry: its Eff
 | [1. Functions and Effect types](/spec/001-functions) | 14,000 |
 | [2. Running Effects](/spec/002-running) | 30,000 |
 | [3. Failures](/spec/003-failures) | 11,000 |
-| [4. Pattern matching](/spec/004-match) | 24,000 |
+| [4. Pattern matching](/spec/004-match) | 25,000 |
 | [5. Services and the environment](/spec/005-services) | 16,000 |
 | [6. Data](/spec/006-data) | 9,900 |
 | [7. Configuration and tooling](/spec/007-tooling) | 18,000 |
 | [8. Runtime guarantees](/spec/008-runtime) | 8,000 |
-| **Appendices** | **150,000** |
-| [Grammar, diagnostics, and denied and open VIPs](/spec/900-appendices) | 130,000 |
+| **Appendices** | **180,000** |
+| [Grammar, diagnostics, and denied and open VIPs](/spec/900-appendices) | 150,000 |
 | [Module resolution matrix](/spec/901-resolution-matrix) | 27,000 |
-| **All 11 pages** | **290,000** |
+| **All 11 pages** | **310,000** |

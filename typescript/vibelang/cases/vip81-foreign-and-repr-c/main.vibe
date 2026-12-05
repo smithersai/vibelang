@@ -1,0 +1,45 @@
+// expect-clean
+// A `foreign` block, `@repr("C")` schemas and their compile-time layout. The
+// native source imports are in vip81-source-import-calls, which runs them.
+
+error ImageDecodeError {
+  readonly code: number
+}
+
+@repr("C")
+export schema ImageHeader {
+  readonly width: u32
+  readonly height: u32
+  readonly channels: u8
+}
+
+@repr("C")
+export schema Frame {
+  readonly version: u8
+  readonly header: ImageHeader
+  readonly pts: u64
+}
+
+export foreign "c" from "libimage" {
+  pure fn image_pixel_count(hdr: ptr<ImageHeader>): u64
+
+  effect fn image_decode(
+    input: slice<u8>,
+    out_hdr: mut ptr<ImageHeader>,
+    out_pixels: mut slice<u8>
+  ): void ! ImageDecodeError
+}
+
+export const headerSize: 12 = ImageHeader.size
+export const headerAlign: 4 = ImageHeader.align
+export const frameSize: 24 = Frame.size
+export const frameAlign: 8 = Frame.align
+
+export effect function useAll(ro: Readonly<Uint8Array>, rw: Uint8Array) {
+  // `foreign` and `pure` stay ordinary names outside a foreign block.
+  const foreign = 1
+  const pure = 2
+  const pixels = image_pixel_count(ro)
+  try image_decode(ro, rw, rw)
+  return { sum: foreign + pure, pixels }
+}

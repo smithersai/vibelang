@@ -1,0 +1,6 @@
+// expect: EK8102
+@repr("C")
+export schema RecursiveNode {
+  readonly value: i32
+  readonly next: RecursiveNode
+}

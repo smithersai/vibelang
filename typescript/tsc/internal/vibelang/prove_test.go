@@ -234,3 +234,135 @@ export function unrelated(): number { return 1 }
 		t.Errorf("trusted %v, want [matches external]", trusted)
 	}
 }
+
+// Appendix F "The lowering file": a reference prints the lowering-file name
+// of the declaration it resolves to, through an import alias, a namespace
+// qualifier or a default import, and a copied declaration that shares its
+// name with one of another module is renamed name_mN.
+func TestLowerProofsNamesCopiedDeclarations(t *testing.T) {
+	modules := lowerProofsOf(t, map[string]string{
+		"lib.vibe": `export function twice(n: number): number { return n + n }
+export function helper(n: number): number { return n }
+export default function zero(): number { return 0 }
+export const limit = 3
+export interface Pair { readonly left: number; readonly right: number }`,
+		"other.vibe": `export function helper(n: number): number { return helper_m2(n) + 1 }
+function helper_m2(n: number): number { return n }`,
+		"main.vibe": `import nothing, { twice as double, limit as cap } from "./lib.js"
+import * as lib from "./lib.js"
+import { helper } from "./other.js"
+function local(n: number, pair: lib.Pair): number {
+  proof { assert(double(n) === lib.twice(n)) }
+  const copy = { cap }
+  return double(n) + lib.helper(n) + helper(n) + nothing() + copy.cap + pair.left
+}
+theorem named(n: number) {
+  assert(double(n) === lib.twice(n) && lib.helper(n) === n && helper(n) === n + 1 && cap === 3 && nothing() === 0)
+}`,
+	})
+	var text string
+	for _, m := range modules {
+		if m.Source == "main.vibe" {
+			text = m.Text
+		}
+	}
+	for _, want := range []string{
+		"export function helper_m1(n: number): number {",
+		"export function helper_m2_2(n: number): number {",
+		"return helper_m2(n) + 1",
+		"export function local(n: number, pair: Pair): number {",
+		"//@ assert (twice(n) === twice(n))",
+		"const copy = { cap: limit }",
+		"return twice(n) + helper_m1(n) + helper_m2_2(n) + zero() + copy.cap + pair.left",
+		"//@ ensures (helper_m1(n) === n)",
+		"//@ ensures (helper_m2_2(n) === (n + 1))",
+		"//@ ensures (limit === 3)",
+		"//@ ensures (zero() === 0)",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("lowering has no %q:\n%s", want, text)
+		}
+	}
+	for _, unwanted := range []string{"double", "lib.twice", "lib.helper", "lib.Pair", "nothing", "cap ==="} {
+		if strings.Contains(text, unwanted) {
+			t.Errorf("lowering still holds %q:\n%s", unwanted, text)
+		}
+	}
+}
+
+// Appendix F "The lowering file": a reference that reaches a copied
+// declaration through another spelling must not be captured by a parameter
+// or local that spells the declaration's name. cap === limit, with cap the
+// imported constant limit and limit a parameter, would otherwise lower to
+// limit === limit and prove a false theorem.
+func TestLowerProofsNamesAvoidCapture(t *testing.T) {
+	modules := lowerProofsOf(t, map[string]string{
+		"lib.vibe": `export const limit = 3
+export function twice(n: number): number { return n + n }
+export default function zero(): number { return 0 }
+export function free(n: number): number { return n }`,
+		"main.vibe": `import zero, { limit as cap, free as loose } from "./lib.js"
+import * as lib from "./lib.js"
+theorem bounded(limit: number) { assert(cap === limit) }
+theorem doubled(twice: number) { assert(lib.twice(twice) === twice + twice) }
+function shadow(n: number): number {
+  const zero = n
+  return zero + loose(n)
+}
+theorem nothing(n: number) { assert(zero() === 0 && shadow(n) === n + n) }`,
+	})
+	text := modules[0].Text
+	for _, want := range []string{
+		"export const limit_m1 = 3;",
+		"//@ ensures (limit_m1 === limit)",
+		"export function twice_m1(n: number): number {",
+		"//@ ensures (twice_m1(twice) === (twice + twice))",
+		// zero and free are reached by their own names, which no local can
+		// stand between, so they keep them.
+		"export function zero(): number {",
+		"//@ ensures (zero() === 0)",
+		"const zero = n;",
+		"return zero + free(n);",
+		"export function free(n: number): number {",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("lowering has no %q:\n%s", want, text)
+		}
+	}
+}
+
+// A declaration of the lowered module that a reference reaches through
+// another spelling, here a re-export under another name, is renamed with
+// N = 0 when a parameter spells its name.
+func TestLowerProofsRenamesItsOwnDeclaration(t *testing.T) {
+	modules := lowerProofsOf(t, map[string]string{
+		"lib.vibe": `export { limit as cap } from "./main.js"`,
+		"main.vibe": `import { cap } from "./lib.js"
+export const limit = 3
+theorem bounded(limit: number) { assert(cap === limit) }`,
+	})
+	if len(modules) != 1 {
+		t.Fatalf("got %d modules, want 1", len(modules))
+	}
+	text := modules[0].Text
+	for _, want := range []string{"export const limit_m0 = 3;", "//@ ensures (limit_m0 === limit)"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("lowering has no %q:\n%s", want, text)
+		}
+	}
+}
+
+// A quantifier index avoids the lowering-file name of every copied
+// declaration: the theorem spells cap, not k0, yet k0 as the index would
+// lower cap === i to k0 === k0.
+func TestLowerProofsIndexAvoidsCopiedNames(t *testing.T) {
+	modules := lowerProofsOf(t, map[string]string{
+		"lib.vibe": `export const k0 = 3`,
+		"main.vibe": `import { k0 as cap } from "./lib.js"
+theorem t(xs: readonly number[]) { assert(xs.every((x, i) => i <= cap)) }`,
+	})
+	text := modules[0].Text
+	if want := "//@ ensures forall(k1: nat, ((k1 < xs.length) ==> (k1 <= k0)))"; !strings.Contains(text, want) {
+		t.Errorf("lowering has no %q:\n%s", want, text)
+	}
+}

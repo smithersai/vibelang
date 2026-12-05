@@ -47,6 +47,18 @@
 					"include": "#vibelang-data-declaration"
 				},
 				{
+					"include": "#vibelang-api-declaration"
+				},
+				{
+					"include": "#vibelang-defer"
+				},
+				{
+					"include": "#vibelang-schema-database"
+				},
+				{
+					"include": "#vibelang-foreign-declaration"
+				},
+				{
 					"include": "#vibelang-schema-alias"
 				},
 				{
@@ -66,6 +78,9 @@
 				},
 				{
 					"include": "#vibelang-interruption"
+				},
+				{
+					"include": "#vibelang-machine-effect"
 				},
 				{
 					"include": "#vibelang-fork"
@@ -1936,6 +1951,9 @@
 			},
 			"patterns": [
 				{
+					"include": "#vibelang-machine-effect"
+				},
+				{
 					"include": "#comment"
 				},
 				{
@@ -2798,6 +2816,9 @@
 				}
 			},
 			"patterns": [
+				{
+					"include": "#vibelang-machine-effect"
+				},
 				{
 					"include": "#vibelang-match-when"
 				},
@@ -4227,6 +4248,12 @@
 				{
 					"name": "keyword.operator.type.effect.ts",
 					"match": "!"
+				},
+				{
+					"include": "#vibelang-schema-brand"
+				},
+				{
+					"include": "#vibelang-schema-where"
 				},
 				{
 					"include": "#comment"
@@ -6066,15 +6093,18 @@
 		},
 		"vibelang-data-declaration": {
 			"name": "meta.enum.declaration.ts",
-			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(data)\\s+([_$[:alpha:]][_$[:alnum:]]*)(?=\\s*(?:<|\\{|$|//|/\\*))",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:\\b(schema)\\s+)?\\b(data)\\s+([_$[:alpha:]][_$[:alnum:]]*)(?=\\s*(?:<|\\{|$|//|/\\*))",
 			"beginCaptures": {
 				"1": {
 					"name": "keyword.control.export.ts"
 				},
 				"2": {
-					"name": "storage.type.enum.ts"
+					"name": "storage.modifier.ts"
 				},
 				"3": {
+					"name": "storage.type.enum.ts"
+				},
+				"4": {
 					"name": "entity.name.type.enum.ts"
 				}
 			},
@@ -6167,7 +6197,7 @@
 			}
 		},
 		"vibelang-interruption": {
-			"match": "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore)(?=[ \t]*\\{)",
+			"match": "(?<![_$[:alnum:].])(uninterruptible|interruptible|restore|unint|intr)(?=[ \t]*\\{)",
 			"captures": {
 				"1": {
 					"name": "keyword.control.flow.ts"
@@ -6328,6 +6358,531 @@
 			"captures": {
 				"1": {
 					"name": "keyword.control.switch.ts"
+				}
+			}
+		},
+		"vibelang-schema-database-body": {
+			"name": "meta.block.ts",
+			"begin": "\\{",
+			"beginCaptures": {
+				"0": {
+					"name": "punctuation.definition.block.ts"
+				}
+			},
+			"end": "\\}",
+			"endCaptures": {
+				"0": {
+					"name": "punctuation.definition.block.ts"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"match": "\\b(table)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+					"captures": {
+						"1": {
+							"name": "storage.type.ts"
+						},
+						"2": {
+							"name": "entity.name.type.class.ts"
+						}
+					}
+				},
+				{
+					"match": "\\b(primary|foreign)\\s+(key)\\b",
+					"captures": {
+						"1": {
+							"name": "storage.modifier.ts"
+						},
+						"2": {
+							"name": "storage.modifier.ts"
+						}
+					}
+				},
+				{
+					"name": "storage.modifier.ts",
+					"match": "\\breferences\\b"
+				},
+				{
+					"match": "(:)\\s*([_$[:alpha:]][_$[:alnum:]]*(?:\\.[_$[:alpha:]][_$[:alnum:]]*)*)",
+					"captures": {
+						"1": {
+							"name": "keyword.operator.type.annotation.ts"
+						},
+						"2": {
+							"name": "entity.name.type.ts"
+						}
+					}
+				},
+				{
+					"include": "#vibelang-schema-database-body"
+				},
+				{
+					"name": "punctuation.separator.comma.ts",
+					"match": ","
+				},
+				{
+					"name": "meta.brace.round.ts",
+					"match": "[()]"
+				}
+			]
+		},
+		"vibelang-schema-database": {
+			"name": "meta.class.ts",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(schema)\\s+(database)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.type.class.ts"
+				},
+				"3": {
+					"name": "storage.type.class.ts"
+				},
+				"4": {
+					"name": "entity.name.type.class.ts"
+				}
+			},
+			"end": "(?<=\\})",
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"begin": "\\(",
+					"beginCaptures": {
+						"0": {
+							"name": "meta.brace.round.ts"
+						}
+					},
+					"end": "\\)",
+					"endCaptures": {
+						"0": {
+							"name": "meta.brace.round.ts"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#comment"
+						},
+						{
+							"include": "#string"
+						},
+						{
+							"match": "([_$[:alpha:]][_$[:alnum:]]*)\\s*(:)",
+							"captures": {
+								"1": {
+									"name": "variable.parameter.ts"
+								},
+								"2": {
+									"name": "keyword.operator.type.annotation.ts"
+								}
+							}
+						},
+						{
+							"name": "punctuation.separator.comma.ts",
+							"match": ","
+						},
+						{
+							"name": "meta.brace.round.ts",
+							"match": "[()]"
+						}
+					]
+				},
+				{
+					"include": "#vibelang-schema-database-body"
+				}
+			]
+		},
+		"vibelang-ffi-type": {
+			"patterns": [
+				{
+					"name": "storage.modifier.ts",
+					"match": "\\bmut\\b"
+				},
+				{
+					"name": "support.type.builtin.ts",
+					"match": "\\b(?:ptr|slice)\\b"
+				},
+				{
+					"name": "support.type.primitive.ts",
+					"match": "\\b(?:void|bool|i8|u8|i16|u16|i32|u32|i64|u64|isize|usize|f32|f64|cstring)\\b"
+				},
+				{
+					"name": "punctuation.definition.typeparameters.begin.ts",
+					"match": "<"
+				},
+				{
+					"name": "punctuation.definition.typeparameters.end.ts",
+					"match": ">"
+				},
+				{
+					"name": "keyword.operator.type.effect.ts",
+					"match": "!"
+				},
+				{
+					"name": "keyword.operator.type.annotation.ts",
+					"match": ":"
+				},
+				{
+					"name": "entity.name.type.ts",
+					"match": "[_$[:alpha:]][_$[:alnum:]]*"
+				}
+			]
+		},
+		"vibelang-foreign-declaration": {
+			"name": "meta.namespace.declaration.ts",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(foreign)(?=\\s+[\"'][^\"']*[\"']\\s+from\\b)",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.type.namespace.ts"
+				}
+			},
+			"end": "(?<=\\})",
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"include": "#string"
+				},
+				{
+					"name": "keyword.control.from.ts",
+					"match": "\\bfrom\\b"
+				},
+				{
+					"name": "meta.block.ts",
+					"begin": "\\{",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.block.ts"
+						}
+					},
+					"end": "\\}",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.block.ts"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#comment"
+						},
+						{
+							"match": "\\b(?:(pure)|(effect))\\s+(fn|function)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+							"captures": {
+								"1": {
+									"name": "storage.modifier.ts"
+								},
+								"2": {
+									"name": "storage.modifier.async.ts"
+								},
+								"3": {
+									"name": "storage.type.function.ts"
+								},
+								"4": {
+									"name": "entity.name.function.ts"
+								}
+							}
+						},
+						{
+							"match": "\\b(fn|function)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+							"captures": {
+								"1": {
+									"name": "storage.type.function.ts"
+								},
+								"2": {
+									"name": "entity.name.function.ts"
+								}
+							}
+						},
+						{
+							"name": "meta.parameters.ts",
+							"begin": "\\(",
+							"beginCaptures": {
+								"0": {
+									"name": "punctuation.definition.parameters.begin.ts"
+								}
+							},
+							"end": "\\)",
+							"endCaptures": {
+								"0": {
+									"name": "punctuation.definition.parameters.end.ts"
+								}
+							},
+							"patterns": [
+								{
+									"include": "#comment"
+								},
+								{
+									"match": "([_$[:alpha:]][_$[:alnum:]]*)\\s*(:)",
+									"captures": {
+										"1": {
+											"name": "variable.parameter.ts"
+										},
+										"2": {
+											"name": "keyword.operator.type.annotation.ts"
+										}
+									}
+								},
+								{
+									"name": "punctuation.separator.parameter.ts",
+									"match": ","
+								},
+								{
+									"include": "#vibelang-ffi-type"
+								}
+							]
+						},
+						{
+							"name": "punctuation.terminator.statement.ts",
+							"match": ";"
+						},
+						{
+							"include": "#vibelang-ffi-type"
+						}
+					]
+				}
+			]
+		},
+		"vibelang-schema-brand": {
+			"match": "(?<=[=:]\\s)\\s*(brand)(?=[ \t]+(?!(?:extends|is|as|satisfies|in|keyof)\\b)[\"'_$[:alpha:]])",
+			"captures": {
+				"1": {
+					"name": "storage.modifier.ts"
+				}
+			}
+		},
+		"vibelang-schema-where": {
+			"begin": "(?<=[_$[:alnum:]>\\])}\"'])[ \t]+(where)(?=[ \t]+[-/(\\d_$[:alpha:]])",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.where.ts"
+				}
+			},
+			"end": "(?=$|;|\\})",
+			"patterns": [
+				{
+					"match": "(-?\\d[\\d_]*(?:\\.\\d+)?)(\\.\\.<?)(-?\\d[\\d_]*(?:\\.\\d+)?)",
+					"captures": {
+						"1": {
+							"name": "constant.numeric.decimal.ts"
+						},
+						"2": {
+							"name": "keyword.operator.range.ts"
+						},
+						"3": {
+							"name": "constant.numeric.decimal.ts"
+						}
+					}
+				},
+				{
+					"include": "#expression"
+				}
+			]
+		},
+		"vibelang-api-endpoint": {
+			"begin": "^\\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\\b",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.api.ts"
+				}
+			},
+			"end": "(?=;)|(?=^\\s*(?:(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|group|base)\\b|\\}))",
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"include": "#string"
+				},
+				{
+					"match": "\\b(as)\\s+([_$[:alpha:]][_$[:alnum:]]*)",
+					"captures": {
+						"1": {
+							"name": "keyword.control.as.ts"
+						},
+						"2": {
+							"name": "entity.name.function.ts"
+						}
+					}
+				},
+				{
+					"begin": "\\(",
+					"beginCaptures": {
+						"0": {
+							"name": "meta.brace.round.ts"
+						}
+					},
+					"end": "\\)",
+					"endCaptures": {
+						"0": {
+							"name": "meta.brace.round.ts"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#comment"
+						},
+						{
+							"match": "\\b(path|query|headers|body)(?=\\s*:)",
+							"captures": {
+								"1": {
+									"name": "variable.parameter.ts"
+								}
+							}
+						},
+						{
+							"match": ":",
+							"name": "keyword.operator.type.annotation.ts"
+						},
+						{
+							"include": "#punctuation-comma"
+						},
+						{
+							"include": "#type"
+						}
+					]
+				},
+				{
+					"match": "->",
+					"name": "storage.type.function.arrow.ts"
+				},
+				{
+					"match": "(@)\\s*(\\d+(?:\\.\\d+)?)",
+					"captures": {
+						"1": {
+							"name": "keyword.operator.status.ts"
+						},
+						"2": {
+							"name": "constant.numeric.decimal.ts"
+						}
+					}
+				},
+				{
+					"include": "#type"
+				}
+			]
+		},
+		"vibelang-api-declaration": {
+			"name": "meta.class.ts",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?\\b(api)\\s+([_$[:alpha:]][_$[:alnum:]]*)(?=\\s*\\{)",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.type.class.ts"
+				},
+				"3": {
+					"name": "entity.name.type.class.ts"
+				}
+			},
+			"end": "(?<=\\})",
+			"patterns": [
+				{
+					"include": "#comment"
+				},
+				{
+					"begin": "\\{",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.block.ts"
+						}
+					},
+					"end": "\\}",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.block.ts"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#comment"
+						},
+						{
+							"match": "^\\s*(base)(?=\\s+[\"'])",
+							"captures": {
+								"1": {
+									"name": "keyword.control.api.ts"
+								}
+							}
+						},
+						{
+							"begin": "^\\s*(group)\\s+([_$[:alpha:]][_$[:alnum:]]*)\\s*(\\{)",
+							"beginCaptures": {
+								"1": {
+									"name": "keyword.control.api.ts"
+								},
+								"2": {
+									"name": "entity.name.type.module.ts"
+								},
+								"3": {
+									"name": "punctuation.definition.block.ts"
+								}
+							},
+							"end": "\\}",
+							"endCaptures": {
+								"0": {
+									"name": "punctuation.definition.block.ts"
+								}
+							},
+							"patterns": [
+								{
+									"include": "#comment"
+								},
+								{
+									"include": "#vibelang-api-endpoint"
+								},
+								{
+									"include": "#punctuation-semicolon"
+								}
+							]
+						},
+						{
+							"include": "#vibelang-api-endpoint"
+						},
+						{
+							"include": "#string"
+						},
+						{
+							"include": "#punctuation-semicolon"
+						}
+					]
+				}
+			]
+		},
+		"vibelang-defer": {
+			"match": "^\\s*(defer)(?=[ \t]+(?!(?:in|instanceof|as|satisfies)\\b)[_$[:alpha:]({\\[\"'`\\d]|[ \t]*\\{)",
+			"captures": {
+				"1": {
+					"name": "keyword.control.flow.ts"
+				}
+			}
+		},
+		"vibelang-machine-effect": {
+			"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:(\\bdeclare)\\s+)?\\b(ef)(?:(\\*)[ \t]*|[ \t]+)([_$[:alpha:]][_$[:alnum:]]*)(?=[ \t]*[(<])",
+			"captures": {
+				"1": {
+					"name": "keyword.control.export.ts"
+				},
+				"2": {
+					"name": "storage.modifier.ts"
+				},
+				"3": {
+					"name": "storage.type.function.ts"
+				},
+				"4": {
+					"name": "keyword.generator.asterisk.ts"
+				},
+				"5": {
+					"name": "entity.name.function.ts"
 				}
 			}
 		}

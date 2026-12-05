@@ -1,3 +1,5 @@
+import { SqliteClient } from "@effect/sql-sqlite-node"
+
 task Deploy {
   static readonly tier = "irreversible"
   static readonly idempotencyKey = (version: string) => `deploy:${version}`
@@ -44,11 +46,91 @@ export effect function reviewRelease(version: string, stagingApproved: boolean, 
   return try handle.result
 }
 
-export effect function main() {
+// Both releases in one process, on the in-memory store.
+effect function demo() {
   provide Layer.provideMerge(Release.layer, Experimental.Durable.memory) {
     const approved = try reviewRelease("v1", true, true)
     try Console.log(`approved: ${approved}`)
     const declined = try reviewRelease("v2", true, false)
     try Console.log(`declined: ${declined}`)
+  }
+}
+
+// A command line the program does not act on: it answers nothing and the
+// process exits nonzero.
+export error Refused { message: string }
+
+// The approval this release is parked on now, if any.
+effect function openApproval(run: string, except?: string) {
+  const waits = try Experimental.Durable.waiting(run)
+  return waits.find((wait) => wait.reason === "approval" && wait.name !== except)
+}
+
+const prompt = (wait: Experimental.Durable.Waiting) => (wait.request as Experimental.Human.Question).prompt
+
+// Waits until the run parks on its next approval or finishes, and says which.
+effect function settle(run: string, answered?: string) {
+  const parked = effect {
+    while (true) {
+      const wait = try openApproval(run, answered)
+      if (wait !== undefined) return `parked: ${prompt(wait)}`
+      try Effect.sleep("2 millis")
+    }
+  }
+  const finished = effect { return `result: ${try Experimental.Durable.run(Release, run).result}` }
+  return try.race [finished, parked]
+}
+
+// The stored release for `version`, if `park` ever started one. Looking it up
+// starts nothing, unlike `Experimental.Durable.spawn`.
+effect function storedRelease(version: string) {
+  const releases = try Stream.runCollect(Experimental.Durable.runs())
+  const found = releases.find((row) => (row.payload as { version?: unknown }).version === version)
+  return found === undefined ? undefined : Experimental.Durable.run(Release, found.run)
+}
+
+// One step of a release kept in `${directory}/runs.db`, so it outlives the
+// process: `park <version>` starts the release (equal input names one run,
+// VIP-44) and reports the approval it parks on; `answer <version> <name>
+// yes|no` answers that open approval from any later process and reports
+// where the run parks next or how it ended. Answering a release that was
+// never parked is refused and stores nothing.
+export effect function command(args: ReadonlyArray<string>) {
+  const [name, version, approval, answer] = args
+  const directory = try Config.String("APPROVAL_DIR")
+  try (try FileSystem.FileSystem).makeDirectory(directory, { recursive: true })
+  const store = Layer.provide(Experimental.Durable.layerSql, SqliteClient.layer({ filename: `${directory}/runs.db` }))
+  provide Layer.provideMerge(Release.layer, store) {
+    if (name === "park" && version !== undefined && args.length === 2) {
+      const handle = try Experimental.Durable.spawn(Release, { version })
+      return try Console.log(try settle(handle.id))
+    }
+    if (name !== "answer" || version === undefined || approval === undefined || (answer !== "yes" && answer !== "no") || args.length !== 4) {
+      throw new Refused({ message: "use park <version> or answer <version> <approval> yes|no" })
+    }
+    const handle = try storedRelease(version)
+    if (handle === undefined) throw new Refused({ message: `no release ${version} is waiting: start it with park ${version}` })
+    const wait = try openApproval(handle.id)
+    if (wait?.name !== approval) throw new Refused({ message: `no open approval ${approval} for ${version}` })
+    try Experimental.Human.answer(Release, handle.id, approval, answer === "yes")
+    try Console.log(`answered: ${approval} ${answer}`)
+    try Console.log(try settle(handle.id, approval))
+  }
+}
+
+// With no arguments, the in-memory demo; otherwise one durable step, which
+// needs APPROVAL_DIR. A refused command prints its reason alone on standard
+// error and any other failure, in the demo, a step or reading the arguments,
+// is logged; either still exits with status 1.
+export effect function main() {
+  const program = effect {
+    const args = try (try Stdio.Stdio).args
+    if (args.length === 0) return try demo()
+    return try command(args)
+  }
+  return program catch effect (error) => {
+    if (error instanceof Refused) try Console.error(error.message)
+    else try Effect.logError(error)
+    throw error
   }
 }

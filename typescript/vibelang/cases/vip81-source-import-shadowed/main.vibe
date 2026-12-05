@@ -1,0 +1,16 @@
+// expect-clean
+// VIP-81: the extracted signature belongs to the import's binding. A
+// parameter or local of the same name is another binding with its own type,
+// and a call of it is checked against that type alone.
+import { add_i32 } from "./math.c" with { type: "ffi" }
+
+export function shout(add_i32: (s: string) => string) {
+  return add_i32("x")
+}
+
+export function local() {
+  const add_i32 = (a: number, b: number, c: number) => a + b + c
+  return add_i32(1, 2, 3)
+}
+
+export const three = () => add_i32(1, 2)

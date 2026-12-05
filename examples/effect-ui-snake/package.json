@@ -17,15 +17,15 @@
     "@effect/ui-opentui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-opentui@22128c6",
     "@opentui/core": "0.9.9",
     "effect": "4.1.6",
-    "vibelang-runtime": "0.0.15"
+    "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.6",
     "happy-dom": "20.14.6",
-    "vibelang": "0.0.15",
-    "vibelang-vite": "0.0.15",
+    "vibelang": "0.0.16",
+    "vibelang-vite": "0.0.16",
     "vite": "8.3.5",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",

@@ -1,6 +1,6 @@
 {
   "name": "vibelang-runtime",
-  "version": "0.0.15",
+  "version": "0.0.16",
   "description": "The helpers that JavaScript compiled by the Vibe (VibeLang) compiler imports.",
   "keywords": [
     "vibe",
@@ -56,6 +56,11 @@
       "types": "./dist/kernel/kernel.d.ts",
       "import": "./dist/kernel/kernel.js",
       "default": "./dist/kernel/kernel.js"
+    },
+    "./ffi": {
+      "types": "./dist/ffi/index.d.ts",
+      "import": "./dist/ffi/index.js",
+      "default": "./dist/ffi/index.js"
     },
     "./data-methods": {
       "types": "./dist/data-methods.d.ts",
@@ -307,6 +312,11 @@
       "types": "./dist/experimental/Otlp.d.ts",
       "import": "./dist/experimental/Otlp.js",
       "default": "./dist/experimental/Otlp.js"
+    },
+    "./experimental/Logger": {
+      "types": "./dist/experimental/Logger.d.ts",
+      "import": "./dist/experimental/Logger.js",
+      "default": "./dist/experimental/Logger.js"
     }
   },
   "files": [
@@ -329,6 +339,7 @@
     "@effect/platform-browser": "^4.1.0",
     "@effect/platform-bun": "^4.1.0",
     "@effect/platform-node": "^4.1.0",
+    "@effect/sql-pg": "^4.1.0",
     "effect": "^4.1.0"
   },
   "peerDependenciesMeta": {
@@ -340,12 +351,16 @@
     },
     "@effect/platform-node": {
       "optional": true
+    },
+    "@effect/sql-pg": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@effect/platform-browser": "4.1.6",
     "@effect/platform-bun": "4.1.6",
     "@effect/platform-node": "4.1.6",
+    "@effect/sql-pg": "4.1.6",
     "@types/node": "26.6.5",
     "effect": "4.1.6",
     "fast-check": "4.10.2",

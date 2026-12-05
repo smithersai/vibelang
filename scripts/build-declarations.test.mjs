@@ -10,7 +10,7 @@ test("contributor labels select the script targets and every compiler shard", ()
   const root = fileURLToPath(new URL("../", import.meta.url))
   const cli = join(root, ".smithers/node_modules/.bin/smthrs")
   const rules = {
-    "//:setup": "Shell.Run", "//:e2e": "Shell.Test", "//:examples": "Shell.Test",
+    "//:setup": "Shell.Run", "//:e2e": "Shell.Test", "//:examples": "Shell.Test", "//:examples-packed": "Shell.Test",
     "//:site-build": "Shell.Run", "//packages:compiler-test": "Suite"
   }
   for (const [label, rule] of Object.entries(rules)) {

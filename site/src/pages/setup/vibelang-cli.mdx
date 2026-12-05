@@ -257,6 +257,12 @@ Load the `vibelang/register` hook to run `.ts`/`.vibe` sources directly without 
 node --import vibelang/register src/start.ts
 ```
 
+`vibe run` (or `vibelang run`) does the same in one command: it starts Node with `--enable-source-maps` and the `vibelang/register` hook, runs a `.vibe`, `.vibex` or `.ts` entry point, and passes every later argument to it. Without a file it prints its usage and exits with status 2.
+
+```sh
+vibe run src/main.vibe --port 8080
+```
+
 You can also call `import "vibelang/register"` in TypeScript config files. `.vibex` works when `jsx` emits JS (`react-jsx`, `react-jsxdev`, `react`); under `jsx: "preserve"`, Node reports `ERR_VIBELANG_JSX` (use Bun or a bundler instead).
 
 - **Resolution & caching:** Compiles using the nearest config (`vibe.config.json` → `tsconfig.json` → `jsconfig.json`), enables the `vibelang-source` export condition, supports extensionless imports, `require()`/`createRequire()`, and caches on disk (invalidated on source, config, dependency, or compiler changes; sidecar changes do not invalidate). Configure with `VIBELANG_CACHE_DIR`, `VIBELANG_DISABLE_CACHE=1`, and `VIBELANG_REGISTER_DEBUG=1`. Failed checks leave existing sidecars intact.
@@ -293,7 +299,7 @@ preload = ["vibelang/bun"]
 
 - **Resolution & features:** Compiles `.vibe` and `.vibex` (forwarding preserved JSX to Bun's JSX loader) via the nearest tsconfig (override with `VIBELANG_PROJECT`), supports extensionless imports, tsconfig `paths`, `./x.js` and missing `./x.ts` imports, Unicode/space/`#`/`%` filenames, CommonJS `require`, `--define`/`[define]`, and live bindings for `.vibelang/js/` exports.
 - **Stack frames:** A stack frame names `.vibe` source lines when the module's emitted JavaScript is ASCII and needs nothing from Bun's transpiler; otherwise it names the `.vibe` file with the line of its compiled JavaScript ([Source maps: Limits](/setup/source-maps#limits)). Running prebuilt `bun dist/main.js` leaves frames unmapped — use `node --enable-source-maps dist/main.js` ([Debug stack traces](/getting-started/012-devtools#debug-stack-traces)).
-- **Computed dynamic imports:** Use relative/absolute source paths (`const p = "./src/feature.vibe"; await import(p)`). Computed bare aliases to migrated `.vibe` siblings require literal imports; for computed extensionless bare aliases, Bun does not invoke runtime resolver hooks ([Bun issue #40579](https://github.com/oven-sh/bun/issues/40579)).
+- **Computed dynamic imports:** Use relative/absolute source paths (`const name = "./src/feature.vibe"; await import(name)`). Computed bare aliases to migrated `.vibe` siblings require literal imports; for computed extensionless bare aliases, Bun does not invoke runtime resolver hooks ([Bun issue #40579](https://github.com/oven-sh/bun/issues/40579)).
 - **`Bun.build` inside scripts/tests:** `vibelang/bun` does not hook `Bun.build`; install `vibelang-unplugin` and preload `vibelang-unplugin/bun/register` in both `preload` and `[test].preload` ([Bun build plugin](https://github.com/smithersai/vibelang/tree/main/packages/unplugin#bun-builds-inside-tools-and-tests)).
 - **Child `bun test` processes:** `bun test` reads only `[test].preload` from its own working directory (fixture subdirectories need their own `bunfig.toml`) and discovers `.test.ts`/`.test.js` files (use Vitest for `.test.vibe`).
 

@@ -1,0 +1,11 @@
+// expect: EK7602 TS1005 EK1101
+// VIP-76 section 4: @if needs a parenthesized condition.
+import { type HtmlH, makeHtmlComponent } from "./ui.js"
+type Msg = "Go"
+declare const show: boolean
+declare const items: ReadonlyArray<string>
+export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
+  <main>
+    @if show { <p>Shown</p> }
+  </main>
+})

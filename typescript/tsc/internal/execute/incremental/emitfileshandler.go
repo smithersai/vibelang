@@ -100,6 +100,16 @@ func (h *emitFilesHandler) emitAllAffectedFiles(options compiler.EmitOptions) *c
 	}
 }
 
+// untrackedInputsEmitKind is the JavaScript emit a file keeps pending after
+// it is emitted, because a hook says its JavaScript is built from inputs the
+// program does not hold (compiler.ScriptEmitInputsHook), and none otherwise.
+func (h *emitFilesHandler) untrackedInputsEmitKind(file *ast.SourceFile) FileEmitKind {
+	if h.isForDtsErrors || !compiler.ScriptHasUntrackedEmitInputs(file) {
+		return FileEmitKindNone
+	}
+	return GetFileEmitKind(h.program.snapshot.options) & FileEmitKindAllJs
+}
+
 func (h *emitFilesHandler) updateHasEmitDiagnostics(result *compiler.EmitResult) {
 	if result != nil && len(result.Diagnostics) != 0 {
 		h.hasEmitDiagnostics.Store(true)
@@ -313,6 +323,11 @@ func (h *emitFilesHandler) updateSnapshot() []*compiler.EmitResult {
 			}
 			if update, ok := h.emitUpdates.Load(file.PathKey()); ok {
 				if !update.dtsErrorsFromCache {
+					// A file whose JavaScript is built from inputs outside
+					// the program stays pending: the next emit writes it again.
+					if update.pendingKind == 0 {
+						update.pendingKind = h.untrackedInputsEmitKind(file)
+					}
 					if update.pendingKind == 0 {
 						h.program.snapshot.affectedFilesPendingEmit.Delete(file.PathKey())
 					} else {

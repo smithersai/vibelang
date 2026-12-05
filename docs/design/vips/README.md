@@ -42,6 +42,7 @@ VibeLang ships no quick fixes or codemods of its own before its first release; t
 | [42](0042-vibelang-in-ts-files-open.md) | VibeLang in `.ts` files (`// @vibe`) | accepted 2026-11-23 |
 | [43](0043-theorems.md) | `theorem` and `spec`, proofs in TypeScript's own syntax | accepted 2026-11-07 |
 | [44](0044-durable-values.md) | Durable values | accepted 2026-11-06 |
+| [53](0053-rename-smithersscript-open.md) | Naming the language Vibe (Go/Golang model) | accepted 2026-11-26 |
 | [55](0055-durable-tasks-workflows.md) | `task` and `workflow`, durable steps and the plan the compiler derives | accepted 2026-11-23 |
 | [56](0056-durable-waits.md) | Durable waits: timers, signals and human answers | accepted 2026-11-23 |
 | [57](0057-workers-remote.md) | `schema service` and worker imports | accepted 2026-11-23 |
@@ -63,6 +64,13 @@ VibeLang ships no quick fixes or codemods of its own before its first release; t
 | [73](0073-std-patterns.md) | `Experimental.Patterns` and `PACKAGE.vibe` | accepted 2026-11-23 (**standard library only — no compiler changes**) |
 | [74](0074-schema-data.md) | Serializable tagged unions (`schema data`) | accepted 2026-11-27 |
 | [75](0075-tagged-catch.md) | Concise tagged `catch` (`e catch { when ... }`) | accepted 2026-11-27 |
+| [76](0076-tsrx-typed-jsx.md) | TSRX Typed JSX for `@effect/ui` (`.vibex`) | accepted 2026-11-30 |
+| [77](0077-schema-brand-where.md) | Nominal `brand` and refinement `where` on `schema` | accepted 2026-11-30 |
+| [78](0078-api-declarations.md) | First-class `api` declarations (`export api Name { ... }`) | accepted 2026-11-30 |
+| [79](0079-defer-finalizers.md) | `defer` scoped finalizers in `effect` code | accepted 2026-11-30 |
+| [80](0080-typesafe-sql.md) | Compile-time checked `sql\`...\`` tagged template queries | accepted 2026-11-30 |
+| [81](0081-native-ffi.md) | Built-in zero-dependency multi-language native FFI (`vibe:ffi` & `foreign`) | accepted 2026-11-30 |
+| [82](0082-machine-syntax-mode.md) | Machine representation mode and lossless human ↔ machine conversion | accepted 2026-11-28 |
 
 ## Acceptance
 
@@ -112,7 +120,6 @@ Listed for a future decision; not part of the language.
 | VIP | Title | Status |
 | --- | --- | --- |
 | [37](0037-effectify-the-universe-open.md) | Effectify the universe | RFP 2026-11-23 (request for proposal; future consideration) |
-| [53](0053-rename-smithersscript-open.md) | Renaming VibeLang → **Vibe** | revised 2026-11-23, needs Vibe rename plan |
 | [54](0054-consistent-platform-code-open.md) | One consistent model for platform-specific code | RFP 2026-11-23 (request for proposal) |
 | — | From the proposals page (`site/src/pages/proposals.mdx`), each to get its own VIP: [Durable execution](../../../site/src/pages/proposals.mdx#durable-execution), [Compile-time evaluation (`comptime`)](../../../site/src/pages/proposals.mdx#compile-time-evaluation), [Build-time host selection](../../../site/src/pages/proposals.mdx#build-time-host-selection), [Validators derived from types](../../../site/src/pages/proposals.mdx#validators-derived-from-types), [Typed asset imports](../../../site/src/pages/proposals.mdx#typed-asset-imports), [Custom loaders](../../../site/src/pages/proposals.mdx#custom-loaders), [Rust and Zig source imports](../../../site/src/pages/proposals.mdx#rust-and-zig-source-imports), [Coding-agent library](../../../site/src/pages/proposals.mdx#coding-agent-library), [Typed workers](../../../site/src/pages/proposals.mdx#typed-workers), [Shared structs](../../../site/src/pages/proposals.mdx#shared-structs), [Declarations in conditionals](../../../site/src/pages/proposals.mdx#declarations-in-conditionals), [Toolchain commands](../../../site/src/pages/proposals.mdx#toolchain-commands), [Bundler plugins](../../../site/src/pages/proposals.mdx#bundler-plugins), [Mandatory compiler options](../../../site/src/pages/proposals.mdx#mandatory-compiler-options), [TC39 adopt-early list](../../../site/src/pages/proposals.mdx#tc39-adopt-early-list) | open 2026-10-29 |
 

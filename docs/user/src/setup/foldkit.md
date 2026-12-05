@@ -1,6 +1,6 @@
 # Foldkit
 
-[Foldkit](https://github.com/foldkit/foldkit) is an Elm-architecture UI framework for Effect: Model schema, Messages, `update`, Commands, and `view`. Write the app in VibeLang and mount it from a TypeScript entry file (`foldkit` 0.169.0, `effect` 4.1.1, VibeLang 0.0.13).
+[Foldkit](https://github.com/foldkit/foldkit) is an Elm-architecture UI framework for Effect: Model schema, Messages, `update`, Commands, and `view`. Write the app in VibeLang and mount it from a TypeScript entry file (`foldkit` 0.169.0, `effect` 4.1.1, VibeLang 0.0.16).
 
 The complete app (counter, todo list, HTTP command) lives in [`examples/foldkit-app`](https://github.com/smithersai/vibelang/tree/main/examples/foldkit-app). One Vitest suite tests both the VibeLang version and its Effect TypeScript original.
 
@@ -9,8 +9,8 @@ The complete app (counter, todo list, HTTP command) lives in [`examples/foldkit-
 ```sh
 mkdir my-app && cd my-app
 bun init -y
-bun add effect@4.1.1 @effect/platform-browser@4.1.1 foldkit@0.169.0 vibelang-runtime@0.0.15
-bun add -d vibelang@0.0.15 vibelang-vite@0.0.15 vite@8.3.4 vitest@5.1.0 happy-dom@20.14.6
+bun add effect@4.1.1 @effect/platform-browser@4.1.1 foldkit@0.169.0 vibelang-runtime@0.0.16
+bun add -d vibelang@0.0.16 vibelang-vite@0.0.16 vite@8.3.4 vitest@5.1.2 happy-dom@20.14.6
 ```
 
 `bun install` warns `incorrect peer dependency "effect@4.1.1"` because Foldkit 0.169.0 pins `effect` and `@effect/platform-browser` to 4.0.0; the example's tests and build pass on 4.1.1.

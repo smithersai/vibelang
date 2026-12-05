@@ -16,7 +16,7 @@ func catchExecutionChapter(t testing.TB) {
 		t.Fatal(err)
 	}
 	for _, quote := range []string{
-		"`try x catch h`: write `try x` or `x catch h`, never both",
+		"A compound `try` head (`try a + b catch h`, `-try a catch h`, `x + try a catch h`)",
 		"Actual source parentheses still stop the search; grouping added by emission is not a source grouping choice.",
 		"are transparent along the unary/binary path",
 		"For `EK0505`'s head search",
@@ -38,7 +38,7 @@ func TestCatchExecutionHeadQuoted(t *testing.T) { catchExecutionChapter(t) }
 func FuzzCatchExecutionHead(f *testing.F) {
 	startShortBudget(f)
 	catchExecutionChapter(f)
-	heads := []string{"try p", "fork p", "join fiber", "try Effect.currentSpan"}
+	heads := []string{"try p + 1", "fork p", "join fiber", "try Effect.currentSpan + 1"}
 	wraps := []string{"direct", "as", "assertion", "satisfies", "nonnull", "instantiation", "left", "right", "unary"}
 	for _, head := range []string{"try", "fork", "join"} {
 		for _, wrap := range wraps {

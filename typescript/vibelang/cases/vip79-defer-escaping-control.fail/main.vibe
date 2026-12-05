@@ -1,0 +1,32 @@
+// expect: EK7902
+
+export effect function badReturn() {
+  defer {
+    return 1
+  }
+  return 2
+}
+
+export effect function badBreakContinue(items: ReadonlyArray<number>) {
+  for (const x of items) {
+    defer {
+      if (x === 0) break
+      if (x === 1) continue
+      // Inner loop break/continue and nested function return are valid.
+      for (let i = 0; i < 2; i++) {
+        if (i === 1) break
+      }
+      const helper = (n: number) => {
+        return n + 1
+      }
+      helper(x)
+    }
+  }
+}
+
+export effect function* badYield() {
+  defer {
+    yield 1
+  }
+  yield 2
+}

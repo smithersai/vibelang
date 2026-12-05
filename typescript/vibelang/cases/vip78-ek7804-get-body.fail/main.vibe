@@ -1,0 +1,6 @@
+// expect: EK7804
+// VIP-78 §4: GET and HEAD carry no request body.
+export api GetBodyApi {
+  GET "/notes" as list (body: { readonly filter: string }) -> string
+  HEAD "/notes" as probe (query: { q?: string }, body: string) -> void
+}

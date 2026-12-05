@@ -1,0 +1,55 @@
+// expect-clean
+// Rule 1: the same grammar under postgres and mysql, with postgres-only ILIKE and `::`.
+export schema NoteId = brand string
+export schema UserId = brand string
+
+export schema Note {
+  readonly id: NoteId
+  readonly authorId: UserId
+  readonly title: string
+  readonly score: number
+}
+
+export schema User {
+  readonly id: UserId
+  readonly name: string
+}
+
+export schema database AppDb (dialect: "postgres") {
+  table notes: Note {
+    primary key (id)
+  }
+  table users: User {
+    primary key (id)
+  }
+}
+
+export schema database MyDb (dialect: "mysql") {
+  table users: User {
+    primary key (id)
+  }
+}
+
+type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
+function exact<A, B>(_same: Same<A, B>): void {}
+
+export effect function postgres(uid: UserId, pattern: string) {
+  // Without `naming`, SQL names are the schema's field names.
+  const found = try AppDb.sql`SELECT authorId, score::text AS label FROM notes WHERE title ILIKE ${pattern}`
+  exact<typeof found, ReadonlyArray<{ readonly authorId: UserId; readonly label: string }>>(true)
+  const created = try AppDb.sql.oneOrFail`
+    INSERT INTO users (id, name) VALUES (${uid}, ${"Ada"})
+    ON CONFLICT (id) DO NOTHING
+    RETURNING *
+  `
+  exact<typeof created, { readonly id: UserId; readonly name: string }>(true)
+  // A PostgreSQL driver answers a count (bigint) and a sum (numeric) as
+  // strings; the emitted query turns them into the numbers they are typed.
+  const stats = try AppDb.sql.oneOrFail`SELECT COUNT(*) AS total, SUM(score) AS sum FROM notes`
+  exact<typeof stats, { readonly total: number; readonly sum: number | null }>(true)
+}
+
+export effect function mysql(uid: UserId) {
+  const rows = try MyDb.sql`SELECT id, name FROM users WHERE id = ${uid} ORDER BY name ASC LIMIT ${5}`
+  exact<typeof rows, ReadonlyArray<{ readonly id: UserId; readonly name: string }>>(true)
+}

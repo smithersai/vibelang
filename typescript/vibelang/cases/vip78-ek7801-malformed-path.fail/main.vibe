@@ -1,0 +1,9 @@
+// expect: EK7801
+// VIP-78 §4: `base` and every route start with `/`, and each `:param` is a
+// distinct identifier.
+export api BadPathApi {
+  base "api"
+  GET "notes/:id" as get -> string
+  GET "/notes/:123" as digits -> string
+  GET "/a/:id/b/:id" as twice -> string
+}

@@ -36,6 +36,62 @@ func getHookTransformers(opts *transformers.TransformOptions, sourceFile *ast.So
 	return tx
 }
 
+// ScriptEmitDiagnosticsHook runs the build steps the JavaScript of sourceFile
+// needs and returns their errors. jsFilePath is where that JavaScript is
+// written. The hook runs once for each file whose JavaScript is written,
+// before the file's transformers, and never for a check alone. state is what
+// the hook's package wants its transformer of this one emit to know; it
+// reaches the transformer in TransformOptions.EmitStates and is dropped when
+// the emit of the file ends, however it ends. A nil state is not passed on.
+type ScriptEmitDiagnosticsHook func(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) (state any, diagnostics []*ast.Diagnostic)
+
+var scriptEmitDiagnosticsHooks []ScriptEmitDiagnosticsHook
+
+// RegisterScriptEmitDiagnosticsHook adds hook to every JavaScript emit. Call
+// it only from the init function of an in-tree package that tsc/cmd/tsc
+// imports; registration is not synchronized.
+func RegisterScriptEmitDiagnosticsHook(hook ScriptEmitDiagnosticsHook) {
+	scriptEmitDiagnosticsHooks = append(scriptEmitDiagnosticsHooks, hook)
+}
+
+// ScriptEmitInputsHook reports whether a file's JavaScript is built from
+// inputs the program does not hold, such as a native source a VibeLang FFI
+// import names and the headers that source includes. An incremental program
+// cannot tell when such inputs change, so it writes the file's JavaScript on
+// every emit and never records it as up to date.
+type ScriptEmitInputsHook func(sourceFile *ast.SourceFile) bool
+
+var scriptEmitInputsHooks []ScriptEmitInputsHook
+
+// RegisterScriptEmitInputsHook adds hook to every incremental emit. Call it
+// only from the init function of an in-tree package that tsc/cmd/tsc
+// imports; registration is not synchronized.
+func RegisterScriptEmitInputsHook(hook ScriptEmitInputsHook) {
+	scriptEmitInputsHooks = append(scriptEmitInputsHooks, hook)
+}
+
+// ScriptHasUntrackedEmitInputs reports whether a registered hook says
+// sourceFile's JavaScript is built from inputs outside the program.
+func ScriptHasUntrackedEmitInputs(sourceFile *ast.SourceFile) bool {
+	for _, hook := range scriptEmitInputsHooks {
+		if hook(sourceFile) {
+			return true
+		}
+	}
+	return false
+}
+
+func scriptEmitDiagnostics(options *core.CompilerOptions, sourceFile *ast.SourceFile, jsFilePath string) (states []any, diags []*ast.Diagnostic) {
+	for _, hook := range scriptEmitDiagnosticsHooks {
+		state, found := hook(options, sourceFile, jsFilePath)
+		if state != nil {
+			states = append(states, state)
+		}
+		diags = append(diags, found...)
+	}
+	return states, diags
+}
+
 var directiveExemptSources []string
 
 // RegisterDirectiveExemptSource exempts diagnostics whose Source is source

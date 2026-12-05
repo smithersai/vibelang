@@ -262,12 +262,17 @@ func (p *Parser) parseVibeLangEffectBlock() *ast.Node {
 	return arrow
 }
 
-// isStartOfVibeLangEffectMember reports whether the current token, effect,
-// starts an effect method of a class or an object literal: effect followed
+// isStartOfVibeLangEffectMember reports whether the current token, effect or ef,
+// starts an effect method of a class or an object literal: effect/ef followed
 // on the same line by * or by a member name and ( or <.
 func (p *Parser) isStartOfVibeLangEffectMember() bool {
-	return (p.isVibeLangEffectWord() || p.isVibeLangFile() && p.token == ast.KindAsyncKeyword) && p.lookAhead(func(p *Parser) bool {
-		if _, _, ok := p.scanEffectPrefix(true); !ok {
+	return (p.isVibeLangEffectWord() || p.isVibeLangMachineEffectWord() || p.isVibeLangFile() && p.token == ast.KindAsyncKeyword) && p.lookAhead(func(p *Parser) bool {
+		if p.isVibeLangMachineEffectWord() {
+			p.nextToken()
+			if p.hasPrecedingLineBreak() {
+				return false
+			}
+		} else if _, _, ok := p.scanEffectPrefix(true); !ok {
 			return false
 		}
 		if p.token == ast.KindAsteriskToken {
@@ -286,15 +291,23 @@ func (p *Parser) isStartOfVibeLangEffectMember() bool {
 	})
 }
 
-// parseVibeLangEffectMember consumes effect before a method and returns its
-// range; vibelangEffectMember marks the method parsed after it.
+// parseVibeLangEffectMember consumes effect or ef before a method and returns
+// its range; vibelangEffectMember marks the method parsed after it.
 func (p *Parser) parseVibeLangEffectMember() core.TextRange {
+	if p.isVibeLangMachineEffectWord() {
+		return p.consumeVibeLangEffectWord()
+	}
 	return p.parseEffectPrefix(true)
 }
 
 func (p *Parser) vibelangEffectMember(member *ast.Node, word core.TextRange) *ast.Node {
 	if member.Kind != ast.KindMethodDeclaration {
 		p.parseErrorAtRange(word, diagnostics.X_0_expected, "(")
+		return member
+	}
+	if word.End() <= len(p.sourceText) && p.sourceText[word.Pos():word.End()] == "ef" {
+		member.Flags |= ast.NodeFlagsVibeLangEffect
+		p.recordVibeSyntax(VibeSyntax{Kind: VibeSyntaxEffect, Name: "ef-method", Word: word, Range: core.NewTextRange(word.Pos(), member.End())})
 		return member
 	}
 	return p.markEffect(member, word)

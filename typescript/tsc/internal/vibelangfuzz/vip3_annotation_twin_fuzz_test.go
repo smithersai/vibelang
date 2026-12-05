@@ -63,8 +63,8 @@ func TestVIP3AnnotationTwinQuoted(t *testing.T) { annotationTwinChapters(t) }
 const annotationTwinQuote = "An effect function's annotation means the same as the annotation on its Effect TypeScript twin."
 
 // annotationUnionQuote is Chapter 1's EK0106 row, which decides a return
-// annotation that is a union of different Effect types.
-const annotationUnionQuote = "A written return type of an `effect` function that does not resolve to `Effect.Effect<A, E, R>`, an alias included, as TS1064 requires `Promise<T>` for `async`"
+// annotation that is a union containing an Effect type.
+const annotationUnionQuote = "A written return type of an `effect` function that is a union containing an `Effect.Effect` member"
 
 func annotationTwinChapters(tb testing.TB) {
 	tb.Helper()

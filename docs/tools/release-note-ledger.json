@@ -1,0 +1,84 @@
+{
+  "areas": {
+    "compiler": {
+      "digest": "7e997161460c81a9",
+      "notes": [
+        {
+          "file": "compiler-gate-fixes.md",
+          "text": "A tagged catch handler (`x catch { when E: ...; default: ... }`) compiled in an earlier 0.0.16 build to a handler that failed with `ReferenceError: $catch1 is not defined` when it ran; it now binds the caught error again. The formatter and `vibe convert` keep a tight schema body's trailing comments outside the schema, indent the later lines of a block comment with the line it starts on, and print a tagged catch handler's head the same whatever precedes its brace, so a file and its machine form emit the same JavaScript. `host.Promise.try(...)` on a value typed `typeof globalThis` gets no callback exemption, and a comment touching a regular-expression match arm's closing slash no longer crashes the checker."
+        }
+      ]
+    },
+    "package:@vibelang/aot-runtime": {
+      "digest": "c5227b49bd34b306",
+      "notes": [
+        {
+          "file": "aot-compiler.md",
+          "text": "`vibelang aot` (experimental) compiles a whole `.vibe` program into one standalone Bun executable that does not run Effect's fiber runtime, and reports a form it cannot lower as a diagnostic (`AOT001` to `AOT004`) instead of writing output. The new package `@vibelang/aot-runtime` is the runtime that compiled code imports: its scopes, fibers, cancellation, worker pool and the bridge that runs Effect 4 values. See [Ahead-of-time compilation](../vibelang-features/aot.md)."
+        }
+      ]
+    },
+    "package:create-vibelang": {
+      "digest": "61b1dd2226ab1ce2",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
+    },
+    "package:vibelang": {
+      "digest": "2c972dc5d9694751",
+      "notes": [
+        {
+          "file": "prelude-catch-reasons.md",
+          "text": "The `vibelang` prelude's `.catchReasons` method named three helper types (`RequiredCaseKeys`, `CaseReturn` and `UnhandledParent`) that it never declared under Effect 4.1.6, so its parameter and result types did not resolve; the prelude now declares them."
+        }
+      ]
+    },
+    "package:vibelang-runtime": {
+      "digest": "c57e7a465725ecd6",
+      "notes": [
+        {
+          "file": "durable-class-stores.md",
+          "text": "`vibelang-runtime`'s durable engine copied a frozen store's methods in a way that broke a store written as a class with private fields; it now calls each operation on the store itself, so class stores with private fields keep working."
+        }
+      ]
+    },
+    "package:vibelang-typescript": {
+      "digest": "32ad3fbc4815f049",
+      "exempt": "0.0.16 version bump only: the package version (7.1.15 to 7.1.16) and its vibelang pin; no shipped behavior changed."
+    },
+    "package:vibelang-unplugin": {
+      "digest": "c6bb7250ee88abcd",
+      "exempt": "Ledger started 2026-12-01; changes that landed before it were not matched against release notes. 2026-12-01: the digest reads git-tracked files only, which adds tracked dotfiles such as a template's .gitignore; no shipped content changed."
+    },
+    "package:vibelang-vite": {
+      "digest": "1bd976d059c0e637",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
+    },
+    "template:app": {
+      "digest": "25e04ace199bf3cc",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
+    },
+    "template:effect-ui": {
+      "digest": "f468387cc690b8ba",
+      "notes": [
+        {
+          "file": "starters-line-endings.md",
+          "text": "The `create-vibelang` README describes Vibe as TypeScript for agents. Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
+        }
+      ]
+    }
+  }
+}

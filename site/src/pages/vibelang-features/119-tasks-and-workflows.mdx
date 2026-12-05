@@ -9,6 +9,8 @@ description: "A task is one journaled step of a durable run, and a workflow is a
 
 A `task` is one journaled step of a durable run, and a `workflow` is a deterministic plan over tasks. Both have a class-shaped body with one `effect call` method and `static readonly` options. They run on `Experimental.Durable`, so crashed runs resume where they stopped and finished steps never run twice.
 
+This page is the reference for both declarations. To learn them step by step, with timers, signals, human answers and a crash that resumes, read the [Durable workflows](/vibelang-features/122-durable-workflows) guide.
+
 ```vibe
 schema Issue { number: number; title: string }
 
@@ -52,11 +54,30 @@ export effect function main() {
 
 `Experimental.Durable.memory` keeps state in-process; `layerSql` persists runs in a database across restarts.
 
+## Surviving a restart
+
+Provide `Experimental.Durable.layerSql` over one of Effect's SQL clients, such as `SqliteClient.layer({ filename })` from `@effect/sql-sqlite-node`, in place of `Experimental.Durable.memory`. Nothing else changes. Kill the process and start the program again with the same input: equal input names one run, so the run resumes with no saved run id, finished tasks are read from the journal and not run again, and a timer keeps the wake time it recorded.
+
+A task that was running when the process died has no result in the journal, so it runs again: a task's outside effect is delivered at least once, not exactly once. Give a task whose effect must not repeat an `idempotencyKey`, and make its destination refuse a second delivery of that key. The engine does not do this for you.
+
+Two examples in the repository do this and test it with `SIGKILL`:
+
+- [`examples/agent-workflow`](https://github.com/smithersai/vibelang/tree/main/examples/agent-workflow): three tasks before an irreversible fourth, a retry, a durable timer and a signal wait. Its test kills the process inside the timer, on the signal wait and inside the irreversible task, whose destination deduplicates by key.
+- [`examples/approval`](https://github.com/smithersai/vibelang/tree/main/examples/approval): a release that parks on `Experimental.Human.confirm` and resumes when another process calls `Experimental.Human.answer`.
+
+```sh
+node dist/entry.js run "write the release notes"             # kill it while it waits
+node dist/entry.js run "write the release notes"             # resumes the same run
+node dist/entry.js approve "write the release notes" grace   # another process sends the signal
+```
+
+**Which engine runs it.** In this release `task` and `workflow` run on `Experimental.Durable`, VibeLang's own journal over Effect's `WorkflowEngine`, in `vibelang-runtime`. [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) and [VIP-60](https://vibelang.sh/vips/0060-std-durable) specify the reference engine's flow packages instead. That change is not in this release, because the reference engine's published packages do not load on the Effect version VibeLang pins. When it lands, the workflow body is compiled to a plan that can be inspected before a run, and runs recorded by this release's engine are not carried over.
+
 ## Tasks
 
 - **Signature boundary:** Every parameter and an `A!E` return type must be annotated (never write `R`). The body checks against `A` and `E`; services read by the body belong to the task's implementation, not callers. Omit the body to declare a step implemented separately via `Charge.toLayer(effect (order) => …)`.
 - **Schema types:** Parameter, `A`, and `E` types must have a schema form (`string`, `schema` declarations, `Date`, `ReadonlySet<T>`, and other mapped types). Unmappable types (`Set<string>`, `unknown`, plain type aliases) report `EK2109`. Derived schemas live on `TaskName.schemas` (`payload`, `success`, `error`).
-- **Options and tags:** `static readonly` members pass through as options. The durable tag defaults to `<package>#<Name>` (from `package.json`), keeping runs valid if the file moves; `static readonly key = "billing/Charge"` overrides it. Duplicate tags in a package report `EK5503`.
+- **Options and tags:** `static readonly` members pass through as options. The durable tag that a run stores is the declaration's name, keeping runs valid if the file moves; `static readonly key = "billing/Charge"` overrides it. [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) specifies `<package>#<Name>`, and this release does not add the package name. Duplicate tags in a package report `EK5503`.
 - **Call site:** Tasks run only as workflow steps. Calling one outside a workflow—even inside an `effect` block within a workflow—reports `EK5502`.
 
 ## Workflows

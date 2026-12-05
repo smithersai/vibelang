@@ -1,0 +1,29 @@
+journal: 1 RunStarted
+journal: 2 PlanRecorded
+journal: 3 StepStarted Outline/1
+journal: 4 StepCompleted Outline/1
+journal: 5 StepStarted Research/1
+journal: 6 StepCompleted Research/1
+journal: 7 StepStarted Research/1
+journal: 8 StepCompleted Research/1
+journal: 9 StepStarted Durable.sleep#1
+journal: 10 StepCompleted Durable.sleep#1
+journal: 11 ClockScheduled Durable.sleep#1
+journal: 12 RunSuspended
+journal: 13 DeferredDone DurableClock/Durable.sleep#1
+journal: 14 StepStarted Draft/1
+journal: 15 StepCompleted Draft/1
+journal: 16 StepStarted Durable.signal/reviewed/wait
+journal: 17 StepCompleted Durable.signal/reviewed/wait
+journal: 18 RunSuspended
+review: ada approved run 7fda4741c158518c7bdee5bdbdf7a957
+journal: 19 DeferredDone Durable.signal/reviewed
+journal: 20 StepStarted Publish/1
+journal: 21 StepCompleted Publish/1
+journal: 22 RunCompleted
+result: published "Report on ship the alpha: context, risks, next steps" (approved by ada)
+attempt: {"task":"Outline","goal":"ship the alpha","cooldownMs":1500,"outcome":"done"}
+attempt: {"task":"Research","goal":"ship the alpha","cooldownMs":1500,"outcome":"rate limited"}
+attempt: {"task":"Research","goal":"ship the alpha","cooldownMs":1500,"outcome":"done"}
+attempt: {"task":"Draft","goal":"ship the alpha","cooldownMs":1500,"outcome":"done"}
+attempt: {"task":"Publish","goal":"ship the alpha","cooldownMs":1500,"outcome":"delivered"}

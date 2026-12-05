@@ -12,6 +12,30 @@ export type Block = { number: number; line: number; endLine?: number; language: 
 export type Result = Block & { status: "ok" | "fragment" | "pending" | "compiler-gap" | "fail"; diagnostics: Diagnostic[]; reason?: string; execution?: Execution }
 export type Execution = { phase: "compile" | "run"; status: "passed" | "failed"; expectedStdout: string; stdout: string; stderr: string; exitCode: number; timedOut: boolean }
 
+// A native source an `import … with { type: "ffi" }` block reads: a c, zig,
+// rust or go fence whose first line is a `// name.ext` caption. Every page
+// project gets these files beside its blocks, so the compiler checks the
+// import against the source the page shows. An uncaptioned fence is prose.
+const nativeExtensions: Record<string, string> = { c: "c", zig: "zig", rust: "rs", rs: "rs", go: "go" }
+export function nativeSources(markdown: string): { filename: string; source: string }[] {
+  const lines = markdown.split(/\r?\n/)
+  const sources: { filename: string; source: string }[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const fence = /^\s{0,3}(`{3,}|~{3,})([^`]*)$/.exec(lines[i])
+    if (!fence) continue
+    const body: string[] = []
+    const close = new RegExp(`^\\s{0,3}${fence[1][0]}{${fence[1].length},}\\s*$`)
+    while (++i < lines.length && !close.test(lines[i])) body.push(lines[i])
+    const extension = nativeExtensions[fence[2].trim().split(/\s+/)[0]]
+    const filename = extension && /^\s*\/\/\s+((?:[\w.-]+\/)*[\w.-]+\.\w+)\s*$/.exec(body[0] ?? "")?.[1]
+    if (!filename) continue
+    if (filename.split("/").some(part => part === "." || part === "..")) throw new Error(`Invalid snippet filename: ${filename}`)
+    if (!filename.endsWith("." + extension)) throw new Error(`A ${fence[2].trim()} fence names ${filename}; the fence decides the language`)
+    sources.push({ filename, source: body.join("\n") })
+  }
+  return sources
+}
+
 export function extract(markdown: string, options: { inlineExamples?: boolean } = {}): Block[] {
   const lines = markdown.split(/\r?\n/)
   const blocks: Block[] = []
@@ -198,6 +222,10 @@ export function selectedMarkdownPages(root: string, filter: string): string[] {
 
 // An explicit compiler wins, then the native checkout build and the legacy build.
 // Keep the missing native path so callers fail instead of checking another build on PATH.
+// A block runs in about 2 s on a quiet host and over 10 s on a loaded one, so
+// the default matches the deadline that the tests give a block (run-snippets.ts).
+const DEFAULT_TIMEOUT_MS = 60_000
+
 export function defaultCompiler(): string {
   const native = join(repo, "packages/compiler/native", process.platform === "win32" ? "vibelang.exe" : "vibelang")
   const legacy = join(repo, "typescript/built/local/tsc")
@@ -368,8 +396,14 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
     // names come from the source text. Each declares a value. `service`
     // and `control` may be followed by `class`, the older spelling (D223);
     // an error may be abstract, and `schema error` declares one (D278, D279).
-    // `data` declares a type and its constructors under one name (D307).
-    for (const m of block.source.matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+error|error|(?:service|control)(?:\s+class)?|layer|schema|data)\s+([A-Za-z_$][\w$]*)/gm)) {
+    // `data` declares a type and its constructors under one name (D307),
+    // and `schema data` declares a schema and its type under one name (VIP-74),
+    // as `schema service` declares a service and its schemas (VIP-57).
+    // `ef` / `ef*` are VIP-82 machine-mode effect function declarations.
+    // `task` and `workflow` each declare a callable durable value (VIP-55).
+    // A line of a template literal or a block comment can start with one of
+    // these words too; it declares nothing, so those contents are blanked first.
+    for (const m of blankLiterals(block.source).matchAll(/^(export\s+)?(?:abstract\s+)?(?:schema\s+(?:error|data|service)|error|(?:service|control)(?:\s+class)?|layer|schema|data|ef\*?|task|workflow)\s+([A-Za-z_$][\w$]*)/gm)) {
       names.add(m[2])
       localValues.add(m[2])
       if (m[1]) exported.add(m[2])
@@ -404,6 +438,83 @@ export function writeProject(dir: string, blocks: Block[], options: { exportFunc
   }, ...experimentalSection(blocks), files: blocks.filter(block => !(options.omitFragments && block.fragment)).map(block => filenames.get(block.number)!) }))
   return { filenames, offsets, context }
 }
+
+// The source with the contents of its string literals, template literals and
+// comments replaced by spaces. Offsets and line breaks stay where they were,
+// so a pattern anchored to a line start sees only code. A template's `${}`
+// substitutions are code and are kept. A regex literal is one literal too:
+// a backtick, a quote or `/*` inside it opens nothing.
+export function blankLiterals(source: string): string {
+  const out = source.split("")
+  const blank = (from: number, to: number) => { for (let i = from; i < to && i < out.length; i++) if (out[i] !== "\n") out[i] = " " }
+  // Each entry is an open template; its number is the depth of braces inside the current substitution.
+  const templates: number[] = []
+  let i = 0
+  const template = () => {
+    const start = i
+    while (i < source.length && source[i] !== "`" && !source.startsWith("${", i)) i += source[i] === "\\" ? 2 : 1
+    blank(start, i)
+    if (source[i] === "`") { templates.pop(); i++ } else if (i < source.length) { templates[templates.length - 1] = 1; i += 2 }
+  }
+  // The index of the last code character that is not white space, or -1. A
+  // slash after a value divides; anywhere else it opens a regex literal.
+  let last = -1
+  const afterValue = () => {
+    if (last < 0) return false
+    const word = /[\w$]+$/.exec(source.slice(Math.max(0, last - 16), last + 1))?.[0]
+    if (word) return !regexKeywords.has(word)
+    return ")]`\"'".includes(source[last])
+  }
+  // The index after the regex literal that opens at `from`, or -1 when the
+  // line holds no closing slash, so the slash is an operator.
+  const regexEnd = (from: number) => {
+    let inClass = false
+    for (let j = from + 1; j < source.length && source[j] !== "\n"; j++) {
+      if (source[j] === "\\") j++
+      else if (source[j] === "[") inClass = true
+      else if (source[j] === "]") inClass = false
+      else if (source[j] === "/" && !inClass) return j + 1
+    }
+    return -1
+  }
+  while (i < source.length) {
+    const c = source[i]
+    const end = c === "/" && !source.startsWith("//", i) && !source.startsWith("/*", i) && !afterValue() ? regexEnd(i) : -1
+    if (end > 0) {
+      blank(i + 1, end - 1)
+      last = end - 1
+      i = end
+    } else if (source.startsWith("//", i)) {
+      const end = source.indexOf("\n", i)
+      blank(i + 2, end < 0 ? source.length : end)
+      i = end < 0 ? source.length : end
+    } else if (source.startsWith("/*", i)) {
+      const end = source.indexOf("*/", i + 2)
+      blank(i + 2, end < 0 ? source.length : end)
+      i = end < 0 ? source.length : end + 2
+    } else if (c === '"' || c === "'") {
+      const start = ++i
+      while (i < source.length && source[i] !== c && source[i] !== "\n") i += source[i] === "\\" ? 2 : 1
+      blank(start, i)
+      last = Math.min(i, source.length - 1)
+      i++
+    } else if (c === "`") {
+      templates.push(0)
+      i++
+      template()
+      last = i - 1
+    } else {
+      if (c.trim() !== "") last = i
+      if (templates.length && c === "{") templates[templates.length - 1]++
+      i++
+      if (templates.length && c === "}" && --templates[templates.length - 1] === 0) { template(); last = i - 1 }
+    }
+  }
+  return out.join("")
+}
+
+// A slash after one of these words opens a regex literal: the word ends no value.
+const regexKeywords = new Set(["return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw", "case", "do", "else", "yield", "await", "try"])
 
 // The vibe section a page's program needs: the experimental features its
 // blocks name, or none.
@@ -539,8 +650,12 @@ export async function runBlock(dir: string, blocks: Block[], result: Result, com
 // One program for a page's blocks. An explicit fragment opts out of the check,
 // so it stays out of the program: TypeScript reports no semantic error in a
 // program with a syntax error, and a fragment would hide every other block.
-async function compilePage(dir: string, blocks: Block[], page: string, compiler: string, keep = false): Promise<Result[]> {
+async function compilePage(dir: string, blocks: Block[], page: string, compiler: string, keep = false, natives: { filename: string; source: string }[] = []): Promise<Result[]> {
   const { filenames, offsets, context } = writeProject(dir, blocks, { omitFragments: true })
+  for (const native of natives) {
+    mkdirSync(dirname(join(dir, native.filename)), { recursive: true })
+    writeFileSync(join(dir, native.filename), native.source + "\n")
+  }
   const compiled = blocks.some(block => !block.fragment)
   const config = join(dir, "tsconfig.json")
   const check = async (project: string, label: string, options: string[] = []) => {
@@ -692,7 +807,7 @@ async function main() {
   const pendingList = option("--pending-list")
   const keep = args.includes("--keep")
   const run = args.includes("--run")
-  const timeout = Number(option("--timeout", "10000"))
+  const timeout = Number(option("--timeout", String(DEFAULT_TIMEOUT_MS)))
   const jobs = Number(option("--jobs", "8"))
   if (!Number.isSafeInteger(jobs) || jobs <= 0) throw new Error("--jobs must be a positive integer")
   const retire = args.includes("--retire-pending")
@@ -706,13 +821,14 @@ async function main() {
   try {
     const { runtime, effect } = linkModules(temp)
     console.log(`Compiler: ${Bun.which(compiler) ?? compiler}\nRuntime: ${runtime}\nEffect: ${effect}`)
-    const sources = selectedPages.map(page => ({
-      page, blocks: extract(readFileSync(page, "utf8"), { inlineExamples: [join(repo, "docs/user/llms-essentials.md"), join(repo, "templates/app/AGENTS.md")].includes(page) })
-    })).filter(({ blocks }) => blocks.length)
+    const sources = selectedPages.map(page => {
+      const markdown = readFileSync(page, "utf8")
+      return { page, natives: nativeSources(markdown), blocks: extract(markdown, { inlineExamples: [join(repo, "docs/user/llms-essentials.md"), join(repo, "templates/app/AGENTS.md")].includes(page) }) }
+    }).filter(({ blocks }) => blocks.length)
     let retired = 0
-    const checked = await inOrder(sources, jobs, async ({ page, blocks }, index) => {
+    const checked = await inOrder(sources, jobs, async ({ page, natives, blocks }, index) => {
       const dir = join(temp, String(index + 1))
-      const results = await compilePage(dir, blocks, page, compiler, keep)
+      const results = await compilePage(dir, blocks, page, compiler, keep, natives)
       // Automatic fragments have been identified by the page check. Do not
       // import their missing fixtures into otherwise independent run examples.
       const runnableBlocks = results.filter(block => block.status === "ok" && !failsOnPurpose(block))

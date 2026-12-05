@@ -1,0 +1,7 @@
+// expect: EK8103
+// The call fits the signature the compiler extracts from broken.c, but the
+// source does not compile. Writing the module's JavaScript builds it, so the
+// failure is a compile error here and not a missing library when the program runs.
+import { add_i32 } from "./broken.c" with { type: "ffi" }
+
+export const sum = add_i32(1, 2)

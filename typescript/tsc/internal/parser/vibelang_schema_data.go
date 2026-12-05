@@ -165,9 +165,15 @@ func (p *Parser) parseSchemaDataVariantPayload(name *ast.Node, variant *VibeSynt
 	switch p.token {
 	case ast.KindOpenBraceToken:
 		saved := p.vibelangImplicitReadonly
+		savedFieldMode := p.vibelangSchemaFieldMode
+		savedDeclName := p.vibelangSchemaDeclName
 		p.vibelangImplicitReadonly = true
+		p.vibelangSchemaFieldMode = true
+		p.vibelangSchemaDeclName = name.Text()
 		literal := p.parseVibeLangFields(schemaFieldSeparatorDiagnostic)
 		p.vibelangImplicitReadonly = saved
+		p.vibelangSchemaFieldMode = savedFieldMode
+		p.vibelangSchemaDeclName = savedDeclName
 		variant.Open, variant.Close = p.blockBraces(literal)
 		savedBody := p.vibelangSchemaBody
 		p.vibelangSchemaBody = true
@@ -202,7 +208,6 @@ func (p *Parser) parseSchemaDataVariantSeparator() {
 // schema data variant following VIP-15 schema field mapping rules.
 func (p *Parser) vibelangSchemaVariantFields(members []*ast.Node, body core.TextRange) *ast.Node {
 	properties := p.vibelangSchemaFieldProperties(members)
-	brace := scanner.SkipTrivia(p.sourceText, body.Pos())
-	inside := core.NewTextRange(min(brace+1, body.End()), max(body.End()-1, min(brace+1, body.End())))
+	inside := p.vibelangSchemaFieldsInside(body, properties)
 	return p.vibelangSpanning(p.factory.NewObjectLiteralExpression(p.newNodeList(inside, properties), true), body)
 }

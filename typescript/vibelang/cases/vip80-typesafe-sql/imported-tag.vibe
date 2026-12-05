@@ -1,0 +1,8 @@
+// This module reaches the database only through a tag another module
+// exports, and never names the database or the tag's property.
+import { query } from "./main.js"
+
+export effect function archivedThroughImportedTag() {
+  const rows = try query`SELECT archived FROM notes ORDER BY id ASC`
+  return rows.map((row) => row.archived === true)
+}

@@ -55,7 +55,7 @@ func (p *Parser) parseSchemaAliasDeclaration(pos int, jsdoc jsdocScannerInfo, mo
 	p.parseExpected(ast.KindEqualsToken)
 	saved := p.vibelangImplicitReadonly
 	p.vibelangImplicitReadonly = true // as in a schema's fields (vibelang.go)
-	typeNode := p.parseType()
+	typeNode := p.parseVibeLangSchemaTypeExpr(name.Text())
 	p.vibelangImplicitReadonly = saved
 	p.parseSemicolon()
 	p.recordVibeSyntax(VibeSyntax{
@@ -68,7 +68,7 @@ func (p *Parser) parseSchemaAliasDeclaration(pos int, jsdoc jsdocScannerInfo, mo
 
 	// const Code = <the type's schema>
 	value := p.vibelangSchemaOf(typeNode)
-	span := core.NewTextRange(name.Pos(), typeNode.End())
+	span := core.NewTextRange(name.Pos(), max(typeNode.End(), value.End()))
 	declaration := p.vibelangSpanning(p.factory.NewVariableDeclaration(name, nil /*exclamationToken*/, nil /*typeNode*/, value), span)
 	declaration.Flags |= ast.NodeFlagsVibeLang
 	list := p.vibelangSpanning(p.factory.NewVariableDeclarationList(p.newNodeList(span, []*ast.Node{declaration}), ast.NodeFlagsConst), span)

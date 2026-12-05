@@ -75,11 +75,19 @@ func isVibeLangTry(node *ast.Node) bool {
 
 // isVibeLangFormCall reports whether node is a call the parser writes for a
 // form that is not a call in the source: a do or match expression, which is
-// the call of its function, or try.all, try.race, try.any or try.allSettled.
-// The form runs where it stands and gives a value; try (VIP-5) runs that
-// value, so try do { e } and try try.race [a, b] are $try(…), as try p is.
+// the call of its function, a catch expression, or try.all, try.race, try.any
+// or try.allSettled. The form runs where it stands and gives a value; try
+// (VIP-5) runs that value (or acts idempotently over a non-Effect catch), so
+// try do { e }, try (e catch h) and try try.race [a, b] are $try(…), as try p is.
 func isVibeLangFormCall(node *ast.Node) bool {
-	return IsVibeLangSynthesizedCall(node) || ast.IsCallExpression(node) && isTryOperation(isIntrinsicCall(node))
+	if IsVibeLangSynthesizedCall(node) {
+		return true
+	}
+	if !ast.IsCallExpression(node) {
+		return false
+	}
+	name := isIntrinsicCall(node)
+	return isTryOperation(name) || name == "$catchExpression"
 }
 
 // holdsVibeLangTry reports whether operand, or parentheses it holds, is a

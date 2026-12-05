@@ -3,6 +3,7 @@ package vibelang
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
+	"github.com/microsoft/TypeScript/tsc/internal/printer"
 )
 
 // Contracts.
@@ -64,11 +65,11 @@ func (a *analyzer) contractOf(fn *ast.Node) *contract {
 	var k *contract
 	if isLowerable(fn) && fn.Type() != nil {
 		annotation := fn.Type()
-		if t := a.checker.GetTypeFromTypeNode(annotation); isEffectType(a.checker, t) {
+		if t := a.checker.GetTypeFromTypeNode(annotation); isEffectType(a.checker, t) || isBareEffectReturnType(a.checker, fn, t) {
 			k = &contract{annotation: annotation}
 			// effect's own Effect<A, E, R>, or the prelude's alias of it, names
-			// the channels; another alias names a whole Effect type.
-			if annotation.Kind == ast.KindTypeReference && (t.Alias() == nil || t.Alias().Symbol().Name() == "Effect") {
+			// the channels; another alias or bare return type names a whole Effect type.
+			if isEffectType(a.checker, t) && annotation.Kind == ast.KindTypeReference && (t.Alias() == nil || t.Alias().Symbol().Name() == "Effect") {
 				k.reference = annotation
 				if arguments := annotation.TypeArgumentList(); arguments != nil {
 					k.channels = arguments.Nodes
@@ -91,7 +92,7 @@ func (a *analyzer) hasContract(fn *ast.Node) bool {
 // method or one implementing a plain member (D397), or a literal whose
 // destination gives the plain form.
 func (a *analyzer) hasPlainContract(fn *ast.Node) bool {
-	if fn == nil || !isLowerable(fn) || isProducer(fn) {
+	if fn == nil || !isLowerable(fn) || isProducer(fn) || isMarkedEffect(fn) {
 		return false
 	}
 	if annotation := fn.Type(); annotation != nil {
@@ -105,6 +106,28 @@ func (a *analyzer) hasPlainContract(fn *ast.Node) bool {
 		return e.plainFn && !e.effectFn && !e.program
 	}
 	return false
+}
+
+// declaresReturnTypeFromChecker reports whether declaration emit must print
+// node's return type from the checker instead of copying the written
+// annotation: either an `infer` channel/return or a bare non-Effect return
+// annotation on an effect callable (VIP-1, 2026-11-28).
+func declaresReturnTypeFromChecker(resolver printer.EmitResolver, node *ast.Node) bool {
+	if hasInferredChannel(node) {
+		return true
+	}
+	if node == nil || node.Type() == nil || !isWrittenReturnTypeOfEffectFunction(node.Type()) || !isVibeLangFile(ast.GetSourceFileOfNode(node)) {
+		return false
+	}
+	r, ok := resolver.(*checker.EmitResolver)
+	if !ok {
+		return false
+	}
+	bare := false
+	r.WithChecker(func(c *checker.Checker) {
+		bare = isBareEffectReturnType(c, node, c.GetTypeFromTypeNode(node.Type()))
+	})
+	return bare
 }
 
 // hasInferredChannel reports whether node is a .vibe function whose return
@@ -154,6 +177,11 @@ func inferredReturnInference(c *checker.Checker, fn *ast.Node, t *checker.Type) 
 	if hasInferredReturn(fn) {
 		return nil
 	}
+	if isBareEffectReturnType(c, fn, t) {
+		if effect := analyzerFor(c).wrapBareEffectReturn(fn, t); effect != nil {
+			return effect
+		}
+	}
 	if effect := plainCatchHandlerContract(c, fn, t); effect != nil {
 		return effect
 	}
@@ -202,6 +230,11 @@ func unwrappedReturnType(c *checker.Checker, fn *ast.Node, t *checker.Type) *che
 // returns an Effect, that Effect is the callable's result, so each channel
 // also takes the returned Effect's channel, and A is its success type.
 func annotatedReturnType(c *checker.Checker, fn *ast.Node, t *checker.Type) *checker.Type {
+	if isBareEffectReturnType(c, fn, t) {
+		if effect := analyzerFor(c).wrapBareEffectReturn(fn, t); effect != nil {
+			return effect
+		}
+	}
 	if !isLowerable(fn) {
 		return t
 	}

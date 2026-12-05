@@ -11,7 +11,8 @@ import { codes, withProject } from "../_appb-retirement-helpers.mjs"
 const here = dirname(fileURLToPath(import.meta.url))
 const options = { target: "es2022", lib: ["esnext"], module: "nodenext", moduleResolution: "nodenext", strict: true, types: [], skipLibCheck: true, outDir: "out", declaration: true, noEmitOnError: false, rewriteRelativeImportExtensions: true }
 const head = `import * as Effect from "effect/Effect"\nimport { trusted } from "vibelang-runtime"\n`
-const show = `const show = (exit: unknown) => JSON.stringify(exit, (_, v) => v instanceof Error ? v.name + ": " + v.message : v)`
+// JSON.stringify lists TypeError, so the helper calls it in a plain try/catch (VIP-4): EK0407 stays the only code.
+const show = `const show = (exit: unknown) => { try { return JSON.stringify(exit, (_, v) => v instanceof Error ? v.name + ": " + v.message : v) } catch { return "" } }`
 const variants = {
   minimal: {
     foreign: `export function isNumber(value: unknown): value is number { return typeof value === "number" }\n`,

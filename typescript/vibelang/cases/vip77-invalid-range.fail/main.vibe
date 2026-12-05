@@ -1,0 +1,11 @@
+// expect: EK7702
+// A range needs min <= max (min < max for `..<`), two numeric bounds, and a
+// numeric base schema.
+export schema Reversed = int where 10..5
+export schema EmptyHalfOpen = number where 1..<1
+export schema NegativeReversed = int where -5..-10
+export schema MissingBound = number where 1..
+export schema StringBase = string where 1..5
+export schema User {
+  readonly name: string where 0..10
+}

@@ -1,12 +1,15 @@
 package declarations
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import (
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/printer"
+)
 
 // TypeAnnotationHook reports whether the declaration file must declare the
 // type of node, a declaration in a source file, from the checker instead of
 // copying node's type annotation: a language extension gives the annotation a
 // meaning that TypeScript code reading the declaration file would not see.
-type TypeAnnotationHook func(node *ast.Node) bool
+type TypeAnnotationHook func(resolver printer.EmitResolver, node *ast.Node) bool
 
 var typeAnnotationHooks []TypeAnnotationHook
 
@@ -17,9 +20,9 @@ func RegisterTypeAnnotationHook(hook TypeAnnotationHook) {
 	typeAnnotationHooks = append(typeAnnotationHooks, hook)
 }
 
-func declaresTypeFromChecker(node *ast.Node) bool {
+func declaresTypeFromChecker(resolver printer.EmitResolver, node *ast.Node) bool {
 	for _, hook := range typeAnnotationHooks {
-		if hook(node) {
+		if hook(resolver, node) {
 			return true
 		}
 	}

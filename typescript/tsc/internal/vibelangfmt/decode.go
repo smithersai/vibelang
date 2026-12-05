@@ -156,16 +156,8 @@ func (d *decoder) ordered() error {
 		}
 		d.replace(start, end, comma)
 	}
-	// The TypeScript formatter needs function, but the source shorthand must
-	// retain its EK0101 diagnostic. Only --fix inserts function permanently.
 	for i, pos := range t.functions {
-		if d.enc.functions[i] == "shorthand" {
-			end := pos + len("function")
-			if end < len(d.text) && d.text[end] == ' ' {
-				end++
-			}
-			d.replace(pos, end, "")
-		}
+		d.dropVirtualFunction(d.enc.functions[i], pos) // machine_forms.go
 	}
 	for i, pos := range t.asyncs {
 		if word := d.enc.asyncs[i]; word != "" {

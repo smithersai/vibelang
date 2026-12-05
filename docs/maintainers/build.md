@@ -525,7 +525,7 @@ queue:
 | --- | --- |
 | `//typescript/tsc:go-vibelangfmt` | Formatter sources/tests, the parser retirement check or VIP-35; retains retired syntax as refusal witnesses and tests admitted syntax round trips. |
 | `//:spec-rule-table` | Checks the Go fuzz suite’s quoted rules against the current public specification chapters. |
-| `//:docs-check` | Public spec sources or generated pages and the provenance checker; rejects internal review attribution while keeping the public policy text. |
+| `//:docs-check` | Public spec sources or generated pages and the provenance checker; rejects internal review attribution while keeping the public policy text. It also runs the docs freshness checks, the site sources check and every docs, specification and skill code block, so it builds the compiler and runtime ([Docs freshness](../user/src/setup/docs-freshness.md)). |
 | `//typescript/tsc:go-parser` | `typescript/tsc/internal/parser/`, `typescript/vibelang/cases/vibex-clash/` or `typescript/tsc/PACKAGE.ts` |
 | `//:spec-diagnostic-blocks` | Diagnostic appendix, table linter and regression tests; every retained out-of-block assignment needs an explicit exception, and removed exceptions remain errors. |
 | `//:spec-example-prerequisites` | JSX example metadata and outcome checking; active examples require ordinary success, while explicit prerequisites reject unrelated errors and stale markers. |

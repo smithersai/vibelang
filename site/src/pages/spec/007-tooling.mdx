@@ -5,7 +5,7 @@ description: "Configuration and tooling, from the VibeLang specification: the ru
 
 # Configuration and tooling
 
-Sources: [VIP-30](/vips/0030-config-files), [VIP-32](/vips/0032-effect-version), [VIP-34](/vips/0034-compiler-and-tooling), [VIP-38](/vips/0038-effect-lint-built-in), [VIP-39](/vips/0039-vibex), [VIP-59](/vips/0059-eval-declarations). Declaration output (VIP-27) is in [Functions](/spec/001-functions#declaration-output).
+Sources: [VIP-30](/vips/0030-config-files), [VIP-32](/vips/0032-effect-version), [VIP-34](/vips/0034-compiler-and-tooling), [VIP-38](/vips/0038-effect-lint-built-in), [VIP-39](/vips/0039-vibex), [VIP-59](/vips/0059-eval-declarations), [VIP-82](/vips/0082-machine-syntax-mode). Declaration output (VIP-27) is in [Functions](/spec/001-functions#declaration-output).
 
 ## Config files
 
@@ -78,12 +78,17 @@ Write VibeLang settings in the root `vibe` object ([VIP-30](/vips/0030-config-fi
 | `vibe.sidecarDir` | String; absent by default. Move compatibility declarations from beside their sources to the mirrored directory described above ([VIP-27](/vips/0027-declaration-output#decision)). Relative paths use the declaring config; a leading `${configDir}` uses the selected config. An empty string names the declaring directory and overrides inheritance; only absence inherits. |
 | `vibe.severities` | Object; default `{}`. Maps VibeLang's own warning codes and assigned imported `EK38xx` codes to `"error"`, `"warning"`, `"suggestion"` or `"off"` ([VIP-30](/vips/0030-config-files#decision), [VIP-34](/vips/0034-compiler-and-tooling#decision), [VIP-38](/vips/0038-effect-lint-built-in#decision)). |
 | `vibe.experimental` | Array of strings; absent by default. `["builtins"]` opts in to what is built from the open built-in set, VIPs 55 to 73: `task` and `workflow` declarations and the `Experimental.Durable`, `Experimental.Human`, `Experimental.Eval`, `Experimental.Scorer`, `Experimental.Memory`, `Experimental.Fuzz`, `Experimental.FuzzSimulation`, `Experimental.Test` and `Experimental.Patterns` modules. Without it, a file's first use of one is `EK3013`. VIP-33's platform modules under `Experimental` need no opt-in. Another entry, or a value that is not an array, is `EK3007` ([VIP-30](/vips/0030-config-files#decision), clarified). |
+| `vibe.syntax` | String; `"both"` by default. Selects which surface spellings are admitted ([VIP-82](/vips/0082-machine-syntax-mode)): `"both"` accepts human and machine forms together; `"human"` rejects machine shorthands (`ef`, `ef*`, `unint`, `intr`) with `EK3014`; `"machine"` rejects each human long form that has a machine spelling (`effect function`, `effect function*`, `effect` methods, `uninterruptible`, `interruptible`) with `EK3014`; a long form `ef` cannot spell, such as an effect function expression, stays. Override per CLI invocation with `--syntax=both\|human\|machine`. Any other value is `EK3007`. |
+
+### Human and machine syntax conversion
+
+`vibe convert --to=machine|human [--write | --check] [--indent=0|1] [--stdin-filepath=<path>] [files-or-dirs...]` (and `vibe format --mode=machine|human`) losslessly converts `.vibe` and `.vibex` files between human and machine representations ([VIP-82](/vips/0082-machine-syntax-mode)). Every conversion verifies exact AST, `module` body, and comment/JSDoc equivalence with `SameProgram` before printing or writing; syntax errors or equivalence mismatches exit non-zero and leave files unchanged.
 
 For example, `"sidecarDir": ".vibe/declarations"` with `"rootDir": "."` uses `"rootDirs": [".", ".vibe/declarations"]` for stock TypeScript resolution. These settings have no runtime translation. With both prelude switches `false`, write explicit imports as in TypeScript:
 
 ```ts
 import { Effect } from "effect"
-Effect.runSync(Effect.succeed(42)) // 42
+export const result = await Effect.runPromise(Effect.succeed(42)) // 42
 ```
 
 ### Diagnostic settings
@@ -566,4 +571,4 @@ Tools that only analyze code, such as cycle checkers (madge) and dependency grap
 
 ## Eval files (VIP-59)
 
-[VIP-59](/vips/0059-eval-declarations#decision) accepts `*.eval.vibe` and `*.eval.vibex` as a toolchain file kind. An eval file exports one `Experimental.Eval.suite` or an array of suites as its default export. The specified command discovers those suites, can list them without invoking their targets, and uses recorded model calls unless live mode is selected. Bundlers must reject application imports of eval files. The file kind uses ordinary VibeLang syntax. The file discovery, `vibelang eval` command and bundler enforcement remain pending.
+[VIP-59](/vips/0059-eval-declarations#decision) accepts `*.eval.vibe` and `*.eval.vibex` as a toolchain file kind. An eval file exports one `Experimental.Eval.suite` or an array of suites as its default export. The specified command discovers those suites, can list them without invoking their targets, and uses recorded model calls unless live mode is selected. Bundlers must reject application imports of eval files. The file kind uses ordinary VibeLang syntax. File discovery and the `vibelang eval` command are implemented in the `vibelang` package, and the bundler refusal in `vibelang-vite` and `vibelang-unplugin`.

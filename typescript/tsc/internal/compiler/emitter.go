@@ -69,11 +69,11 @@ func (e *emitter) getDeclarationTransformers(emitResolver printer.EmitResolver, 
 	}, getHookDeclarationTransformers(emitResolver, sourceFile)...)
 }
 
-func (e *emitter) runScriptTransformers(emitResolver printer.EmitResolver, sourceFile *ast.SourceFile) *ast.SourceFile {
+func (e *emitter) runScriptTransformers(emitResolver printer.EmitResolver, sourceFile *ast.SourceFile, emitStates []any) *ast.SourceFile {
 	if e.tr != nil {
 		defer e.tr.Push(tracing.PhaseEmit, "transformNodes", map[string]any{"path": string(sourceFile.PathKey())}, false)()
 	}
-	for _, transformer := range getScriptTransformers(emitResolver, e.host, sourceFile) {
+	for _, transformer := range getScriptTransformers(emitResolver, e.host, sourceFile, emitStates) {
 		sourceFile = transformer.TransformSourceFile(sourceFile)
 	}
 	return sourceFile
@@ -113,7 +113,7 @@ func getModuleTransformer(opts *transformers.TransformOptions) *transformers.Tra
 	}
 }
 
-func getScriptTransformers(emitResolver printer.EmitResolver, host printer.EmitHost, sourceFile *ast.SourceFile) []*transformers.Transformer {
+func getScriptTransformers(emitResolver printer.EmitResolver, host printer.EmitHost, sourceFile *ast.SourceFile, emitStates []any) []*transformers.Transformer {
 	if emitResolver == nil || emitResolver.EmitContext() == nil {
 		panic("Script transformers require an EmitResolver with an EmitContext")
 	}
@@ -140,6 +140,7 @@ func getScriptTransformers(emitResolver printer.EmitResolver, host printer.EmitH
 		GetEmitModuleFormatOfFile:      host.GetEmitModuleFormatOfFile,
 		ContentMapperExtensionRewrites: host.ContentMapperExtensionRewrites(),
 		CaseSensitivity:                host.CaseSensitivity(),
+		EmitStates:                     emitStates,
 	}
 
 	// transforms registered by in-tree language extensions
@@ -211,6 +212,12 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 		defer e.tr.Push(tracing.PhaseEmit, "emitJsFileOrBundle", map[string]any{"jsFilePath": jsFilePath}, true)()
 	}
 
+	// build steps of in-tree language extensions
+	emitStates, buildDiagnostics := scriptEmitDiagnostics(options, sourceFile, string(jsFilePath))
+	for _, diagnostic := range buildDiagnostics {
+		e.emitterDiagnostics.Add(diagnostic)
+	}
+
 	printHandlers := printer.PrintHandlers{}
 	if sourceFile.EmbeddedModule() != nil {
 		// A module declaration's body has its .vibe file's positions, so its
@@ -219,7 +226,7 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 		printHandlers.SourceMapSource = func(*ast.SourceFile) sourcemap.Source { return original }
 	}
 
-	sourceFile = e.runScriptTransformers(emitResolver, sourceFile)
+	sourceFile = e.runScriptTransformers(emitResolver, sourceFile, emitStates)
 
 	printerOptions := printer.PrinterOptions{
 		RemoveComments:  options.RemoveComments.IsTrue(),

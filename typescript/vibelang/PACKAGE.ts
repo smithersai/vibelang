@@ -89,6 +89,8 @@ for (const name of cases) {
         S.file("//docs/design/inventory/lint-codes.json"),
         ...workspaceFiles("typescript/tsc/internal/effecttsgo/internal/rules/*.go")
       ] : []),
+      // The case compiles chapter 7's explicit-import example verbatim.
+      ...(name === "tooling-config-prelude-off-imports" ? [S.file("//docs/design/src/007-tooling.md")] : []),
       ...(name === "error-nominal-literal-key-migration" || name === "error-nominal-fieldless-key-migration"
         ? [S.file("error-key-migration.mjs")] : []),
       ...(name.startsWith("member-readonly-migration-") ? [S.file("member-readonly-upgrade.mjs")] : []),
@@ -196,6 +198,27 @@ targets["case-advice-examples"] = S.Shell.Test({
   tools: [S.Host.bin("node")],
   sandbox: "none",
   timeout: "2m"
+})
+
+// aot-parity/classify.mjs sorts every case into the class an ahead-of-time
+// run would give it, following the branches of check() in harness.mjs. It
+// reads case files only: no compiler and no AOT command. Its test reads the
+// text of harness.mjs and fails when the harness reads a header or a case file
+// the classifier does not account for, so the harness is an input.
+const aotCaseClassInputs = S.Filegroup({ srcs: [...S.glob(["cases/*/*", "cases/*/expected/**", "cases/*/typescript/tsconfig.json"])] })
+targets["aot-case-classes"] = S.Shell.Test({
+  summary: "Every case has an AOT parity class, and the inventory prints whole and fails closed.",
+  shell: "node --test typescript/vibelang/aot-parity/classify.test.mjs",
+  data: [
+    S.file("aot-parity/classify.mjs"),
+    S.file("aot-parity/inventory.mjs"),
+    S.file("aot-parity/classify.test.mjs"),
+    S.file("harness.mjs"),
+    aotCaseClassInputs
+  ],
+  tools: [S.Host.bin("node")],
+  sandbox: "none",
+  timeout: "5m"
 })
 
 /** Every file in typescript/vibelang, for the repository-wide checks. */

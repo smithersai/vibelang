@@ -1,0 +1,70 @@
+// expect-result: {"guarded":["exact","item:ok"],"either":["either","either"],"rethrown":"DbDown","effectful":["slept","rest"],"objectTag":1,"asi":"d","tryHead":"d","residual":"DbDown"}
+// VIP-75: `e catch { when … }` is `e catch effect ($err) => match ($err) { …;
+// default: throw $err }`, which typescript/main.ts writes with Effect.catch;
+// both declare the same residual error types.
+export error NotFound { key: string }
+export error RateLimited { retryAfter: number }
+export error DbDown
+
+export effect function fetchItem(id: string): string!(NotFound | RateLimited | DbDown) {
+  if (id === "missing") throw new NotFound({ key: id })
+  if (id === "slow") throw new RateLimited({ retryAfter: 42 })
+  if (id === "down") throw new DbDown()
+  return "item:" + id
+}
+
+effect function slept(ms: number): string!! {
+  return ms === 42 ? "slept" : "awake"
+}
+
+// No arm matches DbDown, and the guard leaves NotFound: both stay in E.
+export effect function guarded(id: string) {
+  return fetchItem(id) catch {
+    when NotFound(let e) and if (e.key === "missing"): "exact";
+    when RateLimited: "limited";
+  }
+}
+
+// `or` handles two tags in one arm; the residual is DbDown alone.
+export effect function either(id: string) {
+  return fetchItem(id) catch { when NotFound or RateLimited: "either" }
+}
+
+// An arm may throw: its error joins the residual.
+export effect function rethrown(id: string) {
+  return fetchItem(id) catch {
+    when NotFound: throw new DbDown();
+    when RateLimited: "limited";
+  }
+}
+
+// Arms are effect code, and `default:` leaves nothing.
+export effect function effectful(id: string) {
+  return fetchItem(id) catch {
+    when RateLimited(let e): try slept(e.retryAfter);
+    default: "rest";
+  }
+}
+
+export effect function objectTag(id: string) {
+  return fetchItem(id) catch { when { _tag: "DbDown" }: 1 }
+}
+
+export effect function main() {
+  // A line break after `}` ends the statement.
+  const asi = fetchItem("down") catch { default: "d" }
+  ;[asi].forEach(() => {})
+  // VIP-5 as amended: `try` may head a catch expression.
+  const tryHead = try fetchItem("down") catch { default: "d" }
+  const residual = guarded("down") catch (e) => e._tag
+  return {
+    guarded: [try guarded("missing") catch { default: "?" }, try guarded("ok") catch { default: "?" }],
+    either: [try either("missing") catch { default: "?" }, try either("slow") catch { default: "?" }],
+    rethrown: try rethrown("missing") catch (e) => e._tag,
+    effectful: [try effectful("slow"), try effectful("down")],
+    objectTag: try objectTag("down") catch { default: 0 },
+    asi,
+    tryHead,
+    residual,
+  }
+}

@@ -1,0 +1,10 @@
+// expect: EK7806
+// VIP-78 §4: a type with no schema form is rejected in every endpoint position.
+export api NonSchemaApi {
+  GET "/a" as success -> () => void
+  POST "/b" as body (body: () => void) -> string
+  GET "/c" as failure -> string ! (() => void) @ 400
+  GET "/d" as query (query: (q: string) => string) -> string
+  GET "/e" as headers (headers: new () => object) -> string
+  GET "/f/:id" as path (path: () => void) -> string
+}

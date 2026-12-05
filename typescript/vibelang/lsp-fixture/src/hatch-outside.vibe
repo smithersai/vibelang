@@ -3,7 +3,3 @@ export function measure(text: string) {
   return sync(() => text.length)
 }
 
-// A hatch with an input: hover on sync lists it.
-export function count(text: string) {
-  return sync((t) => t.length, text)
-}

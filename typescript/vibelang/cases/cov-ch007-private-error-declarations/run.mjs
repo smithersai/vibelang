@@ -25,7 +25,9 @@ const graphs=[
  {key:"written-consumer",declaration:true,written:true,consumer:"export",codes:[4023]},
  {key:"written-call-only",declaration:true,written:true,consumer:"call",codes:[]},
 ]
-const twinModules=chapter007EffectTwinModules(root)
+// The native twin links the locked stock Effect (EFFECT_TWIN_NODE_MODULES overrides the
+// install); chapter007EffectTwinModules refuses any version other than the lock's.
+const twinModules=chapter007EffectTwinModules()
 const javascript=new Map(),failures=[]
 for(const native of [true,false])for(const graph of graphs){
  const dir=join(root,(native?"native":"vibe")+"-"+graph.key),extension=native?"ts":"vibe"
@@ -33,7 +35,6 @@ for(const native of [true,false])for(const graph of graphs){
  writeFileSync(join(dir,"package.json"),'{"type":"module"}')
  const modules=native?twinModules:process.env.EFFECT_NODE_MODULES
  assert.ok(modules,"provide exact native Effect twin and current runtime dependencies")
- if(native)assert.equal(JSON.parse(readFileSync(join(modules,"effect/package.json"),"utf8")).version,"4.1.0")
  symlinkSync(join(modules,"effect"),join(dir,"node_modules/effect"))
  symlinkSync(join(repo,"packages/runtime"),join(dir,"node_modules/vibelang-runtime"))
  const helper=native?'import {Data,Effect} from "effect"; class BootError extends Data.TaggedError("BootError")<{message:string}>{}; export function load(){return Effect.gen(function*(){return yield* Effect.fail(new BootError({message:"boot"}))})}\n':'error BootError {message:string}\nexport effect function load(){throw new BootError({message:"boot"})}\n'

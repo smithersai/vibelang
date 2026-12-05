@@ -1,0 +1,26 @@
+// expect: EK9201 EK9202 EK0106
+// VIP-1 (amended 2026-11-28): bare non-Effect return annotations check E=never
+// (EK9201) and R=never (EK9202); unions containing an Effect remain EK0106.
+error Bad
+error Other
+
+service Repo {
+  static readonly key = "case/Repo"
+  get(): number!!
+}
+
+export effect function fails(): number {
+  throw new Bad()
+}
+
+export effect function needsRepo(): number {
+  return try (try Repo).get()
+}
+
+export effect function unionEffects(): (number!Bad) | (string!Other) {
+  return 1
+}
+
+export effect function mixedUnion(): (number!Bad) | string {
+  return "ok"
+}

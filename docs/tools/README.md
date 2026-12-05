@@ -135,7 +135,7 @@ With `--run`, the checker emits marked blocks and their dependencies with the
 selected compiler, then runs each entry separately with Node and the linked
 local runtime. It compares stdout exactly, normalizing CRLF to LF and removing
 one final newline from each side; spaces, ordering, and extra lines matter.
-Nonzero exits, execution timeouts (10 seconds by default; set with
+Nonzero exits, execution timeouts (60 seconds by default; set with
 `--timeout milliseconds`), compile errors, and output mismatches fail the check. On POSIX,
 each compiler or execution command owns a process group. Its deadline remains
 active until both output streams close and kills that group, including children
@@ -237,6 +237,8 @@ bun docs/tools/token-counts.ts --files docs/user/src/setup.md   # count any file
 ```
 
 `token-counts.ts` counts tokens with OpenAI's `o200k_base` encoding (js-tiktoken 1.0.21, pinned in `package.json`) over each file's exact text. It writes the marked section of `docs/user/src/vibelang-features/117-token-counts.md`: the skill (`packages/compiler/skills/vibelang/SKILL.md`), the skill with the cheat sheet and with the user guide, the specification, the decision log, every page and sidebar group in `inventory.md` order, and each cheat-sheet entry's `ts effect` blocks against its `vibe` blocks, without the checker's `// run:` and `// Output:` lines. A `vibe long` block counts on neither side. The page doesn't count itself. `bun test docs/tools/token-counts.test.ts` covers the pairing and the counting. Change any page, the skill or the decision log, then run `--write`.
+
+The page's "Thirty reference pairs" section is hand-written from `docs/user/benchmarks/reference-tokens/results.json`, outside the marked section. `bun test docs/tools/reference-tokens.test.mjs` counts the 30 reference pairs again and fails when `results.json` or the section differs. That directory's README gives the rerun steps.
 
 ## What smithers.sh serves for VibeLang
 
@@ -588,3 +590,40 @@ label, identifies its model and lane, and explicitly states that the decision ma
 be overturned. The hygiene check permits those attribution spans in the chapter
 and its generated page. It continues checking the rule text, other sections,
 private data and review notes.
+
+## Docs freshness
+
+`docs/tools/docs-freshness.mjs --check` runs one deterministic check per kind of
+documentation drift: accepted VIPs without a user page or a release-note
+mention, the VIP index, changes to a shipped area without a release note or
+exemption, EK codes without a row that identifies them, retired codes still
+printed, undocumented commands and configuration keys, README install commands,
+relative links (inline and reference definitions), `https://vibelang.sh/`
+links, `SKILL.md` page paths, and quoted versions and counts. `--only id,id`
+runs some of them and rejects an unknown ID. `--write` regenerates
+`docs/design/generated/vip-user-pages.md` and the code index at the end of
+the diagnostic code map, and writes nothing unless the map's two markers each
+occur once, in order. A code the compiler stops declaring must leave the
+tables that present it as current. After changing the compiler (any shipped
+source of its Go module), a published package or a starter template, write a
+note in `docs/user/changes/` and run `--acknowledge <area> --note <file.md>`,
+or `--acknowledge <area> --exempt "<reason>"` for a change users cannot
+observe; this records the area's digest in `release-note-ledger.json` and keeps
+the area's earlier pending notes until a release publishes them. `docs/tools/check-site-sources.mjs` regenerates
+the site pages in a temporary copy and fails when the committed ones differ; it
+never writes to the checkout. `docs/tools/check-skill-forms.ts` compiles each
+inline form of `SKILL.md`'s Forms table in the context `skill-forms.ts`
+records for it; a new form needs a context there. The `retired-forms` check
+rejects a retired spelling from `retired-forms.mjs` in a page's inline code
+unless the paragraph calls it retired or names its diagnostic, and
+`check-retired-forms.ts` compiles each entry to prove the compiler reports it.
+A new retirement diagnostic needs an entry there or a `notForms` reason. A
+removed package or template keeps its ledger entry, marked `removed`, and the
+ledger digests tracked files only.
+`bun run docs:check` in `.smithers` runs all of them, with the snippet checks over
+`docs/user`, `docs/design/src` and the agent skill. Each check has a planted-drift
+test in `docs-freshness.test.mjs`, `docs-freshness-generated.test.mjs`,
+`check-skill-forms.test.ts` or `check-retired-forms.test.ts`. A drift
+another change will fix goes in `docs-freshness-baseline.json` with its reason;
+an entry that no longer occurs fails, so the list only shrinks.
+[Docs freshness](../user/src/setup/docs-freshness.md) states the guarantee.

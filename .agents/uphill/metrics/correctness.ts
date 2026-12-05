@@ -15,6 +15,7 @@ const versionedPackages: Array<{ path: string; expected: string }> = [
   { path: "packages/compiler/package.json", expected: compilerVersion },
   { path: "packages/create-vibelang/package.json", expected: compilerVersion },
   { path: "packages/runtime/package.json", expected: compilerVersion },
+  { path: "packages/aot-runtime/package.json", expected: compilerVersion },
   { path: "packages/unplugin/package.json", expected: compilerVersion },
   { path: "packages/vite/package.json", expected: compilerVersion },
   { path: "packages/typescript-shim/package.json", expected: expectedShimVersion }

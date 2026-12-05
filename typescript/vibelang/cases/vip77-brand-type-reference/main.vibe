@@ -1,0 +1,20 @@
+// expect-result: {"plain":"x","missing":null,"tagged":"t:x","kept":null,"decoded":"y"}
+
+export schema brand { readonly v: string }
+interface Tagged { tag: string }
+type MaybeBrand = brand | null
+type TaggedBrand = brand & Tagged
+interface Holder { b: brand | null }
+
+// `brand | null` is a union with the schema named `brand`, not a brand modifier.
+export schema Kept { readonly b: brand | null }
+
+export effect function main() {
+  const plain: MaybeBrand = { v: "x" }
+  const missing: MaybeBrand = null
+  const tagged: TaggedBrand = { v: "x", tag: "t" }
+  const holder: Holder = { b: null }
+  const kept = try Schema.decodeUnknownEffect(Kept)({ b: null })
+  const decoded = try Schema.decodeUnknownEffect(Kept)({ b: { v: "y" } })
+  return { plain: plain.v, missing, tagged: `${tagged.tag}:${tagged.v}`, kept: kept.b ?? holder.b, decoded: decoded.b?.v }
+}

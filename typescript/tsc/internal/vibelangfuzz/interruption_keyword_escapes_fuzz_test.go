@@ -16,10 +16,23 @@ const interruptionKeywordTarget = "FuzzInterruptionKeywordEscapes"
 const interruptionKeywordNativeQuote = "Native lexical, syntax and static errors keep their \x60TS\x60 codes, as in TypeScript, including independent errors in embedded expressions and types."
 
 func TestInterruptionKeywordEscapesQuoted(t *testing.T) { interruptionKeywordChapter(t) }
+
+// interruptionKeywordWords are the spellings of each interruption block in
+// Appendix A, the long word first; VIP-82 adds the short ones.
+var interruptionKeywordWords = [][]string{{"uninterruptible", "unint"}, {"restore"}, {"interruptible", "intr"}}
+
 func interruptionKeywordChapter(t testing.TB) {
 	t.Helper()
-	for _, word := range []string{"uninterruptible", "restore", "interruptible"} {
-		quote := fmt.Sprintf("%s = [+Effect] %q [no LineTerminator here] Block", strings.ToUpper(word[:1])+word[1:], word)
+	for _, words := range interruptionKeywordWords {
+		quoted := make([]string, len(words))
+		for i, word := range words {
+			quoted[i] = fmt.Sprintf("%q", word)
+		}
+		spelling := quoted[0]
+		if len(quoted) > 1 {
+			spelling = "(" + strings.Join(quoted, " | ") + ")"
+		}
+		quote := fmt.Sprintf("%s = [+Effect] %s [no LineTerminator here] Block", strings.ToUpper(words[0][:1])+words[0][1:], spelling)
 		if !strings.Contains(SpecText("900-appendices.md"), quote) {
 			t.Fatalf("Appendix A no longer says %q", quote)
 		}
@@ -35,7 +48,7 @@ func FuzzInterruptionKeywordEscapes(f *testing.F) {
 	startShortBudget(f)
 	interruptionKeywordChapter(f)
 	var keys []string
-	for _, word := range []string{"uninterruptible", "restore", "interruptible"} {
+	for _, word := range slices.Concat(interruptionKeywordWords...) {
 		for _, form := range []string{"keyword", "binding", "call", "property", "linebreak"} {
 			key := form + ":" + word
 			keys = append(keys, key)

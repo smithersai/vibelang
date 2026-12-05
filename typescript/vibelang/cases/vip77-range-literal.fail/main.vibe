@@ -1,0 +1,15 @@
+// expect: EK7704
+// A constant literal that provably violates a range or `int` is rejected at
+// compile time; the last line is in range and reports nothing.
+export schema Port = int where 1..65535
+export schema Ratio = number where 0..<1
+export schema Offset = int where -10..10
+export schema Count = int
+export const tooHigh = Port.make(99999)
+export const tooLow = Port.make(0)
+export const fractional = Port.make(1.5)
+export const halfOpenEnd = Ratio.make(1)
+export const negative = Offset.make(-11)
+export const parenthesized = Port.make((70000))
+export const notInt = Count.make(2.5)
+export const ok = [Port.make(1), Port.make(65535), Ratio.make(0), Offset.make(-10)]

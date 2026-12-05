@@ -1,0 +1,10 @@
+main.vibe(4,21): error EK7701
+main.vibe(5,25): error EK7701
+main.vibe(6,30): error EK7701
+main.vibe(7,30): error EK7701
+main.vibe(9,7): error EK7701
+main.vibe(10,15): error EK7701
+main.vibe(12,26): error EK7701
+main.vibe(13,33): error EK7701
+main.vibe(14,26): error EK7701
+main.vibe(15,27): error EK7701
