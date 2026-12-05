@@ -20,7 +20,6 @@ VibeLang tracks work publicly across Smithers Cloud (`https://smithers.sh/smithe
 | `#466` | Agent evals and SDK | Moving hand-rolled agent shells to `@smthrs/agent` and `@smthrs/evals` |
 | `#471` | Fuzz campaign flow | Running continuous Go compiler fuzz campaigns as durable flows |
 | `#476` | Durable triggers | Replacing shell crons with durable Smithers schedules |
-| `#477` | Durable flow engine | Moving local JSON-resume flows onto the Smithers durable engine |
 
 ## How Contributors Pick Up Work
 

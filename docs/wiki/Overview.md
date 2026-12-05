@@ -24,7 +24,7 @@ This Obsidian-compatible knowledge base is the shared source of truth for humans
                   │                     │
         ┌─────────▼─────────────────────▼──────────────────┐
         │  Go TypeScript 7 Compiler + Effect 4 Runtime     │
-        │  4,027+ acceptance cases · 932+ Go fuzz targets  │
+        │  4,253+ acceptance cases · 987+ Go fuzz targets  │
         └─────────────────────────┬────────────────────────┘
                                   │ Merge to main
                                   ▼
@@ -46,8 +46,8 @@ This Obsidian-compatible knowledge base is the shared source of truth for humans
 | Dimension | Current Measure | Source of Truth |
 | --- | --- | --- |
 | Build and test targets | 5,709 | `.smithers/WORKSPACE.ts`, `PACKAGE.ts` |
-| Compiler acceptance cases | 4,027+ | `typescript/vibelang/cases/` |
-| Go fuzz targets | 932+ | `typescript/tsc/internal/vibelangfuzz/` |
+| Compiler acceptance cases | 4,253+ | `typescript/vibelang/cases/` |
+| Go fuzz targets | 987+ | `typescript/tsc/internal/vibelangfuzz/` |
 | Language proposals | VIP-0001 through VIP-0084 | `docs/design/vips/` |
 | Published platform binaries | 6 (macOS, Linux, Windows on arm64 and x64) | `scripts/release/build-binaries.sh` |
 | Published npm packages | 12 tarballs + VS Code VSIX | `scripts/release/make-packages.mjs` |

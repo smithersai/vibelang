@@ -21,6 +21,7 @@ Every VibeLang construct is exact, transparent sugar for Effect 4 TypeScript. Pl
 | `try.all [a(), b()]` | `Effect.all([a(), b()], { concurrency })` |
 | `provide LiveLayer { ... }` | `Effect.provide(..., LiveLayer)` |
 | `effect function* gen() { yield v }` | `Stream.callback` with `$produce` |
+| `brand Positive = number where (n) => n > 0` | `Brand.Branded` + `Brand.make` + `x is Positive` narrowing |
 
 ## The `EK*` Diagnostic Architecture
 
@@ -34,7 +35,7 @@ Compiler diagnostics are registered centrally in `typescript/tsc/internal/vibela
 
 VibeLang verifies semantics across three independent layers:
 
-1. **Native Go compiler (`typescript/tsc/internal/vibelang/`)**: 4,027+ acceptance cases in `typescript/vibelang/cases/` plus 932+ Go fuzz targets.
+1. **Native Go compiler (`typescript/tsc/internal/vibelang/`)**: 4,253+ acceptance cases in `typescript/vibelang/cases/` plus 987+ Go fuzz targets.
 2. **TypeScript 7 content mapper (`packages/ts-mapper/`)**: Projects `.vibe` files to TypeScript with `prelude.d.ts` so stock `tsc` agrees on types and diagnostics.
 3. **Runtime kernel laws (`packages/runtime/`, `experiments/`)**: 183+ continuation kernel law checks and Node ABI contract tests.
 
