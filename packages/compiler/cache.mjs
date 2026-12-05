@@ -23,9 +23,9 @@ import { resolveNativeBinary } from "./binary.mjs"
 // into place, so a reader sees a whole entry or none, and any number of
 // processes can share one directory.
 import { createHash, randomBytes } from "node:crypto"
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { accessSync, closeSync, constants as fsConstants, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import { userInfo } from "node:os"
+import { homedir, userInfo } from "node:os"
 import { temporaryRoot } from "./temporary.mjs"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 
@@ -65,11 +65,74 @@ function owner() {
   }
 }
 
+// Checks whether `candidate` can be used as a cache directory: either it
+// already exists as a writable directory (or an unsafe one that unsafe() must
+// reject rather than silently bypassing), or its nearest existing ancestor is a
+// writable directory. When `requireRoot` is set, that root directory itself
+// must already exist so a bogus HOME like /nonexistent falls back to tmpdir().
+function usableCacheLocation(candidate, requireRoot) {
+  const existing = statOf(candidate)
+  if (existing !== undefined) {
+    if (!existing.isDirectory()) return false
+    if (unsafe({ path: candidate, shared: false }) !== undefined) return true
+    try {
+      accessSync(candidate, fsConstants.W_OK | fsConstants.X_OK)
+      return true
+    } catch {
+      return false
+    }
+  }
+  if (requireRoot !== undefined && !statOf(requireRoot)?.isDirectory()) return false
+  let current = dirname(candidate)
+  for (;;) {
+    const stat = statOf(current)
+    if (stat !== undefined) {
+      if (!stat.isDirectory()) return false
+      try {
+        accessSync(current, fsConstants.W_OK | fsConstants.X_OK)
+        return true
+      } catch {
+        return false
+      }
+    }
+    const parent = dirname(current)
+    if (parent === current) return false
+    current = parent
+  }
+}
+
+function defaultCacheDirectory() {
+  if (process.platform === "win32") {
+    if (process.env.LOCALAPPDATA) {
+      const candidate = join(resolve(process.env.LOCALAPPDATA), "vibelang")
+      if (usableCacheLocation(candidate, undefined)) return { path: candidate, shared: false }
+    }
+    return { path: join(temporaryRoot(), `vibelang-cache-${owner()}`), shared: false }
+  }
+  if (process.env.XDG_CACHE_HOME) {
+    const candidate = join(resolve(process.env.XDG_CACHE_HOME), "vibelang")
+    if (usableCacheLocation(candidate, undefined)) return { path: candidate, shared: false }
+  } else {
+    let home = ""
+    try {
+      home = homedir()
+    } catch { /* fall back to tmpdir */ }
+    if (home) {
+      const resolvedHome = resolve(home)
+      const candidate = join(resolvedHome, ".cache", "vibelang")
+      if (usableCacheLocation(candidate, resolvedHome)) return { path: candidate, shared: false }
+    }
+  }
+  return { path: join(temporaryRoot(), `vibelang-cache-${owner()}`), shared: false }
+}
+
 /**
  * Returns the cache directory, or undefined when caching is off. `option` is
  * false to turn the cache off, or { directory }. VIBELANG_DISABLE_CACHE=1
  * turns it off everywhere; VIBELANG_CACHE_DIR moves it; the default is a
- * private directory under the system's temporary directory.
+ * stable per-user cache directory (XDG_CACHE_HOME/vibelang or ~/.cache/vibelang
+ * on POSIX, LOCALAPPDATA/vibelang on Windows), falling back to a private
+ * directory under the system's temporary directory when unwritable.
  */
 export function cacheDirectory(option) {
   if (option === false) return undefined
@@ -77,7 +140,21 @@ export function cacheDirectory(option) {
   if (disabled && disabled !== "0" && disabled !== "false") return undefined
   if (option && typeof option === "object" && option.directory) return { path: resolve(option.directory), shared: true }
   if (process.env.VIBELANG_CACHE_DIR) return { path: resolve(process.env.VIBELANG_CACHE_DIR), shared: true }
-  return { path: join(temporaryRoot(), `vibelang-cache-${owner()}`), shared: false }
+  return defaultCacheDirectory()
+}
+
+/**
+ * Exports the resolved default cache directory into VIBELANG_CACHE_DIR when
+ * unset and safe, so child processes inherit the same cache directory even if
+ * they override TMPDIR.
+ */
+export function pinCacheDirectory() {
+  if (process.env.VIBELANG_CACHE_DIR) return process.env.VIBELANG_CACHE_DIR
+  const location = cacheDirectory()
+  if (location === undefined) return undefined
+  if (unsafe(location) !== undefined) return undefined
+  process.env.VIBELANG_CACHE_DIR = location.path
+  return location.path
 }
 
 // The default directory lives in a temporary directory other users can write
@@ -609,12 +686,76 @@ function collectPackageChain(directory, packages, boundary) {
   }
 }
 
+// Cross-process single-flight compile lock beside each cache entry. When
+// multiple processes miss the same project cache at once (e.g. concurrent test
+// workers on a cold cache), one process acquires `<entry>.lock`, compiles once,
+// writes the cache atomically, and releases the lock; waiters sleep with short
+// backoff, clean up stale locks from dead PIDs or >120s age, and read the
+// freshly written cache entry instead of recompiling.
+const lockStaleMs = 120_000
+const lockMaxWaitMs = 180_000
+const lockEmptyGraceMs = 500
+const sleepView = new Int32Array(new SharedArrayBuffer(4))
+const heldLocks = new Set()
+
+function sleepSync(ms) {
+  Atomics.wait(sleepView, 0, 0, ms)
+}
+
+function sleepAsync(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error?.code === "EPERM"
+  }
+}
+
+function isStaleLock(lockPath, now) {
+  const stat = statOf(lockPath)
+  if (stat === undefined) return { gone: true }
+  let info
+  try {
+    const text = readFileSync(lockPath, "utf8").trim()
+    if (text.length === 0) {
+      return { stale: now - stat.mtimeMs > lockEmptyGraceMs, stat }
+    }
+    info = JSON.parse(text)
+  } catch (error) {
+    if (error?.code === "ENOENT") return { gone: true }
+    return { stale: now - stat.mtimeMs > lockEmptyGraceMs, stat }
+  }
+  const ts = typeof info?.ts === "number" ? info.ts : stat.mtimeMs
+  if (now - ts > lockStaleMs) return { stale: true, stat }
+  if (typeof info?.pid === "number" && !isProcessAlive(info.pid)) return { stale: true, stat }
+  return { stale: false, stat }
+}
+
+function clearStaleLock(lockPath, expectedStat) {
+  const current = statOf(lockPath)
+  if (current === undefined) return
+  if (expectedStat !== undefined && (current.ino !== expectedStat.ino || current.mtimeMs !== expectedStat.mtimeMs)) return
+  const displaced = `${lockPath}.stale.${process.pid}.${randomBytes(4).toString("hex")}`
+  try {
+    renameSync(lockPath, displaced)
+  } catch {
+    return
+  }
+  rmSync(displaced, { force: true })
+}
+
 export function projectCache({ project, root, compiler, cache, debug = () => {}, scope = "loader" }) {
   const location = cacheDirectory(cache)
   if (location === undefined) return undefined
   const moduleFormat = packageModuleFormat(dirname(project))
   const key = { project, root, scope, moduleFormat }
   const file = entryFile(location, key)
+  const lockFile = `${file}.lock`
 
   function lookup() {
     const reason = unsafe(location)
@@ -723,7 +864,105 @@ export function projectCache({ project, root, compiler, cache, debug = () => {},
     }
   }
 
-  return { file, lookup, begin, store }
+  function tryAcquireLock() {
+    if (unsafe(location) !== undefined) return { bypass: true }
+    try {
+      prepare(location)
+    } catch (error) {
+      debug(`not locking ${project}: ${error.message}`)
+      return { bypass: true }
+    }
+    try {
+      const fd = openSync(lockFile, "wx", 0o600)
+      try {
+        writeFileSync(fd, JSON.stringify({ pid: process.pid, ts: Date.now() }))
+      } finally {
+        closeSync(fd)
+      }
+      heldLocks.add(lockFile)
+      let released = false
+      const release = () => {
+        if (released) return
+        released = true
+        heldLocks.delete(lockFile)
+        try { rmSync(lockFile, { force: true }) } catch {}
+      }
+      return { acquired: true, release }
+    } catch (error) {
+      if (error?.code === "EEXIST") return { busy: true }
+      debug(`not locking ${project}: ${error.message}`)
+      return { bypass: true }
+    }
+  }
+
+  function acquireLock() {
+    if (heldLocks.has(lockFile)) return { bypass: true, waited: false, release: () => {} }
+    const deadline = Date.now() + lockMaxWaitMs
+    let attempts = 0
+    let waited = false
+    for (;;) {
+      const attempt = tryAcquireLock()
+      if (attempt.acquired) return { acquired: true, waited, release: attempt.release }
+      if (attempt.bypass) return { bypass: true, waited, release: () => {} }
+      const now = Date.now()
+      if (now >= deadline) {
+        debug(`lock wait timed out for ${project}; compiling directly`)
+        return { bypass: true, waited, release: () => {} }
+      }
+      const status = isStaleLock(lockFile, now)
+      if (status.gone) {
+        const hit = lookup()
+        if (hit?.result) return { hit: hit.result, waited, release: () => {} }
+        continue
+      }
+      if (status.stale) {
+        clearStaleLock(lockFile, status.stat)
+        continue
+      }
+      waited = true
+      const delay = Math.min(250, Math.round(50 * Math.pow(1.5, attempts++)))
+      sleepSync(delay)
+      if (!existsSync(lockFile)) {
+        const hit = lookup()
+        if (hit?.result) return { hit: hit.result, waited, release: () => {} }
+      }
+    }
+  }
+
+  async function acquireLockAsync() {
+    const deadline = Date.now() + lockMaxWaitMs
+    let attempts = 0
+    let waited = false
+    for (;;) {
+      const attempt = tryAcquireLock()
+      if (attempt.acquired) return { acquired: true, waited, release: attempt.release }
+      if (attempt.bypass) return { bypass: true, waited, release: () => {} }
+      const now = Date.now()
+      if (now >= deadline) {
+        debug(`lock wait timed out for ${project}; compiling directly`)
+        return { bypass: true, waited, release: () => {} }
+      }
+      const status = isStaleLock(lockFile, now)
+      if (status.gone) {
+        const hit = lookup()
+        if (hit?.result) return { hit: hit.result, waited, release: () => {} }
+        continue
+      }
+      if (status.stale) {
+        clearStaleLock(lockFile, status.stat)
+        continue
+      }
+      waited = true
+      const delay = Math.min(250, Math.round(50 * Math.pow(1.5, attempts++)))
+      await sleepAsync(delay)
+      if (!existsSync(lockFile)) {
+        const hit = lookup()
+        if (hit?.result) return { hit: hit.result, waited, release: () => {} }
+      }
+    }
+  }
+
+  return { file, lockFile, lookup, begin, store, acquireLock, acquireLockAsync }
 }
 
 // A cache entry for a compile's result: the snapshot taken before the compile,

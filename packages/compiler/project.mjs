@@ -343,10 +343,11 @@ function stopwatch() {
   }
 }
 
-// Serves a compile from the cache, or runs it and caches its result. The
-// debug report names the time of each stage: the cache lookup, the snapshot of
-// the inputs, the compiler process, reading its outputs, and the cache write.
-function cached({ project, root, compiler, cache, debug, loader, onMiss, scope = loader ? "loader" : "project", sync = false }, run) {
+// Serves a compile from the cache, or runs it under a cross-process
+// single-flight lock and caches its result. The debug report names the time of
+// each stage: the cache lookup, the snapshot of the inputs, the compiler
+// process, reading its outputs, and the cache write.
+function cachedSync({ project, root, compiler, cache, debug, loader, onMiss, scope = loader ? "loader" : "project", sync = true }, run) {
   const started = performance.now()
   const stages = stopwatch()
   const store = projectCache({ project, root, compiler, cache, debug, scope })
@@ -355,17 +356,20 @@ function cached({ project, root, compiler, cache, debug, loader, onMiss, scope =
     debug(`${project} from the cache in ${elapsed(started)}`)
     return hit.result
   }
-  const snapshot = stages.time("snapshot", () => store?.begin())
-  // A cold cache: the project's committed loader record (cache.mjs) serves the
-  // compile when every input it names still holds, and the cache keeps it.
-  // Taking the cache snapshot first ensures an input edited while the record is
-  // validated fails the cache's race check rather than caching stale output.
-  const recorded = scope === "loader" && store && existsSync(loaderRecordFile(project))
-    ? stages.time("record", () => loaderRecord({ project, root, compiler }).lookup()) : undefined
-  if (recorded?.result) {
-    stages.time("store", () => store.store(snapshot, recorded.result, recorded.files))
-    debug(`${project} from its loader record in ${elapsed(started)}: ${stages}`)
-    return recorded.result
+  let snapshot
+  let recorded
+  if (scope === "loader" && store && existsSync(loaderRecordFile(project))) {
+    snapshot = stages.time("snapshot", () => store.begin())
+    // A cold cache: the project's committed loader record (cache.mjs) serves the
+    // compile when every input it names still holds, and the cache keeps it.
+    // Taking the cache snapshot first ensures an input edited while the record is
+    // validated fails the cache's race check rather than caching stale output.
+    recorded = stages.time("record", () => loaderRecord({ project, root, compiler }).lookup())
+    if (recorded?.result) {
+      stages.time("store", () => store.store(snapshot, recorded.result, recorded.files))
+      debug(`${project} from its loader record in ${elapsed(started)}: ${stages}`)
+      return recorded.result
+    }
   }
   const finish = ({ result, files }) => {
     stages.time("store", () => store?.store(snapshot, result, files))
@@ -387,9 +391,80 @@ function cached({ project, root, compiler, cache, debug, loader, onMiss, scope =
     }
     if (refreshed?.compiled) return finish(refreshed.compiled)
   }
-  onMiss?.()
-  const compiled = run(stages)
-  return compiled instanceof Promise ? compiled.then(finish) : finish(compiled)
+  const lock = store ? store.acquireLock() : { release: () => {} }
+  try {
+    if (lock.hit) {
+      debug(`${project} from the cache in ${elapsed(started)}`)
+      return lock.hit
+    }
+    if (lock.acquired && (lock.waited || existsSync(store.file))) {
+      const recheck = store.lookup()
+      if (recheck?.result) {
+        debug(`${project} from the cache in ${elapsed(started)}`)
+        return recheck.result
+      }
+    }
+    if (snapshot === undefined) {
+      snapshot = stages.time("snapshot", () => store?.begin())
+    } else if (lock.waited) {
+      snapshot = store?.begin()
+    }
+    onMiss?.()
+    return finish(run(stages))
+  } finally {
+    lock.release()
+  }
+}
+
+async function cachedAsync({ project, root, compiler, cache, debug, loader, onMiss, scope = loader ? "loader" : "project" }, run) {
+  const started = performance.now()
+  const stages = stopwatch()
+  const store = projectCache({ project, root, compiler, cache, debug, scope })
+  const hit = stages.time("lookup", () => store?.lookup())
+  if (hit?.result) {
+    debug(`${project} from the cache in ${elapsed(started)}`)
+    return hit.result
+  }
+  let snapshot
+  let recorded
+  if (scope === "loader" && store && existsSync(loaderRecordFile(project))) {
+    snapshot = stages.time("snapshot", () => store.begin())
+    recorded = stages.time("record", () => loaderRecord({ project, root, compiler }).lookup())
+    if (recorded?.result) {
+      stages.time("store", () => store.store(snapshot, recorded.result, recorded.files))
+      debug(`${project} from its loader record in ${elapsed(started)}: ${stages}`)
+      return recorded.result
+    }
+  }
+  const lock = store ? await store.acquireLockAsync() : { release: () => {} }
+  try {
+    if (lock.hit) {
+      debug(`${project} from the cache in ${elapsed(started)}`)
+      return lock.hit
+    }
+    if (lock.acquired && (lock.waited || existsSync(store.file))) {
+      const recheck = store.lookup()
+      if (recheck?.result) {
+        debug(`${project} from the cache in ${elapsed(started)}`)
+        return recheck.result
+      }
+    }
+    if (snapshot === undefined) {
+      snapshot = stages.time("snapshot", () => store?.begin())
+    } else if (lock.waited) {
+      snapshot = store?.begin()
+    }
+    onMiss?.()
+    const { result, files } = await run(stages)
+    stages.time("store", () => store?.store(snapshot, result, files))
+    const modules = new Set(result.outputs.values()).size
+    const reason = hit?.miss === undefined ? "cache off" : recorded === undefined ? hit.miss : `${hit.miss}; record: ${recorded.miss}`
+    debug(`compiled ${project} in ${elapsed(started)} (${reason}): ${stages}; ` +
+      `${modules} ${modules === 1 ? "module" : "modules"}, ${files.length} files read`)
+    return result
+  } finally {
+    lock.release()
+  }
 }
 
 /**
@@ -454,7 +529,7 @@ export function projectBackend({ root, compiler, cache, debug = () => {}, preser
       if (closed) throw new Error("vibelang: compiler backend is closed")
       const extra = preserveJsx ? preservedJsxArgs((await run(showConfigArgs(project))).output, preserveJsx) : []
       if (closed) throw new Error("vibelang: compiler backend is closed")
-      return cached({ project, root, compiler, cache, debug, loader, ...(extra.length ? { scope: "tool-jsx" } : {}) }, async (stages) => {
+      return cachedAsync({ project, root, compiler, cache, debug, loader, ...(extra.length ? { scope: "tool-jsx" } : {}) }, async (stages) => {
         // Outside the project: webpack and esbuild rebuild when a directory they resolved through changes.
         const out = mkdtempSync(join(temporaryRoot(), "vibelang-project-"))
         try {
@@ -486,8 +561,8 @@ export function compileProjectSync({ project, root = packageRoot(project), compi
     if (run.error) throw new Error(`vibelang: ${run.error.message}\nCompiler: ${compiler}`)
     extra = preservedJsxArgs(run.stdout, preserveJsx)
   }
-  if (extra.length) return cached({ project, root, compiler, cache, debug, loader, onMiss, scope: "tool-jsx" }, (stages) => compileOnce(project, root, compiler, stages, loader, extra))
-  return cached({ project, root, compiler, cache, debug, loader, onMiss, sync: true }, (stages) => compileOnce(project, root, compiler, stages, loader))
+  if (extra.length) return cachedSync({ project, root, compiler, cache, debug, loader, onMiss, scope: "tool-jsx", sync: false }, (stages) => compileOnce(project, root, compiler, stages, loader, extra))
+  return cachedSync({ project, root, compiler, cache, debug, loader, onMiss, sync: true }, (stages) => compileOnce(project, root, compiler, stages, loader))
 }
 
 const showConfigArgs = (project) => ["--project", project, "--showConfig"]

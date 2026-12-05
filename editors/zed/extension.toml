@@ -12,10 +12,10 @@ languages = ["Vibe", "Vibe JSX"]
 
 [grammars.vibe]
 repository = "https://github.com/smithersai/vibelang"
-rev = "6097dc4b07794a60cc6683e2f35507c1ad4fd651"
+rev = "1f5d562ed105969f83f72fbc0d1f54f58c6a2f6d"
 path = "editors/tree-sitter-vibelang"
 
 [grammars.vibex]
 repository = "https://github.com/smithersai/vibelang"
-rev = "6097dc4b07794a60cc6683e2f35507c1ad4fd651"
+rev = "1f5d562ed105969f83f72fbc0d1f54f58c6a2f6d"
 path = "editors/tree-sitter-vibelang/vibex"

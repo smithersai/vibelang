@@ -89,7 +89,8 @@ export function loaderProject(modules = 3) {
  * with a cold compile cache, as a test child with a private TMPDIR does.
  */
 export function startChild(app, { tmp, compileMs = 0 } = {}) {
-  const env = { ...process.env, TMPDIR: tmp ?? mkdtempSync(join(app.top, "tmp-")), VIBELANG_BINARY: app.compiler, VIBELANG_REGISTER_DEBUG: "1", VIBELANG_TEST_COMPILE_MS: String(compileMs) }
+  const childTmp = tmp ?? mkdtempSync(join(app.top, "tmp-"))
+  const env = { ...process.env, TMPDIR: childTmp, XDG_CACHE_HOME: childTmp, VIBELANG_BINARY: app.compiler, VIBELANG_REGISTER_DEBUG: "1", VIBELANG_TEST_COMPILE_MS: String(compileMs) }
   delete env.VIBELANG_CACHE_DIR
   delete env.VIBELANG_DISABLE_CACHE
   delete env.VIBELANG_PROJECT

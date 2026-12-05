@@ -244,7 +244,9 @@
     "compiler/test/format-gitignore.test.mjs",
     "compiler/test/loader-diagnostics-cost.test.mjs",
     "compiler/test/loader-lock.property.test.mjs",
-    "compiler/test/loader-lock.test.mjs"
+    "compiler/test/loader-lock.test.mjs",
+    "compiler/test/cache-concurrency.test.mjs",
+    "compiler/test/register-warnings.test.mjs"
   ],
   "runtime": [
     "runtime/tests/agent-cli.test.ts",
