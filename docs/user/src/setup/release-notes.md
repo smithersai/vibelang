@@ -56,6 +56,14 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 - `vibelang-runtime`'s durable engine copied a frozen store's methods in a way that broke a store written as a class with private fields; it now calls each operation on the store itself, so class stores with private fields keep working.
 
 - `vibelang-format --check` (and `vibelang format --check`) reported git-ignored files, such as generated `.vibe` files under a `*.gen.vibe` rule, as needing formatting, and `--write` rewrote them, so a project that ignores generated sources failed its format check. The default scan, a directory argument and a glob pattern now skip what a `.gitignore` file ignores, as `dprint check` does; a file named on the command line is still formatted.
+
+- First-class `brand` declarations (VIP-83): declare nominal brands (`brand UserId = string`), refined brands (`brand Positive = number where (n) => n > 0`), composed brands (`brand PositiveInt = Positive & Int`), and program-global brands (`export global brand Hash = Uint8Array where (b) => b.length === 32`), with control-flow narrowing via `x is Brand` and `match`, lowering to Effect 4's `Brand` module (`EK8301`–`EK8306`). See [Branded Types](../code-style/066-branded-types.md#brand-declarations-vip-83).
+
+- `vibelang-runtime/total` now exports total helpers (`jsonText`, `uriComponent`, `uriText`, `fixed`, `repeated`, `revealed`, `ranSync`) that return fallbacks where built-ins throw, plus `check(assertion, ...args)` to run assertions as Effects failing with `UnknownError`.
+
+- Compiler, Vite, ESLint, and Knip fixes: long VibeLang declarations now refer to earlier constants via `typeof` to avoid huge serialized types; `vibelang-vite` serves the named file for query imports (such as `?raw` / `?url`), deduplicates and caps per-file compiler warnings (`VIBELANG_VITE_WARNINGS`), and fast-paths native TypeScript `writtenImports` without spawning `--estree` when no literal `.js` exists on disk; `vibelang/eslint` keeps `for try` loop-head bindings reachable; and `vibelang/knip` excludes `module`-block imports from the TypeScript it projects.
+
+- `vibelang/register` resolves CJS extensionless relative imports, strips comments and string/template literals before classifying emitted CJS vs. ESM output, and strips UTF-8 BOMs from `package.json` when determining module format.
 ## 0.0.15
 
 ### Effect 4.1+ compatibility and Effect UI support

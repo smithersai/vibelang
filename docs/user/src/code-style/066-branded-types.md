@@ -128,6 +128,29 @@ InvalidCharge
 
 `Brand.all` intersects multiple brand constructors over the same base type, enforcing every check and attaching every constituent brand. Derive the type alias with `Brand.Brand.FromConstructor<typeof Charge>` so the type stays synchronized with its constraints.
 
+## `brand` declarations (VIP-83)
+
+VibeLang also provides first-class `brand` declarations ([VIP-83](https://vibelang.sh/vips/0083-brand-declarations)) that lower directly to Effect 4's `Brand` module and bind both the type and constructor under one name:
+
+```vibe
+// run: try Console.log(UserId("u_42"), try PositiveInt(7), (5 is PositiveInt), (-1 is PositiveInt))
+brand UserId = string
+brand Positive = number where (n) => n > 0 || "must be positive"
+brand Int = number where (n) => Number.isInteger(n) || "must be an integer"
+brand PositiveInt = Positive & Int
+```
+
+```output
+u_42 7 true false
+```
+
+- **Nominal brands** (`brand UserId = string`) are pure and infallible at runtime (`UserId("u_42")`).
+- **Refined brands** (`brand Positive = number where (n) => n > 0`) return an Effect failing with `Brand.BrandError` when called (`try Positive(n)`), expose `.is`, `.option`, `.result`, and `.unsafe`, and narrow directly with `x is Positive` and `match`.
+- **Composed brands** (`brand PositiveInt = Positive & Int`) combine brands over a common base type (`EK8306` otherwise).
+- **Program-global brands** (`export global brand Hash = Uint8Array where (b) => b.length === 32`) are in scope across every file in the program without an import (`EK8305` on collisions).
+
+The compiler reports `EK8301`–`EK8306` when a nominal brand is narrowed with `is`, a `brand` is default-exported, declared generic or incomplete, uses `try`/`await`/`throw` inside `where`, collides as a `global brand`, or composes unrelated base types.
+
 ## Coming from Effect
 
 Branded types retain their standard Effect types and runtime behavior. For typed failures in VibeLang, lift validation with `fromResult(Ctor.result(raw))` or `Effect.try`, then execute with `try` or recover with `catch`.
