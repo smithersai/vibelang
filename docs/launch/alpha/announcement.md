@@ -50,7 +50,7 @@ On the SQLite-backed engine (`Experimental.Durable.layerSql` over a SQLite file)
 
 Vibe is v0, early alpha, and not ready for production. The core language is supported; durable workflows, capabilities, secrets, and evals are experimental behind `"vibe": { "experimental": ["builtins"] }`.
 
-The repository holds 4,253 acceptance cases, 1,768 of them negative, and 954 fuzz targets. [Why we trust Vibe works](https://vibelang.sh/trust) lists what each one proves.
+The repository holds 4,254 acceptance cases, 1,768 of them negative, and 954 fuzz targets. [Why we trust Vibe works](https://vibelang.sh/trust) lists what each one proves.
 
 ```sh
 npm create vibelang@latest my-app

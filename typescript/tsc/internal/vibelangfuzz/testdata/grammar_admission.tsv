@@ -1068,6 +1068,22 @@ parser/vibelang_match_cache.go:patternUsesPropertyCache	admission:match	004-matc
 parser/vibelang_match_cache.go:patternUsesCache	admission:match	004-match.md	support	VIP-7: retain per-evaluation property observations while preserving native TypeScript checking paths
 parser/vibelang_match_cache.go:MatchIsTest	admission:match	004-match.md	support	VIP-7: retain per-evaluation property observations while preserving native TypeScript checking paths
 vibelang/match_lower.go:lowering.visitCachedPatternRead	admission:match	004-match.md	support	VIP-7: retain per-evaluation property observations while preserving native TypeScript checking paths
+vibelang/match_lower.go:lowering.visitCachedSubject	admission:match	004-match.md	support	VIP-7: strip synthetic subject source maps for cached and inline property reads
+vibelang/match_lower.go:lowering.visitInlinePatternRead	admission:match	004-match.md	support	VIP-7: emit direct or stack-local property observations for flat property-only matches (#692)
+vibelang/match_lower.go:lowering.wrapInlineHas	admission:match	004-match.md	support	VIP-7: stack-local observable-once property presence cache for repeated flat keys (#692)
+vibelang/match_lower.go:lowering.wrapInlineGet	admission:match	004-match.md	support	VIP-7: stack-local observable-once property value cache for repeated flat keys (#692)
+vibelang/match_cache_inline.go:newMatchCachePlan	admission:match	004-match.md	support	VIP-7: plan allocation-free inline property caches for flat property-only matches (#692)
+vibelang/match_cache_inline.go:planInlineMatchCaches	admission:match	004-match.md	support	VIP-7: identify non-escaping single-subject property-only match caches (#692)
+vibelang/match_cache_inline.go:scanMatchCaches	admission:match	004-match.md	support	VIP-7: scan file-level $matchCache bindings, references, and property observations (#692)
+vibelang/match_cache_inline.go:cacheScan.inspectNode	admission:match	004-match.md	support	VIP-7: collect $matchCache declarations, escapes, and property reads (#692)
+vibelang/match_cache_inline.go:buildInlinePropertyCache	admission:match	004-match.md	support	VIP-7: validate single-subject static-key property reads and count occurrences (#692)
+vibelang/match_cache_inline.go:readWithinDirectBlock	admission:match	004-match.md	support	VIP-7: ensure inline property reads sit directly within their cache block without loops or closures (#692)
+vibelang/match_cache_inline.go:extractStaticPropertyRead	admission:match	004-match.md	support	VIP-7: extract static string key and subject from cached property/in nodes (#692)
+vibelang/match_cache_inline.go:staticStringKey	admission:match	004-match.md	support	VIP-7: accept only static string literal property keys for inline match caches (#692)
+vibelang/match_cache_inline.go:identifierMutatedIn	admission:match	004-match.md	support	VIP-7: verify match subject temporary is never reassigned within its block (#692)
+vibelang/match_cache_inline.go:isWriteTarget	admission:match	004-match.md	support	VIP-7: detect assignment and update targets on an identifier (#692)
+vibelang/match_cache_inline.go:matchCachePlan.withoutUnusedMatchCache	admission:match	004-match.md	support	VIP-7: omit $matchCache runtime import when all file caches are inlined (#692)
+vibelang/match_cache_inline.go:lowering.prepareInlineCacheLocals	admission:match	004-match.md	support	VIP-7: allocate fresh stack-local scalar slots for repeated property keys (#692)
 parser/vibelang_match.go:Parser.parseMatchValueExpression@pattern-member-line-break	admission:pattern-member-line-break	-	pending	VIP-7 pinned computed member patterns have no line restriction; splitting an incomplete access into an `is` test and array statement reports only semantic errors
 parser/vibelang_fibers.go:Parser.vibelangValueArrow	admission:is	004-match.md	support	VIP-7: capture head cells with native value readers rather than introducing an Effect program; adds no source syntax
 parser/vibelang_fibers.go:Parser.parenthesesLeadToArrow	admission:fork	900-appendices.md#ForkExpression	support	VIP-17 recovery: reads an arrow operand after fork or a fork owner; introduces no syntax

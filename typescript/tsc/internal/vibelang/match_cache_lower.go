@@ -7,10 +7,27 @@ import (
 
 // Add native cleanup only after visiting source Effect syntax. Failed yields
 // leave these native finally blocks suspended, as Effect.gen requires.
+// Property-only flat caches planned by matchCachePlan emit stack-local scalars
+// (or nothing for single-use keys) and need no try/catch/finally cleanup.
 func (tx *lowering) visitMatchCacheBlock(node *ast.Node, names []*ast.Node) *ast.Node {
 	f := tx.Factory()
+	var keptNames []*ast.Node
+	inlinedDecls := map[*ast.Node]*ast.Node{}
+	for _, name := range names {
+		if ic := tx.plan.matchCachePlan.inlined[name.Text()]; ic != nil && ic.block == node {
+			inlinedDecls[ic.decl] = tx.prepareInlineCacheLocals(name.Text(), ic)
+			continue
+		}
+		keptNames = append(keptNames, name)
+	}
 	var declarations, body []*ast.Node
 	for _, statement := range node.Statements() {
+		if localDecl, ok := inlinedDecls[statement]; ok {
+			if localDecl != nil {
+				declarations = append(declarations, localDecl)
+			}
+			continue
+		}
 		value := tx.visit(statement)
 		// Lowering erases checked no-match assertions and TypeScript-only
 		// declarations. An executable statement list cannot retain nil entries.
@@ -23,8 +40,8 @@ func (tx *lowering) visitMatchCacheBlock(node *ast.Node, names []*ast.Node) *ast
 			body = append(body, value)
 		}
 	}
-	for i := len(names) - 1; i >= 0; i-- {
-		name := names[i]
+	for i := len(keptNames) - 1; i >= 0; i-- {
+		name := keptNames[i]
 		method := func(word string, args ...*ast.Node) *ast.Node {
 			member := f.NewPropertyAccessExpression(name, nil, f.NewIdentifier(word), ast.NodeFlagsNone)
 			return tx.generated(f.NewExpressionStatement(f.NewCallExpression(member, nil, nil, f.NewNodeList(args), ast.NodeFlagsNone)))

@@ -46,7 +46,7 @@ How it works: the compiler forks the TypeScript 7 Go compiler, checks `.vibe` an
 
 What it is not: production-ready. This is an alpha and the language will change in breaking ways. Durable workflows, capabilities, secrets and evals are experimental and behind an opt-in. The registry rehearsal installs a fresh starter with npm, Bun and pnpm on Linux x64 only. A second rehearsal installs it from packed tarballs on Linux x64, macOS arm64 and Windows x64. The Linux arm64, macOS x64 and Windows arm64 binaries are built and published without a rehearsal.
 
-What's in the repository: 4,253 acceptance cases (1,768 of them negative), 954 fuzz targets, and a specification. https://vibelang.sh/trust lists what is checked and where the evidence is.
+What's in the repository: 4,254 acceptance cases (1,768 of them negative), 954 fuzz targets, and a specification. https://vibelang.sh/trust lists what is checked and where the evidence is.
 
 Try it: `npm create vibelang@latest my-app`, read the domain-language guide at https://vibelang.sh/vibelang-features/vibe-a-lang, or open the playground at https://vibelang.sh/play.
 

@@ -28,7 +28,7 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 
 | What | Number |
 | --- | --- |
-| Acceptance cases in the compiler suite | 4,253 |
+| Acceptance cases in the compiler suite | 4,254 |
 | Of those, programs the compiler must reject | 1,768 |
 | Fuzz targets | 954 |
 | Design proposals (VIPs) in the repository | 76 |

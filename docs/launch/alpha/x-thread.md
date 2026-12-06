@@ -60,7 +60,7 @@ Guide to building your own domain language: https://vibelang.sh/vibelang-feature
 
 Alpha: not for production. The language will change. Durable workflows are experimental and opt-in.
 
-The repo has 4,253 acceptance cases and 954 fuzz targets. What they prove: https://vibelang.sh/trust
+The repo has 4,254 acceptance cases and 954 fuzz targets. What they prove: https://vibelang.sh/trust
 
 Docs: https://vibelang.sh
 Code: https://github.com/smithersai/vibelang

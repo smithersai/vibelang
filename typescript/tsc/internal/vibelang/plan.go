@@ -38,6 +38,7 @@ type plan struct {
 	handlerPlan
 	producerPlan
 	exhaustivePlan
+	matchCachePlan
 	dataPlan
 	hatches     map[*ast.Node]hatchForm  // sync and try hatches, lowered to Effect's functions (hatches.go)
 	failureTags map[*ast.Node][]string   // the tags of each typed catch clause's test (catches.go)
@@ -82,6 +83,7 @@ func newFilePlan() *plan {
 	p.topicClosures = map[*ast.Node][]*ast.Node{}
 	p.producerPlan = newProducerPlan()
 	p.exhaustivePlan = newExhaustivePlan()
+	p.matchCachePlan = newMatchCachePlan()
 	p.dataPlan = newDataPlan()
 	return p
 }
@@ -257,8 +259,10 @@ func populateFilePlan(c *checker.Checker, file *ast.SourceFile, p *plan) {
 		return false
 	}
 	file.AsNode().ForEachChild(visit)
+	p.matchCachePlan = planInlineMatchCaches(file)
 	p.prelude = p.withoutUnusedNoMatch(p.prelude)
 	p.prelude = p.withoutUnusedIs(p.prelude)
+	p.prelude = p.withoutUnusedMatchCache(p.prelude)
 	// The lowering writes try e as yield* e or e (try.go), never a call of $try.
 	p.prelude = core.Filter(p.prelude, func(name string) bool { return name != "$try" })
 	p.planTrustedCalls(c, a, file)

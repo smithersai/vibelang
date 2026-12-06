@@ -1,11 +1,11 @@
 {
   "areas": {
     "compiler": {
-      "digest": "0c1fa17f4266e193",
+      "digest": "eb59eb216126e024",
       "notes": [
         {
-          "file": "vip83-brand-declarations.md",
-          "text": "First-class `brand` declarations (VIP-83): declare nominal brands (`brand UserId = string`), refined brands (`brand Positive = number where (n) => n > 0`), composed brands (`brand PositiveInt = Positive & Int`), and program-global brands (`export global brand Hash = Uint8Array where (b) => b.length === 32`), with control-flow narrowing via `x is Brand` and `match`, lowering to Effect 4's `Brand` module (`EK8301`–`EK8306`). See [Branded Types](../code-style/066-branded-types.md#brand-declarations-vip-83)."
+          "file": "inline-match-property-cache.md",
+          "text": "Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies."
         }
       ]
     },
@@ -28,11 +28,11 @@
       ]
     },
     "package:vibelang": {
-      "digest": "ebfe56cfb3c257d2",
+      "digest": "a2c0a8f103e20644",
       "notes": [
         {
-          "file": "compiler-vite-tooling-fixes.md",
-          "text": "Compiler, Vite, ESLint, and Knip fixes: long VibeLang declarations now refer to earlier constants via `typeof` to avoid huge serialized types; `vibelang-vite` serves the named file for query imports (such as `?raw` / `?url`), deduplicates and caps per-file compiler warnings (`VIBELANG_VITE_WARNINGS`), and fast-paths native TypeScript `writtenImports` without spawning `--estree` when no literal `.js` exists on disk; `vibelang/eslint` keeps `for try` loop-head bindings reachable; and `vibelang/knip` excludes `module`-block imports from the TypeScript it projects."
+          "file": "register-cache-lock-and-warnings.md",
+          "text": "Concurrent Node child processes spawned under `vibelang/register` with private `TMPDIR` directories could miss the compile cache and stampede on a cold cache, and advisory warnings from unrelated project source files spammed standard error on every load. `vibelang/register` now defaults to a stable per-user cache directory (`XDG_CACHE_HOME/vibelang`, `~/.cache/vibelang`, or `LOCALAPPDATA/vibelang` with `TMPDIR` fallback), pins `VIBELANG_CACHE_DIR` for child processes, coordinates cold-cache misses with a cross-process single-flight lock, and limits warnings to the imported file (configurable via `VIBELANG_REGISTER_WARNINGS`)."
         }
       ]
     },

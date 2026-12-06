@@ -114,6 +114,9 @@ func (tx *lowering) visitCheckedArm(test *ast.Node, subject *ast.Node) *ast.Node
 // Keep the original property/in tests for TypeScript flow, and cache their
 // observations only in executable output. Each match/is evaluation owns cache.
 func (tx *lowering) visitCachedPatternRead(node, cache *ast.Node) *ast.Node {
+	if ic := tx.plan.matchCachePlan.inlined[cache.Text()]; ic != nil {
+		return tx.visitInlinePatternRead(node, ic)
+	}
 	f := tx.Factory()
 	method := "get"
 	var subject, key *ast.Node
@@ -130,6 +133,14 @@ func (tx *lowering) visitCachedPatternRead(node, cache *ast.Node) *ast.Node {
 		key = node.AsElementAccessExpression().ArgumentExpression
 	}
 	callee := f.NewPropertyAccessExpression(f.NewIdentifier(cache.Text()), nil, f.NewIdentifier(method), ast.NodeFlagsNone)
+	read := tx.visitCachedSubject(subject)
+	result := f.NewCallExpression(callee, nil, nil, f.NewNodeList([]*ast.Node{read, tx.visit(key)}), ast.NodeFlagsNone)
+	tx.EmitContext().SetOriginal(result, node)
+	result.Loc = node.Loc
+	return result
+}
+
+func (tx *lowering) visitCachedSubject(subject *ast.Node) *ast.Node {
 	read := tx.visit(subject)
 	if ast.IsIdentifier(subject) && subject.Flags&ast.NodeFlagsVibeLangTemporary != 0 {
 		// The parser anchors the generated subject at the match for checking.
@@ -138,8 +149,60 @@ func (tx *lowering) visitCachedPatternRead(node, cache *ast.Node) *ast.Node {
 		// cache argument is unmapped; the written subject and keys keep maps.
 		tx.EmitContext().AddEmitFlags(read, printer.EFNoSourcePosition|printer.EFNoTrailingSourceMap)
 	}
-	result := f.NewCallExpression(callee, nil, nil, f.NewNodeList([]*ast.Node{read, tx.visit(key)}), ast.NodeFlagsNone)
-	tx.EmitContext().SetOriginal(result, node)
-	result.Loc = node.Loc
-	return result
+	return read
+}
+
+func (tx *lowering) visitInlinePatternRead(node *ast.Node, ic *inlinePropertyCache) *ast.Node {
+	f := tx.Factory()
+	opHas, subject, key, _ := extractStaticPropertyRead(node)
+	slot := ic.slots[key]
+	read := tx.visitCachedSubject(subject)
+	var expr *ast.Node
+	if opHas {
+		rawIn := f.NewBinaryExpression(nil, f.NewStringLiteral(key, ast.TokenFlagsNone), nil, f.NewToken(ast.KindInKeyword), read)
+		expr = tx.wrapInlineHas(rawIn, slot)
+	} else {
+		var rawGet *ast.Node
+		if node.Kind == ast.KindPropertyAccessExpression {
+			rawGet = f.NewPropertyAccessExpression(read, nil, f.NewIdentifier(key), ast.NodeFlagsNone)
+		} else {
+			rawGet = f.NewElementAccessExpression(read, nil, f.NewStringLiteral(key, ast.TokenFlagsNone), ast.NodeFlagsNone)
+		}
+		expr = tx.wrapInlineGet(rawGet, slot)
+	}
+	tx.EmitContext().SetOriginal(expr, node)
+	expr.Loc = node.Loc
+	return expr
+}
+
+func (tx *lowering) wrapInlineHas(rawIn *ast.Node, slot *inlinePropertySlot) *ast.Node {
+	if slot.hasName == "" {
+		return rawIn
+	}
+	f := tx.Factory()
+	hasId := func() *ast.Node { return tx.generated(f.NewIdentifier(slot.hasName)) }
+	two := func() *ast.Node { return tx.generated(f.NewNumericLiteral("2", ast.TokenFlagsNone)) }
+	one := tx.generated(f.NewNumericLiteral("1", ast.TokenFlagsNone))
+	zero := tx.generated(f.NewNumericLiteral("0", ast.TokenFlagsNone))
+	cond := f.NewConditionalExpression(rawIn, f.NewToken(ast.KindQuestionToken), two(), f.NewToken(ast.KindColonToken), one)
+	assign := f.NewParenthesizedExpression(f.NewBinaryExpression(nil, hasId(), nil, f.NewToken(ast.KindEqualsToken), cond))
+	populated := f.NewBinaryExpression(nil, assign, nil, f.NewToken(ast.KindEqualsEqualsEqualsToken), two())
+	unchecked := f.NewBinaryExpression(nil, hasId(), nil, f.NewToken(ast.KindEqualsEqualsEqualsToken), zero)
+	probe := f.NewParenthesizedExpression(f.NewBinaryExpression(nil, unchecked, nil, f.NewToken(ast.KindAmpersandAmpersandToken), populated))
+	hit := f.NewBinaryExpression(nil, hasId(), nil, f.NewToken(ast.KindEqualsEqualsEqualsToken), two())
+	return f.NewParenthesizedExpression(f.NewBinaryExpression(nil, hit, nil, f.NewToken(ast.KindBarBarToken), probe))
+}
+
+func (tx *lowering) wrapInlineGet(rawGet *ast.Node, slot *inlinePropertySlot) *ast.Node {
+	if slot.gotName == "" {
+		return rawGet
+	}
+	f := tx.Factory()
+	gotId := func() *ast.Node { return tx.generated(f.NewIdentifier(slot.gotName)) }
+	valId := func() *ast.Node { return tx.generated(f.NewIdentifier(slot.valName)) }
+	storeVal := f.NewBinaryExpression(nil, valId(), nil, f.NewToken(ast.KindEqualsToken), rawGet)
+	markGot := f.NewBinaryExpression(nil, gotId(), nil, f.NewToken(ast.KindEqualsToken), tx.generated(f.NewKeywordExpression(ast.KindTrueKeyword)))
+	seq1 := f.NewBinaryExpression(nil, storeVal, nil, f.NewToken(ast.KindCommaToken), markGot)
+	miss := f.NewParenthesizedExpression(f.NewBinaryExpression(nil, seq1, nil, f.NewToken(ast.KindCommaToken), valId()))
+	return f.NewParenthesizedExpression(f.NewConditionalExpression(gotId(), f.NewToken(ast.KindQuestionToken), valId(), f.NewToken(ast.KindColonToken), miss))
 }

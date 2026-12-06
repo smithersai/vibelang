@@ -32,10 +32,10 @@ func TestMatchCacheCleanupHasNoSourcePosition(t *testing.T) {
 	write("package.json", `{"name":"match-cache-cleanup","type":"module"}`)
 	write("tsconfig.json", `{"compilerOptions":{"target":"es2022","lib":["esnext"],"module":"nodenext","moduleResolution":"nodenext","strict":true,"types":[],"skipLibCheck":true,"outDir":"out"},"include":["*.vibe"]}`)
 	write("main.vibe", strings.Join([]string{
-		`export effect function relabel(program: string!{ readonly _tag: string }): string!{ readonly _tag: string } {`,
+		`export effect function relabel(program: string!ReadonlyArray<string>): string!ReadonlyArray<string> {`,
 		`  return program catch effect (error) =>`,
 		`    match (error) {`,
-		`      when { _tag: "A" }: throw { _tag: "Relabelled" };`,
+		`      when ["A"]: throw ["Relabelled"];`,
 		`      default: throw error;`,
 		`    }`,
 		`}`,
@@ -91,7 +91,7 @@ func TestMatchCacheCleanupHasNoSourcePosition(t *testing.T) {
 		}
 	}
 	// The protected source keeps its positions: each arm maps to its line.
-	for needle, want := range map[string]int{`Effect_1.fail({ _tag: "Relabelled" })`: 3, `Effect_1.fail(error)`: 4} {
+	for needle, want := range map[string]int{`Effect_1.fail(["Relabelled"])`: 3, `Effect_1.fail(error)`: 4} {
 		mapped := false
 		for line, text := range lines {
 			if !strings.Contains(text, needle) {
