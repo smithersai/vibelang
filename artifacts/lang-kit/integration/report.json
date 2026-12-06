@@ -1,7 +1,7 @@
 {
   "id": "integration",
   "producedBy": "node scripts/lang-kit/proof/integration.mjs",
-  "commit": "c8bb8a730e19e0b18ec5240b24ca615643e04043",
+  "commit": "a9e9dde1462019e51dfecd017b9fe22dc866a1a5",
   "ok": true,
   "problems": [],
   "e2e": {
@@ -2765,127 +2765,127 @@
     {
       "command": "sh packages/lang-syntax/test/run.sh",
       "exit": 0,
-      "ms": 731
+      "ms": 280
     },
     {
       "command": "sh packages/lang/test/run.sh",
       "exit": 0,
-      "ms": 4151
+      "ms": 1749
     },
     {
       "command": "sh packages/lang-code/test/run.sh",
       "exit": 0,
-      "ms": 8182
+      "ms": 3941
     },
     {
       "command": "sh packages/lang-ontology/test/run.sh",
       "exit": 0,
-      "ms": 9673
+      "ms": 4569
     },
     {
       "command": "sh packages/lang-cli/test/run.sh",
       "exit": 0,
-      "ms": 18111
+      "ms": 8797
     },
     {
       "command": "sh packages/lang-dev/test/run.sh",
       "exit": 0,
-      "ms": 51415
+      "ms": 24137
     },
     {
       "command": "sh packages/lang-grammar/test/run.sh",
       "exit": 0,
-      "ms": 21988
+      "ms": 10272
     },
     {
       "command": "sh packages/lang-editor/test/run.sh",
       "exit": 0,
-      "ms": 9276
+      "ms": 4403
     },
     {
       "command": "sh packages/lang-skill/test/run.sh",
       "exit": 0,
-      "ms": 12640
+      "ms": 6750
     },
     {
       "command": "sh packages/lang-agent/test/run.sh",
       "exit": 0,
-      "ms": 56954
+      "ms": 31300
     },
     {
       "command": "sh packages/lang-pages/test/run.sh",
       "exit": 0,
-      "ms": 11111
+      "ms": 5580
     },
     {
       "command": "sh packages/lang-quality/test/run.sh",
       "exit": 0,
-      "ms": 45496
+      "ms": 23623
     },
     {
       "command": "node --test packages/create-vibelang/test/lang-scaffold.test.mjs",
       "exit": 0,
-      "ms": 33059
+      "ms": 15006
     },
     {
       "command": "node --test .smithers/flows/convert-repo/test/steps.test.mjs .smithers/flows/convert-repo/test/flow.test.mjs",
       "exit": 0,
-      "ms": 37849
+      "ms": 18121
     },
     {
       "command": "VIBELANG_BINARY=<published 0.0.15 binary> node --test packages/compiler/test/lang-launcher.test.mjs",
       "exit": 0,
-      "ms": 3464
+      "ms": 1751
     },
     {
       "command": "(cd packages/runtime && bun test tests/experimental-test-record.test.ts tests/experimental-test-service)",
       "exit": 0,
-      "ms": 1045
+      "ms": 521
     },
     {
       "command": "node scripts/lang-kit/footprint.mjs --json",
       "exit": 0,
-      "ms": 81
+      "ms": 31
     },
     {
       "command": "node --test scripts/test-runners.test.mjs",
       "exit": 0,
-      "ms": 4752
+      "ms": 2290
     },
     {
       "command": "node docs/tools/check-public-provenance.mjs",
       "exit": 0,
-      "ms": 214
+      "ms": 139
     },
     {
       "command": "node docs/tools/release-changes.mjs --check",
       "exit": 0,
-      "ms": 93
+      "ms": 39
     },
     {
       "command": "node --test scripts/root-test-shards.test.mjs",
       "exit": 0,
-      "ms": 12830
+      "ms": 6387
     },
     {
       "command": "node --test scripts/release/make-packages-archives.test.mjs",
-      "exit": 1,
-      "ms": 2938
+      "exit": 0,
+      "ms": 26661
     },
     {
       "command": "(cd .smithers && bun install --frozen-lockfile)",
       "exit": 0,
-      "ms": 122
+      "ms": 53
     },
     {
       "command": "(cd .smithers && bun run flows/docs/generate.ts)",
       "exit": 0,
-      "ms": 787
+      "ms": 363
     },
     {
       "command": "(cd .smithers && bun test --timeout 60000 ./flows/docs/check.test.ts)",
       "exit": 0,
-      "ms": 2669
+      "ms": 1374
     }
   ],
   "docs": {
@@ -2973,133 +2973,13 @@
     "worktree": [
       {
         "status": "M",
-        "path": "artifacts/lang-kit/foundation/proof.json",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/foundation/test-runners.txt",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/grammars/proof.json",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e.json",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/mcp.tweet.jsonl",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.A.eth.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.A.tweet.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.B.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.C.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.D.txt",
-        "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "artifacts/lang-kit/integration/e2e/transcript.E.txt",
+        "path": "artifacts/lang-kit/integration/proof.json",
         "owner": "integration"
       },
       {
         "status": "M",
         "path": "artifacts/lang-kit/integration/report.json",
         "owner": "integration"
-      },
-      {
-        "status": "M",
-        "path": "packages/lang-grammar/README.md",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "packages/lang-syntax/src/scan.mjs",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "packages/lang/test/core-scan.test.mjs",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "scripts/lang-kit/proof/grammars.mjs",
-        "owner": "not integration's"
-      },
-      {
-        "status": "M",
-        "path": "scripts/lang-kit/proof/integration.mjs",
-        "owner": "integration"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/eth/src/Ledger.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/eth/src/Ontology.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/eth/src/Program.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/eth/src/index.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/tweet/src/Model.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/tweet/src/ProbeTick.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/tweet/src/Program.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/tweet/src/Services.d.ts",
-        "owner": "not integration's"
-      },
-      {
-        "status": "??",
-        "path": "packages/lang-cli/test/fixtures/tweet/src/index.d.ts",
-        "owner": "not integration's"
       }
     ]
   },
@@ -3851,8 +3731,8 @@
       "change": "Add \"templates/lang\" to the list of paths fixture() copies (next to \"templates/app\", \"templates/effect-ui\").",
       "why": "scripts/release/make-packages.mjs now stages templates/lang as create-vibelang's template-lang; without it every assemble() in scripts/release/make-packages-archives.test.mjs fails with `templates/lang has no tracked files` (5 of its tests). make-packages.test.mjs works around it locally by copying templates/lang into its fixtures.",
       "blocking": true,
-      "state": "open (checked: not in the tree)",
-      "evidence": "node --test scripts/release/make-packages-archives.test.mjs exits 1 (5 failing)"
+      "state": "applied since (found in the tree)",
+      "evidence": "node --test scripts/release/make-packages-archives.test.mjs exits 0 (0 failing)"
     },
     {
       "from": "reconcile-2",
@@ -4097,7 +3977,7 @@
       "from": "scaffold",
       "change": "make-packages-fixture.mjs copies templates/lang (blocking)",
       "disposition": "rejected here (outside owned paths)",
-      "reason": "still open and blocking: node --test scripts/release/make-packages-archives.test.mjs exits 1 (5 failing)"
+      "reason": "still open and blocking: node --test scripts/release/make-packages-archives.test.mjs exits 0 (0 failing)"
     },
     {
       "from": "scaffold",
