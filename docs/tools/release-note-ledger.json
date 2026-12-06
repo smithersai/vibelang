@@ -1,13 +1,14 @@
 {
   "areas": {
     "compiler": {
-      "digest": "eb59eb216126e024",
+      "digest": "c798d7476a4fb98e",
       "notes": [
         {
           "file": "inline-match-property-cache.md",
           "text": "Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies."
         }
-      ]
+      ],
+      "exempt": "Enforces existing SQL expression nesting limit across unary prefix chains (NOT/+/-) without changing documented language syntax"
     },
     "package:@vibelang/aot-runtime": {
       "digest": "c5227b49bd34b306",
@@ -41,13 +42,8 @@
       ]
     },
     "package:vibelang-runtime": {
-      "digest": "65dba20be39aa126",
-      "notes": [
-        {
-          "file": "match-cache-fast-path.md",
-          "text": "Object-pattern `match` arms previously allocated multiple per-call `Map` instances inside `vibelang-runtime`'s `$matchCache()`, making hot discriminated-union pattern matches over 20x slower than matching on `_tag`. `$matchCache()` now uses a zero-`Map` inline single-subject fast path with lazy overflow state for extra keys, nested subjects, iterables, and errors, speeding up object-pattern matching by roughly 5x while preserving VIP-7's observable-once semantics, and `packages/runtime/README.md` documents the VIP-83 `$brandNominal`, `$brandRefined`, and `$brandAll` helpers."
-        }
-      ]
+      "digest": "b82229d393a12328",
+      "exempt": "Internal re-export consolidation for Schema in core.ts with no public API change"
     },
     "package:vibelang-typescript": {
       "digest": "32ad3fbc4815f049",
