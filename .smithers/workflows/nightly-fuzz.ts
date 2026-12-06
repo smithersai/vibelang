@@ -33,8 +33,8 @@ const fuzzSeeds = CiJob.make("fuzz-seeds", {
     { name: "prepare-env", run: prepareFuzzEnv, timeoutSeconds: 600 },
     {
       name: "run-all-seeds",
-      run: "EFFECT_NODE_MODULES=\"$PWD/experiments/node_modules\" VIBELANG_FUZZ_REQUIRE=1 VIBELANG_FUZZ_SEEDS=all VIBELANG_FUZZ_HANG=120s sh -c 'cd typescript/tsc && go test -count=1 -timeout 45m ./internal/vibelangfuzz/'",
-      timeoutSeconds: 2700
+      run: "EFFECT_NODE_MODULES=\"$PWD/experiments/node_modules\" VIBELANG_FUZZ_REQUIRE=1 VIBELANG_FUZZ_SEEDS=all VIBELANG_FUZZ_HANG=120s sh -c 'cd typescript/tsc && go test -count=1 -timeout 9m ./internal/vibelangfuzz/'",
+      timeoutSeconds: 600
     }
   ]
 })
@@ -46,12 +46,12 @@ const fuzzCampaign = CiJob.make("fuzz-campaign", {
     {
       name: "run-campaign",
       run: "mkdir -p .cache/nightly-fuzz && EFFECT_NODE_MODULES=\"$PWD/experiments/node_modules\" VIBELANG_FUZZ_HANG=120s CAMPAIGN_OUT=\"$PWD/.cache/nightly-fuzz\" CAMPAIGN_PARALLEL=\"${NIGHTLY_PARALLEL:-4}\" sh typescript/tsc/internal/vibelangfuzz/campaign.sh \"${NIGHTLY_TARGET_TIME:-15s}\"",
-      timeoutSeconds: 3600
+      timeoutSeconds: 600
     },
     {
       name: "race-smoke",
       run: "EFFECT_NODE_MODULES=\"$PWD/experiments/node_modules\" CGO_ENABLED=1 VIBELANG_FUZZ_REQUIRE=1 sh -c 'cd typescript/tsc && go test -race -short -count=1 ./internal/vibelangfuzz/...'",
-      timeoutSeconds: 1800
+      timeoutSeconds: 600
     }
   ]
 })
