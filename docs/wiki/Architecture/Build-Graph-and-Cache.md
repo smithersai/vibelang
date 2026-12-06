@@ -5,7 +5,7 @@ tags: [architecture, build-graph, cache, object-store, security]
 
 # 5,709-Target Build Graph and Shared Object Store
 
-VibeLang uses `@smthrs/targets` and `@smthrs/cli` (`smthrs`) to turn the entire repository (Go compiler, 64 test shards, 4,027+ acceptance cases, 932+ fuzzers, 7 npm packages, docs checks, and site checks) into a single content-addressed build graph declared across `.smithers/WORKSPACE.ts` and `PACKAGE.ts`.
+VibeLang uses `@smthrs/targets` and `@smthrs/cli` (`smthrs`) to turn the entire repository (Go compiler, 64 test shards, 4,254 acceptance cases, 987 fuzzers, 7 npm packages, docs checks, and site checks) into a single content-addressed build graph declared across `.smithers/WORKSPACE.ts` and `PACKAGE.ts`.
 
 ## Shared Smithers Cloud Object Store
 

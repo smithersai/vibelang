@@ -108,7 +108,7 @@ Pick the lightest mechanism that enforces your domain's invariants:
 
 ### Way 1: Model directly in `.vibe` (available today)
 
-Start with Vibe's built-in `brand`, `schema`, `data`, `error`, `service`, `match`, and experimental `task` / `workflow` declarations. Most teams get 80% of the benefit before writing a single line of parser code:
+Start with Vibe's built-in `brand`, `schema`, `data`, `error`, `service`, `match`, and experimental `task` / `workflow` declarations. Most teams get 80% of the benefit before writing a single line of parser code — for example, [`smithersai/hub`](https://github.com/smithersai/hub) implements a Layer 1 content-addressed VCS hub with signed auth, scoped blob ACLs, and stacked changesets directly in Effect 4 and `.vibe`:
 
 ```vibe
 schema LineItem { readonly sku: string; readonly cents: number }

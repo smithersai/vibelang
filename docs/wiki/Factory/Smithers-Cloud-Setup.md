@@ -27,7 +27,7 @@ Smithers Cloud tailors `https://smithers.sh/smithersai/vibelang` to three audien
 
 - **Maintainers (`Today`)**: Press `b` for a new branch workspace, triage live issues, inspect the **Mythical stack** of queued TODOs and changesets, watch recent CI runs, trigger factory flows, and jump directly to Live Factory (`/-/factory`), Wiki (`/-/wiki`), Cloud MCP (`/mcp`), and GitHub Releases.
 - **Contributors (`Contribute`)**: Signed-in contributors see setup commands, the four-step contribution flow, the untrusted-execution and shared-cache trust boundary, quick links into Issues, Factory, Wiki, Docs, and MCP, and an interactive compiler Q&A prompt.
-- **Viewers (`everyone`)**: Anyone visiting signed out sees the VibeLang hero, npm and Bun install commands, a verified runnable `users.vibe` snippet, live repository stats (4,027+ cases, 932+ fuzzers, 5,709 targets), Why VibeLang, the Public Smithers Cloud Factory showcase, benchmarks, ecosystem packages, and release history.
+- **Viewers (`everyone`)**: Anyone visiting signed out sees the VibeLang hero, npm and Bun install commands, a verified runnable `users.vibe` snippet, live repository stats (4,254 cases, 987 fuzzers, 5,709 targets), Why VibeLang, the Public Smithers Cloud Factory showcase, benchmarks, ecosystem packages, and release history.
 
 ## Live Repository Feeds
 

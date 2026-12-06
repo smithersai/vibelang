@@ -268,6 +268,16 @@ code --install-extension node_modules/vibelang/editor/vibelang.vsix
 
 Use `cursor` instead of `code` for Cursor. The extension isn't on the marketplaces yet. It runs the project's compiler as a language server for diagnostics, hovers and completions. [Editor setup](editors/README.md) covers Neovim, Zed and other LSP clients.
 
+## Standalone and ecosystem
+
+Vibe works completely standalone on TypeScript and Effect 4 across Node, Bun, Vite, unplugin, `@effect/ui`, and standard LSP editors — no external platform or build service is required.
+
+Vibe also serves as the language layer for durable flows and developer infrastructure packages:
+
+- **Workflows and build targets:** author typed flows with `@smthrs/flow` and incremental build targets with `@smthrs/targets` (see [create-vibelang](packages/create-vibelang/README.md) for the optional build-graph starter flag).
+- **Production `.vibe` codebases and dialects:** [`smithersai/hub`](https://github.com/smithersai/hub) implements a Layer 1 CitC VCS hub in Effect 4 and `.vibe`; [`smithersai/t3code`](https://github.com/smithersai/t3code) lowers `.onto` domain ontologies to `.vibe`; [`roninjin10/fucorytweetlang`](https://github.com/roninjin10/fucorytweetlang) lowers `.tweet` editorial workflows to `.vibe`.
+- **Proposals and repository wiki:** language proposals live at the [VibeLang factory](https://lang.smithers.sh), and this repository's build graph, automation, and Obsidian wiki live in `.smithers/` and [docs/wiki/Overview.md](docs/wiki/Overview.md).
+
 ## Learn more
 
 - [Vibe a Lang](https://vibelang.sh/vibelang-features/vibe-a-lang): build your own domain or ontology language on Vibe while keeping TypeScript's shared tooling
@@ -287,4 +297,4 @@ Report a bug in the published packages, with a minimal reproduction, in [Issues]
 
 [MIT](LICENSE), except the TypeScript fork in [`typescript/`](typescript/) and the compiler packages built from it — `vibelang`, `vibelang-<platform>`, `@smthrs/cli-win32-x64`, `@smthrs/cli-win32-arm64`, and `vibelang-typescript` — which use the [Apache License 2.0](typescript/LICENSE.txt) and keep its [notices](typescript/NOTICE.txt).
 
-<sub>4,588 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>4,893 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

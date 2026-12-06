@@ -509,11 +509,11 @@ export const homeDefinition = {
               label: "Runtime"
             },
             {
-              value: "4,027+ cases",
+              value: "4,254 cases",
               label: "Compiler suite"
             },
             {
-              value: "932+ fuzzers",
+              value: "987 fuzzers",
               label: "Continuous fuzzing"
             },
             {
@@ -619,6 +619,24 @@ export const homeDefinition = {
               title: "Starter",
               text: "npm create vibelang@latest my-app",
               url: "https://www.npmjs.com/package/create-vibelang"
+            },
+            {
+              label: "smithers",
+              title: "Smithers",
+              text: "Durable TypeScript and VibeLang workflows, build caching, and Cloud MCP.",
+              url: "https://smithers.sh"
+            },
+            {
+              label: "smithers-ci",
+              title: "Smithers CI",
+              text: "Kernel-recorded incremental CI, replay parity, and Lighthouse backpressure audits.",
+              url: "https://ci.smithers.sh"
+            },
+            {
+              label: "@smithers/hub",
+              title: "Smithers Hub",
+              text: "Platform-agnostic Layer 1 CitC VCS Hub written in Effect 4 and VibeLang.",
+              url: "https://github.com/smithersai/hub"
             }
           ]
         },

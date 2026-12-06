@@ -24,7 +24,7 @@ This Obsidian-compatible knowledge base is the shared source of truth for humans
                   │                     │
         ┌─────────▼─────────────────────▼──────────────────┐
         │  Go TypeScript 7 Compiler + Effect 4 Runtime     │
-        │  4,253+ acceptance cases · 987+ Go fuzz targets  │
+        │  4,254 acceptance cases · 987 Go fuzz targets    │
         └─────────────────────────┬────────────────────────┘
                                   │ Merge to main
                                   ▼
@@ -46,8 +46,21 @@ This Obsidian-compatible knowledge base is the shared source of truth for humans
 | Dimension | Current Measure | Source of Truth |
 | --- | --- | --- |
 | Build and test targets | 5,709 | `.smithers/WORKSPACE.ts`, `PACKAGE.ts` |
-| Compiler acceptance cases | 4,253+ | `typescript/vibelang/cases/` |
-| Go fuzz targets | 987+ | `typescript/tsc/internal/vibelangfuzz/` |
+| Compiler acceptance cases | 4,254 | `typescript/vibelang/cases/` |
+| Go fuzz targets | 987 | `typescript/tsc/internal/vibelangfuzz/` |
 | Language proposals | VIP-0001 through VIP-0084 | `docs/design/vips/` |
 | Published platform binaries | 6 (macOS, Linux, Windows on arm64 and x64) | `scripts/release/build-binaries.sh` |
 | Published npm packages | 12 tarballs + VS Code VSIX | `scripts/release/make-packages.mjs` |
+
+## How VibeLang Fits in the Smithers Ecosystem
+
+VibeLang works standalone on TypeScript and Effect 4, and also serves as the language layer across the [Smithers ecosystem](https://smithers.sh) (`smithersai/*`):
+
+| Component | Role | Link |
+| --- | --- | --- |
+| **Smithers** | Core durable TypeScript and VibeLang workflow engine, build-system caching (`smthrs` CLI), approvals, and Cloud MCP | [smithers.sh](https://smithers.sh) (`smithersai/smithers`) |
+| **VibeLang** | Domain language compiler on TypeScript and Effect; compiles `.vibe` and custom dialects to Effect JS and powers VibeLang durable flows in Smithers | [vibelang.sh](https://vibelang.sh) (`smithersai/vibelang`) |
+| **Smithers CI** | Kernel-recorded incremental CI, replay parity, generated cached workflows, and Lighthouse backpressure audits | [ci.smithers.sh](https://ci.smithers.sh) (`smithersai/smithers-ci`) |
+| **Smithers Action** | Official GitHub Action delegating GitHub CI checks to Smithers Cloud | `smithersai/action` |
+| **Hub** | Platform-agnostic Layer 1 CitC VCS Hub written in Effect 4 and VibeLang | `smithersai/hub` |
+| **Agent Runtime Primitives** | `zmux` (Zig PTY multiplexer) -> `claude-p` (Claude Code PTY driver), Dub / `dangerouslyusebrowser` ([dangerouslyusebrowser.smithers.sh](https://dangerouslyusebrowser.smithers.sh)), `ghostty-effect`, `webui`, `smithers-fusions` | `smithersai/*` |
