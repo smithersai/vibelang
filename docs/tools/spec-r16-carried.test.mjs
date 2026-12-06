@@ -51,7 +51,9 @@ function violations(key, source) {
     require(!failures.includes("Pending cleanup:"), "reserved process note remains normative")
     require(!failures.includes("A source `@rethrows` parameter still admits"), "retired source callback admission")
     require(failures.includes("Its callback parameters follow their written callable signatures"), "missing callback contract")
-    require(/pin is `?effect`? 4\.1\.1/.test(text("vips/0032-effect-version.md")), "stale exact pin")
+    const compatibility = text("vips/0032-effect-version.md")
+    require(compatibility.includes('declare `"effect": "^4.1.0"`'), "stale Effect peer range")
+    require(compatibility.includes("tested Effect dev baseline is `4.1.6`"), "stale tested baseline")
     for (const file of files.filter(file => file.startsWith("src/"))) {
       require(!text(file).includes("4.1.0"), `${file}: stale Effect version`)
     }

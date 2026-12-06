@@ -27,7 +27,7 @@ test("complete ts blocks key custom matchers by a Symbol.for constant", () => {
 // VIP-27 keeps generated matcher implementations out of published types.
 test("CLI guide follows the published matcher declaration boundary", () => {
   const vip = readFileSync(new URL("../design/vips/0027-declaration-output.md", import.meta.url), "utf8")
-  assert.ok(vip.includes("published declarations add neither"))
+  assert.ok(vip.includes("Published declarations add neither"))
   assert.ok(vip.includes("Generated matchers remain in JavaScript."))
   const guide = readFileSync(new URL("../user/src/setup/vibelang-cli.md", import.meta.url), "utf8")
   assert.ok(guide.includes("generated matcher members and runtime reference directives are not added"), "the user guide must retain the TypeScript declaration surface")

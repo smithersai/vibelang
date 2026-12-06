@@ -298,3 +298,13 @@ Report a bug in the published packages, with a minimal reproduction, in [Issues]
 [MIT](LICENSE), except the TypeScript fork in [`typescript/`](typescript/) and the compiler packages built from it — `vibelang`, `vibelang-<platform>`, `@smthrs/cli-win32-x64`, `@smthrs/cli-win32-arm64`, and `vibelang-typescript` — which use the [Apache License 2.0](typescript/LICENSE.txt) and keep its [notices](typescript/NOTICE.txt).
 
 <sub>4,893 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+
+## Compiler verification
+
+| Check | Coverage and Cloudflare measurement |
+| --- | --- |
+| Lean | The models in `verify/lean` cover ordered source-map segments, fresh helper selection, SQL expression-depth admission and preservation of values and typed failures for a VIP-1 expression subset. Run `lake build` in that directory. |
+| SMT | `python3 verify/smt/run_smt_suite.py --check` checks the reviewed Go source span, solves the source-map obligations and replays the VIP SMT models. |
+| Differential testing | `python3 verify/fuzz-projection.py` compared the Lean helper-selection oracle with the Go compiler on 2,051 generated VIP-1 programs. |
+| Safety audit | `python3 scripts/check-safety-audit.py` checked 10 reviewed source files against [the safety registry](SAFETY.md). |
+| Emit benchmark | `python3 scripts/bench/projection-parity.py` timed 24 first calls and 24 warmed calls on a four-vCPU Cloudflare container. Median Emit time was 40.434 ms cold and 2.380 ms warm. All JavaScript and source-map digests matched. Process startup is outside the timed interval. |

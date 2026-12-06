@@ -149,12 +149,19 @@ func (p *sqlParser) parseDelete() *sqlDeleteStmt {
 	return stmt
 }
 
-func (p *sqlParser) parseExpr() *sqlExpr {
+func (p *sqlParser) enterExpr() bool {
 	if p.depth >= maxSqlExprDepth {
 		p.addDiag(8001, p.cur().loc, "SQL expression nesting too deep")
-		return nil
+		return false
 	}
 	p.depth++
+	return true
+}
+
+func (p *sqlParser) parseExpr() *sqlExpr {
+	if !p.enterExpr() {
+		return nil
+	}
 	defer func() { p.depth-- }()
 	return p.parseOrExpr()
 }
@@ -193,6 +200,10 @@ func (p *sqlParser) parseAndExpr() *sqlExpr {
 
 func (p *sqlParser) parseNotExpr() *sqlExpr {
 	if p.isKW("NOT") {
+		if !p.enterExpr() {
+			return nil
+		}
+		defer func() { p.depth-- }()
 		op := p.next()
 		inner := p.parseNotExpr()
 		if inner == nil {
@@ -302,6 +313,10 @@ func (p *sqlParser) parseMultiplicativeExpr() *sqlExpr {
 
 func (p *sqlParser) parseUnaryExpr() *sqlExpr {
 	if p.cur().kind == sqlTokOp && (p.cur().text == "-" || p.cur().text == "+") {
+		if !p.enterExpr() {
+			return nil
+		}
+		defer func() { p.depth-- }()
 		op := p.next()
 		inner := p.parseUnaryExpr()
 		if inner == nil {

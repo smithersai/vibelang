@@ -1,0 +1,8 @@
+// expect: EK8001
+export schema Note { archived: boolean }
+export schema database AppDb (dialect: "postgres") {
+  table notes: Note {}
+}
+export effect function query() {
+  return try AppDb.sql`SELECT archived FROM notes WHERE NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT NOT archived`
+}

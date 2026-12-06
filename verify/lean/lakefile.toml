@@ -1,0 +1,20 @@
+name = "VibeVerify"
+version = "0.1.0"
+moreLeanArgs = ["-DwarningAsError=true"]
+defaultTargets = ["SourceMap", "SqlDepth", "Lowering", "oracle"]
+
+[[lean_lib]]
+name = "SourceMap"
+
+[[lean_lib]]
+name = "Hygiene"
+
+[[lean_exe]]
+name = "oracle"
+root = "Oracle"
+
+[[lean_lib]]
+name = "SqlDepth"
+
+[[lean_lib]]
+name = "Lowering"
