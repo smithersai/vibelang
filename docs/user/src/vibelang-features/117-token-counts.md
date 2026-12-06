@@ -63,8 +63,8 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 
 | Load | Tokens |
 | --- | ---: |
-| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 5,187 |
-| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,552 |
+| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 5,149 |
+| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,514 |
 | The skill and the user guide (173 pages) | 640,000 |
 | The user guide alone | 630,000 |
 | The specification (11 chapters) | 320,000 |
@@ -323,7 +323,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Cheat sheet](115-cheat-sheet.md) | 12,000 |
 | [Pattern matching with match and is](116-match-and-is.md) | 3,900 |
 | [Benchmarks: humans and agents](benchmarks.md) | 4,400 |
-| [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 4,200 |
+| [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 4,300 |
 | [Human & machine syntax mode](machine-mode.md) | 2,200 |
 | [Typed SQL queries](typed-sql.md) | 1,700 |
 | [Calling native code](native-ffi.md) | 2,400 |
