@@ -255,6 +255,7 @@ test("a second change to a feature the release notes already document fails unti
   const exempt = { ...fixed, [ledgerPath]: acknowledge(context(undefined, fixed), version, "compiler", { exempt: "planted refactor" }) }
   assert.deepEqual(problems("landed-changes", exempt), [])
   const blank = JSON.parse(exempt[ledgerPath])
+  delete blank.areas.compiler.notes
   blank.areas.compiler.exempt = " "
   assert.match(problems("landed-changes", { ...exempt, [ledgerPath]: JSON.stringify(blank) }).join("\n"), /names neither a note nor an exemption reason/)
   assert.throws(() => acknowledge(clean, version, "compiler", {}), /exactly one of/)
