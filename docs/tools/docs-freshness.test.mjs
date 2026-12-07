@@ -202,6 +202,10 @@ test("a broken relative link fails", () => {
 test("a vibelang.sh link to a missing page, or a skill path to a missing page, fails", () => {
   const page = "docs/user/src/setup/alpha.md"
   assert.match(problems("site-urls", { [page]: read(page) + "\nSee https://vibelang.sh/setup/planted-page.\n" }).join("\n"), /setup\/planted-page names no site page/)
+  // The published skill is one exact file; a near miss is still a missing page.
+  assert.deepEqual(problems("site-urls", { [page]: read(page) + "\nLoad https://vibelang.sh/SKILL.md.\n" }), [])
+  assert.match(problems("site-urls", { [page]: read(page) + "\nLoad https://vibelang.sh/SKILLS.md.\n" }).join("\n"), /SKILLS names no site page/)
+  assert.match(problems("site-urls", { [page]: read(page) + "\nLoad https://vibelang.sh/setup/SKILL.md.\n" }).join("\n"), /setup\/SKILL names no site page/)
   const skill = "packages/compiler/skills/vibelang/SKILL.md"
   const planted = read(skill).replace("`error-management/018-retrying`", "`error-management/018-planted`")
   assert.notEqual(planted, read(skill))

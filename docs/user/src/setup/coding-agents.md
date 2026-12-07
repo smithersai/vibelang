@@ -65,3 +65,19 @@ cd packages/core && npx vibelang agents init ../..
 ```
 
 Generated commands prefix the package (`npx --no --prefix packages/core -- vibelang agents hook`). Paths containing spaces, quotes, or shell punctuation are handled across hooks, LSP commands, and the opencode plugin. Rerun `init` to refresh an existing setup.
+
+## Only the skill
+
+`agents init` is the full setup. To give an agent the skill alone, with no hooks and no language server, use one of these:
+
+| Way | Command or address |
+| --- | --- |
+| Skills CLI | `npx skills add smithersai/vibelang --skill vibelang` |
+| One URL, nothing installed | `https://vibelang.sh/SKILL.md` |
+| From the installed package | `node_modules/vibelang/skills/vibelang/SKILL.md` |
+
+All three are the same file. Pass `--skill vibelang` to the Skills CLI: the repository also holds contributor skills for the TypeScript fork, which a VibeLang project does not need.
+
+The skill teaches the language. It does not run the compiler, so an agent with only the skill gets no error at the line it edits. Run `npx vibelang agents check <file>` yourself, or use `agents init` for the check after each edit.
+
+VibeLang has no MCP server. The compiler reaches an agent through the check after each edit and the language server, and neither needs a tool call.

@@ -30,6 +30,11 @@ test("built llms.txt has essentials first and one section per sidebar view", () 
     assert.ok(existsSync(join(output, decodeURIComponent(url.pathname))), url.href)
   }
 })
+test("built site serves the shipped skill at /SKILL.md and llms.txt links it", () => {
+  const shipped = readFileSync(join(repo, "packages/compiler/skills/vibelang/SKILL.md"), "utf8")
+  assert.equal(readFileSync(join(output, "SKILL.md"), "utf8"), shipped)
+  assert.ok(readFileSync(join(output, "llms.txt"), "utf8").includes("](https://vibelang.sh/SKILL.md)"))
+})
 test("built Markdown rewrites page links and aliases the first pages", () => {
   const page = readFileSync(join(output, "001-onboarding.md"), "utf8")
   assert.ok(page.includes("https://vibelang.sh/getting-started/004-installation.md"))

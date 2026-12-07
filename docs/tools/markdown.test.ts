@@ -43,6 +43,7 @@ test("Markdown rewrites prose links around fenced and inline code without rewrit
       "- [Example](src/page.md)", "- [Target](src/target.md)", "- [Chapter](../design/src/chapter.md)"
     ].join("\n"))
     put("docs/user/llms-essentials.md", "Read the guide.")
+    put("packages/compiler/skills/vibelang/SKILL.md", "---\nname: vibelang\ndescription: fixture\n---\n")
     put("docs/user/src/target.md", "# Target")
     put("docs/design/src/chapter.md", "# Chapter")
     const tick = String.fromCharCode(96)
@@ -69,4 +70,18 @@ test("Markdown rewrites prose links around fenced and inline code without rewrit
       .replace("[after](target.md#target)", "[after](https://vibelang.sh/target.md#target)"))
     expect(readFileSync(join(root, "docs/user/src/page.md"), "utf8")).toBe(page)
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test("the site publishes the shipped skill at /SKILL.md, byte for byte, and llms.txt links it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vibelang-skill-"))
+  try {
+    buildMarkdown(dir, { testCount: "123", testFiles: "4", kernelLines: "567" })
+    const shipped = readFileSync(resolve(import.meta.dir, "../../packages/compiler/skills/vibelang/SKILL.md"), "utf8")
+    expect(shipped).toMatch(/^---\nname: vibelang\n/)
+    expect(readFileSync(join(dir, "SKILL.md"), "utf8")).toBe(shipped)
+    const llms = readFileSync(join(dir, "llms.txt"), "utf8")
+    expect(llms).toContain("](https://vibelang.sh/SKILL.md)")
+    // Every llms.txt link names a file the build wrote.
+    expect(llms).toContain("node_modules/vibelang/skills/vibelang/SKILL.md")
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
