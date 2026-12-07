@@ -1,6 +1,6 @@
 # Coding agents
 
-`npx vibelang agents init` configures a repository's coding agents for `.vibe` and `.vibex` files—installing the VibeLang skill, `AGENTS.md` instructions, LSP config where supported, and a post-edit check that feeds compiler errors back to the agent. Run it in an existing project directory with `package.json` (a missing target path errors without creating the directory).
+`npx vibelang agents init` configures a repository's coding agents for `.vibe` and `.vibex` files. It installs the VibeLang skill, `AGENTS.md` instructions, LSP config where supported, and a post-edit check that feeds compiler errors back to the agent. Run it in an existing project directory with `package.json` (a missing target path errors without creating the directory).
 
 ![The compiler reports a discarded Effect, and the agent runs it with try](/videos/agent-loop.mp4)
 
@@ -52,7 +52,7 @@ vibelang: 1 error left in the files you edited. Fix it before you finish.
 
 Behavior:
 
-- **Exit codes:** `agents check` exits `1` on any project error (including errors in other files, summarized on one line), missing explicit paths, files without an enclosing config (even alongside passing files; add a config or run `vibelang --noEmit <file>`), or an incomplete compiler run (non-zero exit, signal, or spawn failure—never reported as `no errors`, with stderr included). Hooks skip deleted files, return project errors or incomplete checks to the agent with exit status `2`, and pass warnings or Effect lint suggestions (with codes and explanations) as context.
+- **Exit codes:** `agents check` exits `1` on any project error (including errors in other files, summarized on one line), missing explicit paths, files without an enclosing config (even alongside passing files; add a config or run `vibelang --noEmit <file>`), or an incomplete compiler run (non-zero exit, signal, or spawn failure; never reported as `no errors`, with stderr included). Hooks skip deleted files, return project errors or incomplete checks to the agent with exit status `2`, and pass warnings or Effect lint suggestions (with codes and explanations) as context.
 - **Project-wide diagnostics:** Locationless diagnostics (such as `TS18003` when no inputs match) keep their code, message, and continuation lines without counting as errors in edited files.
 - **Linting:** Generated instructions also recommend `vibelang lint` (or `vibelang lint --project <config>`), which runs the compiler's Effect language-service rules without emitting files.
 

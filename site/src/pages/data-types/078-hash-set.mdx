@@ -54,7 +54,7 @@ new Set([a, b]).size // 2
 true 1 2
 ```
 
-In Effect 4.1.1, plain objects compare structurally, so separately allocated records with identical fields collapse to one member—every field counts. For custom identity, implement `Equal.Equal` with a matching `Hash.Hash`, and never mutate members after insertion.
+In Effect 4.1.1, plain objects compare structurally, so separately allocated records with identical fields collapse to one member. Every field counts. For custom identity, implement `Equal.Equal` with a matching `Hash.Hash`, and never mutate members after insertion.
 
 ## Constructing and changing immutable sets
 

@@ -2,7 +2,7 @@
 
 Use plain statements (`const`, `try`, `if`) when steps depend on earlier results, and use the **pipe operator `|>`** when transforming a single value or wrapping an Effect through a chain of combinators.
 
-In `x |> f(%)`, the topic token `%` stands for the value of the previous stage. You can place `%` in any argument position — no currying or data-last overloads required.
+In `x |> f(%)`, the topic token `%` stands for the value of the previous stage. You can place `%` in any argument position, with no currying or data-last overloads required.
 
 ## Chaining transformations with `|>`
 
@@ -36,7 +36,7 @@ Store the piped expression before `try` (`const prepared = priceLabel() |> timeo
 
 ## Replacing `map`, `as`, `flatMap`, and `tap` with statements
 
-In Effect TypeScript, pipelines often exist just to chain `map`, `flatMap`, and `tap`. In VibeLang, ordinary statements are shorter and clearer:
+In Effect TypeScript, pipelines often exist only to chain `map`, `flatMap`, and `tap`. In VibeLang, ordinary statements are shorter and clearer:
 
 ### Transforming and logging (`map`, `as`, `tap`)
 

@@ -153,7 +153,7 @@ Key semantic differences to keep in mind:
 ### Key notes on replacements
 
 - **Services vs. namespaces:** Modules like `SecureRandom`, `KeyValueStore`, `Stdio`, `Terminal`, `Digest`, `Mac`, `Signature`, `Aead`, `Clipboard`, `Geolocation`, `Permissions`, `UserDirectories`, and `Experimental.*` are namespaces, not services. Obtain the service first (`try (try Service.Service).member(...)`); Effect-valued properties (`(try Stdio.Stdio).args`, `(try Terminal.Terminal).readLine`, `(try Clipboard.Clipboard).readString`, `Config.String("NAME")`, `(try Experimental.Process.Process).pid`) are run with `try` without extra `()`.
-- **Clocks & elapsed time:** `Clock.monotonicTimeNanos` has an arbitrary origin — subtract readings from the same clock before converting (`Number((try Clock.monotonicTimeNanos) - startNanos) / 1e6` or `Duration.toHrTime(...)`). Keep native timestamps paired with `performance.timeOrigin` in a `.ts` adapter.
+- **Clocks & elapsed time:** `Clock.monotonicTimeNanos` has an arbitrary origin; subtract readings from the same clock before converting (`Number((try Clock.monotonicTimeNanos) - startNanos) / 1e6` or `Duration.toHrTime(...)`). Keep native timestamps paired with `performance.timeOrigin` in a `.ts` adapter.
 - **Crypto & bytes:** `SecureRandom.randomBytes` allocates new bytes. `Digest.digestHex` matches Node's default hex output (`digest` returns bytes). Build keys with `try Mac.key(...)`, `try Signature.privateKey(...)` / `publicKey(...)`, and `try Aead.key(...)` before passing them to the service.
 - **Process metadata & exit codes:** `(try Stdio.Stdio).args` returns user arguments (`process.argv.slice(2)`); `try (try Experimental.Process.Process).temporaryDirectory` queries `os.tmpdir()` without creating a directory; `try (try Experimental.Process.Process).versions` returns a map of component versions (`"v" + versions.node` on Node). A numeric return value from `main` does not set the exit status: `effect function main(): number!! { return 3 }` succeeds with 3 and still exits 0 under `NodeRuntime.runMain`. Return normally for exit 0, fail for exit 1, or interrupt for exit 130.
 - **`globalThis` and `import.meta`:** `globalThis` is allowed only as the receiver of a static member access (`.name`, `?.name`, literal/non-interpolated template key, or repeated `globalThis.globalThis.*`). Copying, destructuring, spreading, `in`, value-level `typeof`, non-literal keys, or `import g = globalThis.globalThis` report `EK0107`; `globalThis.eval` and `globalThis.Function` follow the same `EK0107` rule (keeping `instanceof globalThis.Function` and `globalThis.Function.prototype`). `import.meta` follows TypeScript's `ImportMeta` declarations (`vite/client` or `@types/node`), and `import.source(...)` / `import.defer(...)` retain TypeScript's own checks.
@@ -322,7 +322,7 @@ A server that needs custom `createServer` options belongs in a `.ts` file, which
 
 ## Limits of static checks
 
-`EK4402` and `EK0107` are static, lint-strength checks — not a security sandbox. Use process isolation for untrusted code.
+`EK4402` and `EK0107` are static, lint-strength checks, not a security sandbox. Use process isolation for untrusted code.
 
 Use `Clock.currentTimeMillis` when tests need to control the clock. For the compiler’s alias and global-name checks, see [the platform specification](/spec/005-services#the-platform-standard-library).
 
@@ -359,5 +359,5 @@ Computed `import(specifier)` stays unchecked by this rule; type-level `import(..
 | Web response body → Node readable (eager cancel) | `try (try Experimental.NodeStream.NodeStream).fromWeb(body, { response, signal })` | Node / Bun layer |
 | Clone `Request` at a new URL | `try (try Experimental.Request.Request).atUrl(url, request)` | Node / Bun / Browser layer |
 | `node:net` `isIPv4(address)` | `Result.isSuccess(NetAddress.ipv4FromString(address))` | None (pure) |
-| `node:net` `isIPv6(address)` (with Node zones) | `Experimental.NetAddress.isIPv6(address)` — It needs no layer or `try`. Preserves Node's ASCII zone syntax, including numeric scopes beyond the unsigned 32-bit range (`NetAddress.ipv6FromString` decodes bare addresses). | None (pure) |
+| `node:net` `isIPv6(address)` (with Node zones) | `Experimental.NetAddress.isIPv6(address)`. It needs no layer or `try`. Preserves Node's ASCII zone syntax, including numeric scopes beyond the unsigned 32-bit range (`NetAddress.ipv6FromString` decodes bare addresses). | None (pure) |
 | `node:net` `isIP(address)` (`4 \| 6 \| 0`) | `Result.isSuccess(NetAddress.ipv4FromString(address)) ? 4 : Experimental.NetAddress.isIPv6(address) ? 6 : 0` | None (pure) |

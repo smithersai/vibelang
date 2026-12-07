@@ -25,7 +25,7 @@ S-12
 SchemaError
 ```
 
-`Schema.declare` establishes identity via a type guard (inferred from `instanceof`). It does not validate fields automatically—chain `.check(...)` if fields need validation. Because declarations are opaque, interpreters have no structural AST to traverse unless you provide hooks.
+`Schema.declare` establishes identity via a type guard (inferred from `instanceof`). It does not validate fields on its own. Chain `.check(...)` if fields need validation. Because declarations are opaque, interpreters have no structural AST to traverse unless you provide hooks.
 
 ```vibe
 // run: try Console.log((try Schema.decodeUnknownEffect(BoxedCount)(new Box("12"))).value); try Console.log((try Schema.encodeEffect(BoxedCount)(new Box(12))).value)
@@ -130,7 +130,7 @@ effect function createParcel() {
 false
 ```
 
-`withConstructorDefault` makes a field optional for construction only—not decoding—and evaluates its Effect when omitted. In Effect 4.1.1, `makeEffect` fails with a raw `SchemaIssue.Issue`.
+`withConstructorDefault` makes a field optional for construction only (not decoding) and evaluates its Effect when omitted. In Effect 4.1.1, `makeEffect` fails with a raw `SchemaIssue.Issue`.
 
 ## Optional keys, optional values, null, and defaults
 

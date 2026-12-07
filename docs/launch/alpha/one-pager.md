@@ -4,23 +4,23 @@ Every number is from the repository. [Where the numbers come from](README.md#whe
 
 ## Problem
 
-Every serious engineering team invents shared domain vocabulary — entities, lifecycles, policies, ledgers, workflows — and traps it in prose guidelines, helper libraries, and code-review checklists. Meanwhile, coding agents now write a growing share of that code, and every fresh agent session starts cold.
+Every engineering team develops domain vocabulary (entities, lifecycles, policies, ledgers, workflows) and stores those rules in prose guidelines, helper libraries, and code-review checklists. Coding agents write a growing share of that code, and every fresh agent session starts cold.
 
-TypeScript's compiler leaves both domain invariants and operational invariants unchecked. It doesn't infer the exceptions a function throws into the function's type, so a caller finds them at run time. Nothing owns a `Promise`, so nothing cancels it. A crash loses a run that waited six hours for an approval. Traditionally, building a domain-specific language to enforce those rules meant abandoning TypeScript's editors, bundlers, linters, formatters, and npm packages.
+TypeScript's compiler leaves both domain invariants and operational invariants unchecked. It doesn't infer the exceptions a function throws into the function's type, so a caller finds them at run time. Nothing owns a `Promise`, so nothing cancels it. A crash loses a run that waited six hours for an approval. Historically, building a domain-specific language to enforce those rules meant giving up TypeScript's editors, bundlers, linters, formatters, and npm packages.
 
 ## Product
 
-Vibe lets you vibe your own language on TypeScript, so domain code reads like a concise spec, runs on Effect, and keeps the TypeScript ecosystem.
+Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem.
 
 The architecture is four layers: **TypeScript -> Effect -> Vibe -> Your Lang**.
 
-- **Built-in base language (`.vibe`).** Solves universal reliability concerns once in TypeScript syntax:
+- **Built-in base language (`.vibe`).** Builds common operational invariants into TypeScript syntax:
   - **Domain types and errors.** `brand` declarations (nominal, refined, composed, and global) with `is` narrowing, plus `error` and `throw` where the compiler infers the expected failures a function can raise and puts them in its type. An exception thrown inside imported TypeScript is not one until the call is wrapped.
   - **Durable workflows.** `task` and `workflow` declarations that wait for a timer, a signal or a person. On the SQLite-backed engine (`Experimental.Durable.layerSql` over a SQLite file), a run that crashes resumes where it stopped, and a step whose result was recorded isn't run again. A step that stopped before its result was recorded runs again, so a deploy sends an idempotency key. The in-memory engine is for tests and demos: its runs end with the process. The compiler rejects a workflow that can't replay.
   - **Structured concurrency.** Parallel work that is cancelled with its parent.
   - **Capabilities, secrets, and evals.** A step declares what it may touch, holds a placeholder for a secret instead of the value, and `vibe eval` scores `*.eval.vibe` files against a committed baseline.
-  - **A skill for coding agents.** The package teaches an agent the whole base language in 5,187 tokens.
-- **Custom domain languages on top.** Teams layer domain dialects on `.vibe` — via line-for-line lowering modules (as in `onto` for `.onto` domain ontologies and `fucorytweetlang` for `.tweet` workflows, with native `tsconfig.json` registration proposed in VIP-84) or by extending the Apache-2.0 TypeScript 7 Go compiler — while inheriting Effect's fiber runtime, `.d.vibe.ts` declarations, source maps, LSP, and bundlers.
+  - **A skill for coding agents.** The package teaches an agent the whole base language in 5,148 tokens.
+- **Custom domain languages on top.** Teams layer domain dialects on `.vibe` through line-for-line lowering modules (as in `onto` for `.onto` domain ontologies and `fucorytweetlang` for `.tweet` workflows, with native `tsconfig.json` registration proposed in VIP-84) or by extending the Apache-2.0 TypeScript 7 Go compiler, while inheriting Effect's fiber runtime, `.d.vibe.ts` declarations, source maps, LSP, and bundlers.
 
 The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an existing open-source TypeScript library, so Vibe uses Effect's fiber scheduler instead of writing its own. Durable runs execute on Vibe's own journaled engine, `Experimental.Durable`, which implements Effect's `WorkflowEngine` interface.
 
@@ -28,12 +28,12 @@ The compiler is a fork of the TypeScript 7 compiler. The runtime is Effect, an e
 
 | What | Number |
 | --- | --- |
-| Acceptance cases in the compiler suite | 4,254 |
-| Of those, programs the compiler must reject | 1,768 |
+| Acceptance cases in the compiler suite | 4,255 |
+| Of those, programs the compiler must reject | 1,769 |
 | Fuzz targets | 954 |
 | Design proposals (VIPs) in the repository | 76 |
 | Guide code samples the snippet check compiles | 886 of 974, on 139 pages; the other 88 are fragments, and none fail |
-| Tokens an agent loads to learn the language | 5,187 |
+| Tokens an agent loads to learn the language | 5,148 |
 | Token saving against Effect TypeScript across 47 cheat-sheet pairs | 6.7% |
 
 The saving is source size, not model performance: across the 47 short pairs of the cheat sheet, Vibe's source is 6.7% smaller in tokens than the Effect TypeScript it replaces, and it is longer in 20 pairs. The counts are sizes too: they say how many cases and targets exist, and the trust page says what each one proves.

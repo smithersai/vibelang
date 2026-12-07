@@ -1,11 +1,11 @@
 ---
 title: "Tracking Fibers"
-description: "FiberSet and FiberMap track dynamically spawned fibers inside a Scope, automatically pruning finished fibers and interrupting every still-running fiber when that Scope closes."
+description: "FiberSet and FiberMap track dynamically spawned fibers inside a Scope. They prune finished fibers as they exit and interrupt every still-running fiber when that Scope closes."
 ---
 
 # Tracking Fibers
 
-`FiberSet` and `FiberMap` track dynamically spawned fibers inside a `Scope`, automatically pruning finished fibers and interrupting every still-running fiber when that Scope closes.
+`FiberSet` and `FiberMap` track dynamically spawned fibers inside a `Scope`. They prune finished fibers as they exit and interrupt every still-running fiber when that Scope closes.
 
 | Collection | Keyed? | On duplicate key | Use when |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ tracked workers 2
 [1,2]
 ```
 
-`FiberSet.run` forks an Effect and registers its handle in one step; `FiberSet.add` registers an already-forked fiber; `try FiberSet.size(workers)` reports the current live count. A `FiberSet` tracks lifecycle, not result ordering—join individual fiber handles when you need their return values.
+`FiberSet.run` forks an Effect and registers its handle in one step; `FiberSet.add` registers an already-forked fiber; `try FiberSet.size(workers)` reports the current live count. A `FiberSet` tracks lifecycle, not result ordering. Join individual fiber handles when you need their return values.
 
 ## Tracking fibers by key
 
@@ -69,7 +69,7 @@ effect function replacePreview() {
 new preview
 ```
 
-Calling `FiberMap.run` with a key already in the map interrupts the previous fiber before replacing it—giving latest-wins cancellation with zero manual handle bookkeeping. Pass `{ onlyIfMissing: true }` to keep an existing in-flight task instead of replacing it. Use `FiberMap.has`, `get`, and `remove` (which interrupts and deletes) to inspect or cancel specific keys.
+Calling `FiberMap.run` with a key already in the map interrupts the previous fiber before replacing it, providing latest-wins cancellation with no manual handle bookkeeping. Pass `{ onlyIfMissing: true }` to keep an existing in-flight task instead of replacing it. Use `FiberMap.has`, `get`, and `remove` (which interrupts and deletes) to inspect or cancel specific keys.
 
 ## Removing completed work
 
@@ -90,11 +90,11 @@ effect function waitForAllTracked() {
 0
 ```
 
-Both `FiberSet` and `FiberMap` remove fibers automatically upon completion, preventing memory leaks in long-lived services; `FiberMap` also guards against a stale fiber's completion removing a newer fiber stored under the same key.
+Both `FiberSet` and `FiberMap` remove fibers upon completion, preventing memory leaks in long-lived services. `FiberMap` also guards against a stale fiber's completion removing a newer fiber stored under the same key.
 
 Note the distinction between two waiting primitives:
 - `FiberSet.awaitEmpty` suspends until every currently tracked fiber completes.
-- `FiberSet.join` waits on the set's failure signal and fails as soon as any tracked fiber fails—it does *not* complete on normal drain.
+- `FiberSet.join` waits on the set's failure signal and fails as soon as any tracked fiber fails. It does *not* complete on normal drain.
 
 ## Interrupting tracked work on scope closure
 
@@ -122,7 +122,7 @@ tracked worker cleaned up
 worker scope has closed
 ```
 
-Completing `started` from inside `ensuring` proves the worker has started and installed its finalizer before the outer scope closes—something a `sleep` cannot guarantee.
+Completing `started` from inside `ensuring` proves the worker has started and installed its finalizer before the outer scope closes, which a `sleep` cannot guarantee.
 
 `FiberSet.make` and `FiberMap.make` attach cleanup to the active `Scope`. Wrapping the block in `scoped(effect { ... })` interrupts all remaining fibers and awaits their finalizers before exiting the block. Omit `scoped` when a service `Layer` owns the collection so the `Scope` requirement propagates to the layer's lifetime.
 

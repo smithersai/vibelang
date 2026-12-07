@@ -37,7 +37,7 @@
       <!-- Left: try.race -->
       <rect x="36" y="90" width="392" height="182" rx="10" fill="#1c1d24" stroke="#323544" stroke-width="1.5"/>
       <text x="56" y="118" class="code" fill="#fda4af">try.race [primary(), backup()]</text>
-      <text x="56" y="138" class="p">First completion wins — failure included</text>
+      <text x="56" y="138" class="p">First completion wins, failure included</text>
 
       <rect x="56" y="158" width="124" height="30" rx="6" fill="#3a1d24" stroke="#e11d48" stroke-width="1.5"/>
       <text x="118" y="177" text-anchor="middle" class="code-sm" fill="#fda4af">primary: FAIL ✕</text>
@@ -51,7 +51,7 @@
       <!-- Right: try.any -->
       <rect x="452" y="90" width="392" height="182" rx="10" fill="#1c1d24" stroke="#323544" stroke-width="1.5"/>
       <text x="472" y="118" class="code" fill="#5eead4">try.any [primary(), backup()]</text>
-      <text x="472" y="138" class="p">First success wins — early failures keep racing</text>
+      <text x="472" y="138" class="p">First success wins; early failures keep racing</text>
 
       <rect x="472" y="158" width="110" height="30" rx="6" fill="#3a1d24" stroke="#e11d48" stroke-width="1.5"/>
       <text x="527" y="177" text-anchor="middle" class="code-sm" fill="#fda4af">primary: FAIL</text>

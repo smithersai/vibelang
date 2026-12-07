@@ -1,6 +1,6 @@
 # Sequencing Effects
 
-In Effect TypeScript, sequential code requires `Effect.gen(function* () { ... yield* ... })`. In VibeLang, you just write an `effect function` and use `try` where `async` functions use `await`.
+In Effect TypeScript, sequential code requires `Effect.gen(function* () { ... yield* ... })`. In VibeLang, write an `effect function` and use `try` where `async` functions use `await`.
 
 If you already know `async`/`await`, you already know 90% of VibeLang's control flow:
 
@@ -30,7 +30,7 @@ effect function invoice(quantity: number) {
 // Output: 12
 ```
 
-If `Config.Finite("UNIT_PRICE")` fails, execution short-circuits immediately — `Console.log` never runs, and `Config.ConfigError` flows into `invoice`'s error channel `E`.
+If `Config.Finite("UNIT_PRICE")` fails, execution short-circuits immediately. `Console.log` never runs, and `Config.ConfigError` flows into `invoice`'s error channel `E`.
 
 ## Calling other effect functions
 
@@ -48,8 +48,8 @@ effect function greeting() {
 // Output: Hello SORA
 ```
 
-> **Watch out for nested plain callbacks (`EK0501`).**
-> `try` is valid only inside an `effect` function, `effect` method, `effect` arrow, or `effect { ... }` block. A plain callback nested inside an effect function is still plain — mark it `effect` (or use `forEach` / `for` loops) if it needs to run Effects.
+> **Nested plain callbacks (`EK0501`).**
+> `try` is valid only inside an `effect` function, `effect` method, `effect` arrow, or `effect { ... }` block. A plain callback nested inside an effect function is still plain. Mark it `effect` (or use `forEach` / `for` loops) if it needs to run Effects.
 
 ## Ordinary `if`, `for`, `break`, and `continue`
 
@@ -98,7 +98,7 @@ After the `if (...) throw`, `title` is narrowed to `string`. `catch` recovers ex
 
 ## Methods keep `this`
 
-An `effect` method on a class or object literal preserves `this` naturally — no `Effect.gen(this, function* () { ... })` boilerplate:
+An `effect` method on a class or object literal preserves `this` directly, with no `Effect.gen(this, function* () { ... })` boilerplate:
 
 ```vibe
 // run: try Console.log(try label())
@@ -123,6 +123,6 @@ effect function label() {
 
 `effect function` and `effect { ... }` replace `Effect.gen(function* () { ... })` and `Effect.fn`, and `try` replaces `yield*`. `Effect.gen` remains available as a library function when you need it.
 
-**Next:** [Building Pipelines](011-building-pipelines.md) — combine statements with the `|>` pipe operator.
+**Next:** [Building Pipelines](011-building-pipelines.md): combine statements with the `|>` pipe operator.
 
 [Upstream Effect page](https://effect.website/docs/v4/getting-started/using-generators)

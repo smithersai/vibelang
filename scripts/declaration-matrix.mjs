@@ -14,7 +14,7 @@ if (isMain(import.meta.url)) {
    "Regenerate with "+code("node scripts/declaration-matrix.mjs --write")+"; check with "+code("node scripts/declaration-matrix.mjs --check")+". The compiler differential and keyed fuzz generator run this oracle again, rather than trusting this snapshot.","",
    "| Resolution | Allow | Rewrite | Package | TypeScript import → target | VibeLang import → target | tsc declaration import | Diagnostics |",
    "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-  for(const r of data.rows)md.push("| "+[r.resolution,r.allow,r.rewrite,r.packageType,r.nativeSpecifier+" → "+r.nativeTarget,r.vibeSpecifier+" → "+r.vibeTarget,r.emitted.join(", "),r.diagnostics.map(n=>"TS"+n).join(", ")||"—"].map(code).join(" | ")+" |")
+  for(const r of data.rows)md.push("| "+[r.resolution,r.allow,r.rewrite,r.packageType,r.nativeSpecifier+" → "+r.nativeTarget,r.vibeSpecifier+" → "+r.vibeTarget,r.emitted.join(", "),r.diagnostics.map(n=>"TS"+n).join(", ")||"-"].map(code).join(" | ")+" |")
   for(const [name,text]of [["declaration-matrix.json","{\n  \"typescript\": " + JSON.stringify(data.typescript) + ",\n  \"rows\": [\n" + data.rows.map(r => "    " + JSON.stringify(r)).join(",\n") + "\n  ]\n}\n"],["declaration-matrix.md",md.join("\n")+"\n"]]) {
    const path=new URL("../docs/design/"+name,import.meta.url)
    if(process.argv.includes("--write"))writeFileSync(path,text)

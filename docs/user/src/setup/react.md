@@ -20,7 +20,7 @@ npm install --save-dev --save-exact happy-dom@20.14.6 @testing-library/react@16.
 
 Run `vibelang` to write adjacent `.d.vibe.ts` declarations (even with `--noEmit`) and [configure TypeScript tools to read them](vibelang-cli.md#let-typescript-tools-read-vibe-modules).
 
-In Vite's `react-ts` template, `tsconfig.json` references `tsconfig.app.json` (which includes `src`, covering `.vibe` files) and `tsconfig.node.json`. The VibeLang plugin automatically enables `rewriteRelativeImportExtensions` during emit, so `vite build` works alongside `allowImportingTsExtensions`. If you also emit JavaScript directly via the `vibelang` CLI, add `"rewriteRelativeImportExtensions": true` to `compilerOptions` (`allowImportingTsExtensions` alone produces `TS5096`).
+In Vite's `react-ts` template, `tsconfig.json` references `tsconfig.app.json` (which includes `src`, covering `.vibe` files) and `tsconfig.node.json`. The VibeLang plugin enables `rewriteRelativeImportExtensions` during emit, so `vite build` works alongside `allowImportingTsExtensions`. If you also emit JavaScript directly via the `vibelang` CLI, add `"rewriteRelativeImportExtensions": true` to `compilerOptions` (`allowImportingTsExtensions` alone produces `TS5096`).
 
 ## 3. Configure Vite and Vitest
 

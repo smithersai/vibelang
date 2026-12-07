@@ -12,27 +12,27 @@ Before its first release, VibeLang ships no quick fixes or codemods of its own. 
 ## Decision
 
 ```ts
-// 1. Nominal brand — zero runtime cost (Brand.nominal)
+// 1. Nominal brand: zero runtime cost (Brand.nominal)
 brand UserId = string
 brand Wei = bigint
 brand Selector = Bytes4                                           // subtype of a brand: Selector <: Bytes4
 
-// 2. Refined brand — runtime predicate (Brand.make)
+// 2. Refined brand: runtime predicate (Brand.make)
 brand Positive = number where (n) => n > 0
 brand Uint8 = bigint where (n) => n >= 0n && n <= 255n || "expected 0..255"
 brand Address = Uint8Array where (b) => b.length === 20 || "expected 20 bytes"
 
-// 3. Composed brand — intersection over the same base (Brand.all)
+// 3. Composed brand: intersection over the same base (Brand.all)
 brand PositiveInt = Positive & Int
 
-// 4. Program-global brand — in scope across the entire program without an import
+// 4. Program-global brand: in scope across the entire program without an import
 export global brand Hash = Uint8Array where (b) => b.length === 32 || "expected 32 bytes"
 ```
 
 ### Construction, widening, and narrowing
 
 ```ts
-// Widening (upcasting) is implicit — a brand IS its base type
+// Widening (upcasting) is implicit: a brand IS its base type
 const id = UserId("u_42")                       // nominal: pure, infallible, zero runtime cost
 const raw: string = id                          // ok: UserId <: string
 const sel = Selector(bytes4Val)                 // ok: accepts direct parent Bytes4 (not raw Uint8Array)
@@ -111,7 +111,7 @@ Uint8.is(x)
 - **One name, both type and value.** `brand Name = …` declares both the branded type `Name` and the runtime constructor/guard value `Name`. `export brand Name = …` exports both.
 - **Contextual keywords.** `brand` is recognized only at declaration start (`[export] [global] brand Name = …`) on the same line as `Name`, so `const brand = …` stays ordinary JavaScript. `where` is recognized only inside a `brand` declaration after the base type.
 - **Derived unique brand keys (matches [VIP-9](/vips/0009-service-declarations)).** The nominal brand key is derived from package, file, and declaration name (`"@pkg/file#Name"`), so two packages declaring `brand Id = string` never unify by accident. A `brand` declared outside a package or inside a function/block without an explicit package root requires an explicit key or stays scoped to its declaration site.
-- **Direct-parent construction.** For `brand Sub = Parent` where `Parent` is itself a `brand`, `Sub(x)` accepts `Parent` — never the completely unbranded underlying type — so a caller cannot bypass `Parent`'s refinement. If `Sub` also declares a `where` predicate, that predicate receives `Parent` and returns `Sub!Brand.BrandError`.
+- **Direct-parent construction.** For `brand Sub = Parent` where `Parent` is itself a `brand`, `Sub(x)` accepts `Parent` (never the completely unbranded underlying type), so a caller cannot bypass `Parent`'s refinement. If `Sub` also declares a `where` predicate, that predicate receives `Parent` and returns `Sub!Brand.BrandError`.
 - **Nominal vs refined call contract:**
   - **Nominal (`brand Name = Base`, no `where` and not intersecting a refined brand):** `Name(x)` is pure, infallible, zero-cost identity returning `Name`.
   - **Refined (`where` present, or intersecting any refined brand):** `Name(x)` returns `Name!Brand.BrandError` (an Effect, executed with `try Name(x)`), keeping VibeLang free of untyped throws. `Name.is(x)`, `Name.option(x)`, `Name.result(x)`, `Name.unsafe(x)` (throwing escape hatch), and `Name.brand` (raw Effect `Brand.Constructor`) are always attached.
@@ -146,9 +146,9 @@ Uint8.is(x)
 
 - **Effect 4 `Brand`** (`Brand.Branded`, `Brand.nominal`, `Brand.make`, `Brand.all`, `BrandError`).
 - **VibeLang `service` ([VIP-9](/vips/0009-service-declarations)), `schema` ([VIP-15](/vips/0015-schema-declarations)), `data` ([VIP-16](/vips/0016-data-declarations)), and implicit modules ([VIP-14](/vips/0014-effect-modules-in-scope)).**
-- **Haskell `newtype`, Scala 3 / Flow `opaque type`, Kotlin `value class`** — lightweight nominal wrappers.
-- **Swift / Rust / SQL `where`** — refinement predicates.
-- **Kotlin / C# / Dart `x is T` and TypeScript type predicates** — control-flow type-guard narrowing.
+- **Haskell `newtype`, Scala 3 / Flow `opaque type`, Kotlin `value class`:** lightweight nominal wrappers.
+- **Swift / Rust / SQL `where`:** refinement predicates.
+- **Kotlin / C# / Dart `x is T` and TypeScript type predicates:** control-flow type-guard narrowing.
 
 ## Will's words
 

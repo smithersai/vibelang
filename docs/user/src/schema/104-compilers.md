@@ -25,7 +25,7 @@ SchemaError
 Compiled parsers register against exact schema AST instances:
 - Decoders and constructors run a synchronous fast path; on failure they fall through to the detailed interpreter to build full `SchemaIssue` trees.
 - Type guards (`Schema.is`) return `false` immediately without falling back.
-- Because a failing fast path re-runs checks and property getters in the interpreter, keep them deterministic and side-effect-free. Compilers automatically skip fast paths that would unsafely replay defaults, class construction, transformations, middleware, or effectful work.
+- Because a failing fast path re-runs checks and property getters in the interpreter, keep them deterministic and side-effect-free. Compilers skip fast paths that would unsafely replay defaults, class construction, transformations, middleware, or effectful work.
 
 ## Just-in-time (JIT) compilation
 
@@ -129,7 +129,7 @@ Compile the build entry first with a dedicated `tsconfig.aot.json` so the app do
 }
 ```
 
-Run `vibelang -p tsconfig.aot.json` then `node dist/build.js`. Set `"rootDirs": ["src", "dist"]` in your application's `tsconfig.json` so imports of the generated module resolve cleanly.
+Run `vibelang -p tsconfig.aot.json` then `node dist/build.js`. Set `"rootDirs": ["src", "dist"]` in your application's `tsconfig.json` so TypeScript resolves imports of the generated module.
 
 ```vibe
 // fragment

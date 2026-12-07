@@ -1,29 +1,29 @@
 ---
 title: "Why VibeLang?"
-description: "Vibe lets you vibe your own language on TypeScript, so domain code reads like a concise spec, runs on Effect, and keeps the TypeScript ecosystem intact. Its built-in .vibe language is the first..."
+description: "Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem. Its built-in .vibe language is the base layer in that..."
 ---
 
 # Why VibeLang?
 
-Vibe lets you **vibe your own language on TypeScript**, so domain code reads like a concise spec, runs on [Effect](https://effect.website), and keeps the TypeScript ecosystem intact. Its built-in `.vibe` language is the first DSL in that stack: typed errors, services, `brand` types, structured concurrency, and experimental durable workflows in TypeScript syntax. The compiler turns each form into ordinary Effect code that your team can read and ship, and `.ts` files, npm packages, and the rest of the TypeScript ecosystem stay one import away.
+Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on [Effect](https://effect.website), and keeps the TypeScript ecosystem. Its built-in `.vibe` language is the base layer in that stack: typed errors, services, `brand` types, structured concurrency, and experimental durable workflows in TypeScript syntax. The compiler turns each form into ordinary Effect code, and `.ts` files, npm packages, and your editor stay one import away.
 
-This page makes the case in five steps: why Vibe sits between Effect and your own domain languages, what Effect adds to TypeScript, what writing Effect as a library costs, what Effect's own docs say against a language, and what VibeLang costs you. Before the costs, [one use case](#use-case-a-domain-model-that-typescript-imports) shows a business domain model that TypeScript imports.
+Jump straight to [one use case](#use-case-a-domain-model-that-typescript-imports) to see a domain model that TypeScript imports, or read the tradeoffs below.
 
 ## Why Vibe builds on Effect as its first language
 
-Every team invents vocabulary for its domain, and coding agents make maintaining a tailored domain language cheap while raising the value of ~120 ms compile-time feedback over prose conventions. Rather than asking every domain language to reinvent typed errors, dependency injection, structured concurrency, resource cleanup, and TypeScript interop from scratch, Vibe solves those universal engineering invariants once in `.vibe` on top of Effect — so your own domain language (`TypeScript -> Effect -> Vibe -> Your Lang`) can spend its syntax purely on your domain ([Vibe a Lang](/vibelang-features/vibe-a-lang)).
+Every domain language still needs typed errors, dependency injection, structured concurrency, resource cleanup, and TypeScript interop. Vibe handles those once in `.vibe` on top of Effect, so your own domain language (`TypeScript -> Effect -> Vibe -> Your Lang`) can spend its syntax on domain rules ([Vibe a Lang](/vibelang-features/vibe-a-lang)).
 
 ## What Effect adds to TypeScript
 
-A TypeScript function signature tells you what comes back when things go right. It is silent about what can fail and what dependencies the function secretly reads.
+A TypeScript function signature tells you what comes back when things go right. It is silent about what can fail and what dependencies the function reads.
 
-Effect puts all three into one compiler-checked type — `Effect<Success, Error, Requirements>` — and ships one integrated library around it: typed errors, dependency injection, retries, timeouts, structured concurrency, resource cleanup, schemas, and tracing. Effect makes that full case in [Why Effect?](https://effect.website/docs/getting-started/why-effect/).
+Effect puts all three into one compiler-checked type, `Effect<Success, Error, Requirements>`, and ships one integrated library around it: typed errors, dependency injection, retries, timeouts, structured concurrency, resource cleanup, schemas, and tracing. Effect makes that full case in [Why Effect?](https://effect.website/docs/getting-started/why-effect/).
 
 ## What writing it as a library costs
 
-Because Effect is a library, it builds every construct out of existing TypeScript syntax: generators and `yield*` to sequence work, `pipe` to wire combinators, and boilerplate class declarations for errors and services.
+Because Effect is a library, it builds every construct out of existing TypeScript syntax: generators and `yield*` to sequence work, `pipe` to wire combinators, and class declarations for errors and services.
 
-Here is a function that looks up a user's name, falls back to `"guest"`, and depends on a `Users` service — first in Effect TypeScript, then in VibeLang:
+Here is a function that looks up a user's name, falls back to `"guest"`, and depends on a `Users` service, first in Effect TypeScript and then in VibeLang:
 
 :::code-group
 
@@ -101,16 +101,16 @@ Effect's documentation lists ["Effect should be a language or use a different la
 
 > Neither solve the issue of writing production grade software in TypeScript. TypeScript is an amazing language to write full stack code with deep roots in the JS ecosystem and wide compatibility of tools, it is an industrial language adopted by many large scale companies.
 
-The argument is sound: leaving TypeScript means forfeiting its compiler, type system, packages, editors, build tools, and talent pool. History backs it up too — Effect's own TypeScript fork, TS+, was [abandoned](https://effect.website/blog/ts-plus-postmortem) because changing `.ts` semantics split the ecosystem and broke build tools on every upgrade.
+The argument is sound: leaving TypeScript means forfeiting its compiler, type system, packages, editors, build tools, and talent pool. Effect's own TypeScript fork, TS+, was [abandoned](https://effect.website/blog/ts-plus-postmortem) because changing `.ts` semantics split the ecosystem and broke build tools on every upgrade.
 
 VibeLang accepts that premise and builds inside it.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/vibe-ts-interop.svg" alt="VibeLang compiles .vibe and .ts files in one program without leaving TypeScript or Effect" /><img className="vibe-diagram__dark" src="/diagrams/vibe-ts-interop-dark.svg" alt="VibeLang compiles .vibe and .ts files in one program without leaving TypeScript or Effect" /><figcaption>VibeLang compiles .vibe and .ts files in one program without leaving TypeScript or Effect</figcaption></figure>
 
-- **It does not leave TypeScript.** The compiler forks the TypeScript 7 compiler. It typechecks `.vibe` and `.ts` files in one program and emits JavaScript plus a `.d.vibe.ts` declaration beside each `.vibe` file. Unmarked `.ts` files keep TypeScript's semantics; the experimental directive below is an explicit opt-in.
-- **It does not leave Effect.** Output runs directly on `effect` and `vibelang-runtime`. `try` compiles to the `yield*` the myths page praises. To any TypeScript caller, a VibeLang function is an ordinary Effect function.
-- **It does not leave the ecosystem.** A `.ts` file sits beside any `.vibe` file and the two import each other. npm packages install normally. [Vite and Vitest](/setup/vite) compile `.vibe` via `vibelang-vite`; webpack, Rspack, Rollup, Rolldown, esbuild, and Bun use `vibelang-unplugin`; editors run the compiler as a language server.
-- **Only the surface changes.** VibeLang replaces the Effect boilerplate — generators, `yield*`, `pipe`, and verbose class headers — with statements, while keeping the types, runtime, library, and ecosystem intact.
+- **It stays in TypeScript.** The compiler forks the TypeScript 7 compiler. It typechecks `.vibe` and `.ts` files in one program and emits JavaScript plus a `.d.vibe.ts` declaration beside each `.vibe` file. Unmarked `.ts` files keep TypeScript's semantics; the experimental directive below is an explicit opt-in.
+- **It stays on Effect.** Output runs directly on `effect` and `vibelang-runtime`. `try` compiles to the `yield*` the myths page praises. To any TypeScript caller, a VibeLang function is an ordinary Effect function.
+- **It stays in the ecosystem.** A `.ts` file sits beside any `.vibe` file and the two import each other. npm packages install normally. [Vite and Vitest](/setup/vite) compile `.vibe` via `vibelang-vite`; webpack, Rspack, Rollup, Rolldown, esbuild, and Bun use `vibelang-unplugin`; editors run the compiler as a language server.
+- **Only the surface changes.** VibeLang replaces generators, `yield*`, `pipe`, and verbose class headers with statements, while keeping the types, runtime, library, and ecosystem intact.
 
 Effect's own [Using Generators](https://effect.website/docs/getting-started/using-generators/) guide contrasts two styles for writing Effect programs: pipelines and generators. VibeLang is a third: plain statements.
 
@@ -194,7 +194,7 @@ The three blocks use only forms the compiler has today: [`schema`](/schema/087-b
 
 ## What VibeLang costs
 
-Be clear-eyed about the tradeoffs before adopting an alpha language:
+Consider these tradeoffs before adopting an alpha language:
 
 - **A syntax to learn.** Your team reads and reviews `.vibe` files. The [cheat sheet](/vibelang-features/115-cheat-sheet) covers the entire surface on one page.
 - **A compiler in the toolchain.** `vibelang` checks `.vibe` files. Stock `tsc` reads only the `.d.vibe.ts` declarations the compiler emits. Bundlers, test runners, and editors need the plugin or language server ([Set up VibeLang](/setup)).
@@ -202,7 +202,7 @@ Be clear-eyed about the tradeoffs before adopting an alpha language:
 - **Effect 4.1+ compatibility.** Compiled output targets stable `effect@^4.1.0` (tested on `4.1.6`) through public Effect 4 APIs and rejects `3.x`, `4.0.x`, `5.x`, and prereleases (`EK3201`).
 - **Platform rehearsal.** Native binaries ship for macOS, Linux, and Windows on arm64 and x64, with full release rehearsal running on Linux x64 ([Installation](/getting-started/004-installation)).
 
-If your team cannot take an alpha compiler yet, write Effect TypeScript. Because the two interoperate seamlessly, you can try VibeLang in a single file of an existing Effect project and remove it just as easily ([Existing project](/setup/existing-project)).
+If your team cannot take an alpha compiler yet, write Effect TypeScript. Because `.vibe` and `.ts` files import each other directly, you can try VibeLang in one file of an existing Effect project and remove it later ([Existing project](/setup/existing-project)).
 
 After the CLI, plugins, and editor support, the experimental [TypeScript shim](/setup/typescript-shim) is a last resort for projects that cannot rename `.ts` files. Its directive does not make stock TypeScript readers safe, because a file can compile under different prelude bindings.
 

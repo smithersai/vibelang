@@ -58,7 +58,7 @@ effect function allocateIds() {
 // Output: {"first":100,"second":101,"current":102}
 ```
 
-`Ref.modify` computes `[result, nextState]` in one atomic step, returning `result` while storing `nextState`. `getAndUpdate` returns the previous value; `updateAndGet` returns the new value. Never split a read-modify-write into separate `Ref.get` and `Ref.set` calls—another fiber can interleave between them.
+`Ref.modify` computes `[result, nextState]` in one atomic step, returning `result` while storing `nextState`. `getAndUpdate` returns the previous value; `updateAndGet` returns the new value. Never split a read-modify-write into separate `Ref.get` and `Ref.set` calls, because another fiber can interleave between them.
 
 ## Coordinating concurrent updates
 
@@ -139,7 +139,7 @@ Forked closures share the `Ref` handle itself, not a snapshot of its value. Join
 
 ## Coming from Effect
 
-`Ref.make`, `Ref.get`, and every update combinator return Effect values—run them with `try` in effect code. Methods that forward an Effect directly (such as `() => Ref.get(count)`) can remain plain arrow functions.
+`Ref.make`, `Ref.get`, and every update combinator return Effect values. Run them with `try` in effect code. Methods that forward an Effect directly (such as `() => Ref.get(count)`) can remain plain arrow functions.
 
 ---
 

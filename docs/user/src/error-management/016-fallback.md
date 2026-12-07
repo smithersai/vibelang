@@ -30,7 +30,7 @@ Saved issue
 
 `cachedTitle()` runs only if `latestTitle()` fails. Any errors or service requirements from the fallback become `title()`'s own channels.
 
-The handler after `catch` is always a function literal — its modifier determines what it can do:
+The handler after `catch` is always a function literal; its modifier determines what it can do:
 
 | Form | Body | Use when |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ The handler after `catch` is always a function literal — its modifier determin
 | `e catch (err) => value` | Plain function | Formatting or deriving a fallback value from `err` |
 | `e catch effect (err) => { ... }` | Effect function | Running backup Effects, logging, or rethrowing unhandled cases |
 
-A `throw` in a plain handler is `EK0401`; write `catch effect` for a typed failure, or `catch effect (error) => try die(error)` for a defect. Never put `try` right before `catch` — write `expr catch h`, not `try expr catch h` (`EK0505`).
+A `throw` in a plain handler is `EK0401`; write `catch effect` for a typed failure, or `catch effect (error) => try die(error)` for a defect. Never put `try` right before `catch`: write `expr catch h`, not `try expr catch h` (`EK0505`).
 
 See [Catch handlers](../../../design/src/002-running.md#catch) for handler syntax and throws rules.
 
@@ -56,7 +56,7 @@ effect function titleOrPlaceholder() {
 No title available
 ```
 
-`x catch () => value` compiles to `yield* Effect.catch(x, () => Effect.succeed(value))`. Returning an unrun Effect from a plain handler draws warning `EK0508` — write `catch effect () => try fallback()` to execute it instead.
+`x catch () => value` compiles to `yield* Effect.catch(x, () => Effect.succeed(value))`. Returning an unrun Effect from a plain handler draws warning `EK0508`. Write `catch effect () => try fallback()` to execute it instead.
 
 ### Typing both outcomes explicitly
 

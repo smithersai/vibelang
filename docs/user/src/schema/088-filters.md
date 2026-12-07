@@ -25,7 +25,7 @@ A predicate receives `(value, ast, options)`:
 - Return `false` to reject with the default message, or a `string` for a custom message.
 - Return a `SchemaIssue.Issue`, a `{ path, issue }` object, or an array of issues for structured diagnostics.
 
-Filters preserve the underlying static type; add a brand when validated values need a distinct type. Plain predicates must be synchronous and pure—use `SchemaGetter.checkEffect` for service calls or typed failures.
+Filters preserve the underlying static type; add a brand when validated values need a distinct type. Plain predicates must be synchronous and pure. Use `SchemaGetter.checkEffect` for service calls or typed failures.
 
 ## Annotating checks
 
@@ -103,7 +103,7 @@ const Serial = Schema.BigInt.check(Schema.isGreaterThanBigInt(0n))
 false true false false false true
 ```
 
-Checks validate without transforming—they never trim, round, or change case:
+Checks validate without transforming. They never trim, round, or change case:
 - **Strings**: `isNonEmpty`, `isPattern`, `isStartingWith`, `isEndingWith`, `isIncluding`, `isTrimmed`, `isLowercased`, `isUppercased`, `isCapitalized`, `isUncapitalized` (plus the prebuilt `Schema.NonEmptyString`).
 - **Lengths** (strings and arrays): `isMinLength`, `isMaxLength`, `isBetweenLength` (`isBetweenLength(n, n)` for exact length).
 - **Numbers & BigInts**: strict and inclusive bounds, `isBetween`, `isInt`, `isMultipleOf`, and the `BigInt`-suffixed equivalents (`isGreaterThanBigInt`, `isBetweenBigInt`, etc.).

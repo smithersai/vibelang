@@ -1,6 +1,6 @@
 # Building an HTTP API
 
-Let's build a real JSON endpoint—`POST /users`—from scratch in four small files.
+Build a JSON endpoint (`POST /users`) from scratch in four small files.
 
 By the end, your API will:
 
@@ -9,13 +9,13 @@ By the end, your API will:
 3. Run on a real Node HTTP server without importing `node:http`.
 4. Run full end-to-end route tests in milliseconds without opening a single TCP socket.
 
-Here is how the pieces stack together—portable handlers on top, abstract Effect services in the middle, and swappable host or test layers at the bottom:
+The stack puts portable handlers on top, abstract Effect services in the middle, and swappable host or test layers at the bottom:
 
 ![Platform and HTTP server layer stack](/diagrams/http-layer-stack.svg)
 
 ## Step 1: Model the contract and state (`users.vibe`)
 
-Before touching HTTP, describe the domain cleanly: what a valid payload looks like (`schema`), what can go wrong (`error`), and what the user store can do (`service`).
+Before touching HTTP, define the domain: the request payload (`schema`), the domain error (`error`), and the user store (`service`).
 
 ```vibe
 // users.vibe
@@ -44,7 +44,7 @@ export const UsersLive = Layer.effect(Users, effect {
 ```
 
 **Why build `UsersLive` with `Layer.effect` instead of module globals?**
-Every time a server or test builds `UsersLive`, it gets a brand-new `Set` and counter. Two tests never leak users into each other, and `schema CreateUser` gives you both the static TypeScript type and a runtime JSON decoder in one line.
+Every time a server or test builds `UsersLive`, it gets a fresh `Set` and counter. Tests do not leak users into each other, and `schema CreateUser` defines both the static TypeScript type and a runtime JSON decoder in one declaration.
 
 ## Step 2: Decode requests and map failures (`routes.vibe`)
 
@@ -79,9 +79,9 @@ Walk through what happens on three different requests:
 - **`{ "name": 123 }`** -> `schemaBodyJson` fails with `SchemaError` -> `match` returns `400 Bad Request`.
 - **Anything unexpected** -> `default: throw error` forwards it to the HTTP boundary, and defects never enter `catch`, so a bug can never accidentally masquerade as a `200`.
 
-Notice two subtle details that pay off later:
-- `HttpRouter.add` takes `createUser()`—an **Effect value** that runs fresh on every request.
-- `HttpRouter.provideRequest(UsersLive)(Routes)` attaches `UsersLive` directly to the router, so both the production server and in-memory tests share the exact same wiring.
+Two details matter for wiring and tests:
+- `HttpRouter.add` takes `createUser()`, an **Effect value** that runs fresh on every request.
+- `HttpRouter.provideRequest(UsersLive)(Routes)` attaches `UsersLive` directly to the router, so the production server and in-memory tests share the same wiring.
 
 ## Step 3: Boot the server (`server.vibe` and `start.vibe`)
 
@@ -106,7 +106,7 @@ export effect function main() {
 // Output: server released
 ```
 
-**Keep startup in its own tiny entry file.** `server.vibe` only *defines* `main()`; it opens no ports when imported. Put `NodeRuntime.runMain(main())` in `start.vibe`:
+**Keep startup in a separate entry file.** `server.vibe` only defines `main()` and opens no ports when imported. Put `NodeRuntime.runMain(main())` in `start.vibe`:
 
 ```vibe
 // start.vibe
@@ -116,11 +116,11 @@ import { main } from "./server.vibe"
 NodeRuntime.runMain(main())
 ```
 
-Compile your project and run `node dist/start.js` to start listening on port `3000`—while tests can safely import `routes.vibe` or `server.vibe` without launching a server.
+Compile your project and run `node dist/start.js` to listen on port `3000`. Tests can import `routes.vibe` or `server.vibe` without launching a server.
 
 ## Step 4: Test routes with zero sockets (`routes.test.vibe`)
 
-Need to test `201`, `409`, and `400` in CI? You don't need to bind a port or juggle `fetch` timeouts. `HttpRouter.toHttpEffect(App)` turns your router into an ordinary Effect that reads `HttpServerRequest` from `R`:
+Test `201`, `409`, and `400` responses without binding a port or managing `fetch` timeouts. `HttpRouter.toHttpEffect(App)` turns the router into an Effect that reads `HttpServerRequest` from `R`:
 
 ```vibe
 // routes.test.vibe
@@ -146,11 +146,11 @@ it.live("validates bodies and rejects duplicate names", () => scoped(effect {
 // Output: [201,409,400]
 ```
 
-Look closely at the test lifecycle:
-- `scoped(effect { ... })` builds `UsersLive` once for the test and tears it down automatically at the end—so the three loop iterations share state (`201`, then `409`, then `400`), while the next test gets a clean slate.
+Test lifecycle details:
+- `scoped(effect { ... })` builds `UsersLive` once for the test and tears it down when the test finishes. The three loop iterations share state (`201`, `409`, `400`), and the next test starts fresh.
 - `it.live` uses the real `Console` so the logged status array prints (`it.effect` captures console output in a test console instead).
-- Wrapping `assert.deepStrictEqual` in `Effect.try` turns a thrown assertion error into a clean test failure.
+- Wrapping `assert.deepStrictEqual` in `Effect.try` turns a thrown assertion error into a typed test failure.
 
 ## Where to go next
 
-Follow the [installation guide](../getting-started/004-installation.md) to configure the compiler and Vitest plugin, or clone the full runnable project—including Vite config—in [`examples/http-api`](https://github.com/smithersai/vibelang/tree/main/examples/http-api).
+Follow the [installation guide](../getting-started/004-installation.md) to configure the compiler and Vitest plugin, or clone the runnable project (including its Vite config) in [`examples/http-api`](https://github.com/smithersai/vibelang/tree/main/examples/http-api).

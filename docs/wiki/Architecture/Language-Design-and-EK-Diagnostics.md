@@ -27,8 +27,8 @@ Every VibeLang construct is exact, transparent sugar for Effect 4 TypeScript. Pl
 
 Compiler diagnostics are registered centrally in `typescript/tsc/internal/vibelang/diagnostics.go` and cross-checked against Appendix B of `docs/design/src/` by `docs:check`:
 
-- **Grammar and placement (`EK0xxx`–`EK1xxx`)**: Enforces where `effect`, `try`, `provide`, `throw`, and `yield` are legal and rejects ambiguous shorthand syntax cleanly.
-- **Typed failure and throw tracking (`EK2xxx`–`EK3xxx`)**: Tracks checked Effect errors alongside JavaScript exceptions via `@throws` contracts (`globalthrows_table.go` and `vibelangmapper/builtin_contracts_generated.go`).
+- **Grammar and placement (`EK0xxx` to `EK1xxx`)**: Enforces where `effect`, `try`, `provide`, `throw`, and `yield` are legal and rejects ambiguous shorthand syntax.
+- **Typed failure and throw tracking (`EK2xxx` to `EK3xxx`)**: Tracks checked Effect errors alongside JavaScript exceptions via `@throws` contracts (`globalthrows_table.go` and `vibelangmapper/builtin_contracts_generated.go`).
 - **Services, layers, and boundaries (`EK4xxx`)**: Verifies service provision, warns on unguarded `any` returns (`EK4409`), and keeps plain TypeScript boundaries explicit through `Effect.try`.
 
 ## Three-Way Parity Verification

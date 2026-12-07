@@ -136,7 +136,7 @@ VibeLang ships no automatic fixes before 1.0 (TypeScript's built-in code fixes r
 | `EK4836` | `Effect.withSpan(main(), "main")`, `return try Effect.provide(main(), AppLive)`, `try Effect.provideService(main(), Users, users)` | `withSpan(main(), "main")`, `provide AppLive { return try main() }`; retain the native `Effect.provideService` call |
 | EK4837 | `class Failed extends Schema.TaggedError<Failed>()("Failed", { … }) {}` | `schema error Failed { … }` |
 | EK4839 | `Match.value(status).pipe(Match.when("idle", () => "Idle"), Match.orElse(() => "Busy"))` | `match (status) { when "idle": "Idle"; default: "Busy"; }` |
-| EK4841 | `export const Tags = Schema.Array(Schema.String)` just before `export type Tags = typeof Tags.Type` | `export schema Tags = readonly string[]` |
+| EK4841 | `export const Tags = Schema.Array(Schema.String)` directly before `export type Tags = typeof Tags.Type` | `export schema Tags = readonly string[]` |
 | EK4842 | `import { Array } from "effect"` and `Array.take(values, 2)` | `import { Array as Arr } from "effect"` and `Arr.take(values, 2)` |
 
 For `EK4834`, `EK4835`, and the `provide` calls in `EK4836`, only the direct operand of bare `try` in effect code warns (including through parentheses, `as`, `satisfies`, `!`, and import aliases); stored/returned Effects, `fork`/`join`, collection operands, Effect API arguments, and `catch` heads do not. `EK4856` warns on the transitional bare `Effect<A, E, R>` alias. For `Effect.gen`/`Effect.fn`, write an `effect` function or block with `try` ([Creating effects](005-creating-effects.md), [cheat sheet](../vibelang-features/115-cheat-sheet.md)).
@@ -145,7 +145,7 @@ For `EK4834`, `EK4835`, and the `provide` calls in `EK4836`, only the direct ope
 
 The compiler, language server, and `vibelang lint` run Effect's `@effect/tsgo` rules on selected `.ts` and `.vibe` inputs, keeping the pinned upstream rule/file eligibility and declaration/library exclusions ([Lint Effect code](../setup/vibelang-cli.md#lint-effect-code)). Language diagnostics report in `.vibe` files, configuration diagnostics in config files; a `.ts` file keeps TypeScript's verdict. Severity precedence is: `vibe.severities` → the repository's existing Effect language-service configuration → rule default. (`module` bodies are TypeScript and derive `deterministicKeys` from their owning `.vibe` file; `vibelang lint` leaves build outputs untouched.)
 
-- **Inline directives:** `// @vibelang-diagnostics-next-line EK4804:off` and `// @vibelang-diagnostics EK4818:warning` configure adjustable `EK4801`–`EK4825` lint codes (not core errors like `EK0403`); `*` matches all adjustable codes, later directives win, and trailing text after `:` is prose:
+- **Inline directives:** `// @vibelang-diagnostics-next-line EK4804:off` and `// @vibelang-diagnostics EK4818:warning` configure adjustable `EK4801` to `EK4825` lint codes (not core errors like `EK0403`); `*` matches all adjustable codes, later directives win, and trailing text after `:` is prose:
 
 ```vibe
 // run: try Console.log(discard() catch () => 0)
@@ -264,11 +264,11 @@ The table below maps all 108 rules and features of `@effect/language-service` 0.
 | Other | Renaming a tagged class renames its tag | Not needed: an `error` declaration's tag is its name, so a rename renames both | `error NotFound { }` renamed to `Missing` |
 | Other | Go to definition for `RpcClient` | Not adopted yet: the language server has no definition hook | None |
 
-When enabled, `strictEffectProvide` flags layer provision in every function, including `main` — compose layers at the entry point and disable the diagnostic there.
+When enabled, `strictEffectProvide` flags layer provision in every function, including `main`. Compose layers at the entry point and disable the diagnostic there.
 
 ## Debug stack traces
 
-Build with `"sourceMap": true` and run `node --enable-source-maps dist/main.js`. Compiled effect functions preserve their source names in JS stack frames, and source maps map JS locations back to `.vibe` lines, but VibeLang adds no spans of its own — wrap key operations with `try withSpan(effect { ... }, "checkout")` for logical caller context.
+Build with `"sourceMap": true` and run `node --enable-source-maps dist/main.js`. Compiled effect functions preserve their source names in JS stack frames, and source maps map JS locations back to `.vibe` lines, but VibeLang adds no spans of its own. Wrap key operations with `try withSpan(effect { ... }, "checkout")` for logical caller context.
 
 If `NodeRuntime.runMain` prints only `Error: message`, call your exported `main` from a TypeScript entry to print the full stack and preserve the failing exit status:
 
@@ -288,7 +288,7 @@ Compile `debug.ts` with `vibelang` and run `node --enable-source-maps dist/debug
 
 ## Lint and build integration
 
-- **Checking & Vitest:** Run `vibelang --noEmit` for whole-project checking. `vibelang-vite` supports Vite 7–8 and Vitest 5 (`bun run test` compiles source tests with no prior build; see [TestClock](../testing/063-testclock.md)):
+- **Checking & Vitest:** Run `vibelang --noEmit` for whole-project checking. `vibelang-vite` supports Vite 7 and 8 and Vitest 5 (`bun run test` compiles source tests with no prior build; see [TestClock](../testing/063-testclock.md)):
 
 ```ts
 // TypeScript (.ts)
@@ -302,7 +302,7 @@ export default defineConfig({
 })
 ```
 
-- **ESLint (`vibelang/eslint`):** Install `eslint` and `typescript-eslint` 8 beside `vibelang`. `vibelang/eslint` produces standard typescript-eslint ESTree nodes and scope analysis for `.vibe` and `.vibex` (including JSX for React/Solid rules); reports, fixes, and `// eslint-disable-next-line` target the original source text (inspect trees with `vibelang --estree main.vibe < main.vibe`). Type-aware ESLint rules cannot run directly on `.vibe` — enable them on `.ts` files using `typedProgram` instead of `project`/`projectService`, and map `.vibe`/`.vibex` in `import/parsers` (or `import-x/parsers`) when using `eslint-plugin-import`:
+- **ESLint (`vibelang/eslint`):** Install `eslint` and `typescript-eslint` 8 beside `vibelang`. `vibelang/eslint` produces standard typescript-eslint ESTree nodes and scope analysis for `.vibe` and `.vibex` (including JSX for React/Solid rules); reports, fixes, and `// eslint-disable-next-line` target the original source text (inspect trees with `vibelang --estree main.vibe < main.vibe`). Type-aware ESLint rules cannot run directly on `.vibe`. Enable them on `.ts` files using `typedProgram` instead of `project`/`projectService`, and map `.vibe`/`.vibex` in `import/parsers` (or `import-x/parsers`) when using `eslint-plugin-import`:
 
 ```js
 // eslint.config.js
@@ -385,8 +385,8 @@ Common diagnostics when porting Effect TypeScript to `.vibe` ([cheat sheet](../v
 | `TS2709`, `TS2707`, `TS2351` (`Message`, `Command`, `new Worker(…)`) | The name is an implicit Effect module. Declare/import your own, or reach DOM globals like `globalThis.Worker` in a `.ts` adapter. |
 | `TS2339` (`Number.sum`, `Array.make`) | JS globals win over Effect modules of the same name: alias Effect's module (`import { Number as EffectNumber } from "effect"`). |
 | `TS2304`, `TS2552` (`Process`, `Locks`) | Experimental services live under `Experimental` (e.g. `try (try Experimental.Process.Process).hostname`). Misspelled names never suggest `EK4402`-banned globals like `process`. |
-| `TS2304` (`Model`, `Prompt`) | Ambiguous across Effect subpath packages — import explicitly (e.g. `import { Model } from "effect/schema"`). |
-| `EK4802` | An Effect passed as data to a plain generic function — run it with `try` if you meant its value. |
+| `TS2304` (`Model`, `Prompt`) | Ambiguous across Effect subpath packages; import explicitly (e.g. `import { Model } from "effect/schema"`). |
+| `EK4802` | An Effect passed as data to a plain generic function; run it with `try` if you meant its value. |
 
 ## Last resort: keep TypeScript file names
 

@@ -1,6 +1,6 @@
 # Creating Sinks
 
-Pick the Sink constructor matching the reduction or side effect you need, then run it with `try Stream.run(source, sink)`. Sinks are stateless blueprints—stateful initializers run fresh on every consumption, so one Sink value can be reused safely across streams. See [Sink builders](059-introduction.md) for the `Sink` type signature; effectful callbacks below use `effect` functions.
+Pick the Sink constructor matching the reduction or side effect you need, then run it with `try Stream.run(source, sink)`. Sinks are stateless blueprints. Stateful initializers run fresh on every consumption, so one Sink value can be reused across streams. See [Sink builders](059-introduction.md) for the `Sink` type signature; effectful callbacks below use `effect` functions.
 
 | Goal | Constructors |
 | --- | --- |
@@ -51,7 +51,7 @@ effect function drainObserved() {
 // Output: done
 ```
 
-`count`, `sum`, `drain`, and `timed` all consume to stream end. `drain` discards values while still driving upstream effects; `timed` drains and returns the elapsed `Duration`. To measure another sink without losing its output, wrap it in `Sink.withDuration(sink)` to get `[result, duration]`. Note that each field in `summarize` runs `source` independently.
+`count`, `sum`, `drain`, and `timed` all consume to stream end. `drain` discards values while still driving upstream effects; `timed` drains and returns the elapsed `Duration`. To measure another sink without losing its output, wrap it in `Sink.withDuration(sink)` to get `[result, duration]`. Each field in `summarize` runs `source` independently.
 
 ## Per-element work
 
@@ -107,7 +107,7 @@ effect function collectSamples() {
 // Output: {"all":[8,5,-1,13],"firstTwo":[8,5],"positivePrefix":[8,5]}
 ```
 
-`Sink.collect` gathers all elements into an array. `takeWhile` halts at the first element failing the predicate—leaving that element in the batch leftovers rather than skipping it—while `takeUntil` includes the matching element before stopping. Effectful predicates use `takeWhileEffect` and `takeUntilEffect`.
+`Sink.collect` gathers all elements into an array. `takeWhile` halts at the first element failing the predicate and leaves that element in the batch leftovers rather than skipping it. `takeUntil` includes the matching element before stopping. Effectful predicates use `takeWhileEffect` and `takeUntilEffect`.
 
 ## Uniqueness and key limits
 
@@ -157,7 +157,7 @@ effect function summarizeStations() {
 // Output: [["hill",7],["lake",8]]
 ```
 
-`twoStations` stops as soon as `map.size` reaches `2`—leaving the trailing `{ station: "hill", count: 9 }` unread. `reduceWhile` caps the consumed *prefix* rather than draining the entire stream while ignoring new keys.
+`twoStations` stops as soon as `map.size` reaches `2`, leaving the trailing `{ station: "hill", count: 9 }` unread. `reduceWhile` caps the consumed *prefix* rather than draining the entire stream while ignoring new keys.
 
 ## Folding with termination and count limits
 
@@ -188,7 +188,7 @@ effect function foldSamples() {
 // Output: {"all":43,"budget":28,"first":28}
 ```
 
-`reduce` runs a pure reducer to completion (`reduceEffect` adds Effects). `fold` runs an effectful step and checks its continuation predicate *after* incorporating each element—so `12`, which pushes `sum` from `16` to `28`, is included before stopping. `foldUntil` caps the number of consumed elements.
+`reduce` runs a pure reducer to completion (`reduceEffect` adds Effects). `fold` runs an effectful step and checks its continuation predicate *after* incorporating each element, so `12` (which pushes `sum` from `16` to `28`) is included before stopping. `foldUntil` caps the number of consumed elements.
 
 ## Folding by weight
 
@@ -214,4 +214,4 @@ effect function firstBatch() {
 // Output: [{"bytes":60},{"bytes":55}]
 ```
 
-Because `fold` tests `(batch) => batch.bytes < 100` after adding each packet, the batch that crosses 100 bytes includes the crossing packet (`115` bytes total)—this is threshold batching, not strict bin-packing. Pass `packets` to `Stream.transduce(source, packets)` to emit successive weighted batches while feeding each run's leftovers into the next; filter out empty trailing batches if input can end right on a boundary.
+Because `fold` tests `(batch) => batch.bytes < 100` after adding each packet, the batch that crosses 100 bytes includes the crossing packet (`115` bytes total). This is threshold batching, not strict bin-packing. Pass `packets` to `Stream.transduce(source, packets)` to emit successive weighted batches while feeding each run's leftovers into the next; filter out empty trailing batches if input can end right on a boundary.

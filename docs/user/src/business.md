@@ -1,6 +1,6 @@
 # VibeLang for your team
 
-Vibe lets you vibe your own language on TypeScript — so your team's domain code, ontologies, and agent workflows read like a spec, run on Effect, and keep the TypeScript ecosystem. Book a 30-minute call with the VibeLang team to decide whether it fits what your team builds.
+Vibe lets you vibe your own language on TypeScript, so your team's domain code, ontologies, and agent workflows read like a spec, run on Effect, and keep the TypeScript ecosystem. Book a 30-minute call with the VibeLang team to decide whether it fits what your team builds.
 
 [Book the call](https://intake.vibelang.sh/book)
 

@@ -1,6 +1,6 @@
 # Introduction to Effect Schema
 
-`Schema` works in VibeLang exactly as in Effect — plus VibeLang adds `schema` declarations that generate both the runtime codec and the TypeScript type in one place. Use schemas at every system boundary (HTTP JSON, environment variables, database rows, RPC) so untrusted `unknown` input becomes validated domain data.
+`Schema` works in VibeLang exactly as in Effect, and VibeLang adds `schema` declarations that generate both the runtime codec and the TypeScript type in one place. Use schemas at every system boundary (HTTP JSON, environment variables, database rows, RPC) so untrusted `unknown` input becomes validated domain data.
 
 ![One schema declaration generates both the runtime decode/encode codec and the TypeScript type](/diagrams/schema-codec-flow.svg)
 
@@ -31,10 +31,10 @@ false
 
 ## Schemas vs. Codecs (`Type` vs. `Encoded`)
 
-Every schema describes two types — the **decoded** domain type (`Type`) and the **encoded** wire representation (`Encoded`) — plus optional services for each direction:
+Every schema describes two types, the **decoded** domain type (`Type`) and the **encoded** wire representation (`Encoded`), plus optional services for each direction:
 
-- `Schema.Schema<T>` — decoded type `T`
-- `Schema.Codec<T, E, RD, RE>` — decoded `T`, encoded `E`, decoding services `RD`, encoding services `RE`
+- `Schema.Schema<T>`: decoded type `T`
+- `Schema.Codec<T, E, RD, RE>`: decoded `T`, encoded `E`, decoding services `RD`, encoding services `RE`
 
 ```vibe
 // run: { const jsonValue = try unpack(); try Console.log(try Effect.try(() => JSON.stringify(jsonValue))) }; { const jsonValue = try pack({ weight: 3.75 }); try Console.log(try Effect.try(() => JSON.stringify(jsonValue))) }
@@ -58,7 +58,7 @@ effect function pack(parcel: Parcel) {
 {"weight":"3.75"}
 ```
 
-Notice `schema Parcel` declares both the runtime codec `Parcel` and the TypeScript type `Parcel` from a single definition.
+`schema Parcel` declares both the runtime codec `Parcel` and the TypeScript type `Parcel` from a single definition.
 
 ## Decoding and encoding `unknown` input
 

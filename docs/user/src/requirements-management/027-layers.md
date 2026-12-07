@@ -54,7 +54,7 @@ Choose the layer constructor that matches your setup work:
 | `Layer.sync(S, () => impl)` | Synchronous non-throwing factory |
 | `Layer.effect(S, effect { ... })` | Setup runs Effects, reads other services, or acquires scoped resources via `acquireRelease` / `addFinalizer` |
 
-`Layer.effect` supplies its own construction `Scope`, so resources acquired during layer setup stay open for the lifetime of the layer and close automatically when the `provide` block exits.
+`Layer.effect` supplies its own construction `Scope`, so resources acquired during layer setup stay open for the lifetime of the layer and close when the `provide` block exits.
 
 ```vibe
 // run: provide SettingsLive { provide PrinterLive { provide ReportsLive { try Console.log(try report("Inventory")) } } }
@@ -154,7 +154,7 @@ Use `provide AppLive { ... }` inside effect code:
 
 - It builds `AppLive` once, shares its implementations across the block, and releases its resources when the block finishes.
 - `return`, `break`, and `continue` inside `provide` target the enclosing function or loop normally.
-- It accepts comma-separated layers and `Service = value` bindings on one line (`EK1202` for line breaks around the comma — use `Layer.mergeAll(...)` for multiline composition), or a single `Context`.
+- It accepts comma-separated layers and `Service = value` bindings on one line (`EK1202` for line breaks around the comma; use `Layer.mergeAll(...)` for multiline composition), or a single `Context`.
 - For long-running layer-only apps (like an HTTP server), use `Layer.launch(AppLive)`. For multiple entry points sharing one service graph, use [ManagedRuntime](../036-runtime.md).
 
 ## Observing and recovering layer startup failures
@@ -180,7 +180,7 @@ const ResilientReports = Layer.catch(ObservedReports, () => ReportsFallback)
 // Output: Offline report: Inventory
 ```
 
-`Layer.catch` recovers **construction** failures with a fallback layer (not failures from later service method calls). If a larger graph fails partway through initialization, already-acquired layers still release cleanly.
+`Layer.catch` recovers **construction** failures with a fallback layer (not failures from later service method calls). If a larger graph fails partway through initialization, already-acquired layers still release their resources.
 
 ## Swapping layers in tests
 
@@ -239,6 +239,6 @@ Notice the nested `provide` in `testBannerWithInlineSettings`: providers in a si
 ## Coming from Effect
 
 - `provide AppLive { ... }` replaces `try Effect.provide(effect { ... }, AppLive)` (direct `try Effect.provide(...)` draws advisory `EK4836`).
-- Legacy `layer Live: Service { ... }` (`EK2121`), `wire(A, B)`, and `with Live { ... }` forms are retired — use `Layer.succeed`, `Layer.effect`, `Layer.provideMerge`, and `provide`.
+- Legacy `layer Live: Service { ... }` (`EK2121`), `wire(A, B)`, and `with Live { ... }` forms are retired. Use `Layer.succeed`, `Layer.effect`, `Layer.provideMerge`, and `provide`.
 
 [Upstream Effect page](https://effect.website/docs/v4/requirements-management/layers)

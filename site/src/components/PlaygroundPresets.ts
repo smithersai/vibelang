@@ -24,7 +24,7 @@ export const PLAYGROUND_PRESETS: ReadonlyArray<PlaygroundPreset> = [
     category: 'Effect UI',
     previewMode: 'ui-counter',
     summary: 'Schema model, tagged messages, pure exhaustive update, declarative view, and live time-travel state inspector.',
-    source: `// Effect UI Counter — pure Model, tagged Msg, exhaustive update & view
+    source: `// Effect UI Counter: pure Model, tagged Msg, exhaustive update and view
 schema CounterModel {
   count: number
   step: number
@@ -197,7 +197,7 @@ export declare function main(): Effect.Effect<CounterModel, never, never>;
     category: 'Effect UI',
     previewMode: 'ui-uploads',
     summary: 'Schema-typed upload state, Command.Service with switch-mode fiber interruption, and exhaustive match(upload.status).',
-    source: `// Effect UI Concurrent Uploads — switch-mode fiber cancellation & exhaustive status matching
+    source: `// Effect UI Concurrent Uploads: switch-mode fiber cancellation and exhaustive status matching
 schema UploadStatus = "idle" | "uploading" | "done" | "cancelled" | "failed"
 
 schema Upload {
@@ -399,8 +399,8 @@ export declare function main(): Effect.Effect<Upload, UploadFailed, never>;
     filename: 'services.vibe',
     category: 'Core Effect',
     previewMode: 'console',
-    summary: 'Declare typed errors and services, wire implementations with Layer.succeed + provide, and recover cleanly with catch.',
-    source: `// Services & Typed Errors — compiler-tracked E and R channels
+    summary: 'Declare typed errors and services, wire implementations with Layer.succeed and provide, and recover with catch.',
+    source: `// Services & Typed Errors: compiler-tracked E and R channels
 error UserNotFound {
   id: string
 }
@@ -555,7 +555,7 @@ export declare function main(): Effect.Effect<{ known: string; second: string; r
     category: 'Concurrency',
     previewMode: 'console',
     summary: 'Overlap Effects with try.all, cancel race losers with try.race, bound batches with for concurrent(3), and fork/join fibers.',
-    source: `// Structured Concurrency — fibers, races, and bounded parallel loops
+    source: `// Structured Concurrency: fibers, races, and bounded parallel loops
 export effect function fetchShard(name: string, delayMs: number) {
   try Console.log(\`[start] \${name} (\${delayMs}ms)\`)
   try sleep(delayMs)
@@ -571,7 +571,7 @@ export effect function main() {
     fetchShard("ap-south", 45),
   ]
 
-  // 2. Race two replicas — the slower fiber is cleanly interrupted
+  // 2. Race two replicas; the slower fiber is interrupted
   const winner = try.race [
     fetchShard("primary-db", 60),
     fetchShard("replica-db", 18),
@@ -672,7 +672,7 @@ export declare function main(): Effect.Effect<{ shards: [string, string, string]
     category: 'Data',
     previewMode: 'console',
     summary: 'Tagged unions with data, literal schemas, compiler-checked exhaustive match, and Hack pipelines (|>).',
-    source: `// Pattern Matching & Data — exhaustive match, schemas, and Hack pipes
+    source: `// Pattern Matching & Data: exhaustive match, schemas, and Hack pipes
 schema Priority = "low" | "normal" | "urgent"
 
 schema Destination {
@@ -826,7 +826,7 @@ export declare function main(): Effect.Effect<{ headline: string; count: number 
     category: 'Diagnostics',
     previewMode: 'console',
     summary: 'Intentional VibeLang diagnostics (EK0101, EK0909, EK3003, EK0502). Click any diagnostic to jump to its line and fix it live.',
-    source: `// Diagnostics Lab — fix each line to watch VibeLang diagnostics clear!
+    source: `// Diagnostics Lab: fix each line to clear the VibeLang diagnostics
 
 // 1. EK0909: write \`service Clock\` without \`class\`
 service class Clock {

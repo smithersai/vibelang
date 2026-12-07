@@ -13,7 +13,7 @@ The `vibelang` package ships TypeScript declarations for every public JavaScript
 
 ## Build entry points
 
-Write an explicit runner such as `Effect.runSync(main())` at the application entry; bundlers execute that call, whereas exporting or importing `main` does not start it. To select a custom compiler, set `VIBELANG_BINARY` to its native executable (selecting the JavaScript launcher errors before starting). Source-loader diagnostics—including multiline excerpts that resemble bundled library URLs—keep source details and omit compiler file lists.
+Write an explicit runner such as `Effect.runSync(main())` at the application entry; bundlers execute that call, whereas exporting or importing `main` does not start it. To select a custom compiler, set `VIBELANG_BINARY` to its native executable (selecting the JavaScript launcher errors before starting). Source-loader diagnostics (including multiline excerpts that resemble bundled library URLs) keep source details and omit compiler file lists.
 
 ### Bundler behavior
 
@@ -47,7 +47,7 @@ Node on a package `bin`, `bun file` from a directory whose `bunfig.toml` lacks `
 
 Where a script already has a loader (`node --import vibelang/register src/x.ts`), reached modules can migrate while `src/x.ts` keeps its name. To migrate deferred modules, wire their runner or change the entry in an earlier commit. An existing `.vibe` module reached by a bare runner triggers a setup warning. Other bundlers such as vinext are not followed.
 
-**Child Node processes:** Starting a parent with `--import vibelang/register` does not preload child Node processes. Setup adapts `spawn`, `spawnSync`, `execFile`, and `execFileSync` calls with typed source entries to pass `vibelang/register` resolved from the parent package (including across a different `cwd`), preserving options and `execFile` callback order. Built JavaScript entries proven via direct, unmodified `node:path` `join`/`resolve` calls need no loader—setup preserves those bytes (including scripts run under `vm.Script`) and removes unnecessary earlier helpers on repeat runs.
+**Child Node processes:** Starting a parent with `--import vibelang/register` does not preload child Node processes. Setup adapts `spawn`, `spawnSync`, `execFile`, and `execFileSync` calls with typed source entries to pass `vibelang/register` resolved from the parent package (including across a different `cwd`), preserving options and `execFile` callback order. Built JavaScript entries proven via direct, unmodified `node:path` `join`/`resolve` calls need no loader. Setup preserves those bytes (including scripts run under `vm.Script`) and removes unnecessary earlier helpers on repeat runs.
 
 ## Paths to converted files
 
@@ -69,13 +69,13 @@ Revert the module to TypeScript or update the caller in an earlier commit. Unpro
 
 - **Vite SSR entries:** Literal `ssr.serverEntry` / `ssr.clientEntry` URLs (such as `/src/entry.server.ts`) in owned Vite configs with the default root follow renames and preserve slash/quoting for exact revert. Explicit roots or object spreads require manual wiring.
 - **Build output (`distList.refusals`):** `verify` builds from clean output before and after each batch and fails if an entry glob (`src/**/*.ts`) drops a converted module from `dist`. If no build script exists, it records the skip.
-- **Published pack load (`packLoad.refusals`):** After other checks pass, `verify` packs each touched published package, installs the tarball in an empty directory, and imports every `exports` specifier under Node and Bun. Regressions—uninstallable dependencies (`file:`), unloadable specifiers (`export * from "./x.vibe"`), lost export names, or added/removed specifiers—fail the batch.
+- **Published pack load (`packLoad.refusals`):** After other checks pass, `verify` packs each touched published package, installs the tarball in an empty directory, and imports every `exports` specifier under Node and Bun. Regressions fail the batch: uninstallable dependencies (`file:`), unloadable specifiers (`export * from "./x.vibe"`), lost export names, or added/removed specifiers.
 
 ## Prettier and Oxfmt
 
 Setup and record split large formatter file lists into bounded argument chunks, log each command and exit status, and fail after attempting all chunks if any chunk fails.
 
-- **Prettier (`vibelang/prettier`):** Add `"vibelang/prettier"` to Prettier's `plugins` (or pass `--plugin vibelang/prettier`). It handles `.vibe` and `.vibex` through the shipped dprint process plugin—the same formatter used by `vibelang format --write`, the language server, and `vibelang-format --write`/`--check`. Only `singleQuote` and `printWidth` affect output; syntax errors in unsaved input are reported.
+- **Prettier (`vibelang/prettier`):** Add `"vibelang/prettier"` to Prettier's `plugins` (or pass `--plugin vibelang/prettier`). It handles `.vibe` and `.vibex` through the shipped dprint process plugin, the same formatter used by `vibelang format --write`, the language server, and `vibelang-format --write`/`--check`. Only `singleQuote` and `printWidth` affect output; syntax errors in unsaved input are reported.
 - **dprint and `vibelang-format`:** Include `**/*.{vibe,vibex}` in dprint configs. `vibelang-format` discovers `.vibe`, `.vibex`, and `// @vibe`-marked `.ts`/`.mts`/`.cts`/`.tsx` files while leaving unmarked TypeScript unchanged. `.vibex` and marked `.tsx` use TSX mode (including in the language server). dprint 0.64.3 ships with the compiler; the pinned TypeScript Wasm plugin downloads and caches on first use.
 - **Editor buffers (`vibelang/format`):** `formatSource(text, filePath)` formats the supplied buffer even if ignored or under `node_modules`, using the full path for repository style and honoring unsaved `// @vibe` directives (and `.tsx` JSX). File-scanning commands still honor ignore rules.
 - **Type assertions:** The formatter keeps comparisons after Effect type assertions (`value as number!! < limit`) without parsing `<` as a type argument list.
@@ -87,7 +87,7 @@ Setup and record split large formatter file lists into bounded argument chunks, 
 | `.oxfmtrc.json`, `.oxfmtrc.jsonc` | Quote style, width | Double quotes, width 100 |
 | `.prettierrc`, `.prettierrc.json`, `package.json#prettier` | `singleQuote`, `printWidth` | Double quotes, width 80 |
 | `dprint.json` | `typescript.quoteStyle`, `lineWidth`, global `indentWidth`/`useTabs`/`newLineKind`, all `typescript` options | Double quotes, width 120, `semicolons: "asi"` |
-| None | — | Double quotes, width 120 |
+| None | None | Double quotes, width 120 |
 
 Other Prettier config formats (`.prettierrc.yaml`, `prettier.config.js`) stop `vibelang-format` with an error naming the file: format through Prettier with `vibelang/prettier` instead. Tooling setup leaves YAML/unsupported Prettier configs unchanged with a warning, updates JSON/JSONC dprint configs preserving comments (warning on invalid data), and preserves checksum-pinned dprint plugin lists by running `vibelang-format` afterward (older unpinned setup output is not yet recognized as pinned).
 
@@ -131,7 +131,7 @@ For Knip releases whose compiled-output mapper searches only built-in extensions
 
 Oxlint's [JS plugin API](https://oxc.rs/docs/guide/usage/linter/js-plugins.html#api-support) excludes custom parsers, and its [partial loader](https://github.com/oxc-project/oxc/blob/main/crates/oxc_linter/src/loader/partial_loader/mod.rs) only handles Vue, Astro, and Svelte script regions.
 
-Migration keeps upstream `oxlint`—with no patch, fork, or extra binary—and adds two passes per `oxlint` invocation (including subshells such as `(oxlint --disable-nested-config)`), preserving `-c`/`--config`, `--deny-warnings`, and `--max-warnings 0`, and adding `--no-error-on-unmatched-pattern` to the native call so `.vibe`-only directories still reach ESLint:
+Migration keeps upstream `oxlint` (with no patch, fork, or extra binary) and adds two passes per `oxlint` invocation (including subshells such as `(oxlint --disable-nested-config)`), preserving `-c`/`--config`, `--deny-warnings`, and `--max-warnings 0`, and adding `--no-error-on-unmatched-pattern` to the native call so `.vibe`-only directories still reach ESLint:
 
 1. **ESLint pass (`vibelang/eslint`):** Runs repository JS plugins and ESLint-carried rules over `**/*.{vibe,vibex}` (`.ts` -> `.vibe`, `.tsx` -> `.vibex`). JSX tags count as references for ESLint and Knip, and React/Solid rules inspect source JSX.
 2. **Native pass (`node .vibelang/oxlint.mjs --vibe-native`):** Runs Oxlint's remaining native rules on projected TypeScript.
@@ -153,7 +153,7 @@ vibelang --ts-projection src/app.vibe < src/app.vibe
 
 It prints one JSON object (`text`, `extension`, `mappings`, `diagnostics`) and exits `2` on usage errors, like `--estree`. Forms left for annotations in checking take their value reading here. Helper types import from `vibelang/prelude` (shipped with `vibelang`; requires `vibelang`, `vibelang-runtime`, and pinned `effect`, with no content mapper). Keep the virtual file inside the source project so relative imports resolve; the projection is for inspection and checking, not execution. Re-exported members (named, namespace, and type-only) keep native checks.
 
-`vibelang/oxlint` writes `x.vibe` as `x.ts` and `x.vibex` as `x.tsx` into a temporary directory mirroring relative paths with the root config—so `overrides`, `ignorePatterns`, `.gitignore`, and `typeAware` match TypeScript—and maps reports back to source positions:
+`vibelang/oxlint` writes `x.vibe` as `x.ts` and `x.vibex` as `x.tsx` into a temporary directory mirroring relative paths with the root config (so `overrides`, `ignorePatterns`, `.gitignore`, and `typeAware` match TypeScript) and maps reports back to source positions:
 
 | Report | Result |
 | --- | --- |
@@ -170,7 +170,7 @@ Each rule runs once: the native pass turns off ESLint-carried rules (including i
 
 `vibelang-ast-grep [output]` compiles all parsers declared in `editors/tree-sitter-vibelang/tree-sitter.json` into one shared library (`vibelang.dylib` on macOS, `vibelang.so` elsewhere; `--help` prints usage, other flags exit `2`). The npm package includes the manifest and grammar `src` directories; a C compiler is required, and legacy flat-parser packages remain supported.
 
-- **Config & rules:** Migration registers `VibeLang` (`tree_sitter_vibe`, `vibe`)—and `VibeLangJSX` (`vibex`) when the JSX grammar is present—in each `sgconfig.yml` pointing to the generated library beside it. TypeScript/TSX rules (matched case-insensitively) get copies with matching selectors and unique IDs (JSX-only kinds on JSX, TS-only on plain, `.ts` -> `.vibe`, `.tsx` -> `.vibex` preserving directory scope, JSX tag identifiers visible, sidecars excluded from TS rules).
+- **Config & rules:** Migration registers `VibeLang` (`tree_sitter_vibe`, `vibe`), and `VibeLangJSX` (`vibex`) when the JSX grammar is present, in each `sgconfig.yml` pointing to the generated library beside it. TypeScript/TSX rules (matched case-insensitively) get copies with matching selectors and unique IDs (JSX-only kinds on JSX, TS-only on plain, `.ts` -> `.vibe`, `.tsx` -> `.vibex` preserving directory scope, JSX tag identifiers visible, sidecars excluded from TS rules).
 - **Rebuilds & versions:** The library is gitignored and rebuilt by `postinstall` (same extensionless path on Linux/macOS; WSL on Windows). ast-grep 0.50+ requires `--custom-languages allow` or project trust ([custom language loading](https://ast-grep.github.io/advanced/custom-language.html)); earlier versions load directly, and existing pinned versions are kept.
 
 ## Bun runtime preload

@@ -32,7 +32,7 @@ The native `vibe` (alias `vibelang`) compiler compiles `.vibe` sources to JavaSc
 
 Install Node 22.22.3 (22.x) or Node 24.11.1 or later. Bun is optional. If you use it, install Bun 1.4.2 or later. See how to [run sources with Bun](../setup/vibelang-cli.md#run-sources-with-bun).
 
-`vibelang` installs one platform binary via optional dependencies — keep optional dependencies enabled (avoid `--omit=optional`):
+`vibelang` installs one platform binary via optional dependencies. Keep optional dependencies enabled (avoid `--omit=optional`):
 
 | Platform | Package | Rehearsed for 0.0.16 |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ See [Getting Started](../013-getting-started.md) for the starter files and [Runn
 
 ## Add VibeLang to an existing project
 
-No transitive `@effect/platform-node-shared` override or resolution is required — any stable `^4.1.0` Effect release works out of the box. Install VibeLang beside `effect@^4.1.0` (tested on `4.1.6`; for pnpm and Yarn, see [existing project](../setup/existing-project.md#2-install-the-packages)):
+No transitive `@effect/platform-node-shared` override or resolution is required; any stable `^4.1.0` Effect release works directly. Install VibeLang beside `effect@^4.1.0` (tested on `4.1.6`; for pnpm and Yarn, see [existing project](../setup/existing-project.md#2-install-the-packages)):
 
 ```sh
 bun add vibelang-runtime@0.0.16 effect@^4.1.6 @effect/platform-node@^4.1.6

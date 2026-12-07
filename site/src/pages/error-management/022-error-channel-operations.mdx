@@ -57,7 +57,7 @@ Quantity must be positive: 0
 Rejected quantity 0
 ```
 
-`mapError` transforms `E` while leaving successes intact; `mapBoth` transforms both channels while keeping failures in `E`. Both callbacks are synchronous plain functions—use a `catch` expression with an `effect` handler when transformation itself needs Effects.
+`mapError` transforms `E` while leaving successes intact; `mapBoth` transforms both channels while keeping failures in `E`. Both callbacks are synchronous plain functions. Use a `catch` expression with an `effect` handler when transformation itself needs Effects.
 
 `mapError` transforms every expected failure in place while preserving defects and interruption; a cause that already carries a defect has no expected failure left to map. By contrast, a `catch` expression recovers only the first expected failure of a defect-free cause and handles the entire cause. `mapErrorEager` and `mapBothEager` are eager optimizations with the same semantics, not effectful variants.
 

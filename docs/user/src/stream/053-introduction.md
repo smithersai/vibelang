@@ -69,7 +69,7 @@ effect function compare() {
 
 ## Backpressure and producers
 
-Consumers drive demand — a slow consumer naturally throttles upstream production:
+Consumers drive demand: a slow consumer throttles upstream production:
 
 ```vibe
 // run: try printReadings()

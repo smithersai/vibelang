@@ -214,7 +214,7 @@ function describeAll(inputs: ReadonlyArray<number | string>) {
 ["count 3","label news"]
 ```
 
-`Match.type<T>()` builds a reusable synchronous matcher function suitable for collection callbacks. Use VibeLang's `match` expression inside effect functions whenever an arm needs `try`, and wrap any synchronous call that might throw with `Effect.try`.
+`Match.type<T>()` builds a reusable synchronous matcher function suitable for collection callbacks. Use VibeLang's `match` expression inside effect functions whenever an arm needs `try`, and wrap any synchronous call that can throw with `Effect.try`.
 
 ---
 

@@ -464,7 +464,7 @@ export const homeDefinition = {
           type: "hero",
           title: "VibeLang",
           tagline: "Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem.",
-          text: "Build domain-specific languages on TypeScript without losing editors, bundlers, or npm. Ships with .vibe — typed errors, services, brand types, concurrency, and experimental durable workflows on Effect — as the base layer.",
+          text: "Build domain-specific languages on TypeScript without losing editors, bundlers, or npm. Ships with .vibe as the base layer: typed errors, services, brand types, concurrency, and experimental durable workflows on Effect.",
           install: "npm create vibelang@latest my-app",
           actions: [
             {
@@ -536,7 +536,7 @@ export const homeDefinition = {
             },
             {
               title: "Explicit effect functions",
-              text: "Plain functions stay plain JavaScript; effect functions run Effects with try — no generators, no yield*."
+              text: "Plain functions stay plain JavaScript; effect functions run Effects with try instead of generators and yield*."
             },
             {
               title: "Typed errors and brands",

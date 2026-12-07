@@ -96,4 +96,4 @@ nvim --headless src/main.vibe "+lua vim.wait(5000, function() return #vim.lsp.ge
 
 Expected output: `1 vibelang client`. A spawn error means Neovim could not find `vibelang`; install project dependencies.
 
-**Tree-sitter grammars:** `editors/nvim/vibelang.lua` also registers the VibeLang tree-sitter grammars. With `nvim-treesitter` on `master`, run `:TSInstall vibe vibex` for VibeLang forms inside JSX containers (`vibex` queries inherit TSX and VibeLang highlights). JSX tag names—including member tags like `<catch.Box/>`—follow JSX rules in `.vibex` while keywords remain reserved in ordinary code.
+**Tree-sitter grammars:** `editors/nvim/vibelang.lua` also registers the VibeLang tree-sitter grammars. With `nvim-treesitter` on `master`, run `:TSInstall vibe vibex` for VibeLang forms inside JSX containers (`vibex` queries inherit TSX and VibeLang highlights). JSX tag names (including member tags like `<catch.Box/>`) follow JSX rules in `.vibex` while keywords remain reserved in ordinary code.

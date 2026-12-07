@@ -1,6 +1,6 @@
 # Pattern matching with `match` and `is`
 
-`match` selects the first arm whose pattern fits a value and returns that arm's expression. `is` tests a value against one pattern and returns a boolean. Both implement the TC39 [pattern matching](https://github.com/tc39/proposal-pattern-matching) proposal, compile to plain conditionals tested in order, narrow types naturally, and allow `try` inside arms in effect code.
+`match` selects the first arm whose pattern fits a value and returns that arm's expression. `is` tests a value against one pattern and returns a boolean. Both implement the TC39 [pattern matching](https://github.com/tc39/proposal-pattern-matching) proposal, compile to plain conditionals tested in order, narrow types, and allow `try` inside arms in effect code.
 
 ![Exhaustive match narrowing across tagged unions](/diagrams/match-exhaustiveness.svg)
 
@@ -77,7 +77,7 @@ function shape(value: ReadonlyArray<number> | { kind: string; size?: number }) {
 // Output: ["empty","one: 2","2 then 2 more","box of 5","point with 1 more keys","other"]
 ```
 
-Object patterns match only objects and functions, never primitives. Template patterns with no interpolations (`` `ready` ``) match literally; an interpolated primitive pattern is `EK0707` — use a guard (`when let v and if (v === `tag-${kind}`):`) instead.
+Object patterns match only objects and functions, never primitives. Template patterns with no interpolations (`` `ready` ``) match literally; an interpolated primitive pattern is `EK0707`. Use a guard (`when let v and if (v === `tag-${kind}`):`) instead.
 
 ## `Option`, `Exit`, `Result`, and primitives
 

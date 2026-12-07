@@ -5,23 +5,23 @@ tags: [history, mythical-history, vips, releases, architecture]
 
 # The Mythical History of VibeLang
 
-Every enduring language carries the scars of the designs it tested, measured, and deliberately threw away. This chronicle traces how VibeLang grew from early Effect syntax experiments into a Go-native TypeScript 7 compiler and public coding factory on Smithers Cloud.
+This chronicle records how VibeLang evolved from early Effect syntax prototypes into a Go TypeScript 7 compiler and public coding factory on Smithers Cloud, including the designs tested, measured, and dropped along the way.
 
 ## Age I: Effeck and the Early Prototypes <!-- brand-gate: allow -->
 
-VibeLang began under the codename **effeck** <!-- brand-gate: allow -->, exploring how to write Effect programs without generator ceremony (`Effect.gen(function* () { ... })` and `yield*`). Early prototypes in `prototype/` and the original decision ledger (`docs/design/history/DECISIONS.md`, decisions `D1` through `D520`) tested ambitious implicit models:
+VibeLang began under the codename **effeck** <!-- brand-gate: allow --> to test writing Effect programs without generator boilerplate (`Effect.gen(function* () { ... })` and `yield*`). Early prototypes in `prototype/` and the original decision log (`docs/design/history/DECISIONS.md`, decisions `D1` through `D520`) tested implicit execution models:
 
-- `D320-D323` and `D500` explored inferring whether a function was effectful from `await` inside its body (`D540`, `D550`).
-- `D27` experimented with a `wire` syntax for dependency graphs.
+- `D320-D323` and `D500` inferred whether a function was effectful from `await` inside its body (`D540`, `D550`).
+- `D27` added a `wire` syntax for dependency graphs.
 - `D129`, `D221-D222`, and `D188` tried custom `layer Name: Service { ... }` declarations and trailing block syntax.
-- `D25` and `D342` tried overloading `using` for Effect resource regions.
+- `D25` and `D342` overloaded `using` for Effect resource regions.
 - `D2`, `D16-D20`, and `D351` designed algebraic control operations and delimited continuation handlers.
 
-Building real programs against those early rules exposed a hard truth: implicit effect execution made plain TypeScript code unpredictable, and bespoke syntax for layers, wiring, and trailing blocks fought the TypeScript mental model instead of clarifying it.
+Writing real programs against those early rules showed two problems: implicit effect execution made plain TypeScript code unpredictable, and custom syntax for layers, wiring, and trailing blocks clashed with TypeScript's mental model.
 
 ## Age II: The Rename and the TypeScript 7 Go Fork
 
-On **2026-10-18**, the project officially renamed from `effeck` <!-- brand-gate: allow --> to **VibeLang** and shipped `vibelang@0.0.1`, the first release on npm. Rather than maintaining a fragile standalone parser, the compiler forked Microsoft's native Go TypeScript 7 compiler (`typescript/tsc/internal/vibelang*`) so `.vibe` and `.ts` files typecheck in one unified program, emit clean JavaScript with `.d.vibe.ts` declarations, and share a single language server.
+On **2026-10-18**, the project renamed from `effeck` <!-- brand-gate: allow --> to **VibeLang** and published `vibelang@0.0.1` on npm. Instead of maintaining a standalone parser, the compiler forked Microsoft's Go TypeScript 7 compiler (`typescript/tsc/internal/vibelang*`) so `.vibe` and `.ts` files typecheck in one program, emit Effect JavaScript with `.d.vibe.ts` declarations, and share one language server.
 
 See [[Compiler-Pipeline]] and [[Continuation-Kernel]] for how the Go compiler and `vibelang-runtime` cooperate.
 
@@ -53,9 +53,9 @@ In late November 2026, `smithersai/vibelang` completed its switchover to a fully
 
 ## Age VI: Vibe Your Own Language (VIP-76 through VIP-84 and `0.0.16`)
 
-As real projects began building domain languages on top of VibeLang — `onto` (`.onto` domain ontologies in `smithersai/t3code`), `fucorytweetlang` (`.tweet` editorial specs in `roninjin10/fucorytweetlang`), and composable Ethereum language stacks (`voltairelang` -> `evmlang` -> `tevmlang`) — the true mission crystallized: **Vibe is about vibing your own language on TypeScript**, with `.vibe` serving as the built-in base Effect DSL rather than a one-off syntax wrapper.
+As real projects built domain languages on VibeLang, including `onto` (`.onto` domain ontologies in `smithersai/t3code`), `fucorytweetlang` (`.tweet` editorial specs in `roninjin10/fucorytweetlang`), and composable Ethereum stacks (`voltairelang` -> `evmlang` -> `tevmlang`), the project shifted to its broader scope: Vibe lets you build domain languages on TypeScript, using `.vibe` as the base Effect DSL.
 
-In `vibelang@0.0.16`, Vibe integrated `VIP-76` through `VIP-83` (TSRX typed JSX, `schema` brands/refinements, `api`, `defer`, typed `sql`, native FFI, lossless human/machine syntax mode, and first-class `brand` declarations with `is` narrowing), proposed `VIP-84` (project file types for registering custom domain extensions and line-for-line lowering modules directly in `tsconfig.json`), and re-centered all public documentation and launch messaging on `TypeScript -> Effect -> Vibe -> Your Lang`.
+In `vibelang@0.0.16`, Vibe integrated `VIP-76` through `VIP-83` (TSRX typed JSX, `schema` brands/refinements, `api`, `defer`, typed `sql`, native FFI, lossless human/machine syntax mode, and `brand` declarations with `is` narrowing), proposed `VIP-84` (project file types for registering custom domain extensions and line-for-line lowering modules in `tsconfig.json`), and centered public docs and launch messaging on `TypeScript -> Effect -> Vibe -> Your Lang`.
 
 ## Related Notes
 

@@ -10,10 +10,10 @@
 
 SQL queries are one of the largest remaining untyped holes in full-stack TypeScript applications. Today, teams choose between two painful compromises:
 
-1. **Raw `@effect/sql` tagged templates (`sql\`SELECT id, title FROM notes WHERE id = ${id}\``):** Great SQL ergonomics and automatic parameterization, but zero compile-time validation of table names, column names, parameter types, `JOIN` nullability, or projected row shapes — typos fail only in production or integration tests, and authors duplicate the result schema manually via `SqlSchema.findAll`.
+1. **Raw `@effect/sql` tagged templates (`sql\`SELECT id, title FROM notes WHERE id = ${id}\``):** Direct SQL syntax and automatic parameterization, but zero compile-time validation of table names, column names, parameter types, `JOIN` nullability, or projected row shapes. Typos fail only in production or integration tests, and authors duplicate the result schema manually via `SqlSchema.findAll`.
 2. **Query builders / ORMs / external codegen (Drizzle, Prisma, Kysely, `sqlc`):** Either replace real SQL with a verbose TypeScript DSL that lags behind PostgreSQL/SQLite features, or require a separate codegen watcher and live database connection just to get red squiggles.
 
-Because VibeLang owns the Go TypeScript 7 compiler and already has first-class `schema` declarations (VIP-15) and branded/refined types (VIP-77), the compiler itself can parse and typecheck `sql\`...\`` tagged templates directly against declared table schemas — delivering **SQLite/Postgres SQL with full static type safety, zero codegen step, and zero SQL-injection surface**.
+Because VibeLang owns the Go TypeScript 7 compiler and already has first-class `schema` declarations (VIP-15) and branded/refined types (VIP-77), the compiler itself can parse and typecheck `sql\`...\`` tagged templates directly against declared table schemas, delivering **SQLite/Postgres SQL with full static type safety, zero codegen step, and zero SQL-injection surface**.
 
 ## Decision
 
@@ -103,7 +103,7 @@ const created = try AppDb.sql.oneOrFail`
 
 ### 4. Lowering
 
-Every checked `AppDb.sql\`...\`` lowers directly to `@effect/sql` (`SqlClient.SqlClient`) parameterized queries + optional `Schema` decode for branded/refined columns — zero custom runtime SQL parser in the shipped JS bundle:
+Every checked `AppDb.sql\`...\`` lowers directly to `@effect/sql` (`SqlClient.SqlClient`) parameterized queries + optional `Schema` decode for branded/refined columns, with no custom runtime SQL parser in the shipped JS bundle:
 
 ```ts effect
 Effect.flatMap(SqlClient.SqlClient, (sql) =>
@@ -136,7 +136,7 @@ Effect.flatMap(SqlClient.SqlClient, (sql) =>
 - Go SQL parser + binder unit tests and `FuzzSqlTemplateChecker` (ensuring arbitrary malformed SQL templates never panic or hang).
 - Differential runtime parity suite running real SQLite (`@effect/sql-sqlite-node`) and Postgres queries against compiler-inferred row types, verifying runtime rows decode cleanly through derived schemas.
 - Formal verification (Z3 / Lean 4) of the `JOIN` nullability rules and parameterization invariant (no interpolated expression can ever reach raw SQL text).
-- Compiler acceptance cases (`typescript/vibelang/cases/vip80-*`) for all `EK8001`–`EK8008` diagnostics.
+- Compiler acceptance cases (`typescript/vibelang/cases/vip80-*`) for all `EK8001` to `EK8008` diagnostics.
 
 ## Open Questions for Will
 

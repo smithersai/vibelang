@@ -1,6 +1,6 @@
 # Leftovers
 
-When a `Stream` delivers a batch (chunk) to a `Sink` and the sink finishes before exhausting that batch, the unused suffix of *that batch* becomes **leftovers**. Leftovers let composed or repeated sinks (`Stream.transduce`) resume without dropping already-pulled elements—they are not the entire unread remainder of the upstream stream.
+When a `Stream` delivers a batch (chunk) to a `Sink` and the sink finishes before exhausting that batch, the unused suffix of *that batch* becomes **leftovers**. Leftovers let composed or repeated sinks (`Stream.transduce`) resume without dropping already-pulled elements. They are not the entire unread remainder of the upstream stream.
 
 ## Collecting leftover elements
 
@@ -32,7 +32,7 @@ effect function inspectSmallBatches() {
 // Output: {"first":21,"leftover":[34]}
 ```
 
-Because `rechunk(..., 2)` splits the stream into `[21, 34]` and `[55, 89]`, `Sink.head()` pulls only the first batch—yielding `21` and leftover `[34]`. The second batch (`55, 89`) is never requested and therefore never appears in leftovers. When you need both a prefix result *and* a live stream of every remaining element (requested or not), use `Stream.peel` inside a `Scope`.
+Because `rechunk(..., 2)` splits the stream into `[21, 34]` and `[55, 89]`, `Sink.head()` pulls only the first batch, yielding `21` and leftover `[34]`. The second batch (`55, 89`) is never requested and therefore never appears in leftovers. When you need both a prefix result *and* a live stream of every remaining element (requested or not), use `Stream.peel` inside a `Scope`.
 
 | Need | API | Sees unpulled upstream batches? |
 | --- | --- | --- |
@@ -57,4 +57,4 @@ effect function discardRemainder() {
 // Output: {"selected":[21,34],"leftover":[]}
 ```
 
-`Sink.ignoreLeftover` drops the unused batch suffix and narrows `L` to `never` without draining upstream. Use it only when discarding already-pulled elements is intentional—in composed sinks or `Stream.transduce`, dropping leftovers silently skips elements between runs.
+`Sink.ignoreLeftover` drops the unused batch suffix and narrows `L` to `never` without draining upstream. Use it only when discarding already-pulled elements is intentional. In composed sinks or `Stream.transduce`, dropping leftovers silently skips elements between runs.

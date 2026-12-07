@@ -1,6 +1,6 @@
 # Effect UI
 
-Vibe pairs directly with [`@effect/ui`](https://github.com/Effect-TS/ui): typed schemas, tagged errors, Effect services, switch-mode commands, live stream subscriptions, exhaustive pattern matching in views, and dual browser (`@effect/ui/html`) plus terminal (`@effect/ui-opentui`) hosts — all type-checked together under `strict: true` and `exactOptionalPropertyTypes: true`.
+Vibe pairs directly with [`@effect/ui`](https://github.com/Effect-TS/ui): typed schemas, tagged errors, Effect services, switch-mode commands, live stream subscriptions, exhaustive pattern matching in views, and browser (`@effect/ui/html`) and terminal (`@effect/ui-opentui`) hosts. Everything type-checks together under `strict: true` and `exactOptionalPropertyTypes: true`.
 
 You can also try Effect UI presets live in the browser [Playground](https://vibelang.sh/play) before installing locally.
 
@@ -281,7 +281,7 @@ export effect function* uploadProgressStream(uploadId: number, stepMs: number) {
 
 ### Exhaustive `match` in views
 
-Every `schema` union or `data` sum type can be rendered with compiler-checked `match` — adding a new state without handling it is a compile error:
+Render any `schema` union or `data` sum type with compiler-checked `match`. Adding a new state without handling it is a compile error:
 
 ```ts effect
 // fragment
@@ -342,7 +342,7 @@ NodeRuntime.runMain(OpenTuiHost.run(SnakeTui, {}))
 
 ### Deterministic `Story` and `HtmlScene` tests
 
-Test state transitions and command interruption with `Story`, and DOM interactions, ARIA roles, and subscriptions with `HtmlScene` — both inside `@effect/vitest`'s `it.effect`:
+Test state transitions and command interruption with `Story`, and DOM interactions, ARIA roles, and subscriptions with `HtmlScene`, both inside `@effect/vitest`'s `it.effect`:
 
 ```ts effect
 // fragment
@@ -388,17 +388,17 @@ Keep the DOM mount (`document.getElementById("root")!`) in a small `src/entry.ts
 
 [VIP-76](https://vibelang.sh/vips/0076-tsrx-typed-jsx), accepted by Will on 2026-11-30, specifies **TSRX Typed JSX** inside `.vibex` files: [`tsrx-org/tsrx`](https://github.com/tsrx-org/tsrx) statement containers (`@{ ... }`, `@(h){ ... }`) and template control flow (`@if`/`@else`, `@for ... @empty`, `@switch`/`@case`/`@default`, `@try`/`@pending`/`@catch`) lowered directly to `@effect/ui` builder chains **before typechecking**.
 
-Unlike standard TypeScript JSX (which widens every element to global `JSX.Element`, erasing Effect `R` requirements, `Msg`, exact DOM `Tag`, and host vocabulary), VIP-76 preserves **100% identical type safety** across all five `@effect/ui` channels — formally verified in Z3 SMT-LIB2 and Lean 4 and differentially fuzzed against the TypeScript API.
+Unlike standard TypeScript JSX (which widens every element to global `JSX.Element`, erasing Effect `R` requirements, `Msg`, exact DOM `Tag`, and host vocabulary), VIP-76 preserves type safety across all five `@effect/ui` channels. The lowering is verified in Z3 SMT-LIB2 and Lean 4 and differentially fuzzed against the TypeScript API.
 
 Explore the full side-by-side rewrite of the official `@effect/ui` docs (toggle between **VibeLang + TSRX** and **TypeScript API**) at [Effect UI Docs: VibeLang + TSRX vs TypeScript](https://vibelang.sh/effect-ui-docs).
 
 ## 5. Complete showcase examples
 
-All three flagship examples install real `@effect/ui` packages, compile under `strict: true` and `exactOptionalPropertyTypes: true`, pass `vibe --noEmit`, Vitest `Story`/`HtmlScene` suites, and `vite build`:
+All three examples install `@effect/ui` packages, compile under `strict: true` and `exactOptionalPropertyTypes: true`, and pass `vibe --noEmit`, Vitest `Story`/`HtmlScene` suites, and `vite build`:
 
-- [effect-ui-domains](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-domains) — Full-stack domain search with shared `HttpApi`, `schema` models, `schema error SearchUnavailable`, `service Domains` + `Layer.effect`, `Query.Service`, `@effect/ui-kit` (`Button`, `Dialog`, `Select`), and Effect TS parity tests.
-- [effect-ui-uploads](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-uploads) — Concurrent uploads with `Command.Service` (`mode: "switch"`) fiber interruption, exhaustive `match` views, a VIP-21 `effect function*` progress `Subscription`, and `@effect/ui-devtools`.
-- [effect-ui-snake](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-snake) — One `.vibe` Snake core mounted to both `@effect/ui/html` (browser) and `@effect/ui-opentui` (terminal).
+- [effect-ui-domains](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-domains): Full-stack domain search with shared `HttpApi`, `schema` models, `schema error SearchUnavailable`, `service Domains` + `Layer.effect`, `Query.Service`, `@effect/ui-kit` (`Button`, `Dialog`, `Select`), and Effect TS parity tests.
+- [effect-ui-uploads](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-uploads): Concurrent uploads with `Command.Service` (`mode: "switch"`) fiber interruption, exhaustive `match` views, a VIP-21 `effect function*` progress `Subscription`, and `@effect/ui-devtools`.
+- [effect-ui-snake](https://github.com/smithersai/vibelang/tree/main/examples/effect-ui-snake): One `.vibe` Snake core mounted to both `@effect/ui/html` (browser) and `@effect/ui-opentui` (terminal).
 
 ## Next
 

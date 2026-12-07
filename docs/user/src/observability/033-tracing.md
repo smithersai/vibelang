@@ -46,7 +46,7 @@ report.csv
 render-report csv Ended
 ```
 
-`withSpan` starts a span before executing its Effect and closes it on every exit (success, failure, defect, or interruption) without changing the return value or error channel. Keep span names low-cardinality (`"render-report"`) so traces aggregate cleanly; put variable data (`format`, IDs) in `attributes`.
+`withSpan` starts a span before executing its Effect and closes it on every exit (success, failure, defect, or interruption) without changing the return value or error channel. Keep span names low-cardinality (`"render-report"`) so traces group by operation; put variable data (`format`, IDs) in `attributes`.
 
 ## Exporting spans and SDK boundaries
 
@@ -114,7 +114,7 @@ true unknown
 true
 ```
 
-Failed spans automatically capture error status and the failure cause. Call `try annotateCurrentSpan(key, value)` from anywhere inside the span to attach context discovered mid-flight. Wrapping `withSpan(...)` in `exit(...)` lets a boundary inspect the `Exit` without hiding the failure from the span.
+Failed spans capture error status and the failure cause. Call `try annotateCurrentSpan(key, value)` from anywhere inside the span to attach context discovered mid-flight. Wrapping `withSpan(...)` in `exit(...)` lets a boundary inspect the `Exit` without hiding the failure from the span.
 
 ## Representing logs as span events
 
@@ -162,7 +162,7 @@ effect function generate() {
 [["generate-report",false,true,"Ended"],["load-template",true,true,"Ended"],["render-report",true,true,"Ended"]]
 ```
 
-Inner `withSpan` calls automatically inherit the active span as their parent and share its trace ID. Forked child fibers inherit the active span too, placing concurrent branches side by side in the same waterfall.
+Inner `withSpan` calls inherit the active span as their parent and share its trace ID. Forked child fibers inherit the active span too, placing concurrent branches side by side in the same waterfall.
 
 ## Viewing traces locally
 
@@ -214,4 +214,4 @@ Read `TRACE_ENDPOINT` via `Config` inside `Layer.unwrap` so environments supply 
 
 ## Coming from Effect
 
-Tracing in VibeLang is explicit: wrap operations with `try withSpan(program, "name")`, using `effect { ... }` for multi-statement spans. The compiler does not auto-span every function—place spans on meaningful operational boundaries instead of mirroring every helper call.
+Tracing in VibeLang is explicit: wrap operations with `try withSpan(program, "name")`, using `effect { ... }` for multi-statement spans. The compiler does not auto-span every function. Place spans on meaningful operational boundaries instead of mirroring every helper call.

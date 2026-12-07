@@ -68,7 +68,7 @@ effect function fileSize(path: string) {
 // Output: 5
 ```
 
-`open` and the `*Scoped` constructors require `Scope` and register cleanup automatically. Wrap them in `scoped(effect { ... })` to close handles on normal exit, failure, or interruption; omit `scoped` to bind them to the caller's scope.
+`open` and the `*Scoped` constructors require `Scope` and register their own finalizers. Wrap them in `scoped(effect { ... })` to close handles on normal exit, failure, or interruption; omit `scoped` to bind them to the caller's scope.
 
 ## Platform layers
 

@@ -1,6 +1,6 @@
 # Caching Effects
 
-Caching reuses a computation's outcome across callers instead of repeating the work. Allocation is itself an Effect: create the cache once at the scope where callers share it—such as a service layer—never inside a per-request function.
+Caching reuses a computation's outcome across callers instead of repeating the work. Allocation is itself an Effect: create the cache once at the scope where callers share it (such as a service layer), never inside a per-request function.
 
 | Primitive | Keyed? | Expiration | Explicit invalidation |
 | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ effect function expiringSnapshot() {
 // Output: {"first":1,"same":1,"fresh":2}
 ```
 
-`cachedWithTTL` bounds how long a stored result stays valid. Expiry triggers no background refresh—the next `try snapshot` recomputes lazily. Expiration uses Effect's `Clock`, so tests can drive it deterministically with `TestClock`.
+`cachedWithTTL` bounds how long a stored result stays valid. Expiry triggers no background refresh; the next `try snapshot` recomputes lazily. Expiration uses Effect's `Clock`, so tests can drive it deterministically with `TestClock`.
 
 ## Invalidating explicitly
 

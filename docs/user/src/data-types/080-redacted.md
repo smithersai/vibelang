@@ -27,7 +27,7 @@ effect function reportConfiguration() {
 "<redacted>"
 ```
 
-`Redacted.make` hides the payload from casual formatting and serialization, but it is not encryption—any code holding the wrapper can still read it. Wrap secrets as soon as they enter the program, before telemetry or diagnostics can observe them.
+`Redacted.make` hides the payload from casual formatting and serialization, but it is not encryption: any code holding the wrapper can still read it. Wrap secrets as soon as they enter the program, before telemetry or diagnostics can observe them.
 
 ## Revealing values deliberately
 
@@ -50,7 +50,7 @@ effect function authenticate(secret: string) {
 true false
 ```
 
-Call `Redacted.value` only at the point where the raw secret is required. Once extracted, the plain string is unprotected—keep it out of error payloads, log annotations, and returned diagnostics.
+Call `Redacted.value` only at the point where the raw secret is required. Once extracted, the plain string is unprotected. Keep it out of error payloads, log annotations, and returned diagnostics.
 
 ## Wiping stored secrets
 
@@ -74,7 +74,7 @@ true
 true <redacted>
 ```
 
-`Redacted.wipeUnsafe` clears the wrapper's internal reference so subsequent `Redacted.value` calls throw; pairing it with `ensuring` guarantees cleanup on success, failure, and interruption. Wiping drops only the wrapper's reference—it cannot zero out the caller's original string or copies already held elsewhere in memory.
+`Redacted.wipeUnsafe` clears the wrapper's internal reference so subsequent `Redacted.value` calls throw; pairing it with `ensuring` guarantees cleanup on success, failure, and interruption. Wiping drops only the wrapper's reference. It cannot zero out the caller's original string or copies already held elsewhere in memory.
 
 ## Comparing protected values
 
@@ -92,4 +92,4 @@ same(first, third) // false
 true false
 ```
 
-`Redacted.makeEquivalence` compares wrapped values before wiping without printing either payload. The comparison is not constant-time—use dedicated cryptographic primitives for secret verification against timing attacks.
+`Redacted.makeEquivalence` compares wrapped values before wiping without printing either payload. The comparison is not constant-time. Use dedicated cryptographic primitives for secret verification against timing attacks.

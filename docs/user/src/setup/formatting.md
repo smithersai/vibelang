@@ -1,6 +1,6 @@
 # Format with dprint
 
-[dprint](https://dprint.dev) formats `.vibe` files via the `vibelang` package's dprint plugin. It projects `.vibe` to TypeScript, formats it with dprint's TypeScript plugin, and writes back VibeLang — so `.vibe` and `.ts` files share the same `typescript` style settings. Install the packages with [Add VibeLang to an existing project](existing-project.md) first.
+[dprint](https://dprint.dev) formats `.vibe` files via the `vibelang` package's dprint plugin. It projects `.vibe` to TypeScript, formats it with dprint's TypeScript plugin, and writes back VibeLang, so `.vibe` and `.ts` files share the same `typescript` style settings. Install the packages with [Add VibeLang to an existing project](existing-project.md) first.
 
 ![vibelang format with dprint](/videos/eco-format.mp4)
 
@@ -47,7 +47,7 @@ npx dprint check
 
 ## CLI & marked TypeScript files
 
-Use `vibelang format` (or `vibelang-format`) for `.vibe`, `.vibex`, and `// @vibe`-marked `.ts`/`.mts`/`.cts`/`.tsx` files — it inspects the directive before choosing a parser and uses TypeScript plugin `0.97.1` for `.vibe` and `0.93.4` for `.vibex`/marked `.tsx`:
+Use `vibelang format` (or `vibelang-format`) for `.vibe`, `.vibex`, and `// @vibe`-marked `.ts`/`.mts`/`.cts`/`.tsx` files. It inspects the directive before choosing a parser and uses TypeScript plugin `0.97.1` for `.vibe` and `0.93.4` for `.vibex`/marked `.tsx`:
 
 ```sh
 npx vibelang format --check
@@ -90,7 +90,7 @@ The formatter leaves a file untouched (with its original path in the error messa
 
 - **Syntax errors** exist (`vibelang format: line:column: message`), including a `match` arm missing `;` (`EK0701`).
 - **JSDoc/metadata attachment would change** (such as an inline `/* @internal */` comment attaching to or detaching from a field, method, or accessor).
-- **Program meaning would change** (a formatter bug — report it with the file).
+- **Program meaning would change** (a formatter bug; report it with the file).
 
 Comments between ordinary TypeScript `try`/`catch`/`finally` clauses are supported, as are comments between `catch` and a literal handler, comments between `effect`/`do` and `{`, and `U+2028`/`U+2029` line separators.
 

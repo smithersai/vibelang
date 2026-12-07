@@ -66,7 +66,7 @@ effect function checkTeamOnly() {
 All handles valid
 ```
 
-Pass `{ discard: true }` to return `void` on success when only validation matters, and `{ concurrency }` to bound parallel checks. A cause without an expected failure still aborts execution. Both APIs convert errors with Effect's result policy: a cause containing a defect propagates with its expected failures as defects, and an expected failure beside an interruption narrows to the failure and drops the interruption—inspect the full cause when cancellation must be preserved.
+Pass `{ discard: true }` to return `void` on success when only validation matters, and `{ concurrency }` to bound parallel checks. A cause without an expected failure still aborts execution. Both APIs convert errors with Effect's result policy: a cause containing a defect propagates with its expected failures as defects, and an expected failure beside an interruption narrows to the failure and drops the interruption. Inspect the full cause when cancellation must be preserved.
 
 ## Partitioning successes and failures
 
@@ -95,7 +95,7 @@ effect function inspectTeam() {
 
 ## Coming from Effect
 
-Pass `validate` or `partition` a callback returning an Effect—a plain arrow when forwarding an existing Effect, or an `effect` arrow when the body runs Effects directly. Array `.map` only builds an array of unexecuted Effects without running them.
+Pass `validate` or `partition` a callback returning an Effect: a plain arrow when forwarding an existing Effect, or an `effect` arrow when the body runs Effects directly. Array `.map` only builds an array of unexecuted Effects without running them.
 
 ---
 

@@ -1,14 +1,14 @@
 {
   "areas": {
     "compiler": {
-      "digest": "c798d7476a4fb98e",
+      "digest": "4422913231cdfebe",
       "notes": [
         {
           "file": "inline-match-property-cache.md",
           "text": "Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies."
         }
       ],
-      "exempt": "Enforces existing SQL expression nesting limit across unary prefix chains (NOT/+/-) without changing documented language syntax"
+      "exempt": "docs-only: remove em dashes in AOT proof-obligations.md"
     },
     "package:@vibelang/aot-runtime": {
       "digest": "c5227b49bd34b306",
@@ -29,7 +29,7 @@
       ]
     },
     "package:vibelang": {
-      "digest": "3a05dbea836c8946",
+      "digest": "e131bc81ed39e634",
       "notes": [
         {
           "file": "register-cache-lock-and-warnings.md",
@@ -39,11 +39,12 @@
           "file": "skill-vip83-brand-and-compression.md",
           "text": "The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301`–`EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay comfortably under 18 kB."
         }
-      ]
+      ],
+      "exempt": "docs-only: remove em and en dashes in compiler README and SKILL.md"
     },
     "package:vibelang-runtime": {
-      "digest": "b82229d393a12328",
-      "exempt": "Internal re-export consolidation for Schema in core.ts with no public API change"
+      "digest": "b2e553ccc76c40f4",
+      "exempt": "docs-only: replace table em dashes in runtime README"
     },
     "package:vibelang-typescript": {
       "digest": "32ad3fbc4815f049",
@@ -72,13 +73,8 @@
       ]
     },
     "template:effect-ui": {
-      "digest": "f468387cc690b8ba",
-      "notes": [
-        {
-          "file": "starters-line-endings.md",
-          "text": "Documentation, homepage, README, package descriptions, and launch copy now frame Vibe around **vibing your own language on TypeScript** (`TypeScript -> Effect -> Vibe -> Your Lang`), with `.vibe` positioned as the built-in base Effect language and foundation for custom domain languages (see [Vibe a Lang](../vibelang-features/vibe-a-lang.md) and proposed VIP-84). Both starters' `.gitattributes` now check `.vibe` and `.vibex` files out with LF line endings, so the formatter's check passes on Windows checkouts, and the Effect UI starter's `Counter.vibe` is formatted so `bun run check` passes. The `vibelang-vite` README's install command pins Vitest 5.1.2, as the starters do."
-        }
-      ]
+      "digest": "21a92591bd737835",
+      "exempt": "docs-only: remove em dashes in effect-ui starter README"
     }
   }
 }

@@ -1,8 +1,6 @@
 # Two Types of Errors
 
-Not all failures are created equal.
-
-A user typing an unknown SKU is **expected** — your UI should show `"No price for pen"`. A broken invariant like dividing by a pre-validated zero is a **bug** — no caller can meaningfully recover from it, and polluting every function signature in your codebase with `| DivisionByZeroBug` would bury real domain errors under noise.
+An unknown SKU is an **expected** failure: your UI shows `"No price for pen"`. A broken invariant, like dividing by a pre-validated zero, is a **bug**: no caller can recover from it, and adding `| DivisionByZeroBug` to every function signature buries domain errors under noise.
 
 VibeLang separates these into two distinct tracks, plus a third for cancellation:
 
@@ -36,7 +34,7 @@ $12
 No price for pen
 ```
 
-Now contrast that with a **defect** — an unexpected crash created with `try die(...)` (or caused by a JavaScript runtime error like reading a property of `undefined`):
+A **defect** is an unexpected crash created with `try die(...)` (or caused by a JavaScript runtime error like reading a property of `undefined`):
 
 ```vibe
 // run: try Console.log(try percentage(1, 4)); try Console.log(try matchCause(percentage(1, 0), { onFailure: (cause) => Cause.hasDies(cause), onSuccess: () => false }))
@@ -46,7 +44,7 @@ effect function percentage(part: number, total: number) {
   }
   return part / total * 100
 }
-// Inferred: number!!   (E is never — defects do not enter E)
+// Inferred: number!!   (E is never; defects do not enter E)
 ```
 
 ```output
@@ -70,13 +68,13 @@ Ask one question: **can the caller do something useful if this fails?**
 | Violated precondition, impossible `default` branch, corrupt internal state | **Defect** | `try die(new Error("..."))` or `try orDie(program)` |
 | Parent fiber timed out, race lost, user cancelled request | **Interruption** | `Fiber.interrupt(fiber)` or `try interrupt` |
 
-> **Wait — what if a cause has *both* an expected failure and a defect (for example in parallel work)?**
-> Defects win: a cause containing a defect bypasses ordinary `catch`, with its sibling expected failures preserved inside the `Cause`. A cause with an expected failure beside an interruption is still recovered by `catch`, and when several expected failures occur together with no defect, `catch` receives the first and handles the whole cause. Use `catchCause` when you need to inspect every reason in a composite `Cause`.
+> **Mixed failures and defects.**
+> When a cause holds both an expected failure and a defect (for example in parallel work), defects win: the cause bypasses ordinary `catch`, with its sibling expected failures preserved inside the `Cause`. A cause with an expected failure beside an interruption is still recovered by `catch`, and when several expected failures occur together with no defect, `catch` receives the first and handles the whole cause. Use `catchCause` when you need to inspect every reason in a composite `Cause`.
 
 ## Coming from Effect
 
 - `throw new UnknownProduct({ sku })` inside an `effect` function compiles to `Effect.fail(...)`.
-- `x catch (err) => ...` recovers expected failures only, just like `Effect.catch`.
+- `x catch (err) => ...` recovers expected failures only, like `Effect.catch`.
 - Use `ensuring` or `onExit` for guaranteed cleanup across all three outcomes.
 
-**Next:** [Basic Concurrency](../concurrency/007-basic-concurrency.md) — run work in parallel, bound concurrency, and cancel losers cleanly.
+**Next:** [Basic Concurrency](../concurrency/007-basic-concurrency.md): run work in parallel, bound concurrency, and cancel losing branches.

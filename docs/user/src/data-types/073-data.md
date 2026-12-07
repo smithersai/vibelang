@@ -1,6 +1,6 @@
 # Data
 
-A `data` declaration defines a tagged union — Effect's `Data.TaggedEnum` type and `Data.taggedEnum` constructors under a single name — ready to destructure with `match`. The rest of Effect's `Data` module (`Data.Class`, `Data.TaggedClass`, `Data.Error`) works in VibeLang exactly as in Effect.
+A `data` declaration defines a tagged union (Effect's `Data.TaggedEnum` type and `Data.taggedEnum` constructors under one name) ready to destructure with `match`. The rest of Effect's `Data` module (`Data.Class`, `Data.TaggedClass`, `Data.Error`) works in VibeLang exactly as in Effect.
 
 ## Declaring tagged unions with `data`
 

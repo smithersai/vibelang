@@ -122,19 +122,19 @@ Old VibeLang is a reference only; nothing in it is part of the language unless a
 
 ### Empirical benchmark finding
 
-On 2026-11-28, we ran a 342-trial live cached-skill coding benchmark comparing Effect 4.1.6 TypeScript against Human VibeLang (`.vibe`) and four compact VibeLang dialects (`vibe-micro`, `vibe-prime`, `vibe-toon`, `vibe-sexpr`) across three models (`claude-sonnet-5-5`, `claude-haiku-5-5`, and `gpt-6.2-sol`) on 22 language-neutral tasks (18 stratified across all 6 `benchmark-30` categories plus 4 multi-subsystem 60–100 LOC hard tasks), with Turn-1 single-shot grading (`Pass@1`) and 1 compiler-feedback repair turn (`Pass@2`).
+On 2026-11-28, we ran a 342-trial live cached-skill coding benchmark comparing Effect 4.1.6 TypeScript against Human VibeLang (`.vibe`) and four compact VibeLang dialects (`vibe-micro`, `vibe-prime`, `vibe-toon`, `vibe-sexpr`) across three models (`claude-sonnet-5-5`, `claude-haiku-5-5`, and `gpt-6.2-sol`) on 22 language-neutral tasks (18 stratified across all 6 `benchmark-30` categories plus 4 multi-subsystem 60 to 100 LOC hard tasks), with Turn-1 single-shot grading (`Pass@1`) and 1 compiler-feedback repair turn (`Pass@2`).
 
-**Pinned environment:** VibeLang `0.0.15 (TypeScript 7.1.0-dev)` built from parent commit `3d73663d`, `effect@4.1.6`, `typescript@5.9.3`, Node `v26.10.0`, `js-tiktoken@1.0.21` (`o200k_base`). Each language received a balanced cached skill (1,284–1,675 tokens, 95–100% verified prompt-cache hits after warmup).
+**Pinned environment:** VibeLang `0.0.15 (TypeScript 7.1.0-dev)` built from parent commit `3d73663d`, `effect@4.1.6`, `typescript@5.9.3`, Node `v26.10.0`, `js-tiktoken@1.0.21` (`o200k_base`). Each language received a balanced cached skill (1,284 to 1,675 tokens, 95 to 100% verified prompt-cache hits after warmup).
 
 **Key finding:** Because JavaScript (`await p.catch(h)`) and Effect TypeScript (`yield* e.pipe(Effect.catch(h))`) return a Promise/Effect from `catch` that callers still `await`/`yield*`, coding models reflexively write `try e catch h` (`EK0505`) or `try (e catch h)` (`EK0502`). Across the benchmark, `EK0502` / `EK0505` on `try` + `catch` was the single largest Turn-1 failure mode across Vibe and Vibe-derived dialects:
 
 | Model | Condition | Turn-1 `Pass@1` | `EK0502`/`EK0505` on `try`+`catch` | Effect after fixing `try`+`catch`, `EK0106`, `EK0301` (`vibe-prime`) |
 | --- | --- | --- | --- | --- |
-| `claude-sonnet-5-5` (n=22) | `vibe-human` | 20/22 (90.9%) | 1 of 2 Turn-1 failures | — |
+| `claude-sonnet-5-5` (n=22) | `vibe-human` | 20/22 (90.9%) | 1 of 2 Turn-1 failures | - |
 | `claude-sonnet-5-5` (n=22) | `vibe-micro` | 18/22 (81.8%) | **4 of 4** Turn-1 failures | **21/22 (95.5%)**, 4/4 Hard, -35% code tokens vs TS |
-| `claude-sonnet-5-5` (n=22) | `vibe-toon` | 14/22 (63.6%) | **8 of 8** (`EK0502`: 7, `EK0505`: 1) | — |
+| `claude-sonnet-5-5` (n=22) | `vibe-toon` | 14/22 (63.6%) | **8 of 8** (`EK0502`: 7, `EK0505`: 1) | - |
 | `gpt-6.2-sol` (n=10) | `vibe-micro` | 5/10 (50.0%) | **5 of 5** (`EK0502`: 5) | **9/10 (90.0%)**, 4/4 Hard, -27% total output, -22% E2E latency, -12.9% \$/pass vs TS |
-| `gpt-6.2-sol` (n=10) | `vibe-toon` | 1/10 (10.0%) | **6 of 9** (`EK0502`: 6) | — |
+| `gpt-6.2-sol` (n=10) | `vibe-toon` | 1/10 (10.0%) | **6 of 9** (`EK0502`: 6) | - |
 | `claude-haiku-5-5` (n=22) | `vibe-micro` | 9/22 (40.9%) | 4 `EK0502` failures | **17/22 (77.3%)** (+36.4 pts), Hard 0/4 → 3/4 |
 
 **How to reproduce:**
@@ -151,8 +151,8 @@ On 2026-11-28, we ran a 342-trial live cached-skill coding benchmark comparing E
 ### Decision: idempotent `try` over `catch` (chosen over cold `catch`)
 
 We considered two fixes:
-- **Rejected — making `e catch h` return a cold Effect:** would break every existing `.vibe` file and VIP-75 (`e catch { when ... }`), abandon Zig's `try`/`catch` model, and add an extra `try` token to every recovery site.
-- **Accepted — keeping `e catch h` eagerly running AND making `try` idempotent over `catch`:** zero breaking changes to valid `.vibe` programs, keeps concise `e catch h` valid, and eliminates both `EK0505` and `EK0502` when a human or model writes `try` around a `catch` expression:
+- **Rejected (making `e catch h` return a cold Effect):** would break every existing `.vibe` file and VIP-75 (`e catch { when ... }`), abandon Zig's `try`/`catch` model, and add an extra `try` token to every recovery site.
+- **Accepted (keeping `e catch h` eagerly running AND making `try` idempotent over `catch`):** zero breaking changes to valid `.vibe` programs, keeps concise `e catch h` valid, and eliminates both `EK0505` and `EK0502` when a human or model writes `try` around a `catch` expression:
 
 1. **Unparenthesized `try` head before `catch` (`try e catch h`, `try e catch effect (err) => ...`, `try e catch { when ... }`):**
    - When the left operand of `catch` is directly an unparenthesized `try` expression (including transparent TypeScript wrappers `as`, `satisfies`, angle-bracket assertions, non-null `!`, and type-only instantiations, with no source parentheses around `try e` and not nested inside another binary operator such as `try a + try b catch h`), the compiler accepts it as equivalent to `e catch h`: `e` runs once inside the `catch`, and `EK0505` is no longer reported for that `try` head.

@@ -61,7 +61,7 @@ effect function listen(hub: PubSub.PubSub<string>) {
 // Output: notification ready
 ```
 
-`PubSub.subscribe` returns a scoped `PubSub.Subscription` that releases automatically when its `Scope` closes on success, failure, or interruption, freeing any backpressure that subscriber held. Omitting `scoped` leaves `Scope` in `R` so the caller owns the subscription's lifetime. In Effect 4, read from subscriptions using `PubSub.take` and its companion `PubSub` consumers.
+`PubSub.subscribe` returns a scoped `PubSub.Subscription` that releases when its `Scope` closes on success, failure, or interruption, freeing any backpressure that subscriber held. Omitting `scoped` leaves `Scope` in `R` so the caller owns the subscription's lifetime. In Effect 4, read from subscriptions using `PubSub.take` and its companion `PubSub` consumers.
 
 ## Publishing batches
 

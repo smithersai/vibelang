@@ -243,7 +243,7 @@ $ vibelang -p tsconfig.json --noEmit && vitest run
       Tests  4 passed (4)
 ```
 
-The test supplies an in-memory `Cloudflare.R2.ReadWriteBucket` binding and an empty Alchemy `Stack` service—no Cloudflare credentials or network required—and verifies `PUT /todo` (`204`), `GET /todo` (`milk`), and `GET /other` (`404`).
+The test supplies an in-memory `Cloudflare.R2.ReadWriteBucket` binding and an empty Alchemy `Stack` service (requiring no Cloudflare credentials or network) and verifies `PUT /todo` (`204`), `GET /todo` (`milk`), and `GET /other` (`404`).
 
 ## Deploying
 

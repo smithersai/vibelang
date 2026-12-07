@@ -8,7 +8,7 @@ Vibe (published on npm as `vibelang`) lets you vibe your own language on TypeScr
 
 - **Node:** run `node --version` and require Node `22.22.3` (`22.x`) or Node `24.11.1` or later.
 - **Bun (optional):** run `bun --version` and require `1.4.2` or later (needed to [run sources with Bun](setup/vibelang-cli.md#run-sources-with-bun)).
-- **Registry:** run `npm view vibelang@0.0.16 version` and expect `0.0.16`. `E404` means the configured registry lacks that version — report the registry and error before continuing.
+- **Registry:** run `npm view vibelang@0.0.16 version` and expect `0.0.16`. `E404` means the configured registry lacks that version; report the registry and error before continuing.
 
 Version 0.0.16 publishes native packages for macOS, Linux, and Windows on arm64 and x64 (rehearsed end-to-end with npm and Bun on Linux x64).
 
@@ -102,7 +102,7 @@ Next's stock TypeScript checker reads only compiler-emitted `x.d.vibe.ts` declar
 }
 ```
 
-Keep Next's generated type includes in `tsconfig.json`, and run `npm run check` during development to catch errors in files outside the bundle. In components, run imported Effects (e.g. `Effect.runPromise` in async server components with layers provided) before rendering — never pass an Effect object directly to React.
+Keep Next's generated type includes in `tsconfig.json`, and run `npm run check` during development to catch errors in files outside the bundle. In components, run imported Effects (for example, `Effect.runPromise` in async server components with layers provided) before rendering. Never pass an Effect object directly to React.
 
 ### Astro with Vite
 

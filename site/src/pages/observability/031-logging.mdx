@@ -1,11 +1,11 @@
 ---
 title: "Logging"
-description: "Effect logging emits structured records as Effects—run them with try inside effect code. The active runtime configuration (minimum level, annotations, log spans, and logger destinations) travels..."
+description: "Effect logging emits structured records as Effects. Run them with try inside effect code. The active runtime configuration (minimum level, annotations, log spans, and logger destinations) travels..."
 ---
 
 # Logging
 
-Effect logging emits structured records as Effects—run them with `try` inside effect code. The active runtime configuration (minimum level, annotations, log spans, and logger destinations) travels with the fiber and determines what gets formatted and where it goes.
+Effect logging emits structured records as Effects. Run them with `try` inside effect code. The active runtime configuration (minimum level, annotations, log spans, and logger destinations) travels with the fiber and determines what gets formatted and where it goes.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/observability-pillars.svg" alt="Built-in observability: Logging, Metrics, and Tracing" /><img className="vibe-diagram__dark" src="/diagrams/observability-pillars-dark.svg" alt="Built-in observability: Logging, Metrics, and Tracing" /><figcaption>Built-in observability: Logging, Metrics, and Tracing</figcaption></figure>
 
@@ -35,7 +35,7 @@ effect function stringify(value: unknown) {
 [["Info",["export started",{"format":"csv","stage":"prepare"}]],["Info",["export completed",{"rows":240}]]]
 ```
 
-`log` and `logInfo` emit at Info severity and accept multiple message strings or structured objects. Default output attaches timestamp, severity, and fiber ID automatically. When logging a failure, pass the `Cause` value alongside your message rather than flattening it to a string so stack traces and defects stay intact.
+`log` and `logInfo` emit at Info severity and accept multiple message strings or structured objects. Default output attaches the timestamp, severity, and fiber ID. When logging a failure, pass the `Cause` value alongside your message rather than flattening it to a string so stack traces and defects stay intact.
 
 ## Selecting severity thresholds
 
@@ -231,7 +231,7 @@ effect function jsonExample() {
 | --- | --- | --- |
 | `Logger.defaultLogger` | `Logger.formatSimple` | Readable single-line text |
 | `Logger.consoleLogFmt` | `Logger.formatLogFmt` | Compact `key=value` logfmt |
-| `Logger.consolePretty()` | — | Colorized multi-line output for local terminals |
+| `Logger.consolePretty()` | None | Colorized multi-line output for local terminals |
 | `Logger.consoleStructured` | `Logger.formatStructured` | Structured JS object (message, level, timestamp, annotations, cause, spans, fiber) |
 | `Logger.consoleJson` | `Logger.formatJson` | Serialized JSON string for log aggregators |
 

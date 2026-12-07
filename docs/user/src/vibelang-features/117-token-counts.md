@@ -63,8 +63,8 @@ A cheat-sheet entry isolates one form, and for some forms the VibeLang spelling 
 
 | Load | Tokens |
 | --- | ---: |
-| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 5,149 |
-| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,514 |
+| The VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md` | 5,148 |
+| The skill and the [cheat sheet](115-cheat-sheet.md) | 17,513 |
 | The skill and the user guide (173 pages) | 640,000 |
 | The user guide alone | 630,000 |
 | The specification (11 chapters) | 320,000 |
@@ -133,15 +133,15 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 
 | Page | Tokens |
 | --- | ---: |
-| **Start Here** | **8,100** |
-| [Welcome](../001-onboarding.md) | 3,500 |
-| [Why VibeLang?](../getting-started/002-why-effect.md) | 3,100 |
+| **Start Here** | **7,900** |
+| [Welcome](../001-onboarding.md) | 3,400 |
+| [Why VibeLang?](../getting-started/002-why-effect.md) | 3,000 |
 | [A Real Provider, Before and After](../getting-started/real-provider-before-after.md) | 1,500 |
-| **Learning Path** | **11,000** |
+| **Learning Path** | **10,000** |
 | [The Effect Type](../getting-started/003-the-effect-type.md) | 2,100 |
 | [Installation](../getting-started/004-installation.md) | 2,500 |
-| [Creating Effects](../getting-started/005-creating-effects.md) | 2,900 |
-| [Two Types of Errors](../error-management/006-two-error-types.md) | 960 |
+| [Creating Effects](../getting-started/005-creating-effects.md) | 2,800 |
+| [Two Types of Errors](../error-management/006-two-error-types.md) | 940 |
 | [Basic Concurrency](../concurrency/007-basic-concurrency.md) | 2,100 |
 | **Core Concepts** | **15,000** |
 | [Effect's Modules](../getting-started/008-importing-effect.md) | 2,100 |
@@ -180,7 +180,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [VS Code and Cursor](../setup/vscode.md) | 1,200 |
 | [Neovim](../setup/neovim.md) | 1,200 |
 | [Zed](../setup/zed.md) | 840 |
-| [Other editors](../setup/other-editors.md) | 740 |
+| [Other editors](../setup/other-editors.md) | 750 |
 | [Coding agents](../setup/coding-agents.md) | 1,100 |
 | **Keep .ts file names** | **1,700** |
 | [VibeLang in .ts files](../setup/typescript-shim.md) | 1,700 |
@@ -219,7 +219,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Tracing](../observability/033-tracing.md) | 2,400 |
 | [Tracking Fibers](../observability/034-tracking-fibers.md) | 1,000 |
 | [Configuration](../035-configuration.md) | 3,000 |
-| [Runtime](../036-runtime.md) | 1,600 |
+| [Runtime](../036-runtime.md) | 1,500 |
 | **Scheduling** | **5,700** |
 | [Using schedules](../scheduling/037-using-schedules.md) | 1,100 |
 | [Choosing and combining schedules](../scheduling/038-choosing-and-combining-schedules.md) | 1,800 |
@@ -229,7 +229,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Ref](../state-management/041-ref.md) | 1,200 |
 | [SynchronizedRef](../state-management/042-synchronizedref.md) | 950 |
 | [SubscriptionRef](../state-management/043-subscriptionref.md) | 890 |
-| [Batching](../044-batching.md) | 3,000 |
+| [Batching](../044-batching.md) | 2,900 |
 | **Caching** | **2,300** |
 | [Caching Effects](../caching/045-caching-effects.md) | 1,100 |
 | [Cache](../caching/046-cache.md) | 1,200 |
@@ -323,7 +323,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Cheat sheet](115-cheat-sheet.md) | 12,000 |
 | [Pattern matching with match and is](116-match-and-is.md) | 3,900 |
 | [Benchmarks: humans and agents](benchmarks.md) | 4,400 |
-| [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 4,300 |
+| [Vibe a Lang: ontology & domain DSLs](vibe-a-lang.md) | 4,000 |
 | [Human & machine syntax mode](machine-mode.md) | 2,200 |
 | [Typed SQL queries](typed-sql.md) | 1,700 |
 | [Calling native code](native-ffi.md) | 2,400 |

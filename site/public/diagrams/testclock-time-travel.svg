@@ -39,7 +39,7 @@
       <rect x="54" y="114" width="128" height="26" rx="13" fill="#ffffff" stroke="#fca5a5" stroke-width="1.2"/>
    <text x="118" y="131" text-anchor="middle" class="k" fill="#b91c1c">REAL CLOCK</text>
       <text x="200" y="124" class="code-sm" fill="#16202e">try sleep("5 minutes")</text>
-      <text x="200" y="146" class="p">Blocks the test suite for 300,000 ms — slow and flaky on CI.</text>
+      <text x="200" y="146" class="p">Blocks the test suite for 300,000 ms (slow and flaky on CI).</text>
 
       <!-- TestClock -->
       <rect x="36" y="180" width="808" height="92" rx="10" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>

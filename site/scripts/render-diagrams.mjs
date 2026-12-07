@@ -159,7 +159,7 @@ const DIAGRAMS = {
     title: 'Description vs. execution: calling an effect function does not run it',
     desc: 'Calling loadUser(id) creates an inert Effect blueprint. Combinators like retry and timeout wrap that blueprint. Only try inside an effect function or a runner at the app edge executes it.',
     body: (t) => `
-      <text x="36" y="42" class="h">Calling an effect function builds a blueprint — it runs zero work</text>
+      <text x="36" y="42" class="h">Calling an effect function builds a blueprint; it runs no work</text>
       <text x="36" y="64" class="sub">Because Effects are plain values until executed, you can store, retry, timeout, or race them before a single line runs.</text>
 
       <!-- Stage 1: Construct -->
@@ -203,7 +203,7 @@ const DIAGRAMS = {
     desc: 'Expected failures travel on the typed E channel and are caught by catch. Defects and interruptions bypass catch and trigger cleanup finalizers.',
     body: (t) => `
       <text x="36" y="42" class="h">Expected errors vs. defects vs. interruption</text>
-      <text x="36" y="64" class="sub">Only expected failures enter the type channel E and reach catch. Bugs (defects) and cancellation bypass catch — while still running cleanup.</text>
+      <text x="36" y="64" class="sub">Only expected failures enter the type channel E and reach catch. Bugs (defects) and cancellation bypass catch while still running cleanup.</text>
 
       <!-- Track 1: Success -->
       ${box(36, 88, 808, 66, t.indigoBg, t.indigoBorder)}
@@ -336,7 +336,7 @@ const DIAGRAMS = {
       <!-- Left: try.race -->
       ${box(36, 90, 392, 182, t.card, t.border)}
       <text x="56" y="118" class="code" fill="${t.red}">try.race [primary(), backup()]</text>
-      <text x="56" y="138" class="p">First completion wins — failure included</text>
+      <text x="56" y="138" class="p">First completion wins, failure included</text>
 
       ${box(56, 158, 124, 30, t.redBg, t.redBorder, 6)}
       <text x="118" y="177" text-anchor="middle" class="code-sm" fill="${t.red}">primary: FAIL ✕</text>
@@ -350,7 +350,7 @@ const DIAGRAMS = {
       <!-- Right: try.any -->
       ${box(452, 90, 392, 182, t.card, t.border)}
       <text x="472" y="118" class="code" fill="${t.teal}">try.any [primary(), backup()]</text>
-      <text x="472" y="138" class="p">First success wins — early failures keep racing</text>
+      <text x="472" y="138" class="p">First success wins; early failures keep racing</text>
 
       ${box(472, 158, 110, 30, t.redBg, t.redBorder, 6)}
       <text x="527" y="177" text-anchor="middle" class="code-sm" fill="${t.red}">primary: FAIL</text>
@@ -431,7 +431,7 @@ const DIAGRAMS = {
       ${box(36, 204, 500, 92, t.card, t.indigoBorder)}
       <text x="54" y="228" class="k" fill="${t.indigo}">APPLICATION CODE</text>
       <text x="54" y="252" class="code" fill="${t.text}">effect function greet(id: string)</text>
-      <text x="54" y="274" class="p">Reads <tspan class="code-sm" fill="${t.teal}">const users = try Users</tspan> — never mentions Database!</text>
+      <text x="54" y="274" class="p">Reads <tspan class="code-sm" fill="${t.teal}">const users = try Users</tspan>; never mentions Database</text>
       <text x="54" y="290" class="code-sm" fill="${t.indigo}">inferred type: string!NotFound!Users</text>
 
       <!-- Merge arrow into provide -->
@@ -560,7 +560,7 @@ const DIAGRAMS = {
     desc: 'An effect function* producer yields items lazily under backpressure through Stream operators into a for try loop or Sink.',
     body: (t) => `
       <text x="36" y="42" class="h">Producers &amp; Streams: pull-based data with built-in backpressure</text>
-      <text x="36" y="64" class="sub">The consumer pulls the next item only when ready — the producer pauses between yields.</text>
+      <text x="36" y="64" class="sub">The consumer pulls the next item only when ready, and the producer pauses between yields.</text>
 
       <!-- Producer -->
       ${box(36, 100, 238, 138, t.indigoBg, t.indigoBorder)}
@@ -582,7 +582,7 @@ const DIAGRAMS = {
       <text x="352" y="152" class="code-sm" fill="${t.text}">Stream.filter(…)</text>
       <text x="352" y="174" class="code-sm" fill="${t.text}">Stream.map(…)</text>
       <text x="352" y="196" class="code-sm" fill="${t.text}">Stream.take(10)</text>
-      <text x="352" y="222" class="p">Lazy — zero buffering surge</text>
+      <text x="352" y="222" class="p">Lazy: no buffering surge</text>
 
       <!-- Arrows -->
       <line x1="546" y1="154" x2="598" y2="154" stroke="${t.teal}" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
@@ -955,7 +955,7 @@ const DIAGRAMS = {
       ${box(36, 92, 808, 72, t.redBg, t.redBorder)}
       ${pill(54, 114, 128, 26, t.card, t.redBorder, 'REAL CLOCK', t.red)}
       <text x="200" y="124" class="code-sm" fill="${t.text}">try sleep("5 minutes")</text>
-      <text x="200" y="146" class="p">Blocks the test suite for 300,000 ms — slow and flaky on CI.</text>
+      <text x="200" y="146" class="p">Blocks the test suite for 300,000 ms (slow and flaky on CI).</text>
 
       <!-- TestClock -->
       ${box(36, 180, 808, 92, t.tealBg, t.tealBorder)}
@@ -1090,15 +1090,15 @@ const DIAGRAMS = {
       <!-- Arms -->
       ${box(326, 92, 272, 52, t.card, t.tealBorder, 8)}
       <text x="344" y="114" class="code-sm" fill="${t.teal}">when NotFound(let id):</text>
-      <text x="344" y="134" class="p">404 — binds id as string</text>
+      <text x="344" y="134" class="p">404: binds id as string</text>
 
       ${box(326, 155, 272, 52, t.card, t.tealBorder, 8)}
       <text x="344" y="177" class="code-sm" fill="${t.teal}">when RateLimited(let retryAfter):</text>
-      <text x="344" y="197" class="p">429 — binds retryAfter as number</text>
+      <text x="344" y="197" class="p">429: binds retryAfter as number</text>
 
       ${box(326, 218, 272, 52, t.card, t.tealBorder, 8)}
       <text x="344" y="240" class="code-sm" fill="${t.teal}">when Timeout:</text>
-      <text x="344" y="260" class="p">504 — remaining union is never</text>
+      <text x="344" y="260" class="p">504: remaining union is never</text>
 
       <!-- Gate -->
       <line x1="598" y1="118" x2="648" y2="165" stroke="${t.teal}" stroke-width="1.8" marker-end="url(#arrow-teal)"/>

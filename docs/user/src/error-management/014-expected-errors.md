@@ -30,9 +30,9 @@ PEN
 InvalidCode
 ```
 
-`error InvalidCode { input: string }` declares a tagged error class — short for `class InvalidCode extends Data.TaggedError("InvalidCode")<{ readonly input: string }> {}`. Every instance has a readonly `_tag` matching the class name, shallowly readonly payload fields, and an object-argument constructor. Omit braces for a fieldless error: `error Timeout`.
+`error InvalidCode { input: string }` declares a tagged error class, short for `class InvalidCode extends Data.TaggedError("InvalidCode")<{ readonly input: string }> {}`. Every instance has a readonly `_tag` matching the class name, shallowly readonly payload fields, and an object-argument constructor. Omit braces for a fieldless error: `error Timeout`.
 
-Inside an `effect` function, `throw` fails with that typed error (equivalent to `try fail(err)`). A plain function can't throw: a `throw` there is `EK0401`, and so is an unwrapped call known to throw — either make the function `effect`, catch exceptions inside a plain `try`/`catch` block, or keep JavaScript's `throw` in a `module` block (with `@throws {T}`) or a `.ts` file.
+Inside an `effect` function, `throw` fails with that typed error (equivalent to `try fail(err)`). A plain function cannot throw: a `throw` there is `EK0401`, and so is an unwrapped call known to throw. Make the function `effect`, catch exceptions inside a plain `try`/`catch` block, or keep JavaScript's `throw` in a `module` block (with `@throws {T}`) or a `.ts` file.
 
 ```vibe
 // run: try Console.log(quantityOr("3", 0)); try Console.log(quantityOr("x", 0))
@@ -152,7 +152,7 @@ Fountain pen
 No item
 ```
 
-`result` yields `Result<A, E>`. `option` yields `Option<A>`, discarding error details — use it only when every failure means absence. Neither catches defects; use `exit(...)` to capture defects and interruption as well.
+`result` yields `Result<A, E>`. `option` yields `Option<A>`, discarding error details. Use it only when every failure means absence. Neither catches defects; use `exit(...)` to capture defects and interruption as well.
 
 ## Catching all expected failures
 
@@ -231,7 +231,7 @@ InvalidCode
 
 - `when ItemMissing:` matches by `_tag` (even across duplicate package copies) and removes `ItemMissing` from `E`.
 - `default: throw error;` rethrows the remaining union (`InvalidCode`), preserving the caller's type.
-- Omitting `default` on a finite union enforces exhaustiveness (`EK4701`) — add a new error class later and the compiler flags every unhandled `match`.
+- Omitting `default` on a finite union enforces exhaustiveness (`EK4701`): add a new error class later and the compiler flags every unhandled `match`.
 
 Effect's combinators (`catchTags`, `catchFilter`, `catchIf`) remain available when you want reusable filter values:
 
@@ -355,7 +355,7 @@ Normalized PEN
 
 ## Serializable errors (`schema error`)
 
-When an error must cross RPC, HTTP, or disk, declare a `schema error`. It compiles to `Schema.TaggedError` so every field automatically encodes and decodes:
+When an error must cross RPC, HTTP, or disk, declare a `schema error`. It compiles to `Schema.TaggedError` so every field encodes and decodes with `Schema`:
 
 ```vibe
 // run: try Console.log(try encodeStoreError()); try Console.log(try decodeStoreError())

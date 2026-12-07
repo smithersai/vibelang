@@ -130,7 +130,7 @@ InvalidCharge
 
 ## `brand` declarations (VIP-83)
 
-VibeLang also provides first-class `brand` declarations ([VIP-83](https://vibelang.sh/vips/0083-brand-declarations)) that lower directly to Effect 4's `Brand` module and bind both the type and constructor under one name:
+VibeLang provides `brand` declarations ([VIP-83](https://vibelang.sh/vips/0083-brand-declarations)) that lower to Effect 4's `Brand` module and bind both the type and constructor under one name:
 
 ```vibe
 // run: try Console.log(AccountId("u_42"), try PositiveWhole(7), (5 is PositiveWhole), (-1 is PositiveWhole))
@@ -149,7 +149,7 @@ u_42 7 true false
 - **Composed brands** (`brand PositiveWhole = PositiveAmount & WholeNumber`) combine brands over a common base type (`EK8306` otherwise).
 - **Program-global brands** (`export global brand Hash = Uint8Array where (b) => b.length === 32`) are in scope across every file in the program without an import (`EK8305` on collisions).
 
-The compiler reports `EK8301`–`EK8306` when a nominal brand is narrowed with `is`, a `brand` is default-exported, declared generic or incomplete, uses `try`/`await`/`throw` inside `where`, collides as a `global brand`, or composes unrelated base types.
+The compiler reports `EK8301` to `EK8306` when a nominal brand is narrowed with `is`, a `brand` is default-exported, declared generic or incomplete, uses `try`/`await`/`throw` inside `where`, collides as a `global brand`, or composes unrelated base types.
 
 ## Coming from Effect
 

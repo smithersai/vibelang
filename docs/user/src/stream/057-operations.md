@@ -129,7 +129,7 @@ effect function inspect() {
 // Output: {"large":[5,5],"changes":[2,5,2],"running":[0,2,4,9,14,16]}
 ```
 
-`filter` keeps matching elements; `scan` emits the seed plus every intermediate accumulator (unlike `runFold`, which emits only the final result). `changes` suppresses *adjacent* duplicates only—it does not deduplicate globally. All three have `*Effect` variants, and `changesWith` accepts a custom equality predicate.
+`filter` keeps matching elements; `scan` emits the seed plus every intermediate accumulator (unlike `runFold`, which emits only the final result). `changes` suppresses *adjacent* duplicates only; it does not deduplicate globally. All three have `*Effect` variants, and `changesWith` accepts a custom equality predicate.
 
 ## Zipping and indexing
 
@@ -182,7 +182,7 @@ effect function partitionReadings() {
 // Output: [[10,12,14,16,18],[11,13,15,17,19]]
 ```
 
-`Stream.partition` splits one upstream execution into `[passing, failing]` streams inside a `Scope` (`partitionEffect` accepts a `Filter.FilterEffect`). Always consume both branches concurrently inside the scope—an unread branch fills its buffer and backpressures the other.
+`Stream.partition` splits one upstream execution into `[passing, failing]` streams inside a `Scope` (`partitionEffect` accepts a `Filter.FilterEffect`). Always consume both branches concurrently inside the scope. An unread branch fills its buffer and backpressures the other.
 
 ```vibe
 // run: { const jsonValue = [(try Stream.runCollect(summaries)).sort((a, b) => a.region.localeCompare(b.region)), try Stream.runCollect(batches), try Stream.runCollect(timedBatches)]; try Console.log(try Effect.try(() => JSON.stringify(jsonValue))) }
@@ -202,7 +202,7 @@ const timedBatches = Stream.groupedWithin(requests, 20, "1 second")
 // Output: [[{"region":"east","bytes":20},{"region":"west","bytes":25}],[[{"region":"west","bytes":10},{"region":"east","bytes":20}],[{"region":"west","bytes":15}]],[[{"region":"west","bytes":10},{"region":"east","bytes":20},{"region":"west","bytes":15}]]]
 ```
 
-`groupByKey` (and effectful `groupBy`) demultiplexes elements into `[key, groupStream]` pairs—consume the inner streams concurrently so one stalled group does not block distribution. `grouped(n)` collects fixed-size arrays; `groupedWithin(n, duration)` flushes on whichever limit triggers first. Both emit any partial final batch on stream end.
+`groupByKey` (and effectful `groupBy`) demultiplexes elements into `[key, groupStream]` pairs. Consume the inner streams concurrently so one stalled group does not block distribution. `grouped(n)` collects fixed-size arrays; `groupedWithin(n, duration)` flushes on whichever limit triggers first. Both emit any partial final batch on stream end.
 
 ## Concatenating, merging, and interleaving
 

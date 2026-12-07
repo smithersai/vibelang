@@ -1,6 +1,6 @@
 # Schema to JSON Schema
 
-`Schema.toJsonSchemaDocument` derives the canonical JSON codec for a schema and exports its encoded side as JSON Schema. Export is best-effort documentation and interop—keep runtime validation at the boundary. Plain builders follow the [call rules](085-introduction.md#configuring-compiler-prerequisites).
+`Schema.toJsonSchemaDocument` derives the canonical JSON codec for a schema and exports its encoded side as JSON Schema. Export is best-effort documentation and interop. Keep runtime validation at the boundary. Plain builders follow the [call rules](085-introduction.md#configuring-compiler-prerequisites).
 
 ## Exporting a document
 
@@ -66,7 +66,7 @@ function nameDocument() {
 {"type":"string","title":"Depot input","description":"Text entered before surrounding whitespace is removed","default":"central","examples":[" north "],"x-widget":"depot-picker"}
 ```
 
-Use `Schema.annotateEncoded` for wire-facing metadata. Standard JSON Schema keywords (`title`, `description`, `default`, `examples`, `readOnly`, `writeOnly`, `format`, `contentEncoding`, `contentMediaType`, `contentSchema`) are exported automatically; use `includeAnnotationKey` to opt in custom keys.
+Use `Schema.annotateEncoded` for wire-facing metadata. Standard JSON Schema keywords (`title`, `description`, `default`, `examples`, `readOnly`, `writeOnly`, `format`, `contentEncoding`, `contentMediaType`, `contentSchema`) export by default; use `includeAnnotationKey` to opt in custom keys.
 
 ## Constraints and optional fields
 

@@ -46,7 +46,7 @@ effect function describeReport() {
 // Output: {"joined":"reports/weekly.txt","normalized":"reports/weekly.txt","base":"weekly.txt","directory":"reports","extension":".txt","absolute":false,"rebuilt":"reports/weekly.txt"}
 ```
 
-Most `Path` operations are synchronous string functions—call them directly without `try`. Wrap any synchronous call that might throw in `Effect.try`.
+Most `Path` operations are synchronous string functions; call them directly without `try`. Wrap any synchronous call that can throw in `Effect.try`.
 
 | Operation | Result |
 | --- | --- |
@@ -72,7 +72,7 @@ effect function asFileUrl(file: string) {
 // Output: /reports/weekly.txt
 ```
 
-`toFileUrl` and `fromFileUrl` return Effects (failing with `BadArgument` on invalid input). All `Path` operations are purely lexical and never touch the filesystem—use `FileSystem` to check existence or resolve symlinks.
+`toFileUrl` and `fromFileUrl` return Effects (failing with `BadArgument` on invalid input). All `Path` operations are purely lexical and never touch the filesystem. Use `FileSystem` to check existence or resolve symlinks.
 
 ## Platform layers
 

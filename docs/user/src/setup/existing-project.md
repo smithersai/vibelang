@@ -18,7 +18,7 @@ effect function settings(text: string) {
 }
 ```
 
-- **Avoid stem collisions:** Do not place `settings.vibe` beside `settings.ts` — both emit `settings.js` (TS5056). Name the wrapper `load-settings.vibe`.
+- **Avoid stem collisions:** Do not place `settings.vibe` beside `settings.ts`, because both emit `settings.js` (TS5056). Name the wrapper `load-settings.vibe`.
 - **Throwing contracts:** For non-effectful foreign calls, `@throws {never}` permits a direct call; missing annotations mean `unknown` and non-`never` contracts require an `Effect.try` bridge in effect code (`EK0403`). A callable returning an `Effect`, `Stream` or `Layer` is effectful: call it directly, regardless of `@throws`. Run an Effect result with `try` rather than wrapping its factory in `Effect.try`.
 - **Platform APIs:** Use Effect services (`Console`, `Clock`, `Random`) for platform, clock, and randomness APIs; direct host/web calls like `crypto.randomUUID()` report `EK4402` ([diagnostics](../getting-started/012-devtools.md#diagnostics-completions-and-refactors)).
 
@@ -30,7 +30,7 @@ effect function settings(text: string) {
 
 ## 2. Install the packages
 
-No transitive `@effect/platform-node-shared` override or resolution is needed — any stable `^4.1.0` Effect release works out of the box.
+No transitive `@effect/platform-node-shared` override or resolution is needed. Any stable `^4.1.0` Effect release works directly.
 
 Install with Bun:
 
@@ -58,7 +58,7 @@ pnpm add vibelang-runtime@0.0.16 effect@^4.1.6 @effect/platform-node@^4.1.6
 pnpm add --save-dev vibelang@0.0.16 vibelang-vite@0.0.16 vitest@5.1.2 @effect/vitest@^4.1.6
 ```
 
-**Yarn** — use the `node_modules` linker (Yarn 2+: add `nodeLinker: node-modules` to `.yarnrc.yml`) and install `vite` explicitly if not already on Vite 7 or 8:
+**Yarn:** Use the `node_modules` linker (Yarn 2+: add `nodeLinker: node-modules` to `.yarnrc.yml`) and install `vite` explicitly if not already on Vite 7 or 8:
 
 ```yaml
 nodeLinker: node-modules
@@ -103,7 +103,7 @@ npx vibelang -p tsconfig.json --noEmit
 
 - **TypeScript-style Effect code:** Library calls keep working in `.vibe` ([TypeScript-style Effect code](../getting-started/012-devtools.md#typescript-style-effect-code)). A piped `Effect.gen(...)` also works. You can write the same program as an `effect function` with `provide` and `try`. For retired syntax from earlier releases, see [Migrating retired forms](migrating-retired-forms.md).
 - **Relative imports and sidecars:** Replace stale `./user.ts` imports that point to a renamed `user.vibe` with `./user.vibe` or `./user.js` ([CLI setup](vibelang-cli.md)). `vibelang` writes adjacent `.d.vibe.ts` declarations even with `--noEmit` ([let TypeScript tools read .vibe modules](vibelang-cli.md#let-typescript-tools-read-vibe-modules)).
-- **Monorepos & project references:** When migrating referenced packages, compile and revert steps refresh affected projects automatically. They follow the reverse reference closure, clear affected outputs, and rebuild reference roots before checking dependents. For native checking with Bun (`bun check --no-script`), route to `vibelang --noEmit` (or `vibelang -b` in build mode).
+- **Monorepos & project references:** When migrating referenced packages, compile and revert steps refresh affected projects. They follow the reverse reference closure, clear affected outputs, and rebuild reference roots before checking dependents. For native checking with Bun (`bun check --no-script`), route to `vibelang --noEmit` (or `vibelang -b` in build mode).
 
 ## Next
 

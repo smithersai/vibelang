@@ -94,7 +94,7 @@ export api NotesApi {
 
 When `as <name>` is omitted, the compiler derives a deterministic camelCase endpoint name from the method and static segments (e.g., `GET "/health"` -> `getHealth`), or rejects ambiguous unnamed routes with `EK7803`.
 
-When `(path: ...)` is omitted for a route containing `:id`, the compiler automatically synthesizes `{ readonly id: Schema.String }` — or validates exact key equality when `(path: { id: NoteId })` is provided.
+When `(path: ...)` is omitted for a route containing `:id`, the compiler automatically synthesizes `{ readonly id: Schema.String }`, or validates exact key equality when `(path: { id: NoteId })` is provided.
 
 ### 3. Lowering to Effect `HttpApi`
 

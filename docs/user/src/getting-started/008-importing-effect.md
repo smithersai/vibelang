@@ -1,6 +1,6 @@
 # Effect's Modules
 
-In `.vibe` files, Effect's entire standard library is already in scope — no boilerplate imports required. Every export of `Effect` (`sleep`, `retry`, `timeout`, `all`, `forEach`, `race`, `log`, `withSpan`, `sync`, `tryPromise`, `callback`, `scoped`, `acquireRelease`, `runPromise`, …), every root module (`Console`, `Option`, `Stream`, `Schedule`, `Clock`, `Duration`, `Layer`, `Schema`, …), and every subpath module (`HttpRouter`, `ChildProcess`, `TestClock`, `Hex`, …) resolves automatically and emits tree-shakeable imports in the compiled JavaScript.
+In `.vibe` files, Effect's standard library is in scope without imports. Every export of `Effect` (`sleep`, `retry`, `timeout`, `all`, `forEach`, `race`, `log`, `withSpan`, `sync`, `tryPromise`, `callback`, `scoped`, `acquireRelease`, `runPromise`, …), every root module (`Console`, `Option`, `Stream`, `Schedule`, `Clock`, `Duration`, `Layer`, `Schema`, …), and every subpath module (`HttpRouter`, `ChildProcess`, `TestClock`, `Hex`, …) resolves directly and compiles to tree-shakeable imports.
 
 Only platform-specific packages such as `@effect/platform-node` require explicit imports.
 
@@ -50,7 +50,7 @@ function firstTwo(values: ReadonlyArray<number>) {
 
 ## Subpath modules and collision resolution
 
-Subpath modules are in scope too — the compiler emits direct per-file imports (such as `effect/encoding/Hex`) so your bundle includes only what you touch:
+Subpath modules are in scope too. The compiler emits direct per-file imports (such as `effect/encoding/Hex`) so your bundle includes only what you use:
 
 ```vibe
 // run: try Console.log(hexOf("hi"))
@@ -123,7 +123,7 @@ Modules that export a same-named service:
 `AddressResolver`, `Aead`, `AtomRegistry`, `ChatHandler`, `ChatTest`, `ChildProcessSpawner`, `Cipher`, `CircuitBreaker`, `CliConfig`, `Clock`, `ConfigProvider`, `Console`, `DatagramSocket`, `DecisionModel`, `DevToolsClient`, `Digest`, `Dns`, `EmbeddingModel`, `EventJournal`, `EventLog`, `EventLogEncryption`, `EventLogRemote`, `EventLogServerUnencrypted`, `FileSystem`, `GraphQLProtocol`, `HttpClient`, `HttpPlatform`, `HttpRouter`, `HttpServer`, `HttpServerRequest`, `IdGenerator`, `Jwks`, `K8sHttpClient`, `Kdf`, `KeyAgreement`, `KeyValueStore`, `KeyWrap`, `LanguageModel`, `Mac`, `McpClient`, `McpServer`, `MessageStorage`, `OtlpSerialization`, `Password`, `Path`, `Persistence`, `Random`, `RateLimiter`, `Reactivity`, `Redis`, `ResponseIdTracker`, `RpcSerialization`, `RunnerHealth`, `RunnerStorage`, `Runners`, `Scheduler`, `SecureRandom`, `Sharding`, `ShardingConfig`, `Signature`, `Socket`, `SocketServer`, `SqlClient`, `Stdio`, `Terminal`, `TerminalCapabilities`, `Tokenizer`, `Tracer`, `UserDirectories`, `WorkflowEngine`.
 <!-- end D311 services -->
 
-Names with both an Effect namespace (value position) and an ambient DOM type (bare type position — use `FileSystem.FileSystem` for Effect's type):
+Names with both an Effect namespace (value position) and an ambient DOM type (bare type position; use `FileSystem.FileSystem` for Effect's type):
 
 <!-- D311 DOM types: TestModuleServicesDocumented checks this list -->
 `Cache`, `Console`, `Event`, `FileSystem`, `Headers`, `Iterable`, `KeyFormat`, `Record`, `Request`, `Response`, `Scheduler`, `Transferable`, `Worker`.

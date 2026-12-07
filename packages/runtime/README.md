@@ -146,26 +146,26 @@ or runtime references valid in first-release `.vibe` source.
 
 | Export | Purpose | Decision |
 | --- | --- | --- |
-| `$assertMatch` | Require a successful pattern match | — |
-| `$asyncHatch` | Adapt an asynchronous hatch and its optional AbortSignal | — |
-| `$await` | Lower a retired await form | — |
+| `$assertMatch` | Require a successful pattern match | - |
+| `$asyncHatch` | Adapt an asynchronous hatch and its optional AbortSignal | - |
+| `$await` | Lower a retired await form | - |
 | `$awaitAll` | Type of a retired `await.all`, which the compiler reads to report `EK1802`; compiled code never calls it | VIP-18 |
 | `$awaitAllSettled` | Type of a retired `await.allSettled`, read to report `EK1802`; compiled code never calls it | VIP-18 |
 | `$awaitAny` | Type of a retired `await.any`, read to report `EK1802`; compiled code never calls it | VIP-18 |
 | `$awaitRace` | Type of a retired `await.race`, read to report `EK1802`; compiled code never calls it | VIP-18 |
-| `$catchCause` | Recover a complete Cause while preserving control abandonment | — |
-| `$defineProperty` | Captured Object.defineProperty intrinsic | — |
-| `$eager` | Track eager-call depth and its shared limit | — |
-| `$errorSubclass` | Construct a tagged error subclass | — |
+| `$catchCause` | Recover a complete Cause while preserving control abandonment | - |
+| `$defineProperty` | Captured Object.defineProperty intrinsic | - |
+| `$eager` | Track eager-call depth and its shared limit | - |
+| `$errorSubclass` | Construct a tagged error subclass | - |
 | `$errors` | The key under which a `trusted` value carries its failure classes | D514 |
-| `$extract` | Extract pattern bindings; optional third argument retains a member pattern receiver | — |
-| `$failureOf` | Find the first expected failure in a recoverable Cause | — |
-| `$finallyExit` | Run cleanup with the try block exit | — |
-| `$forConcurrent` | Run a concurrent loop | — |
-| `$freeze` | Captured Object.freeze intrinsic | — |
-| `$global` | Captured global object, for a global failure class such as SyntaxError that a binding of the module shadows | — |
-| `$is` | Test a lowered pattern; optional third argument retains a member pattern receiver | — |
-| `$join` | Join a fiber or collection of fibers | — |
+| `$extract` | Extract pattern bindings; optional third argument retains a member pattern receiver | - |
+| `$failureOf` | Find the first expected failure in a recoverable Cause | - |
+| `$finallyExit` | Run cleanup with the try block exit | - |
+| `$forConcurrent` | Run a concurrent loop | - |
+| `$freeze` | Captured Object.freeze intrinsic | - |
+| `$global` | Captured global object, for a global failure class such as SyntaxError that a binding of the module shadows | - |
+| `$is` | Test a lowered pattern; optional third argument retains a member pattern receiver | - |
+| `$join` | Join a fiber or collection of fibers | - |
 | `$task` | Build a `task` declaration's value from its boundary signature, options, schemas and implementation | VIP-55 (open, experimental) |
 | `$workflow` | Build a `workflow` declaration's value from its options, schemas and body | VIP-55 (open, experimental) |
 | `DurableOptions` | Type of a declaration's `static readonly` options | VIP-55 |
@@ -180,43 +180,43 @@ or runtime references valid in first-release `.vibe` source.
 | `$ReprC` | Type of a `@repr("C") schema` value | VIP-81 (open) |
 | `$FfiCallError` | Type of the failure every `foreign` `effect fn` may raise | VIP-81 (open) |
 | `$FfiCapability` | Type of the `Capability.Ffi` requirement of a `foreign` `effect fn` | VIP-81 (open) |
-| `$try` | `try p` before an Effect value, which the lowering writes as `yield* p` (VIP-5) | — |
+| `$try` | `try p` before an Effect value, which the lowering writes as `yield* p` (VIP-5) | - |
 | `$tryAll` | `try.all [a, b]`: run every Effect at once and keep their results in order (Effect.all, unbounded) | VIP-18 |
 | `$tryAllSettled` | `try.allSettled [a, b]`: run every Effect at once and return each one's `Exit`; never fails | VIP-18 |
 | `$tryAny` | `try.any [a, b]`: the first Effect to succeed wins; fails with every failure when all fail (Effect.raceAll) | VIP-18 |
 | `$tryRace` | `try.race [a, b]`: the first Effect to finish wins, success or failure (Effect.raceAllFirst) | VIP-18 |
-| `$noFailure` | Sentinel for a Cause without a recoverable expected failure | — |
+| `$noFailure` | Sentinel for a Cause without a recoverable expected failure | - |
 | `$uninitializedBinding` | Create a private pattern-binding TDZ identity for a compiled module | VIP-7 |
 | `$readBinding` | Read an initialized pattern binding or throw `ReferenceError` | VIP-7 |
 | `$bindingReference` | Preserve native read and write ordering for pattern bindings | VIP-7 |
-| `$noMatch` | Throw for a value that no match arm handled | — |
-| `$patternError` | Mark an unsupported pattern during checking | — |
+| `$noMatch` | Throw for a value that no match arm handled | - |
+| `$patternError` | Mark an unsupported pattern during checking | - |
 | `$duplicateBinding` | Throw `ReferenceError` when a pattern initializes one binding twice | VIP-7 |
 | `$provideEntries` | Provide a block's `Layer` providers and `Key = value` entries through `Effect.provide` in source order | VIP-12 |
-| `$provideService` | Supply a service implementation | — |
+| `$provideService` | Supply a service implementation | - |
 | `$registerErrorMatcher` | Record and return a generated error matcher so error subclasses retain tag matching | D278, VIP-7 |
-| `$relation` | Test a relational pattern (`<`, `>`, `<=`, `>=`, `in`) as the proposal does | — |
+| `$relation` | Test a relational pattern (`<`, `>`, `<=`, `>=`, `in`) as the proposal does | - |
 | `$relates` | Tell whether a relational pattern admits its subject, before its operand runs | VIP-7 |
-| `$rest` | Extract object rest properties for a pattern | — |
+| `$rest` | Extract object rest properties for a pattern | - |
 | `$isError` | Refine the Schema of an `Error` field to `Error` instances | VIP-44 |
-| `$schemaErrorFamily` | Register a schema error family and its union schema | — |
+| `$schemaErrorFamily` | Register a schema error family and its union schema | - |
 | `$schemaErrorMatcher` | Install a schema error declaration matcher that tests its tag across package copies | VIP-7, VIP-29 |
-| `$schemaErrorMember` | Register a schema error subclass with its ancestor families | — |
-| `$select` | Lower a retired select operation | — |
+| `$schemaErrorMember` | Register a schema error subclass with its ancestor families | - |
+| `$select` | Lower a retired select operation | - |
 | `acquireDisposable` | Effect's `acquireDisposable`, recording the value whose disposal it registered so `using` releases it once | D401, D481 |
 | `acquireRelease` | Effect's `acquireRelease`, recording the value whose release it registered so `using` releases it once | D401, D481 |
-| `callback` | Adapt a callback API with cancellation | — |
+| `callback` | Adapt a callback API with cancellation | - |
 | `customMatcher` | Shared custom pattern matcher key, installed and typed as `Symbol.customMatcher` | VIP-7, VIP-27 |
-| `detach` | Fork a program independently of the current block | — |
-| `interruptible` | Run a program with interruption enabled | — |
+| `detach` | Fork a program independently of the current block | - |
+| `interruptible` | Run a program with interruption enabled | - |
 | `join` | The prelude's `join`: `join(x)` is the keyword `join x`, joining a fiber or collection of fibers | D391, D432 |
-| `restore` | Restore the enclosing uninterruptible region’s previous interruptibility | — |
-| `runCallback` | Run a program with a callback for its exit | — |
-| `runFork` | Run a program on a new fiber | — |
-| `runPromise` | Run a program as a Promise | — |
-| `runSync` | Run a synchronous program | — |
-| `sync` | Run a TypeScript hatch; exceptions become defects | — |
-| `uninterruptible` | Run a program with interruption masked | — |
+| `restore` | Restore the enclosing uninterruptible region’s previous interruptibility | - |
+| `runCallback` | Run a program with a callback for its exit | - |
+| `runFork` | Run a program on a new fiber | - |
+| `runPromise` | Run a program as a Promise | - |
+| `runSync` | Run a synchronous program | - |
+| `sync` | Run a TypeScript hatch; exceptions become defects | - |
+| `uninterruptible` | Run a program with interruption masked | - |
 | `$bind` | Run an Effect result or lift an ordinary value during prototype call lowering | D24 |
 | `$bindMethod` | Internal compiler adapter: capture a method and receiver without reading its `bind`, `call` or `apply` properties; invoke after the arguments | VIP-2 |
 | `$propertyKey` | Internal compiler adapter: convert a computed key before a `do` where it stands, as a computed key in a literal does (`ToPropertyKey`) | VIP-2 |

@@ -11,12 +11,12 @@
 Calling native code (C, Zig, Rust, Go, Swift, C++, Odin) from JavaScript/TypeScript today is broken in three ways:
 
 1. **N-API (`node-gyp` / `cmake-js` / `napi-rs`) is heavy, coupled, and painful:** It requires C++ build toolchains on end-user machines, `node_api.h` version matrices, per-runtime engine boxing (`napi_value` handle scopes on every single call), and language-specific proc-macro ecosystems (`napi-rs` for Rust, separate bindings for Zig/C/Go).
-2. **`bun:ffi` is fast and ergonomic, but runtime-locked and untyped at the boundary:** `bun:ffi` only exists in Bun, requires manually duplicating C signatures in JS objects (drift = segfault), offers no Effect error/cancellation/capability integration, and doesn't compile `.zig`/`.rs`/`.c`/`.go` sources directly.
+2. **`bun:ffi` is fast and direct, but runtime-locked and untyped at the boundary:** `bun:ffi` only exists in Bun, requires manually duplicating C signatures in JS objects (drift = segfault), offers no Effect error/cancellation/capability integration, and doesn't compile `.zig`/`.rs`/`.c`/`.go` sources directly.
 3. **Security & Effect soundness disappear at the FFI boundary:** Native calls can crash the process, block the JS event loop, leak `dlopen` handles or callback trampolines, or bypass VIP-58 `Capabilities`.
 
 VIP-81 replaces N-API with a **built-in, zero-dependency, multi-language FFI system** consisting of:
-- **Vibe ABI v1** — a minimal, engine-independent C-ABI calling convention (NO `node_api.h`, NO V8/JSC handle boxing, NO `node-gyp`).
-- **`vibe:ffi` (`vibelang-runtime/ffi`)** — a Bun-like ergonomic runtime FFI API that works across `vibe run`, Bun, Node, and Deno.
+- **Vibe ABI v1:** a minimal, engine-independent C-ABI calling convention (NO `node_api.h`, NO V8/JSC handle boxing, NO `node-gyp`).
+- **`vibe:ffi` (`vibelang-runtime/ffi`):** a Bun-like runtime FFI API that works across `vibe run`, Bun, Node, and Deno.
 - **First-class `foreign` declarations & multi-language source imports** (`import { ... } from "./hash.zig" with { type: "ffi" }`) checked by the Vibe compiler for **C, Zig, Rust, Go, and any C-ABI language**, integrated with Effect `Scope`, `defer`, `schema`, fiber cancellation, and VIP-58 `Capability.Ffi`.
 
 ## Decision
@@ -27,8 +27,8 @@ Instead of binding to V8/Node's N-API C API, VibeLang defines a **tiny, stable C
 
 - **Primitive scalar types passed directly in CPU registers:**
   `void`, `bool`, `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `isize`, `usize`, `f32`, `f64`, `ptr<T>`, `mut ptr<T>`, `cstring`.
-- **Fat slices (`VibeSlice<T>`):** `{ ptr: *const T, len: usize }` (2 registers, zero-copy pinned `Uint8Array` / `ArrayBufferView` — eliminates out-of-bounds buffer reads by passing length explicitly).
-- **Flat C-layout structs (`@repr("C") schema`):** Compiler computes exact `sizeof`, `alignof`, and field byte offsets per target triple (matching C11 / Rust `#[repr(C)]` / Zig `extern struct`) and generates zero-copy `DataView` / `TypedArray` accessors — zero JSON serialization, zero N-API object allocation.
+- **Fat slices (`VibeSlice<T>`):** `{ ptr: *const T, len: usize }` (2 registers, zero-copy pinned `Uint8Array` / `ArrayBufferView`, eliminating out-of-bounds buffer reads by passing length explicitly).
+- **Flat C-layout structs (`@repr("C") schema`):** Compiler computes exact `sizeof`, `alignof`, and field byte offsets per target triple (matching C11 / Rust `#[repr(C)]` / Zig `extern struct`) and generates zero-copy `DataView` / `TypedArray` accessors, with zero JSON serialization and zero N-API object allocation.
 - **Structured error return convention (`VibeResult`):** Optional `throws` foreign functions take a trailing `out_err: *mut VibeError` (`{ code: i32, msg_ptr: *const u8, msg_len: usize }`) so native errors surface as typed Effect failures (`FfiCallError` or mapped `schema error`) instead of crashing or returning magic `-1` sentinels.
 - **Cooperative fiber cancellation (`VibeCancelToken`):** Async/effect foreign functions may accept an implicit `*const atomic_u8` cancel flag so Effect fiber interruption cleanly aborts long-running native work.
 
@@ -36,13 +36,13 @@ Instead of binding to V8/Node's N-API C API, VibeLang defines a **tiny, stable C
 
 | Runtime | Dispatch Backend (Zero npm Native Build Dependencies) |
 | --- | --- |
-| **`vibe run` (native Vibe runner)** | Built directly into the `vibe` Go binary using direct native calling-convention trampolines (ARM64/x86-64 assembly stubs — zero `libffi`, zero `cgo` required at user install time). |
+| **`vibe run` (native Vibe runner)** | Built directly into the `vibe` Go binary using direct native calling-convention trampolines (ARM64/x86-64 assembly stubs; zero `libffi`, zero `cgo` required at user install time). |
 | **Bun** | Lowers directly to Bun's built-in `dlopen` / `CString` / `ptr` fast path with zero wrapper overhead. |
-| **Node.js & Deno** | Ships a single prebuilt, tiny (~25 KB) pure-C/Zig **Vibe FFI Bridge** per platform triple (`darwin-arm64`, `linux-x64`, `linux-arm64`, `windows-x64`) bundled inside `vibelang-runtime` (using the runtime's own minimal loader — or Deno's built-in `Deno.dlopen` — with **zero** user-side `node-gyp`, zero Python, zero C++ compiler, and zero `napi` headers in user packages!). |
+| **Node.js & Deno** | Ships a single prebuilt, tiny (~25 KB) pure-C/Zig **Vibe FFI Bridge** per platform triple (`darwin-arm64`, `linux-x64`, `linux-arm64`, `windows-x64`) bundled inside `vibelang-runtime` (using the runtime's own minimal loader, or Deno's built-in `Deno.dlopen`, with **zero** user-side `node-gyp`, zero Python, zero C++ compiler, and zero `napi` headers in user packages!). |
 
-### 2. Layer 1 — Bun-Like Runtime API (`vibe:ffi`)
+### 2. Layer 1: Bun-Like Runtime API (`vibe:ffi`)
 
-For dynamic loading of existing system or third-party shared libraries (`.dylib`, `.so`, `.dll`), `vibe:ffi` provides an ergonomic Bun-inspired API with full TypeScript/Vibe type inference and Effect `Scope` + `Capability.Ffi` safety:
+For dynamic loading of existing system or third-party shared libraries (`.dylib`, `.so`, `.dll`), `vibe:ffi` provides a Bun-inspired API with full TypeScript/Vibe type inference and Effect `Scope` + `Capability.Ffi` safety:
 
 ```vibe
 import { FFI } from "vibe:ffi"
@@ -70,7 +70,7 @@ Core `vibe:ffi` primitives:
 - `FFI.callback(signature, fn)` → `Effect<CallbackHandle, never, Scope | Capability.Ffi>` (creates a C-callable function pointer for native->JS callbacks and deterministically frees the trampoline when the `Scope` closes).
 - `FFI.struct(CReprSchema)` → zero-copy typed view over native struct memory (`size`, `align`, `offsets`, `view(buf)`).
 
-### 3. Layer 2 — First-Class `foreign` Declarations & Multi-Language Source Imports
+### 3. Layer 2: First-Class `foreign` Declarations & Multi-Language Source Imports
 
 Manually mirroring C signatures in `FFI.dlopen(...)` is still error-prone. VibeLang adds two compiler-checked forms:
 
@@ -98,18 +98,18 @@ export foreign "c" from "libimage" {
 }
 ```
 
-- `pure fn` executes synchronously on the calling thread (hot path: ~5–15ns call overhead) and requires `Capability.Ffi` at library load time.
+- `pure fn` executes synchronously on the calling thread (hot path: ~5 to 15ns call overhead) and requires `Capability.Ffi` at library load time.
 - `effect fn` dispatches to a bounded native worker pool so blocking I/O or heavy CPU work never freezes the JS/Effect event loop, propagates fiber interruption via `VibeCancelToken`, and returns `Effect<A, E | FfiCallError, Capability.Ffi>`.
 
 #### B. Direct Multi-Language Source Imports (Zero Glue, Zero `napi-rs`)
 
-VibeLang compiles native source files directly into content-addressed, target-tripled shared libraries and **extracts and verifies the exported ABI signatures at compile time** — eliminating signature drift completely:
+VibeLang compiles native source files directly into content-addressed, target-tripled shared libraries and **extracts and verifies the exported ABI signatures at compile time**, eliminating signature drift completely:
 
 ```vibe
-// Zig: direct `export fn` — zero bindings!
+// Zig: direct `export fn`, zero bindings!
 import { fastHash, verifyEd25519 } from "./crypto.zig" with { type: "ffi" }
 
-// Rust: direct `pub extern "C" fn` — zero napi-rs, zero proc-macros!
+// Rust: direct `pub extern "C" fn`, zero napi-rs, zero proc-macros!
 import { parseMarkdown } from "./markdown.rs" with { type: "ffi" }
 
 // C / C++: direct `extern "C"` functions!

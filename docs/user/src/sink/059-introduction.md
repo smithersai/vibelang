@@ -54,7 +54,7 @@ effect function headerWithLeftovers() {
 // Output: {"header":["header"],"rest":["first","second"]}
 ```
 
-Streams pull elements in internal chunks (batches). If a sink completes mid-batch, the unused suffix of *that batch* becomes leftovers `L`—not the entire unread tail of the source, since later batches are never requested. `Stream.run` returns only `A`; use `Sink.mapEnd` to fold leftovers into `A` when callers need them.
+Streams pull elements in internal chunks (batches). If a sink completes mid-batch, the unused suffix of *that batch* becomes leftovers `L`, not the entire unread tail of the source, because later batches are never requested. `Stream.run` returns only `A`; use `Sink.mapEnd` to fold leftovers into `A` when callers need them.
 
 ## Coming from Effect
 

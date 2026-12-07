@@ -1,6 +1,6 @@
 # Fibers
 
-A fiber is a lightweight unit of execution managed by the Effect runtime. Fibers overlap I/O, inherit services and tracing context, and cancel cleanly with guaranteed cleanup. (Like goroutines or green threads, fibers give structured concurrency on Effect's scheduler — not parallel JavaScript CPU threads.)
+A fiber is a lightweight unit of execution managed by the Effect runtime. Fibers overlap I/O, inherit services and tracing context, and run guaranteed cleanup on cancellation. Like goroutines or green threads, fibers provide structured concurrency on Effect's scheduler rather than parallel JavaScript CPU threads.
 
 ![Structured concurrency: fork binds a child to its parent, fork.scoped binds it to a Scope, and fork.detached runs independently](/diagrams/fiber-tree.svg)
 
@@ -49,12 +49,12 @@ Every `fork` form declares who owns the child fiber:
 
 | Form | Owner | When the child is interrupted |
 | --- | --- | --- |
-| `fork work()` | Current parent fiber | Automatically when the parent exits |
+| `fork work()` | Current parent fiber | When the parent exits |
 | `fork.scoped work()` | Enclosing `Scope` (adds `Scope` to `R`) | When `scoped(effect { ... })` closes |
 | `fork.in(owner) work()` | Explicit `owner: Scope.Scope` | When `Scope.close(owner, ...)` runs |
 | `fork.detached work()` | None (daemon) | Only when explicitly interrupted with `Fiber.interrupt` |
 
-Returning a `fork` handle from a helper or leaving a `provide` block does **not** transfer ownership — the parent fiber still owns it. Use `fork.scoped` when a child must stop at a specific boundary:
+Returning a `fork` handle from a helper or leaving a `provide` block does **not** transfer ownership; the parent fiber still owns it. Use `fork.scoped` when a child must stop at a specific boundary:
 
 ```vibe
 // run: try request()
@@ -212,7 +212,7 @@ In `for concurrent`, `continue` finishes the current item; `break` (`EK1903`), `
 
 ## Coordinating readiness with `Deferred`
 
-Forking schedules a child without waiting for it to run. Whenever a parent must wait for a child to reach a checkpoint, synchronize explicitly with a `Deferred` — never with `sleep` or `yieldNow`:
+Forking schedules a child without waiting for it to run. Whenever a parent must wait for a child to reach a checkpoint, synchronize explicitly with a `Deferred`, never with `sleep` or `yieldNow`:
 
 ```vibe
 // run: try waitForReady()

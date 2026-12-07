@@ -50,7 +50,7 @@ Not changed, and needing a maintainer decision to change: a dispatch from a bran
 
 ## Untrusted Execution vs. Trusted Sandboxes
 
-We actively encourage external contributors and non-maintainers to run tests, compiler cases, Uphill Lighthouse audits, and local workflows freely. Trust boundaries ensure honest experimentation is effortless while preventing cache poisoning or gate bypass:
+External contributors and non-maintainers can run tests, compiler cases, Uphill Lighthouse audits, and local workflows freely. Trust boundaries isolate untrusted runs to prevent cache poisoning or gate bypass:
 
 | Boundary | Non-Maintainer / External PR | Maintainer / Controlled Sandbox (`main`) |
 | --- | --- | --- |

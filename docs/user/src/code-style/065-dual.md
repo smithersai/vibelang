@@ -96,4 +96,4 @@ const reusableLookup = lookup()
 found found
 ```
 
-Use a direct call for a single operator, and the pipe operator `|>` (where `%` stands for the left-hand value) when chaining several operators. Binding an Effect value to a constant makes it reusable—each `try reusableLookup` runs the workflow anew—while plain local variables and statements replace `Effect.map` and `Effect.flatMap` for post-processing results.
+Use a direct call for a single operator, and the pipe operator `|>` (where `%` stands for the left-hand value) when chaining several operators. Binding an Effect value to a constant makes it reusable, so each `try reusableLookup` runs the workflow anew. Plain local variables and statements replace `Effect.map` and `Effect.flatMap` for post-processing results.

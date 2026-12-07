@@ -32,7 +32,7 @@ worker stopped
 
 Calling `main()` builds an Effect without executing it; `NodeRuntime.runMain(main())` starts execution and handles OS signals, interruption, and graceful shutdown. Wrap cleanup in `ensuring`, manage application resources in `scoped(effect { ... })`, and provide the application layer once around the top-level Effect so services share a single lifetime.
 
-This example exits after one check; place repeated work in a loop to keep a process alive until Ctrl-C interrupts it. Use `runPromise` only when an external host owns the process lifecycle and expects a Promise. Keep application logic inside effect functions—reserve module top-level code for building values, registering framework callbacks, or invoking the runner—and write tests with `it.effect("name", () => effect { ... })`.
+This example exits after one check; place repeated work in a loop to keep a process alive until Ctrl-C interrupts it. Use `runPromise` only when an external host owns the process lifecycle and expects a Promise. Keep application logic inside effect functions, reserving module top-level code for building values, registering framework callbacks, or invoking the runner. Write tests with `it.effect("name", () => effect { ... })`.
 
 ## Selecting a platform runtime
 

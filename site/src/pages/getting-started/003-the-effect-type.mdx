@@ -52,7 +52,7 @@ Read `number!MissingRate!Rates` left to right:
 | **`E`** (Error) | `MissingRate` | Expected failures callers can catch | `never` (empty slot) = no expected failures |
 | **`R`** (Requirements) | `Rates` | Services that must be provided before running | `never` (omitted) = ready to run anywhere |
 
-You did not write a return type on `convert` — the compiler inferred all three channels for you:
+You did not write a return type on `convert`. The compiler inferred all three channels:
 
 - Calling `try Rates` added `Rates` to `R`.
 - Calling `try rates.lookup(currency)` added `MissingRate` to `E`.
@@ -64,7 +64,7 @@ When a function runs several Effects, their errors union together in `E` and the
 
 <figure className="vibe-video"><video controls preload="metadata" playsInline poster="/videos/infer.jpg"><source src="/videos/infer.mp4" type="video/mp4" /></video><figcaption>The compiler infers the type as you write</figcaption></figure>
 
-Most of the time, omit the return annotation and let the compiler infer `A!E!R`. Write an explicit contract when you want the compiler to **verify a promise** — at module boundaries, on service methods, or when you want a guarantee that every error has been handled:
+Most of the time, omit the return annotation and let the compiler infer `A!E!R`. Write an explicit contract when you want the compiler to verify a promise at module boundaries, on service methods, or where every expected error must be handled:
 
 ```vibe
 // Explicit full contract: checks all three channels
@@ -90,7 +90,7 @@ effect function anyRate(currency: string) {
 
 ### Reading the `!` shorthand
 
-An omitted or empty slot **always means `never`** — never "infer this slot":
+An omitted or empty slot always means `never`, never "infer this slot":
 
 | Shorthand | Equivalent `Effect.Effect<A, E, R>` | Meaning |
 | --- | --- | --- |
@@ -107,21 +107,21 @@ An omitted or empty slot **always means `never`** — never "infer this slot":
 > - Nested Effect: `(number!!)!!` (arrays already delimit their elements: `Array<number!!>!!`)
 > - Object requirement after `!!`: `number!!({ readonly flag: boolean })` (so `{` is not mistaken for the function body)
 >
-> Keep each `!` and the start of its slot on the same line — a line break ends an Effect type.
+> Keep each `!` and the start of its slot on the same line, because a line break ends an Effect type.
 
-> **There are no dumb questions: What if I write `Effect.Effect<A, E, R>` directly?**
-> It means the exact same thing and is accepted everywhere a type is expected. Inside `.vibe` files the compiler prefers `A!E!R` (`EK4833`) for readability, while generated `.d.vibe.ts` files emit `Effect.Effect<A, E, R>` so TypeScript callers see standard Effect types.
+> **Writing `Effect.Effect<A, E, R>` directly.**
+> The long form means the exact same thing and is accepted everywhere a type is expected. Inside `.vibe` files the compiler prefers `A!E!R` (`EK4833`), while generated `.d.vibe.ts` files emit `Effect.Effect<A, E, R>` so TypeScript callers see standard Effect types.
 
-## Description vs. execution (the #1 mental model)
+## Description vs. execution
 
-This is the single most important difference between an `async` function and an `effect` function:
+This is the main difference between an `async` function and an `effect` function:
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/cold-vs-running.svg" alt="Calling an effect function builds a cold blueprint; only try or a runner executes it" /><img className="vibe-diagram__dark" src="/diagrams/cold-vs-running-dark.svg" alt="Calling an effect function builds a cold blueprint; only try or a runner executes it" /><figcaption>Calling an effect function builds a cold blueprint; only try or a runner executes it</figcaption></figure>
 
-Calling `convert(30, "EUR")` does **not** look up any rate. It allocates a tiny, immutable description — a blueprint of work to do later.
+Calling `convert(30, "EUR")` does not look up any rate. It allocates a small immutable description of work to do later.
 
 ```vibe
-const conversion = convert(30, "EUR") // Blueprint only — nothing runs yet
+const conversion = convert(30, "EUR") // Blueprint only; nothing runs yet
 
 effect function displayedPrice() {
   const amount = try conversion       // Runs here, inside the current fiber
@@ -131,8 +131,8 @@ effect function displayedPrice() {
 // Output: 60.00
 ```
 
-> **Wait — why is laziness a superpower?**
-> Because `conversion` is just a value until `try` runs it, you can pass it to `retry`, `timeout`, `race`, or run it twice without wrapping it in thunks:
+> **Why laziness matters.**
+> Because `conversion` is a value until `try` runs it, you can pass it to `retry`, `timeout`, or `race`, or run it twice without wrapping it in thunks:
 >
 > ```vibe
 > // fragment
@@ -140,15 +140,15 @@ effect function displayedPrice() {
 > const result = try resilient
 > ```
 >
-> A JavaScript `Promise` has already started running the moment you create it — you cannot retry a Promise you were handed. An Effect has not started yet, so combinators compose cleanly.
+> A JavaScript `Promise` starts running as soon as you create it, so you cannot retry a Promise you were handed. An Effect starts only when run, so combinators compose directly.
 
 ### Plain vs. `async` vs. `effect`
 
-The keyword on the function decides its kind — never its return annotation:
+The keyword on the function decides its kind, never its return annotation:
 
-- **`function f()`** — plain synchronous JavaScript. Can return an unrun Effect (for example `ids.map((id) => convert(10, id))` builds an array of blueprints).
-- **`async function f()`** — standard JavaScript Promise function. Uses `await` for Promises only.
-- **`effect function f()`** — builds an Effect. Uses `try` to run Effects, `throw` for typed errors, and supports stack-safe recursion (`try sumTo(100000)` will not overflow the JS call stack).
+- **`function f()`**: plain synchronous JavaScript. Can return an unrun Effect (for example `ids.map((id) => convert(10, id))` builds an array of blueprints).
+- **`async function f()`**: standard JavaScript Promise function. Uses `await` for Promises only.
+- **`effect function f()`**: builds an Effect. Uses `try` to run Effects, `throw` for typed errors, and supports stack-safe recursion (`try sumTo(100000)` will not overflow the JS call stack).
 
 Anything that implements Effect works with `try`: `effect` functions, `effect { ... }` blocks, service keys (`try Rates`), `Config` descriptors (`try Config.String("PORT")`), and built-in values like `try Clock.currentTimeMillis`.
 
@@ -181,9 +181,9 @@ type Services = Effect.Services<Contract> // never
 ## Coming from Effect
 
 - `Effect` is globally in scope without an import. Prefer `A!E!R` over `Effect.Effect<A, E, R>` (the long form draws advisory `EK4833`) and avoid the deprecated bare `Effect<A, E, R>` alias (`EK4856`).
-- Calling an `effect function` is like calling an `Effect.fn` — it returns an unrun `Effect` and evaluates parameter defaults at call time. `try` inside an `effect` function compiles to `yield*`.
+- Calling an `effect function` is like calling an `Effect.fn`: it returns an unrun `Effect` and evaluates parameter defaults at call time. `try` inside an `effect` function compiles to `yield*`.
 
-**Next:** [Creating Effects](/getting-started/005-creating-effects) — build Effects from domain logic, wrap throwing `.ts` libraries, and bridge Promises and callbacks.
+**Next:** [Creating Effects](/getting-started/005-creating-effects): build Effects from domain logic, wrap throwing `.ts` libraries, and bridge Promises and callbacks.
 
 ---
 

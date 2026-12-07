@@ -13,7 +13,7 @@ The [repository metadata](https://api.github.com/repos/Effect-TS/website) descri
 Docs content directory: `apps/web/src/content/docs/`.
 Sidebar section ordering configuration: `apps/web/src/content/docs/sidebar-config.json`.
 
-## License: unresolved — copying stopped
+## License: unresolved, copying stopped
 
 The complete, non-truncated [repository tree](https://api.github.com/repos/Effect-TS/website/git/trees/9b2ad8c7569b7ca65562185052c1122167eae906?recursive=1) contains no LICENSE, COPYING, or NOTICE file. Requests for the root `LICENSE` and GitHub's repository `/license` endpoint return HTTP 404; repository metadata reports `license: null`. Neither the root nor web app package manifest declares a license.
 

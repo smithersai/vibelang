@@ -36,7 +36,7 @@ effect function heartbeat() {
 // Output: worker available
 ```
 
-`repeat` executes the Effect immediately and advances the schedule after each success—here waiting fifteen seconds after every completed log. Any failure ends the loop, and interruption cancels it.
+`repeat` executes the Effect immediately and advances the schedule after each success, waiting fifteen seconds after every completed log here. Any failure ends the loop, and interruption cancels it.
 
 ## Stopping based on a result
 
@@ -85,7 +85,7 @@ effect function delayedCleanup() {
 // Output: sweeping expired sessions
 ```
 
-`schedule` waits for the first schedule delay before executing the action—here thirty minutes after startup, then thirty minutes after each completed sweep. Use it for calendar jobs and deferred maintenance where an immediate startup run is undesirable.
+`schedule` waits for the first schedule delay before executing the action: thirty minutes after startup here, then thirty minutes after each completed sweep. Use it for calendar jobs and deferred maintenance where an immediate startup run is undesirable.
 
 ## Retrying failed computations
 

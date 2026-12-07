@@ -50,15 +50,15 @@
       <!-- Arms -->
       <rect x="326" y="92" width="272" height="52" rx="8" fill="#ffffff" stroke="#5eead4" stroke-width="1.5"/>
       <text x="344" y="114" class="code-sm" fill="#0f766e">when NotFound(let id):</text>
-      <text x="344" y="134" class="p">404 — binds id as string</text>
+      <text x="344" y="134" class="p">404: binds id as string</text>
 
       <rect x="326" y="155" width="272" height="52" rx="8" fill="#ffffff" stroke="#5eead4" stroke-width="1.5"/>
       <text x="344" y="177" class="code-sm" fill="#0f766e">when RateLimited(let retryAfter):</text>
-      <text x="344" y="197" class="p">429 — binds retryAfter as number</text>
+      <text x="344" y="197" class="p">429: binds retryAfter as number</text>
 
       <rect x="326" y="218" width="272" height="52" rx="8" fill="#ffffff" stroke="#5eead4" stroke-width="1.5"/>
       <text x="344" y="240" class="code-sm" fill="#0f766e">when Timeout:</text>
-      <text x="344" y="260" class="p">504 — remaining union is never</text>
+      <text x="344" y="260" class="p">504: remaining union is never</text>
 
       <!-- Gate -->
       <line x1="598" y1="118" x2="648" y2="165" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>

@@ -1,6 +1,6 @@
 # SynchronizedRef
 
-A `SynchronizedRef<A>` pairs a mutable cell with an internal lock that serializes effectful updates. Use it when computing the next state depends on both the current value and an Effect that can suspend—such as refreshing an expiring token or loading the next revision from a service.
+A `SynchronizedRef<A>` pairs a mutable cell with an internal lock that serializes effectful updates. Use it when computing the next state depends on both the current value and an Effect that can suspend, such as refreshing an expiring token or loading the next revision from a service.
 
 ## Serializing effectful updates
 
@@ -35,7 +35,7 @@ effect function inspect() {
 // Output: {"before":{"version":0,"ready":false},"after":{"version":1,"ready":true}}
 ```
 
-`SynchronizedRef.get` is non-blocking: it returns the most recently committed value immediately without waiting for an in-progress `updateEffect`. Pure `set`, `update`, and `modify` operations work just like `Ref`. Even on a `SynchronizedRef`, a `get` followed by a separate `set` is two independent steps, not an atomic transition.
+`SynchronizedRef.get` is non-blocking: it returns the most recently committed value immediately without waiting for an in-progress `updateEffect`. Pure `set`, `update`, and `modify` operations behave the same as on `Ref`. Even on a `SynchronizedRef`, a `get` followed by a separate `set` is two independent steps, not an atomic transition.
 
 ## Keeping dependent asynchronous updates atomic
 

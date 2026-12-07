@@ -39,7 +39,7 @@ effect function reportJob() {
 
 The five fields are minute, hour, day-of-month, month, and weekday, accepting `*`, ranges, comma lists, and steps like `*/10`; an optional leading seconds field (`0 45 7 * * 1-5`) is also accepted.
 
-When both day-of-month and weekday are restricted, matching *either* triggers the job—keep day-of-month as `*` for weekday-only rules. Run cron jobs with `try schedule(action, rule)` so the first execution waits for the next matching instant rather than firing at startup.
+When both day-of-month and weekday are restricted, matching *either* triggers the job, so keep day-of-month as `*` for weekday-only rules. Run cron jobs with `try schedule(action, rule)` so the first execution waits for the next matching instant rather than firing at startup.
 
 ## Selecting a time zone
 
@@ -134,7 +134,7 @@ effect function runApplication() {
 // Output: application stopped
 ```
 
-Tie the forked job fiber to the application scope that owns it: `try Fiber.interrupt(reports)` waits for active cleanup, and structured concurrency interrupts child fibers automatically when the parent exits. Unhandled failures stop the schedule, so catch or retry recoverable errors inside the job body.
+Tie the forked job fiber to the application scope that owns it: `try Fiber.interrupt(reports)` waits for active cleanup, and structured concurrency interrupts child fibers when the parent exits. Unhandled failures stop the schedule, so catch or retry recoverable errors inside the job body.
 
 In-memory cron jobs do not survive restarts or recover missed ticks. Use an external scheduler or durable work records when missed runs must execute after downtime.
 

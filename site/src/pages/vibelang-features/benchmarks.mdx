@@ -1,37 +1,35 @@
 ---
 title: "Benchmarks: humans and agents"
-description: "Why VibeLang stays close to TypeScript instead of inventing an alien syntax — and what empirical benchmarks show for both human readers and coding agents."
+description: "Empirical measurements comparing VibeLang, Effect 4 TypeScript, and experimental compact syntaxes for both human readers and coding agents."
 ---
 
 # Benchmarks: humans and agents
 
-Why VibeLang stays close to TypeScript instead of inventing an alien syntax — and what empirical benchmarks show for both human readers and coding agents.
+Empirical measurements comparing VibeLang, Effect 4 TypeScript, and experimental compact syntaxes for both human readers and coding agents.
 
 All committed measurements, pinned tool versions, and reproduction instructions live in [docs/user/benchmarks/agent-syntax](https://github.com/smithersai/vibelang/tree/main/docs/user/benchmarks/agent-syntax). For static per-snippet token counts across the cheat sheet and every docs page, see [Token counts](/vibelang-features/117-token-counts); for runtime loop overhead, see [Runtime cost](/vibelang-features/114-vibelang-for-effect-users#runtime-cost).
 
-## The core finding: one language works for both
+## Main finding: one language works for both
 
-A common question about AI-era programming languages is whether humans and coding agents want different languages — readable prose-like syntax for people, and a hyper-compressed or symbolic syntax (indentation-delimited formats, Lisp/S-expressions, or compact ASTs) for models.
+We tested whether humans and coding agents benefit from different syntaxes (readable code for people vs. indentation-delimited or Lisp/S-expression formats for models) across **30 verified Effect 4 programs** (150 verified reference files across 5 syntaxes) and **342 live cached-skill agent trials** across three models (`claude-sonnet-5-5`, `claude-haiku-5-5`, and `gpt-6.2-sol`) with no fine-tuning.
 
-We tested that hypothesis across **30 verified Effect 4 programs** (150 verified reference files across 5 syntaxes) and **342 live cached-skill agent trials** across three models (`claude-sonnet-5-5`, `claude-haiku-5-5`, and `gpt-6.2-sol`) with **zero fine-tuning**.
+Summary of results:
 
-The results converge on one clear design rule:
-
-- **VibeLang reduces code size without paying an alien-syntax reasoning tax.** Across 30 real Effect 4 programs, idiomatic `.vibe` uses **24.2% fewer tokens** (`4,688` vs `6,183` `o200k_base` tokens) and **27.5% fewer characters** than strict Effect 4 TypeScript while keeping familiar TypeScript braces, control flow, and expressions.
-- **Alien syntaxes shrink static code tokens, but hurt agents in practice.** Pushing further into indentation-delimited (`vibe-toon`, `-42.9%` static tokens) or S-expression (`vibe-sexpr`, `-36.3%` static tokens) formats forced reasoning models to spend dramatically more hidden thinking tokens (up to **+412.5%** on S-expressions — `2.6×` higher total cost and `2.5×` slower end-to-end) and caused smaller models (`claude-haiku-5-5`) to drop from **90.9%** to **40.9%** pass@1.
-- **TypeScript-shaped VibeLang sits at the sweet spot for both audiences.** Humans get shorter, flatter, scannable Effect programs without `Effect.gen`, `yield*`, `pipe`, or class boilerplate. Agents keep all of their pretrained TypeScript intuitions, write ~23%–35% fewer code tokens, get **~6× faster** native compile feedback (`108–135 ms` vs `693–800 ms` for `tsc --strict`), and match or beat Effect 4 TypeScript with a cached `4,713`-token skill file and zero model fine-tuning.
+- **VibeLang reduces code size without a syntax-translation tax.** Across 30 Effect 4 programs, idiomatic `.vibe` uses **24.2% fewer tokens** (`4,688` vs `6,183` `o200k_base` tokens) and **27.5% fewer characters** than strict Effect 4 TypeScript while keeping TypeScript braces, control flow, and expressions.
+- **Unfamiliar syntaxes shrink static tokens, but hurt agent performance.** Indentation-delimited (`vibe-toon`, `-42.9%` static tokens) and S-expression (`vibe-sexpr`, `-36.3%` static tokens) formats increased hidden thinking tokens by up to **+412.5%** on S-expressions (`2.6×` total cost and `2.5×` slower end-to-end) and dropped `claude-haiku-5-5` pass@1 from **90.9%** to **40.9%**.
+- **TypeScript-shaped VibeLang works for both.** Humans read shorter Effect programs without `Effect.gen`, `yield*`, `pipe`, or class boilerplate. Agents retain pretrained TypeScript intuitions, emit 23% to 35% fewer code tokens, get **~6× faster** native compile checks (`108 to 135 ms` vs `693 to 800 ms` for `tsc --strict`), and match or beat Effect 4 TypeScript with a cached `4,713`-token skill file and no fine-tuning.
 
 ## Why VibeLang helps humans
 
-1. **Less ceremony, same Effect semantics.** `error`, `service`, `effect function`, `try`, `catch`, `provide`, `schema`, `data`, and `match` replace nested generator and class scaffolding with flat statements that read top-to-bottom.
-2. **Failures and dependencies stay visible at a glance.** A function signature like `User!UserNotFound!Users` puts the success type, expected error union, and required services directly in front of every code reviewer.
-3. **Zero tooling exile.** Because VibeLang forks the TypeScript 7 compiler and emits ordinary Effect JavaScript, source maps, and `.d.vibe.ts` declarations, developers keep their editors, linters, formatters, bundlers, debuggers, and `.ts` files alongside `.vibe` ([Set up VibeLang](/setup)).
+1. **Less ceremony, same Effect semantics.** `error`, `service`, `effect function`, `try`, `catch`, `provide`, `schema`, `data`, and `match` replace nested generator and class scaffolding with flat statements that read top to bottom.
+2. **Failures and dependencies stay visible.** A function signature like `User!UserNotFound!Users` shows the success type, expected error union, and required services directly in code review.
+3. **Shared tooling stays intact.** Because VibeLang forks the TypeScript 7 compiler and emits ordinary Effect JavaScript, source maps, and `.d.vibe.ts` declarations, developers keep their editors, linters, formatters, bundlers, debuggers, and `.ts` files alongside `.vibe` ([Set up VibeLang](/setup)).
 
 ## Why VibeLang helps coding agents
 
-1. **Compiler guardrails catch silent Effect bugs immediately.** In the 30-task fault-injection suite (`benchmark-30/v1`), **18 of 30** realistic LLM failure modes — discarded Effects, unhandled errors, `await` inside `effect` functions, unsafe ambient globals, non-exhaustive `match` arms, and invalid `restore` placement — are rejected at compile time in ~120 ms instead of leaking into runtime behavior.
-2. **Pretrained TypeScript intuition transfers intact.** Because VibeLang is a TypeScript superset rather than an unfamiliar grammar, models do not burn reasoning tokens translating syntax rules in their head.
-3. **Compact code and fast edit-check loops.** Shorter files fit more context into an agent's window, generate fewer output tokens, and verify ~6× faster per edit through `vibelang agents check` ([Coding agents](/setup/coding-agents)).
+1. **Compiler checks catch silent Effect bugs early.** In the 30-task fault-injection suite (`benchmark-30/v1`), **18 of 30** realistic LLM failure modes (discarded Effects, unhandled errors, `await` inside `effect` functions, unsafe ambient globals, non-exhaustive `match` arms, and invalid `restore` placement) fail at compile time in ~120 ms instead of at runtime.
+2. **Pretrained TypeScript intuition carries over.** Because VibeLang is a TypeScript superset rather than an unfamiliar grammar, models do not spend reasoning tokens translating expression syntax.
+3. **Compact code and faster edit-check loops.** Shorter files fit more context into an agent's window, generate fewer output tokens, and check ~6× faster per edit through `vibelang agents check` ([Coding agents](/setup/coding-agents)).
 
 ## Offline 30-task reference baseline
 
@@ -53,7 +51,7 @@ Each of the 30 tasks in `benchmark-30/v1` (6 categories × 5 tasks) ships verifi
 | Effect UI Components | 1,761 | 1,502 (`-14.7%`) | 1,188 | 1,082 | 1,182 |
 | **Total (30 tasks, `o200k_base`)** | **6,183** | **4,688 (`-24.2%`)** | **4,019 (`-35.0%`)** | **3,533 (`-42.9%`)** | **3,939 (`-36.3%`)** |
 | **Total characters** | **23,982** | **17,391 (`-27.5%`)** | **14,586 (`-39.2%`)** | **12,899 (`-46.2%`)** | **13,765 (`-42.6%`)** |
-| **Gzip bytes** | **10,975** | **8,427 (`-23.2%`)** | — | **6,959 (`-36.6%`)** | — |
+| **Gzip bytes** | **10,975** | **8,427 (`-23.2%`)** | n/a | **6,959 (`-36.6%`)** | n/a |
 
 On a representative tagged-error task (`err-01`), minified JSON-AST expanded tokens by **+64.7%** (`247` vs `150` tokens for Effect 4 TS), while Human VibeLang dropped to `86` tokens (`-42.7%`).
 
@@ -74,7 +72,7 @@ Using the native compiler's lossless 2-way converter ([Human & machine syntax mo
 
 Every model received identical task specifications, a prompt-cached language guide (Effect 4 TypeScript guide vs. VibeLang skill vs. experimental syntax guides), and up to 2 turns (turn 1 generation, plus turn 2 compiler/test feedback on failure). Zero fine-tuning was used for any language.
 
-In addition to `vibe-human`, we tested `vibe-prime`, a second-iteration TypeScript-shaped variant that removes the top two compiler friction points uncovered in round 1 (writing `try` before `catch` and bare `: T` return annotations on `effect` functions — both now accepted into VibeLang via VIP-5 and VIP-1).
+In addition to `vibe-human`, we tested `vibe-prime`, a second-iteration TypeScript-shaped variant that removes the top two compiler friction points uncovered in round 1: writing `try` before `catch` and bare `: T` return annotations on `effect` functions (both now accepted into VibeLang via VIP-5 and VIP-1).
 
 ### Frontier reasoning model (`claude-sonnet-5-5`, 22 tasks: 18 standard + 4 hard)
 
@@ -115,7 +113,7 @@ Real coding-agent sessions spend more time reading and editing existing code tha
 
 ## How benchmarks directly improve VibeLang
 
-Every failure in the 342 live trials was audited by diagnostic code. Two compiler rules accounted for most turn-1 VibeLang retries — both places where valid TypeScript intuition collided with a stricter VibeLang rule:
+Every failure in the 342 live trials was audited by diagnostic code. Two compiler rules accounted for most turn-1 VibeLang retries, where valid TypeScript intuition collided with a stricter VibeLang rule:
 
 1. **Writing `try` before `catch` (`try expr catch handler`):** Models naturally wrote `try` before an effectful expression even when attaching `catch`. VIP-5 was amended to make `try` over a `catch` expression idempotent rather than rejecting it.
 2. **Bare return annotations on `effect` functions (`effect function f(): T`):** Models naturally annotated pure `effect` functions with `: T` instead of `: T!!`. VIP-1 was amended to accept bare `: T` as shorthand for `T!!` on `effect` functions.

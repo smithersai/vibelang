@@ -113,7 +113,7 @@ Follow [Install the packages](/setup/existing-project#2-install-the-packages) fo
 - **Bun**: `@effect/platform-bun@^4.1.6`
 - **Browser**: `@effect/platform-browser@^4.1.6`
 
-Compile `.vibe` and `.ts` sources with `npx vibelang` (`npx vibelang --noEmit` to type-check only), then execute the emitted JavaScript—never pass `.vibe` files directly to a TypeScript runner.
+Compile `.vibe` and `.ts` sources with `npx vibelang` (`npx vibelang --noEmit` to type-check only), then execute the emitted JavaScript. Never pass `.vibe` files directly to a TypeScript runner.
 
 ## Writing platform-independent programs
 
@@ -194,7 +194,7 @@ import { main } from "./app.vibe"
 BrowserRuntime.runMain(Effect.provide(main(), BrowserCrypto.layer))
 ```
 
-Load the compiled `page.js` as a module script; `BrowserRuntime.runMain` interrupts `main` automatically when the page unloads.
+Load the compiled `page.js` as a module script; `BrowserRuntime.runMain` interrupts `main` when the page unloads.
 
 ## Coming from Effect
 

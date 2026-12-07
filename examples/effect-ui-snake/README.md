@@ -1,6 +1,6 @@
-# Effect UI Snake — One Vibe Core, Two Hosts (Web + OpenTUI)
+# Effect UI Snake: One Vibe Core, Two Hosts (Web + OpenTUI)
 
-One `.vibe` Snake core (`src/core.vibe` + `src/domain/*.vibe`) mounting cleanly to both **`@effect/ui/html`** (Browser) and **`@effect/ui-opentui`** (Terminal).
+One `.vibe` Snake core (`src/core.vibe` and `src/domain/*.vibe`) mounted to both `@effect/ui/html` (Browser) and `@effect/ui-opentui` (Terminal).
 
 ## What it shows
 

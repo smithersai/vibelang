@@ -32,9 +32,9 @@ vibelang.vibelang
 
 ## 3. Open your project in the editor
 
-Open the project and trust the workspace—the extension runs `node_modules/.bin/vibelang` and stays inactive in untrusted workspaces. If missing, the status item reads "vibelang not found"; when running, its status detail shows the compiler path and server/TypeScript version. Reinstall the `.vsix` from `node_modules` after upgrading `vibelang`.
+Open the project and trust the workspace. The extension runs `node_modules/.bin/vibelang` and stays inactive in untrusted workspaces. If missing, the status item reads "vibelang not found"; when running, its status detail shows the compiler path and server/TypeScript version. Reinstall the `.vsix` from `node_modules` after upgrading `vibelang`.
 
-- **TypeScript files importing `.vibe`:** Without adjacent declaration sidecars, built-in TypeScript cannot resolve `.vibe` imports. Either run **VibeLang: Serve TypeScript Files in This Workspace** (turns off built-in TypeScript automatically in Cursor; in VS Code, prompts to disable "TypeScript and JavaScript Language Features"), or run `vibelang` to write adjacent `.d.vibe.ts` declarations (even with `--noEmit`) and [configure TypeScript tools to read them](/setup/vibelang-cli#let-typescript-tools-read-vibe-modules).
+- **TypeScript files importing `.vibe`:** Without adjacent declaration sidecars, built-in TypeScript cannot resolve `.vibe` imports. Either run **VibeLang: Serve TypeScript Files in This Workspace** (turns off built-in TypeScript in Cursor; in VS Code, prompts to disable "TypeScript and JavaScript Language Features"), or run `vibelang` to write adjacent `.d.vibe.ts` declarations (even with `--noEmit`) and [configure TypeScript tools to read them](/setup/vibelang-cli#let-typescript-tools-read-vibe-modules).
 - **JSX (`.vibex`):** Open JSX source as `.vibex` (**VibeLang JSX** mode; untitled documents work in both modes). Component/prop completions, hovers, go-to-definition, paired-tag rename, and VibeLang diagnostics/Effect contracts inside JSX containers all work.
 
 ## Editor features
@@ -66,7 +66,7 @@ The server advertises these LSP capabilities (client support and shortcuts vary;
 | `vibelang.server.typeScriptFiles` | `"auto"` | Serve TypeScript when the built-in server is off; `"on"` always serves it, `"off"` leaves it to built-in |
 | `vibelang.trace.server` | `"off"` | Set `"messages"` or `"verbose"` to log LSP traffic |
 
-Run **VibeLang: Restart Language Server** after changing executables, rebuilding, or installing a missing compiler (even while an earlier notification stays open). Inspect logs with **VibeLang: Show Language Server Output**. For protocol bugs, enable tracing, restart, reproduce, turn tracing off, and review logs before sharing—they can contain source text and file paths.
+Run **VibeLang: Restart Language Server** after changing executables, rebuilding, or installing a missing compiler (even while an earlier notification stays open). Inspect logs with **VibeLang: Show Language Server Output**. For protocol bugs, enable tracing, restart, reproduce, turn tracing off, and review logs before sharing, because they can contain source text and file paths.
 
 ## JSX highlighting
 

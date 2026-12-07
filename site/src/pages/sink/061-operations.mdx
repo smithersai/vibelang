@@ -101,7 +101,7 @@ effect function positiveBatches() {
 // Output: [[4,8,12],[16]]
 ```
 
-Filtering on the `Stream` excludes non-positive numbers before `Sink.take(3)` ever sees them, so dropped elements never count against the batch size. `Stream.transduce` runs the sink repeatedly across the stream, forwarding each cycle's leftovers to the next. If upstream ends right on a sink boundary, a trailing empty result may be emitted—filter empty arrays downstream when you want strictly non-empty groups.
+Filtering on the `Stream` excludes non-positive numbers before `Sink.take(3)` ever sees them, so dropped elements never count against the batch size. `Stream.transduce` runs the sink repeatedly across the stream, forwarding each cycle's leftovers to the next. If upstream ends right on a sink boundary, a trailing empty result may be emitted. Filter empty arrays downstream when you want strictly non-empty groups.
 
 ---
 

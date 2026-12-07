@@ -29,7 +29,7 @@ effect function readLines() {
 
 Three pieces cooperate here:
 1. `acquireRelease(open, close)` pairs acquisition with cleanup in the active `Scope`.
-2. `Stream.fromEffect(...)` defers acquisition until a consumer pulls—defining `lines` opens nothing, and each consumption acquires a fresh handle.
+2. `Stream.fromEffect(...)` defers acquisition until a consumer pulls. Defining `lines` opens nothing, and each consumption acquires a fresh handle.
 3. `Stream.scoped` provides and closes that `Scope` around the entire downstream pipeline, so every stage using `reader` stays inside the resource's lifetime.
 
 ## Release after stopping or interruption

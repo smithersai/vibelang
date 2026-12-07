@@ -5,7 +5,7 @@ description: "Schedule values in VibeLang work exactly as in Effect: pick a base
 
 # Choosing and combining schedules
 
-`Schedule` values in VibeLang work exactly as in Effect: pick a base timing rule, attach bounds or jitter, and combine schedules only when a job needs multiple constraints. The driver supplies each step's input—the latest success in `repeat`, or the latest expected error in `retry`.
+`Schedule` values in VibeLang work exactly as in Effect: pick a base timing rule, attach bounds or jitter, and combine schedules only when a job needs multiple constraints. The driver supplies each step's input: the latest success in `repeat`, or the latest expected error in `retry`.
 
 ## Choosing a starting rule
 
@@ -83,7 +83,7 @@ const firstThree = Schedule.while(
 // Output: 3 true
 ```
 
-`Schedule.upTo` stops when either `times` or `duration` is reached, checking elapsed duration only at schedule steps—it never interrupts an in-flight attempt or wait (wrap the call in `timeout` for a hard deadline). `Schedule.modifyDelay` rewrites each proposed wait, and `Schedule.while` filters on step metadata. `Schedule.jittered` scales delays randomly between 0.8x and 1.2x; placing it after an 8-second cap allows waits up to 9.6 seconds, so cap after `jittered` when an upper bound is strict.
+`Schedule.upTo` stops when either `times` or `duration` is reached, checking elapsed duration only at schedule steps. It never interrupts an in-flight attempt or wait (wrap the call in `timeout` for a hard deadline). `Schedule.modifyDelay` rewrites each proposed wait, and `Schedule.while` filters on step metadata. `Schedule.jittered` scales delays randomly between 0.8x and 1.2x; placing it after an 8-second cap allows waits up to 9.6 seconds, so cap after `jittered` when an upper bound is strict.
 
 ## Combining multiple schedules
 
@@ -172,7 +172,7 @@ const reconnect = Schedule.spaced("150 millis").pipe(
 // Output: [150,150,3000,3000,3000,3000,3000]
 ```
 
-`Schedule.concat` runs the first schedule until exhaustion, then begins the second—under `retry`, giving one initial run, two fast retries, and five slow retries. Use `Schedule.concatResult` when callers must distinguish which phase produced a step's output.
+`Schedule.concat` runs the first schedule until exhaustion, then begins the second. Under `retry`, this gives one initial run, two fast retries, and five slow retries. Use `Schedule.concatResult` when callers must distinguish which phase produced a step's output.
 
 ---
 

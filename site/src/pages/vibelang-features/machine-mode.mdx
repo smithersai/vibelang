@@ -1,18 +1,18 @@
 ---
-title: "Human & machine syntax mode"
-description: "VibeLang gives you one language, one AST, and two lossless surface representations:"
+title: "Human and machine syntax mode"
+description: "VibeLang provides one language, one AST, and two lossless surface representations:"
 ---
 
-# Human & machine syntax mode
+# Human and machine syntax mode
 
-VibeLang gives you **one language, one AST, and two lossless surface representations**:
+VibeLang provides one language, one AST, and two lossless surface representations:
 
-- **Human representation** — standard readable `.vibe` formatted with your repository's `dprint` or Prettier config (`effect function`, `uninterruptible`, 2-space indentation, standard spacing).
-- **Machine representation** — token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation and BPE-tight punctuation spacing, on the same lines as the human form) that parses to the **exact same AST** and compiles to **byte-identical JavaScript and `.d.vibe.ts` declarations**, which the benchmark run below checks on all 30 tasks. `FuzzMachineFormEmitsSameJavaScript` holds the same bytes for generated programs.
+- **Human representation:** standard readable `.vibe` formatted with your repository's `dprint` or Prettier config (`effect function`, `uninterruptible`, 2-space indentation, standard spacing).
+- **Machine representation:** token-compact TypeScript-shaped `.vibe` (`ef` / `ef*`, `unint` / `intr`, 1-space indentation, and BPE-tight punctuation spacing on the same lines as the human form) that parses to the same AST and compiles to byte-identical JavaScript and `.d.vibe.ts` declarations. The benchmark run below checks all 30 tasks, and `FuzzMachineFormEmitsSameJavaScript` holds the same bytes for generated programs.
 
 ## Why machine mode stays close to human VibeLang
 
-Our [benchmarks](/vibelang-features/benchmarks) across 30 verified Effect 4 programs and 342 live agent trials proved that alien expression syntaxes (indentation-only blocks or Lisp S-expressions) trigger up to **+412.5%** more hidden thinking tokens and cut small-model pass@1 from **90.9%** to **40.9%**.
+Our [benchmarks](/vibelang-features/benchmarks) across 30 verified Effect 4 programs and 342 live agent trials showed that unfamiliar expression syntaxes (indentation-only blocks or Lisp S-expressions) increase hidden thinking tokens by up to **+412.5%** and cut small-model pass@1 from **90.9%** to **40.9%**.
 
 By keeping TypeScript/Vibe expressions, braces, and single-token keywords (`error`, `service`, `schema`, `data`, `provide`, `try`, `catch`, `match`, `when`) untouched and compacting only multi-token heads and BPE-expensive whitespace, machine mode achieves:
 
@@ -84,7 +84,7 @@ export ef run(){
 
 ## Two-way compiler conversion (`vibe convert`)
 
-Switch seamlessly in either direction with the native compiler:
+Convert in either direction with the native compiler:
 
 ```sh
 # Convert to machine representation (stdout, in-place write, or CI check)

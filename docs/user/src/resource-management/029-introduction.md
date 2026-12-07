@@ -7,7 +7,7 @@ VibeLang uses Effect's resource primitives: `ensuring` for unconditional cleanup
 ![Resources acquired inside scoped() are always released in reverse order (LIFO), even on failure or interruption](/diagrams/scope-lifecycle.svg)
 
 > **Why not JavaScript `using`?**
-> TypeScript's `using` keeps JavaScript's synchronous disposal rules — an Effect failure or fiber interruption can bypass it, so `using` in effect code draws warning `EK0801` (and `await using` is `EK0102`). Use `scoped` + `acquireRelease` for Effect resources, and `acquireDisposable` for JavaScript `Disposable` / `AsyncDisposable` objects.
+> TypeScript's `using` keeps JavaScript's synchronous disposal rules. An Effect failure or fiber interruption can bypass it, so `using` in effect code draws warning `EK0801` (and `await using` is `EK0102`). Use `scoped` + `acquireRelease` for Effect resources, and `acquireDisposable` for JavaScript `Disposable` / `AsyncDisposable` objects.
 
 ## Unconditional cleanup (`ensuring`)
 
@@ -31,7 +31,7 @@ effect function exportRows(accepted: boolean) {
 // Output: ExportRejected
 ```
 
-`ensuring(work, cleanup)` runs `cleanup` uninterruptibly after every exit — success, typed failure, defect, or cancellation. Its cleanup Effect must have `E = never` (catch or `orDie` any cleanup failure).
+`ensuring(work, cleanup)` runs `cleanup` uninterruptibly after every exit: success, typed failure, defect, or cancellation. Its cleanup Effect must have `E = never` (catch or `orDie` any cleanup failure).
 
 ## Outcome-aware cleanup (`onExit` and `onError`)
 
@@ -155,7 +155,7 @@ effect function example() {
 ```
 
 Look at the types:
-- `acquireLease()` carries `Scope.Scope` in `R` — the compiler **prevents** you from forgetting to close it.
+- `acquireLease()` carries `Scope.Scope` in `R`, so the compiler **prevents** you from forgetting to close it.
 - `scoped(effect { ... })` provides a fresh `Scope`, closes every acquired resource in reverse (LIFO) order when the block ends, and removes `Scope.Scope` from `R`.
 
 See [Scope](030-scope.md) for manual scope management, `addFinalizer`, and `acquireDisposable`.

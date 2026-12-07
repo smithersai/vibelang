@@ -122,4 +122,4 @@ function inspect<E>(cause: Cause.Cause<E>) {
 
 ## Coming from Effect
 
-VibeLang's `catch` handles typed failures only—defects and causes without a typed failure propagate unchanged, while a typed failure can still be recovered alongside an interruption. Use `try exit(work())` whenever you need the full `Cause`.
+VibeLang's `catch` handles typed failures only. Defects and causes without a typed failure propagate unchanged, while a typed failure can still be recovered alongside an interruption. Use `try exit(work())` whenever you need the full `Cause`.

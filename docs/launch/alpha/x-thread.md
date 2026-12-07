@@ -50,7 +50,7 @@ For agent workflows built on `.vibe`:
 
 **7**
 
-Coding agents are users too. The `vibelang` package ships a skill with every form, rule and idiom in 5,187 tokens.
+Coding agents are users too. The `vibelang` package ships a skill with every form, rule and idiom in 5,148 tokens.
 
 npx vibelang agents init
 
@@ -60,7 +60,7 @@ Guide to building your own domain language: https://vibelang.sh/vibelang-feature
 
 Alpha: not for production. The language will change. Durable workflows are experimental and opt-in.
 
-The repo has 4,254 acceptance cases and 954 fuzz targets. What they prove: https://vibelang.sh/trust
+The repo has 4,255 acceptance cases and 954 fuzz targets. What they prove: https://vibelang.sh/trust
 
 Docs: https://vibelang.sh
 Code: https://github.com/smithersai/vibelang

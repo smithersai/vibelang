@@ -1,6 +1,6 @@
 # Consuming Streams
 
-A Stream does nothing until a consumer runs it. Every consumer (`Stream.runCollect`, `Stream.runForEach`, `Stream.runFold`, `Stream.run`) returns an Effect—execute it with `try` inside an effect function or block. Always bound infinite streams (with `Stream.take`, `takeWhile`, or a stopping consumer) before running a consumer that waits for stream end.
+A Stream does nothing until a consumer runs it. Every consumer (`Stream.runCollect`, `Stream.runForEach`, `Stream.runFold`, `Stream.run`) returns an Effect. Execute it with `try` inside an effect function or block. Always bound infinite streams (with `Stream.take`, `takeWhile`, or a stopping consumer) before running a consumer that waits for stream end.
 
 | Consumer | Purpose | Stops early? |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ effect function reachBudget() {
 // Output: 16
 ```
 
-`runForEachWhile` keeps pulling while the callback returns `true` and halts as soon as it returns `false`. Note that the element causing `false` (`8`) has already been consumed and its callback body executed (`total` reaches `16`). Stopping early immediately closes the stream and runs all upstream finalizers.
+`runForEachWhile` keeps pulling while the callback returns `true` and halts as soon as it returns `false`. The element causing `false` (`8`) has already been consumed and its callback body executed (`total` reaches `16`). Stopping early immediately closes the stream and runs all upstream finalizers.
 
 ## Folding into an accumulator
 
@@ -95,4 +95,4 @@ effect function readHeader() {
 // Output: ["version","length"]
 ```
 
-`Stream.run(source, sink)` pairs a stream with a reusable `Sink`, unifying both components' error channels and service requirements. When a sink stops before the source finishes, any unused elements from the current batch become leftovers—see [Leftovers](../sink/062-leftovers.md).
+`Stream.run(source, sink)` pairs a stream with a reusable `Sink`, unifying both components' error channels and service requirements. When a sink stops before the source finishes, any unused elements from the current batch become leftovers (see [Leftovers](../sink/062-leftovers.md)).

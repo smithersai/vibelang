@@ -67,7 +67,7 @@ true
 Construction rejected
 ```
 
-- `makeEffect`: fails in the typed error channel with a raw `SchemaIssue.Issue` (Effect 4.1.1—not wrapped in `SchemaError`). Format it directly or map it to a domain error.
+- `makeEffect`: fails in the typed error channel with a raw `SchemaIssue.Issue` (in Effect 4.1.1, not wrapped in `SchemaError`). Format it directly or map it to a domain error.
 - `makeOption`: returns `Option.none()` on schema failure, discarding issue details.
 - `make`: throws a validation `Error` with the issue on `cause`.
 
@@ -97,7 +97,7 @@ effect function makePacking() {
 false
 ```
 
-`Schema.withConstructorDefault` runs its Effect lazily only when the field is omitted—each call allocates a fresh `[]` for `labels`, and nested defaults fill missing inner fields after an outer default runs. Default Effects may fail with schema issues but cannot require services; pass service-derived values explicitly. Use `makeEffect` if any default is asynchronous.
+`Schema.withConstructorDefault` runs its Effect lazily only when the field is omitted. Each call allocates a fresh `[]` for `labels`, and nested defaults fill missing inner fields after an outer default runs. Default Effects may fail with schema issues but cannot require services; pass service-derived values explicitly. Use `makeEffect` if any default is asynchronous.
 
 ## Reusing defaults
 
@@ -118,7 +118,7 @@ effect function makeReturnPacking() {
 {"reason":"inspection","handling":"standard","labels":[]}
 ```
 
-Constructor defaults travel with field schemas when reused via `.fields`. A `default` annotation is documentation only, and constructor defaults never apply during decoding—add a decoding default separately when needed.
+Constructor defaults travel with field schemas when reused via `.fields`. A `default` annotation is documentation only, and constructor defaults never apply during decoding. Add a decoding default separately when needed.
 
 ## Schema-backed classes
 

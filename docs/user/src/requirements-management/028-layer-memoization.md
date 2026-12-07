@@ -58,7 +58,7 @@ effect function documentLabels() {
 // Output: ["Monthly report","Monthly archive"]
 ```
 
-Both `HeadingLive` and `FooterLive` depend on the same `PrefixLive` reference, so initialization logs once per `documentLabels()` run. Memoization keys on layer object identity rather than service type or structural equality—call a layer factory once and reuse the returned constant whenever consumers must share it.
+Both `HeadingLive` and `FooterLive` depend on the same `PrefixLive` reference, so initialization logs once per `documentLabels()` run. Memoization keys on layer object identity rather than service type or structural equality. Call a layer factory once and reuse the returned constant whenever consumers must share it.
 
 Sharing lasts for the graph's managed lifetime, not process-wide. Scoped resources stay alive while the graph runs and release when that owning lifetime closes.
 

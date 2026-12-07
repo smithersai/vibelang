@@ -44,7 +44,7 @@ The deciding [005:645](../design/src/005-services.md#the-platform-standard-libra
 
 > The quick fix and the codemod move the code into a sibling `.ts` module that does not exist yet; never rewrite an existing foreign file, and refuse with the not-fixed explanation if the move cannot preserve run phase, captures, receiver and public types
 
-The next paragraph, 005:647, includes reading or changing host state. Spying on host stdout/exit and restoring the real environment are exactly that case. [VIP-33:20–21](../design/vips/0033-platform-stdlib.md) removes any wrapper exception; [VIP-33:48](../design/vips/0033-platform-stdlib.md) and [VIP-34:34](../design/vips/0034-compiler-and-tooling.md) permit a fresh owned TypeScript companion subject to preservation.
+The next paragraph, 005:647, includes reading or changing host state. Spying on host stdout/exit and restoring the real environment are exactly that case. [VIP-33:20-21](../design/vips/0033-platform-stdlib.md) removes any wrapper exception; [VIP-33:48](../design/vips/0033-platform-stdlib.md) and [VIP-34:34](../design/vips/0034-compiler-and-tooling.md) permit a fresh owned TypeScript companion subject to preservation.
 
 These tests intentionally spy on the host. Replacing the spies with Console or Config would change what they observe. The required repair extracts the platform wrappers, with their captured inputs, into one absent stable sibling, here called `Incur.test.platform.ts`. A collision must be reported rather than overwriting a preexisting foreign file. The source below is one exact preserving repair for the fix owner; helper names may be freshened without changing this behavior. This ruling implements no fix.
 
@@ -181,8 +181,8 @@ The history search was narrowed to the checker files, then the complete compiler
 
 | Rule | Last accepting parent | First rejecting child in the integration lineage | Reduced result |
 | --- | --- | --- | --- |
-| EK9206 at a nonrecursive `is` argument | `1a6c5cdb8b40` | `49ab2e790073` — “retain lazy effect lambda signatures (RC-10)” | Generic assertion over `try exit(lex("bad")) is Exit.Failure`: exit 0 / no diagnostics becomes exit 2 / exactly one EK9206 |
-| EK4402 inside the platform wrapper | `1fadf24bda3a` | `00814e7d89bc` — “check host capabilities throughout VibeLang files” | `sync((writes) => process.stdout.write(writes.join("")), writes)`: exit 0 / no diagnostics becomes exit 2 / exactly one EK4402 |
+| EK9206 at a nonrecursive `is` argument | `1a6c5cdb8b40` | `49ab2e790073`: “retain lazy effect lambda signatures (RC-10)” | Generic assertion over `try exit(lex("bad")) is Exit.Failure`: exit 0 / no diagnostics becomes exit 2 / exactly one EK9206 |
+| EK4402 inside the platform wrapper | `1fadf24bda3a` | `00814e7d89bc`: “check host capabilities throughout VibeLang files” | `sync((writes) => process.stdout.write(writes.join("")), writes)`: exit 0 / no diagnostics becomes exit 2 / exactly one EK4402 |
 
 On the current vibe lineage used for the snapshot, the same changes are `57cc532779b1` (parent `de2258aca15f`) and `ebeeab3cf668` (parent `08f333f27756`), respectively. The integration-lineage commits above identify the introductions seen by toolchain `8c36e2c0ea69`.
 

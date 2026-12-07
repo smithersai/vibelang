@@ -36,7 +36,7 @@ effect function readPowers() {
 // Output: [["queued","running","complete"],[],1,[4,5,6,7],[2,4,8,16]]
 ```
 
-`make` emits its arguments in order; `empty` completes immediately with no elements; `range(start, end)` is inclusive on both ends. `iterate(initial, next)` emits `initial` and applies its pure step indefinitely—always bound infinite streams (for example, with `Stream.take`) before collecting.
+`make` emits its arguments in order; `empty` completes immediately with no elements; `range(start, end)` is inclusive on both ends. `iterate(initial, next)` emits `initial` and applies its pure step indefinitely. Always bound infinite streams (for example, with `Stream.take`) before collecting.
 
 ## Successes and failures
 
@@ -199,7 +199,7 @@ effect function countdown() {
 // Output: [["ping","ping","ping"],["start","finish","start","finish","start","finish"],2,[3,2,1]]
 ```
 
-`forever` repeats a stream endlessly; `repeat(stream, schedule)` runs the stream once plus every repetition permitted by `schedule` (`Schedule.recurs(2)` yields three passes total). `fromEffectRepeat` re-evaluates an Effect for each element and terminates cleanly when the Effect signals `Cause.Done` via `try Cause.done()`. Keep mutable per-run state inside an enclosing function (as in `countdown`) so independent consumptions never share it.
+`forever` repeats a stream endlessly; `repeat(stream, schedule)` runs the stream once plus every repetition permitted by `schedule` (`Schedule.recurs(2)` yields three passes total). `fromEffectRepeat` re-evaluates an Effect for each element and ends without error when the Effect signals `Cause.Done` via `try Cause.done()`. Keep mutable per-run state inside an enclosing function (as in `countdown`) so independent consumptions never share it.
 
 ## Periodic elements
 
@@ -272,7 +272,7 @@ function fromBroadcast(bus: PubSub.PubSub<string>) {
 // Output: ["broadcast"]
 ```
 
-`Stream.fromQueue` creates a work-sharing stream—multiple consumers pull competing elements from the same queue. `Stream.fromPubSub` creates a fan-out stream—each consumption opens its own subscription and receives every element published while subscribed (plus any configured `replay` buffer).
+`Stream.fromQueue` creates a work-sharing stream: multiple consumers pull competing elements from the same queue. `Stream.fromPubSub` creates a fan-out stream: each consumption opens its own subscription and receives every element published while subscribed (plus any configured `replay` buffer).
 
 ## Schedules as sources
 

@@ -55,7 +55,7 @@ const EvenCapacity = Schema.Number.check(Schema.makeFilter(
 12 true
 ```
 
-Built-in bounds, lengths, patterns, and uniqueness checks drive construction automatically. For custom predicates, add `arbitraryConstraint` to narrow generation while still enforcing the predicate on every generated and shrunk candidate.
+Built-in bounds, lengths, patterns, and uniqueness checks drive generator construction directly. For custom predicates, add `arbitraryConstraint` to narrow generation while still enforcing the predicate on every generated and shrunk candidate.
 
 ## Decoded vs. encoded generation
 

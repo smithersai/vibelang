@@ -14,7 +14,7 @@ effect function dimensions() {
 // Output: {"columns":80,"rows":24}
 ```
 
-`columns`, `rows`, and `readLine` are Effect properties—run them with `try terminal.columns` or `try terminal.readLine`. `display(text)` returns an Effect that also runs with `try`.
+`columns`, `rows`, and `readLine` are Effect properties; run them with `try terminal.columns` or `try terminal.readLine`. `display(text)` returns an Effect that also runs with `try`.
 
 ## Writing output
 
@@ -69,7 +69,7 @@ In Effect 4.1.1 on Node:
 - `readLine` raises `QuitError` on EOF (including Ctrl+D). Because `readLine` does not enable raw mode, Ctrl+C raises a host `SIGINT`, interrupting the program and running finalizers (bypassing `catch`).
 - `readInput` puts the terminal in raw mode while active, turning Ctrl+C into a key event governed by `NodeTerminal.make`'s quit-key configuration rather than a host signal.
 
-Catch `QuitError` when end-of-input should exit cleanly, and rethrow other errors.
+Catch `QuitError` when end-of-input should exit without an error, and rethrow other errors.
 
 ## Interactive guessing game
 

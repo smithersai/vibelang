@@ -1,6 +1,6 @@
 # DateTime
 
-`DateTime` represents an immutable instant in time—either pure `Utc` or `Zoned` with an attached `TimeZone`—along with parsing, calendar math, and formatting. Use it instead of mutable JavaScript `Date` instances whenever you need testable clocks, explicit time zones, or DST-aware calendar arithmetic.
+`DateTime` represents an immutable instant in time (either pure `Utc` or `Zoned` with an attached `TimeZone`), along with parsing, calendar math, and formatting. Use it instead of mutable JavaScript `Date` instances whenever you need testable clocks, explicit time zones, or DST-aware calendar arithmetic.
 
 | Task | Key APIs |
 | --- | --- |
@@ -188,7 +188,7 @@ effect function appointmentExample() {
 ["2026-04-13T10:00:00.000Z","2026-03-12T11:00:00.000Z","2026-04-12T11:00:00.000Z","2026-04-12T09:45:00.000Z","2026-04-11T22:00:00.000Z","2026-04-12T21:59:59.999Z","2026-04-12T10:00:00.000Z","2026-04-12","2026-04-12","2026-04-12T12:00:00.000+02:00","12 April 2026"]
 ```
 
-`add` and `subtract` adjust calendar fields in the value's time zone, whereas `addDuration` and `subtractDuration` add exact elapsed time—diverging across DST boundaries. For output, `formatIsoZoned` preserves named zones, `formatUtc` forces UTC, `formatLocal` uses the host zone, and `formatIntl` reuses an existing `Intl.DateTimeFormat`.
+`add` and `subtract` adjust calendar fields in the value's time zone, whereas `addDuration` and `subtractDuration` add exact elapsed time, so the two diverge across DST boundaries. For output, `formatIsoZoned` preserves named zones, `formatUtc` forces UTC, `formatLocal` uses the host zone, and `formatIntl` reuses an existing `Intl.DateTimeFormat`.
 
 ## Providing a default time zone
 
@@ -208,4 +208,4 @@ effect function main() {
 1970-01-01
 ```
 
-`DateTime.CurrentTimeZone` supplies the ambient zone for `nowInCurrentZone` and `setZoneCurrent`. Provide it as a layer (`layerCurrentZone`, `layerCurrentZoneNamed`—which fails on invalid IDs—`layerCurrentZoneOffset`, `layerCurrentZoneLocal`) or around a single Effect value (`withCurrentZone`, `withCurrentZoneNamed`, `withCurrentZoneOffset`, `withCurrentZoneLocal`).
+`DateTime.CurrentTimeZone` supplies the ambient zone for `nowInCurrentZone` and `setZoneCurrent`. Provide it as a layer (`layerCurrentZone`, `layerCurrentZoneNamed`, `layerCurrentZoneOffset`, `layerCurrentZoneLocal`) or around a single Effect value (`withCurrentZone`, `withCurrentZoneNamed`, `withCurrentZoneOffset`, `withCurrentZoneLocal`). `layerCurrentZoneNamed` fails on invalid zone IDs.

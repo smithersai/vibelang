@@ -142,5 +142,5 @@ Order of application: `where` refinements always run **before** `Schema.brand(..
 
 ## Open Questions for Will
 
-1. Should `brand` generate a **package-scoped** unique symbol by default (so two packages defining `schema Id = brand string` never collide) or keep the plain string tag `"Id"` for ergonomic cross-file interoperability?
+1. Should `brand` generate a **package-scoped** unique symbol by default (so two packages defining `schema Id = brand string` never collide) or keep the plain string tag `"Id"` for cross-file interoperability?
 2. For predicate syntax, do you prefer explicit lambda `where (s) => s.length > 0`, or also an implicit placeholder `where %.length > 0` matching VIP-23 Hack pipe `%`?

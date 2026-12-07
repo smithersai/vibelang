@@ -6,7 +6,7 @@ The compiler treats a `.ts` file whose first line is `// @vibe` as Vibe and inst
 
 ## Install
 
-`vibelang-typescript` is not currently available from npm—use the source-checkout preview below. Because the checkout targets TypeScript 7.1, migrate TypeScript 5/6 projects (and their configs) to 7.1 first.
+`vibelang-typescript` is not currently available from npm. Use the source-checkout preview below. Because the checkout targets TypeScript 7.1, migrate TypeScript 5/6 projects (and their configs) to 7.1 first.
 
 ## Source checkout preview
 
@@ -31,7 +31,7 @@ Pass your project's normal compiler flags to the launcher.
 
 ## Write a file
 
-Line 1 must be `// @vibe` (optional trailing spaces/tabs; a BOM or `#!` line may precede it). Any other text on that line—even past byte `4096`—turns it into an ordinary comment, leaving loaders and the formatter in TypeScript mode.
+Line 1 must be `// @vibe` (optional trailing spaces/tabs; a BOM or `#!` line may precede it). Any other text on that line (even past byte `4096`) turns it into an ordinary comment, leaving loaders and the formatter in TypeScript mode.
 
 ```ts
 // @vibe

@@ -2,7 +2,7 @@
 
 Running four independent network requests one after another wastes time. Launching four thousand at once melts your database. And if one fails halfway through, plain `Promise.all` leaves the other promises running in the background with no way to stop them.
 
-VibeLang gives you structured concurrency built on Effect fibers: overlap work on demand, bound how many run at once, and automatically cancel and clean up losers whenever a branch fails or a race finishes.
+VibeLang provides structured concurrency built on Effect fibers: overlap work on demand, bound how many run at once, and cancel and clean up losing branches when a branch fails or a race finishes.
 
 ![Timeline comparison of sequential all, bounded for concurrent(2), and unbounded try.all](/diagrams/concurrency-modes.svg)
 
@@ -52,7 +52,7 @@ Choose the form that fits your workload:
 
 All of these preserve input order in their results, regardless of which fiber finishes first.
 
-> **Watch out: `for concurrent` bounds execution, not iterator pulling.**
+> **`for concurrent` bounds execution, not iterator pulling.**
 > For parallel concurrency (`> 1` or unbounded), Effect collects a non-array iterable before starting parallel work. Use a `Stream` with `for try` for incremental consumption ([runtime witness](../../../design/src/008-runtime.md#iterable-lifecycle)).
 
 ## Interrupting work and running cleanup
@@ -93,11 +93,11 @@ effect function cancelWithCleanup() {
 // Output: interrupt returned
 ```
 
-Notice the order of the output: both cleanup handlers finish **before** `interrupt returned` prints. The `Deferred` handshake ensures the child has started and installed its handlers before the parent interrupts it. (For acquired resources like file handles or connections, prefer `acquireRelease` inside `scoped` — see [Resource Management](../resource-management/029-introduction.md).)
+Both cleanup handlers finish **before** `interrupt returned` prints. The `Deferred` handshake ensures the child has started and installed its handlers before the parent interrupts it. For acquired resources like file handles or connections, use `acquireRelease` inside `scoped` (see [Resource Management](../resource-management/029-introduction.md)).
 
 ## Automatic cancellation across siblings
 
-If any branch inside `for concurrent` or `try.all` fails or is interrupted, Effect automatically interrupts every active sibling and waits for their cleanup:
+If any branch inside `for concurrent` or `try.all` fails or is interrupted, Effect interrupts every active sibling and waits for their cleanup:
 
 ```vibe
 // run: const stopped = try exit(cancelBatch()); try Console.log(Exit.isFailure(stopped) && Cause.hasInterrupts(stopped.cause))

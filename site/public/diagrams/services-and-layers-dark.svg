@@ -51,7 +51,7 @@
       <rect x="36" y="204" width="500" height="92" rx="10" fill="#1c1d24" stroke="#6366f1" stroke-width="1.5"/>
       <text x="54" y="228" class="k" fill="#a5b4fc">APPLICATION CODE</text>
       <text x="54" y="252" class="code" fill="#eef1f6">effect function greet(id: string)</text>
-      <text x="54" y="274" class="p">Reads <tspan class="code-sm" fill="#5eead4">const users = try Users</tspan> — never mentions Database!</text>
+      <text x="54" y="274" class="p">Reads <tspan class="code-sm" fill="#5eead4">const users = try Users</tspan>; never mentions Database</text>
       <text x="54" y="290" class="code-sm" fill="#a5b4fc">inferred type: string!NotFound!Users</text>
 
       <!-- Merge arrow into provide -->

@@ -66,7 +66,7 @@ effect function concurrentLookup() {
 // Output: {"values":["NORTH","NORTH","NORTH"],"calls":1}
 ```
 
-Three concurrent callers for `"north"` trigger `lookup` exactly once without blocking the thread. Expected failures are also shared and cached for the entry's lifetime; interrupted lookups are discarded so the next caller retries cleanly.
+Three concurrent callers for `"north"` trigger `lookup` exactly once without blocking the thread. Expected failures are also shared and cached for the entry's lifetime; interrupted lookups are discarded so the next caller starts a fresh lookup.
 
 ## Setting capacity and expiration
 
@@ -109,7 +109,7 @@ effect function inspect() {
 // Output: {"present":true,"size":1,"keys":["paper"],"entries":[["paper",5]]}
 ```
 
-`has`, `size`, `keys`, and `entries` inspect current state without triggering lookups; run each with `try`. `entries` yields only resolved successes, omitting failures and in-flight lookups. Because other fibers may update the cache between operations, treat inspection as a point-in-time snapshot—never branch on `has` before calling `get`.
+`has`, `size`, `keys`, and `entries` inspect current state without triggering lookups; run each with `try`. `entries` yields only resolved successes, omitting failures and in-flight lookups. Because other fibers can update the cache between operations, treat inspection as a point-in-time snapshot and never branch on `has` before calling `get`.
 
 ## Invalidating and refreshing entries
 

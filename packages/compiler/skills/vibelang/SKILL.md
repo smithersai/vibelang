@@ -1,6 +1,6 @@
 ---
 name: vibelang
-description: Write, edit or review Vibe / VibeLang (.vibe files) — vibe your own language on TypeScript & Effect. Use for any .vibe file or Vibe question.
+description: Write, edit or review Vibe / VibeLang (.vibe files) to build domain languages on TypeScript and Effect. Use for any .vibe file or Vibe question.
 ---
 
 # Vibe (VibeLang)
@@ -52,7 +52,7 @@ Vibe (`vibelang` on npm) is TypeScript with exact sugar for Effect 4: `effect` f
 | `Schema.Struct({ … })` + type | `schema User { id: string; nick?: string; role: "admin" \| "member"; home: Address }` |
 | `Schema.Literals([...])` + type | `schema Code = "a" \| "b"` |
 | `Schema.brand`, `Schema.check` | `schema Id = brand string`, `schema Port = int where 1..65535` (`0..<1`, `/re/`, `(s) => …`, `&&`; also fields; `Port.make(0)` -> `EK7704`) |
-| `Brand.nominal`, `Brand.make`, `Brand.all` | `brand UserId = string` (nominal, pure), `brand Pos = number where (n) => n > 0` (`try Pos(n)`, `x is Pos`, `Pos.option(n)`, `Pos.result(n)`), `brand PosInt = Pos & Int`, `export global brand Hash = Uint8Array where (b) => b.length === 32` (`EK8301`–`EK8306`; VIP-83) |
+| `Brand.nominal`, `Brand.make`, `Brand.all` | `brand UserId = string` (nominal, pure), `brand Pos = number where (n) => n > 0` (`try Pos(n)`, `x is Pos`, `Pos.option(n)`, `Pos.result(n)`), `brand PosInt = Pos & Int`, `export global brand Hash = Uint8Array where (b) => b.length === 32` (`EK8301` to `EK8306`; VIP-83) |
 | `Schema.TaggedUnion({ … })` + type | `schema data Shape { Empty; Circle { radius: number } }` |
 | `HttpApi` + groups + endpoints | `api NotesApi { base "/api"; PUT "/notes/:id" as save (path: { id: Id }, body: Note) -> Note ! NotFound @ 404; group admin { … } }` (`path`/`query`/`headers`/`body`) |
 | `Data.TaggedEnum` + `Data.taggedEnum` | `data Delivery { Waiting; Sent { tracking: string } }`; `Delivery.Waiting()`, `Delivery.Sent({ tracking })`; <=4 type params (`data Outcome<A, E> { … }`) |
@@ -73,8 +73,8 @@ Vibe (`vibelang` on npm) is TypeScript with exact sugar for Effect 4: `effect` f
 | `Effect.sync`, `Effect.promise` | `try sync(() => count * 2)`, `try promise(() => load())` |
 | `Effect.try`, `Effect.tryPromise` | `try Effect.try({ try: () => JSON.parse(s), catch: (e) => new Bad({ e }) })`, `try tryPromise({ try: (signal) => sdk.get(id, { signal }), catch: (e) => new Bad({ e }) })` |
 | `Effect.withSpan(e, "load")` | `try withSpan(effect { … }, "load")` |
-| `@effect/sql` `sql<Row>` + row type | `schema database Db (dialect: "sqlite") { table notes: Note { primary key (id) } }`, then `` try Db.sql`SELECT id FROM notes WHERE id = ${id}` `` infers rows (`.one`: `Option`, `.oneOrFail`: row; exprs need `AS`); `${…}` binds values, `Db.sql.in(xs)` lists (`EK8001`–`EK8008`; VIP-80) |
-| N-API, `bun:ffi` | `@repr("C") schema Hdr { readonly w: u32 }` (`Hdr.alloc()`, `Hdr.read(buf)`); `foreign "c" from "libimg" { pure fn area(h: ptr<Hdr>): u64; effect fn decode(src: slice<u8>, out: mut slice<u8>): void ! DecodeError }` (`slice<u32>`: `Uint32Array`); `import { add } from "./math.c" with { type: "ffi" }` (named) builds C/Zig/Rust/Go; `provide Capability.allowAll { … }` from `vibelang-runtime/ffi`; Bun/Node --experimental-ffi (`EK8101`–`EK8105`; VIP-81) |
+| `@effect/sql` `sql<Row>` + row type | `schema database Db (dialect: "sqlite") { table notes: Note { primary key (id) } }`, then `` try Db.sql`SELECT id FROM notes WHERE id = ${id}` `` infers rows (`.one`: `Option`, `.oneOrFail`: row; exprs need `AS`); `${…}` binds values, `Db.sql.in(xs)` lists (`EK8001` to `EK8008`; VIP-80) |
+| N-API, `bun:ffi` | `@repr("C") schema Hdr { readonly w: u32 }` (`Hdr.alloc()`, `Hdr.read(buf)`); `foreign "c" from "libimg" { pure fn area(h: ptr<Hdr>): u64; effect fn decode(src: slice<u8>, out: mut slice<u8>): void ! DecodeError }` (`slice<u32>`: `Uint32Array`); `import { add } from "./math.c" with { type: "ffi" }` (named) builds C/Zig/Rust/Go; `provide Capability.allowAll { … }` from `vibelang-runtime/ffi`; Bun/Node --experimental-ffi (`EK8101` to `EK8105`; VIP-81) |
 | `NodeRuntime.runMain(main.pipe(Effect.provide(NodeServices.layer)))` | `export effect function main() { … }` + top-level `NodeRuntime.runMain(Effect.provide(main(), NodeServices.layer))` or `await runPromise(main())` |
 
 ## Member readonlyness

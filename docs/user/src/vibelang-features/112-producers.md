@@ -1,6 +1,6 @@
 # Producers
 
-A producer is an `effect function*` that emits values with `yield`, runs Effects with `try` between yields, and compiles directly to an Effect `Stream`. Consume any `Stream` — from a producer or from Effect's `Stream` constructors — with `for try`.
+A producer is an `effect function*` that emits values with `yield`, runs Effects with `try` between yields, and compiles directly to an Effect `Stream`. Consume any `Stream` (from a producer or from Effect's `Stream` constructors) with `for try`.
 
 ![Producers emit values lazily under backpressure into Stream operators and for try loops](/diagrams/stream-producer-flow.svg)
 
@@ -106,8 +106,8 @@ Rules for `for try` and producers:
 
 | Construct | Rules & diagnostics |
 | --- | --- |
-| `effect function*` / `effect *method()` | Bare `return` ends the stream; `return value` is `EK2128`. `yield*` is `EK2103` — forward another stream with `for try (const x of other) yield x`. Non-Stream return annotation is `EK2102`. `yield` inside a non-producer `effect` function is `EK2104`. |
-| `for try (const x of stream)` | Valid only in effect code (`EK2001`). Operand must be a `Stream` (`EK2004`). Head must use `const` or `let` (`EK2005`). `continue` skips an item; `break` closes the stream; `return` (`EK2002`) and labeled jumps outside the loop (`EK2003`) are errors — save into a variable and `break`. |
+| `effect function*` / `effect *method()` | Bare `return` ends the stream; `return value` is `EK2128`. `yield*` is `EK2103`; forward another stream with `for try (const x of other) yield x`. Non-Stream return annotation is `EK2102`. `yield` inside a non-producer `effect` function is `EK2104`. |
+| `for try (const x of stream)` | Valid only in effect code (`EK2001`). Operand must be a `Stream` (`EK2004`). Head must use `const` or `let` (`EK2005`). `continue` skips an item; `break` closes the stream; `return` (`EK2002`) and labeled jumps outside the loop (`EK2003`) are errors; save into a variable and `break`. |
 | Fibers inside `for try` | Each item runs on the current consuming fiber. A plain `fork` inside the body is owned by that fiber: it may outlive its item and the loop, is never implicitly joined, and is interrupted when its owner ends. `fork.in`, `fork.scoped`, and `fork.detached` keep their own owners. |
 
 ## Native iteration and cleanup

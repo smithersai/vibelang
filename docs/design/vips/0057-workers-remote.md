@@ -61,7 +61,7 @@ export effect function main(samples: readonly (readonly number[])[]) {
 2. Every parameter, success/element type, and error type is a durable boundary type ([VIP-44](0044-durable-values.md)). Any type with no schema form is `EK2109`. Optional parameters map to `Schema.optional`.
 3. The declaration is still a normal `service`: same key, same `Stats.Shape`, same `Layer.succeed(Stats, …)`. Providing a local layer executes in-process with zero serialization.
 4. The compiler also generates the service's `RpcGroup` (one `Rpc` per member, payload keyed by parameter name; `Stream` return types become streaming RPCs).
-5. Only the declared method inputs, outputs, and errors cross the boundary. Services used by the implementation are resolved on the worker/server side from its own layer — nothing is serialized from the caller's environment.
+5. Only the declared method inputs, outputs, and errors cross the boundary. Services used by the implementation are resolved on the worker/server side from its own layer; nothing is serialized from the caller's environment.
 
 ### Worker imports
 
@@ -173,7 +173,7 @@ Diagnostic codes are allocated from the `EK57xx` block:
 - **Module name:** Keep `Experimental.Rpc` under [VIP-33](0033-platform-stdlib.md) until a later promotion decision.
 - **Transport failures:** Defects by default so call sites stay identical across local, worker, and remote layers; typed when a member explicitly declares `RpcClientError` in its error channel.
 - **Zero-copy buffers:** Copy by default; explicit Effect `Transferable` schemas opt into transfer semantics so sender buffers are never silently neutered.
-- **Out of scope for VIP-57:** Stateful addressed entities (`effect/cluster` `Entity` — future follow-up VIP) and shared-memory structs.
+- **Out of scope for VIP-57:** Stateful addressed entities (`effect/cluster` `Entity`, future follow-up VIP) and shared-memory structs.
 
 ## Compared
 

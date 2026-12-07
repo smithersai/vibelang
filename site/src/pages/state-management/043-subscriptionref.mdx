@@ -74,7 +74,7 @@ effect function currentSnapshot() {
 // Output: [7]
 ```
 
-`SubscriptionRef.changes(ref)` returns a cold `Stream`—no subscription is registered until the stream is consumed. Each consumption first emits the value current at subscription time, then every later update. Consume it with Stream operators (`Stream.take`, `Stream.runForEach`) or a `for try (const value of changes) { ... }` loop; exiting the loop closes the stream and unsubscribes automatically.
+`SubscriptionRef.changes(ref)` returns a cold `Stream`, so no subscription is registered until the stream is consumed. Each consumption first emits the value current at subscription time, then every later update. Consume it with Stream operators (`Stream.take`, `Stream.runForEach`) or a `for try (const value of changes) { ... }` loop; exiting the loop closes the stream and unsubscribes.
 
 ## Coordinating concurrent subscribers
 
@@ -106,7 +106,7 @@ effect function observeTwoClients() {
 // Output: observed 1
 ```
 
-Because `changes` subscribes lazily when consumption begins, forking a subscriber does not guarantee it is subscribed before the next `set`. Here each client completes a `Deferred` upon receiving its initial snapshot (`0`), proving both subscriptions are live before `SubscriptionRef.set(count, 1)` runs. Never rely on `sleep` or a yield to synchronize subscriber startup—signal readiness explicitly.
+Because `changes` subscribes lazily when consumption begins, forking a subscriber does not guarantee it is subscribed before the next `set`. Here each client completes a `Deferred` upon receiving its initial snapshot (`0`), proving both subscriptions are live before `SubscriptionRef.set(count, 1)` runs. Never rely on `sleep` or a yield to synchronize subscriber startup; signal readiness explicitly.
 
 ---
 

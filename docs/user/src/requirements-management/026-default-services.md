@@ -30,7 +30,7 @@ effect function stringify(value: unknown) {
 // Output: Started at 1000; sample=0.25
 ```
 
-`Clock.currentTimeMillis` and `Random.next` are Effect values, and `Console.log` returns an Effect—run each with `try`. All six default-service modules are in scope in `.vibe` files with no import, and because they have built-in defaults, `startupMessage` keeps `R = never`. Prefer them over `Date.now()`, `Math.random()`, and global `console` so tests and local overrides stay deterministic.
+`Clock.currentTimeMillis` and `Random.next` are Effect values, and `Console.log` returns an Effect. Run each with `try`. All six default-service modules are in scope in `.vibe` files with no import, and because they have built-in defaults, `startupMessage` keeps `R = never`. Prefer them over `Date.now()`, `Math.random()`, and global `console` so tests and local overrides stay deterministic.
 
 ```vibe
 // run: provide ConfigProvider.layer(ConfigProvider.fromUnknown({})) { try Console.log(try configuredPort()) }
@@ -105,4 +105,4 @@ Default services follow Effect's exact rules: execute Effect values like `Random
 
 `static readonly defaultValue` is evaluated at a class-field boundary even inside an `effect function`, so it cannot execute `try e` inline (`EK0501`). Compute any effectful factory in the surrounding effect body first, then assign `static readonly defaultValue = factory`.
 
-A whole-shape default service—`service Name: Type { static readonly defaultValue = () => value }`—checks the factory against `() => Type`, compiles to `Context.Reference<Type>`, allows only `key` and `defaultValue` in its body, and emits no `Name.Shape` namespace; refer to `Type` or `Context.Service.Shape<typeof Name>` externally (a member-body service keeps its `Shape` alias). See [Declaring a service of any shape](025-services.md#declaring-a-service-of-any-shape).
+A whole-shape default service (`service Name: Type { static readonly defaultValue = () => value }`) checks the factory against `() => Type`, compiles to `Context.Reference<Type>`, allows only `key` and `defaultValue` in its body, and emits no `Name.Shape` namespace. Refer to `Type` or `Context.Service.Shape<typeof Name>` externally (a member-body service keeps its `Shape` alias). See [Declaring a service of any shape](025-services.md#declaring-a-service-of-any-shape).

@@ -101,8 +101,8 @@ function markdown(data) {
     "| Resolution | Allow TS extensions | Rewrite | Package type | Native import → target | VibeLang import → target | Resolves | Diagnostics | Emitted specifier |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n" +
     data.rows.map(r => "| " + [code(r.resolution), code(r.allow), code(r.rewrite), code(r.packageType),
       code(r.nativeSpecifier) + " → " + code(r.nativeTarget), code(r.vibeSpecifier) + " → " + code(r.vibeTarget),
-      r.resolved ? code(r.resolved) : "—", r.diagnostics.map(n => code("TS" + n)).join(", ") || "—",
-      r.emitted.map(code).join(", ") || "—"].join(" | ") + " |").join("\n") + "\n"
+      r.resolved ? code(r.resolved) : "-", r.diagnostics.map(n => code("TS" + n)).join(", ") || "-",
+      r.emitted.map(code).join(", ") || "-"].join(" | ") + " |").join("\n") + "\n"
 }
 if (isMain(import.meta.url)) {
   const data = matrix()

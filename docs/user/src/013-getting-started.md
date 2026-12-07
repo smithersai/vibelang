@@ -29,7 +29,7 @@ Hello, VibeLang!
 Recovered from EmptyName
 ```
 
-### What just ran?
+### What ran
 
 Open the scaffolded files to see the three pieces of a VibeLang app:
 
@@ -45,7 +45,7 @@ A build writes JavaScript to `dist/` and declaration pairs (`greeting.d.vibe.ts`
 
 ## 2. Your first program in one file
 
-Everything in the starter fits in 17 lines. Read it top to bottom — notice there are no imports for `Console`, `Effect`, or `try`/`catch`:
+Everything in the starter fits in 17 lines. Notice there are no imports for `Console`, `Effect`, or `try`/`catch`:
 
 ```vibe
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
@@ -92,7 +92,7 @@ Run emitted JavaScript with `node --enable-source-maps` so stack traces point ba
 
 ## 5. Pick your next guide
 
-These guides target **Effect 4.1.1**. On [effect.website](https://effect.website/docs/v4/api), select version 4 — Effect 3 APIs differ.
+These guides target **Effect 4.1.1**. On [effect.website](https://effect.website/docs/v4/api), select version 4, because Effect 3 APIs differ.
 
 | Goal | Start here |
 | --- | --- |

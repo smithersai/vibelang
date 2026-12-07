@@ -16,7 +16,7 @@ const outcome = Effect.runPromiseExit(operation())
 // Output: complete
 ```
 
-Calling `operation()` builds a cold Effect without executing it. Passing it to a runner—here `Effect.runPromiseExit`—starts a root fiber that steps through `try` statements, suspends on async operations, and resolves to an `Exit` containing either the return value or the full failure `Cause`. Inside an effect function, `try` executes sequentially on the current fiber; concurrency requires an explicit operator such as `fork`, `try.all`, or `for concurrent`.
+Calling `operation()` builds a cold Effect without executing it. Passing it to a runner (here `Effect.runPromiseExit`) starts a root fiber that steps through `try` statements, suspends on async operations, and resolves to an `Exit` containing either the return value or the full failure `Cause`. Inside an effect function, `try` executes sequentially on the current fiber; concurrency requires an explicit operator such as `fork`, `try.all`, or `for concurrent`.
 
 | Runner | Returns | Typical boundary |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ const result = Effect.runSyncWith(context)(label())
 
 Plain runners accept only programs whose requirements are already satisfied (`R = never`). The `run*With(context)` variants supply a prebuilt `Context` to satisfy outstanding service requirements.
 
-Runners belong strictly at the boundary where no fiber is executing: module top level, `async` functions, or plain (non-`effect`) callbacks. Calling a runner directly inside an `effect` function or `effect { ... }` block is compiler error `EK1005`—compose with `try` or `fork` instead.
+Runners belong strictly at the boundary where no fiber is executing: module top level, `async` functions, or plain (non-`effect`) callbacks. Calling a runner directly inside an `effect` function or `effect { ... }` block is compiler error `EK1005`. Compose with `try` or `fork` instead.
 
 Most applications assemble services from layers. Reach for an explicit `Context` when the host already holds one, or a `ManagedRuntime` when multiple entry points must share layer-allocated resources.
 
@@ -74,7 +74,7 @@ effect function startup() {
 
 `provide` scopes a layer to its block and restores the prior configuration on exit, whether the block succeeds, fails, or is interrupted. Child fibers forked inside the block inherit the active configuration at fork time.
 
-`Logger.withConsoleLog` routes formatted output through Effect's `Console` service rather than a global `console` object. Swap formats the same way—for example, `Logger.layer([Logger.consoleJson])` for structured JSON output.
+`Logger.withConsoleLog` routes formatted output through Effect's `Console` service rather than a global `console` object. Swap formats the same way: for example, `Logger.layer([Logger.consoleJson])` for structured JSON output.
 
 ## Replace a runtime service for a block
 
@@ -90,7 +90,7 @@ effect function roll(): number!! {
 // Output: 4
 ```
 
-`provide Key = value` overrides a single service for one block. Built-in runtime references—`Random.Random`, `Clock.Clock`, and `Scheduler.Scheduler`—carry defaults, so they never appear in a function's dependency contract. Replacing them with `provide` affects both the block's statements and any child fibers they spawn. Layers and direct service bindings can share one `provide` header: `provide Logger.layer([]), Random.Random = seeded { ... }`.
+`provide Key = value` overrides a single service for one block. Built-in runtime references (`Random.Random`, `Clock.Clock`, and `Scheduler.Scheduler`) carry defaults, so they never appear in a function's dependency contract. Replacing them with `provide` affects both the block's statements and any child fibers they spawn. Layers and direct service bindings can share one `provide` header: `provide Logger.layer([]), Random.Random = seeded { ... }`.
 
 ## Build and dispose managed runtimes
 

@@ -89,7 +89,7 @@ Use a whole package count
 Reference needs at least four characters
 ```
 
-A conversion has three distinct failure sites: source validation, the getter itself, and target validation. For multiple checks, pass `{ message }` to each check constructor—`.annotate({ message })` after `.check(...)` targets only the final check.
+A conversion has three distinct failure sites: source validation, the getter itself, and target validation. For multiple checks, pass `{ message }` to each check constructor. Calling `.annotate({ message })` after `.check(...)` targets only the final check.
 
 ## Scalar and compound messages
 

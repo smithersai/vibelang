@@ -89,7 +89,7 @@ effect function recordSizes() {
 4 147 8 91
 ```
 
-Histograms group values into fixed cumulative buckets (`Metric.linearBoundaries`, `exponentialBoundaries`, or explicit arrays), making them safe to merge across servers. Summaries compute quantiles over a bounded rolling sample (`maxAge`, `maxSize`)—accurate locally, but never mathematically valid to average across instances.
+Histograms group values into fixed cumulative buckets (`Metric.linearBoundaries`, `exponentialBoundaries`, or explicit arrays), making them safe to merge across servers. Summaries compute quantiles over a bounded rolling sample (`maxAge`, `maxSize`). They are accurate locally, but averaging them across instances is mathematically invalid.
 
 ## Timing computations
 
@@ -112,7 +112,7 @@ rendered
 1 30 30 30
 ```
 
-`trackDuration` measures wall-clock (or `TestClock`) elapsed time—including suspension and I/O waits—and passes the computation's return value through unchanged. `Metric.timer` is a histogram whose boundaries and recorded values are in milliseconds.
+`trackDuration` measures wall-clock (or `TestClock`) elapsed time, including suspension and I/O waits, and passes the computation's return value through unchanged. `Metric.timer` is a histogram whose boundaries and recorded values are in milliseconds.
 
 ## Counting categorical events
 
@@ -161,4 +161,4 @@ effect function attributed() {
 0 0
 ```
 
-`Metric.withAttributes` binds static attributes to one metric definition. `Metric.CurrentMetricAttributes` attaches ambient attributes to *every* metric operation in its `provide` block—reads included. Because each unique attribute set defines a separate time series, reading `apiRequests` outside the `staging` block returns `0`, not `1`. Keep attribute cardinality bounded (environment, route, region).
+`Metric.withAttributes` binds static attributes to one metric definition. `Metric.CurrentMetricAttributes` attaches ambient attributes to *every* metric operation in its `provide` block, including reads. Because each unique attribute set defines a separate time series, reading `apiRequests` outside the `staging` block returns `0`, not `1`. Keep attribute cardinality bounded (environment, route, region).

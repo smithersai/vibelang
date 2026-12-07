@@ -112,4 +112,4 @@ effect function discardBoundaryOutcome() {
 // Output:
 ```
 
-`ignore` discards both the success value and typed failures while keeping the same mixed-cause rules as `Effect.match`: causes without an expected failure propagate, causes with a defect propagate, and an expected failure paired with an interruption is consumed together with it. `ignoreCause` swallows every cause—including defects and interruption—so use it only when suppressing both diagnostics and cancellation is intentional.
+`ignore` discards both the success value and typed failures while keeping the same mixed-cause rules as `Effect.match`: causes without an expected failure propagate, causes with a defect propagate, and an expected failure paired with an interruption is consumed together with it. `ignoreCause` swallows every cause (including defects and interruption), so use it only when suppressing both diagnostics and cancellation is intentional.

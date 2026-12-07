@@ -41,7 +41,7 @@ Snapshot ready
 
 The initial attempt always runs; `{ times: 3 }` adds at most three retries, for four total executions. Bindings declared outside the `effect { ... }` block persist across attempts, while locals inside start fresh on every retry.
 
-Each failure completes its attempt before the next begins, and every retry reruns side effects from the top—ensure retried writes are idempotent. Defects and interruption never trigger a retry.
+Each failure completes its attempt before the next begins, and every retry reruns side effects from the top. Ensure retried writes are idempotent. Defects and interruption never trigger a retry.
 
 ## Selecting retryable domain errors
 

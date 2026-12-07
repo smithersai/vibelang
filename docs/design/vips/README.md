@@ -48,20 +48,20 @@ VibeLang ships no quick fixes or codemods of its own before its first release; t
 | [57](0057-workers-remote.md) | `schema service` and worker imports | accepted 2026-11-23 |
 | [58](0058-capabilities.md) | Capabilities: a permission kernel in the standard library (+ task plan metadata) | accepted 2026-11-23 |
 | [59](0059-eval-declarations.md) | Eval declarations: `*.eval.vibe` file kind and `vibelang eval` CLI (no grammar changes) | accepted 2026-11-23 |
-| [60](0060-std-durable.md) | `Experimental.Durable`, the durable runtime | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [61](0061-std-triggers.md) | `Experimental.Trigger` and `Experimental.WorkQueue` | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [62](0062-std-model.md) | `Experimental.Model`: language models and decision models with no SDK | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [63](0063-std-agent.md) | `Experimental.Agent`: the agent loop, model-written scripts and coding-agent CLIs | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [64](0064-std-tools.md) | `Experimental.Tools`: the standard tools | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [65](0065-std-mcp.md) | `Experimental.McpClient`: MCP servers as toolkits | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [66](0066-std-memory.md) | `Experimental.Memory`: durable facts, notes, history and recall | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [67](0067-std-sandbox.md) | `Experimental.Sandbox`: provisioned machines | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [68](0068-std-secrets.md) | `Experimental.Secrets`: secrets a step uses without holding them | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [69](0069-std-eval.md) | `Experimental.Eval` and `Experimental.Scorer` | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [70](0070-std-fuzz.md) | `Experimental.Fuzz`: fuzzing and deterministic fiber simulation | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [71](0071-std-test.md) | `Experimental.Test`: doubles, assertions and conformance | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [72](0072-std-observe.md) | `Experimental.Otlp`: logs, metrics and traces over OTLP | accepted 2026-11-23 (**standard library only — no compiler changes**) |
-| [73](0073-std-patterns.md) | `Experimental.Patterns` and `PACKAGE.vibe` | accepted 2026-11-23 (**standard library only — no compiler changes**) |
+| [60](0060-std-durable.md) | `Experimental.Durable`, the durable runtime | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [61](0061-std-triggers.md) | `Experimental.Trigger` and `Experimental.WorkQueue` | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [62](0062-std-model.md) | `Experimental.Model`: language models and decision models with no SDK | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [63](0063-std-agent.md) | `Experimental.Agent`: the agent loop, model-written scripts and coding-agent CLIs | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [64](0064-std-tools.md) | `Experimental.Tools`: the standard tools | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [65](0065-std-mcp.md) | `Experimental.McpClient`: MCP servers as toolkits | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [66](0066-std-memory.md) | `Experimental.Memory`: durable facts, notes, history and recall | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [67](0067-std-sandbox.md) | `Experimental.Sandbox`: provisioned machines | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [68](0068-std-secrets.md) | `Experimental.Secrets`: secrets a step uses without holding them | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [69](0069-std-eval.md) | `Experimental.Eval` and `Experimental.Scorer` | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [70](0070-std-fuzz.md) | `Experimental.Fuzz`: fuzzing and deterministic fiber simulation | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [71](0071-std-test.md) | `Experimental.Test`: doubles, assertions and conformance | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [72](0072-std-observe.md) | `Experimental.Otlp`: logs, metrics and traces over OTLP | accepted 2026-11-23 (**standard library only, no compiler changes**) |
+| [73](0073-std-patterns.md) | `Experimental.Patterns` and `PACKAGE.vibe` | accepted 2026-11-23 (**standard library only, no compiler changes**) |
 | [74](0074-schema-data.md) | Serializable tagged unions (`schema data`) | accepted 2026-11-27 |
 | [75](0075-tagged-catch.md) | Concise tagged `catch` (`e catch { when ... }`) | accepted 2026-11-27 |
 | [76](0076-tsrx-typed-jsx.md) | TSRX Typed JSX for `@effect/ui` (`.vibex`) | accepted 2026-11-30 |
@@ -123,10 +123,10 @@ Listed for a future decision; not part of the language.
 | --- | --- | --- |
 | [37](0037-effectify-the-universe-open.md) | Effectify the universe | RFP 2026-11-23 (request for proposal; future consideration) |
 | [54](0054-consistent-platform-code-open.md) | One consistent model for platform-specific code | RFP 2026-11-23 (request for proposal) |
-| — | From the proposals page (`site/src/pages/proposals.mdx`), each to get its own VIP: [Durable execution](../../../site/src/pages/proposals.mdx#durable-execution), [Compile-time evaluation (`comptime`)](../../../site/src/pages/proposals.mdx#compile-time-evaluation), [Build-time host selection](../../../site/src/pages/proposals.mdx#build-time-host-selection), [Validators derived from types](../../../site/src/pages/proposals.mdx#validators-derived-from-types), [Typed asset imports](../../../site/src/pages/proposals.mdx#typed-asset-imports), [Custom loaders](../../../site/src/pages/proposals.mdx#custom-loaders), [Rust and Zig source imports](../../../site/src/pages/proposals.mdx#rust-and-zig-source-imports), [Coding-agent library](../../../site/src/pages/proposals.mdx#coding-agent-library), [Typed workers](../../../site/src/pages/proposals.mdx#typed-workers), [Shared structs](../../../site/src/pages/proposals.mdx#shared-structs), [Declarations in conditionals](../../../site/src/pages/proposals.mdx#declarations-in-conditionals), [Toolchain commands](../../../site/src/pages/proposals.mdx#toolchain-commands), [Bundler plugins](../../../site/src/pages/proposals.mdx#bundler-plugins), [Mandatory compiler options](../../../site/src/pages/proposals.mdx#mandatory-compiler-options), [TC39 adopt-early list](../../../site/src/pages/proposals.mdx#tc39-adopt-early-list) | open 2026-10-29 |
+| - | From the proposals page (`site/src/pages/proposals.mdx`), each to get its own VIP: [Durable execution](../../../site/src/pages/proposals.mdx#durable-execution), [Compile-time evaluation (`comptime`)](../../../site/src/pages/proposals.mdx#compile-time-evaluation), [Build-time host selection](../../../site/src/pages/proposals.mdx#build-time-host-selection), [Validators derived from types](../../../site/src/pages/proposals.mdx#validators-derived-from-types), [Typed asset imports](../../../site/src/pages/proposals.mdx#typed-asset-imports), [Custom loaders](../../../site/src/pages/proposals.mdx#custom-loaders), [Rust and Zig source imports](../../../site/src/pages/proposals.mdx#rust-and-zig-source-imports), [Coding-agent library](../../../site/src/pages/proposals.mdx#coding-agent-library), [Typed workers](../../../site/src/pages/proposals.mdx#typed-workers), [Shared structs](../../../site/src/pages/proposals.mdx#shared-structs), [Declarations in conditionals](../../../site/src/pages/proposals.mdx#declarations-in-conditionals), [Toolchain commands](../../../site/src/pages/proposals.mdx#toolchain-commands), [Bundler plugins](../../../site/src/pages/proposals.mdx#bundler-plugins), [Mandatory compiler options](../../../site/src/pages/proposals.mdx#mandatory-compiler-options), [TC39 adopt-early list](../../../site/src/pages/proposals.mdx#tc39-adopt-early-list) | open 2026-10-29 |
 
 ## The built-in set
 
 VIPs 55 to 72 were accepted on 2026-11-09 under Will's standing approval of that date, which the 2026-11-11 acceptance ruling supersedes. On 2026-11-11 Will limited the alpha to the core VIPs and reopened all 18 proposals. He accepted them on 2026-11-23, as recorded in the acceptance table above. Each VIP’s status line records the implementation and its availability.
 
-The [built-in set index](reviews/2026-11-09-built-in-set-index.md) and [comparative review and adopted decisions](reviews/2026-11-09-built-in-set.md) accompany VIPs 55–72. Each records the maintainers' decisions separately from Will's words.
+The [built-in set index](reviews/2026-11-09-built-in-set-index.md) and [comparative review and adopted decisions](reviews/2026-11-09-built-in-set.md) accompany VIPs 55 to 72. Each records the maintainers' decisions separately from Will's words.

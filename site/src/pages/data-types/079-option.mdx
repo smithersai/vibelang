@@ -129,7 +129,7 @@ known
 false true
 ```
 
-`getOrElse` evaluates its fallback lazily on `None`, while `getOrNull` and `getOrUndefined` adapt to nullable JavaScript APIs. `getOrThrow` throws on `None`—wrap it in `Effect.try` (not `sync`, which requires non-throwing callbacks) if called in effect code, or prefer `fromOption` when absence is expected.
+`getOrElse` evaluates its fallback lazily on `None`, while `getOrNull` and `getOrUndefined` adapt to nullable JavaScript APIs. `getOrThrow` throws on `None`. Wrap it in `Effect.try` (not `sync`, which requires non-throwing callbacks) if called in effect code, or prefer `fromOption` when absence is expected.
 
 ## Choosing fallback options
 

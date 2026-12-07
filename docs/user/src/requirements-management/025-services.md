@@ -1,6 +1,6 @@
 # Managing Services
 
-A service is a named capability — a database, clock, mail client, or config object — that Effect functions ask for without threading implementations through every parameter list. `service` declares the key and contract; `try ServiceName` reads the implementation and adds it to channel `R`; a `Layer` or `provide` block supplies it at the edge.
+A service is a named capability (such as a database, clock, mail client, or config object) that Effect functions ask for without threading implementations through every parameter list. `service` declares the key and contract; `try ServiceName` reads the implementation and adds it to channel `R`; a `Layer` or `provide` block supplies it at the edge.
 
 ![Services declare contracts, Layers build implementations, and provide wires them once at main()](/diagrams/services-and-layers.svg)
 
@@ -18,7 +18,7 @@ service Reporter {
 // Output: ticket-17
 ```
 
-A `service` body lists member signatures just like a TypeScript `interface` — methods and properties, no implementations. Effect-returning methods write `A!E!R` (`next(): number!!`); plain methods and value properties keep ordinary TypeScript types. Export a service with `export service Sequence { ... }`.
+A `service` body lists member signatures like a TypeScript `interface`: methods and properties, no implementations. Effect-returning methods write `A!E!R` (`next(): number!!`); plain methods and value properties keep ordinary TypeScript types. Export a service with `export service Sequence { ... }`.
 
 ## Declaring a service of any shape
 
@@ -72,7 +72,7 @@ effect function readImplementation() {
 // Output: ticket-23 23
 ```
 
-Value properties work the same way — reading `try Settings` adds `Settings` to `R` even though `settings.baseUrl` is a plain string:
+Value properties work the same way. Reading `try Settings` adds `Settings` to `R` even though `settings.baseUrl` is a plain string:
 
 ```vibe
 // run: provide Settings = { baseUrl: "https://example.test" } { try Console.log(try endpoint("tickets")) }
@@ -99,8 +99,8 @@ type SameImplementation = Context.Service.Shape<typeof Sequence>
 
 Every body-declared service exposes two distinct types:
 
-- **`Sequence`** — the nominal identifier used in channel `R` (`string!!Sequence`). Two services with identical methods are still distinct dependencies.
-- **`Sequence.Shape`** — the plain member object type implemented by a layer, test fake, or class (`implements Sequence.Shape`).
+- **`Sequence`**: the nominal identifier used in channel `R` (`string!!Sequence`). Two services with identical methods are still distinct dependencies.
+- **`Sequence.Shape`**: the plain member object type implemented by a layer, test fake, or class (`implements Sequence.Shape`).
 
 Whole-shape services (`service Search: SearchApi {}`) use `SearchApi` (or `Context.Service.Shape<typeof Search>`) directly without generating a `Search.Shape` namespace.
 
@@ -187,7 +187,7 @@ const ReporterLive = Layer.effect(Reporter, effect {
 
 ## Service keys
 
-At module scope inside a named package (`package.json` with a string `"name"`), VibeLang derives a unique key automatically (`<pkg>/<relative-path>#<Name>`). Override it with `static readonly key = "app/Users"` to keep an existing `Context.Service` identity across migrations or when declaring a service locally inside a function (`EK0903`).
+At module scope inside a named package (`package.json` with a string `"name"`), VibeLang derives a unique key (`<pkg>/<relative-path>#<Name>`). Override it with `static readonly key = "app/Users"` to keep an existing `Context.Service` identity across migrations or when declaring a service locally inside a function (`EK0903`).
 
 ## Default implementations
 

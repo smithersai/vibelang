@@ -1,6 +1,6 @@
 # Parallel and Sequential Errors
 
-An operation can fail for more than one reason—concurrent fibers can fail together, or cleanup can fail after the main work stops. Effect 4 collects every reason in a single flat `Cause.Cause<E>` rather than a nested tree.
+An operation can fail for more than one reason: concurrent fibers can fail together, or cleanup can fail after the main work stops. Effect 4 collects every reason in a single flat `Cause.Cause<E>` rather than a nested tree.
 
 [Upstream page](https://effect.website/docs/v4/error-management/parallel-and-sequential-errors)
 
@@ -57,7 +57,7 @@ effect function inspectDelivery() {
 
 A cleanup failure is recorded alongside the original failure; when either is a defect, every expected failure in that cause becomes a defect carrying the same error. Concurrent combinators normally interrupt siblings after the first failure, yet overlapping failures can still contribute multiple reasons, without preserving a causal tree or execution order.
 
-A `catch` expression (like `Effect.catch`) cannot recover a cause containing a defect, and when a typed failure accompanies an interruption it recovers the failure and drops the interruption. When every reason is an expected failure—for example, when both sides of `Effect.race` fail—`catch` receives the first error and handles the whole cause; use `exit` or `catchCause` whenever recovery must see every reason.
+A `catch` expression (like `Effect.catch`) cannot recover a cause containing a defect, and when a typed failure accompanies an interruption it recovers the failure and drops the interruption. When every reason is an expected failure (for example, when both sides of `Effect.race` fail), `catch` receives the first error and handles the whole cause. Use `exit` or `catchCause` whenever recovery must see every reason.
 
 ## Runtime causes and domain error collections
 

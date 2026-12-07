@@ -116,7 +116,7 @@ effect function reconnect() {
 // Output: connected
 ```
 
-Two fast retries handle brief blips before falling back to four-second intervals. This example succeeds on attempt four (inside the slow phase); total capacity is six attempts—one initial run plus five retries.
+Two fast retries handle brief blips before falling back to four-second intervals. This example succeeds on attempt four (inside the slow phase); total capacity is six attempts (one initial run plus five retries).
 
 ## Recording retry decisions
 
@@ -151,4 +151,4 @@ effect function observedRequest() {
 // Output: accepted
 ```
 
-Place `Schedule.tap` after `Schedule.upTo` so it logs only retries that will actually execute; `attempt` starts at 1 and fires before the delay begins. Because a failing `tap` callback aborts the schedule, catch telemetry errors inside the callback when export failures must not cancel retries.
+Place `Schedule.tap` after `Schedule.upTo` so it logs only retries that will execute; `attempt` starts at 1 and fires before the delay begins. Because a failing `tap` callback aborts the schedule, catch telemetry errors inside the callback when export failures must not cancel retries.

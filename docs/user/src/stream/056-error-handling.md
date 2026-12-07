@@ -1,6 +1,6 @@
 # Error Handling in Streams
 
-When a stream fails, elements already emitted stay emitted—stream recovery cannot roll them back. Instead, recovery operators intercept the failure and switch to a replacement stream, or let the consuming Effect handle the typed error with `catch`.
+When a stream fails, elements already emitted stay emitted; stream recovery cannot roll them back. Instead, recovery operators intercept the failure and switch to a replacement stream, or let the consuming Effect handle the typed error with `catch`.
 
 | Operator | Intercepts | Effect on stream |
 | --- | --- | --- |
@@ -148,4 +148,4 @@ const fallbackWhenIdle = Stream.timeoutOrElse(Stream.never, {
 // Output: [[],"Failure",true,["backup-a","backup-b"]]
 ```
 
-`Stream.timeout` ends the stream cleanly when an upstream pull waits longer than `duration`; `Stream.timeoutOrElse` switches to the stream returned by `orElse` (which may fail, die, or emit fallback elements). The deadline applies *per upstream pull*, not to total stream lifetime, and does not govern the replacement stream.
+`Stream.timeout` ends the stream without error when an upstream pull waits longer than `duration`; `Stream.timeoutOrElse` switches to the stream returned by `orElse` (which may fail, die, or emit fallback elements). The deadline applies *per upstream pull*, not to total stream lifetime, and does not govern the replacement stream.

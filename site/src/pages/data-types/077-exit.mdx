@@ -36,7 +36,7 @@ effect function inspectExport() {
 1
 ```
 
-`try exit(program)` executes `program` and captures its outcome—`Success` with `.value` or `Failure` with `.cause`—without propagating the failure into the caller.
+`try exit(program)` executes `program` and captures its outcome (`Success` with `.value` or `Failure` with `.cause`) without propagating the failure into the caller.
 
 ## Creating success and cause-based failure exits
 
@@ -129,7 +129,7 @@ effect function replay<A, E>(outcome: Exit.Exit<A, E>) {
 ["Fail","Die"]
 ```
 
-Because `Exit` is a subtype of `Effect`, `try outcome` replays its constant result immediately—returning `.value` or propagating `.cause` without re-running the original computation. Combining `try exit(program)` with a later `try outcome` decouples inspection from propagation, while `try onExit(program, (outcome) => cleanup(outcome))` attaches finalizers that observe the program's exit.
+Because `Exit` is a subtype of `Effect`, `try outcome` replays its constant result immediately, returning `.value` or propagating `.cause` without re-running the original computation. Combining `try exit(program)` with a later `try outcome` decouples inspection from propagation, while `try onExit(program, (outcome) => cleanup(outcome))` attaches finalizers that observe the program's exit.
 
 ## Coming from Effect
 

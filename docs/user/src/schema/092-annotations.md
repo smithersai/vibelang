@@ -31,7 +31,7 @@ Choose a destination
   at ["destination"]
 ```
 
-- **Documentation**: `identifier` sets a stable name for interpreters; `title`, `description`, `documentation`, `examples`, and `default` are metadata only—they never validate examples or supply runtime defaults.
+- **Documentation**: `identifier` sets a stable name for interpreters; `title`, `description`, `documentation`, `examples`, and `default` are metadata only and never validate examples or supply runtime defaults.
 - **Error messages**: `message` targets the current node (after `.check(...)`, only the last check). `annotateKey` targets a struct field or tuple slot (`messageMissingKey`), `annotateEncoded` targets the wire side, and `messageUnexpectedKey` customizes excess-key errors.
 - **Interpreter hooks**: `toCodec`, `toCodecJson`, `toCodecStringTree`, `toCodecIso`, `toCodecArbitrary`, `toFormatter`, `toEquivalence`, plus `toJsonSchema` and `arbitraryConstraint` on checks.
 

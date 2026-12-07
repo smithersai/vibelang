@@ -146,7 +146,7 @@ export const NotesHttpLive = Layer.effect(Notes, effect {
     summary:
       "A note editor with a queued Command.Service, an autosave stream subscription, controlled textarea, and TSRX JSX view with @if and on:* event handlers.",
     highlights: [
-      "@{ ... } TSRX view lowers directly to h.<tag> builders — same Html.Element<Msg, R, E, Node, Tag>",
+      "@{ ... } TSRX view lowers directly to h.<tag> builders with the same Html.Element<Msg, R, E, Node, Tag>",
       "effect function* autosaveTicks replaces Stream.tick + Stream.map boilerplate",
       "on:input, on:submit, and on:keydown:prevent check NoteEditorMessage at compile time"
     ],
@@ -516,11 +516,11 @@ export const Form = Html.component({
     title: "Headless Components & Exact DOM Tag Safety",
     sourcePath: "ai-docs/src/10_ui/22_headless-components.ts + @effect/ui-kit Dialog",
     summary:
-      "Headless components like Dialog and Listbox own ARIA, keyboard navigation, and state — and statically enforce exact HTML element tags on parts like dialog.trigger(<button>).",
+      "Headless components like Dialog and Listbox own ARIA, keyboard navigation, and state, and statically enforce exact HTML element tags on parts like dialog.trigger(<button>).",
     highlights: [
       "<dialog.trigger><button ...>Cart</button></dialog.trigger> preserves exact tag \"button\"",
-      "Swapping <button> to <div> is a compile error — impossible in stock TS JSX",
-      "@for + @empty render cart items cleanly inside the modal popup"
+      "Swapping <button> to <div> is a compile error, which stock TS JSX cannot check",
+      "@for and @empty render cart items inside the modal popup"
     ],
     guarantees: ["Exact Tag \"button\"", "HTMLDialogElement", "Headless Parts", "ARIA"],
     tsFilename: "CartDialog.ts",
@@ -624,7 +624,7 @@ export const Form = Html.component({
     title: "Keep-Alive Children & Literal-Key Safety",
     sourcePath: "LLMS.md#keep-alive-children",
     summary:
-      "Keep hidden tabs or filtered list rows alive with h.keepAlive((s) => ...). Without a predicate, keys must be string literals — enforced identically in TSRX.",
+      "Keep hidden tabs or filtered list rows alive with h.keepAlive((s) => ...). Without a predicate, keys must be string literals, enforced the same way in TSRX.",
     highlights: [
       "Inside h.keepAlive((s) => @{ ... }), JSX automatically binds to `s: KeepAlive<Msg, Ends>`",
       "Dynamic non-literal key without a predicate triggers KeepAliveKeyHint compile error",
@@ -968,11 +968,11 @@ export const App = Html.component({
     title: "Terminal Apps with OpenTUI (Multi-Host JSX)",
     sourcePath: "ai-docs/src/10_ui/60_opentui.ts",
     summary:
-      "The exact same TSRX syntax targets terminal UIs via @effect/ui-opentui — automatically scoping valid tags to OpenTUI (<box>, <input>, <select>, <text>, <b>) and rejecting HTML tags like <div>.",
+      "The same TSRX syntax targets terminal UIs via @effect/ui-opentui, scoping valid tags to OpenTUI (<box>, <input>, <select>, <text>, <b>) and rejecting HTML tags like <div>.",
     highlights: [
-      "OpenTui.component supplies OpenTui.H<TaskMessage> — writing <div> here is a compile error",
+      "OpenTui.component supplies OpenTui.H<TaskMessage>, so writing <div> here is a compile error",
       "Controlled terminal focus ring via focused={model.focus === \"input\"} and on:enter / on:selectionChanged",
-      "call:title=\"Tasks\" and call:placeholder=\"New task...\" invoke OpenTUI builder methods cleanly"
+      "call:title=\"Tasks\" and call:placeholder=\"New task...\" invoke OpenTUI builder methods directly"
     ],
     guarantees: ["OpenTui.Host", "Cross-Host Tag Rejection", "Controlled Focus Ring"],
     tsFilename: "60_opentui.ts",

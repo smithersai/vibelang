@@ -16,11 +16,11 @@ Every number in these files is in this table, with the file or the command in th
 
 | Number | Source |
 | --- | --- |
-| 4,254 acceptance cases, 1,768 of them negative | `ls -d typescript/vibelang/cases/*/ \| wc -l`, and `.fail` directories counted by `docs/tools/launch-claims.test.ts`; see the [trust page](../../user/src/trust.md#acceptance-cases) for how the harness classifies failing cases. |
+| 4,255 acceptance cases, 1,769 of them negative | `ls -d typescript/vibelang/cases/*/ \| wc -l`, and `.fail` directories counted by `docs/tools/launch-claims.test.ts`; see the [trust page](../../user/src/trust.md#acceptance-cases) for how the harness classifies failing cases. |
 | 954 fuzz targets | `grep -rh '^func Fuzz' typescript/tsc/internal/vibelangfuzz \| wc -l` |
 | 76 VIP documents | `ls docs/design/vips/0*.md \| wc -l` |
 | 974 guide code samples on 139 pages: 886 compile, 88 are fragments, 0 fail | The `Totals` line of `bun docs/tools/check-snippets.ts --root docs/user`, run 2026-12-01. The run takes about a minute, so the test does not repeat it: rerun it before publishing. The 139 are the pages that hold a checked sample, not every guide page. A fragment names something the page doesn't define, so the checker doesn't count it as compiled. |
-| Skill: 5,187 tokens | [Token counts](../../user/src/vibelang-features/117-token-counts.md), written by `bun docs/tools/token-counts.ts --write` |
+| Skill: 5,148 tokens | [Token counts](../../user/src/vibelang-features/117-token-counts.md), written by `bun docs/tools/token-counts.ts --write` |
 | 6.7% fewer tokens across 47 cheat-sheet pairs, longer in 20 | The first line under "Effect TypeScript beside VibeLang" on the same page |
 
 The counts are sizes, not results: they say how many cases and targets exist, not that a given run passed. Link the trust page for results.

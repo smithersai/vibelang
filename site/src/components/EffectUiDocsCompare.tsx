@@ -359,9 +359,9 @@ export function EffectUiDocsCompare() {
         </h1>
         <p style={{ margin: '0 0 18px', maxWidth: '76ch', opacity: 0.85, fontSize: 15.5 }}>
           Every chapter below comes directly from <code>Effect-TS/ui/ai-docs</code>. Flip the toggle
-          (or press <kbd>T</kbd>) to switch the entire documentation between the standard{' '}
-          <code>@effect/ui</code> TypeScript API and VibeLang&apos;s TSRX Typed JSX — with{' '}
-          <strong>100% identical type safety</strong> across <code>Msg</code>, <code>R</code>{' '}
+          (or press <kbd>T</kbd>) to switch the documentation between the standard{' '}
+          <code>@effect/ui</code> TypeScript API and VibeLang&apos;s TSRX Typed JSX, with{' '}
+          <strong>identical type safety</strong> across <code>Msg</code>, <code>R</code>{' '}
           bubbling, exact DOM tag identity, <code>VoidElement</code>, <code>keepAlive</code>, and{' '}
           <code>OpenTui</code>.
         </p>

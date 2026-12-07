@@ -1,6 +1,6 @@
 # Result
 
-`Result.Result<A, E>` represents a synchronous outcome as data—either `Success<A>` or an expected `Failure<E>`. Use it in plain functions such as parsers and validators to return typed errors without throwing or invoking Effect.
+`Result.Result<A, E>` represents a synchronous outcome as data: either `Success<A>` or an expected `Failure<E>`. Use it in plain functions such as parsers and validators to return typed errors without throwing or invoking Effect.
 
 | Operation | Purpose |
 | --- | --- |
@@ -108,7 +108,7 @@ effect function validatePair() {
 InvalidCount -1
 ```
 
-`try fromResult(r)` lifts a `Result` into Effect: success yields `A` and failure enters `E`. In the reverse direction, `try result(work())` captures expected failures as `Result.fail`—causes with defects or without a typed failure still propagate, and a typed failure combined with interruption returns the first typed failure while discarding the interruption. Use `try exit(work())` to preserve all causes.
+`try fromResult(r)` lifts a `Result` into Effect: success yields `A` and failure enters `E`. In the reverse direction, `try result(work())` captures expected failures as `Result.fail`. Causes with defects or without a typed failure still propagate, and a typed failure combined with interruption returns the first typed failure while discarding the interruption. Use `try exit(work())` to preserve all causes.
 
 ## Sequencing and combining results
 

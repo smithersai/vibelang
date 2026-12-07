@@ -22,7 +22,7 @@ const handle = yield* Effect.acquireRelease(
 )
 ```
 
-Earlier, **VIP-8** (`using` / `scoped` keyword) was **denied** on 2026-10-28 because ECMAScript already specifies `using` and `await using` for synchronous/Promise `Symbol.dispose` — overloading `using` for Effect `Scope` would blur JavaScript's resource semantics with Effect's typed `Scope`.
+Earlier, **VIP-8** (`using` / `scoped` keyword) was **denied** on 2026-10-28 because ECMAScript already specifies `using` and `await using` for synchronous/Promise `Symbol.dispose`. Overloading `using` for Effect `Scope` would blur JavaScript's resource semantics with Effect's typed `Scope`.
 
 `defer` has **zero collision with ECMAScript**, is instantly understood by Go, Zig, and Swift engineers, keeps linear top-to-bottom control flow, and makes the `Scope` requirement completely visible in the type system:
 
@@ -46,7 +46,7 @@ export effect function exportReport(path: string) {
 
 ### 1. Grammar
 
-Under `[+Effect]` (inside `effect` functions, `effect` arrows, `effect` methods, `effect` blocks, and `effect function*` producers — see Appendix A `[Effect]` parameter):
+Under `[+Effect]` (inside `effect` functions, `effect` arrows, `effect` methods, `effect` blocks, and `effect function*` producers; see Appendix A `[Effect]` parameter):
 
 ```ebnf
 DeferStatement :
@@ -96,7 +96,7 @@ Every `DeferStatement` lowers directly to Effect 4's `Effect.addFinalizer` (with
 - **LIFO order:** Finalizers registered via `defer` execute in strict reverse registration order when the enclosing `Scope` closes.
 - **Uninterruptible cleanup:** Every `defer` finalizer runs uninterruptibly on normal return, typed failure (`throw`), defect, or fiber interruption.
 - **Typed `Scope` propagation:** Registering a `defer` automatically adds `Scope.Scope` to the enclosing Effect's `R` channel. Callers must close the scope (e.g., via `Effect.scoped(...)` or a parent `Scope`), so leaking an unclosed resource is a compile error.
-- **Infallible finalizers:** Because Effect finalizers have signature `(exit) => Effect<void, never, R>`, throwing a typed error inside `defer` is a compile error (`EK7903`) — authors must handle it explicitly (`catch`, `ignore`, or `orDie`).
+- **Infallible finalizers:** Because Effect finalizers have signature `(exit) => Effect<void, never, R>`, throwing a typed error inside `defer` is a compile error (`EK7903`); authors must handle it explicitly (`catch`, `ignore`, or `orDie`).
 - **Control-flow isolation:** `return`, `break`, `continue`, and `yield` (inside a producer) cannot escape out of a `defer` body (`EK7902`).
 
 ### 4. Reconciliation with VIP-8 (Denied)

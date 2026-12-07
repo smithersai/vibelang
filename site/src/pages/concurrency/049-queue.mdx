@@ -59,7 +59,7 @@ effect function rejectedBatch() {
 // Output: [[10,20],[30]]
 ```
 
-`Queue.offer` returns whether the item was accepted; `Queue.offerAll` returns an array of rejected items (empty when the entire batch fit). Fork producers whenever the current fiber must also drain the queue—calling `offer` on a full bounded queue before taking on the same fiber deadlocks.
+`Queue.offer` returns whether the item was accepted; `Queue.offerAll` returns an array of rejected items (empty when the entire batch fit). Fork producers whenever the current fiber must also drain the queue. Calling `offer` on a full bounded queue before taking on the same fiber deadlocks.
 
 ## Taking, polling, and draining values
 
@@ -148,9 +148,9 @@ effect function stopImmediately() {
 // Output: true
 ```
 
-`Queue.end` rejects new offers while letting consumers drain buffered items (for example via `Queue.collect`) before completing normally. `Queue.shutdown` discards buffered items immediately and interrupts blocked fibers. Because `Queue.await` propagates the terminal outcome, awaiting a shut-down queue fails with interruption—inspect such a waiter with `Fiber.await` instead of `join`.
+`Queue.end` rejects new offers while letting consumers drain buffered items (for example via `Queue.collect`) before completing normally. `Queue.shutdown` discards buffered items immediately and interrupts blocked fibers. Because `Queue.await` propagates the terminal outcome, awaiting a shut-down queue fails with interruption. Inspect such a waiter with `Fiber.await` instead of `join`.
 
-Exiting a block does not close a queue automatically. When a queue's lifetime belongs to a computation, pair it with `ensuring(program, Queue.shutdown(queue))`.
+Exiting a block does not close a queue on its own. When a queue's lifetime belongs to a computation, pair it with `ensuring(program, Queue.shutdown(queue))`.
 
 ## Restricting producer and consumer capabilities
 

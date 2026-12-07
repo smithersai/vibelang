@@ -2,7 +2,7 @@
 
 > **Warning:** VibeLang is v0. The language will change in major, breaking ways. It is not suitable for production use.
 
-0.0.16 is the early alpha. It supports the core `.vibe` language — the base Effect DSL and foundation for vibing your own domain languages on TypeScript — including VIP-1 to VIP-41 and VIP-74 to VIP-83 (`brand`, `schema data`, tagged `catch`, `api`, `defer`, `sql`, FFI, machine mode).
+0.0.16 is the early alpha. It supports the core `.vibe` language (the base Effect DSL and foundation for building domain languages on TypeScript), including VIP-1 to VIP-41 and VIP-74 to VIP-83 (`brand`, `schema data`, tagged `catch`, `api`, `defer`, `sql`, FFI, machine mode).
 Features built from open proposals (`task`, `workflow`, and the `Experimental.Durable`, `Human`, `Eval`, `Scorer`, `Memory`, `Fuzz`, `FuzzSimulation` and `Test` modules)
 need `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json`. Without it the compiler reports `EK3013`.
 [What is in the alpha](https://vibelang.sh/setup/alpha) has the detail. Report a bug in [Issues](https://github.com/smithersai/vibelang/issues/new/choose).

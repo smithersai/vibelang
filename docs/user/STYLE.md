@@ -25,8 +25,10 @@ Read the VibeLang skill, `packages/compiler/skills/vibelang/SKILL.md`: every for
 ## Voice
 
 - Write for a developer learning VibeLang. Serve readers who know Effect with a short "Coming from Effect" section at a page's end, not a comparison on every line.
-- Plain, concrete, active sentences. Code first, then the explanation. Short paragraphs.
-- No em dashes or en dashes, no hedging ("might", "could potentially"), no marketing words.
+- Plain, concrete, active sentences in second person and present tense. Lead with what the reader gets or does, show code first, then explain in two to five sentences. Keep paragraphs to four sentences or fewer.
+- Verify every symbol, flag, command, path, and count against source before writing. Cut unverifiable claims ("fast", "80% of the benefit").
+- No em dashes or en dashes in prose, no hedging ("might", "could potentially"), no intro padding ("This page explains", "In this section"), no negative parallelisms ("not just X, but Y"), no filler ("simply", "just", "easily", "actually"), and no marketing words ("seamless", "powerful", "robust", "effortless", "crucial", "out of the box", "superpower").
+- One Diataxis type per page (tutorial, how-to, reference, or explanation). Keep one home per explanation and link to it instead of repeating pitches across pages.
 
 ## Page template
 

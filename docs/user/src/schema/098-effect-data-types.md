@@ -141,6 +141,6 @@ effect function readToken(input: unknown) {
 SchemaError
 ```
 
-`RedactedFromValue` wraps a raw input; `Redacted` validates an existing `Redacted` container. Redaction hides values in display formatting only—encoding a raw-value or default JSON codec still emits the secret unless `disallowJsonEncode: true` is set.
+`RedactedFromValue` wraps a raw input; `Redacted` validates an existing `Redacted` container. Redaction hides values in display formatting only. Encoding a raw-value or default JSON codec still emits the secret unless `disallowJsonEncode: true` is set.
 
 [Upstream page](https://effect.website/docs/v4/schema/effect-data-types)

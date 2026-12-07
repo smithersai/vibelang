@@ -1,6 +1,6 @@
 # VibeLang for Effect users
 
-VibeLang keeps Effect 4's runtime, type system, layers, and standard library — and replaces generator boilerplate, `yield*`, `pipe`, and verbose error/service classes with statements. Every VibeLang form compiles to the Effect TypeScript you would write by hand.
+VibeLang keeps Effect 4's runtime, type system, layers, and standard library, replacing generator boilerplate, `yield*`, `pipe`, and verbose error or service classes with statements. Every VibeLang form compiles to the Effect TypeScript you would write by hand.
 
 See the [cheat sheet](115-cheat-sheet.md) for every construct side by side, and the [specification](../../../design/src/000-intro.md) for formal language rules.
 
@@ -25,7 +25,7 @@ effect function main() {
 ## Mental model in five rules
 
 1. **`effect function` returns a cold Effect.** Calling `greet("Ada")` builds an Effect without running it. `try greet("Ada")` runs it on the current fiber. Pass `greet("Ada")` directly to `retry`, `timeout`, `fork`, or `try.all`.
-2. **Plain and `async` functions stay TypeScript.** `await` works only on Promises inside `async` functions (`EK0102` in effect code, `EK0103` when awaiting an Effect — use `await runPromise(program)` instead). Combining `effect` and `async` is `EK0105`.
+2. **Plain and `async` functions stay TypeScript.** `await` works only on Promises inside `async` functions (`EK0102` in effect code; `EK0103` when awaiting an Effect, so use `await runPromise(program)` instead). Combining `effect` and `async` is `EK0105`.
 3. **Synchronous `.vibe` code never throws.** In `effect` code, `throw` is `Effect.fail`. In plain `.vibe` code, `throw` is `EK0401`. Wrap throwing `.ts` calls in `Effect.try` (`EK0403`) and Promises in `tryPromise` (`EK0404`).
 4. **Effect's modules and exports are global.** `Console`, `Clock`, `Option`, `Stream`, `Schedule`, `Layer`, `Schema`, `Scope`, `retry`, `timeout`, `sleep`, `all`, `forEach`, and `runPromise` need no import. Clashing names keep `Effect.` (`Effect.try`, `Effect.catch`, `Effect.provide`, `Effect.match`, `Effect.Array`, `Effect.String`). Disable implicit globals via `vibe.effectGlobals: false` / `vibe.effectModules: false`.
 5. **`A!E!R` means `Effect.Effect<A, E, R>`.** Empty or omitted slots are `never`, never inferred. Omit the return annotation to infer all three channels. Avoid the retired bare `Effect<A, E, R>` alias (`EK4856`).
@@ -153,7 +153,7 @@ Emitted `.d.vibe.ts` and `.d.ts` declarations match the Effect TypeScript you wo
 
 `try result(program)` captures typed failures only; Defects and interruption propagate. `try exit(program)` captures the full cause in `Exit.Failure`, including defects and interruption.
 
-Hand-written Effect TypeScript still compiles in `.vibe` files, with advisory warnings `EK4830`–`EK4837` where a VibeLang form exists ([TypeScript-style Effect code](../getting-started/012-devtools.md#typescript-style-effect-code)).
+Hand-written Effect TypeScript still compiles in `.vibe` files, with advisory warnings `EK4830` to `EK4837` where a VibeLang form exists ([TypeScript-style Effect code](../getting-started/012-devtools.md#typescript-style-effect-code)).
 
 ## Calls return Effects; programs stay cold
 
@@ -241,7 +241,7 @@ NodeRuntime.runMain(Effect.provide(main(), NodeServices.layer))
 
 `NodeServices.layer` supplies `FileSystem`, `Path`, `Stdio`, `Terminal`, and `ChildProcessSpawner` (Bun uses `BunServices.layer`; `effect/crypto` uses `NodeCrypto.layer`; `HttpClient` uses `FetchHttpClient.layer`). See [Platform globals](../platform/platform-globals.md) and [Experimental platform APIs](118-experimental-platform-apis.md).
 
-Foreign `.ts` functions declare throws with `@throws {ErrorType}` (unannotated defaults to `@throws {unknown}`); wrap throwing calls in `Effect.try` (`EK0403`) and Promises in `tryPromise` (`EK0404`). A callable returning an `Effect`, `Stream` or `Layer` is effectful: call it directly, regardless of `@throws`. Exported non-effectful VibeLang declarations automatically carry `@throws {never}`. The retired `trusted(predicate, [])` wrapper reports `EK0407`.
+Foreign `.ts` functions declare throws with `@throws {ErrorType}` (unannotated defaults to `@throws {unknown}`); wrap throwing calls in `Effect.try` (`EK0403`) and Promises in `tryPromise` (`EK0404`). A callable returning an `Effect`, `Stream` or `Layer` is effectful: call it directly, regardless of `@throws`. Exported non-effectful VibeLang declarations carry `@throws {never}`. The retired `trusted(predicate, [])` wrapper reports `EK0407`.
 
 ## Catch expected failures only
 

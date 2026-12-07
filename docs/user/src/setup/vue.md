@@ -22,7 +22,7 @@ Run `vibelang` to write adjacent `.d.vibe.ts` declarations (even with `--noEmit`
 
 In Vite's `vue-ts` template, `tsconfig.json` references `tsconfig.app.json` (which covers `src`) and `tsconfig.node.json`. Make two changes in `tsconfig.app.json`:
 
-1. The VibeLang plugin automatically enables `rewriteRelativeImportExtensions` for emitted JavaScript, so `vite build` works alongside `allowImportingTsExtensions`. For direct CLI emission with `vibelang -b` in step 8, set `"rewriteRelativeImportExtensions": true` in `compilerOptions` (`allowImportingTsExtensions` alone produces TS5096).
+1. The VibeLang plugin enables `rewriteRelativeImportExtensions` for emitted JavaScript, so `vite build` works alongside `allowImportingTsExtensions`. For direct CLI emission with `vibelang -b` in step 8, set `"rewriteRelativeImportExtensions": true` in `compilerOptions` (`allowImportingTsExtensions` alone produces TS5096).
 2. Add `"src/**/*.vibe"` to `include` so standalone `.vibe` files such as tests are included; without it, Vitest reports `vibelang: …/src/todos.test.vibe is not part of …/tsconfig.app.json. Add it to the tsconfig's include.`.
 
 ```json

@@ -1,6 +1,6 @@
 # Configuration
 
-`Config` separates *what* a program needs from *where* settings live. A `Config.Config<T>` value is an immutable descriptor—building one reads nothing. Running `try descriptor` decodes a typed value from the active `ConfigProvider`, failing with `ConfigError` when a key is missing or invalid.
+`Config` separates *what* a program needs from *where* settings live. A `Config.Config<T>` value is an immutable descriptor. Building one reads nothing. Running `try descriptor` decodes a typed value from the active `ConfigProvider`, failing with `ConfigError` when a key is missing or invalid.
 
 ## Declare typed configuration
 
@@ -18,12 +18,12 @@ effect function serverSettings() {
 // Output: {"host":"localhost","port":9091}
 ```
 
-Constructing `Host` and `Port` performs no I/O. Inside `serverSettings`, `try Host` and `try Port` read from the active provider—by default the process environment—so `.vibe` code never touches `process.env` directly.
+Constructing `Host` and `Port` performs no I/O. Inside `serverSettings`, `try Host` and `try Port` read from the active provider (by default the process environment), so `.vibe` code never touches `process.env` directly.
 
 | Constructor | Decoded value |
 | --- | --- |
 | `Config.String`, `Config.NonEmptyString` | String, optionally non-empty |
-| `Config.Finite`, `Config.Int`, `Config.Port` | Finite number, integer, or TCP port (`1`–`65535`) |
+| `Config.Finite`, `Config.Int`, `Config.Port` | Finite number, integer, or TCP port (`1` to `65535`) |
 | `Config.Boolean` | Boolean (case-sensitive: `true`/`false`, `yes`/`no`, `on`/`off`, `1`/`0`, `y`/`n`) |
 | `Config.Literal`, `Config.Literals` | One literal value, or membership in a set |
 | `Config.Duration`, `Config.Date`, `Config.URL` | Parsed duration, date, or URL |
@@ -71,7 +71,7 @@ effect function localServer() {
 // Output: {"host":"127.0.0.1","port":9091}
 ```
 
-Call `try descriptor.parse(provider)` to decode against an explicit provider—ideal in tests—instead of reading the ambient provider via `try descriptor`.
+Call `try descriptor.parse(provider)` to decode against an explicit provider (useful in tests) instead of reading the ambient provider via `try descriptor`.
 
 ## Read arrays and records
 
@@ -256,10 +256,10 @@ effect function configuredServer() {
 // Output: {"host":"edge.internal","port":9091}
 ```
 
-`ConfigProvider.orElse` consults the secondary provider only when a path is absent—it never hides source I/O failures or validation errors. `ConfigProvider.layer` replaces the active provider for its block; `ConfigProvider.layerAdd` appends a fallback, or prepends a higher-precedence override when given `{ asPrimary: true }`.
+`ConfigProvider.orElse` consults the secondary provider only when a path is absent. It never hides source I/O failures or validation errors. `ConfigProvider.layer` replaces the active provider for its block; `ConfigProvider.layerAdd` appends a fallback, or prepends a higher-precedence override when given `{ asPrimary: true }`.
 
 ## Coming from Effect
 
-Compose `Config` descriptors directly as values in `.vibe`, then read them with `try descriptor` or `try descriptor.parse(provider)`. Returning a descriptor does not execute it—just as returning an `Exit`, a service key, an error instance, or `new ...` never runs an Effect.
+Compose `Config` descriptors directly as values in `.vibe`, then read them with `try descriptor` or `try descriptor.parse(provider)`. Returning a descriptor does not execute it, the same way returning an `Exit`, a service key, an error instance, or `new ...` never runs an Effect.
 
 [Upstream Effect page](https://effect.website/docs/v4/configuration)

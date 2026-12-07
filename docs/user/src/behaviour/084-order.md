@@ -20,7 +20,7 @@ Order.Date(new Date("2026-01-01"), new Date("2026-02-01")) // -1
 // Output: [-1,0,1,-1]
 ```
 
-Built-in orders cover strings, numbers, booleans, bigints, and dates, returning `-1` (before), `0` (tied), or `1` (after). Total ordering assumes valid numbers and dates—`NaN` violates standard numeric order.
+Built-in orders cover strings, numbers, booleans, bigints, and dates, returning `-1` (before), `0` (tied), or `1` (after). Total ordering assumes valid numbers and dates. `NaN` violates standard numeric order.
 
 ## Sorting values
 
@@ -120,7 +120,7 @@ Order.min(Order.flip(Order.Number))(13, 8) // 13
 // Output: [8,13,13]
 ```
 
-`Order.min` and `Order.max` choose according to the supplied order—so flipping an order reverses which value is considered smaller—and return the original object rather than any projected field.
+`Order.min` and `Order.max` choose according to the supplied order (flipping an order reverses which value counts as smaller) and return the original object rather than a projected field.
 
 ## Clamping values and testing ranges
 

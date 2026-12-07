@@ -29,7 +29,7 @@ Calling `main()` constructs the Effect without running it; `NodeRuntime.runMain`
 - Inside `effect` code, use `try` or `fork` rather than a runner.
 - In tests, use `it.effect("...", () => effect { ... })`.
 - Use `BunRuntime` from `@effect/platform-bun/BunRuntime` on Bun, and `NodeRuntime` from `@effect/platform-node/NodeRuntime` on Node.js and Deno.
-- Always import Node modules from subpaths (`@effect/platform-node/NodeRuntime`), not the barrel `@effect/platform-node`—the barrel imports `NodeRedis`, which fails under Yarn Classic with `Cannot find package 'redis'`.
+- Always import Node modules from subpaths (`@effect/platform-node/NodeRuntime`), not the barrel `@effect/platform-node`. The barrel imports `NodeRedis`, which fails under Yarn Classic with `Cannot find package 'redis'`.
 
 ## Launch options and custom teardown
 

@@ -1,6 +1,6 @@
 # Creating Effects
 
-Most of your VibeLang code is just `effect function` declarations: `return` to succeed, `throw` for an expected failure, `try` to run another Effect. When you cross out to JavaScript libraries, Promises, or callback APIs, Effect gives you four crisp bridges.
+Most VibeLang code uses `effect function` declarations: `return` to succeed, `throw` for an expected failure, and `try` to run another Effect. When calling JavaScript libraries, Promises, or callback APIs, Effect provides four bridges.
 
 ![Calling an effect function builds a blueprint; try or a runner executes it](/diagrams/cold-vs-running.svg)
 
@@ -26,7 +26,7 @@ effect function reserve(item: string, available: boolean) {
 - `throw new Unavailable({ item })` sets the error channel `E` (equivalent to `try fail(...)`).
 - Calling `reserve("notebook", true)` builds a cold Effect without running the body; `try reserve(...)` runs it.
 
-You can also use `effect` on arrows (`effect (x: number) => ...`), class or object methods (`effect save() { ... }`), and inline blocks (`effect { ... }`). Getters, setters, and class constructors cannot be `effect` (`EK0104`) — use an effect method or return an `effect { ... }` value instead.
+You can also use `effect` on arrows (`effect (x: number) => ...`), class or object methods (`effect save() { ... }`), and inline blocks (`effect { ... }`). Getters, setters, and class constructors cannot be `effect` (`EK0104`). Use an effect method or return an `effect { ... }` value instead.
 
 ### Capturing an error as a value (`Effect.result`)
 
@@ -51,7 +51,7 @@ When calling code outside VibeLang, pick the bridge that matches what the callee
 
 | What you are calling | Use in VibeLang |
 | --- | --- |
-| Pure computation that cannot throw (`slug`, `Math.max`) | Call it directly — no wrapper needed |
+| Pure computation that cannot throw (`slug`, `Math.max`) | Call it directly (no wrapper needed) |
 | Built-in platform capability (files, crypto, HTTP, console) | Effect's service (`FileSystem`, `SecureRandom`, `HttpClient`, `Console`) |
 | Synchronous `.ts`/JS function that may throw (`JSON.parse`, `statfsSync`) | `try Effect.try({ try: () => ..., catch: (cause) => new MyError({ cause }) })` |
 | `Promise`-returning `.ts`/JS function (`fetchTodo`, SDK calls) | `try tryPromise({ try: (signal) => ..., catch: (cause) => new MyError({ cause }) })` |
@@ -93,7 +93,7 @@ This keeps your business logic portable across Node, Bun, Cloudflare Workers, br
 A plain `.vibe` function **never throws** (`EK0401`). For foreign `.ts` and JS functions, the compiler tracks thrown types via `@throws`:
 
 - Built-ins known not to throw (like `Math.max`) can be called directly.
-- Functions that may throw — including `JSON.parse` and any unannotated `.ts` function (assumed `@throws {unknown}`) — must be wrapped in `Effect.try` inside effect code (`EK0403`).
+- Functions that may throw (including `JSON.parse` and any unannotated `.ts` function, assumed `@throws {unknown}`) must be wrapped in `Effect.try` inside effect code (`EK0403`).
 - For synchronous invocation of a `.ts` function, `@rethrows f` adds `f`'s thrown type to the call's thrown contract. An `async` function's `throw` rejects its Promise.
 
 When an API is not covered by Effect's services (like `node:fs`'s `statfsSync`), keep the Node import in a tiny `.ts` adapter and wrap it with `Effect.try`:
@@ -122,8 +122,8 @@ effect function freeBlocks(path: string) {
 // Output: true
 ```
 
-> **Wait — what is the difference between `sync` and `Effect.try`?**
-> `sync(() => expr)` defers a computation that **cannot throw**. If an expression might throw a JavaScript exception, use `Effect.try(...)` (or `orDie(Effect.try(...))` if a throw is an unrecoverable bug).
+> **`sync` vs. `Effect.try`.**
+> `sync(() => expr)` defers a computation that **cannot throw**. If an expression can throw a JavaScript exception, use `Effect.try(...)` (or `orDie(Effect.try(...))` if a throw is an unrecoverable bug).
 
 ## 5. Bridging Promises (`tryPromise`)
 
@@ -223,7 +223,7 @@ effect function linked(path: string) {
 // Output: false
 ```
 
-Because `isSymbolicLink` declares `@throws {never}`, `linked` could also call `isSymbolicLink(path)` directly without `sync`. (Inside `.vibe` files themselves, never write `@throws` or `@rethrows` — VibeLang functions never throw and emit `@throws {never}` automatically; writing those tags in `.vibe` is `EK0406`.)
+Because `isSymbolicLink` declares `@throws {never}`, `linked` can also call `isSymbolicLink(path)` directly without `sync`. Inside `.vibe` files, never write `@throws` or `@rethrows`: VibeLang functions never throw and emit `@throws {never}` on their own, so writing those tags in `.vibe` is `EK0406`.
 
 ## Suspend work
 
@@ -272,6 +272,6 @@ effect function checkedQuantity(n: number) {
 - Keep `sync`, `Effect.try`, `tryPromise`, `promise`, `callback`, and `suspend` for bridging foreign code and lazy construction.
 - A return annotation on an `effect` function must be a single Effect type (`A!E!R`), never bare `any`/`unknown` or a union of Effects (`EK0106`).
 
-**Next:** [Two Types of Errors](../error-management/006-two-error-types.md) — learn why some failures belong in `E` and bugs do not.
+**Next:** [Two Types of Errors](../error-management/006-two-error-types.md): why some failures belong in `E` and bugs do not.
 
 [Upstream Effect page](https://effect.website/docs/v4/getting-started/creating-effects)

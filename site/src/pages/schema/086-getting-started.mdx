@@ -88,7 +88,7 @@ false
 ### Type-to-schema mapping rules
 
 - **Supported types:** primitives (`string`, `number`, `boolean`, `bigint`, `symbol`, `undefined`, `null`), literals, unions, arrays, tuples, `Record<K, V>`, nested object types, and other schemas (like `Shipment`, `Schema.FiniteFromString`, `Schema.Unknown`).
-- **Unsupported types** (functions, bare `unknown`/`any`/`never`/`object`, or shadowed library types) report `EK2109` — name an explicit schema such as `Schema.Unknown`.
+- **Unsupported types** (functions, bare `unknown`/`any`/`never`/`object`, or shadowed library types) report `EK2109`. Name an explicit schema such as `Schema.Unknown`.
 - **Mutability:** fields are writable unless marked `readonly`; `T[]` / `Array<T>` / `[A, B]` map to mutable schemas, while `readonly T[]` / `ReadonlyArray<T>` / `readonly [A, B]` stay readonly.
 - **Optional fields (`name?: T`):** follow `exactOptionalPropertyTypes`. With it on, `name?: string` maps to `Schema.optionalKey` and rejects an explicit `undefined`; with it off, or with `name?: string | undefined`, the field maps to `Schema.optional` and accepts one.
 
@@ -150,7 +150,7 @@ Missing key
 
 | Decoder | Returns | Use when |
 | --- | --- | --- |
-| `Schema.decodeUnknownEffect(S)(x)` | `T!SchemaError!RD` | **Default in effect code** — supports async & services, typed error |
+| `Schema.decodeUnknownEffect(S)(x)` | `T!SchemaError!RD` | **Default in effect code**: supports async and services, typed error |
 | `Schema.decodeUnknownResult(S)(x)` | `Result<T, SchemaError>` | Pure synchronous code with no services |
 | `Schema.decodeUnknownOption(S)(x)` | `Option<T>` | Synchronous code when you only care whether input is valid |
 | `Schema.decodeUnknownSync(S)(x)` | `T` (throws!) | Plain TypeScript only; wrap in `Effect.try` if called from effect code |

@@ -4,7 +4,7 @@
 
 - **Missing runtime:** If emitted code needs `vibelang-runtime` and it cannot be resolved, compilation reports one `TS2307` naming `vibelang-runtime` (independent source errors still report).
 - **TypeScript 7 options:** Removed options like `moduleResolution: "node"` / `"node10"` and `baseUrl` report `TS5108` / `TS5102` ([TypeScript 7 migration notes](https://github.com/microsoft/typescript-go/blob/main/CHANGES.md)).
-- **Cancellation & startup:** `SIGINT`/`SIGTERM` exits non-zero and prints `vibelang: compilation cancelled`. Exporting `main` adds no startup call — invoke a top-level runner explicitly.
+- **Cancellation & startup:** `SIGINT`/`SIGTERM` exits non-zero and prints `vibelang: compilation cancelled`. Exporting `main` adds no startup call; invoke a top-level runner explicitly.
 - **Formatting:** Use `vibelang format --write` / `--check` (`--help` lists options; see [Format with dprint](formatting.md)). Existing literal paths (quote globs like `'src/[id]/page.vibe'`) take precedence over glob expansion; missing files, unmatched globs, or combining `--check` and `--write` fail before modifying anything.
 
 ## 1. Configure tsconfig.json
@@ -60,7 +60,7 @@ An import a declaration file adds, such as `import { Effect } from 'effect'` for
 
 ### Experimental features
 
-Open proposals (VIPs 55–73: `task`, `workflow`, and `Experimental.Durable`, `Human`, `Eval`, `Scorer`, `Memory`, `Fuzz`, `FuzzSimulation`, `Test`, `Patterns`) require opting in:
+Open proposals (VIPs 55 to 73: `task`, `workflow`, and `Experimental.Durable`, `Human`, `Eval`, `Scorer`, `Memory`, `Fuzz`, `FuzzSimulation`, `Test`, `Patterns`) require opting in:
 
 ```json
 { "vibe": { "experimental": ["builtins"] } }
@@ -132,7 +132,7 @@ export effect function hello(name: string) {
 // Output: Hello, VibeLang!
 ```
 
-Run `npx vibelang` to emit `dist/hello.js` and adjacent `.d.vibe.ts` declarations (written even with `--noEmit`). Import local `.vibe` files by source name (`./hello.vibe`) with `rewriteRelativeImportExtensions` (which rewrites them to `./hello.js` on emit; `.ts` importers in CLI builds can also write `./hello.js`, whereas Vite/Vitest use `./hello.vibe` — see [Vite setup](vite.md#3-add-a-first-module)).
+Run `npx vibelang` to emit `dist/hello.js` and adjacent `.d.vibe.ts` declarations (written even with `--noEmit`). Import local `.vibe` files by source name (`./hello.vibe`) with `rewriteRelativeImportExtensions` (which rewrites them to `./hello.js` on emit; `.ts` importers in CLI builds can also write `./hello.js`, whereas Vite/Vitest use `./hello.vibe`, as described in [Vite setup](vite.md#3-add-a-first-module)).
 
 ### Module resolution & `.vibex`
 
@@ -207,7 +207,7 @@ Run `npx vitest run`:
 
 ## Let TypeScript tools read .vibe modules
 
-Stock `tsc`, `tsrs`, TypeDoc, and other TypeScript checkers cannot read `.vibe` directly, so `vibelang` emits compatibility declarations (`src/greet.d.vibe.ts` plus a forwarding `src/greet.d.ts`, and `src/main.vibe.parse.d.ts` for inline `module parse` bodies) on every build, `--watch`, `-b`, and `--noEmit` (VIP-27, VIP-40; rewritten only on change). The retired `declarationSidecars` option is an error — remove it.
+Stock `tsc`, `tsrs`, TypeDoc, and other TypeScript checkers cannot read `.vibe` directly, so `vibelang` emits compatibility declarations (`src/greet.d.vibe.ts` plus a forwarding `src/greet.d.ts`, and `src/main.vibe.parse.d.ts` for inline `module parse` bodies) on every build, `--watch`, `-b`, and `--noEmit` (VIP-27, VIP-40; rewritten only on change). The retired `declarationSidecars` option is an error; remove it.
 
 - **Stock TypeScript configuration:** Enable `allowArbitraryExtensions` in any non-`vibelang` project:
 
@@ -215,7 +215,7 @@ Stock `tsc`, `tsrs`, TypeDoc, and other TypeScript checkers cannot read `.vibe` 
 { "compilerOptions": { "allowArbitraryExtensions": true } }
 ```
 
-Without it, importing `./greet.vibe` in stock `tsc` reports `TS6263`. For `.ts` importers using `./greet.js`, `./greet`, or `./greet.ts`, the compiler also emits a forwarding `greet.d.ts` (never overwriting a hand-written `.d.ts` — it reports `TS5055` instead):
+Without it, importing `./greet.vibe` in stock `tsc` reports `TS6263`. For `.ts` importers using `./greet.js`, `./greet`, or `./greet.ts`, the compiler also emits a forwarding `greet.d.ts` (never overwriting a hand-written `.d.ts`; it reports `TS5055` instead):
 
 ```ts
 export * from "./greet.vibe";
@@ -225,7 +225,7 @@ export { default } from "./greet.vibe";
 - **Declaration surface:** Published declarations retain the corresponding TypeScript class surface: generated matcher members and runtime reference directives are not added. Generated matchers remain in JavaScript; VibeLang consumers load the protocol from their own runtime prelude. `schema` JSDoc emits on the constant only; cyclic inferred types use `/*elided*/ any` rather than TS 7.1 `TS5088` ([Declaration output](https://vibelang.sh/spec/001-functions#declaration-output)).
 - **Unprintable exports:** In projects with `declaration` or `composite`, unprintable types (`TS4094`, `TS2883`) are errors. In projects with neither, sidecars may reference `node_modules` paths. What it still cannot print there, such as `TS4094`, is an error only where a `.ts` file of the project imports the module, as for the same TypeScript under `tsc`, since that file reads the sidecar: it is reported at that import.
 - **Bun checking:** When a `check` script is declared, `bun check` runs the project's `check` script; a script that invokes a TypeScript checker uses that checker's sidecar resolution. `bun check --no-script` (Bun 1.4.4+) invokes Bun's native checker, which the runtime preload does not replace; use `vibelang -b` or `"check": "vibelang -b"` for native `.vibe` checking.
-- **Ordering:** Stock checkers read only sidecars and do not check `.vibe` bodies — run `vibelang` first:
+- **Ordering:** Stock checkers read only sidecars and do not check `.vibe` bodies, so run `vibelang` first:
 
 ```sh
 vibelang --noEmit && tsrs -b
@@ -242,7 +242,7 @@ Set `vibe.sidecarDir` (and add it to `rootDirs`) to keep generated sidecars out 
 }
 ```
 
-`src/greet.vibe` emits `.vibe/declarations/src/greet.d.vibe.ts` (mirrored under `rootDir` or inferred source root; use `${configDir}/.vibe/declarations` in shared base configs, and keep the directory inside the package for `node_modules` resolution). Switching `vibe.sidecarDir` on or off prunes unchanged sidecars owned solely by this project (tracked via hidden `.vibelang-sidecar-*.owner` receipts — ignore them in VCS alongside `.vibe/declarations/`). Do not list sidecars explicitly in `files` (they are outputs and would trigger `TS5055`).
+`src/greet.vibe` emits `.vibe/declarations/src/greet.d.vibe.ts` (mirrored under `rootDir` or inferred source root; use `${configDir}/.vibe/declarations` in shared base configs, and keep the directory inside the package for `node_modules` resolution). Switching `vibe.sidecarDir` on or off prunes unchanged sidecars owned solely by this project (tracked via hidden `.vibelang-sidecar-*.owner` receipts; ignore them in VCS alongside `.vibe/declarations/`). Do not list sidecars explicitly in `files` (they are outputs and would trigger `TS5055`).
 
 ## Run sources with Node
 
@@ -294,7 +294,7 @@ preload = ["vibelang/bun"]
 ```
 
 - **Resolution & features:** Compiles `.vibe` and `.vibex` (forwarding preserved JSX to Bun's JSX loader) via the nearest tsconfig (override with `VIBELANG_PROJECT`), supports extensionless imports, tsconfig `paths`, `./x.js` and missing `./x.ts` imports, Unicode/space/`#`/`%` filenames, CommonJS `require`, `--define`/`[define]`, and live bindings for `.vibelang/js/` exports.
-- **Stack frames:** A stack frame names `.vibe` source lines when the module's emitted JavaScript is ASCII and needs nothing from Bun's transpiler; otherwise it names the `.vibe` file with the line of its compiled JavaScript ([Source maps: Limits](source-maps.md#limits)). Running prebuilt `bun dist/main.js` leaves frames unmapped — use `node --enable-source-maps dist/main.js` ([Debug stack traces](../getting-started/012-devtools.md#debug-stack-traces)).
+- **Stack frames:** A stack frame names `.vibe` source lines when the module's emitted JavaScript is ASCII and needs nothing from Bun's transpiler; otherwise it names the `.vibe` file with the line of its compiled JavaScript ([Source maps: Limits](source-maps.md#limits)). Running prebuilt `bun dist/main.js` leaves frames unmapped; use `node --enable-source-maps dist/main.js` ([Debug stack traces](../getting-started/012-devtools.md#debug-stack-traces)).
 - **Computed dynamic imports:** Use relative/absolute source paths (`const name = "./src/feature.vibe"; await import(name)`). Computed bare aliases to migrated `.vibe` siblings require literal imports; for computed extensionless bare aliases, Bun does not invoke runtime resolver hooks ([Bun issue #40579](https://github.com/oven-sh/bun/issues/40579)).
 - **`Bun.build` inside scripts/tests:** `vibelang/bun` does not hook `Bun.build`; install `vibelang-unplugin` and preload `vibelang-unplugin/bun/register` in both `preload` and `[test].preload` ([Bun build plugin](https://github.com/smithersai/vibelang/tree/main/packages/unplugin#bun-builds-inside-tools-and-tests)).
 - **Child `bun test` processes:** `bun test` reads only `[test].preload` from its own working directory (fixture subdirectories need their own `bunfig.toml`) and discovers `.test.ts`/`.test.js` files (use Vitest for `.test.vibe`).

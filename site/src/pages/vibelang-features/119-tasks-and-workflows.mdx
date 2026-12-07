@@ -78,7 +78,7 @@ node dist/entry.js approve "write the release notes" grace   # another process s
 - **Signature boundary:** Every parameter and an `A!E` return type must be annotated (never write `R`). The body checks against `A` and `E`; services read by the body belong to the task's implementation, not callers. Omit the body to declare a step implemented separately via `Charge.toLayer(effect (order) => …)`.
 - **Schema types:** Parameter, `A`, and `E` types must have a schema form (`string`, `schema` declarations, `Date`, `ReadonlySet<T>`, and other mapped types). Unmappable types (`Set<string>`, `unknown`, plain type aliases) report `EK2109`. Derived schemas live on `TaskName.schemas` (`payload`, `success`, `error`).
 - **Options and tags:** `static readonly` members pass through as options. The durable tag that a run stores is the declaration's name, keeping runs valid if the file moves; `static readonly key = "billing/Charge"` overrides it. [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows) specifies `<package>#<Name>`, and this release does not add the package name. Duplicate tags in a package report `EK5503`.
-- **Call site:** Tasks run only as workflow steps. Calling one outside a workflow—even inside an `effect` block within a workflow—reports `EK5502`.
+- **Call site:** Tasks run only as workflow steps. Calling one outside a workflow (even inside an `effect` block within a workflow) reports `EK5502`.
 
 ## Workflows
 
@@ -88,7 +88,7 @@ node dist/entry.js approve "write the release notes" grace   # another process s
 
 ## Rules and diagnostics
 
-`task` and `workflow` are contextual keywords—only recognized at statement start followed on the same line by a name—so `const task = 1`, `task as Job`, and `workflow.run()` stay valid TypeScript.
+`task` and `workflow` are contextual keywords, recognized only at statement start when followed on the same line by a name, so `const task = 1`, `task as Job`, and `workflow.run()` stay valid TypeScript.
 
 | Code | Condition |
 | --- | --- |

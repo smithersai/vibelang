@@ -54,7 +54,7 @@ export function ProfileCard(props: { name: string; role: "admin" | "member" }) {
 ### The file kind
 
 - **`.vibex` = `ScriptKindTSX` plus VibeLang.** The compiler gives `.vibex` TypeScript's `ScriptKindTSX` (so `LanguageVariantJSX`) and treats it as a VibeLang source exactly as it treats `.vibe`. No new `ScriptKind`, `LanguageVariant`, scanner mode or JSX parser. `.vibe` stays non-JSX; `.ts` and `.tsx` are unchanged. A `.vibex` with no JSX is legal.
-- **Renaming parses the same both ways.** Renaming `x.vibe` to `x.vibex` changes how the file parses only where it has `<` in expression position or `</` (rows 1–5 and 39). The project still needs `.tsx`'s settings: without `jsx`, an import of `x.vibex` is TS6142, and under `preserve` the output is `x.jsx` ([Options, output and declarations](#options-output-and-declarations)). Renaming `x.tsx` to `x.vibex` changes nothing in its JSX; the rest of the file follows `.vibe`'s rules, as it would in `x.vibe`.
+- **Renaming parses the same both ways.** Renaming `x.vibe` to `x.vibex` changes how the file parses only where it has `<` in expression position or `</` (rows 1 to 5 and 39). The project still needs `.tsx`'s settings: without `jsx`, an import of `x.vibex` is TS6142, and under `preserve` the output is `x.jsx` ([Options, output and declarations](#options-output-and-declarations)). Renaming `x.tsx` to `x.vibex` changes nothing in its JSX; the rest of the file follows `.vibe`'s rules, as it would in `x.vibe`.
 - **Every `.vibe` rule applies.** VIP-30 (every source file is a module), VIP-33 (platform code), VIP-14 and VIP-6 (Effect names in scope), VIP-38 (built-in Effect lint) and every other accepted VIP apply to `.vibex` as to `.vibe`. A file extension waives nothing.
 - **No stricter mode.** `.vibex` implies no option, check or lint that `.tsx` and `.vibe` don't already imply.
 
@@ -216,7 +216,7 @@ The original decision required these parser and lowering properties, each protec
 
 ## Clashes
 
-Every place any panelist found where the same tokens could read two ways, or where JSX meets a VibeLang rule. Deduplicated to **39 rows**. Parser functions are in `typescript/tsc/internal/parser/parser.go` unless a file is named. "Agrees" means both readings give the same result. **Gap** means main's compiler is wrong today, independent of JSX, and must be fixed in VibeLang first. Rows 1–5 and 39 are the only places where `.vibe` text changes meaning in `.vibex`.
+Every place any panelist found where the same tokens could read two ways, or where JSX meets a VibeLang rule. Deduplicated to **39 rows**. Parser functions are in `typescript/tsc/internal/parser/parser.go` unless a file is named. "Agrees" means both readings give the same result. **Gap** means main's compiler is wrong today, independent of JSX, and must be fixed in VibeLang first. Rows 1 to 5 and 39 are the only places where `.vibe` text changes meaning in `.vibex`.
 
 ### `<`: angle brackets
 
@@ -243,8 +243,8 @@ Every place any panelist found where the same tokens could read two ways, or whe
 | 13 | `<Comp<User!NotFound> v={1} />` | `Effect.Effect<User, NotFound>` | JSDoc non-null type `User!`, then an error (TS 5.9: TS17019) | `parseTypeArguments` → `parseType` | `.vibe`'s: every type is a VibeLang type. Probe `q16` compiles |
 | 14 | `{u!.name}`, `{!x}`, `{x != y}`, `{x !== y}` | non-null, not, inequality | same | containers call `parseExpression` (`parseJsxExpression`) | Agrees. `ReScanExclamationToken` splits `!` only inside a type |
 | 15 | `const p: User!!=src` inside `{do { … }}` | omitted slots, then `=` | `!=` | `scanner.Scan` | VIP-3's type-only rescan, unchanged |
-| 16 | `{x as A!!}`, `<Comp<A!!>>text</Comp>`, `(): JSX.Element!! => <div/>` | optional `R` omitted | — | — | VIP-3: `}`, `>`, `/`, `=>`, `{` and a line break never start a type, so `R` ends there |
-| 17 | `{x as A!! < 3}` | Appendix A: `R` omitted, then a comparison | — | `<` is binary here; JSX can't start | Appendix A's. **Gap (VIP-3, not JSX):** probe `q19` gives TS1139 in `.vibe` and `.vibex` |
+| 16 | `{x as A!!}`, `<Comp<A!!>>text</Comp>`, `(): JSX.Element!! => <div/>` | optional `R` omitted | - | - | VIP-3: `}`, `>`, `/`, `=>`, `{` and a line break never start a type, so `R` ends there |
+| 17 | `{x as A!! < 3}` | Appendix A: `R` omitted, then a comparison | - | `<` is binary here; JSX can't start | Appendix A's. **Gap (VIP-3, not JSX):** probe `q19` gives TS1139 in `.vibe` and `.vibex` |
 | 18 | `<T extends User!NotFound>(v: T) => v` | constrained generic arrow, Effect constraint | arrow (`extends` disambiguates) | the JSX override, then `parseType` | Agrees |
 
 ### Names
@@ -256,7 +256,7 @@ Every place any panelist found where the same tokens could read two ways, or whe
 | 21 | `<try.all/>`, `<fork.in/>`, `<fork.scoped/>` vs `{try.all [a, b]}` | VIP-18 and VIP-17 forms | member tags | `parseJsxElementName` | Tags: a member of identifier `try` (TS2304, probe `q12`). Inside braces: VIP-18/VIP-17 |
 | 22 | `<Match />`, `<Option />` with no import | VIP-14: Effect's module is in scope | a component name | identifier resolution | Ordinary resolution: Effect's module is found and TS2604 says it isn't a component (probe `q20`). An import (`import { Match } from "solid-js"`) shadows it |
 | 23 | `<map>`, `<select>` | VIP-6 globals | intrinsic string tags | lowercase tags are never identifiers | Agrees |
-| 24 | `{ effect m<T>(x: T) {} }`, `class C { effect render() { return <b/> } }`, `data Box<T> {…}` | type parameters after a declared name | — | — | `<` after a name in a declaration is type parameters, never JSX |
+| 24 | `{ effect m<T>(x: T) {} }`, `class C { effect render() { return <b/> } }`, `data Box<T> {…}` | type parameters after a declared name | - | - | `<` after a name in a declaration is type parameters, never JSX |
 
 ### Text, strings, comments
 

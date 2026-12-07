@@ -1,6 +1,6 @@
 # VIP-75: Concise tagged `catch` (`e catch { when ... }`)
 
-**Status:** accepted 2026-11-27 (language ergonomics wave — extending VIP-5 `catch` with VIP-7 `when` arms).
+**Status:** accepted 2026-11-27 (extending VIP-5 `catch` with VIP-7 `when` arms).
 
 ## Decision
 

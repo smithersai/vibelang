@@ -2,8 +2,8 @@
 
 An Effect does nothing until you run it, and there are only **two places** where execution happens.
 
-1. **Inside an `effect` function** — use `try program` to run an Effect on the current fiber.
-2. **At the application boundary** (module top level, HTTP handler, CLI entry) — call a **runner** once to kick off the fiber runtime.
+1. **Inside an `effect` function:** use `try program` to run an Effect on the current fiber.
+2. **At the application boundary** (module top level, HTTP handler, CLI entry): call a **runner** once to start the fiber runtime.
 
 ![Blueprint vs execution: try runs inside an effect function; a runner starts execution once at the edge](/diagrams/cold-vs-running.svg)
 
@@ -20,11 +20,11 @@ Calling a runner directly inside an `effect` function is a compile error (`EK100
 | `Effect.runSyncExit(program)` | `Exit<A, E>` | Synchronous boundary that inspects the full `Exit` |
 | `Effect.runFork(program)` | `Fiber<A, E>` | Start background work at the edge and control/interrupt it later |
 
-> **Golden rule:** Every runner requires `R = never`. Provide your application's layers once at the edge (`provide AppLive { ... }` or `Effect.provide(main(), AppLive)`) before calling a runner.
+> **Runners require `R = never`.** Provide your application's layers once at the edge (`provide AppLive { ... }` or `Effect.provide(main(), AppLive)`) before calling a runner.
 
 ## Application entry point (`NodeRuntime.runMain`)
 
-A VibeLang module has no magic auto-run entry point — calling `main()` builds an Effect, and `NodeRuntime.runMain(main())` starts it and wires `SIGINT`/`SIGTERM` shutdown cleanly:
+A VibeLang module has no implicit entry point. Calling `main()` builds an Effect, and `NodeRuntime.runMain(main())` starts it and wires `SIGINT`/`SIGTERM` shutdown:
 
 ```vibe
 // main.vibe

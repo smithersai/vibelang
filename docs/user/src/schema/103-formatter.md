@@ -1,6 +1,6 @@
 # Schema to Formatter
 
-`Schema.toFormatter` derives a string formatter for decoded values, useful for diagnostics and display. It does not validate inputs or produce transport serialization—use a codec for wire formats and [Error Formatters](095-error-formatters.md) for failures. Plain builders follow the [call rules](085-introduction.md#configuring-compiler-prerequisites).
+`Schema.toFormatter` derives a string formatter for decoded values, useful for diagnostics and display. It does not validate inputs or produce transport serialization. Use a codec for wire formats and [Error Formatters](095-error-formatters.md) for failures. Plain builders follow the [call rules](085-introduction.md#configuring-compiler-prerequisites).
 
 ## Deriving a value formatter
 

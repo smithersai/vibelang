@@ -53,7 +53,7 @@ Equal.equals(
 // Output: true
 ```
 
-`Equal.Equal` extends `Hash.Hash`, so implement both `[Equal.symbol]` and `[Hash.symbol]` over the exact same identity fields (here excluding `observedBy`). Both must be synchronous plain methods—an effect method returns an Effect rather than `boolean` or `number`.
+`Equal.Equal` extends `Hash.Hash`, so implement both `[Equal.symbol]` and `[Hash.symbol]` over the exact same identity fields (here excluding `observedBy`). Both must be synchronous plain methods. An effect method returns an Effect rather than `boolean` or `number`.
 
 ## Opting into reference identity
 
@@ -92,4 +92,4 @@ Option.getOrElse(HashMap.get(byFolder, { folder: "inbox" }), () => 0) // 9
 // Output: [1,1,9]
 ```
 
-`HashSet` and `HashMap` use `Equal` and `Hash` for deduplication and key lookup. Plain structural records work out of the box, whereas JavaScript's native `Set` and `Map` ignore the protocol and compare objects by reference.
+`HashSet` and `HashMap` use `Equal` and `Hash` for deduplication and key lookup. Plain structural records require no custom implementation, whereas JavaScript's native `Set` and `Map` ignore the protocol and compare objects by reference.

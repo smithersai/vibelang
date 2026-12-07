@@ -25,7 +25,7 @@ effect function initializeThenWork() {
 // Output: processing enabled
 ```
 
-`try Latch.await(ready)` suspends only while the latch is closed and returns immediately when open, without blocking other fibers. Use `Latch.whenOpen(gate, eff)` when gating an Effect reads more cleanly as a single expression.
+`try Latch.await(ready)` suspends only while the latch is closed and returns immediately when open, without blocking other fibers. Use `Latch.whenOpen(gate, eff)` to gate an Effect in a single expression.
 
 ## Opening and closing
 
