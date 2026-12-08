@@ -1,3 +1,0 @@
-go test fuzz v1
-string("nested-plain:error")
-uint8(2)

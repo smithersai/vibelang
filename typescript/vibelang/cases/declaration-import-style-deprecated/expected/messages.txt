@@ -1,2 +1,0 @@
-declarationImportStyle is deprecated and ignored
-Declaration spelling follows the native TypeScript twin.

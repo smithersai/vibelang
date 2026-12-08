@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runSyncExit:class")
-string("import { Effect } from \"effect\";\nexport class Roots { run() { return Effect.runSyncExit(Effect.succeed(1)); } }\n")

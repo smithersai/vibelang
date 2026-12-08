@@ -1,3 +1,0 @@
-go test fuzz v1
-string("list-grammar-elision-only-effect")
-byte(0)

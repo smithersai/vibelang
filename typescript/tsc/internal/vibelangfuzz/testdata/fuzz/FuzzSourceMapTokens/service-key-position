@@ -1,3 +1,0 @@
-go test fuzz v1
-string("export service Clock {\n  static readonly key = \"app/Clock\"\n  now(): number\n}\n")
-string("plain")

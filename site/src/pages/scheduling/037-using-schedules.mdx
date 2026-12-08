@@ -5,6 +5,8 @@ description: "A Schedule governs when an Effect runs again and when repetition e
 
 # Using schedules
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `Schedule` governs when an Effect runs again and when repetition ends. Pass an Effect value to `repeat`, `schedule`, or `retry` and run the result with `try`; schedules live in process memory and do not replay jobs missed during downtime.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/retry-schedule-flow.svg" alt="Retrying an Effect with a composable Schedule" /><img className="vibe-diagram__dark" src="/diagrams/retry-schedule-flow-dark.svg" alt="Retrying an Effect with a composable Schedule" /><figcaption>Retrying an Effect with a composable Schedule</figcaption></figure>

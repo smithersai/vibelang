@@ -1,5 +1,0 @@
-{
-  "compilerOptions": { "strict": true, "module": "nodenext", "moduleResolution": "nodenext", "types": [] },
-  "include": ["src"],
-  "vibelang": { "trustedPackages": ["@acme/*"] }
-}

@@ -1,3 +1,0 @@
-// licence
-// @vibe
-error SecondLine

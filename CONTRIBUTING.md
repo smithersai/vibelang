@@ -15,62 +15,30 @@ VibeLang ships no quick fixes or codemods of its own before its first release. T
 
 ## Set up
 
-From the repository root, with Go, Bun, npm and Node 26.4 or later on your `PATH`:
-
-```sh
-sh scripts/ci.sh --prepare-only
-export PATH="$PWD/.smithers/node_modules/.bin:$PATH"
-smthrs run //:setup
-```
-
-The tested toolchain is Go 1.26 (setup downloads the Go 1.27 the compiler requires), Bun 1.4.1 and Node 22.22.3 (22.x) or Node 24.11.1 or later. The [build graph](docs/maintainers/build.md) uses Node 26.4 or later. Setup builds the native compiler into `packages/compiler/native/vibelang`, packs the runtime, builds the editor extension, and installs a local starter in `~/.bun-create/vibelang`. Setup prepares the complete replacement before moving an existing local starter; if preparation fails, the previous starter stays available. Apps you then create with `bun create vibelang my-app` depend on this checkout. After you change the compiler or runtime, rerun setup, then run `bun update vibelang-runtime vibelang vibelang-vite` in those apps. Remove `~/.bun-create/vibelang` to scaffold from npm again.
-
-Preparation installs the pinned build tools and dependencies, shares the Effect install and prepares the stock TypeScript baselines. Rerun it when their lockfiles or versions change.
+Install a supported Node version and npm. Run npm run setup from the repository root. The development compiler uses the unmodified TypeScript 6.0.3 package. See [the modular compiler notes](docs/maintainers/modular-compiler.md).
 
 ## Find your way around
 
 | Path | What it holds |
 | --- | --- |
-| `typescript/tsc/` | The compiler: a fork of the TypeScript 7 Go compiler with VibeLang's checker, lowering and language server |
-| `typescript/vibelang/cases/` | Compiler acceptance cases, run by `typescript/vibelang/smoke.sh` |
-| `packages/compiler/` | The `vibelang` npm package: launcher, editor extension and packaging |
-| `packages/runtime/` | `vibelang-runtime`: the continuation kernel and generated-code helpers |
-| `packages/create-vibelang/`, `templates/app/` | The starter generator and the starter app |
-| `packages/vite/`, `packages/unplugin/` | Vite, webpack, Rspack and other bundler integrations |
-| `packages/ts-mapper/` | TypeScript mapping utilities |
-| `packages/typescript-shim/` | `vibelang-typescript`: TypeScript 7 compatibility shim for tools that resolve `typescript` |
-| `editors/` | VS Code and Cursor extension, Neovim and Zed setup, tree-sitter grammar |
-| `examples/` | Runnable example projects |
-| `docs/user/`, `docs/design/` | User guides, the specification and the decision log |
-| `docs/tools/`, `site/` | Docs checks and the vibelang.sh site |
-| `scripts/` | Setup, end-to-end checks and release scripts |
-| `experiments/`, `prototype/` | The continuation kernel's law suite and earlier compilers |
-| `.smithers/` | The docs flow, the README's token comparison, the converter's prompt and test cases, and the repository home page with its chat instructions |
+| `packages/compiler/core/` | TypeScript host, plugin API, editor and runtime |
+| `packages/compiler/test/core/` | Compiler, editor and runtime regressions |
+| `packages/create-vibelang/` | Plain TypeScript scaffold and its source template |
+| `editors/` | Editor integrations |
+| `docs/user/`, `site/` | Documentation sources and website |
+| `scripts/` | Setup, consumer tests and cross-repository composition checks |
 
 ## Test your change
 
 | Change | Check |
 | --- | --- |
-| Install, compiler, runtime or starter | `smthrs ci //:e2e` |
-| Compiler semantics | `smthrs ci //typescript/vibelang/...` |
-| Compiler package | `smthrs ci //packages:compiler-test` |
-| Doc code blocks | `smthrs ci //:snippets` |
-| Examples | `smthrs ci //:examples` |
-| Examples and starters against packed release tarballs | `smthrs ci //:examples-packed` |
-| Continuation kernel | `smthrs ci //:kernel-laws` |
-| These docs | `smthrs ci //:docs-check` |
+| Compiler and language service | `npm test` |
+| Packed consumer installation | `sh scripts/e2e.sh` |
+| Starter | `npm ci --prefix packages/create-vibelang && npm test --prefix packages/create-vibelang` |
+| Website | `npm ci --prefix site && npm run docs:build` |
+| Plugin composition | See [the cross-repository test command](docs/maintainers/modular-compiler.md) |
 
-The doc snippet checker preserves expected syntax errors and checks sibling examples independently when a syntax error suppresses the page's type check. It retains imports and global declaration context. An example that imports syntax-invalid source fails with the dependency named. Use `--keep` to retain the page, syntax-probe and per-example compiler logs.
-
-For upstream Go fixtures, the experimental mapper and focused runtime debugging, see [Running suites directly](docs/maintainers/build.md#running-suites-directly).
-
-Run the cached build graph locally with `smthrs ci //...`; [the build graph](docs/maintainers/build.md) lists its targets and cache inputs. The merge queue runs its selected checks through the build graph on build hosts.
-
-Each pull request runs the end-to-end and compiler case checks against its head commit. Open the `vibelang/pr-check` check in the pull request to see both results and their logs.
-
-The compiler package tests include a native ESLint tree-oracle check, independent of the optional plugin install: contextual `effect` modifiers are syntax, while a binding, parameter or method named `effect` must retain its identifier node. Function names and parameters named with contextual words such as `match` or `service` also require their written identifiers. It also knocks out written names to verify the oracle catches missing nodes.
-
-The end-to-end check runs setup, then scaffolds, installs, builds, runs and tests a temporary app, and stops at the first failing step. A compiler case is a directory under `typescript/vibelang/cases/`; `typescript/vibelang/harness.mjs` describes the format. Custom `run.mjs` runners receive the compiler the harness uses as `VIBELANG_BINARY`, an absolute path. A passing check doesn't prove every language feature works, so list the checks you ran, the ones that failed and the ones you couldn't run.
+Report the commands and versions you used. When changing syntax, test in its owning plugin repository and with other enabled plugins.
 
 ## Pull requests
 
@@ -97,4 +65,4 @@ Start with [good first issues](https://github.com/smithersai/vibelang/issues?q=i
 
 Ask with the [question form](https://github.com/smithersai/vibelang/issues/new?template=question.yml). Report a vulnerability privately, never in an issue: see [SECURITY.md](.github/SECURITY.md).
 
-<sub>2,381 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>1,475 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

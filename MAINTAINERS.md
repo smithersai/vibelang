@@ -52,17 +52,9 @@ Maintainers land their own work on `vibe`. `main` advances only to a commit on `
 
 ## Release process
 
-The release contains six platform binaries (macOS, Linux and Windows on arm64 and x64) and twelve packages. Include both Windows packages, `@smthrs/cli-win32-x64` and `@smthrs/cli-win32-arm64`, in rehearsal and publication.
-
-1. **Align versions.** Every VibeLang package version must equal the compiler's in `typescript/tsc/internal/vibelang/identity.go`, except `vibelang-typescript` which follows `7.1.<patch>`; `make-packages.mjs` checks both rules and refuses a mismatch. Review breaking changes.
-2. **Check.** Run setup, `sh scripts/e2e.sh`, the compiler cases, affected package tests, editor tests and `bun docs/tools/check-snippets.ts`. Before publication, run `VIBELANG_RELEASE_NOTES_FINAL=1 VIBELANG_LAST_PUBLISHED_VERSION=$(npm view vibelang version) node --test docs/tools/release-docs.test.mjs` to check the candidate notes against npm. Record commands, toolchain versions and results. A skipped platform is untested.
-3. **Build.** `sh scripts/release/build-binaries.sh` cross-compiles the candidate platform binaries. `node scripts/release/make-packages.mjs` assembles the candidate packages and their tarballs in `dist-npm/`. Commit first: the packager and the publisher refuse a tree with uncommitted changes, and binaries or tarballs built from another commit. Check manifests, the bundled extension, licenses and notices.
-4. **Rehearse.** `sh scripts/release/rehearse.sh` publishes the tarballs to a throwaway registry, then scaffolds, builds, starts and tests an app with npm and with Bun. It clears checkout compiler and runtime overrides so the app uses its installed packages. It runs on one host, so it can't prove the other platforms' binaries work.
-5. **Publish.** A person runs `sh scripts/release/publish.sh --dry-run`, then `NPM_OTP=<one-time-password> sh scripts/release/publish.sh`, or runs it in a terminal and enters the password when asked. It publishes the platform packages first and skips versions already published, so a rerun resumes. Keep credentials out of recordings and logs.
-6. **Deploy the docs.** `sh scripts/release/deploy-site.sh <version>` deploys vibelang.sh once npm latest is `<version>`; the site states the release npm latest serves, and nothing else redeploys it on publish. See [Docs site deployment](docs/maintainers/release-builds.md#docs-site-deployment).
-7. **Verify.** `sh scripts/release/verify-published.sh <version>` scaffolds, installs, builds, starts and tests an app from the public registry, then checks that the live installation page, home page and release notes name `<version>`. Publish release notes with exact versions, breaking changes and known limitations. After the notes mark the version published and npm confirms it, run `node docs/tools/release-history.mjs --record` to update the recorded publication.
-
-Never call a cross-compiled binary tested on an operating system it didn't run on. If a release is broken, say so in its release notes and ship a fixed version through the same steps.
+1. Keep the development packages private until a maintainer authorizes a release.
+2. Check the packed consumer installation, plugin repositories and composition matrix on the release candidate.
+3. Document the supported upstream compiler, plugin versions and migration limits.
 
 ## Security reports
 
@@ -72,4 +64,4 @@ Reports arrive through GitHub's private vulnerability reporting; see [SECURITY.m
 
 Publish a performance or token claim only with a public, reproducible method: pinned versions, inputs, units, results and limits. The README's [token comparison](.smithers/token-compare/README.md) is the model. Keep held-out tasks, hidden tests and transcripts private; a private benchmark is not public evidence.
 
-<sub>1,680 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>1,037 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

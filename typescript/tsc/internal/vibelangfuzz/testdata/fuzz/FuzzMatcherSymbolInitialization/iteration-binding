@@ -1,3 +1,0 @@
-go test fuzz v1
-string("iteration-binding")
-byte(0)

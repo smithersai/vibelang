@@ -1,0 +1,176 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { tmpdir } from "node:os"
+import { once } from "node:events"
+import { spawn, spawnSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
+import { setTimeout as delay } from "node:timers/promises"
+
+const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
+const read = (path) => readFileSync(path, "utf8")
+const json = (path, value) => writeFileSync(path, JSON.stringify(value))
+function fixture(t, stop) {
+  const root = mkdtempSync(join(tmpdir(), "vibe-build-"))
+  t.after(async () => {
+    await stop?.()
+    rmSync(root, { recursive: true, force: true })
+  })
+  return root
+}
+function check(cwd, args) {
+  const result = spawnSync(process.execPath, [bin, ...args], { cwd, encoding: "utf8" })
+  return { status: result.status, output: result.stdout + result.stderr }
+}
+function member(root, name, form, replacement, refs = []) {
+  const dir = join(root, name)
+  mkdirSync(dir)
+  json(join(dir, "tsconfig.json"), {
+    compilerOptions: {
+      strict: true,
+      lib: ["es2022"],
+      types: [],
+      skipLibCheck: true,
+      composite: true,
+      module: "NodeNext",
+      target: "ES2022",
+      outDir: "out",
+      rootDir: ".",
+      declarationMap: true,
+      sourceMap: true,
+      inlineSources: true
+    },
+    files: ["input.vibe"],
+    references: refs.map((path) => ({ path }))
+  })
+  json(join(dir, "vibe.config.json"), { plugins: ["./plugin.mjs"] })
+  writeFileSync(
+    join(dir, "plugin.mjs"),
+    `export default {
+    name:"local", forms:[${JSON.stringify(form)}],
+    transform({source}) {
+      const keywords = [...source.matchAll(/\\b${form}\\b/g)].map(m => ({start:m.index,end:m.index+m[0].length,text:${JSON.stringify(replacement)}}));
+      const markers = [...source.matchAll(/\\/\\/ (?:OK|FAULT)/g)].map(m => ({start:m.index,end:m.index+m[0].length,text:""}));
+      return {edits: [...keywords, ...markers]};
+    },
+    checkProject({sources}) {
+      return [...sources].flatMap(([fileName, source]) => source.includes("FAULT") ? [{fileName, start:source.indexOf("FAULT"), length:5, message:"blocked by project verification"}] : []);
+    }
+  }`
+  )
+  return dir
+}
+
+test("solution builds select plugins per reference, preserve maps, fail closed, and clean", (t) => {
+  const root = fixture(t)
+  const lib = member(root, "lib", "LIB", "export const"),
+    app = member(root, "app", "APP", "export const", ["../lib"])
+  json(join(root, "tsconfig.json"), { files: [], references: [{ path: "./app" }] })
+  const source = 'LIB status = "ready"\n'
+  writeFileSync(join(lib, "input.vibe"), source)
+  writeFileSync(join(app, "input.vibe"), 'import {status} from "../lib/input.vibe.js"; APP result = status;')
+  const one = check(root, ["-b", "--pretty", "false"])
+  assert.equal(one.status, 0, one.output)
+  assert.match(read(join(app, "out/input.vibe.d.ts")), /result = "ready"/)
+  for (const extension of ["js.map", "d.ts.map"]) {
+    const map = JSON.parse(read(join(lib, "out/input.vibe." + extension)))
+    assert.deepEqual(map.sources, ["../input.vibe"])
+    if (extension === "js.map") assert.deepEqual(map.sourcesContent, [source])
+  }
+  const out = join(lib, "out/input.vibe.js"),
+    before = read(out)
+  writeFileSync(join(lib, "input.vibe"), 'LIB status = "bad" // FAULT')
+  const bad = check(root, ["--build"])
+  assert.notEqual(bad.status, 0, bad.output)
+  assert.match(bad.output, /lib\/input\.vibe\(1,23\).*blocked by project verification/)
+  assert.equal(read(out), before)
+  writeFileSync(join(lib, "input.vibe"), 'LIB status = "updated"')
+  const fixed = check(root, ["-b"])
+  assert.equal(fixed.status, 0, fixed.output)
+  assert.match(read(join(app, "out/input.vibe.d.ts")), /result = "updated"/)
+  const clean = check(root, ["-b", "--clean"])
+  assert.equal(clean.status, 0, clean.output)
+  assert.equal(existsSync(out), false)
+})
+
+for (const build of [false, true]) {
+  test(
+    (build ? "solution" : "project") + " watch rebuilds edits and recovers from failed project verification",
+    { timeout: 90000 },
+    async (t) => {
+      let child
+      const root = fixture(t, async () => {
+        if (!child || child.exitCode !== null || child.signalCode !== null) return
+        const exit = once(child, "exit")
+        child.kill()
+        await exit
+      })
+      const dir = member(root, "watched", "LOCAL", "export const")
+      const file = join(dir, "input.vibe"),
+        output = join(dir, "out/input.vibe.js")
+      const config = JSON.parse(read(join(dir, "tsconfig.json")))
+      delete config.files
+      config.include = ["*.vibe"]
+      json(join(dir, "tsconfig.json"), config)
+      const plugin = join(dir, "plugin.mjs")
+      writeFileSync(file, "LOCAL value = 1 // OK")
+      let downstream
+      if (build) {
+        const app = member(root, "consumer", "APP", "export const", ["../watched"])
+        json(join(root, "tsconfig.json"), { files: [], references: [{ path: "./consumer" }] })
+        writeFileSync(
+          join(app, "input.vibe"),
+          'import {value} from "../watched/input.vibe.js"; APP result = value;'
+        )
+        downstream = join(app, "out/input.vibe.d.ts")
+      }
+      child = spawn(process.execPath, [bin, ...(build ? ["-b"] : []), "--watch", "--pretty", "false"], {
+        cwd: build ? root : dir,
+        stdio: ["ignore", "pipe", "pipe"]
+      })
+      let log = ""
+      for (const stream of [child.stdout, child.stderr])
+        stream.on("data", (chunk) => {
+          log += chunk
+        })
+      async function until(check) {
+        for (let i = 0; i < 300; i++) {
+          if (check()) return
+          if (child.exitCode !== null) break
+          await delay(60)
+        }
+        assert.fail("watch did not observe the change: " + log)
+      }
+      await until(
+        () =>
+          log.includes("Watching for file changes.") && existsSync(output) && read(output).includes("value = 1")
+      )
+      writeFileSync(join(dir, "added.vibe"), "LOCAL later = 5")
+      await until(() => existsSync(join(dir, "out/added.vibe.js")))
+      writeFileSync(file, "LOCAL value = 1 // FAULT")
+      await until(() => log.includes("blocked by project verification"))
+      assert.match(read(output), /value = 1/)
+      writeFileSync(file, "LOCAL value = 3")
+      await until(() => read(output).includes("value = 3"))
+      assert.deepEqual(JSON.parse(read(output + ".map")).sourcesContent, ["LOCAL value = 3"])
+      if (downstream) await until(() => existsSync(downstream) && read(downstream).includes("result = 3"))
+      writeFileSync(plugin, read(plugin).replace('"export const"', '"export let"'))
+      await until(
+        () => log.includes("Restarting watch.") && read(join(dir, "out/input.vibe.d.ts")).includes("let value")
+      )
+    }
+  )
+}
+
+test("plain solution builds report the upstream status and diagnostics", (t) => {
+  const root = fixture(t)
+  json(join(root, "tsconfig.json"), { compilerOptions: { composite: true }, files: ["index.ts"] })
+  writeFileSync(join(root, "index.ts"), 'const bad: number = "text"')
+  const args = ["--build", "--force", "--pretty", "false"]
+  const actual = check(root, args)
+  const tsc = fileURLToPath(new URL("../../node_modules/typescript/bin/tsc", import.meta.url))
+  const native = spawnSync(process.execPath, [tsc, ...args], { cwd: root, encoding: "utf8" })
+  assert.notEqual(actual.status, 0)
+  assert.deepEqual(actual, { status: native.status, output: native.stdout + native.stderr })
+})

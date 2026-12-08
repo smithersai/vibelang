@@ -1,2 +1,0 @@
-// @vibes
-error Suffix

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("required:direct:data")
-byte('\x00')

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("key:original")
-byte('\x00')

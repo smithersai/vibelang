@@ -88,3 +88,35 @@ test("overlapping edits are attributed to the provider", () => {
   const plugin = {name:"broken", transform:()=>({edits:[{start:1,end:3,text:""},{start:2,end:4,text:""}]})}
   assert.throws(() => transformSource("input.ts","1234",[{plugin}]), /broken: invalid or overlapping/)
 })
+
+test("composed presets resolve relative to their own packages and share inherited configurations once", async t => {
+  const {dir, write} = fixture(t)
+  const {loadPlugins} = await import("../../core/index.mjs")
+  mkdirSync(join(dir, "preset"))
+  write("preset/form.mjs", directive("local", "first form", "40 + 2"))
+  write("preset/base.json", '{"plugins":["./form.mjs"]}')
+  write("preset/left.json", '{"extends":"./base.json"}')
+  write("preset/right.json", '{"extends":"./base.json"}')
+  write("vibe.config.json", '{"extends":["./preset/left.json","./preset/right.json"]}')
+  const seen = []
+  const plugins = await loadPlugins(join(dir, "vibe.config.json"), path => seen.push(path))
+  assert.deepEqual(plugins.map(entry => entry.plugin.name), ["local"])
+  assert.equal(seen.length, 4)
+  assert.equal(transformSource("a.ts", "first form", plugins).source, "40 + 2")
+  write("preset/base.json", '{"extends":"../vibe.config.json"}')
+  await assert.rejects(loadPlugins(join(dir, "vibe.config.json")), /Cycle in language configuration/)
+})
+
+test("maps preserve URL source roots with authored filenames and content", t => {
+  const {dir, write, run} = fixture(t)
+  write("one.mjs", directive("one", "first form", "0"))
+  write("vibe.config.json", '{"plugins":["./one.mjs"]}')
+  const source = "export const value = first form\n"
+  write("src/value.vibe", source)
+  const result = run(["--sourceRoot", "https://sources.example/project/"])
+  assert.equal(result.status, 0, result.stderr + result.stdout)
+  const map = JSON.parse(readFileSync(join(dir,"dist/src/value.vibe.js.map"), "utf8"))
+  assert.equal(map.sourceRoot, "https://sources.example/project/")
+  assert.deepEqual(map.sources, ["src/value.vibe"])
+  assert.deepEqual(map.sourcesContent, [source])
+})

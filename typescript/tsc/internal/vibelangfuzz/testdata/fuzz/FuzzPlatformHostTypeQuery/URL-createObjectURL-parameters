@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-createObjectURL-parameters")
-byte('\x1f')

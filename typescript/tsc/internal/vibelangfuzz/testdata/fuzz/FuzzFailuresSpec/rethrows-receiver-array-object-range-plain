@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-receiver-array-object-range-plain")
-byte(8)

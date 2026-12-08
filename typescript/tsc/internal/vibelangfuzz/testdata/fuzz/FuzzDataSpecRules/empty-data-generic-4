@@ -1,3 +1,0 @@
-go test fuzz v1
-string("empty-data-generic-4")
-byte(0)

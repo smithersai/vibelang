@@ -1,3 +1,0 @@
-go test fuzz v1
-string("match-unreachable-literal-number-missing")
-byte(0)

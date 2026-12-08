@@ -1,1 +1,0 @@
-interrupt is an Effect value, and this statement discards it without running it.

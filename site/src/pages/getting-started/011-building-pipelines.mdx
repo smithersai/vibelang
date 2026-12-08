@@ -5,6 +5,8 @@ description: "Use plain statements (const, try, if) when steps depend on earlier
 
 # Building Pipelines
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Use plain statements (`const`, `try`, `if`) when steps depend on earlier results, and use the **pipe operator `|>`** when transforming a single value or wrapping an Effect through a chain of combinators.
 
 In `x |> f(%)`, the topic token `%` stands for the value of the previous stage. You can place `%` in any argument position, with no currying or data-last overloads required.

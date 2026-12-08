@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-untyped-empty-braces")
-byte(0)

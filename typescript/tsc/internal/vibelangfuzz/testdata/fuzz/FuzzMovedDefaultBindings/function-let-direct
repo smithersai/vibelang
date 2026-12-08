@@ -1,3 +1,0 @@
-go test fuzz v1
-string("function:let:direct")
-byte(0)

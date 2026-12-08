@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fs-true-alias")
-byte(23)

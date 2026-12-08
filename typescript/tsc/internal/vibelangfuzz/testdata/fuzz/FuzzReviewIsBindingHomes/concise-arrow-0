@@ -1,3 +1,0 @@
-go test fuzz v1
-string("concise-arrow")
-byte(0)

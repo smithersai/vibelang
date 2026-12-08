@@ -1,3 +1,0 @@
-go test fuzz v1
-string("aliased-throws-any-unknown-argument")
-byte(0)

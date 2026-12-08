@@ -1,3 +1,0 @@
-go test fuzz v1
-string("side-effects")
-byte(5)

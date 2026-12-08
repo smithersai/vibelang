@@ -1,3 +1,0 @@
-go test fuzz v1
-string("option-spread-empty-named")
-byte(0)

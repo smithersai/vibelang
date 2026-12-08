@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nexport schema S { x: number }\n")
-[]byte("\x00\x00")

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("options-base-solution")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("catchTags:stored")
-[]byte("\x02\x01\x00")

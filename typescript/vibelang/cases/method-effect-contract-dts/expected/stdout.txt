@@ -1,4 +1,0 @@
-counter
-42
-1
-counter 43

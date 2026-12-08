@@ -1,6 +1,0 @@
-// expect: TS2322
-// docs/design/src/900-appendices.md#28529248d8aab896 and #3f5f45010c0a714a (the merged cov2-900b-never-contract-throw.fail) — Chapter 900: a throw against a never error contract.
-import { succeed } from "effect/Effect"
-error Bad
-export effect function bad(): number!! { throw new Bad() }
-export effect function valid(): number!! { return try succeed(1) }

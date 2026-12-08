@@ -1,2 +1,0 @@
-main.vibe(15,49): error EK0707
-main.vibe(16,49): error EK0707

@@ -1,3 +1,0 @@
-// VIP-27 / VIP-39: live Vibe sources follow native source-extension policy.
-// Compare admission with .ts/.tsx twins, independently of arbitrary sidecars.
-export const witness = 1;

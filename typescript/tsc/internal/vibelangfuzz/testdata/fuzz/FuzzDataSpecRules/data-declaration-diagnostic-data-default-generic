@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declaration-diagnostic-data-default-generic")
-byte(0)

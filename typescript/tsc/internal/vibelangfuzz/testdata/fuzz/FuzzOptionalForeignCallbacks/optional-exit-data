@@ -1,4 +1,0 @@
-go test fuzz v1
-string("exit")
-bool(true)
-byte(3)

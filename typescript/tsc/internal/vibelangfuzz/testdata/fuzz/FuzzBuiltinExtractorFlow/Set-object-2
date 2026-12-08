@@ -1,3 +1,0 @@
-go test fuzz v1
-string("Set/object")
-byte(2)

@@ -1,8 +1,0 @@
-// A platform whose package is not installed provides nothing, and EK3205
-// says so.
-import "vibelang/platform/bun"
-import { FileSystem } from "effect/FileSystem"
-
-export effect function main() {
-  try Console.log(try (try FileSystem).readFileString("config.json"))
-}

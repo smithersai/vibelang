@@ -1,3 +1,0 @@
-go test fuzz v1
-string("effectful-effect-function")
-byte(0)

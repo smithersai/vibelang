@@ -5,6 +5,8 @@ description: "HashSet and MutableHashSet store unique, unordered values deduplic
 
 # HashSet
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `HashSet` and `MutableHashSet` store unique, unordered values deduplicated by Effect's structural `Equal` and `Hash` protocols rather than JavaScript reference identity. Use `HashSet` for immutable snapshots shared across fibers, and `MutableHashSet` for single-owner local accumulation.
 
 | Collection | Mutability | Equality | Best for |

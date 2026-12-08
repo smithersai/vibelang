@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generator-parameter-sync-never-caught")
-byte(0)

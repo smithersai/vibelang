@@ -5,6 +5,8 @@ description: "A Latch is a reusable boolean gate for fibers: callers wait while 
 
 # Latch
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `Latch` is a reusable boolean gate for fibers: callers wait while it is closed and pass immediately while it is open. Use it to block workers until initialization completes or to pause and resume cohorts of fibers.
 
 | Primitive | Reusable? | Carries value / error? | Controls |

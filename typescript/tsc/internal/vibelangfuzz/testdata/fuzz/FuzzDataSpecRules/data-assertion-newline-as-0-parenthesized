@@ -1,3 +1,0 @@
-go test fuzz v1
-string("data-assertion-newline-as-0-parenthesized")
-byte(0)

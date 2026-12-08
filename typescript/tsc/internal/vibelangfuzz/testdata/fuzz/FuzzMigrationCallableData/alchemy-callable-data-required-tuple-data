@@ -1,3 +1,0 @@
-go test fuzz v1
-string("required:tuple:data")
-byte('\x00')

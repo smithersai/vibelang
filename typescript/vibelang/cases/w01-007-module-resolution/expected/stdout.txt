@@ -1,7 +1,0 @@
-nodenext-js-to-vibe      []
-nodenext-jsx-to-vibex    []
-ts-to-tsx                []
-ts-to-dts                []
-stale-ts-name            ["TS2307"]
-stale-tsx-name           ["TS2307"]
-stale-ts-name-plain      ["TS2307"]

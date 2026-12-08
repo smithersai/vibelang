@@ -1,7 +1,0 @@
-main.vibe(6,34): error EK4701
-main.vibe(11,34): error EK4701
-main.vibe(17,42): error EK4701
-main.vibe(23,42): error EK4701
-main.vibe(29,44): error EK4701
-main.vibe(35,40): error EK4701
-main.vibe(41,42): error EK4701

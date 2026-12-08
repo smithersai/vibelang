@@ -12,7 +12,7 @@ import { EditorWorkspace } from "../../core/editor.mjs"
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "vibe-editor-"))
-  t.after(() => rmSync(root, {recursive: true, force: true}))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
   return root
 }
 function doc(path, text, version = 1) {
@@ -27,7 +27,7 @@ function spelling(doc, range) {
   return doc.getText(range)
 }
 
-test("plain TypeScript completion, hover and unsaved diagnostics in an inferred project", async t => {
+test("plain TypeScript completion, hover and unsaved diagnostics in an inferred project", async (t) => {
   const root = fixture(t)
   const file = join(root, "example.ts")
   const workspace = new EditorWorkspace([root])
@@ -35,9 +35,9 @@ test("plain TypeScript completion, hover and unsaved diagnostics in an inferred 
   workspace.update(source)
   const project = await workspace.project(file)
   t.after(() => workspace.reload())
-  assert.ok(project.completions(file, pos(source, "sample.gr", 9)).some(item => item.label === "greeting"))
+  assert.ok(project.completions(file, pos(source, "sample.gr", 9)).some((item) => item.label === "greeting"))
   assert.match(project.hover(file, pos(source, "sample", 1)).contents[0].value, /greeting/)
-  assert.ok(project.diagnostics(file).some(issue => issue.code === 2339))
+  assert.ok(project.diagnostics(file).some((issue) => issue.code === 2339))
   const fixed = doc(file, source.getText() + "eeting", 2)
   workspace.update(fixed)
   assert.deepEqual(project.diagnostics(file), [])
@@ -60,55 +60,61 @@ const plugin = `export default {
   }
 }`
 function config(root, configured) {
-  const tsconfig = { compilerOptions: {strict:true, target:"ES2022", module:"NodeNext"}, include:["**/*"] }
+  const tsconfig = { compilerOptions: { strict: true, target: "ES2022", module: "NodeNext" }, include: ["**/*"] }
   writeFileSync(join(root, "tsconfig.json"), JSON.stringify(tsconfig))
   if (configured) {
     writeFileSync(join(root, "syntax.mjs"), plugin)
-    writeFileSync(join(root, "vibe.config.json"), JSON.stringify({ plugins:["./syntax.mjs"] }))
+    writeFileSync(join(root, "vibe.config.json"), JSON.stringify({ plugins: ["./syntax.mjs"] }))
   }
 }
 
-test("configured navigation, diagnostics and rename map across edits and authored paths", async t => {
+test("configured navigation, diagnostics and rename map across edits and authored paths", async (t) => {
   const root = fixture(t)
   config(root, true)
-  const provider = join(root, "provider.vibe"), consumer = join(root, "consumer.ts")
+  const provider = join(root, "provider.vibe"),
+    consumer = join(root, "consumer.ts")
   const source = doc(provider, '/* 😀 */ATTR export const value = { greeting: "hello" };\r\nvalue.oops')
   const usage = doc(consumer, 'import * as m from "./provider.vibe.js";\nm.value.greeting;')
-  writeFileSync(provider,source.getText())
-  writeFileSync(consumer,usage.getText())
+  writeFileSync(provider, source.getText())
+  writeFileSync(consumer, usage.getText())
   const workspace = new EditorWorkspace([root])
   t.after(() => workspace.reload())
   workspace.update(source)
   workspace.update(usage)
   const project = await workspace.project(provider)
-  assert.equal(await workspace.project(consumer),project)
-  assert.ok(project.completions(consumer,pos(usage,".greeting",1)).some(item => item.label === "greeting"))
-  const error = project.diagnostics(provider).find(item => item.code === 2339)
-  assert.equal(spelling(source,error.range),"oops")
-  const [target] = project.definitions(consumer,pos(usage,"value",1))
-  assert.equal(target.uri,source.uri)
-  assert.equal(spelling(source,target.range),"value")
-  assert.equal(spelling(source,project.prepareRename(provider,pos(source,"value",1))),"value")
-  const renamed = project.rename(provider,pos(source,"value",1),"entry")
-  for (const [document,count] of [[source,2],[usage,1]]) {
+  assert.equal(await workspace.project(consumer), project)
+  assert.ok(project.completions(consumer, pos(usage, ".greeting", 1)).some((item) => item.label === "greeting"))
+  const error = project.diagnostics(provider).find((item) => item.code === 2339)
+  assert.equal(spelling(source, error.range), "oops")
+  const [target] = project.definitions(consumer, pos(usage, "value", 1))
+  assert.equal(target.uri, source.uri)
+  assert.equal(spelling(source, target.range), "value")
+  assert.equal(spelling(source, project.prepareRename(provider, pos(source, "value", 1))), "value")
+  const renamed = project.rename(provider, pos(source, "value", 1), "entry")
+  for (const [document, count] of [
+    [source, 2],
+    [usage, 1]
+  ]) {
     const changes = renamed.changes[document.uri]
-    assert.equal(changes.length,count)
-    assert.ok(changes.every(edit => spelling(document,edit.range) === "value" && edit.newText === "entry"))
+    assert.equal(changes.length, count)
+    assert.ok(changes.every((edit) => spelling(document, edit.range) === "value" && edit.newText === "entry"))
   }
-  assert.equal(project.rename(provider,pos(source,"ATTR",1),"changed"),null)
-  const changed = doc(consumer,usage.getText() + "\n// FLAG",2)
+  assert.equal(project.rename(provider, pos(source, "ATTR", 1), "changed"), null)
+  const changed = doc(consumer, usage.getText() + "\n// FLAG", 2)
   workspace.update(changed)
-  const [issue] = project.diagnostics(provider).filter(issue => issue.code === 52525)
-  assert.equal(issue.source,"vibelang")
-  assert.equal(spelling(source,issue.range),"value")
-  workspace.update(doc(provider,source.getText() + "\nSYNTH;",2))
-  assert.equal(project.rename(provider,pos(source,"value",1),"entry"),null)
+  const [issue] = project.diagnostics(provider).filter((issue) => issue.code === 52525)
+  assert.equal(issue.source, "vibelang")
+  assert.equal(spelling(source, issue.range), "value")
+  workspace.update(doc(provider, source.getText() + "\nSYNTH;", 2))
+  assert.equal(project.rename(provider, pos(source, "value", 1), "entry"), null)
 })
 
-test("adjacent deletions and insertions preserve UTF-16 rename boundaries at both ends of a token", async t => {
+test("adjacent deletions and insertions preserve UTF-16 rename boundaries at both ends of a token", async (t) => {
   const root = fixture(t)
   config(root, true)
-  writeFileSync(join(root, "syntax.mjs"), `export default {
+  writeFileSync(
+    join(root, "syntax.mjs"),
+    `export default {
     name: "boundary", forms: ["<", ">"],
     transform({source}) {
       const start = source.indexOf("<");
@@ -119,7 +125,8 @@ test("adjacent deletions and insertions preserve UTF-16 rename boundaries at bot
         {start: end + 1, end: end + 1, text: " /* generated */ "}
       ]};
     }
-  }`)
+  }`
+  )
   const path = join(root, "boundaries.vibe")
   const buffer = doc(path, "/* 😀 */ const <value> = 1; value")
   const workspace = new EditorWorkspace([root])
@@ -128,51 +135,84 @@ test("adjacent deletions and insertions preserve UTF-16 rename boundaries at bot
   const project = await workspace.project(path)
   const edits = project.rename(path, pos(buffer, "<value>", 1), "renamed").changes[buffer.uri]
   assert.equal(edits.length, 2)
-  assert.deepEqual(edits.map(edit => spelling(buffer, edit.range)), ["value", "value"])
+  assert.deepEqual(
+    edits.map((edit) => spelling(buffer, edit.range)),
+    ["value", "value"]
+  )
   assert.equal(TextDocument.applyEdits(buffer, edits), "/* 😀 */ const <renamed> = 1; renamed")
 })
 
-test("multiple workspace roots isolate plugin settings and include unsaved files", async t => {
-  const root = fixture(t), a = join(root,"with-plugin"), b = join(root,"plain")
-  for (const path of [a,b]) mkdirSync(path)
-  config(a,true)
-  config(b,false)
-  const workspace = new EditorWorkspace([a,b])
+test("multiple workspace roots isolate plugin settings and include unsaved files", async (t) => {
+  const root = fixture(t),
+    a = join(root, "with-plugin"),
+    b = join(root, "plain")
+  for (const path of [a, b]) mkdirSync(path)
+  config(a, true)
+  config(b, false)
+  const workspace = new EditorWorkspace([a, b])
   t.after(() => workspace.reload())
-  for (const path of [a,b]) {
-    const file = join(path,"new.vibe")
-    const buffer = doc(file,"ATTR\nexport const value = 1")
+  for (const path of [a, b]) {
+    const file = join(path, "new.vibe")
+    const buffer = doc(file, "ATTR\nexport const value = 1")
     workspace.update(buffer)
     const project = await workspace.project(file)
     const issues = project.diagnostics(file)
-    assert.equal(issues.some(issue => spelling(buffer, issue.range) === "ATTR"), path === b, JSON.stringify(issues))
+    assert.equal(
+      issues.some((issue) => spelling(buffer, issue.range) === "ATTR"),
+      path === b,
+      JSON.stringify(issues)
+    )
   }
 })
 
-test("the compiler CLI speaks LSP over stdio and publishes authored diagnostics", {timeout:15000}, async t => {
-  const root = fixture(t)
-  config(root,true)
-  const bin = fileURLToPath(new URL("../../bin/vibelang",import.meta.url))
-  const child = spawn(process.execPath,[bin,"--lsp","--stdio"],{cwd:root,stdio:["pipe","pipe","pipe"]})
-  const exit = once(child,"exit")
-  const rpc = createProtocolConnection(new StreamMessageReader(child.stdout),new StreamMessageWriter(child.stdin))
-  t.after(() => {rpc.dispose(); if (child.exitCode === null) child.kill()})
-  let receive
-  const diagnostics = new Promise(resolve => { receive = resolve })
-  rpc.onNotification("textDocument/publishDiagnostics",receive)
-  rpc.listen()
-  const result = await rpc.sendRequest("initialize",{processId:process.pid,rootUri:pathToFileURL(root).href,capabilities:{}})
-  assert.equal(result.capabilities.renameProvider.prepareProvider,true)
-  await rpc.sendNotification("initialized",{})
-  const file = join(root,"new.vibe")
-  const buffer = doc(file,'ATTR export const value = { greet: 1 }; value.gret')
-  await rpc.sendNotification("textDocument/didOpen",{textDocument:{uri:buffer.uri,languageId:"typescript",version:1,text:buffer.getText()}})
-  const items = await rpc.sendRequest("textDocument/completion",{textDocument:{uri:buffer.uri},position:pos(buffer,".gret",3)})
-  assert.ok(items.some(item => item.label === "greet"))
-  const publication = await diagnostics
-  assert.equal(publication.uri,buffer.uri)
-  assert.equal(spelling(buffer,publication.diagnostics[0].range),"gret")
-  await rpc.sendRequest("shutdown")
-  await rpc.sendNotification("exit")
-  assert.equal((await exit)[0],0)
-})
+test(
+  "the compiler CLI speaks LSP over stdio and publishes authored diagnostics",
+  { timeout: 15000 },
+  async (t) => {
+    const root = fixture(t)
+    config(root, true)
+    const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
+    const child = spawn(process.execPath, [bin, "--lsp", "--stdio"], {
+      cwd: root,
+      stdio: ["pipe", "pipe", "pipe"]
+    })
+    const exit = once(child, "exit")
+    const rpc = createProtocolConnection(
+      new StreamMessageReader(child.stdout),
+      new StreamMessageWriter(child.stdin)
+    )
+    t.after(() => {
+      rpc.dispose()
+      if (child.exitCode === null) child.kill()
+    })
+    let receive
+    const diagnostics = new Promise((resolve) => {
+      receive = resolve
+    })
+    rpc.onNotification("textDocument/publishDiagnostics", receive)
+    rpc.listen()
+    const result = await rpc.sendRequest("initialize", {
+      processId: process.pid,
+      rootUri: pathToFileURL(root).href,
+      capabilities: {}
+    })
+    assert.equal(result.capabilities.renameProvider.prepareProvider, true)
+    await rpc.sendNotification("initialized", {})
+    const file = join(root, "new.vibe")
+    const buffer = doc(file, "ATTR export const value = { greet: 1 }; value.gret")
+    await rpc.sendNotification("textDocument/didOpen", {
+      textDocument: { uri: buffer.uri, languageId: "typescript", version: 1, text: buffer.getText() }
+    })
+    const items = await rpc.sendRequest("textDocument/completion", {
+      textDocument: { uri: buffer.uri },
+      position: pos(buffer, ".gret", 3)
+    })
+    assert.ok(items.some((item) => item.label === "greet"))
+    const publication = await diagnostics
+    assert.equal(publication.uri, buffer.uri)
+    assert.equal(spelling(buffer, publication.diagnostics[0].range), "gret")
+    await rpc.sendRequest("shutdown")
+    await rpc.sendNotification("exit")
+    assert.equal((await exit)[0], 0)
+  }
+)

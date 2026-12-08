@@ -1,3 +1,0 @@
-go test fuzz v1
-string("coverage-flow-or-and-effect-missing")
-byte(0)

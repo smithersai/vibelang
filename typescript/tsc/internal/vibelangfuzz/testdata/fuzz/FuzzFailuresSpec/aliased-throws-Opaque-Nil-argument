@@ -1,3 +1,0 @@
-go test fuzz v1
-string("aliased-throws-Opaque-Nil-argument")
-byte(0)

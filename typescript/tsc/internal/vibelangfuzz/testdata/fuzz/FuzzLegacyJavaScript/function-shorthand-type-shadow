@@ -1,4 +1,0 @@
-go test fuzz v1
-string("function-shorthand-type-shadow")
-string("plain")
-byte(0)

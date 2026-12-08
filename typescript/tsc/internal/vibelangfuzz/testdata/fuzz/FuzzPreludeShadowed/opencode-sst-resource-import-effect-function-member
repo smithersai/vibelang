@@ -1,3 +1,0 @@
-go test fuzz v1
-string("import:Resource:effect-function:member")
-string("import { Resource } from \"./dep.js\"\nexport effect function read() { return Resource.App.stage }\n")

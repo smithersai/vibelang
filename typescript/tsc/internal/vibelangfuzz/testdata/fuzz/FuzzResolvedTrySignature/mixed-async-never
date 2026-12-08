@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tryPromise:mixed-foreign:thunk")
-byte(4)

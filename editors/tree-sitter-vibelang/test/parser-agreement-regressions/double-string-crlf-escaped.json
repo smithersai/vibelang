@@ -1,5 +1,0 @@
-{
-  "name": "double-string-crlf-escaped",
-  "source": "\"\\\r\n\"",
-  "accepted": true
-}

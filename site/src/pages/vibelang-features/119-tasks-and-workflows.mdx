@@ -5,6 +5,8 @@ description: "A task is one journaled step of a durable run, and a workflow is a
 
 # Durable tasks and workflows
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 > **Experimental (accepted [VIP-55](https://vibelang.sh/vips/0055-durable-tasks-workflows), [VIP-60](https://vibelang.sh/vips/0060-std-durable)).** Requires `"vibe": { "experimental": ["builtins"] }` in `tsconfig.json` or `vibe.config.json`; without it the compiler reports `EK3013`. Any release may change or remove it.
 
 A `task` is one journaled step of a durable run, and a `workflow` is a deterministic plan over tasks. Both have a class-shaped body with one `effect call` method and `static readonly` options. They run on `Experimental.Durable`, so crashed runs resume where they stopped and finished steps never run twice.

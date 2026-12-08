@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-receiver-tag-object-never-wrapped")
-byte(8)

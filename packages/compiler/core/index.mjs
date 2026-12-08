@@ -1,5 +1,5 @@
 import { resolve as resolveImport } from "import-meta-resolve"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
 
 export function definePlugin(plugin) {
@@ -15,16 +15,44 @@ export function definePlugin(plugin) {
   return plugin
 }
 
-export async function loadPlugins(configPath) {
-  const parsed = ts.readConfigFile(configPath, ts.sys.readFile)
-  if (parsed.error) throw new Error(ts.flattenDiagnosticMessageText(parsed.error.messageText, "\n"))
-  const entries = parsed.config?.plugins ?? []
-  if (!Array.isArray(entries)) throw new Error(configPath + ": plugins must be an array")
-  const parent = pathToFileURL(configPath).href
+function configEntries(configPath, observeConfig) {
+  const visited = new Set()
+  const active = new Set()
+  const entries = []
+  function visit(path) {
+    const parent = pathToFileURL(path).href
+    if (active.has(parent)) throw new Error("Cycle in language configuration: " + [...active, parent].join(" -> "))
+    if (visited.has(parent)) return
+    active.add(parent)
+    observeConfig?.(path)
+    const parsed = ts.readConfigFile(path, ts.sys.readFile)
+    if (parsed.error) throw new Error(ts.flattenDiagnosticMessageText(parsed.error.messageText, "\n"))
+    const config = parsed.config
+    if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error(path + ": expected a configuration object")
+    const bases = typeof config.extends === "string" ? [config.extends] : config.extends ?? []
+    if (!Array.isArray(bases) || bases.some(base => typeof base !== "string" || !base)) {
+      throw new Error(path + ": extends must name a JSON preset or an array of presets")
+    }
+    for (const base of bases) {
+      const url = resolveImport(base, parent)
+      if (!url.startsWith("file:")) throw new Error(path + ": presets must resolve to installed or local files")
+      visit(fileURLToPath(url))
+    }
+    const plugins = config.plugins ?? []
+    if (!Array.isArray(plugins)) throw new Error(path + ": plugins must be an array")
+    for (const entry of plugins) entries.push({entry, parent})
+    active.delete(parent)
+    visited.add(parent)
+  }
+  visit(configPath)
+  return entries
+}
+
+export async function loadPlugins(configPath, observeConfig) {
   const plugins = []
   const forms = new Map()
   const names = new Set()
-  for (const entry of entries) {
+  for (const {entry, parent} of configEntries(configPath, observeConfig)) {
     const specifier = typeof entry === "string" ? entry : entry?.package
     if (typeof specifier !== "string" || !specifier) throw new Error(configPath + ": each plugin needs a package name")
     const url = resolveImport(specifier, parent)
@@ -77,6 +105,10 @@ export function transformSource(fileName, original, plugins, context = {}) {
     const result = plugin.transform({ ...context, fileName, source, typescript: ts, options })
     if (!Array.isArray(result?.edits)) throw new Error(plugin.name + ": expected an array of edits")
     for (const issue of result.diagnostics ?? []) {
+      if (!Number.isInteger(issue?.start) || !Number.isInteger(issue.length) ||
+          issue.start < 0 || issue.length < 0 || issue.start + issue.length > source.length || typeof issue.message !== "string") {
+        throw new Error(plugin.name + ": invalid diagnostic in " + fileName)
+      }
       const start = mapPosition(issue.start)
       const end = mapPosition(issue.start + issue.length, true)
       diagnostics.push({ ...issue, start, length: Math.max(0, end - start), plugin: plugin.name })
@@ -105,7 +137,9 @@ export function transformSource(fileName, original, plugins, context = {}) {
   function generatedPosition(offset, atEnd = false) {
     for (const spans of stages) {
       const span = spans.find(part => offset < part.originalEnd || atEnd && offset === part.originalEnd)
-      offset = span ? span.unchanged ? span.start + offset - span.original : atEnd ? span.end : span.start : spans.at(-1)?.end ?? offset
+      if (!span) offset = spans.at(-1)?.end ?? offset
+      else if (span.unchanged) offset = span.start + offset - span.original
+      else offset = atEnd ? span.end : span.start
     }
     return offset
   }

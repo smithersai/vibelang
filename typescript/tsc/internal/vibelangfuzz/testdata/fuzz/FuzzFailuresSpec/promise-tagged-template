@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-tagged-template")
-byte(0)

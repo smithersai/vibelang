@@ -5,6 +5,8 @@ description: "Alchemy declares cloud resources and Cloudflare Workers as Effect 
 
 # Alchemy
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 [Alchemy](https://alchemy.run) declares cloud resources and Cloudflare Workers as Effect programs. This guide targets `alchemy` and `@alchemy.run/cloudflare` `2.0.0-beta.84`, `effect` `^4.1.0` (tested on `4.1.6`), and VibeLang `0.0.14`. Because Alchemy `2.0.0-beta.84` imports `effect/Crypto` (removed in Effect 4.1), apply the patch in [Install](#install) before importing `@alchemy.run/cloudflare`.
 
 The executable sources below use the pinned Alchemy patch and dependencies from [`examples/alchemy-stack`](https://github.com/smithersai/vibelang/tree/main/examples/alchemy-stack). One Vitest suite verifies both implementations.

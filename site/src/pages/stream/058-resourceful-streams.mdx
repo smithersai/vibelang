@@ -5,6 +5,8 @@ description: "A stream can own a file handle, database cursor, or network subscr
 
 # Resourceful Streams
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A stream can own a file handle, database cursor, or network subscription for the exact duration of its consumption. Acquire the resource lazily with `acquireRelease` inside the stream and close its lifetime with `Stream.scoped`: normal completion, early termination (`Stream.take`), failure, and interruption all trigger release deterministically.
 
 ## Acquiring for the stream lifetime

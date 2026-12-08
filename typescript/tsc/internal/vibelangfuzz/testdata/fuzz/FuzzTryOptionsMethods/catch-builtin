@@ -1,3 +1,0 @@
-go test fuzz v1
-string("try:direct:quoted:catch")
-byte(8)

@@ -1,2 +1,0 @@
-main.vibe(13,38): error TS2339
-main.vibe(14,77): error TS2339

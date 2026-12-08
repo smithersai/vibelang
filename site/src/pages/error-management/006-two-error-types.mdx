@@ -5,6 +5,8 @@ description: "An unknown SKU is an expected failure: your UI shows \"No price fo
 
 # Two Types of Errors
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 An unknown SKU is an **expected** failure: your UI shows `"No price for pen"`. A broken invariant, like dividing by a pre-validated zero, is a **bug**: no caller can recover from it, and adding `| DivisionByZeroBug` to every function signature buries domain errors under noise.
 
 VibeLang separates these into two distinct tracks, plus a third for cancellation:

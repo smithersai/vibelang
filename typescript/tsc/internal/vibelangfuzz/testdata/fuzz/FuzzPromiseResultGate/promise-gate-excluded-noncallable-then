@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-gate-excluded-noncallable-then")
-byte(0)

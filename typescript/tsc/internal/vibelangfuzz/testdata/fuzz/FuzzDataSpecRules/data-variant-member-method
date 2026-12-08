@@ -1,3 +1,0 @@
-go test fuzz v1
-string("variant-member-method")
-byte(0)

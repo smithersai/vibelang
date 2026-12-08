@@ -1,3 +1,0 @@
-go test fuzz v1
-string("effect-callback-contract/coverage-effect-map-throws")
-byte(0)

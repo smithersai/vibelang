@@ -1,3 +1,0 @@
-This match does not handle every case of Gone | NotFound: NotFound is left.
-NotFound's package is installed twice, and module resolution merged the copy at
-match-package-copies.fail/stubs/wrapper/node_modules/same-error/index.d.ts with it: TypeScript gives both copies one type, but the run time loads two classes, so its arm removes nothing.

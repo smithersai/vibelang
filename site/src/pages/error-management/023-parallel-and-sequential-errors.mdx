@@ -5,6 +5,8 @@ description: "An operation can fail for more than one reason: concurrent fibers 
 
 # Parallel and Sequential Errors
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 An operation can fail for more than one reason: concurrent fibers can fail together, or cleanup can fail after the main work stops. Effect 4 collects every reason in a single flat `Cause.Cause<E>` rather than a nested tree.
 
 

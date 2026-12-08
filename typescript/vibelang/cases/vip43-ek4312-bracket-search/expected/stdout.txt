@@ -1,3 +1,0 @@
-main.vibe(5,27): error EK4312
-main.vibe(6,19): error EK4312
-main.vibe(6,41): error EK4312

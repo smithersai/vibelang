@@ -1,3 +1,0 @@
-go test fuzz v1
-string("try:apply:constant:key-throws")
-byte(255)

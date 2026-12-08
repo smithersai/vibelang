@@ -20,7 +20,8 @@ async function main(args) {
     if (!managed || parsed.buildOptions.help || parsed.errors.length) {
       createRequire(import.meta.url)("typescript/bin/tsc")
     } else if (parsed.buildOptions.watch) {
-      ;(await import("../core/watch.mjs")).startWatch(args, true)
+      const {startWatch} = await import("../core/watch.mjs")
+      startWatch(args, true)
     } else {
       process.exitCode = await buildSolution(args, false)
     }

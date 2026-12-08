@@ -1,3 +1,0 @@
-go test fuzz v1
-string("name:greek:caught")
-byte(16)

@@ -16,7 +16,7 @@ export interface LanguagePlugin {
 }
 export interface ConfiguredPlugin { plugin: LanguagePlugin; options?: unknown }
 export function definePlugin<T extends LanguagePlugin>(plugin: T): T
-export function loadPlugins(configPath: string): Promise<ConfiguredPlugin[]>
+export function loadPlugins(configPath: string, observeConfig?: (path: string) => void): Promise<ConfiguredPlugin[]>
 export function transformSource(fileName: string, source: string, plugins: ConfiguredPlugin[], context?: ProjectContext): {
   source: string
   diagnostics: (PluginDiagnostic & { plugin: string })[]

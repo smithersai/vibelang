@@ -1,3 +1,0 @@
-go test fuzz v1
-string("sql-statement")
-byte('\x01')

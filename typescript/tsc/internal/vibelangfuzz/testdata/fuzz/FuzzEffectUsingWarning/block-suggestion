@@ -1,3 +1,0 @@
-go test fuzz v1
-string("block:suggestion")
-uint8(1)

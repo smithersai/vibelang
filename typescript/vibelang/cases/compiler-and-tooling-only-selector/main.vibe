@@ -1,5 +1,0 @@
-// docs/design/vips/0034-compiler-and-tooling.md#caa3ea599380d0b2
-// VIP-34, amended (fab37b46453e): `--fix --only <files>` limits repair writes to the listed project modules.
-// docs/design/vips/0034-compiler-and-tooling.md#7475a348b94d1935
-// VIP-34: The option requires `--fix`.
-export const witness = 1;

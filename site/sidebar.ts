@@ -10,6 +10,18 @@ export const sidebar = [
         "link": "/001-onboarding"
       },
       {
+        "text": "Create a project",
+        "link": "/setup/new-project"
+      },
+      {
+        "text": "Use an existing project",
+        "link": "/setup/existing-project"
+      },
+      {
+        "text": "Compiler commands",
+        "link": "/setup/vibelang-cli"
+      },
+      {
         "text": "Language plugins",
         "link": "/setup/language-plugins"
       }

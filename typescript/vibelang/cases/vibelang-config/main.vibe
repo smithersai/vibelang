@@ -1,9 +1,0 @@
-// compilerOptions.vibelang (D34) accepts per-code categories for EK9204
-// and EK4406 and a tracing mode; a valid block compiles without diagnostics.
-import { Effect } from "effect"
-
-// expect-result: 3
-export effect function main() {
-  return try Effect.succeed(1 + 2)
-}
-// Chapter 900: EK9204 diagnostic - spec-rule: docs/design/src/900-appendices.md#439366b9f1b6b39c

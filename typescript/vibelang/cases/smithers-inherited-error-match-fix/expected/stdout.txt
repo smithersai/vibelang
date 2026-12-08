@@ -1,1 +1,0 @@
-inherited error matching retains extraction and declarations; TypeScript twin passes

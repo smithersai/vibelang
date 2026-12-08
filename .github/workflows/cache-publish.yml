@@ -27,10 +27,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
-        with:
-          go-version-file: typescript/tsc/go.mod
-          cache: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "26"
@@ -48,16 +44,17 @@ jobs:
           sudo apt-get install -y -qq bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - run: |
-          (cd packages/runtime && bun install --frozen-lockfile && bun run build)
-          sh scripts/ci.sh --prepare-only
-          ln -sfn ../../../packages/runtime/dist .smithers/node_modules/vibelang-runtime/dist
+          (cd .smithers && bun install --frozen-lockfile)
+          npm ci --prefix packages/compiler
+          npm ci --prefix packages/create-vibelang
+          npm ci --prefix site
       - name: Run and publish verified factory and docs targets to build.smithers.sh
         env:
           SMITHERS_CACHE_URL: ${{ secrets.SMITHERS_CACHE_URL }}
           SMITHERS_CACHE_READ_TOKEN: ${{ secrets.SMITHERS_CACHE_READ_TOKEN }}
           SMITHERS_CACHE_WRITE_TOKEN: ${{ secrets.SMITHERS_CACHE_WRITE_TOKEN }}
         run: |
-          .smithers/node_modules/.bin/smthrs ci //.smithers:factory-suite //:docs-check //packages:ts-mapper-prelude-names --ui plain
+          .smithers/node_modules/.bin/smthrs ci //.smithers:factory-suite //:core-suite --ui plain
       - name: Run Uphill continuous metrics
         uses: wevm/uphill@main
       - name: Publish Lighthouse Backpressure Audit and Obsidian Wiki feeds to smithers.sh

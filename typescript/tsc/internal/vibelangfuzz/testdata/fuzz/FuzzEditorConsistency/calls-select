@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nfunction f() {}\nexport function main() { select { case const n = f(): return n } }\n")
-[]byte("\x00\x20")

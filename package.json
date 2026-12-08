@@ -1,0 +1,11 @@
+{
+  "name": "vibelang-development",
+  "private": true,
+  "scripts": {
+    "setup": "npm ci --prefix packages/compiler",
+    "test": "npm test --prefix packages/compiler",
+    "test:install": "sh scripts/e2e.sh",
+    "docs:sync": "node site/scripts/sync-user-docs.mjs docs/user",
+    "docs:build": "npm run build --prefix site"
+  }
+}

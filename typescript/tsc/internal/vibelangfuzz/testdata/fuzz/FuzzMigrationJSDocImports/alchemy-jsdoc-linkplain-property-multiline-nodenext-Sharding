@@ -1,3 +1,0 @@
-go test fuzz v1
-string("linkplain:property-multiline:nodenext:Sharding")
-string("export const Sharding = { id: \"\" }\nexport interface Meta {\n  /** See {@linkplain Sharding.correlationId label}. */\n  readonly correlationId?: string\n}\nexport const entity = Entity\n")

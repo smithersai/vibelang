@@ -1,3 +1,0 @@
-go test fuzz v1
-string("linkcode:interface:preserve:Envelope")
-string("export const Envelope = { id: \"\" }\n/** See {@linkcode Envelope.correlationId}. */\nexport interface Meta {  readonly correlationId?: string }\nexport const entity = Entity\n")

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("apparent-fetch-asserted")
-byte(7)

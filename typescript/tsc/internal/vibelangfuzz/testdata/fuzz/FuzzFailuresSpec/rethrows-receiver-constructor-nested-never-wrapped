@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-receiver-constructor-nested-never-wrapped")
-byte(8)

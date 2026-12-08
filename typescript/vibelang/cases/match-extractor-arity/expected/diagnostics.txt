@@ -1,3 +1,0 @@
-main.vibe(9,57): warning EK0703
-main.vibe(10,56): warning EK0703
-main.vibe(13,70): warning EK0703

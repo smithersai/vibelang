@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-untyped-control-spaced-braces-plain")
-byte(0)

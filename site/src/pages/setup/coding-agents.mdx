@@ -5,6 +5,8 @@ description: "npx vibelang agents init configures a repository's coding agents f
 
 # Coding agents
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `npx vibelang agents init` configures a repository's coding agents for `.vibe` and `.vibex` files. It installs the VibeLang skill, `AGENTS.md` instructions, LSP config where supported, and a post-edit check that feeds compiler errors back to the agent. Run it in an existing project directory with `package.json` (a missing target path errors without creating the directory).
 
 <figure className="vibe-video"><video controls preload="metadata" playsInline poster="/videos/agent-loop.jpg"><source src="/videos/agent-loop.mp4" type="video/mp4" /></video><figcaption>The compiler reports a discarded Effect, and the agent runs it with try</figcaption></figure>

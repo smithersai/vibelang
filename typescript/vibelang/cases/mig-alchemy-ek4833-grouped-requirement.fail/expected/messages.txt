@@ -1,3 +1,0 @@
-Effect.Effect<number | string, Gone> is TypeScript's spelling of an Effect type; write (number | string)!Gone.
-suggested needs Users, but its contract says R = never.
-named needs Users, but its contract says R = never.

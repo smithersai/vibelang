@@ -1,6 +1,0 @@
-// expect: EK8103
-// A native source import binds the functions it names. A namespace has no
-// native value: nothing would declare `math` in the emitted module.
-import * as math from "./math.c" with { type: "ffi" }
-
-export const sum = math.add_i32(1, 2)

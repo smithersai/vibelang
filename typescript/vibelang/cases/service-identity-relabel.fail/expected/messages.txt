@@ -1,1 +1,0 @@
-Type 'Shape' is missing the following properties from type 'B': Service, [ServiceTypeId], key

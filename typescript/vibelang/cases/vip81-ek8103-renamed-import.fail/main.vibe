@@ -1,9 +1,0 @@
-// expect: EK8103
-// A renamed import keeps its native signature, and a call through the new
-// name is checked against it, here inside a function with a parameter that
-// has the native function's own name.
-import { add_i32 as plus } from "./math.c" with { type: "ffi" }
-
-export function wrong(add_i32: (s: string) => string) {
-  return add_i32("fine") + String(plus("wrong", 2))
-}

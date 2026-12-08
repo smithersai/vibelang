@@ -1,3 +1,0 @@
-go test fuzz v1
-string("owned-member-schema-getter")
-byte(0)

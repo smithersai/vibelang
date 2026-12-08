@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-untyped-prose-assign")
-byte(0)

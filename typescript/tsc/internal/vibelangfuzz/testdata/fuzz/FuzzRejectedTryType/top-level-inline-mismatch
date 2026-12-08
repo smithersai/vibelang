@@ -1,3 +1,0 @@
-go test fuzz v1
-string("top-level-inline:mismatch")
-byte(1)

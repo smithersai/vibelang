@@ -1,5 +1,0 @@
-fork runs an Effect on a new fiber
-join takes a Fiber
-number
-fork Effect.succeed(1)
-try Effect.succeed(1)

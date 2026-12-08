@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-conditional-foreign-safe-plain")
-byte(10)

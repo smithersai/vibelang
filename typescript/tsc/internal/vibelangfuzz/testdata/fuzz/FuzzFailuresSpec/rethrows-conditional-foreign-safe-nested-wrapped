@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-conditional-foreign-safe-nested-wrapped")
-byte(10)

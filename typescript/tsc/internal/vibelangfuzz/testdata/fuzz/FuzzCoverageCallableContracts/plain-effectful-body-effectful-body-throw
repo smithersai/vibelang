@@ -1,3 +1,0 @@
-go test fuzz v1
-string("plain-effectful-body/effectful-body-throw")
-byte(0)

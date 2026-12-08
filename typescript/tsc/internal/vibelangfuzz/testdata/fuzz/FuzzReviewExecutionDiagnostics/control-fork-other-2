@@ -1,4 +1,0 @@
-go test fuzz v1
-string("fork-other")
-byte('\x02')
-bool(false)

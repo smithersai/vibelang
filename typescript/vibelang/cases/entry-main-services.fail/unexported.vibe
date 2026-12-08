@@ -1,8 +1,0 @@
-// A main the module does not export gets no entry statement either.
-import { Users } from "./services.vibe"
-
-effect function main() {
-  try Console.log(try (try Users).find("1"))
-}
-
-export const program = main

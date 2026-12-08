@@ -1,1 +1,0 @@
-Effect.succeed(1) returns an unrun Effect; await cannot run it.

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("data-header-initializer-satisfies-12")
-byte(0)

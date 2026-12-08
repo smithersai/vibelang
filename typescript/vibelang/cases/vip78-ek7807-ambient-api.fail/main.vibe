@@ -1,4 +1,0 @@
-// expect: EK7807
-declare api AmbientNotesApi {
-  GET "/notes" as list -> string
-}

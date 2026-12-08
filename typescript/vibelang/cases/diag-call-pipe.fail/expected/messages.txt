@@ -1,3 +1,0 @@
-f(1) already ran and returned its success value, which has no pipe method.
-Pass the Effect to the operation without running it: Effect.retry(f(1), { times: 3 })
-Pass the Effect to the operation without running it: Effect.withSpan(Effect.succeed(1), "n")

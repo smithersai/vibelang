@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-separator-fields-exported")
-byte(0)

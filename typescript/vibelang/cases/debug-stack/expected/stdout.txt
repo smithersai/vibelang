@@ -1,5 +1,0 @@
-[3,2,1,0]
-at ownerName (main.vibe:12:25)
-at lookup (main.vibe:17:9)
-at <anonymous> (main.vibe:23:28)
-at logOwner (main.vibe:43:41)

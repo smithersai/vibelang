@@ -1,3 +1,0 @@
-go test fuzz v1
-string("expr-parameter")
-byte(2)

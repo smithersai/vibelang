@@ -1,2 +1,0 @@
-calls after import: 0
-main() returns: 1

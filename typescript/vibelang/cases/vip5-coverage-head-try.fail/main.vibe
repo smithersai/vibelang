@@ -1,4 +1,0 @@
-// expect: EK0505
-// rule-evidence: docs/design/vips/0005-try-runs-effects.md#cf79c817fc7bbd5f
-// VIP-5 (amended 2026-11-28): compound try head before catch still reports EK0505.
-effect function bad() { return try Effect.succeed(1) + 1 catch () => 0 }

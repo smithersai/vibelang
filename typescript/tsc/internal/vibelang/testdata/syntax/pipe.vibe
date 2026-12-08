@@ -1,2 +1,0 @@
-function f(n: number) { return n |> % % 2 |> (% ? 1 : 0); }
-function g(n: number) { return n |> (% + (2 |> % * 3)); }

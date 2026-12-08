@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-optional-tuple-nullable-never-wrapped")
-byte(0)

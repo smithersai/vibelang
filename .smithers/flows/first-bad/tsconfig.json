@@ -11,9 +11,6 @@
     "allowArbitraryExtensions": true
   },
   "include": [
-    "*.vibe"
-  ],
-  "vibe": {
-    "sidecarDir": "../../../.cache/vibe-first-bad"
-  }
+    "flow.ts"
+  ]
 }

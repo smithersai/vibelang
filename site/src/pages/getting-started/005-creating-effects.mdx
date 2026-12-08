@@ -5,6 +5,8 @@ description: "Most VibeLang code uses effect function declarations: return to su
 
 # Creating Effects
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Most VibeLang code uses `effect function` declarations: `return` to succeed, `throw` for an expected failure, and `try` to run another Effect. When calling JavaScript libraries, Promises, or callback APIs, Effect provides four bridges.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/cold-vs-running.svg" alt="Calling an effect function builds a blueprint; try or a runner executes it" /><img className="vibe-diagram__dark" src="/diagrams/cold-vs-running-dark.svg" alt="Calling an effect function builds a blueprint; try or a runner executes it" /><figcaption>Calling an effect function builds a blueprint; try or a runner executes it</figcaption></figure>

@@ -1,8 +1,8 @@
 {
   "name": "vibelang",
   "displayName": "Vibe",
-  "description": "Vibe (VibeLang) — vibe your own language on TypeScript: the language server, diagnostics with EK codes, hovers with inferred contracts, and syntax highlighting for .vibe and .vibex files.",
-  "version": "0.0.16",
+  "description": "TypeScript highlighting and the project-configured VibeLang language server.",
+  "version": "0.1.0",
   "publisher": "vibelang",
   "icon": "icons/vibelang.png",
   "galleryBanner": {
@@ -32,7 +32,6 @@
   "keywords": [
     "vibe",
     "vibelang",
-    "effect",
     "typescript",
     "lsp"
   ],
@@ -46,8 +45,7 @@
   "activationEvents": [
     "onLanguage:vibe",
     "workspaceContains:**/*.vibe",
-    "onLanguage:vibex",
-    "workspaceContains:**/*.vibex"
+    "workspaceContains:**/vibe.config.json"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -62,22 +60,6 @@
         ],
         "extensions": [
           ".vibe"
-        ],
-        "configuration": "./language-configuration.json",
-        "icon": {
-          "light": "./icons/vibelang.svg",
-          "dark": "./icons/vibelang.svg"
-        }
-      },
-      {
-        "id": "vibex",
-        "aliases": [
-          "Vibe JSX",
-          "VibeLang JSX",
-          "vibex"
-        ],
-        "extensions": [
-          ".vibex"
         ],
         "configuration": "./language-configuration.json",
         "icon": {
@@ -108,76 +90,11 @@
           "meta.import string.quoted": "other",
           "variable.other.jsdoc": "other"
         }
-      },
-      {
-        "scopeName": "documentation.injection.vibe",
-        "path": "./syntaxes/jsdoc.vibe.injection.tmLanguage.json",
-        "injectTo": [
-          "source.vibe"
-        ]
-      },
-      {
-        "language": "vibex",
-        "scopeName": "source.vibex",
-        "path": "./syntaxes/VibeLangReact.tmLanguage.json",
-        "unbalancedBracketScopes": [
-          "keyword.operator.relational",
-          "storage.type.function.arrow",
-          "keyword.operator.bitwise.shift",
-          "meta.brace.angle",
-          "punctuation.definition.tag",
-          "keyword.operator.assignment.compound.bitwise.ts"
-        ],
-        "tokenTypes": {
-          "meta.template.expression": "other",
-          "meta.template.expression string": "string",
-          "meta.template.expression comment": "comment",
-          "entity.name.type.instance.jsdoc": "other",
-          "entity.name.function.tagged-template": "other",
-          "meta.import string.quoted": "other",
-          "variable.other.jsdoc": "other"
-        }
-      },
-      {
-        "scopeName": "documentation.injection.vibex",
-        "path": "./syntaxes/jsdoc.vibex.injection.tmLanguage.json",
-        "injectTo": [
-          "source.vibex"
-        ]
       }
     ],
     "semanticTokenScopes": [
       {
         "language": "vibe",
-        "scopes": {
-          "property": [
-            "variable.other.property.ts"
-          ],
-          "property.readonly": [
-            "variable.other.constant.property.ts"
-          ],
-          "variable": [
-            "variable.other.readwrite.ts"
-          ],
-          "variable.readonly": [
-            "variable.other.constant.object.ts"
-          ],
-          "function": [
-            "entity.name.function.ts"
-          ],
-          "namespace": [
-            "entity.name.type.module.ts"
-          ],
-          "variable.defaultLibrary": [
-            "support.variable.ts"
-          ],
-          "function.defaultLibrary": [
-            "support.function.ts"
-          ]
-        }
-      },
-      {
-        "language": "vibex",
         "scopes": {
           "property": [
             "variable.other.property.ts"
@@ -225,7 +142,7 @@
           "enumDescriptions": [
             "Serve .ts and .js files too when the built-in TypeScript features are off: the built-in extension \"TypeScript and JavaScript Language Features\" is disabled, or, in Cursor, `typescript.experimental.useTsgo` is true.",
             "Always serve .ts and .js files too. VS Code's built-in TypeScript features then report the same files a second time unless they are off.",
-            "Serve only .vibe and .vibex files."
+            "Serve .vibe files."
           ],
           "default": "auto",
           "markdownDescription": "Whether the VibeLang language server also serves `.ts` and `.js` files. It always checks them as part of the program; this decides whether it reports their diagnostics, hovers, and completions in the editor."
@@ -264,9 +181,7 @@
     "build": "tsc --noEmit -p . && node scripts/build.mjs",
     "package": "bun run build && vsce package --no-dependencies --out vibelang.vsix && node --test test/*.test.mjs",
     "test": "node test/run.mjs",
-    "test:grammar": "node --test scripts/vibelang-grammar.test.mjs",
-    "test:unit": "bun test --coverage test/unit.test.ts",
-    "derive-grammar": "node scripts/derive-grammar.mjs"
+    "test:unit": "bun test --coverage test/unit.test.ts"
   },
   "dependencies": {
     "vscode-languageclient": "10.1.1"

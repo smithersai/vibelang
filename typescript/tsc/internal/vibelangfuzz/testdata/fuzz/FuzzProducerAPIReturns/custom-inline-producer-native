@@ -1,3 +1,0 @@
-go test fuzz v1
-string("custom-inline-producer-native")
-byte(0)

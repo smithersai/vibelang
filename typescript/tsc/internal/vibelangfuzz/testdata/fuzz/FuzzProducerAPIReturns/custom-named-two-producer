@@ -1,3 +1,0 @@
-go test fuzz v1
-string("custom-named-two-producer")
-byte(0)

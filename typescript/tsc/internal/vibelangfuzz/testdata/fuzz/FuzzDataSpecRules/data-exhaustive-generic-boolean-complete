@@ -1,3 +1,0 @@
-go test fuzz v1
-string("exhaustive-generic-boolean-complete")
-byte('\x00')

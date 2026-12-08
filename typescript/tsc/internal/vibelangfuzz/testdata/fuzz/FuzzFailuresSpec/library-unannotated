@@ -1,3 +1,0 @@
-go test fuzz v1
-string("library-unannotated")
-byte(0)

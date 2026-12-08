@@ -1,5 +1,0 @@
-export schema service Stats {
-  double(value: number): number!!
-}
-
-export default Layer.succeed(Stats, { double: effect (value) => value * 2 })

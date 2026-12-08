@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runFork:function")
-string("import { Effect } from \"effect\";\nexport function root() { return Effect.runFork(Effect.succeed(1)); }\n")

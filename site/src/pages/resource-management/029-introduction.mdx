@@ -5,6 +5,8 @@ description: "Files, database connections, locks, and temporary directories must
 
 # Introduction to Resource Management
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Files, database connections, locks, and temporary directories must be released whether work succeeds, fails with an expected error, dies with a defect, or is interrupted mid-flight.
 
 VibeLang uses Effect's resource primitives: `ensuring` for unconditional cleanup, `onExit` / `onError` for outcome-aware cleanup, and `scoped` + `acquireRelease` for composable LIFO resource ownership.

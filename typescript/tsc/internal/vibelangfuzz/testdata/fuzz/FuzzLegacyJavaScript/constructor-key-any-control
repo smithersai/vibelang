@@ -1,4 +1,0 @@
-go test fuzz v1
-string("constructor-key-any-control")
-string("plain")
-byte(0)

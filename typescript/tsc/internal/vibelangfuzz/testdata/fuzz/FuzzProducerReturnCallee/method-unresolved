@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("method:missing")
-byte(0)

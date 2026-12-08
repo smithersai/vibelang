@@ -1,3 +1,0 @@
-go test fuzz v1
-string("data-header-missing-is-2-0")
-byte(0)

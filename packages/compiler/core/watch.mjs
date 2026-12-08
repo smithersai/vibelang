@@ -6,15 +6,18 @@ import { buildSolution, watchSingle } from "./build.mjs"
 
 if (!isMainThread && workerData?.vibelangWatch) {
   const observed = new Set()
-  const observe = path => {
+  const observe = (path) => {
     if (!observed.has(path)) {
       observed.add(path)
-      parentPort.postMessage({observe:path})
+      parentPort.postMessage({ observe: path })
     }
   }
   try {
-    const {args, build} = workerData
-    process.exitCode = build ? await buildSolution(args, true, observe) : await watchSingle(args, observe)
+    const { args, build } = workerData
+    const notify = () => parentPort.postMessage({ restart: true })
+    process.exitCode = build
+      ? await buildSolution(args, true, observe, notify)
+      : await watchSingle(args, observe, notify)
   } catch (error) {
     console.error("vibe: " + error.message)
     process.exitCode = 1
@@ -22,22 +25,35 @@ if (!isMainThread && workerData?.vibelangWatch) {
 }
 
 export function startWatch(args, build) {
-  let worker, timer, restarting = false
+  let worker,
+    timer,
+    restarting = false
   const watchers = new Map()
   function start() {
-    worker = new Worker(new URL(import.meta.url), {workerData:{vibelangWatch:true, args, build}})
-    worker.on("message", ({observe:path}) => {
+    worker = new Worker(new URL(import.meta.url), { workerData: { vibelangWatch: true, args, build } })
+    worker.on("message", ({ observe: path, restart: requested }) => {
+      if (requested) {
+        scheduleRestart()
+        return
+      }
       if (watchers.has(path)) return
-      watchers.set(path, ts.sys.watchFile(path, () => {
-        clearTimeout(timer)
-        timer = setTimeout(restart, 100)
-      }, 250))
+      watchers.set(
+        path,
+        ts.sys.watchFile(path, scheduleRestart, 250, { watchFile: ts.WatchFileKind.FixedPollingInterval })
+      )
     })
-    worker.on("error", error => { console.error("vibe: " + error.message); process.exitCode = 1 })
-    worker.on("exit", code => {
+    worker.on("error", (error) => {
+      console.error("vibe: " + error.message)
+      process.exitCode = 1
+    })
+    worker.on("exit", (code) => {
       if (!restarting) process.exitCode = code
       if (!watchers.size) clearTimeout(timer)
     })
+  }
+  function scheduleRestart() {
+    clearTimeout(timer)
+    timer = setTimeout(restart, 100)
   }
   async function restart() {
     if (restarting) return

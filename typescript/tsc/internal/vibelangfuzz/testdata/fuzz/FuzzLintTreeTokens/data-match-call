@@ -1,4 +1,0 @@
-go test fuzz v1
-string("decl/data-match")
-string("return")
-byte('\x00')

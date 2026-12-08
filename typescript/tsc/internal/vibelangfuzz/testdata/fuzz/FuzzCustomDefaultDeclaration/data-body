@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("key:data-body")
-uint8(0)

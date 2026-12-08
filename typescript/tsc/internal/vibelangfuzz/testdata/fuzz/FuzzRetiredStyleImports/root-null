@@ -1,4 +1,0 @@
-go test fuzz v1
-string("root")
-string("null")
-byte(31)

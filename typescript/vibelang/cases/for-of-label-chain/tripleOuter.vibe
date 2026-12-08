@@ -1,8 +1,0 @@
-export function tripleOuter(): number {
-  let total = 0
-  outer: middle: inner: for (const x of [1, 2]) {
-    total += x
-    continue outer
-  }
-  return total
-}

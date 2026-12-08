@@ -23,3 +23,9 @@ A plugin is a package that contributes syntax to projects that select it. The [p
 ## Licensing
 
 The project uses the [MIT license](LICENSE). The compiler package uses the [Apache License 2.0](packages/compiler/LICENSE). Upstream TypeScript retains its own license and notices.
+
+## Developing the compiler
+
+Run `npm run setup`, `npm test` and `npm run test:install` from the repository root. The core uses unmodified TypeScript 6.0.3. The [maintainer notes](docs/maintainers/modular-compiler.md) describe the boundary, compatibility and cross-repository checks. The previous native compiler remains available on [maintenance/0.0.x](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x).
+
+<sub>414 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

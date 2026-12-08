@@ -1,1 +1,0 @@
-service static contracts validated

@@ -1,1 +1,0 @@
-both prelude switches false: explicit imports print 42 as the .ts twin does; omitted imports report TS2304

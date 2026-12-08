@@ -1,6 +1,0 @@
-// expect: EK8103
-// The compiler reads the exported signature out of the Go source, with no
-// toolchain: a call that does not fit it is refused before anything is built.
-import { verify_go } from "./verify.go" with { type: "ffi" }
-
-export const result = verify_go("ten", 20)

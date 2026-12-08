@@ -136,7 +136,7 @@ export function compile(project, plugins, write = ts.sys.write) {
     return text === undefined ? undefined : ts.createSourceFile(path, text, languageVersionOrOptions)
   }
   const writeOutput = compilerHost.writeFile
-  compilerHost.writeFile = (path, text, ...rest) => writeOutput(path, remapOutput(path, text, files), ...rest)
+  compilerHost.writeFile = (path, text, ...rest) => writeOutput(path, remapOutput(path, text, files, rest[2]), ...rest)
   const program = ts.createProgram({ rootNames: settings.fileNames.map(toVirtual), options, host: compilerHost, projectReferences: settings.projectReferences })
   const issues = pluginDiagnostics(program)
   const diagnostics = ts.getPreEmitDiagnostics(program).map(remap)

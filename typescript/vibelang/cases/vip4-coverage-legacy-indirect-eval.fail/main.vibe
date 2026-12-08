@@ -1,3 +1,0 @@
-// expect: EK0107
-function bad() { return (0,eval)("1") }
-

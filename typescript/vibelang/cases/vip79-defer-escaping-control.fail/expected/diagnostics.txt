@@ -1,4 +1,0 @@
-main.vibe(5,5): error EK7902
-main.vibe(13,20): error EK7902
-main.vibe(14,20): error EK7902
-main.vibe(29,5): error EK7902

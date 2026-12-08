@@ -1,1 +1,0 @@
-export service Nested { readonly value: number }

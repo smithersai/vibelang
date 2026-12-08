@@ -1,3 +1,0 @@
-go test fuzz v1
-string("effect-invocation-tag-untagged")
-byte(0)

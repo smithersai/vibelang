@@ -1,3 +1,0 @@
-go test fuzz v1
-string("local-factory")
-byte(4)

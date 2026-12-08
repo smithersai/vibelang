@@ -10,3 +10,5 @@ vibe -p tsconfig.json
 Projects can add language syntax by installing a plugin and listing its package in `vibe.config.json` next to their TypeScript configuration. Plugins run in the listed order unless a plugin declares a `before` or `after` constraint for another enabled plugin. Each receives the current source and returns edits whose offsets refer to that source. The compiler checks the resulting TypeScript and reports errors against the author's file. Two plugins claiming the same syntax form produce a configuration error.
 
 This checkout contains the development version. The existing npm release uses the earlier language design.
+
+The development host uses unmodified TypeScript 6.0.3. Launch the language server with `vibe --lsp --stdio`, run an entry with `vibe run src/index.ts`, or install the Node hooks with `node --import vibelang/register src/index.ts`. See the [maintenance and migration notes](https://github.com/smithersai/vibelang/blob/codex/vibelang-typescript-core/docs/maintainers/modular-compiler.md) for upstream compatibility.

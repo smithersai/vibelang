@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-binding-scope-readonly-value-only")
-byte('\x00')

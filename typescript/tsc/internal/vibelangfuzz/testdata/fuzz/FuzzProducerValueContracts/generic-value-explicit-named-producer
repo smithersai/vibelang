@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generic-value-explicit-named-producer")
-byte(0)

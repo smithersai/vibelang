@@ -1,3 +1,0 @@
-go test fuzz v1
-string("variadic-prefix-inline-producer")
-byte(2)

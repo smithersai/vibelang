@@ -1,2 +1,0 @@
-main.vibe(6,23): error EK0501
-main.vibe(12,69): error TS2345

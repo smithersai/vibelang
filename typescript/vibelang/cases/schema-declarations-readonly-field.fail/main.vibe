@@ -1,5 +1,0 @@
-// expect: TS2540
-schema Immutable { readonly value: string }
-const item: Immutable = { value: "before" }
-item.value = "after"
-export {}

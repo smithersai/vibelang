@@ -5,6 +5,8 @@ description: "A Stream.Stream<A, E, R> is a pull-based, lazy sequence of zero or
 
 # Introduction to Streams
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `Stream.Stream<A, E, R>` is a pull-based, lazy sequence of zero or more values of type `A` that may fail with `E` and require services `R`. Use a `Stream` for paginated APIs, log tails, large files, and event feeds that need backpressure, cancellation, and automatic resource cleanup.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/stream-producer-flow.svg" alt="Pull-based Streams: effect function* producers yield values on demand through operators into for try or a Sink" /><img className="vibe-diagram__dark" src="/diagrams/stream-producer-flow-dark.svg" alt="Pull-based Streams: effect function* producers yield values on demand through operators into for try or a Sink" /><figcaption>Pull-based Streams: effect function* producers yield values on demand through operators into for try or a Sink</figcaption></figure>

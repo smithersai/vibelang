@@ -1,6 +1,5 @@
 // The docs generator: reads the inputs, renders them with the docs flow via
 // the shared host (`../host.ts`), and writes the outputs and .smithers/generated.json.
-import { execFileSync } from "node:child_process";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,8 +42,6 @@ export async function generate(options: HostOptions = { memory: true }) {
 
 if (import.meta.main) {
   const { options: hostOptions } = parseHostFlags(process.argv.slice(2));
-  execFileSync("node", [join(repository, "scripts/generate-diagnostic-registry.mjs")], { stdio: "inherit" });
-  execFileSync("node", [join(repository, "scripts/generate-grammar-admission.mjs")], { stdio: "inherit" });
   const { outputs, manifest } = await generate({ memory: true, ...hostOptions });
   for (const [path, content] of Object.entries(outputs)) {
     const target = join(repository, path);

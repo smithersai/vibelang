@@ -1,3 +1,0 @@
-go test fuzz v1
-string("decl-directive-tail")
-byte(5)

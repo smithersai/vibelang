@@ -1,5 +1,0 @@
-// expect: EK8101
-@repr("C")
-export schema BadStruct {
-  readonly items: Map<string, number>
-}

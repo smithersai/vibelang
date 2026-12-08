@@ -1,3 +1,0 @@
-go test fuzz v1
-string("data-payload-outer-readonly-property")
-byte('\x00')

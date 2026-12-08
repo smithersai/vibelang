@@ -65,7 +65,7 @@ export function render(sources: Sources): Record<string, string> {
     "MAINTAINERS.md": generated("MAINTAINERS.md", document(maintainers)),
     // The skill's size is measured from the file, so the pointer can't drift from it.
     "AGENTS.md": generated("AGENTS.md", document(agents, { skillTokens: countTokens(sources[facts.skill]).toLocaleString("en-US") })),
-    "templates/app/AGENTS.md": counted(
+    "packages/create-vibelang/template/AGENTS.md": counted(
       `# ${resolve(starterAgents.title)}\n\n${resolve(starterAgents.intro)}\n\n${sources["docs/user/llms-essentials.md"]}`,
       starterFooter)
   };

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("stream-return-no-pipe")
-byte(0)

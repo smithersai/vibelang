@@ -66,7 +66,7 @@ if (install) {
   }
 }
 
-console.log(`Next, cd ${shellQuote(target)} and run ${manager} run build, then ${manager} run start.`)
+console.log(`Next steps:\n  cd ${shellQuote(target)}\n  ${manager} run build\n  ${manager} run start`)
 
 // packageName turns a directory name into a valid npm package name.
 function packageName(name) {

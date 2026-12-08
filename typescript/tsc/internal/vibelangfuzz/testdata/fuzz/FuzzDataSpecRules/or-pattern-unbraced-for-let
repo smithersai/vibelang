@@ -1,3 +1,0 @@
-go test fuzz v1
-string("or-pattern-unbraced-for-let")
-byte(0)

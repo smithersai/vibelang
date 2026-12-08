@@ -1,3 +1,0 @@
-go test fuzz v1
-string("strict/declaration/deferred-intersection")
-byte(3)

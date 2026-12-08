@@ -1,3 +1,0 @@
-type Effect<A> = { readonly value: A }
-export type Local = Effect<number>
-export const local: Local = { value: 1 }

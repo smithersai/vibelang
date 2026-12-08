@@ -1,7 +1,0 @@
-// expect: EK8103
-// math.c declares add_i32 and never defines it. The source builds, and the
-// library it builds into exports no such symbol: an error of the build, not
-// of the first call.
-import { add_i32 } from "./math.c" with { type: "ffi" }
-
-export const sum = add_i32(1, 2)

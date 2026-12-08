@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-revokeObjectURL-parenthesized-receiver")
-byte(3)

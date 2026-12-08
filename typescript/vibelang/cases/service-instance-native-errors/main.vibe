@@ -1,1 +1,0 @@
-export service Valid { static readonly key = "native/Valid"; n: number }

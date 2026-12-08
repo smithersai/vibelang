@@ -1,3 +1,0 @@
-go test fuzz v1
-string("Buffer-value")
-byte(48)

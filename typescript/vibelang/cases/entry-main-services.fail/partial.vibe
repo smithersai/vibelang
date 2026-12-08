@@ -1,8 +1,0 @@
-// A provide block inside main supplies its services; EK9211 names the rest.
-import { Stamp, Users, UsersLive } from "./services.vibe"
-
-export effect function main() {
-  provide UsersLive {
-    try Console.log(`${try (try Users).find("1")} at ${try (try Stamp).now()}`)
-  }
-}

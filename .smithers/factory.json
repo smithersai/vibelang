@@ -4,7 +4,7 @@
   "flows": [
     {
       "id": "ci",
-      "description": "Run VibeLang docs, factory drift, Lighthouse backpressure audit, E2E, and compiler acceptance cases on Smithers Cloud.",
+      "description": "Run VibeLang docs, factory drift, Lighthouse backpressure audit, packaged consumer, and compiler tests on Smithers Cloud.",
       "summary": "Run VibeLang docs, factory drift, Lighthouse audit, E2E, and compiler cases on Smithers Cloud.",
       "featured": true,
       "kind": "ts",
@@ -28,8 +28,8 @@
     },
     {
       "id": "gardening",
-      "description": "Daily VibeLang gardening: verify prompt, factory projection, wiki links, test inventory, docs freshness, gofmt, and Uphill backpressure.",
-      "summary": "Daily repository gardening: prompt, factory projection, wiki, test inventory, docs freshness, gofmt, and Uphill.",
+      "description": "Daily VibeLang gardening: verify prompt, factory projection, wiki links, package tests, docs freshness, and Uphill backpressure.",
+      "summary": "Daily repository gardening: prompt, factory projection, wiki, starter, docs freshness, and Uphill.",
       "featured": true,
       "kind": "ts",
       "path": ".smithers/workflows/gardening.ts",
@@ -141,8 +141,8 @@
       "description": "Rerun the graph targets that fail at a bad commit, then bisect the ones that reproduce to the first commit after a good one that fails them",
       "summary": "Find the first revision that reproduces a failing check.",
       "featured": true,
-      "kind": "vibe",
-      "path": ".smithers/flows/first-bad/flow.vibe",
+      "kind": "ts",
+      "path": ".smithers/flows/first-bad/flow.ts",
       "capabilities": [],
       "model": null,
       "modelInvocable": true,
@@ -161,23 +161,9 @@
       "flows": []
     },
     {
-      "id": "nightly-fuzz",
-      "description": "Run the nightly Go compiler fuzz seed corpus, bounded fuzz campaign, and race check on Smithers Cloud (#471, #476).",
-      "summary": "Nightly Go compiler fuzz seed corpus, bounded fuzz campaign, and race checks on Smithers Cloud.",
-      "featured": false,
-      "kind": "ts",
-      "path": ".smithers/workflows/nightly-fuzz.ts",
-      "capabilities": [
-        "sandbox:job"
-      ],
-      "model": null,
-      "modelInvocable": true,
-      "flows": []
-    },
-    {
       "id": "docs-lint",
-      "description": "Verify VibeLang test inventory, test runners, docs freshness, gofmt, Obsidian wiki, factory projection, and Uphill metrics.",
-      "summary": "Daily docs, test-inventory, test-runners, gofmt, Obsidian wiki, and Uphill lint.",
+      "description": "Check repository documentation, starter, factory and audit.",
+      "summary": "Daily docs, compiler and starter, Obsidian wiki, and Uphill lint.",
       "featured": false,
       "kind": "ts",
       "path": ".smithers/workflows/docs-lint.ts",
@@ -201,36 +187,6 @@
       "flows": []
     },
     {
-      "id": "release",
-      "description": "Release VibeLang to npm: check the checkout, build the platform binaries and packages, rehearse the install from a throwaway registry, ask a maintainer to approve the exact tarballs and for npm's one-time password, publish, and verify the published packages",
-      "summary": "Check, build, rehearse, approve, publish, and verify a VibeLang release.",
-      "featured": false,
-      "kind": "ts",
-      "path": ".smithers/flows/release/flow.ts",
-      "capabilities": [
-        "fs:read:**",
-        "fs:write:**",
-        "proc:spawn:*",
-        "net:get:*",
-        "net:post:*"
-      ],
-      "model": null,
-      "modelInvocable": true,
-      "flows": []
-    },
-    {
-      "id": "site-deploy",
-      "description": "Deploy vibelang.sh from an isolated jj workspace whenever main@github or published npm vibelang version changes",
-      "summary": "Deploy vibelang.sh whenever main or npm latest changes.",
-      "featured": false,
-      "kind": "ts",
-      "path": ".smithers/flows/site-deploy/flow.ts",
-      "capabilities": [],
-      "model": null,
-      "modelInvocable": true,
-      "flows": []
-    },
-    {
       "id": "spec-review",
       "description": "Four reviewers grade one revision of the specification independently; the moderator records each verdict and grade",
       "summary": "Run the four-reviewer specification acceptance gate on one revision.",
@@ -243,60 +199,12 @@
       "flows": []
     },
     {
-      "id": "fuzz-campaign",
-      "description": "Scan crashers in CommandSandbox, file or deduplicate findings, and verify every crasher is recorded",
-      "summary": "Run a durable Go compiler fuzz campaign and collect crashers.",
-      "featured": false,
-      "kind": "ts",
-      "path": ".smithers/flows/fuzz-campaign/flow.ts",
-      "capabilities": [],
-      "model": null,
-      "modelInvocable": true,
-      "flows": []
-    },
-    {
       "id": "docs",
       "description": "Generate CONTRIBUTING, MAINTAINERS and the agent files from project.ts, and count each doc's tokens",
       "summary": "Generate CONTRIBUTING, MAINTAINERS, and AGENTS files from project.ts.",
       "featured": false,
       "kind": "ts",
       "path": ".smithers/flows/docs/flow.ts",
-      "capabilities": [],
-      "model": null,
-      "modelInvocable": true,
-      "flows": []
-    },
-    {
-      "id": "effect-bump",
-      "description": "Move a VibeLang checkout to another Effect version: pin, move version literals, install, rebuild, regenerate, run the checks that compare VibeLang with Effect, and report what to change",
-      "summary": "Upgrade the Effect pin and verify compiler and runtime parity.",
-      "featured": false,
-      "kind": "ts",
-      "path": ".smithers/flows/effect-bump/flow.ts",
-      "capabilities": [],
-      "model": null,
-      "modelInvocable": true,
-      "flows": []
-    },
-    {
-      "id": "ts-bump",
-      "description": "Move the TypeScript fork to a newer upstream commit: merge upstream's changes three ways, move the pin, regenerate the Effect rules' shims, build, run the fork's targets, and report what to change",
-      "summary": "Advance the TypeScript 7 Go fork pin and regenerate Effect rule shims.",
-      "featured": false,
-      "kind": "ts",
-      "path": ".smithers/flows/ts-bump/flow.ts",
-      "capabilities": [],
-      "model": null,
-      "modelInvocable": true,
-      "flows": []
-    },
-    {
-      "id": "migrate",
-      "description": "Migrate an Effect TypeScript codebase to idiomatic VibeLang, one planned batch per execution: upgrade Effect and set VibeLang up first, then codemod, compile, agent repair, verify against the baseline tests and declarations, commit",
-      "summary": "Migrate an Effect TypeScript codebase to idiomatic VibeLang in verified batches.",
-      "featured": false,
-      "kind": "ts",
-      "path": ".smithers/flows/migrate/flow.ts",
       "capabilities": [],
       "model": null,
       "modelInvocable": true,
@@ -334,10 +242,9 @@
       "event": "github.push:main",
       "flow": [
         "uphill",
-        "wiki",
-        "site-deploy"
+        "wiki"
       ],
-      "description": "Refresh Lighthouse audit scores, sync Obsidian Wiki, and deploy vibelang.sh when main advances"
+      "description": "Refresh Lighthouse audit scores and synchronize the repository wiki when main advances"
     },
     {
       "event": "schedule:17 9 * * 1",
@@ -347,7 +254,7 @@
     {
       "event": "schedule:0 6 * * *",
       "flow": "uphill",
-      "description": "Daily Lighthouse backpressure score check across compiler, runtime, and docs"
+      "description": "Daily Lighthouse backpressure score check across compiler, starter, and docs"
     }
   ],
   "github": {
@@ -360,12 +267,9 @@
       ".agents/uphill",
       "PACKAGE.ts",
       "packages/PACKAGE.ts",
-      "typescript/PACKAGE.ts",
-      "typescript/tsc/PACKAGE.ts",
-      "typescript/vibelang/PACKAGE.ts",
       "scripts/release",
+      "packages/compiler/package.json",
       "scripts/ci.sh",
-      "typescript/tsc/internal/vibelang/identity.go",
       "docs/design/src",
       "AGENTS.md",
       "MAINTAINERS.md",
@@ -379,12 +283,10 @@
     "vcpus": 4,
     "memoryMiB": 8192,
     "tools": [
-      "go",
-      "gofmt",
       "node",
       "bun",
       "jj",
-      "pnpm"
+      "npm"
     ]
   },
   "issueViews": [
@@ -501,31 +403,17 @@
       },
       {
         "on": "cron",
-        "flow": "nightly-fuzz",
-        "cron": "0 2 * * *",
-        "timezone": "America/Los_Angeles",
-        "overlap": "skip",
-        "catchUp": "none",
-        "title": "Nightly Go compiler fuzz campaign"
-      },
-      {
-        "on": "manual",
-        "flow": "nightly-fuzz",
-        "title": "Run nightly Go compiler fuzz campaign"
-      },
-      {
-        "on": "cron",
         "flow": "docs-lint",
         "cron": "50 5 * * *",
         "timezone": "America/Los_Angeles",
         "overlap": "skip",
         "catchUp": "none",
-        "title": "Daily docs, inventory, gofmt, wiki, and Uphill lint"
+        "title": "Daily docs, compiler, wiki, and Uphill lint"
       },
       {
         "on": "manual",
         "flow": "docs-lint",
-        "title": "Run daily docs, inventory, gofmt, wiki, and Uphill lint"
+        "title": "Run daily docs, compiler, wiki, and Uphill lint"
       },
       {
         "on": "cron",

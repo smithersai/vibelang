@@ -1,3 +1,0 @@
-import type {customMatcher as Protocol} from "vibelang-runtime"
-export type Key=typeof Protocol
-export function inspect():boolean{return typeof Symbol["customMatcher"]==="symbol"}

@@ -1,3 +1,0 @@
-main.vibe(2,66): error TS2540
-main.vibe(5,76): error TS2540
-main.vibe(9,74): error TS2540

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runFork:async-function")
-string("import { Effect } from \"effect\";\nexport async function root() { return Effect.runFork(Effect.succeed(1)); }\n")

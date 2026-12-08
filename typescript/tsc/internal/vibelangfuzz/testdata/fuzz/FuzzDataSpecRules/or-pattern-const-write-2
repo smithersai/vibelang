@@ -1,3 +1,0 @@
-go test fuzz v1
-string("or-pattern-const-write-2")
-byte(0)

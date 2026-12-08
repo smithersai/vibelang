@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-canParse-nested-pure")
-byte(3)

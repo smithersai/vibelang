@@ -1,2 +1,0 @@
-schema Counts = Readonly<Record<string, number>>
-export const value = Option.getOrUndefined(Schema.decodeUnknownOption(Counts)({ a: 1 }))

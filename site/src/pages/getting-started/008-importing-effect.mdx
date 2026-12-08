@@ -5,6 +5,8 @@ description: "In .vibe files, Effect's standard library is in scope without impo
 
 # Effect's Modules
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 In `.vibe` files, Effect's standard library is in scope without imports. Every export of `Effect` (`sleep`, `retry`, `timeout`, `all`, `forEach`, `race`, `log`, `withSpan`, `sync`, `tryPromise`, `callback`, `scoped`, `acquireRelease`, `runPromise`, …), every root module (`Console`, `Option`, `Stream`, `Schedule`, `Clock`, `Duration`, `Layer`, `Schema`, …), and every subpath module (`HttpRouter`, `ChildProcess`, `TestClock`, `Hex`, …) resolves directly and compiles to tree-shakeable imports.
 
 Only platform-specific packages such as `@effect/platform-node` require explicit imports.

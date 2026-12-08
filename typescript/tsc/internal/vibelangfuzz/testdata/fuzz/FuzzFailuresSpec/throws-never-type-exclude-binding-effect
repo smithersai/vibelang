@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-never-type-exclude-binding-effect")
-byte(8)

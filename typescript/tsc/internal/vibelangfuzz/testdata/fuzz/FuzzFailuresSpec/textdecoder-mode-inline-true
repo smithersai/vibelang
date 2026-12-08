@@ -1,3 +1,0 @@
-go test fuzz v1
-string("textdecoder-mode-inline-true")
-byte(0)

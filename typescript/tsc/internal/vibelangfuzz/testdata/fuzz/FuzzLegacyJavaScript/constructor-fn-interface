@@ -1,4 +1,0 @@
-go test fuzz v1
-string("constructor-fn-interface")
-string("plain")
-byte(0)

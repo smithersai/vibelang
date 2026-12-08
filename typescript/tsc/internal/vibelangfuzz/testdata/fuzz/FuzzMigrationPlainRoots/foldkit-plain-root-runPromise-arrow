@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runPromise:arrow")
-string("import { Effect } from \"effect\";\nexport const root = () => Effect.runPromise(Effect.succeed(1));\n")

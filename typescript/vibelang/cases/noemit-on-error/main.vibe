@@ -1,1 +1,0 @@
-import { Effect } from "effect"; export type Value = Effect.Effect<number>

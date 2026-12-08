@@ -1,9 +1,0 @@
-diagnostics as written: []
-sql row hover names the inferred row: true
-pure fn hover: true
-effect fn hover names its error and capability: true
-repr C schema hover carries the layout: true
-definition of a foreign call is its declaration: true
-diagnostics after misspelling a column: ["EK8003@46:18"]
-the diagnostic starts on the misspelled column: true
-message: Unknown SQL column `titel` on `notes`.

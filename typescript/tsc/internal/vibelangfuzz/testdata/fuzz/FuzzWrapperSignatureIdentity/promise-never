@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-alias:try:never")
-byte(0)

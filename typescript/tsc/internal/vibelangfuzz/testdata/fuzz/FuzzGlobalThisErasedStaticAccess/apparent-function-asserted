@@ -1,3 +1,0 @@
-go test fuzz v1
-string("apparent-function-asserted")
-byte(7)

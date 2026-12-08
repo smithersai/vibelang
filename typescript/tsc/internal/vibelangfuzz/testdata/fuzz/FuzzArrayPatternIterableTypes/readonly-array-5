@@ -1,3 +1,0 @@
-go test fuzz v1
-string("readonly-array")
-byte(5)

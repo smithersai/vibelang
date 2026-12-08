@@ -1,3 +1,0 @@
-go test fuzz v1
-string("callback-satisfies-element-range-parenthesized")
-byte(0)

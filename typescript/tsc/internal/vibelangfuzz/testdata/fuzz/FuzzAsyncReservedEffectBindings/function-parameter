@@ -1,3 +1,0 @@
-go test fuzz v1
-string("function-parameter")
-byte(7)

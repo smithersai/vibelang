@@ -1,9 +1,0 @@
-// expect: EK2601
-// The experimental runtime bundle can see a private platform dependency.
-// That does not install the named platform for this entry.
-import "vibelang/platform/bun"
-import { FileSystem } from "effect/FileSystem"
-
-export effect function main() {
-  try Console.log(try (try FileSystem).readFileString("config.json"))
-}

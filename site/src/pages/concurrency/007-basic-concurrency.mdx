@@ -5,6 +5,8 @@ description: "Running four independent network requests one after another wastes
 
 # Basic Concurrency
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Running four independent network requests one after another wastes time. Launching four thousand at once melts your database. And if one fails halfway through, plain `Promise.all` leaves the other promises running in the background with no way to stop them.
 
 VibeLang provides structured concurrency built on Effect fibers: overlap work on demand, bound how many run at once, and cancel and clean up losing branches when a branch fails or a race finishes.

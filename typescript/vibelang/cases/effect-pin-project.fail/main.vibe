@@ -1,2 +1,0 @@
-// expect: EK3201 EK3201
-export const n = 1

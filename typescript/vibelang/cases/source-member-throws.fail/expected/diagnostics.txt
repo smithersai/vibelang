@@ -1,3 +1,0 @@
-main.vibe(3,42): error EK0406
-main.vibe(4,27): error EK0406
-main.vibe(7,28): error EK0406

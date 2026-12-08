@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tagged-string-enum-complete")
-uint8(0)

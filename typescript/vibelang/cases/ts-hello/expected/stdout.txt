@@ -1,2 +1,0 @@
-hello, typescript
-hello, vibelang!

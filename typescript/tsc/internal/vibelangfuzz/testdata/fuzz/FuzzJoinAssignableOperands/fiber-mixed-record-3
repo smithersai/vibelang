@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fiber-mixed-record")
-byte(3)

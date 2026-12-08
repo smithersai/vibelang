@@ -1,4 +1,0 @@
-// Ordinary async functions return JavaScript Promises.
-export async function wait() {
-  return 1
-}
