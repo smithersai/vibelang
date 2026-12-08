@@ -33,7 +33,7 @@
       "notes": [
         {
           "file": "skill-vip83-brand-and-compression.md",
-          "text": "The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301`–`EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay comfortably under 18 kB."
+          "text": "The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301` to `EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay under 18 kB."
         }
       ],
       "exempt": "The 0.0.17 notes cover the compiler changes and the alpha distribution tag."
