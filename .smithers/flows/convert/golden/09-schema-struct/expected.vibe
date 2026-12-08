@@ -1,5 +1,0 @@
-export schema Account {
-  id: string
-  nickname?: string
-  role: "admin" | "member"
-}

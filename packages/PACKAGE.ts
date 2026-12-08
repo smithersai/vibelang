@@ -2,10 +2,26 @@ import { Smithers as S } from "@smthrs/targets"
 
 const node = S.Host.bin("node")
 const compiler = S.Filegroup({
-  srcs: S.glob(["compiler/core/**","compiler/bin/vibelang","compiler/test/core/**","compiler/package*.json"])
+  srcs: S.glob([
+    "compiler/core/**",
+    "compiler/bin/vibelang",
+    "compiler/test/core/**",
+    "compiler/package*.json",
+    "compiler/README.md",
+    "compiler/LICENSE"
+  ])
 })
 const starter = S.Filegroup({
-  srcs: S.glob(["create-vibelang/bin/**","create-vibelang/test/**","create-vibelang/package*.json"])
+  srcs: [
+    ...S.glob([
+      "create-vibelang/bin/**",
+      "create-vibelang/test/**",
+      "create-vibelang/package*.json",
+      "create-vibelang/README.md",
+      "create-vibelang/LICENSE"
+    ]),
+    S.file("//scripts/testing/property.mjs")
+  ]
 })
 
 export const Package = S.Package({
@@ -15,12 +31,18 @@ export const Package = S.Package({
     "compiler-test": S.Shell.Test({
       summary: "Check the upstream TypeScript frontend, runtime, editor and project-configured plugins.",
       shell: "node --test packages/compiler/test/core/*.test.mjs",
-      data: [compiler], tools: [node], sandbox: "none", timeout:"10m"
+      data: [compiler],
+      tools: [node],
+      sandbox: "none",
+      timeout: "10m"
     }),
     "starter-test": S.Shell.Test({
       summary: "Verify the plain TypeScript starter.",
       shell: "node --test packages/create-vibelang/test/*.test.mjs",
-      data: [starter,compiler], tools: [node], sandbox: "none",timeout:"5m"
+      data: [starter, compiler],
+      tools: [node],
+      sandbox: "none",
+      timeout: "5m"
     })
   }
 })

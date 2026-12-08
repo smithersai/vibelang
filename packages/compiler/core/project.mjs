@@ -3,13 +3,22 @@ import { remapOutput } from "./source-maps.mjs"
 import ts from "typescript"
 import { transformSource } from "./index.mjs"
 
+export function languageConfig(tsconfig, cwd) {
+  let directory = tsconfig ? dirname(tsconfig) : cwd
+  for (;;) {
+    const candidate = resolve(directory, "vibe.config.json")
+    if (ts.sys.fileExists(candidate)) return candidate
+    if (tsconfig || ts.sys.fileExists(resolve(directory, "package.json")) || dirname(directory) === directory) return
+    directory = dirname(directory)
+  }
+}
+
 export function findProject(args, cwd) {
   const parsed = ts.parseCommandLine(args)
   const target = parsed.options.project
   const config = target ? resolve(cwd, target) : ts.findConfigFile(cwd, ts.sys.fileExists)
   const tsconfig = config && ts.sys.directoryExists(config) ? resolve(config, "tsconfig.json") : config
-  const start = tsconfig ? dirname(tsconfig) : cwd
-  const language = ts.findConfigFile(start, ts.sys.fileExists, "vibe.config.json")
+  const language = languageConfig(tsconfig, cwd)
   return { parsed, tsconfig, language }
 }
 
@@ -48,7 +57,7 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     if (original === undefined || !isSource(path) || /(?:^|[\\/])node_modules[\\/]/.test(real)) return original
     const key = resolve(path)
     if (files.get(key)?.original === original) return files.get(key).source
-    const transformed = transformSource(real, original, plugins, context)
+    const transformed = transformSource(real, original, plugins, { ...context, projectCheck: true })
     files.set(key, { ...transformed, original, fileName: resolve(real) })
     return transformed.source
   }
@@ -84,6 +93,10 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     const byPath = new Map()
     const sourcePath = path => files.get(resolve(path))?.fileName
     function addIssue(file, name, d) {
+      if (!Number.isInteger(d.start) || !Number.isInteger(d.length) || d.start < 0 || d.length < 0 ||
+          d.start + d.length > file.original.length || typeof d.message !== "string") {
+        throw new Error(name + ": invalid diagnostic in " + file.fileName)
+      }
       result.push({
         category: ts.DiagnosticCategory.Error, code: typeof d.code === "number" ? d.code : 95001,
         file: authored(file), start: d.start, length: d.length,
@@ -99,7 +112,12 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     }
     for (const {plugin, options} of plugins) {
       if (!plugin.checkProject) continue
-      for (const d of plugin.checkProject({program, typescript: ts, sources, sourcePath, options})) {
+      const stageInput = path => {
+        const real = resolve(path)
+        const file = byPath.get(real) ?? byPath.get(sourcePath(real))
+        return file?.inputs.get(plugin.name)
+      }
+      for (const d of plugin.checkProject({program, typescript: ts, sources, sourcePath, stageInput, options})) {
         const file = byPath.get(resolve(d.fileName))
         if (!file) throw new Error(plugin.name + ": diagnostic refers to a file outside the project: " + d.fileName)
         addIssue(file, plugin.name, d)
@@ -113,7 +131,7 @@ export function createProject(plugins, system = ts.sys, context = {}) {
 export function compile(project, plugins, write = ts.sys.write) {
   const { parsed, tsconfig } = project
   const context = { configFileName: tsconfig, compilerOptions: parsed.options }
-  const { host, files, remap, pluginDiagnostics } = createProject(plugins, ts.sys, context)
+  const { host, files, remap, pluginDiagnostics, physical } = createProject(plugins, ts.sys, context)
   const report = diagnostics => {
     if (diagnostics.length) write(ts.formatDiagnostics(diagnostics, {
       getCurrentDirectory: host.getCurrentDirectory, getCanonicalFileName: name => name, getNewLine: () => host.newLine
@@ -128,6 +146,12 @@ export function compile(project, plugins, write = ts.sys.write) {
   }
   if (settings.errors.length) { report(settings.errors); return 1 }
   const options = settings.options
+  if (options.showConfig) {
+    const input = {...settings, fileNames:settings.fileNames.map(physical)}
+    const configFile = (!parsed.fileNames.length && tsconfig) || resolve("tsconfig.json")
+    write(JSON.stringify(ts.convertToTSConfig(input, configFile, ts.sys), null, 4) + ts.sys.newLine)
+    return 0
+  }
   context.compilerOptions = options
   const compilerHost = ts.createCompilerHost(options)
   Object.assign(compilerHost, { fileExists: host.fileExists, readFile: host.readFile, readDirectory: host.readDirectory, realpath: host.realpath })
@@ -138,9 +162,26 @@ export function compile(project, plugins, write = ts.sys.write) {
   const writeOutput = compilerHost.writeFile
   compilerHost.writeFile = (path, text, ...rest) => writeOutput(path, remapOutput(path, text, files, rest[2]), ...rest)
   const program = ts.createProgram({ rootNames: settings.fileNames.map(toVirtual), options, host: compilerHost, projectReferences: settings.projectReferences })
-  const issues = pluginDiagnostics(program)
-  const diagnostics = ts.getPreEmitDiagnostics(program).map(remap)
-  if (!issues.length) diagnostics.push(...program.emit().diagnostics.map(remap))
-  report([...issues, ...diagnostics])
-  return issues.length || diagnostics.some(d => d.category === ts.DiagnosticCategory.Error) ? 1 : 0
+  const diagnostics = []
+  let emitted
+  if (options.listFilesOnly) {
+    diagnostics.push(...program.getConfigFileParsingDiagnostics(), ...program.getSyntacticDiagnostics())
+    if (!diagnostics.length) diagnostics.push(...program.getOptionsDiagnostics())
+  } else {
+    const issues = pluginDiagnostics(program)
+    diagnostics.push(...issues, ...ts.getPreEmitDiagnostics(program))
+    if (!issues.length) {
+      emitted = program.emit()
+      diagnostics.push(...emitted.diagnostics)
+    }
+  }
+  report(ts.sortAndDeduplicateDiagnostics(diagnostics.map(remap)))
+  if (options.listEmittedFiles) {
+    for (const file of emitted?.emittedFiles ?? []) write("TSFILE: " + resolve(file) + ts.sys.newLine)
+  }
+  if (options.explainFiles) ts.explainFiles(program, line => write(line + ts.sys.newLine))
+  else if (options.listFiles || options.listFilesOnly) {
+    for (const source of program.getSourceFiles()) write(physical(source.fileName) + ts.sys.newLine)
+  }
+  return diagnostics.some(d => d.category === ts.DiagnosticCategory.Error) ? 1 : 0
 }

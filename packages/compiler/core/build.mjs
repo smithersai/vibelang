@@ -1,12 +1,13 @@
 // Use TypeScript's solution builder for reference ordering, --clean, incremental
 // state, and watch scheduling. Only the compiler host for an opted-in project
 // reads projected sources or reports plugin diagnostics.
+import { statSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { registerHooks } from "node:module"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
-import { loadPlugins } from "./index.mjs"
-import { createProject, findProject, toVirtual } from "./project.mjs"
+import { hasConfiguredPlugins, loadPlugins } from "./index.mjs"
+import { createProject, findProject, languageConfig, toVirtual } from "./project.mjs"
 import { remapOutput } from "./source-maps.mjs"
 
 const configPath = (path) => (ts.sys.directoryExists(path) ? resolve(path, "tsconfig.json") : resolve(path))
@@ -23,9 +24,10 @@ export function inspectBuild(args) {
     const file = configPath(path)
     if (projects.has(file)) return
     const settings = ts.getParsedCommandLineOfConfigFile(file, {}, parseHost)
-    const language = ts.findConfigFile(dirname(file), ts.sys.fileExists, "vibe.config.json")
+    const language = languageConfig(file, dirname(file))
     const managed =
-      !!language || settings?.fileNames.some((name) => name.endsWith(".vibe") || alias.physical(name) !== name)
+      hasConfiguredPlugins(language) ||
+      settings?.fileNames.some((name) => name.endsWith(".vibe") || alias.physical(name) !== name)
     projects.set(file, { file, settings, language, managed })
     for (const ref of settings?.projectReferences ?? []) visit(ts.resolveProjectReferencePath(ref))
   }
@@ -76,6 +78,61 @@ function watchingSystem(base, physical) {
   }
 }
 
+// The solution builder installs its input watchers *after* emitting the first
+// graph. Seed each managed file watcher from the bytes the plugin checked,
+// including edits saved while a different referenced project was compiling.
+// Sharing one timer gives every watcher an explicit, synchronous baseline.
+function watchCompiledSources(system, contexts) {
+  const nativeWatch = system.watchFile
+  const subscriptions = new Set()
+  let timer
+  function signature(path) {
+    const stat = statSync(path, { bigint: true, throwIfNoEntry: false })
+    return stat && [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join("/")
+  }
+  function poll() {
+    for (const item of subscriptions) {
+      const next = signature(item.file)
+      if (next === item.seen && !item.missed) continue
+      const event = !next
+        ? ts.FileWatcherEventKind.Deleted
+        : !item.seen
+          ? ts.FileWatcherEventKind.Created
+          : ts.FileWatcherEventKind.Changed
+      item.seen = next
+      item.missed = false
+      trace("input " + item.file + ": " + ts.FileWatcherEventKind[event])
+      item.callback(item.path, event, ts.sys.getModifiedTime(item.file))
+    }
+  }
+  system.watchFile = (path, callback, ...options) => {
+    const key = resolve(path)
+    const snapshots = []
+    for (const { project } of contexts.values()) {
+      const source = project.files.get(key)
+      if (source) snapshots.push(source)
+    }
+    if (!snapshots.length) return nativeWatch(path, callback, ...options)
+    const file = snapshots[0].fileName
+    const seen = signature(file)
+    const current = ts.sys.readFile(file)
+    const missed = snapshots.some((source) => source.original !== current)
+    const item = { file, path, callback, seen, missed }
+    subscriptions.add(item)
+    if (missed) trace("reconciling input changed before watcher registration: " + file)
+    timer ??= setInterval(poll, 250)
+    return {
+      close() {
+        subscriptions.delete(item)
+        if (!subscriptions.size) {
+          clearInterval(timer)
+          timer = undefined
+        }
+      }
+    }
+  }
+}
+
 function verifiedBuilder(create, project, rootNames, options, host, old, diagnostics, refs) {
   const builder = create(rootNames.map(toVirtual), options, host, old, diagnostics, refs)
   const issues = project.pluginDiagnostics(builder.getProgram())
@@ -107,7 +164,7 @@ function watchConfigInputs(config, language, observe) {
   while (true) {
     const path = resolve(dir, "vibe.config.json")
     observe(path)
-    if (path === language || dirname(dir) === dir) break
+    if (config || path === language || ts.sys.fileExists(resolve(dir, "package.json")) || dirname(dir) === dir) break
     dir = dirname(dir)
   }
 }
@@ -185,6 +242,7 @@ export async function buildSolution(args, watch, observe, notify) {
   }
 
   const system = watchingSystem(alias.host, alias.physical)
+  if (watch) watchCompiledSources(system, contexts)
   const hostFactory = watch ? ts.createSolutionBuilderWithWatchHost : ts.createSolutionBuilderHost
   let active
   const host = hostFactory(

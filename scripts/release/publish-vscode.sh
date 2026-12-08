@@ -9,6 +9,7 @@
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+node "$root/scripts/release/check-publishable.mjs"
 ext_dir="$root/editors/vscode"
 vsix="$ext_dir/vibelang.vsix"
 

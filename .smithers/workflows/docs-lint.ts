@@ -3,7 +3,7 @@ import { Node } from "@smthrs/plan"
 import { CiJob } from "@smthrs/sandbox"
 import { Schema } from "effect"
 
-const docsAndGofmt = CiJob.make("docs-and-starter", {
+const docsChecks = CiJob.make("docs-and-starter", {
   steps: [
     { name: "prepare", run: "(cd .smithers && bun install --frozen-lockfile)" },
     { name: "docs", run: "cd .smithers && bun run docs:check" }
@@ -36,6 +36,7 @@ export default Flow.make("docs-lint", {
     ref: Schema.String,
     event: Schema.String
   },
-  success: Schema.Struct({packages: CiJob.Result, docs: CiJob.Result, wiki: CiJob.Result}),
-  body: run => Node.all({packages: inventory.call(run), docs: docsAndGofmt.call(run), wiki: wikiAndUphill.call(run)})
+  success: Schema.Struct({ packages: CiJob.Result, docs: CiJob.Result, wiki: CiJob.Result }),
+  body: (run) =>
+    Node.all({ packages: inventory.call(run), docs: docsChecks.call(run), wiki: wikiAndUphill.call(run) })
 })

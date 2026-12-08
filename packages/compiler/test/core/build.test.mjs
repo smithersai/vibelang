@@ -174,3 +174,51 @@ test("plain solution builds report the upstream status and diagnostics", (t) => 
   assert.notEqual(actual.status, 0)
   assert.deepEqual(actual, { status: native.status, output: native.stdout + native.stderr })
 })
+
+test(
+  "solution watch reconciles a dependency saved before its first watcher is installed",
+  { timeout: 40000 },
+  async (t) => {
+    let child
+    const root = fixture(t, async () => {
+      if (!child || child.exitCode !== null || child.signalCode !== null) return
+      const exit = once(child, "exit")
+      child.kill()
+      await exit
+    })
+    const lib = member(root, "lib", "LIB", "export const")
+    const app = member(root, "app", "APP", "export const", ["../lib"])
+    json(join(root, "tsconfig.json"), { files: [], references: [{ path: "./app" }] })
+    const input = join(lib, "input.vibe"),
+      output = join(lib, "out/input.vibe.js")
+    writeFileSync(input, "LIB value = 1 // OK")
+    writeFileSync(join(app, "input.vibe"), 'import {value} from "../lib/input.vibe.js"; APP result = value')
+    // Save the dependency synchronously while TS is building its consumer.
+    // Both versions lower to identical JS, and no source watcher exists yet.
+    const plugin = join(app, "plugin.mjs")
+    writeFileSync(
+      plugin,
+      'import {readFileSync,writeFileSync} from "node:fs";\n' +
+        read(plugin).replace(
+          "checkProject({sources}) {",
+          `checkProject({sources}) {
+      const path = new URL("../lib/input.vibe", import.meta.url);
+      const previous = readFileSync(path, "utf8");
+      if (previous.endsWith("// OK")) writeFileSync(path, previous.replace("// OK","// FAULT"));
+    `
+        )
+    )
+    child = spawn(process.execPath, [bin, "-b", "--watch", "--pretty", "false"], {
+      cwd: root,
+      env: { ...process.env, VIBELANG_WATCH_TRACE: "1" },
+      stdio: ["ignore", "pipe", "pipe"]
+    })
+    let log = ""
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (log += chunk))
+    for (let attempt = 0; attempt < 300 && !log.includes("blocked by project verification"); attempt++)
+      await delay(60)
+    assert.match(log, /reconciling input changed before watcher registration/, log)
+    assert.match(log, /blocked by project verification/, log)
+    assert.match(read(output), /value = 1/)
+  }
+)

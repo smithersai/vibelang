@@ -45,7 +45,7 @@ jobs:
           (cd .smithers && bun install --frozen-lockfile)
 
       - name: Run Uphill
-        uses: wevm/uphill@main
+        uses: wevm/uphill@f9b3070e01ec9e6cad6f39f4132610c7c70d3fb1
 
       - name: Render Lighthouse Backpressure Audit Report
         env:

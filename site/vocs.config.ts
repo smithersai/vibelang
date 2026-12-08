@@ -90,7 +90,10 @@ export default defineConfig({
       },
     },
   },
-  sidebar: [...sidebar, ...specSidebar, ...vipsSidebar],
+  sidebar: [
+    ...sidebar,
+    { text: '0.0.x specification and proposals', collapsed: true, items: [...specSidebar, ...vipsSidebar] },
+  ],
   socials: [{ icon: 'github', link: 'https://github.com/smithersai/vibelang' }],
   title: 'Vibe',
   titleTemplate: '%s | Vibe',

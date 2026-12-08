@@ -8,7 +8,6 @@
     "build": "vocs build",
     "preview": "vocs preview",
     "deploy": "alchemy deploy --stage prod",
-    "postdeploy": "node ../docs/tools/deployed-release.mjs",
     "deploy:plan": "alchemy plan --stage prod",
     "dev:cloudflare": "alchemy dev",
     "postinstall": "node scripts/patch-vocs-search.mjs && node scripts/patch-vocs-llms.mjs && node scripts/patch-vocs-outline.mjs && node scripts/patch-vocs-navigation.mjs && node scripts/patch-vocs-tables.mjs && node scripts/patch-vocs-not-found.mjs && node scripts/patch-vocs-page-landmarks.mjs && node scripts/patch-vocs-routes.mjs",
@@ -20,7 +19,9 @@
     "social-card": "node scripts/render-social-card.mjs",
     "test:contrast": "node --test scripts/contrast.test.mjs scripts/outline-contrast.test.mjs scripts/outline-structure.test.mjs scripts/navigation-landmarks.test.mjs scripts/table-keyboard.test.mjs scripts/page-landmarks.test.mjs scripts/declaration-routes.test.mjs scripts/heading-order.test.mjs scripts/table-headers.test.mjs scripts/proposal-overview.test.mjs scripts/starter-video-playback.test.mjs scripts/compiler-video-playback.test.mjs scripts/ecosystem-video.test.mjs scripts/mobile-layout.test.mjs scripts/wordmark-ink.test.mjs scripts/share-metadata.test.mjs scripts/search-ranking.test.mjs",
     "test:infrastructure": "node --test scripts/cloudflare-stack.test.mjs scripts/state-store-version.test.mjs scripts/deploy-load.test.mjs scripts/patch-vocs-search.test.mjs scripts/patch-vocs-llms.test.mjs scripts/patch-vocs-outline.test.mjs scripts/patch-vocs-navigation.test.mjs scripts/patch-vocs-tables.test.mjs scripts/patch-vocs-not-found.test.mjs scripts/patch-vocs-page-landmarks.test.mjs scripts/patch-vocs-routes.test.mjs scripts/starter-video.test.mjs scripts/compiler-video.test.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "predeploy": "node ../scripts/release/check-publishable.mjs",
+    "postdeploy": "node ../docs/tools/deployed-release.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

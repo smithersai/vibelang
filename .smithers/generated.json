@@ -2,7 +2,7 @@
   "version": 2,
   "flow": "docs",
   "source": ".smithers/flows/docs/flow.ts",
-  "digest": "e76f36c3cf183a427673d4f30819f12e3d93c75fff15b9bdd5edf525dc099cca",
+  "digest": "ba97eafbb3ae9a4037040963d4422b29957d2976540f92268435c0ed59769306",
   "inputs": [
     {
       "path": ".smithers/flows/docs/project.ts",
@@ -26,11 +26,11 @@
     },
     {
       "path": ".smithers/package.json",
-      "sha256": "7db0e369b7864f4a663abb1b1b461a79a0fb61bc4db8d1ef3454aa0df64c35d9"
+      "sha256": "f8d3799b87b1685c170540d08c2c8cddcf946e1359ba70e9fece5e5ec55a9900"
     },
     {
       "path": ".smithers/bun.lock",
-      "sha256": "809ec43729ececc0e5fe2a70cc4c941fa6bd6c4b54f153f4d9e609dbe303e5c4"
+      "sha256": "9b19bd7d662832df96400e3f0b2e3c8b1dc4d59109fb257f685851848cadd5f7"
     },
     {
       "path": "README.md",

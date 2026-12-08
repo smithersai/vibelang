@@ -1,7 +1,0 @@
-error Flaky
-
-declare function fetchScore(): number!Flaky
-
-export effect function score() {
-  return fetchScore() |> try retry(%, Schedule.recurs(3))
-}

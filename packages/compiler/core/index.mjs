@@ -48,6 +48,10 @@ function configEntries(configPath, observeConfig) {
   return entries
 }
 
+export function hasConfiguredPlugins(configPath) {
+  return !!configPath && configEntries(configPath).length > 0
+}
+
 export async function loadPlugins(configPath, observeConfig) {
   const plugins = []
   const forms = new Map()
@@ -97,11 +101,16 @@ export function transformSource(fileName, original, plugins, context = {}) {
   let source = original
   const stages = []
   const diagnostics = []
-  const mapPosition = (offset, atEnd = false) => {
-    for (let i = stages.length - 1; i >= 0; i--) offset = originalPosition(stages[i], offset, atEnd)
+  const inputs = new Map()
+  const mapPosition = (offset, atEnd = false, depth = stages.length) => {
+    for (let i = depth - 1; i >= 0; i--) offset = originalPosition(stages[i], offset, atEnd)
     return offset
   }
   for (const { plugin, options } of plugins) {
+    if (plugin.checkProject && context.projectCheck) {
+      const depth = stages.length
+      inputs.set(plugin.name, {source, originalPosition: (offset, atEnd) => mapPosition(offset, atEnd, depth)})
+    }
     const result = plugin.transform({ ...context, fileName, source, typescript: ts, options })
     if (!Array.isArray(result?.edits)) throw new Error(plugin.name + ": expected an array of edits")
     for (const issue of result.diagnostics ?? []) {
@@ -152,5 +161,5 @@ export function transformSource(fileName, original, plugins, context = {}) {
     }
     return true
   }
-  return { source, diagnostics, originalPosition: mapPosition, generatedPosition, isEditableSpan }
+  return { source, diagnostics, originalPosition: mapPosition, generatedPosition, isEditableSpan, inputs }
 }

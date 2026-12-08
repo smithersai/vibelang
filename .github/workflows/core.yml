@@ -2,8 +2,11 @@ name: TypeScript core
 on:
   pull_request:
   push:
-    branches: [vibe, main, codex/vibelang-typescript-core]
+    branches: [vibe, main]
   workflow_dispatch:
+concurrency:
+  group: core-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

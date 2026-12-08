@@ -1,8 +1,0 @@
-{
-  "compilerOptions": {
-    "moduleSuffixes": ["",".d.vibe"],
-    "allowArbitraryExtensions": true,
-    "target": "ES2022"
-  },
-  "include": ["src/**/*"]
-}

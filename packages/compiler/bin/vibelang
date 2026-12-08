@@ -2,7 +2,7 @@
 import { createRequire } from "node:module"
 import { resolve } from "node:path"
 import ts from "typescript"
-import { loadPlugins } from "../core/index.mjs"
+import { hasConfiguredPlugins, loadPlugins } from "../core/index.mjs"
 import { compile, findProject, usesVibeFiles } from "../core/project.mjs"
 
 async function main(args) {
@@ -29,17 +29,18 @@ async function main(args) {
   }
   const project = findProject(args, process.cwd())
   const options = project.parsed.options
-  if (options.help || options.version || options.init || (!project.language && !usesVibeFiles(project))) {
+  if (options.help || options.all || options.version || options.init || (options.watch && options.listFilesOnly) ||
+      (!hasConfiguredPlugins(project.language) && !usesVibeFiles(project))) {
     // Use the original CLI for a stock TypeScript project and for its built-in commands.
     createRequire(import.meta.url)("typescript/bin/tsc")
     return
   }
-  if (options.watch) {
+  if (options.watch && !options.showConfig) {
     const {startWatch} = await import("../core/watch.mjs")
     startWatch(args, false)
     return
   }
-  const plugins = project.language ? await loadPlugins(resolve(project.language)) : []
+  const plugins = project.language && !options.showConfig ? await loadPlugins(resolve(project.language)) : []
   process.exitCode = compile(project, plugins)
 }
 

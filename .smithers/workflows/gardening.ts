@@ -4,9 +4,7 @@ import { CiJob } from "@smthrs/sandbox"
 import { Schema } from "effect"
 
 const promptCheck = CiJob.make("gardening-prompt", {
-  steps: [
-    { name: "prompt", run: "test -s .smithers/prompts/gardening.md" }
-  ]
+  steps: [{ name: "prompt", run: "test -s .smithers/prompts/gardening.md" }]
 })
 
 const factoryAndWiki = CiJob.make("factory-and-wiki", {
@@ -19,7 +17,10 @@ const factoryAndWiki = CiJob.make("factory-and-wiki", {
 
 const inventoryAndFreshness = CiJob.make("packages-and-documentation", {
   steps: [
-    { name: "install", run: "(cd .smithers && bun install --frozen-lockfile) && npm ci --prefix packages/compiler && npm ci --prefix packages/create-vibelang" },
+    {
+      name: "install",
+      run: "(cd .smithers && bun install --frozen-lockfile) && npm ci --prefix packages/compiler && npm ci --prefix packages/create-vibelang"
+    },
     { name: "starter", run: "npm test --prefix packages/create-vibelang" },
     { name: "docs", run: "cd .smithers && bun run docs:check" }
   ]
@@ -33,7 +34,8 @@ const uphillAudit = CiJob.make("uphill-audit", {
 })
 
 export default Flow.make("gardening", {
-  description: "Daily VibeLang gardening: verify prompt, factory projection, wiki links, package tests, docs freshness, and Uphill backpressure.",
+  description:
+    "Daily VibeLang gardening: verify prompt, factory projection, wiki links, package tests, docs freshness, and Uphill backpressure.",
   capabilities: ["sandbox:job"],
   modelInvocable: true,
   payload: {

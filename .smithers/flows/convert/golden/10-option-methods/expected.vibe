@@ -1,3 +1,0 @@
-export function label(value: Option.Option<number>) {
-  return value.map((n) => n + 1).getOrElse(() => 0)
-}

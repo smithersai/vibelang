@@ -1,6 +1,12 @@
 # VibeLang examples
 
-Each project has exact Effect 4.1.6 dependencies, `.vibe` sources in `src`,
+The [default TypeScript example](../packages/create-vibelang/template/src/index.ts) is the source installed by the project starter. The [new project guide](../docs/user/src/setup/new-project.md) shows how to install, check and run it. Each optional plugin maintains its own examples, linked from the [plugin guide](../docs/user/src/setup/language-plugins.md).
+
+## 0.0.x examples
+
+The projects below exercise the previous release. Use its [maintenance checkout](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x/examples) to run the historical examples and their original tooling.
+
+Each historical project has exact Effect 4.1.6 dependencies, `.vibe` sources in `src`,
 a short README and a test that asserts its behavior. The Node examples emit
 ESM to `dist`; the frontend examples build browser bundles with Vite.
 

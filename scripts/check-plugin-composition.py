@@ -2,22 +2,31 @@
 import argparse
 import itertools
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+HELPER = "export function doubleValue(n: number): number { return n * 2 }"
+PLAIN = """
+const labels = { workflow: "task", proof: "theorem", effect: "service" } as const
+class Names { task() { return labels.workflow } }
+function service<T>(effect: T): T { return effect }
+const literal = `effect function hidden() { proof { assert(false) } }`
+if (service(new Names().task()) !== "task" || !literal.includes("proof")) throw Error("TypeScript identifier")
+"""
 CASES = {
     "effect": (
-        "export effect function twice(n: number) { const v = try Effect.succeed(n); return v * 2 }",
+        "export effect function twice(n: number) { const v = try Effect.succeed(n); return doubleValue(v) }",
         'if (Effect.runSync(twice(21)) !== 42) throw Error("effect result")',
     ),
     "proofs": (
-        "theorem increment(x: number) { assume(x >= 0); assert(x + 1 > x); }",
+        "theorem increment(x: number) { assume(x >= 0); assert(doubleValue(x) >= x); }",
         "",
     ),
     "smithers": (
-        "export task Double { effect call(n: number): number { return n * 2 } }\n"
+        "export task Double { effect call(n: number): number { return doubleValue(n) } }\n"
         "export workflow Twice { effect call(n: number): number { return try Double(n) } }",
         "const answer = await Effect.runPromise(Twice(4).pipe(Effect.provide("
         'Layer.provideMerge(Twice.layer, Durable.memory)))); if (answer !== 8) throw Error("workflow result")',
@@ -55,18 +64,27 @@ def verify(scratch, selected, archives):
         for order in itertools.permutations(selected):
             if order:
                 write_json(app / "vibe.config.json", {"plugins": ["vibelang-" + n for n in order]})
-            source.write_text("\n".join([*imports, *(CASES[n][0] for n in order), *(CASES[n][1] for n in order),
+            source.write_text("\n".join([*imports, HELPER, PLAIN, *(CASES[n][0] for n in order), *(CASES[n][1] for n in order),
                                          'console.log("passed")']), encoding="utf-8")
             run(cli, app)
             assert run(["node", "out/app.js"], app) == "passed"
             assert run([*cli, "run", "app.ts"], app) == "passed"
             print("PASS", ", ".join(order) or "plain TypeScript", flush=True)
         for name in set(CASES).difference(selected):
-            source.write_text(CASES[name][0], encoding="utf-8")
-            run([*cli, "--noEmit"], app, expect_success=False)
+            source.write_text(HELPER + "\n" + CASES[name][0], encoding="utf-8")
+            diagnostics = run([*cli, "--noEmit"], app, expect_success=False)
+            assert re.search(r"error TS1\d{3}:", diagnostics), diagnostics
         if "proofs" in selected:
             source.write_text("theorem wrong(x: number) { assert(x + 1 === x); }", encoding="utf-8")
-            run([*cli, "--noEmit"], app, expect_success=False)
+            diagnostics = run([*cli, "--noEmit"], app, expect_success=False)
+            assert "vibelang-proofs" in diagnostics, diagnostics
+        if len(selected) == len(CASES):
+            write_json(app / "vibe.config.json", {"plugins": []})
+            for name in selected:
+                source.write_text(HELPER + "\n" + CASES[name][0], encoding="utf-8")
+                diagnostics = run([*cli, "--noEmit"], app, expect_success=False)
+                assert re.search(r"error TS1\d{3}:", diagnostics), diagnostics
+            print("PASS installed plugins stay inactive until configured", flush=True)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

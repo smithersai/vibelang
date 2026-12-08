@@ -11,8 +11,8 @@ import { fileURLToPath } from "node:url"
 /** The four reviewers the acceptance rule names, in the order a record lists them. */
 export const REVIEWERS = { astra: "Codex Astra", sol: "Codex Sol", fable: "Claude Fable", opus: "Claude Opus" }
 
-/** The trees a reviewer grades: the chapters and the VIPs. */
-export const SPEC_PATHS = ["docs/design/src", "docs/design/vips"]
+/** The trees a reviewer grades: the user guide and compiler frontend. */
+export const SPEC_PATHS = ["docs/user/src", "packages/compiler/core"]
 
 const GRADES = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F"]
 const PASSING = GRADES.indexOf("A-")
@@ -206,7 +206,7 @@ export function renderRecord(panel) {
     "| | |",
     "| --- | --- |",
     `| Revision | \`${panel.revision}\` |`,
-    `| Specification (SHA-256 of the ${panel.files} files under \`docs/design/src\` and \`docs/design/vips\`) | \`${panel.specDigest}\` |`,
+    `| Specification (SHA-256 of the ${panel.files} files under \`docs/user/src\` and \`packages/compiler/core\`) | \`${panel.specDigest}\` |`,
     `| Reviewer prompt (SHA-256) | \`${panel.promptDigest}\` |`,
     `| Recorded | ${panel.date} |`,
     ""

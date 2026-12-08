@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "vibelang-smithers",
+      "name": "vibelang-repository-tools",
       "dependencies": {
         "@smthrs/artifacts": "1.0.0-rc.18",
         "@smthrs/crypto": "1.0.0-rc.18",

@@ -14,6 +14,7 @@
 # script asks for a new one and retries that package.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+node "$root/scripts/release/check-publishable.mjs"
 tarballs="$root/dist-npm/tarballs"
 # VIBELANG_REGISTRY points the script at another registry, such as a local Verdaccio.
 registry=${VIBELANG_REGISTRY:-https://registry.npmjs.org/}

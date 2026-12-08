@@ -67,6 +67,7 @@ test("plugins load from the project, compose, check, emit declarations and map a
   write("src/value.vibe", 'export const answer: number = first form; const bad: number = "x"\n')
   const bad = run([])
   assert.notEqual(bad.status, 0)
+  assert.equal((bad.stdout.match(/error TS2322/g) ?? []).length, 1)
   assert.match(bad.stdout, /src\/value\.vibe\(1,49\): error TS2322/)
   write("two.mjs", directive("two","first form","40 + 2"))
   assert.match(run([]).stderr, /first form is claimed by both one and two/)
@@ -119,4 +120,44 @@ test("maps preserve URL source roots with authored filenames and content", t => 
   assert.equal(map.sourceRoot, "https://sources.example/project/")
   assert.deepEqual(map.sources, ["src/value.vibe"])
   assert.deepEqual(map.sourcesContent, [source])
+})
+
+test("a nested TypeScript project chooses whether to inherit its parent's plugins", t => {
+  const {dir, write, run} = fixture(t)
+  write("one.mjs", directive("one", "first form", "42"))
+  write("vibe.config.json", '{"plugins":["./one.mjs"]}')
+  mkdirSync(join(dir, "child"))
+  write("child/tsconfig.json", '{"compilerOptions":{"noEmit":true},"files":["entry.ts"]}')
+  write("child/entry.ts", "export const amount = first form")
+  const args = ["-p", "child", "--pretty", "false"]
+  assert.notEqual(run(args).status, 0)
+  assert.equal(run(args).stdout, run(args, tsc).stdout)
+  write("child/vibe.config.json", '{"extends":"../vibe.config.json"}')
+  const inherited = run(args)
+  assert.equal(inherited.status, 0, inherited.stdout + inherited.stderr)
+})
+
+test("a whole-project checker sees its own stage and maps errors past earlier edits", t => {
+  const {dir, write, run} = fixture(t)
+  write("before.mjs", directive("before", "short", "aMuchLongerName"))
+  write("after.mjs", directive("after", "aMuchLongerName", "x"))
+  write("check.mjs", `export default {name:"guard", forms:[],
+    transform(input) {
+      if (!input.projectCheck) throw Error("missing project context")
+      return {edits:[]}
+    },
+    checkProject({program, sources, stageInput}) {
+      const [path] = sources.keys()
+      const stage = stageInput(path)
+      const programPath = program.getSourceFiles().find(x => x.fileName.endsWith("app.vibe.ts")).fileName
+      if (stageInput(programPath) !== stage || !stage.source.includes("aMuchLongerName")) throw Error("incorrect stage")
+      const start = stage.originalPosition(stage.source.indexOf("bad"))
+      return [{fileName:path, start, length:3, message:"project issue"}]
+    }
+  }`)
+  write("vibe.config.json", '{"plugins":["./before.mjs","./check.mjs","./after.mjs"]}')
+  write("src/app.vibe","const short = 0, bad = 1")
+  const result = run([])
+  assert.notEqual(result.status, 0)
+  assert.match(result.stdout, /src\/app\.vibe\(1,18\): error TS95001: guard: project issue/)
 })

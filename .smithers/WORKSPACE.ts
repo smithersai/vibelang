@@ -1,7 +1,6 @@
 import { Smithers as S } from "@smthrs/targets"
 
 // Repository build tools are installed under .smithers/.
-export const runtime = S.Runtime.Node({ version: ">=26.4.0" })
 
 export const Workspace = S.Workspace("vibelang", {
   repository: "git+https://github.com/smithersai/vibelang.git",
@@ -21,9 +20,8 @@ export const Workspace = S.Workspace("vibelang", {
       write: S.Secret("SMITHERS_CACHE_WRITE_TOKEN")
     })
   }),
-  runtime,
-  packageManager: S.PackageManager.Pnpm({ version: "11.25.0", runtime }),
-  nodeModules: S.Npm.NodeModules({ packageJson: S.file("//.smithers/package.json") }),
-  host: S.Host({ bins: ["node", "bun", "jj", "npm", "pnpm"] }),
-  discovery: {prune:[".cache",".uphill","node_modules",".jj",".flows","dist",".vscode-test","target"]}
+  host: S.Host({ bins: ["node", "bun", "jj", "npm"] }),
+  discovery: {
+    prune: [".cache", ".uphill", "node_modules", ".jj", ".flows", "dist", ".vscode-test", "target"]
+  }
 })

@@ -42,7 +42,7 @@
     },
     {
       "id": "checks/review",
-      "description": "Review a VibeLang change across compiler semantics, Effect 4 lowering, tests, Uphill backpressure, trust boundaries, and docs.",
+      "description": "Review a VibeLang change across compiler semantics, plugin composition, tests, Uphill backpressure, trust boundaries, and docs.",
       "summary": "Six-lens review covering compiler semantics, tests, Uphill rules, runtime, trust, and docs.",
       "featured": true,
       "kind": "mdx",
@@ -91,7 +91,7 @@
         "proc:spawn:rg *",
         "proc:spawn:jj --no-pager *",
         "proc:spawn:go test *",
-        "proc:spawn:gofmt *",
+        "proc:spawn:project formatting *",
         "proc:spawn:node *",
         "proc:spawn:bun *",
         "proc:spawn:smthrs *",

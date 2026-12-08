@@ -1,5 +1,8 @@
 # Alpha launch copy
 
+The public launch is on hold. This directory preserves copy for the 0.0.x compiler. Its feature and performance claims describe that release.
+
+
 The copy for the Vibe alpha release. The launch post is a docs page, [docs/user/src/blog/vibe-alpha.md](../../user/src/blog/vibe-alpha.md), so the site publishes it at `https://vibelang.sh/blog/vibe-alpha`. Each file in this directory is published as written, by hand: the site build does not read it. `docs/tools/launch-claims.test.ts` runs the programs behind the claims and holds the wording to them.
 
 | File | What it is |

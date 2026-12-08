@@ -1,7 +1,0 @@
-effect function double(n: number) {
-  return n * 2
-}
-
-export effect function doubled() {
-  return try forEach([1, 2, 3, 4], double, { concurrency: 2 })
-}
