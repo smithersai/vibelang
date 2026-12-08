@@ -16,7 +16,7 @@ try {
   const dir = project("located", { "main.vibe": readFileSync(join(here, "main.vibe"), "utf8") })
   const r = prove(dir, [], { FAKE_STAGE: "verify" })
   assert.equal(r.status, 1, r.text)
-  const lines = r.text.split("\n").map((line) => line.replace(/^.*<project>\//, ""))
+  const lines = r.text.split("\n").map((line) => line.replace(/^<project>\//, ""))
   const at = lines.findIndex((line) => line.includes("error EK4315"))
   assert.notEqual(at, -1, r.text)
   console.log(lines.slice(at).join("\n").trimEnd())

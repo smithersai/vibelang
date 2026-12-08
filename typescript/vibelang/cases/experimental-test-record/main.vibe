@@ -2,7 +2,10 @@
 // Experimental.Test.record (VIP-71) replays a recording file and records what
 // it is missing: a miss calls the named live model once and appends its
 // answer, the next run replays it, and a call that holds a credential is
-// refused and never written. The file system is an injected in-memory one.
+// refused and never written. The file system is an injected in-memory one
+// whose working directory is /. The recorder resolves its path there once and
+// locks the file with a hard link beside it, so the file system also answers
+// realPath, link and remove: a link to a name that exists fails, as on disk.
 const files = new Map<string, string>()
 
 const memoryFiles = FileSystem.layerNoop({
@@ -13,7 +16,12 @@ const memoryFiles = FileSystem.layerNoop({
     files.set(to, files.get(from) ?? "")
     files.delete(from)
   }),
-  makeDirectory: () => Effect.void
+  makeDirectory: () => Effect.void,
+  realPath: (path) => Effect.succeed(path === "." ? "/" : path),
+  link: (from, to) => files.has(to)
+    ? Effect.fail(PlatformError.systemError({ _tag: "AlreadyExists", module: "FileSystem", method: "link", pathOrDescriptor: to }))
+    : Effect.sync(() => void files.set(to, files.get(from) ?? "")),
+  remove: (path) => Effect.sync(() => void files.delete(path))
 })
 
 const counter = { live: 0 }
@@ -47,7 +55,7 @@ effect function leaked() {
 export effect function main() {
   const first = try label("Crash").pipe(Effect.provide(recording(`{"type":"bug"}`)))
   const second = try label("Crash").pipe(Effect.provide(recording(`{"type":"chore"}`)))
-  const written = try Effect.try(() => JSON.parse(files.get("fixtures/label.json") ?? "{}"))
+  const written = try Effect.try(() => JSON.parse(files.get("/fixtures/label.json") ?? "{}"))
   const recorded = written.calls.length
   const liveCalls = counter.live
   const leak = try leaked()

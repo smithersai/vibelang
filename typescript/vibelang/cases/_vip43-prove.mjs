@@ -1,7 +1,9 @@
 // run-seconds: 120
 // Shared by the VIP-43 vibelang prove cases: projects in a temporary
 // directory, a stand-in LemmaScript 0.6.6 package and Dafny 4.11.0 on PATH,
-// and a prove runner whose output names no temporary path. The stand-in
+// and a prove runner whose output names no temporary path: a file in the
+// project prints as <project>/<its path there>, wherever the runner and the
+// temporary directory are (projectPaths below). The stand-in
 // answers lsc info --typed with the Dafny names, writes P.dfy.gen and P.dfy
 // with one member per lowered function, and records each lsc regen run in
 // .lemmascript/runs.jsonl as LemmaScript does. FAKE_STAGE picks the stage it
@@ -12,9 +14,9 @@
 // proved.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { isAbsolute, join, relative, resolve, sep } from "node:path"
 
 const lsc = `
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -113,6 +115,41 @@ fi
 echo 4.11.0+0000000
 `
 
+// vibelang prove prints a diagnostic's file as tsc does, relative to the
+// directory the command runs in. That spelling depends on the machine: it is
+// ../../../../../tmp/<case>/vip43-prove-x/checked/main.vibe when the runner
+// and the temporary directory share a parent, as under harness.mjs
+// --isolated, and a climb to the root when they share none. projectPaths
+// resolves each printed file against cwd, the directory the command ran in,
+// and prints one inside the project as <project>/<its path there>. It asks
+// the file system when the names alone do not place the file, so a temporary
+// directory behind a symbolic link (/var on macOS) is the same project. A
+// file outside the project keeps the spelling the command printed: a
+// diagnostic never moves into the project by its name. Line, column,
+// category, code and message are untouched.
+const located = /^(.+?)(?=\(\d+,\d+\): (?:error|warning|message|suggestion) )/
+function within(directory, file) {
+  const path = relative(directory, file)
+  return path === "" || path === ".." || path.startsWith(".." + sep) || isAbsolute(path) ? undefined : path
+}
+function physical(file) {
+  try { return realpathSync(file) } catch { return undefined }
+}
+export function projectPaths(text, cwd, project) {
+  const actualProject = physical(project)
+  return text.split("\n").map((line) => {
+    const printed = located.exec(line)?.[1]
+    if (printed === undefined) return line
+    const file = resolve(cwd, printed)
+    let path = within(project, file)
+    if (path === undefined && actualProject !== undefined) {
+      const actual = physical(file)
+      if (actual !== undefined) path = within(actualProject, actual)
+    }
+    return path === undefined ? line : "<project>/" + path.split(sep).join("/") + line.slice(printed.length)
+  }).join("\n")
+}
+
 export function proveWorkspace(here) {
   const work = mkdtempSync(join(tmpdir(), "vip43-prove-"))
   const tools = join(work, "bin")
@@ -135,12 +172,16 @@ export function proveWorkspace(here) {
     return dir
   }
   function prove(dir, args = [], env = {}) {
+    // The command runs in the runner's directory. PWD names it as cwd does,
+    // so the command, which trusts a PWD that names its directory, computes
+    // its relative paths from the directory projectPaths resolves them in.
+    const cwd = process.cwd()
     const r = spawnSync(process.env.VIBELANG_BINARY, ["prove", "-p", dir, ...args], {
-      encoding: "utf8", timeout: 60000,
-      env: { ...process.env, PATH: tools + ":" + process.env.PATH, ...env },
+      encoding: "utf8", timeout: 60000, cwd,
+      env: { ...process.env, PWD: cwd, PATH: tools + ":" + process.env.PATH, ...env },
     })
     assert.ifError(r.error)
-    return { status: r.status, text: (r.stdout + r.stderr).split(dir).join("<project>").split(work).join("<work>") }
+    return { status: r.status, text: projectPaths(r.stdout + r.stderr, cwd, dir).split(dir).join("<project>").split(work).join("<work>") }
   }
   return { project, prove, cleanup: () => rmSync(work, { recursive: true, force: true }) }
 }
@@ -162,7 +203,7 @@ export function proveStepOne(here) {
     assert.doesNotMatch(r.text, /EK4316/, "vibelang prove went past step 1:\n" + r.text)
     const errors = []
     for (const line of r.text.split("\n")) {
-      const found = /^(?:.*<project>\/)?([^\s(]+)\((\d+),(\d+)\): error ([A-Z]+\d+):/.exec(line)
+      const found = /^(?:<project>\/)?([^\s(]+)\((\d+),(\d+)\): error ([A-Z]+\d+):/.exec(line)
       if (found) errors.push(found[1] + "(" + found[2] + "," + found[3] + "): error " + found[4])
     }
     assert.notEqual(errors.length, 0, r.text)

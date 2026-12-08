@@ -200,6 +200,22 @@ targets["case-advice-examples"] = S.Shell.Test({
   timeout: "2m"
 })
 
+// The VIP-43 prove cases name a file of their temporary project by its path
+// in the project. vibelang prove prints it relative to the runner's directory,
+// which differs between a checkout and --isolated scratch, so this runs the
+// cases' helper under each layout with a stand-in command: no compiler.
+targets["vip43-prove-paths"] = S.Shell.Test({
+  summary: "VIP-43 prove cases name project files alike under every runner and temporary directory layout.",
+  shell: "node --test typescript/vibelang/vip43-prove-paths.test.mjs",
+  data: [
+    S.file("vip43-prove-paths.test.mjs"),
+    S.file("cases/_vip43-prove.mjs")
+  ],
+  tools: [S.Host.bin("node")],
+  sandbox: "none",
+  timeout: "2m"
+})
+
 // aot-parity/classify.mjs sorts every case into the class an ahead-of-time
 // run would give it, following the branches of check() in harness.mjs. It
 // reads case files only: no compiler and no AOT command. Its test reads the
