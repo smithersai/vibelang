@@ -5,7 +5,7 @@
     "setup": "npm ci --prefix packages/compiler",
     "test": "npm test --prefix packages/compiler",
     "test:install": "sh scripts/e2e.sh",
-    "docs:sync": "node site/scripts/sync-user-docs.mjs docs/user",
+    "docs:sync": "node site/scripts/sync-spec-docs.mjs docs --facts docs/design/0.0.x-kernel-facts.json && node site/scripts/sync-user-docs.mjs docs/user",
     "docs:build": "npm run build --prefix site"
   }
 }

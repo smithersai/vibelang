@@ -27,7 +27,7 @@ Put a `tsconfig.json` beside the `src` directory:
 }
 ```
 
-With the development compiler installed in the project, run:
+To install the development compiler, follow [Create a TypeScript project](setup/new-project.md) or [Use an existing project](setup/existing-project.md). Then run these commands from the project directory.
 
 ```sh
 npx --no-install vibe --noEmit

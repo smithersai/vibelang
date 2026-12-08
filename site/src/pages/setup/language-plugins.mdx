@@ -21,7 +21,7 @@ For example, a configuration can name two independently installed packages:
 }
 ```
 
-The compiler applies them in list order, respecting any `before` and `after` constraints the enabled plugins declare. A cycle produces a configuration error. A plugin sees the source produced by earlier plugins. If two plugins register the same form, compilation stops with a diagnostic naming both packages. Package installation alone does not enable syntax.
+The compiler first runs syntax plugins, then plugins that declare `phase: "validation"`. The latter can check or erase verification annotations against the lowered TypeScript. Within each phase the compiler uses list order, respecting any `before` and `after` constraints the enabled plugins declare. A cycle produces a configuration error. A plugin sees the source produced by earlier plugins. If two plugins register the same form, compilation stops with a diagnostic naming both packages. Package installation alone does not enable syntax.
 
 ## Available development plugins
 

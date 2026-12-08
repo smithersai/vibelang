@@ -78,6 +78,19 @@ def verify(scratch, selected, archives):
             source.write_text("theorem wrong(x: number) { assert(x + 1 === x); }", encoding="utf-8")
             diagnostics = run([*cli, "--noEmit"], app, expect_success=False)
             assert "vibelang-proofs" in diagnostics, diagnostics
+        if selected == ("proofs",):
+            module = app / "add.ts"
+            original = "function one(x:number):number {return x + 1}\nexport function two(x:number):number {return one(one(x))}"
+            module.write_text(original, encoding="utf-8")
+            (app / "barrel.ts").write_text('export {two as twice} from "./add.js"', encoding="utf-8")
+            source.write_text('import {twice as helper} from "./barrel.js"\n'
+                              'theorem correct(x:number) {assert(helper(x) === x + 2)}\nconsole.log("verified")',
+                              encoding="utf-8")
+            assert run([*cli, "run", "app.ts"], app) == "verified"
+            module.write_text(original.replace("x + 1", "x - 1"), encoding="utf-8")
+            diagnostic = run([*cli, "--noEmit"], app, expect_success=False)
+            assert "vibelang-proofs PROOF_UNPROVEN" in diagnostic, diagnostic
+            print("PASS changed helper invalidates a proof through a renamed re-export", flush=True)
         if len(selected) == len(CASES):
             write_json(app / "vibe.config.json", {"plugins": []})
             for name in selected:

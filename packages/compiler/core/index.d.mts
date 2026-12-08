@@ -17,6 +17,7 @@ export interface ProjectCheckInput {
 }
 export interface LanguagePlugin {
   name: string
+  phase?: "syntax" | "validation"
   forms: string[]
   before?: string[]
   after?: string[]

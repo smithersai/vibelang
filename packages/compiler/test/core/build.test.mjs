@@ -127,6 +127,7 @@ for (const build of [false, true]) {
       }
       child = spawn(process.execPath, [bin, ...(build ? ["-b"] : []), "--watch", "--pretty", "false"], {
         cwd: build ? root : dir,
+        env: { ...process.env, VIBELANG_WATCH_TRACE: "1" },
         stdio: ["ignore", "pipe", "pipe"]
       })
       let log = ""
@@ -222,3 +223,22 @@ test(
     assert.match(read(output), /value = 1/)
   }
 )
+
+test("a lost directory notification still discovers a new authored wildcard input", async t => {
+  const {watchSourceSet} = await import("../../core/build.mjs")
+  const {createProject} = await import("../../core/project.mjs")
+  const {default: ts} = await import("typescript")
+  const dir = fixture(t)
+  const config = join(dir, "tsconfig.json")
+  json(config, { include: ["*.vibe"] })
+  writeFileSync(join(dir, "first.vibe"), "export {}")
+  const settings = ts.getParsedCommandLineOfConfigFile(config, {}, {
+    ...createProject([]).host, onUnRecoverableConfigFileDiagnostic: assert.fail
+  })
+  let discovered = false
+  const stop = watchSourceSet(config, settings, () => { discovered = true }, () => ({close() {}}))
+  t.after(stop)
+  writeFileSync(join(dir, "second.vibe"), "export {}")
+  for (let attempt = 0; attempt < 50 && !discovered; attempt++) await delay(100)
+  assert.equal(discovered, true)
+})

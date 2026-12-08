@@ -27,6 +27,14 @@ python3 scripts/check-plugin-composition.py \
 
 The matrix packs all four repositories, installs each subset into a clean project, and compiles and runs all 16 orderings. It also checks that omitted syntax and a false theorem fail. Each plugin repository lists its supported historical forms and remaining migration limits.
 
+The private development package set uses these plugin revisions:
+
+| Package | Revision |
+| --- | --- |
+| vibelang-effect | [0f0492ec](https://github.com/smithersai/vibelang-effect/commit/0f0492ec67bac678231b49471c560a01920b6a21) |
+| vibelang-proofs | [52c2229b](https://github.com/smithersai/vibelang-proofs/commit/52c2229b92a6accfdee545954aff54200035841f) |
+| vibelang-smithers | [8c064186](https://github.com/smithersai/vibelang-smithers/commit/8c064186ea1c28d32a9e6bd0d8fa71a87ba1f3e0) |
+
 ## 0.0.x projects
 
 The modular starter emits `src/index.ts`. Existing `.ts` sources and a normal `tsconfig.json` are a starting point. Replace any implicit runtime imports with the documented imports for the plugin that owns them. Check emitted declarations and tests for your project, especially if it used the 7.x native checker, `.vibex`, build-tool adapters or a 0.0.x compiler subpath. Historical compatibility claims in the archived specification apply to the maintenance compiler.

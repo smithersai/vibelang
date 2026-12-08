@@ -15,7 +15,7 @@ Decision recorded on 2026-11-02. As with VIP-2's do expressions, adopt the propo
 
 ## Decision
 
-The normative reference is the [vendored TC39 throw-expressions specification](https://github.com/smithersai/vibelang/blob/main/docs/design/vips/tc39-throw-expressions/README.md), pinned to `tc39/proposal-throw-expressions` commit `78b887751db4e380870a0a6bfc47319c50aa1404` (2024-01-19). Appendix A imports its unary production, invalid-punctuator lookahead and expression-statement restriction.
+The normative reference is the [vendored TC39 throw-expressions specification](https://github.com/smithersai/vibelang/blob/1ac0a8445f6577b0d679a575c30fc0e1915e9347/docs/design/vips/tc39-throw-expressions/README.md), pinned to `tc39/proposal-throw-expressions` commit `78b887751db4e380870a0a6bfc47319c50aa1404` (2024-01-19). Appendix A imports its unary production, invalid-punctuator lookahead and expression-statement restriction.
 
 A throw expression takes a unary operand and is itself a unary expression. Parentheses around the operand allow a compound value: `x ?? throw (a + b)`. Parentheses around the throw allow it before another operator: `(throw e) + b`. A following comma is forbidden by the proposal too: write `f((throw e), b)` or `[a, throw e]`. The restriction is lexical: `in` and `instanceof` are absent from the invalid-punctuator list. TypeScript's `as` and `satisfies` are also absent and retain their ordinary grammar. A statement starting with `throw` remains a throw statement, with its full expression operand and no-line-terminator restriction. An expression-position `throw` has no such line-terminator restriction. ECMAScript automatic semicolon insertion still applies.
 

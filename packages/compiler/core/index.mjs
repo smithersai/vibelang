@@ -7,6 +7,9 @@ export function definePlugin(plugin) {
       !Array.isArray(plugin.forms) || plugin.forms.some(form => typeof form !== "string" || !form.trim())) {
     throw new Error("A language plugin must declare a name, an array of syntax forms, and a transform function")
   }
+  if (plugin.phase !== undefined && !["syntax", "validation"].includes(plugin.phase)) {
+    throw new Error(plugin.name + ": phase must be syntax or validation")
+  }
   for (const key of ["before", "after"]) {
     if (plugin[key] !== undefined && (!Array.isArray(plugin[key]) || plugin[key].some(name => typeof name !== "string" || !name))) {
       throw new Error(plugin.name + ": " + key + " must list plugin names")
@@ -71,7 +74,11 @@ export async function loadPlugins(configPath, observeConfig) {
     plugins.push({ plugin, options: typeof entry === "string" ? undefined : entry.options })
   }
   const prerequisites = new Map(plugins.map(({plugin}) => [plugin.name, new Set()]))
+  const syntaxPlugins = plugins.filter(({plugin}) => plugin.phase !== "validation")
   for (const {plugin} of plugins) {
+    if (plugin.phase === "validation") {
+      for (const syntax of syntaxPlugins) prerequisites.get(plugin.name).add(syntax.plugin.name)
+    }
     for (const earlier of plugin.after ?? []) if (names.has(earlier)) prerequisites.get(plugin.name).add(earlier)
     for (const later of plugin.before ?? []) prerequisites.get(later)?.add(plugin.name)
   }

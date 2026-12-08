@@ -172,7 +172,7 @@ function watchConfigInputs(config, language, observe) {
 // Native TS wildcard events use the projected filename, which may no longer
 // match an authored pattern such as "*.vibe". Re-evaluate physical membership
 // for these events, retaining the hot builder for ordinary content changes.
-function watchSourceSet(config, settings, notify) {
+export function watchSourceSet(config, settings, notify, watchDirectory = ts.sys.watchDirectory) {
   if (!notify || !config || !settings) return
   const roots = (parsed) =>
     JSON.stringify(
@@ -180,22 +180,45 @@ function watchSourceSet(config, settings, notify) {
     )
   const initial = roots(settings)
   trace(config + ": watching " + Object.keys(settings.wildcardDirectories ?? {}).length + " include directories")
+  const directories = Object.entries(settings.wildcardDirectories ?? {})
+  if (!directories.length) return
+  let notified = false
+  const sourceSetHost = {
+    ...parseHost,
+    readDirectory(path, extensions, exclude, include, depth) {
+      return ts.sys.readDirectory(path, [".vibe"], exclude, include, depth).map(toVirtual)
+    }
+  }
+  function reconcile() {
+    if (notified) return
+    if (roots(ts.getParsedCommandLineOfConfigFile(config, {}, sourceSetHost)) !== initial) {
+      notified = true
+      trace(config + ": authored wildcard membership changed")
+      notify()
+    }
+  }
+  // A directory watcher can coalesce saves with the creation of the output
+  // directory or start from a snapshot taken after a file was added. Compare
+  // actual .vibe membership periodically so a lost event always converges.
+  // The worker owns this timer; ordinary TypeScript sources use the TS watcher.
+  const interval = setInterval(reconcile, 2000).unref()
   let timer
-  for (const [directory, flags] of Object.entries(settings.wildcardDirectories ?? {})) {
-    ts.sys.watchDirectory(
+  const watchers = directories.map(([directory, flags]) =>
+    watchDirectory(
       directory,
       (name) => {
         if (!name.endsWith(".vibe") && /\.[^/]+$/.test(name)) return
         clearTimeout(timer)
-        timer = setTimeout(() => {
-          const current = roots(ts.getParsedCommandLineOfConfigFile(config, {}, parseHost))
-          trace(config + ": checked wildcard membership" + (current === initial ? "" : " (changed)"))
-          if (current !== initial) notify()
-        }, 75)
+        timer = setTimeout(reconcile, 75)
       },
       !!(flags & ts.WatchDirectoryFlags.Recursive),
       { watchDirectory: ts.WatchDirectoryKind.FixedPollingInterval, ...settings.watchOptions }
     )
+  )
+  return () => {
+    clearInterval(interval)
+    clearTimeout(timer)
+    for (const watcher of watchers) watcher.close()
   }
 }
 

@@ -11,7 +11,7 @@
     "deploy:plan": "alchemy plan --stage prod",
     "dev:cloudflare": "alchemy dev",
     "postinstall": "node scripts/patch-vocs-search.mjs && node scripts/patch-vocs-llms.mjs && node scripts/patch-vocs-outline.mjs && node scripts/patch-vocs-navigation.mjs && node scripts/patch-vocs-tables.mjs && node scripts/patch-vocs-not-found.mjs && node scripts/patch-vocs-page-landmarks.mjs && node scripts/patch-vocs-routes.mjs",
-    "prebuild": "node scripts/sync-user-docs.mjs ../docs/user",
+    "prebuild": "npm --prefix .. run docs:sync",
     "predev": "node scripts/patch-vocs-search.mjs && node scripts/patch-vocs-outline.mjs && node scripts/patch-vocs-navigation.mjs && node scripts/patch-vocs-tables.mjs && node scripts/patch-vocs-not-found.mjs && node scripts/patch-vocs-page-landmarks.mjs && node scripts/patch-vocs-routes.mjs",
     "postbuild": "node scripts/check-core-docs.mjs",
     "test:404": "node --test scripts/cloudflare-stack.test.mjs scripts/not-found.test.mjs scripts/not-found-landmarks.test.mjs",

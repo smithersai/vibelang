@@ -161,3 +161,16 @@ test("a whole-project checker sees its own stage and maps errors past earlier ed
   assert.notEqual(result.status, 0)
   assert.match(result.stdout, /src\/app\.vibe\(1,18\): error TS95001: guard: project issue/)
 })
+
+test("validation plugins receive lowered syntax regardless of their configuration position", async t => {
+  const {dir, write} = fixture(t)
+  const {loadPlugins} = await import("../../core/index.mjs")
+  write("guard.mjs", 'export default {name:"guard",phase:"validation",forms:[],transform(){return {edits:[]}}}')
+  write("one.mjs", directive("one", "one form", "42"))
+  write("vibe.config.json", '{"plugins":["./guard.mjs","./one.mjs"]}')
+  const plugins = await loadPlugins(join(dir, "vibe.config.json"))
+  assert.deepEqual(plugins.map(entry => entry.plugin.name), ["one", "guard"])
+  write("conflict.mjs", 'export default {name:"conflict",phase:"validation",before:["one"],forms:[],transform(){return {edits:[]}}}')
+  write("vibe.config.json", '{"plugins":["./conflict.mjs","./one.mjs"]}')
+  await assert.rejects(loadPlugins(join(dir, "vibe.config.json")), /cyclic plugin ordering/)
+})
