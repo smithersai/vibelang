@@ -1,14 +1,11 @@
 {
   "name": "create-vibelang",
-  "version": "0.0.16",
-  "description": "Create a Vibe (VibeLang) application: bun create vibelang my-app",
+  "version": "0.1.0-dev.0",
+  "description": "Create a TypeScript project for VibeLang.",
   "keywords": [
-    "vibe",
-    "vibelang",
-    "effect",
     "typescript",
-    "create",
-    "template"
+    "vibelang",
+    "starter"
   ],
   "homepage": "https://vibelang.sh",
   "repository": {
@@ -27,7 +24,6 @@
   "files": [
     "bin",
     "template",
-    "template-ui",
     "README.md",
     "LICENSE"
   ],
@@ -39,5 +35,6 @@
   },
   "engines": {
     "node": "^22.22.3 || >=24.11.1"
-  }
+  },
+  "private": true
 }

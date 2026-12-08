@@ -1,15 +1,6 @@
 {
   "name": "vibelang",
-  "version": "0.0.16",
-  "description": "The Vibe (VibeLang) compiler and language server. Vibe lets you vibe your own language on TypeScript, compiled to JavaScript with TypeScript declarations on Effect",
-  "keywords": [
-    "vibe",
-    "vibelang",
-    "effect",
-    "typescript",
-    "compiler",
-    "language-server"
-  ],
+  "version": "0.1.0-dev.0",
   "homepage": "https://vibelang.sh",
   "repository": {
     "type": "git",
@@ -21,170 +12,42 @@
   },
   "license": "Apache-2.0",
   "type": "module",
-  "exports": {
-    "./package.json": "./package.json",
-    "./project": {
-      "types": "./project.d.mts",
-      "default": "./project.mjs"
-    },
-    "./emit": {
-      "types": "./emit.d.mts",
-      "default": "./emit.mjs"
-    },
-    "./binary": {
-      "types": "./binary.d.mts",
-      "default": "./binary.mjs"
-    },
-    "./register": {
-      "types": "./register.d.mts",
-      "default": "./register.mjs"
-    },
-    "./eslint": {
-      "types": "./eslint.d.mts",
-      "default": "./eslint.mjs"
-    },
-    "./oxlint": {
-      "types": "./oxlint.d.mts",
-      "default": "./oxlint.mjs"
-    },
-    "./knip": {
-      "types": "./knip.d.mts",
-      "default": "./knip.mjs"
-    },
-    "./bun": {
-      "types": "./bun.d.mts",
-      "default": "./bun.mjs"
-    },
-    "./metro": {
-      "types": "./metro.d.cts",
-      "default": "./metro.cjs"
-    },
-    "./babel": {
-      "types": "./babel.d.cts",
-      "default": "./babel.cjs"
-    },
-    "./prettier": {
-      "types": "./prettier.d.mts",
-      "default": "./prettier.mjs"
-    },
-    "./format": {
-      "types": "./format.d.mts",
-      "default": "./format.mjs"
-    },
-    "./ast-grep": {
-      "types": "./ast-grep.d.mts",
-      "default": "./ast-grep.mjs"
-    },
-    "./source": {
-      "types": "./source.d.mts",
-      "default": "./source.mjs"
-    },
-    "./prelude": {
-      "types": "./prelude.d.ts"
-    }
-  },
-  "bin": {
-    "vibe": "bin/vibelang",
-    "vibelang": "bin/vibelang",
-    "vibe-format": "bin/vibelang-format",
-    "vibelang-format": "bin/vibelang-format",
-    "vibelang-ast-grep": "bin/vibelang-ast-grep"
-  },
-  "files": [
-    "bin",
-    "binary.mjs",
-    "binary.d.mts",
-    "compiler-override.mjs",
-    "editor",
-    "agents.mjs",
-    "cache.mjs",
-    "temporary.mjs",
-    "diagnostics.mjs",
-    "loader-scope.mjs",
-    "loader-refresh.mjs",
-    "inline-source-map.mjs",
-    "dprint-plugin.json",
-    "eslint.mjs",
-    "eslint.d.mts",
-    "oxlint.mjs",
-    "oxlint.d.mts",
-    "knip.mjs",
-    "knip.d.mts",
-    "project.mjs",
-    "relative-imports.mjs",
-    "emitted-js.mjs",
-    "paths-imports.mjs",
-    "project.d.mts",
-    "emit.mjs",
-    "emit.d.mts",
-    "eval.mjs",
-    "metro.cjs",
-    "metro.d.cts",
-    "babel.cjs",
-    "babel.d.cts",
-    "register.mjs",
-    "register.d.mts",
-    "register-prefill.mjs",
-    "bun.mjs",
-    "bun.d.mts",
-    "bun-export-surface.mjs",
-    "README.md",
-    "LICENSE",
-    "NOTICE",
-    "skills/vibelang/SKILL.md",
-    "format.mjs",
-    "format.d.mts",
-    "prettier.mjs",
-    "prettier.d.mts",
-    "ast-grep.mjs",
-    "ast-grep.d.mts",
-    "source.mjs",
-    "source.d.mts",
-    "vibe-directive.mjs",
-    "source-map-frames.mjs",
-    "prelude.d.ts"
-  ],
-  "scripts": {
-    "test": "node --test test/*.test.mjs"
-  },
-  "optionalDependencies": {
-    "vibelang-darwin-arm64": "0.0.16",
-    "vibelang-darwin-x64": "0.0.16",
-    "vibelang-linux-arm64": "0.0.16",
-    "vibelang-linux-x64": "0.0.16",
-    "@smthrs/cli-win32-arm64": "0.0.16",
-    "@smthrs/cli-win32-x64": "0.0.16"
-  },
-  "devDependencies": {
-    "fast-check": "4.10.2",
-    "prettier": "3.6.2",
-    "fast-glob": "3.3.3",
-    "oxlint": "1.89.0",
-    "oxlint-tsgolint": "7.0.2005",
-    "knip": "6.34.0",
-    "esbuild": "0.28.2"
-  },
   "engines": {
     "node": "^22.22.3 || >=24.11.1"
   },
+  "description": "TypeScript with project-selected language plugins.",
+  "keywords": [
+    "typescript",
+    "compiler",
+    "language-plugins"
+  ],
+  "bin": {
+    "vibe": "./bin/vibelang",
+    "vibelang": "./bin/vibelang"
+  },
+  "exports": {
+    ".": {
+      "types": "./core/index.d.mts",
+      "import": "./core/index.mjs"
+    },
+    "./register": "./core/run-register.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/vibelang",
+    "core",
+    "README.md",
+    "LICENSE"
+  ],
   "dependencies": {
-    "dprint": "0.64.3"
+    "@jridgewell/sourcemap-codec": "1.6.0",
+    "import-meta-resolve": "4.2.0",
+    "typescript": "6.0.3",
+    "vscode-languageserver": "11.0.2",
+    "vscode-languageserver-textdocument": "1.0.16"
   },
-  "peerDependencies": {
-    "@babel/core": "^7.29.0",
-    "effect": "^4.1.0",
-    "metro": ">=0.87.0",
-    "typescript": "*"
+  "scripts": {
+    "test": "node --test test/core/*.test.mjs"
   },
-  "peerDependenciesMeta": {
-    "@babel/core": {
-      "optional": true
-    },
-    "metro": {
-      "optional": true
-    },
-    "typescript": {
-      "optional": true
-    }
-  }
+  "private": true
 }

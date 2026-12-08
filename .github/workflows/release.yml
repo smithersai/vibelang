@@ -46,6 +46,16 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node -p 'require("./packages/compiler/package.json").version')"
+          # Development packages can be packed and installed in tests. Keep all
+          # publication jobs closed until the maintainer cuts a release.
+          if node -e 'process.exit(require("./packages/compiler/package.json").private === true ? 0 : 1)'; then
+            {
+              echo "version=$version"
+              echo "should_publish=false"
+              echo "should_deploy_site=false"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           snapshot="$(node -p 'require("./docs/tools/release-publication-snapshot.json").version' 2>/dev/null || echo "")"
           # An empty answer is a failed lookup, not a new release: plan.mjs stops the run on it.
           published="$(npm view vibelang version --prefer-online || echo "")"

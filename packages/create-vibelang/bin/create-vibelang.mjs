@@ -1,26 +1,16 @@
 #!/usr/bin/env node
-// create-vibelang copies the VibeLang starter app into a new directory, pins the
-// VibeLang packages to its own version, and installs dependencies with the
-// package manager that ran it: `bun create vibelang@latest my-app` or
-// `npm create vibelang@latest my-app`. Pass `--ui` for the Effect UI browser
-// starter (`templates/effect-ui`), or `--smithers` for build targets.
 import { spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import { basename, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const usage = "Usage: create-vibelang [directory] [--ui] [--smithers] [--no-install]"
-const smithersVersion = "1.0.0-rc.18"
+const usage = "Usage: create-vibelang [directory] [--no-install]"
 const own = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 
 let target
 let install = true
-let smithers = false
-let ui = false
 for (const arg of process.argv.slice(2)) {
   if (arg === "--no-install") install = false
-  else if (arg === "--smithers") smithers = true
-  else if (arg === "--ui") ui = true
   else if (arg === "--no-git") continue // accepted; create-vibelang never runs git init
   else if (arg === "-h" || arg === "--help") {
     console.log(usage)
@@ -32,7 +22,6 @@ for (const arg of process.argv.slice(2)) {
   else if (target === undefined) target = arg
   else fail(`unexpected argument ${arg}\n${usage}`)
 }
-if (ui) if (smithers) fail(`--ui and --smithers cannot be combined\n${usage}`)
 target ??= "vibelang-app"
 const directory = resolve(target)
 const manager = packageManager()
@@ -42,12 +31,7 @@ try {
     if (readdirSync(directory).length > 0) fail(`${target} is not empty. Choose a new directory name.`)
   }
 
-  // The published package carries templates in template/ and template-ui/;
-  // a checkout uses templates/app and templates/effect-ui directly.
-  const packaged = fileURLToPath(new URL(ui ? "../template-ui" : "../template", import.meta.url))
-  const template = existsSync(packaged)
-    ? packaged
-    : fileURLToPath(new URL(ui ? "../../../templates/effect-ui" : "../../../templates/app", import.meta.url))
+  const template = fileURLToPath(new URL("../template", import.meta.url))
   mkdirSync(directory, { recursive: true })
   cpSync(template, directory, {
     recursive: true,
@@ -62,44 +46,13 @@ try {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))
   manifest.name = packageName(basename(directory))
   manifest.version = "0.0.0"
-  manifest.dependencies["vibelang-runtime"] = own.version
-  manifest.devDependencies["vibelang"] = own.version
-  manifest.devDependencies["vibelang-vite"] = own.version
-  if (smithers) {
-    manifest.scripts.ci = "smthrs ci //..."
-    manifest.devDependencies["@smthrs/cli"] = smithersVersion
-    manifest.devDependencies["@smthrs/targets"] = smithersVersion
-    writeFileSync(join(directory, "WORKSPACE.ts"), smithersWorkspace(manifest.name))
-    writeFileSync(join(directory, "PACKAGE.ts"), smithersPackage())
-    const gitignorePath = join(directory, ".gitignore")
-    if (existsSync(gitignorePath)) {
-      const existing = readFileSync(gitignorePath, "utf8")
-      if (!existing.includes(".flows/")) {
-        writeFileSync(gitignorePath, existing.replace(/\n?$/, "\n# Smithers local build cache.\n.flows/\n"))
-      }
-    }
-  }
+  manifest.devDependencies = { vibelang: own.version }
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n")
-  if (manager === "pnpm") writeFileSync(join(directory, "pnpm-workspace.yaml"), pnpmWorkspace(manifest))
-
-  // AGENTS.md names the commands with the manager that created the app, as the
-  // next steps below do, so an agent's first command is one this machine has.
-  const agentsPath = join(directory, "AGENTS.md")
-  if (existsSync(agentsPath)) writeFileSync(agentsPath, readFileSync(agentsPath, "utf8").replaceAll("bun run ", `${manager} run `))
-  const readmePath = join(directory, "README.md")
-  if (existsSync(readmePath)) {
-    const add = manager === "npm" ? "npm install" : `${manager} add`
-    writeFileSync(readmePath, readFileSync(readmePath, "utf8")
-      .replaceAll("bun run ", `${manager} run `)
-      .replaceAll("bun install", `${manager} install`)
-      .replaceAll("bun add -d ", `${add} ${manager === "yarn" ? "--dev" : "--save-dev"} `)
-      .replaceAll("bun add ", `${add} `))
-  }
 } catch (error) {
   if (typeof error?.code !== "string" || !/^E[A-Z]+$/.test(error.code)) throw error
   fail(`Could not create ${target} (${error.code}). Check the path and directory permissions, then retry with a new or empty directory.`)
 }
-console.log(`Created ${target} with VibeLang ${own.version}${ui ? " (Effect UI)" : ""}.`)
+console.log(`Created ${target} with VibeLang ${own.version}.`)
 if (install) {
   console.log(`Installing dependencies with ${manager}...`)
   const result = spawnSync(manager, ["install"], { cwd: directory, stdio: "inherit", shell: process.platform === "win32" })
@@ -113,89 +66,12 @@ if (install) {
   }
 }
 
-const nextCommands = ui
-  ? `  ${manager} run dev      start the Vite dev server with Effect UI DevTools
-  ${manager} run test     run the .vibe Story and Scene tests with Vitest
-  ${manager} run build    type-check with vibe --noEmit and build for production`
-  : `  ${manager} run start    build and run src/main.vibe
-  ${manager} run dev      rebuild and restart on every save
-  ${manager} run test     run the .vibe tests with Vitest${smithers ? `\n  ${manager} run ci       run the Smithers build, test, and check targets` : ""}`
-
-console.log(`
-Next steps:
-  cd ${shellQuote(target)}${install ? "" : `\n  ${manager} install`}
-${nextCommands}
-
-Editor support for VS Code or Cursor, after the install:
-  code --install-extension node_modules/vibelang/editor/vibelang.vsix
-  cursor --install-extension node_modules/vibelang/editor/vibelang.vsix
-
-VibeLang is v0. The language will change in major, breaking ways. It is not suitable for production use.`)
-
-function smithersWorkspace(name) {
-  return `import { Smithers as S } from "@smthrs/targets"
-
-export const Workspace = S.Workspace(${JSON.stringify(name)}, {
-  repository: "local",
-  cache: S.Cache({ directory: ".flows" }),
-  host: S.Host({ bins: ["node"] }),
-  discovery: { prune: ["dist", ".vibe", ".flows"] }
-})
-`
-}
-
-function smithersPackage() {
-  return `import { Smithers as S } from "@smthrs/targets"
-
-const node = S.Host.bin("node")
-const srcs = S.Filegroup({
-  srcs: S.glob(["src/**", "tsconfig.json", "tsconfig.test.json", "vitest.config.ts", "package.json"])
-})
-
-export const Package = S.Package({
-  targets: {
-    build: S.Shell.Build({
-      summary: "Compile src/**/*.vibe with vibelang.",
-      shell: "./node_modules/.bin/vibelang",
-      data: [srcs],
-      tools: [node],
-      outDirs: ["dist", ".vibe"],
-      sandbox: "none"
-    }),
-    test: S.Shell.Test({
-      summary: "Run the Vitest suite over .vibe sources.",
-      shell: "./node_modules/.bin/vitest run",
-      data: [srcs],
-      tools: [node],
-      sandbox: "none"
-    }),
-    check: S.Shell.Test({
-      summary: "Check formatting and lint rules on .vibe sources and tests.",
-      shell: "./node_modules/.bin/vibelang format --check && ./node_modules/.bin/vibelang lint -p tsconfig.test.json",
-      data: [srcs],
-      tools: [node],
-      sandbox: "none"
-    })
-  }
-})
-`
-}
+console.log(`Next, cd ${shellQuote(target)} and run ${manager} run build, then ${manager} run start.`)
 
 // packageName turns a directory name into a valid npm package name.
 function packageName(name) {
   const cleaned = name.toLowerCase().replace(/[^a-z0-9._~-]+/g, "-").replace(/^[._-]+/, "").replace(/-+$/, "").slice(0, 214)
   return !cleaned || ["node_modules", "favicon.ico"].includes(cleaned) ? "vibelang-app" : cleaned
-}
-
-// pnpmWorkspace holds the settings pnpm reads only from pnpm-workspace.yaml,
-// as the existing-project guide documents. pnpm 11 and later fail an install
-// with ERR_PNPM_IGNORED_BUILDS when a dependency's build script is neither
-// allowed nor denied, and vibelang depends on dprint, whose script installs its
-// binary. pnpm also takes the transitive Effect pin from here, not from the
-// manifest's npm overrides.
-function pnpmWorkspace(manifest) {
-  const pins = Object.entries(manifest.overrides ?? {}).map(([name, version]) => `  ${JSON.stringify(name)}: ${JSON.stringify(version)}\n`).join("")
-  return (pins ? `overrides:\n${pins}` : "") + "allowBuilds:\n  dprint: true\n"
 }
 
 // packageManager reports the tool that ran this script, from the user agent
