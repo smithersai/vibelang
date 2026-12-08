@@ -6,6 +6,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 ## 0.0.17
 
+The npm distribution tag for this release is `alpha`. Once published, install the compiler with `npm install --save-dev vibelang@alpha`.
+
 ### Bugs fixed since 0.0.16
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.

@@ -25,7 +25,7 @@ The starter's `start` script runs Node with `@effect/platform-node` even when Bu
 Expected output (naming your chosen package manager on line 2):
 
 ```out
-Created my-app with VibeLang 0.0.16.
+Created my-app with VibeLang 0.0.17.
 Installing dependencies with npm...
 ```
 

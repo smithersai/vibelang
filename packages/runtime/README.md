@@ -17,7 +17,7 @@ Effect redesign. VIP-35 remains open and is outside the first release.
 
 ## What is in the alpha
 
-VibeLang 0.0.16 is the alpha: the core language of the 33 accepted VIPs
+VibeLang 0.0.17 is the alpha: the core language of the 33 accepted VIPs
 numbered 1 to 41. The [accepted runtime modules](#accepted-runtime-modules)
 are experimental. The compiler's built-in opt-in covers `Durable`, the
 `task` and `workflow` helpers (`$task` and `$workflow`), and the

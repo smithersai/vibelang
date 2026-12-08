@@ -29,26 +29,22 @@
       ]
     },
     "package:vibelang": {
-      "digest": "e131bc81ed39e634",
+      "digest": "3b35cea7df0c188f",
       "notes": [
-        {
-          "file": "register-cache-lock-and-warnings.md",
-          "text": "Concurrent Node child processes spawned under `vibelang/register` with private `TMPDIR` directories could miss the compile cache and stampede on a cold cache, and advisory warnings from unrelated project source files spammed standard error on every load. `vibelang/register` now defaults to a stable per-user cache directory (`XDG_CACHE_HOME/vibelang`, `~/.cache/vibelang`, or `LOCALAPPDATA/vibelang` with `TMPDIR` fallback), pins `VIBELANG_CACHE_DIR` for child processes, coordinates cold-cache misses with a cross-process single-flight lock, and limits warnings to the imported file (configurable via `VIBELANG_REGISTER_WARNINGS`)."
-        },
         {
           "file": "skill-vip83-brand-and-compression.md",
           "text": "The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301`–`EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay comfortably under 18 kB."
         }
       ],
-      "exempt": "docs-only: remove em and en dashes in compiler README and SKILL.md"
+      "exempt": "The 0.0.17 notes cover the compiler changes and the alpha distribution tag."
     },
     "package:vibelang-runtime": {
-      "digest": "b2e553ccc76c40f4",
-      "exempt": "docs-only: replace table em dashes in runtime README"
+      "digest": "2dd5aae4ed142fe2",
+      "exempt": "The runtime release pins and README now identify 0.0.17. The match-cache changes are covered by the 0.0.17 release notes."
     },
     "package:vibelang-typescript": {
-      "digest": "32ad3fbc4815f049",
-      "exempt": "0.0.16 version bump only: the package version (7.1.15 to 7.1.16) and its vibelang pin; no shipped behavior changed."
+      "digest": "1d4c43ebdbf278d5",
+      "exempt": "Release preparation updates the shim version and compiler pin together."
     },
     "package:vibelang-unplugin": {
       "digest": "c6bb7250ee88abcd",
