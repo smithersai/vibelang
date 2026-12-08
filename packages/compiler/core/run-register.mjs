@@ -1,6 +1,9 @@
-import { existsSync, realpathSync } from "node:fs"
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { tmpdir } from "node:os"
+import { deserialize } from "node:v8"
 import { registerHooks } from "node:module"
-import { dirname, extname, isAbsolute, resolve } from "node:path"
+import { dirname, extname, isAbsolute, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { loadPlugins } from "./index.mjs"
 import { findProject } from "./project.mjs"
@@ -8,12 +11,12 @@ import { compileRuntime, isRunnableSource } from "./run-project.mjs"
 
 const entry = process.argv[1] && resolve(process.argv[1])
 const initialDirectory = entry ? dirname(entry) : process.cwd()
-const args = process.env.VIBELANG_PROJECT ? ["-p", process.env.VIBELANG_PROJECT] : []
-const {tsconfig,language} = findProject(args, initialDirectory)
+const args = process.env.VIBELANG_PROJECT ? ["-p", resolve(process.env.VIBELANG_PROJECT)] : []
+const { tsconfig, language } = findProject(args, initialDirectory)
 const plugins = language ? await loadPlugins(language) : []
 const roots = new Set()
 if (entry && isRunnableSource(entry)) roots.add(entry)
-let outputs = tsconfig || roots.size ? compileRuntime(tsconfig,plugins,roots) : new Map()
+let outputs = tsconfig || roots.size ? compileRuntime(tsconfig, plugins, roots) : new Map()
 process.setSourceMapsEnabled(true)
 
 function sourceAt(url) {
@@ -21,41 +24,92 @@ function sourceAt(url) {
   const path = fileURLToPath(url)
   return isRunnableSource(path) && !/(?:^|[\\/])node_modules[\\/]/.test(path) ? path : undefined
 }
-function canonical(path) { return realpathSync(path) }
+function canonical(path) {
+  return realpathSync(path)
+}
 function emittedSource(url) {
   const path = fileURLToPath(url)
   const ext = extname(path)
-  const candidates = path.endsWith(".vibe.js") ? [path.slice(0,-3)]
-    : ext === ".js" ? [path.slice(0,-3)+".ts",path.slice(0,-3)+".tsx"]
-    : ext === ".jsx" ? [path.slice(0,-4)+".tsx"]
-    : ext === ".mjs" ? [path.slice(0,-4)+".mts"]
-    : ext === ".cjs" ? [path.slice(0,-4)+".cts"] : []
-  return candidates.find(candidate => existsSync(candidate) && outputs.has(canonical(candidate)))
+  const candidates = path.endsWith(".vibe.js")
+    ? [path.slice(0, -3)]
+    : ext === ".js"
+      ? [path.slice(0, -3) + ".ts", path.slice(0, -3) + ".tsx"]
+      : ext === ".jsx"
+        ? [path.slice(0, -4) + ".tsx"]
+        : ext === ".mjs"
+          ? [path.slice(0, -4) + ".mts"]
+          : ext === ".cjs"
+            ? [path.slice(0, -4) + ".cts"]
+            : []
+  return candidates.find((candidate) => existsSync(candidate) && sourceAt(pathToFileURL(candidate).href))
+}
+
+function compileFor(path) {
+  const owner = findProject(args, dirname(path))
+  if (owner.tsconfig === tsconfig && owner.language === language) {
+    roots.add(path)
+    return compileRuntime(tsconfig, plugins, roots)
+  }
+  // Keep plugin stdout/stderr separate from the compiled module graph. A
+  // private temporary file avoids a size limit on whole-project diagnostics
+  // and sourcemaps, including when the child loads a large workspace.
+  const dir = mkdtempSync(join(tmpdir(), "vibe-execution-"))
+  try {
+    const resultFile = join(dir, "outputs")
+    const fd = openSync(resultFile, "wx", 0o600)
+    let child
+    try {
+      child = spawnSync(
+        process.execPath,
+        [
+          fileURLToPath(new URL("./run-external.mjs", import.meta.url)),
+          owner.tsconfig ?? "",
+          owner.language ?? "",
+          path
+        ],
+        {
+          stdio: ["ignore", "inherit", "inherit", fd],
+          env: { ...process.env, NODE_OPTIONS: "" }
+        }
+      )
+    } finally {
+      closeSync(fd)
+    }
+    if (child.error) throw child.error
+    if (child.status !== 0) throw new Error("vibelang/register: compilation failed for " + path)
+    return deserialize(readFileSync(resultFile))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 registerHooks({
-  resolve(specifier,context,next) {
-    try { return next(specifier,context) }
-    catch (error) {
-      if (!["ERR_MODULE_NOT_FOUND","MODULE_NOT_FOUND"].includes(error.code) ||
-        !context.parentURL?.startsWith("file:") || !(/^(?:\.\.?\/|file:)/.test(specifier) || isAbsolute(specifier))) throw error
-      const url = new URL(specifier,context.parentURL)
+  resolve(specifier, context, next) {
+    try {
+      return next(specifier, context)
+    } catch (error) {
+      if (
+        !["ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND"].includes(error.code) ||
+        !context.parentURL?.startsWith("file:") ||
+        !(/^(?:\.\.?\/|file:)/.test(specifier) || isAbsolute(specifier))
+      )
+        throw error
+      const url = new URL(specifier, context.parentURL)
       if (url.protocol !== "file:") throw error
       const source = emittedSource(url)
       if (!source) throw error
-      return {url:pathToFileURL(canonical(source)).href + url.search + url.hash, shortCircuit:true}
+      return { url: pathToFileURL(canonical(source)).href + url.search + url.hash, shortCircuit: true }
     }
   },
-  load(url,context,next) {
+  load(url, context, next) {
     const source = sourceAt(url)
-    if (!source) return next(url,context)
+    if (!source) return next(url, context)
     const path = canonical(source)
     if (!outputs.has(path)) {
-      roots.add(path)
-      outputs = compileRuntime(tsconfig,plugins,roots)
+      for (const [file, output] of compileFor(path)) outputs.set(file, output)
     }
     const output = outputs.get(path)
     if (!output) throw new Error("vibelang/register: no executable output for " + path)
-    return {format:output.format,source:output.source,shortCircuit:true}
+    return { format: output.format, source: output.source, shortCircuit: true }
   }
 })

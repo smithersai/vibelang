@@ -1,0 +1,88 @@
+"""Pack and install real plugins from the three checkouts supplied on the command line."""
+import argparse
+import itertools
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = {
+    "effect": (
+        "export effect function twice(n: number) { const v = try Effect.succeed(n); return v * 2 }",
+        'if (Effect.runSync(twice(21)) !== 42) throw Error("effect result")',
+    ),
+    "proofs": (
+        "theorem increment(x: number) { assume(x >= 0); assert(x + 1 > x); }",
+        "",
+    ),
+    "smithers": (
+        "export task Double { effect call(n: number): number { return n * 2 } }\n"
+        "export workflow Twice { effect call(n: number): number { return try Double(n) } }",
+        "const answer = await Effect.runPromise(Twice(4).pipe(Effect.provide("
+        'Layer.provideMerge(Twice.layer, Durable.memory)))); if (answer !== 8) throw Error("workflow result")',
+    ),
+}
+
+def write_json(path, data):
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+def run(args, cwd, expect_success=True):
+    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
+    if (result.returncode == 0) != expect_success:
+        raise RuntimeError(f"{cwd.name} {args} exited {result.returncode}\n{result.stdout}{result.stderr}")
+    return result.stdout.strip()
+
+def verify(scratch, selected, archives):
+    with tempfile.TemporaryDirectory(dir=scratch, prefix="consumer-") as folder:
+        app = Path(folder)
+        dependencies = {name: archives[name].as_uri() for name in ["vibelang", *("vibelang-" + n for n in selected)]}
+        imports = []
+        if {"effect", "smithers"}.intersection(selected):
+            dependencies["effect"] = "4.1.1"
+            imports.append('import {Effect,Layer} from "effect"')
+        if "smithers" in selected:
+            imports.append('import {Durable} from "vibelang-smithers/runtime"')
+        write_json(app / "package.json", {"private": True, "type": "module", "dependencies": dependencies})
+        run(["npm", "install", "--no-audit", "--no-fund"], app)
+        cli = ["node", "node_modules/vibelang/bin/vibelang"]
+        write_json(app / "tsconfig.json", {"compilerOptions": {"target": "ES2022", "module": "NodeNext",
+                   "strict": True, "skipLibCheck": True, "noEmitOnError": True, "outDir": "out", "rootDir": "."},
+                   "include": ["app.ts"]})
+        source = app / "app.ts"
+        for name in set(CASES).difference(selected):
+            assert not (app / "node_modules" / ("vibelang-" + name)).exists(), name
+        for order in itertools.permutations(selected):
+            if order:
+                write_json(app / "vibe.config.json", {"plugins": ["vibelang-" + n for n in order]})
+            source.write_text("\n".join([*imports, *(CASES[n][0] for n in order), *(CASES[n][1] for n in order),
+                                         'console.log("passed")']), encoding="utf-8")
+            run(cli, app)
+            assert run(["node", "out/app.js"], app) == "passed"
+            assert run([*cli, "run", "app.ts"], app) == "passed"
+            print("PASS", ", ".join(order) or "plain TypeScript", flush=True)
+        for name in set(CASES).difference(selected):
+            source.write_text(CASES[name][0], encoding="utf-8")
+            run([*cli, "--noEmit"], app, expect_success=False)
+        if "proofs" in selected:
+            source.write_text("theorem wrong(x: number) { assert(x + 1 === x); }", encoding="utf-8")
+            run([*cli, "--noEmit"], app, expect_success=False)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in CASES:
+        parser.add_argument("--" + name, type=Path, required=True)
+    options = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="vibelang-composition-") as folder:
+        scratch = Path(folder)
+        archives = {}
+        packages = {"vibelang": ROOT / "packages/compiler", **{"vibelang-" + n: p for n, p in vars(options).items()}}
+        for name, path in packages.items():
+            archive = run(["npm", "pack", "--silent", "--pack-destination", str(scratch)], path.resolve())
+            archives[name] = scratch / archive.splitlines()[-1]
+        for size in range(len(CASES) + 1):
+            for selected in itertools.combinations(CASES, size):
+                verify(scratch, selected, archives)
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createRequire } from "node:module"
 import { resolve } from "node:path"
+import ts from "typescript"
 import { loadPlugins } from "../core/index.mjs"
 import { compile, findProject, usesVibeFiles } from "../core/project.mjs"
 
@@ -13,6 +14,18 @@ async function main(args) {
     await (await import("../core/editor-server.mjs")).runStdio()
     return
   }
+  if (ts.isBuildCommand(args)) {
+    const {inspectBuild, buildSolution} = await import("../core/build.mjs")
+    const {parsed, managed} = inspectBuild(args)
+    if (!managed || parsed.buildOptions.help || parsed.errors.length) {
+      createRequire(import.meta.url)("typescript/bin/tsc")
+    } else if (parsed.buildOptions.watch) {
+      ;(await import("../core/watch.mjs")).startWatch(args, true)
+    } else {
+      process.exitCode = await buildSolution(args, false)
+    }
+    return
+  }
   const project = findProject(args, process.cwd())
   const options = project.parsed.options
   if (options.help || options.version || options.init || (!project.language && !usesVibeFiles(project))) {
@@ -20,10 +33,12 @@ async function main(args) {
     createRequire(import.meta.url)("typescript/bin/tsc")
     return
   }
-  const plugins = project.language ? await loadPlugins(resolve(project.language)) : []
-  if (options.watch || args.includes("--build") || args.includes("-b")) {
-    throw new Error("Plugin projects currently support one-shot builds. Use vibe -p tsconfig.json.")
+  if (options.watch) {
+    const {startWatch} = await import("../core/watch.mjs")
+    startWatch(args, false)
+    return
   }
+  const plugins = project.language ? await loadPlugins(resolve(project.language)) : []
   process.exitCode = compile(project, plugins)
 }
 

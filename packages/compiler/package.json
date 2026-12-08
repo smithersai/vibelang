@@ -36,6 +36,7 @@
   "files": [
     "bin/vibelang",
     "core",
+    "skills",
     "README.md",
     "LICENSE"
   ],

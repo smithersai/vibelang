@@ -30,7 +30,7 @@ export function usesVibeFiles({ parsed, tsconfig }) {
   return found || !!config?.fileNames.some(path => path.endsWith(".vibe"))
 }
 
-const toVirtual = path => path.endsWith(".vibe") ? path + ".ts" : path
+export const toVirtual = path => path.endsWith(".vibe") ? path + ".ts" : path
 const isSource = path => /\.(?:tsx?|[mc]ts)$/.test(path) && !/\.d\.(?:[mc]?ts)$/.test(path)
 
 export function createProject(plugins, system = ts.sys, context = {}) {
@@ -72,7 +72,7 @@ export function createProject(plugins, system = ts.sys, context = {}) {
   }
   function remap(diagnostic) {
     const file = diagnostic.file && files.get(resolve(diagnostic.file.fileName))
-    if (!file || diagnostic.start === undefined) return diagnostic
+    if (!file || file.authored === diagnostic.file || diagnostic.start === undefined) return diagnostic
     const start = file.originalPosition(diagnostic.start)
     const end = file.originalPosition(diagnostic.start + (diagnostic.length ?? 0), true)
     return { ...diagnostic, file: authored(file), start, length: Math.max(0, end - start),
@@ -107,7 +107,7 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     }
     return result
   }
-  return { host, files, remap, pluginDiagnostics }
+  return { host, files, remap, pluginDiagnostics, physical }
 }
 
 export function compile(project, plugins, write = ts.sys.write) {

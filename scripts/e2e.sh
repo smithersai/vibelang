@@ -1,57 +1,44 @@
 #!/bin/sh
-# Exercise the real local install path. No prototype fallback or skipped failures.
+# Exercise the two packed development packages from a clean consumer project.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/vibelang-e2e.XXXXXX")
-trap 'rm -rf "$scratch"' EXIT HUP INT TERM
-export BUN_CREATE_DIR="$scratch/templates"
-export VIBELANG_BIN_DIR="$scratch/bin"
-export PATH="$VIBELANG_BIN_DIR:$PATH"
-step=setup
-trap 'code=$?; [ "$code" -eq 0 ] || echo "e2e: FAIL $step (exit $code)" >&2; rm -rf "$scratch"' EXIT
-echo "e2e: setup (isolated template and PATH launcher)"
-sh "$root/scripts/setup.sh"
-echo "e2e: PASS setup"
-step=scaffold
-echo "e2e: scaffold"
-(cd "$scratch" && bun create vibelang app --no-git --no-install)
-echo "e2e: PASS scaffold"
-cd "$scratch/app"
-step=install
-echo "e2e: install"
-bun install
-echo "e2e: PASS install"
-step=one-effect
-echo "e2e: one copy of effect"
-# Node resolves imports from a module's real path, so compare where the
-# runtime's real files and the project find effect.
-node --input-type=module -e '
-import { realpathSync } from "node:fs"
-import { createRequire } from "node:module"
-const runtime = createRequire(realpathSync("node_modules/vibelang-runtime/dist/index.js")).resolve("effect")
-const project = createRequire(realpathSync("package.json")).resolve("effect")
-if (runtime !== project) {
-  console.error(`e2e: the runtime loads ${runtime}, the project loads ${project}`)
-  process.exit(1)
-}'
-echo "e2e: PASS one copy of effect"
-step=build
-echo "e2e: build"
-bun run build
-echo "e2e: PASS build"
-step=start
-echo "e2e: start"
-bun run start >"$scratch/stdout.txt" 2>&1 || {
-  code=$?
-  cat "$scratch/stdout.txt"
-  exit "$code"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+cd "$scratch"
+core=$(npm pack "$root/packages/compiler" --silent)
+starter=$(npm pack "$root/packages/create-vibelang" --silent)
+npm install --prefix tools --no-audit --no-fund "./$starter"
+node tools/node_modules/create-vibelang/bin/create-vibelang.mjs app --no-install
+cd app
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const pkg = JSON.parse(fs.readFileSync('package.json'))
+assert.deepEqual(Object.keys(pkg.dependencies ?? {}), [])
+assert.deepEqual(Object.keys(pkg.devDependencies), ['vibelang'])
+assert.equal(fs.existsSync('vibe.config.json'), false)
+JS
+npm install --save-dev --no-fund --no-audit "../$core"
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const lock = JSON.parse(fs.readFileSync('package-lock.json'))
+for (const path of Object.keys(lock.packages)) {
+  assert.doesNotMatch(path, /node_modules\/(?:effect|@effect\/[^/]+|@smthrs\/[^/]+|vibelang-(?:runtime|effect|proofs|smithers))$/)
 }
-cat "$scratch/stdout.txt"
-grep -Fq 'Hello, VibeLang!' "$scratch/stdout.txt"
-grep -Fq 'Recovered from EmptyName' "$scratch/stdout.txt"
-echo "e2e: PASS start (greeting and typed recovery)"
-step=test
-echo "e2e: test"
-bun run test
-echo "e2e: PASS test"
-echo "e2e: PASS all steps"
+JS
+npm run check
+npm run build
+output=$(npm run --silent start)
+test "$output" = 'Hello, world!'
+output=$(node node_modules/vibelang/bin/vibelang run src/index.ts)
+test "$output" = 'Hello, world!'
+output=$(node --import vibelang/register src/index.ts)
+test "$output" = 'Hello, world!'
+printf '%s\n' 'export const broken: number = "wrong"' >>src/index.ts
+if npm run check >diagnostics.txt 2>&1; then
+  echo 'Expected an assignment error' >&2
+  exit 1
+fi
+grep -F 'TS2322' diagnostics.txt
+printf '%s\n' 'PASS packed starter, isolated dependencies, type checks, build and both runtime entry points'
