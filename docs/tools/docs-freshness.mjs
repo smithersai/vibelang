@@ -358,9 +358,10 @@ function checkLinks(ctx) {
 
 // The site build writes these from the pages (docs/tools/markdown.ts). SKILL.md is
 // the compiler package's skill, published unchanged; it is a file, not a page copy.
+// Each is one exact address: `llms.txt.md` and `SKILL.md.md` name nothing.
 const buildArtifacts = new Set(["llms.txt", "llms-full.txt", "SKILL.md"])
 
-const sitePage = (ctx, path) => buildArtifacts.has(path) || path === "" ||
+const sitePage = (ctx, path) => path === "" ||
   [".mdx", ".md", "/index.mdx"].some(suffix => ctx.exists(`site/src/pages/${path}${suffix}`)) || ctx.exists(`site/public/${path}`)
 
 function checkSiteUrls(ctx) {

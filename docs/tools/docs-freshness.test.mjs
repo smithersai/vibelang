@@ -206,6 +206,10 @@ test("a vibelang.sh link to a missing page, or a skill path to a missing page, f
   assert.deepEqual(problems("site-urls", { [page]: read(page) + "\nLoad https://vibelang.sh/SKILL.md.\n" }), [])
   assert.match(problems("site-urls", { [page]: read(page) + "\nLoad https://vibelang.sh/SKILLS.md.\n" }).join("\n"), /SKILLS names no site page/)
   assert.match(problems("site-urls", { [page]: read(page) + "\nLoad https://vibelang.sh/setup/SKILL.md.\n" }).join("\n"), /setup\/SKILL names no site page/)
+  // A build artifact is its exact address only: a second `.md` names no file the build writes.
+  assert.match(problems("site-urls", { [page]: read(page) + "\nLoad https://vibelang.sh/SKILL.md.md.\n" }).join("\n"), /SKILL\.md names no site page/)
+  assert.match(problems("site-urls", { [page]: read(page) + "\nRead https://vibelang.sh/llms.txt.md.\n" }).join("\n"), /llms\.txt names no site page/)
+  assert.deepEqual(problems("site-urls", { [page]: read(page) + "\nRead https://vibelang.sh/llms.txt and https://vibelang.sh/llms-full.txt.\n" }), [])
   const skill = "packages/compiler/skills/vibelang/SKILL.md"
   const planted = read(skill).replace("`error-management/018-retrying`", "`error-management/018-planted`")
   assert.notEqual(planted, read(skill))

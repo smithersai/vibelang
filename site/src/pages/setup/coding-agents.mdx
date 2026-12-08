@@ -81,7 +81,7 @@ Generated commands prefix the package (`npx --no --prefix packages/core -- vibel
 | One URL, nothing installed | `https://vibelang.sh/SKILL.md` |
 | From the installed package | `node_modules/vibelang/skills/vibelang/SKILL.md` |
 
-All three are the same file. Pass `--skill vibelang` to the Skills CLI: the repository also holds contributor skills for the TypeScript fork, which a VibeLang project does not need.
+The Skills CLI and the URL give the skill on the repository's `main` branch. The installed package holds the skill that shipped with that compiler version, so use it when the project pins an older release. Pass `--skill vibelang` to the Skills CLI: the repository also holds contributor skills for the TypeScript fork, which a VibeLang project does not need.
 
 The skill teaches the language. It does not run the compiler, so an agent with only the skill gets no error at the line it edits. Run `npx vibelang agents check <file>` yourself, or use `agents init` for the check after each edit.
 

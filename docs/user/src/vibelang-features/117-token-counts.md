@@ -176,7 +176,7 @@ Each row is one [cheat sheet](115-cheat-sheet.md) entry: its Effect TypeScript b
 | [Vue](../setup/vue.md) | 2,700 |
 | [Svelte](../setup/svelte.md) | 2,400 |
 | [Foldkit](../setup/foldkit.md) | 3,300 |
-| **Editors** | **5,300** |
+| **Editors** | **5,400** |
 | [VS Code and Cursor](../setup/vscode.md) | 1,200 |
 | [Neovim](../setup/neovim.md) | 1,200 |
 | [Zed](../setup/zed.md) | 840 |
