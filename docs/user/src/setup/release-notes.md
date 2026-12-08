@@ -4,9 +4,15 @@ VibeLang is v0, so a new version can change the language in breaking ways.
 Before you update, read the notes for every version between yours and the new
 one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
-## 0.0.17 (unreleased)
+## 0.0.17
 
 ### Bugs fixed since 0.0.16
+
+- Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
+
+- Concurrent Node child processes spawned under `vibelang/register` with private `TMPDIR` directories could miss the compile cache and stampede on a cold cache, and advisory warnings from unrelated project source files spammed standard error on every load. `vibelang/register` now defaults to a stable per-user cache directory (`XDG_CACHE_HOME/vibelang`, `~/.cache/vibelang`, or `LOCALAPPDATA/vibelang` with `TMPDIR` fallback), pins `VIBELANG_CACHE_DIR` for child processes, coordinates cold-cache misses with a cross-process single-flight lock, and limits warnings to the imported file (configurable via `VIBELANG_REGISTER_WARNINGS`).
+
+- The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301` to `EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay under 18 kB.
 
 ## 0.0.16
 

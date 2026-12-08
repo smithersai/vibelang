@@ -2,7 +2,7 @@
   "name": "vibelang",
   "displayName": "Vibe",
   "description": "Vibe (VibeLang) — vibe your own language on TypeScript: the language server, diagnostics with EK codes, hovers with inferred contracts, and syntax highlighting for .vibe and .vibex files.",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "publisher": "vibelang",
   "icon": "icons/vibelang.png",
   "galleryBanner": {

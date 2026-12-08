@@ -313,6 +313,12 @@ function writeDprintPlugin(dir, packed) {
 const manifest = []
 for (const entry of order) {
   if (entry.name === "vibelang") writeDprintPlugin(entry.dir, manifest)
+  if (compiler.publishConfig?.tag) {
+    const path = join(entry.dir, "package.json")
+    const pkg = JSON.parse(readFileSync(path, "utf8"))
+    pkg.publishConfig = { ...pkg.publishConfig, tag: compiler.publishConfig.tag }
+    writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n")
+  }
   const packResult = JSON.parse(execFileSync("npm", ["pack", entry.dir, "--pack-destination", tarballs, "--json", "--silent"], { encoding: "utf8" }))
   const packed = Array.isArray(packResult) ? packResult[0] : packResult
   problems.push(...packedHygiene(join(tarballs, packed.filename), { packageName: entry.name }).map(line => entry.name + ": " + line))

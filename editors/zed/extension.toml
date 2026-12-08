@@ -1,6 +1,6 @@
 id = "vibelang"
 name = "Vibe"
-version = "0.0.16"
+version = "0.0.17"
 schema_version = 1
 authors = ["VibeLang Maintainers"]
 description = "Vibe (VibeLang) — vibe your own language on TypeScript: syntax highlighting and LSP diagnostics, hovers, completions, and navigation for .vibe and .vibex files."

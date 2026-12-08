@@ -37,13 +37,13 @@ VibeLang supports any stable Effect release matching `effect@^4.1.0` (including 
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@22128c6",
     "effect": "4.1.6",
-    "vibelang-runtime": "0.0.16"
+    "vibelang-runtime": "0.0.17"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.6",
     "happy-dom": "20.14.6",
-    "vibelang": "0.0.16",
-    "vibelang-vite": "0.0.16",
+    "vibelang": "0.0.17",
+    "vibelang-vite": "0.0.17",
     "vite": "8.3.5",
     "vitest": "5.1.2"
   },

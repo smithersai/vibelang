@@ -1,6 +1,6 @@
 {
   "name": "create-vibelang",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "description": "Create a Vibe (VibeLang) application: bun create vibelang my-app",
   "keywords": [
     "vibe",

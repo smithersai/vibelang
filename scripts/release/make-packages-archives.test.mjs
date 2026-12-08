@@ -11,9 +11,17 @@ import { repo, json, vsixFiles, zipAt, fixture, assemble, listing, archive, unzi
 
 test("packs every file the compiler package lists and every target its exports name", { timeout: 120_000 }, (t) => {
   const root = fixture(t)
+  const compilerPath = join(root, "packages/compiler/package.json")
+  const tagged = json(compilerPath)
+  tagged.publishConfig = { ...tagged.publishConfig, tag: "alpha" }
+  writeFileSync(compilerPath, JSON.stringify(tagged))
   const result = assemble(root)
   assert.equal(result.status, 0, result.stderr)
-  const compiler = json(join(root, "packages/compiler/package.json"))
+  const compiler = json(compilerPath)
+  const packed = json(join(root, "dist-npm/tarballs/manifest.json"))
+  for (const entry of packed.packages) {
+    assert.equal(JSON.parse(archive(root, entry.name, "package.json")).publishConfig.tag, "alpha", entry.name)
+  }
   assert.deepEqual(archive(root, "vibelang", "tree-sitter/src/scanner.c"), readFileSync(join(repo, "editors/tree-sitter-vibelang/src/scanner.c")))
   assert.ok(archive(root, "vibelang", "tree-sitter/src/parser.c").length > 1000)
   const targets = Object.values(compiler.exports).flatMap((target) => typeof target === "string" ? [target] : Object.values(target))
