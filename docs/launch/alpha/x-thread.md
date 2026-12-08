@@ -1,6 +1,6 @@
 # X thread
 
-Eight posts, each within the length of one X post. Post 3 attaches an image of the Release workflow from the [announcement](announcement.md).
+Eight posts, each within the length of one X post. Post 3 attaches an image of the Release workflow from the [launch post](../../user/src/blog/vibe-alpha.md).
 
 **1**
 

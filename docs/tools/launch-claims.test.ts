@@ -10,7 +10,9 @@ import { count, SKILL } from "./token-counts"
 // runs the program that shows what is true, and each wording test holds the
 // surfaces to it.
 const repo = join(import.meta.dir, "../..")
-const drafts = readdirSync(join(repo, "docs/launch/alpha")).filter(name => name.endsWith(".md")).map(name => "docs/launch/alpha/" + name)
+// The launch post is a docs page, so the site publishes it at /blog/vibe-alpha.
+const post = "docs/user/src/blog/vibe-alpha.md"
+const drafts = [...readdirSync(join(repo, "docs/launch/alpha")).filter(name => name.endsWith(".md")).map(name => "docs/launch/alpha/" + name), post]
 const home = ["site/src/index.mdx", "site/src/pages/index.mdx"]
 const surfaces = ["README.md", ...home, "docs/user/src/business.md", "site/src/pages/business.mdx", "docs/user/src/001-onboarding.md", "docs/user/src/013-getting-started.md", ...drafts]
 const read = (file: string) => readFileSync(join(repo, file), "utf8")
@@ -236,15 +238,15 @@ test("the one-pager quotes the snippet checker's totals and no count of guide pa
 })
 
 test("the one-pager compares Vibe's typed errors with thrown exceptions, which TypeScript can express as return types but does not infer", () => {
-  const text = read("docs/launch/alpha/one-pager.md") + read("docs/launch/alpha/announcement.md")
+  const text = read("docs/launch/alpha/one-pager.md") + read(post)
   expect(text).not.toMatch(/type doesn't say how it fails|TypeScript can't express|no place to write (those facts|that) down/)
-  expect(read("docs/launch/alpha/announcement.md")).toMatch(/doesn't infer the exceptions a function throws/)
+  expect(read(post)).toMatch(/doesn't infer the exceptions a function throws/)
   expect(read("docs/launch/alpha/one-pager.md")).toMatch(/doesn't infer the exceptions a function throws/)
 })
 
 test("each launch file quotes the skill's measured token count", () => {
   const measured = count(read(SKILL))
-  const quoting = ["announcement.md", "x-thread.md", "hn.md", "github-release.md", "one-pager.md", "README.md"].map(name => "docs/launch/alpha/" + name)
+  const quoting = [post, ...["x-thread.md", "hn.md", "github-release.md", "one-pager.md", "README.md"].map(name => "docs/launch/alpha/" + name)]
   for (const file of quoting) {
     const found = skillCounts(read(file))
     expect(file + ": " + found.length).not.toBe(file + ": 0")
@@ -320,7 +322,7 @@ test("the launch README counts the launch files that link the trust page, and th
   const linking = drafts.filter(name => !name.endsWith("/README.md") && read(name).includes("https://vibelang.sh/trust"))
   expect(linking).toHaveLength(5)
   expect(sources).toContain("All five launch files link `https://vibelang.sh/trust`")
-  const words = read("docs/launch/alpha/announcement.md").replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(word => /\w/.test(word)).length
+  const words = read(post).replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(word => /\w/.test(word)).length
   expect(words).toBeLessThanOrEqual(600)
   expect(sources).toContain("Launch post, at most 600 words of prose beside its code sample")
 })

@@ -234,6 +234,10 @@ Code example count: one example per fenced code block in the source body, includ
 - [VibeLang for your team](src/business.md)
 - [Why we trust Vibe works](src/trust.md)
 
+### Blog
+
+- [Vibe alpha: Vibe your own language on TypeScript](src/blog/vibe-alpha.md)
+
 ### Specification
 
 - [Introduction](../design/src/000-intro.md)

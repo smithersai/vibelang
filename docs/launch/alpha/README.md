@@ -1,10 +1,10 @@
 # Alpha launch copy
 
-The copy for the Vibe alpha release. Each file is published as written, by hand: the site build does not read this directory. `docs/tools/launch-claims.test.ts` runs the programs behind the claims and holds the wording to them.
+The copy for the Vibe alpha release. The launch post is a docs page, [docs/user/src/blog/vibe-alpha.md](../../user/src/blog/vibe-alpha.md), so the site publishes it at `https://vibelang.sh/blog/vibe-alpha`. Each file in this directory is published as written, by hand: the site build does not read it. `docs/tools/launch-claims.test.ts` runs the programs behind the claims and holds the wording to them.
 
 | File | What it is |
 | --- | --- |
-| [announcement.md](announcement.md) | Launch post, at most 600 words of prose beside its code sample |
+| [blog/vibe-alpha.md](../../user/src/blog/vibe-alpha.md) | Launch post, at most 600 words of prose beside its code sample |
 | [x-thread.md](x-thread.md) | Eight posts for X |
 | [hn.md](hn.md) | Hacker News title and first comment |
 | [github-release.md](github-release.md) | Body of the GitHub release |

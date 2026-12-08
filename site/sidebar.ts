@@ -897,6 +897,16 @@ export const sidebar = [
     "collapsed": false
   },
   {
+    "text": "Blog",
+    "items": [
+      {
+        "text": "Vibe alpha: Vibe your own language on TypeScript",
+        "link": "/blog/vibe-alpha"
+      }
+    ],
+    "collapsed": false
+  },
+  {
     "text": "Effect UI Docs (TSRX)",
     "link": "/effect-ui-docs"
   },
