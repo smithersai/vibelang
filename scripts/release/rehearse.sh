@@ -91,7 +91,10 @@ node -e 'for (const p of require(process.argv[1]).packages) console.log(p.name, 
     [ -z "$skip" ] || { echo "rehearse: left out $name (VIBELANG_SKIP)"; continue; }
     npm publish "$tarballs/$file" --registry "$registry" --userconfig "$scratch/publish.npmrc" --access public --ignore-scripts >/dev/null 2>"$scratch/publish.err" ||
       { cat "$scratch/publish.err" >&2; echo "rehearse: publishing $name failed" >&2; exit 1; }
-    echo "rehearse: published $name@$package_version"
+    tag=$(tar -xOzf "$tarballs/$file" package/package.json | node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).publishConfig?.tag ?? "latest"')
+    live=$(npm view "$name@$tag" version --registry "$registry" --prefer-online)
+    [ "$live" = "$package_version" ] || { echo "rehearse: $name@$tag resolved to $live, expected $package_version" >&2; exit 1; }
+    echo "rehearse: published $name@$package_version ($tag)"
   done
 
 # Versions can match public npm during a rehearsal; verify the installed
