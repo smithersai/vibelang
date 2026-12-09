@@ -179,13 +179,17 @@ export function buildMarkdown(site: string, facts: Record<string, string>, relea
     "",
     essentials,
     "",
-    "Before writing or reviewing a .vibe file, read the shipped VibeLang skill at `node_modules/vibelang/skills/vibelang/SKILL.md` (in this repository: `packages/compiler/skills/vibelang/SKILL.md`). It explains the forms, rules and idioms beside their Effect equivalents.",
+    `Before writing or reviewing a .vibe file, read the shipped VibeLang skill at \`node_modules/vibelang/skills/vibelang/SKILL.md\` (in this repository: \`packages/compiler/skills/vibelang/SKILL.md\`; on this site: [SKILL.md](${origin}/SKILL.md)). It explains the forms, rules and idioms beside their Effect equivalents.`,
     "",
     `VibeLang is v0. The language will change in major, breaking ways. It is not suitable for production use. To set up VibeLang in a project, read [Set up VibeLang](${origin}/setup.md) and follow it. Each link below is a page's Markdown; remove \`.md\` for the page with navigation.`,
     ...navigation.flatMap(item => item.kind === "view" ? ["", `## ${item.label}`, ""]
       : item.kind === "page" ? [`- [${item.page.label}](${origin}/${item.page.path})${item.page.group ? `: ${item.page.group}` : ""}`] : []),
     ""
   ].join("\n")
+  // The site serves the skill the compiler package ships, unchanged, so an agent
+  // with no install and no checkout can load it from one URL.
+  const skill = readFileSync(join(repo, "packages/compiler/skills/vibelang/SKILL.md"), "utf8")
+  if (copies.has("SKILL.md")) errors.push(`${where("SKILL.md")} would collide with the published skill`)
   if (errors.length) throw new Error([...new Set(errors)].join("\n"))
   const fullPath = join(site, "llms-full.txt")
   if (existsSync(fullPath)) {
@@ -194,7 +198,7 @@ export function buildMarkdown(site: string, facts: Record<string, string>, relea
     // Preserve every other Vocs page, including VIPs and the home page, byte for byte.
     writeFileSync(fullPath, updateFullBundle(readFileSync(fullPath, "utf8"), notes))
   }
-  for (const [path, text] of [...copies, ["llms.txt", llms] as const]) {
+  for (const [path, text] of [...copies, ["llms.txt", llms] as const, ["SKILL.md", skill] as const]) {
     const destination = join(site, path)
     mkdirSync(dirname(destination), { recursive: true })
     writeFileSync(destination, text)
