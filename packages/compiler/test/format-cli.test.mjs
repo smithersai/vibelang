@@ -103,6 +103,35 @@ for (const entry of entries) {
     assert.equal(formatted.status, 0, formatted.stderr)
     assert.equal(readFileSync(join(dir, "--check.vibe"), "utf8"), "export const value = 1\n")
   }))
+
+  test(entry[0] + " formatter skips git-ignored files in default scan (--check and --write)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "vibe-format-gitignore-"))
+    try {
+      const init = spawnSync("git", ["init", "-q"], { cwd: dir, encoding: "utf8" })
+      assert.equal(init.status, 0, init.stderr)
+      writeFileSync(join(dir, ".gitignore"), "*.gen.vibe\n")
+      mkdirSync(join(dir, "packages/onto/src"), { recursive: true })
+      writeFileSync(join(dir, "packages/onto/.gitignore"), "*.onto.vibe\n")
+      writeFileSync(join(dir, "packages/onto/src/model.gen.vibe"), input)
+      writeFileSync(join(dir, "packages/onto/src/schema.onto.vibe"), input)
+      writeFileSync(join(dir, "packages/onto/src/clean.vibe"), "export const clean = 1\n")
+
+      const check = run(entry, dir, ["--check"])
+      assert.equal(check.status, 0, check.stderr)
+      assert.equal(check.stderr, "")
+      assert.equal(readFileSync(join(dir, "packages/onto/src/model.gen.vibe"), "utf8"), input)
+      assert.equal(readFileSync(join(dir, "packages/onto/src/schema.onto.vibe"), "utf8"), input)
+
+      writeFileSync(join(dir, "packages/onto/src/dirty.vibe"), input)
+      const write = run(entry, dir, ["--write"])
+      assert.equal(write.status, 0, write.stderr)
+      assert.equal(readFileSync(join(dir, "packages/onto/src/dirty.vibe"), "utf8"), "export const value = 1\n")
+      assert.equal(readFileSync(join(dir, "packages/onto/src/model.gen.vibe"), "utf8"), input, "git-ignored *.gen.vibe stays untouched")
+      assert.equal(readFileSync(join(dir, "packages/onto/src/schema.onto.vibe"), "utf8"), input, "nested git-ignored *.onto.vibe stays untouched")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 }
 
 test("unknown option mutations never silently succeed or rewrite source", () => project(dir => {
