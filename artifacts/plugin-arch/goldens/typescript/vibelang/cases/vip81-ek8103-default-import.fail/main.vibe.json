@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK8103\n// A native library has no default export to bind.\nimport math from \"./math.c\" with { type: \"ffi\" }\n\nexport const sum = math(1, 2)\n","extension":".ts","segments":[[97,246,0,149,0,1048575]],"diagnostics":[],"supplemental":[]}

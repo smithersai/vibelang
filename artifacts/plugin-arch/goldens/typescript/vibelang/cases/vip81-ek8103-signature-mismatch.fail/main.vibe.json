@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\n// expect: EK8103\nimport { add_i32 } from \"./math.c\" with { type: \"ffi\" }\nexport const bad = add_i32(\"wrong\", 2)\n","extension":".ts","segments":[[97,210,0,113,0,1048575]],"diagnostics":[],"supplemental":[]}

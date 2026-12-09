@@ -27,8 +27,8 @@ test("every corpus golden with proof syntax matches, but the two whose differenc
   const accepted = Object.fromEntries(Object.entries(all).filter(([, why]) => !why.includes("stand-in")))
   const result = await parity({ composition, goldens: join(repo, "artifacts/plugin-arch/goldens"), root: repo, pack: "proofs", accepted, show: 0 })
   assert.deepEqual(result.failed, [])
-  assert.equal(result.total, 28)
-  assert.equal(result.matched, 26)
+  assert.equal(result.total, 48)
+  assert.equal(result.matched, 42)
 })
 
 async function project(source, name = "exact.vibe") {

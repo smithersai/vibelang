@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport const limit = 3\nexport function twice(n: number): number {\n  return n + n\n}\nexport const k0 = 3\n","extension":".ts","segments":[[97,200,0,103,0,1048575]],"diagnostics":[],"supplemental":[]}

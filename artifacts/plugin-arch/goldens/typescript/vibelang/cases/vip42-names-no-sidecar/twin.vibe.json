@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded, $gen } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport        function twin() { return $gen(function* () {\n  return 2\n})}\n","extension":".ts","segments":[[103,110,0,7,0,1048575],[116,134,13,31,0,1048575],[161,173,31,43,0,1048575],[175,177,43,45,0,1048575]],"diagnostics":[],"supplemental":[]}

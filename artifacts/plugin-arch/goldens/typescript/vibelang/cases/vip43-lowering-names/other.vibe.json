@@ -1,0 +1,1 @@
+{"text":"import { type $PreludeLoaded } from \"vibelang-ts-mapper/prelude\"; true satisfies $PreludeLoaded;\nexport function helper(n: number): number { return helper_m2(n) + 1 }\nfunction helper_m2(n: number): number { return n }\n","extension":".ts","segments":[[97,218,0,121,0,1048575]],"diagnostics":[],"supplemental":[]}
