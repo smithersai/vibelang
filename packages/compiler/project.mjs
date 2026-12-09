@@ -268,8 +268,14 @@ export function moduleDeclarationSource(path) {
 //                ignoreEffectErrorsInTscExitCode does for its lint rules
 // and every file the compiler read, dependencies included, for the cache.
 // Suggestions are for the editor and `vibelang lint`: loaders report none.
-function collect({ status, signal, output }, root, out) {
-  const { files, diagnostics, exitIgnored, text } = parseOutput(output, root)
+function collect({ status, signal, output }, root, out, prepared) {
+  const parsed = parseOutput(output, root)
+  const { diagnostics, exitIgnored, text } = parsed
+  // The temporary tsconfig prepareProjectConfig wrote stands for the project's
+  // own tsconfig, which it extends; it is deleted after the compile.
+  const files = prepared && prepared.project !== prepared.original
+    ? parsed.files.map((path) => resolve(path) === prepared.project ? prepared.original : path)
+    : parsed.files
   // Dependencies are contracts too; their sources change only on install.
   const inputs = files.filter((path) => !slash(path).includes("/node_modules/"))
   // A loader fails a module on the errors that fail `vibelang -p`, and
@@ -542,7 +548,7 @@ export function projectBackend({ root, compiler, cache, debug = () => {}, preser
         const prepared = prepareProjectConfig(project)
         try {
           const output = await stages.time("compiler", () => run(emitArgs(prepared.project, root, out, loader, extra)))
-          return stages.time("collect", () => collect(output, root, out))
+          return stages.time("collect", () => collect(output, root, out, prepared))
         } finally {
           prepared.cleanup()
           // Outputs are in memory now. The next compile starts from an empty directory.
@@ -599,7 +605,7 @@ function compileOnce(project, root, compiler, stages = stopwatch(), loader = tru
     const [file, argv] = command(compiler, emitArgs(prepared.project, root, out, loader, extra))
     const run = stages.time("compiler", () => spawnSync(file, argv, { cwd: root, env: compilerEnvironment(root), encoding: "utf8", maxBuffer: 1 << 30 }))
     if (run.error) throw new Error(`vibelang: ${run.error.message}\nCompiler: ${compiler}`)
-    return stages.time("collect", () => collect({ status: run.status, signal: run.signal, output: run.stdout + run.stderr }, root, out))
+    return stages.time("collect", () => collect({ status: run.status, signal: run.signal, output: run.stdout + run.stderr }, root, out, prepared))
   } finally {
     prepared.cleanup()
     rmSync(out, { recursive: true, force: true })

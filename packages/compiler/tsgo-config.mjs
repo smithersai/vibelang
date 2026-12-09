@@ -81,13 +81,15 @@ function defaultContentMappers(severities) {
  * Ensures `configPath` configures VibeLang's contentMappers. When it already
  * does, returns `{ project: configPath, cleanup: () => {} }`. Otherwise writes
  * a lightweight temporary extended tsconfig beside `configPath` and returns a
- * `cleanup` function that deletes it.
+ * `cleanup` function that deletes it. `original` is always `configPath`: a
+ * compile's file listing names the temporary config, which the cache must
+ * record as the project's own tsconfig (it is gone after `cleanup`).
  */
 export function prepareProjectConfig(configPath) {
   const abs = resolve(configPath)
-  if (!existsSync(abs)) return { project: abs, cleanup: () => {} }
+  if (!existsSync(abs)) return { project: abs, original: abs, cleanup: () => {} }
   const { hasContentMappers, severities } = inspectConfig(abs)
-  if (hasContentMappers) return { project: abs, cleanup: () => {} }
+  if (hasContentMappers) return { project: abs, original: abs, cleanup: () => {} }
   const temp = join(dirname(abs), `.vibelang-tsconfig-${process.pid}-${randomBytes(6).toString("hex")}.json`)
   const body = {
     extends: `./${basename(abs)}`,
@@ -100,6 +102,7 @@ export function prepareProjectConfig(configPath) {
   let cleaned = false
   return {
     project: temp,
+    original: abs,
     cleanup() {
       if (cleaned) return
       cleaned = true
