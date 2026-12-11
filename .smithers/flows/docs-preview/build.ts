@@ -28,7 +28,7 @@ const layer = Build.toLayer(({ commit }) => Effect.sync(() => {
   if (build.error) throw build.error;
   if (build.status !== 0) throw new Error(`Docs build failed (${build.signal ?? build.status})`);
 
-  for (const page of ["index.html", "setup.html"]) {
+  for (const page of ["index.html", "setup/language-plugins/index.html"]) {
     if (statSync(`${site}dist/public/${page}`).size === 0) {
       throw new Error(`Docs build produced an empty ${page}`);
     }

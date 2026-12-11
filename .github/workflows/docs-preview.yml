@@ -15,6 +15,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -60,17 +61,19 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
+          NO_COLOR: "1"
         run: |
           set -o pipefail
           npx --yes wrangler@4.173.1 deploy --config wrangler.preview.json | tee "$RUNNER_TEMP/deploy.log"
-          url=$(sed -nE 's|^ +((https://vibelang-docs-main\.[a-z0-9-]+\.workers\.dev)/?)$|\2|p' "$RUNNER_TEMP/deploy.log" | head -n 1)
+          url=$(sed -nE 's|^[[:space:]]*(https://vibelang-docs-main\.[a-z0-9-]+\.workers\.dev)/?[[:space:]]*$|\1|p' "$RUNNER_TEMP/deploy.log" | head -n 1)
           test -n "$url"
           printf '[Open main docs preview](%s/)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
           for attempt in 1 2 3 4 5 6; do
-            if [ "$(curl -fsS "$url/preview-commit.txt?sha=$GITHUB_SHA")" = "$GITHUB_SHA" ]; then
-              curl -fsSL "$url/" -o "$RUNNER_TEMP/home.html"
+            if [ "$(curl -fsS --max-time 15 "$url/preview-commit.txt?sha=$GITHUB_SHA")" = "$GITHUB_SHA" ]; then
+              curl -fsSL --max-time 15 "$url/" -o "$RUNNER_TEMP/home.html"
               grep -q 'Development documentation' "$RUNNER_TEMP/home.html"
-              curl -fsSL "$url/setup" -o /dev/null
+              curl -fsSL --max-time 15 "$url/setup/language-plugins" -o "$RUNNER_TEMP/plugins.html"
+              grep -q vibelang-proofs "$RUNNER_TEMP/plugins.html"
               exit 0
             fi
             sleep 5
