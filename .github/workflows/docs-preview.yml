@@ -68,14 +68,16 @@ jobs:
           url=$(sed -nE 's|^[[:space:]]*(https://vibelang-docs-main\.[a-z0-9-]+\.workers\.dev)/?[[:space:]]*$|\1|p' "$RUNNER_TEMP/deploy.log" | head -n 1)
           test -n "$url"
           printf '[Open main docs preview](%s/)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
-          for attempt in 1 2 3 4 5 6; do
-            if [ "$(curl -fsS --max-time 15 "$url/preview-commit.txt?sha=$GITHUB_SHA")" = "$GITHUB_SHA" ]; then
-              curl -fsSL --max-time 15 "$url/" -o "$RUNNER_TEMP/home.html"
-              grep -q 'Development documentation' "$RUNNER_TEMP/home.html"
-              curl -fsSL --max-time 15 "$url/setup/language-plugins" -o "$RUNNER_TEMP/plugins.html"
-              grep -q vibelang-proofs "$RUNNER_TEMP/plugins.html"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if [ "$(curl -fsS --max-time 15 "$url/preview-commit.txt?sha=$GITHUB_SHA")" = "$GITHUB_SHA" ] &&
+              curl -fsSL --max-time 15 "$url/" -o "$RUNNER_TEMP/home.html" &&
+              grep -q 'Start with TypeScript' "$RUNNER_TEMP/home.html" &&
+              grep -q '/setup/language-plugins' "$RUNNER_TEMP/home.html" &&
+              curl -fsSL --max-time 15 "$url/setup/language-plugins" -o "$RUNNER_TEMP/plugins.html" &&
+              grep -q vibelang-proofs "$RUNNER_TEMP/plugins.html"; then
               exit 0
             fi
             sleep 5
           done
+          echo "The preview did not serve the expected commit, homepage, and plugin guide." >&2
           exit 1
