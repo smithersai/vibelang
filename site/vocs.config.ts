@@ -12,8 +12,6 @@ const vibe: LanguageRegistration = {
   aliases: ['vibelang'],
 }
 
-const isPreview = process.env.VIBELANG_DOCS_PREVIEW === '1'
-
 export default defineConfig({
   accentColor: 'light-dark(#4f46e5, #a5a9ff)',
   baseUrl: 'https://vibelang.sh',
@@ -46,13 +44,11 @@ export default defineConfig({
   ogImageUrl: 'https://vibelang.sh/social-card.png',
   // Vocs renders its /404 route to the published dist/public/404.html.
   head: (path, { frontmatter }) => ({
-    ...(isPreview ? { canonical: false } : {}),
     ...(path === '/404' ? {
       title: 'Page not found | Vibe',
       canonical: false,
     } : {}),
     meta: {
-      ...(isPreview ? { robots: 'noindex', ogUrl: false } : {}),
       // Vocs gives og:title and twitter:title the bare page name ("Cheat sheet"); a shared
       // link names the site too, as the page's <title> does through titleTemplate.
       ...(frontmatter?.title && !/\bVibe(?:Lang)?\b/.test(frontmatter.title) ? {

@@ -8,7 +8,7 @@ import { execute } from "../host.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const payload = { commit: Schema.String };
-const implementationVersion = "docs-preview-build/v1";
+const implementationVersion = "docs-preview-build/v2";
 const Build = Action.make("docs-preview/Build", {
   implementationVersion,
   payload,
@@ -22,7 +22,6 @@ const layer = Build.toLayer(({ commit }) => Effect.sync(() => {
   const site = fileURLToPath(new URL("../../../site/", import.meta.url));
   const build = spawnSync("npm", ["run", "build"], {
     cwd: site,
-    env: { ...process.env, VIBELANG_DOCS_PREVIEW: "1" },
     stdio: "inherit"
   });
   if (build.error) throw build.error;
@@ -34,6 +33,7 @@ const layer = Build.toLayer(({ commit }) => Effect.sync(() => {
     }
   }
   writeFileSync(`${site}dist/public/preview-commit.txt`, `${commit}\n`);
+  writeFileSync(`${site}dist/public/_headers`, "/*\n  X-Robots-Tag: noindex\n");
   return commit;
 }), { implementationVersion });
 
