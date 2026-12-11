@@ -1,9 +1,0 @@
-{
-  "name": "foreign-validation-defect-bridge",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "effect": "4.1.6",
-    "vibelang-runtime": "0.0.11"
-  }
-}

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("heritage-catch-call-expression-deferred-arrow")
-byte(0)

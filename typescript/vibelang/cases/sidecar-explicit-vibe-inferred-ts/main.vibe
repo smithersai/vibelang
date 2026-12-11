@@ -1,2 +1,0 @@
-import { make } from "./model.vibe"
-export const value = make()

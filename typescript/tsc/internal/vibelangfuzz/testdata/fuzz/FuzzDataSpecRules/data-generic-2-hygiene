@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generic-2-hygiene")
-byte('\x00')

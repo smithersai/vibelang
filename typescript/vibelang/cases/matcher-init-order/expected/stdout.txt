@@ -1,1 +1,0 @@
-vibe modules initialize the key first; TypeScript modules keep their order

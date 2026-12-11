@@ -1,1 +1,0 @@
-complete literal discriminants

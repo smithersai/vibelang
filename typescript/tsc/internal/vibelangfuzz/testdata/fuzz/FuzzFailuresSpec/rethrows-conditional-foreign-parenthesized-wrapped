@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-conditional-foreign-parenthesized-wrapped")
-byte(0)

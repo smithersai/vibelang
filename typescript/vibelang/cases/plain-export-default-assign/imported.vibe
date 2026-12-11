@@ -1,2 +1,0 @@
-import { helper } from "./lib.vibe"
-export default helper

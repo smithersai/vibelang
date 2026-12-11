@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-options/observer")
-byte(0)

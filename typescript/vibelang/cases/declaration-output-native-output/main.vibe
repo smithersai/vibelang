@@ -1,3 +1,0 @@
-// VIP-27 / VIP-39: native consumer JavaScript follows the .ts/.tsx twin.
-// Only rewriteRelativeImportExtensions rewrites a relative source extension.
-export const witness = 1;

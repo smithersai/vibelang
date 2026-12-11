@@ -1,3 +1,0 @@
-// expect: TS1308
-namespace N { export const x = await 42 }
-export const answer = N.x

@@ -23,5 +23,5 @@ if (first === "--hang") {
 } else {
   const prompt = readFileSync(0, "utf8")
   const revision = /^REVISION: ([0-9a-f]{40})$/m.exec(prompt)[1]
-  console.log(`VERDICT: ${first}\nGRADE: ${second}\nREVISION: ${revision}\n\nRead the chapters here: ${existsSync("docs/design/src/001-intro.md")}.`)
+  console.log(`VERDICT: ${first}\nGRADE: ${second}\nREVISION: ${revision}\n\nRead the chapters here: ${existsSync("docs/user/src/001-intro.md")}.`)
 }

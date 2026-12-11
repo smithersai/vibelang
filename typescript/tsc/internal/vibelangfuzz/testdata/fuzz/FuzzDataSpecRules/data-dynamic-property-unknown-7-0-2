@@ -1,3 +1,0 @@
-go test fuzz v1
-string("dynamic-property-unknown-7-0-2")
-byte('\x00')

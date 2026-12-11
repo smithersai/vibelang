@@ -1,3 +1,0 @@
-go test fuzz v1
-string("vibex:native-import")
-byte(7)

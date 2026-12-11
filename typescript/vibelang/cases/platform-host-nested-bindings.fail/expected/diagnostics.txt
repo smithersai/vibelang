@@ -1,3 +1,0 @@
-main.vibe(2,9): error EK4402
-main.vibe(3,9): error EK4402
-main.vibe(4,9): error EK4402

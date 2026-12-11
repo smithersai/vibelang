@@ -5,6 +5,8 @@ description: "A schema service is a service whose calls can cross a boundary: ev
 
 # Schema services and worker imports
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 > **Experimental.** The layers that move a service live in `Experimental.Rpc`, an experimental module. A release can change or remove it. The declaration, the worker import and `Experimental.Rpc` need no opt-in in `tsconfig.json` or `vibe.config.json`.
 
 A `schema service` is a [service](/requirements-management/025-services) whose calls can cross a boundary: every parameter, result and error of every member has a schema. The code that calls the service stays the same wherever the implementation runs. A layer decides the place: the calling thread, a pool of worker threads, or another machine. Use a schema service to move CPU-bound work off the main thread, or to call code on a server through a typed interface. [VIP-57](https://vibelang.sh/vips/0057-workers-remote) defines the forms.

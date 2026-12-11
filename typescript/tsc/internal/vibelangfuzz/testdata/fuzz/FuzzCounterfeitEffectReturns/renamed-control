@@ -1,3 +1,0 @@
-go test fuzz v1
-string("renamed:effect:error")
-byte(0)

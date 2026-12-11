@@ -1,5 +1,0 @@
-// expect: EK1601
-// VIP-74: a variant's `_tag` is its name, so no field takes that name.
-export schema data Shape {
-  Circle { _tag: string; readonly radius: number }
-}

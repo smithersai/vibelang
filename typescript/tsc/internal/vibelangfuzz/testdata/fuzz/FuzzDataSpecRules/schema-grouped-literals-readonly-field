@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-grouped-literals-readonly-field")
-byte('\x00')

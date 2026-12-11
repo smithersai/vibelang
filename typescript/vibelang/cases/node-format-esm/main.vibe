@@ -1,6 +1,0 @@
-import type { Mode } from "conditional";
-import type { Peer } from "./peer.js";
-export const mode: Mode = "esm";
-export const peer: Peer = "peer";
-export const here = (): string => import.meta.url;
-export { ready } from "./peer.js";

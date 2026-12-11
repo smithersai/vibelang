@@ -1,5 +1,0 @@
-{
-  "repo": "t3code",
-  "pattern": "apps/desktop/src/snapShot/ActiveWindow.ts and LinuxSnapShot.ts move an already approved native directive boundary",
-  "input": { "kind": "pragma", "detached": true, "newline": "\n", "blank": 2 }
-}

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nexport function main() {\n  const a = Effect.suspend(() => () => 1)\n  return a()\n}\n")
-[]byte("")

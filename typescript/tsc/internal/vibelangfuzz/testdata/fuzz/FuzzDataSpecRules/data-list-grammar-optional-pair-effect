@@ -1,3 +1,0 @@
-go test fuzz v1
-string("list-grammar-optional-pair-effect")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nerror E\nexport function main() { return (e: unknown) => e is E }\n")
-[]byte("\x00\x29")

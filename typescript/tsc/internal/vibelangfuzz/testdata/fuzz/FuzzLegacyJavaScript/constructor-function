@@ -1,4 +1,0 @@
-go test fuzz v1
-string("constructor-function")
-string("method")
-byte(0)

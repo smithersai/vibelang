@@ -1,3 +1,0 @@
-go test fuzz v1
-string("import-is")
-uint8(3)

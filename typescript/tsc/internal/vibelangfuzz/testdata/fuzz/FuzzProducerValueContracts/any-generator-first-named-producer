@@ -1,3 +1,0 @@
-go test fuzz v1
-string("any-generator-first-named-producer")
-byte(1)

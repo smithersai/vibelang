@@ -1,2 +1,0 @@
-// expect: EK1603
-export default schema data Shape { Empty }

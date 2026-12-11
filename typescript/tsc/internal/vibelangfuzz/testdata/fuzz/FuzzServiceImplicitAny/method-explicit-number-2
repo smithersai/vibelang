@@ -1,3 +1,0 @@
-go test fuzz v1
-string("method-explicit-number")
-byte(2)

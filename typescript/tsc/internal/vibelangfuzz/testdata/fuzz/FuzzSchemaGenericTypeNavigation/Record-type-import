@@ -1,4 +1,0 @@
-go test fuzz v1
-string("Record")
-byte(1)
-byte(0)

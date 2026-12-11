@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-readonly-map-canonical-renamed-grouped-nested-mutable")
-byte('\x00')

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("ambient-declaration-data-generic-bodyless-own")
-byte(0)

@@ -1,3 +1,0 @@
-main.vibe(13,10): warning EK4810
-main.vibe(13,21): warning EK4833
-main.vibe(16,37): warning EK4833

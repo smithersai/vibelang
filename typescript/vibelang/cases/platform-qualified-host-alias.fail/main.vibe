@@ -1,2 +1,0 @@
-import NativeModule = WebAssembly.Module
-export const value = 1

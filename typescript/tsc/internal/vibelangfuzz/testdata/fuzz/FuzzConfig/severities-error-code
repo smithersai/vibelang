@@ -1,3 +1,0 @@
-go test fuzz v1
-string("{\"severities\":{\"EK4701\":\"off\"}}")
-string("export const value = 1")

@@ -1,9 +1,0 @@
-// A main that another module imports is also a function that module runs
-// with the services it provides (start.vibe), as an application's entry or a
-// test does, so it is not reported. So are a main imported through the
-// module's namespace and one re-exported.
-import { Users } from "./services.vibe"
-
-export effect function main() {
-  try Console.log(try (try Users).find("1"))
-}

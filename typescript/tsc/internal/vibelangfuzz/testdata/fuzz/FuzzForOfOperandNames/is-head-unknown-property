@@ -1,3 +1,0 @@
-go test fuzz v1
-string("is-head:unknown:property")
-byte(0)

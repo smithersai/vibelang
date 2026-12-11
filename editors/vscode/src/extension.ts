@@ -1,5 +1,5 @@
 // The VibeLang extension: starts `vibelang --lsp --stdio` as the language
-// server for .vibe and .vibex files, and for .ts and .js files when the
+// server for .vibe files, and for .ts and .js files when the
 // built-in TypeScript features are off.
 import * as fs from "node:fs"
 import * as os from "node:os"
@@ -13,7 +13,7 @@ import {
   TransportKind
 } from "vscode-languageclient/node"
 
-const vibeLanguages = ["vibe", "vibex"]
+const vibeLanguages = ["vibe"]
 const typeScriptLanguages = ["typescript", "typescriptreact", "javascript", "javascriptreact"]
 
 let client: LanguageClient | undefined
@@ -72,12 +72,12 @@ async function start(): Promise<void> {
   if (server === undefined) {
     status.severity = vscode.LanguageStatusSeverity.Error
     status.text = "vibelang not found"
-    status.detail = "Run bun install in the project, set vibelang.server.path, or put vibelang on PATH"
+    status.detail = "Install vibelang in the project, set vibelang.server.path, or put vibelang on PATH"
     output.error("Cannot find vibelang: vibelang.server.path is empty, no node_modules/.bin/vibelang was found, and vibelang is not on PATH.")
     // A notification stays open until the user answers it. Recovery and
     // activation must remain available while they install the compiler.
     void Promise.resolve(vscode.window.showErrorMessage(
-      "VibeLang cannot find vibelang. Run bun install in the project (it installs vibelang), set vibelang.server.path, or put vibelang on PATH.",
+      "VibeLang cannot find vibelang. Install vibelang in the project, set vibelang.server.path, or put vibelang on PATH.",
       "Open Settings",
       "Show Output"
     )).then(async (choice) => {
@@ -163,7 +163,7 @@ interface Server {
 }
 
 // findServer returns the vibelang to run: the vibelang.server.path setting,
-// else node_modules/.bin/vibelang nearest to the active .vibe or .vibex
+// else node_modules/.bin/vibelang nearest to the active .vibe
 // file or a workspace folder, else vibelang on PATH.
 function findServer(): Server | undefined {
   const folders = vscode.workspace.workspaceFolders ?? []

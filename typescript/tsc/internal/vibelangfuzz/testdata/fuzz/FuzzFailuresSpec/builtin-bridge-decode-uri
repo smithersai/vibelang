@@ -1,3 +1,0 @@
-go test fuzz v1
-string("builtin-bridge-decode-uri")
-byte(8)

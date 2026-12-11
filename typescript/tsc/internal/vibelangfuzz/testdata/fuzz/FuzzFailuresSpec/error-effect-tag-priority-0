@@ -1,3 +1,0 @@
-go test fuzz v1
-string("error-effect-tag-priority-0")
-byte(0)

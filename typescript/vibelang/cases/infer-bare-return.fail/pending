@@ -1,1 +1,0 @@
-issue-588 the compiler accepts a bare `: infer _` return annotation on a plain function, an arrow and a method without TS1338. 001-functions.md, "Legacy written infer return slots", keeps TS1338 for every written infer outside the legacy return-slot set, and that set requires a complete Effect channel written `infer Name`. Compiler defect #588.

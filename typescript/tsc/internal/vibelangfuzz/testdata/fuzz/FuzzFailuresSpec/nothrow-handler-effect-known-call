@@ -1,3 +1,0 @@
-go test fuzz v1
-string("nothrow-handler-effect-known-call")
-byte(0)

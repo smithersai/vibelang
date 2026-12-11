@@ -1,4 +1,0 @@
-// expect: TS2322 EK9201
-error Bad {}
-export const invalid = effect (): Effect.Effect<number, never, never> => "wrong"
-export const throws = effect (): Effect.Effect<number, never, never> => { throw new Bad() }

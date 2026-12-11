@@ -1,3 +1,0 @@
-go test fuzz v1
-string("object-computed")
-byte('\x00')

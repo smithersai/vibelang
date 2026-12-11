@@ -1,3 +1,0 @@
-go test fuzz v1
-string("variant-class-namespace-empty-match")
-byte(0)

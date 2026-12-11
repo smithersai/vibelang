@@ -1,2 +1,0 @@
-// rule-evidence: docs/design/src/004-match.md#syntax-and-meaning | Separate arms with `;`, including the final arm; a missing separator is `EK0701` (insert `;`).
-export const witness = 1

@@ -1,4 +1,0 @@
-go test fuzz v1
-string("effect-object")
-byte(6)
-byte(0)

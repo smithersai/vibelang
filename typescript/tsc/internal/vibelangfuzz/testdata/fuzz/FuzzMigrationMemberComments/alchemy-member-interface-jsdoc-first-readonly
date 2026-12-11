@@ -1,3 +1,0 @@
-go test fuzz v1
-string("interface:jsdoc:first:readonly")
-string("export interface Store {\n  /** The stored values. */\n  readonly items: ReadonlyArray<string>\n}\n")

@@ -1,5 +1,4 @@
 import { Smithers as S } from "@smthrs/targets"
-import { Package as Packages } from "../packages/PACKAGE.ts"
 
 // Factory projection, Obsidian Wiki, Lighthouse Backpressure Audit, and
 // one-time-use Cloud MCP auth targets for smithersai/vibelang.
@@ -18,7 +17,8 @@ const factorySources = S.Filegroup({
     S.file("merge.json"),
     S.file("scripts/project-factory.ts"),
     S.file("//scripts/factory/project-factory.test.mjs"),
-    S.file("//docs/tools/home.ts"),
+    S.file("package.json"),
+    S.file("bun.lock"),
     S.glob("flows/**", { exclude: ["**/node_modules/**", "**/fixture*/**"] }),
     S.glob("workflows/**"),
     S.glob("prompts/**"),
@@ -30,21 +30,7 @@ const wikiSources = S.Filegroup({
   srcs: [
     S.file("scripts/wiki.ts"),
     S.file("//scripts/wiki/wiki.test.mjs"),
-    S.file("//docs/wiki/Overview.md"),
-    S.file("//docs/wiki/Mythical-History.md"),
-    S.file("//docs/wiki/Architecture/Compiler-Pipeline.md"),
-    S.file("//docs/wiki/Architecture/Continuation-Kernel.md"),
-    S.file("//docs/wiki/Architecture/Build-Graph-and-Cache.md"),
-    S.file("//docs/wiki/Architecture/Language-Design-and-EK-Diagnostics.md"),
-    S.file("//docs/wiki/Architecture/Editor-LSP-and-Tooling.md"),
-    S.file("//docs/wiki/Factory/Smithers-Cloud-Setup.md"),
-    S.file("//docs/wiki/Factory/Trust-and-Cache-Model.md"),
-    S.file("//docs/wiki/Factory/Backpressure-and-Uphill.md"),
-    S.file("//docs/wiki/Factory/Agent-Workflow-Guide.md"),
-    S.file("//docs/wiki/Factory/Public-Roadmap-and-Open-Factory-Issues.md"),
-    S.file("//docs/wiki/Factory/Sandbox-and-MCP-Playbook.md"),
-    S.file("//docs/wiki/Process/VIP-and-Decision-Log.md"),
-    S.file("//docs/wiki/Process/Release-and-Security.md")
+    S.glob("//docs/wiki/**/*.md")
   ]
 })
 
@@ -66,7 +52,7 @@ const authSources = S.Filegroup({
 const factoryCheck = S.Shell.Test({
   summary: "Verify .smithers/factory.json and .smithers/home.json match .smithers/FACTORY.ts without drift.",
   shell: "bun .smithers/scripts/project-factory.ts --check",
-  data: [factorySources, Packages["runtime-dist"]],
+  data: [factorySources],
   tools: [bun],
   sandbox: "none",
   timeout: "1m"

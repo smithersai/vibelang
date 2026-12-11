@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member-head-new-method-caught")
-byte(0)

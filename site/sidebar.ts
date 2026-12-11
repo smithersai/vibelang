@@ -3,915 +3,950 @@ import type { Config } from 'vocs/config'
 
 export const sidebar = [
   {
-    "text": "Onboarding",
+    "text": "VibeLang",
     "items": [
       {
-        "text": "Start Here",
-        "collapsed": false,
-        "items": [
-          {
-            "text": "Welcome",
-            "link": "/001-onboarding"
-          },
-          {
-            "text": "Why VibeLang?",
-            "link": "/getting-started/002-why-effect"
-          },
-          {
-            "text": "A Real Provider, Before and After",
-            "link": "/getting-started/real-provider-before-after"
-          }
-        ]
+        "text": "Start with TypeScript",
+        "link": "/001-onboarding"
       },
       {
-        "text": "Learning Path",
-        "collapsed": false,
-        "items": [
-          {
-            "text": "The Effect Type",
-            "link": "/getting-started/003-the-effect-type"
-          },
-          {
-            "text": "Installation",
-            "link": "/getting-started/004-installation"
-          },
-          {
-            "text": "Creating Effects",
-            "link": "/getting-started/005-creating-effects"
-          },
-          {
-            "text": "Two Types of Errors",
-            "link": "/error-management/006-two-error-types"
-          },
-          {
-            "text": "Basic Concurrency",
-            "link": "/concurrency/007-basic-concurrency"
-          }
-        ]
+        "text": "Create a project",
+        "link": "/setup/new-project"
       },
       {
-        "text": "Core Concepts",
-        "collapsed": false,
-        "items": [
-          {
-            "text": "Effect's Modules",
-            "link": "/getting-started/008-importing-effect"
-          },
-          {
-            "text": "Running Effects",
-            "link": "/getting-started/009-running-effects"
-          },
-          {
-            "text": "Sequencing Effects",
-            "link": "/getting-started/010-using-generators"
-          },
-          {
-            "text": "Building Pipelines",
-            "link": "/getting-started/011-building-pipelines"
-          },
-          {
-            "text": "Devtools",
-            "link": "/getting-started/012-devtools"
-          }
-        ]
+        "text": "Use an existing project",
+        "link": "/setup/existing-project"
+      },
+      {
+        "text": "Compiler commands",
+        "link": "/setup/vibelang-cli"
+      },
+      {
+        "text": "Language plugins",
+        "link": "/setup/language-plugins"
       }
-    ],
-    "collapsed": false
+    ]
   },
   {
-    "text": "Setup",
+    "text": "0.0.x documentation",
+    "collapsed": true,
     "items": [
       {
-        "text": "Set up VibeLang",
-        "link": "/setup"
-      },
-      {
-        "text": "What is in the alpha",
-        "link": "/setup/alpha"
-      },
-      {
-        "text": "Source maps",
-        "link": "/setup/source-maps"
-      },
-      {
-        "text": "Docs freshness",
-        "link": "/setup/docs-freshness"
-      },
-      {
-        "text": "Start a project",
-        "collapsed": false,
+        "text": "Onboarding",
         "items": [
           {
-            "text": "New project",
-            "link": "/setup/new-project"
+            "text": "Start Here",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "Start with TypeScript",
+                "link": "/001-onboarding"
+              },
+              {
+                "text": "Language plugins",
+                "link": "/setup/language-plugins"
+              },
+              {
+                "text": "Why VibeLang?",
+                "link": "/getting-started/002-why-effect"
+              },
+              {
+                "text": "A Real Provider, Before and After",
+                "link": "/getting-started/real-provider-before-after"
+              }
+            ]
           },
           {
-            "text": "Existing project",
-            "link": "/setup/existing-project"
+            "text": "Learning Path",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "The Effect Type",
+                "link": "/getting-started/003-the-effect-type"
+              },
+              {
+                "text": "Installation",
+                "link": "/getting-started/004-installation"
+              },
+              {
+                "text": "Creating Effects",
+                "link": "/getting-started/005-creating-effects"
+              },
+              {
+                "text": "Two Types of Errors",
+                "link": "/error-management/006-two-error-types"
+              },
+              {
+                "text": "Basic Concurrency",
+                "link": "/concurrency/007-basic-concurrency"
+              }
+            ]
           },
           {
-            "text": "Migrating retired forms",
-            "link": "/setup/migrating-retired-forms"
+            "text": "Core Concepts",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "Effect's Modules",
+                "link": "/getting-started/008-importing-effect"
+              },
+              {
+                "text": "Running Effects",
+                "link": "/getting-started/009-running-effects"
+              },
+              {
+                "text": "Sequencing Effects",
+                "link": "/getting-started/010-using-generators"
+              },
+              {
+                "text": "Building Pipelines",
+                "link": "/getting-started/011-building-pipelines"
+              },
+              {
+                "text": "Devtools",
+                "link": "/getting-started/012-devtools"
+              }
+            ]
           }
-        ]
+        ],
+        "collapsed": true
       },
       {
-        "text": "Build and test",
-        "collapsed": false,
+        "text": "Setup",
         "items": [
           {
-            "text": "vibelang CLI",
-            "link": "/setup/vibelang-cli"
+            "text": "Set up VibeLang",
+            "link": "/setup"
           },
           {
-            "text": "Vite and Vitest",
-            "link": "/setup/vite"
+            "text": "What is in the alpha",
+            "link": "/setup/alpha"
+          },
+          {
+            "text": "Source maps",
+            "link": "/setup/source-maps"
+          },
+          {
+            "text": "Docs freshness",
+            "link": "/setup/docs-freshness"
+          },
+          {
+            "text": "Start a project",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "New project",
+                "link": "/setup/new-project"
+              },
+              {
+                "text": "Existing project",
+                "link": "/setup/existing-project"
+              },
+              {
+                "text": "Migrating retired forms",
+                "link": "/setup/migrating-retired-forms"
+              }
+            ]
+          },
+          {
+            "text": "Build and test",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "vibelang CLI",
+                "link": "/setup/vibelang-cli"
+              },
+              {
+                "text": "Vite and Vitest",
+                "link": "/setup/vite"
+              }
+            ]
+          },
+          {
+            "text": "Format and lint",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "Format with dprint",
+                "link": "/setup/formatting"
+              },
+              {
+                "text": "Developer tools",
+                "link": "/setup/developer-tools"
+              }
+            ]
+          },
+          {
+            "text": "Frameworks",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "Effect UI",
+                "link": "/setup/effect-ui"
+              },
+              {
+                "text": "React",
+                "link": "/setup/react"
+              },
+              {
+                "text": "React Native and Metro",
+                "link": "/setup/react-native"
+              },
+              {
+                "text": "Vue",
+                "link": "/setup/vue"
+              },
+              {
+                "text": "Svelte",
+                "link": "/setup/svelte"
+              },
+              {
+                "text": "Foldkit",
+                "link": "/setup/foldkit"
+              }
+            ]
+          },
+          {
+            "text": "Editors",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "VS Code and Cursor",
+                "link": "/setup/vscode"
+              },
+              {
+                "text": "Neovim",
+                "link": "/setup/neovim"
+              },
+              {
+                "text": "Zed",
+                "link": "/setup/zed"
+              },
+              {
+                "text": "Other editors",
+                "link": "/setup/other-editors"
+              },
+              {
+                "text": "Coding agents",
+                "link": "/setup/coding-agents"
+              }
+            ]
+          },
+          {
+            "text": "Keep .ts file names",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "VibeLang in .ts files",
+                "link": "/setup/typescript-shim"
+              }
+            ]
+          },
+          {
+            "text": "Upgrade",
+            "collapsed": false,
+            "items": [
+              {
+                "text": "Release notes",
+                "link": "/setup/release-notes"
+              }
+            ]
           }
-        ]
+        ],
+        "collapsed": true
       },
       {
-        "text": "Format and lint",
-        "collapsed": false,
+        "text": "Guides",
         "items": [
-          {
-            "text": "Format with dprint",
-            "link": "/setup/formatting"
-          },
-          {
-            "text": "Developer tools",
-            "link": "/setup/developer-tools"
-          }
-        ]
-      },
-      {
-        "text": "Frameworks",
-        "collapsed": false,
-        "items": [
-          {
-            "text": "Effect UI",
-            "link": "/setup/effect-ui"
-          },
-          {
-            "text": "React",
-            "link": "/setup/react"
-          },
-          {
-            "text": "React Native and Metro",
-            "link": "/setup/react-native"
-          },
-          {
-            "text": "Vue",
-            "link": "/setup/vue"
-          },
-          {
-            "text": "Svelte",
-            "link": "/setup/svelte"
-          },
-          {
-            "text": "Foldkit",
-            "link": "/setup/foldkit"
-          }
-        ]
-      },
-      {
-        "text": "Editors",
-        "collapsed": false,
-        "items": [
-          {
-            "text": "VS Code and Cursor",
-            "link": "/setup/vscode"
-          },
-          {
-            "text": "Neovim",
-            "link": "/setup/neovim"
-          },
-          {
-            "text": "Zed",
-            "link": "/setup/zed"
-          },
-          {
-            "text": "Other editors",
-            "link": "/setup/other-editors"
-          },
-          {
-            "text": "Coding agents",
-            "link": "/setup/coding-agents"
-          }
-        ]
-      },
-      {
-        "text": "Keep .ts file names",
-        "collapsed": false,
-        "items": [
-          {
-            "text": "VibeLang in .ts files",
-            "link": "/setup/typescript-shim"
-          }
-        ]
-      },
-      {
-        "text": "Upgrade",
-        "collapsed": false,
-        "items": [
-          {
-            "text": "Release notes",
-            "link": "/setup/release-notes"
-          }
-        ]
-      }
-    ],
-    "collapsed": false
-  },
-  {
-    "text": "Guides",
-    "items": [
-      {
-        "text": "Getting Started",
-        "link": "/013-getting-started"
-      },
-      {
-        "text": "Error Management",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Expected Errors",
-            "link": "/error-management/014-expected-errors"
-          },
-          {
-            "text": "Unexpected Errors",
-            "link": "/error-management/015-unexpected-errors"
-          },
-          {
-            "text": "Fallback",
-            "link": "/error-management/016-fallback"
-          },
-          {
-            "text": "Matching",
-            "link": "/error-management/017-matching"
-          },
-          {
-            "text": "Retrying",
-            "link": "/error-management/018-retrying"
-          },
-          {
-            "text": "Timing Out",
-            "link": "/error-management/019-timing-out"
-          },
-          {
-            "text": "Sandboxing",
-            "link": "/error-management/020-sandboxing"
-          },
-          {
-            "text": "Error Accumulation",
-            "link": "/error-management/021-error-accumulation"
-          },
-          {
-            "text": "Error Channel Operations",
-            "link": "/error-management/022-error-channel-operations"
-          },
-          {
-            "text": "Parallel and Sequential Errors",
-            "link": "/error-management/023-parallel-and-sequential-errors"
-          },
-          {
-            "text": "Custom Error Classes",
-            "link": "/error-management/024-yieldable-errors"
-          }
-        ]
-      },
-      {
-        "text": "Requirements Management",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Managing Services",
-            "link": "/requirements-management/025-services"
-          },
-          {
-            "text": "Default Services",
-            "link": "/requirements-management/026-default-services"
-          },
-          {
-            "text": "Managing Layers",
-            "link": "/requirements-management/027-layers"
-          },
-          {
-            "text": "Layer Memoization",
-            "link": "/requirements-management/028-layer-memoization"
-          }
-        ]
-      },
-      {
-        "text": "Resource Management",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Introduction",
-            "link": "/resource-management/029-introduction"
-          },
-          {
-            "text": "Scope",
-            "link": "/resource-management/030-scope"
-          }
-        ]
-      },
-      {
-        "text": "Observability",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Logging",
-            "link": "/observability/031-logging"
-          },
-          {
-            "text": "Metrics",
-            "link": "/observability/032-metrics"
-          },
-          {
-            "text": "Tracing",
-            "link": "/observability/033-tracing"
-          },
-          {
-            "text": "Tracking Fibers",
-            "link": "/observability/034-tracking-fibers"
-          }
-        ]
-      },
-      {
-        "text": "Configuration",
-        "link": "/035-configuration"
-      },
-      {
-        "text": "Runtime",
-        "link": "/036-runtime"
-      },
-      {
-        "text": "Scheduling",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Using schedules",
-            "link": "/scheduling/037-using-schedules"
-          },
-          {
-            "text": "Choosing and combining schedules",
-            "link": "/scheduling/038-choosing-and-combining-schedules"
-          },
-          {
-            "text": "Scheduling work with cron",
-            "link": "/scheduling/039-cron"
-          },
-          {
-            "text": "Schedule cookbook",
-            "link": "/scheduling/040-cookbook"
-          }
-        ]
-      },
-      {
-        "text": "State Management",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Ref",
-            "link": "/state-management/041-ref"
-          },
-          {
-            "text": "SynchronizedRef",
-            "link": "/state-management/042-synchronizedref"
-          },
-          {
-            "text": "SubscriptionRef",
-            "link": "/state-management/043-subscriptionref"
-          }
-        ]
-      },
-      {
-        "text": "Batching",
-        "link": "/044-batching"
-      },
-      {
-        "text": "Caching",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Caching Effects",
-            "link": "/caching/045-caching-effects"
-          },
-          {
-            "text": "Cache",
-            "link": "/caching/046-cache"
-          }
-        ]
-      },
-      {
-        "text": "Concurrency",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Fibers",
-            "link": "/concurrency/047-fibers"
-          },
-          {
-            "text": "Deferred",
-            "link": "/concurrency/048-deferred"
-          },
-          {
-            "text": "Queue",
-            "link": "/concurrency/049-queue"
-          },
-          {
-            "text": "PubSub",
-            "link": "/concurrency/050-pubsub"
-          },
-          {
-            "text": "Semaphore",
-            "link": "/concurrency/051-semaphore"
-          },
-          {
-            "text": "Latch",
-            "link": "/concurrency/052-latch"
-          }
-        ]
-      },
-      {
-        "text": "Stream",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Introduction",
-            "link": "/stream/053-introduction"
-          },
-          {
-            "text": "Creating Streams",
-            "link": "/stream/054-creating"
-          },
-          {
-            "text": "Consuming Streams",
-            "link": "/stream/055-consuming-streams"
-          },
-          {
-            "text": "Error Handling",
-            "link": "/stream/056-error-handling"
-          },
-          {
-            "text": "Operations",
-            "link": "/stream/057-operations"
-          },
-          {
-            "text": "Resourceful Streams",
-            "link": "/stream/058-resourceful-streams"
-          }
-        ]
-      },
-      {
-        "text": "Sink",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Introduction",
-            "link": "/sink/059-introduction"
-          },
-          {
-            "text": "Creating Sinks",
-            "link": "/sink/060-creating"
-          },
-          {
-            "text": "Operations",
-            "link": "/sink/061-operations"
-          },
-          {
-            "text": "Leftovers",
-            "link": "/sink/062-leftovers"
-          }
-        ]
-      },
-      {
-        "text": "Testing",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "TestClock",
-            "link": "/testing/063-testclock"
-          }
-        ]
-      },
-      {
-        "text": "Code Style",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Guidelines",
-            "link": "/code-style/064-guidelines"
-          },
-          {
-            "text": "Dual APIs",
-            "link": "/code-style/065-dual"
-          },
-          {
-            "text": "Branded Types",
-            "link": "/code-style/066-branded-types"
-          },
-          {
-            "text": "Pattern Matching",
-            "link": "/code-style/067-pattern-matching"
-          },
-          {
-            "text": "Excessive Nesting",
-            "link": "/code-style/068-do"
-          },
-          {
-            "text": "Control Flow Operators",
-            "link": "/code-style/069-control-flow"
-          }
-        ]
-      },
-      {
-        "text": "Data Types",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "BigDecimal",
-            "link": "/data-types/070-bigdecimal"
-          },
-          {
-            "text": "Cause",
-            "link": "/data-types/071-cause"
-          },
-          {
-            "text": "Chunk",
-            "link": "/data-types/072-chunk"
-          },
-          {
-            "text": "Data",
-            "link": "/data-types/073-data"
-          },
-          {
-            "text": "DateTime",
-            "link": "/data-types/074-datetime"
-          },
-          {
-            "text": "Duration",
-            "link": "/data-types/075-duration"
-          },
-          {
-            "text": "Result",
-            "link": "/data-types/076-result"
-          },
-          {
-            "text": "Exit",
-            "link": "/data-types/077-exit"
-          },
-          {
-            "text": "HashSet",
-            "link": "/data-types/078-hash-set"
-          },
-          {
-            "text": "Option",
-            "link": "/data-types/079-option"
-          },
-          {
-            "text": "Redacted",
-            "link": "/data-types/080-redacted"
-          }
-        ]
-      },
-      {
-        "text": "Trait",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Equal",
-            "link": "/trait/081-equal"
-          },
-          {
-            "text": "Hash",
-            "link": "/trait/082-hash"
-          }
-        ]
-      },
-      {
-        "text": "Behaviour",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Equivalence",
-            "link": "/behaviour/083-equivalence"
-          },
-          {
-            "text": "Order",
-            "link": "/behaviour/084-order"
-          }
-        ]
-      },
-      {
-        "text": "Schema",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Introduction",
-            "link": "/schema/085-introduction"
-          },
           {
             "text": "Getting Started",
-            "link": "/schema/086-getting-started"
+            "link": "/013-getting-started"
           },
           {
-            "text": "Basic Usage",
-            "link": "/schema/087-basic-usage"
+            "text": "Error Management",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Expected Errors",
+                "link": "/error-management/014-expected-errors"
+              },
+              {
+                "text": "Unexpected Errors",
+                "link": "/error-management/015-unexpected-errors"
+              },
+              {
+                "text": "Fallback",
+                "link": "/error-management/016-fallback"
+              },
+              {
+                "text": "Matching",
+                "link": "/error-management/017-matching"
+              },
+              {
+                "text": "Retrying",
+                "link": "/error-management/018-retrying"
+              },
+              {
+                "text": "Timing Out",
+                "link": "/error-management/019-timing-out"
+              },
+              {
+                "text": "Sandboxing",
+                "link": "/error-management/020-sandboxing"
+              },
+              {
+                "text": "Error Accumulation",
+                "link": "/error-management/021-error-accumulation"
+              },
+              {
+                "text": "Error Channel Operations",
+                "link": "/error-management/022-error-channel-operations"
+              },
+              {
+                "text": "Parallel and Sequential Errors",
+                "link": "/error-management/023-parallel-and-sequential-errors"
+              },
+              {
+                "text": "Custom Error Classes",
+                "link": "/error-management/024-yieldable-errors"
+              }
+            ]
           },
           {
-            "text": "Filters",
-            "link": "/schema/088-filters"
+            "text": "Requirements Management",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Managing Services",
+                "link": "/requirements-management/025-services"
+              },
+              {
+                "text": "Default Services",
+                "link": "/requirements-management/026-default-services"
+              },
+              {
+                "text": "Managing Layers",
+                "link": "/requirements-management/027-layers"
+              },
+              {
+                "text": "Layer Memoization",
+                "link": "/requirements-management/028-layer-memoization"
+              }
+            ]
           },
           {
-            "text": "Advanced Usage",
-            "link": "/schema/089-advanced-usage"
+            "text": "Resource Management",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Introduction",
+                "link": "/resource-management/029-introduction"
+              },
+              {
+                "text": "Scope",
+                "link": "/resource-management/030-scope"
+              }
+            ]
           },
           {
-            "text": "Projections",
-            "link": "/schema/090-projections"
+            "text": "Observability",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Logging",
+                "link": "/observability/031-logging"
+              },
+              {
+                "text": "Metrics",
+                "link": "/observability/032-metrics"
+              },
+              {
+                "text": "Tracing",
+                "link": "/observability/033-tracing"
+              },
+              {
+                "text": "Tracking Fibers",
+                "link": "/observability/034-tracking-fibers"
+              }
+            ]
           },
           {
-            "text": "Transformations",
-            "link": "/schema/091-transformations"
-          },
-          {
-            "text": "Annotations",
-            "link": "/schema/092-annotations"
-          },
-          {
-            "text": "Canonical Codecs",
-            "link": "/schema/093-canonical-codecs"
-          },
-          {
-            "text": "Error Messages",
-            "link": "/schema/094-error-messages"
-          },
-          {
-            "text": "Error Formatters",
-            "link": "/schema/095-error-formatters"
-          },
-          {
-            "text": "Class APIs",
-            "link": "/schema/096-classes"
-          },
-          {
-            "text": "Default Constructors",
-            "link": "/schema/097-default-constructors"
-          },
-          {
-            "text": "Effect Data Types",
-            "link": "/schema/098-effect-data-types"
-          },
-          {
-            "text": "Standard Schema",
-            "link": "/schema/099-standard-schema"
-          },
-          {
-            "text": "Arbitrary",
-            "link": "/schema/100-arbitrary"
-          },
-          {
-            "text": "JSON Schema",
-            "link": "/schema/101-json-schema"
-          },
-          {
-            "text": "Equivalence",
-            "link": "/schema/102-equivalence"
-          },
-          {
-            "text": "Formatter",
-            "link": "/schema/103-formatter"
-          },
-          {
-            "text": "Schema Compilers",
-            "link": "/schema/104-compilers"
-          }
-        ]
-      },
-      {
-        "text": "Platform",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Introduction",
-            "link": "/platform/105-introduction"
-          },
-          {
-            "text": "FileSystem",
-            "link": "/platform/106-file-system"
-          },
-          {
-            "text": "Path",
-            "link": "/platform/107-path"
-          },
-          {
-            "text": "PlatformLogger",
-            "link": "/platform/108-platformlogger"
+            "text": "Configuration",
+            "link": "/035-configuration"
           },
           {
             "text": "Runtime",
-            "link": "/platform/109-runtime"
+            "link": "/036-runtime"
           },
           {
-            "text": "Terminal",
-            "link": "/platform/110-terminal"
+            "text": "Scheduling",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Using schedules",
+                "link": "/scheduling/037-using-schedules"
+              },
+              {
+                "text": "Choosing and combining schedules",
+                "link": "/scheduling/038-choosing-and-combining-schedules"
+              },
+              {
+                "text": "Scheduling work with cron",
+                "link": "/scheduling/039-cron"
+              },
+              {
+                "text": "Schedule cookbook",
+                "link": "/scheduling/040-cookbook"
+              }
+            ]
           },
           {
-            "text": "Platform globals in VibeLang",
-            "link": "/platform/platform-globals"
+            "text": "State Management",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Ref",
+                "link": "/state-management/041-ref"
+              },
+              {
+                "text": "SynchronizedRef",
+                "link": "/state-management/042-synchronizedref"
+              },
+              {
+                "text": "SubscriptionRef",
+                "link": "/state-management/043-subscriptionref"
+              }
+            ]
           },
           {
-            "text": "Cloudflare Workers",
-            "link": "/platform/cloudflare-workers"
+            "text": "Batching",
+            "link": "/044-batching"
           },
           {
-            "text": "Alchemy",
-            "link": "/platform/alchemy"
+            "text": "Caching",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Caching Effects",
+                "link": "/caching/045-caching-effects"
+              },
+              {
+                "text": "Cache",
+                "link": "/caching/046-cache"
+              }
+            ]
+          },
+          {
+            "text": "Concurrency",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Fibers",
+                "link": "/concurrency/047-fibers"
+              },
+              {
+                "text": "Deferred",
+                "link": "/concurrency/048-deferred"
+              },
+              {
+                "text": "Queue",
+                "link": "/concurrency/049-queue"
+              },
+              {
+                "text": "PubSub",
+                "link": "/concurrency/050-pubsub"
+              },
+              {
+                "text": "Semaphore",
+                "link": "/concurrency/051-semaphore"
+              },
+              {
+                "text": "Latch",
+                "link": "/concurrency/052-latch"
+              }
+            ]
+          },
+          {
+            "text": "Stream",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Introduction",
+                "link": "/stream/053-introduction"
+              },
+              {
+                "text": "Creating Streams",
+                "link": "/stream/054-creating"
+              },
+              {
+                "text": "Consuming Streams",
+                "link": "/stream/055-consuming-streams"
+              },
+              {
+                "text": "Error Handling",
+                "link": "/stream/056-error-handling"
+              },
+              {
+                "text": "Operations",
+                "link": "/stream/057-operations"
+              },
+              {
+                "text": "Resourceful Streams",
+                "link": "/stream/058-resourceful-streams"
+              }
+            ]
+          },
+          {
+            "text": "Sink",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Introduction",
+                "link": "/sink/059-introduction"
+              },
+              {
+                "text": "Creating Sinks",
+                "link": "/sink/060-creating"
+              },
+              {
+                "text": "Operations",
+                "link": "/sink/061-operations"
+              },
+              {
+                "text": "Leftovers",
+                "link": "/sink/062-leftovers"
+              }
+            ]
+          },
+          {
+            "text": "Testing",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "TestClock",
+                "link": "/testing/063-testclock"
+              }
+            ]
+          },
+          {
+            "text": "Code Style",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Guidelines",
+                "link": "/code-style/064-guidelines"
+              },
+              {
+                "text": "Dual APIs",
+                "link": "/code-style/065-dual"
+              },
+              {
+                "text": "Branded Types",
+                "link": "/code-style/066-branded-types"
+              },
+              {
+                "text": "Pattern Matching",
+                "link": "/code-style/067-pattern-matching"
+              },
+              {
+                "text": "Excessive Nesting",
+                "link": "/code-style/068-do"
+              },
+              {
+                "text": "Control Flow Operators",
+                "link": "/code-style/069-control-flow"
+              }
+            ]
+          },
+          {
+            "text": "Data Types",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "BigDecimal",
+                "link": "/data-types/070-bigdecimal"
+              },
+              {
+                "text": "Cause",
+                "link": "/data-types/071-cause"
+              },
+              {
+                "text": "Chunk",
+                "link": "/data-types/072-chunk"
+              },
+              {
+                "text": "Data",
+                "link": "/data-types/073-data"
+              },
+              {
+                "text": "DateTime",
+                "link": "/data-types/074-datetime"
+              },
+              {
+                "text": "Duration",
+                "link": "/data-types/075-duration"
+              },
+              {
+                "text": "Result",
+                "link": "/data-types/076-result"
+              },
+              {
+                "text": "Exit",
+                "link": "/data-types/077-exit"
+              },
+              {
+                "text": "HashSet",
+                "link": "/data-types/078-hash-set"
+              },
+              {
+                "text": "Option",
+                "link": "/data-types/079-option"
+              },
+              {
+                "text": "Redacted",
+                "link": "/data-types/080-redacted"
+              }
+            ]
+          },
+          {
+            "text": "Trait",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Equal",
+                "link": "/trait/081-equal"
+              },
+              {
+                "text": "Hash",
+                "link": "/trait/082-hash"
+              }
+            ]
+          },
+          {
+            "text": "Behaviour",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Equivalence",
+                "link": "/behaviour/083-equivalence"
+              },
+              {
+                "text": "Order",
+                "link": "/behaviour/084-order"
+              }
+            ]
+          },
+          {
+            "text": "Schema",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Introduction",
+                "link": "/schema/085-introduction"
+              },
+              {
+                "text": "Getting Started",
+                "link": "/schema/086-getting-started"
+              },
+              {
+                "text": "Basic Usage",
+                "link": "/schema/087-basic-usage"
+              },
+              {
+                "text": "Filters",
+                "link": "/schema/088-filters"
+              },
+              {
+                "text": "Advanced Usage",
+                "link": "/schema/089-advanced-usage"
+              },
+              {
+                "text": "Projections",
+                "link": "/schema/090-projections"
+              },
+              {
+                "text": "Transformations",
+                "link": "/schema/091-transformations"
+              },
+              {
+                "text": "Annotations",
+                "link": "/schema/092-annotations"
+              },
+              {
+                "text": "Canonical Codecs",
+                "link": "/schema/093-canonical-codecs"
+              },
+              {
+                "text": "Error Messages",
+                "link": "/schema/094-error-messages"
+              },
+              {
+                "text": "Error Formatters",
+                "link": "/schema/095-error-formatters"
+              },
+              {
+                "text": "Class APIs",
+                "link": "/schema/096-classes"
+              },
+              {
+                "text": "Default Constructors",
+                "link": "/schema/097-default-constructors"
+              },
+              {
+                "text": "Effect Data Types",
+                "link": "/schema/098-effect-data-types"
+              },
+              {
+                "text": "Standard Schema",
+                "link": "/schema/099-standard-schema"
+              },
+              {
+                "text": "Arbitrary",
+                "link": "/schema/100-arbitrary"
+              },
+              {
+                "text": "JSON Schema",
+                "link": "/schema/101-json-schema"
+              },
+              {
+                "text": "Equivalence",
+                "link": "/schema/102-equivalence"
+              },
+              {
+                "text": "Formatter",
+                "link": "/schema/103-formatter"
+              },
+              {
+                "text": "Schema Compilers",
+                "link": "/schema/104-compilers"
+              }
+            ]
+          },
+          {
+            "text": "Platform",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Introduction",
+                "link": "/platform/105-introduction"
+              },
+              {
+                "text": "FileSystem",
+                "link": "/platform/106-file-system"
+              },
+              {
+                "text": "Path",
+                "link": "/platform/107-path"
+              },
+              {
+                "text": "PlatformLogger",
+                "link": "/platform/108-platformlogger"
+              },
+              {
+                "text": "Runtime",
+                "link": "/platform/109-runtime"
+              },
+              {
+                "text": "Terminal",
+                "link": "/platform/110-terminal"
+              },
+              {
+                "text": "Platform globals in VibeLang",
+                "link": "/platform/platform-globals"
+              },
+              {
+                "text": "Cloudflare Workers",
+                "link": "/platform/cloudflare-workers"
+              },
+              {
+                "text": "Alchemy",
+                "link": "/platform/alchemy"
+              }
+            ]
           }
-        ]
+        ],
+        "collapsed": true
+      },
+      {
+        "text": "VibeLang features",
+        "items": [
+          {
+            "text": "Handlers (open proposal, not in the alpha)",
+            "link": "/vibelang-features/111-control-operations-and-handlers"
+          },
+          {
+            "text": "Producers",
+            "link": "/vibelang-features/112-producers"
+          },
+          {
+            "text": "Building an HTTP API",
+            "link": "/vibelang-features/113-building-an-http-api"
+          },
+          {
+            "text": "VibeLang for Effect users",
+            "link": "/vibelang-features/114-vibelang-for-effect-users"
+          },
+          {
+            "text": "Cheat sheet",
+            "link": "/vibelang-features/115-cheat-sheet"
+          },
+          {
+            "text": "Pattern matching with match and is",
+            "link": "/vibelang-features/116-match-and-is"
+          },
+          {
+            "text": "Token counts",
+            "link": "/vibelang-features/117-token-counts"
+          },
+          {
+            "text": "Benchmarks: humans and agents",
+            "link": "/vibelang-features/benchmarks"
+          },
+          {
+            "text": "Vibe a Lang: ontology & domain DSLs",
+            "link": "/vibelang-features/vibe-a-lang"
+          },
+          {
+            "text": "Human & machine syntax mode",
+            "link": "/vibelang-features/machine-mode"
+          },
+          {
+            "text": "Typed SQL queries",
+            "link": "/vibelang-features/typed-sql"
+          },
+          {
+            "text": "Calling native code",
+            "link": "/vibelang-features/native-ffi"
+          },
+          {
+            "text": "Diagnostic code map",
+            "link": "/vibelang-features/diagnostic-code-map"
+          },
+          {
+            "text": "Imported lint diagnostics",
+            "link": "/vibelang-features/imported-lint-diagnostics"
+          },
+          {
+            "text": "Experimental platform APIs",
+            "link": "/vibelang-features/118-experimental-platform-apis"
+          },
+          {
+            "text": "Serializable tagged unions with schema data",
+            "link": "/vibelang-features/124-schema-data"
+          },
+          {
+            "text": "Handle errors by tag with catch",
+            "link": "/vibelang-features/125-tagged-catch"
+          },
+          {
+            "text": "Vibe in .ts files with // @vibe",
+            "link": "/vibelang-features/127-vibe-in-ts-files"
+          },
+          {
+            "text": "TypeScript inside a .vibe file with module declarations",
+            "link": "/vibelang-features/132-module-declarations"
+          },
+          {
+            "text": "JSX in .vibex files",
+            "link": "/vibelang-features/133-vibex"
+          },
+          {
+            "text": "Brands and refinements on schemas",
+            "link": "/vibelang-features/134-schema-brand-where"
+          },
+          {
+            "text": "Declare HTTP APIs with api",
+            "link": "/vibelang-features/135-api-declarations"
+          },
+          {
+            "text": "Clean up with defer",
+            "link": "/vibelang-features/136-defer"
+          }
+        ],
+        "collapsed": true
+      },
+      {
+        "text": "Experimental",
+        "items": [
+          {
+            "text": "Durable workflows",
+            "link": "/vibelang-features/122-durable-workflows"
+          },
+          {
+            "text": "Build agents",
+            "link": "/vibelang-features/123-building-agents"
+          },
+          {
+            "text": "Durable tasks and workflows",
+            "link": "/vibelang-features/119-tasks-and-workflows"
+          },
+          {
+            "text": "Fuzzing with Experimental.Fuzz",
+            "link": "/vibelang-features/120-fuzzing"
+          },
+          {
+            "text": "Spec functions and proofs",
+            "link": "/vibelang-features/121-proofs"
+          },
+          {
+            "text": "Observability with Experimental.Otlp",
+            "link": "/vibelang-features/128-observability"
+          },
+          {
+            "text": "Sandboxes with Experimental.Sandbox",
+            "link": "/vibelang-features/129-sandboxes"
+          },
+          {
+            "text": "Test agentic programs with Experimental.Test",
+            "link": "/vibelang-features/130-testing-agentic-programs"
+          },
+          {
+            "text": "Schema services and worker imports",
+            "link": "/vibelang-features/126-schema-services-and-workers"
+          },
+          {
+            "text": "Orchestration patterns and PACKAGE.vibe",
+            "link": "/vibelang-features/131-patterns-and-package-vibe"
+          },
+          {
+            "text": "Ahead-of-time compilation",
+            "link": "/vibelang-features/aot"
+          }
+        ],
+        "collapsed": true
+      },
+      {
+        "text": "For teams",
+        "items": [
+          {
+            "text": "VibeLang for your team",
+            "link": "/business"
+          },
+          {
+            "text": "Why we trust Vibe works",
+            "link": "/trust"
+          }
+        ],
+        "collapsed": true
+      },
+      {
+        "text": "Blog",
+        "items": [
+          {
+            "text": "Vibe alpha: Vibe your own language on TypeScript",
+            "link": "/blog/vibe-alpha"
+          }
+        ],
+        "collapsed": true
+      },
+      {
+        "text": "Effect UI Docs (TSRX)",
+        "link": "/effect-ui-docs"
+      },
+      {
+        "text": "Proposals",
+        "link": "/proposals"
       }
-    ],
-    "collapsed": false
-  },
-  {
-    "text": "VibeLang features",
-    "items": [
-      {
-        "text": "Handlers (open proposal, not in the alpha)",
-        "link": "/vibelang-features/111-control-operations-and-handlers"
-      },
-      {
-        "text": "Producers",
-        "link": "/vibelang-features/112-producers"
-      },
-      {
-        "text": "Building an HTTP API",
-        "link": "/vibelang-features/113-building-an-http-api"
-      },
-      {
-        "text": "VibeLang for Effect users",
-        "link": "/vibelang-features/114-vibelang-for-effect-users"
-      },
-      {
-        "text": "Cheat sheet",
-        "link": "/vibelang-features/115-cheat-sheet"
-      },
-      {
-        "text": "Pattern matching with match and is",
-        "link": "/vibelang-features/116-match-and-is"
-      },
-      {
-        "text": "Token counts",
-        "link": "/vibelang-features/117-token-counts"
-      },
-      {
-        "text": "Benchmarks: humans and agents",
-        "link": "/vibelang-features/benchmarks"
-      },
-      {
-        "text": "Vibe a Lang: ontology & domain DSLs",
-        "link": "/vibelang-features/vibe-a-lang"
-      },
-      {
-        "text": "Human & machine syntax mode",
-        "link": "/vibelang-features/machine-mode"
-      },
-      {
-        "text": "Typed SQL queries",
-        "link": "/vibelang-features/typed-sql"
-      },
-      {
-        "text": "Calling native code",
-        "link": "/vibelang-features/native-ffi"
-      },
-      {
-        "text": "Diagnostic code map",
-        "link": "/vibelang-features/diagnostic-code-map"
-      },
-      {
-        "text": "Imported lint diagnostics",
-        "link": "/vibelang-features/imported-lint-diagnostics"
-      },
-      {
-        "text": "Experimental platform APIs",
-        "link": "/vibelang-features/118-experimental-platform-apis"
-      },
-      {
-        "text": "Serializable tagged unions with schema data",
-        "link": "/vibelang-features/124-schema-data"
-      },
-      {
-        "text": "Handle errors by tag with catch",
-        "link": "/vibelang-features/125-tagged-catch"
-      },
-      {
-        "text": "Vibe in .ts files with // @vibe",
-        "link": "/vibelang-features/127-vibe-in-ts-files"
-      },
-      {
-        "text": "TypeScript inside a .vibe file with module declarations",
-        "link": "/vibelang-features/132-module-declarations"
-      },
-      {
-        "text": "JSX in .vibex files",
-        "link": "/vibelang-features/133-vibex"
-      },
-      {
-        "text": "Brands and refinements on schemas",
-        "link": "/vibelang-features/134-schema-brand-where"
-      },
-      {
-        "text": "Declare HTTP APIs with api",
-        "link": "/vibelang-features/135-api-declarations"
-      },
-      {
-        "text": "Clean up with defer",
-        "link": "/vibelang-features/136-defer"
-      }
-    ],
-    "collapsed": false
-  },
-  {
-    "text": "Experimental",
-    "items": [
-      {
-        "text": "Durable workflows",
-        "link": "/vibelang-features/122-durable-workflows"
-      },
-      {
-        "text": "Build agents",
-        "link": "/vibelang-features/123-building-agents"
-      },
-      {
-        "text": "Durable tasks and workflows",
-        "link": "/vibelang-features/119-tasks-and-workflows"
-      },
-      {
-        "text": "Fuzzing with Experimental.Fuzz",
-        "link": "/vibelang-features/120-fuzzing"
-      },
-      {
-        "text": "Spec functions and proofs",
-        "link": "/vibelang-features/121-proofs"
-      },
-      {
-        "text": "Observability with Experimental.Otlp",
-        "link": "/vibelang-features/128-observability"
-      },
-      {
-        "text": "Sandboxes with Experimental.Sandbox",
-        "link": "/vibelang-features/129-sandboxes"
-      },
-      {
-        "text": "Test agentic programs with Experimental.Test",
-        "link": "/vibelang-features/130-testing-agentic-programs"
-      },
-      {
-        "text": "Schema services and worker imports",
-        "link": "/vibelang-features/126-schema-services-and-workers"
-      },
-      {
-        "text": "Orchestration patterns and PACKAGE.vibe",
-        "link": "/vibelang-features/131-patterns-and-package-vibe"
-      },
-      {
-        "text": "Ahead-of-time compilation",
-        "link": "/vibelang-features/aot"
-      }
-    ],
-    "collapsed": false
-  },
-  {
-    "text": "For teams",
-    "items": [
-      {
-        "text": "VibeLang for your team",
-        "link": "/business"
-      },
-      {
-        "text": "Why we trust Vibe works",
-        "link": "/trust"
-      }
-    ],
-    "collapsed": false
-  },
-  {
-    "text": "Blog",
-    "items": [
-      {
-        "text": "Vibe alpha: Vibe your own language on TypeScript",
-        "link": "/blog/vibe-alpha"
-      }
-    ],
-    "collapsed": false
-  },
-  {
-    "text": "Effect UI Docs (TSRX)",
-    "link": "/effect-ui-docs"
-  },
-  {
-    "text": "Proposals",
-    "link": "/proposals"
+    ]
   }
 ] satisfies Config['sidebar']

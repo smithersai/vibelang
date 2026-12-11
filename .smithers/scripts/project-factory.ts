@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join, relative, resolve } from "node:path"
 import * as Factory from "@smthrs/targets/Factory"
 import * as FlowCatalog from "@smthrs/targets/FlowCatalog"
-import * as Home from "../../docs/tools/home.ts"
+import { Home } from "@smthrs/views"
 import { cloudTriggers, factory, homeDefinition } from "../FACTORY.ts"
 
 const repoRoot = resolve(import.meta.dir, "../..")
@@ -185,7 +185,8 @@ function discoverFlows(): FlowCatalog.DiscoveredFlow[] {
 }
 
 export function renderFactoryJson(): string {
-  const discovered = discoverFlows()
+  const active = new Set(factory.flows.map(entry => entry.flow))
+  const discovered = discoverFlows().filter(entry => active.has(entry.id))
   const rows = FlowCatalog.rows(discovered, factory.flows)
   const projected = JSON.parse(Factory.renderProjection(factory, rows)) as {
     flows?: Array<{ path?: string; kind?: string }>

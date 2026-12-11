@@ -1,1 +1,0 @@
-import { name } from "./names.js"; export { name } from "./names.js"; export function value() { return name }

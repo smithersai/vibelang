@@ -1,6 +1,0 @@
-// expect: EK1606
-// VIP-74: a variant is an identifier, and its payload is a field list in braces.
-export schema data Shape {
-  Circle(radius: number)
-  "Square"
-}

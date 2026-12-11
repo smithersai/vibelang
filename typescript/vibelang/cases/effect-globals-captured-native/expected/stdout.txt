@@ -1,1 +1,0 @@
-native Effect globals preserve captures

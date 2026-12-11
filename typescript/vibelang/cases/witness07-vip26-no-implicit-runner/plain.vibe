@@ -1,3 +1,0 @@
-import { Console, Effect } from "effect"
-// A plain function named main is just as ordinary.
-export function main() { Effect.runSyncExit(Console.log("plain main ran")) }

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("strict/declaration/missing")
-byte(0)

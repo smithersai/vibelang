@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nconst listFlows = () => {\n  Console.log(\"listing\")\n}\nexport const programs = (code: number) => Effect.suspend(() => {\n  const chosen = code > 0 ? Effect.void : listFlows\n  return chosen\n})\n")
-[]byte("")

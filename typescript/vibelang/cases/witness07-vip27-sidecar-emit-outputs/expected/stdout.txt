@@ -1,1 +1,0 @@
-sidecars are emit outputs

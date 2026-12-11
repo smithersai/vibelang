@@ -1,5 +1,0 @@
-{
-  "repo": "t3code",
-  "pattern": "apps/desktop/src/permissions/MacSettingsWindow.ts has a private schema value and same-name exported type",
-  "input": { "kind": "schema", "name": "Shape", "collision": true, "detached": false, "newline": "\n", "blank": 1 }
-}

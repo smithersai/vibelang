@@ -1,3 +1,0 @@
-beside the source: x.ts
-under outDir: x.d.ts x.js
-the .vibe twin has a sidecar: true

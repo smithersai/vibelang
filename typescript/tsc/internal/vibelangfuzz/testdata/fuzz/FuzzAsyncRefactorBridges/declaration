@@ -1,4 +1,0 @@
-go test fuzz v1
-string("declaration")
-uint8(12)
-uint8(7)

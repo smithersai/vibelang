@@ -1,5 +1,0 @@
-import { even } from "./lib.vibe"
-export effect function odd(n: number): boolean!! {
-  return n === 0 ? false : try even(n - 1)
-}
-

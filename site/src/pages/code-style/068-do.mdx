@@ -5,6 +5,8 @@ description: "Dependent computations in VibeLang bind intermediate results to or
 
 # Simplifying Excessive Nesting
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Dependent computations in VibeLang bind intermediate results to ordinary local variables with `try`, avoiding nested callbacks and `Effect.Do` record pipelines. Use `effect { ... }` when a combinator needs a multi-statement Effect value, and `do { ... }` when an expression position requires multiple statements.
 
 ## Recognizing nesting in dependent pipelines

@@ -1,3 +1,0 @@
-work() is an Effect value, and this statement discards it without running it.
-work is a program, and this statement discards it without running it.
-Plain JavaScript runs no Effect: run it with try inside an effect function, or return it.

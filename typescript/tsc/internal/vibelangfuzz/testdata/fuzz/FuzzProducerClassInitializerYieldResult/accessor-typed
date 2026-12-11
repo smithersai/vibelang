@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("class-method:accessor-typed:written=false")
-byte(6)

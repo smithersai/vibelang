@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("key:body-single-as-export")
-uint8(0)

@@ -3,9 +3,20 @@ title: Build Graph and Shared Object Store
 tags: [architecture, build-graph, cache, object-store, security]
 ---
 
-# 5,709-Target Build Graph and Shared Object Store
+# Build graph and shared cache
 
-VibeLang uses `@smthrs/targets` and `@smthrs/cli` (`smthrs`) to turn the entire repository (Go compiler, 64 test shards, 4,254 acceptance cases, 987 fuzzers, 7 npm packages, docs checks, and site checks) into a single content-addressed build graph declared across `.smithers/WORKSPACE.ts` and `PACKAGE.ts`.
+The private `vibelang-repository-tools` package supplies Smithers for this repository. The active graph is declared in `.smithers/WORKSPACE.ts`, `PACKAGE.ts`, `packages/PACKAGE.ts`, and `.smithers/PACKAGE.ts`.
+
+| Target | Check |
+| --- | --- |
+| `//packages:compiler-test` | TypeScript compiler, editor service, and Node runtime |
+| `//packages:starter-test` | TypeScript starter |
+| `//:packed-install` | Pack and install the starter and compiler in a fresh consumer |
+| `//:docs-check` | Build and inspect the published documentation pages locally |
+| `//:core-suite` | Compiler, starter, and documentation checks |
+| `//.smithers:factory-suite` | Maintainer projections, wiki integrity, audit renderer and authentication tests |
+
+The earlier Go compiler's build graph and benchmarks are on the [0.0.x maintenance branch](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x).
 
 ## Shared Smithers Cloud Object Store
 
@@ -43,10 +54,10 @@ Two layers protect the shared object store:
 
 ## Common Incremental Commands
 
-- `smthrs info`: inspect workspace, 5,709 targets, and remote object store
+- `smthrs info`: inspect workspace and remote object store
 - `smthrs ci //.smithers:factory-check`: verify `factory.json` and `home.json` match `.smithers/FACTORY.ts`
 - `smthrs ci //:e2e`: build compiler, scaffold starter app, build, run, and test
-- `smthrs ci //typescript/vibelang/...`: run affected compiler acceptance cases
+- `smthrs test //packages:compiler-test`: exercise the TypeScript frontend and language server
 - `smthrs ci //:docs-check`: verify generated docs, lint codes, release history, and leak guards
 
 ## Related Notes

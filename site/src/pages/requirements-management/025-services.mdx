@@ -5,6 +5,8 @@ description: "A service is a named capability (such as a database, clock, mail c
 
 # Managing Services
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A service is a named capability (such as a database, clock, mail client, or config object) that Effect functions ask for without threading implementations through every parameter list. `service` declares the key and contract; `try ServiceName` reads the implementation and adds it to channel `R`; a `Layer` or `provide` block supplies it at the edge.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/services-and-layers.svg" alt="Services declare contracts, Layers build implementations, and provide wires them once at main()" /><img className="vibe-diagram__dark" src="/diagrams/services-and-layers-dark.svg" alt="Services declare contracts, Layers build implementations, and provide wires them once at main()" /><figcaption>Services declare contracts, Layers build implementations, and provide wires them once at main()</figcaption></figure>

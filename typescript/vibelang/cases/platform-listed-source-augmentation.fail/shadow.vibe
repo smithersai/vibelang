@@ -1,3 +1,0 @@
-export function local(XMLHttpRequest: number, EventSource: number, WebSocket: number, SharedWorker: number) {
-  return [XMLHttpRequest, EventSource, WebSocket, SharedWorker]
-}

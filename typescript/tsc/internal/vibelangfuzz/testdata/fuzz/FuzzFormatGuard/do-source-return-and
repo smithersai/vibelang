@@ -1,3 +1,0 @@
-go test fuzz v1
-string("export function main(x: string | undefined) { return (x) && do { x } }")
-[]byte("\xff\xff\xff\xff")

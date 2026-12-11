@@ -1,4 +1,0 @@
-// VIP-26: an exported lexical main is ordinary and is not run implicitly.
-export const main = effect () => {
-  try Console.log("Hello")
-}

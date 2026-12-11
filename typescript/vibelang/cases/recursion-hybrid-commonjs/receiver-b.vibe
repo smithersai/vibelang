@@ -1,5 +1,0 @@
-import * as A from "./receiver-a.vibe"
-export const value = 2
-export function g(this: { value: number }, n: number): number {
-  return n === 0 ? this.value : A.f(n - 1)
-}

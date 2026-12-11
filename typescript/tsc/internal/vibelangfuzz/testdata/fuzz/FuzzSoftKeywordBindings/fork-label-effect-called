@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fork:label:effect:called")
-bool(true)

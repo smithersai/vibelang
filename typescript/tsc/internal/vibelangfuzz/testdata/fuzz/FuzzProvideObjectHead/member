@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member")
-[]byte("\x01\x02\x03")

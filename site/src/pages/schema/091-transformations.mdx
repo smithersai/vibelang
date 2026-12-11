@@ -5,6 +5,8 @@ description: "Schema.decodeTo connects two schemas into a codec that validates t
 
 # Schema Transformations
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `Schema.decodeTo` connects two schemas into a codec that validates the source, converts it, and validates the target. Supply synchronous functions for pure conversions or effectful getters for fallible and service-backed ones. Plain builders follow the [call rules](/schema/085-introduction#configuring-compiler-prerequisites).
 
 ## Reversible infallible conversions

@@ -2,6 +2,10 @@
 
 All notable changes to the Vibe (`vibelang.vibelang`) VS Code / Open VSX extension are documented in this file.
 
+## 0.1.0
+
+Use TypeScript highlighting and the project-configured VibeLang language server.
+
 ## 0.0.16
 
 - Updated language server integration for Vibe 0.0.16; the [Vibe 0.0.16 release notes](https://vibelang.sh/setup/release-notes) list the language and tooling changes.

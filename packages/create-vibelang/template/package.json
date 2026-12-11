@@ -1,0 +1,11 @@
+{
+  "name": "vibelang-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "vibe --noEmit",
+    "build": "vibe",
+    "start": "node dist/index.js"
+  }
+}

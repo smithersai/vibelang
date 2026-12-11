@@ -1,2 +1,0 @@
-main.vibe(8,8): error EK2121
-main.vibe(12,3): error EK9209

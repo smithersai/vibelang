@@ -1,3 +1,0 @@
-go test fuzz v1
-string("BigInt")
-uint8(2)

@@ -5,6 +5,8 @@ description: "Suppose an endpoint renders 50 items and calls findPart(code) for 
 
 # Batching
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Suppose an endpoint renders 50 items and calls `findPart(code)` for each one. Without batching, that triggers 50 separate database or HTTP round trips, even though the backend accepts a list of codes in one call.
 
 Effect solves this by splitting a lookup into two parts: a **Request** (a data value describing one question) and a **RequestResolver** (a batch executor that collects concurrent pending requests, sends one bulk call, and hands each caller its own answer or error). Callers keep writing single-item lookups; the runtime batches calls whenever they run concurrently.

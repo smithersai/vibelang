@@ -1,4 +1,0 @@
-main.vibe(7,63): warning EK4833
-main.vibe(8,22): error TS2339
-main.vibe(9,28): error TS2339
-main.vibe(10,28): error TS2339

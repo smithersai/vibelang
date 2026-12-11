@@ -1,2 +1,0 @@
-// expect: EK1501 EK1502
-export default schema User<T> {name:string}

@@ -1,6 +1,0 @@
-// expect: EK1705
-// docs/design/src/900-appendices.md#625e5b6ee2005f42 — Chapter 900: fork owner syntax.
-export effect function f() {
- const owner = fork.other Effect.succeed(1)
- return owner
-}

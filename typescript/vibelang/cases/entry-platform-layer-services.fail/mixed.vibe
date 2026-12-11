@@ -1,9 +1,0 @@
-// EK3205 names only the services that NodeServices.layer does not provide:
-// the entry provides FileSystem.
-import "vibelang/platform/node"
-import { FileSystem } from "effect/FileSystem"
-import { Users } from "./services.vibe"
-
-export effect function main() {
-  try Console.log(`${try (try Users).find("1")}: ${try (try FileSystem).readFileString("users.json")}`)
-}

@@ -1,3 +1,0 @@
-main.vibe(16,33): error EK0509
-main.vibe(17,33): error EK0509
-main.vibe(18,33): error EK0509

@@ -5,6 +5,8 @@ description: "A schema data declaration defines a tagged union that is also a sc
 
 # Serializable tagged unions with schema data
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `schema data` declaration defines a tagged union that is also a schema: one name gives you the union type, a validator, and an encoder and decoder for it. Use it for values that leave the process, such as messages, API responses and persisted state. For a union that stays in memory, use [`data`](/data-types/073-data). [VIP-74](https://vibelang.sh/vips/0074-schema-data) defines the form.
 
 ```vibe

@@ -1,1 +1,0 @@
-{"kind":"function","localIsEffect":true,"local":1,"store":7,"instance":true,"curriedKind":"function","tagged":"t"}

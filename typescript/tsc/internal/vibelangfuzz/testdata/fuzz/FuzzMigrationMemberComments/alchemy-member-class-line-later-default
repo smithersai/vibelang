@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class:line:later:default")
-string("export class Store {\n  marker: string = \"\"\n  // The stored values.\n  items: ReadonlyArray<string> = []\n}\n")

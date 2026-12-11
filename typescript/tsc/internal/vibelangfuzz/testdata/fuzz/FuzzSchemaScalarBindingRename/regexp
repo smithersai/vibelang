@@ -1,5 +1,0 @@
-go test fuzz v1
-string("RegExp")
-byte(2)
-byte(2)
-bool(false)

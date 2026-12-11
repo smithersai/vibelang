@@ -5,6 +5,13 @@ tags: [architecture, compiler, go, tsgo, lsp]
 
 # Go TypeScript 7 Compiler Pipeline
 
+
+The modular development compiler runs stock TypeScript 6.0.3. A project selects its syntax plugins in vibe.config.json. The compiler applies their source edits before TypeScript checks the program, then maps diagnostics and emitted source maps back to the authored files. See the [host and test commands](../../maintainers/modular-compiler.md).
+
+## Archived 0.0.x pipeline
+
+The following describes the previous native compiler on [maintenance/0.0.x](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x).
+
 VibeLang compiles `.vibe`, `.vibex`, and `.ts` files inside a single fork of Microsoft's Go-native TypeScript 7 compiler (`typescript/tsc/`). This design guarantees zero drift between TypeScript typechecking and VibeLang's Effect semantics.
 
 ## Subsystem Map

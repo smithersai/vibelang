@@ -1,7 +1,0 @@
-// expect: EK0502
-// rule-evidence: docs/design/src/002-running.md#b2e783507bb588cb
-// Chapter 002: Non-Effect try operand
-// rule-evidence: docs/design/src/002-running.md#eb250d07e720431d
-// Chapter 002: Explicit exception and Promise bridges
-import { Effect } from "effect"
-export effect function invalid(p: Promise<number>, f: () => number) { const a = try 1; const b = try p; return [a,b] }

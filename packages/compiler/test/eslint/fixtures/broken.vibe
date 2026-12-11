@@ -1,3 +1,0 @@
-export function broken(id: string) {
-  return match (id) {
-    when "a": 1

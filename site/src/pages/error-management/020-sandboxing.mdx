@@ -5,6 +5,8 @@ description: "sandbox lifts the complete runtime failure cause into the typed er
 
 # Sandboxing
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `sandbox` lifts the complete runtime failure cause into the typed error channel, changing `A!E!R` to `A!Cause.Cause<E>!R`. Use it when a boundary pipeline must inspect or handle defects, interruption, and expected failures as explicit typed error data.
 
 

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("sql-statement-generic")
-byte('\x05')

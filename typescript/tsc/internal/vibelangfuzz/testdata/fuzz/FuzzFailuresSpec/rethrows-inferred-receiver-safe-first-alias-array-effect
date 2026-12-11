@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-inferred-receiver-safe-first-alias-array-effect")
-byte(8)

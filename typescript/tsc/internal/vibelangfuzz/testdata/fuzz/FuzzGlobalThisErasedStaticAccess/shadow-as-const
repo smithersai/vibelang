@@ -1,3 +1,0 @@
-go test fuzz v1
-string("shadow-as-const")
-byte(7)

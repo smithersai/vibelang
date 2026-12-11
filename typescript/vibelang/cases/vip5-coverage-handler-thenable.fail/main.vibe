@@ -1,3 +1,0 @@
-// expect: EK0507
-// VIP-5: handler-thenable rejection; expected contract comes from the specification.
-effect function bad(p: PromiseLike<number> | undefined) { return Effect.fail("x") catch () => p }

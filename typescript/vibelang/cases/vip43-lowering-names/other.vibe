@@ -1,2 +1,0 @@
-export function helper(n: number): number { return helper_m2(n) + 1 }
-function helper_m2(n: number): number { return n }

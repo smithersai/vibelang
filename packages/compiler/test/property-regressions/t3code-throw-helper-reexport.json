@@ -1,9 +1,0 @@
-{
-  "key": "t3code:declaration-gate:sync-throw-helper-reexport",
-  "input": {
-    "name": "required",
-    "parameter": "value",
-    "message": "missing"
-  },
-  "invariant": "A bare reexport and an explicit plain function wrapper preserve the same published callable API while the throwing implementation stays in TypeScript; changed types or JSDoc and unresolved declarations cannot pass the API gate."
-}

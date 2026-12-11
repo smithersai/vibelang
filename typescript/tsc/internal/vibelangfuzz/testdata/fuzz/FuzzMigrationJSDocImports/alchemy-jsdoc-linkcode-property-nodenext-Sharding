@@ -1,3 +1,0 @@
-go test fuzz v1
-string("linkcode:property:nodenext:Sharding")
-string("export const Sharding = { id: \"\" }\nexport interface Meta { /** See {@linkcode Sharding.correlationId}. */ readonly correlationId?: string }\nexport const entity = Entity\n")

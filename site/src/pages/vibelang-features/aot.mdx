@@ -5,6 +5,8 @@ description: "vibelang aot compiles a whole .vibe program, its entry and the loc
 
 # Ahead-of-time compilation (`vibelang aot`, experimental)
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `vibelang aot` compiles a whole `.vibe` program, its entry and the local `.vibe` and `.ts` modules it imports, into one standalone Bun executable that does not run Effect's fiber runtime. Typed errors become a result slot instead of a `Cause`, a service read becomes a field load, `scoped` and `acquireRelease` become `try`/`finally`, and a `try.all` or `for concurrent` over a Sendable kernel runs on a pool of Worker threads.
 
 The command is experimental. It is separate from `vibelang -p .`: a project that never calls `vibelang aot` compiles exactly as before, and `vibelang-runtime` does not import its runtime. A program that uses a form AOT's checks recognize as unlowered fails with a diagnostic and writes no output. The checks catch generated code that does not parse or reads a name it never defines, and declarations that shadow a lowered intrinsic. They cannot see a form the emitter translates into valid but different TypeScript; the differential oracle, the fuzz targets and the corpus below are the guard against that, so use AOT on the forms the table lists. `-o` never overwrites a source the program was loaded from: AOT refuses a destination that resolves to a source, and writes every output to a new file beside its destination and renames it into place, so it never writes through a symlink or into a hard-linked file.

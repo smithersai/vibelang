@@ -1,3 +1,0 @@
-go test fuzz v1
-string("OwnFalse/object")
-byte(1)

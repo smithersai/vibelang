@@ -1,3 +1,0 @@
-go test fuzz v1
-string("OwnPlain/unknown")
-byte(1)

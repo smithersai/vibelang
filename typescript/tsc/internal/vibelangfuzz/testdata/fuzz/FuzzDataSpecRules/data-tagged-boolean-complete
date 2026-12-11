@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tagged-boolean-complete")
-uint8(0)

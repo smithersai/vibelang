@@ -1,3 +1,0 @@
-go test fuzz v1
-string("HasText/unknown")
-byte(0)

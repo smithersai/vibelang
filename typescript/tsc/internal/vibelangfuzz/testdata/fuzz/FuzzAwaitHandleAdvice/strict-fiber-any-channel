@@ -1,3 +1,0 @@
-go test fuzz v1
-string("strict/fiber-any-channel")
-byte(0)

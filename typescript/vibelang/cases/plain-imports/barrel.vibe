@@ -1,3 +1,0 @@
-export { triple as multiplied } from "./listed.vibe"
-import { threeTimes as imported } from "./listed.vibe"
-export { imported as forwarded }

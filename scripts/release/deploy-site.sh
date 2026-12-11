@@ -9,6 +9,7 @@
 # Credentials: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+node "$root/scripts/release/check-publishable.mjs"
 [ "$#" -eq 1 ] || { echo "usage: sh scripts/release/deploy-site.sh <version>" >&2; exit 2; }
 version=$1
 registry=${VIBELANG_REGISTRY:-https://registry.npmjs.org/}

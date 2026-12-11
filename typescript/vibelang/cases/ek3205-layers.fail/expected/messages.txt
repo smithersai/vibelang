@@ -1,2 +1,0 @@
-Provide UserDirectories inside main with provide layer { … }, where layer is UserDirectories.layer.
-Provide Locks inside main with provide layer { … }, where layer is ExperimentalBrowserLocks.layer from "vibelang-runtime/experimental/platform-browser"; ExperimentalNodeLocks.layer from "vibelang-runtime/experimental/platform-node" locks only within one Node.js process.

@@ -1,5 +1,0 @@
-// VIP-6: a wrapper arrow captures its surrounding parameter without an input fix.
-export function measure(text: string) {
-  return sync(() => text.length)
-}
-

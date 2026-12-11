@@ -1,3 +1,0 @@
-go test fuzz v1
-string("assign-promise-plain-throws")
-byte(0)

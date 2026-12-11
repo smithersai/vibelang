@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tagged-bigint-complete")
-uint8(0)

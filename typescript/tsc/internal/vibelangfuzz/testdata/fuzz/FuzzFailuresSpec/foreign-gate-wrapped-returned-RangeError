@@ -1,3 +1,0 @@
-go test fuzz v1
-string("foreign-gate-wrapped-returned-RangeError")
-byte(0)

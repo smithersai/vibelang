@@ -1,3 +1,0 @@
-go test fuzz v1
-string("Box/derived")
-byte(1)

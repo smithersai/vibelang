@@ -1,4 +1,0 @@
-go test fuzz v1
-string("statement-arrow")
-byte(1)
-byte(1)

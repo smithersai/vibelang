@@ -155,7 +155,12 @@ function attempt(run, commit, targets, name, tests = {}, confirm = false) {
   const { jobs } = read(paths(run).options)
   const narrow = Object.fromEntries(targets.map((t) => [t, narrowed(t, tests[t])]).filter(([, n]) => n))
   const graph = [...targets.filter((t) => !narrow[t]), ...(Object.keys(narrow).length ? GO_DEPS : [])]
-  const r = sh(`CI_RESULTS=${quote(results)} sh scripts/ci.sh ${graph.map(quote).join(" ")} --jobs ${jobs}${confirm ? " --no-cache" : ""} > ${quote(log)} 2>&1`, workspace(run))
+  const args = graph.map(quote).join(" ") + " --jobs " + jobs + (confirm ? " --no-cache" : "")
+  const current = existsSync(path.join(workspace(run), "packages/compiler/core/project.mjs"))
+  const command = current
+    ? `(npm ci --prefix packages/compiler && npm ci --prefix packages/create-vibelang && (cd .smithers && bun install --frozen-lockfile)) > ${quote(log)} 2>&1 && .smithers/node_modules/.bin/smthrs ci ${args} --format json > ${quote(results)} 2>> ${quote(log)}`
+    : `CI_RESULTS=${quote(results)} sh scripts/ci.sh ${args} > ${quote(log)} 2>&1`
+  const r = sh(command, workspace(run))
   const statuses = existsSync(results) ? parseResults(readFileSync(results, "utf8")) : null
   const text = existsSync(log) ? readFileSync(log, "utf8") : ""
   const depsOk = GO_DEPS.every((d) => verdict(statuses, d) === "pass")

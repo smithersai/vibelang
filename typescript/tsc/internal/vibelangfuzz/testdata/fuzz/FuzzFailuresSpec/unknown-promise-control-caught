@@ -1,3 +1,0 @@
-go test fuzz v1
-string("unknown-promise-control-caught")
-byte(0)

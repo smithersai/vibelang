@@ -9,18 +9,12 @@ import { fileURLToPath } from "node:url"
 const flowDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const smithersDir = path.resolve(flowDir, "../..")
 const repoRoot = path.resolve(smithersDir, "..")
-const native = process.env.VIBELANG_BINARY || path.join(repoRoot, "packages/compiler/native/vibelang")
-const hasCompiler = existsSync(native)
+const compiler = path.join(repoRoot, "packages/compiler/bin/vibelang")
 const hasBun = spawnSync("bun", ["--version"], { encoding: "utf8" }).status === 0
 const hasJj = spawnSync("jj", ["--version"], { encoding: "utf8" }).status === 0
 
-test("first-bad uses flow.vibe rather than flow.ts", () => {
-  assert.ok(existsSync(path.join(flowDir, "flow.vibe")), "flow.vibe must exist")
-  assert.ok(!existsSync(path.join(flowDir, "flow.ts")), "flow.ts must be replaced by flow.vibe")
-})
-
-test("first-bad/flow.vibe type-checks cleanly with vibelang", { skip: !hasCompiler && `missing ${native}` }, () => {
-  const result = spawnSync(native, ["-p", path.join(flowDir, "tsconfig.json")], {
+test("first-bad's TypeScript module typechecks with the workspace compiler", () => {
+  const result = spawnSync(compiler, ["-p", path.join(flowDir, "tsconfig.json")], {
     cwd: repoRoot,
     encoding: "utf8"
   })
@@ -28,8 +22,8 @@ test("first-bad/flow.vibe type-checks cleanly with vibelang", { skip: !hasCompil
   assert.doesNotMatch(result.stdout + result.stderr, /\b(?:error|warning) (?:EK|TS)\d+/)
 })
 
-test("first-bad/flow.vibe executes end-to-end and identifies the culprit commit", {
-  skip: (!hasCompiler && `missing ${native}`) || (!hasBun && "bun not available") || (!hasJj && "jj not available")
+test("the first-bad flow executes end-to-end and identifies the culprit commit", {
+  skip: (!hasBun && "bun not available") || (!hasJj && "jj not available")
 }, (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), "first-bad-vibe-flow-"))
   t.after(() => rmSync(root, { recursive: true, force: true }))
@@ -75,7 +69,7 @@ printf '{"results":[{"label":"//:demo","status":"%s"}]}\\n' "$status" > "$CI_RES
 
   const script = `
     import { Exit } from "effect"
-    import firstBad, { layer } from "./flows/first-bad/flow.vibe"
+    import firstBad, { layer } from "./flows/first-bad/flow.ts"
     import { execute } from "./flows/in-process.ts"
     const exit = await execute(firstBad, layer, ${JSON.stringify({
       run: runDir,
@@ -92,10 +86,9 @@ printf '{"results":[{"label":"//:demo","status":"%s"}]}\\n' "$status" > "$CI_RES
     }
     console.log(JSON.stringify(exit.value))
   `
-  const execResult = spawnSync("bun", ["--preload", "vibelang/bun", "-e", script], {
+  const execResult = spawnSync("bun", ["-e", script], {
     cwd: smithersDir,
-    encoding: "utf8",
-    env: { ...process.env, VIBELANG_BINARY: native }
+    encoding: "utf8"
   })
   assert.equal(execResult.status, 0, execResult.stdout + execResult.stderr)
   const outcome = JSON.parse(execResult.stdout.trim().split("\n").at(-1))

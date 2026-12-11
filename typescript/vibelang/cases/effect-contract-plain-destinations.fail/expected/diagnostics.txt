@@ -1,2 +1,0 @@
-main.vibe(8,63): error TS2740
-main.vibe(10,5): error TS2322

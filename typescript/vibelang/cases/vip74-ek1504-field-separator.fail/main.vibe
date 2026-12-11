@@ -1,4 +1,0 @@
-// expect: EK1504
-export schema data Shape {
-  Rect { width: number height: number }
-}

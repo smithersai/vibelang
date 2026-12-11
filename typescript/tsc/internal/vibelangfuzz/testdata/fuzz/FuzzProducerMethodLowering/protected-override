@@ -1,3 +1,0 @@
-go test fuzz v1
-string("protected-override")
-byte('\x00')

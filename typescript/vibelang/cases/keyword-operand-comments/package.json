@@ -1,6 +1,0 @@
-{
-  "type": "module",
-  "dependencies": {
-    "quickjs-emscripten-core": "0.32.0"
-  }
-}

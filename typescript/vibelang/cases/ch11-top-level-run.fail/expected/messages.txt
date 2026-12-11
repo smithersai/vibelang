@@ -1,2 +1,0 @@
-try runs an Effect only in effect code, but this try is at the top level of the module.
-  Run it inside an effect function, such as export effect function main().

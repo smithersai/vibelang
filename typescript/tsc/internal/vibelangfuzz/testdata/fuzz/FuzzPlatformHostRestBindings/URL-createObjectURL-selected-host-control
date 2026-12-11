@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-createObjectURL-selected-host-control")
-byte('\x1f')

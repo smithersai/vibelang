@@ -1,4 +1,0 @@
-go test fuzz v1
-string("stream/tuple/unbraced")
-byte(1)
-byte(1)

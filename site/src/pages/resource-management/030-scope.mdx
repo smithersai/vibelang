@@ -5,6 +5,8 @@ description: "A scope owns registered finalizers and runs them in reverse order 
 
 # Scope
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A scope owns registered finalizers and runs them in reverse order (LIFO) when its lifetime ends. Use `scoped` for local resource ownership, or an explicit `Scope.make()` when several operations share a lifetime across calls.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/scope-lifecycle.svg" alt="Scope lifecycle: resources acquire in order and release in reverse order even on failure or interruption" /><img className="vibe-diagram__dark" src="/diagrams/scope-lifecycle-dark.svg" alt="Scope lifecycle: resources acquire in order and release in reverse order even on failure or interruption" /><figcaption>Scope lifecycle: resources acquire in order and release in reverse order even on failure or interruption</figcaption></figure>

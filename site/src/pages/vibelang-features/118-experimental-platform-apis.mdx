@@ -5,6 +5,8 @@ description: "VibeLang exposes platform adapters and experimental builtins throu
 
 # Experimental platform APIs
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 VibeLang exposes platform adapters and experimental builtins through the `Experimental` namespace. A release can change or remove these APIs. Where Effect has the service, the experimental one extends it, so the rest of the service is Effect's own; where Effect has none, the experimental service follows Effect's style. Each addition lives under `Experimental.X` and can be proposed upstream. Native language helpers, including error declarations, keep the experimental namespace out of their bundle graph unless the source uses it.
 
 `Experimental` holds two kinds of module. The platform additions come from VIP-33, are part of the alpha and need no opt-in. The experimental builtins from VIPs 55 to 73 compile only with `"vibe": { "experimental": ["builtins"] }`; without it the compiler reports `EK3013`.

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("copy-nested")
-byte(7)

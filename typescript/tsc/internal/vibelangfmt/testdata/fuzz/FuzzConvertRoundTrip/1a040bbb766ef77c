@@ -1,2 +1,0 @@
-go test fuzz v1
-string(" effect function*A(A0000)")

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("void-metadata-inline-producer")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-receiver-tag-nested-never-plain")
-byte(8)

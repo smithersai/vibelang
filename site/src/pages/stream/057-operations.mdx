@@ -5,6 +5,8 @@ description: "Stream operators are lazy pipeline transformers: each takes one or
 
 # Operations
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Stream operators are lazy pipeline transformers: each takes one or more streams and returns a new stream description without pulling any data. Keep pure stages synchronous (`map`, `filter`, `scan`); reach for `*Effect` variants only when a stage calls services, waits, or can fail.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/stream-and-sink-pipeline.svg" alt="Pull-based Stream pipeline into a Sink" /><img className="vibe-diagram__dark" src="/diagrams/stream-and-sink-pipeline-dark.svg" alt="Pull-based Stream pipeline into a Sink" /><figcaption>Pull-based Stream pipeline into a Sink</figcaption></figure>

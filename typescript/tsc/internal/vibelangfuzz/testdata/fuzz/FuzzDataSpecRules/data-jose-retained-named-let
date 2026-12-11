@@ -1,3 +1,0 @@
-go test fuzz v1
-string("jose-retained-named-let")
-byte('\x00')

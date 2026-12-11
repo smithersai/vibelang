@@ -5,6 +5,8 @@ description: "A foreign block declares the functions of a C-ABI shared library, 
 
 # Calling native code
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 > Specified by [VIP-81](https://vibelang.sh/vips/0081-native-ffi). The runtime calls native code under Bun, and under Node started with `--experimental-ffi`.
 
 A `foreign` block declares the functions of a C-ABI shared library, and a `@repr("C") schema` declares a struct with C layout. The compiler checks every signature, and the runtime loads the library and calls it with no N-API, no `node-gyp` and no npm dependency. Use it to call C, Zig, Rust or Go code that exports C functions.

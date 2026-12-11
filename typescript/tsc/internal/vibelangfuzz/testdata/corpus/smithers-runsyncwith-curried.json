@@ -1,4 +1,0 @@
-{
-  "Source": "Smithers boundary runners exercise the returned signature of Effect.runSyncWith(c) and the direct Effect.runSync signature.",
-  "Main": "import { Context, Effect } from \"effect\"\n\nexport const run = <A, E>(c: Context.Context<never>, e: A!E) => Effect.runSyncWith(c)(e)\nexport function runDirect<A, E>(e: A!E): A {\n  return Effect.runSync(e)\n}\n"
-}

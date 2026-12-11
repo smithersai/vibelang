@@ -1,9 +1,0 @@
-// expect: EK3014
-// VIP-82: vibe.syntax "machine" rejects human-only long forms.
-export effect function greet(id: string) {
-  uninterruptible {
-    interruptible {
-      return id
-    }
-  }
-}

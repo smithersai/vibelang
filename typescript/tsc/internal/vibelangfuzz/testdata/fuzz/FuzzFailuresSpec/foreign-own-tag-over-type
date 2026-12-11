@@ -1,3 +1,0 @@
-go test fuzz v1
-string("foreign-own-tag-over-type")
-byte(0)

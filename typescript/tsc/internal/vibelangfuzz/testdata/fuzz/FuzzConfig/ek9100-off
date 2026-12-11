@@ -1,3 +1,0 @@
-go test fuzz v1
-string("{\"diagnostics\":{\"EK9100\":\"off\"}}")
-string("export function main() {\n  return 1\n}\n")

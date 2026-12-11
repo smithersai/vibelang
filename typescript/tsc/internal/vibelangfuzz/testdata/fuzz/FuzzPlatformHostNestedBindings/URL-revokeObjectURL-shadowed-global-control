@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-revokeObjectURL-shadowed-global-control")
-byte(23)

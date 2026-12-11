@@ -1,6 +1,0 @@
-export function helper(s: string): string {
-  return s + "!"
-}
-export function other(s: string): string {
-  return s + "?"
-}

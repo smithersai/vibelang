@@ -1,7 +1,0 @@
-// expect: EK7703
-export schema BadNumber = number where /^[0-9]+$/
-export schema BadInt = int where /^[0-9]+$/
-export schema BadFlag = boolean where /^true$/
-export schema User {
-  readonly age: number where /^[0-9]+$/
-}

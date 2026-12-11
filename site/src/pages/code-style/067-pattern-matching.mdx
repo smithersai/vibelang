@@ -5,6 +5,8 @@ description: "match selects the first arm whose pattern fits a value and returns
 
 # Pattern Matching
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `match` selects the first arm whose pattern fits a value and returns its result; `is` tests one pattern as a boolean expression. Both implement the TC39 pattern matching proposal, compile to ordered conditionals with TypeScript narrowing, and permit `try` inside effect functions. See [Pattern matching with match and is](/vibelang-features/116-match-and-is) for the complete grammar; Effect's `Match` module remains available for building standalone matcher callbacks.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/match-exhaustiveness.svg" alt="Exhaustive match narrowing across tagged unions" /><img className="vibe-diagram__dark" src="/diagrams/match-exhaustiveness-dark.svg" alt="Exhaustive match narrowing across tagged unions" /><figcaption>Exhaustive match narrowing across tagged unions</figcaption></figure>

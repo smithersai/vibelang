@@ -1,3 +1,0 @@
-import { stream, layer, expectedStream, expectedLayer } from "./helpers.ts"
-// expect-result: [true,true]
-export effect function main() { const s = stream(); const l = layer(); return [s === expectedStream, l === expectedLayer] }

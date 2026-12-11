@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member-head-tag-object-effect")
-byte(0)

@@ -1,1 +1,0 @@
-try.all uses the project's Effect instance

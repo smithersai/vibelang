@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-optional-tuple-readonly-never-effect")
-byte(0)

@@ -1,2 +1,0 @@
-A throw expression can't be followed by ===: write throw (…) to throw the whole expression, or (throw f.code) to throw only f.code.
-A throw expression can't be followed by ??: write throw (…) to throw the whole expression, or (throw f.code) to throw only f.code.

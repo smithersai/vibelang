@@ -1,3 +1,0 @@
-go test fuzz v1
-string("heritage-catch-construct-declaration-caught")
-byte(0)

@@ -1,3 +1,0 @@
-// expect: EK3003
-service S {}
-new S()

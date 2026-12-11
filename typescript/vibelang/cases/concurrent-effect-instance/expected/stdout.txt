@@ -1,1 +1,0 @@
-concurrent loop uses the project's Effect instance

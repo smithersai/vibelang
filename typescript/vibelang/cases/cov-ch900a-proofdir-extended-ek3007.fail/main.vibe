@@ -1,6 +1,0 @@
-// expect: EK3007
-// Appendix F, Configuration (VIP-43): an extended config's `vibe.proofDir` is checked too. tsconfig.base.json sets true,
-// and tsconfig.json extends it without its own vibe.proofDir, so the one EK3007 is at the value in tsconfig.base.json.
-// Pair: cov-ch900a-proofdir-ek3007.fail, where a valid extended value reports nothing and the selected config's 3 reports.
-// rule-evidence: docs/design/src/900-appendices.md#configuration | A wrong type or an empty string is `EK3007`.
-export const x = 1

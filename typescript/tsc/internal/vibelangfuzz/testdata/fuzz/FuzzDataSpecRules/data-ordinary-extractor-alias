@@ -1,3 +1,0 @@
-go test fuzz v1
-string("ordinary-extractor-alias")
-byte('\x00')

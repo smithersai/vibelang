@@ -1,3 +1,0 @@
-go test fuzz v1
-string("legacy-eval-plain-raw")
-byte(7)

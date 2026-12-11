@@ -1,3 +1,0 @@
-go test fuzz v1
-string("inline-ignore-path")
-byte(23)

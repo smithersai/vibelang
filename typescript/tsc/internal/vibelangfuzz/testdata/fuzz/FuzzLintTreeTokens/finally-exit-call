@@ -1,4 +1,0 @@
-go test fuzz v1
-string("primitive/finally-exit")
-string("return")
-byte('\x00')

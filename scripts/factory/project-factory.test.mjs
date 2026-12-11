@@ -29,13 +29,13 @@ test("every .smithers/workflows/*.ts imports only the four QuickJS realm SDK mod
   }
 })
 
-test(".smithers/factory.json preserves full apostrophe descriptions and kind: vibe for .vibe flows", () => {
+test(".smithers/factory.json preserves full apostrophe descriptions and executable TypeScript flows", () => {
   const factoryJson = JSON.parse(readFileSync(join(repoRoot, ".smithers/factory.json"), "utf8"))
   const byId = new Map(factoryJson.flows.map((f) => [f.id, f]))
 
   const firstBad = byId.get("first-bad")
   assert.ok(firstBad, "missing first-bad flow")
-  assert.equal(firstBad.kind, "vibe")
+  assert.equal(firstBad.kind, "ts")
 
   const ciHealth = byId.get("ci-health")
   assert.ok(ciHealth, "missing ci-health flow")

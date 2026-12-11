@@ -1,3 +1,0 @@
-go test fuzz v1
-string("effectful-body-control-plain-default")
-byte(0)

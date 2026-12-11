@@ -5,6 +5,8 @@ description: "A module name { … } declaration at the top level of a .vibe file
 
 # TypeScript inside a .vibe file with module declarations
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `module name { … }` declaration at the top level of a `.vibe` file holds a TypeScript module. Its body is checked, emitted and declared as a sibling `.ts` file is, and the rest of the file imports from it by name. Use it for the code that Vibe's own rules do not allow outside effect code: a function that throws, a plain `try`/`catch`, or a wrapper around a throwing API. [VIP-40](https://vibelang.sh/vips/0040-module-declarations) defines the form.
 
 ```vibe

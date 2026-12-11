@@ -1,3 +1,0 @@
-go test fuzz v1
-string("wrapper-callback-throw")
-byte(0)

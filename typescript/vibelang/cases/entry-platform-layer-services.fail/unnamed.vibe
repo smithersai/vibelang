@@ -1,8 +1,0 @@
-// A file that names no platform gets no platform layer: EK3205 names the
-// services, and says which platform import provides them.
-import { FileSystem } from "effect/FileSystem"
-import { Path } from "effect/Path"
-
-export effect function main() {
-  try Console.log(try (try FileSystem).readFileString((try Path).join("data", "config.json")))
-}

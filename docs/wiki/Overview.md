@@ -5,7 +5,7 @@ tags: [overview, vibelang, smithers-cloud, world-model]
 
 # VibeLang Repository Wiki
 
-VibeLang lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect 4, and keeps the TypeScript ecosystem (`TypeScript -> Effect -> Vibe -> Your Lang`). Its built-in `.vibe` language is the base Effect DSL (typed errors, services, `brand` declarations, structured concurrency, and experimental durable workflows), compiled by a Go TypeScript 7 fork alongside `.ts` files with LSP, formatter, and bundler tooling.
+VibeLang starts with upstream TypeScript. Projects can install independently maintained language plugins for syntax and verification. The [modular compiler guide](../maintainers/modular-compiler.md) documents the active compiler. The historical diagrams and architecture pages below describe the 0.0.x line.
 
 This Obsidian-compatible knowledge base is the shared source of truth for humans and agents working on `smithersai/vibelang` through Smithers Cloud (`https://smithers.sh/smithersai/vibelang/-/wiki`).
 

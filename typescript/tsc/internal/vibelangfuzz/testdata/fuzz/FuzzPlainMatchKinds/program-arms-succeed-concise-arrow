@@ -1,3 +1,0 @@
-go test fuzz v1
-string("program-arms-succeed")
-byte(0)

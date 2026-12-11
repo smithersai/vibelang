@@ -1,2 +1,0 @@
-import { Data } from "effect";
-export data as<A> { Value { value: A } }

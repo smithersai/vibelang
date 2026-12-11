@@ -1,2 +1,0 @@
-main.vibe(10,13): error EK0403
-main.vibe(12,13): error EK0403

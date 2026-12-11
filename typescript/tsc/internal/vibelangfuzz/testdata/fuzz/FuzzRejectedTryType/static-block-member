@@ -1,3 +1,0 @@
-go test fuzz v1
-string("static-block:member")
-byte(2)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("sync:call:thunk:thunk")
-byte(20)

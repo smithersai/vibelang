@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fs-false-namespace-control")
-byte(23)

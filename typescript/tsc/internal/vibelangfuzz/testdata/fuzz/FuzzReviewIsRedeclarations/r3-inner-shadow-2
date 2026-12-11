@@ -1,3 +1,0 @@
-go test fuzz v1
-string("inner-shadow")
-uint8(2)

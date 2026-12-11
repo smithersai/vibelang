@@ -1,3 +1,0 @@
-go test fuzz v1
-string("exception-tag-foreign-known")
-byte(0)

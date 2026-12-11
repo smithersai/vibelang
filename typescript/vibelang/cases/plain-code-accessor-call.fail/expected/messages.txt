@@ -1,3 +1,0 @@
-try runs an Effect only in effect code, but get value is an accessor, which can't be an effect function.
-try runs an Effect only in effect code, but set value is an accessor, which can't be an effect function.
-Write an effect method instead: effect value() { … }.

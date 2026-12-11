@@ -1,5 +1,8 @@
 # Compiler safety audit
 
+This audit covers the 0.0.x native compiler. Its registry, implementation and verification tools are preserved together on [maintenance/0.0.x](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x). For the development compiler boundary, see [the modular compiler](docs/maintainers/modular-compiler.md).
+
+
 The registry records reviewed source boundaries. A source digest covers the entire file, including constants and adjacent helpers. A change to a registered file requires reviewing the argument and evidence before replacing its digest. The Darwin registry includes every production file matching the FSEvents backend name.
 
 | Boundary | Evidence and assumptions |

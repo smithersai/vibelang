@@ -1,2 +1,0 @@
-Gauge.level cannot be a member of a schema service: it is an accessor, and only a call crosses the boundary.
-Gauge.limit cannot be a member of a schema service: it is a property, and only a call crosses the boundary.

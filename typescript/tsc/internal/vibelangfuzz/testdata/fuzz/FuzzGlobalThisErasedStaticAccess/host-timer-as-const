@@ -1,3 +1,0 @@
-go test fuzz v1
-string("host-timer-as-const")
-byte(7)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throw-expression")
-byte(6)

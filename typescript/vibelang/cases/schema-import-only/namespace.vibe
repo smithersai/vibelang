@@ -1,3 +1,0 @@
-import * as Schema from "effect/Schema"
-schema Code = "a" | "b"
-export const code = Code

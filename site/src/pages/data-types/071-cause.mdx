@@ -5,6 +5,8 @@ description: "Cause is a lossless record of why an Effect failed, capturing type
 
 # Cause
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `Cause` is a lossless record of why an Effect failed, capturing typed errors, unexpected defects, and fiber interruptions together. Use it at logging, telemetry, or supervision boundaries where the typed error channel `E` alone omits defects or cancellation.
 
 | Reason `_tag` | Constructor | Guard | Payload field |

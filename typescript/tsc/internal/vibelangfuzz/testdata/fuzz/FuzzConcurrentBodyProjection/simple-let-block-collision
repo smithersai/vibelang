@@ -1,3 +1,0 @@
-go test fuzz v1
-string("simple:let:block:collision")
-string(" /* body */ ")

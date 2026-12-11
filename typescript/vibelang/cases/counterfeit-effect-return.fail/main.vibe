@@ -1,3 +1,0 @@
-// expect: EK0403
-import {make} from "./foreign.js"
-export effect function main(){return make()}

@@ -1,1 +1,0 @@
-native stripInternal output and dangling aliases match TypeScript
