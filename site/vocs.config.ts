@@ -12,9 +12,11 @@ const vibe: LanguageRegistration = {
   aliases: ['vibelang'],
 }
 
+const baseUrl = process.env.VIBELANG_DOCS_ORIGIN ?? 'https://vibelang.sh'
+
 export default defineConfig({
   accentColor: 'light-dark(#4f46e5, #a5a9ff)',
-  baseUrl: 'https://vibelang.sh',
+  baseUrl,
   banner:
     'Development documentation. Published 0.0.x packages use the earlier VibeLang design.',
   checkDeadlinks: true,
@@ -41,7 +43,7 @@ export default defineConfig({
   colorScheme: 'light dark',
   description:
     'VibeLang starts with TypeScript. Each project chooses the language plugins it uses.',
-  ogImageUrl: 'https://vibelang.sh/social-card.png',
+  ogImageUrl: baseUrl + '/social-card.png',
   // Vocs renders its /404 route to the published dist/public/404.html.
   head: (path, { frontmatter }) => ({
     ...(path === '/404' ? {

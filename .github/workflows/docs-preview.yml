@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  VIBELANG_DOCS_ORIGIN: https://vibelang-docs-main.willcory10.workers.dev
+
 concurrency:
   group: main-docs-preview
 
@@ -66,12 +69,13 @@ jobs:
           set -o pipefail
           npx --yes wrangler@4.173.1 deploy --config wrangler.preview.json | tee "$RUNNER_TEMP/deploy.log"
           url=$(sed -nE 's|^[[:space:]]*(https://vibelang-docs-main\.[a-z0-9-]+\.workers\.dev)/?[[:space:]]*$|\1|p' "$RUNNER_TEMP/deploy.log" | head -n 1)
-          test -n "$url"
+          test "$url" = "$VIBELANG_DOCS_ORIGIN"
           printf '[Open main docs preview](%s/)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
           for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
             if [ "$(curl -fsS --max-time 15 "$url/preview-commit.txt?sha=$GITHUB_SHA")" = "$GITHUB_SHA" ] &&
               curl -fsSL --max-time 15 "$url/" -o "$RUNNER_TEMP/home.html" &&
               grep -q 'Start with TypeScript' "$RUNNER_TEMP/home.html" &&
+              grep -Fq "<base href=\"$url\"" "$RUNNER_TEMP/home.html" &&
               grep -q '/setup/language-plugins' "$RUNNER_TEMP/home.html" &&
               curl -fsSL --max-time 15 "$url/setup/language-plugins" -o "$RUNNER_TEMP/plugins.html" &&
               grep -q vibelang-proofs "$RUNNER_TEMP/plugins.html"; then
