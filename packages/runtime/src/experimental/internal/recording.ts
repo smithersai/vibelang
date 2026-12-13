@@ -150,18 +150,17 @@ export const encodeJsonValue = (value: unknown, path: string): Result.Result<unk
       throw new Refused(at, `${kindOf(object)} has no JSON form; give the method a codec in its ServiceSchema`)
     }
     if (Object.getOwnPropertySymbols(object).length > 0) throw new Refused(at, "a symbol-keyed property has no JSON form")
-    const keys = Object.keys(object)
-    if (keys.length === 1 && keys[0] === "$bigint") {
-      throw new Refused(at, "an object whose only key is \"$bigint\" is reserved for BigInt")
-    }
     open.add(object)
-    const out: Record<string, unknown> = {}
-    for (const key of keys) {
+    const entries: Array<[string, unknown]> = []
+    for (const key of Object.keys(object)) {
       const item = (object as Record<string, unknown>)[key]
-      if (item !== undefined) out[key] = encode(item, member(at, key), false)
+      if (item !== undefined) entries.push([key, encode(item, member(at, key), false)])
     }
     open.delete(object)
-    return out
+    if (entries.length === 1 && entries[0]![0] === "$bigint") {
+      throw new Refused(at, 'an object whose only key is "$bigint" is reserved for BigInt')
+    }
+    return Object.fromEntries(entries)
   }
   try {
     return Result.succeed(encode(value, path, true))
@@ -175,10 +174,10 @@ export const encodeJsonValue = (value: unknown, path: string): Result.Result<unk
 export const decodeJsonValue = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(decodeJsonValue)
   if (typeof value !== "object" || value === null) return value
-  const keys = Object.keys(value)
-  const tagged = (value as Record<string, unknown>).$bigint
-  if (keys.length === 1 && typeof tagged === "string" && /^-?\d+$/.test(tagged)) return BigInt(tagged)
-  const out: Record<string, unknown> = {}
-  for (const key of keys) out[key] = decodeJsonValue((value as Record<string, unknown>)[key])
-  return out
+  const entries = Object.entries(value)
+  if (entries.length === 1 && entries[0]![0] === "$bigint") {
+    const tagged = entries[0]![1]
+    if (typeof tagged === "string" && /^-?\d+$/.test(tagged)) return BigInt(tagged)
+  }
+  return Object.fromEntries(entries.map(([key, item]) => [key, decodeJsonValue(item)]))
 }

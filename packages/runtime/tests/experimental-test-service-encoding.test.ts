@@ -190,6 +190,7 @@ test("encodeServiceCall refuses each value JSON cannot hold, by path", async () 
     [{ "odd key": Infinity }, "args[0][\"odd key\"]", "Infinity"],
     ["\ud800", "args[0]", "lone surrogate"],
     [cycle, "args[0].self", "cycle"],
+    [{ $bigint: "12", other: undefined }, "args[0]", "reserved for BigInt"],
     [{ $bigint: "1" }, "args[0]", "reserved for BigInt"],
     [{ secret: Redacted.make("hunter2") }, "args[0].secret", "Redacted"]
   ]
@@ -204,6 +205,25 @@ test("encodeServiceCall refuses each value JSON cannot hold, by path", async () 
   expect(plain.request).toEqual([{ b: [null, { $bigint: "1" }] }])
 })
 
+test("an own __proto__ key survives request encoding and replay as data", async () => {
+  const dir = scratch()
+  try {
+    const path = join(dir, "proto.replay.json")
+    const value = { ["__proto__"]: { amount: 3n } }
+    const program = withChain((chain) => chain.echo(value))
+    expect(await recordIn(path, liveChain([]), program)).toEqual(Exit.succeed(value))
+    const request = JSON.parse(readFileSync(path, "utf8")).steps[0].request[0]
+    expect(Object.hasOwn(request, "__proto__")).toBe(true)
+    const replayed = await replayFrom(path, program)
+    if (!Exit.isSuccess(replayed)) throw new Error("replay failed")
+    expect(Object.getPrototypeOf(replayed.value)).toBe(Object.prototype)
+    expect(Object.hasOwn(replayed.value as object, "__proto__")).toBe(true)
+    expect(replayed.value).toEqual(value)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("property: what recordService writes, replayService answers identically", async () => {
   const leaf = fc.oneof(
     fc.bigInt({ min: -(2n ** 130n), max: 2n ** 130n }),
@@ -214,7 +234,7 @@ test("property: what recordService writes, replayService answers identically", a
     fc.constant(null)
   )
   const json = fc.letrec((tie) => ({
-    value: fc.oneof({ depthSize: "small" }, leaf, fc.array(tie("value"), { maxLength: 3 }), fc.dictionary(fc.string().filter((k) => k !== "$bigint" && k !== "__proto__"), tie("value"), { maxKeys: 3 }))
+    value: fc.oneof({ depthSize: "small" }, leaf, fc.array(tie("value"), { maxLength: 3 }), fc.dictionary(fc.string().filter((k) => k !== "$bigint"), tie("value"), { maxKeys: 3 }))
   })).value
   await checkProperty(fc, {
     name: "test-service-record-replay-roundtrip",

@@ -178,20 +178,21 @@ export const makeMemoryFileSystem = (files: Readonly<Record<string, string>>): F
       Effect.suspend(() => {
         const source = normalize(from)
         const target = normalize(to)
-        // rename(2) reports ENOTDIR for a file in either path before it looks for the source.
-        if (underFile(source) || underFile(target)) return failure("BadResource", "rename", from)
+        // Hosts differ when both paths are invalid. Resolve the source first.
+        if (underFile(source)) return failure("BadResource", "rename", from)
         const entry = entries.get(source)
         if (entry === undefined) return failure("NotFound", "rename", from)
+        if (underFile(target)) return failure("BadResource", "rename", to)
         if (!entries.has(parentOf(target))) return failure("NotFound", "rename", to)
         if (target === source) return Effect.void
         // Into itself (EINVAL), onto its own ancestor or another directory
         // that is not empty (ENOTEMPTY): codes Effect reads as Unknown. A
         // directory onto a file or a file onto a directory is ENOTDIR or
         // EISDIR, which Effect reads as BadResource.
-        if (target.startsWith(`${source}/`) || source.startsWith(`${target}/`)) return failure("Unknown", "rename", from)
         const existing = entries.get(target)
+        if (existing !== undefined && entry.type !== existing.type) return failure("BadResource", "rename", to)
+        if (target.startsWith(`${source}/`)) return failure("Unknown", "rename", from)
         if (existing !== undefined) {
-          if (entry.type !== existing.type) return failure("BadResource", "rename", to)
           if (existing.type === "Directory" && children(target).length > 0) return failure("Unknown", "rename", to)
           entries.delete(target)
         }

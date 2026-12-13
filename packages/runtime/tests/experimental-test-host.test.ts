@@ -123,7 +123,25 @@ const opArbitrary: fc.Arbitrary<Op> = fc.oneof(
   fc.record({ op: fc.constant("rename" as const), path: fc.constantFrom(...paths), to: fc.constantFrom(...paths) })
 )
 
-const runOps = (root: string, ops: ReadonlyArray<Op>) =>
+// Only the real host needs normalization. When two rename errors apply,
+// different systems can report either first. Keep single errors exact.
+const portableRenameFailure = (fs: FileSystem.FileSystem, from: string, to: string, tag: string) =>
+  Effect.gen(function*() {
+    if (tag === "BadResource" && failureTag(yield* Effect.exit(fs.stat(from))) === "NotFound" &&
+      failureTag(yield* Effect.exit(fs.stat(to))) === "BadResource") {
+      // A missing source and a destination beneath a file.
+      return "NotFound"
+    }
+    if (tag === "Unknown" && (from.startsWith(`${to}/`) || to.startsWith(`${from}/`))) {
+      // A file over its ancestor or the reverse: ENOTEMPTY or EINVAL
+      // may precede the type mismatch.
+      const child = yield* Effect.exit(fs.stat(from.length > to.length ? from : to))
+      if (Exit.isSuccess(child) && child.value.type === "File") return "BadResource"
+    }
+    return tag
+  })
+
+const runOps = (root: string, ops: ReadonlyArray<Op>, portableRename = false) =>
   Effect.gen(function*() {
     const fs = yield* FileSystem.FileSystem
     const at = (path: string) => (path === "" ? root : `${root}/${path}`)
@@ -145,10 +163,25 @@ const runOps = (root: string, ops: ReadonlyArray<Op>) =>
         ? Effect.map(fs.readDirectory(at(op.path)), (names) => [...names].sort())
         : fs.rename(at(op.path), at(op.to))
       const exit = yield* Effect.exit(effect)
-      outcomes.push(Exit.isSuccess(exit) ? { ok: exit.value ?? null } : failureTag(exit))
+      if (Exit.isSuccess(exit)) outcomes.push({ ok: exit.value ?? null })
+      else if (portableRename && op.op === "rename") {
+        outcomes.push(yield* portableRenameFailure(fs, at(op.path), at(op.to), failureTag(exit)))
+      } else outcomes.push(failureTag(exit))
     }
     return outcomes
   })
+
+test("Test.host checks the rename source before the destination", async () => {
+  const result = await onHost(runOps("", [
+    { op: "rename", path: "missing", to: "a/b" },
+    { op: "rename", path: "existing", to: "a/b" },
+    { op: "rename", path: "a/b", to: "missing" },
+    { op: "rename", path: "dir/f", to: "dir" },
+    { op: "rename", path: "dir", to: "dir/f" },
+    { op: "read", path: "existing" }
+  ]), { files: { "/a": "", "/existing": "ok", "/dir/f": "" } })
+  expect(result).toEqual(Exit.succeed(["NotFound", "BadResource", "BadResource", "BadResource", "BadResource", { ok: "ok" }]))
+})
 
 test("property: Test.host's file system agrees with the real one", async () => {
   await checkProperty(fc, {
@@ -158,13 +191,12 @@ test("property: Test.host's file system agrees with the real one", async () => {
     arbitrary: fc.array(opArbitrary, { maxLength: 12 }),
     numRuns: 150,
     check: async (ops: ReadonlyArray<Op>) => {
-      const portable = ops
       const dir = mkdtempSync(join(tmpdir(), "vibelang-test-host-"))
       try {
-        const real = await Effect.runPromise(runOps(dir, portable).pipe(Effect.provide(NodeFileSystem.layer)))
+        const real = await Effect.runPromise(runOps(dir, ops, true).pipe(Effect.provide(NodeFileSystem.layer)))
         const memory = await Effect.runPromise(
           Effect.flatMap(Effect.service(FileSystem.FileSystem), (fs) => fs.makeDirectory("/root")).pipe(
-            Effect.andThen(runOps("/root", portable)),
+            Effect.andThen(runOps("/root", ops)),
             Effect.provide(Test.host())
           )
         )

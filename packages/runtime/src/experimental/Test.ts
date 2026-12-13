@@ -2045,13 +2045,11 @@ const makeJournal = (initial: JournalState, writer: recording.JournalWriter | un
         Effect.gen(function*() {
           const current = yield* Ref.get(state)
           const step = make(current)
-          const next: JournalState = {
-            steps: [...current.steps, step],
-            texts: [...current.texts, canonical.canonicalJson(step.request)],
-            used: [...current.used, true]
-          }
-          yield* save(renderSteps(next.steps))
-          yield* Ref.set(state, next)
+          const steps = [...current.steps, step]
+          const texts = [...current.texts, canonical.canonicalJson(step.request)]
+          yield* save(renderSteps(steps))
+          // Appends are serialized, but a replay can claim a step during I/O.
+          yield* Ref.update(state, (latest) => ({ steps, texts, used: [...latest.used, true] }))
           return step
         })
       )
@@ -2361,12 +2359,12 @@ const serviceLayer = <I, S, E, R>(
       const proxy = new Proxy(target, {
         get: (_, key) => {
           if (plain(key)) return Reflect.get(built ?? target, key)
-          if (built !== undefined && typeof built[key] !== "function") return built[key]
+          if (!known.has(key) && built !== undefined && typeof built[key] !== "function") return built[key]
           let wrapper = wrappers.get(key)
           if (wrapper === undefined) {
             wrapper = (...args) => {
               const members = built
-              if (members === undefined) return call(key, args, undefined)
+              if (members === undefined || known.has(key)) return call(key, args, undefined)
               const result: unknown = (members[key] as (...args: Array<unknown>) => unknown).apply(members, [...args])
               return Effect.isEffect(result) ? call(key, args, result as Effect.Effect<unknown, unknown>) : result
             }

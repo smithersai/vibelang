@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Cause, Context, Effect, Exit, FileSystem, Layer, PlatformError } from "effect"
+import { Cause, Context, Deferred, Effect, Exit, Fiber, FileSystem, Layer, PlatformError } from "effect"
 import { NodeFileSystem } from "@effect/platform-node"
 import { Test } from "vibelang-runtime/experimental"
 
@@ -91,6 +91,58 @@ test("fifty concurrent calls through two services on one journal write one valid
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+const quoteFixture: Test.ServiceFixture = {
+  format: "service/1",
+  steps: [{
+    step: `${Prices.key}.quote@fixture/1`, service: Prices.key, method: "quote",
+    request: ["ABC", 2], exit: { _tag: "Success", value: { $bigint: "99" } }
+  }]
+}
+
+test("an append preserves a step claimed while the rename is pending", async () => {
+  const path = "/rec/market.replay.json"
+  const pending = Deferred.makeUnsafe<void>()
+  const resume = Deferred.makeUnsafe<void>()
+  const paused = Layer.effect(FileSystem.FileSystem, Effect.map(FileSystem.FileSystem, (fs) => ({
+    ...fs,
+    rename: (from: string, to: string) => Effect.gen(function*() {
+      yield* Deferred.succeed(pending, undefined)
+      yield* Deferred.await(resume)
+      yield* fs.rename(from, to)
+    })
+  }))).pipe(Layer.provide(Test.host({ files: { [path]: JSON.stringify(quoteFixture) } })))
+  const layer = Test.recordService(Prices, { live: Layer.succeed(Prices, { quote: (_, at) => Effect.succeed(BigInt(at)) }) }).pipe(
+    Layer.provideMerge(Test.serviceJournal(path)), Layer.provide(paused)
+  )
+  const program = Effect.gen(function*() {
+    const prices = yield* Prices
+    const appending = yield* Effect.forkChild(prices.quote("ABC", 1))
+    yield* Deferred.await(pending)
+    const hit = yield* prices.quote("ABC", 2)
+    yield* Deferred.succeed(resume, undefined)
+    yield* Fiber.join(appending)
+    return { hit, left: yield* Test.unconsumedSteps, next: yield* prices.quote("ABC", 2) }
+  })
+  expect(await Effect.runPromise(Effect.provide(program, layer))).toEqual({ hit: 99n, left: [], next: 2n })
+})
+
+test("a hit after a miss skips live invocation and synchronous methods still work", async () => {
+  class Market extends Context.Service<Market, Prices["Service"] & { label(): string }>()(Prices.key) {}
+  const live = Layer.succeed(Market, {
+    quote: (_, at) => {
+      if (at === 2) throw new Error("live quote invoked on a replay hit")
+      return Effect.succeed(BigInt(at))
+    },
+    label: () => "market"
+  })
+  const layer = Test.recordService(Market, { live }).pipe(Layer.provide(Test.serviceFixture(quoteFixture)))
+  const program = Effect.gen(function*() {
+    const market = yield* Market
+    return [yield* market.quote("ABC", 1), yield* market.quote("ABC", 2), market.label()]
+  })
+  expect(await Effect.runPromise(Effect.provide(program, layer))).toEqual([1n, 99n, "market"])
 })
 
 test("a failed rename leaves the old file intact and the call dies", async () => {
