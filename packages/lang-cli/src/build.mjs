@@ -1,4 +1,5 @@
 // `vibe-lang build`: generators in a fixed order, registry-field last, all pure (D21, section 12).
+import { registryField } from "vibelang-lang/metadata"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, relative } from "node:path"
 import { compilerInfo, readJson, say, slash } from "./project.mjs"
@@ -16,28 +17,17 @@ const languageGenerator = {
   },
 }
 
-const has = (files, path) => files.some((f) => f.path === path || f.path.startsWith(`${path}/`))
 const registryGenerator = {
   id: "registry-field",
   summary: say("gen.registry"),
   async generate({ loaded, files, bin, extensions }) {
     const path = join(loaded.root, "package.json")
     if (!existsSync(path)) return []
-    const manifest = readJson(path), old = manifest.vibelang ?? {}, name = loaded.language.name
-    const mcp = extensions.some((e) => e.commands?.some((c) => c.name === "mcp"))
-    const https = (v) => typeof v === "string" && v.startsWith("https:") ? v : undefined
-    const grammar = Object.fromEntries([["lark", `generated/${name}.lark`], ["treeSitter", "generated/tree-sitter"], ["textmate", `generated/syntaxes/${name}.tmLanguage.json`]].filter(([, p]) => has(files, p)))
-    const field = {
-      kit: 1, name, extension: loaded.language.extension, definition: slash(relative(loaded.root, loaded.definitionPath)), language: "generated/language.json",
-      hash: loaded.language.hash, compiler: loaded.language.definition.compiler ?? compilerInfo().version,
-      ...(has(files, `generated/skills/${name}/SKILL.md`) && { skill: `generated/skills/${name}/SKILL.md` }),
-      ...(Object.keys(grammar).length && { grammar }),
-      ...(has(files, "generated/explainer.html") && { explainer: "generated/explainer.html" }),
-      ...(https(old.playground) ? { playground: old.playground } : has(files, "generated/playground.html") && { playground: "generated/playground.html" }),
-      ...(https(old.mcp?.url) || mcp ? { mcp: { ...(mcp && { command: `${bin} mcp --stdio` }), ...(https(old.mcp?.url) && { url: old.mcp.url }) } } : {}),
-      ...(old.health !== undefined && { health: old.health }),
-      ...(old.repository !== undefined && { repository: old.repository }),
-    }
+    const manifest = readJson(path)
+    const field = registryField(loaded.language, {
+      definition: slash(relative(loaded.root, loaded.definitionPath)), compiler: compilerInfo().version,
+      files, bin, old: manifest.vibelang ?? {}, mcp: extensions.some((e) => e.commands?.some((c) => c.name === "mcp"))
+    })
     return [{ path: "package.json", content: JSON.stringify({ ...manifest, vibelang: field }, null, 2) + "\n" }]
   },
 }

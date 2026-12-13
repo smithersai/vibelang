@@ -19,6 +19,10 @@
       "default": "./src/index.mjs"
     },
     "./codes.json": "./src/codes.json",
+    "./metadata": {
+      "types": "./src/metadata.d.mts",
+      "default": "./src/metadata.mjs"
+    },
     "./scan": {
       "types": "./src/scan.d.mts",
       "default": "./src/scan.mjs"

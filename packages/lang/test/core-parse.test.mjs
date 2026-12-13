@@ -56,7 +56,10 @@ test("headers: from, inline strings on a reference and on a string, positional s
 
 test("host imports of other language files and host names", () => {
   const p = parse(tweet, "import { Will, Other as O } from \"./voices.tweet.vibe\"\nimport * as rt from \"../src/index.vibe\"\nexport effect function main() {}\n")
-  assert.deepEqual(p.imports, [{ specifier: "./voices.tweet.vibe", names: ["Will", "Other"] }])
+  assert.deepEqual(p.imports, [{
+    specifier: "./voices.tweet.vibe", names: ["Will", "Other"],
+    bindings: [{ imported: "Will", local: "Will" }, { imported: "Other", local: "O" }]
+  }])
   assert.deepEqual(p.hostNames, ["Will", "O", "rt", "main"])
 })
 

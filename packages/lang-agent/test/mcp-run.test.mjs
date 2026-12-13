@@ -93,6 +93,7 @@ for (const lang of ["tweet", "eth"]) {
       if (lang === "eth") assert.deepEqual(r.json.diagnostics.map((d) => d.code), ["LK0111"])
       const left = (dir) => (existsSync(join(project.root, dir)) ? readdirSync(join(project.root, dir)).filter((f) => f.startsWith("mcp-")) : [])
       assert.deepEqual([...left(".vibelang"), ...left(".vibelang/run/.vibelang")], [])
+      assert.deepEqual(readdirSync(project.root).filter((f) => f.startsWith(".mcp-")), [])
     })
 
     test("a server started with --run --live reaches the live layer (which dies here)", async () => {

@@ -121,3 +121,37 @@ test("vibe-lang check with the extension caches loader output under the language
   assert.ok(existsSync(cache))
   assert.ok(readdirSync(cache).length >= 2)
 })
+
+test("identical inline text keeps the declaring file, line and relative dependencies distinct", async () => {
+  const lang = await loadLanguage({ cwd: scratch.root })
+  const solidity = ({ file, line }) => ({ value: { file, line, data: readFileSync(join(scratch.root, file, "../dep.txt"), "utf8") }, inputs: ["dep.txt"] })
+  const loaded = { ...lang, hooks: { loaders: { solidity } } }
+  const src = "contract Location solidity { uint256 x; }\n"
+  for (const dir of ["first", "second"]) {
+    mkdirSync(join(scratch.root, dir), { recursive: true })
+    writeFileSync(join(scratch.root, dir, "dep.txt"), dir)
+    const file = dir + "/main.eth"
+    for (const line of [1, 2]) {
+      const input = { loaded, file, source: "\n".repeat(line - 1) + src }
+      const result = await prepareLoaders(input)
+      assert.equal(result.misses, 1)
+      assert.deepEqual(result.loaded["Location.artifact"].value, { file, line, data: dir })
+      assert.equal((await prepareLoaders(input)).hits, 1)
+    }
+  }
+})
+
+test("noFiles uses inline loaders without consulting or populating the disk cache", async () => {
+  const lang = await loadLanguage({ cwd: scratch.root })
+  let calls = 0
+  const loaded = { ...lang, hooks: { loaders: { solidity: () => ({ value: ++calls }) } } }
+  const input = { loaded, file: "virtual.eth", source: "contract Virtual solidity { uint256 x; }\n", noFiles: true }
+  const entries = () => existsSync(cache) ? readdirSync(cache) : []
+  const before = entries()
+  for (const n of [1, 2]) {
+    const r = await prepareLoaders(input)
+    assert.equal(r.loaded["Virtual.artifact"].value, n)
+    assert.deepEqual([r.hits, r.misses], [0, 0])
+  }
+  assert.deepEqual(entries(), before)
+})

@@ -21,7 +21,7 @@ export async function replayExamples(loaded) {
 const ROW = TABLE.commands.find((c) => c.name === "replay")
 const OPT_IN = 'replay: the driver imports Test from vibelang-runtime/experimental; add "vibe": { "experimental": ["builtins"] } to the language\'s tsconfig.json.\n'
 
-async function replay({ io, flags, positionals, load, bin }) {
+async function replay({ io, flags, positionals, load, bin, extensions }) {
   const fail = (text, code = 2) => (io.stderr(`${text}\n${code === 2 ? `Usage: ${bin} ${ROW.usage}\n` : ""}`), code)
   if (positionals.length !== 1) return fail("replay takes exactly one file.")
   if (!flags.record !== !flags.live) return fail(flags.record ? "replay --record needs --live: recording calls the live services." : "replay --live records; pass --record too.")
@@ -33,7 +33,7 @@ async function replay({ io, flags, positionals, load, bin }) {
   if (!(await r.supportsReplay(loaded))) return (io.stderr(`${r.NEEDS_RUNTIME}.\n`), 2)
   const paths = r.recordingPaths(loaded, file, fixture === undefined ? undefined : resolve(io.cwd, String(fixture)))
   if (!record && !existsSync(paths.fixture)) return fail(`No recording at ${r.rel(loaded, paths.fixture)}; record it with \`${bin} replay ${positionals[0]} --record --live\`.`, 1)
-  const result = record ? await r.recordOnce(loaded, file, paths, language) : await r.replayOnce(loaded, file, paths, { ...r.storedFlags(paths), ...language })
+  const result = record ? await r.recordOnce(loaded, file, paths, language, extensions) : await r.replayOnce(loaded, file, paths, { ...r.storedFlags(paths), ...language }, extensions)
   if (result.stdout) io.stdout(result.stdout)
   if (result.stderr) io.stderr(result.stderr + (result.stderr.includes("EK3013") ? OPT_IN : ""))
   if (result.code !== 0) return 1

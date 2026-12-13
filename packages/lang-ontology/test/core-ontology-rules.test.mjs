@@ -104,3 +104,34 @@ test("a required field left out (LK0105) leaves the rules over it undecided inst
   assert.ok(r.undecided.some((u) => u.rule === "publish/TW2202" && u.declaration === "S"))
   assert.deepEqual(check(tweet, "thought T \"x\"\ntweet P from T { stages gate }\nschedule S {\n  post P\n  at \"tuesday\"\n}\n").diagnostics.map(at), ["TW2202 5:6"])
 })
+
+test("local declarations and explicit imports resolve in the referencing program in either order", () => {
+  const other = parse(tweet, 'thought Shared "ok"\n', { file: "other.tweet" })
+  const local = parse(tweet, 'voice Shared { about "x" }\nthought Idea "ok"\ntweet Foo from Idea { voice Shared }\n', { file: "local.tweet" })
+  const imported = parse(tweet, 'import { Shared as Alias } from "../other.tweet.vibe"\nthought Idea "ok"\ntweet Foo from Idea { voice Alias }\ntweet Bar from Idea { voice Shared }\n', { file: "sub/use.tweet" })
+  for (const pair of [[other, local], [local, other]]) {
+    assert.deepEqual(checkOntology(tweet, pair).diagnostics, [])
+    assert.deepEqual(checkOntology(tweet, [...pair, imported]).diagnostics.map(at), ["LK0210 3:29"])
+  }
+})
+
+test("a rule follows each import alias in its own file and ignores unrelated declarations", () => {
+  const file = (file, source) => parse(tweet, source, { file })
+  const lib = file("lib.tweet", "rubric Good { slop <= 1 }\n")
+  const post = file("post.tweet", 'import { Good as Check } from "./lib.tweet.vibe"\nthought Idea "ok"\ntweet Foo from Idea { rubric Check; stages draft, lint }\n')
+  const main = file("main.tweet", 'import { Foo as P } from "./post.tweet.vibe"\nschedule S { post P; at "2026-12-02 09:00 UTC" }\n')
+  const unrelated = file("other.tweet", 'thought P "ok"\nthought Check "ok"\n')
+  for (const programs of [[lib, post, main, unrelated], [unrelated, main, post, lib]]) {
+    const result = checkOntology(tweet, programs, { strictRules: true })
+    assert.deepEqual(result.diagnostics.map((d) => d.code), ["TW2203"])
+    assert.equal(result.diagnostics[0].related[0].file, "post.tweet")
+  }
+})
+
+test("only explicit value imports bind ontology references", () => {
+  const source = parse(tweet, 'thought Shared "ok"\n', { file: "other.tweet" })
+  for (const clause of ["Shared", "type { Shared }", "{ type Shared }", "* as Shared"]) {
+    const main = parse(tweet, `import ${clause} from "./other.tweet.vibe"\nthought Idea "ok"\ntweet Foo from Idea { voice Shared }\n`, { file: "main.tweet" })
+    assert.deepEqual(checkOntology(tweet, [source, main]).diagnostics, [])
+  }
+})

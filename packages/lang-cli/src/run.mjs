@@ -2,16 +2,19 @@
 import { spawn } from "node:child_process"
 import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import { dirname, join, relative, resolve } from "node:path"
+import { basename, dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { formatDiagnostic, toSource } from "vibelang-lang"
 import { parseOutput } from "vibelang/project"
-import { check, loweredPath, runtimeSpecifier, say, slash, writeProjectConfig } from "./project.mjs"
+import { check, loweredPath, runtimeSpecifier, say, scratch, slash, writeProjectConfig } from "./project.mjs"
 
 const rel = (from, to, r = slash(relative(from, to))) => r.startsWith(".") ? r : `./${r}`
 const object = (entries) => `{${entries.length ? ` ${entries.map(([k, v]) => `${k}: ${typeof v === "string" ? JSON.stringify(v) : v}`).join(", ")} ` : ""}}`
 
-export const driverPath = (loaded, file) => join(loaded.root, ".vibelang", "run", `${relative(loaded.root, resolve(loaded.root, file))}.run.vibe`)
+export function driverPath(loaded, file, dir = join(loaded.root, ".vibelang", "run")) {
+  const name = relative(loaded.root, resolve(loaded.root, file))
+  return join(dir, `${name.startsWith("..") ? basename(name) : name}.run.vibe`)
+}
 
 export function driverSource(loaded, options) {
   const run = loaded.language.definition.run, flags = options.flags ?? {}
@@ -44,18 +47,22 @@ export function runCommand(loaded, driver) {
 
 export async function run(loaded, options) {
   const file = resolve(loaded.root, options.file)
-  const result = await check(loaded, { files: [file], checks: options.extensions })
+  const result = await check(loaded, { files: [file], extensions: options.extensions, checks: options.extensions })
   if (!result.ok) {
     const text = result.diagnostics.map((d) => formatDiagnostic(d)).join("\n") + "\n"
     if (options.stdio === "pipe") return { code: 1, stdout: "", stderr: text }
     process.stderr.write(text)
     return { code: 1 }
   }
-  const driver = driverPath(loaded, file)
-  mkdirSync(dirname(driver), { recursive: true })
-  writeFileSync(driver, driverSource(loaded, options))
-  const project = writeProjectConfig(loaded, loaded.root, [driver, ...Object.keys(result.lowered).map(loweredPath)], `.vibelang-run-${process.pid}.tsconfig.json`)
+  // Keep the canonical driver's depth for replay's relative imports.
+  const dir = scratch(loaded, "run-")
+  let project
   try {
+    const driver = driverPath(loaded, file, dir)
+    mkdirSync(dirname(driver), { recursive: true })
+    writeFileSync(driver, driverSource(loaded, options))
+    // vibelang/register only applies VIBELANG_PROJECT under the config's directory.
+    project = writeProjectConfig(loaded, loaded.root, [driver, ...Object.keys(result.lowered).map(loweredPath)], `.vibelang-${basename(dir)}.tsconfig.json`, "wx")
     const [node, ...args] = runCommand(loaded, driver)
     const child = spawn(node, [...args, ...(options.args ?? [])], { cwd: loaded.root, env: { ...process.env, VIBELANG_PROJECT: project }, stdio: options.stdio === "pipe" ? ["ignore", "pipe", "pipe"] : "inherit" })
     let stdout = "", stderr = ""
@@ -65,6 +72,7 @@ export async function run(loaded, options) {
     const remapped = code !== 0 && stderr.includes("did not compile") ? remap(loaded, result.lowered, stderr) : ""
     return options.stdio === "pipe" ? { code, stdout, stderr: stderr + remapped } : { code }
   } finally {
-    rmSync(project, { force: true })
+    if (project) rmSync(project, { force: true })
+    rmSync(dir, { recursive: true, force: true })
   }
 }

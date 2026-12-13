@@ -1,4 +1,5 @@
 // The dispatcher: one static command table (D20), global flags, extension commands and the language's own.
+import { languageCommands, parseArgs, parseCommand, splitArgs } from "vibelang-lang/metadata"
 import TABLE from "./command-table.json" with { type: "json" }
 import { createRequire } from "node:module"
 import { formatDiagnostic } from "vibelang-lang"
@@ -13,14 +14,7 @@ export function nodeIo() {
   return { cwd: process.cwd(), env: process.env, stdout: (t) => process.stdout.write(t), stderr: (t) => process.stderr.write(t) }
 }
 
-export function languageCommands(language) {
-  return Object.entries(language.definition.cli?.commands ?? {}).map(([name, c]) => ({
-    name, summary: c.summary,
-    usage: c.usage ?? [name, c.subcommands ? `<${c.subcommands.join("|")}>` : "", ...(c.flags ?? []).map((f) => `[--${f}]`)].filter(Boolean).join(" "),
-    flags: (c.flags ?? []).map((f) => ({ name: f, type: "string", summary: say("languageFlag") })),
-    home: language.name,
-  }))
-}
+export { languageCommands, parseArgs }
 
 export async function kitContext(loaded, options = {}) {
   return {
@@ -30,39 +24,12 @@ export async function kitContext(loaded, options = {}) {
   }
 }
 
-export function parseArgs(spec, argv) {
-  const flags = {}, positionals = [], byName = new Map(spec.flags.map((f) => [f.name, f]))
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]
-    if (arg === "--") return { flags, positionals, rest: argv.slice(i + 1) }
-    if (!arg.startsWith("--")) {
-      positionals.push(arg)
-      continue
-    }
-    const eq = arg.indexOf("="), name = arg.slice(2, eq < 0 ? undefined : eq), f = byName.get(name), type = f?.type
-    if (!f) return { error: `Unknown flag --${name} for \`${spec.name}\`. Usage: ${spec.usage}` }
-    const value = eq >= 0 ? arg.slice(eq + 1) : type === "boolean" ? "true" : argv[++i]
-    if (value === undefined) return { error: `--${name} needs a value.` }
-    if (type === "number" && !Number.isFinite(Number(value))) return { error: `--${name} takes a number.` }
-    flags[name] = type === "boolean" ? value !== "false" : type === "number" ? Number(value) : type === "strings" ? [...(flags[name] ?? []), value] : value
-  }
-  return { flags, positionals, rest: [] }
-}
-
 const same = (a, b) => JSON.stringify([a.name, a.usage, a.flags]) === JSON.stringify([b.name, b.usage, b.flags])
 
 export async function main(argv, io = {}, options = {}) {
-  const sys = { ...nodeIo(), ...io }, bin = options.name ?? "vibe-lang", args = []
-  let lang, help = false, version = false, command, loadedLanguage
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    if (command !== undefined) args.push(a)
-    else if (a === "--lang") lang = argv[++i]
-    else if (a.startsWith("--lang=")) lang = a.slice(7)
-    else if (a === "--help" || a === "-h") help = true
-    else if (a === "--version") version = true
-    else command = a
-  }
+  const sys = { ...nodeIo(), ...io }, bin = options.name ?? "vibe-lang"
+  const { lang, help, version, command, args } = splitArgs(argv)
+  let loadedLanguage
   if (version) return (sys.stdout(`${bin} 0.0.1 (vibelang ${createRequire(import.meta.url)("vibelang/package.json").version})\n`), 0)
   const fail = (text) => (sys.stderr(`${text}\n`), 2)
   const load = async () => (loadedLanguage ??= await loadLanguage({ cwd: sys.cwd, lang, definition: options.definition }))
@@ -75,10 +42,7 @@ export async function main(argv, io = {}, options = {}) {
   if (help || command === undefined) return ((help ? sys.stdout : sys.stderr)(usage), help ? 0 : 2)
   const impl = [...own, ...extensions.flatMap((e) => e.commands ?? []), ...(options.commands ?? [])].find((c) => c.name === command)
   if (!impl) return COMMAND_HOME[command] ? fail(say("needsPackage", { name: command, home: COMMAND_HOME[command] })) : fail(say("unknownCommand", { bin, name: command, usage }))
-  // `replay` runs a program too, so it takes the same language flags as `run` (13.4).
-  const run = command === "run" || command === "replay" ? language?.definition.run ?? {} : {}
-  const extra = [...Object.entries(run.options ?? {}).map(([name, type]) => ({ name, type })), ...Object.values(run.provideOptions ?? {}).map((o) => ({ name: o.flag, type: o.type }))]
-  const parsed = parseArgs({ ...impl, flags: [...impl.flags, ...extra.filter((f, i) => extra.findIndex((g) => g.name === f.name) === i)] }, args)
+  const parsed = parseCommand(impl, args, language)
   if (parsed.error) return fail(`${bin}: ${parsed.error}`)
   const loadOrReport = () => load().catch((error) => {
     if (error instanceof LanguageLoadError) (sys.stderr(error.diagnostics.map((d) => formatDiagnostic(d)).join("\n") + "\n"), (error.reported = true))

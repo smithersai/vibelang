@@ -160,3 +160,14 @@ test("a hook-supplied strategy end to end: hook-lowered declarations, compile-ti
     s.cleanup()
   }
 })
+
+test("compiler checks resolve local and aliased names in both file orders", async (t) => {
+  const s = ontologyProject({ from: tweetFixture(), files: {
+    "thought.tweet": 'thought Shared "ok"\n',
+    "voice.tweet": 'import { Shared as Idea } from "./thought.tweet.vibe"\nvoice Shared { about "x" }\ntweet Foo from Idea { voice Shared }\n',
+  } })
+  t.after(() => s.cleanup())
+  for (const files of [["thought.tweet", "voice.tweet"], ["voice.tweet", "thought.tweet"]]) {
+    assert.deepEqual(await vibeLang(s.root, ["check", ...files]), { code: 0, out: "", err: "" })
+  }
+})

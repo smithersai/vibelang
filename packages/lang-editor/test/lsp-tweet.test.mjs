@@ -125,3 +125,11 @@ test("a two-file project: main.tweet imports Will from ./voices.tweet.vibe; defi
   assert.ok(existsSync(join(project.root, "lsp/main.tweet.vibe")) && existsSync(join(project.root, "lsp/main.tweet.vibe.map")), "save wrote main.tweet.vibe and its map")
   assert.match(readFileSync(join(project.root, "lsp/main.tweet.vibe"), "utf8"), /\/\/# sourceMappingURL=main\.tweet\.vibe\.map/)
 })
+
+test("a named import is completed by its local alias", async () => {
+  const rel = "lsp/alias.tweet", uri = client.uri(rel)
+  client.open(rel, 'import { Will as Author } from "./voices.tweet.vibe"\nthought Idea "ok"\ntweet Post from Idea {\n  voice Author\n}\n')
+  assert.deepEqual(errors(await client.published(rel)), [])
+  const result = await client.result("textDocument/completion", { textDocument: { uri }, position: pos(4, 9) })
+  assert.deepEqual(result.items.map((item) => item.label), ["Author"])
+})

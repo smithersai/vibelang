@@ -1,7 +1,7 @@
 // What the proxy answers from the definition itself, on language-file positions: hover on keywords and keys,
 // completion of keys, enum words and reference names, definition and references of declared names, and the
 // formatting edits. Pure; positions are offsets into the language file.
-import { positionAt } from "vibelang-lang"
+import { declarationScopes, positionAt } from "vibelang-lang"
 
 export const toLsp = (p) => ({ line: p.line - 1, character: p.column - 1 })
 export const fromLsp = (p) => ({ line: p.line + 1, column: p.character + 1 })
@@ -40,10 +40,7 @@ export function hoverText(language, program, off) {
   return field ? fieldDoc(language, form, field) : undefined
 }
 
-/** Declarations of `type` visible from the first program of `scope` (its own, and the names its imports bring in). */
-function declared(scope, type) {
-  return scope.flatMap((s, i) => s.program.declarations.filter((d) => d.type === type && (i === 0 || s.names?.includes(d.name))))
-}
+const bindings = (language, scope) => declarationScopes(language, scope.map((s) => s.program))
 
 /** Kit completions at `off`: keys at a statement start, enum words after an enum key, names after a reference key. */
 export function completions(language, scope, text, off) {
@@ -62,7 +59,10 @@ export function completions(language, scope, text, off) {
   const field = keyed.find((f) => f.keys.some((k) => prefix.startsWith(`${k} `)))
   const typed = /[\w$-]*$/.exec(prefix)[0]
   if (field?.kind === "enum") return language.enums[field.type].map((w) => item(w, 20, field.type, undefined, typed))
-  if (field?.kind === "ref") return declared(scope, field.type).map((x) => item(x.name, 21, `${x.keyword} ${x.name}`, undefined, typed))
+  if (field?.kind === "ref") {
+    const visible = bindings(language, scope).get(scope[0].program)
+    return [...visible].filter(([, { d }]) => d.type === field.type).map(([name, { d }]) => item(name, 21, `${d.keyword} ${name}`, undefined, typed))
+  }
   return undefined
 }
 
@@ -78,22 +78,21 @@ function nameAt(program, off) {
 }
 
 /** The declaration a reference at `off` names, searched through `scope` ({ path, program }[], the file first). */
-export function definitionOf(scope, off) {
-  const name = nameAt(scope[0].program, off)
-  for (const s of name ? scope : []) {
-    const target = s.program.declarations.find((d) => d.name === name)
-    if (target) return [{ ...s, span: target.nameSpan }]
-  }
-  return []
+export function definitionOf(language, scope, off) {
+  const program = scope[0].program, hit = bindings(language, scope).get(program).get(nameAt(program, off))
+  return hit ? [{ ...scope.find((s) => s.program === hit.program), span: hit.d.nameSpan }] : []
 }
 
-/** Every reference to the declared name at `off` within `scope`, and its declaration when asked. */
-export function referencesOf(scope, off, includeDeclaration) {
-  const name = nameAt(scope[0].program, off), out = []
-  for (const s of name ? scope : []) {
+/** Every reference to the same declaration, including uses through a local alias. */
+export function referencesOf(language, scope, off, includeDeclaration) {
+  const scopes = bindings(language, scope), program = scope[0].program
+  const hit = scopes.get(program).get(nameAt(program, off)), out = []
+  if (!hit) return out
+  for (const s of scope) {
+    const visible = scopes.get(s.program)
     for (const d of s.program.declarations) {
-      if (includeDeclaration && d.name === name) out.push({ ...s, span: d.nameSpan })
-      for (const state of Object.values(d.fields)) if (state.state === "ref") state.names.forEach((n, i) => n === name && out.push({ ...s, span: state.spans[i] }))
+      if (includeDeclaration && d === hit.d) out.push({ ...s, span: d.nameSpan })
+      for (const state of Object.values(d.fields)) if (state.state === "ref") state.names.forEach((n, i) => visible.get(n) === hit && out.push({ ...s, span: state.spans[i] }))
     }
   }
   return out

@@ -435,7 +435,11 @@ export interface Program {
   /** Host runs between declarations, in order. */
   readonly host: readonly Span[]
   /** Relative specifiers of host imports that end in `<extension>.vibe`, with the imported names. */
-  readonly imports: ReadonlyArray<{ readonly specifier: string; readonly names: readonly string[] }>
+  readonly imports: ReadonlyArray<{
+    readonly specifier: string
+    readonly names: readonly string[]
+    readonly bindings?: ReadonlyArray<{ readonly imported: string; readonly local: string }>
+  }>
   /** Names the host text declares or imports at depth 0 (prelude filtering, LK0107). */
   readonly hostNames: readonly string[]
   readonly diagnostics: readonly Diagnostic[]
@@ -526,6 +530,8 @@ export function decodeMappings(mappings: string): number[][][]
 export function encodeMappings(lines: readonly (readonly (readonly number[])[])[]): string
 
 // ── diagnostics ───────────────────────────────────────────────────────────
+/** Remaps a compiler diagnostic, returning undefined for a repeat of an existing report. */
+export function remapDiagnostic(lowered: Lowered, diagnostic: Pick<Diagnostic, "line" | "column" | "code" | "category" | "text"> & { readonly file: string }, reported: readonly Diagnostic[]): Diagnostic | undefined
 export function formatDiagnostic(diagnostic: Diagnostic, mode?: "default" | "terse"): string
 export function sortDiagnostics(diagnostics: readonly Diagnostic[]): Diagnostic[]
 
@@ -613,3 +619,6 @@ export interface Hooks {
   /** The loaders' and hooks' own diagnostic codes (a loader's `SOL`), keyed in upper case; `vibe-lang explain` prints them. */
   readonly codes?: Readonly<Record<string, { readonly title: string; readonly explain: string; readonly bad?: string; readonly good?: string }>>
 }
+
+/** Visible declarations per program, indexed by local name including aliases of named imports. */
+export function declarationScopes(language: Language, programs: readonly Program[]): ReadonlyMap<Program, ReadonlyMap<string, { readonly program: Program; readonly d: Declaration }>>

@@ -1,5 +1,5 @@
 // Record and replay one program through `run` (13.4): the fixture, its stdout and the language flags it ran with.
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { basename, dirname, join, relative, sep } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -32,25 +32,26 @@ export function exampleFiles(loaded) {
 }
 
 export const storedFlags = (paths) => (existsSync(paths.flags) ? JSON.parse(readFileSync(paths.flags, "utf8")) : {})
-export const replayOnce = (loaded, file, paths, flags) =>
-  run(loaded, { file, flags, provide: replayProvide(loaded, { fixture: paths.fixture, record: false, file, flags }), stdio: "pipe" })
+export const replayOnce = (loaded, file, paths, flags, extensions) =>
+  run(loaded, { file, flags, extensions, provide: replayProvide(loaded, { fixture: paths.fixture, record: false, file, flags }), stdio: "pipe" })
 
 /**
  * Records into a temporary journal; only a run that succeeds replaces the fixture and writes the stdout and flags.
  * The live layer gets the language flags `run` would get: the kit's `--live` is not the language's (tweet: real posting).
  */
-export async function recordOnce(loaded, file, paths, flags) {
-  const temporary = `${paths.fixture}.recording`
-  rmSync(temporary, { force: true })
-  const result = await run(loaded, { file, flags, provide: replayProvide(loaded, { fixture: temporary, record: true, file, flags }), stdio: "pipe" })
-  if (result.code !== 0) return (rmSync(temporary, { force: true }), result)
+export async function recordOnce(loaded, file, paths, flags, extensions) {
   mkdirSync(dirname(paths.fixture), { recursive: true })
-  if (!existsSync(temporary)) writeFileSync(temporary, `${JSON.stringify({ format: "service/1", steps: [] }, null, 2)}\n`)
-  renameSync(temporary, paths.fixture)
-  writeFileSync(paths.stdout, result.stdout)
-  if (Object.keys(flags).length) writeFileSync(paths.flags, `${JSON.stringify(flags, null, 2)}\n`)
-  else rmSync(paths.flags, { force: true })
-  return { ...result, steps: JSON.parse(readFileSync(paths.fixture, "utf8")).steps.length }
+  const dir = mkdtempSync(`${paths.fixture}.`), temporary = join(dir, "journal")
+  try {
+    const result = await run(loaded, { file, flags, extensions, provide: replayProvide(loaded, { fixture: temporary, record: true, file, flags }), stdio: "pipe" })
+    if (result.code !== 0) return result
+    if (!existsSync(temporary)) writeFileSync(temporary, `${JSON.stringify({ format: "service/1", steps: [] }, null, 2)}\n`)
+    renameSync(temporary, paths.fixture)
+    writeFileSync(paths.stdout, result.stdout)
+    if (Object.keys(flags).length) writeFileSync(paths.flags, `${JSON.stringify(flags, null, 2)}\n`)
+    else rmSync(paths.flags, { force: true })
+    return { ...result, steps: JSON.parse(readFileSync(paths.fixture, "utf8")).steps.length }
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
 /** Replays one recorded example and compares its stdout with the recorded stdout (a line diff, at most 40 lines). */

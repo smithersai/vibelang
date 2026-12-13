@@ -1,8 +1,9 @@
 // The driver layer that replays or records a language's `run.effects` services (design 13.4). Pure.
-import { dirname, join, relative, resolve, sep } from "node:path"
+import { dirname, relative, resolve, sep } from "node:path"
+import { driverPath } from "vibelang-lang-cli"
 
 /** Where `vibe-lang run` writes the driver of `file`; its imports are relative to this directory. */
-export const driverDir = (loaded, file) => dirname(join(loaded.root, ".vibelang", "run", `${relative(loaded.root, resolve(loaded.root, file))}.run.vibe`))
+export const driverDir = (loaded, file) => dirname(driverPath(loaded, file))
 const from = (dir, path, r = relative(dir, path).split(sep).join("/")) => (r.startsWith(".") ? r : `./${r}`)
 export const effectsOf = (loaded) => (loaded.language.definition.run?.effects ?? []).map((e) => (typeof e === "string" ? { service: e } : e))
 

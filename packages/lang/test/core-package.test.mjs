@@ -15,7 +15,7 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 test("vibelang-lang depends only on vibelang-lang-syntax, through a link: edge", () => {
   assert.deepEqual(pkg.dependencies, { "vibelang-lang-syntax": "link:../lang-syntax" })
   assert.deepEqual(pkg.devDependencies, { "fast-check": "4.10.2", vibelang: "0.0.15" })
-  assert.deepEqual(Object.keys(pkg.exports), [".", "./codes.json", "./scan", "./scan-gen", "./package.json"])
+  assert.deepEqual(Object.keys(pkg.exports), [".", "./codes.json", "./metadata", "./scan", "./scan-gen", "./package.json"])
 })
 
 test("the entry re-exports the syntax half by identity and keeps every section-10 export", () => {
@@ -27,7 +27,7 @@ test("the entry re-exports the syntax half by identity and keeps every section-1
     // Additive (feature 2 audit): the definition-source locator that places LK03xx, LK0203 and LK0507.
     "codeOf", "locateKeys",
     // Additive (feature 5 audit): the semver range check moved here from vibelang-lang-skill to free its footprint.
-    "satisfies",
+    "satisfies", "declarationScopes", "remapDiagnostic",
   ].sort())
 })
 

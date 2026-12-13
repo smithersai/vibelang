@@ -7,7 +7,7 @@ export default command("compile", async ({ io, flags, positionals, load, extensi
   const given = inputs(io, positionals)
   if (!given) return 2
   const loaded = await load()
-  const files = given.length ? given : sourceFiles(loaded)
+  const files = given.length ? given : sourceFiles(loaded, flags["out-dir"] ? loaded.consumerRoot : loaded.root)
   const errors = (ds) => ds.filter((d) => d.category === "error")
   if (flags.stdout) {
     if (files.length !== 1) return (io.stderr(say("stdoutOne")), 2)

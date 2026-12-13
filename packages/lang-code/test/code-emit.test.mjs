@@ -147,3 +147,20 @@ test("a `require` that does not match its rule is LK0103 on its line and lowers 
   assert.deepEqual(body(l).split("\n").slice(1, 5), ["  ", "  ", "  require(a)", "  return a"])
   assert.equal(nl(l.code), nl(source))
 })
+
+test("same-line members retain runtime order, positions and one trailing comment", async () => {
+  for (const [second, kind] of [["prop b: bigint = 2n", "prop"], ["link b: Holder = self.read.owner()", "link"]]) {
+    const source = `object T {\n  key address\n  prop a: bigint = 1n; ${second} // tail\n}\n`
+    const l = await lowerAsync(eth, source, withHooks())
+    assert.deepEqual(l.diagnostics, [])
+    assert.equal(nl(l.code), nl(source))
+    assert.deepEqual([...l.code.matchAll(/__eth\.(prop|link)\("([ab])"/g)].map((m) => m.slice(1)), [["prop", "a"], [kind, "b"]])
+    assert.equal(l.code.split("// tail").length, 2)
+    for (const name of ["a", "b"]) {
+      const where = toSource(l, l.code.indexOf(`"${name}"`))
+      assert.equal(where.offset, source.indexOf(`${name}:`))
+      assert.equal(where.exact, true)
+    }
+    for (const expr of ["1n", second.split(" = ")[1]]) assert.equal(toSource(l, l.code.indexOf(expr)).offset, source.indexOf(expr))
+  }
+})

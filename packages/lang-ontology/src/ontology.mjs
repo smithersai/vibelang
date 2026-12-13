@@ -1,5 +1,5 @@
 // Compile-time ontology (design 9.2-9.4): structure checks and three-valued rules; the interpreter also serves run time.
-import { positionAt } from "vibelang-lang"
+import { declarationScopes, positionAt } from "vibelang-lang"
 import { declaredOntology, diag, say } from "./declared.mjs"
 
 export { declaredOntology, say }
@@ -74,8 +74,7 @@ function leaf(p, v, resolve) {
 export function checkOntology(language, programs, options = {}) {
   const diagnostics = [], undecided = []
   const nameField = nameFieldOf(language)
-  const byName = new Map()
-  for (const program of programs) for (const d of program.declarations) if (!byName.has(d.name)) byName.set(d.name, { d, program })
+  const scopes = declarationScopes(language, programs)
   const report = (...a) => diagnostics.push(diag(...a))
   const formOf = (d) => language.forms.find((f) => f.id === d.form)
 
@@ -93,7 +92,7 @@ export function checkOntology(language, programs, options = {}) {
       if (s.state === "inline") return node({ name: d.name }, program, s.fields, where)
       if (s.state === "records") return s.records.map((r) => ({ [RESOLVE]: (k) => r[k] ? r[k].value : ABSENT }))
       if (s.state === "ref") {
-        const hits = s.names.map((n) => byName.get(n))
+        const hits = s.names.map((n) => scopes.get(program).get(n))
         const list = hits.map((h) => h ? node(h.d, h.program, h.d.fields, where) : UNKNOWN)
         return formOf(d)?.fields.find((f) => f.name === step)?.list ? list : list[0]
       }
@@ -110,7 +109,7 @@ export function checkOntology(language, programs, options = {}) {
         const s = d.fields[f.name]
         if (s?.state !== "ref") continue
         s.names.forEach((n, i) => {
-          const hit = byName.get(n)
+          const hit = scopes.get(program).get(n)
           if (hit && f.type && hit.d.type !== f.type) report(program, s.spans[i], "LK0210", say("wrongType", { name: n, type: hit.d.type, key: f.keys[0] ?? f.name, want: f.type }))
         })
       }
@@ -144,7 +143,7 @@ export function checkOntology(language, programs, options = {}) {
       return
     }
     // A value another declaration supplied: written there (`related`), or its default (named in the text, design 5.4).
-    const elsewhere = (path) => { const o = origins.get(path); return o && o.decl.name !== d.name && o.decl.nameSpan ? o : undefined }
+    const elsewhere = (path) => { const o = origins.get(path); return o && o.decl !== d && o.decl.nameSpan ? o : undefined }
     const show = (path, v) => {
       const o = elsewhere(path), at = o && !o.state.spans?.[0] && o.state.source === "default" && positionAt(o.prog.source, o.decl.nameSpan.start)
       return say("is", { path, value: v === ABSENT ? "absent" : JSON.stringify(scalar(v)) }) + (at ? say("byDefault", { form: o.decl.form, name: o.decl.name, ...at }) : "")

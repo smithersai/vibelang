@@ -2,7 +2,8 @@
 // driven as an MCP client would. The default server has no `run` tool; every other tool answers with one JSON text;
 // source sent over MCP never reads a file (LK0111).
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { after, before, describe, test } from "node:test"
 import { FROM_FILE, LANGUAGES, scratch, source, startServer } from "./fixtures/mcp/support.mjs"
 
@@ -46,6 +47,14 @@ for (const lang of ["tweet", "eth"]) {
         assert.deepEqual([sol.origin, sol.text], ["loader", "ParserError: Expected ';' but got identifier"])
       }
       assert.ok(r.json.diagnostics.every((d) => d.file === l.bad.split("/").pop()))
+    })
+
+    test("a check cannot materialize a project example through a relative import", async () => {
+      const sibling = join(project.root, l.example + ".vibe")
+      assert.ok(!existsSync(sibling))
+      const r = await server.call("check", { source: `import { x } from "../../../${l.example}.vibe"\n` })
+      assert.deepEqual(r.json.diagnostics.map((d) => d.code), ["LK0111"])
+      assert.ok(!existsSync(sibling) && !existsSync(sibling + ".map"))
     })
 
     test("a from-file input over MCP reads no file", async () => {

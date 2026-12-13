@@ -1,4 +1,25 @@
 // Version-3 source maps: the `.<ext> -> .<ext>.vibe` map (7.3) and composition with the compiler's map (7.4, D27).
+import { positionAt, toSource } from "vibelang-lang-syntax"
+
+export function remapDiagnostic(lowered, diagnostic, reported) {
+  const { line, column, file, code, category, text } = diagnostic
+  const { program } = lowered
+  const at = toSource(lowered, { line, column })
+  // A precise mapping can repeat a token. A synthesized span can repeat a
+  // declaration error already explained by the kit.
+  const decl = !at.exact && program.declarations.find((x) => at.offset >= x.start && at.offset < x.end)
+  const last = decl && positionAt(program.source, decl.end).line
+  const duplicate = reported.some((d) => d.file === program.file && (
+    (d.origin === "kit" || (at.exact && d.code === code)) && d.line === at.line && d.column === at.column ||
+    decl && d.origin === "kit" && d.category === "error" && d.line >= decl.line && d.line <= last
+  ))
+  if (duplicate) return undefined
+  return {
+    file: program.file, line: at.line, column: at.column, category, code, text, origin: "vibe",
+    ...(at.exact ? {} : { exact: false }), lowered: { file, line, column }
+  }
+}
+
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 export function decodeMappings(mappings) {

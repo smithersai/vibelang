@@ -1,5 +1,6 @@
 // Types of vibelang-lang-cli (design 10.2). Later packages may add exports; they never change these signatures.
 import type { Language, LanguageDefinition, Lowered, LowerOptions, Diagnostic, DeclarationIndex, Hooks, Program } from "vibelang-lang"
+import type { CommandSpec } from "vibelang-lang/metadata"
 
 // ── loading ───────────────────────────────────────────────────────────────
 export interface LoadedLanguage {
@@ -8,6 +9,8 @@ export interface LoadedLanguage {
   readonly root: string
   /** Absolute path of language.ts / .mjs / .json, or of generated/language.json. */
   readonly definitionPath: string
+  /** Working directory of the consumer when selecting a language package with --lang or from another project. */
+  readonly consumerRoot?: string
   readonly hooks?: Hooks
   /** Parsed package.json of `root`, when present. */
   readonly manifest?: Readonly<Record<string, unknown>>
@@ -69,7 +72,7 @@ export function check(loaded: LoadedLanguage, options?: CheckOptions): Promise<C
  * Diagnostic `file` values are the given keys.
  */
 export function checkVirtual(loaded: LoadedLanguage, sources: Readonly<Record<string, string>>, options?: Omit<CheckOptions, "files">): Promise<CheckResult>
-/** Lowers and writes siblings and their maps only. Returns the written paths. */
+/** Lowers and writes siblings and their maps only. With outDir, resolve inputs and outDir from consumerRoot (default root). */
 export function materialize(loaded: LoadedLanguage, files?: readonly string[], options?: { readonly outDir?: string; readonly runtime?: string; readonly extensions?: readonly Extension[] }): Promise<{ readonly written: readonly string[]; readonly diagnostics: readonly Diagnostic[] }>
 /**
  * Additive (package mcp): writes `<dir>/<name>` (default tsconfig.json), the project `check` and `run` compile: it
@@ -89,11 +92,11 @@ export interface RunOptions {
   readonly stdio?: "inherit" | "pipe"
   /** Arguments passed to the program after a literal `--` (additive). */
   readonly args?: readonly string[]
-  /** Additive: extensions whose `checks` gate the run like `check` (a drifted definition, LK0507, does not run). */
+  /** Additive: extensions whose `prepare` and `checks` gate the run like `check` (a drifted definition, LK0507, does not run). */
   readonly extensions?: readonly Extension[]
 }
-/** Where `run` writes the driver of a file: <root>/.vibelang/run/<file>.run.vibe (reconcile-1: exported for replay). */
-export function driverPath(loaded: LoadedLanguage, file: string): string
+/** Canonical driver path for replay imports. Run replaces the run directory with a unique sibling at the same depth. */
+export function driverPath(loaded: LoadedLanguage, file: string, dir?: string): string
 /** Text of the generated driver module (7.4, 11.2). Pure. */
 export function driverSource(loaded: LoadedLanguage, options: RunOptions): string
 /** The argv `run` spawns: node, --enable-source-maps, --import <vibelang/register>, --import <frames-hook>, the driver (7.4). Pure given the resolved paths. */
@@ -118,18 +121,7 @@ export interface Io {
 }
 export function nodeIo(): Io
 
-export interface FlagSpec { readonly name: string; readonly type: "boolean" | "string" | "number" | "strings"; readonly summary: string; readonly placeholder?: string }
-export interface CommandSpec {
-  readonly name: string
-  readonly summary: string
-  /** Without the bin name: "check [files...] [--json | --terse] [--strict-rules]". */
-  readonly usage: string
-  readonly flags: readonly FlagSpec[]
-  /** Default true. false for commands that work without a language (schema, explain LK codes, skills get). */
-  readonly needsLanguage?: boolean
-  /** npm package that implements the command ("vibelang-lang-cli", "vibelang-lang-agent", ...). */
-  readonly home?: string
-}
+export type { FlagSpec, CommandSpec } from "vibelang-lang/metadata"
 
 /**
  * Every kit command and flag of section 11.2, written by the foundation as static data (src/command-table.json),

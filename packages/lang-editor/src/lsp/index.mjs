@@ -6,7 +6,7 @@
 // source but formatting.
 import { spawn } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
-import { dirname, relative, resolve, sep } from "node:path"
+import { basename, dirname, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { offsetAt, parse, positionAt, sha256, toLowered, toSource } from "vibelang-lang"
 import { loadExtensions, lowerFile, materialize } from "vibelang-lang-cli"
@@ -84,17 +84,21 @@ export async function serveLsp(loaded, streams = { input: process.stdin, output:
         if (seen.has(path) || !(docs.has(path) || existsSync(path))) continue
         seen.add(path)
         const text = docs.get(path)?.text ?? readFileSync(path, "utf8")
-        scope.push({ path, names: imp.names, program: docs.get(path)?.lowered.program ?? parse(language, text, { file: rel(path), hooks: loaded.hooks }) })
+        scope.push({ path, program: docs.get(path)?.lowered.program ?? parse(language, text, { file: rel(path), hooks: loaded.hooks }) })
       }
     }
     return scope
   }
   // An imported language file that is not open is read by the compiler from its sibling on disk: keep it fresh.
   async function freshSiblings(doc) {
-    for (const { path } of scopeOf(doc).slice(1)) {
+    for (const { path, program } of scopeOf(doc).slice(1)) {
       if (docs.has(path)) continue
-      const stamp = sha256(readFileSync(path, "utf8")).slice(0, 12), out = `${path}.vibe`
-      if (!existsSync(out) || !readFileSync(out, "utf8").includes(` ${stamp}\n//# sourceMappingURL=`)) await materialize(loaded, [path], { extensions })
+      const out = `${path}.vibe`, stamp = sha256(program.source).slice(0, 12)
+      const footer = `// vibe-lang ${language.name} ${language.hash.slice(0, 12)} ${stamp}\n//# sourceMappingURL=${basename(out)}.map\n`
+      // Loader dependencies may change independently of the source. Let prepare revalidate its tracked inputs.
+      if (!language.definition.loaders && existsSync(out) && existsSync(out + ".map") && readFileSync(out, "utf8").endsWith(footer)) continue
+      disk.delete(path)
+      await materialize(loaded, [path], { extensions })
     }
   }
 
@@ -203,7 +207,7 @@ export async function serveLsp(loaded, streams = { input: process.stdin, output:
     if (method === "textDocument/definition" || method === "textDocument/references") {
       const refs = method === "textDocument/references"
       const native = m.exact ? await mapLocations(await tryAsk(method, refs ? { ...at, context: params.context } : at)) : []
-      const kit = refs ? referencesOf(scopeOf(doc), off, params.context?.includeDeclaration) : definitionOf(scopeOf(doc), off)
+      const kit = refs ? referencesOf(language, scopeOf(doc), off, params.context?.includeDeclaration) : definitionOf(language, scopeOf(doc), off)
       return native.length ? native : kit.length ? kitLocations(kit) : null
     }
     return null

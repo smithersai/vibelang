@@ -14,7 +14,6 @@
  "registry.name": "The `vibelang` field names `%name`; the definition is `%language`.",
  "registry.hash": "The `vibelang` field's hash does not match the definition; run `vibe-lang build`.",
  "registry.missing": "The `vibelang` field names `%path`, which does not exist.",
- "languageFlag": "A flag of the language's own command (a value, or none for a switch).",
  "undecided": "%n rule checks could not be decided at compile time. At run time they are decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides them for the value it acts on and the objects that value links to, evaluateRules for any value. List them with --strict-rules.",
  "undecided.one": "%n rule check could not be decided at compile time. At run time it is decided only where the program or its runtime asks: an action's guard (vibelang-lang-ontology/runtime) decides it for the value it acts on and the objects that value links to, evaluateRules for any value. List it with --strict-rules.",
  "stale": "%f:1:1 - error LK0402: %f is stale. Run `vibe-lang build`.",

@@ -1,5 +1,5 @@
 // Lazy ontology emission (design 5.6, 9.7): an `object` declaration becomes an ObjectRef interface plus an
-// objectType of prop and link thunks, one per source line; an `action` becomes an actionType whose body runs
+// objectType of prop and link thunks, in source order; an `action` becomes an actionType whose body runs
 // its `require` rules when it is called.
 import { countNewlines, quote, splitTrailingComment } from "vibelang-lang/scan"
 import { builder } from "./rewrite.mjs"
@@ -17,15 +17,17 @@ export function emitObject(c) {
   // no segment, so an echo of that declaration's own failure (a contract whose loader failed) stays suppressed.
   const bs = backing && !c.program.hostNames.includes(backing) && !c.program.declarations.some((x) => x.name === backing) && state(c, "backing").spans[0]
   const back = () => builder().add(backing, bs?.start, bs?.end)
-  const inner = d.body.start + 1, lines = src.slice(inner, d.body.end - 1).split("\n"), out = lines.map(() => "")
+  const inner = d.body.start + 1, lines = src.slice(inner, d.body.end - 1).split("\n"), out = builder()
   const props = [], links = [], seen = new Set(), diagnostics = []
   const members = new Set([role(c, "prop")?.name, role(c, "link")?.name])
-  for (const st of d.statements.filter((s) => s.ok && members.has(s.field))) {
+  const statements = d.statements.filter((s) => s.ok && members.has(s.field))
+  let previous = inner
+  for (const [i, st] of statements.entries()) {
     const { name, type, to, body } = st.parts, link = st.field === role(c, "link")?.name, a = countNewlines(src.slice(inner, st.start))
     if (seen.has(name.text)) diagnostics.push(c.report("LK0104", name.start, name.end, `\`${d.name}\` already has a member named \`${name.text}\`.`))
     if (reserved.includes(name.text)) diagnostics.push(c.report("LK0102", name.start, name.end, `\`${name.text}\` is a built-in member of every object; pick another name.`))
     seen.add(name.text)
-    const comment = splitTrailingComment(src.slice(st.end, Math.min((src.indexOf("\n", st.end) + 1 || src.length + 1) - 1, d.body.end - 1)))[1]
+    const comment = splitTrailingComment(src.slice(st.end, Math.min((src.indexOf("\n", st.end) + 1 || src.length + 1) - 1, statements[i + 1]?.start ?? d.body.end - 1)))[1]
     const x = builder()
     x.text = `${/^[ \t]*/.exec(lines[a])[0]}${ns}.${K(link ? "link" : "prop")}(`
     x.add(quote(name.text), name.start, name.end)
@@ -40,8 +42,8 @@ export function emitObject(c) {
       x.add(type.text, type.start, type.end, 0).text += "> => ("
     }
     x.take(c.code(body)).text += `)),${comment ? ` ${comment}` : ""}`
-    out[a] = x
-    for (let i = a + 1; i <= a + countNewlines(src.slice(st.start, st.end)); i++) out[i] = undefined
+    out.add("\n".repeat(countNewlines(src.slice(previous, st.start)))).take(x)
+    previous = st.end
   }
   const k = quote(key), abi = backing ? render(c.form.definition.emit.backing ?? "typeof $value", (n, s) => (n === "value" ? back() : c.value(n, s))) : builder().add("undefined")
   const o = builder()
@@ -51,8 +53,8 @@ export function emitObject(c) {
   o.text += `: ${ns}.${K("ObjectType")}<${ref}, ${k}> = ${ns}.${K("objectType")}<${ref}, ${k}>({ name: ${quote(d.name)}, key: ${k}`
   if (backing) o.add(", backing: ").take(back())
   o.text += `${title ? `, title: ${quote(title)}` : ""} }, [`
-  pad(c, o, d.body.start)
-  out.filter((x) => x !== undefined).forEach((x, i) => (i && (o.text += "\n"), typeof x === "string" ? (o.text += x) : o.take(x)))
+  pad(c, o, d.body.start).take(out)
+  pad(c, o, d.body.end)
   o.text += "])"
   o.diagnostics.push(...diagnostics)
   return pad(c, o)

@@ -4,5 +4,6 @@ export { canonicalJson, compileDefinition, defineLanguage, definitionJsonSchema,
 export { codeOf, locateKeys } from "./locate.mjs"
 export { sha256 } from "./sha256.mjs"
 export { formatDiagnostic, lower, offsetAt, parse, positionAt, sortDiagnostics, toLowered, toSource } from "vibelang-lang-syntax"
-export { composeSourceMaps, decodeMappings, encodeMappings, sourceMap } from "./sourcemap.mjs"
+export { composeSourceMaps, decodeMappings, encodeMappings, remapDiagnostic, sourceMap } from "./sourcemap.mjs"
 export { satisfies, validateRegistryField } from "./registry.mjs"
+export { declarationScopes } from "./bindings.mjs"

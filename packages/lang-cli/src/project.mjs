@@ -1,9 +1,10 @@
 // Load a language, lower and materialise siblings with their maps, and check with the published compiler (7.3).
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { lower, parse, positionAt, sha256, sortDiagnostics, sourceMap, toSource, validateDefinition } from "vibelang-lang"
+import { lower, parse, remapDiagnostic, sha256, sortDiagnostics, sourceMap, validateDefinition } from "vibelang-lang"
+import { invalidVirtualName, unavailableImport } from "vibelang-lang/metadata"
 import { checkOntology } from "vibelang-lang-ontology"
 import { findBinary } from "vibelang/binary"
 import { compileProjectSync } from "vibelang/project"
@@ -77,7 +78,7 @@ export async function loadLanguage(options = {}) {
     const mod = await import(pathToFileURL(resolve(dirname(definitionPath), result.language.definition.hooks)).href)
     hooks = mod.default ?? mod
   }
-  return { language: result.language, root, definitionPath, ...(hooks && { hooks }), ...(manifest && { manifest }) }
+  return { language: result.language, root, ...((options.lang || outside(root, cwd)) && { consumerRoot: cwd }), definitionPath, ...(hooks && { hooks }), ...(manifest && { manifest }) }
 }
 
 export function installedLanguages(cwd) {
@@ -122,19 +123,39 @@ function footer(loaded, source, mapName) {
   return `// vibe-lang ${loaded.language.name} ${loaded.language.hash.slice(0, 12)} ${sha256(source).slice(0, 12)}\n//# sourceMappingURL=${mapName}\n`
 }
 
+const outside = (root, path, r = relative(root, path)) => isAbsolute(r) || r === ".." || r.startsWith(`..${sep}`)
+const link = (path) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()
+
+export function scratch(loaded, name) {
+  const base = join(loaded.root, ".vibelang"), prefix = join(base, name)
+  if (link(base) || link(dirname(prefix))) fail("LK0111", "Refusing a symlinked scratch directory.")
+  mkdirSync(dirname(prefix), { recursive: true })
+  return mkdtempSync(prefix)
+}
+
+// Publish complete files, including when two checks lower the same source.
+function publish(path, text) {
+  if (!link(path) && existsSync(path) && readFileSync(path, "utf8") === text) return
+  const tmp = mkdtempSync(join(dirname(path), ".vibe-"))
+  try {
+    writeFileSync(join(tmp, "new"), text)
+    renameSync(join(tmp, "new"), path)
+  } finally { rmSync(tmp, { recursive: true, force: true }) }
+}
+
 function writeSibling(loaded, file, lowered, out) {
   const target = out ?? loweredPath(file)
   mkdirSync(dirname(target), { recursive: true })
   const map = sourceMap(lowered, { file: basename(target), source: slash(relative(dirname(target), file)) })
   const code = lowered.code.endsWith("\n") || lowered.code === "" ? lowered.code : `${lowered.code}\n`
-  writeFileSync(target, code + footer(loaded, lowered.program.source, `${basename(target)}.map`))
-  writeFileSync(`${target}.map`, JSON.stringify(map))
+  publish(target, code + footer(loaded, lowered.program.source, `${basename(target)}.map`))
+  publish(`${target}.map`, JSON.stringify(map))
   return target
 }
 
 // Extensions' prepare steps (loaders), then the lowering of one file, parsed once under its relative name.
-export async function lowerOne(loaded, file, options, lowerOptions) {
-  const source = readFileSync(file, "utf8"), diagnostics = [], program = parse(loaded.language, source, { ...lowerOptions, hooks: loaded.hooks })
+export async function lowerOne(loaded, file, options, lowerOptions, source = readFileSync(file, "utf8")) {
+  const diagnostics = [], program = parse(loaded.language, source, { ...lowerOptions, hooks: loaded.hooks })
   let extra = { program }
   for (const ext of options.extensions ?? []) {
     if (!ext.prepare) continue
@@ -148,8 +169,22 @@ export async function lowerOne(loaded, file, options, lowerOptions) {
 
 export async function materialize(loaded, files, options = {}) {
   const written = [], diagnostics = [], declarations = []
-  for (const file of (files ?? sourceFiles(loaded)).map((f) => resolve(loaded.root, f))) {
-    const out = options.outDir ? join(resolve(loaded.root, options.outDir), relative(loaded.root, file)) + ".vibe" : undefined
+  const base = (options.outDir && loaded.consumerRoot) || loaded.root, dir = options.outDir && resolve(base, options.outDir)
+  const inputs = (files ?? sourceFiles(loaded, base)).map((f) => resolve(base, f))
+  if (dir) for (const file of inputs) {
+    const out = loweredPath(resolve(dir, relative(base, file)))
+    let unsafe = outside(base, file) || outside(dir, out) || link(out) || link(out + ".map")
+    for (let p = dirname(out); !unsafe; p = dirname(p)) {
+      unsafe = link(p)
+      if (p === dir) break
+    }
+    if (unsafe) {
+      diagnostics.push(refused(slash(relative(base, file)), "Input outside the consumer project or symlink in the output path."))
+      return { written, diagnostics, declarations }
+    }
+  }
+  for (const file of inputs) {
+    const out = dir ? loweredPath(resolve(dir, relative(base, file))) : undefined
     const r = await lowerOne(loaded, file, options, { file: slash(relative(loaded.root, file)), runtime: runtimeSpecifier(loaded, dirname(out ?? file), options.runtime) })
     diagnostics.push(...r.diagnostics)
     written.push(writeSibling(loaded, file, r.lowered, out))
@@ -158,7 +193,7 @@ export async function materialize(loaded, files, options = {}) {
   return { written, diagnostics: sortDiagnostics(diagnostics), declarations }
 }
 
-function checkConfig(loaded, dir, files, name = "tsconfig.json") {
+function checkConfig(loaded, dir, files, name = "tsconfig.json", flag = "w") {
   mkdirSync(dir, { recursive: true })
   const base = existsSync(join(loaded.root, "tsconfig.json"))
   const config = {
@@ -168,51 +203,74 @@ function checkConfig(loaded, dir, files, name = "tsconfig.json") {
     files: files.map((f) => slash(relative(dir, f))),
   }
   const path = join(dir, name)
-  writeFileSync(path, JSON.stringify(config, null, 2) + "\n")
+  writeFileSync(path, JSON.stringify(config, null, 2) + "\n", { flag })
   return path
 }
 export { checkConfig as writeProjectConfig }
 
-export async function check(loaded, options = {}) {
+const refused = (file, text) => ({ file, text, line: 1, column: 1, origin: "kit", category: "error", code: "LK0111" })
+
+export async function check(loaded, options = {}, virtual) {
   const t0 = performance.now()
-  const queue = (options.files ?? sourceFiles(loaded)).map((f) => resolve(loaded.root, f))
+  const inputs = (options.files ?? sourceFiles(loaded)).map((f) => resolve(loaded.root, f))
+  const queue = inputs.filter((f) => !f.endsWith(".vibe")), direct = inputs.filter((f) => f.endsWith(".vibe"))
   const lowered = {}, diagnostics = [], programs = [], declarations = []
   const rel = (f) => slash(relative(loaded.root, f))
+  const siblings = new Map(queue.map((f) => [loweredPath(f), f]))
+  const sources = virtual ?? {}
+  if (virtual || options.noFiles) for (const file of inputs) {
+    const missing = unavailableImport(sources[file] ??= readFileSync(file, "utf8"), (spec) => {
+      const target = resolve(dirname(file), spec)
+      return siblings.has(target) || direct.includes(target) || (!options.noFiles && !spec.endsWith(loaded.language.extension + ".vibe"))
+    })
+    if (missing) return rejected(options.names?.[file] ?? rel(file), `Import "${missing}" was not supplied.`)
+  }
   for (let i = 0; i < queue.length; i++) {
     const file = queue[i]
     if (lowered[file]) continue
-    const r = await lowerOne(loaded, file, options, { file: options.names?.[file] ?? rel(file), runtime: options.runtime, noFiles: options.noFiles }), l = (lowered[file] = r.lowered)
-    writeSibling(loaded, file, l)
+    const r = await lowerOne(loaded, file, options, { file: options.names?.[file] ?? rel(file), runtime: options.runtime, noFiles: options.noFiles }, sources[file]), l = (lowered[file] = r.lowered)
     programs.push(l.program)
     diagnostics.push(...r.diagnostics)
     declarations.push(...l.declarations.map((d) => ({ ...d, file: l.program.file })))
     for (const imp of l.program.imports) {
       const target = resolve(dirname(file), imp.specifier.replace(/\.vibe$/, ""))
-      if (existsSync(target) && !queue.includes(target)) queue.push(target)
+      if (siblings.has(loweredPath(target)) || direct.includes(loweredPath(target))) continue
+      if (virtual || options.noFiles) return rejected(l.program.file, `Import "${imp.specifier}" was not supplied.`)
+      if (existsSync(target)) {
+        queue.push(target)
+        siblings.set(loweredPath(target), target)
+      }
     }
   }
+  if (virtual) for (const file of inputs) {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, virtual[file], { flag: "wx" })
+  }
+  for (const file of siblings.values()) writeSibling(loaded, file, lowered[file])
   const ontology = checkOntology(loaded.language, programs, { strictRules: options.strictRules })
   diagnostics.push(...ontology.diagnostics)
   const lowerMs = performance.now() - t0
   let suppressed = 0
-  if (options.typecheck !== false && queue.length) {
-    const siblings = new Map(queue.map((f) => [loweredPath(f), f]))
-    const project = checkConfig(loaded, join(loaded.root, ".vibelang", "check"), [...siblings.keys()])
-    const result = compileProjectSync({ project, root: loaded.root, compiler: findBinary() })
+  if (options.typecheck !== false && inputs.length) {
+    const dir = scratch(loaded, "check-")
+    let result
+    try {
+      const project = checkConfig(loaded, dir, [...siblings.keys(), ...direct])
+      result = compileProjectSync({ project, root: loaded.root, compiler: findBinary(), cache: false })
+    } finally { rmSync(dir, { recursive: true, force: true }) }
     for (const d of [...result.errors, ...result.warnings]) {
       if (d.file === undefined) {
         diagnostics.push({ ...d, line: 0, column: 0, origin: "vibe" })
         continue
       }
       const source = siblings.get(resolve(d.file))
-      if (!source) continue
-      const l = lowered[source]
-      const at = toSource(l, { line: d.line, column: d.column })
-      const mapped = { file: l.program.file, line: at.line, column: at.column, category: d.category, code: d.code, text: d.text, origin: "vibe", ...(at.exact ? {} : { exact: false }), lowered: { file: rel(d.file), line: d.line, column: d.column } }
-      const decl = l.program.declarations.find((x) => at.offset >= x.start && at.offset < x.end)
-      const last = decl && positionAt(l.program.source, decl.end).line
-      const kit = diagnostics.filter((k) => (k.origin === "kit" || k.code === d.code && at.exact) && k.file === mapped.file && ((k.line === at.line && k.column === at.column) || (!at.exact && decl && k.category === "error" && k.line >= decl.line && k.line <= last)))
-      kit.length ? suppressed++ : diagnostics.push(mapped)
+      if (!source) {
+        diagnostics.push({ ...d, file: options.names?.[resolve(d.file)] ?? rel(d.file), origin: "vibe" })
+        continue
+      }
+      const mapped = remapDiagnostic(lowered[source], { ...d, file: rel(d.file) }, diagnostics)
+      if (mapped) diagnostics.push(mapped)
+      else suppressed++
     }
   }
   // Extension checks (LK0507, LK0203): `check` and `run` gate on them.
@@ -221,18 +279,23 @@ export async function check(loaded, options = {}) {
   return { ok: !sorted.some((d) => d.category === "error"), diagnostics: sorted, declarations, lowered, undecided: ontology.undecided.length, suppressed, timings: { lowerMs, compileMs: performance.now() - t0 - lowerMs } }
 }
 
+const rejected = (file, text) => ({
+  ok: false, diagnostics: [refused(file, text)], lowered: {}, declarations: [],
+  undecided: 0, suppressed: 0, timings: { lowerMs: 0, compileMs: 0 },
+})
+
 export async function checkVirtual(loaded, sources, options = {}) {
-  const dir = join(loaded.root, ".vibelang", "tmp", `${process.pid}-${Date.now().toString(36)}`)
-  const names = {}, files = []
+  const invalid = invalidVirtualName(Object.keys(sources), loaded.language.extension)
+  if (invalid !== undefined) return rejected(invalid, "Invalid or conflicting virtual file name.")
+  const dir = scratch(loaded, "tmp/check-"), names = {}, virtual = {}
   try {
-    for (const [name, text] of Object.entries(sources)) {
-      const path = join(dir, name)
-      mkdirSync(dirname(path), { recursive: true })
-      writeFileSync(path, text)
+    for (const [name, source] of Object.entries(sources)) {
+      const path = resolve(dir, name)
+      if (outside(dir, path)) return rejected(name, "Invalid virtual file name.")
       names[path] = name
-      if (name.endsWith(loaded.language.extension)) files.push(path)
+      virtual[path] = source
     }
-    return await check(loaded, { ...options, files, names })
+    return await check(loaded, { ...options, files: Object.keys(names), names }, virtual)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

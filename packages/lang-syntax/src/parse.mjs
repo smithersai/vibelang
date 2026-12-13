@@ -252,10 +252,19 @@ export function parse(L, source, options = {}) {
       let h
       if ((h = sticky(HOST, source, i))) names.push({ name: h[1], start: i + h[0].length - h[1].length, end: i + h[0].length })
       else if ((h = sticky(IMPORT, source, i))) {
-        const at = i + h[0].length, close = skipNonCode(source, at), bindings = h[1].replace(/\btype\s+/g, "").replace(/[{}]/g, ",").split(",").map((x) => x.trim()).filter(Boolean)
-        for (const local of bindings.map((b) => b.split(/\s+as\s+/).pop().replace(/^\*\s*/, ""))) if (/^[A-Za-z_$][\w$]*$/.test(local)) names.push({ name: local, start: (h.o = i + h[0].lastIndexOf(local)), end: h.o + local.length })
+        const at = i + h[0].length, close = skipNonCode(source, at), bindings = [], ids = []
+        let named = false
+        for (const part of h[1].split(",")) {
+          named ||= part.includes("{")
+          const [imported, local = imported] = part.replace(/[{}]/g, "").trim().replace(/^type\s+/, "").split(/\s+as\s+/)
+          if (!/^[A-Za-z_$][\w$]*$/.test(local)) continue
+          const start = i + h[0].lastIndexOf(local)
+          names.push({ name: local, start, end: start + local.length })
+          if (imported !== "*") ids.push(imported)
+          if (named && !/^[\s{]*type\s/.test(part) && !/^\s*import\s+type\s/.test(h[0])) bindings.push({ imported, local })
+        }
         const specifier = close > at ? decode(source.slice(at, close)) : ""
-        if (specifier.startsWith(".") && specifier.endsWith(`${L.extension}.vibe`)) imports.push({ specifier, names: bindings.filter((b) => !b.startsWith("*")).map((b) => b.split(/\s+as\s+/)[0]) })
+        if (specifier.startsWith(".") && specifier.endsWith(`${L.extension}.vibe`)) imports.push({ specifier, names: ids, bindings })
       }
     }
     const skip = skipNonCode(source, i)

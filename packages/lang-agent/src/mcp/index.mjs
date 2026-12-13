@@ -1,6 +1,6 @@
 // vibelang-lang-agent/mcp (10.8, feature 7): Effect's McpServer; one JSON text per tool; untrusted source, so noFiles.
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { basename, dirname, join, relative, sep } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -72,16 +72,15 @@ const IMPL = {
   run,
 }
 
-let runs = 0
 async function run(loaded, { source, flags = {}, fixture }, { extensions, live }) {
   const L = loaded.language, spec = L.definition.run ?? fail(T.noRun, { name: L.name })
   const known = [...Object.keys(spec.options ?? {}), ...Object.values(spec.provideOptions ?? {}).map((o) => o.flag)], bad = Object.keys(flags).filter((k) => !known.includes(k))
   if (bad.length) fail(T.badFlags, { flags: bad.join(", "), name: L.name, known: known.join(", ") })
   // One level below the root, as examples/ is, so relative imports resolve alike.
-  const base = join(loaded.root, ".vibelang", `mcp-${process.pid}-${++runs}`), file = base + L.extension, driver = driverPath(loaded, file), empty = `${base}.replay.json`
+  const dir = mkdtempSync(join(loaded.root, ".mcp-")), file = join(dir, safeName(L))
+  const driver = driverPath(loaded, file, join(dir, "run")), empty = join(dir, "empty.replay.json")
   let provide, found, r, paths = (f) => r.recordingPaths(loaded, f)
   try {
-    mkdirSync(dirname(file), { recursive: true })
     if (!live) {
       if (!(await (r = await import("vibelang-lang-dev/ext/replay").catch(() => 0))?.supportsReplay?.(loaded))) fail(T.needsReplay)
       // The named recording, else the one of the example whose source equals this source, else none.
@@ -97,7 +96,7 @@ async function run(loaded, { source, flags = {}, fixture }, { extensions, live }
     if (!c.ok) return { code: 1, stdout: "", stderr: `${c.diagnostics.map((d) => formatDiagnostic(d)).join("\n")}\n`, diagnostics: c.diagnostics }
     mkdirSync(dirname(driver), { recursive: true })
     writeFileSync(driver, driverSource(loaded, { file, flags, provide }))
-    const config = writeProjectConfig(loaded, dirname(base), [driver, ...Object.keys(c.lowered).map(loweredPath)], `${basename(base)}.tsconfig.json`)
+    const config = writeProjectConfig(loaded, dir, [driver, ...Object.keys(c.lowered).map(loweredPath)])
     const [node, ...args] = runCommand(loaded, driver), out = { stdout: "", stderr: "" }
     const child = spawn(node, args, { cwd: loaded.root, env: { ...process.env, VIBELANG_PROJECT: config }, stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 })
     for (const k in out) child[k].on("data", (d) => (out[k] += d))
@@ -106,7 +105,7 @@ async function run(loaded, { source, flags = {}, fixture }, { extensions, live }
     // No match: the recordings a `fixture` argument can name.
     return { code, ...out, effects: live ? "live" : "replayed", ...(!live && { fixture: found ? slash(relative(loaded.root, found.fixture)) : null, ...(!found && { recordings: r.exampleFiles(loaded).map(paths).filter((p) => existsSync(p.fixture)).map((p) => p.name) }) }) }
   } finally {
-    for (const dir of [dirname(base), dirname(driver)].filter(existsSync)) for (const f of readdirSync(dir)) if (f.startsWith(`${basename(base)}.`)) rmSync(join(dir, f), { force: true })
+    rmSync(dir, { recursive: true, force: true })
   }
 }
 
@@ -117,7 +116,7 @@ function tool(name, L) {
   return name === "run" ? t : t.annotate(Tool.Readonly, true).annotate(Tool.Destructive, false).annotate(Tool.OpenWorld, false)
 }
 
-// One call at a time: checks share <root>/.vibelang/.
+// Bound concurrent compiler and child processes.
 let queue = Promise.resolve()
 const serial = (f) => (queue = queue.then(f, f))
 
