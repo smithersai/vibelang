@@ -26,7 +26,7 @@
     "@smthrs/targets": "1.0.0-rc.18",
     "oxlint": "1.60.0",
     "prettier": "3.6.2",
-    "vibelang": "file:../packages/compiler",
+    "vibelang": "0.0.13",
     "@smthrs/views": "1.0.0-rc.18"
   },
   "overrides": {

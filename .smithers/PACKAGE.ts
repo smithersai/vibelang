@@ -1,4 +1,5 @@
 import { Smithers as S } from "@smthrs/targets"
+import { Package as Root } from "../PACKAGE.ts"
 
 // Factory projection, Obsidian Wiki, Lighthouse Backpressure Audit, and
 // one-time-use Cloud MCP auth targets for smithersai/vibelang.
@@ -30,7 +31,7 @@ const wikiSources = S.Filegroup({
   srcs: [
     S.file("scripts/wiki.ts"),
     S.file("//scripts/wiki/wiki.test.mjs"),
-    S.glob("//docs/wiki/**/*.md")
+    Root["wiki-notes"]
   ]
 })
 

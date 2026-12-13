@@ -34,6 +34,7 @@ const packedInstall = S.Shell.Test({
 export const Package = S.Package({
   targets: {
     "docs-sources": docs,
+    "wiki-notes": S.Filegroup({ srcs: [S.glob("docs/wiki/**/*.md")] }),
     "docs-check": docsCheck,
     "packed-install": packedInstall,
     "core-suite": S.Suite({
