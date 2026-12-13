@@ -45,6 +45,7 @@ export class EditorWorkspace {
     this.revisions = new Map()
     this.projects = new Map()
     this.version = 0
+    this.watchingFiles = false
   }
   update(document) {
     const path = fileURLToPath(document.uri)
@@ -134,7 +135,9 @@ class EditorProject {
           ? "buffer:" + workspace.revisions.get(real)
           : "disk:" + (ts.sys.getModifiedTime?.(real)?.getTime() ?? 0)
       },
-      getProjectVersion: () => String(workspace.version),
+      // Without a watcher, unchanged buffers say nothing about imports on disk.
+      // Let TypeScript consult each script version until registration succeeds.
+      getProjectVersion: workspace.watchingFiles ? () => String(workspace.version) : undefined,
       getScriptSnapshot: (path) => {
         const text = this.host.readFile(path)
         return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text)

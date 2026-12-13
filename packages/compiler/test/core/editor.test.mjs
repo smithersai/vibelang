@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -67,6 +67,29 @@ function config(root, configured) {
     writeFileSync(join(root, "vibe.config.json"), JSON.stringify({ plugins: ["./syntax.mjs"] }))
   }
 }
+
+test("unopened imports refresh without client file-watch notifications", async (t) => {
+  const root = fixture(t)
+  config(root, true)
+  const provider = join(root, "provider.vibe")
+  const consumer = join(root, "consumer.ts")
+  writeFileSync(provider, "ATTR export const value = 1")
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  workspace.update(doc(consumer, 'import { value } from "./provider.vibe.js"; const n: number = value'))
+  const project = await workspace.project(consumer)
+  assert.deepEqual(project.diagnostics(consumer), [])
+
+  writeFileSync(provider, 'ATTR export const value = "changed"')
+  // Ensure distinct script versions even on filesystems with coarse timestamps.
+  const later = new Date(Date.now() + 2000)
+  utimesSync(provider, later, later)
+  assert.ok(project.diagnostics(consumer).some((issue) => issue.code === 2322))
+  workspace.update(doc(provider, "ATTR export const value = 2"))
+  assert.deepEqual(project.diagnostics(consumer), [])
+  workspace.close(provider)
+  assert.ok(project.diagnostics(consumer).some((issue) => issue.code === 2322))
+})
 
 test("configured navigation, diagnostics and rename map across edits and authored paths", async (t) => {
   const root = fixture(t)

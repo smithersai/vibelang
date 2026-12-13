@@ -67,6 +67,9 @@ export function runStdio() {
         .register(DidChangeWatchedFilesNotification.type, {
           watchers: [{ globPattern: "**/*.{ts,tsx,cts,mts,vibe,json,mjs,cjs,js}" }]
         })
+        .then(() => {
+          workspace.watchingFiles = true
+        })
         .catch((error) => connection.console.warn("File watch registration: " + error.message))
     if (canChangeFolders)
       connection.workspace.onDidChangeWorkspaceFolders((event) => {
