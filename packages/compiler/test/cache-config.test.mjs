@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
+import { checkLoaderRecord, writeLoaderRecord } from "../project.mjs"
 import { cacheProject, native, skip } from "./cache-harness.mjs"
 
 // D297: the checker gives a workspace package's .vibe source the settings of
@@ -50,12 +51,41 @@ for (const name of ["vibe.config.json", "tsconfig.json", "jsconfig.json"]) {
   })
 }
 
-test("a tsconfig.json shadowed by vibe.config.json does not invalidate cached compilation", { skip }, async (t) => {
+test("configs shadowed by vibe.config.json do not invalidate either cache", { skip }, async (t) => {
   const project = fixture(t, "vibe.config.json")
   await project.settle()
   assert.equal(project.compile().compiled, true)
-  writeFileSync(join(project.dep, "tsconfig.json"), JSON.stringify({ compilerOptions: options, files: ["missing.ts"] }))
+  const loader = { project: project.project, root: project.app, compiler: native }
+  const record = writeLoaderRecord(loader)
+  assert.ok(record.file, JSON.stringify(record))
+  // Neither editing an existing shadowed file nor adding an absent one matters.
+  for (const name of ["tsconfig.json", "jsconfig.json"]) {
+    writeFileSync(join(project.dep, name), JSON.stringify({ compilerOptions: options, files: ["missing.ts"] }))
+  }
+  assert.deepEqual(checkLoaderRecord(loader), { modules: record.modules })
   assert.equal(project.checkDep(), 0, "the compiler still applies vibe.config.json alone")
   const warm = project.compile()
   assert.equal(warm.compiled, false, "needless recompile: " + warm.messages.join("\n"))
 })
+
+for (const [original, added] of [
+  ["tsconfig.json", "vibe.config.json"],
+  ["jsconfig.json", "tsconfig.json"],
+  ["vibe.config.json", "src/jsconfig.json"]
+]) {
+  test(`adding a nearer or higher-priority foreign ${added} invalidates both caches`, { skip }, async (t) => {
+    const p = fixture(t, original)
+    const optionsForRecord = { project: p.project, root: p.app, compiler: native }
+    await p.settle()
+    assert.deepEqual(p.compile().result.errors, [])
+    assert.equal(p.compile().compiled, false)
+    const record = writeLoaderRecord(optionsForRecord)
+    assert.ok(record.file, JSON.stringify(record))
+    assert.deepEqual(checkLoaderRecord(optionsForRecord), { modules: record.modules })
+
+    const path = join(p.dep, added)
+    writeFileSync(path, JSON.stringify({ compilerOptions: options }))
+    assert.equal(checkLoaderRecord(optionsForRecord).miss, `${path} changed`)
+    assert.equal(p.compile().compiled, true)
+  })
+}

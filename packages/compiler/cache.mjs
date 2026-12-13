@@ -43,7 +43,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 // 12: private emission preserves the configured declaration sidecar layout.
 // 13: a module's native declaration x.d.ts is an output like its sidecar.
 // 14: key entries on package module format and record absent ancestor package.json files.
-const format = 14
+// 15: record absent configs that would override a workspace dependency's settings.
+const format = 15
 const version = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version
 
 // A file whose timestamp is this close to a compile's start may have changed
@@ -638,11 +639,17 @@ const installHolds = (record) => {
 
 // The nearest file called name at or above directory, or null. found memoizes
 // one name's answers by directory.
-function nearestFile(directory, name, found) {
+function nearestFile(directory, name, found, missing) {
   if (found.has(directory)) return found.get(directory)
   const names = name === "tsconfig.json" ? ["vibe.config.json", "tsconfig.json", "jsconfig.json"] : [name]
-  const candidate = names.map((name) => join(directory, name)).find(existsSync)
-  const result = candidate !== undefined ? candidate : dirname(directory) === directory ? null : nearestFile(dirname(directory), name, found)
+  // Stop at the first match. Only missing candidates before it can change
+  // which config wins, including those in a nearer directory.
+  const candidate = names.map((name) => join(directory, name)).find((path) => {
+    if (existsSync(path)) return true
+    missing?.push({ path, stamp: null })
+    return false
+  })
+  const result = candidate !== undefined ? candidate : dirname(directory) === directory ? null : nearestFile(dirname(directory), name, found, missing)
   found.set(directory, result)
   return result
 }
@@ -999,10 +1006,11 @@ function entryOf({ project, root, snapshot, result, files, hashDependencies = fa
   // nearest tsconfig.json above it and what that extends (D297), so those
   // configs decide this compile too.
   const settings = new Map()
+  const missingConfigs = []
   const nearestConfigs = new Map()
   for (const path of files) {
     if (!/\.vibex?$/.test(path)) continue
-    const config = nearestFile(dirname(path), "tsconfig.json", nearestConfigs)
+    const config = nearestFile(dirname(path), "tsconfig.json", nearestConfigs, missingConfigs)
     if (config === null || config === project || settings.has(config)) continue
     for (const file of readConfigs(config).files) if (!settings.has(file) && existsSync(file)) settings.set(file, undefined)
   }
@@ -1022,7 +1030,7 @@ function entryOf({ project, root, snapshot, result, files, hashDependencies = fa
       format, version, project, root, moduleFormat,
       compiler: snapshot.compiler,
       compilerDigests: snapshot.compilerDigests,
-      configs: [...snapshot.configs, ...settings.values()],
+      configs: [...snapshot.configs, ...settings.values(), ...missingConfigs],
       directories: snapshot.directories,
       installs: snapshot.installs,
       packages: [...packages.values()],
