@@ -239,3 +239,32 @@ test(
     assert.equal((await exit)[0], 0)
   }
 )
+
+test("workspace reload refreshes local plugin entry points and their imports", async (t) => {
+  const root = fixture(t)
+  const file = join(root, "index.ts")
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  writeFileSync(join(root, "tsconfig.json"), '{"compilerOptions":{"skipLibCheck":true}}')
+  writeFileSync(join(root, "vibe.config.json"), '{"plugins":["./plugin.mjs"]}')
+  const entry = join(root, "plugin.mjs")
+  const helper = join(root, "helper.mjs")
+  writeFileSync(file, "export const n = 42")
+  writeFileSync(helper, 'export const message = "first"')
+  const plugin = prefix => `import {message} from "./helper.mjs"
+    export default { name:"test",forms:[], transform() {
+      return { edits:[], diagnostics:[{start:0,length:1,message:${JSON.stringify(prefix)} + message}] }
+    }}`
+  writeFileSync(entry, plugin("original "))
+  async function check(expected) {
+    const project = await workspace.project(file)
+    assert.ok(project.diagnostics(file).some(issue => issue.message.includes(expected)), expected)
+  }
+  await check("original first")
+  writeFileSync(helper, 'export const message = "updated"')
+  workspace.reload()
+  await check("original updated")
+  writeFileSync(entry, plugin("changed "))
+  workspace.reload()
+  await check("changed updated")
+})

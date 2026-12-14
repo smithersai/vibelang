@@ -55,7 +55,7 @@ export function hasConfiguredPlugins(configPath, observeConfig) {
   return !!configPath && configEntries(configPath, observeConfig).length > 0
 }
 
-export async function loadPlugins(configPath, observeConfig) {
+export async function loadPlugins(configPath, observeConfig, importPlugin = url => import(url)) {
   const plugins = []
   const forms = new Map()
   const names = new Set()
@@ -64,7 +64,7 @@ export async function loadPlugins(configPath, observeConfig) {
     if (typeof specifier !== "string" || !specifier) throw new Error(configPath + ": each plugin needs a package name")
     const url = resolveImport(specifier, parent)
     if (!url.startsWith("file:")) throw new Error(configPath + ": language plugins must be installed packages or local files")
-    const plugin = definePlugin((await import(url)).default)
+    const plugin = definePlugin((await importPlugin(url)).default)
     if (names.has(plugin.name)) throw new Error(configPath + ": duplicate plugin " + plugin.name)
     names.add(plugin.name)
     for (const form of plugin.forms) {

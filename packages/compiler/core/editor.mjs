@@ -1,5 +1,7 @@
 // Each editor project uses the compiler's virtual files, transforms, source maps,
 // and project-wide plugin checks. Open buffers shadow disk through ts.System.
+import { statSync } from "node:fs"
+import { registerHooks } from "node:module"
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { pathToFileURL, fileURLToPath } from "node:url"
 import ts from "typescript"
@@ -38,12 +40,54 @@ function range(document, start, length) {
   return { start: document.positionAt(start), end: document.positionAt(start + length) }
 }
 
+// Node caches ESM by URL. Give the local import graph a fresh identity
+// only when its files change, not for every ordinary editor notification.
+let generation = 0
+function revision(url) {
+  const stat = statSync(new URL(url), { bigint: true, throwIfNoEntry: false })
+  return stat && [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join("/")
+}
+
+async function importEditorPlugin(cache, entry) {
+  const previous = cache.get(entry)
+  if (previous && [...previous.files].every(([url, stamp]) => revision(url) === stamp)) {
+    return previous.module
+  }
+  const files = new Map()
+  const tag = String(++generation)
+  function fresh(url) {
+    files.set(url, revision(url))
+    const target = new URL(url)
+    target.searchParams.set("vibelangEditor", tag)
+    return target.href
+  }
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      const result = next(specifier, context)
+      if (context.parentURL?.startsWith("file:") &&
+          new URL(context.parentURL).searchParams.get("vibelangEditor") === tag &&
+          /^(?:\.\.?\/|file:)/.test(specifier) && result.url.startsWith("file:")) {
+        return { ...result, url: fresh(result.url) }
+      }
+      return result
+    }
+  })
+  try {
+    const module = await import(fresh(entry))
+    cache.set(entry, { files, module })
+    return module
+  } finally {
+    hooks.deregister()
+  }
+}
+
 export class EditorWorkspace {
   constructor(roots = [process.cwd()]) {
     this.roots = roots.map((root) => resolve(root)).sort((a, b) => b.length - a.length)
     this.documents = new Map()
     this.revisions = new Map()
     this.projects = new Map()
+    this.plugins = new Map()
     this.version = 0
     this.watchingFiles = false
   }
@@ -80,7 +124,7 @@ export class EditorWorkspace {
     const spec = this.describe(resolve(fileName))
     if (!this.projects.has(spec.key)) {
       const pending = (async () =>
-        new EditorProject(this, spec, spec.language ? await loadPlugins(spec.language) : []))()
+        new EditorProject(this, spec, spec.language ? await loadPlugins(spec.language, undefined, url => importEditorPlugin(this.plugins, url)) : []))()
       this.projects.set(spec.key, pending)
     }
     return this.projects.get(spec.key)
