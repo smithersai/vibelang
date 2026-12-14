@@ -16,7 +16,16 @@ const { tsconfig, language } = findProject(args, initialDirectory)
 const plugins = language ? await loadPlugins(language) : []
 const roots = new Set()
 if (entry && isRunnableSource(entry)) roots.add(entry)
-let outputs = tsconfig || roots.size ? compileRuntime(tsconfig, plugins, roots) : new Map()
+const outputs = new Map()
+function cache(graph, owner) {
+  for (const [file, output] of graph) {
+    // A sibling can appear in the type graph without having been compiled
+    // under its own language configuration. Never cache that foreign emit.
+    const project = findProject(args, dirname(file))
+    if (project.tsconfig === owner.tsconfig && project.language === owner.language) outputs.set(file, output)
+  }
+}
+if (tsconfig || roots.size) cache(compileRuntime(tsconfig, plugins, roots), { tsconfig, language })
 process.setSourceMapsEnabled(true)
 
 function sourceAt(url) {
@@ -31,7 +40,7 @@ function emittedSource(url) {
   const path = fileURLToPath(url)
   const ext = extname(path)
   const candidates = path.endsWith(".vibe.js")
-    ? [path.slice(0, -3)]
+    ? [path.slice(0, -3), path.slice(0, -3) + ".ts", path.slice(0, -3) + ".tsx"]
     : ext === ".js"
       ? [path.slice(0, -3) + ".ts", path.slice(0, -3) + ".tsx"]
       : ext === ".jsx"
@@ -44,8 +53,7 @@ function emittedSource(url) {
   return candidates.find((candidate) => existsSync(candidate) && sourceAt(pathToFileURL(candidate).href))
 }
 
-function compileFor(path) {
-  const owner = findProject(args, dirname(path))
+function compileFor(path, owner) {
   if (owner.tsconfig === tsconfig && owner.language === language) {
     roots.add(path)
     return compileRuntime(tsconfig, plugins, roots)
@@ -85,6 +93,17 @@ function compileFor(path) {
 
 registerHooks({
   resolve(specifier, context, next) {
+    const parent = context.parentURL && sourceAt(context.parentURL)
+    const imports = parent && outputs.get(parent)?.imports
+    if (imports) {
+      const relative = /^\.\.?\//.test(specifier)
+      const key = relative ? specifier.split(/[?#]/, 1)[0] : specifier
+      const target = imports.get(key)
+      if (target) {
+        const suffix = specifier.slice(key.length)
+        return { url: pathToFileURL(canonical(target)).href + suffix, shortCircuit: true }
+      }
+    }
     try {
       return next(specifier, context)
     } catch (error) {
@@ -106,7 +125,8 @@ registerHooks({
     if (!source) return next(url, context)
     const path = canonical(source)
     if (!outputs.has(path)) {
-      for (const [file, output] of compileFor(path)) outputs.set(file, output)
+      const owner = findProject(args, dirname(path))
+      cache(compileFor(path, owner), owner)
     }
     const output = outputs.get(path)
     if (!output) throw new Error("vibelang/register: no executable output for " + path)

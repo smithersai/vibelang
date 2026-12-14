@@ -45,6 +45,12 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     emitDeclarationOnly: false,
     declaration: false,
     declarationMap: false,
+    declarationDir: undefined,
+    isolatedDeclarations: false,
+    // Keep configured output paths for package import resolution. A JS input
+    // without an outDir must never be its own in-memory emit target.
+    outDir: settings.options.outDir ?? (settings.options.allowJs
+      ? resolve(dirname(tsconfig), ".vibe-runtime") : undefined),
     composite: false,
     incremental: false,
     tsBuildInfoFile: undefined,
@@ -67,7 +73,12 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     return text === undefined ? undefined : ts.createSourceFile(path, text, language)
   }
   const rootNames = [...new Set([...settings.fileNames, ...extraRoots].map(virtual))]
+  // Validate authored options before changing declaration and emit settings.
+  const authored = ts.createProgram({ rootNames, options: settings.options, host: compiler,
+    projectReferences: settings.projectReferences })
+  check(authored.getOptionsDiagnostics().map(remap))
   const program = ts.createProgram({
+    oldProgram: authored,
     rootNames,
     options,
     host: compiler,
@@ -95,7 +106,23 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     ) {
       throw new Error("vibelang/register: " + file.fileName + " must emit Node-compatible JavaScript")
     }
+    // Keep import edges from the checked graph. Runtime resolution must not
+    // replace this source with adjacent output from a previous build.
+    const imports = new Map()
+    for (const literal of source.imports ?? []) {
+      const specifier = literal.text
+      if (!/^(?:\.\.?\/|#)/.test(specifier)) continue
+      const module = program.getResolvedModuleFromModuleSpecifier(literal, source)?.resolvedModule
+      const target = module && files.get(resolve(module.resolvedFileName))
+      if (!target) continue
+      imports.set(specifier, target.fileName)
+      const emitted = specifier.startsWith(".")
+        ? specifier.replace(/\.[cm]?tsx?$/, () => ts.getOutputExtension(module.resolvedFileName, options))
+        : specifier
+      if (emitted !== specifier) imports.set(emitted, target.fileName)
+    }
     outputs.set(file.fileName, {
+      imports,
       name,
       source: text,
       format: kind === ts.ModuleKind.CommonJS ? "commonjs" : "module"

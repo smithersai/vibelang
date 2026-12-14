@@ -141,3 +141,65 @@ test(
     }
   }
 )
+
+test("checked sources win over stale JS including package imports and physical .vibe.ts", (t) => {
+  const { write, run } = project(t)
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { rootDir: ".", outDir: "dist", module: "NodeNext" }, include: ["src"] }))
+  write("package.json", JSON.stringify({ type: "module", imports: { "#lib": "./dist/src/lib.js" } }))
+  write("src/lib.ts", "export const n = 42")
+  write("src/value.vibe.ts", "export const v = 12")
+  write("src/number.vibe", "export const x = 7")
+  write("src/index.ts", 'import {n} from "#lib"; import {v} from "./value.vibe.js"; import {x} from "./number.vibe.js"; console.log(n,v,x)')
+  for (const viaCLI of [false, true]) {
+    if (viaCLI) {
+      write("dist/src/lib.js", "export const n = 0")
+      write("src/value.vibe.js", "export const v = 0")
+      write("src/number.vibe.js", "export const x = 0")
+    }
+    const r = run("src/index.ts", [], viaCLI)
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stdout.trim(), "42 12 7")
+  }
+})
+
+test("a type-only edge cannot bypass a sibling project validator", (t) => {
+  const { write, run } = project(t)
+  write("src/tsconfig.json", JSON.stringify({ compilerOptions: { rootDir: "..", module: "NodeNext" } }))
+  write("lib/tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext" } }))
+  write("lib/vibe.config.json", '{"plugins":["./guard.mjs"]}')
+  write("lib/guard.mjs", `export default {name:"guard",forms:[],transform(){return {edits:[]}},
+    checkProject({sources}) { return [...sources].map(([fileName])=>({fileName,start:0,length:1,message:"blocked sibling"})) }}`)
+  write("lib/mod.ts", "export type N = number; export const n = 42")
+  write("src/index.ts", 'import type {N} from "../lib/mod.js"; const path = "../lib/mod.js"; console.log((await import(path)).n)')
+  const r = run("src/index.ts")
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /blocked sibling/)
+  assert.equal(r.stdout, "")
+})
+
+test("in-memory JS emit tolerates JS inputs and declaration-specific build options", (t) => {
+  const { dir, write, run } = project(t)
+  for (const options of [{ allowJs: true }, { declaration: true, declarationDir: "types" },
+                         { declaration: true, isolatedDeclarations: true }]) {
+    write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", noEmit: true, ...options } }))
+    write("src/num.js", "export const n = 42")
+    write("src/index.ts", options.allowJs ? 'import {n} from "./num.js"; console.log(n)' : 'export const n: number = 42; console.log(n)')
+    const r = run("src/index.ts")
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stdout.trim(), "42")
+    assert.equal(existsSync(join(dir, "types")), false)
+    assert.equal(existsSync(join(dir, "src/index.js")), false)
+    assert.equal(readFileSync(join(dir, "src/num.js"), "utf8"), "export const n = 42")
+  }
+})
+
+test("rewritten explicit TS imports execute checked code instead of previous output", (t) => {
+  const { write, run } = project(t)
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", allowImportingTsExtensions: true, noEmit: true } }))
+  write("src/index.ts", 'import {n} from "./lib.ts"; console.log(n)')
+  write("src/lib.ts", "export const n = 42")
+  write("src/lib.js", "export const n = 21")
+  const r = run("src/index.ts")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), "42")
+})
