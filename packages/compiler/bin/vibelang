@@ -16,7 +16,8 @@ async function main(args) {
   }
   if (ts.isBuildCommand(args)) {
     const {inspectBuild, buildSolution} = await import("../core/build.mjs")
-    const {parsed, managed} = inspectBuild(args)
+    const parsed = ts.parseBuildCommand(args.slice(1))
+    const managed = parsed.buildOptions.watch || inspectBuild(args).managed
     if (!managed || parsed.buildOptions.help || parsed.errors.length) {
       createRequire(import.meta.url)("typescript/bin/tsc")
     } else if (parsed.buildOptions.watch) {
@@ -30,7 +31,8 @@ async function main(args) {
   const project = findProject(args, process.cwd())
   const options = project.parsed.options
   if (options.help || options.all || options.version || options.init || (options.watch && options.listFilesOnly) ||
-      (!hasConfiguredPlugins(project.language) && !usesVibeFiles(project))) {
+      (project.parsed.fileNames.length && project.tsconfig && !options.ignoreConfig) ||
+      (!options.watch && !hasConfiguredPlugins(project.language) && !usesVibeFiles(project))) {
     // Use the original CLI for a stock TypeScript project and for its built-in commands.
     createRequire(import.meta.url)("typescript/bin/tsc")
     return

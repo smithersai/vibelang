@@ -51,8 +51,8 @@ function configEntries(configPath, observeConfig) {
   return entries
 }
 
-export function hasConfiguredPlugins(configPath) {
-  return !!configPath && configEntries(configPath).length > 0
+export function hasConfiguredPlugins(configPath, observeConfig) {
+  return !!configPath && configEntries(configPath, observeConfig).length > 0
 }
 
 export async function loadPlugins(configPath, observeConfig) {

@@ -7,7 +7,7 @@ import { registerHooks } from "node:module"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
 import { hasConfiguredPlugins, loadPlugins } from "./index.mjs"
-import { createProject, findProject, languageConfig, toVirtual } from "./project.mjs"
+import { createProject, findProject, languageConfig, needsVirtualHost, toVirtual } from "./project.mjs"
 import { remapOutput } from "./source-maps.mjs"
 
 const configPath = (path) => (ts.sys.directoryExists(path) ? resolve(path, "tsconfig.json") : resolve(path))
@@ -17,7 +17,7 @@ function trace(text) {
 }
 const parseHost = { ...alias.host, onUnRecoverableConfigFileDiagnostic() {} }
 
-export function inspectBuild(args) {
+export function inspectBuild(args, observe) {
   const parsed = ts.parseBuildCommand(args.slice(1))
   const projects = new Map()
   function visit(path) {
@@ -25,14 +25,17 @@ export function inspectBuild(args) {
     if (projects.has(file)) return
     const settings = ts.getParsedCommandLineOfConfigFile(file, {}, parseHost)
     const language = languageConfig(file, dirname(file))
-    const managed =
-      hasConfiguredPlugins(language) ||
-      settings?.fileNames.some((name) => name.endsWith(".vibe") || alias.physical(name) !== name)
-    projects.set(file, { file, settings, language, managed })
+    watchConfigInputs(file, language, observe)
+    const info = settings && ts.getTsBuildInfoEmitOutputFilePath({ ...settings.options, tscBuild: true })
+    const managed = hasConfiguredPlugins(language, observe) || needsVirtualHost(settings)
+    // Carry provenance in the build info itself so --clean removes it and
+    // deleting the entire language config still forces a stock rebuild.
+    const stale = !managed && info && ts.sys.readFile(info)?.startsWith('{"vibelang":true,')
+    projects.set(file, { file, settings, language, managed, stale, info })
     for (const ref of settings?.projectReferences ?? []) visit(ts.resolveProjectReferencePath(ref))
   }
   for (const path of parsed.projects) visit(path)
-  return { parsed, projects, managed: [...projects.values()].some((p) => p.managed) }
+  return { parsed, projects, managed: [...projects.values()].some((p) => p.managed || p.stale) }
 }
 
 function watchConfig(settings) {
@@ -241,7 +244,7 @@ async function readPlugins(path, observe) {
 }
 
 export async function buildSolution(args, watch, observe, notify) {
-  const { parsed, projects } = inspectBuild(args)
+  const { parsed, projects } = inspectBuild(args, observe)
   const { buildOptions, watchOptions } = parsed
   const report = ts.createDiagnosticReporter(ts.sys, !!buildOptions.pretty)
   if (parsed.errors.length) {
@@ -250,8 +253,9 @@ export async function buildSolution(args, watch, observe, notify) {
   }
   const contexts = new Map()
   const coldBuildInfo = new Set()
-  for (const { file, settings, language, managed } of projects.values()) {
-    watchConfigInputs(file, language, observe)
+  const managedInfo = new Set()
+  for (const { file, settings, language, managed, stale, info } of projects.values()) {
+    if (stale && !buildOptions.dry) coldBuildInfo.add(resolve(info))
     watchSourceSet(file, settings, notify)
     for (const config of settings?.options.configFile?.extendedSourceFiles ?? []) observe?.(config)
     if (!managed || !settings || buildOptions.clean || buildOptions.dry) continue
@@ -260,8 +264,10 @@ export async function buildSolution(args, watch, observe, notify) {
     contexts.set(file, { project, context })
     // Build metadata from tsc or a previous plugin implementation cannot
     // certify this configuration. Native watch reuses metadata from this run.
-    const info = ts.getTsBuildInfoEmitOutputFilePath({ ...settings.options, tscBuild: true })
-    if (info) coldBuildInfo.add(resolve(info))
+    if (info) {
+      managedInfo.add(resolve(info))
+      coldBuildInfo.add(resolve(info))
+    }
   }
 
   const system = watchingSystem(alias.host, alias.physical)
@@ -319,6 +325,7 @@ export async function buildSolution(args, watch, observe, notify) {
   host.getModifiedTime = (path) => (coldBuildInfo.has(resolve(path)) ? undefined : getTime(path))
   host.readFile = (path) => (coldBuildInfo.has(resolve(path)) ? undefined : read(path))
   host.writeFile = (path, ...args) => {
+    if (managedInfo.has(resolve(path))) args[0] = args[0].replace(/^\{/, '{"vibelang":true,')
     coldBuildInfo.delete(resolve(path))
     return write(path, ...args)
   }

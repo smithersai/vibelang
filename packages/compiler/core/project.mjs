@@ -22,21 +22,34 @@ export function findProject(args, cwd) {
   return { parsed, tsconfig, language }
 }
 
-export function usesVibeFiles({ parsed, tsconfig }) {
-  if (parsed.fileNames.length) return parsed.fileNames.some(path => path.endsWith(".vibe"))
-  if (!tsconfig) return false
+// A TypeScript root can transitively import a .vibe file outside the
+// configured globs. Probe resolution without adding roots or checking types.
+export function needsVirtualHost(settings) {
+  if (!settings) return false
+  if (settings.fileNames.some(name => name.endsWith(".vibe"))) return true
+  const options = { ...settings.options, noLib: true, types: [] }
+  const host = ts.createCompilerHost(options)
   let found = false
-  const host = {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic() {},
-    readDirectory(path, extensions, exclude, include, depth) {
-      const files = ts.sys.readDirectory(path, [".vibe"], exclude, include, depth)
-      found ||= files.length > 0
-      return files.map(toVirtual)
-    }
+  const exists = host.fileExists
+  function virtual(path) {
+    if (path.endsWith(".vibe.ts") && exists(path.slice(0, -3))) found = true
   }
-  const config = ts.getParsedCommandLineOfConfigFile(tsconfig, parsed.options, host)
-  return found || !!config?.fileNames.some(path => path.endsWith(".vibe"))
+  for (const path of settings.fileNames) virtual(path)
+  if (found) return true
+  host.fileExists = path => {
+    virtual(path)
+    return exists(path)
+  }
+  ts.createProgram({ rootNames: settings.fileNames, options, host })
+  return found
+}
+
+export function usesVibeFiles({ parsed, tsconfig }) {
+  if (parsed.fileNames.length) return needsVirtualHost(parsed)
+  if (!tsconfig) return false
+  return needsVirtualHost(ts.getParsedCommandLineOfConfigFile(tsconfig, parsed.options, {
+    ...createProject([]).host, onUnRecoverableConfigFileDiagnostic() {}
+  }))
 }
 
 export const toVirtual = path => path.endsWith(".vibe") ? path + ".ts" : path

@@ -242,3 +242,86 @@ test("a lost directory notification still discovers a new authored wildcard inpu
   for (let attempt = 0; attempt < 50 && !discovered; attempt++) await delay(100)
   assert.equal(discovered, true)
 })
+
+test("removing the last plugin invalidates build info, even when the config disappears", (t) => {
+  const dir = member(fixture(t), "plain", "21", "42")
+  const config = join(dir, "tsconfig.json")
+  json(config, { ...JSON.parse(read(config)), files: ["input.ts"] })
+  writeFileSync(join(dir, "input.ts"), "export const n = 21")
+  for (const remove of [false, true]) {
+    const language = join(dir, "vibe.config.json")
+    json(language, { plugins: ["./plugin.mjs"] })
+    const first = check(dir, ["-b"])
+    assert.equal(first.status, 0, first.output)
+    assert.match(read(join(dir, "out/input.js")), /n = 42/)
+    if (remove) rmSync(language)
+    else json(language, { plugins: [] })
+    const second = check(dir, ["-b"])
+    assert.equal(second.status, 0, second.output)
+    assert.match(read(join(dir, "out/input.js")), /n = 21/)
+  }
+})
+
+test("transitive imports of non-root authored files activate the virtual host", (t) => {
+  const dir = fixture(t)
+  json(join(dir, "tsconfig.json"), { compilerOptions: { outDir: "out", skipLibCheck: true }, files: ["index.ts"] })
+  writeFileSync(join(dir, "index.ts"), 'export * from "./helper.js"')
+  writeFileSync(join(dir, "helper.ts"), 'export * from "./lib.vibe.js"')
+  writeFileSync(join(dir, "lib.vibe"), "export const n = 42")
+  for (const args of [["--noEmit"], ["-b"]]) {
+    const result = check(dir, args)
+    assert.equal(result.status, 0, result.output)
+  }
+  assert.match(read(join(dir, "out/lib.vibe.js")), /n = 42/)
+})
+
+test("explicit input files require the TypeScript config opt-out", (t) => {
+  const dir = member(fixture(t), "plain", "LOCAL", "export const")
+  writeFileSync(join(dir, "input.vibe"), "LOCAL n = 1")
+  for (const args of [["input.vibe"], ["--watch", "input.vibe"]]) {
+    const result = check(dir, args)
+    assert.equal(result.status, 1, result.output)
+    assert.match(result.output, /TS5112/)
+    assert.equal(existsSync(join(dir, "input.vibe.js")), false)
+  }
+  const result = check(dir, ["--ignoreConfig", "input.vibe"])
+  assert.equal(result.status, 0, result.output)
+  assert.equal(existsSync(join(dir, "input.vibe.js")), true)
+})
+
+for (const build of [false, true]) {
+  test((build ? "solution" : "project") + " watch discovers the first plugin and survives invalid JSON", async (t) => {
+    let child
+    const dir = member(fixture(t, async () => {
+      if (child && child.exitCode === null && !child.signalCode) {
+        const exit = once(child, "exit")
+        child.kill()
+        await exit
+      }
+    }), "plain", "LOCAL", "export const")
+    const config = join(dir, "tsconfig.json")
+    const language = join(dir, "vibe.config.json")
+    json(config, { ...JSON.parse(read(config)), files: ["input.ts"] })
+    rmSync(language)
+    writeFileSync(join(dir, "input.ts"), "export const n = 1 // FAULT")
+    child = spawn(process.execPath, [bin, ...(build ? ["-b"] : []), "--watch", "--pretty", "false"], { cwd: dir })
+    let log = ""
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", data => { log += data })
+    async function until(message) {
+      for (let i = 0; i < 300 && child.exitCode === null; i++) {
+        if (log.includes(message)) { log = ""; return }
+        await delay(60)
+      }
+      assert.fail("Missing " + message + " in " + log)
+    }
+    await until("Watching for file changes.")
+    json(language, { plugins: ["./plugin.mjs"] })
+    await until("blocked by project verification")
+    writeFileSync(language, '{"plugins":')
+    await until("Expression expected")
+    json(language, { plugins: ["./plugin.mjs"] })
+    await until("blocked by project verification")
+    json(language, { plugins: [] })
+    await until("Found 0 errors")
+  })
+}
