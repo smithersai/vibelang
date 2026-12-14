@@ -174,3 +174,19 @@ test("validation plugins receive lowered syntax regardless of their configuratio
   write("vibe.config.json", '{"plugins":["./conflict.mjs","./one.mjs"]}')
   await assert.rejects(loadPlugins(join(dir, "vibe.config.json")), /cyclic plugin ordering/)
 })
+
+test("position lookup preserves both boundary biases across adjacent edits and surrogate pairs", () => {
+  const edits = [
+    { start: 2, end: 3, text: "" },
+    { start: 3, end: 3, text: "!" },
+    { start: 3, end: 4, text: "XY" },
+    { start: 4, end: 5, text: "" }
+  ]
+  const map = transformSource("a.ts", "😀abcd", [{ plugin: { transform: () => ({ edits }) } }])
+  assert.equal(map.source, "😀!XYd")
+  const positions = (fn, end) => Array.from({length: 7}, (_, i) => fn(i, end))
+  assert.deepEqual(positions(map.originalPosition, false), [0, 1, 3, 3, 3, 5, 6])
+  assert.deepEqual(positions(map.originalPosition, true), [0, 1, 2, 3, 4, 4, 6])
+  assert.deepEqual(positions(map.generatedPosition, false), [0, 1, 2, 3, 5, 5, 6])
+  assert.deepEqual(positions(map.generatedPosition, true), [0, 1, 2, 2, 5, 5, 6])
+})

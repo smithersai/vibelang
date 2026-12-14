@@ -95,13 +95,23 @@ export async function loadPlugins(configPath, observeConfig) {
 
 // Each span maps an unchanged slice or the replacement of one original range.
 // Store spans rather than one mapping per UTF-16 code unit.
-function originalPosition(spans, position, atEnd) {
-  for (const span of spans) {
-    if (position < span.end || atEnd && position === span.end) {
-      return span.unchanged ? span.original + position - span.start : atEnd ? span.originalEnd : span.original
-    }
+// Ends are monotone in both coordinate systems. At equal ends (including
+// zero-length edits), a range end takes the first tie and a start skips all.
+function spanAt(spans, position, atEnd, key) {
+  let low = 0, high = spans.length
+  while (low < high) {
+    const mid = low + Math.floor((high - low) / 2)
+    const end = spans[mid][key]
+    if (position < end || (atEnd && position === end)) high = mid
+    else low = mid + 1
   }
-  return spans.at(-1)?.originalEnd ?? position
+  return spans[low]
+}
+
+function originalPosition(spans, position, atEnd) {
+  const span = spanAt(spans, position, atEnd, "end")
+  if (!span) return spans.at(-1)?.originalEnd ?? position
+  return span.unchanged ? span.original + position - span.start : atEnd ? span.originalEnd : span.original
 }
 
 export function transformSource(fileName, original, plugins, context = {}) {
@@ -152,7 +162,7 @@ export function transformSource(fileName, original, plugins, context = {}) {
   }
   function generatedPosition(offset, atEnd = false) {
     for (const spans of stages) {
-      const span = spans.find(part => offset < part.originalEnd || atEnd && offset === part.originalEnd)
+      const span = spanAt(spans, offset, atEnd, "originalEnd")
       if (!span) offset = spans.at(-1)?.end ?? offset
       else if (span.unchanged) offset = span.start + offset - span.original
       else offset = atEnd ? span.end : span.start
