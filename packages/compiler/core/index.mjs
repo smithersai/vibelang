@@ -28,7 +28,7 @@ function configEntries(configPath, observeConfig) {
     if (visited.has(parent)) return
     active.add(parent)
     observeConfig?.(path)
-    const parsed = ts.readConfigFile(path, ts.sys.readFile)
+    const parsed = ts.readConfigFile(ts.normalizePath(path), ts.sys.readFile)
     if (parsed.error) throw new Error(ts.flattenDiagnosticMessageText(parsed.error.messageText, "\n"))
     const config = parsed.config
     if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error(path + ": expected a configuration object")
