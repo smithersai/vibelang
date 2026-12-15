@@ -26,10 +26,13 @@ CASES = {
         "",
     ),
     "smithers": (
-        "export task Double { effect call(n: number): number { return doubleValue(n) } }\n"
+        "let calls = 0\nexport task Double { effect call(n: number): number { calls++; return doubleValue(n) } }\n"
         "export workflow Twice { effect call(n: number): number { return try Double(n) } }",
-        "const answer = await Effect.runPromise(Twice(4).pipe(Effect.provide("
-        'Layer.provideMerge(Twice.layer, Durable.memory)))); if (answer !== 8) throw Error("workflow result")',
+        'if (!Flow.isFlow(Twice) || !Node.isNode(Twice.body({ n: 4 }))) throw Error("Smithers declarations")\n'
+        'const run = Twice.execute({ n: 4 }, { executionId: "twice" })\n'
+        "const answers = await Effect.runPromise(Effect.all([run, run]).pipe(Effect.provide("
+        'Layer.provideMerge(Twice.layer, Durable.memory)))); '
+        'if (answers.join() !== "8,8" || calls !== 1) throw Error("Smithers replay")',
     ),
 }
 
@@ -51,7 +54,9 @@ def verify(scratch, selected, archives):
             dependencies["effect"] = "4.1.1"
             imports.append('import {Effect,Layer} from "effect"')
         if "smithers" in selected:
-            imports.append('import {Durable} from "vibelang-smithers/runtime"')
+            dependencies.update({"@smthrs/flow": "1.0.0-rc.23", "@smthrs/plan": "1.0.0-rc.23"})
+            imports.extend(['import {Durable} from "vibelang-smithers/runtime"',
+                            'import {Flow} from "@smthrs/flow"', 'import {Node} from "@smthrs/plan"'])
         write_json(app / "package.json", {"private": True, "type": "module", "dependencies": dependencies})
         run(["npm", "install", "--no-audit", "--no-fund"], app)
         cli = ["node", "node_modules/vibelang/bin/vibelang"]
@@ -67,6 +72,10 @@ def verify(scratch, selected, archives):
             source.write_text("\n".join([*imports, HELPER, PLAIN, *(CASES[n][0] for n in order), *(CASES[n][1] for n in order),
                                          'console.log("passed")']), encoding="utf-8")
             run(cli, app)
+            if "smithers" in order:
+                emitted = (app / "out/app.js").read_text(encoding="utf-8")
+                assert "Action.make(" in emitted and "Flow.make(" in emitted, emitted
+                assert "vibelang-runtime" not in emitted and "WorkflowEngine" not in emitted, emitted
             assert run(["node", "out/app.js"], app) == "passed"
             assert run([*cli, "run", "app.ts"], app) == "passed"
             print("PASS", ", ".join(order) or "plain TypeScript", flush=True)

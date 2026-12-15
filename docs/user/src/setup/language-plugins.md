@@ -38,6 +38,35 @@ For example, this project enables two independent features:
 
 The same project can use TypeScript for the rest of its code. Removing a plugin from the list makes its syntax unavailable on the next build.
 
+## Run a Smithers workflow
+
+The [Smithers plugin](https://github.com/smithersai/vibelang-smithers) compiles a `task` to a Smithers action and a `workflow` to a Smithers flow. Install the packed development compiler and plugin in an ESM project. Use `effect@4.1.1` with `@smthrs/flow@1.0.0-rc.23` and `@smthrs/plan@1.0.0-rc.23`. The generated module imports both Smithers packages. Set `vibe.config.json` to `{"plugins":["vibelang-smithers"]}`.
+
+Save this as `src/double.vibe` and run `vibe run src/double.vibe` with a NodeNext project.
+
+```ts
+import { Effect, Layer } from "effect"
+import { Durable } from "vibelang-smithers/runtime"
+
+task Double {
+  effect call(n: number): number { return n * 2 }
+}
+
+export workflow Twice {
+  effect call(n: number): number { return try Double(n) }
+}
+
+const layer = Layer.provideMerge(Twice.layer, Durable.memory)
+const run = Twice.execute({ n: 4 }, { executionId: "example" })
+console.log(await Effect.runPromise(Effect.all([run, run]).pipe(Effect.provide(layer))))
+```
+
+Both calls return `8`. Smithers executes the task once for this execution ID. Inspect the plan with `Twice.body({ n: 4 })`. The memory layer lasts for the lifetime of the provided scope. To resume across processes, register the flow with Smithers’ [Node runtime](https://github.com/smithersai/smithers/tree/main/packages/smithers/flows/platform-node) and retain the execution ID.
+
+Inside a workflow, `try Double(n)` plans a step. For a model-backed action declared with `AgentAction.make`, write `try Engineer.call({ prompt })`. The [History example](https://github.com/smithersai/vibelang-smithers/blob/main/examples/history.vibe) sequences five such calls. Its [integration test](https://github.com/smithersai/vibelang-smithers/blob/main/test/integration.test.mjs) supplies an offline model and checks replay.
+
+When migrating from 0.0.x, replace the experimental builtins setting with the plugin selection. Replace standalone workflow calls with `.execute(payload)` and use the Smithers host layers. Historical journals belong to the old engine. Finish those runs with the original release before switching hosts.
+
 ## Source files
 
 A plugin can extend a normal `.ts` source file. You can also use `.vibe` for a module whose authored syntax you want to distinguish. With NodeNext module resolution, import an authored `totals.vibe` as `./totals.vibe.js`. TypeScript resolves it during compilation, and the emitted JavaScript uses that same path. The compiler can emit declarations and source maps for the original file.
