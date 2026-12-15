@@ -33,7 +33,7 @@ The private development package set uses these plugin revisions:
 | --- | --- |
 | vibelang-effect | [0f0492ec](https://github.com/smithersai/vibelang-effect/commit/0f0492ec67bac678231b49471c560a01920b6a21) |
 | vibelang-proofs | [52c2229b](https://github.com/smithersai/vibelang-proofs/commit/52c2229b92a6accfdee545954aff54200035841f) |
-| vibelang-smithers | [3e6a2d8e](https://github.com/smithersai/vibelang-smithers/commit/3e6a2d8ee05eb383ad52b91a9d46321cfa98a11e) |
+| vibelang-smithers | [5f6459d7](https://github.com/smithersai/vibelang-smithers/commit/5f6459d71eb827b44e6ede0612ea34f0318753c8) |
 
 The Smithers cases check the emitted `Action.make` and `Flow.make` calls, inspect the plan with `Node.isNode` and replay one execution ID. The [plugin suite](https://github.com/smithersai/vibelang-smithers/blob/main/test/integration.test.mjs) also exercises Smithers SQLite, human waits and an offline model. Keep its Smithers and Effect pins in sync with the composition script.
 

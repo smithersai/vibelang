@@ -63,7 +63,23 @@ console.log(await Effect.runPromise(Effect.all([run, run]).pipe(Effect.provide(l
 
 Both calls return `8`. Smithers executes the task once for this execution ID. Inspect the plan with `Twice.body({ n: 4 })`. The memory layer lasts for the lifetime of the provided scope. To resume across processes, register the flow with Smithers’ [Node runtime](https://github.com/smithersai/smithers/tree/main/packages/smithers/flows/platform-node) and retain the execution ID.
 
-Inside a workflow, `try Double(n)` plans a step. For a model-backed action declared with `AgentAction.make`, write `try Engineer.call({ prompt })`. The [History example](https://github.com/smithersai/vibelang-smithers/blob/main/examples/history.vibe) sequences five such calls. Its [integration test](https://github.com/smithersai/vibelang-smithers/blob/main/test/integration.test.mjs) supplies an offline model and checks replay.
+Inside a workflow, `try Double(n)` plans a step. To call a model, install `@smthrs/agent@1.0.0-rc.23` and give a bodyless task a Smithers seat.
+
+```ts
+task Engineer {
+  static readonly seat = "anthropic:offline"
+  effect call(prompt: string): string
+}
+
+workflow History {
+  effect call() {
+    try Engineer("Build the renderer.")
+    return try Engineer("Test it.")
+  }
+}
+```
+
+The plugin emits `AgentAction.make` and two `Engineer.call` nodes. Provide the seat resolver and model in the host. For an existing TypeScript agent action, you can also write `try Engineer.call({ prompt })`. The [History example](https://github.com/smithersai/vibelang-smithers/blob/main/examples/history.vibe) sequences five such calls. Its [integration test](https://github.com/smithersai/vibelang-smithers/blob/main/test/integration.test.mjs) supplies an offline model and checks replay.
 
 When migrating from 0.0.x, replace the experimental builtins setting with the plugin selection. Replace standalone workflow calls with `.execute(payload)` and use the Smithers host layers. Historical journals belong to the old engine. Finish those runs with the original release before switching hosts.
 
