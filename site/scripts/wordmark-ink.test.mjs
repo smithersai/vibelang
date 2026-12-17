@@ -54,8 +54,7 @@ test('the hero wordmark gradient paints all of its glyph ink', { timeout: 120_00
   const failures = []
   if (artifacts) mkdirSync(artifacts, { recursive: true })
   try {
-    // 390 px is the phone size, 768 px the clamp minimum in the stacked layout, 1024 px the
-    // fluid 7vw size and 1440 px the clamp maximum. The second font is the stack's last fallback.
+    // Cover the minimum, fluid and maximum wordmark sizes with both the site and fallback fonts.
     for (const [width, height, deviceScaleFactor, colorScheme] of [
       [390, 844, 3, 'light'], [768, 1024, 2, 'light'], [1024, 768, 1, 'light'], [1440, 900, 2, 'light'], [1440, 900, 2, 'dark'],
     ]) {
@@ -72,7 +71,7 @@ test('the hero wordmark gradient paints all of its glyph ink', { timeout: 120_00
         await page.evaluate(() => document.fonts.ready)
         const span = page.locator(wordmark)
         assert.equal(await span.count(), 1, `${name}: one hero wordmark`)
-        assert.equal(await span.innerText(), 'Vibe')
+        assert.equal(await span.innerText(), 'VibeLang')
         assert.equal(await span.evaluate(element => getComputedStyle(element).backgroundClip), 'text', `${name}: the wordmark is a clipped gradient`)
         const box = await span.boundingBox()
         const pad = 24

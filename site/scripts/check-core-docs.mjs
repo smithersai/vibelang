@@ -9,6 +9,8 @@ const lesson = read('001-onboarding/index.html')
 const hero = home.match(/<main\b[^>]*class="vibe-home"[^>]*>([\s\S]*?)<\/main>/)?.[1]
 assert.ok(hero, 'expected a rendered VibeLang homepage')
 assert.match(hero, /Start with TypeScript/)
+const content = hero.match(/<div class="vibe-home__content">([\s\S]*)<\/div>\s*$/)?.[1]
+assert.ok(content?.includes('<pre') && content.match(/<h2\b/g)?.length === 2, 'keep both sections in the homepage layout')
 assert.doesNotMatch(hero, /effect\.ts|effect function|Effect UI|Smithers|theorem/)
 assert.match(home, /\/setup\/language-plugins/)
 assert.match(lesson, /Hello,/)

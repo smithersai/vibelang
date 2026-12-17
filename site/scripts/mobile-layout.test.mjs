@@ -12,26 +12,28 @@ const launch = () => chromium.launch({
   headless: true, args: ['--disable-dev-shm-usage'],
 })
 
-// A phone reader needs the install command and the version pins as much as a desktop reader.
-// A breakpoint rule once collapsed both to zero width below 560 px.
-test('home install commands and Compatibility note keep their width on a phone and a desktop', { timeout: 60_000 }, async () => {
+test('home sections keep their spacing and the example fits from phone to desktop', { timeout: 60_000 }, async () => {
   const browser = await launch()
   try {
-    for (const width of [390, 1280]) {
+    for (const width of [320, 390, 457, 768, 1024, 1366]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } })
       await routeBuiltSite(context, site)
       const page = await context.newPage()
       await page.goto('https://vibelang.sh/', { waitUntil: 'networkidle' })
-      const install = page.locator('#vibe-home-install')
-      const compatibility = page.locator('.vibe-home__try blockquote').filter({ hasText: 'Compatibility.' })
-      const least = Math.min(width - 80, 400)
-      for (const [name, locator] of [['install commands', install], ['Compatibility note', compatibility]]) {
-        assert.equal(await locator.count(), 1, `width=${width}: one ${name}`)
-        const box = await locator.boundingBox()
-        assert(box && box.width >= least && box.x >= 0 && box.x + box.width <= width,
-          `width=${width}: the ${name} must be at least ${least} px wide and fit the viewport: ${JSON.stringify(box)}`)
-      }
-      assert((await install.innerText()).includes('npm create vibelang@latest my-app'))
+      const layout = await page.locator('.vibe-home').evaluate(home => {
+        const blocks = [...home.querySelectorAll('h2, pre, p')].map(el => el.getBoundingClientRect())
+        const code = home.querySelector('pre')
+        return {
+          gaps: blocks.slice(1).map((box, i) => box.top - blocks[i].bottom),
+          overflow: code.scrollWidth - code.clientWidth,
+          width: code.getBoundingClientRect().width,
+          clipped: document.documentElement.scrollWidth > innerWidth,
+        }
+      })
+      const detail = `width=${width}: ${JSON.stringify(layout)}`
+      assert.ok(layout.gaps.length >= 5 && layout.gaps.every(gap => gap >= 12), detail)
+      assert.ok(!layout.clipped && layout.overflow <= 1, detail)
+      assert.ok(layout.width >= Math.min(width - 64, 480) && layout.width <= 760, detail)
       await context.close()
     }
   } finally { await browser.close() }

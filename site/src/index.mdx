@@ -9,34 +9,40 @@ showSidebar: false
 ---
 
 <main className="vibe-home">
-<section className="vibe-home__hero">
-<div className="vibe-home__intro">
+<header className="vibe-home__intro">
 
-# VibeLang
+# <span className="vibe-gradient">VibeLang</span>
 
-Start with TypeScript. VibeLang uses the stock TypeScript compiler with your existing files and settings. Add syntax by choosing plugins for your project.
+Use stock TypeScript with your existing files and settings. Add syntax with plugins you choose for each project.
 
-[Start with TypeScript](/001-onboarding) · [How plugins work](/setup/language-plugins)
+<nav className="vibe-home__actions" aria-label="Get started">
+  <a href="/001-onboarding">Start with TypeScript</a>
+  <a href="/setup/language-plugins">How plugins work</a>
+</nav>
+</header>
 
-</div>
-</section>
+<div className="vibe-home__content">
 
 ## Your first program
 
 ```ts
-type Order = { quantity: number; unitPrice: number }
+type Order = {
+  quantity: number
+  unitPrice: number
+}
 
-export function total(order: Order): number {
-  return order.quantity * order.unitPrice
+export function total(o: Order) {
+  return o.quantity * o.unitPrice
 }
 ```
 
-This is a complete VibeLang source file. Save it as `order.ts`. The compiler checks its types and emits JavaScript using your project's `tsconfig.json`.
+Save this file as `order.ts`. VibeLang checks its types and emits JavaScript using your project's `tsconfig.json`.
 
 ## Adding a language feature
 
-Install a plugin and list it in `vibe.config.json`. Without that file, no plugins run. [Choose a language plugin](/setup/language-plugins) or [set up a project](/setup).
+[Choose a language plugin](/setup/language-plugins), install it, and list it in `vibe.config.json`. Without that file, your project uses ordinary TypeScript.
 
-The modular compiler is in development. The npm `latest` tag still installs [legacy 0.0.x](/013-getting-started).
+[Set up a project](/setup) with the development compiler. The npm `latest` tag still installs [legacy 0.0.x](/013-getting-started).
 
+</div>
 </main>
