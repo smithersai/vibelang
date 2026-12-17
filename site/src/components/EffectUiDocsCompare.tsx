@@ -185,7 +185,7 @@ function ChapterCard({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: mode === 'split' ? 'repeat(auto-fit, minmax(420px, 1fr))' : '1fr',
+          gridTemplateColumns: mode === 'split' ? 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))' : 'minmax(0, 1fr)',
           gap: 14,
         }}
       >
