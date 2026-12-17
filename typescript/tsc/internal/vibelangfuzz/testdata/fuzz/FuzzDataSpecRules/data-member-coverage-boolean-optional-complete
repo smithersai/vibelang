@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member-coverage-boolean-optional-complete")
-byte(0)

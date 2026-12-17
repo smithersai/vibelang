@@ -1,3 +1,0 @@
-go test fuzz v1
-string("heritage-plain-inline:mismatch")
-byte(1)

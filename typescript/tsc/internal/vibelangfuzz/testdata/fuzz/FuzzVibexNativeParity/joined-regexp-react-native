@@ -1,3 +1,0 @@
-go test fuzz v1
-string("joined-regexp")
-string("react-native")

@@ -1,1 +1,0 @@
-{"compilerOptions":{"target":"ES2022","lib":["ES2024","DOM"],"module":"NodeNext","moduleResolution":"NodeNext","declaration":true,"outDir":"out","strict":true,"skipLibCheck":true,"exactOptionalPropertyTypes":true,"noUncheckedIndexedAccess":true,"rewriteRelativeImportExtensions":true,"types":[]},"include":["*.vibe"]}

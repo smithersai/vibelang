@@ -1,3 +1,0 @@
-go test fuzz v1
-string("primitive-coverage-number-direct-plain-extractor-binding")
-byte('\x00')

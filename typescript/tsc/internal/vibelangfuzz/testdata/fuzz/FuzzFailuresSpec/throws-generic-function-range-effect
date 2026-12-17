@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-generic-function-range-effect")
-byte(8)

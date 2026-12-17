@@ -1,6 +1,0 @@
-{
-  "name": "@effect/vitest",
-  "version": "4.1.1",
-  "type": "module",
-  "types": "./index.d.ts"
-}

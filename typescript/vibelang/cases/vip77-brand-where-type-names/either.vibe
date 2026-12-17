@@ -1,6 +1,0 @@
-// A schema named `brand` is an ordinary schema reference in a union.
-schema brand = string
-
-export schema Either {
-  readonly value: brand | number
-}

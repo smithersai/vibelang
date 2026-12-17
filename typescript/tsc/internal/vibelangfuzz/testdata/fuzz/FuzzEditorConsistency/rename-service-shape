@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nservice Settings {\n  prefix: string\n  static readonly fallback: Settings.Shape = { prefix: \"x\" }\n}\nexport function label() {\n  return Settings().prefix\n}\n")
-[]byte("\x00\x08")

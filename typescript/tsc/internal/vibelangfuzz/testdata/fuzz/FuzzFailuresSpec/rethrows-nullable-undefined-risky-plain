@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-nullable-undefined-risky-plain")
-byte(28)

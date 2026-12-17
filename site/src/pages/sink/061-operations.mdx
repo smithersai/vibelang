@@ -5,6 +5,8 @@ description: "Instead of writing a custom reducer from scratch, adapt an existin
 
 # Sink Operations
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Instead of writing a custom reducer from scratch, adapt an existing `Sink` at its input or output boundary. Pure adapters (`mapInput`, `map`) transform synchronously; `*Effect` adapters defer effectful work to consumption. To omit unwanted elements before a sink counts or sums them, filter the feeding `Stream`.
 
 | Operator | Adapts | When it runs |

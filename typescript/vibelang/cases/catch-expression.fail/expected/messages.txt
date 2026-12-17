@@ -1,1 +1,0 @@
-catch runs an Effect, so it belongs in effect code

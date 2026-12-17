@@ -1,3 +1,0 @@
-go test fuzz v1
-string("optional-or-second")
-byte(0)

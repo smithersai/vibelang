@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fork:class:static-effect:read")
-bool(true)

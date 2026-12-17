@@ -1,3 +1,0 @@
-go test fuzz v1
-string("error-rejected-declare-field")
-byte(0)

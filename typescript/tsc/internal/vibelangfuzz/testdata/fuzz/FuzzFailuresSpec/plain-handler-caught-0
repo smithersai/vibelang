@@ -1,3 +1,0 @@
-go test fuzz v1
-string("catch-caught-explicit-throw")
-byte(0)

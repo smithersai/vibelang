@@ -1,4 +1,0 @@
-go test fuzz v1
-string("fiber/join")
-string("return")
-byte('\x00')

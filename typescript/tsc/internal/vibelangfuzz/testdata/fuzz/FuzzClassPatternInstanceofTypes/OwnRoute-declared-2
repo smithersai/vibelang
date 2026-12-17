@@ -1,3 +1,0 @@
-go test fuzz v1
-string("OwnRoute/declared")
-byte(2)

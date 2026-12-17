@@ -1,3 +1,0 @@
-Another task or workflow in this package has the tag Charge
-Another task or workflow in this package has the tag billing/Ship
-main.vibe:7 has the same tag.

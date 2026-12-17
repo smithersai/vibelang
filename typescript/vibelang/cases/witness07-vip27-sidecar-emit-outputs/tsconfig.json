@@ -1,4 +1,0 @@
-{
-  "compilerOptions": { "target": "ESNext", "module": "ESNext", "types": [], "outDir": "out" },
-  "files": ["main.ts"]
-}

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("predicate-coverage-nested-tag")
-uint8(1)

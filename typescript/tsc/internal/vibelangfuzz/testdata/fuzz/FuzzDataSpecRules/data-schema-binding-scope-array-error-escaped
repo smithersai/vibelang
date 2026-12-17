@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-binding-scope-array-error-escaped")
-byte('\x00')

@@ -5,6 +5,8 @@ description: "validate and partition execute every Effect in a collection even a
 
 # Error Accumulation
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `validate` and `partition` execute every Effect in a collection even after earlier items fail with typed errors. Reach for `validate` when any error must fail the batch with all problems reported, and `partition` when valid outputs should survive alongside rejected ones.
 
 

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("foreign-class-coverage-native-tagged")
-uint8(1)

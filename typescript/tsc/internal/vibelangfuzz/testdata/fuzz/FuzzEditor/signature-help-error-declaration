@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nerror E { a: string }\n")
-[]byte("\x00\x14")

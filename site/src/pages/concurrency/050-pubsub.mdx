@@ -5,6 +5,8 @@ description: "A PubSub broadcasts every published value to all active subscriber
 
 # PubSub
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `PubSub` broadcasts every published value to all active subscribers independently. Use it for live notifications and event fan-out; choose a `Queue` when workers should split items among themselves instead of each receiving a copy.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/queue-vs-pubsub.svg" alt="Queue vs. PubSub message delivery" /><img className="vibe-diagram__dark" src="/diagrams/queue-vs-pubsub-dark.svg" alt="Queue vs. PubSub message delivery" /><figcaption>Queue vs. PubSub message delivery</figcaption></figure>

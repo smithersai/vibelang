@@ -1,3 +1,0 @@
-go test fuzz v1
-string("heritage-catch-tag-declaration-deferred-arrow")
-byte(0)

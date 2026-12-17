@@ -1,3 +1,0 @@
-go test fuzz v1
-string("options-function:untagged")
-byte(3)

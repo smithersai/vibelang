@@ -1,2 +1,0 @@
-// expect: EK7610
-export const x = @if (true) { 1 }

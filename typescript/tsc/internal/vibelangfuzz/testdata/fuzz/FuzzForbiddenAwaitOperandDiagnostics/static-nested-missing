@@ -1,3 +1,0 @@
-go test fuzz v1
-string("static-nested/missing")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fn:named:missing-name")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("inline:other:risky")
-byte(0)

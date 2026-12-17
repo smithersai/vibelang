@@ -1,4 +1,0 @@
-go test fuzz v1
-string("function-prototype-element-control")
-string("arrow")
-byte(1)

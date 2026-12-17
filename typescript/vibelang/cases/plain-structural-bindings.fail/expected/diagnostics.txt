@@ -1,4 +1,0 @@
-main.vibe(32,37): error TS2322
-main.vibe(32,45): error EK4801
-main.vibe(33,35): error TS2322
-main.vibe(33,48): error EK4801

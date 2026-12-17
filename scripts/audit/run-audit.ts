@@ -145,10 +145,7 @@ function buildGatesFromReport(
 }
 
 function readCompilerVersion(): string | undefined {
-  const identityPath = join(repoRoot, "typescript/tsc/internal/vibelang/identity.go")
-  if (!existsSync(identityPath)) return undefined
-  const m = /const\s+Version\s*=\s*"([^"]+)"/.exec(readFileSync(identityPath, "utf8"))
-  return m?.[1]
+  return JSON.parse(readFileSync(join(repoRoot, "packages/compiler/package.json"), "utf8")).version
 }
 
 async function publishAuditFeed(summary: unknown): Promise<void> {

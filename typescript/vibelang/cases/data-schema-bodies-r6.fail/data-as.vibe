@@ -1,3 +1,0 @@
-// expect: EK1604
-export {};
-const data=1; data as 1;

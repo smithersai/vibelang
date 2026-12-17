@@ -1,9 +1,0 @@
-// VIP-1: runs of one call's Effect share the parameter binding.
-export const compact = effect (n: number): Effect<number, never, never> => n = n + 1
-export const expanded = effect (n: number): Effect<number, never, never> => {
-  const result = n = n + 1
-  return result
-}
-export effect function declared(n: number): Effect<number, never, never> { return n = n + 1 }
-export const expression = effect function (n: number): Effect<number, never, never> { return n = n + 1 }
-export effect function declaredProgram(n: number): Effect<number, never, never> { return try Effect.succeed(n = n + 1) }

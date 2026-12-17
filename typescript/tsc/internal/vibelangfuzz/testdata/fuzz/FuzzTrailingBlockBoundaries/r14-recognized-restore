@@ -1,4 +1,0 @@
-go test fuzz v1
-string("restore")
-byte(0)
-bool(false)

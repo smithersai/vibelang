@@ -1,4 +1,0 @@
-go test fuzz v1
-string("absent:warning")
-bool(false)
-bool(true)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declaration-diagnostic-schema-parameters-0-alias")
-byte(0)

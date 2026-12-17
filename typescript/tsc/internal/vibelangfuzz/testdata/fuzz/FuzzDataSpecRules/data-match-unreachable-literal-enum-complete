@@ -1,3 +1,0 @@
-go test fuzz v1
-string("match-unreachable-literal-enum-complete")
-byte(0)

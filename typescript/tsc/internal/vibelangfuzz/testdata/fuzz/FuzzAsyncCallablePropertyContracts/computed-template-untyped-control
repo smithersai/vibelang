@@ -1,3 +1,0 @@
-go test fuzz v1
-string("computed-template-untyped-control")
-byte(0)

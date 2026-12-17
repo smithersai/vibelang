@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nfunction f() { return 1 catch }\n")
-[]byte("")

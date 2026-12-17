@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-readonly-map-cross-array-grouped-accept")
-byte('\x00')

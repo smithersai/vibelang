@@ -1,3 +1,0 @@
-// expect: TS1470 TS1309
-export const here = (): string => import.meta.url;
-export const ready = await 42;

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("nested-plain-inline:member")
-byte(2)

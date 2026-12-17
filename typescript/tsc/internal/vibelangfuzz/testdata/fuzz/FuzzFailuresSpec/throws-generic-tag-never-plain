@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-generic-tag-never-plain")
-byte(8)

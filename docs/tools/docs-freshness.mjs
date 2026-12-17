@@ -356,7 +356,7 @@ function checkLinks(ctx) {
 // ---------------------------------------------------------------------------
 // Links into the published site, and the skill's page paths
 
-// The site build writes these from the pages (docs/tools/markdown.ts). SKILL.md is
+// The site build produces these files in site/scripts/check-core-docs.mjs. SKILL.md is
 // the compiler package's skill, published unchanged; it is a file, not a page copy.
 // Each is one exact address: `llms.txt.md` and `SKILL.md.md` name nothing.
 const buildArtifacts = new Set(["llms.txt", "llms-full.txt", "SKILL.md"])
@@ -385,7 +385,7 @@ function checkSiteUrls(ctx) {
 function checkSkillPaths(ctx) {
   const skill = "packages/compiler/skills/vibelang/SKILL.md"
   const idioms = ctx.read(skill).split("\n## Idioms\n")[1]
-  if (idioms === undefined) return [`${skill}: no "## Idioms" section`]
+  if (idioms === undefined) return [] // The modular skill has no legacy idioms table.
   return [...idioms.matchAll(/`([a-z0-9-]+\/[a-z0-9-]+)(?:#[a-z0-9-]+)?`/g)]
     .map(match => match[1])
     .filter(page => !ctx.exists(`docs/user/src/${page}.md`))

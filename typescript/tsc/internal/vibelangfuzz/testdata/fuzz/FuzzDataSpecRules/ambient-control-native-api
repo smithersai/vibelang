@@ -1,3 +1,0 @@
-go test fuzz v1
-string("ambient-control-native-api")
-byte(0)

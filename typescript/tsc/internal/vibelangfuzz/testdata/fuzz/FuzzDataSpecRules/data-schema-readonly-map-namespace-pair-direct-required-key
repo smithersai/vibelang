@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-readonly-map-namespace-pair-direct-required-key")
-byte('\x00')

@@ -1,6 +1,0 @@
-main.vibe(14,20): error EK4315: total is not proved: a postcondition could not be proved on this return path
-failed  sumTo  main.vibe:3
-failed  total  main.vibe:11
-0 proved, 2 not proved, 0 trusted.
-Model: number is an unbounded integer: NaN, infinities, -0, fractions and the 2^53 limit are outside these proofs.
-Verified by LemmaScript 0.6.6 (MIT, Midspiral, https://github.com/midspiral/LemmaScript) with Dafny 4.11.0.

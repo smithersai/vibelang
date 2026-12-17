@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generator-only-none-inline-producer")
-byte(0)

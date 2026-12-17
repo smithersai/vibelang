@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { readFences, convertText, fence, headingIds } from './docs-markdown.mjs'
 
-const REPO = 'https://github.com/smithersai/vibelang/blob/main/'
+const REPO = 'https://github.com/smithersai/vibelang/blob/1ac0a8445f6577b0d679a575c30fc0e1915e9347/'
 
 // A VIP's first paragraph is its status line, so each page gets a summary of what it
 // is for search results and link previews instead of the site default.

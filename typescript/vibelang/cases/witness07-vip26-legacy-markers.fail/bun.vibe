@@ -1,3 +1,0 @@
-// A marker reports EK2601 even without main.
-import "vibelang/platform/bun"
-export const value = 1

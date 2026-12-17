@@ -1,3 +1,0 @@
-go test fuzz v1
-string("catch:direct")
-[]byte("\x01\x01\x01")

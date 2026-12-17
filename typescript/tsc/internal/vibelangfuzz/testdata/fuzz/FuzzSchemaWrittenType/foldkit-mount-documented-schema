@@ -1,3 +1,0 @@
-go test fuzz v1
-string("foldkit-documented-schema-type")
-uint16(63)

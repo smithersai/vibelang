@@ -1,3 +1,0 @@
-go test fuzz v1
-string("copy-plain")
-byte(7)

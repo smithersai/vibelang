@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-gate-structural")
-byte(0)

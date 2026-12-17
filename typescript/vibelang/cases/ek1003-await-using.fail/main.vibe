@@ -1,8 +1,0 @@
-// expect: EK0102
-// VIP-1: await using in Effect code reports the placement error.
-declare function open(path: string): AsyncDisposable
-
-export effect function read() {
-  await using file = open("/tmp/a")
-  return 1
-}

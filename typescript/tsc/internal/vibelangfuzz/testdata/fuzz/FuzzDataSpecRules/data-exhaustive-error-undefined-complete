@@ -1,3 +1,0 @@
-go test fuzz v1
-string("exhaustive-error-undefined-complete")
-byte('\x00')

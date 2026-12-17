@@ -1,2 +1,0 @@
-main.vibe(5,8): error EK3206: This file already names the node platform, so it cannot also name browser.
-Keep one platform import in this file, and start a separate entry file for each platform.

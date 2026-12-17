@@ -1,3 +1,0 @@
-go test fuzz v1
-string("try:apply:options:catch")
-byte(40)

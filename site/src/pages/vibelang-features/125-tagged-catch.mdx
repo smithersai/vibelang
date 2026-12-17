@@ -5,6 +5,8 @@ description: "A tagged catch handles selected failures of an Effect by pattern: 
 
 # Handle errors by tag with catch
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A tagged `catch` handles selected failures of an Effect by pattern: you write `when` arms in braces directly after `catch`. Each arm recovers from the failures its pattern matches, and every failure that no arm matches keeps failing with its own type. Use it when you recover from some error classes and let the rest reach the caller. [VIP-75](https://vibelang.sh/vips/0075-tagged-catch) defines the form.
 
 ```vibe

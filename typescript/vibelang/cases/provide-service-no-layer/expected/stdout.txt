@@ -1,6 +1,0 @@
-single: hi, layer
-two: Bo hi, layer
-layer: Ada, layer
-mixed: Ada last, layer, first names names last
-nested: inner
-one-service block: 4 ops beyond Effect.provide

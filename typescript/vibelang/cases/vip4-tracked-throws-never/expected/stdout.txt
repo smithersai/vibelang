@@ -1,3 +1,0 @@
-add(1, 2): 3
-sum died: true true
-load failed: true NotFound ""

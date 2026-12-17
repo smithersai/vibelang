@@ -1,3 +1,0 @@
-go test fuzz v1
-string("AbortSignal-abort-asserted-template-pure")
-byte(3)

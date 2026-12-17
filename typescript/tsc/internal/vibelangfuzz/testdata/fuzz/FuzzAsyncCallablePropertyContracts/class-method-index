@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class-method-index")
-byte(5)

@@ -5,6 +5,8 @@ description: "Exit.Exit<A, E> represents the complete settled outcome of an Effe
 
 # Exit
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `Exit.Exit<A, E>` represents the complete settled outcome of an Effect: either `Success<A>` holding a value or `Failure<E>` holding a full `Cause` (typed errors, defects, and interruption). Use it to inspect, store, or replay an Effect's result without losing failure information.
 
 | Operation | Behavior |

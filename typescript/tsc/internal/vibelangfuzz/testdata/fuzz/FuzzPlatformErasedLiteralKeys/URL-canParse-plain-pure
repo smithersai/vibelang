@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-canParse-plain-pure")
-byte(3)

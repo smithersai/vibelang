@@ -1,3 +1,0 @@
-go test fuzz v1
-string("Plain/any")
-byte(0)

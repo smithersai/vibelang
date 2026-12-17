@@ -1,4 +1,0 @@
-go test fuzz v1
-string("unary-not")
-byte('\x00')
-byte('\x00')

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nasync later(n: number) {\n  return n\n}\n")
-[]byte("\x00\x06")

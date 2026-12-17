@@ -12,11 +12,13 @@ const vibe: LanguageRegistration = {
   aliases: ['vibelang'],
 }
 
+const baseUrl = process.env.VIBELANG_DOCS_ORIGIN ?? 'https://vibelang.sh'
+
 export default defineConfig({
   accentColor: 'light-dark(#4f46e5, #a5a9ff)',
-  baseUrl: 'https://vibelang.sh',
+  baseUrl,
   banner:
-    'Vibe is in early alpha. The language will change in major, breaking ways. It is not suitable for production use.',
+    'Development docs · npm latest installs legacy 0.0.x.',
   checkDeadlinks: true,
   codeHighlight: {
     // ```vibe blocks use the grammar from VibeLang's editor extension
@@ -40,8 +42,8 @@ export default defineConfig({
   },
   colorScheme: 'light dark',
   description:
-    'Vibe lets you vibe your own language on TypeScript, so domain code reads like a spec, runs on Effect, and keeps the TypeScript ecosystem.',
-  ogImageUrl: 'https://vibelang.sh/social-card.png',
+    'VibeLang starts with TypeScript. Each project chooses the language plugins it uses.',
+  ogImageUrl: baseUrl + '/social-card.png',
   // Vocs renders its /404 route to the published dist/public/404.html.
   head: (path, { frontmatter }) => ({
     ...(path === '/404' ? {
@@ -90,19 +92,17 @@ export default defineConfig({
       },
     },
   },
-  sidebar: [...sidebar, ...specSidebar, ...vipsSidebar],
+  sidebar: [
+    ...sidebar,
+    { text: '0.0.x specification and proposals', collapsed: true, items: [...specSidebar, ...vipsSidebar] },
+  ],
   socials: [{ icon: 'github', link: 'https://github.com/smithersai/vibelang' }],
   title: 'Vibe',
   titleTemplate: '%s | Vibe',
   topNav: [
-    { text: 'Welcome', link: '/001-onboarding' },
-    { text: 'Guides', link: '/013-getting-started' },
-    { text: 'Vibe a Lang', link: '/vibelang-features/vibe-a-lang' },
-    { text: 'Cheat sheet', link: '/vibelang-features/115-cheat-sheet' },
-    { text: 'Playground', link: '/play' },
-    { text: 'Specification', link: '/spec/' },
-    { text: 'VIPs', link: '/vips/' },
-    { text: 'Business', link: '/business' },
+    { text: 'Start here', link: '/001-onboarding' },
+    { text: 'Language plugins', link: '/setup/language-plugins' },
+    { text: 'Legacy 0.0.x', link: '/013-getting-started' },
     { text: 'GitHub', link: 'https://github.com/smithersai/vibelang', external: true },
   ],
 })

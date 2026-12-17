@@ -1,3 +1,0 @@
-go test fuzz v1
-string("{\"severities\":[]}")
-string("export const value = 1")

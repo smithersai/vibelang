@@ -1,1 +1,0 @@
-throw expressions retain their values in ordinary compilation

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("assign-class-override")
-byte(0)

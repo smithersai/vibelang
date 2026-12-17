@@ -5,6 +5,8 @@ description: "Cache is a bounded, concurrent key-value store backed by a lookup 
 
 # Cache
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `Cache` is a bounded, concurrent key-value store backed by a lookup function. Callers ask for keys via `Cache.get`; on a miss, the cache runs the lookup once, shares that in-flight fiber across concurrent callers for the same key, and stores the settled outcome subject to capacity and TTL limits.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/batching-and-caching.svg" alt="Request batching and TTL Cache" /><img className="vibe-diagram__dark" src="/diagrams/batching-and-caching-dark.svg" alt="Request batching and TTL Cache" /><figcaption>Request batching and TTL Cache</figcaption></figure>

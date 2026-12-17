@@ -1,3 +1,0 @@
-// expect: TS2488
-import { Stream } from "effect"
-export effect function main() { for (const x of Stream.make(1)) { void x } }

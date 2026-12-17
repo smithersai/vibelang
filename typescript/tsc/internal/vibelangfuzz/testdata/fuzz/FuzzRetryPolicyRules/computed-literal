@@ -1,4 +1,0 @@
-go test fuzz v1
-string("computed-literal")
-byte(0)
-byte(2)

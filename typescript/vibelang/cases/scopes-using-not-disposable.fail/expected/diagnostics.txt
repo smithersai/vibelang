@@ -1,3 +1,0 @@
-main.vibe(16,3): warning EK0801
-main.vibe(17,3): warning EK0801
-main.vibe(17,19): error TS2850

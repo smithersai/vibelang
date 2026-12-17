@@ -1,3 +1,0 @@
-go test fuzz v1
-string("try:namespace-alias:thunk")
-byte(8)

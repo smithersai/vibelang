@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fresh-string")
-byte(1)

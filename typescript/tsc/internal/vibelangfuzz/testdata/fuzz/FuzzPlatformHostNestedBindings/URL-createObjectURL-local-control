@@ -1,3 +1,0 @@
-go test fuzz v1
-string("URL-createObjectURL-local-control")
-byte(23)

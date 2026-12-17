@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-nullable-nullish-risky-effect")
-byte(19)

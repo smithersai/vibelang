@@ -1,3 +1,0 @@
-service MissingReadonly { static key = "mutable"; n: number }
-service BadLiteral { static readonly key = 1; n: number }
-service MissingLiteral { static readonly key!: string; n: number }

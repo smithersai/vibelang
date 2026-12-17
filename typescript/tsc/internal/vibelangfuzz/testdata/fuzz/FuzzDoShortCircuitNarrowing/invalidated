@@ -1,3 +1,0 @@
-go test fuzz v1
-string("invalidated")
-byte(5)

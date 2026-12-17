@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-error-effect-setter-priority")
-byte(0)

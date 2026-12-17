@@ -1,2 +1,0 @@
-await.race was removed by VIP-18: write try.race over an array of Effects.
-await in a hatch body is JavaScript's await, which needs an async function.

@@ -5,6 +5,8 @@ description: "A fiber is a lightweight unit of execution managed by the Effect r
 
 # Fibers
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A fiber is a lightweight unit of execution managed by the Effect runtime. Fibers overlap I/O, inherit services and tracing context, and run guaranteed cleanup on cancellation. Like goroutines or green threads, fibers provide structured concurrency on Effect's scheduler rather than parallel JavaScript CPU threads.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/fiber-tree.svg" alt="Structured concurrency: fork binds a child to its parent, fork.scoped binds it to a Scope, and fork.detached runs independently" /><img className="vibe-diagram__dark" src="/diagrams/fiber-tree-dark.svg" alt="Structured concurrency: fork binds a child to its parent, fork.scoped binds it to a Scope, and fork.detached runs independently" /><figcaption>Structured concurrency: fork binds a child to its parent, fork.scoped binds it to a Scope, and fork.detached runs independently</figcaption></figure>

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member-head-call-method-plain")
-byte(0)

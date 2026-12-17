@@ -1,3 +1,0 @@
-go test fuzz v1
-string("match-flow-domain-property-default")
-byte(0)

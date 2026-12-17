@@ -1,4 +1,0 @@
-go test fuzz v1
-string("stable-lint-code")
-uint32(42)
-byte(6)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-readonly-modifier-alias-1")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("is-unsettled-enum-skipped")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tryPromise:computed:catch")
-byte(24)

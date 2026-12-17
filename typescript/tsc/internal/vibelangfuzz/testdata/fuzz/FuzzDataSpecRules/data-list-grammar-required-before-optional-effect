@@ -1,3 +1,0 @@
-go test fuzz v1
-string("list-grammar-required-before-optional-effect")
-byte(0)

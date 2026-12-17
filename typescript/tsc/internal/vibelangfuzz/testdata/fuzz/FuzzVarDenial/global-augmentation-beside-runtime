@@ -1,3 +1,0 @@
-go test fuzz v1
-string("global-augmentation-beside-runtime")
-byte(1)

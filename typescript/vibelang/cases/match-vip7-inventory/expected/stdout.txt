@@ -1,2 +1,0 @@
-inventory: 35 guarded errors plus 6 Option/Exit/Result cases
-ok pinned TypeScript 5.9.3 / Effect 4.1.6 complete retained inventory types and Exit

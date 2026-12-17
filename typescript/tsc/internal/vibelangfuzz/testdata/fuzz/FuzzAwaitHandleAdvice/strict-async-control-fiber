@@ -1,3 +1,0 @@
-go test fuzz v1
-string("strict/async-control/fiber")
-byte(0)

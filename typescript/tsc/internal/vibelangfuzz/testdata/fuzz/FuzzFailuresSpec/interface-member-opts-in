@@ -1,3 +1,0 @@
-go test fuzz v1
-string("interface-member-opts-in")
-byte(0)

@@ -1,5 +1,0 @@
-// expect: EK8103
-// A native library has no default export to bind.
-import math from "./math.c" with { type: "ffi" }
-
-export const sum = math(1, 2)

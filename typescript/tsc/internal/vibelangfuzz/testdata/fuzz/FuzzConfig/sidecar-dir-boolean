@@ -1,3 +1,0 @@
-go test fuzz v1
-string("{\"sidecarDir\":false}")
-string("export const value = 1\n")

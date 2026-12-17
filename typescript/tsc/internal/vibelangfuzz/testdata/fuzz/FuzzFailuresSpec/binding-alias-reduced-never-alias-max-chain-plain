@@ -1,3 +1,0 @@
-go test fuzz v1
-string("binding-alias-reduced-never-alias-max-chain-plain")
-byte(8)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("computed-numeric-template-number")
-byte(0)

@@ -1,4 +1,0 @@
-go test fuzz v1
-string("declaration")
-string("written-unknown")
-byte(2)

@@ -1,4 +1,0 @@
-go test fuzz v1
-string("class-field-function")
-byte(2)
-byte(2)

@@ -5,6 +5,8 @@ description: "Schema works in VibeLang exactly as in Effect, and VibeLang adds s
 
 # Introduction to Effect Schema
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `Schema` works in VibeLang exactly as in Effect, and VibeLang adds `schema` declarations that generate both the runtime codec and the TypeScript type in one place. Use schemas at every system boundary (HTTP JSON, environment variables, database rows, RPC) so untrusted `unknown` input becomes validated domain data.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/schema-codec-flow.svg" alt="One schema declaration generates both the runtime decode/encode codec and the TypeScript type" /><img className="vibe-diagram__dark" src="/diagrams/schema-codec-flow-dark.svg" alt="One schema declaration generates both the runtime decode/encode codec and the TypeScript type" /><figcaption>One schema declaration generates both the runtime decode/encode codec and the TypeScript type</figcaption></figure>

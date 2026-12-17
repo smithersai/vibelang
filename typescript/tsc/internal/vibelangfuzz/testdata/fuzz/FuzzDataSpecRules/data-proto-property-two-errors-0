@@ -1,3 +1,0 @@
-go test fuzz v1
-string("proto-property-two-errors-0")
-byte(0)

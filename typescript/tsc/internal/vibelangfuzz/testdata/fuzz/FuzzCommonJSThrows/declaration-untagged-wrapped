@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declaration:untagged:wrapped")
-byte(0)

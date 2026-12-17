@@ -1,1 +1,0 @@
-EK4856 diagnoses resolved legacy aliases and preserves shadowed namespace diagnostics

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("binding-alias-parse-range-chain-wrapped")
-byte(8)

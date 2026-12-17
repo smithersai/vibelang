@@ -1,5 +1,0 @@
-{
-  "indentWidth": 2,
-  "newLineKind": "lf",
-  "typescript": { "semiColons": "asi", "quoteStyle": "alwaysDouble" }
-}

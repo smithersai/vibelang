@@ -1,3 +1,0 @@
-go test fuzz v1
-string("builtin-json-stringify")
-byte(0)

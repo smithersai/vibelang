@@ -1,7 +1,0 @@
-// expect: EK3207
-export effect function main() {
-  const notALayer = "x"
-  provide notALayer {
-    try log("inside block")
-  }
-}

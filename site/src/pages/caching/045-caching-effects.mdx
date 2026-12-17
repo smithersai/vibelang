@@ -5,6 +5,8 @@ description: "Caching reuses a computation's outcome across callers instead of r
 
 # Caching Effects
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Caching reuses a computation's outcome across callers instead of repeating the work. Allocation is itself an Effect: create the cache once at the scope where callers share it (such as a service layer), never inside a per-request function.
 
 | Primitive | Keyed? | Expiration | Explicit invalidation |

@@ -1,7 +1,0 @@
-// A main with a parameter gets no entry statement (D135): nothing runs it, so
-// nothing is reported.
-import { Users } from "./services.vibe"
-
-export effect function main(id: string) {
-  try Console.log(try (try Users).find(id))
-}

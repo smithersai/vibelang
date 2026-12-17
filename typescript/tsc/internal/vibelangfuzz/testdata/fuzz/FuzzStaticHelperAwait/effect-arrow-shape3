@@ -1,4 +1,0 @@
-go test fuzz v1
-string("effect-arrow")
-byte(0)
-byte(3)

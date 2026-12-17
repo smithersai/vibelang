@@ -1,4 +1,0 @@
-go test fuzz v1
-string("tuple-union")
-byte(2)
-byte(1)

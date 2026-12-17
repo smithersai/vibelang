@@ -5,6 +5,8 @@ description: "A Stream does nothing until a consumer runs it. Every consumer (St
 
 # Consuming Streams
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A Stream does nothing until a consumer runs it. Every consumer (`Stream.runCollect`, `Stream.runForEach`, `Stream.runFold`, `Stream.run`) returns an Effect. Execute it with `try` inside an effect function or block. Always bound infinite streams (with `Stream.take`, `takeWhile`, or a stopping consumer) before running a consumer that waits for stream end.
 
 | Consumer | Purpose | Stops early? |

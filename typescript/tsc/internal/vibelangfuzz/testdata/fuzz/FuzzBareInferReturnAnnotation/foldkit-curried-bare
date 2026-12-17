@@ -1,3 +1,0 @@
-go test fuzz v1
-string("curried:bare")
-byte('\x00')

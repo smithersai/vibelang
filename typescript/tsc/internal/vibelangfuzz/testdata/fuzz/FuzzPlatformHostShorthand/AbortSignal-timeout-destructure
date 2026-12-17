@@ -1,3 +1,0 @@
-go test fuzz v1
-string("AbortSignal-timeout-destructure")
-byte('\x1f')

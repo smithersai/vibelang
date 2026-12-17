@@ -1,8 +1,0 @@
-// TypeScript-style Effect forms (D284, D287): EK4830 and EK4833 warn, and
-// the server offers no quick fix for the error declaration or the ! form.
-export class NotFound extends Data.TaggedError("NotFound")<{ readonly id: string }> {}
-
-export effect function lookupName(id: string): Effect.Effect<string, NotFound, never> {
-  if (id === "") throw new NotFound({ id })
-  return id
-}

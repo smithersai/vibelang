@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generic-chained-template")
-byte(5)

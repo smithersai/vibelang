@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-generic-constructor-range-effect")
-byte(8)

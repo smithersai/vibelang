@@ -1,7 +1,0 @@
-import { formatName } from "./format.ts"
-
-export effect function fullName(first: string, last: string) {
-  const name = formatName(first, last)
-  try Effect.log(`formatted ${name}`)
-  return name
-}

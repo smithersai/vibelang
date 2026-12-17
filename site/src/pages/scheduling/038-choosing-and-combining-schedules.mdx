@@ -5,6 +5,8 @@ description: "Schedule values in VibeLang work exactly as in Effect: pick a base
 
 # Choosing and combining schedules
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `Schedule` values in VibeLang work exactly as in Effect: pick a base timing rule, attach bounds or jitter, and combine schedules only when a job needs multiple constraints. The driver supplies each step's input: the latest success in `repeat`, or the latest expected error in `retry`.
 
 ## Choosing a starting rule

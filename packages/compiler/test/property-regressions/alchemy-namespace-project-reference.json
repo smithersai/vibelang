@@ -1,6 +1,0 @@
-{
-  "source": "Found migrating Alchemy: a namespace-qualified project reference (RDS.DBInstance) one level deep",
-  "namespace": "RDS",
-  "name": "DBInstance",
-  "depth": 1
-}

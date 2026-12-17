@@ -1,3 +1,0 @@
-
-// @vibe
-error BlankFirst

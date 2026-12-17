@@ -1,5 +1,0 @@
-import { key } from "../../helper/index.ts"
-
-export function produce() {
-  return key() + 1
-}

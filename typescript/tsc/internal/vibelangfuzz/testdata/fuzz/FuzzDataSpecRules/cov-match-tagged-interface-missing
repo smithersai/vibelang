@@ -1,3 +1,0 @@
-go test fuzz v1
-string("tagged-interface-missing")
-uint8(0)

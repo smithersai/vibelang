@@ -1,3 +1,0 @@
-go test fuzz v1
-string("any:array")
-byte(1)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-scoped-alias-file-unknown")
-byte('\x00')

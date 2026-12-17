@@ -1,8 +1,0 @@
-// A main that needs only platform services; the test imports it.
-import "vibelang/platform/node"
-import { FileSystem } from "effect/FileSystem"
-import { Path } from "effect/Path"
-
-export effect function main() {
-  try Console.log(try (try FileSystem).readFileString((try Path).join("data", "config.json")))
-}

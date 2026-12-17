@@ -182,7 +182,7 @@ Because Builder Mode lowering maps every TSRX construct syntactically to its can
 
 $$\forall \Gamma, e, \tau:\quad \Gamma \vdash_\{\text\{TSRX\}\} e : \tau \iff \Gamma \vdash_\{\text\{TS\}\} \llbracket e \rrbracket : \tau$$
 
-The formal SMT-LIB2 model in [`docs/design/formal/vip76-tsrx-soundness.smt2`](https://github.com/smithersai/vibelang/blob/main/docs/design/formal/vip76-tsrx-soundness.smt2) proves (via Z3 `unsat` counterexample elimination):
+The formal SMT-LIB2 model in [`docs/design/formal/vip76-tsrx-soundness.smt2`](https://github.com/smithersai/vibelang/blob/1ac0a8445f6577b0d679a575c30fc0e1915e9347/docs/design/formal/vip76-tsrx-soundness.smt2) proves (via Z3 `unsat` counterexample elimination):
 
 1. **Requirement Soundness:** $R(\llbracket e \rrbracket) = \bigcup_\{c \in \text\{children\}(e)\} R(c)$ across elements, fragments, `@if`, `@for`, `@switch`, and nested components.
 2. **Message Confinement:** Every `on:ev={h}` handler inside a component with message type $M$ satisfies $h \sqsubseteq \text\{Handler\}(M, \text\{EventPayload\}(\text\{Tag\}, ev))$.

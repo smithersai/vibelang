@@ -5,6 +5,8 @@ description: "Tracing records how long operations take and how they nest across 
 
 # Tracing
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Tracing records how long operations take and how they nest across sequential calls, concurrent fibers, and service boundaries. Functions are untraced by default; wrap the operations worth observing with `withSpan` and attach an exporter layer at the application boundary.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/observability-pillars.svg" alt="Built-in observability: Logging, Metrics, and Tracing" /><img className="vibe-diagram__dark" src="/diagrams/observability-pillars-dark.svg" alt="Built-in observability: Logging, Metrics, and Tracing" /><figcaption>Built-in observability: Logging, Metrics, and Tracing</figcaption></figure>

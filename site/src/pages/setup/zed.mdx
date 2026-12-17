@@ -5,6 +5,8 @@ description: "Vibe provides a Zed extension in editors/zed/ that registers nativ
 
 # Zed
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Vibe provides a Zed extension in `editors/zed/` that registers native **Vibe** (`.vibe`) and **Vibe JSX** (`.vibex`) languages with tree-sitter highlighting and launches `vibelang --lsp --stdio` from the project's `node_modules/.bin/vibelang` (falling back to `vibelang` on `PATH`).
 
 > **Known Zed 0.195.3 limit:** Older Zed releases send `previousResultId: null` on pull diagnostic requests, which VibeLang rejects with `InvalidParams` (`-32602`). Upgrade Zed or run `npx vibelang --noEmit` in the terminal for diagnostics if your Zed build still sends that field.

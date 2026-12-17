@@ -1,1 +1,0 @@
-A construct signature cannot be a service member.

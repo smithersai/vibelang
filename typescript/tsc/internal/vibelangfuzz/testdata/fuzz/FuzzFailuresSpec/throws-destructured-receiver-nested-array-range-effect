@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-destructured-receiver-nested-array-range-effect")
-byte(8)

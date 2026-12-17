@@ -1,7 +1,0 @@
-// A module that calls a runner at its top level starts its program itself,
-// so main runs once.
-export effect function main() {
-  try Console.log("ran once")
-}
-
-runPromise(main())

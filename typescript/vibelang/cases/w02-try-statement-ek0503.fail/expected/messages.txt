@@ -1,1 +1,0 @@
-A try statement cannot handle a failure in effect code

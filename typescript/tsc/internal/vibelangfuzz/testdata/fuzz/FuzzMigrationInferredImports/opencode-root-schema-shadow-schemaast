@@ -1,3 +1,0 @@
-go test fuzz v1
-string("root:Schema:shadow-SchemaAST")
-byte('\x00')

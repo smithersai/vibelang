@@ -1,5 +1,0 @@
-// expect: EK3007
-// Appendix F, Configuration (VIP-43): an empty `vibe.proofDir` is not a path string, so it is EK3007 (vibe.go rejects "" beside a wrong type).
-// tsconfig.json sets "" and must report exactly one EK3007 at that value (expected/diagnostics.txt).
-// rule-evidence: docs/design/src/900-appendices.md#configuration | A wrong type or an empty string is `EK3007`.
-export const x = 1

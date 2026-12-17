@@ -1,7 +1,0 @@
-{
-  "type": "commonjs",
-  "dependencies": {
-    "effect": "4.1.6",
-    "vibelang-runtime": "0.0.1"
-  }
-}

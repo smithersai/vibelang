@@ -1,3 +1,0 @@
-go test fuzz v1
-string("spread-copy:try:RangeError")
-byte(0)

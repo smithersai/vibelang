@@ -5,6 +5,8 @@ description: "FiberSet and FiberMap track dynamically spawned fibers inside a Sc
 
 # Tracking Fibers
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 `FiberSet` and `FiberMap` track dynamically spawned fibers inside a `Scope`. They prune finished fibers as they exit and interrupt every still-running fiber when that Scope closes.
 
 | Collection | Keyed? | On duplicate key | Use when |

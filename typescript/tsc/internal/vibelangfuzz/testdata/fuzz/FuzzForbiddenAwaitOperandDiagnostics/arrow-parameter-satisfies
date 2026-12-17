@@ -1,3 +1,0 @@
-go test fuzz v1
-string("arrow-parameter/satisfies")
-byte(0)

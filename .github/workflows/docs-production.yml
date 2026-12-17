@@ -1,0 +1,55 @@
+name: Deploy vibelang.sh docs
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-docs
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - run: npm ci --prefix site --no-audit --no-fund
+      - name: Check the production stack and render the current guides
+        working-directory: site
+        run: |
+          node --test scripts/cloudflare-stack.test.mjs scripts/state-store-version.test.mjs scripts/deploy-load.test.mjs
+          npm run build
+      - name: Deploy only the documentation to Cloudflare
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run deploy:docs -- --yes
+      - name: Verify the live homepage, plugins, setup and agent files
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 15 https://vibelang.sh/ -o "$RUNNER_TEMP/home.html" &&
+              grep -q 'Start with TypeScript' "$RUNNER_TEMP/home.html" &&
+              grep -q 'legacy 0.0.x' "$RUNNER_TEMP/home.html" &&
+              curl -fsSL --max-time 15 https://vibelang.sh/setup/language-plugins -o "$RUNNER_TEMP/plugins.html" &&
+              grep -q 'vibelang-effect' "$RUNNER_TEMP/plugins.html" &&
+              grep -q 'vibelang-smithers' "$RUNNER_TEMP/plugins.html" &&
+              curl -fsSL --max-time 15 https://vibelang.sh/setup.md | cmp - site/dist/public/setup.md &&
+              curl -fsSL --max-time 15 https://vibelang.sh/llms.txt | cmp - site/dist/public/llms.txt &&
+              curl -fsSL --max-time 15 https://vibelang.sh/SKILL.md | cmp - packages/compiler/skills/vibelang/SKILL.md; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

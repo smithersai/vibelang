@@ -3,46 +3,37 @@ import { Node } from "@smthrs/plan"
 import { CiJob } from "@smthrs/sandbox"
 import { Schema } from "effect"
 
-// Smithers Cloud native CI workflow for smithersai/vibelang.
-// Planned inside the QuickJS realm using only the four sandboxed SDK modules
-// (@smthrs/flow, @smthrs/plan, @smthrs/sandbox, effect). Each job runs on an
-// isolated Smithers Cloud machine at the exact commit SHA with registry-only
-// egress and zero repository secrets on untrusted fork PRs.
-
-const prepare = [
-  "jj git init --colocate || true",
-  "(cd packages/runtime && bun install --frozen-lockfile && bun run build)",
-  "sh scripts/ci.sh --prepare-only",
-  "ln -sfn ../../../packages/runtime/dist .smithers/node_modules/vibelang-runtime/dist"
-].join(" && ")
-
 const docsAndFactory = CiJob.make("docs-and-factory", {
   steps: [
-    { name: "prepare", run: prepare },
-    { name: "docs-check", run: "cd .smithers && bun run docs:check" },
-    { name: "factory-suite", run: ".smithers/node_modules/.bin/smthrs ci //.smithers:factory-suite --ui plain" },
-    { name: "smithers-content", run: "bun docs/tools/check-smithers-content.ts" },
-    { name: "repo-content", run: "node --test docs/tools/repo-content.test.mjs" }
+    { name: "prepare", run: "(cd .smithers && bun install --frozen-lockfile)" },
+    {
+      name: "docs-and-factory",
+      run: "bun .smithers/scripts/project-factory.ts --check && bun .smithers/scripts/wiki.ts --check"
+    }
   ]
 })
 
 const backpressureAudit = CiJob.make("backpressure-audit", {
   steps: [
-    { name: "prepare", run: prepare },
+    { name: "prepare", run: "(cd .smithers && bun install --frozen-lockfile)" },
     { name: "uphill-and-lighthouse", run: "bun scripts/audit/run-audit.ts --ci" }
   ]
 })
 
-const e2eAndCases = CiJob.make("e2e-and-cases", {
-  needs: ["docs-and-factory"],
+const e2eAndCases = CiJob.make("core-and-starter", {
   steps: [
-    { name: "prepare", run: prepare },
-    { name: "pr-check", run: "bun .smithers/flows/pr-check/run.ts" }
+    { name: "prepare", run: "npm ci --prefix packages/compiler && npm ci --prefix packages/create-vibelang" },
+    {
+      name: "compiler-and-starter",
+      run: "npm test --prefix packages/compiler && npm test --prefix packages/create-vibelang"
+    },
+    { name: "packed-consumer", run: "sh scripts/e2e.sh" }
   ]
 })
 
 export default Flow.make("ci", {
-  description: "Run VibeLang docs, factory drift, Lighthouse backpressure audit, E2E, and compiler acceptance cases on Smithers Cloud.",
+  description:
+    "Run VibeLang docs, factory drift, Lighthouse backpressure audit, packaged consumer, and compiler tests on Smithers Cloud.",
   payload: {
     run: Schema.String,
     repo: Schema.String,

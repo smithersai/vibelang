@@ -1,3 +1,0 @@
-go test fuzz v1
-string("computed-tag-entity-optional")
-byte(0)

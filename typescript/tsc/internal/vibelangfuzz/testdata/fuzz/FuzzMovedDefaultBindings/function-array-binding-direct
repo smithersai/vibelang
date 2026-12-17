@@ -1,3 +1,0 @@
-go test fuzz v1
-string("function:array-binding:direct")
-byte(6)

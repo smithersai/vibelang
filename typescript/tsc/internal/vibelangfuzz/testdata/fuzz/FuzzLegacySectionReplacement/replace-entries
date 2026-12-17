@@ -1,3 +1,0 @@
-go test fuzz v1
-string("replace-entries")
-[]byte("\x00")

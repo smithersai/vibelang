@@ -1,8 +1,0 @@
-// The declaration contract makes this safe; the stale manifest is ignored.
-import { double } from "./lib/double.js"
-
-export const initial = double(3)
-
-export effect function main() {
-  return [initial, double(2), [1, 2].map(double)]
-}

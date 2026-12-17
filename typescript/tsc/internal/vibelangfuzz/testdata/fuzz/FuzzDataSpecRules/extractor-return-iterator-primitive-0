@@ -1,3 +1,0 @@
-go test fuzz v1
-string("extractor-return-iterator-primitive-0")
-uint8(0)

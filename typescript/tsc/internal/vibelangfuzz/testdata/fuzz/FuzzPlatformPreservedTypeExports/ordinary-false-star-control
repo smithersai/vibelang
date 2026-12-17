@@ -1,3 +1,0 @@
-go test fuzz v1
-string("ordinary-false-star-control")
-byte(23)

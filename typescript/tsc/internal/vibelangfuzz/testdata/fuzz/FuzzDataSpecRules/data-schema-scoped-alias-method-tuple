@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-scoped-alias-method-tuple")
-byte('\x00')

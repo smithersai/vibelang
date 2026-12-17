@@ -1,3 +1,0 @@
-go test fuzz v1
-string("assign-service-member-never")
-byte(0)

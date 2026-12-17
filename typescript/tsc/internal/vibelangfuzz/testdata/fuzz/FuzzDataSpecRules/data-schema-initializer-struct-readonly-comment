@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-initializer-struct-readonly-comment")
-byte('\x00')

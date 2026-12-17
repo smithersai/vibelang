@@ -1,3 +1,0 @@
-A throw expression can't be followed by ?: write throw (…) to throw the whole expression, or (throw c) to throw only c.
-A throw expression can't be followed by ||: write throw (…) to throw the whole expression, or (throw x) to throw only x.
-A throw expression can't be followed by ?: write throw (…) to throw the whole expression, or (throw x) to throw only x.

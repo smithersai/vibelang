@@ -1,4 +1,0 @@
-go test fuzz v1
-string("compilerOptions")
-string("42")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-executor-typed-nested")
-byte(0)

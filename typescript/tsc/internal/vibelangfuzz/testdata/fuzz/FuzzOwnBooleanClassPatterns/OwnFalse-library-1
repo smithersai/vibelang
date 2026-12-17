@@ -1,3 +1,0 @@
-go test fuzz v1
-string("OwnFalse/library")
-byte(1)

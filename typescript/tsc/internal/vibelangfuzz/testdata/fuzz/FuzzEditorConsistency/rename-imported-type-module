@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nimport type { M } from \"./other.ts\"\nmodule M { export const n = 0 }\nimport { n } from M\n-- other.ts --\nexport interface M {}\n")
-[]byte("\x00\x0e")

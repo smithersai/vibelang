@@ -1,4 +1,0 @@
-main.vibe(5,38): error EK7802
-main.vibe(6,48): error EK7802
-main.vibe(7,39): error EK7802
-main.vibe(8,33): error EK7802

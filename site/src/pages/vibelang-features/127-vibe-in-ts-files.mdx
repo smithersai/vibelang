@@ -5,6 +5,8 @@ description: "A .ts, .tsx, .mts or .cts file whose first line is exactly // @vib
 
 # Vibe in .ts files with // @vibe
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `.ts`, `.tsx`, `.mts` or `.cts` file whose first line is exactly `// @vibe` is a Vibe source file. The Vibe compiler reads it with the rules of a `.vibe` file, and every file without the directive stays TypeScript. Use the directive in a project that cannot rename its files. When you can rename a file, use the `.vibe` extension, which every Vibe tool and plugin recognizes by name. [VIP-42](https://vibelang.sh/vips/0042-vibelang-in-ts-files-open) defines the directive.
 
 ```ts

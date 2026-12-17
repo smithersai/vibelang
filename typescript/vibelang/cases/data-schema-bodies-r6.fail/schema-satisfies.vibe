@@ -1,3 +1,0 @@
-// expect: EK1503
-export {};
-const schema=1; schema satisfies 1;

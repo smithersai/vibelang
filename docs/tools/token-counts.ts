@@ -156,7 +156,9 @@ export function generate(): string {
   const flush = () => {
     if (view !== undefined && viewPages.length) {
       out.push(`### ${view}`, "", "| Page | Tokens |", "| --- | ---: |", ...rows)
-      out.push(`| **All ${viewPages.length} pages** | **${rounded(sum(viewPages))}** |`, "")
+      // A one-page view has no total row: it would repeat the page's own row.
+      if (viewPages.length > 1) out.push(`| **All ${viewPages.length} pages** | **${rounded(sum(viewPages))}** |`)
+      out.push("")
     }
     rows = []
     viewPages = []

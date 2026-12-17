@@ -1,7 +1,0 @@
-// expect: EK2301
-// A pipe's body must use its topic (D154): the value before |> would go nowhere.
-export function label(name: string) {
-  return name |> "anonymous"
-}
-
-// Appendix A: pipe-missing-topic.fail — spec-rule: docs/design/src/900-appendices.md#5a05926aa18cdc42

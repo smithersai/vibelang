@@ -1,3 +1,0 @@
-go test fuzz v1
-string("heritage-default:method")
-byte(3)

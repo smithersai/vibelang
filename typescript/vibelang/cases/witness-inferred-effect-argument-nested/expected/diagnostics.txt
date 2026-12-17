@@ -1,3 +1,0 @@
-main.vibe(16,35): warning EK4802
-main.vibe(17,38): warning EK4802
-main.vibe(23,35): warning EK4802

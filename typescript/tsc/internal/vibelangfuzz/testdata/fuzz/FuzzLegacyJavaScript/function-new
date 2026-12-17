@@ -1,4 +1,0 @@
-go test fuzz v1
-string("function-new")
-string("plain")
-byte(1)

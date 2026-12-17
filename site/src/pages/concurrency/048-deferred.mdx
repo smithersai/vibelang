@@ -5,6 +5,8 @@ description: "A Deferred.Deferred<A, E> is a write-once synchronization cell com
 
 # Deferred
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `Deferred.Deferred<A, E>` is a write-once synchronization cell completed by one fiber and awaited by any number of others. Use it to signal readiness, hand off a single value, or broadcast a one-time failure while suspending waiters without blocking the thread.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/deferred-and-semaphore.svg" alt="Fiber coordination with Deferred and Semaphore" /><img className="vibe-diagram__dark" src="/diagrams/deferred-and-semaphore-dark.svg" alt="Fiber coordination with Deferred and Semaphore" /><figcaption>Fiber coordination with Deferred and Semaphore</figcaption></figure>

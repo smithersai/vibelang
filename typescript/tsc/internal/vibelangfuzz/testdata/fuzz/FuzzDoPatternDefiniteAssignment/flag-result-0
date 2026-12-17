@@ -1,3 +1,0 @@
-go test fuzz v1
-string("flag-result")
-byte(0)

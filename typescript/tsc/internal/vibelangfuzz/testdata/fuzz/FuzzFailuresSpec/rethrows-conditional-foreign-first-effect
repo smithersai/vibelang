@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-conditional-foreign-first-effect")
-byte(0)

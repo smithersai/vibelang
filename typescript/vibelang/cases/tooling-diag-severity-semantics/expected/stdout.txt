@@ -1,1 +1,0 @@
-own severities: error fails both commands and blocks noEmitOnError, warning exits 0, suggestion only in the server, off nowhere

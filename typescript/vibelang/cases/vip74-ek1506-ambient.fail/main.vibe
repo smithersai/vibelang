@@ -1,2 +1,0 @@
-// expect: EK1506
-declare schema data Shape { Empty }

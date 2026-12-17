@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-readonly-modifier-error-3")
-byte(0)

@@ -1,8 +1,0 @@
-# Chapter 2 static-rule controls and rejections; each named corpus selects its rule.
-
-
-# Adjacent to unchecked-try-success-type: direct any calls already preserve success; E/R is a separate gap.
-
-
-FuzzConcurrentFreshBindings binding:rhs-capture compiler VIP-19: source RHS head captures retain a preexisting inference disagreement with native for-of; separate source-inference repair remains
-FuzzConcurrentFreshBindings corpus:rhs-capture compiler VIP-19: minimized captured-head inference witness

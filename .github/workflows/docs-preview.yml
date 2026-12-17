@@ -1,0 +1,87 @@
+name: Main docs preview
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VIBELANG_DOCS_ORIGIN: https://vibelang-docs-main.willcory10.workers.dev
+
+concurrency:
+  group: main-docs-preview
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - name: Install docs and Smithers dependencies
+        run: |
+          npm ci --prefix site --no-audit --no-fund
+          (cd .smithers && bun install --frozen-lockfile)
+      - name: Build and identify the docs with Smithers
+        run: bun .smithers/flows/docs-preview/build.ts "$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: docs-preview
+          path: site/dist/public
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: site/wrangler.preview.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: docs-preview
+          path: site/dist/public
+      - name: Deploy and verify the separate preview Worker
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+          NO_COLOR: "1"
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4.173.1 deploy --config wrangler.preview.json | tee "$RUNNER_TEMP/deploy.log"
+          url=$(sed -nE 's|^[[:space:]]*(https://vibelang-docs-main\.[a-z0-9-]+\.workers\.dev)/?[[:space:]]*$|\1|p' "$RUNNER_TEMP/deploy.log" | head -n 1)
+          test "$url" = "$VIBELANG_DOCS_ORIGIN"
+          printf '[Open main docs preview](%s/)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if [ "$(curl -fsS --max-time 15 "$url/preview-commit.txt?sha=$GITHUB_SHA")" = "$GITHUB_SHA" ] &&
+              curl -fsSL --max-time 15 "$url/" -o "$RUNNER_TEMP/home.html" &&
+              grep -q 'Start with TypeScript' "$RUNNER_TEMP/home.html" &&
+              grep -Fq "<base href=\"$url\"" "$RUNNER_TEMP/home.html" &&
+              grep -q '/setup/language-plugins' "$RUNNER_TEMP/home.html" &&
+              curl -fsSL --max-time 15 "$url/setup/language-plugins" -o "$RUNNER_TEMP/plugins.html" &&
+              grep -q vibelang-proofs "$RUNNER_TEMP/plugins.html"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The preview did not serve the expected commit, homepage, and plugin guide." >&2
+          exit 1

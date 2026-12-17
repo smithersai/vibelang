@@ -1,3 +1,0 @@
-go test fuzz v1
-string("data-type-parameter-newline-7-1-false")
-byte(0)

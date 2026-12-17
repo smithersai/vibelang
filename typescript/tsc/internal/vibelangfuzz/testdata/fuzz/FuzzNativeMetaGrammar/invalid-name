@@ -1,3 +1,0 @@
-go test fuzz v1
-string("invalid-name")
-byte(0)

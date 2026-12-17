@@ -1,1 +1,0 @@
-callable declaration contracts survive reload

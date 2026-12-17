@@ -1,3 +1,0 @@
-go test fuzz v1
-string("root:Codec:decodeUnknownSync:array")
-byte('\x00')

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nservice Users { find(id: string): string }\n")
-[]byte("\x00\x04")

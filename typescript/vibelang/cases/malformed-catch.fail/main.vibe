@@ -1,2 +1,0 @@
-// expect: TS1109
-export effect function main() { return 1 catch }

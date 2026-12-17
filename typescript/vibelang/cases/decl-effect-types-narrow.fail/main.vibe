@@ -1,7 +1,0 @@
-// expect: EK9201
-error NotFound { id: string }
-
-export effect function find(id: string): string!! {
-  if (id === "") throw new NotFound({ id })
-  return id
-}

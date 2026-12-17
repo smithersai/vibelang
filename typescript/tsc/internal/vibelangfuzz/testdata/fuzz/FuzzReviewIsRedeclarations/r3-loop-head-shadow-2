@@ -1,3 +1,0 @@
-go test fuzz v1
-string("loop-head-shadow")
-uint8(2)

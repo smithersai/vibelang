@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-alias:tryPromise:RangeError")
-byte(1)

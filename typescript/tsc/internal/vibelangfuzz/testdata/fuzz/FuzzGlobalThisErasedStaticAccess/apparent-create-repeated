@@ -1,3 +1,0 @@
-go test fuzz v1
-string("apparent-create-repeated")
-byte(7)

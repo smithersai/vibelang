@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runSyncExit:getter")
-string("import { Effect } from \"effect\";\nexport const roots = { get result() { return Effect.runSyncExit(Effect.succeed(1)); } };\n")

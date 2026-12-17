@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-receiver-alias-parenthesized-range-wrapped")
-byte(8)

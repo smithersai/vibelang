@@ -1,1 +1,0 @@
-local type namespaces ok

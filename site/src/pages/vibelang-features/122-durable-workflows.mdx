@@ -5,6 +5,8 @@ description: "A durable workflow is a function whose progress is saved after eve
 
 # Durable workflows
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 > **Experimental.** `task`, `workflow`, `Experimental.Durable` and `Experimental.Human` need `{ "vibe": { "experimental": ["builtins"] } }` in `tsconfig.json` or `vibe.config.json`. Both files take the same `"vibe"` object. Without it, the compiler reports `EK3013`. A release can change or remove them.
 
 A durable workflow is a function whose progress is saved after every step. If the process stops part way, because it crashed, was deployed over, or was killed, the next process continues the run from the last finished step. Finished steps do not run again. Use a workflow for work that takes longer than one process can be trusted to live: an agent run with many model calls, a release that waits a day for an approval, or an order that charges a card and then ships.

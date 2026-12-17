@@ -1,3 +1,0 @@
-default 42
-extends 42
-method 42

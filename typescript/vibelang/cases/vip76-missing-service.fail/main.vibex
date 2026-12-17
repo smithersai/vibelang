@@ -1,9 +1,0 @@
-// expect: TS2345
-import { type HtmlH, makeHtmlComponent, mountNoDeps, ServiceChild } from "./ui.js"
-type Msg = "Go"
-const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
-  <main>
-    <ServiceChild key="c1" />
-  </main>
-})
-mountNoDeps(App)

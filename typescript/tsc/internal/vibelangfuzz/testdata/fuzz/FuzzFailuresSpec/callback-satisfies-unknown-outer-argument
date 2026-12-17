@@ -1,3 +1,0 @@
-go test fuzz v1
-string("callback-satisfies-unknown-outer-argument")
-byte(0)

@@ -1,2 +1,0 @@
-go test fuzz v1
-string("object/required-requirement/missing-return/line")

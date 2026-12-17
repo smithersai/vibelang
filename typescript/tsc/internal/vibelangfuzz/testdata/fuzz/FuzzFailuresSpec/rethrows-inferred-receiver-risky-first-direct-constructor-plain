@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-inferred-receiver-risky-first-direct-constructor-plain")
-byte(8)

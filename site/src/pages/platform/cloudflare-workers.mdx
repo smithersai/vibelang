@@ -5,6 +5,8 @@ description: "A Cloudflare Worker exports a fetch handler rather than running ma
 
 # Cloudflare Workers
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A Cloudflare Worker exports a `fetch` handler rather than running `main()`. Write the application logic in `.vibe`, invoke it from a thin `.ts` `fetch` adapter with `Effect.runPromise`, bundle both with `esbuild` + `vibelang-unplugin`, and run locally in `workerd` via Wrangler.
 
 ## Install

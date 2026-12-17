@@ -1,3 +1,0 @@
-go test fuzz v1
-string("finite-match-do")
-byte(5)

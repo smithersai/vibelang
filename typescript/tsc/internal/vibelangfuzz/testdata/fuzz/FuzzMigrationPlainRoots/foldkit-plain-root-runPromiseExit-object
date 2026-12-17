@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runPromiseExit:object")
-string("import { Effect } from \"effect\";\nexport const roots = { run() { return Effect.runPromiseExit(Effect.succeed(1)); } };\n")

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("assign-async-default-throw")
-byte(0)

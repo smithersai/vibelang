@@ -1,6 +1,0 @@
-// expect: EK2102 TS2322
-import { Stream } from "effect"
-// VIP-21: incompatible written result and independent yield mismatch.
-export effect function* bottom(): never { yield 1 }
-export effect function* wrongElement(): Stream.Stream<string> { yield 1 }
-

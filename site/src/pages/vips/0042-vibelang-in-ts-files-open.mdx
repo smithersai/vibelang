@@ -68,7 +68,7 @@ With `target: "ES2022"`, `module: "NodeNext"`, `moduleResolution: "NodeNext"`, `
 
 This example explicitly exports a value, so the difference is independent of script or module detection. VIP-14 currently gives the Effect module precedence over the platform global. Whether marked TypeScript keeps that prelude behavior is an open acceptance question for this proposal. This document records the behavior and counterexample; it does not change the prelude.
 
-The other direction is a twin sweep: every case compiled as written, and again with each `.vibe` renamed `.ts` behind the directive. See [the research](https://github.com/smithersai/vibelang/blob/main/docs/research/typescript-shim.md#twin-sweep).
+The other direction is a twin sweep: every case compiled as written, and again with each `.vibe` renamed `.ts` behind the directive. See [the research](https://github.com/smithersai/vibelang/blob/1ac0a8445f6577b0d679a575c30fc0e1915e9347/docs/research/typescript-shim.md#twin-sweep).
 
 ## Alternatives
 
@@ -79,7 +79,7 @@ The other direction is a twin sweep: every case compiled as written, and again w
 | A config switch beside the directive | A second step with no reader. Every tool that has no project, such as the formatter, would need one |
 | Parse as TypeScript, and fall back to VibeLang on a syntax error | A typo changes the language |
 | `"use vibe"` | A string prologue is a statement: it survives into output and needs a parse. A comment on line one costs a prefix check |
-| Rewriting `node_modules`, as `effect-tsgo patch` does | [The research](https://github.com/smithersai/vibelang/blob/main/docs/research/typescript-shim.md#design-twice) compares the two. An install undoes a patch, and a read-only store refuses it |
+| Rewriting `node_modules`, as `effect-tsgo patch` does | [The research](https://github.com/smithersai/vibelang/blob/1ac0a8445f6577b0d679a575c30fc0e1915e9347/docs/research/typescript-shim.md#design-twice) compares the two. An install undoes a patch, and a read-only store refuses it |
 
 ## Prior art
 

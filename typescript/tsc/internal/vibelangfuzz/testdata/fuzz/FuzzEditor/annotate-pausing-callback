@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nexport const inline = Effect.fn(\"inline\")((n: number) => { Effect.yieldNowWith(0); return n + 1 })\n")
-[]byte("")

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("joiner:wrapped-tag")
-byte(4)

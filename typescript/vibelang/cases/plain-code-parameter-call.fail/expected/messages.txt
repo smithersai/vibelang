@@ -1,3 +1,0 @@
-try runs an Effect only in effect code, but a parameter default runs when plain is called, outside any Effect.
-try runs an Effect only in effect code, but a parameter default runs when effectful is called, outside any Effect.
-Make value optional and run the default in the body of an effect function: value ?? (try work()).

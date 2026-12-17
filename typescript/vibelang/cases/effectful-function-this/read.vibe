@@ -1,4 +1,0 @@
-export effect function read(this: { value: number }, add: number) {
-  try yieldNow
-  return this.value + add
-}

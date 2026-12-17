@@ -1,3 +1,0 @@
-go test fuzz v1
-string("direct-local-return")
-byte(1)

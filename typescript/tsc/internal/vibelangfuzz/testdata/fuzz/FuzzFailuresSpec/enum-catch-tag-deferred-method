@@ -1,3 +1,0 @@
-go test fuzz v1
-string("enum-catch-tag-deferred-method")
-byte(0)

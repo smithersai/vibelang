@@ -1,3 +1,0 @@
-go test fuzz v1
-string("any:catch:plain:passed")
-bool(true)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("spread-empty-after:try:builtin")
-byte(1)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-reject-wrapped")
-byte(0)

@@ -1,3 +1,0 @@
-// expect: EK0107 EK0401
-function bad() { return Function("return 1") }
-

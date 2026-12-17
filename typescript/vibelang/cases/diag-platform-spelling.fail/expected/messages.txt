@@ -1,8 +1,0 @@
-main.vibe(8,10): error TS2552: Cannot find name 'Process'. Did you mean 'process'?
-Process is VibeLang's experimental Process module, available as Experimental.Process.
-Use the experimental Process service:   try (try Experimental.Process.Process).pid
-Provide it in main with ExperimentalNodeServices.layer
-main.vibe(12,25): error TS2552: Cannot find name 'proces'. Did you mean 'process'?
-Locks is VibeLang's experimental Locks module, available as Experimental.Locks.
-Use the experimental Locks service:   try (try Experimental.Locks.Locks).hold(name)
-Provide it in main with ExperimentalBrowserLocks.layer

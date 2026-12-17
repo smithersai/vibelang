@@ -1,3 +1,0 @@
-go test fuzz v1
-string("guard-write-and")
-byte(5)

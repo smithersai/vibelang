@@ -1,4 +1,0 @@
-go test fuzz v1
-string("declaration-only")
-byte(2)
-int16(7)

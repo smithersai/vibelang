@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nconst S = Schema.Struct({ a: Missing.fields.a })\n")
-[]byte("")

@@ -5,6 +5,8 @@ description: "A Layer<Out, E, In> is a recipe for building services: what it pro
 
 # Managing Layers
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `Layer<Out, E, In>` is a recipe for building services: what it produces (`Out`), how construction can fail (`E`), and what dependencies it needs to build (`In`). Build your application's layer graph once around `main` so services share one managed lifetime and clean up together on shutdown.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/services-and-layers.svg" alt="Services declare contracts, Layers build implementations, and provide wires them once at main()" /><img className="vibe-diagram__dark" src="/diagrams/services-and-layers-dark.svg" alt="Services declare contracts, Layers build implementations, and provide wires them once at main()" /><figcaption>Services declare contracts, Layers build implementations, and provide wires them once at main()</figcaption></figure>

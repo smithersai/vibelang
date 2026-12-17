@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\neffect function size(r: { name: string }) { return try sync(() => r.name.length, r) }\n")
-[]byte("")

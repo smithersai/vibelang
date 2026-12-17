@@ -1,3 +1,0 @@
-go test fuzz v1
-string("primitive-coverage-number-property-effect-bare-default")
-byte('\x00')

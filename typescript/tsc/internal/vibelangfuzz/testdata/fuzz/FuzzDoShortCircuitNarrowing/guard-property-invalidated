@@ -1,3 +1,0 @@
-go test fuzz v1
-string("guard-property-invalidated")
-byte(5)

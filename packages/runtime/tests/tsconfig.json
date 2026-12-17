@@ -1,9 +1,0 @@
-{
-  "extends": "../tsconfig.json",
-  "compilerOptions": {
-    "rootDir": ".",
-    "noEmit": true,
-    "skipLibCheck": false
-  },
-  "include": ["consumer.ts", "experimental-consumer.ts", "consumer-process-locks.ts"]
-}

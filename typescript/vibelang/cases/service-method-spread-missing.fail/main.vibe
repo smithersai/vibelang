@@ -1,3 +1,0 @@
-// expect: TS2741
-service Operations { first(): string!!; second(): string!! }
-const incomplete = Layer.succeed(Operations, { first: () => succeed("a") })

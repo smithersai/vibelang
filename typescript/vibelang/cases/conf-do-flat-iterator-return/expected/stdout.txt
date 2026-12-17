@@ -1,1 +1,0 @@
-ok outward default return closes the iterator and skips later statements

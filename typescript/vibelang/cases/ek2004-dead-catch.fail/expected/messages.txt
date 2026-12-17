@@ -1,4 +1,0 @@
-This try block runs Effects but has no expected errors; defects pass through this catch.
-This catch can never run: nothing in its try block fails with an expected error, and a JavaScript exception passes through it as a defect.
-'Option.getOrThrow' may throw 'Error'. Wrap the call with 'try Effect.try(() => …)'.
-'JSON.parse' may throw 'SyntaxError'. Wrap the call with 'try Effect.try(() => …)'.

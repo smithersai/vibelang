@@ -1,3 +1,0 @@
-go test fuzz v1
-string("producer:RangeError")
-byte(5)

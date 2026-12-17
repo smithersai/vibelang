@@ -1,3 +1,0 @@
-go test fuzz v1
-string("promise-gate-sync-data-arrow-property")
-byte(6)

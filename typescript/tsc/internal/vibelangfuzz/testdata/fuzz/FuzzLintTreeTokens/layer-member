@@ -1,4 +1,0 @@
-go test fuzz v1
-string("decl/layer")
-string("return")
-byte('\x00')

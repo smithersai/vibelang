@@ -1,3 +1,0 @@
-go test fuzz v1
-string("for-of:warning")
-uint8(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("outside-inferred-native")
-byte('\x00')

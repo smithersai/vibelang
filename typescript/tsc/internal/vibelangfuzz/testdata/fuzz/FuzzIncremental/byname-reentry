@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nconst ReportsLive = Layer.effect(Reports, {\n  const printer = try Printer\n")
-[]byte("")

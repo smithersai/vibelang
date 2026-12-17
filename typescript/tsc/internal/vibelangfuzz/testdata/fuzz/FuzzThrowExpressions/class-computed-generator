@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class-asi:computed")
-byte('\x03')

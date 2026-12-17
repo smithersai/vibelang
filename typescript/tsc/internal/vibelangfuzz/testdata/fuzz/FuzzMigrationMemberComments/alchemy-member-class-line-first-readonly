@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class:line:first:readonly")
-string("export class Store {\n  // The stored values.\n  readonly items: ReadonlyArray<string> = []\n}\n")

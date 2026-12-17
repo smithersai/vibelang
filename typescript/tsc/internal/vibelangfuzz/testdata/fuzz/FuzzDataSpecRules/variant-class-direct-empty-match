@@ -1,3 +1,0 @@
-go test fuzz v1
-string("variant-class-direct-empty-match")
-byte(0)

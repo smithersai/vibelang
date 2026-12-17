@@ -1,3 +1,0 @@
-go test fuzz v1
-string("export const held = Effect.acquireRelease(Effect.succeed(1), () => Effect.void)\n")
-string("plain")

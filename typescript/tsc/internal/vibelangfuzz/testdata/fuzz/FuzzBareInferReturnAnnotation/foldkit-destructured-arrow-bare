@@ -1,3 +1,0 @@
-go test fuzz v1
-string("destructured-arrow:bare")
-byte('\x00')

@@ -1,5 +1,0 @@
-compact [2,3,4]
-expanded [2,3,4]
-declaration [2,3,4]
-expression [2,3,4]
-effect declaration [2,3,4]

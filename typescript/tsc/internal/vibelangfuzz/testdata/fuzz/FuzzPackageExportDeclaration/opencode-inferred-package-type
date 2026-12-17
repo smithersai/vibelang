@@ -1,3 +1,0 @@
-go test fuzz v1
-string("exact")
-byte('\x00')

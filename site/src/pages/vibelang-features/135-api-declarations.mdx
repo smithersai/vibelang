@@ -5,6 +5,8 @@ description: "An api declaration lists the endpoints of an HTTP API: each one's 
 
 # Declare HTTP APIs with api
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 An `api` declaration lists the endpoints of an HTTP API: each one's method, path, inputs, success type and errors with their status codes. It compiles to an Effect `HttpApi`, so the same value gives you a typed server, a typed client and an OpenAPI document. Use it where you would build an `HttpApi` from `HttpApiGroup` and `HttpApiEndpoint` calls. [VIP-78](https://vibelang.sh/vips/0078-api-declarations) defines the form.
 
 ```vibe

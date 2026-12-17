@@ -1,4 +1,0 @@
-go test fuzz v1
-string("function-wrapper-prototype-assert")
-string("plain")
-byte(0)

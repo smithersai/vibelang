@@ -1,4 +1,0 @@
-array open,caught
-iterable open,caught
-subclass open,caught
-proxy open,caught

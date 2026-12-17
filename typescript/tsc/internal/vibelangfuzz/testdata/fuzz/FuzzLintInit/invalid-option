@@ -1,3 +1,0 @@
-go test fuzz v1
-string("invalid-option")
-byte(31)

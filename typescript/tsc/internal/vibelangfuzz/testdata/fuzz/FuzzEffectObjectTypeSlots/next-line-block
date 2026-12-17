@@ -1,3 +1,0 @@
-go test fuzz v1
-string("next-line-block")
-byte(0)

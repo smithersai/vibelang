@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fiber-array")
-byte(0)

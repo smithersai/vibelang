@@ -1,6 +1,0 @@
-export effect function counted() {
-  const ref = try Ref.make(0)
-  try Ref.update(ref, (n) => n + 1)
-  try Ref.update(ref, (n) => n + 1)
-  return try Ref.get(ref)
-}

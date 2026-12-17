@@ -1,3 +1,0 @@
-go test fuzz v1
-string("coverage-flow-and-plain-default")
-byte(0)

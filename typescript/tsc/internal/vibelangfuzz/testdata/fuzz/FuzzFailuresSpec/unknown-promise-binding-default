@@ -1,3 +1,0 @@
-go test fuzz v1
-string("unknown-promise-binding-default")
-byte(0)

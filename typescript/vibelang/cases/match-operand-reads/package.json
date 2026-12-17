@@ -1,8 +1,0 @@
-{
-  "type": "module",
-  "exports": {
-    "./constants": "./constants.ts",
-    "./forwarded": "./forwarded.ts",
-    "./declared": "./declared.d.ts"
-  }
-}

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("own-annotation-control")
-byte(5)

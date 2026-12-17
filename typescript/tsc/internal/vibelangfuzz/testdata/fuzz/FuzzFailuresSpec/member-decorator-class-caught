@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member-decorator-class-caught")
-byte(0)

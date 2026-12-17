@@ -5,6 +5,8 @@ description: "Effect builds a layer value at most once within a single build gra
 
 # Layer Memoization
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Effect builds a layer value at most once within a single build graph, and VibeLang preserves that rule. Reuse the same layer reference when consumers should share initialization and resources, and opt out explicitly when each consumer needs an isolated instance.
 
 

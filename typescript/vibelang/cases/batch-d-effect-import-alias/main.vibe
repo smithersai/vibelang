@@ -1,3 +1,0 @@
-// expect-clean
-import { Array as Arr } from "effect"
-export const value = Arr.head([1]);

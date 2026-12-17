@@ -1,3 +1,0 @@
-go test fuzz v1
-string("arrow:untagged:effect")
-byte(0)

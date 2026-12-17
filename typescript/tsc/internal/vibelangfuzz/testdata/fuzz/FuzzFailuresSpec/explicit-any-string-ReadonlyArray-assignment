@@ -1,3 +1,0 @@
-go test fuzz v1
-string("explicit-any-string-ReadonlyArray-assignment")
-byte(0)

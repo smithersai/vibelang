@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class-method:object-binding:nested")
-byte(5)

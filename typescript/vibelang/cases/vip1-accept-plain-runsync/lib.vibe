@@ -1,8 +1,0 @@
-// VIP-1 flip acceptance case 4 (the foldkit migration; repro 17-plain-runsync): a plain
-// function may run a root Effect with Effect.runSync and stays plain.
-import { Effect } from "effect"
-
-export const build = (): number => {
-  try { return Effect.runSync(effect { return 3 }) }
-  catch { return -1 }
-}

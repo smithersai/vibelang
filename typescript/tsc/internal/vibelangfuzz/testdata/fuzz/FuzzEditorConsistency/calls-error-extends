@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nerror A { _tag: string }\nerror B extends A { x: number }\nexport function main() { return new B({ x: 0 }) }\n")
-[]byte("\x00\x49")

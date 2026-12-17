@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-never-type-array-control-binding-effect")
-byte(8)

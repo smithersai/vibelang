@@ -1,3 +1,0 @@
-go test fuzz v1
-string("data-assertion-newline-satisfies-0-initializer")
-byte(0)

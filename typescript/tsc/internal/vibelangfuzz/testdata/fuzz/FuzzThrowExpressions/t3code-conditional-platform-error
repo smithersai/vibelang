@@ -1,3 +1,0 @@
-go test fuzz v1
-string("accept:call:conditional-last")
-byte(1)

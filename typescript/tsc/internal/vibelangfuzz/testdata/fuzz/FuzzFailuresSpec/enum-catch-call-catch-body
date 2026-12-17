@@ -1,3 +1,0 @@
-go test fuzz v1
-string("enum-catch-call-catch-body")
-byte(0)

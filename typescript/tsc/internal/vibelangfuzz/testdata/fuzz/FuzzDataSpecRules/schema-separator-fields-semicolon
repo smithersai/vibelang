@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-separator-fields-semicolon")
-byte(0)

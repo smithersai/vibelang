@@ -1,3 +1,0 @@
-export effect function tracked() {
-  return try Effect.ensuring(effect { return 1 }, Effect.log("cleanup"))
-}

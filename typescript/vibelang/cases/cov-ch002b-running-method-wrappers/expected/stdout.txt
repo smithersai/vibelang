@@ -1,1 +1,0 @@
-method wrapper Exit parity

@@ -1,4 +1,0 @@
-go test fuzz v1
-string("declaration-dir")
-byte(0)
-int16(-17)

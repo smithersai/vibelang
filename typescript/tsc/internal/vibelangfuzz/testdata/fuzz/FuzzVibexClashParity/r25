@@ -1,3 +1,0 @@
-go test fuzz v1
-string("r25")
-byte(0)

@@ -1,4 +1,0 @@
-go test fuzz v1
-string("Boolean")
-byte(1)
-byte(1)

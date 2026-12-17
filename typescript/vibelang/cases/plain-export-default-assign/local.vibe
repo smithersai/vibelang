@@ -1,4 +1,0 @@
-function helper(s: string): string {
-  return s + "#"
-}
-export default helper

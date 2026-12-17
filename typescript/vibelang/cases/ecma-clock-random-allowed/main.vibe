@@ -1,9 +1,0 @@
-// VIP-33: ECMA-262 globals stay allowed, including clock and randomness reads.
-// JSON.stringify lists TypeError (VIP-4), so its call stands in a plain try/catch.
-let json = ""
-try { json = JSON.stringify(1) } catch {}
-export const values = [Date.now(), Math.random(), json]
-export const dates = [new Date(), Date()]
-const now = Date.now
-const random = Math.random
-export const aliases = [now(), random(), globalThis.Date.now(), globalThis.Math.random()]

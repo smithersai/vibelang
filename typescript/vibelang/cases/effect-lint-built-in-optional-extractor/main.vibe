@@ -1,4 +1,0 @@
-// docs/design/src/004-match.md#class-patterns
-// VIP-38: effect-lint-built-in-optional-extractor.
-import {Option,Effect} from "effect"
-export effect function main(): number!! { return match (Option.none()) { when Option.None(1?): 1; default: 0; } }

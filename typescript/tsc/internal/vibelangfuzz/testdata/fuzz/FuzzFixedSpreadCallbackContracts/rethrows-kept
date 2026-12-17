@@ -1,3 +1,0 @@
-go test fuzz v1
-string("alias:rethrows:risky:first")
-byte(15)

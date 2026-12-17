@@ -1,2 +1,0 @@
-// @vibe please
-error Trailing

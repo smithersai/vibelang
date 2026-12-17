@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class-override-control-inherited")
-byte(0)

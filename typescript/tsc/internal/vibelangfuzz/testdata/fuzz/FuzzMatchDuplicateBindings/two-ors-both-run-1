@@ -1,3 +1,0 @@
-go test fuzz v1
-string("two-ors-both-run")
-uint8(1)

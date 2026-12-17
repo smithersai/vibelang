@@ -1,5 +1,0 @@
-go test fuzz v1
-string("census")
-byte(1)
-byte(3)
-byte(1)

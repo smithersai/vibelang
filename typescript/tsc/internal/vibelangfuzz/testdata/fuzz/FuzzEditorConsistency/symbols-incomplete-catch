@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nexport function main() { return 1 catch }\n")
-[]byte("\x00\x10")

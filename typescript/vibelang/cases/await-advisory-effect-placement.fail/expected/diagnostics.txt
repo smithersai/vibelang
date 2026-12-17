@@ -1,4 +1,0 @@
-main.vibe(7,45): error EK0102
-main.vibe(8,51): error EK0102
-main.vibe(9,42): error EK0102
-main.vibe(10,48): error EK0102

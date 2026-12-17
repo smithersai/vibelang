@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-tuple-inline-nested-prefix-arrow-effect")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-readonly-map-cross-array-direct-required-key")
-byte('\x00')

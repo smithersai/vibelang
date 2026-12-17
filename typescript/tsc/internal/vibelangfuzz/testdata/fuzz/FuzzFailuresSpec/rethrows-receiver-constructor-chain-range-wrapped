@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-receiver-constructor-chain-range-wrapped")
-byte(8)

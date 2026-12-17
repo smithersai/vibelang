@@ -1,3 +1,0 @@
-go test fuzz v1
-string("aliased-throws-never-Loose-assignment")
-byte(0)

@@ -1,3 +1,0 @@
-# The retained corpus describes the removed standalone Oxlint CLI adapter.
-# Native compiler option admission remains covered by FuzzNativeLintSelectors.
-FuzzLintDirectiveScope * superseded VIP-38: standalone lint accepts compiler options only; the Oxlint -c adapter entry and its configured directive oracle are replaced by native project configuration

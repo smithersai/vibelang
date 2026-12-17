@@ -1,3 +1,0 @@
-go test fuzz v1
-string("outer-await-control")
-byte(1)

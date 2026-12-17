@@ -5,6 +5,8 @@ description: "A Ref<A> is a mutable cell holding an immutable value A behind ato
 
 # Ref
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `Ref<A>` is a mutable cell holding an immutable value `A` behind atomic, pure updates. Every read and write is an Effect, so concurrent fibers share one reference without lost updates.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/ref-and-subscriptionref.svg" alt="Atomic Ref vs. reactive SubscriptionRef" /><img className="vibe-diagram__dark" src="/diagrams/ref-and-subscriptionref-dark.svg" alt="Atomic Ref vs. reactive SubscriptionRef" /><figcaption>Atomic Ref vs. reactive SubscriptionRef</figcaption></figure>

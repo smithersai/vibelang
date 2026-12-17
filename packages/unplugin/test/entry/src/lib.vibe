@@ -1,8 +1,0 @@
-// Exporting main does not run it: this library has no written runner.
-export effect function main() {
-  try Console.log("lib main ran")
-}
-
-export function helper() {
-  return "helper"
-}

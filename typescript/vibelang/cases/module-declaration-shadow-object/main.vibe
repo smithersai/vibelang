@@ -1,7 +1,0 @@
-// expect-result: 42
-module impl {
-  const Object = 42
-  export const value = Object
-}
-import { value } from impl
-export effect function main() { return value }

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("foreign-callable-default/foreign-const")
-byte(0)

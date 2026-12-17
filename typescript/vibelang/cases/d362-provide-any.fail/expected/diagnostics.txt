@@ -1,2 +1,0 @@
-main.vibe(7,11): error EK3207
-main.vibe(11,10): warning EK4836

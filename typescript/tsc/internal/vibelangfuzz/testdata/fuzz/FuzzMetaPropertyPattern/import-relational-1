@@ -1,3 +1,0 @@
-go test fuzz v1
-string("import-relational")
-uint8(1)

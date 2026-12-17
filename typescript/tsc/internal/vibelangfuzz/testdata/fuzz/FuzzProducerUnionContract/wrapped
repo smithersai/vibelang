@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("function-generator-first:wrapped")
-byte(0)

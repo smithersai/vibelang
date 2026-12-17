@@ -1,3 +1,0 @@
-go test fuzz v1
-string("operand-object-method")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("{\"declarationSidecars\":1}")
-string("export function main() { return 1 }\n")

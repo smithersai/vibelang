@@ -5,6 +5,8 @@ description: "When a stream fails, elements already emitted stay emitted; stream
 
 # Error Handling in Streams
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 When a stream fails, elements already emitted stay emitted; stream recovery cannot roll them back. Instead, recovery operators intercept the failure and switch to a replacement stream, or let the consuming Effect handle the typed error with `catch`.
 
 | Operator | Intercepts | Effect on stream |

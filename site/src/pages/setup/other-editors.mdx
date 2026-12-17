@@ -5,6 +5,8 @@ description: "Any LSP-capable editor can run node_modules/.bin/vibelang --lsp --
 
 # Other editors
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Any LSP-capable editor can run `node_modules/.bin/vibelang --lsp --stdio` over `.vibe`, `.vibex`, `.ts`, and `.tsx` files selected by `vibe.config.json`, `tsconfig.json`, or `jsconfig.json` (checked in that order). The server uses LSP 3.17 pull diagnostics (`textDocument/diagnostic`), falling back to `publishDiagnostics` on open, change, and save for push-only clients such as Claude Code.
 
 ## 1. Check the server

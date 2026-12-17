@@ -211,7 +211,7 @@ test("a vibelang.sh link to a missing page, or a skill path to a missing page, f
   assert.match(problems("site-urls", { [page]: read(page) + "\nRead https://vibelang.sh/llms.txt.md.\n" }).join("\n"), /llms\.txt names no site page/)
   assert.deepEqual(problems("site-urls", { [page]: read(page) + "\nRead https://vibelang.sh/llms.txt and https://vibelang.sh/llms-full.txt.\n" }), [])
   const skill = "packages/compiler/skills/vibelang/SKILL.md"
-  const planted = read(skill).replace("`error-management/018-retrying`", "`error-management/018-planted`")
+  const planted = read(skill) + "\n## Idioms\n`error-management/018-planted`\n"
   assert.notEqual(planted, read(skill))
   assert.match(problems("skill-paths", { [skill]: planted }).join("\n"), /`error-management\/018-planted` names no page/)
 })

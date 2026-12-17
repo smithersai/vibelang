@@ -5,6 +5,8 @@ description: "A defer statement registers cleanup that runs when the enclosing s
 
 # Clean up with defer
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `defer` statement registers cleanup that runs when the enclosing scope closes: on success, on a typed failure, on a defect and on interruption. Finalizers run in reverse order of registration, and none of them can be interrupted. Use it where you would write `Effect.addFinalizer`. [VIP-79](https://vibelang.sh/vips/0079-defer-finalizers) defines the form.
 
 ```vibe

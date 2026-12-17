@@ -120,7 +120,9 @@ test("the site publishes the shipped skill at /SKILL.md, byte for byte, and llms
     expect(readFileSync(join(dir, "SKILL.md"), "utf8")).toBe(shipped)
     const llms = readFileSync(join(dir, "llms.txt"), "utf8")
     expect(llms).toContain("](https://vibelang.sh/SKILL.md)")
-    // Every llms.txt link names a file the build wrote.
+    expect(llms).toContain("stock TypeScript")
+    expect(llms).not.toContain("runs on Effect")
+    expect(readFileSync(join(dir, "setup.md"), "utf8")).toContain("](https://vibelang.sh/SKILL.md)")
     expect(llms).toContain("node_modules/vibelang/skills/vibelang/SKILL.md")
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

@@ -1,4 +1,0 @@
-go test fuzz v1
-string("child-template")
-byte(2)
-byte(5)

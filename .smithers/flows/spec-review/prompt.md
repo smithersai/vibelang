@@ -4,8 +4,8 @@ You are @REVIEWER@, one of four reviewers on the specification's acceptance pane
 
 You grade revision `@REVISION@`. The working directory holds the specification exactly as that commit has it (SHA-256 `@SPEC_DIGEST@`):
 
-- `docs/design/src/`: the chapters and appendices.
-- `docs/design/vips/`: the VIPs, which are the source of truth. `README.md` lists which are accepted, denied, superseded and open, and how a VIP is accepted.
+- `docs/user/src/`: the chapters and appendices.
+- `packages/compiler/core/`: the VIPs, which are the source of truth. `README.md` lists which are accepted, denied, superseded and open, and how a VIP is accepted.
 
 Read every chapter and every VIP before you grade. Read only: change no file, and do the whole review yourself.
 

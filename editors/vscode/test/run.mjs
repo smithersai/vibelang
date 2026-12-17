@@ -1,27 +1,6 @@
-// Tests the packaged extension in a real VS Code. It copies the language
-// server fixture to a scratch project that has vibelang
-// installed with the compiler under test as its native binary, installs
-// vibelang.vsix into a fresh VS Code profile, opens the project, and runs
-// test/harness/index.js inside VS Code.
-//
-// Usage: bun run package && node test/run.mjs
-//
-// Environment:
-//   VIBELANG                  the vibelang binary (default: ../../typescript/built/local/vibelang)
-//   EFFECT_NODE_MODULES  a node_modules directory that holds effect 4.1.1
-//                        (default: ../../experiments/node_modules, else
-//                        ~/vibelang/experiments/node_modules)
-//   VIBELANG_RUNTIME the built vibelang-runtime package directory
-//                        (default: ../../packages/runtime)
-//   VSCODE_EXECUTABLE    an installed VS Code to test with, such as
-//                        "/Applications/Visual Studio Code.app/Contents/MacOS/Electron";
-//                        otherwise VS Code VSCODE_VERSION (default 1.98.2) is
-//                        downloaded to VSCODE_TEST_CACHE (default .vscode-test/)
-//
-// On Linux, run it under xvfb-run. On macOS it opens a VS Code window for
-// about a minute.
+// Install the local VSIX into an isolated VS Code profile and exercise a workspace compiler.
 import { spawn, spawnSync } from "node:child_process"
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -31,26 +10,14 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const extensionRoot = path.resolve(here, "..")
 const repo = path.resolve(extensionRoot, "..", "..")
 const vsix = path.join(extensionRoot, "vibelang.vsix")
-const vibelang = path.resolve(process.env.VIBELANG ?? path.join(repo, "typescript", "built", "local", "vibelang"))
-const effectModules = path.resolve(
-  process.env.EFFECT_NODE_MODULES ??
-    [path.join(repo, "experiments", "node_modules"), path.join(os.homedir(), "vibelang", "experiments", "node_modules")].find(
-      (dir) => existsSync(path.join(dir, "effect"))
-    ) ??
-    path.join(repo, "experiments", "node_modules")
-)
-const fixture = path.join(repo, "typescript", "vibelang", "lsp-fixture")
-const runtime = path.resolve(process.env.VIBELANG_RUNTIME ?? path.join(repo, "packages", "runtime"))
-
+const vibelang = path.resolve(process.env.VIBELANG ?? path.join(repo, "packages", "compiler", "bin", "vibelang"))
 // Keep lifecycle mocks in the package's normal test command too.
 const unit = spawnSync("bun", ["test", "--timeout", "60000", "test/unit.test.ts"], { cwd: extensionRoot, stdio: "inherit", timeout: 300000 })
 if (unit.error || unit.status !== 0) throw new Error(`unit suite failed: ${unit.error ?? unit.signal ?? unit.status}`)
 
 for (const [what, file] of [
   ["the packaged extension; run bun run package", vsix],
-  ["vibelang; set VIBELANG", vibelang],
-  ["effect; set EFFECT_NODE_MODULES", path.join(effectModules, "effect")],
-  ["the built runtime; set VIBELANG_RUNTIME", path.join(runtime, "dist", "index.d.ts")]
+  ["the workspace compiler", vibelang]
 ]) {
   if (!existsSync(file)) {
     console.error(`test: missing ${what}: ${file}`)
@@ -64,25 +31,13 @@ const scratch = mkdtempSync(path.join(process.platform === "darwin" ? "/tmp" : o
 const project = path.join(scratch, "project")
 const extensionsDir = path.join(scratch, "extensions")
 const userDataDir = path.join(scratch, "user-data")
-cpSync(fixture, project, { recursive: true, filter: (file) => path.basename(file) !== "node_modules" })
-mkdirSync(path.join(project, "node_modules", ".bin"), { recursive: true })
-for (const name of readdirSync(effectModules)) {
-  if (name !== ".bin" && name !== "vibelang-runtime") symlinkSync(path.join(effectModules, name), path.join(project, "node_modules", name))
-}
-symlinkSync(runtime, path.join(project, "node_modules", "vibelang-runtime"))
-// node_modules/.bin/vibelang is vibelang's Node launcher, as bun
-// install leaves it, and the launcher runs native/vibelang next to it.
-const compiler = path.join(project, "node_modules", "vibelang")
-mkdirSync(path.join(compiler, "bin"), { recursive: true })
-mkdirSync(path.join(compiler, "native"))
-cpSync(path.join(repo, "packages", "compiler", "package.json"), path.join(compiler, "package.json"))
-for (const file of readdirSync(path.join(repo, "packages", "compiler"))) {
-  if (file.endsWith(".mjs")) cpSync(path.join(repo, "packages", "compiler", file), path.join(compiler, file))
-}
-cpSync(path.join(repo, "packages", "compiler", "bin", "vibelang"), path.join(compiler, "bin", "vibelang"))
-chmodSync(path.join(compiler, "bin", "vibelang"), 0o755)
-symlinkSync(vibelang, path.join(compiler, "native", "vibelang"))
-symlinkSync("../vibelang/bin/vibelang", path.join(project, "node_modules", ".bin", "vibelang"))
+mkdirSync(path.join(project, "node_modules", ".bin"), {recursive:true})
+symlinkSync(vibelang,path.join(project, "node_modules", ".bin", "vibelang"))
+writeFileSync(path.join(project,"tsconfig.json"), JSON.stringify({compilerOptions:{module:"NodeNext",strict:true}, include:["*"]}))
+writeFileSync(path.join(project,"vibe.config.json"), '{"plugins":["./numbers.mjs"]}')
+writeFileSync(path.join(project,"numbers.mjs"), 'export default {name:"numbers",forms:["forty two"],transform({source}){const start=source.indexOf("forty two");return {edits:start<0?[]:[{start,end:start+9,text:"42"}]}}}')
+writeFileSync(path.join(project,"main.vibe"), 'export const n: number = forty two;\nexport const bad: number = "wrong";\n')
+writeFileSync(path.join(project,"plain.ts"), 'export const text: string = 7;\n')
 
 try {
   const vscodeExecutablePath =

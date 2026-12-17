@@ -1,9 +1,0 @@
-// expect: EK0403
-// Without a vibelang.manifest.json listing it, a declaration file says
-// nothing about how its functions fail, so an Effect function's call of one
-// is EK0403, as for any TypeScript function.
-import { double } from "./lib/double.js"
-
-export effect function main() {
-  return double(2)
-}

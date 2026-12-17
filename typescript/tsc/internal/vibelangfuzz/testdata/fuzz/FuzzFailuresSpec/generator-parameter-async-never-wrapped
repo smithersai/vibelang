@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generator-parameter-async-never-wrapped")
-byte(0)

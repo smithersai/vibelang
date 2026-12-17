@@ -1,3 +1,0 @@
-go test fuzz v1
-string("super-rethrows-control-caught-literal")
-byte(0)

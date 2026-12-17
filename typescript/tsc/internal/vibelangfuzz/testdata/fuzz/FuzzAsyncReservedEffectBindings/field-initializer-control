@@ -1,3 +1,0 @@
-go test fuzz v1
-string("field-initializer-control")
-byte(7)

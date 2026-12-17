@@ -1,4 +1,0 @@
-go test fuzz v1
-string("lint-severity-precedence")
-uint32(42)
-byte(13)

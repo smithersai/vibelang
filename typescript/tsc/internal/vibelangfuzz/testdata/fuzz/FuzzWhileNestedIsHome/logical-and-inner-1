@@ -1,3 +1,0 @@
-go test fuzz v1
-string("logical-and-inner")
-uint8(1)

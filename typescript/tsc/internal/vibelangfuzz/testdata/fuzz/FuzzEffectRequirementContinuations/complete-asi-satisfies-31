@@ -1,3 +1,0 @@
-go test fuzz v1
-string("asi-satisfies")
-byte(31)

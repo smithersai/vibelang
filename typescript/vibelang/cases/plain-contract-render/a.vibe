@@ -1,7 +1,0 @@
-// B-4 under D282: sync runs a .ts function and makes its exception a
-// defect, so the function never fails.
-import { checked } from "./check.ts"
-
-export const render = effect (valid: boolean): string!! => try runtimeSync((ok: boolean) => checked(ok), valid)
-
-import { sync as runtimeSync } from "vibelang-runtime"

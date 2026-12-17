@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throws-receiver-alias-direct-range-plain")
-byte(8)

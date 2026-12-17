@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nmatch (e) { when NotFound(): 1; default: 0; }\n")
-[]byte("\x00\x18")

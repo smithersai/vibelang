@@ -1,5 +1,0 @@
-export effect function hello() {
-  try Console.log("Hello")
-  try log("logged")
-  return "ok"
-}

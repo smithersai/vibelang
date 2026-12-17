@@ -1,3 +1,0 @@
-go test fuzz v1
-string("alchemy-dataset-catch-if-assignment")
-byte('\x00')

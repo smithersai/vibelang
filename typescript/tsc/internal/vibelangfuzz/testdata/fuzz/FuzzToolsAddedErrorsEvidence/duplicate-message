@@ -1,3 +1,0 @@
-go test fuzz v1
-string("duplicate-message")
-byte(5)

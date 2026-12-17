@@ -1,3 +1,0 @@
-go test fuzz v1
-string("receiver-and-stream")
-byte('\x04')

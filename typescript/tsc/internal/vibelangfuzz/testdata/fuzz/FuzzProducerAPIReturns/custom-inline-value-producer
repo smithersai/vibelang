@@ -1,3 +1,0 @@
-go test fuzz v1
-string("custom-inline-value-producer")
-byte(0)

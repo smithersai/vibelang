@@ -1,3 +1,0 @@
-go test fuzz v1
-string("pure-url-satisfies-raw")
-byte(7)

@@ -1,6 +1,0 @@
-// main is an ordinary function (VIP-26): the runner call in this initializer is the only thing that runs it.
-export effect function main() {
-  try Console.log("ran once")
-}
-
-export const pending = runPromise(main())

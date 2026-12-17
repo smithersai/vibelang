@@ -1,3 +1,0 @@
-go test fuzz v1
-string("rethrows-multiple-parameters")
-byte(0)

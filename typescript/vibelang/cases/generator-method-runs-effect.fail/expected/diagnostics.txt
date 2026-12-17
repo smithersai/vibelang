@@ -1,3 +1,0 @@
-main.vibe(18,11): error EK0501
-main.vibe(26,11): error EK0501
-main.vibe(31,11): error EK0501

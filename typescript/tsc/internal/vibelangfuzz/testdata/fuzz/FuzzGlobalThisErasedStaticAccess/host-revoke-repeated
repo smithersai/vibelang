@@ -1,3 +1,0 @@
-go test fuzz v1
-string("host-revoke-repeated")
-byte(7)

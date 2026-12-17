@@ -1,3 +1,0 @@
-go test fuzz v1
-string("other-rule")
-byte(0)

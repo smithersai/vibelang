@@ -18,7 +18,8 @@ Code example count: one example per fenced code block in the source body, includ
 ### Onboarding
 
 - **Start Here**
-  - [Welcome](src/001-onboarding.md): `v4/onboarding.mdx`
+  - [Start with TypeScript](src/001-onboarding.md)
+  - [Language plugins](src/setup/language-plugins.md)
   - [Why VibeLang?](src/getting-started/002-why-effect.md): `v4/getting-started/why-effect.mdx`
   - [A Real Provider, Before and After](src/getting-started/real-provider-before-after.md)
 - **Learning Path**
@@ -233,6 +234,10 @@ Code example count: one example per fenced code block in the source body, includ
 
 - [VibeLang for your team](src/business.md)
 - [Why we trust Vibe works](src/trust.md)
+
+### Blog
+
+- [Vibe alpha: Vibe your own language on TypeScript](src/blog/vibe-alpha.md)
 
 ### Specification
 

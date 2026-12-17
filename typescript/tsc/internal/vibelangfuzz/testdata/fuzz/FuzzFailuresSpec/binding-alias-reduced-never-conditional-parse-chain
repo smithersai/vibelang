@@ -1,3 +1,0 @@
-go test fuzz v1
-string("binding-alias-reduced-never-conditional-parse-chain")
-byte(8)

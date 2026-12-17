@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { cheatSheetPairs, count, program, rounded } from "./token-counts"
+import { cheatSheetPairs, count, generate, program, rounded } from "./token-counts"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
@@ -109,4 +109,10 @@ test("the home page token claim is written to the source that sync copies", asyn
   expect(Object.keys(claims)).toContain(home)
   expect(Object.keys(claims)).not.toContain("site/src/pages/index.mdx")
   expect(readFileSync(resolve(import.meta.dir, "../..", home), "utf8")).toContain(claims[home])
+})
+
+test("a one-page sidebar view lists its page without a total row", () => {
+  const page = generate()
+  expect(page).toContain("### Blog")
+  expect(page).not.toMatch(/All 1 pages/)
 })

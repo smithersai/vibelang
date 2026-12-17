@@ -1,3 +1,0 @@
-go test fuzz v1
-string("acquireRelease")
-byte(0)

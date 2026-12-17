@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nschema Item { id: string }\ntype Item<T> = typeof Item.Type;\n")
-[]byte("\x00\x07")

@@ -1,5 +1,0 @@
-go test fuzz v1
-string("variant")
-byte(1)
-byte(1)
-byte(1)

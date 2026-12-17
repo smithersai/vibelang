@@ -1,3 +1,0 @@
-go test fuzz v1
-string("multi-dot")
-byte(3)

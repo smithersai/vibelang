@@ -1,3 +1,0 @@
-go test fuzz v1
-string("subpath:Codec:encodeSync:struct")
-byte('\x00')

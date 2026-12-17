@@ -1,3 +1,0 @@
-go test fuzz v1
-string("proto-property-rejected-3-1-2")
-byte('\x00')

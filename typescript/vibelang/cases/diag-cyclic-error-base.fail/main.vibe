@@ -1,3 +1,0 @@
-// expect: TS2506 EK2117
-error E extends E { x: string }
-export function main() {}

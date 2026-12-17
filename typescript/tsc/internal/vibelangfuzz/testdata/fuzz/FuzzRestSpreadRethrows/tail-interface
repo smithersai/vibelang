@@ -1,3 +1,0 @@
-go test fuzz v1
-string("array-tail:effect")
-byte(8)

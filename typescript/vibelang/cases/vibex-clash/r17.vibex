@@ -1,2 +1,0 @@
-// expect: valid KindJsxElement KindBinaryExpression
-const x = <p>{x as A!! < 3}</p>

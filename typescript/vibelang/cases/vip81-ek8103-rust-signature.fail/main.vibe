@@ -1,6 +1,0 @@
-// expect: EK8103
-// The compiler reads the exported signature out of the Rust source, with no
-// toolchain: a call that does not fit it is refused before anything is built.
-import { parse_len } from "./parse.rs" with { type: "ffi" }
-
-export const result = parse_len("not a pointer", 3)

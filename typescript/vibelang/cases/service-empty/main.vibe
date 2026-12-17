@@ -1,4 +1,0 @@
-// expect-result: "ok"
-service Empty {}
-const L = Layer.succeed(Empty, {})
-export effect function main() { provide L { try Empty; return "ok" } }

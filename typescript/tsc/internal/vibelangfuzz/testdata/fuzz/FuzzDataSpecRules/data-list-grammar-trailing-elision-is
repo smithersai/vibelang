@@ -1,3 +1,0 @@
-go test fuzz v1
-string("list-grammar-trailing-elision-is")
-byte(0)

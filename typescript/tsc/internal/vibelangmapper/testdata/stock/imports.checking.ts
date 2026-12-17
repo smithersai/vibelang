@@ -1,2 +1,0 @@
-import { type $PreludeLoaded } from "vibelang-ts-mapper/prelude"; true satisfies $PreludeLoaded;
-import { name } from "./names.ts"; export { name } from "./names.ts"; export function value() { return name }

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("assign-dts-callback")
-byte(0)

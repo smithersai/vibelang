@@ -1,6 +1,0 @@
-// expect: EK9201
-import { sql, write } from "./sql.js"
-effect function encode(n: number) { throw "encoding" }
-export effect function invalid(): void!! {
-  try write(sql`INSERT INTO invalid VALUES (${try encode(1)})`)
-}

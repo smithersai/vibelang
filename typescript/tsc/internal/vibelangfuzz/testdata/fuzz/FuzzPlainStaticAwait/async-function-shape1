@@ -1,4 +1,0 @@
-go test fuzz v1
-string("async:function")
-byte(0)
-byte(1)

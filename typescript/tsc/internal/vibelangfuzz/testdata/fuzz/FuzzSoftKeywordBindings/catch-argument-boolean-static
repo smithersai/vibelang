@@ -1,3 +1,0 @@
-go test fuzz v1
-string("boolean:catch:static:passed")
-bool(true)

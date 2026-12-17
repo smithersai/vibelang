@@ -1,1 +1,0 @@
-This program loads 2 versions of @effect/fake, so services, fibers, and types can differ between its modules.

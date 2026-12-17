@@ -1,3 +1,0 @@
-go test fuzz v1
-string("migration:smithers-engine-subject")
-byte(0)

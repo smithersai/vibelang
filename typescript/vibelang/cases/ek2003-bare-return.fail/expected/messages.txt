@@ -1,1 +1,0 @@
-try runs an Effect only in effect code, but greet is a plain function.

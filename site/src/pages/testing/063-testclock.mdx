@@ -5,6 +5,8 @@ description: "Testing a 30-second timeout or a 15-minute refresh loop against re
 
 # TestClock
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Testing a 30-second timeout or a 15-minute refresh loop against real wall-clock time makes tests slow and flaky. `TestClock` replaces live time with a deterministic virtual clock that starts at `0` and **only moves when your test explicitly advances it**. A 15-minute schedule finishes in milliseconds and never races against CPU load. `TestClock` comes from `effect/testing` and is in scope in `.vibe` without an import.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/testclock-time-travel.svg" alt="Deterministic virtual time with TestClock" /><img className="vibe-diagram__dark" src="/diagrams/testclock-time-travel-dark.svg" alt="Deterministic virtual time with TestClock" /><figcaption>Deterministic virtual time with TestClock</figcaption></figure>

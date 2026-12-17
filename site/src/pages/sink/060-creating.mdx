@@ -5,6 +5,8 @@ description: "Pick the Sink constructor matching the reduction or side effect yo
 
 # Creating Sinks
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Pick the Sink constructor matching the reduction or side effect you need, then run it with `try Stream.run(source, sink)`. Sinks are stateless blueprints. Stateful initializers run fresh on every consumption, so one Sink value can be reused across streams. See [Sink builders](/sink/059-introduction) for the `Sink` type signature; effectful callbacks below use `effect` functions.
 
 | Goal | Constructors |

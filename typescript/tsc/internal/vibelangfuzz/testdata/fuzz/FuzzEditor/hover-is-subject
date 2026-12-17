@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nfunction f() {\n  const outcome = exit(() => 1)\n  if (outcome is Exit.Failure) {\n    Console.log(\"x\")\n  }\n}\n")
-[]byte("")

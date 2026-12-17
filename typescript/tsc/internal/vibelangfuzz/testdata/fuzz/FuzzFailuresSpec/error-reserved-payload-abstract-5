@@ -1,3 +1,0 @@
-go test fuzz v1
-string("error-reserved-payload-abstract-5")
-byte(0)

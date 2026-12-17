@@ -26,15 +26,15 @@ const jj = (repo, ...args) => execFileSync("jj", args, { cwd: repo, stdio: ["ign
 // working copy has since changed a chapter and added one.
 function repository() {
   const repo = fresh("repo")
-  mkdirSync(path.join(repo, "docs/design/src"), { recursive: true })
-  mkdirSync(path.join(repo, "docs/design/vips"), { recursive: true })
+  mkdirSync(path.join(repo, "docs/user/src"), { recursive: true })
+  mkdirSync(path.join(repo, "packages/compiler/core"), { recursive: true })
   jj(repo, "git", "init")
-  writeFileSync(path.join(repo, "docs/design/src/001-intro.md"), "# Intro\n")
-  writeFileSync(path.join(repo, "docs/design/vips/README.md"), "# VIPs\n")
+  writeFileSync(path.join(repo, "docs/user/src/001-intro.md"), "# Intro\n")
+  writeFileSync(path.join(repo, "packages/compiler/core/README.md"), "# VIPs\n")
   writeFileSync(path.join(repo, "README.md"), "not the specification\n")
   const revision = jj(repo, "log", "--no-graph", "-r", "@", "-T", "commit_id").trim()
-  writeFileSync(path.join(repo, "docs/design/src/001-intro.md"), "# Intro, edited after the commit\n")
-  writeFileSync(path.join(repo, "docs/design/src/002-later.md"), "# Later\n")
+  writeFileSync(path.join(repo, "docs/user/src/001-intro.md"), "# Intro, edited after the commit\n")
+  writeFileSync(path.join(repo, "docs/user/src/002-later.md"), "# Later\n")
   jj(repo, "status")
   return { repo, revision }
 }
@@ -49,7 +49,7 @@ function scripted(table, revision) {
     ask: (reviewer, prompt, cwd) => {
       asked.push(reviewer)
       assert.ok(prompt.includes(REVIEWERS[reviewer]) && prompt.includes(revision), "the prompt names the reviewer and the revision")
-      assert.ok(existsSync(path.join(cwd, "docs/design/src/001-intro.md")), "the reviewer works in the exported specification")
+      assert.ok(existsSync(path.join(cwd, "docs/user/src/001-intro.md")), "the reviewer works in the exported specification")
       const entry = table[reviewer]
       return typeof entry === "string" ? Effect.fail(new ReviewerFailed({ reviewer, message: entry })) : Effect.succeed(answer(entry[0], entry[1], entry[2] ?? revision))
     }
@@ -116,12 +116,12 @@ test("snapshot exports the specification as the commit has it, not the working c
   const first = snapshot(run, repo, revision, "template")
   assert.equal(first.revision, revision)
   assert.equal(first.files, 2)
-  assert.equal(readFileSync(path.join(run, "spec/docs/design/src/001-intro.md"), "utf8"), "# Intro\n")
-  assert.ok(!existsSync(path.join(run, "spec/docs/design/src/002-later.md")) && !existsSync(path.join(run, "spec/README.md")))
+  assert.equal(readFileSync(path.join(run, "spec/docs/user/src/001-intro.md"), "utf8"), "# Intro\n")
+  assert.ok(!existsSync(path.join(run, "spec/docs/user/src/002-later.md")) && !existsSync(path.join(run, "spec/README.md")))
   assert.equal(first.specDigest, treeDigest(path.join(run, "spec")))
 
   assert.match(snapshot(run, repo, revision, "template").summary, /^reused/)
-  writeFileSync(path.join(run, "spec/docs/design/src/001-intro.md"), "tampered\n")
+  writeFileSync(path.join(run, "spec/docs/user/src/001-intro.md"), "tampered\n")
   const again = snapshot(run, repo, revision, "template")
   assert.match(again.summary, /^exported 2 files/)
   assert.equal(again.specDigest, first.specDigest)
@@ -129,7 +129,7 @@ test("snapshot exports the specification as the commit has it, not the working c
 
   assert.throws(() => snapshot(run, repo, "@", "template"), /holds the panel for .*use a new run directory/)
   assert.throws(() => snapshot(fresh("run"), repo, "all()", "template"), /names \d+ commits; a panel grades exactly one/)
-  assert.throws(() => snapshot(fresh("run"), repo, "root()", "template"), /has no file under docs\/design\/src or docs\/design\/vips/)
+  assert.throws(() => snapshot(fresh("run"), repo, "root()", "template"), /has no file under docs\/user\/src or packages\/compiler\/core/)
 })
 
 test("the flow runs the four-reviewer panel on a revision and records each grade", async () => {

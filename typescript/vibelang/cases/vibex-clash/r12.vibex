@@ -1,3 +1,0 @@
-// expect: valid KindClassDeclaration KindJsxSelfClosingElement
-error Timeout
-<App />

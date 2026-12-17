@@ -1,3 +1,0 @@
-go test fuzz v1
-string("plain-conditional")
-byte('\x1b')

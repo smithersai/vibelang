@@ -1,3 +1,0 @@
-go test fuzz v1
-string("document-value")
-byte(48)

@@ -1,2 +1,0 @@
-// expect: valid KindReturnStatement KindJsxSelfClosingElement
-function f() { return <Box v={do { return 7 }} /> }

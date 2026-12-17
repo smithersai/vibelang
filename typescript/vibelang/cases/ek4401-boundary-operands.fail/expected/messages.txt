@@ -1,3 +1,0 @@
-Call it through const titles = try (try Todos).list(); try Effect.try(() => sortTitles(titles)), or keep its exceptions as defects with const titles = try (try Todos).list(); try Effect.orDie(Effect.try({ try: () => sortTitles(titles), catch: (e) => e })).
-Call it through const shelf2 = try (try Todos).shelf(); try Effect.try(() => shelf2.titles()), or keep its exceptions as defects with const shelf2 = try (try Todos).shelf(); try Effect.orDie(Effect.try({ try: () => shelf2.titles(), catch: (e) => e })).
-Call it through try Effect.try(() => sortTitles(titles)), or keep its exceptions as defects with try Effect.orDie(Effect.try({ try: () => sortTitles(titles), catch: (e) => e })).

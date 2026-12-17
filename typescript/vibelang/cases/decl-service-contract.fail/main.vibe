@@ -1,4 +1,0 @@
-// Service methods may declare a plain return type.
-export service Users {
-  find(id: string): string
-}

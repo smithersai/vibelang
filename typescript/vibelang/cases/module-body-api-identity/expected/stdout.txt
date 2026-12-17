@@ -1,1 +1,0 @@
-module body re-exports preserve API and nominal identity; changed types fail

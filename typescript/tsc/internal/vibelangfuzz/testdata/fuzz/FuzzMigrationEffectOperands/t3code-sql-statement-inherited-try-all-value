@@ -1,3 +1,0 @@
-go test fuzz v1
-string("sql-statement-inherited")
-byte('\x02')

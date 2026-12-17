@@ -1,3 +1,0 @@
-go test fuzz v1
-string("named-fn-inline-void-producer")
-byte(0)

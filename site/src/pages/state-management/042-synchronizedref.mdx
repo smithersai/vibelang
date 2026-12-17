@@ -5,6 +5,8 @@ description: "A SynchronizedRef<A> pairs a mutable cell with an internal lock th
 
 # SynchronizedRef
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `SynchronizedRef<A>` pairs a mutable cell with an internal lock that serializes effectful updates. Use it when computing the next state depends on both the current value and an Effect that can suspend, such as refreshing an expiring token or loading the next revision from a service.
 
 ## Serializing effectful updates

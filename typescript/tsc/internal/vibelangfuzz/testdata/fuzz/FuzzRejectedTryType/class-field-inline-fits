@@ -1,3 +1,0 @@
-go test fuzz v1
-string("class-field-inline:fits")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("runPromise:factory")
-string("import { Effect } from \"effect\";\nexport const make = () => () => Effect.runPromise(Effect.succeed(1));\n")

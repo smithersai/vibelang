@@ -1,3 +1,0 @@
-go test fuzz v1
-string("host-revoke-satisfies-raw")
-byte(7)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("throwing-call-control")
-byte(6)

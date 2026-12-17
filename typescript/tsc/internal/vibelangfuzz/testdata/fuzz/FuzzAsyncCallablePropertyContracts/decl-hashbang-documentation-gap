@@ -1,3 +1,0 @@
-go test fuzz v1
-string("decl-hashbang-documentation-gap")
-byte(1)

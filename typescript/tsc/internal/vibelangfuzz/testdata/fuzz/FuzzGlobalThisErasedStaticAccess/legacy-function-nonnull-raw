@@ -1,3 +1,0 @@
-go test fuzz v1
-string("legacy-function-nonnull-raw")
-byte(7)

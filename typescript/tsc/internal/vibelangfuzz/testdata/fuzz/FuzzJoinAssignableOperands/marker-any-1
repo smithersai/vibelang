@@ -1,3 +1,0 @@
-go test fuzz v1
-string("marker-any")
-byte(1)

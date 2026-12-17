@@ -1,4 +1,0 @@
-go test fuzz v1
-string("constructor-object-control")
-string("effect")
-byte(2)

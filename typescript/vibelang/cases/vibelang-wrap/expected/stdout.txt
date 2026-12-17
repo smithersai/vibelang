@@ -1,3 +1,0 @@
-computing the answer
-halving 84
-42 42

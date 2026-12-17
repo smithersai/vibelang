@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nimport { Schema } from \"effect\"\nclass Base extends Schema.TaggedError<Base>()(\"Base\" as string, {}) {}\nerror Child extends Base {}\n")
-[]byte("")

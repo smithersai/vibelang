@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nfunction work() { return Effect.succeed(1) }\nexport function tail(flag: boolean): number!! { if (flag) return () => 1; return work() }\n")
-[]byte("")

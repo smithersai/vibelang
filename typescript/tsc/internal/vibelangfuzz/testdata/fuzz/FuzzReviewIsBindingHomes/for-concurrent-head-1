@@ -1,3 +1,0 @@
-go test fuzz v1
-string("for-concurrent-head")
-byte(1)

@@ -1,4 +1,0 @@
-go test fuzz v1
-string("NodeNext")
-string("block-service")
-byte(0)

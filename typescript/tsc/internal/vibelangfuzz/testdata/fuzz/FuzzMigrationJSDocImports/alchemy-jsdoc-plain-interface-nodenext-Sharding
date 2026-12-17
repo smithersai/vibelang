@@ -1,3 +1,0 @@
-go test fuzz v1
-string("plain:interface:nodenext:Sharding")
-string("export const Sharding = { id: \"\" }\n/** See Sharding.correlationId. */\nexport interface Meta {  readonly correlationId?: string }\nexport const entity = Entity\n")

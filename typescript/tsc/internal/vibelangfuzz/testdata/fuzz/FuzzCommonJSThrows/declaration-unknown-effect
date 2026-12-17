@@ -1,3 +1,0 @@
-go test fuzz v1
-string("declaration:unknown:effect")
-byte(0)

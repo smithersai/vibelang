@@ -2,11 +2,11 @@
 
 # VibeLang repository
 
-Before writing or reviewing a `.vibe` file, read packages/compiler/skills/vibelang/SKILL.md (5,148 tokens): every form beside the Effect code it replaces, the rules with their EK codes, and the idiomatic choice for each job. The full docs are https://vibelang.sh/llms.txt.
+Before writing or reviewing a `.vibe` file, read packages/compiler/skills/vibelang/SKILL.md (111 tokens): the TypeScript defaults and the project-selected plugin model. The full docs are https://vibelang.sh/llms.txt.
 
-Specification: `docs/design/src/`. Process: CONTRIBUTING.md.
+Compiler model: `docs/maintainers/modular-compiler.md`. Process: CONTRIBUTING.md.
 
-- Work on one accepted issue. Add a test that fails without your change; compiler semantics get a case in `typescript/vibelang/cases/`.
+- Work on one accepted issue. Add a test that fails without your change; host behavior gets a regression in `packages/compiler/test/core/` and plugin syntax gets a regression in its owning repository.
 - Run `sh scripts/e2e.sh` for install, compiler, runtime or starter changes. Report exact results, including failures and checks you couldn't run.
 - VibeLang ships no quick fixes or codemods of its own before its first release. TypeScript's built-in code fixes remain available.
 - A file that says it is generated changes only through its source.
@@ -33,4 +33,4 @@ Work happens on `vibe`, and `main` is the productionized version. Treat `vibe` a
 - Read and maintain the Obsidian-compatible repository wiki and Mythical History in `docs/wiki/` (`bun .smithers/scripts/wiki.ts --check`).
 - Run `bun scripts/audit/run-audit.ts` to generate the Lighthouse-style backpressure audit report. Untrusted runs use read-only remote cache hits and never publish trunk cache entries or skip gates.
 
-<sub>717 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>716 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

@@ -5,6 +5,8 @@ description: "A sandbox is a provisioned machine that sits behind the ordinary p
 
 # Sandboxes with Experimental.Sandbox
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 > **Experimental.** `Experimental.Sandbox` is an experimental module. A release can change or remove it. It needs no opt-in in `tsconfig.json` or `vibe.config.json`.
 
 A sandbox is a provisioned machine that sits behind the ordinary platform services. `Experimental.Sandbox` gives you a layer (a value that supplies services to a program) for each kind of machine. Inside its `provide` block, Effect's `ChildProcessSpawner`, `FileSystem` and `Path` services belong to that machine, and the code that uses them does not change. Use a sandbox when an agent runs commands or edits files that must stay off the developer's own checkout. The design is [VIP-67](https://vibelang.sh/vips/0067-std-sandbox).

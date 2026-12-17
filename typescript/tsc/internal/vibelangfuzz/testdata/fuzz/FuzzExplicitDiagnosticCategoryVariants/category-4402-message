@@ -1,3 +1,0 @@
-go test fuzz v1
-int32(4402)
-byte(3)

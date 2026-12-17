@@ -1,3 +1,0 @@
-go test fuzz v1
-string("or-pattern-binding-0-6")
-byte(0)

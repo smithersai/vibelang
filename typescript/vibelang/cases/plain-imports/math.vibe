@@ -1,9 +1,0 @@
-// Pure helpers in their own module: plain functions, because neither is
-// marked effect (VIP-1).
-export function double(n: number) {
-  return n * 2
-}
-
-export function square(n: number): number {
-  return n * n
-}

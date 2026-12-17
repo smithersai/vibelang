@@ -5,6 +5,8 @@ description: "Alchemy deploys cloud resources from Effect programs. Below is one
 
 # A Real Provider, Before and After
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 [Alchemy](https://alchemy.run) deploys cloud resources from Effect programs. Below is one of its AWS resource providers (`RegistryPolicy`, for private Amazon ECR registry permissions) in Alchemy's Effect TypeScript and in VibeLang from the [smithersai/alchemy](https://github.com/smithersai/alchemy/tree/vibe) fork, with the hand edits noted below.
 
 Both listings omit Alchemy's comments and show only `RegistryPolicyProvider`. Elsewhere in the file, VibeLang drops the `effect/Effect` import (already in scope) and imports `../IAM/Policy.vibe` instead of `.ts`; props and doc comments are unchanged.

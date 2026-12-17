@@ -1,8 +1,0 @@
-import { prefix } from "./prefix.ts"
-
-export error NotFound { id: string }
-
-export effect function find(id: string): string!NotFound {
-  if (id === "") throw new NotFound({ id })
-  return prefix + id
-}

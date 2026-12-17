@@ -1,5 +1,0 @@
-// expect: TS2454
-// A direct read must retain the native definite-assignment diagnostic.
-export function f(xs: readonly number[]) {
-  return match (xs) { when [let a?]: a; default: 0; }
-}

@@ -1,5 +1,5 @@
 /**
- * The source of CONTRIBUTING.md, MAINTAINERS.md, AGENTS.md and templates/app/AGENTS.md.
+ * The source of CONTRIBUTING.md, MAINTAINERS.md, AGENTS.md and packages/create-vibelang/template/AGENTS.md.
  * Edit this file, then run `bun run docs:generate` in .smithers/. `{{name}}` inserts a fact below.
  */
 export interface Section { readonly heading: string; readonly body: string }
@@ -19,7 +19,7 @@ export const facts = {
   // The starter's docs index complements the packaged skill.
   languageRules: "https://vibelang.sh/llms.txt",
   skill: "packages/compiler/skills/vibelang/SKILL.md",
-  setup: "smthrs run //:setup",
+  setup: "npm run setup",
   e2e: "sh scripts/e2e.sh",
   merge: "Maintainers land their own work on `vibe`. `main` advances only to a commit on `vibe` whose post-merge checks passed, with no failing commit below it. Outside contributions arrive as pull requests that a maintainer reviews and merges. Agents never approve or merge.",
   generated: "CONTRIBUTING.md, MAINTAINERS.md and both AGENTS.md files come from `.smithers/flows/docs/project.ts`, except the starter's Essentials, which come from `docs/user/llms-essentials.md`. Edit the source, then run `bun run docs:generate` in `.smithers/`",
@@ -29,32 +29,20 @@ export const facts = {
 } as const;
 
 export const layout: readonly (readonly [path: string, responsibility: string])[] = [
-  ["`typescript/tsc/`", "The compiler: a fork of the TypeScript 7 Go compiler with VibeLang's checker, lowering and language server"],
-  ["`typescript/vibelang/cases/`", "Compiler acceptance cases, run by `typescript/vibelang/smoke.sh`"],
-  ["`packages/compiler/`", "The `vibelang` npm package: launcher, editor extension and packaging"],
-  ["`packages/runtime/`", "`vibelang-runtime`: the continuation kernel and generated-code helpers"],
-  ["`packages/create-vibelang/`, `templates/app/`", "The starter generator and the starter app"],
-  ["`packages/vite/`, `packages/unplugin/`", "Vite, webpack, Rspack and other bundler integrations"],
-  ["`packages/ts-mapper/`", "TypeScript mapping utilities"],
-  ["`packages/typescript-shim/`", "`vibelang-typescript`: TypeScript 7 compatibility shim for tools that resolve `typescript`"],
-  ["`editors/`", "VS Code and Cursor extension, Neovim and Zed setup, tree-sitter grammar"],
-  ["`examples/`", "Runnable example projects"],
-  ["`docs/user/`, `docs/design/`", "User guides, the specification and the decision log"],
-  ["`docs/tools/`, `site/`", "Docs checks and the vibelang.sh site"],
-  ["`scripts/`", "Setup, end-to-end checks and release scripts"],
-  ["`experiments/`, `prototype/`", "The continuation kernel's law suite and earlier compilers"],
-  ["`.smithers/`", "The docs flow, the README's token comparison, the converter's prompt and test cases, and the repository home page with its chat instructions"]
+  ["`packages/compiler/core/`", "TypeScript host, plugin API, editor and runtime"],
+  ["`packages/compiler/test/core/`", "Compiler, editor and runtime regressions"],
+  ["`packages/create-vibelang/`", "Plain TypeScript scaffold and its source template"],
+  ["`editors/`", "Editor integrations"],
+  ["`docs/user/`, `site/`", "Documentation sources and website"],
+  ["`scripts/`", "Setup, consumer tests and cross-repository composition checks"]
 ];
 
 export const tests: readonly (readonly [change: string, command: string])[] = [
-  ["Install, compiler, runtime or starter", "`smthrs ci //:e2e`"],
-  ["Compiler semantics", "`smthrs ci //typescript/vibelang/...`"],
-  ["Compiler package", "`smthrs ci //packages:compiler-test`"],
-  ["Doc code blocks", "`smthrs ci //:snippets`"],
-  ["Examples", "`smthrs ci //:examples`"],
-  ["Examples and starters against packed release tarballs", "`smthrs ci //:examples-packed`"],
-  ["Continuation kernel", "`smthrs ci //:kernel-laws`"],
-  ["These docs", "`smthrs ci //:docs-check`"]
+  ["Compiler and language service", "`npm test`"],
+  ["Packed consumer installation", "`sh scripts/e2e.sh`"],
+  ["Starter", "`npm ci --prefix packages/create-vibelang && npm test --prefix packages/create-vibelang`"],
+  ["Website", "`npm ci --prefix site && npm run docs:build`"],
+  ["Plugin composition", "See [the cross-repository test command](docs/maintainers/modular-compiler.md)"]
 ];
 
 export const labels: readonly (readonly [label: string, meaning: string])[] = [
@@ -76,13 +64,9 @@ export const labels: readonly (readonly [label: string, meaning: string])[] = [
 ];
 
 export const releaseSteps: readonly string[] = [
-  "**Align versions.** Every VibeLang package version must equal the compiler's in `typescript/tsc/internal/vibelang/identity.go`, except `vibelang-typescript` which follows `7.1.<patch>`; `make-packages.mjs` checks both rules and refuses a mismatch. Review breaking changes.",
-  "**Check.** Run setup, `{{e2e}}`, the compiler cases, affected package tests, editor tests and `bun docs/tools/check-snippets.ts`. Before publication, run `VIBELANG_RELEASE_NOTES_FINAL=1 VIBELANG_LAST_PUBLISHED_VERSION=$(npm view vibelang version) node --test docs/tools/release-docs.test.mjs` to check the candidate notes against npm. Record commands, toolchain versions and results. A skipped platform is untested.",
-  "**Build.** `sh scripts/release/build-binaries.sh` cross-compiles the candidate platform binaries. `node scripts/release/make-packages.mjs` assembles the candidate packages and their tarballs in `dist-npm/`. Commit first: the packager and the publisher refuse a tree with uncommitted changes, and binaries or tarballs built from another commit. Check manifests, the bundled extension, licenses and notices.",
-  "**Rehearse.** `sh scripts/release/rehearse.sh` publishes the tarballs to a throwaway registry, then scaffolds, builds, starts and tests an app with npm and with Bun. It clears checkout compiler and runtime overrides so the app uses its installed packages. It runs on one host, so it can't prove the other platforms' binaries work.",
-  "**Publish.** A person runs `sh scripts/release/publish.sh --dry-run`, then `NPM_OTP=<one-time-password> sh scripts/release/publish.sh`, or runs it in a terminal and enters the password when asked. It publishes the platform packages first and skips versions already published, so a rerun resumes. Keep credentials out of recordings and logs.",
-  "**Deploy the docs.** `sh scripts/release/deploy-site.sh <version>` deploys vibelang.sh once npm latest is `<version>`; the site states the release npm latest serves, and nothing else redeploys it on publish. See [Docs site deployment](docs/maintainers/release-builds.md#docs-site-deployment).",
-  "**Verify.** `sh scripts/release/verify-published.sh <version>` scaffolds, installs, builds, starts and tests an app from the public registry, then checks that the live installation page, home page and release notes name `<version>`. Publish release notes with exact versions, breaking changes and known limitations. After the notes mark the version published and npm confirms it, run `node docs/tools/release-history.mjs --record` to update the recorded publication."
+  "Keep the development packages private until a maintainer authorizes a release.",
+  "Check the packed consumer installation, plugin repositories and composition matrix on the release candidate.",
+  "Document the supported upstream compiler, plugin versions and migration limits."
 ];
 
 export const contributing: Document = {
@@ -98,34 +82,14 @@ export const contributing: Document = {
     },
     {
       heading: "Set up",
-      body: `From the repository root, with Go, Bun, npm and Node 26.4 or later on your \`PATH\`:
-
-\`\`\`sh
-sh scripts/ci.sh --prepare-only
-export PATH="$PWD/.smithers/node_modules/.bin:$PATH"
-{{setup}}
-\`\`\`
-
-The tested toolchain is Go 1.26 (setup downloads the Go 1.27 the compiler requires), Bun 1.4.1 and Node 22.22.3 (22.x) or Node 24.11.1 or later. The [build graph](docs/maintainers/build.md) uses Node 26.4 or later. Setup builds the native compiler into \`packages/compiler/native/vibelang\`, packs the runtime, builds the editor extension, and installs a local starter in \`~/.bun-create/vibelang\`. Setup prepares the complete replacement before moving an existing local starter; if preparation fails, the previous starter stays available. Apps you then create with \`bun create vibelang my-app\` depend on this checkout. After you change the compiler or runtime, rerun setup, then run \`bun update vibelang-runtime vibelang vibelang-vite\` in those apps. Remove \`~/.bun-create/vibelang\` to scaffold from npm again.
-
-Preparation installs the pinned build tools and dependencies, shares the Effect install and prepares the stock TypeScript baselines. Rerun it when their lockfiles or versions change.`
+      body: `Install a supported Node version and npm. Run {{setup}} from the repository root. The development compiler uses the unmodified TypeScript 6.0.3 package. See [the modular compiler notes](docs/maintainers/modular-compiler.md).`
     },
     { heading: "Find your way around", body: "{{layout}}" },
     {
       heading: "Test your change",
       body: `{{tests}}
 
-The doc snippet checker preserves expected syntax errors and checks sibling examples independently when a syntax error suppresses the page's type check. It retains imports and global declaration context. An example that imports syntax-invalid source fails with the dependency named. Use \`--keep\` to retain the page, syntax-probe and per-example compiler logs.
-
-For upstream Go fixtures, the experimental mapper and focused runtime debugging, see [Running suites directly](docs/maintainers/build.md#running-suites-directly).
-
-Run the cached build graph locally with \`smthrs ci //...\`; [the build graph](docs/maintainers/build.md) lists its targets and cache inputs. The merge queue runs its selected checks through the build graph on build hosts.
-
-Each pull request runs the end-to-end and compiler case checks against its head commit. Open the \`vibelang/pr-check\` check in the pull request to see both results and their logs.
-
-The compiler package tests include a native ESLint tree-oracle check, independent of the optional plugin install: contextual \`effect\` modifiers are syntax, while a binding, parameter or method named \`effect\` must retain its identifier node. Function names and parameters named with contextual words such as \`match\` or \`service\` also require their written identifiers. It also knocks out written names to verify the oracle catches missing nodes.
-
-The end-to-end check runs setup, then scaffolds, installs, builds, runs and tests a temporary app, and stops at the first failing step. A compiler case is a directory under \`typescript/vibelang/cases/\`; \`typescript/vibelang/harness.mjs\` describes the format. Custom \`run.mjs\` runners receive the compiler the harness uses as \`VIBELANG_BINARY\`, an absolute path. A passing check doesn't prove every language feature works, so list the checks you ran, the ones that failed and the ones you couldn't run.`
+Report the commands and versions you used. When changing syntax, test in its owning plugin repository and with other enabled plugins.`
     },
     {
       heading: "Pull requests",
@@ -188,11 +152,7 @@ Timeline and commitment labels state a maintainer's current belief, not a promis
     },
     {
       heading: "Release process",
-      body: `The release contains six platform binaries (macOS, Linux and Windows on arm64 and x64) and twelve packages. Include both Windows packages, \`@smthrs/cli-win32-x64\` and \`@smthrs/cli-win32-arm64\`, in rehearsal and publication.
-
-{{releaseSteps}}
-
-Never call a cross-compiled binary tested on an operating system it didn't run on. If a release is broken, say so in its release notes and ship a fixed version through the same steps.`
+      body: `{{releaseSteps}}`
     },
     {
       heading: "Security reports",
@@ -208,11 +168,11 @@ Never call a cross-compiled binary tested on an operating system it didn't run o
 /** The root AGENTS.md, for agents working on this repository. Every line costs tokens on every turn. */
 export const agents: Document = {
   title: "{{name}} repository",
-  intro: `Before writing or reviewing a \`.vibe\` file, read {{skill}} ({{skillTokens}} tokens): every form beside the Effect code it replaces, the rules with their EK codes, and the idiomatic choice for each job. The full docs are https://vibelang.sh/llms.txt.
+  intro: `Before writing or reviewing a \`.vibe\` file, read {{skill}} ({{skillTokens}} tokens): the TypeScript defaults and the project-selected plugin model. The full docs are https://vibelang.sh/llms.txt.
 
-Specification: \`docs/design/src/\`. Process: CONTRIBUTING.md.
+Compiler model: \`docs/maintainers/modular-compiler.md\`. Process: CONTRIBUTING.md.
 
-- Work on one accepted issue. Add a test that fails without your change; compiler semantics get a case in \`typescript/vibelang/cases/\`.
+- Work on one accepted issue. Add a test that fails without your change; host behavior gets a regression in \`packages/compiler/test/core/\` and plugin syntax gets a regression in its owning repository.
 - Run \`{{e2e}}\` for install, compiler, runtime or starter changes. Report exact results, including failures and checks you couldn't run.
 - {{noOwnFixes}}
 - A file that says it is generated changes only through its source.
@@ -244,8 +204,8 @@ Specification: \`docs/design/src/\`. Process: CONTRIBUTING.md.
   ]
 };
 
-/** templates/app/AGENTS.md, copied into every new app. It carries docs/user/llms-essentials.md verbatim and stays under 2 KB. */
+/** packages/create-vibelang/template/AGENTS.md, copied into every new app. It carries docs/user/llms-essentials.md verbatim and stays under 2 KB. */
 export const starterAgents = {
   title: "{{name}} project",
-  intro: "`bun run build`; `bun run test`. {{languageRules}}\n\nRead `node_modules/vibelang/skills/vibelang/SKILL.md` before .vibe edits."
+  intro: "Run the project check and build scripts. {{languageRules}}\n\nRead `node_modules/vibelang/skills/vibelang/SKILL.md` before .vibe edits."
 } as const;

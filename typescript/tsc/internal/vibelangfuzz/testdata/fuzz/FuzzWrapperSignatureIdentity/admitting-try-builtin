@@ -1,3 +1,0 @@
-go test fuzz v1
-string("admitting:try:builtin")
-byte(4)

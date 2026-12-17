@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fake:call:thunk:thunk")
-byte(0)

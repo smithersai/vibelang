@@ -1,2 +1,0 @@
-'readonly' modifier already seen.
-An abstract error root is a legacy declaration form. Write it as its Effect TypeScript class to retain it.

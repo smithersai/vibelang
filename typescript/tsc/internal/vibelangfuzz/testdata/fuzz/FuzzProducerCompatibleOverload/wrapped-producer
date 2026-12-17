@@ -1,3 +1,0 @@
-go test fuzz v1
-[]byte("Stream.Stream<number>:reverse=false:wrapped")
-byte(0)

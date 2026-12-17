@@ -1,3 +1,0 @@
-go test fuzz v1
-string("Effect.sync:block:RangeError")
-byte(0)

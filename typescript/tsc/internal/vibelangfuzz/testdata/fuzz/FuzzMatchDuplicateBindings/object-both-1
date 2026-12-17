@@ -1,3 +1,0 @@
-go test fuzz v1
-string("object-both")
-uint8(1)

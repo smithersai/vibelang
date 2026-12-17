@@ -1,3 +1,0 @@
-go test fuzz v1
-string("effect-invocation-plain-effectful-new")
-byte(0)

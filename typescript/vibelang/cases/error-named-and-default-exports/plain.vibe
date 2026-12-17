@@ -1,1 +1,0 @@
-export error Plain { id: string }

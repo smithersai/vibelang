@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-library-record-array-spelling-alias-write")
-byte(0)

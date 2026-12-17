@@ -5,6 +5,8 @@ description: "Defects represent bugs and broken invariants, not domain failures.
 
 # Unexpected Errors
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 Defects represent bugs and broken invariants, not domain failures. They live outside channel `E` so ordinary `catch` handlers never accidentally swallow them. Inspect or isolate defects only at supervision boundaries (request handlers, background workers, plugin hosts).
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/two-error-rails.svg" alt="Expected failures travel in E; defects and interruption live in Cause and bypass catch" /><img className="vibe-diagram__dark" src="/diagrams/two-error-rails-dark.svg" alt="Expected failures travel in E; defects and interruption live in Cause and bypass catch" /><figcaption>Expected failures travel in E; defects and interruption live in Cause and bypass catch</figcaption></figure>

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("member-coverage-number-bare-complete")
-byte(0)

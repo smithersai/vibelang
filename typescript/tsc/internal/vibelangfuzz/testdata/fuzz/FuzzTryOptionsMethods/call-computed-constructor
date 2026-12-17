@@ -1,3 +1,0 @@
-go test fuzz v1
-string("try:call:computed:thunk")
-byte(16)

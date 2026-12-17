@@ -1,3 +1,0 @@
-go test fuzz v1
-string("left-and")
-byte(5)

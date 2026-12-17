@@ -1,4 +1,0 @@
-go test fuzz v1
-string("function-wrapper-member-banned")
-string("plain")
-byte(0)

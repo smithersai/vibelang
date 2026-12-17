@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-type-member-modifier-alias-protected")
-byte(0)

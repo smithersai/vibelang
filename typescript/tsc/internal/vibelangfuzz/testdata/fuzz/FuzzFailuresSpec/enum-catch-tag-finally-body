@@ -1,3 +1,0 @@
-go test fuzz v1
-string("enum-catch-tag-finally-body")
-byte(0)

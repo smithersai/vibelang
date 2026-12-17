@@ -1,3 +1,0 @@
-main.vibe(10,45): error TS2322
-main.vibe(29,65): error TS2304
-main.vibe(29,68): error TS2304

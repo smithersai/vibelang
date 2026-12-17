@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generic-literal-disjoint-contract")
-byte(1)

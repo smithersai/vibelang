@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-initializer-namespace-required-literal")
-byte('\x00')

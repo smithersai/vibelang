@@ -1,0 +1,1 @@
+The development compiler and project starter now use upstream TypeScript 6.0.3. Projects select syntax through packages listed in vibe.config.json. The earlier native compiler and its documentation remain on the maintenance/0.0.x branch. The public release is on hold.

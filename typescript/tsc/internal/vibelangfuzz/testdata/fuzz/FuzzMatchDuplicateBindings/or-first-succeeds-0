@@ -1,3 +1,0 @@
-go test fuzz v1
-string("or-first-succeeds")
-uint8(0)

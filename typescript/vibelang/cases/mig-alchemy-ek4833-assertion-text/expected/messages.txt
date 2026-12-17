@@ -1,2 +1,0 @@
-Effect.Effect<number, string> is TypeScript's spelling of an Effect type; write number!string.
-Effect.Effect<number | string, Gone> is TypeScript's spelling of an Effect type; write (number | string)!Gone.

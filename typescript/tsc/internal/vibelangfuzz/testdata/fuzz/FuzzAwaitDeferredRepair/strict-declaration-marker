@@ -1,3 +1,0 @@
-go test fuzz v1
-string("strict/declaration/marker-unknown")
-byte(0)

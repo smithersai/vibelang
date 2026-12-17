@@ -1,0 +1,46 @@
+name: TypeScript core
+on:
+  pull_request:
+  push:
+    branches: [vibe, main]
+  workflow_dispatch:
+concurrency:
+  group: core-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, node: 22.22.3 }
+          - { os: macos-15, node: 24 }
+          - { os: windows-latest, node: 26 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --prefix packages/compiler
+      - run: npm test --prefix packages/compiler
+      - run: node --test packages/create-vibelang/test/cli-flags.test.mjs
+      - run: sh scripts/e2e.sh
+        shell: bash
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 26
+      - run: npm ci --prefix site --no-audit --no-fund
+      - run: npm run docs:build

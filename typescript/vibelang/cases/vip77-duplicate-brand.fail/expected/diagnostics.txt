@@ -1,3 +1,0 @@
-main.vibe(2,29): error EK7706
-main.vibe(3,37): error EK7706
-main.vibe(5,22): error EK7706

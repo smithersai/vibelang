@@ -1,3 +1,0 @@
-go test fuzz v1
-string("fn-named-conditional-producer")
-byte(0)

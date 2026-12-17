@@ -1,3 +1,0 @@
-go test fuzz v1
-string("decl-check-documentation-gap")
-byte(5)

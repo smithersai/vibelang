@@ -1,3 +1,0 @@
-go test fuzz v1
-string("-- main.vibe --\nmodule text { error Bad {} }\nimport text\n")
-[]byte("\x00\x07")

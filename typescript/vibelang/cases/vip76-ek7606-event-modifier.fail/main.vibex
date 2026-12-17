@@ -1,9 +1,0 @@
-// expect: EK7606
-// VIP-76 section 4: on: takes only the :prevent and :always modifiers.
-import { type HtmlH, makeHtmlComponent } from "./ui.js"
-type Msg = "Go"
-declare const show: boolean
-declare const items: ReadonlyArray<string>
-export const App = makeHtmlComponent((h: HtmlH<Msg>) => @(h){
-  <button on:click:once="Go">Go</button>
-})

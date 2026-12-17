@@ -1,3 +1,0 @@
-go test fuzz v1
-string("dot-bracket")
-byte(0)

@@ -1,2 +1,0 @@
-tsconfig.json(1,1): error EK3201
-tsconfig.json(1,1): error EK3201

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("computed-field-name-control")
-byte(0)

@@ -1,3 +1,0 @@
-go test fuzz v1
-string("schema-error-extends-native-intersection-optional")
-byte(0)

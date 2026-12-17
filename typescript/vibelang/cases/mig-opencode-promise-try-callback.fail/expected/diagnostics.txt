@@ -1,3 +1,0 @@
-main.vibe(8,5): error EK0401
-main.vibe(13,25): error EK0401
-main.vibe(19,5): error EK0401

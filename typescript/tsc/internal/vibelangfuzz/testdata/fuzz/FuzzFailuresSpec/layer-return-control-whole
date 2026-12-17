@@ -1,3 +1,0 @@
-go test fuzz v1
-string("layer-return-control-whole")
-byte(0)

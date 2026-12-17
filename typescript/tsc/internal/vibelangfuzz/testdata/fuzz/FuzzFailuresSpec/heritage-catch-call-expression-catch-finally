@@ -1,3 +1,0 @@
-go test fuzz v1
-string("heritage-catch-call-expression-catch-finally")
-byte(0)

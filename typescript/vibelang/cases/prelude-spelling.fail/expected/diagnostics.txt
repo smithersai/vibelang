@@ -1,3 +1,0 @@
-main.vibe(7,3): error TS2552
-main.vibe(8,3): error TS2552
-main.vibe(9,10): error TS2552

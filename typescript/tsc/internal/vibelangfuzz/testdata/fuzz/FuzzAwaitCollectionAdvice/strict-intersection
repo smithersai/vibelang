@@ -1,3 +1,0 @@
-go test fuzz v1
-string("strict/declaration/fiber-array-intersection")
-byte(3)

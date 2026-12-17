@@ -5,6 +5,8 @@ description: "A brand makes a schema nominal: a NoteId and an OrgId are both str
 
 # Brands and refinements on schemas
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A `brand` makes a schema nominal: a `NoteId` and an `OrgId` are both strings, but neither is assignable to the other. A `where` clause refines a schema with a range, a regular expression or a predicate, checked whenever a value is decoded or made. Use them where you would write `Schema.brand` and `Schema.check`. [VIP-77](https://vibelang.sh/vips/0077-schema-brand-where) defines the forms.
 
 ```vibe

@@ -5,6 +5,8 @@ description: "A producer is an effect function* that emits values with yield, ru
 
 # Producers
 
+> **0.0.x archive.** This page describes the earlier compiler. [Start with the modular compiler](/001-onboarding).
+
 A producer is an `effect function*` that emits values with `yield`, runs Effects with `try` between yields, and compiles directly to an Effect `Stream`. Consume any `Stream` (from a producer or from Effect's `Stream` constructors) with `for try`.
 
 <figure className="vibe-diagram"><img className="vibe-diagram__light" src="/diagrams/stream-producer-flow.svg" alt="Producers emit values lazily under backpressure into Stream operators and for try loops" /><img className="vibe-diagram__dark" src="/diagrams/stream-producer-flow-dark.svg" alt="Producers emit values lazily under backpressure into Stream operators and for try loops" /><figcaption>Producers emit values lazily under backpressure into Stream operators and for try loops</figcaption></figure>

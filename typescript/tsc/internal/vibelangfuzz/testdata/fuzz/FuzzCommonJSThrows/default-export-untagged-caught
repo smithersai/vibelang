@@ -1,3 +1,0 @@
-go test fuzz v1
-string("default-export:untagged:caught")
-byte(0)

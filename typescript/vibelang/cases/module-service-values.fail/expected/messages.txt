@@ -1,3 +1,0 @@
-Write try Path.Path to read the service implementation, then read its sep member.
-Write try Terminal.Terminal to read the service implementation, then use its columns member: (try Terminal.Terminal).columns.
-Property 'sep' does not exist on type 'Service<Path, Path>'.

@@ -1,3 +1,0 @@
-package vibelangfuzz
-
-const migrationDeclarationFixQuote = diagnosticsNoRewriteQuote

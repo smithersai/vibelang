@@ -1,3 +1,0 @@
-go test fuzz v1
-string("generic-unknown-control")
-byte(5)

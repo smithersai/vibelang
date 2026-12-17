@@ -1,3 +1,0 @@
-go test fuzz v1
-string("linkplain:property:nodenext:Envelope")
-string("export const Envelope = { id: \"\" }\nexport interface Meta { /** See {@linkplain Envelope.correlationId label}. */ readonly correlationId?: string }\nexport const entity = Entity\n")
