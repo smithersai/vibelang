@@ -44,3 +44,9 @@ The modular starter emits `src/index.ts`. Existing `.ts` sources and a normal `t
 ## Release status
 
 The modular compiler and starter are private development manifests that can be packed and installed locally. The existing published packages remain available. A public release requires a separate maintainer decision.
+
+## Documentation deployment
+
+Every push to `main` builds the [development preview](https://vibelang-docs-main.willcory10.workers.dev/). To promote the guides to [vibelang.sh](https://vibelang.sh/), run `gh workflow run docs-production.yml --ref main`. The workflow builds the current tip with the production origin, deploys the existing Cloudflare site, and compares the live setup guide, agent index and compiler skill with the build. The preview's noindex header stays on the preview.
+
+The docs workflow has no package publication step. Keep `npm latest` labeled as legacy 0.0.x until the modular packages are released.

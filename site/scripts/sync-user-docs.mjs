@@ -20,6 +20,7 @@
 // missing from the inventory, an inventory entry with no page, or a link it
 // cannot resolve.
 import { DIAGRAM_LINE, publishRunDirectives, stripDecisionReferences, VIDEO_LINE } from './user-docs.mjs'
+import { coreRoutes } from './core-routes.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { convertText, readFences, fence, LABELS } from './docs-markdown.mjs'
@@ -29,13 +30,6 @@ let SPEC_URL = 'https://vibelang.sh/spec/'
 const EFFECT_DOCS_URL = 'https://effect.website/docs/'
 const KEEP = new Set(['index.mdx', '_root.css', 'play.mdx', 'effect-ui-docs.mdx', 'proposals.mdx', 'spec', 'vips'])
 // Sidebar entries for site-only pages, appended after the inventory's sections.
-const coreRoutes = new Map([
-  ['001-onboarding.md', 'Start with TypeScript'],
-  ['setup/new-project.md', 'Create a project'],
-  ['setup/existing-project.md', 'Use an existing project'],
-  ['setup/vibelang-cli.md', 'Compiler commands'],
-  ['setup/language-plugins.md', 'Language plugins'],
-])
 const SITE_SIDEBAR = [
   { text: 'Effect UI Docs (TSRX)', link: '/effect-ui-docs' },
   { text: 'Proposals', link: '/proposals' },
@@ -95,6 +89,7 @@ for (const line of inventory) {
   const [, indent, text, rel] = item
   if (!pages.includes(rel)) errors.push(`inventory lists src/${rel}, which does not exist`)
   listed.add(rel)
+  if (coreRoutes.has(rel)) continue
   const upstream = line.match(/: `(v4\/[^`]+)\.mdx`/)?.[1]
   if (upstream) effectPage.set(rel, `${EFFECT_DOCS_URL}${upstream.replace(/\/index$/, '')}/`)
   const entry = { text, link: route(rel) }
@@ -110,6 +105,7 @@ for (const rel of pages) if (!listed.has(rel)) errors.push(`src/${rel} is missin
 // ```vibe becomes a code group. Outside code, MDX's syntax characters are
 // escaped and relative .md links become routes.
 function convertLink(href, fromRel) {
+  if (href === '/SKILL.md') return new URL(href, process.env.VIBELANG_DOCS_ORIGIN ?? 'https://vibelang.sh').href
   if (/^(https?:|mailto:|#)/.test(href)) return href
   const [target, anchor = ''] = href.split('#')
   if (!target.endsWith('.md')) {
@@ -230,7 +226,7 @@ fs.writeFileSync(
       { text: 'VibeLang', items: [
         ...Array.from(coreRoutes, ([rel, text]) => ({ text, link: route(rel) }))
       ] },
-      { text: '0.0.x documentation', collapsed: true, items: [
+      { text: 'Legacy 0.0.x documentation', collapsed: true, items: [
         ...sidebar.map(section => ({ ...section, collapsed: true })), ...SITE_SIDEBAR
       ] }
     ],

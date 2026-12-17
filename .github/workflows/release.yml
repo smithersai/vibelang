@@ -7,4 +7,4 @@ jobs:
   status:
     runs-on: ubuntu-24.04
     steps:
-      - run: echo "The modular compiler is in development. Publication and production deployment are on hold."
+      - run: echo "The modular compiler is in development. Package publication is on hold. Deploy documentation separately with docs-production.yml."

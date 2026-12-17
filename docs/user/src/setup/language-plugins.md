@@ -1,5 +1,7 @@
 # Language plugins
 
+VibeLang uses stock TypeScript when you omit `vibe.config.json`. Effect syntax and Smithers workflows are independent plugins. The default compiler and starter include neither plugin nor their runtimes.
+
 Install the plugins you want as project dependencies. Put their package names in a `vibe.config.json` beside the project's `tsconfig.json`. An empty list uses standard TypeScript.
 
 ```json
@@ -26,7 +28,7 @@ The compiler first runs syntax plugins, then plugins that declare `phase: "valid
 | [Proofs](https://github.com/smithersai/vibelang-proofs) | Check theorem declarations and supported contracts during compilation. | `vibelang-proofs` |
 | [Smithers](https://github.com/smithersai/vibelang-smithers) | Declare durable tasks and workflows, or add the optional Smithers build setup. | `vibelang-smithers` |
 
-Each repository documents its supported syntax, runtime or tool requirements, and migration limits. During development, install the packages from local tarballs built with `npm pack` in those repositories.
+These repositories are private during development. If you have access, run `npm pack` in each plugin repository you need and install the resulting tarballs in your project. The public npm 0.0.x compiler uses the legacy design.
 
 For example, this project enables two independent features:
 
@@ -38,7 +40,26 @@ For example, this project enables two independent features:
 
 The same project can use TypeScript for the rest of its code. Removing a plugin from the list makes its syntax unavailable on the next build.
 
+## Add Effect syntax
+
+You can use the Effect library from ordinary TypeScript with standard imports. To write `effect function` and `try`, install the `vibelang-effect` tarball and `effect@4.1.1`. Set `vibe.config.json` to `{"plugins":["vibelang-effect"]}`.
+
+Save this as `src/twice.ts` and run `npx --no-install vibe run src/twice.ts`. It prints `42`.
+
+```ts
+import { Effect } from "effect"
+
+effect function twice(n: number) {
+  const value = try Effect.succeed(n)
+  return value * 2
+}
+
+console.log(Effect.runSync(twice(21)))
+```
+
 ## Run a Smithers workflow
+
+Smithers uses the Effect runtime. Its `task` and `workflow` declarations work with just the Smithers plugin enabled. Add `vibelang-effect` only if you also want standalone Effect syntax.
 
 The [Smithers plugin](https://github.com/smithersai/vibelang-smithers) compiles a `task` to a Smithers action and a `workflow` to a Smithers flow. Install the packed development compiler and plugin in an ESM project. Use `effect@4.1.1` with `@smthrs/flow@1.0.0-rc.23` and `@smthrs/plan@1.0.0-rc.23`. The generated module imports both Smithers packages. Set `vibe.config.json` to `{"plugins":["vibelang-smithers"]}`.
 

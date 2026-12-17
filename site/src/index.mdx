@@ -14,7 +14,7 @@ showSidebar: false
 
 # VibeLang
 
-Start with TypeScript. Add syntax when your project needs a way to express something that ordinary TypeScript makes hard to read.
+Start with TypeScript. VibeLang uses the stock TypeScript compiler with your existing files and settings. Add syntax by choosing plugins for your project.
 
 [Start with TypeScript](/001-onboarding) · [How plugins work](/setup/language-plugins)
 
@@ -35,8 +35,8 @@ This is a complete VibeLang source file. Save it as `order.ts`. The compiler che
 
 ## Adding a language feature
 
-A project chooses its syntax plugins in one configuration file. You can start with an existing TypeScript codebase and add a plugin when you need it. [Read the plugin guide](/setup/language-plugins).
+Install a plugin and list it in `vibe.config.json`. Without that file, no plugins run. [Choose a language plugin](/setup/language-plugins) or [set up a project](/setup).
 
-The modular compiler is in development. The published 0.0.x packages use the earlier design.
+The modular compiler is in development. The npm `latest` tag still installs [legacy 0.0.x](/013-getting-started).
 
 </main>

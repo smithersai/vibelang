@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import {readFileSync, writeFileSync} from 'node:fs'
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { coreRoutes } from './core-routes.mjs'
 
 const output = new URL('../dist/public/', import.meta.url)
 const read = path => readFileSync(new URL(path, output), 'utf8')
@@ -14,9 +15,18 @@ assert.match(lesson, /Hello,/)
 assert.match(lesson, /tsconfig\.json/)
 assert.match(read('setup/language-plugins/index.html'), /vibelang-proofs/)
 const core = new URL('../../docs/user/', import.meta.url)
-const guidance = ['llms-essentials.md', 'src/001-onboarding.md', 'src/setup/new-project.md', 'src/setup/existing-project.md', 'src/setup/vibelang-cli.md', 'src/setup/language-plugins.md']
-  .map(path => readFileSync(new URL(path, core), 'utf8')).join('\n\n')
-const current = '# VibeLang development documentation\n\n' + guidance
+const origin = process.env.VIBELANG_DOCS_ORIGIN ?? 'https://vibelang.sh'
+const guidance = [readFileSync(new URL('llms-essentials.md', core), 'utf8')]
+for (const page of coreRoutes.keys()) {
+  const source = readFileSync(new URL('src/' + page, core), 'utf8')
+  const markdown = source.replace(/\]\(([^)]+\.md)\)/g, (_, link) =>
+    '](' + new URL(link, origin + '/' + page).href + ')')
+  writeFileSync(new URL(page, output), markdown)
+  guidance.push(markdown)
+}
+copyFileSync(new URL('001-onboarding.md', output), new URL('index.md', output))
+copyFileSync(new URL('../../packages/compiler/skills/vibelang/SKILL.md', import.meta.url), new URL('SKILL.md', output))
+const current = '# VibeLang development documentation\n\n' + guidance.join('\n\n')
 writeFileSync(new URL('llms.txt', output), current)
 writeFileSync(new URL('llms-full.txt', output), current + '\n\n## Historical reference\n\nThe 0.0.x documentation is available at https://github.com/smithersai/vibelang/tree/maintenance/0.0.x/docs/user/src.\n')
 console.log('Checked the rendered homepage, TypeScript onboarding, plugin guide, and agent documentation.')

@@ -10,6 +10,10 @@ export const sidebar = [
         "link": "/001-onboarding"
       },
       {
+        "text": "Set up VibeLang",
+        "link": "/setup"
+      },
+      {
         "text": "Create a project",
         "link": "/setup/new-project"
       },
@@ -24,11 +28,15 @@ export const sidebar = [
       {
         "text": "Language plugins",
         "link": "/setup/language-plugins"
+      },
+      {
+        "text": "Coding agents",
+        "link": "/setup/coding-agents"
       }
     ]
   },
   {
-    "text": "0.0.x documentation",
+    "text": "Legacy 0.0.x documentation",
     "collapsed": true,
     "items": [
       {
@@ -38,14 +46,6 @@ export const sidebar = [
             "text": "Start Here",
             "collapsed": false,
             "items": [
-              {
-                "text": "Start with TypeScript",
-                "link": "/001-onboarding"
-              },
-              {
-                "text": "Language plugins",
-                "link": "/setup/language-plugins"
-              },
               {
                 "text": "Why VibeLang?",
                 "link": "/getting-started/002-why-effect"
@@ -115,10 +115,6 @@ export const sidebar = [
         "text": "Setup",
         "items": [
           {
-            "text": "Set up VibeLang",
-            "link": "/setup"
-          },
-          {
             "text": "What is in the alpha",
             "link": "/setup/alpha"
           },
@@ -135,14 +131,6 @@ export const sidebar = [
             "collapsed": false,
             "items": [
               {
-                "text": "New project",
-                "link": "/setup/new-project"
-              },
-              {
-                "text": "Existing project",
-                "link": "/setup/existing-project"
-              },
-              {
                 "text": "Migrating retired forms",
                 "link": "/setup/migrating-retired-forms"
               }
@@ -152,10 +140,6 @@ export const sidebar = [
             "text": "Build and test",
             "collapsed": false,
             "items": [
-              {
-                "text": "vibelang CLI",
-                "link": "/setup/vibelang-cli"
-              },
               {
                 "text": "Vite and Vitest",
                 "link": "/setup/vite"
@@ -225,10 +209,6 @@ export const sidebar = [
               {
                 "text": "Other editors",
                 "link": "/setup/other-editors"
-              },
-              {
-                "text": "Coding agents",
-                "link": "/setup/coding-agents"
               }
             ]
           },

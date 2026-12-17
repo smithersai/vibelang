@@ -18,7 +18,7 @@ export default defineConfig({
   accentColor: 'light-dark(#4f46e5, #a5a9ff)',
   baseUrl,
   banner:
-    'Development documentation. Published 0.0.x packages use the earlier VibeLang design.',
+    'Development docs · npm latest installs legacy 0.0.x.',
   checkDeadlinks: true,
   codeHighlight: {
     // ```vibe blocks use the grammar from VibeLang's editor extension
@@ -102,7 +102,7 @@ export default defineConfig({
   topNav: [
     { text: 'Start here', link: '/001-onboarding' },
     { text: 'Language plugins', link: '/setup/language-plugins' },
-    { text: '0.0.x documentation', link: '/013-getting-started' },
+    { text: 'Legacy 0.0.x', link: '/013-getting-started' },
     { text: 'GitHub', link: 'https://github.com/smithersai/vibelang', external: true },
   ],
 })
