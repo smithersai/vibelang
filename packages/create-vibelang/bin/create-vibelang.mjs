@@ -9,16 +9,18 @@ const own = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 
 let target
 let install = true
+let positionalOnly = false
 for (const arg of process.argv.slice(2)) {
-  if (arg === "--no-install") install = false
-  else if (arg === "--no-git") continue // accepted; create-vibelang never runs git init
-  else if (arg === "-h" || arg === "--help") {
+  if (!positionalOnly && arg === "--") positionalOnly = true
+  else if (!positionalOnly && arg === "--no-install") install = false
+  else if (!positionalOnly && arg === "--no-git") continue // accepted; create-vibelang never runs git init
+  else if (!positionalOnly && (arg === "-h" || arg === "--help")) {
     console.log(usage)
     process.exit(0)
-  } else if (arg === "-v" || arg === "--version") {
+  } else if (!positionalOnly && (arg === "-v" || arg === "--version")) {
     console.log(own.version)
     process.exit(0)
-  } else if (arg.startsWith("-")) fail(`unknown option ${arg}\n${usage}`)
+  } else if (!positionalOnly && arg.startsWith("-")) fail(`unknown option ${arg}\n${usage}`)
   else if (target === undefined) target = arg
   else fail(`unexpected argument ${arg}\n${usage}`)
 }
@@ -66,7 +68,8 @@ if (install) {
   }
 }
 
-console.log(`Next steps:\n  cd ${shellQuote(target)}\n  ${manager} run build\n  ${manager} run start`)
+const cdTarget = target.startsWith("-") ? `-- ${shellQuote(target)}` : shellQuote(target)
+console.log(`Next steps:\n  cd ${cdTarget}\n  ${manager} run build\n  ${manager} run start`)
 
 // packageName turns a directory name into a valid npm package name.
 function packageName(name) {

@@ -264,3 +264,22 @@ test("filesystem failures report the target and recovery without a stack trace",
   }
   assert.equal(readFileSync(join(directory, "parent"), "utf8"), "preserve")
 })
+
+test("supports POSIX -- end-of-options separator including leading-dash target directories", (t) => {
+  const directory = scratch(t)
+  const result = run(directory, "--no-install", "--", "-dash-app")
+  assert.equal(result.status, 0, result.stderr)
+  assert.ok(existsSync(join(directory, "-dash-app/src/index.ts")))
+  const manifest = JSON.parse(readFileSync(join(directory, "-dash-app/package.json"), "utf8"))
+  assert.equal(manifest.name, "dash-app")
+  const command = result.stdout.match(/^  (cd .+)$/m)?.[1]
+  assert.equal(command, "cd -- -dash-app")
+  const changed = spawnSync("/bin/sh", ["-c", command + " && pwd -P"], { cwd: directory, encoding: "utf8" })
+  assert.equal(changed.status, 0, changed.stderr)
+  assert.equal(changed.stdout.trim(), realpathSync(join(directory, "-dash-app")))
+})
+
+test("create-vibelang version stays aligned with the compiler package version", () => {
+  const compilerVersion = JSON.parse(readFileSync(new URL("../../compiler/package.json", import.meta.url), "utf8")).version
+  assert.equal(version, compilerVersion)
+})

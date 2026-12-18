@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import {
   createConnection,
@@ -8,6 +9,8 @@ import {
 } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { EditorWorkspace } from "./editor.mjs"
+
+const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 
 function filePath(uri) {
   return uri?.startsWith("file:") ? fileURLToPath(uri) : undefined
@@ -25,13 +28,17 @@ export function runStdio() {
     canWatch = params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration
     canChangeFolders = params.capabilities.workspace?.workspaceFolders
     return {
+      serverInfo: { name: manifest.name, version: manifest.version },
       capabilities: {
         textDocumentSync: TextDocumentSyncKind.Incremental,
-        completionProvider: { triggerCharacters: ["."] },
+        completionProvider: { triggerCharacters: ["."], resolveProvider: true },
         hoverProvider: true,
         definitionProvider: true,
         typeDefinitionProvider: true,
+        implementationProvider: true,
         referencesProvider: true,
+        documentHighlightProvider: true,
+        documentSymbolProvider: true,
         signatureHelpProvider: { triggerCharacters: ["(", ","] },
         renameProvider: { prepareProvider: true },
         workspace: { workspaceFolders: { supported: true, changeNotifications: true } }
@@ -119,10 +126,29 @@ export function runStdio() {
     }
   }
   connection.onCompletion(request("completions", []))
+  connection.onCompletionResolve(async (item) => {
+    if (!workspace) return item
+    try {
+      return await workspace.resolveCompletion(item)
+    } catch {
+      return item
+    }
+  })
   connection.onHover(request("hover", null))
   connection.onDefinition(request("definitions", []))
   connection.onTypeDefinition(request("typeDefinitions", []))
+  connection.onImplementation(request("implementations", []))
   connection.onReferences(request("references", [], (params) => [params.context?.includeDeclaration ?? true]))
+  connection.onDocumentHighlight(request("documentHighlights", []))
+  connection.onDocumentSymbol(async (params) => {
+    const path = filePath(params.textDocument?.uri)
+    if (!workspace || !path) return []
+    try {
+      return (await workspace.project(path)).documentSymbols(path)
+    } catch {
+      return []
+    }
+  })
   connection.onSignatureHelp(request("signatureHelp", null))
   connection.onPrepareRename(request("prepareRename", null))
   connection.onRenameRequest(request("rename", null, (params) => [params.newName]))

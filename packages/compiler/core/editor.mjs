@@ -1,12 +1,23 @@
 // Each editor project uses the compiler's virtual files, transforms, source maps,
 // and project-wide plugin checks. Open buffers shadow disk through ts.System.
-import { realpathSync, statSync } from "node:fs"
+import { statSync } from "node:fs"
 import { registerHooks } from "node:module"
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { pathToFileURL, fileURLToPath } from "node:url"
 import ts from "typescript"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { CompletionItemKind, DiagnosticSeverity, FileChangeType } from "vscode-languageserver/node"
+import { CompletionItemKind, FileChangeType } from "vscode-languageserver/node"
+import {
+  canonicalPath,
+  completionKinds,
+  formatCompletionDetails,
+  formatHover,
+  formatSignatureHelp,
+  highlightKind,
+  mapNavigationTree,
+  range,
+  severity
+} from "./editor-protocol.mjs"
 import { loadPlugins } from "./index.mjs"
 import { createProject, findProject } from "./project.mjs"
 
@@ -14,48 +25,6 @@ const uri = (path) => pathToFileURL(path).href
 const contains = (parent, path) => {
   const diff = relative(parent, path)
   return !isAbsolute(diff) && diff !== ".." && !diff.startsWith(".." + sep)
-}
-const severity = [
-  DiagnosticSeverity.Warning,
-  DiagnosticSeverity.Error,
-  DiagnosticSeverity.Hint,
-  DiagnosticSeverity.Information
-]
-const completionKinds = new Map([
-  ["method", CompletionItemKind.Method],
-  ["function", CompletionItemKind.Function],
-  ["constructor", CompletionItemKind.Constructor],
-  ["property", CompletionItemKind.Property],
-  ["getter", CompletionItemKind.Property],
-  ["setter", CompletionItemKind.Property],
-  ["class", CompletionItemKind.Class],
-  ["interface", CompletionItemKind.Interface],
-  ["type", CompletionItemKind.Interface],
-  ["primitive type", CompletionItemKind.Keyword],
-  ["type parameter", CompletionItemKind.TypeParameter],
-  ["module", CompletionItemKind.Module],
-  ["enum", CompletionItemKind.Enum],
-  ["enum member", CompletionItemKind.EnumMember],
-  ["keyword", CompletionItemKind.Keyword],
-  ["const", CompletionItemKind.Constant],
-  ["let", CompletionItemKind.Variable],
-  ["var", CompletionItemKind.Variable],
-  ["parameter", CompletionItemKind.Variable],
-  ["alias", CompletionItemKind.Reference],
-  ["directory", CompletionItemKind.Folder],
-  ["script", CompletionItemKind.File],
-  ["JSX attribute", CompletionItemKind.Property]
-])
-function range(document, start, length) {
-  return { start: document.positionAt(start), end: document.positionAt(start + length) }
-}
-
-function canonicalPath(filePath) {
-  try {
-    return realpathSync(filePath)
-  } catch {
-    return resolve(filePath)
-  }
 }
 
 // Node caches ESM by URL. Give the local import graph a fresh identity
@@ -193,6 +162,12 @@ export class EditorWorkspace {
     }
     return this.projects.get(spec.key)
   }
+  async resolveCompletion(item) {
+    const file = item?.data?.file
+    if (!file) return item
+    const project = await this.project(file)
+    return project.resolveCompletion(item)
+  }
 }
 
 class EditorProject {
@@ -247,7 +222,7 @@ class EditorProject {
         const document = workspace.documents.get(real)
         return document
           ? "buffer:" + workspace.revisions.get(real)
-          : "disk:" + (ts.sys.getModifiedTime?.(real)?.getTime() ?? 0)
+          : "disk:" + (revision(real) ?? "missing")
       },
       // Without a watcher, unchanged buffers say nothing about imports on disk.
       // Let TypeScript consult each script version until registration succeeds,
@@ -375,11 +350,13 @@ class EditorProject {
     const info = this.service.getCompletionsAtPosition(cursor.path, cursor.offset, {
       includeCompletionsForModuleExports: false
     })
+    const authoredFile = this.physical(cursor.path)
     return (info?.entries ?? []).flatMap((entry) => {
       const item = {
         label: entry.name,
         sortText: entry.sortText,
-        kind: completionKinds.get(entry.kind) ?? CompletionItemKind.Text
+        kind: completionKinds.get(entry.kind) ?? CompletionItemKind.Text,
+        data: { file: authoredFile, offset: cursor.offset, name: entry.name, source: entry.source }
       }
       const span = entry.replacementSpan ?? info.optionalReplacementSpan
       if (span) {
@@ -390,15 +367,35 @@ class EditorProject {
       return [item]
     })
   }
+  resolveCompletion(item) {
+    const meta = item?.data
+    if (!meta || typeof meta.file !== "string" || !Number.isInteger(meta.offset)) return item
+    const path = this.virtual(resolve(meta.file))
+    const program = this.service.getProgram()
+    if (!program?.getSourceFile(path)) return item
+    const details = this.service.getCompletionEntryDetails(
+      path,
+      meta.offset,
+      meta.name ?? item.label,
+      undefined,
+      meta.source,
+      undefined,
+      undefined
+    )
+    if (!details) return item
+    const { detail, documentation } = formatCompletionDetails(details)
+    return {
+      ...item,
+      ...(detail ? { detail } : {}),
+      ...(documentation ? { documentation } : {})
+    }
+  }
   hover(file, pos) {
     const cursor = this.position(file, pos)
     if (!cursor) return null
     const info = this.service.getQuickInfoAtPosition(cursor.path, cursor.offset)
     const target = info && this.location(cursor.path, info.textSpan, true)
-    if (!target) return null
-    const value = ts.displayPartsToString(info.displayParts)
-    const docs = ts.displayPartsToString(info.documentation)
-    return { contents: [{ language: "typescript", value }, ...(docs ? [docs] : [])], range: target.range }
+    return target ? formatHover(info, target.range) : null
   }
   definitions(file, pos) {
     const cursor = this.position(file, pos)
@@ -410,6 +407,12 @@ class EditorProject {
     const cursor = this.position(file, pos)
     if (!cursor) return []
     const result = this.service.getTypeDefinitionAtPosition(cursor.path, cursor.offset) ?? []
+    return result.flatMap((d) => this.location(d.fileName, d.textSpan) ?? [])
+  }
+  implementations(file, pos) {
+    const cursor = this.position(file, pos)
+    if (!cursor) return []
+    const result = this.service.getImplementationAtPosition(cursor.path, cursor.offset) ?? []
     return result.flatMap((d) => this.location(d.fileName, d.textSpan) ?? [])
   }
   references(file, pos, includeDeclaration = true) {
@@ -431,29 +434,29 @@ class EditorProject {
     }
     return result
   }
+  documentHighlights(file, pos) {
+    const cursor = this.position(file, pos)
+    if (!cursor) return []
+    const groups = this.service.getDocumentHighlights(cursor.path, cursor.offset, [cursor.path]) ?? []
+    return groups.flatMap((group) =>
+      group.highlightSpans.flatMap((span) => {
+        const target = this.location(span.fileName ?? group.fileName, span.textSpan)
+        return target ? [{ range: target.range, kind: highlightKind(span.kind) }] : []
+      })
+    )
+  }
+  documentSymbols(file) {
+    const path = this.virtual(resolve(file))
+    const program = this.service.getProgram()
+    if (!program?.getSourceFile(path)) return []
+    const tree = this.service.getNavigationTree(path)
+    return mapNavigationTree(tree, (span) => this.location(path, span))
+  }
   signatureHelp(file, pos) {
     const cursor = this.position(file, pos)
     if (!cursor) return null
     const help = this.service.getSignatureHelpItems(cursor.path, cursor.offset, undefined)
-    if (!help) return null
-    return {
-      activeSignature: help.selectedItemIndex,
-      activeParameter: help.argumentIndex,
-      signatures: help.items.map((item) => {
-        const prefix = ts.displayPartsToString(item.prefixDisplayParts)
-        const separator = ts.displayPartsToString(item.separatorDisplayParts)
-        const suffix = ts.displayPartsToString(item.suffixDisplayParts)
-        const parameters = item.parameters.map((param) => ({
-          label: ts.displayPartsToString(param.displayParts),
-          documentation: ts.displayPartsToString(param.documentation) || undefined
-        }))
-        return {
-          label: prefix + parameters.map((p) => p.label).join(separator) + suffix,
-          documentation: ts.displayPartsToString(item.documentation) || undefined,
-          parameters
-        }
-      })
-    }
+    return help ? formatSignatureHelp(help) : null
   }
   prepareRename(file, pos) {
     const cursor = this.position(file, pos)

@@ -122,12 +122,15 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     return file.authored ??= ts.createSourceFile(file.fileName, file.original, ts.ScriptTarget.Latest, false, kind)
   }
   function remap(diagnostic) {
+    const related = diagnostic.relatedInformation?.map(remap)
     const file = diagnostic.file && files.get(resolve(diagnostic.file.fileName))
-    if (!file || file.authored === diagnostic.file || diagnostic.start === undefined) return diagnostic
+    if (!file || file.authored === diagnostic.file || diagnostic.start === undefined) {
+      return related ? { ...diagnostic, relatedInformation: related } : diagnostic
+    }
     const start = file.originalPosition(diagnostic.start)
     const end = file.originalPosition(diagnostic.start + (diagnostic.length ?? 0), true)
     return { ...diagnostic, file: authored(file), start, length: Math.max(0, end - start),
-      relatedInformation: diagnostic.relatedInformation?.map(remap) }
+      relatedInformation: related }
   }
   function pluginDiagnostics(program) {
     const result = []
@@ -179,10 +182,16 @@ export function compile(project, plugins, write = ts.sys.write) {
   const { parsed, tsconfig } = project
   const context = { configFileName: tsconfig, compilerOptions: parsed.options }
   const { host, files, remap, pluginDiagnostics, physical } = createProject(plugins, ts.sys, context)
+  let pretty = parsed.options.pretty
+  const formatHost = {
+    getCurrentDirectory: host.getCurrentDirectory, getCanonicalFileName: name => name, getNewLine: () => host.newLine
+  }
   const report = diagnostics => {
-    if (diagnostics.length) write(ts.formatDiagnostics(diagnostics, {
-      getCurrentDirectory: host.getCurrentDirectory, getCanonicalFileName: name => name, getNewLine: () => host.newLine
-    }))
+    if (!diagnostics.length) return
+    const usePretty = pretty ?? (write === ts.sys.write && !!ts.sys.writeOutputIsTTY?.() && !process.env.NO_COLOR)
+    write(usePretty
+      ? ts.formatDiagnosticsWithColorAndContext(diagnostics, formatHost)
+      : ts.formatDiagnostics(diagnostics, formatHost))
   }
   let settings = parsed
   if (parsed.errors.length) { report(parsed.errors); return 1 }
@@ -191,6 +200,7 @@ export function compile(project, plugins, write = ts.sys.write) {
     settings = ts.getParsedCommandLineOfConfigFile(tsconfig, parsed.options, { ...host, onUnRecoverableConfigFileDiagnostic: d => report([d]) })
     if (!settings) return 1
   }
+  pretty = settings.options.pretty
   if (settings.errors.length) { report(settings.errors); return 1 }
   const options = settings.options
   if (options.showConfig) {

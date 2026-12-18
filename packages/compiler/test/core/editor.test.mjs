@@ -2,12 +2,12 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdtempSync, mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { createProtocolConnection, FileChangeType, StreamMessageReader, StreamMessageWriter } from "vscode-languageserver/node"
+import { createProtocolConnection, DocumentHighlightKind, FileChangeType, StreamMessageReader, StreamMessageWriter, SymbolKind } from "vscode-languageserver/node"
 import { EditorWorkspace } from "../../core/editor.mjs"
 
 function fixture(t) {
@@ -403,6 +403,137 @@ test("references, typeDefinitions, and signatureHelp map accurately across plugi
   })
   assert.equal(lspSig.activeParameter, 1)
   assert.match(lspSig.signatures[0].label, /greet\(user: User, times: number\): string/)
+  await rpc.sendRequest("shutdown")
+  await rpc.sendNotification("exit")
+  assert.equal((await exit)[0], 0)
+})
+
+test("documentSymbols, documentHighlights, implementations, completionResolve, hover JSDoc tags, and serverInfo work over LSP", { timeout: 15000 }, async (t) => {
+  const root = fixture(t)
+  config(root, true)
+  const ownVersion = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version
+  const provider = join(root, "provider.vibe")
+  const impl = join(root, "impl.ts")
+  const providerDoc = doc(
+    provider,
+    [
+      "ATTR export interface Greeter {",
+      "  /** Greet a user",
+      "   * @param who Target name",
+      "   * @returns Greeting text",
+      "   */",
+      "  greet(who: string): string",
+      "}",
+      "export let counter = 0",
+      "counter = counter + 1",
+      ""
+    ].join("\n")
+  )
+  const implDoc = doc(
+    impl,
+    [
+      'import type { Greeter } from "./provider.vibe.js"',
+      "export class PoliteGreeter implements Greeter {",
+      "  greet(who: string): string { return `Hello, ${who}` }",
+      "}",
+      "declare const g: Greeter",
+      "g.gr",
+      ""
+    ].join("\n")
+  )
+  writeFileSync(provider, providerDoc.getText())
+  writeFileSync(impl, implDoc.getText())
+
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  workspace.update(providerDoc)
+  workspace.update(implDoc)
+  const project = await workspace.project(provider)
+
+  // Document symbols mapped back to authored lines past ATTR's multi-line edit.
+  const symbols = project.documentSymbols(provider)
+  const greeterSym = symbols.find((s) => s.name === "Greeter")
+  assert.ok(greeterSym, JSON.stringify(symbols))
+  assert.equal(greeterSym.kind, SymbolKind.Interface)
+  assert.equal(spelling(providerDoc, greeterSym.selectionRange), "Greeter")
+  assert.ok(greeterSym.children?.some((c) => c.name === "greet" && spelling(providerDoc, c.selectionRange) === "greet"))
+  assert.ok(symbols.some((s) => s.name === "counter"))
+
+  // Document highlights distinguish Write vs Read occurrences in authored .vibe coordinates.
+  const highlights = project.documentHighlights(provider, pos(providerDoc, "counter = 0", 1))
+  assert.equal(highlights.length, 3)
+  assert.ok(highlights.every((h) => spelling(providerDoc, h.range) === "counter"))
+  assert.ok(highlights.some((h) => h.kind === DocumentHighlightKind.Write))
+  assert.ok(highlights.some((h) => h.kind === DocumentHighlightKind.Read))
+
+  // Go to implementation jumps from interface method in .vibe to concrete class method in .ts.
+  const impls = project.implementations(provider, pos(providerDoc, "greet(who", 1))
+  assert.ok(impls.some((loc) => loc.uri === implDoc.uri && spelling(implDoc, loc.range) === "greet"))
+
+  // Hover includes JSDoc tags (@param, @returns).
+  const hover = project.hover(provider, pos(providerDoc, "greet(who", 1))
+  assert.ok(hover)
+  assert.match(hover.contents[1], /@param who Target name/)
+  assert.match(hover.contents[1], /@returns Greeting text/)
+
+  // Completion resolve supplies type detail and JSDoc tags.
+  const items = project.completions(impl, pos(implDoc, "g.gr", 4))
+  const greetItem = items.find((i) => i.label === "greet")
+  assert.ok(greetItem)
+  const resolved = await workspace.resolveCompletion(greetItem)
+  assert.match(resolved.detail ?? "", /greet\(who: string\): string/)
+  assert.match(resolved.documentation ?? "", /@param who Target name/)
+
+  // Verify serverInfo and all new LSP methods over real stdio JSON-RPC.
+  const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
+  const child = spawn(process.execPath, [bin, "--lsp", "--stdio"], { cwd: root, stdio: ["pipe", "pipe", "pipe"] })
+  const exit = once(child, "exit")
+  const rpc = createProtocolConnection(new StreamMessageReader(child.stdout), new StreamMessageWriter(child.stdin))
+  t.after(() => {
+    rpc.dispose()
+    if (child.exitCode === null) child.kill()
+  })
+  rpc.listen()
+  const init = await rpc.sendRequest("initialize", {
+    processId: process.pid,
+    rootUri: pathToFileURL(root).href,
+    capabilities: {}
+  })
+  assert.deepEqual(init.serverInfo, { name: "vibelang", version: ownVersion })
+  assert.equal(init.capabilities.documentSymbolProvider, true)
+  assert.equal(init.capabilities.documentHighlightProvider, true)
+  assert.equal(init.capabilities.implementationProvider, true)
+  assert.equal(init.capabilities.completionProvider.resolveProvider, true)
+  await rpc.sendNotification("initialized", {})
+  await rpc.sendNotification("textDocument/didOpen", {
+    textDocument: { uri: providerDoc.uri, languageId: "typescript", version: 1, text: providerDoc.getText() }
+  })
+  await rpc.sendNotification("textDocument/didOpen", {
+    textDocument: { uri: implDoc.uri, languageId: "typescript", version: 1, text: implDoc.getText() }
+  })
+  const lspSymbols = await rpc.sendRequest("textDocument/documentSymbol", {
+    textDocument: { uri: providerDoc.uri }
+  })
+  assert.ok(lspSymbols.some((s) => s.name === "Greeter"))
+  const lspHighlights = await rpc.sendRequest("textDocument/documentHighlight", {
+    textDocument: { uri: providerDoc.uri },
+    position: pos(providerDoc, "counter = 0", 1)
+  })
+  assert.equal(lspHighlights.length, 3)
+  const lspImpls = await rpc.sendRequest("textDocument/implementation", {
+    textDocument: { uri: providerDoc.uri },
+    position: pos(providerDoc, "greet(who", 1)
+  })
+  assert.ok(lspImpls.some((loc) => loc.uri === implDoc.uri))
+  const lspCompletions = await rpc.sendRequest("textDocument/completion", {
+    textDocument: { uri: implDoc.uri },
+    position: pos(implDoc, "g.gr", 4)
+  })
+  const lspResolved = await rpc.sendRequest(
+    "completionItem/resolve",
+    lspCompletions.find((i) => i.label === "greet")
+  )
+  assert.match(lspResolved.detail ?? "", /greet\(who: string\): string/)
   await rpc.sendRequest("shutdown")
   await rpc.sendNotification("exit")
   assert.equal((await exit)[0], 0)

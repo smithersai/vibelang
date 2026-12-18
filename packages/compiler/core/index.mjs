@@ -69,7 +69,11 @@ export async function loadPlugins(configPath, observeConfig, importPlugin = url 
     if (typeof specifier !== "string" || !specifier) throw new Error(configPath + ": each plugin needs a package name")
     const url = resolveImport(specifier, parent)
     if (!url.startsWith("file:")) throw new Error(configPath + ": language plugins must be installed packages or local files")
-    const plugin = definePlugin((await importPlugin(url)).default)
+    const mod = await importPlugin(url)
+    if (!mod || !mod.default) {
+      throw new Error(configPath + ": " + specifier + " must export a default language plugin")
+    }
+    const plugin = definePlugin(mod.default)
     if (names.has(plugin.name)) throw new Error(configPath + ": duplicate plugin " + plugin.name)
     names.add(plugin.name)
     for (const form of plugin.forms) {
@@ -111,6 +115,10 @@ function spanAt(spans, position, atEnd, key) {
     else low = mid + 1
   }
   return spans[low]
+}
+
+function clamp(offset, max) {
+  return offset < 0 ? 0 : offset > max ? max : offset
 }
 
 function originalPosition(spans, position, atEnd) {
@@ -156,8 +164,10 @@ export function transformSource(fileName, original, plugins, context = {}) {
   const diagnostics = []
   const inputs = new Map()
   const mapPosition = (offset, atEnd = false, depth = stages.length) => {
+    const stageLimit = depth === 0 ? original.length : stages[depth - 1].at(-1)?.end ?? 0
+    offset = clamp(offset, stageLimit)
     for (let i = depth - 1; i >= 0; i--) offset = originalPosition(stages[i], offset, atEnd)
-    return offset
+    return clamp(offset, original.length)
   }
   for (const { plugin, options } of plugins) {
     if (plugin.checkProject && context.projectCheck) {
@@ -202,11 +212,12 @@ export function transformSource(fileName, original, plugins, context = {}) {
   }
   const hasEdits = stages.length > 0
   const mapFinalPosition = stages.length === 0
-    ? (offset) => offset
+    ? (offset) => clamp(offset, original.length)
     : stages.length === 1
-      ? (offset, atEnd = false) => originalPosition(stages[0], offset, atEnd)
+      ? (offset, atEnd = false) => clamp(originalPosition(stages[0], clamp(offset, source.length), atEnd), original.length)
       : (offset, atEnd = false) => mapPosition(offset, atEnd, stages.length)
   function generatedPosition(offset, atEnd = false) {
+    offset = clamp(offset, original.length)
     for (let i = 0; i < stages.length; i++) {
       const spans = stages[i]
       const span = spanAt(spans, offset, atEnd, "originalEnd")
@@ -214,7 +225,7 @@ export function transformSource(fileName, original, plugins, context = {}) {
       else if (span.unchanged) offset = span.start + offset - span.original
       else offset = atEnd ? span.end : span.start
     }
-    return offset
+    return clamp(offset, source.length)
   }
   function isEditableSpan(start, length) {
     if (start < 0 || length < 0 || start + length > source.length) return false

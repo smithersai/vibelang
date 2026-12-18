@@ -387,3 +387,65 @@ test("core/index.d.mts declarations typecheck cleanly under strict mode", (t) =>
     []
   )
 })
+
+test("loadPlugins reports missing default exports and position mappers clamp out-of-range offsets", async (t) => {
+  const { dir, write } = fixture(t)
+  const { loadPlugins } = await import("../../core/index.mjs")
+  write("no-default.mjs", "export const plugin = { name: 'named', forms: [], transform: () => ({ edits: [] }) }\n")
+  write("vibe.config.json", '{"plugins":["./no-default.mjs"]}')
+  await assert.rejects(loadPlugins(join(dir, "vibe.config.json")), /\.\/no-default\.mjs must export a default language plugin/)
+
+  const unchanged = transformSource("a.ts", "hello", [])
+  assert.equal(unchanged.originalPosition(-5), 0)
+  assert.equal(unchanged.originalPosition(99), 5)
+  assert.equal(unchanged.generatedPosition(-5), 0)
+  assert.equal(unchanged.generatedPosition(99), 5)
+
+  const edited = transformSource("a.ts", "hello", [{ plugin: { name: "e", transform: () => ({ edits: [{ start: 1, end: 2, text: "EE" }] }) } }])
+  assert.equal(edited.originalPosition(-10), 0)
+  assert.equal(edited.originalPosition(999), 5)
+  assert.equal(edited.generatedPosition(-10), 0)
+  assert.equal(edited.generatedPosition(999), 6)
+})
+
+test("compile honors --pretty and remaps relatedInformation even when primary diagnostic is untracked", async (t) => {
+  const { dir, write, run } = fixture(t)
+  write("shift.mjs", directive("shift", "SHIFT", "/* pad1\npad2\npad3 */\nexport const pad = 1;\n"))
+  write("vibe.config.json", '{"plugins":["./shift.mjs"]}')
+  write("src/types.vibe", "SHIFT\nexport interface Person { required: string }\n")
+  write("src/app.vibe", 'SHIFT\nimport type { Person } from "./types.vibe.js";\nexport const p: Person = {};\n')
+  const prettyOut = run(["--noEmit", "--pretty", "true"])
+  assert.notEqual(prettyOut.status, 0)
+  const plain = prettyOut.stdout.replace(/\x1b\[[0-9;]*m/g, "")
+  assert.match(plain, /src\/app\.vibe:3:14 - error TS2741/)
+  assert.match(plain, /src\/types\.vibe:2:27/)
+
+  // Verify remap() still remaps relatedInformation when the parent diagnostic has no tracked file.
+  const { createProject } = await import("../../core/project.mjs")
+  const proj = createProject([{ plugin: { name: "shift", transform: ({ source }) => {
+    const i = source.indexOf("SHIFT")
+    return { edits: i < 0 ? [] : [{ start: i, end: i + 5, text: "/* 1\n2\n3 */" }] }
+  } } }])
+  const virtualTypes = join(dir, "src/types.vibe.ts")
+  const text = proj.host.readFile(virtualTypes)
+  const generatedFile = ts.createSourceFile(virtualTypes, text, ts.ScriptTarget.Latest)
+  const reqIdx = text.indexOf("required")
+  const remapped = proj.remap({
+    category: ts.DiagnosticCategory.Error,
+    code: 9999,
+    file: undefined,
+    start: undefined,
+    length: undefined,
+    messageText: "global issue",
+    relatedInformation: [{
+      category: ts.DiagnosticCategory.Message,
+      code: 9998,
+      file: generatedFile,
+      start: reqIdx,
+      length: 8,
+      messageText: "declared here"
+    }]
+  })
+  assert.equal(remapped.relatedInformation[0].file.fileName, join(dir, "src/types.vibe"))
+  assert.equal(remapped.relatedInformation[0].start, "SHIFT\nexport interface Person { ".length)
+})

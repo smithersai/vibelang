@@ -35,6 +35,7 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
         fileNames: [],
         errors: []
       }
+  if (!settings) throw new Error("Cannot read TypeScript project: " + tsconfig)
   check(settings.errors)
   context.compilerOptions = settings.options
   const options = {

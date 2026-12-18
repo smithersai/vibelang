@@ -269,3 +269,27 @@ test("register resolves tsconfig paths aliases, #imports with query strings, and
   assert.equal(r.status, 0, r.stderr)
   assert.deepEqual(JSON.parse(r.stdout), [42, ["--flag", "ok"]])
 })
+
+test("register executes CommonJS projects with extensionless relative imports", (t) => {
+  const { write, run } = project(t)
+  write("package.json", '{"type":"commonjs"}')
+  write(
+    "tsconfig.json",
+    JSON.stringify({
+      compilerOptions: {
+        module: "NodeNext",
+        moduleResolution: "NodeNext",
+        target: "ES2022",
+        strict: true,
+        skipLibCheck: true,
+        noEmit: true
+      },
+      include: ["src"]
+    })
+  )
+  write("src/math.ts", "export function add(a: number, b: number): number { return a + b }\n")
+  write("src/index.ts", 'import { add } from "./math"; console.log(add(20, 22))\n')
+  const r = run("src/index.ts")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), "42")
+})
