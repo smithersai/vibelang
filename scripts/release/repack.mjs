@@ -10,6 +10,7 @@
 // exactly the platform packages of manifest.json.
 //
 //   VIBELANG_SKIP=win32 node scripts/release/repack.mjs [tarball-directory]
+import { packedArchive } from "./npm-pack.mjs"
 import { deepStrictEqual } from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
@@ -98,8 +99,7 @@ export function repack(tarballs, skip = process.env.VIBELANG_SKIP ?? "") {
       const expected = payload(dir)
       const packedDir = join(scratch, "packed")
       mkdirSync(packedDir)
-      const packResult = JSON.parse(execFileSync("npm", ["pack", dir, "--pack-destination", packedDir, "--ignore-scripts", "--json", "--silent"], { encoding: "utf8" }))
-      const packed = Array.isArray(packResult) ? packResult[0] : packResult
+      const packed = packedArchive(execFileSync("npm", ["pack", dir, "--pack-destination", packedDir, "--ignore-scripts", "--json", "--silent"], { encoding: "utf8" }))
       if (packed.name !== pkg.name || packed.version !== pkg.version || packed.filename !== entry.file) {
         throw new Error("repack: npm pack changed the package identity")
       }

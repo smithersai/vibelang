@@ -17,7 +17,7 @@ function fixture(t, names = ["vibelang-linux-x64", "vibelang-runtime", "vibelang
   const root = realpathSync(mkdtempSync(join(tmpdir(), "vibelang-publish-dry-test-")))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   mkdirSync(join(root, "scripts/release"), { recursive: true })
-  for (const file of ["publish.sh", "repack.mjs", "revision.mjs"]) cpSync(join(repo, "scripts/release", file), join(root, "scripts/release", file))
+  for (const file of ["publish.sh", "repack.mjs", "npm-pack.mjs", "revision.mjs"]) cpSync(join(repo, "scripts/release", file), join(root, "scripts/release", file))
   const checkout = fixtureCheckout(root)
   const tarballs = join(root, "dist-npm/tarballs")
   mkdirSync(tarballs, { recursive: true })

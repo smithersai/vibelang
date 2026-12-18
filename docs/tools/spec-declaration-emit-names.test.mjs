@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "nod
 import { join } from "node:path"
 import { execFileSync } from "node:child_process"
 import { chapter, read, tools } from "./spec-witness.mjs"
+import { packedArchive } from "../../scripts/release/npm-pack.mjs"
 
 // VIP-27/VIP-30: source/twin options determine declarations. Compatibility
 // sidecars preserve VibeLang identity and are not ordinary package output.
@@ -50,8 +51,8 @@ test("packed native declarations resolve in a stock TypeScript consumer", () => 
         exports: { ".": { types: "./dist/index.d.ts" } }, files: ["dist"]
       }))
       const env = { ...process.env, npm_config_cache: join(scratch, "npm-cache") }
-      const packed = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", root], { cwd: pkg, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }))
-      writeFileSync(join(consumer, "package.json"), JSON.stringify({ private: true, type: "module", dependencies: { "native-declaration-probe": "file:" + join(root, packed[0].filename) } }))
+      const packed = packedArchive(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", root], { cwd: pkg, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }))
+      writeFileSync(join(consumer, "package.json"), JSON.stringify({ private: true, type: "module", dependencies: { "native-declaration-probe": "file:" + join(root, packed.filename) } }))
       execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false"], { cwd: consumer, env, stdio: "pipe" })
       writeFileSync(join(consumer, "index.ts"), 'import { user } from "native-declaration-probe"; const value: number = user.id;\n')
       const consumed = ts.createProgram([join(consumer, "index.ts")], { ...options, noEmit: true })

@@ -32,6 +32,7 @@ import { fileURLToPath } from "node:url"
 import { createStarter, exampleRows, listedExamples, openRun, pinErrors, probeHttp, requiredTestCell, runKind, strip, testCell, viteBuilt } from "./check-examples-packed-lib.mjs"
 import { prepareExample } from "./prepare-examples.mjs"
 import { templateFilter } from "./template-files.mjs"
+import { packedArchive } from "./release/npm-pack.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const args = process.argv.slice(2)
@@ -82,8 +83,7 @@ function sh(command, argv, cwd, log, timeout = 600_000) {
 function pack(dir) {
   const result = spawnSync("npm", ["pack", dir, "--pack-destination", join(scratch, "tarballs"), "--json", "--silent", "--ignore-scripts"], { encoding: "utf8" })
   if (result.status !== 0) throw new Error(`npm pack ${dir} failed:\n${result.stderr}`)
-  const packed = JSON.parse(result.stdout)
-  return join(scratch, "tarballs", (Array.isArray(packed) ? packed[0] : packed).filename)
+  return join(scratch, "tarballs", packedArchive(result.stdout).filename)
 }
 
 // packAll stages the five packages like scripts/release/make-packages.mjs, for

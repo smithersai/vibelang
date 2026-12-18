@@ -7,6 +7,7 @@ import { basename, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 import { createStarter, exampleRows, frontends, listedExamples, openRun, pinErrors, probeHttp, requiredTestCell, requiredTests, runKind, testCell, testCount, testsOnly, viteBuilt } from "./check-examples-packed-lib.mjs"
+import { packedArchive } from "./release/npm-pack.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const scratch = (t) => {
@@ -205,7 +206,7 @@ server.listen(Number(process.env.PORT), "127.0.0.1", () => {
 const pack = (dir, into) => {
   const result = spawnSync("npm", ["pack", dir, "--pack-destination", into, "--json", "--silent", "--ignore-scripts"], { encoding: "utf8" })
   assert.equal(result.status, 0, result.stderr)
-  return join(into, JSON.parse(result.stdout)[0].filename)
+  return join(into, packedArchive(result.stdout).filename)
 }
 
 test("the starter is created through the packed package's npm bin", async (t) => {

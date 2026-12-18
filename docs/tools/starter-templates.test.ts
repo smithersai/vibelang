@@ -6,6 +6,7 @@ import { join, resolve } from "node:path"
 import { defaultCompiler, linkModules } from "./check-snippets"
 import { stage } from "./first-run-stage"
 import { prepareExample } from "../../scripts/prepare-examples.mjs"
+import { packedArchive } from "../../scripts/release/npm-pack.mjs"
 
 const repo = resolve(import.meta.dir, "../..")
 const compiler = defaultCompiler()
@@ -25,7 +26,7 @@ function installBrowser(temp: string, app: string) {
   mkdirSync(tarballs)
   const packed = spawnSync("npm", ["pack", join(repo, "packages/runtime"), "--pack-destination", tarballs, "--json", "--silent", "--ignore-scripts"], { encoding: "utf8" })
   expect(packed.status, packed.stderr).toBe(0)
-  const runtime = join(tarballs, JSON.parse(packed.stdout)[0].filename)
+  const runtime = join(tarballs, packedArchive(packed.stdout).filename)
   const effect = JSON.parse(readFileSync(join(repo, "packages/runtime/package.json"), "utf8")).devDependencies.effect
   prepareExample(join(repo, "templates", browser[0]), app, {
     vibelang: join(repo, "packages/compiler"), "vibelang-runtime": runtime, "vibelang-vite": join(repo, "packages/vite")

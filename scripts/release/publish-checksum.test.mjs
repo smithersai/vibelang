@@ -18,7 +18,7 @@ function fixture(t, mode, target = names[0]) {
   const tarballs = join(root, "dist-npm/tarballs")
   const bin = join(root, "bin")
   for (const dir of [scripts, tarballs, bin, join(root, "source/package")]) mkdirSync(dir, { recursive: true })
-  for (const file of ["publish.sh", "repack.mjs", "revision.mjs"]) cpSync(join(repo, "scripts/release", file), join(scripts, file))
+  for (const file of ["publish.sh", "repack.mjs", "npm-pack.mjs", "revision.mjs"]) cpSync(join(repo, "scripts/release", file), join(scripts, file))
   const checkout = fixtureCheckout(root)
   const packages = names.map(name => {
     const optionalDependencies = name === "vibelang" ? Object.fromEntries(names.slice(0, 3).map(platform => [platform, "0.0.6"])) : undefined

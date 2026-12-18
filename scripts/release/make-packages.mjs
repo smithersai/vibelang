@@ -16,6 +16,7 @@
 // revision tracks, so untracked and ignored files never ship. --rehearsal
 // accepts a changed tree and binaries from another revision. publish.sh
 // refuses tarballs assembled with --rehearsal or --skip-build.
+import { packedArchive } from "./npm-pack.mjs"
 import { releaseDocsProblems, typescriptShimPatch } from "../../docs/tools/release-docs.mjs"
 import { readRecord, sourceRevision, trackedFiles } from "./revision.mjs"
 import { packedHygiene } from "./packed-hygiene.mjs"
@@ -313,8 +314,7 @@ function writeDprintPlugin(dir, packed) {
 const manifest = []
 for (const entry of order) {
   if (entry.name === "vibelang") writeDprintPlugin(entry.dir, manifest)
-  const packResult = JSON.parse(execFileSync("npm", ["pack", entry.dir, "--pack-destination", tarballs, "--json", "--silent"], { encoding: "utf8" }))
-  const packed = Array.isArray(packResult) ? packResult[0] : packResult
+  const packed = packedArchive(execFileSync("npm", ["pack", entry.dir, "--pack-destination", tarballs, "--json", "--silent"], { encoding: "utf8" }))
   problems.push(...packedHygiene(join(tarballs, packed.filename), { packageName: entry.name }).map(line => entry.name + ": " + line))
   const paths = new Map(packed.files.map((file) => [file.path, file]))
   for (const required of entry.required) {

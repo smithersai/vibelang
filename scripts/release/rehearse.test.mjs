@@ -23,7 +23,7 @@ test("rehearsal publishes both scoped Windows packages to its isolated registry"
   const tarballs = join(root, "dist-npm/tarballs")
   const source = join(root, "source/package")
   for (const dir of [scripts, tarballs, source]) mkdirSync(dir, { recursive: true })
-  for (const file of ["rehearse.sh", "repack.mjs"]) copyFileSync(join(repo, "scripts/release", file), join(scripts, file))
+  for (const file of ["rehearse.sh", "repack.mjs", "npm-pack.mjs"]) copyFileSync(join(repo, "scripts/release", file), join(scripts, file))
   // This fixture checks registry routing; the real starter is exercised by rehearse.sh.
   writeFileSync(join(scripts, "check-app.sh"), '#!/bin/sh\necho "registry-fixture-app-check $VIBELANG_REHEARSAL_FORMAT_SHA256"\n')
   writeFileSync(join(scripts, "check-typescript-shim.sh"), '#!/bin/sh\necho "registry-fixture-shim-check $2 $3"\n')
