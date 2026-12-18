@@ -210,7 +210,7 @@ export function watchSourceSet(config, settings, notify, watchDirectory = ts.sys
     watchDirectory(
       directory,
       (name) => {
-        if (!name.endsWith(".vibe") && /\.[^/]+$/.test(name)) return
+        if (!name.endsWith(".vibe") && /\.[^/\\]+$/.test(name)) return
         clearTimeout(timer)
         timer = setTimeout(reconcile, 75)
       },
@@ -254,30 +254,55 @@ export async function buildSolution(args, watch, observe, notify) {
   const contexts = new Map()
   const coldBuildInfo = new Set()
   const managedInfo = new Set()
-  for (const { file, settings, language, managed, stale, info } of projects.values()) {
-    if (stale && !buildOptions.dry) coldBuildInfo.add(resolve(info))
-    watchSourceSet(file, settings, notify)
-    for (const config of settings?.options.configFile?.extendedSourceFiles ?? []) observe?.(config)
-    if (!managed || !settings || buildOptions.clean || buildOptions.dry) continue
-    const context = { configFileName: file, compilerOptions: settings.options }
-    const project = createProject(await readPlugins(language, observe), ts.sys, context)
-    contexts.set(file, { project, context })
-    // Build metadata from tsc or a previous plugin implementation cannot
-    // certify this configuration. Native watch reuses metadata from this run.
-    if (info) {
-      managedInfo.add(resolve(info))
-      coldBuildInfo.add(resolve(info))
+  const stops = []
+  try {
+    for (const { file, settings, language, managed, stale, info } of projects.values()) {
+      if (stale) coldBuildInfo.add(resolve(info))
+      const stop = watchSourceSet(file, settings, notify)
+      if (stop) stops.push(stop)
+      for (const config of settings?.options.configFile?.extendedSourceFiles ?? []) observe?.(config)
+      if (!managed || !settings || buildOptions.clean || buildOptions.dry) continue
+      const context = { configFileName: file, compilerOptions: settings.options }
+      const project = createProject(await readPlugins(language, observe), ts.sys, context)
+      contexts.set(file, { project, context })
+      // Build metadata from tsc or a previous plugin implementation cannot
+      // certify this configuration. Native watch reuses metadata from this run.
+      if (info) {
+        managedInfo.add(resolve(info))
+        coldBuildInfo.add(resolve(info))
+      }
     }
+  } catch (error) {
+    for (const stop of stops) stop()
+    throw error
   }
 
   const system = watchingSystem(alias.host, alias.physical)
   if (watch) watchCompiledSources(system, contexts)
   const hostFactory = watch ? ts.createSolutionBuilderWithWatchHost : ts.createSolutionBuilderHost
   let active
+  function remapIssue(issue) {
+    let owner = active?.project
+    if (issue.file) {
+      const key = resolve(issue.file.fileName)
+      if (!owner?.files.has(key)) {
+        owner = undefined
+        for (const candidate of contexts.values()) {
+          if (candidate.project.files.has(key)) {
+            owner = candidate.project
+            break
+          }
+        }
+      }
+    }
+    const remapped = owner ? owner.remap(issue) : issue
+    if (!remapped.relatedInformation?.length) return remapped
+    return { ...remapped, relatedInformation: remapped.relatedInformation.map(remapIssue) }
+  }
   const host = hostFactory(
     system,
     (roots, options, compilerHost, old, diagnostics, refs) => {
-      active = contexts.get(resolve(options.configFilePath))
+      active = options.configFilePath ? contexts.get(resolve(options.configFilePath)) : undefined
       if (!active)
         return ts.createEmitAndSemanticDiagnosticsBuilderProgram(
           roots,
@@ -317,7 +342,7 @@ export async function buildSolution(args, watch, observe, notify) {
       if (watch) active.previous = builder
       return builder
     },
-    (issue) => report(active?.project.remap(issue) ?? issue)
+    (issue) => report(remapIssue(issue))
   )
   const getTime = host.getModifiedTime,
     read = host.readFile,
@@ -367,65 +392,74 @@ export async function watchSingle(args, observe, notify) {
   const project = createProject(await readPlugins(language, observe), ts.sys, context)
   const system = watchingSystem(project.host, project.physical)
   const settings = tsconfig && ts.getParsedCommandLineOfConfigFile(tsconfig, parsed.options, parseHost)
-  watchSourceSet(tsconfig, settings, notify)
-  const previousInfo = ts.getTsBuildInfoEmitOutputFilePath(settings?.options ?? parsed.options)
-  for (const file of settings?.options.configFile?.extendedSourceFiles ?? []) observe?.(file)
-  let cold = true
-  // Native watch compares snapshots before asking for a new program. Watching
-  // lowered text would skip a changed proof whenever its JS stayed the same.
-  system.readFile = (path) =>
-    cold && previousInfo && resolve(path) === resolve(previousInfo)
-      ? undefined
-      : ts.sys.readFile(project.physical(path))
-  const projections = new WeakMap()
-  const originals = new WeakMap()
-  function projected(raw, language) {
-    if (!raw) return raw
-    if (projections.has(raw)) return projections.get(raw)
-    const text = project.host.readFile(raw.fileName)
-    if (text === undefined || text === raw.text) return raw
-    const generated = ts.createSourceFile(raw.fileName, text, language)
-    generated.version = raw.version
-    projections.set(raw, generated)
-    originals.set(generated, raw)
-    return generated
-  }
-  const host = ts.createWatchCompilerHost(
-    parsed.fileNames.length ? parsed.fileNames.map(toVirtual) : tsconfig,
-    parsed.options,
-    system,
-    (roots, options, compilerHost, old, diagnostics, refs) => {
-      context.compilerOptions = options
-      const overlay = {
-        ...compilerHost,
-        getSourceFile: (file, language, ...rest) =>
-          projected(compilerHost.getSourceFile(file, language, ...rest), language),
-        getSourceFileByPath: (file, path, language, ...rest) =>
-          projected(compilerHost.getSourceFileByPath(file, path, language, ...rest), language),
-        onReleaseOldSourceFile: (file, ...rest) =>
-          compilerHost.onReleaseOldSourceFile(originals.get(file) ?? file, ...rest)
+  const stopSourceSet = watchSourceSet(tsconfig, settings, notify)
+  try {
+    const previousInfo = ts.getTsBuildInfoEmitOutputFilePath(settings?.options ?? parsed.options)
+    for (const file of settings?.options.configFile?.extendedSourceFiles ?? []) observe?.(file)
+    let cold = true
+    // Native watch compares snapshots before asking for a new program. Watching
+    // lowered text would skip a changed proof whenever its JS stayed the same.
+    system.readFile = (path) =>
+      cold && previousInfo && resolve(path) === resolve(previousInfo)
+        ? undefined
+        : ts.sys.readFile(project.physical(path))
+    const projections = new WeakMap()
+    const originals = new WeakMap()
+    function projected(raw, language) {
+      if (!raw) return raw
+      if (projections.has(raw)) return projections.get(raw)
+      const text = project.host.readFile(raw.fileName)
+      if (text === undefined) return raw
+      if (text === raw.text) {
+        projections.set(raw, raw)
+        return raw
       }
-      const builder = verifiedBuilder(
-        ts.createEmitAndSemanticDiagnosticsBuilderProgram,
-        project,
-        roots,
-        options,
-        overlay,
-        old,
-        diagnostics,
-        refs
-      )
-      cold = false
-      return builder
-    },
-    (issue) => report(project.remap(issue)),
-    undefined,
-    parsed.watchOptions
-  )
-  if (tsconfig && settings && !parsed.fileNames.length) {
-    settings.fileNames = settings.fileNames.map(toVirtual)
-    host.configFileParsingResult = watchConfig(settings)
+      const generated = ts.createSourceFile(raw.fileName, text, language)
+      generated.version = raw.version
+      projections.set(raw, generated)
+      originals.set(generated, raw)
+      return generated
+    }
+    const host = ts.createWatchCompilerHost(
+      parsed.fileNames.length ? parsed.fileNames.map(toVirtual) : tsconfig,
+      parsed.options,
+      system,
+      (roots, options, compilerHost, old, diagnostics, refs) => {
+        context.compilerOptions = options
+        const overlay = {
+          ...compilerHost,
+          getSourceFile: (file, language, ...rest) =>
+            projected(compilerHost.getSourceFile(file, language, ...rest), language),
+          getSourceFileByPath: (file, path, language, ...rest) =>
+            projected(compilerHost.getSourceFileByPath(file, path, language, ...rest), language),
+          onReleaseOldSourceFile: (file, ...rest) =>
+            compilerHost.onReleaseOldSourceFile(originals.get(file) ?? file, ...rest)
+        }
+        const builder = verifiedBuilder(
+          ts.createEmitAndSemanticDiagnosticsBuilderProgram,
+          project,
+          roots,
+          options,
+          overlay,
+          old,
+          diagnostics,
+          refs
+        )
+        cold = false
+        return builder
+      },
+      (issue) => report(project.remap(issue)),
+      undefined,
+      parsed.watchOptions
+    )
+    if (tsconfig && settings && !parsed.fileNames.length) {
+      settings.fileNames = settings.fileNames.map(toVirtual)
+      host.configFileParsingResult = watchConfig(settings)
+    }
+    ts.createWatchProgram(host)
+    return 0
+  } catch (error) {
+    stopSourceSet?.()
+    throw error
   }
-  ts.createWatchProgram(host)
-  return 0
 }

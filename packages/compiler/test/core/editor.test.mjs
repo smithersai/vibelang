@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { createProtocolConnection, StreamMessageReader, StreamMessageWriter } from "vscode-languageserver/node"
+import { createProtocolConnection, FileChangeType, StreamMessageReader, StreamMessageWriter } from "vscode-languageserver/node"
 import { EditorWorkspace } from "../../core/editor.mjs"
 
 function fixture(t) {
@@ -267,4 +267,143 @@ test("workspace reload refreshes local plugin entry points and their imports", a
   writeFileSync(entry, plugin("changed "))
   workspace.reload()
   await check("changed updated")
+})
+
+test("workspace recovers automatically after an invalid language config without manual reload", async (t) => {
+  const root = fixture(t)
+  config(root, true)
+  const file = join(root, "app.vibe")
+  writeFileSync(file, "ATTR export const value = 42")
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  writeFileSync(join(root, "vibe.config.json"), '{"plugins":')
+  await assert.rejects(workspace.project(file))
+  // Fixing the config must succeed on the next project() request without calling reload().
+  writeFileSync(join(root, "vibe.config.json"), JSON.stringify({ plugins: ["./syntax.mjs"] }))
+  const project = await workspace.project(file)
+  assert.deepEqual(project.diagnostics(file), [])
+})
+
+test("handleWatchedFiles keeps the language service warm on ordinary file edits and reloads on config or plugin edits", async (t) => {
+  const root = fixture(t)
+  config(root, true)
+  const file = join(root, "app.vibe")
+  writeFileSync(file, "ATTR export const value = 1")
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const before = await workspace.project(file)
+
+  // Ordinary source modification must NOT dispose/recreate the project.
+  assert.equal(
+    workspace.handleWatchedFiles([{ uri: pathToFileURL(file).href, type: FileChangeType.Changed }]),
+    false
+  )
+  assert.equal(await workspace.project(file), before)
+
+  // Plugin modification MUST reload.
+  assert.equal(
+    workspace.handleWatchedFiles([{ uri: pathToFileURL(join(root, "syntax.mjs")).href, type: FileChangeType.Changed }]),
+    true
+  )
+  const afterPlugin = await workspace.project(file)
+  assert.notEqual(afterPlugin, before)
+
+  // Config modification MUST reload.
+  assert.equal(
+    workspace.handleWatchedFiles([{ uri: pathToFileURL(join(root, "tsconfig.json")).href, type: FileChangeType.Changed }]),
+    true
+  )
+  const afterConfig = await workspace.project(file)
+  assert.notEqual(afterConfig, afterPlugin)
+
+  // File creation MUST reload to refresh wildcard membership.
+  assert.equal(
+    workspace.handleWatchedFiles([{ uri: pathToFileURL(join(root, "added.vibe")).href, type: FileChangeType.Created }]),
+    true
+  )
+})
+
+test("references, typeDefinitions, and signatureHelp map accurately across plugin edits and stdio LSP", { timeout: 15000 }, async (t) => {
+  const root = fixture(t)
+  config(root, true)
+  const provider = join(root, "provider.vibe")
+  const consumer = join(root, "consumer.ts")
+  const providerDoc = doc(
+    provider,
+    'ATTR export interface User { name: string }\n/** Build greeting */\nexport function greet(user: User, times: number): string { return user.name.repeat(times) }\nexport const alice: User = { name: "Ada" }\n'
+  )
+  const consumerDoc = doc(
+    consumer,
+    'import { greet, alice } from "./provider.vibe.js"\nconst msg = greet(alice, 2)\n'
+  )
+  writeFileSync(provider, providerDoc.getText())
+  writeFileSync(consumer, consumerDoc.getText())
+
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  workspace.update(providerDoc)
+  workspace.update(consumerDoc)
+  const project = await workspace.project(provider)
+
+  const refsWithDecl = project.references(provider, pos(providerDoc, "alice", 1), true)
+  assert.equal(refsWithDecl.length, 3)
+  assert.ok(refsWithDecl.some((r) => r.uri === providerDoc.uri && spelling(providerDoc, r.range) === "alice"))
+  assert.ok(refsWithDecl.some((r) => r.uri === consumerDoc.uri && spelling(consumerDoc, r.range) === "alice"))
+
+  const refsNoDecl = project.references(provider, pos(providerDoc, "alice", 1), false)
+  assert.equal(refsNoDecl.length, 2)
+
+  const [typeDef] = project.typeDefinitions(consumer, pos(consumerDoc, "alice, 2", 1))
+  assert.equal(typeDef.uri, providerDoc.uri)
+  assert.equal(spelling(providerDoc, typeDef.range), "User")
+
+  const sig = project.signatureHelp(consumer, pos(consumerDoc, "alice, 2", 7))
+  assert.ok(sig)
+  assert.equal(sig.activeParameter, 1)
+  assert.match(sig.signatures[0].label, /greet\(user: User, times: number\): string/)
+  assert.equal(sig.signatures[0].documentation, "Build greeting")
+
+  // Also verify over real stdio JSON-RPC LSP.
+  const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
+  const child = spawn(process.execPath, [bin, "--lsp", "--stdio"], { cwd: root, stdio: ["pipe", "pipe", "pipe"] })
+  const exit = once(child, "exit")
+  const rpc = createProtocolConnection(new StreamMessageReader(child.stdout), new StreamMessageWriter(child.stdin))
+  t.after(() => {
+    rpc.dispose()
+    if (child.exitCode === null) child.kill()
+  })
+  rpc.listen()
+  const init = await rpc.sendRequest("initialize", {
+    processId: process.pid,
+    rootUri: pathToFileURL(root).href,
+    capabilities: {}
+  })
+  assert.equal(init.capabilities.referencesProvider, true)
+  assert.equal(init.capabilities.typeDefinitionProvider, true)
+  assert.deepEqual(init.capabilities.signatureHelpProvider, { triggerCharacters: ["(", ","] })
+  await rpc.sendNotification("initialized", {})
+  await rpc.sendNotification("textDocument/didOpen", {
+    textDocument: { uri: consumerDoc.uri, languageId: "typescript", version: 1, text: consumerDoc.getText() }
+  })
+  const lspRefs = await rpc.sendRequest("textDocument/references", {
+    textDocument: { uri: consumerDoc.uri },
+    position: pos(consumerDoc, "alice, 2", 1),
+    context: { includeDeclaration: true }
+  })
+  assert.ok(lspRefs.some((r) => r.uri === providerDoc.uri && spelling(providerDoc, r.range) === "alice"))
+  const lspTypeDefs = await rpc.sendRequest("textDocument/typeDefinition", {
+    textDocument: { uri: consumerDoc.uri },
+    position: pos(consumerDoc, "alice, 2", 1)
+  })
+  assert.equal(lspTypeDefs[0].uri, providerDoc.uri)
+  assert.equal(spelling(providerDoc, lspTypeDefs[0].range), "User")
+  const lspSig = await rpc.sendRequest("textDocument/signatureHelp", {
+    textDocument: { uri: consumerDoc.uri },
+    position: pos(consumerDoc, "alice, 2", 7)
+  })
+  assert.equal(lspSig.activeParameter, 1)
+  assert.match(lspSig.signatures[0].label, /greet\(user: User, times: number\): string/)
+  await rpc.sendRequest("shutdown")
+  await rpc.sendNotification("exit")
+  assert.equal((await exit)[0], 0)
 })

@@ -49,6 +49,6 @@ async function main(args) {
 try {
   await main(process.argv.slice(2))
 } catch (error) {
-  console.error("vibe: " + error.message)
+  console.error("vibe: " + (error?.message ?? String(error)))
   process.exitCode = 1
 }

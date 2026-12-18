@@ -47,7 +47,7 @@ test("filesystem failures preserve obstacles and explain recovery for generated 
         assert.doesNotMatch(result.stdout, /Created|Next steps/)
         if (state === "parent-file") assert.deepEqual([...readFileSync(obstacle)], sentinel)
         else if (state === "dangling-link") assert.ok(lstatSync(obstacle).isSymbolicLink())
-        assert.ok(!existsSync(join(directory, target, "src/main.vibe")))
+        assert.ok(!existsSync(join(directory, target, "src/index.ts")))
       } finally {
         rmSync(directory, { recursive: true, force: true })
       }

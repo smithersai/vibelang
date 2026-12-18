@@ -1,12 +1,12 @@
 // Each editor project uses the compiler's virtual files, transforms, source maps,
 // and project-wide plugin checks. Open buffers shadow disk through ts.System.
-import { statSync } from "node:fs"
+import { realpathSync, statSync } from "node:fs"
 import { registerHooks } from "node:module"
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path"
+import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { pathToFileURL, fileURLToPath } from "node:url"
 import ts from "typescript"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { CompletionItemKind, DiagnosticSeverity } from "vscode-languageserver/node"
+import { CompletionItemKind, DiagnosticSeverity, FileChangeType } from "vscode-languageserver/node"
 import { loadPlugins } from "./index.mjs"
 import { createProject, findProject } from "./project.mjs"
 
@@ -24,39 +24,58 @@ const severity = [
 const completionKinds = new Map([
   ["method", CompletionItemKind.Method],
   ["function", CompletionItemKind.Function],
+  ["constructor", CompletionItemKind.Constructor],
   ["property", CompletionItemKind.Property],
+  ["getter", CompletionItemKind.Property],
+  ["setter", CompletionItemKind.Property],
   ["class", CompletionItemKind.Class],
   ["interface", CompletionItemKind.Interface],
+  ["type", CompletionItemKind.Interface],
+  ["primitive type", CompletionItemKind.Keyword],
+  ["type parameter", CompletionItemKind.TypeParameter],
   ["module", CompletionItemKind.Module],
   ["enum", CompletionItemKind.Enum],
+  ["enum member", CompletionItemKind.EnumMember],
   ["keyword", CompletionItemKind.Keyword],
   ["const", CompletionItemKind.Constant],
   ["let", CompletionItemKind.Variable],
   ["var", CompletionItemKind.Variable],
   ["parameter", CompletionItemKind.Variable],
-  ["alias", CompletionItemKind.Reference]
+  ["alias", CompletionItemKind.Reference],
+  ["directory", CompletionItemKind.Folder],
+  ["script", CompletionItemKind.File],
+  ["JSX attribute", CompletionItemKind.Property]
 ])
 function range(document, start, length) {
   return { start: document.positionAt(start), end: document.positionAt(start + length) }
 }
 
+function canonicalPath(filePath) {
+  try {
+    return realpathSync(filePath)
+  } catch {
+    return resolve(filePath)
+  }
+}
+
 // Node caches ESM by URL. Give the local import graph a fresh identity
 // only when its files change, not for every ordinary editor notification.
 let generation = 0
-function revision(url) {
-  const stat = statSync(new URL(url), { bigint: true, throwIfNoEntry: false })
+function revision(filePath) {
+  const stat = statSync(filePath, { bigint: true, throwIfNoEntry: false })
   return stat && [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join("/")
 }
 
 async function importEditorPlugin(cache, entry) {
   const previous = cache.get(entry)
-  if (previous && [...previous.files].every(([url, stamp]) => revision(url) === stamp)) {
+  if (previous && [...previous.files].every(([filePath, stamp]) => revision(filePath) === stamp)) {
     return previous.module
   }
   const files = new Map()
   const tag = String(++generation)
   function fresh(url) {
-    files.set(url, revision(url))
+    const filePath = canonicalPath(fileURLToPath(url))
+    files.set(filePath, revision(filePath))
     const target = new URL(url)
     target.searchParams.set("vibelangEditor", tag)
     return target.href
@@ -88,17 +107,20 @@ export class EditorWorkspace {
     this.revisions = new Map()
     this.projects = new Map()
     this.plugins = new Map()
+    this.specs = new Map()
+    this.configs = new Set()
     this.version = 0
     this.watchingFiles = false
   }
   update(document) {
-    const path = fileURLToPath(document.uri)
+    const path = resolve(fileURLToPath(document.uri))
     this.documents.set(path, document)
     this.revisions.set(path, ++this.version)
   }
   close(fileName) {
-    this.documents.delete(resolve(fileName))
-    this.revisions.delete(resolve(fileName))
+    const path = resolve(fileName)
+    this.documents.delete(path)
+    this.revisions.delete(path)
     this.version++
   }
   reload() {
@@ -109,23 +131,65 @@ export class EditorWorkspace {
         () => {}
       )
     this.projects.clear()
+    this.specs.clear()
+    this.configs.clear()
+  }
+  handleWatchedFiles(changes) {
+    if (!changes?.length) {
+      this.reload()
+      return true
+    }
+    const needsReload = changes.some(({ uri: changedUri, type }) => {
+      if (type !== FileChangeType.Changed) return true
+      if (!changedUri?.startsWith("file:")) return false
+      const path = resolve(fileURLToPath(changedUri))
+      const real = canonicalPath(path)
+      if (path.endsWith(".json") || this.configs.has(path) || this.configs.has(real)) return true
+      const name = basename(path)
+      if (name === "tsconfig.json" || name === "vibe.config.json" || name === "package.json") return true
+      for (const entry of this.plugins.values()) {
+        if (entry.files.has(real) || entry.files.has(path)) return true
+      }
+      return false
+    })
+    if (needsReload) {
+      this.reload()
+      return true
+    }
+    this.version++
+    return false
   }
   describe(path) {
     const directory = dirname(path)
+    const cached = this.specs.get(directory)
+    if (cached) return cached
     const { tsconfig, language } = findProject([], directory)
     const root = tsconfig
       ? dirname(tsconfig)
       : language
         ? dirname(language)
         : (this.roots.find((parent) => contains(parent, path)) ?? directory)
-    return { root, tsconfig, language, key: JSON.stringify([root, tsconfig, language]) }
+    const spec = { root, tsconfig, language, key: JSON.stringify([root, tsconfig, language]) }
+    this.specs.set(directory, spec)
+    return spec
   }
   async project(fileName) {
     const spec = this.describe(resolve(fileName))
     if (!this.projects.has(spec.key)) {
-      const pending = (async () =>
-        new EditorProject(this, spec, spec.language ? await loadPlugins(spec.language, undefined, url => importEditorPlugin(this.plugins, url)) : []))()
+      const pending = (async () => {
+        const plugins = spec.language
+          ? await loadPlugins(
+              spec.language,
+              (path) => this.configs.add(resolve(path)),
+              (url) => importEditorPlugin(this.plugins, url)
+            )
+          : []
+        return new EditorProject(this, spec, plugins)
+      })()
       this.projects.set(spec.key, pending)
+      pending.catch(() => {
+        if (this.projects.get(spec.key) === pending) this.projects.delete(spec.key)
+      })
     }
     return this.projects.get(spec.key)
   }
@@ -137,6 +201,9 @@ class EditorProject {
     this.spec = spec
     this.cache = new WeakMap()
     this.diskDocuments = new Map()
+    this.pollVersion = 0
+    if (spec.tsconfig) workspace.configs.add(resolve(spec.tsconfig))
+    if (spec.language) workspace.configs.add(resolve(spec.language))
     const system = {
       ...ts.sys,
       readFile: (path) => workspace.documents.get(resolve(path))?.getText() ?? ts.sys.readFile(path),
@@ -159,6 +226,9 @@ class EditorProject {
       : { options: ts.getDefaultCompilerOptions(), fileNames: [], errors: [] }
     if (!settings) throw new Error("Cannot read TypeScript project in " + spec.root)
     this.settings = settings
+    for (const extended of settings.options.configFile?.extendedSourceFiles ?? []) {
+      workspace.configs.add(resolve(extended))
+    }
     context.compilerOptions = settings.options
     const projectFiles = settings.fileNames.map((path) => this.virtual(path))
     this.service = ts.createLanguageService({
@@ -180,8 +250,9 @@ class EditorProject {
           : "disk:" + (ts.sys.getModifiedTime?.(real)?.getTime() ?? 0)
       },
       // Without a watcher, unchanged buffers say nothing about imports on disk.
-      // Let TypeScript consult each script version until registration succeeds.
-      getProjectVersion: workspace.watchingFiles ? () => String(workspace.version) : undefined,
+      // Let TypeScript consult each script version until registration succeeds,
+      // then immediately switch to the workspace version without reloading.
+      getProjectVersion: () => (workspace.watchingFiles ? "w:" + workspace.version : "p:" + ++this.pollVersion),
       getScriptSnapshot: (path) => {
         const text = this.host.readFile(path)
         return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text)
@@ -265,7 +336,8 @@ class EditorProject {
       plugin = this.project?.pluginDiagnostics(program) ?? []
       this.cache.set(program, plugin)
     }
-    const physical = resolve(file)
+    const pluginSet = new Set(plugin)
+    const physical = this.physical(file)
     const native = [...this.service.getSyntacticDiagnostics(path), ...this.service.getSemanticDiagnostics(path)]
     const diagnostics = [
       ...this.settings.errors.filter((issue) => issue.code !== 18003),
@@ -279,7 +351,7 @@ class EditorProject {
         range: range(doc, start, inDocument ? (issue.length ?? 0) : 0),
         severity: severity[issue.category],
         code: issue.code,
-        source: plugin.includes(issue) ? "vibelang" : "typescript",
+        source: pluginSet.has(issue) ? "vibelang" : "typescript",
         message: ts.flattenDiagnosticMessageText(issue.messageText, "\n")
       }
       if (issue.relatedInformation)
@@ -333,6 +405,55 @@ class EditorProject {
     if (!cursor) return []
     const result = this.service.getDefinitionAtPosition(cursor.path, cursor.offset) ?? []
     return result.flatMap((d) => this.location(d.fileName, d.textSpan) ?? [])
+  }
+  typeDefinitions(file, pos) {
+    const cursor = this.position(file, pos)
+    if (!cursor) return []
+    const result = this.service.getTypeDefinitionAtPosition(cursor.path, cursor.offset) ?? []
+    return result.flatMap((d) => this.location(d.fileName, d.textSpan) ?? [])
+  }
+  references(file, pos, includeDeclaration = true) {
+    const cursor = this.position(file, pos)
+    if (!cursor) return []
+    const groups = this.service.findReferences(cursor.path, cursor.offset) ?? []
+    const seen = new Set()
+    const result = []
+    for (const group of groups) {
+      for (const ref of group.references) {
+        if (!includeDeclaration && ref.isDefinition) continue
+        const loc = this.location(ref.fileName, ref.textSpan)
+        if (!loc) continue
+        const key = `${loc.uri}:${loc.range.start.line}:${loc.range.start.character}:${loc.range.end.line}:${loc.range.end.character}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        result.push(loc)
+      }
+    }
+    return result
+  }
+  signatureHelp(file, pos) {
+    const cursor = this.position(file, pos)
+    if (!cursor) return null
+    const help = this.service.getSignatureHelpItems(cursor.path, cursor.offset, undefined)
+    if (!help) return null
+    return {
+      activeSignature: help.selectedItemIndex,
+      activeParameter: help.argumentIndex,
+      signatures: help.items.map((item) => {
+        const prefix = ts.displayPartsToString(item.prefixDisplayParts)
+        const separator = ts.displayPartsToString(item.separatorDisplayParts)
+        const suffix = ts.displayPartsToString(item.suffixDisplayParts)
+        const parameters = item.parameters.map((param) => ({
+          label: ts.displayPartsToString(param.displayParts),
+          documentation: ts.displayPartsToString(param.documentation) || undefined
+        }))
+        return {
+          label: prefix + parameters.map((p) => p.label).join(separator) + suffix,
+          documentation: ts.displayPartsToString(item.documentation) || undefined,
+          parameters
+        }
+      })
+    }
   }
   prepareRename(file, pos) {
     const cursor = this.position(file, pos)

@@ -5,7 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { transformSource } from "../../core/index.mjs"
+import ts from "typescript"
+import { definePlugin, transformSource } from "../../core/index.mjs"
 
 const cli = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
 const tsc = fileURLToPath(new URL("../../node_modules/typescript/bin/tsc", import.meta.url))
@@ -189,4 +190,200 @@ test("position lookup preserves both boundary biases across adjacent edits and s
   assert.deepEqual(positions(map.originalPosition, true), [0, 1, 2, 3, 4, 4, 6])
   assert.deepEqual(positions(map.generatedPosition, false), [0, 1, 2, 3, 5, 5, 6])
   assert.deepEqual(positions(map.generatedPosition, true), [0, 1, 2, 2, 5, 5, 6])
+})
+
+test("definePlugin validates checkProject, phase, and whitespace-only ordering constraints", () => {
+  const valid = definePlugin({
+    name: "valid",
+    forms: ["KW"],
+    phase: "syntax",
+    before: ["other"],
+    after: ["base"],
+    checkProject: () => [],
+    transform: () => ({ edits: [] })
+  })
+  assert.equal(valid.name, "valid")
+  assert.throws(
+    () => definePlugin({ name: "bad-check", forms: [], checkProject: "nope", transform: () => ({ edits: [] }) }),
+    /bad-check: checkProject must be a function/
+  )
+  assert.throws(
+    () => definePlugin({ name: "bad-before", forms: [], before: ["   "], transform: () => ({ edits: [] }) }),
+    /bad-before: before must list plugin names/
+  )
+  assert.throws(
+    () => definePlugin({ name: "bad-after", forms: [], after: [""], transform: () => ({ edits: [] }) }),
+    /bad-after: after must list plugin names/
+  )
+  assert.throws(
+    () => definePlugin({ name: "bad-phase", forms: [], phase: "emit", transform: () => ({ edits: [] }) }),
+    /bad-phase: phase must be syntax or validation/
+  )
+})
+
+test("transformSource attributes null edits, non-array diagnostics, and handles unsorted and co-located edits", () => {
+  const nullEdit = { name: "bad-null", transform: () => ({ edits: [null, { start: 0, end: 1, text: "x" }] }) }
+  assert.throws(() => transformSource("input.ts", "abcd", [{ plugin: nullEdit }]), /bad-null: invalid or overlapping/)
+
+  const badDiag = { name: "bad-diag", transform: () => ({ edits: [], diagnostics: "not-an-array" }) }
+  assert.throws(() => transformSource("input.ts", "abcd", [{ plugin: badDiag }]), /bad-diag: expected an array of diagnostics/)
+
+  const unsorted = {
+    name: "reorder",
+    transform: () => ({
+      edits: [
+        { start: 3, end: 4, text: "D" },
+        { start: 1, end: 1, text: "1" },
+        { start: 1, end: 1, text: "2" },
+        { start: 0, end: 1, text: "A" }
+      ]
+    })
+  }
+  const out = transformSource("input.ts", "abcd", [{ plugin: unsorted }])
+  assert.equal(out.source, "A12bcD")
+  assert.equal(out.hasEdits, true)
+  const unchanged = transformSource("input.ts", "abcd", [{ plugin: { name: "noop", transform: () => ({ edits: [] }) } }])
+  assert.equal(unchanged.hasEdits, false)
+  assert.equal(unchanged.originalPosition(3), 3)
+})
+
+test("isEditableSpan binary search matches brute-force span oracle across randomized multi-stage edits", () => {
+  // Deterministic PRNG (mulberry32) so failures are 100% reproducible.
+  let seed = 0x517cc1b7
+  const nextInt = (max) => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x)
+    return (((x ^ (x >>> 14)) >>> 0) % max)
+  }
+  const replacements = ["", "!", "XY", "a\nb", "😀", "long_replacement"]
+
+  function referenceStages(original, stageEdits) {
+    let source = original
+    const stages = []
+    for (const edits of stageEdits) {
+      if (!edits.length) continue
+      const chunks = []
+      const spans = []
+      let from = 0, to = 0
+      const push = (text, s, e, unchanged) => {
+        chunks.push(text)
+        spans.push({ start: to, end: to + text.length, original: s, originalEnd: e, unchanged })
+        to += text.length
+      }
+      for (const { start, end, text } of [...edits].sort((a, b) => a.start - b.start || a.end - b.end)) {
+        if (start > from) push(source.slice(from, start), from, start, true)
+        push(text, start, end, false)
+        from = end
+      }
+      if (from < source.length) push(source.slice(from), from, source.length, true)
+      stages.push(spans)
+      source = chunks.join("")
+    }
+    return {
+      source,
+      isEditableSpan(start, length) {
+        if (start < 0 || length < 0 || start + length > source.length) return false
+        for (let i = stages.length - 1; i >= 0; i--) {
+          const copied = stages[i].find((part) => part.unchanged && part.start <= start && start + length <= part.end)
+          if (!copied) return false
+          start = copied.original + start - copied.start
+        }
+        return true
+      }
+    }
+  }
+
+  for (let trial = 0; trial < 80; trial++) {
+    const original = "😀a0b1c2d3e4f5g6h7".slice(0, 4 + nextInt(14))
+    let currentLen = original.length
+    const stageEdits = []
+    const stageCount = 1 + nextInt(3)
+    for (let s = 0; s < stageCount; s++) {
+      const edits = []
+      let cursor = 0
+      const editCount = nextInt(5)
+      for (let e = 0; e < editCount && cursor <= currentLen; e++) {
+        const start = cursor + nextInt(Math.max(1, currentLen - cursor + 1))
+        if (start > currentLen) break
+        const end = start + nextInt(Math.min(4, currentLen - start + 1))
+        const text = replacements[nextInt(replacements.length)]
+        edits.push({ start, end, text })
+        cursor = end
+      }
+      stageEdits.push(edits)
+      const applied = transformSource("fuzz.ts", "x".repeat(currentLen), [{ plugin: { name: "s", transform: () => ({ edits }) } }])
+      currentLen = applied.source.length
+    }
+    const plugins = stageEdits.map((edits, idx) => ({ plugin: { name: "p" + idx, transform: () => ({ edits }) } }))
+    const actual = transformSource("fuzz.ts", original, plugins)
+    const oracle = referenceStages(original, stageEdits)
+    assert.equal(actual.source, oracle.source)
+    for (let start = -1; start <= actual.source.length + 1; start++) {
+      for (let length = -1; length <= Math.min(6, actual.source.length - Math.max(0, start) + 1); length++) {
+        assert.equal(
+          actual.isEditableSpan(start, length),
+          oracle.isEditableSpan(start, length),
+          `trial=${trial} start=${start} length=${length}`
+        )
+      }
+    }
+  }
+})
+
+test("checkProject rejects non-array return values and diagnostics without fileName", (t) => {
+  const { write, run } = fixture(t)
+  write("src/app.ts", "export const x = 1\n")
+  write("vibe.config.json", '{"plugins":["./bad.mjs"]}')
+  write("bad.mjs", 'export default { name: "bad", forms: [], transform: () => ({ edits: [] }), checkProject: () => undefined }')
+  const nonArray = run(["--noEmit"])
+  assert.notEqual(nonArray.status, 0)
+  assert.match(nonArray.stderr, /bad: checkProject must return an array of diagnostics/)
+
+  write("bad.mjs", 'export default { name: "bad", forms: [], transform: () => ({ edits: [] }), checkProject: () => [{ start: 0, length: 1, message: "missing file" }] }')
+  const missingFile = run(["--noEmit"])
+  assert.notEqual(missingFile.status, 0)
+  assert.match(missingFile.stderr, /bad: invalid diagnostic/)
+})
+
+test("core/index.d.mts declarations typecheck cleanly under strict mode", (t) => {
+  const { dir, write } = fixture(t)
+  const entryPath = fileURLToPath(new URL("../../core/index.mjs", import.meta.url))
+  const consumer = join(dir, "check-types.mts")
+  write("check-types.mts", `
+    import { definePlugin, hasConfiguredPlugins, loadPlugins, transformSource, type TransformResult } from ${JSON.stringify(entryPath)}
+    const plugin = definePlugin({
+      name: "typed",
+      phase: "syntax",
+      forms: ["KW"],
+      before: ["validator"],
+      checkProject({ program, sources, sourcePath, stageInput }) {
+        void program; void sources; void sourcePath("a.ts"); void stageInput("a.ts")
+        return []
+      },
+      transform({ source }) {
+        return { edits: [{ start: 0, end: 0, text: "" }], diagnostics: [{ start: 0, length: source.length, message: "ok" }] }
+      }
+    })
+    const configured: boolean = hasConfiguredPlugins("vibe.config.json", (p: string) => void p)
+    void configured
+    const loaded = loadPlugins("vibe.config.json", (p: string) => void p)
+    void loaded
+    const res: TransformResult = transformSource("a.ts", "const x = 1", [{ plugin }])
+    const flag: boolean = res.hasEdits
+    void flag
+  `)
+  const program = ts.createProgram([consumer], {
+    strict: true,
+    noEmit: true,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    target: ts.ScriptTarget.ES2022,
+    skipLibCheck: true
+  })
+  const diagnostics = ts.getPreEmitDiagnostics(program)
+  assert.deepEqual(
+    diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n")),
+    []
+  )
 })

@@ -2,10 +2,16 @@ import { spawn } from "node:child_process"
 import { resolve } from "node:path"
 
 export async function runCommand(args) {
-  const [entry, ...scriptArgs] = args
-  if (!entry || entry === "-h" || entry === "--help") {
+  let [entry, ...scriptArgs] = args
+  if (entry === "--") {
+    ;[entry, ...scriptArgs] = scriptArgs
+  } else if (!entry || entry === "-h" || entry === "--help") {
     console.log("Usage: vibe run <entry> [args...]")
     return entry ? 0 : 2
+  }
+  if (!entry) {
+    console.log("Usage: vibe run <entry> [args...]")
+    return 2
   }
   const register = new URL("./run-register.mjs", import.meta.url).href
   const child = spawn(

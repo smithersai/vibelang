@@ -1,4 +1,5 @@
 import { resolve as resolveImport } from "import-meta-resolve"
+import { resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
 
@@ -10,8 +11,11 @@ export function definePlugin(plugin) {
   if (plugin.phase !== undefined && !["syntax", "validation"].includes(plugin.phase)) {
     throw new Error(plugin.name + ": phase must be syntax or validation")
   }
+  if (plugin.checkProject !== undefined && typeof plugin.checkProject !== "function") {
+    throw new Error(plugin.name + ": checkProject must be a function")
+  }
   for (const key of ["before", "after"]) {
-    if (plugin[key] !== undefined && (!Array.isArray(plugin[key]) || plugin[key].some(name => typeof name !== "string" || !name))) {
+    if (plugin[key] !== undefined && (!Array.isArray(plugin[key]) || plugin[key].some(name => typeof name !== "string" || !name.trim()))) {
       throw new Error(plugin.name + ": " + key + " must list plugin names")
     }
   }
@@ -22,7 +26,8 @@ function configEntries(configPath, observeConfig) {
   const visited = new Set()
   const active = new Set()
   const entries = []
-  function visit(path) {
+  function visit(rawPath) {
+    const path = resolve(rawPath)
     const parent = pathToFileURL(path).href
     if (active.has(parent)) throw new Error("Cycle in language configuration: " + [...active, parent].join(" -> "))
     if (visited.has(parent)) return
@@ -100,7 +105,7 @@ export async function loadPlugins(configPath, observeConfig, importPlugin = url 
 function spanAt(spans, position, atEnd, key) {
   let low = 0, high = spans.length
   while (low < high) {
-    const mid = low + Math.floor((high - low) / 2)
+    const mid = (low + high) >>> 1
     const end = spans[mid][key]
     if (position < end || (atEnd && position === end)) high = mid
     else low = mid + 1
@@ -112,6 +117,37 @@ function originalPosition(spans, position, atEnd) {
   const span = spanAt(spans, position, atEnd, "end")
   if (!span) return spans.at(-1)?.originalEnd ?? position
   return span.unchanged ? span.original + position - span.start : atEnd ? span.originalEnd : span.original
+}
+
+// Find an unchanged span in a single stage covering [start, start + length].
+// Every unchanged span has strictly positive length, so binary search finds the
+// unique enclosing span for length > 0 and checks at most two boundary spans for length === 0.
+function unchangedSpanAt(spans, start, length) {
+  if (length > 0) {
+    const span = spanAt(spans, start, false, "end")
+    return span && span.unchanged && span.start <= start && start + length <= span.end ? span : undefined
+  }
+  const left = spanAt(spans, start, true, "end")
+  if (left && left.unchanged && left.start <= start && start <= left.end) return left
+  const right = spanAt(spans, start, false, "end")
+  return right && right.unchanged && right.start <= start && start <= right.end ? right : undefined
+}
+
+function validateAndOrderEdits(edits, sourceLength, pluginName, fileName) {
+  let sorted = true
+  let prevStart = -1
+  let prevEnd = -1
+  for (let i = 0; i < edits.length; i++) {
+    const edit = edits[i]
+    if (!edit || !Number.isInteger(edit.start) || !Number.isInteger(edit.end) ||
+        edit.start < 0 || edit.end < edit.start || edit.end > sourceLength || typeof edit.text !== "string") {
+      throw new Error(pluginName + ": invalid or overlapping edit in " + fileName)
+    }
+    if (edit.start < prevStart || (edit.start === prevStart && edit.end < prevEnd)) sorted = false
+    prevStart = edit.start
+    prevEnd = edit.end
+  }
+  return sorted ? edits : [...edits].sort((a, b) => a.start - b.start || a.end - b.end)
 }
 
 export function transformSource(fileName, original, plugins, context = {}) {
@@ -130,8 +166,11 @@ export function transformSource(fileName, original, plugins, context = {}) {
     }
     const result = plugin.transform({ ...context, fileName, source, typescript: ts, options })
     if (!Array.isArray(result?.edits)) throw new Error(plugin.name + ": expected an array of edits")
+    if (result.diagnostics !== undefined && !Array.isArray(result.diagnostics)) {
+      throw new Error(plugin.name + ": expected an array of diagnostics")
+    }
     for (const issue of result.diagnostics ?? []) {
-      if (!Number.isInteger(issue?.start) || !Number.isInteger(issue.length) ||
+      if (!issue || !Number.isInteger(issue.start) || !Number.isInteger(issue.length) ||
           issue.start < 0 || issue.length < 0 || issue.start + issue.length > source.length || typeof issue.message !== "string") {
         throw new Error(plugin.name + ": invalid diagnostic in " + fileName)
       }
@@ -140,6 +179,7 @@ export function transformSource(fileName, original, plugins, context = {}) {
       diagnostics.push({ ...issue, start, length: Math.max(0, end - start), plugin: plugin.name })
     }
     if (!result.edits.length) continue
+    const orderedEdits = validateAndOrderEdits(result.edits, source.length, plugin.name, fileName)
     const chunks = []
     const spans = []
     let from = 0, to = 0
@@ -148,8 +188,8 @@ export function transformSource(fileName, original, plugins, context = {}) {
       spans.push({ start: to, end: to + text.length, original: start, originalEnd: end, unchanged })
       to += text.length
     }
-    for (const { start, end, text } of [...result.edits].sort((a,b) => a.start - b.start || a.end - b.end)) {
-      if (!Number.isInteger(start) || !Number.isInteger(end) || start < from || end < start || end > source.length || typeof text !== "string") {
+    for (const { start, end, text } of orderedEdits) {
+      if (start < from) {
         throw new Error(plugin.name + ": invalid or overlapping edit in " + fileName)
       }
       if (start > from) append(source.slice(from, start), from, start, true)
@@ -160,8 +200,15 @@ export function transformSource(fileName, original, plugins, context = {}) {
     stages.push(spans)
     source = chunks.join("")
   }
+  const hasEdits = stages.length > 0
+  const mapFinalPosition = stages.length === 0
+    ? (offset) => offset
+    : stages.length === 1
+      ? (offset, atEnd = false) => originalPosition(stages[0], offset, atEnd)
+      : (offset, atEnd = false) => mapPosition(offset, atEnd, stages.length)
   function generatedPosition(offset, atEnd = false) {
-    for (const spans of stages) {
+    for (let i = 0; i < stages.length; i++) {
+      const spans = stages[i]
       const span = spanAt(spans, offset, atEnd, "originalEnd")
       if (!span) offset = spans.at(-1)?.end ?? offset
       else if (span.unchanged) offset = span.start + offset - span.original
@@ -172,11 +219,11 @@ export function transformSource(fileName, original, plugins, context = {}) {
   function isEditableSpan(start, length) {
     if (start < 0 || length < 0 || start + length > source.length) return false
     for (let i = stages.length - 1; i >= 0; i--) {
-      const copied = stages[i].find(part => part.unchanged && part.start <= start && start + length <= part.end)
+      const copied = unchangedSpanAt(stages[i], start, length)
       if (!copied) return false
       start = copied.original + start - copied.start
     }
     return true
   }
-  return { source, diagnostics, originalPosition: mapPosition, generatedPosition, isEditableSpan, inputs }
+  return { source, hasEdits, diagnostics, originalPosition: mapFinalPosition, generatedPosition, isEditableSpan, inputs }
 }

@@ -1,11 +1,10 @@
 import { dirname, parse, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import ts from "typescript"
-import { createProject } from "./project.mjs"
+import { configureCompilerHost, createProject, toVirtual } from "./project.mjs"
 import { remapOutput } from "./source-maps.mjs"
 
-const virtual = (path) => (path.endsWith(".vibe") ? path + ".ts" : path)
-export const isRunnableSource = (path) => /\.(?:vibe|[cm]?ts|tsx)$/.test(path) && !/\.d\.[cm]?ts$/.test(path)
+export const isRunnableSource = (path) => /\.(?:vibe|[cm]?ts|tsx)$/i.test(path) && !/\.d\.(?:[cm]?ts|[^/\\.]+\.ts)$/i.test(path)
 
 function check(diagnostics) {
   const errors = diagnostics.filter((d) => d.category === ts.DiagnosticCategory.Error)
@@ -50,7 +49,7 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     // Keep configured output paths for package import resolution. A JS input
     // without an outDir must never be its own in-memory emit target.
     outDir: settings.options.outDir ?? (settings.options.allowJs
-      ? resolve(dirname(tsconfig), ".vibe-runtime") : undefined),
+      ? resolve(dirname(tsconfig ?? resolve("tsconfig.json")), ".vibe-runtime") : undefined),
     composite: false,
     incremental: false,
     tsBuildInfoFile: undefined,
@@ -61,18 +60,8 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     sourceRoot: undefined,
     mapRoot: undefined
   }
-  const compiler = ts.createCompilerHost(options)
-  Object.assign(compiler, {
-    fileExists: host.fileExists,
-    readFile: host.readFile,
-    realpath: host.realpath,
-    readDirectory: host.readDirectory
-  })
-  compiler.getSourceFile = (path, language) => {
-    const text = host.readFile(path)
-    return text === undefined ? undefined : ts.createSourceFile(path, text, language)
-  }
-  const rootNames = [...new Set([...settings.fileNames, ...extraRoots].map(virtual))]
+  const compiler = configureCompilerHost(options, host)
+  const rootNames = [...new Set([...settings.fileNames, ...extraRoots].map(toVirtual))]
   // Validate authored options before changing declaration and emit settings.
   const authored = ts.createProgram({ rootNames, options: settings.options, host: compiler,
     projectReferences: settings.projectReferences })
@@ -89,7 +78,7 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     outputs = new Map()
   const result = program.emit(undefined, (name, text, _bom, _error, sources) => {
     if (name.endsWith(".map")) {
-      const map = JSON.parse(remapOutput(name, text, files))
+      const map = JSON.parse(remapOutput(name, text, files, sources))
       map.sources = map.sources.map((source) => pathToFileURL(resolve(dirname(name), source)).href)
       delete map.sourceRoot
       maps.set(name.slice(0, -4), Buffer.from(JSON.stringify(map)).toString("base64"))
@@ -111,9 +100,9 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     const imports = new Map()
     for (const literal of source.imports ?? []) {
       const specifier = literal.text
-      if (!/^(?:\.\.?\/|#)/.test(specifier)) continue
       const module = program.getResolvedModuleFromModuleSpecifier(literal, source)?.resolvedModule
-      const target = module && files.get(resolve(module.resolvedFileName))
+      if (!module || module.isExternalLibraryImport) continue
+      const target = files.get(resolve(module.resolvedFileName))
       if (!target) continue
       imports.set(specifier, target.fileName)
       const emitted = specifier.startsWith(".")

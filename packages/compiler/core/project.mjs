@@ -27,18 +27,25 @@ export function findProject(args, cwd) {
 export function needsVirtualHost(settings) {
   if (!settings) return false
   if (settings.fileNames.some(name => name.endsWith(".vibe"))) return true
-  const options = { ...settings.options, noLib: true, types: [] }
+  const options = { ...settings.options, noLib: true, types: [], skipLibCheck: true, skipDefaultLibCheck: true }
   const host = ts.createCompilerHost(options)
   let found = false
   const exists = host.fileExists
+  const getSourceFile = host.getSourceFile
   function virtual(path) {
     if (path.endsWith(".vibe.ts") && exists(path.slice(0, -3))) found = true
   }
   for (const path of settings.fileNames) virtual(path)
   if (found) return true
   host.fileExists = path => {
+    if (found) return false
     virtual(path)
-    return exists(path)
+    return found ? false : exists(path)
+  }
+  host.getSourceFile = (path, ...rest) => {
+    if (found) return undefined
+    if (/(?:^|[\\/])node_modules[\\/]/.test(path) && isDeclaration(path)) return undefined
+    return getSourceFile(path, ...rest)
   }
   ts.createProgram({ rootNames: settings.fileNames, options, host })
   return found
@@ -53,7 +60,23 @@ export function usesVibeFiles({ parsed, tsconfig }) {
 }
 
 export const toVirtual = path => path.endsWith(".vibe") ? path + ".ts" : path
-const isSource = path => /\.(?:tsx?|[mc]ts)$/.test(path) && !/\.d\.(?:[mc]?ts)$/.test(path)
+const isDeclaration = path => /\.d\.(?:[mc]?ts|[^/\\.]+\.ts)$/i.test(path)
+const isSource = path => /\.(?:tsx?|[mc]ts)$/i.test(path) && !isDeclaration(path)
+
+export function configureCompilerHost(options, host) {
+  const compilerHost = ts.createCompilerHost(options)
+  Object.assign(compilerHost, {
+    fileExists: host.fileExists,
+    readFile: host.readFile,
+    readDirectory: host.readDirectory,
+    realpath: host.realpath
+  })
+  compilerHost.getSourceFile = (path, languageVersionOrOptions) => {
+    const text = host.readFile(path)
+    return text === undefined ? undefined : ts.createSourceFile(path, text, languageVersionOrOptions)
+  }
+  return compilerHost
+}
 
 export function createProject(plugins, system = ts.sys, context = {}) {
   const files = new Map()
@@ -67,9 +90,14 @@ export function createProject(plugins, system = ts.sys, context = {}) {
   function readFile(path) {
     const real = physical(path)
     const original = system.readFile(real)
-    if (original === undefined || !isSource(path) || /(?:^|[\\/])node_modules[\\/]/.test(real)) return original
+    if (original === undefined) {
+      files.delete(resolve(path))
+      return undefined
+    }
+    if (!isSource(path) || /(?:^|[\\/])node_modules[\\/]/.test(real)) return original
     const key = resolve(path)
-    if (files.get(key)?.original === original) return files.get(key).source
+    const cached = files.get(key)
+    if (cached?.original === original) return cached.source
     const transformed = transformSource(real, original, plugins, { ...context, projectCheck: true })
     files.set(key, { ...transformed, original, fileName: resolve(real) })
     return transformed.source
@@ -90,7 +118,8 @@ export function createProject(plugins, system = ts.sys, context = {}) {
   }
 
   function authored(file) {
-    return file.authored ??= ts.createSourceFile(file.fileName, file.original, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
+    const kind = file.fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+    return file.authored ??= ts.createSourceFile(file.fileName, file.original, ts.ScriptTarget.Latest, false, kind)
   }
   function remap(diagnostic) {
     const file = diagnostic.file && files.get(resolve(diagnostic.file.fileName))
@@ -106,7 +135,7 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     const byPath = new Map()
     const sourcePath = path => files.get(resolve(path))?.fileName
     function addIssue(file, name, d) {
-      if (!Number.isInteger(d.start) || !Number.isInteger(d.length) || d.start < 0 || d.length < 0 ||
+      if (!d || !Number.isInteger(d.start) || !Number.isInteger(d.length) || d.start < 0 || d.length < 0 ||
           d.start + d.length > file.original.length || typeof d.message !== "string") {
         throw new Error(name + ": invalid diagnostic in " + file.fileName)
       }
@@ -130,7 +159,12 @@ export function createProject(plugins, system = ts.sys, context = {}) {
         const file = byPath.get(real) ?? byPath.get(sourcePath(real))
         return file?.inputs.get(plugin.name)
       }
-      for (const d of plugin.checkProject({program, typescript: ts, sources, sourcePath, stageInput, options})) {
+      const reported = plugin.checkProject({program, typescript: ts, sources, sourcePath, stageInput, options})
+      if (!Array.isArray(reported)) {
+        throw new Error(plugin.name + ": checkProject must return an array of diagnostics")
+      }
+      for (const d of reported) {
+        if (!d || typeof d.fileName !== "string") throw new Error(plugin.name + ": invalid diagnostic")
         const file = byPath.get(resolve(d.fileName))
         if (!file) throw new Error(plugin.name + ": diagnostic refers to a file outside the project: " + d.fileName)
         addIssue(file, plugin.name, d)
@@ -166,12 +200,7 @@ export function compile(project, plugins, write = ts.sys.write) {
     return 0
   }
   context.compilerOptions = options
-  const compilerHost = ts.createCompilerHost(options)
-  Object.assign(compilerHost, { fileExists: host.fileExists, readFile: host.readFile, readDirectory: host.readDirectory, realpath: host.realpath })
-  compilerHost.getSourceFile = (path, languageVersionOrOptions) => {
-    const text = host.readFile(path)
-    return text === undefined ? undefined : ts.createSourceFile(path, text, languageVersionOrOptions)
-  }
+  const compilerHost = configureCompilerHost(options, host)
   const writeOutput = compilerHost.writeFile
   compilerHost.writeFile = (path, text, ...rest) => writeOutput(path, remapOutput(path, text, files, rest[2]), ...rest)
   const program = ts.createProgram({ rootNames: settings.fileNames.map(toVirtual), options, host: compilerHost, projectReferences: settings.projectReferences })

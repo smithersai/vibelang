@@ -9,10 +9,40 @@ import { loadPlugins } from "./index.mjs"
 import { findProject } from "./project.mjs"
 import { compileRuntime, isRunnableSource } from "./run-project.mjs"
 
-const entry = process.argv[1] && resolve(process.argv[1])
-const initialDirectory = entry ? dirname(entry) : process.cwd()
-const args = process.env.VIBELANG_PROJECT ? ["-p", resolve(process.env.VIBELANG_PROJECT)] : []
-const { tsconfig, language } = findProject(args, initialDirectory)
+function canonical(path) {
+  if (!path) return path
+  try {
+    return realpathSync(path)
+  } catch {
+    return resolve(path)
+  }
+}
+
+function stripSpecifierSuffix(specifier) {
+  const query = specifier.indexOf("?")
+  const hash = specifier.indexOf("#", specifier.startsWith("#") ? 1 : 0)
+  const cut = query === -1 ? hash : hash === -1 ? query : Math.min(query, hash)
+  return cut === -1 ? specifier : specifier.slice(0, cut)
+}
+
+const entry = process.argv[1] && canonical(resolve(process.argv[1]))
+const initialDirectory = entry ? dirname(entry) : canonical(process.cwd())
+const args = process.env.VIBELANG_PROJECT ? ["-p", canonical(resolve(process.env.VIBELANG_PROJECT))] : []
+const owners = new Map()
+function ownerOf(directory) {
+  const dir = canonical(directory)
+  const cached = owners.get(dir)
+  if (cached) return cached
+  const project = findProject(args, dir)
+  const owner = {
+    tsconfig: canonical(project.tsconfig),
+    language: canonical(project.language)
+  }
+  owners.set(dir, owner)
+  return owner
+}
+const rootOwner = ownerOf(initialDirectory)
+const { tsconfig, language } = rootOwner
 const plugins = language ? await loadPlugins(language) : []
 const roots = new Set()
 if (entry && isRunnableSource(entry)) roots.add(entry)
@@ -21,20 +51,18 @@ function cache(graph, owner) {
   for (const [file, output] of graph) {
     // A sibling can appear in the type graph without having been compiled
     // under its own language configuration. Never cache that foreign emit.
-    const project = findProject(args, dirname(file))
-    if (project.tsconfig === owner.tsconfig && project.language === owner.language) outputs.set(file, output)
+    const realFile = canonical(file)
+    const project = ownerOf(dirname(realFile))
+    if (project.tsconfig === owner.tsconfig && project.language === owner.language) outputs.set(realFile, output)
   }
 }
-if (tsconfig || roots.size) cache(compileRuntime(tsconfig, plugins, roots), { tsconfig, language })
+if (tsconfig || roots.size) cache(compileRuntime(tsconfig, plugins, roots), rootOwner)
 process.setSourceMapsEnabled(true)
 
 function sourceAt(url) {
   if (!url.startsWith("file:")) return
   const path = fileURLToPath(url)
   return isRunnableSource(path) && !/(?:^|[\\/])node_modules[\\/]/.test(path) ? path : undefined
-}
-function canonical(path) {
-  return realpathSync(path)
 }
 function emittedSource(url) {
   const path = fileURLToPath(url)
@@ -94,10 +122,9 @@ function compileFor(path, owner) {
 registerHooks({
   resolve(specifier, context, next) {
     const parent = context.parentURL && sourceAt(context.parentURL)
-    const imports = parent && outputs.get(parent)?.imports
+    const imports = parent && outputs.get(canonical(parent))?.imports
     if (imports) {
-      const relative = /^\.\.?\//.test(specifier)
-      const key = relative ? specifier.split(/[?#]/, 1)[0] : specifier
+      const key = stripSpecifierSuffix(specifier)
       const target = imports.get(key)
       if (target) {
         const suffix = specifier.slice(key.length)
@@ -125,7 +152,7 @@ registerHooks({
     if (!source) return next(url, context)
     const path = canonical(source)
     if (!outputs.has(path)) {
-      const owner = findProject(args, dirname(path))
+      const owner = ownerOf(dirname(path))
       cache(compileFor(path, owner), owner)
     }
     const output = outputs.get(path)

@@ -325,3 +325,68 @@ for (const build of [false, true]) {
     await until("Found 0 errors")
   })
 }
+
+test("dry solution builds detect stale managed build info after plugins are removed", (t) => {
+  const dir = member(fixture(t), "stale-dry", "21", "42")
+  const config = join(dir, "tsconfig.json")
+  json(config, { ...JSON.parse(read(config)), files: ["input.ts"] })
+  writeFileSync(join(dir, "input.ts"), "export const n = 21")
+  const first = check(dir, ["-b"])
+  assert.equal(first.status, 0, first.output)
+  assert.match(read(join(dir, "out/input.js")), /n = 42/)
+  rmSync(join(dir, "vibe.config.json"))
+  const dry = check(dir, ["-b", "--dry", "--verbose", "--pretty", "false"])
+  assert.equal(dry.status, 0, dry.output)
+  assert.match(dry.output, /A non-dry build would build project/)
+  // Dry run must not rewrite emitted output on disk.
+  assert.match(read(join(dir, "out/input.js")), /n = 42/)
+})
+
+test("solution builds remap multi-file related diagnostics to their owning authored files", (t) => {
+  const root = fixture(t)
+  const lib = member(root, "lib", "SHIFT", "/* pad1\npad2\npad3 */\nexport const pad = 1;\n")
+  const other = member(root, "other", "OTHER", "export const")
+  const libConfig = JSON.parse(read(join(lib, "tsconfig.json")))
+  libConfig.files = ["types.vibe", "input.vibe"]
+  json(join(lib, "tsconfig.json"), libConfig)
+  json(join(root, "tsconfig.json"), { files: [], references: [{ path: "./other" }, { path: "./lib" }] })
+  writeFileSync(join(other, "input.vibe"), "OTHER ok = 1\n")
+  writeFileSync(join(lib, "types.vibe"), "SHIFT\nexport interface Person { required: string }\n")
+  writeFileSync(join(lib, "input.vibe"), 'SHIFT\nimport type { Person } from "./types.vibe.js";\nexport const p: Person = {};\n')
+  const result = check(root, ["-b", "--pretty", "true"])
+  assert.notEqual(result.status, 0)
+  const plain = result.output.replace(/\x1b\[[0-9;]*m/g, "")
+  // Both primary diagnostic and relatedInformation must map to authored lines (3 and 2), not shifted lines.
+  assert.match(plain, /lib\/input\.vibe:3:14 - error TS2741/)
+  assert.match(plain, /lib\/types\.vibe:2:27/)
+})
+
+test("watchSourceSet reacts to Windows backslash paths in dotted ancestor directories", async (t) => {
+  const { watchSourceSet } = await import("../../core/build.mjs")
+  const { createProject } = await import("../../core/project.mjs")
+  const { default: ts } = await import("typescript")
+  const dir = fixture(t)
+  const config = join(dir, "tsconfig.json")
+  json(config, { include: ["*.vibe"] })
+  writeFileSync(join(dir, "first.vibe"), "export {}")
+  const settings = ts.getParsedCommandLineOfConfigFile(config, {}, {
+    ...createProject([]).host, onUnRecoverableConfigFileDiagnostic: assert.fail
+  })
+  let callback
+  let discovered = false
+  const stop = watchSourceSet(
+    config,
+    settings,
+    () => { discovered = true },
+    (_dir, cb) => {
+      callback = cb
+      return { close() {} }
+    }
+  )
+  t.after(stop)
+  writeFileSync(join(dir, "second.vibe"), "export {}")
+  // Simulate a Windows directory notification whose ancestor directory contains a dot.
+  callback("C:\\repo\\v1.0\\subdir")
+  await delay(150)
+  assert.equal(discovered, true)
+})

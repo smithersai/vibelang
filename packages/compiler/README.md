@@ -11,4 +11,4 @@ Projects can add language syntax by installing a plugin and listing its package 
 
 This checkout contains the development version. The existing npm release uses the earlier language design.
 
-The development host uses unmodified TypeScript 6.0.3. Launch the language server with `vibe --lsp --stdio`, run an entry with `vibe run src/index.ts`, or install the Node hooks with `node --import vibelang/register src/index.ts`. See the [maintenance and migration notes](https://github.com/smithersai/vibelang/blob/codex/vibelang-typescript-core/docs/maintainers/modular-compiler.md) for upstream compatibility.
+The development host uses unmodified TypeScript 6.0.3. Launch the language server with `vibe --lsp --stdio` (diagnostics, completions, hover, definitions, type definitions, references, signature help, and rename), run an entry with `vibe run src/index.ts`, or install the Node hooks with `node --import vibelang/register src/index.ts`. See the [maintenance and migration notes](https://github.com/smithersai/vibelang/blob/main/docs/maintainers/modular-compiler.md) for upstream compatibility.

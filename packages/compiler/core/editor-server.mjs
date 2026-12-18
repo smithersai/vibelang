@@ -30,6 +30,9 @@ export function runStdio() {
         completionProvider: { triggerCharacters: ["."] },
         hoverProvider: true,
         definitionProvider: true,
+        typeDefinitionProvider: true,
+        referencesProvider: true,
+        signatureHelpProvider: { triggerCharacters: ["(", ","] },
         renameProvider: { prepareProvider: true },
         workspace: { workspaceFolders: { supported: true, changeNotifications: true } }
       }
@@ -40,6 +43,7 @@ export function runStdio() {
     clearTimeout(timer)
     const latest = ++revision
     timer = setTimeout(async () => {
+      if (!workspace) return
       for (const doc of documents.all()) {
         const path = filePath(doc.uri)
         if (!path || latest !== revision) continue
@@ -52,7 +56,7 @@ export function runStdio() {
               severity: DiagnosticSeverity.Error,
               source: "vibelang",
               range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
-              message: error.message
+              message: error?.message ?? String(error)
             }
           ]
         }
@@ -84,36 +88,44 @@ export function runStdio() {
         refresh()
       })
   })
-  connection.onDidChangeWatchedFiles(() => {
-    workspace.reload()
+  connection.onDidChangeWatchedFiles((params) => {
+    if (!workspace) return
+    workspace.handleWatchedFiles(params?.changes)
     refresh()
   })
   documents.onDidChangeContent(({ document }) => {
-    if (filePath(document.uri)) {
+    if (workspace && filePath(document.uri)) {
       workspace.update(document)
       refresh()
     }
   })
   documents.onDidClose(({ document }) => {
     const path = filePath(document.uri)
-    if (!path) return
+    if (!workspace || !path) return
     workspace.close(path)
     connection.sendDiagnostics({ uri: document.uri, diagnostics: [] })
     refresh()
   })
-  function request(method) {
-    return async ({ textDocument, position, newName }) => {
-      const path = filePath(textDocument.uri)
-      if (!path) return null
-      const project = await workspace.project(path)
-      return project[method](path, position, newName)
+  function request(method, fallback, extraArgs = () => []) {
+    return async (params) => {
+      const path = filePath(params.textDocument?.uri)
+      if (!workspace || !path) return fallback
+      try {
+        const project = await workspace.project(path)
+        return project[method](path, params.position, ...extraArgs(params))
+      } catch {
+        return fallback
+      }
     }
   }
-  connection.onCompletion(request("completions"))
-  connection.onHover(request("hover"))
-  connection.onDefinition(request("definitions"))
-  connection.onPrepareRename(request("prepareRename"))
-  connection.onRenameRequest(request("rename"))
+  connection.onCompletion(request("completions", []))
+  connection.onHover(request("hover", null))
+  connection.onDefinition(request("definitions", []))
+  connection.onTypeDefinition(request("typeDefinitions", []))
+  connection.onReferences(request("references", [], (params) => [params.context?.includeDeclaration ?? true]))
+  connection.onSignatureHelp(request("signatureHelp", null))
+  connection.onPrepareRename(request("prepareRename", null))
+  connection.onRenameRequest(request("rename", null, (params) => [params.newName]))
   connection.onShutdown(() => {
     clearTimeout(timer)
     ++revision

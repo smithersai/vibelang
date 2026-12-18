@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn, spawnSync } from "node:child_process"
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
@@ -202,4 +202,70 @@ test("rewritten explicit TS imports execute checked code instead of previous out
   const r = run("src/index.ts")
   assert.equal(r.status, 0, r.stderr)
   assert.equal(r.stdout.trim(), "42")
+})
+
+test("register compiles symlinked projects once and prefers checked sources over stale JS through symlinks", { skip: process.platform === "win32" }, (t) => {
+  const { dir, write } = project(t)
+  const linkDir = mkdtempSync(join(tmpdir(), "vibe-symlink-"))
+  t.after(() => rmSync(linkDir, { recursive: true, force: true }))
+  const link = join(linkDir, "linked-app")
+  symlinkSync(dir, link)
+
+  write("vibe.config.json", '{"plugins":["./counter.mjs"]}')
+  write(
+    "counter.mjs",
+    `import { appendFileSync } from "node:fs"
+    export default {
+      name: "counter",
+      forms: ["ANSWER"],
+      transform({ fileName, source }) {
+        appendFileSync(${JSON.stringify(join(dir, "transforms.log"))}, fileName + "\\n")
+        const i = source.indexOf("ANSWER")
+        return { edits: i < 0 ? [] : [{ start: i, end: i + 6, text: "42" }] }
+      }
+    }`
+  )
+  write("src/lib.ts", "export const n: number = ANSWER\n")
+  write("src/lib.js", "export const n = 0\n")
+  write("src/index.ts", 'import { n } from "./lib.js"; console.log(n)\n')
+
+  const r = spawnSync(process.execPath, ["--import", register, join(link, "src/index.ts")], {
+    cwd: link,
+    encoding: "utf8"
+  })
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), "42")
+  const logged = readFileSync(join(dir, "transforms.log"), "utf8").trim().split("\n")
+  assert.equal(logged.length, 2, "expected single compile pass through symlink, got: " + logged.join(", "))
+})
+
+test("register resolves tsconfig paths aliases, #imports with query strings, and vibe run -- separator", (t) => {
+  const { write, run } = project(t)
+  write("package.json", JSON.stringify({ type: "module", imports: { "#shared": "./dist/src/shared.js" } }))
+  write(
+    "tsconfig.json",
+    JSON.stringify({
+      compilerOptions: {
+        module: "NodeNext",
+        target: "ES2022",
+        strict: true,
+        skipLibCheck: true,
+        noEmit: true,
+        rootDir: ".",
+        outDir: "dist",
+        paths: { "@app/*": ["./src/*"] }
+      },
+      include: ["src"]
+    })
+  )
+  write("src/env.d.ts", "declare const process: { argv: string[] };\n")
+  write("src/shared.ts", "export const base = 40\n")
+  write("src/helper.ts", "export const delta = 2\n")
+  write(
+    "src/index.ts",
+    'import { base } from "#shared"; import { delta } from "@app/helper.js"; console.log(JSON.stringify([base + delta, process.argv.slice(2)]))\n'
+  )
+  const r = run("--", ["src/index.ts", "--flag", "ok"], true)
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(JSON.parse(r.stdout), [42, ["--flag", "ok"]])
 })
