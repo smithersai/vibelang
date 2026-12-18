@@ -97,3 +97,34 @@ test('no docs page cuts off or collapses text at 390 px', { timeout: 10 * 60_000
   problems.sort()
   assert.deepEqual(problems, [], `${problems.length} elements cut off or collapsed at 390 px:\n${problems.join('\n')}`)
 })
+
+test('playground controls fit a phone and respect reduced motion', async () => {
+  const browser = await launch()
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 640 },
+      reducedMotion: 'reduce',
+    })
+    await page.setContent(`
+      <div class="vp-toolbar">
+        <label class="vp-preset-select-wrap">
+          <select class="vp-preset-select"><option>Compile a long example with a detailed description</option></select>
+        </label>
+        <div class="vp-actions">
+          <button class="vp-btn">Run</button><button class="vp-btn">Format</button>
+          <button class="vp-btn">Reset</button><button class="vp-btn">Link Copied</button>
+        </div>
+      </div>
+      <button class="vibelang-copy-prompt">Copy prompt</button>
+    `)
+    for (const file of ['components/Playground.css', 'pages/_root.css']) {
+      await page.addStyleTag({ path: fileURLToPath(new URL('../src/' + file, import.meta.url)) })
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
+    const controls = page.locator('button, select')
+    for (const control of await controls.all()) {
+      assert((await control.boundingBox()).height >= 44, await control.textContent())
+      assert.equal(await control.evaluate(el => getComputedStyle(el).transitionDuration), '0s')
+    }
+  } finally { await browser.close() }
+})

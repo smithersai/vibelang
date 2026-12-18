@@ -26,19 +26,23 @@ body {
 }
 
 .title { margin: 0; font-size: 2rem; }
-.scores { display: flex; gap: 2rem; font-size: 1.1rem; font-weight: 600; }
+.scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 2rem; font-variant-numeric: tabular-nums; font-size: 1.1rem; font-weight: 600; }
 .status { margin: 0; color: #cbd5e1; }
 .board {
-  display: inline-flex;
+  /* 20 cells per row plus the border and page gutters. */
+  width: min(100%, calc(20 * 1.35rem + 4px));
+  border-radius: 0.5rem;
+  overflow: hidden;
+  display: flex;
   flex-direction: column;
   border: 2px solid var(--border);
   background: var(--panel);
 }
 .row { display: flex; }
-.cell { width: 1.35rem; height: 1.35rem; }
-.cell-head { background: #15803d; }
+.cell { flex: 1; aspect-ratio: 1; }
+.cell-head { background: #86efac; box-shadow: inset 0 0 0 2px #15803d; }
 .cell-body { background: #22c55e; }
-.cell-apple { background: #ef4444; }
+.cell-apple { background: #fb7185; border-radius: 50%; }
 .cell-empty { background: #1e293b; }
 .hints { text-align: center; color: var(--muted); font-size: 0.85rem; }
 .hints p { margin: 0.2rem 0; }

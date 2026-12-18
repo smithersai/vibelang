@@ -200,7 +200,7 @@
   font-weight: 500;
   gap: 0.55rem;
   justify-content: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0.625rem 1.25rem;
   transition: background-color 150ms ease, transform 150ms ease;
   white-space: nowrap;
@@ -380,4 +380,19 @@
 [data-v-table-wrapper]:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vibelang-copy-prompt,
+  .vibelang-copy-prompt__icon,
+  .vibelang-copy-prompt__preview,
+  .vibelang-copy-prompt__prompt,
+  .vibelang-copy-prompt__feedback {
+    transition: none;
+  }
+
+  .vibelang-copy-prompt:hover,
+  .vibelang-copy-prompt:hover .vibelang-copy-prompt__icon {
+    transform: none;
+  }
 }

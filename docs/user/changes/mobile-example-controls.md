@@ -1,0 +1,1 @@
+The playground controls were hard to tap on phones, and the Snake board and long file or domain names could extend beyond the screen. The controls now have larger touch targets, the board scales to fit, and long names wrap. The copy prompt and upload progress bar also respect reduced motion.

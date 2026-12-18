@@ -29,7 +29,7 @@ body {
 
 .title { margin: 0; font-size: 1.85rem; text-align: center; }
 .subtitle { margin: 0.25rem 0 0; color: var(--muted); text-align: center; font-size: 0.92rem; }
-.actions { display: flex; justify-content: center; gap: 0.75rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 
 .btn {
   padding: 0.5rem 0.95rem;
@@ -53,10 +53,10 @@ body {
   flex-direction: column;
   gap: 0.65rem;
 }
-.row-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.row-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .file-meta { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
-.file-name { font-weight: 600; }
-.file-size { color: var(--muted); font-size: 0.85rem; }
+.file-name { overflow-wrap: anywhere; font-weight: 600; }
+.file-size { flex-shrink: 0; color: var(--muted); font-size: 0.85rem; }
 .row-controls { display: flex; align-items: center; gap: 0.65rem; }
 
 .badge {
@@ -82,3 +82,20 @@ body {
   transition: width 120ms ease-out;
 }
 .empty { text-align: center; color: var(--muted); }
+
+.btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .btn:hover { border-color: currentColor; }
+}
+
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill { transition: none; }
+}
