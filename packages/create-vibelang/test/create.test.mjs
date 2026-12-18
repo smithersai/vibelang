@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert"
 import { spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { delimiter, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
@@ -103,6 +103,29 @@ test("normalizes directory names to npm package names", (t) => {
   }
 })
 
+const windows = process.platform === "win32"
+
+function writeInstaller(bin, manager, source) {
+  if (windows) {
+    writeFileSync(join(bin, manager + ".mjs"), source)
+    writeFileSync(join(bin, manager + ".cmd"),
+      `@echo off\r\n"${process.execPath}" "%~dp0${manager}.mjs" %*\r\nexit /b %errorlevel%\r\n`)
+  } else {
+    writeFileSync(join(bin, manager), `#!${process.execPath}\n${source}`, { mode: 0o755 })
+  }
+}
+
+// Exercise the printed POSIX command in Git Bash on Windows. Its pwd -W
+// returns the native drive path, which Node can resolve just like pwd -P.
+function checkDirectory(directory, name, command) {
+  const shell = windows ? join(process.env.ProgramFiles, "Git", "bin", "bash.exe") : "/bin/sh"
+  const pwd = windows ? "pwd -W" : "pwd -P"
+  const changed = spawnSync(shell, ["-c", command + " && " + pwd], { cwd: directory, encoding: "utf8" })
+  if (changed.error) throw changed.error
+  assert.equal(changed.status, 0, changed.stderr)
+  assert.equal(realpathSync(changed.stdout.trim()), realpathSync(join(directory, name)))
+}
+
 // Exercise real subprocess installation without contacting a registry. Each
 // shim records the cwd and arguments, and proves the template was ready first.
 for (const manager of ["npm", "bun", "pnpm", "yarn"]) {
@@ -110,10 +133,10 @@ for (const manager of ["npm", "bun", "pnpm", "yarn"]) {
     const directory = scratch(t)
     const bin = join(directory, "bin")
     mkdirSync(bin)
-    writeFileSync(join(bin, manager), `#!${process.execPath}\nimport { writeFileSync, existsSync } from "node:fs"\nwriteFileSync(${JSON.stringify(join(directory, "install.json"))}, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), ready: existsSync("src/index.ts") }))\n`, { mode: 0o755 })
+    writeInstaller(bin, manager, `import { writeFileSync, existsSync } from "node:fs"\nwriteFileSync(${JSON.stringify(join(directory, "install.json"))}, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), ready: existsSync("src/index.ts") }))\n`)
     const result = spawnSync(process.execPath, [create, "app"], {
       cwd: directory, encoding: "utf8",
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, npm_config_user_agent: `${manager}/99.0.0` }
+      env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, npm_config_user_agent: `${manager}/99.0.0` }
     })
     assert.equal(result.status, 0, result.stderr)
     assert.deepEqual(JSON.parse(readFileSync(join(directory, "install.json"), "utf8")), {
@@ -129,10 +152,10 @@ test("propagates install failure and leaves a recoverable scaffold", (t) => {
   const directory = scratch(t)
   const bin = join(directory, "bin")
   mkdirSync(bin)
-  writeFileSync(join(bin, "npm"), `#!${process.execPath}\nprocess.exit(42)\n`, { mode: 0o755 })
+  writeInstaller(bin, "npm", "process.exit(42)\n")
   const result = spawnSync(process.execPath, [create, "app"], {
     cwd: directory, encoding: "utf8",
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, npm_config_user_agent: "npm/11" }
+    env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, npm_config_user_agent: "npm/11" }
   })
   assert.equal(result.status, 42)
   assert.match(result.stderr, /npm install failed\. Run it again in app/)
@@ -242,9 +265,7 @@ test("printed cd commands reach targets containing shell metacharacters", (t) =>
     assert.equal(result.status, 0, result.stderr)
     const command = result.stdout.match(/^  (cd .+)$/m)?.[1]
     assert.ok(command)
-    const changed = spawnSync("/bin/sh", ["-c", command + " && pwd -P"], { cwd: directory, encoding: "utf8" })
-    assert.equal(changed.status, 0, changed.stderr)
-    assert.equal(changed.stdout.trim(), realpathSync(join(directory, name)))
+    checkDirectory(directory, name, command)
   }
 })
 
@@ -252,7 +273,7 @@ test("filesystem failures report the target and recovery without a stack trace",
   const directory = scratch(t)
   writeFileSync(join(directory, "parent"), "preserve")
   symlinkSync("absent", join(directory, "dangling"))
-  for (const [target, code] of [["parent/app", /ENOTDIR/], ["dangling", /ENOENT|EEXIST/], ["x".repeat(256), /ENAMETOOLONG/]]) {
+  for (const [target, code] of [["parent/app", /ENOTDIR/], ["dangling", /ENOENT|EEXIST/], ["x".repeat(256), windows ? /ENOENT|ENAMETOOLONG/ : /ENAMETOOLONG/]]) {
     const result = run(directory, target, "--no-install")
     assert.equal(result.status, 1)
     assert.match(result.stderr, /create-vibelang: Could not create/)
@@ -274,9 +295,7 @@ test("supports POSIX -- end-of-options separator including leading-dash target d
   assert.equal(manifest.name, "dash-app")
   const command = result.stdout.match(/^  (cd .+)$/m)?.[1]
   assert.equal(command, "cd -- -dash-app")
-  const changed = spawnSync("/bin/sh", ["-c", command + " && pwd -P"], { cwd: directory, encoding: "utf8" })
-  assert.equal(changed.status, 0, changed.stderr)
-  assert.equal(changed.stdout.trim(), realpathSync(join(directory, "-dash-app")))
+  checkDirectory(directory, "-dash-app", command)
 })
 
 test("create-vibelang version stays aligned with the compiler package version", () => {

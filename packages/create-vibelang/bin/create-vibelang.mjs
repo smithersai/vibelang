@@ -58,8 +58,16 @@ console.log(`Created ${target} with VibeLang ${own.version}.`)
 if (install) {
   console.log(`Installing dependencies with ${manager}...`)
   const result = spawnSync(manager, ["install"], { cwd: directory, stdio: "inherit", shell: process.platform === "win32" })
+  // cmd.exe returns status 1 for a missing .cmd shim instead of ENOENT.
+  // Check only after failure so the normal install needs no extra process.
+  const missing = process.platform === "win32" && result.status === 1 &&
+    spawnSync(join(process.env.SystemRoot, "System32", "where.exe"), [manager], {
+      cwd: directory, stdio: "ignore"
+    }).status === 1
+  if (missing || result.error?.code === "ENOENT") {
+    fail(`${manager} was not found. Install ${manager}, then run ${manager} install in ${target}.`)
+  }
   if (result.error) {
-    if (result.error.code === "ENOENT") fail(`${manager} was not found. Install ${manager}, then run ${manager} install in ${target}.`)
     fail(`Could not start ${manager} install: ${result.error.message}. Retry in ${target}.`)
   }
   if (result.status !== 0) {
