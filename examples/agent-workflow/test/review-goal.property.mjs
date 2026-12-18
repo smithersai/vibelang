@@ -7,7 +7,7 @@
 // or already held or approved) and the review (approve or hold, by a goal
 // that names none, one or several of them). Run `bun run build` first.
 import assert from "node:assert/strict"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { inWorkspace, namedBy, numRuns, prepare, review, seed, stillParked } from "./in-process.mjs"
 
 const goal = fc.oneof({ weight: 7, arbitrary: fc.constant("alpha") }, { weight: 1, arbitrary: fc.constant("beta") })

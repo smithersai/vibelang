@@ -8,17 +8,17 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "effect": "4.1.6",
-    "@effect/platform-node": "4.1.6",
+    "effect": "4.2.1",
+    "@effect/platform-node": "4.2.1",
     "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "@effect/vitest": "4.1.6",
-    "vitest": "5.0.5",
+    "@effect/vitest": "4.2.1",
+    "vitest": "5.1.2",
     "vibelang": "0.0.16",
     "vibelang-vite": "0.0.16"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.6"
+    "@effect/platform-node-shared": "4.2.1"
   }
 }

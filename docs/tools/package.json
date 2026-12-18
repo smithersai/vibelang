@@ -14,23 +14,23 @@
     "check:release": "node release-docs.mjs --check"
   },
   "dependencies": {
-    "fast-check": "4.10.2"
+    "fast-check": "4.11.1"
   },
   "devDependencies": {
-    "@effect/platform-browser": "4.1.6",
-    "@effect/platform-bun": "4.1.6",
-    "@effect/platform-node": "4.1.6",
-    "@effect/vitest": "4.1.6",
-    "@smthrs/targets": "1.0.0-rc.16",
-    "@types/node": "26.6.5",
-    "@types/react": "19.2.18",
-    "bun": "1.4.4",
-    "effect": "4.1.6",
+    "@effect/platform-browser": "4.2.1",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "4.2.1",
+    "@smthrs/targets": "1.0.0-rc.28",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "bun": "1.4.5",
+    "effect": "4.2.1",
     "js-tiktoken": "1.0.21",
-    "marked": "18.0.12",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "typescript": "5.9.3",
-    "vitest": "5.0.5"
+    "marked": "18.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }

@@ -30,7 +30,7 @@ The native `vibe` (alias `vibelang`) compiler compiles `.vibe` sources to JavaSc
 
 ## Prerequisites
 
-Install Node 22.22.3 (22.x) or Node 24.11.1 or later. Bun is optional. If you use it, install Bun 1.4.2 or later. See how to [run sources with Bun](../setup/vibelang-cli.md#run-sources-with-bun).
+Install Node 22.24.0 (22.x), Node 24.24.0 (24.x) or Node 26.15.1 or later. Bun is optional. If you use it, install Bun 1.4.2 or later. See how to [run sources with Bun](../setup/vibelang-cli.md#run-sources-with-bun).
 
 `vibelang` installs one platform binary via optional dependencies. Keep optional dependencies enabled (avoid `--omit=optional`):
 

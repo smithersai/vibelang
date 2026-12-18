@@ -19,7 +19,7 @@ import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Layer from "effect/Layer"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { command } from "../dist/main.js"
 
 const seed = 20261201

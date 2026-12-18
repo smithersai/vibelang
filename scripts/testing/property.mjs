@@ -70,7 +70,20 @@ export async function checkProperty(fc, {
     ...(env.FC_PATH === undefined ? {} : { path: env.FC_PATH })
   }
   process.stderr.write(`property ${name}: ${parameters.numRuns} runs (${rule})\n`)
-  const result = await fc.check(fc.asyncProperty(arbitrary, slicedCheck(check, slice)), parameters)
+  // fast-check 5 reports the seed, shrink path and counterexample to plugins.
+  const property = fc.asyncProperty(arbitrary, slicedCheck(check, slice))
+  let result
+  if (fc.check) result = await fc.check(property, parameters)
+  else {
+    try {
+      await fc.assert(property, {
+        ...parameters,
+        plugins: [() => ({ onAllRunsComplete(details) { result = details } })]
+      })
+    } catch (error) {
+      if (!result?.failed && !result?.interrupted) throw error
+    }
+  }
   if (!result.failed && !result.interrupted) return
   const input = result.counterexample?.[0]
   const replay = `FC_PROPERTY=${quote(name)} FC_SEED=${result.seed} FC_PATH=${quote(result.counterexamplePath ?? "")} ${command}`

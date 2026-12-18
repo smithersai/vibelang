@@ -8,7 +8,7 @@
 // reviews each, whether they approve, and the order of the reviews. Run
 // `bun run build` first.
 import assert from "node:assert/strict"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { inWorkspace, numRuns, prepare, published, publishes, report, review, run, seed } from "./in-process.mjs"
 
 const reviewer = fc.oneof(fc.constantFrom("ada", "grace", "lin"), fc.string({ minLength: 1, maxLength: 8 }))

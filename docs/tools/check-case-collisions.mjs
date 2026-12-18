@@ -1,4 +1,4 @@
-// Run with Node 22.22.3 or Bun from a jj checkout. macOS and Windows checkouts
+// Run with Node 26.15.1 or Bun from a jj checkout. macOS and Windows checkouts
 // use case-insensitive file systems by default, where two tracked paths that
 // differ only by letter case name one file: the checkout keeps one of them and
 // reports the other as deleted, so a commit made there deletes it.

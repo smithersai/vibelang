@@ -25,31 +25,31 @@
     "postdeploy": "node ../docs/tools/deployed-release.mjs"
   },
   "dependencies": {
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "vocs": "2.8.5",
-    "waku": "1.0.0-beta.6"
+    "waku": "1.0.0-rc.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.11.1",
-    "@effect/platform-bun": "4.1.1",
-    "@effect/platform-node": "4.1.1",
+    "@axe-core/playwright": "4.14.1",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
     "@resvg/resvg-js": "2.6.2",
-    "@types/node": "^24.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "6.1.2",
-    "alchemy": "2.0.0-beta.85",
-    "effect": "4.1.1",
-    "playwright": "1.64.1",
-    "typescript": "^6.0.2",
-    "vite": "^8.2.2",
-    "@alchemy.run/cloudflare": "2.0.0-beta.85"
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "4.2.1",
+    "playwright": "1.66.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "@alchemy.run/cloudflare": "2.0.0-beta.88"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.1",
-    "@effect/vitest": "4.1.1",
-    "@effect/sql-d1": "4.1.1",
-    "@effect/sql-sqlite-do": "4.1.1"
+    "@effect/platform-node-shared": "4.2.1",
+    "@effect/vitest": "4.2.1",
+    "@effect/sql-d1": "4.2.1",
+    "@effect/sql-sqlite-do": "4.2.1"
   }
 }

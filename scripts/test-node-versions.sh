@@ -5,7 +5,7 @@
 # compiler's Node test runner.
 set -eu
 cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-for version in ${NODE_TEST_VERSIONS:-22.22.3 24.11.1 24}; do
+for version in ${NODE_TEST_VERSIONS:-22.24.0 24.24.0 26.15.1}; do
   npx -y -p "node@$version" -c '
     set -eu
     node --version

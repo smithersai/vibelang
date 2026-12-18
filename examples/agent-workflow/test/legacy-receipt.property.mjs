@@ -14,7 +14,7 @@
 // Publish; an earlier build's kill is the same journal with the files that
 // build would have left. Run `bun run build` first.
 import assert from "node:assert/strict"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { forgetPublishAttempts, forgetReceipts, inWorkspace, legacyKey, numRuns, prepare, published, publishes, report, run, seed, writeLegacyReceipt } from "./in-process.mjs"
 
 const interruption = fc.record({

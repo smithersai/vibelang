@@ -9,22 +9,22 @@
     "test": "vibelang -p tsconfig.json --noEmit && vitest run && vite build"
   },
   "dependencies": {
-    "effect": "4.1.6",
+    "effect": "4.2.1",
     "vibelang-runtime": "0.0.16",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@effect/vitest": "4.1.6",
+    "@effect/vitest": "4.2.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.1.2",
+    "@vitejs/plugin-react": "6.3.1",
     "vibelang": "0.0.16",
     "vibelang-vite": "0.0.16",
-    "happy-dom": "20.14.6",
-    "vite": "8.3.4",
-    "vitest": "5.0.5"
+    "happy-dom": "21.0.4",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }

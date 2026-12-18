@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test } from "node:test"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { checkProperty } from "../../../scripts/testing/property.mjs"
 
 const create = fileURLToPath(new URL("../bin/create-vibelang.mjs", import.meta.url))

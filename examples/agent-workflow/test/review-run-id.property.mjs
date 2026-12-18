@@ -7,7 +7,7 @@
 // run; parked, held or approved) and the review (by the id of one of them, or
 // by a goal). Run `bun run build` first.
 import assert from "node:assert/strict"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { inWorkspace, namedBy, numRuns, prepare, review, seed, stillParked } from "./in-process.mjs"
 
 const state = fc.constantFrom("parked", "parked", "held", "approved")

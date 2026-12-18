@@ -17,7 +17,11 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
 
+- The playground controls were hard to tap on phones, and the Snake board and long file or domain names could extend beyond the screen. The controls now have larger touch targets, the board scales to fit, and long names wrap. The copy prompt and upload progress bar also respect reduced motion.
+
 - The development compiler and project starter now use upstream TypeScript 6.0.3. Projects select syntax through packages listed in vibe.config.json. The earlier native compiler and its documentation remain on the maintenance/0.0.x branch. The public release is on hold.
+
+- The compiler and starter accepted older Node.js releases that lack recent fixes. Use Node.js 22.24.0 or later on 22.x, 24.24.0 or later on 24.x, or 26.15.1 or later.
 
 - Concurrent Node child processes spawned under `vibelang/register` with private `TMPDIR` directories could miss the compile cache and stampede on a cold cache, and advisory warnings from unrelated project source files spammed standard error on every load. `vibelang/register` now defaults to a stable per-user cache directory (`XDG_CACHE_HOME/vibelang`, `~/.cache/vibelang`, or `LOCALAPPDATA/vibelang` with `TMPDIR` fallback), pins `VIBELANG_CACHE_DIR` for child processes, coordinates cold-cache misses with a cross-process single-flight lock, and limits warnings to the imported file (configurable via `VIBELANG_REGISTER_WARNINGS`).
 

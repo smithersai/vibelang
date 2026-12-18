@@ -24,7 +24,7 @@
   "private": true,
   "type": "commonjs",
   "engines": {
-    "vscode": "^1.91.0"
+    "vscode": "^1.150.0"
   },
   "categories": [
     "Programming Languages"
@@ -184,16 +184,16 @@
     "test:unit": "bun test --coverage test/unit.test.ts"
   },
   "dependencies": {
-    "vscode-languageclient": "10.1.1"
+    "vscode-languageclient": "12.0.0"
   },
   "devDependencies": {
-    "@types/node": "22.20.5",
-    "@types/vscode": "1.91.0",
-    "@vscode/test-electron": "3.1.0",
-    "@vscode/vsce": "4.0.0",
+    "@types/node": "26.6.12",
+    "@types/vscode": "1.150.0",
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
-    "fast-check": "4.10.2",
-    "shiki": "4.4.3",
-    "typescript": "6.0.3"
+    "fast-check": "5.0.1",
+    "shiki": "4.6.1",
+    "typescript": "7.1.2"
   }
 }

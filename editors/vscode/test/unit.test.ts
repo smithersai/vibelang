@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, mock, test } from "bun:test"
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, dirname, join } from "node:path"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { checkProperty } from "../../../scripts/testing/property.mjs"
 
 let settings: Record<string, unknown>

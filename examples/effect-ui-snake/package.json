@@ -10,21 +10,21 @@
     "test": "vibelang -p tsconfig.json --noEmit && vitest run && vite build"
   },
   "dependencies": {
-    "@effect/platform-node": "4.1.6",
+    "@effect/platform-node": "4.2.1",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@22128c6",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6",
     "@effect/ui-opentui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-opentui@22128c6",
-    "@opentui/core": "0.9.9",
-    "effect": "4.1.6",
+    "@opentui/core": "0.9.19",
+    "effect": "4.2.1",
     "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "@effect/vitest": "4.1.6",
-    "happy-dom": "20.14.6",
+    "@effect/vitest": "4.2.1",
+    "happy-dom": "21.0.4",
     "vibelang": "0.0.16",
     "vibelang-vite": "0.0.16",
-    "vite": "8.3.5",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   },
   "overrides": {

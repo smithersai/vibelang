@@ -7,10 +7,10 @@
     "bench": "node run.mjs"
   },
   "dependencies": {
-    "effect": "4.1.6",
-    "vibelang-runtime": "0.0.13"
+    "effect": "4.2.1",
+    "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "vibelang": "0.0.13"
+    "vibelang": "0.0.16"
   }
 }

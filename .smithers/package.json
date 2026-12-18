@@ -7,30 +7,30 @@
     "docs:check": "bun test --timeout 60000 flows/docs/check.test.ts"
   },
   "dependencies": {
-    "@smthrs/artifacts": "1.0.0-rc.18",
-    "@smthrs/crypto": "1.0.0-rc.18",
-    "@smthrs/engine": "1.0.0-rc.18",
-    "@smthrs/flow": "1.0.0-rc.18",
-    "@smthrs/patterns": "1.0.0-rc.18",
-    "@smthrs/plan": "1.0.0-rc.18",
-    "effect": "4.1.1",
+    "@smthrs/artifacts": "1.0.0-rc.28",
+    "@smthrs/crypto": "1.0.0-rc.28",
+    "@smthrs/engine": "1.0.0-rc.28",
+    "@smthrs/flow": "1.0.0-rc.28",
+    "@smthrs/patterns": "1.0.0-rc.28",
+    "@smthrs/plan": "1.0.0-rc.28",
+    "effect": "4.2.1",
     "js-tiktoken": "1.0.21",
-    "minimatch": "10.2.6",
+    "minimatch": "11.0.18",
     "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.60.0",
-    "@smthrs/cli": "1.0.0-rc.18",
-    "@smthrs/evals": "1.0.0-rc.18",
-    "@smthrs/scorers": "1.0.0-rc.18",
-    "@smthrs/targets": "1.0.0-rc.18",
-    "oxlint": "1.60.0",
-    "prettier": "3.6.2",
-    "vibelang": "0.0.13",
-    "@smthrs/views": "1.0.0-rc.18"
+    "@oxlint/plugins": "1.98.0",
+    "@smthrs/cli": "1.0.0-rc.28",
+    "@smthrs/evals": "1.0.0-rc.28",
+    "@smthrs/scorers": "1.0.0-rc.28",
+    "@smthrs/targets": "1.0.0-rc.28",
+    "oxlint": "1.98.0",
+    "prettier": "3.10.3",
+    "vibelang": "0.0.16",
+    "@smthrs/views": "1.0.0-rc.28"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.1",
+    "@effect/platform-node-shared": "4.2.1",
     "vibelang-runtime": "0.0.16"
   }
 }

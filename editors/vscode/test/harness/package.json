@@ -5,6 +5,6 @@
   "version": "0.0.0",
   "private": true,
   "engines": {
-    "vscode": "^1.91.0"
+    "vscode": "^1.150.0"
   }
 }

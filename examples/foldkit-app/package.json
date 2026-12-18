@@ -9,16 +9,16 @@
     "test": "vibelang -p tsconfig.json --noEmit && vitest run && vite build"
   },
   "dependencies": {
-    "@effect/platform-browser": "4.1.6",
-    "effect": "4.1.6",
-    "foldkit": "0.169.0",
+    "@effect/platform-browser": "4.2.1",
+    "effect": "4.2.1",
+    "foldkit": "0.171.1",
     "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "happy-dom": "20.14.6",
+    "happy-dom": "21.0.4",
     "vibelang": "0.0.16",
     "vibelang-vite": "0.0.16",
-    "vite": "8.3.4",
-    "vitest": "5.0.5"
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }

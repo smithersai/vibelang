@@ -31,10 +31,10 @@
     "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
-    "fast-check": "4.10.2"
+    "fast-check": "5.0.1"
   },
   "engines": {
-    "node": "^22.22.3 || >=24.11.1"
+    "node": "^22.24.0 || ^24.24.0 || >=26.15.1"
   },
   "private": true
 }
