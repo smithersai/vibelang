@@ -77,6 +77,45 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
   check([...pluginDiagnostics(program), ...ts.getPreEmitDiagnostics(program).map(remap)])
   const maps = new Map(),
     outputs = new Map()
+  function resolvedImports(source) {
+    // Keep import edges from the checked graph. Runtime resolution must not
+    // replace this source with adjacent output from a previous build.
+    const imports = new Map()
+    for (const literal of source.imports ?? []) {
+      const specifier = literal.text
+      const module = program.getResolvedModuleFromModuleSpecifier(literal, source)?.resolvedModule
+      if (!module || module.isExternalLibraryImport) continue
+      const target = files.get(resolve(module.resolvedFileName))
+      if (!target) continue
+      imports.set(specifier, target.fileName)
+      const emitted = specifier.startsWith(".")
+        ? specifier.replace(/\.[cm]?tsx?$/, () => ts.getOutputExtension(module.resolvedFileName, options))
+        : specifier
+      if (emitted !== specifier) imports.set(emitted, target.fileName)
+    }
+    return imports
+  }
+  // Node 22's CommonJS translator resolves require() against disk before
+  // calling the registered hooks. Give it the checked paths at emit time.
+  function resolveRequires(context) {
+    return (source) => {
+      const original = ts.getOriginalNode(source)
+      if (program.getEmitModuleFormatOfFile(original) !== ts.ModuleKind.CommonJS) return source
+      const imports = resolvedImports(original)
+      function visit(node) {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
+          node.expression.text === "require" && node.arguments.length === 1 &&
+          ts.isStringLiteral(node.arguments[0])) {
+          const target = imports.get(node.arguments[0].text)
+          if (target) return context.factory.updateCallExpression(node, node.expression, node.typeArguments,
+            [context.factory.createStringLiteral(resolve(target))])
+        }
+        return ts.visitEachChild(node, visit, context)
+      }
+      return ts.visitNode(source, visit)
+    }
+  }
+  const transforms = process.versions.node.startsWith("22.") ? { after: [resolveRequires] } : undefined
   const result = program.emit(undefined, (name, text, _bom, _error, sources) => {
     if (name.endsWith(".map")) {
       const map = JSON.parse(remapOutput(name, text, files, sources))
@@ -96,28 +135,13 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     ) {
       throw new Error("vibelang/register: " + file.fileName + " must emit Node-compatible JavaScript")
     }
-    // Keep import edges from the checked graph. Runtime resolution must not
-    // replace this source with adjacent output from a previous build.
-    const imports = new Map()
-    for (const literal of source.imports ?? []) {
-      const specifier = literal.text
-      const module = program.getResolvedModuleFromModuleSpecifier(literal, source)?.resolvedModule
-      if (!module || module.isExternalLibraryImport) continue
-      const target = files.get(resolve(module.resolvedFileName))
-      if (!target) continue
-      imports.set(specifier, target.fileName)
-      const emitted = specifier.startsWith(".")
-        ? specifier.replace(/\.[cm]?tsx?$/, () => ts.getOutputExtension(module.resolvedFileName, options))
-        : specifier
-      if (emitted !== specifier) imports.set(emitted, target.fileName)
-    }
     outputs.set(file.fileName, {
-      imports,
+      imports: resolvedImports(source),
       name,
       source: text,
       format: kind === ts.ModuleKind.CommonJS ? "commonjs" : "module"
     })
-  })
+  }, undefined, undefined, transforms)
   check(result.diagnostics.map(remap))
   for (const output of outputs.values()) {
     const map = maps.get(output.name)

@@ -288,6 +288,7 @@ test("register executes CommonJS projects with extensionless relative imports", 
     })
   )
   write("src/math.ts", "export function add(a: number, b: number): number { return a + b }\n")
+  write("src/math.js", 'throw new Error("stale CommonJS build")\n')
   write("src/index.ts", 'import { add } from "./math"; console.log(add(20, 22))\n')
   const r = run("src/index.ts")
   assert.equal(r.status, 0, r.stderr)

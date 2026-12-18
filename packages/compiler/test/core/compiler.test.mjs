@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, normalize } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
@@ -446,6 +446,6 @@ test("compile honors --pretty and remaps relatedInformation even when primary di
       messageText: "declared here"
     }]
   })
-  assert.equal(remapped.relatedInformation[0].file.fileName, join(dir, "src/types.vibe"))
+  assert.equal(normalize(remapped.relatedInformation[0].file.fileName), join(dir, "src/types.vibe"))
   assert.equal(remapped.relatedInformation[0].start, "SHIFT\nexport interface Person { ".length)
 })
