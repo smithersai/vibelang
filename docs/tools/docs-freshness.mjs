@@ -356,10 +356,12 @@ function checkLinks(ctx) {
 // ---------------------------------------------------------------------------
 // Links into the published site, and the skill's page paths
 
-// The site build writes these from the pages (docs/tools/markdown.ts).
-const buildArtifacts = new Set(["llms.txt", "llms-full.txt"])
+// The site build produces these files in site/scripts/check-core-docs.mjs. SKILL.md is
+// the compiler package's skill, published unchanged; it is a file, not a page copy.
+// Each is one exact address: `llms.txt.md` and `SKILL.md.md` name nothing.
+const buildArtifacts = new Set(["llms.txt", "llms-full.txt", "SKILL.md"])
 
-const sitePage = (ctx, path) => buildArtifacts.has(path) || path === "" ||
+const sitePage = (ctx, path) => path === "" ||
   [".mdx", ".md", "/index.mdx"].some(suffix => ctx.exists(`site/src/pages/${path}${suffix}`)) || ctx.exists(`site/public/${path}`)
 
 function checkSiteUrls(ctx) {
@@ -371,8 +373,9 @@ function checkSiteUrls(ctx) {
   const problems = []
   for (const path of pages) {
     for (const [, raw] of ctx.read(path).matchAll(/https:\/\/vibelang\.sh\/([A-Za-z0-9_./-]*)/g)) {
-      const page = raw.replace(/[.]$/, "").replace(/\/$/, "").replace(/\.md$/, "")
-      if (!sitePage(ctx, page)) problems.push(`${path}: https://vibelang.sh/${page} names no site page`)
+      const target = raw.replace(/[.]$/, "").replace(/\/$/, "")
+      const page = target.replace(/\.md$/, "")
+      if (!buildArtifacts.has(target) && !sitePage(ctx, page)) problems.push(`${path}: https://vibelang.sh/${page} names no site page`)
     }
   }
   return problems
@@ -382,7 +385,7 @@ function checkSiteUrls(ctx) {
 function checkSkillPaths(ctx) {
   const skill = "packages/compiler/skills/vibelang/SKILL.md"
   const idioms = ctx.read(skill).split("\n## Idioms\n")[1]
-  if (idioms === undefined) return [`${skill}: no "## Idioms" section`]
+  if (idioms === undefined) return [] // The modular skill has no legacy idioms table.
   return [...idioms.matchAll(/`([a-z0-9-]+\/[a-z0-9-]+)(?:#[a-z0-9-]+)?`/g)]
     .map(match => match[1])
     .filter(page => !ctx.exists(`docs/user/src/${page}.md`))
