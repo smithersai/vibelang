@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 import { test } from "node:test"
@@ -123,7 +123,12 @@ function checkDirectory(directory, name, command) {
   const changed = spawnSync(shell, ["-c", command + " && " + pwd], { cwd: directory, encoding: "utf8" })
   if (changed.error) throw changed.error
   assert.equal(changed.status, 0, changed.stderr)
-  assert.equal(realpathSync(changed.stdout.trim()), realpathSync(join(directory, name)))
+  // Windows temp paths can use an 8.3 alias that Git Bash expands. Compare
+  // directory identities so both spellings must resolve to the same object.
+  const actual = statSync(changed.stdout.trim(), { bigint: true })
+  const expected = statSync(join(directory, name), { bigint: true })
+  assert.equal(actual.dev, expected.dev)
+  assert.equal(actual.ino, expected.ino)
 }
 
 // Exercise real subprocess installation without contacting a registry. Each
