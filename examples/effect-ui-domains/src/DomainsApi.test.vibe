@@ -13,11 +13,11 @@ describe("DomainsApi and Vibe <-> Effect TS parity", () => {
   it.effect("SearchDomains matches Effect TS TsSearchDomains on identical input", () => effect {
     const args = { label: "vibelang", ...topRange }
     const vibeLayer = Layer.mergeAll(
-      SearchDomains.layer.pipe(Layer.provide(DomainsSampleLive)),
+      SearchDomains.layer |> Layer.provide(%, DomainsSampleLive),
       Query.layer()
     )
     const tsLayer = Layer.mergeAll(
-      TsSearchDomains.layer.pipe(Layer.provide(TsDomains.layerSample)),
+      TsSearchDomains.layer |> Layer.provide(%, TsDomains.layerSample),
       Query.layer()
     )
     const vibeResults = try effect {
@@ -45,7 +45,7 @@ describe("DomainsApi and Vibe <-> Effect TS parity", () => {
       HttpClientRequest.get("http://local/api/domains?label=effect&offset=0&limit=4")
     )
     const okStatus = try scoped(effect {
-      const app = try HttpRouter.toHttpEffect(DomainsApiLive.pipe(Layer.provide(DomainsSampleLive)))
+      const app = try HttpRouter.toHttpEffect(DomainsApiLive |> Layer.provide(%, DomainsSampleLive))
       provide HttpServerRequest.HttpServerRequest = req {
         const res = try app
         return res.status
@@ -58,7 +58,7 @@ describe("DomainsApi and Vibe <-> Effect TS parity", () => {
       }
     })
     const errStatus = try scoped(effect {
-      const app = try HttpRouter.toHttpEffect(DomainsApiLive.pipe(Layer.provide(failingDomains)))
+      const app = try HttpRouter.toHttpEffect(DomainsApiLive |> Layer.provide(%, failingDomains))
       provide HttpServerRequest.HttpServerRequest = req {
         const res = try app
         return res.status

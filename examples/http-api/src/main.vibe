@@ -46,11 +46,11 @@ module node {
 }
 import { serverLayer } from node
 
-// PORT picks the port (0 asks the system for a free one); the server logs
+// PORT selects a port from 1 through 65535, defaulting to 3000; the server logs
 // "Listening on http://…" once it accepts connections.
+export const serverPort = Config.Port("PORT") |> Config.withDefault(%, 3000)
 const Server = Layer.unwrap(effect {
-  const port = try Config.Port("PORT").pipe(Config.withDefault(3000))
-  return serverLayer(port)
+  return serverLayer(try serverPort)
 })
 const Live = Layer.provide(HttpServer.withLogAddress(HttpRouter.serve(App)), Server)
 

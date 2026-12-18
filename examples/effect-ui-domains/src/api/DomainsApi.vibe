@@ -6,7 +6,7 @@ export class DomainsApi extends HttpApi.make("domains").add(
     HttpApiEndpoint.get("search", "/api/domains", {
       query: DomainSearch.fields,
       success: Schema.Array(Domain),
-      error: SearchUnavailable.pipe(HttpApiSchema.status(503))
+      error: SearchUnavailable |> HttpApiSchema.status(503)(%)
     })
   )
 ) {}

@@ -12,6 +12,5 @@ const DomainsHandlers = HttpApiBuilder.group(
   }
 )
 
-export const DomainsApiLive = HttpApiBuilder.layer(DomainsApi).pipe(
-  Layer.provide([DomainsHandlers, HttpServer.layerServices])
-)
+export const DomainsApiLive = HttpApiBuilder.layer(DomainsApi)
+  |> Layer.provide(%, [DomainsHandlers, HttpServer.layerServices])

@@ -348,7 +348,7 @@ const focusSearchInput = HtmlCommand.focus(SearchInput, () => Component.noop, {
 
 function clearSearch(model: AppModel) {
   return model.route._tag === "Search"
-    ? Router.patchSearch(AppRoute, model.route, { q: undefined }, { scroll: true }).pipe(Command.asNoop)
+    ? (Router.patchSearch(AppRoute, model.route, { q: undefined }, { scroll: true }) |> Command.asNoop(%))
     : undefined
 }
 
@@ -383,7 +383,7 @@ export const AppNoDeps = AppDef.make({
         }).run(
           Router.patchSearch(AppRoute, $.model.route, {
             q: value === "" ? undefined : value
-          }).pipe(Command.asNoop)
+          }) |> Command.asNoop(%)
         )
         : $.model,
 
@@ -466,4 +466,4 @@ export const AppNoDeps = AppDef.make({
     }
 })
 
-export const App = AppNoDeps.pipe(Component.provide(SearchDomains.layer))
+export const App = AppNoDeps |> Component.provide(SearchDomains.layer)(%)

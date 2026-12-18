@@ -250,4 +250,4 @@ export const UploadsNoDeps = UploadsDef.make({
     )
 })
 
-export const Uploads = UploadsNoDeps.pipe(Component.provide(UploadFile.layer))
+export const Uploads = UploadsNoDeps |> Component.provide(UploadFile.layer)(%)
