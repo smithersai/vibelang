@@ -6,7 +6,7 @@ const output = new URL('../dist/public/', import.meta.url)
 const read = path => readFileSync(new URL(path, output), 'utf8')
 const home = read('index.html')
 const lesson = read('001-onboarding/index.html')
-const hero = home.match(/<main\b[^>]*class="vibe-home"[^>]*>([\s\S]*?)<\/main>/)?.[1]
+const hero = home.match(/<section\b[^>]*class="vibe-home"[^>]*>([\s\S]*?)<\/section>/)?.[1]
 assert.ok(hero, 'expected a rendered VibeLang homepage')
 assert.match(hero, /Start with TypeScript/)
 const content = hero.match(/<div class="vibe-home__content">([\s\S]*)<\/div>\s*$/)?.[1]
@@ -32,3 +32,11 @@ const current = '# VibeLang development documentation\n\n' + guidance.join('\n\n
 writeFileSync(new URL('llms.txt', output), current)
 writeFileSync(new URL('llms-full.txt', output), current + '\n\n## Historical reference\n\nThe 0.0.x documentation is available at https://github.com/smithersai/vibelang/tree/maintenance/0.0.x/docs/user/src.\n')
 console.log('Checked the rendered homepage, TypeScript onboarding, plugin guide, and agent documentation.')
+
+const comparison = read('effect-ui-docs/index.html')
+const choices = comparison.match(/<button\b[^>]*aria-pressed="(?:true|false)"[^>]*>/g) ?? []
+// One header and ten cards with three modes each, plus all and ten chapter filters.
+assert.equal(choices.length, 44, 'render the comparison controls before hydration')
+assert.equal(choices.filter(button => button.includes('aria-pressed="true"')).length, 12)
+assert.match(comparison, /Side-by-Side Split/)
+assert.match(comparison, /All 10 Chapters/)

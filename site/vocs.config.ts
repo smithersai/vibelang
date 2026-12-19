@@ -15,7 +15,7 @@ const vibe: LanguageRegistration = {
 const baseUrl = process.env.VIBELANG_DOCS_ORIGIN ?? 'https://vibelang.sh'
 
 export default defineConfig({
-  accentColor: 'light-dark(#4f46e5, #a5a9ff)',
+  accentColor: 'var(--sm-brand)',
   baseUrl,
   banner:
     'Development docs · npm latest installs legacy 0.0.x.',

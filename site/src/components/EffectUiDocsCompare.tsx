@@ -2,8 +2,24 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { EFFECT_UI_DOC_CHAPTERS, type EffectUiDocChapter } from '../data/effect-ui-docs'
+import type { View } from '@effect/ui'
+import { chapterChoices, modeChoices, nextMode, type ViewMode } from './comparisonChoices'
 
-type ViewMode = 'vibe' | 'ts' | 'split'
+// Vocs renders these text-only Effect UI buttons both on the server and on hydration.
+function ChoiceButtons<T extends string>({ buttons, dispatch }: {
+  buttons: readonly View.Element<T>[]
+  dispatch: (message: T) => void
+}) {
+  return buttons.map(button => {
+    const message = button.handlers.click
+    if (typeof message !== 'string') throw new Error('Expected a choice message')
+    return (
+      <button key={button.elementKey} {...button.attrs} {...button.props} onClick={() => dispatch(message)}>
+        {button.children.map(child => child._tag === 'Text' ? child.text : null)}
+      </button>
+    )
+  })
+}
 
 const KEYWORDS = new Set([
   'import', 'export', 'from', 'const', 'let', 'var', 'function', 'return', 'if', 'else',
@@ -135,29 +151,7 @@ function ChapterCard({
           >
             {vibeLines} lines vs {tsLines} TS ({delta <= 0 ? `${delta}%` : `+${delta}%`})
           </span>
-          {(['vibe', 'ts', 'split'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => onSelectMode(m)}
-              style={{
-                cursor: 'pointer',
-                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                fontSize: 11.5,
-                padding: '4px 10px',
-                borderRadius: 8,
-                border:
-                  mode === m
-                    ? '1px solid #818cf8'
-                    : '1px solid var(--vocs-color_border, #26304c)',
-                background: mode === m ? 'rgba(129, 140, 248, 0.2)' : 'transparent',
-                color: mode === m ? '#c7d2fe' : 'inherit',
-                fontWeight: mode === m ? 700 : 500,
-              }}
-            >
-              {m === 'vibe' ? 'Vibe + TSRX' : m === 'ts' ? 'TypeScript' : 'Side-by-Side'}
-            </button>
-          ))}
+          <ChoiceButtons buttons={modeChoices(mode, 'card')} dispatch={onSelectMode} />
         </div>
       </div>
 
@@ -316,9 +310,10 @@ export function EffectUiDocsCompare() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest('input, textarea, select'))) return
       if (e.key === 't' || e.key === 'T') {
-        setMode((prev) => (prev === 'vibe' ? 'ts' : prev === 'ts' ? 'split' : 'vibe'))
+        setMode(nextMode)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -376,66 +371,11 @@ export function EffectUiDocsCompare() {
           }}
         >
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {(['vibe', 'ts', 'split'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                style={{
-                  cursor: 'pointer',
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  padding: '8px 14px',
-                  borderRadius: 10,
-                  border: mode === m ? '1px solid #818cf8' : '1px solid #2b3552',
-                  background: mode === m ? '#818cf8' : 'rgba(255,255,255,0.03)',
-                  color: mode === m ? '#080b14' : 'inherit',
-                }}
-              >
-                {m === 'vibe'
-                  ? 'VibeLang + TSRX (.vibex)'
-                  : m === 'ts'
-                  ? 'TypeScript API (.ts)'
-                  : 'Side-by-Side Split'}
-              </button>
-            ))}
+            <ChoiceButtons buttons={modeChoices(mode, 'header')} dispatch={setMode} />
           </div>
 
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => setActiveId('all')}
-              style={{
-                cursor: 'pointer',
-                fontSize: 12,
-                padding: '5px 10px',
-                borderRadius: 8,
-                border: activeId === 'all' ? '1px solid #2dd4bf' : '1px solid #2b3552',
-                background: activeId === 'all' ? 'rgba(45,212,191,0.16)' : 'transparent',
-                color: activeId === 'all' ? '#5eead4' : 'inherit',
-              }}
-            >
-              All 10 Chapters
-            </button>
-            {EFFECT_UI_DOC_CHAPTERS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setActiveId(c.id)}
-                style={{
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  padding: '5px 9px',
-                  borderRadius: 8,
-                  border: activeId === c.id ? '1px solid #818cf8' : '1px solid #2b3552',
-                  background: activeId === c.id ? 'rgba(129,140,248,0.16)' : 'transparent',
-                  color: activeId === c.id ? '#c7d2fe' : 'inherit',
-                }}
-              >
-                {c.number}. {c.title.split(' ')[0]}
-              </button>
-            ))}
+            <ChoiceButtons buttons={chapterChoices(activeId)} dispatch={setActiveId} />
           </div>
         </div>
       </header>

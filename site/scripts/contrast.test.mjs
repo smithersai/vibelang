@@ -112,7 +112,7 @@ test('home install stays visible across responsive breakpoints', { timeout: 60_0
   } finally { await browser.close() }
 })
 
-test('built home install selects npm and Bun commands at mobile and desktop widths', { timeout: 60_000 }, async () => {
+test('built home exposes the development setup, plugins and legacy warning at mobile and desktop widths', { timeout: 60_000 }, async () => {
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
     headless: true, args: ['--disable-dev-shm-usage'],
@@ -125,19 +125,22 @@ test('built home install selects npm and Bun commands at mobile and desktop widt
       await page.goto('https://vibelang.sh/', { waitUntil: 'networkidle' })
       for (const width of [320, 390, 560, 561, 768, 900, 901, 1440]) {
         await page.setViewportSize({ width, height: 900 })
-        const install = page.locator('#vibe-home-install')
-        assert(await install.isVisible(), theme + ' width=' + width + ': install must be visible')
-        for (const manager of ['bun', 'npm']) {
-          const tab = install.getByRole('tab', { name: manager, exact: true })
-          await tab.click()
-          assert.equal(await tab.getAttribute('aria-selected'), 'true')
-          const command = await install.getByRole('tabpanel', { name: manager, exact: true }).innerText()
-          assert(command.includes(manager + ' create vibelang@latest my-app'), command)
-          assert(command.includes(manager + ' run start'), command)
+        const home = page.getByRole('main')
+        assert.equal(await home.getByRole('navigation', { name: 'Get started' }).count(), 1)
+        assert.match(await home.innerText(), /development compiler.*npm .*latest.*legacy 0\.0\.x/s)
+        assert.match(await home.locator('pre').innerText(), /return o.quantity \* o.unitPrice/)
+        for (const [name, href] of [
+          ['Start with TypeScript', '/001-onboarding'],
+          ['How plugins work', '/setup/language-plugins'],
+          ['Set up a project', '/setup'],
+          ['legacy 0.0.x', '/013-getting-started'],
+        ]) {
+          const link = home.getByRole('link', { name, exact: true })
+          assert.equal(await link.getAttribute('href'), href)
+          const box = await link.boundingBox()
+          assert(box && box.width > 0 && box.x >= 0 && box.x + box.width <= width,
+            theme + ' width=' + width + ': ' + name + ' must fit the viewport: ' + JSON.stringify(box))
         }
-        const box = await install.boundingBox()
-        assert(box && box.width > 0 && box.x >= 0 && box.x + box.width <= width,
-          theme + ' width=' + width + ': install must fit the viewport: ' + JSON.stringify(box))
       }
       await context.close()
     }

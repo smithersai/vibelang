@@ -12,7 +12,7 @@
     "deploy:plan": "alchemy plan --stage prod",
     "dev:cloudflare": "alchemy dev",
     "postinstall": "node scripts/patch-vocs-search.mjs && node scripts/patch-vocs-llms.mjs && node scripts/patch-vocs-outline.mjs && node scripts/patch-vocs-navigation.mjs && node scripts/patch-vocs-tables.mjs && node scripts/patch-vocs-not-found.mjs && node scripts/patch-vocs-page-landmarks.mjs && node scripts/patch-vocs-routes.mjs",
-    "prebuild": "npm --prefix .. run docs:sync",
+    "prebuild": "npm --prefix .. run docs:sync && npm run check:views",
     "predev": "node scripts/patch-vocs-search.mjs && node scripts/patch-vocs-outline.mjs && node scripts/patch-vocs-navigation.mjs && node scripts/patch-vocs-tables.mjs && node scripts/patch-vocs-not-found.mjs && node scripts/patch-vocs-page-landmarks.mjs && node scripts/patch-vocs-routes.mjs",
     "postbuild": "node scripts/check-core-docs.mjs && node --test scripts/llms.test.mjs scripts/play.test.mjs",
     "test:404": "node --test scripts/cloudflare-stack.test.mjs scripts/not-found.test.mjs scripts/not-found-landmarks.test.mjs",
@@ -22,9 +22,12 @@
     "test:infrastructure": "node --test scripts/cloudflare-stack.test.mjs scripts/state-store-version.test.mjs scripts/deploy-load.test.mjs scripts/patch-vocs-search.test.mjs scripts/patch-vocs-llms.test.mjs scripts/patch-vocs-outline.test.mjs scripts/patch-vocs-navigation.test.mjs scripts/patch-vocs-tables.test.mjs scripts/patch-vocs-not-found.test.mjs scripts/patch-vocs-page-landmarks.test.mjs scripts/patch-vocs-routes.test.mjs scripts/starter-video.test.mjs scripts/compiler-video.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "predeploy": "node ../scripts/release/check-publishable.mjs",
-    "postdeploy": "node ../docs/tools/deployed-release.mjs"
+    "postdeploy": "node ../docs/tools/deployed-release.mjs",
+    "check:views": "node ../packages/compiler/bin/vibelang --noEmit -p tsconfig.views.json && node --test scripts/docs-views.test.mjs"
   },
   "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0ea92fc40",
+    "effect": "4.2.1",
     "react": "~19.2.9",
     "react-dom": "~19.2.9",
     "vocs": "2.8.5",
@@ -40,7 +43,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "alchemy": "2.0.0-beta.88",
-    "effect": "4.2.1",
     "fflate": "0.8.4",
     "playwright": "1.66.1",
     "typescript": "^6.0.3",
@@ -51,6 +53,9 @@
     "@effect/platform-node-shared": "4.2.1",
     "@effect/vitest": "4.2.1",
     "@effect/sql-d1": "4.2.1",
-    "@effect/sql-sqlite-do": "4.2.1"
+    "@effect/sql-sqlite-do": "4.2.1",
+    "@effect/ui": {
+      "effect": "$effect"
+    }
   }
 }

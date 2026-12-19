@@ -1,42 +1,70 @@
+@import "../design/paper.css";
+@import "../design/vocs.css";
+
+@font-face {
+  font-family: Geist;
+  src: url("/fonts/Geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: GeistMono;
+  src: url("/fonts/GeistMono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
-  --vocs-font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --vocs-font-family-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --vocs-font-family: var(--sm-sans);
+  --vocs-font-family-mono: var(--sm-mono);
   --vocs-spacing-content: 760px;
-  --vocs-text-color-heading: #213547;
-  --vocs-background-color-primary: #ffffff;
-  --vocs-background-color-surface: #ffffff;
-  --vocs-background-color-code-block: #ffffff;
-  /* Opaque accent pairs: AA text contrast in every interaction state. */
-  --vibe-action-background: #4f46e5;
-  --vibe-action-hover: #4338ca;
-  --vibe-action-active: #3730a3;
-  --vibe-action-text: #ffffff;
-  --vibe-focus: #4f46e5;
-  --vibe-feedback: #4338ca;
-  --vibe-feedback-error: #b91c1c;
-  --vibe-heading-gradient: linear-gradient(120deg, #087eaa 8%, #555ac6 48%, #9023c6 88%);
+  --vocs-text-color-heading: var(--sm-ink);
+  --vocs-text-color-primary: var(--sm-ink);
+  --vocs-text-color-secondary: var(--sm-muted);
+  --vocs-text-color-muted: var(--sm-muted);
+  --vocs-text-color-link: var(--sm-brand);
+  --vocs-text-color-link-hover: var(--sm-ink);
+  --vocs-background-color-primary: var(--sm-paper);
+  --vocs-background-color-surface: var(--sm-surface);
+  --vocs-background-color-surfaceMuted: var(--sm-wash);
+  --vocs-background-color-surfaceTint: var(--sm-paper);
+  /* Dark Shiki comments (#768390) need --sm-paper (#0d1514) for WCAG AA contrast. */
+  --vocs-background-color-code-block: light-dark(var(--sm-surface), var(--sm-paper));
+  --vocs-background-color-inline-code: var(--sm-wash);
+  --vocs-border-color-primary: var(--sm-line);
+  --vocs-border-color-secondary: var(--sm-line);
+  --vocs-color-blue: var(--sm-brand);
+  --vocs-color-iris: var(--sm-brand);
+  --vibe-action-background: var(--sm-brand);
+  --vibe-action-hover: color-mix(in srgb, var(--sm-brand), var(--sm-ink) 16%);
+  --vibe-action-active: var(--sm-ink);
+  --vibe-action-text: var(--sm-onBrand);
+  --vibe-focus: var(--sm-focus);
+  --vibe-feedback: var(--sm-brand);
+  --vibe-feedback-error: var(--sm-danger);
+  --vibe-heading-gradient: linear-gradient(115deg, var(--sm-ink) 25%, var(--sm-brand));
 }
 
-:root[style*='color-scheme:dark'],
-:root[style*='color-scheme: dark'] {
-  --vocs-text-color-heading: rgba(255, 255, 255, 0.92);
-  --vocs-background-color-primary: #1b1b1f;
-  --vocs-background-color-surface: #1b1b1f;
-  --vocs-background-color-code-block: #161618;
-  --vibe-action-background: #a5a9ff;
-  --vibe-action-hover: #bdc0ff;
-  --vibe-action-active: #9296ed;
-  --vibe-action-text: #1b1b1f;
-  --vibe-focus: #a5a9ff;
-  --vibe-feedback: #a5a9ff;
-  --vibe-feedback-error: #ff9b9b;
-  --vibe-heading-gradient: linear-gradient(120deg, #41d1ff 8%, #747bff 48%, #bd34fe 88%);
+[data-v-banner] {
+  /* Leave horizontal room for the absolute-positioned dismiss button on narrow viewports. */
+  padding-inline: 3rem;
 }
 
-/* Keep the alpha notice recognisably informational with AA text contrast. */
 [data-v-banner][data-v-context="info"] {
-  background-color: light-dark(#e5f7ff, #102c40);
-  color: light-dark(#005a9c, #8dccff);
+  background-color: var(--sm-wash);
+  color: var(--sm-ink);
+  border-bottom: 1px solid var(--sm-line);
+}
+
+[data-v-logo-link] img, [data-v-gutter-logo] img {
+  width: clamp(154px, 48vw, 208px);
+  height: auto;
+}
+
+.vibe-home a:focus-visible {
+  outline: 3px solid var(--sm-focus);
+  outline-offset: 4px;
 }
 
 /* The outline's scrolled "Return to top" label uses translucent secondary text. */
@@ -87,8 +115,34 @@
 }
 
 .vibe-home__intro {
-  padding: clamp(1.5rem, 5vw, 4rem) 0 clamp(3rem, 6vw, 5rem);
+  position: relative;
+  isolation: isolate;
+  padding: clamp(2rem, 5vw, 4rem) 0;
+  margin-bottom: 2.5rem;
+  border-bottom: 1px solid var(--sm-line);
   text-align: center;
+}
+
+.vibe-home__grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, #0009, transparent 34% 66%, #0009);
+  background-color: transparent;
+  --sm-line: inherit;
+}
+
+.vibe-home__tagline {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 550;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+
+.vibe-home__tagline em {
+  color: var(--sm-brand);
 }
 
 .vibe-home__intro h1 {
@@ -100,10 +154,11 @@
 }
 
 .vibe-home__intro p {
-  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  font-size: clamp(1rem, 2vw, 1.125rem);
   line-height: 1.55;
   margin: 0 auto;
-  max-width: 34rem;
+  color: var(--sm-muted);
+  max-width: 35rem;
   text-wrap: balance;
 }
 
@@ -118,7 +173,8 @@
 .vibe-home__actions a {
   align-items: center;
   border: 1px solid var(--vocs-border-color-primary);
-  border-radius: 8px;
+  background: var(--sm-surface);
+  border-radius: var(--sm-control);
   display: inline-flex;
   font-size: 0.9375rem;
   font-weight: 600;

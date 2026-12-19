@@ -118,39 +118,9 @@ export async function checkSiteContrast() {
           await audit('scrolled')
         }
         if (path === '/') {
-          const button = page.locator('.vibelang-copy-prompt')
-          for (const status of ['idle', 'copied', 'error']) {
-            if (status !== 'idle') {
-              // The button resets its feedback after 2 s (CopyPromptButton), and
-              // each state's check and the axe audit can take longer on a loaded
-              // host. Hold that one timer until the audit ends; other timers run.
-              // Held ids are negative, so clearTimeout never cancels a real timer.
-              await page.evaluate(() => {
-                const { setTimeout, clearTimeout } = window
-                const held = new Map()
-                let next = -1
-                window.setTimeout = (callback, delay, ...args) => {
-                  if (delay !== 2_000) return setTimeout(callback, delay, ...args)
-                  held.set(next, () => callback(...args))
-                  return next--
-                }
-                window.clearTimeout = id => held.has(id) ? held.delete(id) : clearTimeout(id)
-                window.releaseFeedbackReset = () => {
-                  Object.assign(window, { setTimeout, clearTimeout })
-                  held.forEach(run => run())
-                }
-              })
-              await page.evaluate(status => {
-                Object.defineProperty(navigator, 'clipboard', {
-                  configurable: true,
-                  value: { writeText: async () => { if (status === 'error') throw new Error('clipboard denied for regression check') } },
-                })
-              }, status)
-              await button.click()
-            }
-            const label = { idle: 'Copy Prompt', copied: 'Prompt copied', error: 'Copy failed. Try again' }[status]
+          for (const label of ['Start with TypeScript', 'How plugins work']) {
+            const button = page.getByRole('navigation', { name: 'Get started' }).getByRole('link', { name: label })
             for (const state of ['default', 'hover', 'active', 'focus']) {
-              if (status !== 'idle') await button.click()
               await page.mouse.move(1360, 895)
               await button.evaluate(el => el.blur())
               if (state === 'hover' || state === 'active') await button.hover()
@@ -160,9 +130,8 @@ export async function checkSiteContrast() {
                 await page.keyboard.press('Shift+Tab')
                 await page.keyboard.press('Tab')
               }
-              // Once per status, outlast the reset to prove the hold covers these checks.
-              await page.waitForTimeout(status !== 'idle' && state === 'default' ? 2_100 : 180)
-              assert.equal(await button.innerText(), label, theme + ' ' + status + ' ' + state)
+              await page.waitForTimeout(180)
+              assert.equal(await button.innerText(), label, theme + ' ' + label + ' ' + state)
               if (state === 'active' || state === 'focus') {
                 assert(await button.evaluate((el, state) => el.matches(state === 'focus' ? ':focus-visible' : ':active'), state))
               }
@@ -201,7 +170,6 @@ export async function checkSiteContrast() {
                   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
                 }
                 const css = getComputedStyle(el)
-                const icon = getComputedStyle(el.querySelector('svg'))
                 const opacity = node => {
                   let value = 1
                   for (; node; node = node.parentElement) value *= Number(getComputedStyle(node).opacity)
@@ -210,53 +178,38 @@ export async function checkSiteContrast() {
                 const text = (node, property = 'color') => {
                   const css = getComputedStyle(node)
                   const foreground = rgb(css[property])
-                  if (property === 'stroke') foreground[3] *= Number(css.strokeOpacity)
                   return contrast(rendered(node, foreground), rendered(node))
                 }
-                const feedback = el.parentElement.querySelector('.vibelang-copy-prompt__feedback--' + (el.parentElement.dataset.status === 'error' ? 'error' : 'success'))
-                const hero = [...document.querySelectorAll('.vibe-home__eyebrow, .vibe-home__tagline, .vibe-home__tagline span, .vibe-stat span, .vibe-stat strong')]
+                const hero = [...document.querySelectorAll('.vibe-home__tagline, .vibe-home__tagline em, .vibe-home__intro p')]
                   .map(node => ({ selector: node.className || node.parentElement.className + ' ' + node.tagName, contrast: text(node) }))
                 const gradient = document.querySelector('.vibe-gradient')
                 const stops = getComputedStyle(gradient).backgroundImage.match(/rgba?\([^)]+\)/g)
                 if (!stops?.length) throw new Error('Expected rendered RGB gradient stops')
                 return {
                   label: el.innerText, color: css.color, background: css.backgroundColor, opacity: opacity(el),
-                  textContrast: text(el.querySelector('span')), iconContrast: text(el.querySelector('svg'), 'stroke'),
-                  iconStroke: icon.stroke, fontSize: css.fontSize,
+                  textContrast: text(el),
+                  fontSize: css.fontSize,
                   focusVisible: el.matches(':focus-visible'), outlineStyle: css.outlineStyle, outlineWidth: css.outlineWidth,
                   focusContrast: contrast(over(rgb(css.outlineColor), rendered(el.parentElement)), rendered(el.parentElement)),
-                  feedbackContrast: text(feedback),
-                  previewContrast: text(el.parentElement.querySelector('.vibelang-copy-prompt__prompt')),
                   hero, gradientContrast: Math.min(...stops.map(color => contrast(rgb(color), rendered(gradient.parentElement)))),
                 }
               })
-              observations.push({ theme, path, status, state, ...sample })
-              const prefix = theme + ' ' + status + ' ' + state
+              observations.push({ theme, path, label, state, ...sample })
+              const prefix = theme + ' ' + label + ' ' + state
               check(sample.textContrast >= 4.5, prefix + ' text contrast ' + sample.textContrast.toFixed(2) + ' < 4.5')
-              check(sample.iconContrast >= 3, prefix + ' icon contrast ' + sample.iconContrast.toFixed(2) + ' < 3')
               check(sample.opacity === 1, prefix + ' button must remain opaque')
               if (state === 'focus') {
                 check(sample.outlineStyle !== 'none' && parseFloat(sample.outlineWidth) >= 2 && sample.focusContrast >= 3,
                   prefix + ' focus outline contrast ' + sample.focusContrast.toFixed(2) + ' < 3 or outline missing')
               }
-              if (status === 'idle' && state === 'hover') check(sample.previewContrast >= 4.5, prefix + ' prompt preview contrast ' + sample.previewContrast.toFixed(2) + ' < 4.5')
-              if (status === 'idle' && state === 'default') {
+              if (state === 'default') {
                 for (const item of sample.hero) check(item.contrast >= 4.5, theme + ' hero ' + item.selector + ' contrast ' + item.contrast.toFixed(2) + ' < 4.5')
                 check(sample.gradientContrast >= 3, theme + ' large hero heading gradient contrast ' + sample.gradientContrast.toFixed(2) + ' < 3')
               }
-              if (status !== 'idle') check(sample.feedbackContrast >= 4.5, prefix + ' feedback contrast ' + sample.feedbackContrast.toFixed(2) + ' < 4.5')
               if (state === 'active') {
                 await page.mouse.move(1360, 895)
                 await page.mouse.up()
               }
-            }
-            if (status !== 'idle') {
-              await button.click()
-              await page.mouse.move(1360, 895)
-              await page.waitForTimeout(180)
-              await audit(status)
-              assert.equal(await button.innerText(), label, 'feedback must stay visible during axe')
-              await page.evaluate(() => window.releaseFeedbackReset())
             }
           }
         }
@@ -271,9 +224,8 @@ export async function checkSiteContrast() {
     if (artifacts) await writeFile(resolve(artifacts, 'contrast.json'), JSON.stringify({ observations, failures }, null, 2) + '\n')
   }
   for (const observation of observations) {
-    if ('textContrast' in observation) console.log(observation.theme, observation.status, observation.state,
-      'text=' + observation.textContrast.toFixed(2), 'icon=' + observation.iconContrast.toFixed(2),
-      'focus=' + observation.focusContrast.toFixed(2), 'feedback=' + observation.feedbackContrast.toFixed(2))
+    if ('textContrast' in observation) console.log(observation.theme, observation.label, observation.state,
+      'text=' + observation.textContrast.toFixed(2), 'focus=' + observation.focusContrast.toFixed(2))
     else console.log(observation.theme, observation.path, observation.state, 'axe violations=' + observation.axe.length)
   }
   assert.equal(failures.length, 0, 'Built-site contrast regressions (WCAG 2.2 AA):\n' + failures.join('\n'))

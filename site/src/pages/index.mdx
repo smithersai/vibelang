@@ -1,19 +1,22 @@
 ---
 title: VibeLang
 layout: minimal
-description: Start with a TypeScript project. Choose the syntax your project uses.
+description: VibeLang is a TypeScript compiler with project-specific syntax plugins. Keep your files and tsconfig.json while adding the syntax your team needs.
 showAskAi: false
 showLogo: true
 showOutline: false
 showSidebar: false
 ---
 
-<main className="vibe-home">
+<section className="vibe-home">
 <header className="vibe-home__intro">
+<div aria-hidden="true" className="sm-paper sm-grid vibe-home__grid" />
 
 # <span className="vibe-gradient">VibeLang</span>
 
-Use stock TypeScript with your existing files and settings. Add syntax with plugins you choose for each project.
+<div className="vibe-home__tagline">TypeScript with <em>syntax you choose.</em></div>
+
+VibeLang compiles your existing TypeScript to JavaScript. Enable syntax plugins per project so you can write domain-specific code without changing your files or compiler settings.
 
 <nav className="vibe-home__actions" aria-label="Get started">
   <a href="/001-onboarding">Start with TypeScript</a>
@@ -45,4 +48,4 @@ Save this file as `order.ts`. VibeLang checks its types and emits JavaScript usi
 [Set up a project](/setup) with the development compiler. The npm `latest` tag still installs [legacy 0.0.x](/013-getting-started).
 
 </div>
-</main>
+</section>
