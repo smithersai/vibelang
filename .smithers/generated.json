@@ -2,11 +2,11 @@
   "version": 2,
   "flow": "docs",
   "source": ".smithers/flows/docs/flow.ts",
-  "digest": "0c73dce3da1be81a682332ed2fc2f4bea683eaa2936a899b7f7a752a214bc41c",
+  "digest": "38e61f7c070e311b9337ab702536db9ab428f76140946865c1b0705f22cec9e4",
   "inputs": [
     {
       "path": ".smithers/flows/docs/project.ts",
-      "sha256": "4259a9c735c48cee5f016b0d19bbd51c7b7eced83897d94d5b011604fd6bef4a"
+      "sha256": "f93a91131b0198332dac299b6fd04f93a362d0439da189e50241ea86c7de1204"
     },
     {
       "path": ".smithers/flows/docs/render.ts",
@@ -50,13 +50,13 @@
       "sha256": "41738b3b93f86586a07f84acf2a7c4fc295bb3a94da10e03386f196b612a3a46"
     },
     "CONTRIBUTING.md": {
-      "sha256": "b6e010c06308fae193ecb2be54bb8f5da9511d826b1b6ea7cb77c6446bff146d"
+      "sha256": "ae545fa20cce44229941129c4b17c23697b59abc567a4eef6369b85ef540fec6"
     },
     "MAINTAINERS.md": {
-      "sha256": "43342ad4d58a63eba412581cb69a535372f40dc3dc976f76851b76db5a473c7b"
+      "sha256": "b44ac4677ff6963ae1f9f1bb84f4723202f31f6652d9691fd45ffa0675cdcf4f"
     },
     "AGENTS.md": {
-      "sha256": "17e62c7157888bc152ea339b2de795ad0135f0b4210c81dc6388e69d8486aba6"
+      "sha256": "bf110ddf602931b2ed92eb8e6f9f2a18c569595940dcc605897a16b13db67d94"
     },
     "packages/create-vibelang/template/AGENTS.md": {
       "sha256": "eb22b51378247bdbff87148b09ad21ce4378db14cd27149dae88b41f9cbae05c"

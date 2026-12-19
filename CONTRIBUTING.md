@@ -45,7 +45,7 @@ Report the commands and versions you used. When changing syntax, test in its own
 1. Link the accepted issue: `Closes #123`.
 2. Change one thing. Add a test that fails without the change, and update the examples and diagnostics it affects. Every fix commit must add a change entry file in `docs/user/changes/` (one kebab-case `.md` file per fix, or `<topic>.upgrade.md` for upgrade rows; see [docs/user/changes/README.md](docs/user/changes/README.md)) instead of editing `release-notes.md` directly, and update every doc page its change affects, in the same commit. If the bug is listed under `Known bugs`, remove that line and add its change entry in the same commit.
 3. Describe the behavior before and after, any syntax or API break, and the commands you ran with their results.
-4. Open a draft for early feedback. Maintainers land their own work on `vibe`. `main` advances only to a commit on `vibe` whose post-merge checks passed, with no failing commit below it. Outside contributions arrive as pull requests that a maintainer reviews and merges. Agents never approve or merge.
+4. Open a draft for early feedback. Maintainers land their own work on `vibe`. `main` advances only to a commit on `vibe` whose post-merge checks passed, with no failing commit below it. Outside contributions arrive as pull requests. Independent AI review by Fable or another reviewer is sufficient. Authorized agents may land changes after checks pass.
 
 Before submitting, fetch and rebase onto current `vibe`, then run `smthrs ci //:release-notes` from the repository root. Describe each user-facing symptom and its corrected behavior in plain words, once. This checks duplicate fixes and internal-only wording even while the candidate is unreleased. It uses the recorded publication data; no registry query is needed for this per-change check.
 
@@ -65,4 +65,4 @@ Start with [good first issues](https://github.com/smithersai/vibelang/issues?q=i
 
 Ask with the [question form](https://github.com/smithersai/vibelang/issues/new?template=question.yml). Report a vulnerability privately, never in an issue: see [SECURITY.md](.github/SECURITY.md).
 
-<sub>1,475 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>1,483 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

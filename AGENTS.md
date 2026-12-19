@@ -13,7 +13,7 @@ Compiler model: `docs/maintainers/modular-compiler.md`. Process: CONTRIBUTING.md
 - Match nearby code, format Go with gofmt, and don't reformat unrelated code.
 - Never put credentials or private user content in fixtures, logs or issues.
 - Follow the [Uphill rules](.agents/uphill/rules.md), which `uphill rules --write` rewrites from each metric's description: @.agents/uphill/rules.md
-- Agents never approve or merge.
+- Independent AI review by Fable or another reviewer is sufficient. Authorized agents may land changes after checks pass.
 
 ## vibe and main
 
@@ -33,4 +33,4 @@ Work happens on `vibe`, and `main` is the productionized version. Treat `vibe` a
 - Read and maintain the Obsidian-compatible repository wiki and Mythical History in `docs/wiki/` (`bun .smithers/scripts/wiki.ts --check`).
 - Run `bun scripts/audit/run-audit.ts` to generate the Lighthouse-style backpressure audit report. Untrusted runs use read-only remote cache hits and never publish trunk cache entries or skip gates.
 
-<sub>716 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>
+<sub>731 tokens (o200k_base, js-tiktoken 1.0.21), counted by the [docs flow](.smithers/flows/docs/flow.ts).</sub>

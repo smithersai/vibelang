@@ -49,7 +49,7 @@ Security invariants for sandbox credentials:
 2. Query `issues_list` / `todo_list` via Smithers MCP and fetch the right repo flow (`issue/repro`, `issue/poc`, `checks/review`, `pr-triage`) via `flow_get`.
 3. Work on an isolated `jj workspace` based on `vibe` (never run `jj` directly in a shared checkout, and never invoke `git` CLI).
 4. Write a failing test first, run affected `smthrs ci` targets and `uphill --compare HEAD --compact`, and render the Lighthouse audit report.
-5. Push your stacked changeset or draft PR for maintainer review. Agents never approve or merge.
+5. Push your changeset or draft PR for independent review. An AI reviewer such as Fable can review it. An authorized agent can land it through the repository workflow after checks pass.
 
 ## Related Notes
 

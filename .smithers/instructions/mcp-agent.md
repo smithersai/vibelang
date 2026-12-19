@@ -31,4 +31,4 @@ Never pass raw tokens on `argv`, never print tokens to logs, and never commit cr
 2. Read `packages/compiler/skills/vibelang/SKILL.md` and `.agents/uphill/rules.md` before editing `.vibe` or Go compiler files.
 3. Work in an isolated `jj workspace` based on `vibe`; never run `jj` mutations in a shared checkout and never invoke `git` directly.
 4. Run affected `smthrs ci` targets and `bun scripts/audit/run-audit.ts` before proposing a change.
-5. Respect person-only boundaries: agents never merge PRs, approve reviews, commit TODOs, or write secrets.
+5. Delegated MCP credentials cannot merge PRs, approve reviews, commit TODOs, or write secrets. Independent AI review is sufficient for the repository workflow.

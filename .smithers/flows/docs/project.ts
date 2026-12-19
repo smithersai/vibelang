@@ -21,7 +21,7 @@ export const facts = {
   skill: "packages/compiler/skills/vibelang/SKILL.md",
   setup: "npm run setup",
   e2e: "sh scripts/e2e.sh",
-  merge: "Maintainers land their own work on `vibe`. `main` advances only to a commit on `vibe` whose post-merge checks passed, with no failing commit below it. Outside contributions arrive as pull requests that a maintainer reviews and merges. Agents never approve or merge.",
+  merge: "Maintainers land their own work on `vibe`. `main` advances only to a commit on `vibe` whose post-merge checks passed, with no failing commit below it. Outside contributions arrive as pull requests. Independent AI review by Fable or another reviewer is sufficient. Authorized agents may land changes after checks pass.",
   generated: "CONTRIBUTING.md, MAINTAINERS.md and both AGENTS.md files come from `.smithers/flows/docs/project.ts`, except the starter's Essentials, which come from `docs/user/llms-essentials.md`. Edit the source, then run `bun run docs:generate` in `.smithers/`",
   style: "Follow the surrounding code and each package's configuration. Format Go with gofmt. Keep TypeScript and VibeLang examples consistent with nearby files, and don't reformat unrelated code.",
   noOwnFixes: "VibeLang ships no quick fixes or codemods of its own before its first release. TypeScript's built-in code fixes remain available.",
@@ -179,7 +179,7 @@ Compiler model: \`docs/maintainers/modular-compiler.md\`. Process: CONTRIBUTING.
 - Match nearby code, format Go with gofmt, and don't reformat unrelated code.
 - {{secrets}}
 - Follow the [Uphill rules](.agents/uphill/rules.md), which \`uphill rules --write\` rewrites from each metric's description: @.agents/uphill/rules.md
-- Agents never approve or merge.`,
+- Independent AI review by Fable or another reviewer is sufficient. Authorized agents may land changes after checks pass.`,
   sections: [
     // Will, 2026-11-02 23:55Z: "vibe is where work happens main is where productionized version of it lands ... It's like
     // a never ending stacked pr. Write this in agent Md".

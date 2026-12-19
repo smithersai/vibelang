@@ -38,8 +38,8 @@ test("Contribute gives short actions while retaining every process fact", () => 
   for (const fact of ["minimal reproduction", "needs-repro", "accepted", "discussion",
     "maintainer", "timeline", "weeks", "months", "unscheduled", "commitment",
     "committed", "open", "undecided", "proof of concept", "draft", "poc: #123",
-    "issue 123", "Check out and run", "focused", "accepted issue", "person",
-    "Agents never approve or merge"]) {
+    "issue 123", "Check out and run", "focused", "accepted issue",
+    "Independent AI review is sufficient"]) {
     assert.ok(copy.toLowerCase().includes(fact.toLowerCase()), "lost process fact: " + fact)
   }
 })

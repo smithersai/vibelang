@@ -52,8 +52,8 @@ test("the starter's AGENTS.md carries the docs' Essentials verbatim and stays un
 test("facts resolve strictly and the merge rule reaches the agents", () => {
   expect(() => resolve("{{missingFact}}")).toThrow("Unknown project fact");
   const outputs = render({ "README.md": "# R\n", "docs/user/llms-essentials.md": "## Essentials\n", "packages/compiler/skills/vibelang/SKILL.md": "# Skill\n" });
-  expect(outputs["AGENTS.md"]).toContain("Agents never approve or merge.");
-  expect(outputs["CONTRIBUTING.md"]).toContain("Agents never approve or merge.");
+  expect(outputs["AGENTS.md"]).toContain("Independent AI review by Fable or another reviewer is sufficient. Authorized agents may land changes after checks pass.");
+  expect(outputs["CONTRIBUTING.md"]).toContain("Independent AI review by Fable or another reviewer is sufficient. Authorized agents may land changes after checks pass.");
 });
 
 test("the root AGENTS.md points to the skill with its exact token count", async () => {

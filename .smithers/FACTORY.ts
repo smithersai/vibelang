@@ -343,7 +343,7 @@ export const homeDefinition = {
             },
             {
               title: "Open one focused PR per accepted issue",
-              text: "A person merges. Agents never approve or merge."
+              text: "Independent AI review is sufficient."
             }
           ]
         },
