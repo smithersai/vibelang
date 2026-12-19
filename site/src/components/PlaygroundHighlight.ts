@@ -49,6 +49,8 @@ export function highlightCode(source: string): string {
       out += `<span class="vp-tok-operator">|&gt;</span>`
     } else if (/^\d/.test(token)) {
       out += `<span class="vp-tok-number">${escapeHtml(token)}</span>`
+    } else if (source.startsWith('::', idx + token.length)) {
+      out += `<span class="vp-tok-operator">${escapeHtml(token)}</span>`
     } else if (VIBE_KEYWORDS.has(token)) {
       out += `<span class="vp-tok-keyword">${escapeHtml(token)}</span>`
     } else if (EFFECT_GLOBALS.has(token)) {

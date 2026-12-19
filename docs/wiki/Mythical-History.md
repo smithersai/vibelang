@@ -57,6 +57,10 @@ As real projects built domain languages on VibeLang, including `onto` (`.onto` d
 
 In `vibelang@0.0.16`, Vibe integrated `VIP-76` through `VIP-83` (TSRX typed JSX, `schema` brands/refinements, `api`, `defer`, typed `sql`, native FFI, lossless human/machine syntax mode, and `brand` declarations with `is` narrowing), proposed `VIP-84` (project file types for registering custom domain extensions and line-for-line lowering modules in `tsconfig.json`), and centered public docs and launch messaging on `TypeScript -> Effect -> Vibe -> Your Lang`.
 
+## Modular playground
+
+The modular compiler migration retired the browser demo of the Go compiler. The [TypeScript playground](https://vibelang.sh/play) now uses the project plugin contract. It previews declarations without executing repository code and exports the plugin alongside the reconstructed TypeScript.
+
 ## Related Notes
 
 - [[Overview]]

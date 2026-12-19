@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { strFromU8, unzipSync } from 'fflate'
+import { chromium } from 'playwright'
+import { routeBuiltSite } from './built-site.mjs'
+
+const site = fileURLToPath(new URL('../dist/public', import.meta.url))
+const origin = process.env.PLAYGROUND_LIVE_ORIGIN ?? 'https://vibelang.sh'
+const result = '.vp-pane[aria-label="Results"]'
+const sha = 'b'.repeat(40)
+const root = 'https://github.com/org/demo'
+const files = {
+  'src/empty.ts': 'console.log(1)',
+  'src/orders.ts': `import { Effect } from "effect"
+export type Receipt = { amount: number }
+export async function submit(item: Receipt) { await Promise.resolve(item) }
+const html = "<img src=x onerror=alert(1)>"
+throw Error("never run this")`,
+  'src/unknown.ts': 'export const =',
+  'package.json': '{"dependencies":{"@smthrs/flow":"1"},"scripts":{"install":"exit 1"}}',
+}
+
+async function open(t, width) {
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('dialog', dialog => { errors.push(dialog.message()); void dialog.dismiss() })
+  t.after(async () => {
+    await browser.close()
+    assert.deepEqual(errors, [])
+  })
+  if (!process.env.PLAYGROUND_LIVE_ORIGIN) await routeBuiltSite(page.context(), site)
+  await page.goto(origin + '/play')
+  await page.getByText(/1\/1 files round-tripped/).waitFor()
+  return page
+}
+
+for (const width of [320, 1366]) {
+  test('responsive playground, edit, diagnose, inspect, reset at ' + width, async t => {
+    const page = await open(t, width)
+    const output = page.locator(result)
+    const tab = name => output.getByRole('button', { name, exact: true }).click()
+    const source = page.getByLabel('TypeScript source')
+    assert.match(await output.innerText(), /action::dispatch/)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    const boxes = await page.locator('.vp-pane').evaluateAll(panes => panes.map(p => p.getBoundingClientRect().top))
+    assert.equal(boxes[0] === boxes[1], width > 960)
+    await tab('Ontology')
+    assert.match(await output.innerText(), /Order · record → Customer, Status/)
+    await tab('Dependencies')
+    assert.match(await output.innerText(), /dispatch.*await\/yield/)
+    await tab('Plugin')
+    assert.match(await output.innerText(), /project-vocabulary/)
+    await tab('VibeLang')
+    await source.fill('type =')
+    await output.getByRole('alert').waitFor()
+    assert.equal(await page.getByText(/Export ZIP/).isDisabled(), true)
+    await source.fill('export interface Book { title: string }')
+    await output.getByText(/record::Book/).waitFor()
+    await tab('TypeScript')
+    assert.equal(await output.locator('pre').textContent(), await source.inputValue())
+    await page.getByText('Reset example').click()
+    await output.getByText(/action::dispatch/).waitFor()
+  })
+}
+
+test('GitHub failure, recovery, inert source, file selection, omissions and ZIP', async t => {
+  const page = await open(t, 390)
+  const input = page.getByLabel('Public GitHub repository')
+  const analyze = page.getByText(/Analyze & rewrite/)
+  await page.route('https://api.github.com/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (!path.startsWith('/repos/org/demo/')) return route.fulfill({ status: 404 })
+    if (path.endsWith('/commits')) return route.fulfill({ json: [{ sha }] })
+    return route.fulfill({ json: { tree: Object.keys(files).map(path => ({
+      path, type: 'blob', mode: '100644', size: files[path].length,
+    })) } })
+  })
+  await page.route('https://raw.githubusercontent.com/**', route => {
+    const path = new URL(route.request().url()).pathname.split(sha + '/')[1]
+    return route.fulfill({ body: files[path] })
+  })
+  await input.fill(root + '/tree/dev')
+  await analyze.click()
+  await page.getByText(/Enter a repository URL/).waitFor()
+  await input.fill(root + '-absent')
+  await analyze.click()
+  await page.getByText(/404.*public access/).waitFor()
+  await input.fill(root)
+  await analyze.click()
+  await page.getByText(/2\/3 files round-tripped/).waitFor()
+  const output = page.locator(result)
+  assert.match(await output.innerText(), /action::submit/)
+  assert.equal(await page.locator('.vibe-playground img, .vibe-playground iframe').count(), 0)
+  await page.getByText(/Smithers review/).click()
+  assert.match(await output.innerText(), /Smithers dependencies detected/)
+  await page.getByText(/Import coverage/).click()
+  assert.match(await page.locator('details.vp-report').innerText(), /unknown.ts.*Line 1/)
+  await page.getByLabel('Source file').selectOption({ label: 'src/empty.ts' })
+  assert.equal(await page.getByLabel('TypeScript source').inputValue(), files['src/empty.ts'])
+  const download = page.waitForEvent('download')
+  await page.getByText(/Export ZIP/).click()
+  const entries = unzipSync(await readFile(await (await download).path()))
+  assert.equal(strFromU8(entries['typescript/src/orders.ts']), files['src/orders.ts'])
+  assert.match(strFromU8(entries['dialect/project.mjs']), /project-vocabulary/)
+  assert.ok(!Object.keys(entries).some(path => /package.json|unknown.ts/.test(path)))
+})

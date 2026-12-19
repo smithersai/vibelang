@@ -100,6 +100,7 @@ export default defineConfig({
   title: 'Vibe',
   titleTemplate: '%s | Vibe',
   topNav: [
+    { text: 'Playground', link: '/play' },
     { text: 'Start here', link: '/001-onboarding' },
     { text: 'Language plugins', link: '/setup/language-plugins' },
     { text: 'Legacy 0.0.x', link: '/013-getting-started' },

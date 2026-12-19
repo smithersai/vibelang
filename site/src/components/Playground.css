@@ -774,3 +774,175 @@ button.vp-pill:focus-visible,
     transition: none;
   }
 }
+
+.vibe-playground {
+  color: var(--vp-text);
+  max-width: 1340px;
+  overflow-wrap: anywhere;
+}
+
+details.vp-report {
+  padding: 0 0 0.65rem;
+  color: var(--vp-muted);
+}
+
+.vibe-playground .vp-toolbar {
+  margin-bottom: 0.35rem;
+}
+
+.vp-toolbar input {
+  flex: 1 1 17rem;
+  background: var(--vp-bg);
+  border: 1px solid var(--vp-border);
+  border-radius: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 0.8rem;
+  font: 0.85rem var(--vocs-font-family-mono);
+}
+
+.vp-caption,
+.vp-summary {
+  color: var(--vp-muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.vp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0 0.55rem;
+}
+
+.vp-summary strong {
+  color: var(--vp-text);
+}
+
+.vp-summary button {
+  margin-left: auto;
+  color: var(--vp-accent);
+  background: var(--vp-surface-alt);
+}
+
+.vibe-playground .vp-workbench {
+  min-height: 0;
+  margin-bottom: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vibe-playground .vp-pane {
+  height: clamp(510px, 60vh, 820px);
+  min-height: 0;
+}
+
+.vibe-playground .vp-pane__bar {
+  flex-shrink: 0;
+  min-height: 52px;
+  font-size: 0.82rem;
+}
+
+.vp-pane select {
+  width: auto;
+  max-width: 100%;
+  font: 0.8rem var(--vocs-font-family-mono);
+}
+
+.vibe-playground .vp-editor-highlight {
+  background: var(--vp-bg);
+  border: none;
+  border-radius: 0;
+  pointer-events: auto;
+}
+
+.vp-editor-canvas:focus-within {
+  outline: 2px solid var(--vp-accent);
+  outline-offset: -2px;
+}
+
+.vp-report {
+  padding: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  overflow: auto;
+  max-height: 32rem;
+}
+
+.vp-report h2 {
+  font-size: 1rem;
+  font-weight: 650;
+  margin: 0 0 0.5rem;
+}
+
+.vp-report h2:not(:first-child) {
+  margin-top: 1rem;
+}
+
+.vp-report button,
+.vp-report > div {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--vp-border);
+}
+
+.vp-report button:hover {
+  background: var(--vp-surface);
+}
+
+.vp-report :is(button, summary) {
+  cursor: pointer;
+}
+
+.vp-report small {
+  display: block;
+  color: var(--vp-muted);
+}
+
+.vp-report pre {
+  font: 0.78rem/1.5 var(--vocs-font-family-mono);
+  overflow: auto;
+}
+
+.vibe-playground a {
+  color: var(--vp-accent);
+  text-decoration: underline;
+}
+
+.vibe-playground [role="alert"] {
+  color: var(--vp-err);
+  padding: 0.8rem;
+}
+
+.vibe-playground button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 960px) {
+  .vibe-playground .vp-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vibe-playground .vp-pane {
+    height: 450px;
+  }
+}
+
+@media (max-width: 560px) {
+  .vibe-playground {
+    padding: 1rem 0.65rem 2rem;
+  }
+
+  .vp-summary button {
+    margin-left: 0;
+  }
+
+  .vp-toolbar input,
+  .vp-toolbar button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

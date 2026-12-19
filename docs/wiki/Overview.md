@@ -5,7 +5,7 @@ tags: [overview, vibelang, smithers-cloud, world-model]
 
 # VibeLang Repository Wiki
 
-VibeLang starts with upstream TypeScript. Projects can install independently maintained language plugins for syntax and verification. The [modular compiler guide](../maintainers/modular-compiler.md) documents the active compiler. The historical diagrams and architecture pages below describe the 0.0.x line.
+VibeLang starts with upstream TypeScript. Projects can install independently maintained language plugins for syntax and verification. The [modular compiler guide](../maintainers/modular-compiler.md) documents the active compiler. The [TypeScript playground](https://vibelang.sh/play) derives a project vocabulary from public source and exports a local plugin with a text round-trip check. The historical diagrams and architecture pages below describe the 0.0.x line.
 
 This Obsidian-compatible knowledge base is the shared source of truth for humans and agents working on `smithersai/vibelang` through Smithers Cloud (`https://smithers.sh/smithersai/vibelang/-/wiki`).
 

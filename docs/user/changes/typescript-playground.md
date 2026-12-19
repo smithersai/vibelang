@@ -1,0 +1,1 @@
+The TypeScript playground used to send you to an external editor. You can now edit the example or preview a public GitHub project's declarations as a VibeLang dialect at [the playground](https://vibelang.sh/play). Download the plugin and compare each rewritten file with its reconstructed TypeScript.
