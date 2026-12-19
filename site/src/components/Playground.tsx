@@ -29,10 +29,13 @@ function Inspector({ report, view, select }: { report: Report; view: View; selec
     <h2>Project ontology</h2>
     <p>Top-level declarations → type references and base types. Names are syntactic and may include external types.</p>
     {!report.concepts.length && <p>No supported named declarations found.</p>}
-    {report.concepts.map(({ name, path, line, relations, role }, index) =>
+    {report.concepts.map(({ name, path, line, relations, role, targets }, index) =>
       <button key={index} onClick={() => select(path)}>
         <strong>{name}</strong> · {role} {relations.length > 0 && ' → ' + relations.join(', ')}
         <small>{path}:{line}</small>
+        {targets.map(target => <small key={target.reference}>
+          {target.reference} → {target.name} · {target.path}:{target.line}
+        </small>)}
       </button>)}
   </div>
   if (view === 'Dependencies') return <div className="vp-report">
@@ -153,7 +156,19 @@ export function Playground() {
       <button className="vp-btn vp-btn--primary" disabled={!!progress}>Analyze &amp; rewrite →</button>
       {progress && <button className="vp-btn" type="button" onClick={() => request.current?.abort()}>Cancel</button>}
     </form>
-    <div className="vp-caption">Read-only · Imported code never runs · Up to 40 TS/TSX files and 8 manifests · 100 KB per file, 1 MB total</div>
+    <div className="vp-caption">Read-only · Imported code never runs · Preview up to 40 TypeScript files and 8 manifests · 100 KB per file, 1 MB total</div>
+    <details className="vp-report vp-full">
+      <summary>Full project or private repository</summary>
+      <p><a href="/vibe-project.zip" download>Download the project tool (ZIP)</a> and extract it outside your project.
+        Run one command in the extracted folder with Node.js 22.24+, 24.24+ or 26.15+. No install needed.</p>
+      <pre>node scripts/vibe-project.mjs {project.revision ? 'https://github.com/' + project.name : 'https://github.com/owner/repo'} result.zip</pre>
+      <pre>node scripts/vibe-project.mjs "/path/to/local/folder" local.zip</pre>
+      <p>For private code, use the local folder command. It works offline and reads untracked files too.
+        Keep the ZIP private. Use a new output path outside the source folder.</p>
+      <p>Up to 5,000 TypeScript files and 500 manifests, 1 MB per file and 32 MB total.
+        Check analysis.json for skipped files, cross-file references and dependencies.
+        Compare dialect/ with typescript/ for exact round trips.</p>
+    </details>
     {progress && <p role="status">{progress}</p>}
     {failure && <p role="alert">{failure}</p>}
 

@@ -59,7 +59,7 @@ In `vibelang@0.0.16`, Vibe integrated `VIP-76` through `VIP-83` (TSRX typed JSX,
 
 ## Modular playground
 
-The modular compiler migration retired the browser demo of the Go compiler. The [TypeScript playground](https://vibelang.sh/play) now uses the project plugin contract. It previews declarations without executing repository code and exports the plugin alongside the reconstructed TypeScript.
+The modular compiler migration retired the browser demo of the Go compiler. The [TypeScript playground](https://vibelang.sh/play) now uses the project plugin contract. It previews declarations without executing repository code and exports the plugin alongside the reconstructed TypeScript. The downloadable project command extended this workflow to local checkouts and larger GitHub trees with direct import references.
 
 ## Related Notes
 

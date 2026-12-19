@@ -1,6 +1,7 @@
 export interface FileSource { path: string; source: string }
 export interface Project {
   name: string
+  mode?: "preview" | "full" | "local"
   revision?: string
   files: FileSource[]
   manifests: FileSource[]

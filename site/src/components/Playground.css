@@ -946,3 +946,30 @@ details.vp-report {
     min-height: 44px;
   }
 }
+
+details.vp-full {
+  color: var(--vp-text);
+  margin-top: 0.45rem;
+  max-height: none;
+}
+
+.vp-full summary {
+  color: var(--vp-accent);
+  font-weight: 600;
+  width: fit-content;
+  padding: 0.45rem 0;
+}
+
+.vp-full pre {
+  margin: 0.6rem 0;
+  padding: 0.65rem;
+  background: var(--vp-surface);
+  border: 1px solid var(--vp-border);
+  border-radius: 8px;
+  user-select: all;
+}
+
+.vp-full p {
+  max-width: 90ch;
+  margin: 0.5rem 0;
+}

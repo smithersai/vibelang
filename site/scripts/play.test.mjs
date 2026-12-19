@@ -192,3 +192,40 @@ test('early cancellation, invalid commit and oversized response stop before tree
   await assert.rejects(run(), /size limit/)
   assert.equal(mock.mock.callCount(), 3)
 })
+
+test('full GitHub mode links late declarations and includes all manifests across batches', async t => {
+  const inputs = new Map(Array.from({ length: 92 }, (_, i) => ['src/model' + i + '.ts', 'export interface Item' + i + ' {}']))
+  inputs.set('src/a.ts', 'import type { Item91 as Last } from "./model91.js"\nexport type Receipt = { item: Last }')
+  for (let i = 0; i < 12; i++) inputs.set('modules/' + i + '/package.json', '{}')
+  inputs.set('other/package.json', '{"dependencies":{"effect":"4","@smthrs/plan":"1"}}')
+  const tree = [...inputs].map(([path, content]) => entry(path, content.length))
+  const requests = mockTree(t, tree, path => new Response(inputs.get(path)))
+  const project = await importProject(repo, new AbortController().signal, () => {}, 'full')
+  const report = analyze(project)
+  assert.equal(requests.length, 2 + inputs.size)
+  assert.equal(project.files.length, 93)
+  assert.equal(project.manifests.length, 13)
+  assert.ok(report.effect)
+  assert.match(report.smithers, /^Smithers dependencies detected/)
+  assert.deepEqual(report.concepts.find(c => c.name === 'Receipt').targets,
+    [{ reference: 'Last', name: 'Item91', path: 'src/model91.ts', line: 1 }])
+  assert.ok(report.files.every(f => f.output === inputs.get(f.path) && f.count === 1))
+})
+
+test('cross-file type links use relative import evidence, not unrelated same-name declarations', () => {
+  const files = [
+    { path: 'src/types/index.ts', source: 'export default class User {}\nexport interface Order {}\ninterface Internal {}' },
+    { path: 'src/other.ts', source: 'export interface Order {}' },
+    { path: 'src/views/page.ts', source: `import Person from "../types"
+import type * as Models from "../types"
+import type { Internal } from "../types"
+import type { Order } from "external-package"
+export interface Page { who: Person; order: Models.Order; other: Order; hidden: Internal }` },
+  ]
+  const report = analyze({ ...sample, manifests: [], files })
+  const page = report.concepts.find(c => c.name === 'Page')
+  assert.deepEqual(page.targets, [
+    { name: 'User', path: 'src/types/index.ts', line: 1, reference: 'Person' },
+    { name: 'Order', path: 'src/types/index.ts', line: 2, reference: 'Models.Order' },
+  ])
+})

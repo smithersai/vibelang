@@ -45,6 +45,18 @@ for (const width of [320, 1366]) {
     const tab = name => output.getByRole('button', { name, exact: true }).click()
     const source = page.getByLabel('TypeScript source')
     assert.match(await output.innerText(), /action::dispatch/)
+    await page.getByText('Full project or private repository').click()
+    assert.match(await page.locator('.vp-full').innerText(), /works offline/)
+    assert.equal(await page.locator('.vp-full a').getAttribute('href'), '/vibe-project.zip')
+    // Chromium sends top-level downloads outside routeBuiltSite. Exercise the
+    // real download on the deployed origin and the packaged archive in CLI tests.
+    if (width === 1366 && process.env.PLAYGROUND_LIVE_ORIGIN) {
+      const pending = page.waitForEvent('download')
+      await page.locator('.vp-full a').click()
+      const bundle = unzipSync(await readFile(await (await pending).path()))
+      assert.ok(bundle['scripts/vibe-project.mjs'])
+      assert.ok(bundle['node_modules/typescript/lib/typescript.js'])
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     const boxes = await page.locator('.vp-pane').evaluateAll(panes => panes.map(p => p.getBoundingClientRect().top))
     assert.equal(boxes[0] === boxes[1], width > 960)
@@ -94,11 +106,13 @@ test('GitHub failure, recovery, inert source, file selection, omissions and ZIP'
   await page.getByText(/2\/3 files round-tripped/).waitFor()
   const output = page.locator(result)
   assert.match(await output.innerText(), /action::submit/)
+  await page.getByText('Full project or private repository').click()
+  assert.match(await page.locator('.vp-full').innerText(), /node scripts\/vibe-project.mjs https:\/\/github.com\/org\/demo result.zip/)
   assert.equal(await page.locator('.vibe-playground img, .vibe-playground iframe').count(), 0)
   await page.getByText(/Smithers review/).click()
   assert.match(await output.innerText(), /Smithers dependencies detected/)
   await page.getByText(/Import coverage/).click()
-  assert.match(await page.locator('details.vp-report').innerText(), /unknown.ts.*Line 1/)
+  assert.match(await page.locator('details.vp-report').filter({ hasText: 'Import coverage' }).innerText(), /unknown.ts.*Line 1/)
   await page.getByLabel('Source file').selectOption({ label: 'src/empty.ts' })
   assert.equal(await page.getByLabel('TypeScript source').inputValue(), files['src/empty.ts'])
   const download = page.waitForEvent('download')

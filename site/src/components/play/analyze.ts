@@ -2,7 +2,25 @@ import ts from 'typescript'
 import plugin from './dialect.mjs'
 import type { FileSource, Project } from './project.ts'
 
-type Concept = { name: string; role: string; path: string; line: number; relations: string[] }
+type Location = { name: string; path: string; line: number }
+type Concept = Location & { role: string; relations: string[]; targets: (Location & { reference: string })[] }
+type Binding = { specifier: string; name: string }
+
+// Only connect direct, relative imports to declarations actually present in the
+// snapshot. Never consult tsconfig, the file system or a module loader.
+function resolveImport(path: string, specifier: string, files: Set<string>) {
+  const parts = path.split('/').slice(0, -1)
+  for (const part of specifier.split('/')) {
+    if (part === '..') {
+      if (!parts.length) return
+      parts.pop()
+    } else if (part && part !== '.') parts.push(part)
+  }
+  const base = parts.join('/').replace(/\.([cm]?)jsx?$/, '.$1ts')
+  const matches = [base, base.replace(/\.ts$/, '.tsx'), ...['.ts', '.tsx', '.mts', '.cts'].flatMap(
+    ext => [base + ext, base + '/index' + ext])]
+  return matches.find(candidate => files.has(candidate))
+}
 type Edit = { start: number; end: number; text: string }
 
 function apply(source: string, edits: Edit[]) {
@@ -38,9 +56,23 @@ function inspect({ path, source }: FileSource, dependency: (spec: string, path: 
     throw Error('Line ' + (line + 1) + ', column ' + (character + 1) + ' · ' + ts.flattenDiagnosticMessageText(issue.messageText, ' '))
   }
   const concepts: Concept[] = []
+  const imports = new Map<string, Binding>()
+  const exported = new Map<string, Location>()
   const edits: Edit[] = []
   const workflows: string[] = []
   for (const node of file.statements) {
+    if (ts.isImportDeclaration(node) && node.importClause && ts.isStringLiteral(node.moduleSpecifier)) {
+      const specifier = node.moduleSpecifier.text
+      const { name, namedBindings } = node.importClause
+      if (specifier.startsWith('./') || specifier.startsWith('../')) {
+        if (name) imports.set(name.text, { specifier, name: 'default' })
+        if (namedBindings && ts.isNamedImports(namedBindings)) {
+          for (const item of namedBindings.elements) {
+            imports.set(item.name.text, { specifier, name: (item.propertyName ?? item.name).text })
+          }
+        } else if (namedBindings) imports.set(namedBindings.name.text, { specifier, name: '*' })
+      }
+    }
     const refs = new Set<string>()
     let waits = 0
     function visit(child: ts.Node) {
@@ -63,7 +95,12 @@ function inspect({ path, source }: FileSource, dependency: (spec: string, path: 
     const [keyword, role, identifier] = info
     const name = identifier.text
     const line = file.getLineAndCharacterOfPosition(identifier.getStart()).line + 1
-    concepts.push({ name, role, path, line, relations: [...refs] })
+    concepts.push({ name, role, path, line, relations: [...refs], targets: [] })
+    const modifiers = ts.canHaveModifiers(node) ? ts.getModifiers(node) : undefined
+    if (modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) {
+      const key = modifiers.some(m => m.kind === ts.SyntaxKind.DefaultKeyword) ? 'default' : name
+      exported.set(key, { name, path, line })
+    }
     if (waits) workflows.push(name + ' (' + path + ':' + line + ', ' + waits + ' await/yield)')
     const end = identifier.end
     const start = end - keyword.length - name.length - 1
@@ -71,7 +108,7 @@ function inspect({ path, source }: FileSource, dependency: (spec: string, path: 
       edits.push({ start, end, text: role + '::' + name })
     }
   }
-  return { concepts, edits, workflows }
+  return { concepts, edits, workflows, imports, exported }
 }
 
 export function analyze(project: Project) {
@@ -98,9 +135,13 @@ export function analyze(project: Project) {
   }
   const concepts: Concept[] = []
   const workflows: string[] = []
+  const imports = new Map<string, Map<string, Binding>>()
+  const exported = new Map<string, Map<string, Location>>()
   const parsed = project.files.map<FileSource & { edits: Edit[]; error?: string }>(file => {
     try {
       const result = inspect(file, dependency)
+      imports.set(file.path, result.imports)
+      exported.set(file.path, result.exported)
       concepts.push(...result.concepts)
       workflows.push(...result.workflows)
       for (const edit of result.edits) options[edit.text] = file.source.slice(edit.start, edit.end)
@@ -109,6 +150,17 @@ export function analyze(project: Project) {
       return { ...file, error: String(error), edits: [] }
     }
   })
+  const paths = new Set(exported.keys())
+  for (const concept of concepts) {
+    for (const reference of concept.relations) {
+      const [local, member, rest] = reference.split('.')
+      const binding = imports.get(concept.path)?.get(local)
+      if (!binding || rest || Boolean(member) !== (binding.name === '*')) continue
+      const path = resolveImport(concept.path, binding.specifier, paths)
+      const target = path && exported.get(path)?.get(member ?? binding.name)
+      if (target) concept.targets.push({ reference, ...target })
+    }
+  }
   const files = parsed.map(({ path, source, edits, error }) => {
     if (!error) {
       try {

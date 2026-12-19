@@ -1,0 +1,1 @@
+The playground's 40-file GitHub preview could miss types and packages in larger repositories. Download the project tool from [the playground](https://vibelang.sh/play) to process a larger public repository or an existing private checkout offline. The ZIP lists omissions and links direct type imports to declarations by file and line.

@@ -1,3 +1,4 @@
+import { budgets, rank, selectFiles } from './selection.ts'
 import type { Project } from './project.ts'
 
 interface Entry { path: string; type: string; mode: string; size: number }
@@ -31,13 +32,7 @@ async function read(url: string, limit: number, signal: AbortSignal) {
   }
 }
 
-function safePath(path: string) {
-  return path.length <= 220 && path.split('/').every(part =>
-    /^[\w@+()[\]-][\w@+()[\]. -]*$/.test(part) && !/[. ]$/.test(part) &&
-    !/^(node_modules|dist|coverage|build|vendor|eliza.*|con|prn|aux|nul|com\d|lpt\d)$/i.test(part))
-}
-
-export async function importProject(url: string, signal: AbortSignal, progress: (status: string) => void) {
+export async function importProject(url: string, signal: AbortSignal, progress: (status: string) => void, mode: keyof typeof budgets = 'preview') {
   const match = /^https:\/\/github\.com\/([a-z\d-]+)\/([a-z\d_-][\w.-]*?)\/?$/i.exec(url.trim())
   if (!match) throw Error('Enter a repository URL like https://github.com/owner/repo.')
   const name = match[1] + '/' + match[2].replace(/\.git$/i, '')
@@ -48,41 +43,18 @@ export async function importProject(url: string, signal: AbortSignal, progress: 
   const sha = head?.sha
   if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Could not identify the default branch.')
   const { tree, truncated }: { tree: Entry[]; truncated: boolean } = JSON.parse(
-    await read(api + '/git/trees/' + sha + '?recursive=1', 8_000_000, signal))
-  const project: Project = { name, revision: sha, files: [], manifests: [], skipped: [] }
+    await read(api + '/git/trees/' + sha + '?recursive=1', mode === 'full' ? 32_000_000 : 8_000_000, signal))
+  const project: Project = { name, mode, revision: sha, files: [], manifests: [], skipped: [] }
   const { skipped } = project
   if (truncated) skipped.push('GitHub truncated the tree. Additional files are unknown.')
   const blobs = tree.filter(e => e.type !== 'tree')
-  const candidates = blobs.filter(e => /(?:\.tsx?$|(?:^|\/)package\.json$)/.test(e.path))
-  skipped.push((blobs.length - candidates.length) + ' other paths outside TS, TSX and package manifests')
-  const rank = (path: string) => path === 'package.json' ? 0 : /(^|\/)src\//.test(path) ? 1 : 2
-  const seen = new Set<string>()
-  let bytes = 0
-  let sources = 0
-  let manifests = 0
-  const selected = candidates.sort((a, b) => rank(a.path) - rank(b.path)).filter(entry => {
-    const { path, size } = entry
-    const manifest = path.endsWith('.json')
-    let reason
-    if (!/^100(644|755)$/.test(entry.mode) || !safePath(path) || seen.has(path.toLowerCase()) || /\.d\.ts$/.test(path)) reason = 'unsupported path, declaration or link'
-    else if (!Number.isSafeInteger(size) || size < 0 || size > 100_000 || bytes + size > 1_000_000) reason = 'size limit'
-    else if (manifest ? manifests >= 8 : sources >= 40) reason = 'file limit'
-    if (reason) {
-      skipped.push(path + ' · ' + reason)
-      return false
-    }
-    seen.add(path.toLowerCase())
-    bytes += size
-    if (manifest) manifests++
-    else sources++
-    return true
-  })
+  const selected = selectFiles(blobs, skipped, mode)
   for (let i = 0; i < selected.length; i += 5) {
     progress('Reading files ' + (i + 1) + '–' + Math.min(i + 5, selected.length) + ' of ' + selected.length)
-    await Promise.all(selected.slice(i, i + 5).map(async ({ path }) => {
+    await Promise.all(selected.slice(i, i + 5).map(async ({ path, size }) => {
       try {
         const encoded = path.split('/').map(encodeURIComponent).join('/')
-        const source = await read('https://raw.githubusercontent.com/' + name + '/' + sha + '/' + encoded, 100_000, signal)
+        const source = await read('https://raw.githubusercontent.com/' + name + '/' + sha + '/' + encoded, Math.min(size, budgets[mode].file), signal)
         const target = path.endsWith('.json') ? project.manifests : project.files
         target.push({ path, source })
       } catch (error) {
