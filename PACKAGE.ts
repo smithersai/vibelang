@@ -5,6 +5,8 @@ const docs = S.Filegroup({
   srcs: S.glob([
     "README.md",
     "docs/user/src/**",
+    "docs/user/changes/**",
+    "docs/tools/release-*.mjs",
     "docs/user/llms-essentials.md",
     "site/src/**",
     "site/scripts/**",
@@ -36,6 +38,20 @@ export const Package = S.Package({
     "docs-sources": docs,
     "wiki-notes": S.Filegroup({ srcs: [S.glob("docs/wiki/**/*.md")] }),
     "docs-check": docsCheck,
+    "release-notes": S.Shell.Test({
+      summary: "Validate unreleased change entries and the assembled notes before submission.",
+      shell: "node --test docs/tools/release-changes.test.mjs",
+      data: [
+        S.file("docs/tools/release-changes.mjs"),
+        S.file("docs/tools/release-changes.test.mjs"),
+        S.file("docs/tools/release-publication-checks.mjs"),
+        S.file("packages/compiler/package.json"),
+        S.file("docs/user/src/setup/release-notes.md"),
+        S.Filegroup({ srcs: [S.glob("docs/user/changes/**")] })
+      ],
+      tools: [node],
+      sandbox: "none"
+    }),
     "packed-install": packedInstall,
     "core-suite": S.Suite({
       summary: "Check language core, starter, and project documentation.",

@@ -11,11 +11,15 @@ VibeLang is v0, so a new version can change the language in breaking ways.
 Before you update, read the notes for every version between yours and the new
 one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
-## 0.0.17 (unreleased)
+## 0.1.0-dev.0 (unreleased)
 
 ### Bugs fixed since 0.0.16
 
+- The HTTP API, domain search, and upload examples now show how to pass values through `|>` and use `%` for the current value with their pinned 0.0.16 compiler.
+
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
+
+- Developers moving an application from 0.0.x had no example of using a ported module from the old project. The language plugin guide now shows how to compile a module with public dependencies, import its JavaScript and declarations, and check its values and decoding errors.
 
 - The playground controls were hard to tap on phones, and the Snake board and long file or domain names could extend beyond the screen. The controls now have larger touch targets, the board scales to fit, and long names wrap. The copy prompt and upload progress bar also respect reduced motion.
 
@@ -25,9 +29,13 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - The compiler and starter accepted older Node.js releases that lack recent fixes. Use Node.js 22.24.0 or later on 22.x, 24.24.0 or later on 24.x, or 26.15.1 or later.
 
+- The playground's 40-file GitHub preview could miss types and packages in larger repositories. Download the project tool from [the playground](https://vibelang.sh/play) to process a larger public repository or an existing private checkout offline. The ZIP lists omissions and links direct type imports to declarations by file and line.
+
 - Concurrent Node child processes spawned under `vibelang/register` with private `TMPDIR` directories could miss the compile cache and stampede on a cold cache, and advisory warnings from unrelated project source files spammed standard error on every load. `vibelang/register` now defaults to a stable per-user cache directory (`XDG_CACHE_HOME/vibelang`, `~/.cache/vibelang`, or `LOCALAPPDATA/vibelang` with `TMPDIR` fallback), pins `VIBELANG_CACHE_DIR` for child processes, coordinates cold-cache misses with a cross-process single-flight lock, and limits warnings to the imported file (configurable via `VIBELANG_REGISTER_WARNINGS`).
 
 - The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301` to `EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay under 18 kB.
+
+- The TypeScript playground used to send you to an external editor. You can now edit the example or preview a public GitHub project's declarations as a VibeLang dialect at [the playground](https://vibelang.sh/play). Download the plugin and compare each rewritten file with its reconstructed TypeScript.
 
 - When a Windows package manager is missing, `create-vibelang` now names the missing command and explains how to install dependencies in the new project.
 

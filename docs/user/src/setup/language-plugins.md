@@ -110,7 +110,75 @@ A plugin can extend a normal `.ts` source file. You can also use `.vibe` for a m
 
 ## Existing 0.0.x projects
 
-The development compiler uses upstream TypeScript 6.0.3. An application migrating from the older native compiler should first check its ordinary TypeScript files, then enable each plugin it needs and run its tests. The plugin repositories document which 0.0.x forms they support. The [maintenance branch](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x) preserves the previous compiler, editor integrations, runtime and test corpus.
+The [maintenance branch](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x) preserves the 0.0.x compiler, editor integrations, runtime and tests. Keep the original lockfile and run those tests before moving a module. The examples here use the modular compiler from the [development checkout](https://github.com/smithersai/vibelang#quick-start). Installing Effect alone leaves the parser in TypeScript mode. For example, a diagnostic such as TS1434 on `schema Item` can mean the parser has no plugin for `schema`.
+
+If you have access to a development plugin, check its own compatibility list and enable it in one project at a time. The following path works without private packages.
+
+### Migrate one module at a time
+
+Start with a module that has no legacy imports. Keep legacy sources in their original build. Put the first port in a separate TypeScript project and expose only its compiled JavaScript and declarations to the old project. Importing a legacy source file directly brings it into the new compiler's program even if you exclude it from the initial file list.
+
+| Legacy form | Public TypeScript or Effect 4 replacement | What to check |
+| --- | --- | --- |
+| `schema` | Use `Schema.Struct` for a record that needs a runtime codec. | Decode both valid and invalid input. A type annotation alone cannot validate data. |
+| `data` | Use a discriminated union with the original tags and payloads. | Compare the serialized values and any constructor helpers used by callers. |
+| `service` | Use `Context.Service` and provide its implementation with a `Layer`. | Preserve service identity and check that missing requirements fail type checking. |
+| `effect` | Return an `Effect.gen` computation and use `yield*` inside the generator. | Compare failures, cancellation and repeated execution. |
+| `match` | Switch on the discriminant and check exhaustiveness with `never`. | Cover each variant and preserve guard order. |
+| `module` | Use named exports and imports in ordinary TypeScript files. | Check the exported names and when initialization runs. |
+
+Create a sibling directory named `port` beside the legacy project. Inside `port`, save `{"type":"module","private":true}` as `package.json` and run `npm install --save-exact typescript@6.0.3 effect@4.1.1`. Use this `tsconfig.json`.
+
+```json
+{
+  "compilerOptions": { "module": "NodeNext", "strict": true, "target": "ES2022" },
+  "include": ["item.ts"]
+}
+```
+
+Save the following module as `item.ts`. Its public boundary uses plain data and a Promise so callers do not need the same copy of Effect. The caller supplies a typed status. Decode the status too if it comes from an untyped source. If your API passes services or Effect values between projects, use one shared Effect installation.
+
+```ts
+import { Effect, Schema } from "effect"
+
+const Item = Schema.Struct({ name: Schema.String })
+type Status = { _tag: "Draft" } | { _tag: "Published" }
+
+export function label(input: unknown, status: Status): Promise<string> {
+  return Effect.runPromise(Effect.gen(function* () {
+    const item = yield* Schema.decodeUnknownEffect(Item)(input)
+    switch (status._tag) {
+      case "Draft": return item.name + " (draft)"
+      case "Published": return item.name
+      default: throw new Error("Unexpected status", { cause: status satisfies never })
+    }
+  }))
+}
+```
+
+In `port`, run `npx --no-install tsc --declaration --outDir dist`. This creates `dist/item.js` and `dist/item.d.ts`. If you also installed the modular compiler from the checkout, run `npx --no-install vibe --noEmit` with no plugins selected.
+
+Save this consumer as `check.mjs` at the root of the legacy project and run `node check.mjs`. Use the same import in an ESM TypeScript caller to pick up the declaration file.
+
+```js
+import assert from "node:assert/strict"
+import { label } from "../port/dist/item.js"
+
+const item = { name: "Guide" }
+assert.equal(await label(item, { _tag: "Draft" }), "Guide (draft)")
+assert.equal(await label(item, { _tag: "Published" }), "Guide")
+await assert.rejects(label({ name: 42 }, { _tag: "Draft" }), /Expected string/)
+```
+
+A passing run exits silently. Compare the results and failure behavior with the original tests before switching imports.
+
+### Extend the language in an editor
+
+Start with [Project Vocabulary](https://github.com/smithersai/vibelang/blob/main/site/src/components/play/dialect.mjs) for keyword substitutions. For a declaration with its own grammar, recognize the syntax in your plugin and return edits from `transform`. The [plugin interface](https://github.com/smithersai/vibelang/blob/main/packages/compiler/core/index.d.mts) accepts text edits and diagnostics. It does not provide a declarative grammar or callbacks for custom completions, hover, rename or quick fixes.
+
+Keep user identifiers intact when lowering to TypeScript. The language server can map TypeScript features such as hover and rename back to the authored file where a mapping exists. A new keyword has no TypeScript symbol of its own. A diagnostic from `checkProject` also does not register a quick fix.
+
+Test the editor with an unsaved, incomplete declaration followed by a valid one. Check that the error range stays on the incomplete declaration, that go-to-definition still opens the authored file and that repairing the buffer clears the diagnostic. Put an emoji before the error to catch offsets counted in bytes instead of UTF-16 code units.
 
 ## Sharing configurations
 

@@ -36,3 +36,14 @@ test('the default guide starts with TypeScript and the plugin guide shows indepe
   assert.ok(read('setup/coding-agents/index.html').includes('/SKILL.md'))
   assert.ok(read('013-getting-started/index.html').includes('0.0.x archive'))
 })
+
+test('the plugin guide includes a standalone migration and its legacy consumer', () => {
+  const guide = read('setup/language-plugins.md')
+  for (const form of ['schema', 'data', 'service', 'effect', 'match', 'module']) {
+    assert.ok(guide.includes('`' + form + '`'), form)
+  }
+  assert.match(guide, /tsc --declaration --outDir dist/)
+  assert.match(guide, /export function label\(/)
+  assert.ok(guide.includes('from "../port/dist/item.js"'))
+  assert.ok(guide.includes('assert.rejects('))
+})

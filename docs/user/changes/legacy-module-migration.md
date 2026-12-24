@@ -1,0 +1,1 @@
+Developers moving an application from 0.0.x had no example of using a ported module from the old project. The language plugin guide now shows how to compile a module with public dependencies, import its JavaScript and declarations, and check its values and decoding errors.

@@ -32,6 +32,15 @@ test("a fix entry ends the top release's bug list as one bullet", () => {
   assert.equal(out, notes.replace("- An older fix.\n", "- An older fix.\n\n- Builds failed with `X`. They pass now.\n\n- Second fix.\n"))
 })
 
+test("the development compiler accepts changes only while unreleased", () => {
+  const dev = notes.replace("9.8.8", "0.1.0-dev.0")
+  const changes = [parseChange("fix.md", "New fix.\n")]
+  assert.ok(assembleReleaseNotes(dev, changes).includes("- New fix."))
+  for (const header of ["0.1.0-dev.0", "0.1.0-dev. (unreleased)", "0.1.0-dev.0 (released)"]) {
+    assert.throws(() => assembleReleaseNotes(dev.replace("0.1.0-dev.0 (unreleased)", header), changes), /unreleased top section/)
+  }
+})
+
 test("upgrade rows end the top release's upgrade table", () => {
   const out = assembleReleaseNotes(notes, [parseChange("rename.upgrade.md", "| `c` | `d` |\n| `e` | `f` |\n")])
   assert.equal(out, notes.replace("| `a` | `b` |\n", "| `a` | `b` |\n| `c` | `d` |\n| `e` | `f` |\n"))
@@ -95,8 +104,9 @@ test("the command refuses a malformed entry with its path", () => {
 
 test("this repository's entries parse and pass the publication guard", () => {
   const version = JSON.parse(readFileSync(new URL("../../packages/compiler/package.json", import.meta.url), "utf8")).version
-  readChanges()
-  assertReleaseStructure(readReleaseNotes(), version)
+  const assembled = readReleaseNotes()
+  assertReleaseStructure(assembled, version)
+  assertReleasePublication(assembled, version)
 })
 
 test("a stray entry blocks the fold before the notes change", () => {

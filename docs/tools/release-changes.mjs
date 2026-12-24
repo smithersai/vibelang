@@ -55,7 +55,7 @@ export function assembleReleaseNotes(notes, changes) {
   changes = [...changes].sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0)
   const start = notes.search(/^## /m)
   if (start < 0) throw new Error(notesPath + ": no release section to add " + changesDir + " entries to")
-  if (!/^## \d+\.\d+\.\d+ \(unreleased\)$/m.test(notes.slice(start).split("\n")[0])) throw new Error(notesPath + ": change entries require an unreleased top section")
+  if (!/^## \d+\.\d+\.\d+(?:-dev\.\d+)? \(unreleased\)$/m.test(notes.slice(start).split("\n")[0])) throw new Error(notesPath + ": change entries require an unreleased top section")
   const following = notes.slice(start + 1).search(/^## /m)
   const end = following < 0 ? notes.length : start + 1 + following
   let release = notes.slice(start, end)
