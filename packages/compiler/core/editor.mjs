@@ -19,7 +19,7 @@ import {
   severity
 } from "./editor-protocol.mjs"
 import { loadPlugins } from "./index.mjs"
-import { createProject, findProject } from "./project.mjs"
+import { createProject, findProject, languageConfig, owningConfig, parseReference } from "./project.mjs"
 
 const uri = (path) => pathToFileURL(path).href
 const contains = (parent, path) => {
@@ -77,6 +77,8 @@ export class EditorWorkspace {
     this.projects = new Map()
     this.plugins = new Map()
     this.specs = new Map()
+    this.owners = new Map()
+    this.inputs = new Map()
     this.configs = new Set()
     this.version = 0
     this.watchingFiles = false
@@ -101,6 +103,8 @@ export class EditorWorkspace {
       )
     this.projects.clear()
     this.specs.clear()
+    this.owners.clear()
+    this.inputs.clear()
     this.configs.clear()
   }
   handleWatchedFiles(changes) {
@@ -130,17 +134,29 @@ export class EditorWorkspace {
   }
   describe(path) {
     const directory = dirname(path)
-    const cached = this.specs.get(directory)
-    if (cached) return cached
-    const { tsconfig, language } = findProject([], directory)
+    let spec = this.specs.get(directory)
+    if (!spec) {
+      spec = this.specify(findProject([], directory), path)
+      this.specs.set(directory, spec)
+    }
+    if (!spec.tsconfig) return spec
+    let owner = this.owners.get(path)
+    if (!owner) {
+      const tsconfig = owningConfig(spec.tsconfig, path, this.inputs)
+      owner = tsconfig === spec.tsconfig
+        ? spec
+        : this.specify({ tsconfig, language: languageConfig(tsconfig, dirname(tsconfig)) }, path)
+      this.owners.set(path, owner)
+    }
+    return owner
+  }
+  specify({ tsconfig, language }, path) {
     const root = tsconfig
       ? dirname(tsconfig)
       : language
         ? dirname(language)
-        : (this.roots.find((parent) => contains(parent, path)) ?? directory)
-    const spec = { root, tsconfig, language, key: JSON.stringify([root, tsconfig, language]) }
-    this.specs.set(directory, spec)
-    return spec
+        : (this.roots.find((parent) => contains(parent, path)) ?? dirname(path))
+    return { root, tsconfig, language, key: JSON.stringify([root, tsconfig, language]) }
   }
   async project(fileName) {
     const spec = this.describe(resolve(fileName))
@@ -217,6 +233,7 @@ class EditorProject {
         ])
       ],
       getProjectReferences: () => settings.projectReferences,
+      getParsedCommandLine: (path) => parseReference(path, this.host),
       getScriptVersion: (path) => {
         const real = this.physical(path)
         const document = workspace.documents.get(real)
@@ -282,14 +299,17 @@ class EditorProject {
     const offset = doc.offsetAt(pos)
     const projection = this.projected(path)
     if (!projection) return { path, offset }
-    const generated = projection.generatedPosition(offset)
-    if (
-      !projection.isEditableSpan(generated, 0) ||
-      (projection.originalPosition(generated) !== offset &&
-        projection.originalPosition(generated, true) !== offset)
-    )
-      return undefined
-    return { path, offset: generated }
+    const editable = (generated) =>
+      projection.isEditableSpan(generated, 0) &&
+      (projection.originalPosition(generated) === offset || projection.originalPosition(generated, true) === offset)
+    // Text inserted at the caret leaves a generated position on either side.
+    // Stay with the word or expression being typed unless a word starts here.
+    const next = doc.getText().codePointAt(offset)
+    const startsWord = next !== undefined && ts.isIdentifierPart(next, ts.ScriptTarget.Latest)
+    const before = projection.generatedPosition(offset, true)
+    if (!startsWord && editable(before)) return { path, offset: before }
+    const after = projection.generatedPosition(offset)
+    return editable(after) ? { path, offset: after } : undefined
   }
   location(path, span, editable = false) {
     const doc = this.document(path)

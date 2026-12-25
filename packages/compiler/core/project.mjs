@@ -22,6 +22,30 @@ export function findProject(args, cwd) {
   return { parsed, tsconfig, language }
 }
 
+// A solution config, such as the one Vite scaffolds, only lists references. A
+// file then belongs to the referenced project that includes it, with that
+// project's options and plugins. "inputs" caches what each config lists.
+export function owningConfig(tsconfig, file, inputs) {
+  const target = toVirtual(resolve(file))
+  const configs = new Set([tsconfig])
+  for (const config of configs) {
+    let project = inputs.get(config)
+    if (!project) {
+      const listed = ts.readConfigFile(config, ts.sys.readFile).config?.references
+      const references = (Array.isArray(listed) ? listed : []).filter(ref => typeof ref?.path === "string")
+        .map(ref => resolve(ts.resolveProjectReferencePath({ path: resolve(dirname(config), ref.path) })))
+      project = { references }
+      inputs.set(config, project)
+    }
+    // Listing files can walk a large tree, and most configs have nowhere else to look.
+    if (config === tsconfig && !project.references.length) break
+    project.files ??= new Set(parseReference(config, createProject([]).host)?.fileNames.map(name => resolve(name)))
+    if (project.files.has(target)) return config
+    for (const reference of project.references) configs.add(reference)
+  }
+  return tsconfig
+}
+
 // A TypeScript root can transitively import a .vibe file outside the
 // configured globs. Probe resolution without adding roots or checking types.
 export function needsVirtualHost(settings) {
@@ -63,6 +87,15 @@ export const toVirtual = path => path.endsWith(".vibe") ? path + ".ts" : path
 const isDeclaration = path => /\.d\.(?:[mc]?ts|[^/\\.]+\.ts)$/i.test(path)
 const isSource = path => /\.(?:tsx?|[mc]ts)$/i.test(path) && !isDeclaration(path)
 
+// Literal "files" entries bypass readDirectory. Give a referenced project's
+// inputs the same virtual names its imports resolve to, or TypeScript treats
+// them as sources of the importing project instead of using their declarations.
+export function parseReference(path, host) {
+  const settings = ts.getParsedCommandLineOfConfigFile(path, {}, { ...host, onUnRecoverableConfigFileDiagnostic() {} })
+  if (settings) settings.fileNames = settings.fileNames.map(toVirtual)
+  return settings
+}
+
 // Programs that share a parsed map must agree on every option that affects
 // parsing or binding. A changed text or module format is parsed again.
 export function configureCompilerHost(options, host, parsed = undefined) {
@@ -71,7 +104,8 @@ export function configureCompilerHost(options, host, parsed = undefined) {
     fileExists: host.fileExists,
     readFile: host.readFile,
     readDirectory: host.readDirectory,
-    realpath: host.realpath
+    realpath: host.realpath,
+    getParsedCommandLine: path => parseReference(path, host)
   })
   compilerHost.getSourceFile = (path, languageVersionOrOptions) => {
     const text = host.readFile(path)
@@ -85,11 +119,21 @@ export function configureCompilerHost(options, host, parsed = undefined) {
   return compilerHost
 }
 
-export function createProject(plugins, system = ts.sys, context = {}) {
+const conflict = path => new Error("Conflicting source names: " + path + " and " + path.slice(0, -3))
+// Contract errors already start with the plugin's name, as diagnostics do.
+function failureMessage(name, error) {
+  const message = String(error?.message || error)
+  return message.startsWith(name + ": ") ? message.slice(name.length + 2) : message
+}
+
+// Build and watch hosts pass onFailure to get a diagnostic that blocks emit.
+// An exception would make TypeScript compile the file as empty text, or end
+// the watch. Hosts without onFailure keep receiving the exception.
+export function createProject(plugins, system = ts.sys, context = {}, onFailure) {
   const files = new Map()
   function physical(path) {
     if (path.endsWith(".vibe.ts") && system.fileExists(path.slice(0, -3))) {
-      if (system.fileExists(path)) throw new Error("Conflicting source names: " + path + " and " + path.slice(0, -3))
+      if (!onFailure && system.fileExists(path)) throw conflict(path)
       return path.slice(0, -3)
     }
     return path
@@ -104,8 +148,18 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     if (!isSource(path) || /(?:^|[\\/])node_modules[\\/]/.test(real)) return original
     const key = resolve(path)
     const cached = files.get(key)
-    if (cached?.original === original) return cached.source
-    const transformed = transformSource(real, original, plugins, { ...context, projectCheck: true })
+    // A plugin can read other files, so try a failed transform again.
+    if (cached?.original === original && !cached.failed) return cached.source
+    let transformed, stage
+    try {
+      transformed = transformSource(real, original, plugins, { ...context, projectCheck: true }, name => { stage = name })
+    } catch (error) {
+      if (!onFailure) throw error
+      onFailure(error)
+      // Authored text keeps this file's imports resolved and watched.
+      transformed = { ...transformSource(real, original, []), failed: true,
+        diagnostics: [{ plugin: stage, start: 0, length: 0, message: failureMessage(stage, error) }] }
+    }
     files.set(key, { ...transformed, original, fileName: resolve(real) })
     return transformed.source
   }
@@ -124,9 +178,15 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     }
   }
 
+  const canonicalName = ts.createGetCanonicalFileName(system.useCaseSensitiveFileNames)
   function authored(file) {
+    if (file.authored) return file.authored
     const kind = file.fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-    return file.authored ??= ts.createSourceFile(file.fileName, file.original, ts.ScriptTarget.Latest, false, kind)
+    const source = ts.createSourceFile(file.fileName, file.original, ts.ScriptTarget.Latest, false, kind)
+    // TypeScript sorts and deduplicates diagnostics by "path", which only a
+    // program assigns. Without it, equal errors in two files are duplicates.
+    source.path = ts.toPath(file.fileName, "", canonicalName)
+    return file.authored = source
   }
   function remap(diagnostic) {
     const related = diagnostic.relatedInformation?.map(remap)
@@ -139,6 +199,7 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     return { ...diagnostic, file: authored(file), start, length: Math.max(0, end - start),
       relatedInformation: related }
   }
+  const transformFailed = program => program.getSourceFiles().some(source => files.get(resolve(source.fileName))?.failed)
   function pluginDiagnostics(program) {
     const result = []
     const sources = new Map()
@@ -161,9 +222,17 @@ export function createProject(plugins, system = ts.sys, context = {}) {
       sources.set(file.fileName, file.original)
       byPath.set(file.fileName, file)
       for (const d of file.diagnostics) addIssue(file, d.plugin, d)
+      const twin = file.fileName + ".ts"
+      if (onFailure && twin.endsWith(".vibe.ts") && system.fileExists(twin)) {
+        const error = conflict(twin)
+        onFailure(error, twin)
+        addIssue(file, "vibe", { start: 0, length: 0, message: error.message })
+      }
     }
-    for (const {plugin, options} of plugins) {
-      if (!plugin.checkProject) continue
+    // A failed transform has no stage input for the project checks to read.
+    if (transformFailed(program)) return result
+    function checkPlugin({plugin, options}) {
+      if (!plugin.checkProject) return
       const stageInput = path => {
         const real = resolve(path)
         const file = byPath.get(real) ?? byPath.get(sourcePath(real))
@@ -180,9 +249,22 @@ export function createProject(plugins, system = ts.sys, context = {}) {
         addIssue(file, plugin.name, d)
       }
     }
+    for (const entry of plugins) {
+      try {
+        checkPlugin(entry)
+      } catch (error) {
+        if (!onFailure) throw error
+        onFailure(error)
+        const { name } = entry.plugin
+        result.push({
+          category: ts.DiagnosticCategory.Error, code: 95001, file: undefined, start: undefined, length: undefined,
+          messageText: name + ": " + failureMessage(name, error)
+        })
+      }
+    }
     return result
   }
-  return { host, files, remap, pluginDiagnostics, physical }
+  return { host, files, remap, pluginDiagnostics, transformFailed, physical }
 }
 
 export function compile(project, plugins, write = ts.sys.write) {
@@ -242,5 +324,8 @@ export function compile(project, plugins, write = ts.sys.write) {
   else if (options.listFiles || options.listFilesOnly) {
     for (const source of program.getSourceFiles()) write(physical(source.fileName) + ts.sys.newLine)
   }
-  return diagnostics.some(d => d.category === ts.DiagnosticCategory.Error) ? 1 : 0
+  if (!diagnostics.some(d => d.category === ts.DiagnosticCategory.Error)) return 0
+  return !emitted || emitted.emitSkipped
+    ? ts.ExitStatus.DiagnosticsPresent_OutputsSkipped
+    : ts.ExitStatus.DiagnosticsPresent_OutputsGenerated
 }

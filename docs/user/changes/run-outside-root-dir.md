@@ -1,0 +1,1 @@
+`vibe run` and `node --import vibelang/register` refused a script or test outside the project's `rootDir` with TS6059, including `scripts/` or `test/` in a new starter project. They now check and run it, because the loader writes no build output. A project whose `include` matches no files can also run an explicit entry.

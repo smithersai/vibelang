@@ -5,12 +5,14 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+
 import ts from "typescript"
 import { configureCompilerHost } from "../../core/project.mjs"
 import { compileRuntime } from "../../core/run-project.mjs"
 
 const register = new URL("../../core/run-register.mjs", import.meta.url).href
 const runner = new URL("../../core/run.mjs", import.meta.url).href
+const cli = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
 function project(t) {
   const dir = mkdtempSync(join(tmpdir(), "vibe-run-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -273,6 +275,81 @@ test("register resolves tsconfig paths aliases, #imports with query strings, and
   assert.deepEqual(JSON.parse(r.stdout), [42, ["--flag", "ok"]])
 })
 
+// #x and #dep name different modules for import and require. Each program's
+// annotations hold TypeScript to the targets that it prints.
+function conditionalProject(t, root, programs) {
+  const { dir, write, run } = project(t)
+  write(root + "package.json", JSON.stringify({ type: "module", imports: {
+    "#x": { import: "./dist/esm.mjs", require: "./dist/cjs.cjs" },
+    "#dep": { import: "dep", require: "./dist/cjs.cjs" }
+  } }))
+  write(root + "tsconfig.json", JSON.stringify({
+    compilerOptions: { module: "NodeNext", target: "ES2022", strict: true, types: [], rootDir: "src", outDir: "dist" },
+    include: ["src"]
+  }))
+  write(root + "node_modules/dep/package.json", '{"name":"dep","type":"module","exports":"./index.js"}')
+  write(root + "node_modules/dep/index.js", 'export const v = "dep"')
+  write(root + "node_modules/dep/index.d.ts", 'export declare const v: "dep"')
+  write(root + "src/env.d.ts", 'interface ImportMeta { url: string }\ndeclare module "node:module" { export function createRequire(url: string): (id: string) => { v: unknown } }')
+  write(root + "src/esm.mts", 'export const v = "esm" as const; export type N = number')
+  write(root + "src/cjs.cts", 'export const v = "cjs" as const; export type N = number')
+  for (const [name, source] of programs) write(root + "src/" + name, source)
+  return { dir, write, run }
+}
+
+// The project's own build is the reference for what each program should load.
+function assertRunsLikeBuild(t, programs) {
+  const { dir, run } = conditionalProject(t, "", programs)
+  const matches = (name, expected, r) => {
+    assert.equal(r.status, 0, name + ": " + r.stderr)
+    assert.equal(r.stdout.trim(), expected, name)
+  }
+  for (const [name, , expected] of programs) matches(name, expected, run("src/" + name))
+  const node = (...args) => spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8" })
+  const build = node(cli, "-p", ".")
+  assert.equal(build.status, 0, build.stdout + build.stderr)
+  for (const [name, , expected] of programs) matches("built " + name, expected, node("dist/" + name.replace(/ts$/, "js")))
+}
+
+test("import and require of one specifier each run the module TypeScript checked", (t) => {
+  assertRunsLikeBuild(t, [
+    ["import-first.mts", 'import {v} from "#x"; import r = require("#x"); const e: "esm" = v; const c: "cjs" = r.v; console.log(e, c)', "esm cjs"],
+    ["require-first.mts", 'import r = require("#x"); import {v} from "#x"; const e: "esm" = v; const c: "cjs" = r.v; console.log(e, c)', "esm cjs"],
+    ["dynamic.cts", 'import r = require("#x"); const c: "cjs" = r.v; import("#x").then((m) => { const e: "esm" = m.v; console.log(e, c) })', "esm cjs"],
+    ["type-only.mts", 'import {v} from "#x"; import type {N} from "#x" with {"resolution-mode": "require"}; const e: "esm" = v; const n: N = 1; console.log(e, n)', "esm 1"],
+    ["package.mts", 'import {v} from "#dep"; import r = require("#dep"); const e: "dep" = v; const c: "cjs" = r.v; console.log(e, c)', "dep cjs"]
+  ])
+})
+
+test("requests the checker cannot see run the target for their own syntax", (t) => {
+  assertRunsLikeBuild(t, [
+    ["create-require.mts", 'import {v} from "#x"; import {createRequire} from "node:module"; console.log(v, createRequire(import.meta.url)("#x").v)', "esm cjs"],
+    ["computed.mts", 'import type {N} from "#x" with {"resolution-mode": "require"}; const n: N = 1; const name: string = "#x"; console.log((await import(name)).v, n)', "esm 1"]
+  ])
+})
+
+test("a separately configured project keeps its import and require targets apart", (t) => {
+  const { dir, write, run } = conditionalProject(t, "library/", [
+    ["both.mts", 'import {v} from "#x"; import r = require("#x"); export const values = [v, r.v]']
+  ])
+  rmSync(join(dir, "tsconfig.json"))
+  write("main.mjs", 'import {values} from "./library/src/both.mts"; console.log(...values)')
+  const r = run("main.mjs")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), "esm cjs")
+})
+
+test("createRequire of an imported relative path prefers checked source over stale JS", (t) => {
+  const { write, run } = conditionalProject(t, "", [
+    ["lib.ts", "export const v = 42"],
+    ["index.ts", 'import {v} from "./lib.js"; import {createRequire} from "node:module"; console.log(v, createRequire(import.meta.url)("./lib.js").v)']
+  ])
+  write("src/lib.js", "export const v = 0")
+  const r = run("src/index.ts")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), "42 42")
+})
+
 test("register executes CommonJS projects with extensionless relative imports", (t) => {
   const { write, run } = project(t)
   write("package.json", '{"type":"commonjs"}')
@@ -296,6 +373,114 @@ test("register executes CommonJS projects with extensionless relative imports", 
   const r = run("src/index.ts")
   assert.equal(r.status, 0, r.stderr)
   assert.equal(r.stdout.trim(), "42")
+})
+
+test("an entry outside the build's rootDir or include list still runs checked", (t) => {
+  const { dir, write, run } = project(t)
+  write("src/value.ts", "export const value: number = 7")
+  write("scripts/helper.ts", "export const helper: number = 1")
+  write("scripts/plain.js", "export const plain = 2")
+  write("scripts/seed.ts", 'import {value} from "../src/value.js"; import {helper} from "./helper.js"; import {plain} from "./plain.js"; console.log(value + helper + plain)')
+  write("scripts/bad.ts", 'const value: string = 1; console.log("side effect")')
+  for (const [include, options] of [["src", { rootDir: "src" }], ["missing", {}]]) {
+    write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, allowJs: true, outDir: "dist", noEmitOnError: true, ...options }, include: [include] }))
+    const good = run("scripts/seed.ts")
+    assert.equal(good.status, 0, good.stderr)
+    assert.equal(good.stdout.trim(), "10")
+    const bad = run("scripts/bad.ts")
+    assert.notEqual(bad.status, 0)
+    assert.match(bad.stderr, /scripts\/bad\.ts\(1,7\): error TS2322/)
+    assert.equal(bad.stdout, "")
+  }
+  assert.equal(existsSync(join(dir, "dist")), false)
+  // The project's own sources still have to satisfy the layout a build enforces.
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", rootDir: "src" }, include: ["src", "scripts/helper.ts"] }))
+  assert.match(run("src/value.ts").stderr, /error TS6059/)
+})
+
+test("package imports with TypeScript extensions run when the project accepts them", (t) => {
+  const { write, run } = project(t)
+  const config = (options) => write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, noEmitOnError: true, ...options }, include: ["src"] }))
+  write("package.json", '{"type":"module","imports":{"#lib/*":"./src/*"}}')
+  write("src/value.ts", "export const value: number = 7")
+  write("src/index.ts", 'import {value} from "#lib/value.ts"; console.log(value)')
+  config({ allowImportingTsExtensions: true, noEmit: true })
+  const good = run("src/index.ts")
+  assert.equal(good.status, 0, good.stderr)
+  assert.equal(good.stdout.trim(), "7")
+  // A project that asks for rewriting gets the same error here as in a build.
+  config({ rewriteRelativeImportExtensions: true, outDir: "dist", rootDir: "src" })
+  assert.match(run("src/index.ts").stderr, /error TS2877/)
+})
+
+test("JSX left for another tool only stops an entry that imports it", (t) => {
+  const { write, run } = project(t)
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "ESNext", moduleResolution: "bundler", strict: true, noEmit: true, jsx: "preserve" }, include: ["src"] }))
+  write("src/jsx.d.ts", "declare namespace JSX { interface IntrinsicElements { div: {} } }")
+  write("src/view.tsx", "export const view = () => <div/>")
+  write("src/script.ts", 'console.log("script")')
+  write("src/page.ts", 'import {view} from "./view"; console.log("page", view)')
+  const script = run("src/script.ts")
+  assert.equal(script.status, 0, script.stderr)
+  assert.equal(script.stdout.trim(), "script")
+  const page = run("src/page.ts")
+  assert.notEqual(page.status, 0)
+  assert.equal(page.stdout, "")
+  assert.match(page.stderr, /view\.tsx must emit Node-compatible JavaScript/)
+})
+
+test("a solution-style workspace runs files with the referenced project that includes them", (t) => {
+  const { write, run } = project(t)
+  const config = (name, paths, include) => write(name, JSON.stringify({ compilerOptions: { composite: true, module: "NodeNext", strict: true, types: [], paths }, include }))
+  write("tsconfig.json", '{"files":[],"references":[{"path":"./tsconfig.app.json"},{"path":"./tools"}]}')
+  config("tsconfig.app.json", { "@/*": ["./src/*"] }, ["src"])
+  config("tools/tsconfig.json", { "~/*": ["./*"] }, ["*.vibe"])
+  write("tools/vibe.config.json", '{"plugins":["./token.mjs"]}')
+  write("tools/token.mjs", 'export default {name:"token",forms:["TOKEN"],transform({source}){const start=source.indexOf("TOKEN");return {edits:start<0?[]:[{start,end:start+5,text:"42"}]}}}')
+  write("tools/value.vibe", "export const value: number = TOKEN")
+  write("tools/task.vibe", 'import {value} from "~/value.vibe.js"; console.log(value)')
+  write("src/value.ts", "export const value: number = 7")
+  write("src/index.ts", 'import {value} from "@/value.js"; console.log(value)')
+  write("src/start.mjs", 'await import("./index.ts")')
+  for (const [entry, output] of [["src/index.ts", "7"], ["src/start.mjs", "7"], ["tools/task.vibe", "42"]]) {
+    const r = run(entry)
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stdout.trim(), output)
+  }
+  write("src/index.ts", 'import {value} from "@/value.js"; const label: string = value; console.log("side effect")')
+  const bad = run("src/index.ts")
+  assert.match(bad.stderr, /src\/index\.ts\(1,41\): error TS2322/)
+  assert.equal(bad.stdout, "")
+})
+
+// Node cannot open a pseudo-terminal, and only a terminal signals the group.
+const python = process.platform !== "win32" && spawnSync("python3", ["-c", "import pty"]).status === 0
+test("Ctrl-C reaches a running program once, so its cleanup can finish", { skip: !python && "needs python3 for a pseudo-terminal", timeout: 30000 }, (t) => {
+  const { dir, write } = project(t)
+  write("src/keepalive.ts", "export {}")
+  write("entry.mjs", 'process.once("SIGINT",()=>{console.log("cleaning");setTimeout(()=>{console.log("cleaned");process.exit(7)},300)});console.log("ready");setInterval(()=>{},1000);')
+  // Signals that arrive together can merge. Delay the parent's own handler so
+  // that a relayed signal always follows the one the terminal delivered.
+  write("cli.mjs", `import {runCommand} from ${JSON.stringify(runner)};process.on("SIGINT",()=>{const until=Date.now()+150;while(Date.now()<until);});process.exitCode=await runCommand(process.argv.slice(2));`)
+  write("terminal.py", `import os, pty, sys
+pid, fd = pty.fork()
+if pid == 0: os.execv(sys.argv[1], sys.argv[1:])
+seen, sent = b"", False
+while True:
+    try: data = os.read(fd, 4096)
+    except OSError: break
+    if not data: break
+    seen += data
+    if b"ready" in seen and not sent:
+        sent = True
+        os.write(fd, b"\\x03")
+status = os.waitpid(pid, 0)[1]
+sys.stdout.write(seen.decode())
+sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status))
+`)
+  const r = spawnSync("python3", ["terminal.py", process.execPath, "cli.mjs", "entry.mjs"], { cwd: dir, encoding: "utf8", timeout: 25000 })
+  assert.match(r.stdout, /cleaning\s+cleaned/, r.stdout + r.stderr)
+  assert.equal(r.status, 7)
 })
 
 test("a runtime compile parses each file once for both of its programs", (t) => {

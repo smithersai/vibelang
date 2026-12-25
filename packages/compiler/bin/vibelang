@@ -32,6 +32,8 @@ async function main(args) {
   const options = project.parsed.options
   if (options.help || options.all || options.version || options.init || (options.watch && options.listFilesOnly) ||
       (project.parsed.fileNames.length && project.tsconfig && !options.ignoreConfig) ||
+      // With no inputs, upstream prints help and fails. Plugins must not turn that into an empty success.
+      (!project.parsed.fileNames.length && !project.tsconfig) ||
       (!options.watch && !hasConfiguredPlugins(project.language) && !usesVibeFiles(project))) {
     // Use the original CLI for a stock TypeScript project and for its built-in commands.
     createRequire(import.meta.url)("typescript/bin/tsc")

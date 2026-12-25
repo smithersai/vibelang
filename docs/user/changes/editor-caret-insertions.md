@@ -1,0 +1,1 @@
+Completions listed globals, and hover, go to definition and rename did nothing, when a plugin inserted text exactly at the cursor, such as a closing parenthesis after the expression being typed. The language server now stays with the word before the cursor.

@@ -1,12 +1,14 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { tmpdir } from "node:os"
 import { once } from "node:events"
 import { spawn, spawnSync } from "node:child_process"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { setTimeout as delay } from "node:timers/promises"
+import { TextDocument } from "vscode-languageserver-textdocument"
+import { EditorWorkspace } from "../../core/editor.mjs"
 
 const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
 const read = (path) => readFileSync(path, "utf8")
@@ -164,6 +166,37 @@ for (const build of [false, true]) {
   )
 }
 
+test("solution and watch builds report a repeated plugin error in every file", { timeout: 40000 }, async (t) => {
+  let child
+  const root = fixture(t, async () => {
+    if (!child || child.exitCode !== null || child.signalCode !== null) return
+    const exit = once(child, "exit")
+    child.kill()
+    await exit
+  })
+  const dir = member(root, "repeated", "LOCAL", "export const")
+  const config = join(dir, "tsconfig.json")
+  const names = ["a.vibe", "b.vibe", "c.vibe"]
+  json(config, { ...JSON.parse(read(config)), files: names })
+  for (const name of names) writeFileSync(join(dir, name), "LOCAL value = 1 // FAULT")
+  const expected = names.map((name) => name + "(1,20): error TS95001: local: blocked by project verification")
+  const errors = (output) => output.split(/\r?\n/).filter((line) => line.includes("error TS"))
+  assert.deepEqual(errors(check(dir, ["-b", "--pretty", "false"]).output), expected)
+  child = spawn(process.execPath, [bin, "--watch", "--pretty", "false"], {
+    cwd: dir,
+    stdio: ["ignore", "pipe", "pipe"]
+  })
+  let log = ""
+  for (const stream of [child.stdout, child.stderr])
+    stream.on("data", (chunk) => {
+      log += chunk
+    })
+  for (let i = 0; i < 300 && !log.includes("Watching for file changes.") && child.exitCode === null; i++)
+    await delay(60)
+  assert.deepEqual(errors(log), expected)
+  assert.match(log, /Found 3 errors\./)
+})
+
 test("plain solution builds report the upstream status and diagnostics", (t) => {
   const root = fixture(t)
   json(join(root, "tsconfig.json"), { compilerOptions: { composite: true }, files: ["index.ts"] })
@@ -260,6 +293,120 @@ test("removing the last plugin invalidates build info, even when the config disa
     assert.equal(second.status, 0, second.output)
     assert.match(read(join(dir, "out/input.js")), /n = 21/)
   }
+})
+
+// Each marker fails one step. The empty one makes two files claim one name.
+const failures = {
+  REJECT: "input.vibe(1,16): error TS95001: local: rejected by plugin",
+  THROW: "input.vibe(1,1): error TS95001: local: plugin exploded",
+  EDITS: "input.vibe(1,1): error TS95001: local: expected an array of edits",
+  CHECK: "error TS95001: local: check exploded",
+  RESULT: "error TS95001: local: checkProject must return an array",
+  "": "input.vibe(1,1): error TS95001: vibe: Conflicting source names: "
+}
+function failing(root) {
+  const dir = member(root, "failing", "LOCAL", "export const"),
+    file = join(dir, "input.vibe")
+  writeFileSync(
+    join(dir, "plugin.mjs"),
+    `export default {
+    name:"local", forms:["LOCAL"],
+    transform({source}) {
+      if (source.includes("THROW")) throw new Error("plugin exploded");
+      if (source.includes("EDITS")) return {edits:"nope"};
+      const start = source.indexOf("REJECT");
+      return {
+        edits: [{start:0, end:5, text:"export const"}],
+        diagnostics: start < 0 ? [] : [{start, length:6, message:"rejected by plugin"}]
+      };
+    },
+    checkProject({sources}) {
+      const text = [...sources.values()].join();
+      if (/CHECK|THROW|EDITS/.test(text)) throw new Error("check exploded");
+      return text.includes("RESULT") ? "nope" : [];
+    }
+  }`
+  )
+  return {
+    dir,
+    output: join(dir, "out/input.vibe.js"),
+    good(value) {
+      rmSync(file + ".ts", { force: true })
+      writeFileSync(file, "LOCAL value = " + value)
+    },
+    bad(marker) {
+      if (!marker) writeFileSync(file + ".ts", "")
+      writeFileSync(file, `LOCAL value = "${marker}"`)
+    }
+  }
+}
+function assertReported(marker, log) {
+  assert.ok(log.includes(failures[marker]), log)
+  // Text a plugin never lowered must not add TypeScript errors of its own.
+  assert.equal(new Set(log.match(/error TS.*|Cannot set.*/g)).size, 1, log)
+}
+
+for (const marker of Object.keys(failures)) {
+  test("solution builds keep output when a plugin fails: " + (marker || "name conflict"), (t) => {
+    const { dir, output, good, bad } = failing(fixture(t))
+    function rejected() {
+      bad(marker)
+      for (const args of [["-b"], ["-b", "--force"]]) {
+        const result = check(dir, args)
+        assert.equal(result.status, 1, result.output)
+        assertReported(marker, result.output)
+      }
+    }
+    rejected()
+    assert.equal(existsSync(output), false)
+    good(1)
+    assert.equal(check(dir, ["-b"]).status, 0)
+    const before = read(output)
+    rejected()
+    assert.equal(read(output), before)
+    good(2)
+    assert.equal(check(dir, ["-b"]).status, 0)
+    assert.match(read(output), /value = 2/)
+  })
+}
+
+test("watch sessions survive a plugin failure", { concurrency: 4 }, (t) => {
+  async function session(t, mode, marker) {
+    let child,
+      log = ""
+    const { dir, output, good, bad } = failing(
+      fixture(t, async () => {
+        if (child?.exitCode === null && child.kill()) await once(child, "exit")
+      })
+    )
+    async function until(done) {
+      for (let i = 0; i < 400 && !done(); i++) await delay(50)
+      assert.ok(done(), log)
+    }
+    const reported = () => log.includes(failures[marker]) && log.includes("Watching for file changes.")
+    bad(marker)
+    child = spawn(process.execPath, [bin, ...mode, "--pretty", "false"], { cwd: dir })
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (log += chunk))
+    await until(reported)
+    assert.equal(existsSync(output), false)
+    good(1)
+    await until(() => log.includes("Found 0 errors") && read(output).includes("value = 1"))
+    const before = read(output)
+    log = ""
+    bad(marker)
+    await until(reported)
+    assertReported(marker, log)
+    assert.equal(read(output), before)
+    good(2)
+    await until(() => read(output).includes("value = 2"))
+  }
+  return Promise.all(
+    [["-w"], ["-b", "-w"]].flatMap((mode) =>
+      Object.keys(failures).map((marker) =>
+        t.test(mode.join(" ") + " " + (marker || "name conflict"), (t) => session(t, mode, marker))
+      )
+    )
+  )
 })
 
 test("transitive imports of non-root authored files activate the virtual host", (t) => {
@@ -389,4 +536,34 @@ test("watchSourceSet reacts to Windows backslash paths in dotted ancestor direct
   callback("C:\\repo\\v1.0\\subdir")
   await delay(150)
   assert.equal(discovered, true)
+})
+
+test("a reference that lists authored files by name is consumed through its declarations", async (t) => {
+  const root = fixture(t)
+  const write = (name, text) => {
+    mkdirSync(dirname(join(root, name)), { recursive: true })
+    writeFileSync(join(root, name), text)
+  }
+  const compilerOptions = { module: "NodeNext", strict: true, rootDir: ".", outDir: "dist" }
+  write("package.json", '{"type":"module"}')
+  write("lib/tsconfig.json", JSON.stringify({ compilerOptions: { ...compilerOptions, composite: true }, files: ["index.vibe"] }))
+  write("lib/vibe.config.json", '{"plugins":["./token.mjs"]}')
+  write("lib/token.mjs", 'export default {name:"token",forms:["TOKEN"],transform({source}){const start=source.indexOf("TOKEN");return {edits:start<0?[]:[{start,end:start+5,text:"42"}]}}}')
+  write("lib/index.vibe", "export const value = TOKEN")
+  write("app/tsconfig.json", JSON.stringify({ compilerOptions, files: ["main.ts"], references: [{ path: "../lib" }] }))
+  const source = 'import {value} from "../lib/index.vibe.js"; export const answer: number = value; console.log(answer)'
+  write("app/main.ts", source)
+  const run = (...args) => spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" })
+  const built = run(bin, "-b", "lib")
+  assert.equal(built.status, 0, built.stdout + built.stderr)
+  // The consumer has no plugins, so reading lib's source instead would report TOKEN.
+  const consumer = run(bin, "-p", "app", "--pretty", "false")
+  assert.equal(consumer.status, 0, consumer.stdout + consumer.stderr)
+  const executed = run(bin, "run", "app/main.ts")
+  assert.equal(executed.stdout.trim(), "42", executed.stderr)
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const file = join(root, "app/main.ts")
+  workspace.update(TextDocument.create(pathToFileURL(file).href, "typescript", 1, source))
+  assert.deepEqual((await workspace.project(file)).diagnostics(file), [])
 })

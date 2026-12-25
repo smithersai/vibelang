@@ -1,0 +1,1 @@
+Pressing Ctrl-C under `vibe run` sent the program SIGINT twice, which killed a `process.once("SIGINT")` handler before its cleanup finished. The terminal's signal now arrives once, and a signal sent to `vibe` from outside a terminal is still forwarded.

@@ -1,4 +1,4 @@
-import { dirname, parse, resolve } from "node:path"
+import { dirname, isAbsolute, parse, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import ts from "typescript"
 import { configureCompilerHost, createProject, toVirtual } from "./project.mjs"
@@ -19,11 +19,17 @@ function check(diagnostics) {
   })
 }
 
+function contains(directory, path) {
+  const diff = relative(directory, path)
+  return diff !== ".." && !diff.startsWith(".." + sep) && !isAbsolute(diff)
+}
+
 // Compile the graph before returning any executable code. Outputs stay in
 // memory even when the project's build normally writes declarations or JS.
-export function compileRuntime(tsconfig, plugins, extraRoots) {
+export function compileRuntime(tsconfig, plugins, entries) {
+  const extraRoots = [...entries]
   const context = { configFileName: tsconfig }
-  const { host, files, remap, pluginDiagnostics } = createProject(plugins, ts.sys, context)
+  const { host, files, remap, pluginDiagnostics, physical } = createProject(plugins, ts.sys, context)
   const settings = tsconfig
     ? ts.getParsedCommandLineOfConfigFile(
         tsconfig,
@@ -36,12 +42,28 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
         errors: []
       }
   if (!settings) throw new Error("Cannot read TypeScript project: " + tsconfig)
-  check(settings.errors)
+  // An explicit entry is an input even when the config's own globs match none.
+  const isEmpty = (d) => d.code === 18002 || d.code === 18003
+  check(settings.errors.filter((d) => !extraRoots.length || !isEmpty(d)))
+  const { rootDir, rewriteRelativeImportExtensions } = settings.options
+  const outsideBuild = extraRoots.length > 0 && (settings.errors.some(isEmpty) ||
+    (!!rootDir && extraRoots.some((path) => !contains(rootDir, resolve(path)))))
+  const ignored = new Set([
+    // The loader forces import rewriting and resolves every edge from the
+    // checked graph, so imports the rewriter cannot handle are safe here.
+    ...(rewriteRelativeImportExtensions ? [] : [2876, 2877, 2878]),
+    // rootDir lays out build output. Nothing is written for a test or script
+    // that sits beside it, including a JS input whose output path is itself.
+    ...(outsideBuild ? [5011, 5055, 6059] : [])
+  ])
+  const relevant = (diagnostics) => diagnostics.filter((d) => !ignored.has(d.code))
   context.compilerOptions = settings.options
   const options = {
     ...settings.options,
     rootDir: settings.options.rootDir ?? parse(tsconfig ?? resolve(".")).root,
     noEmit: false,
+    // Errors are checked below. TypeScript would also count the ignored ones.
+    noEmitOnError: false,
     emitDeclarationOnly: false,
     declaration: false,
     declarationMap: false,
@@ -66,33 +88,48 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
   // Validate authored options before changing declaration and emit settings.
   const authored = ts.createProgram({ rootNames, options: settings.options, host: compiler,
     projectReferences: settings.projectReferences })
-  check(authored.getOptionsDiagnostics().map(remap))
-  // Share parsed files, not the authored program: TypeScript would reuse its
-  // module resolutions, which depend on the output paths changed above.
+  check(relevant(authored.getOptionsDiagnostics()).map(remap))
+  // Share parsed files, not resolutions that depend on authored output paths.
   const program = ts.createProgram({
     rootNames,
     options,
     host: compiler,
     projectReferences: settings.projectReferences
   })
-  check([...pluginDiagnostics(program), ...ts.getPreEmitDiagnostics(program).map(remap)])
+  check([...pluginDiagnostics(program), ...relevant(ts.getPreEmitDiagnostics(program)).map(remap)])
   const maps = new Map(),
     outputs = new Map()
+  const resolutions = ts.createModuleResolutionCache(host.getCurrentDirectory(), (path) => path, options)
+  function projectFile(module) {
+    if (!module || module.isExternalLibraryImport) return
+    const path = resolve(module.resolvedFileName)
+    // A source outside the graph is compiled when the program loads it.
+    return files.get(path)?.fileName ?? (isRunnableSource(path) ? resolve(physical(path)) : undefined)
+  }
+  // Conditional exports can give import and require different targets for one
+  // specifier, so each syntax has its own edges.
   function resolvedImports(source) {
     // Keep import edges from the checked graph. Runtime resolution must not
     // replace this source with adjacent output from a previous build.
-    const imports = new Map()
+    const imports = { import: new Map(), require: new Map() }
     for (const literal of source.imports ?? []) {
       const specifier = literal.text
       const module = program.getResolvedModuleFromModuleSpecifier(literal, source)?.resolvedModule
-      if (!module || module.isExternalLibraryImport) continue
-      const target = files.get(resolve(module.resolvedFileName))
-      if (!target) continue
-      imports.set(specifier, target.fileName)
-      const emitted = specifier.startsWith(".")
+      if (!module) continue
+      const relative = specifier.startsWith(".")
+      const emitted = relative
         ? specifier.replace(/\.[cm]?tsx?$/, () => ts.getOutputExtension(module.resolvedFileName, options))
         : specifier
-      if (emitted !== specifier) imports.set(emitted, target.fileName)
+      const checked = program.getModeForUsageLocation(source, literal)
+      for (const [syntax, mode] of [["import", ts.ModuleKind.ESNext], ["require", ts.ModuleKind.CommonJS]]) {
+        // createRequire() and a computed import() can reach this specifier with
+        // the syntax the checker did not see. Resolve it as TypeScript would.
+        const target = projectFile(checked === undefined || checked === mode || relative ? module
+          : ts.resolveModuleName(specifier, source.fileName, options, compiler, resolutions, undefined, mode).resolvedModule)
+        if (!target) continue
+        imports[syntax].set(specifier, target)
+        if (emitted !== specifier) imports[syntax].set(emitted, target)
+      }
     }
     return imports
   }
@@ -107,7 +144,7 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
           node.expression.text === "require" && node.arguments.length === 1 &&
           ts.isStringLiteral(node.arguments[0])) {
-          const target = imports.get(node.arguments[0].text)
+          const target = imports.require.get(node.arguments[0].text)
           if (target) return context.factory.updateCallExpression(node, node.expression, node.typeArguments,
             [context.factory.createStringLiteral(resolve(target))])
         }
@@ -134,7 +171,12 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
       [ts.ModuleKind.AMD, ts.ModuleKind.UMD, ts.ModuleKind.System].includes(kind) ||
       name.endsWith(".jsx")
     ) {
-      throw new Error("vibelang/register: " + file.fileName + " must emit Node-compatible JavaScript")
+      // Only a module that executes needs Node-compatible output. A script can
+      // share its project with JSX that another tool compiles.
+      outputs.set(file.fileName, {
+        error: "vibelang/register: " + file.fileName + " must emit Node-compatible JavaScript"
+      })
+      return
     }
     outputs.set(file.fileName, {
       imports: resolvedImports(source),
@@ -143,8 +185,9 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
       format: kind === ts.ModuleKind.CommonJS ? "commonjs" : "module"
     })
   }, undefined, undefined, transforms)
-  check(result.diagnostics.map(remap))
+  check(relevant(result.diagnostics).map(remap))
   for (const output of outputs.values()) {
+    if (output.error) continue
     const map = maps.get(output.name)
     if (map)
       output.source = output.source.replace(

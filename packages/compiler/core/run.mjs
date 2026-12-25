@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process"
 import { resolve } from "node:path"
+import { isatty } from "node:tty"
 
 export async function runCommand(args) {
   let [entry, ...scriptArgs] = args
@@ -21,8 +22,16 @@ export async function runCommand(args) {
       stdio: "inherit"
     }
   )
+  // A terminal sends Ctrl-C to every process in the foreground, so the program
+  // already has it. A second one would end a once("SIGINT") cleanup midway.
+  const terminal = [0, 1, 2].some((fd) => isatty(fd))
   const handlers = new Map(
-    ["SIGINT", "SIGTERM", "SIGHUP"].map((signal) => [signal, () => child.kill(signal)])
+    ["SIGINT", "SIGTERM", "SIGHUP"].map((signal) => [
+      signal,
+      () => {
+        if (signal !== "SIGINT" || !terminal) child.kill(signal)
+      }
+    ])
   )
   for (const [signal, handler] of handlers) process.on(signal, handler)
   let result

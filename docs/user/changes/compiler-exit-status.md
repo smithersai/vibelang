@@ -1,0 +1,1 @@
+With a language plugin or `.vibe` sources, `vibe` returned status 1 for every failure and returned 0 without checking anything when the directory had a `vibe.config.json` but no `tsconfig.json`. It now returns the same statuses as `tsc`: 2 when output was written despite errors, and 1 with the usage text when there are no inputs.

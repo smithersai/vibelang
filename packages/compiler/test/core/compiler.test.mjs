@@ -74,6 +74,36 @@ test("plugins load from the project, compose, check, emit declarations and map a
   assert.match(run([]).stderr, /first form is claimed by both one and two/)
 })
 
+test("a repeated error is reported in every file, in upstream order", t => {
+  const {dir, write, run} = fixture(t)
+  const args = ["--pretty", "false", "--noEmit"]
+  // The first file has the latest error, so ordering by position alone would show it last.
+  const sources = {a: '\n\nexport const amount: number = "wrong"\n', b: 'export const amount: number = "wrong"\n',
+    c: 'export const amount: number = "wrong"\n'}
+  for (const [name, text] of Object.entries(sources)) write("src/" + name + ".ts", text)
+  const reference = run(args, tsc)
+  assert.equal(reference.stdout.match(/error TS2322/g)?.length, 3, reference.stdout)
+  write("unused.mjs", directive("unused", "unused form", ""))
+  write("vibe.config.json", '{"plugins":["./unused.mjs"]}')
+  const plain = run(args)
+  assert.notEqual(plain.status, 0)
+  assert.equal(plain.stdout, reference.stdout)
+  for (const [name, text] of Object.entries(sources)) {
+    rmSync(join(dir, "src", name + ".ts"))
+    write("src/" + name + ".vibe", text)
+  }
+  assert.equal(run(args).stdout, reference.stdout.replaceAll(".ts(", ".vibe("))
+})
+
+test("errors that map to the same authored range are still reported once", t => {
+  const {write, run} = fixture(t)
+  write("pair.mjs", directive("pair", "pair form", 'const one: number = "x"; const two: number = "x"'))
+  write("vibe.config.json", '{"plugins":["./pair.mjs"]}')
+  for (const name of ["a", "b"]) write("src/" + name + ".vibe", "pair form\nexport {}\n")
+  assert.deepEqual(run(["--pretty", "false", "--noEmit"]).stdout.match(/^.*error TS2322/gm),
+    ["src/a.vibe(1,1): error TS2322", "src/b.vibe(1,1): error TS2322"])
+})
+
 test("syntax plugin diagnostics prevent emission and point at the author's input", t => {
   const {dir, write, run} = fixture(t)
   write("one.mjs", directive("one","TOKEN","extra\nlines\nTOKEN"))
@@ -448,4 +478,32 @@ test("compile honors --pretty and remaps relatedInformation even when primary di
   })
   assert.equal(normalize(remapped.relatedInformation[0].file.fileName), join(dir, "src/types.vibe"))
   assert.equal(remapped.relatedInformation[0].start, "SHIFT\nexport interface Person { ".length)
+})
+
+test("plugins without a TypeScript project or source files fail with upstream's usage", t => {
+  const {dir, write, run} = fixture(t)
+  rmSync(join(dir, "tsconfig.json"))
+  write("one.mjs", directive("one", "TOKEN", "42"))
+  write("vibe.config.json", '{"plugins":["./one.mjs"]}')
+  write("app.ts", "export const amount: string = TOKEN\n")
+  const actual = run(["--noEmit"]), reference = run(["--noEmit"], tsc)
+  assert.equal(actual.status, 1, "an unchecked project must not look like a passing check")
+  assert.equal(actual.status, reference.status)
+  assert.equal(actual.stdout, reference.stdout)
+  assert.match(run(["app.ts", "--noEmit"]).stdout, /app\.ts\(1,14\): error TS2322/)
+})
+
+test("projects with authored sources keep upstream's exit statuses", t => {
+  const {dir, write, run} = fixture(t)
+  for (const options of [{}, {noEmitOnError: true}, {noEmit: true}]) {
+    write("tsconfig.json", JSON.stringify({compilerOptions: {module: "NodeNext", strict: true, rootDir: ".", outDir: "dist", ...options}, include: ["src"]}))
+    write("src/app.ts", 'export const amount: number = "wrong"\n')
+    const reference = run([], tsc)
+    rmSync(join(dir, "src/app.ts"))
+    write("src/app.vibe", 'export const amount: number = "wrong"\n')
+    const actual = run([])
+    rmSync(join(dir, "src/app.vibe"))
+    assert.match(actual.stdout, /app\.vibe\(1,14\): error TS2322/)
+    assert.equal(actual.status, reference.status, JSON.stringify(options))
+  }
 })

@@ -7,13 +7,21 @@ import { registerHooks } from "node:module"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
 import { hasConfiguredPlugins, loadPlugins } from "./index.mjs"
-import { createProject, findProject, languageConfig, needsVirtualHost, toVirtual } from "./project.mjs"
+import { createProject, findProject, languageConfig, needsVirtualHost, parseReference, toVirtual } from "./project.mjs"
 import { remapOutput } from "./source-maps.mjs"
 
 const configPath = (path) => (ts.sys.directoryExists(path) ? resolve(path, "tsconfig.json") : resolve(path))
 const alias = createProject([])
+// Watchers need the authored path even while two files claim one name. The
+// project's compiler host reports that conflict.
+const { physical } = createProject([], ts.sys, {}, () => {})
 function trace(text) {
   if (process.env.VIBELANG_WATCH_TRACE === "1") ts.sys.write("[vibe:watch] " + text + "\n")
+}
+const failureHandler = (observe) => (error, conflict) => {
+  trace("plugin failure: " + (error?.stack ?? error))
+  // Removing the conflicting file touches no compiled source.
+  if (conflict) observe?.(conflict)
 }
 const parseHost = { ...alias.host, onUnRecoverableConfigFileDiagnostic() {} }
 
@@ -147,6 +155,14 @@ function verifiedBuilder(create, project, rootNames, options, host, old, diagnos
       issues.length +
       " plugin diagnostics"
   )
+  if (issues.length) {
+    // After an emit the solution builder refreshes output timestamps in build
+    // info. Nothing is emitted here, so take its noEmitOnError path.
+    const compilerOptions = { ...builder.getCompilerOptions(), noEmitOnError: true }
+    builder.getCompilerOptions = () => compilerOptions
+    // Errors in text a plugin never lowered would bury the actual failure.
+    if (project.transformFailed(builder.getProgram())) builder.getSyntacticDiagnostics = () => issues
+  }
   const emit = builder.emit
   builder.emit = (source, write, ...rest) => {
     if (issues.length) return { emitSkipped: true, diagnostics: issues }
@@ -179,7 +195,7 @@ export function watchSourceSet(config, settings, notify, watchDirectory = ts.sys
   if (!notify || !config || !settings) return
   const roots = (parsed) =>
     JSON.stringify(
-      (parsed?.fileNames ?? []).filter((name) => name.endsWith(".vibe") || alias.physical(name) !== name).sort()
+      (parsed?.fileNames ?? []).filter((name) => name.endsWith(".vibe") || physical(name) !== name).sort()
     )
   const initial = roots(settings)
   trace(config + ": watching " + Object.keys(settings.wildcardDirectories ?? {}).length + " include directories")
@@ -263,7 +279,7 @@ export async function buildSolution(args, watch, observe, notify) {
       for (const config of settings?.options.configFile?.extendedSourceFiles ?? []) observe?.(config)
       if (!managed || !settings || buildOptions.clean || buildOptions.dry) continue
       const context = { configFileName: file, compilerOptions: settings.options }
-      const project = createProject(await readPlugins(language, observe), ts.sys, context)
+      const project = createProject(await readPlugins(language, observe), ts.sys, context, failureHandler(observe))
       contexts.set(file, { project, context })
       // Build metadata from tsc or a previous plugin implementation cannot
       // certify this configuration. Native watch reuses metadata from this run.
@@ -277,7 +293,7 @@ export async function buildSolution(args, watch, observe, notify) {
     throw error
   }
 
-  const system = watchingSystem(alias.host, alias.physical)
+  const system = watchingSystem(alias.host, physical)
   if (watch) watchCompiledSources(system, contexts)
   const hostFactory = watch ? ts.createSolutionBuilderWithWatchHost : ts.createSolutionBuilderHost
   let active
@@ -389,7 +405,7 @@ export async function watchSingle(args, observe, notify) {
     throw Error("Project and source files cannot be passed together")
   const context = { configFileName: tsconfig, compilerOptions: parsed.options }
   watchConfigInputs(tsconfig, language, observe)
-  const project = createProject(await readPlugins(language, observe), ts.sys, context)
+  const project = createProject(await readPlugins(language, observe), ts.sys, context, failureHandler(observe))
   const system = watchingSystem(project.host, project.physical)
   const settings = tsconfig && ts.getParsedCommandLineOfConfigFile(tsconfig, parsed.options, parseHost)
   const stopSourceSet = watchSourceSet(tsconfig, settings, notify)
@@ -452,6 +468,7 @@ export async function watchSingle(args, observe, notify) {
       undefined,
       parsed.watchOptions
     )
+    host.getParsedCommandLine = (path) => watchConfig(parseReference(path, parseHost))
     if (tsconfig && settings && !parsed.fileNames.length) {
       settings.fileNames = settings.fileNames.map(toVirtual)
       host.configFileParsingResult = watchConfig(settings)

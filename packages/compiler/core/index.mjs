@@ -158,7 +158,7 @@ function validateAndOrderEdits(edits, sourceLength, pluginName, fileName) {
   return sorted ? edits : [...edits].sort((a, b) => a.start - b.start || a.end - b.end)
 }
 
-export function transformSource(fileName, original, plugins, context = {}) {
+export function transformSource(fileName, original, plugins, context = {}, onStage) {
   let source = original
   const stages = []
   const diagnostics = []
@@ -170,6 +170,7 @@ export function transformSource(fileName, original, plugins, context = {}) {
     return clamp(offset, original.length)
   }
   for (const { plugin, options } of plugins) {
+    onStage?.(plugin.name)
     if (plugin.checkProject && context.projectCheck) {
       const depth = stages.length
       inputs.set(plugin.name, {source, originalPosition: (offset, atEnd) => mapPosition(offset, atEnd, depth)})

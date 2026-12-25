@@ -1,0 +1,1 @@
+A project that referenced another one listing `.vibe` sources by name in `files` compiled those sources itself, without their plugins, and reported TS6059 or syntax errors. `vibe -p`, `vibe run` and the language server now use the referenced project's declarations, as they already did for `include` patterns.
