@@ -424,7 +424,7 @@ export async function watchSingle(args, observe, notify) {
       const text = project.host.readFile(raw.fileName)
       if (text === undefined) return raw
       if (text === raw.text) {
-        projections.set(raw, raw)
+        if (!project.files.get(resolve(raw.fileName))?.failed) projections.set(raw, raw)
         return raw
       }
       const generated = ts.createSourceFile(raw.fileName, text, language)

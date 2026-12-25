@@ -603,3 +603,38 @@ for (const args of [["-w"], ["-b", "-w"]]) {
     await until("Found 0 errors")
   })
 }
+
+test("project watch retries a failed transform when another source changes", async (t) => {
+  let child, log = ""
+  const { dir, output, good } = failing(fixture(t, async () => {
+    if (child?.exitCode === null && child.kill()) await once(child, "exit")
+  }))
+  const flag = join(dir, "flag.txt"), other = join(dir, "other.ts")
+  const config = join(dir, "tsconfig.json")
+  json(config, { ...JSON.parse(read(config)), files: ["input.vibe", "other.ts"] })
+  writeFileSync(join(dir, "plugin.mjs"), `import { readFileSync } from "node:fs"
+    export default {
+      name: "local", forms: ["LOCAL"],
+      transform({ source }) {
+        if (!source.startsWith("LOCAL")) return { edits: [] }
+        if (readFileSync("flag.txt", "utf8") === "bad") throw new Error("waiting for flag")
+        return { edits: [{ start: 0, end: 5, text: "export const" }] }
+      }
+    }`)
+  const until = async (text) => {
+    for (let i = 0; i < 240 && !log.includes(text); i++) await delay(50)
+    assert.ok(log.includes(text), log)
+  }
+  good(7)
+  writeFileSync(flag, "bad")
+  writeFileSync(other, "export const other = 1")
+  child = spawn(process.execPath, [bin, "-w", "--pretty", "false"], { cwd: dir })
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => (log += chunk))
+  await until("Watching for file changes.")
+  assert.match(log, /waiting for flag/)
+  log = ""
+  writeFileSync(flag, "ready")
+  writeFileSync(other, "export const other = 2")
+  await until("Found 0 errors")
+  assert.match(read(output), /value = 7/)
+})
