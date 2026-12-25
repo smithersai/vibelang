@@ -1,0 +1,1 @@
+`vibe run` rejected projects that `vibe --noEmit` accepted when they imported `#lib/value.ts` with `allowImportingTsExtensions`, or contained any `.tsx` file with `jsx: "preserve"`. Imports now resolve from the checked program, and preserved JSX stops only an entry that loads it.

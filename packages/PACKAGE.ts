@@ -38,7 +38,8 @@ export const Package = S.Package({
         S.file("create-vibelang/package.json"),
         S.file("//scripts/release/npm-pack.mjs"),
         S.file("//.github/workflows/core.yml"),
-        S.file("//PACKAGE.ts")
+        S.file("//PACKAGE.ts"),
+        S.file("PACKAGE.ts")
       ],
       tools: [node],
       sandbox: "none",

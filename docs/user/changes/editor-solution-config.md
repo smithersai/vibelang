@@ -1,0 +1,1 @@
+In a workspace whose `tsconfig.json` only lists `references`, as Vite scaffolds, the language server ignored the options and plugins of the project that includes the open file and reported false errors. It now uses that referenced project.

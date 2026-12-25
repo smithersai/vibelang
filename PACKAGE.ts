@@ -4,13 +4,17 @@ import { Package as Packages } from "./packages/PACKAGE.ts"
 const docs = S.Filegroup({
   srcs: S.glob([
     "README.md",
+    "LICENSE",
+    "package.json",
+    "docs/design/**",
+    "docs/user/inventory.md",
     "docs/user/src/**",
     "docs/user/changes/**",
     "docs/tools/release-*.mjs",
     "docs/user/llms-essentials.md",
     "site/src/**",
     "site/scripts/**",
-    "site/package*.json",
+    "site/*.json",
     "site/*.ts",
     "site/patches/**",
     "site/public/**"
@@ -20,7 +24,8 @@ const node = S.Host.bin("node")
 const docsCheck = S.Shell.Test({
   summary: "Build the documentation and check the rendered homepage, onboarding and plugin guide.",
   shell: "npm run build --prefix site",
-  data: [docs],
+  // The build type checks its views with this compiler and serves its skill.
+  data: [docs, Packages["compiler-sources"]],
   tools: [node, S.Host.bin("npm")],
   sandbox: "none",
   timeout: "15m"
