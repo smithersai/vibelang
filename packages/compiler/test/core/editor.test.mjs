@@ -1,10 +1,10 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { once } from "node:events"
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { createProtocolConnection, DocumentHighlightKind, FileChangeType, StreamMessageReader, StreamMessageWriter, SymbolKind } from "vscode-languageserver/node"
@@ -599,4 +599,256 @@ test("files in a solution-style workspace use the referenced project that includ
   assert.deepEqual(await codes("tools/loose.vibe", "export const size = (input) => input.length"), [])
   // A file no reference includes keeps the nearest config.
   assert.deepEqual(await codes("scratch.vibe", "export const size = (input) => input.length"), [7006])
+})
+
+// "app" imports "lib" through a project reference. Each folder is a project.
+function referencing(t, linked = false) {
+  const parent = fixture(t)
+  const root = linked ? join(parent, "linked") : parent
+  if (linked) {
+    const real = join(parent, "actual")
+    mkdirSync(real)
+    symlinkSync(real, root, "junction")
+  }
+  const compilerOptions = { module: "NodeNext", target: "ES2022", strict: true, types: [], rootDir: "src", outDir: "dist" }
+  let saved = Date.now()
+  const write = (name, value) => {
+    const path = join(root, name)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, typeof value === "string" ? value : JSON.stringify(value))
+    // Ensure distinct script versions even on filesystems with coarse timestamps.
+    saved += 2000
+    utimesSync(path, new Date(saved), new Date(saved))
+    return path
+  }
+  const project = (name, references, { options, ...config } = {}) =>
+    write(join(name, "tsconfig.json"), {
+      compilerOptions: { ...compilerOptions, composite: true, ...options },
+      include: ["src"],
+      references: references.map((path) => ({ path: "../" + path })),
+      ...config
+    })
+  const replace = (name, word, text) =>
+    `{name:${JSON.stringify(name)},forms:[${JSON.stringify(word)}],transform({source}){
+      return {edits:[...source.matchAll(/${word}/g)].map(m=>({start:m.index,end:m.index+${word.length},text:${JSON.stringify(text)}}))}}}`
+  write("package.json", { type: "module" })
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const open = async (name, text) => {
+    const file = write(name, text)
+    const source = doc(file, text)
+    workspace.update(source)
+    return { file, source, project: await workspace.project(file) }
+  }
+  return { root, workspace, write, project, replace, open }
+}
+const codes = ({ project, file }) => project.diagnostics(file).map((issue) => issue.code)
+const target = ({ project, file, source }, match, delta = 1) => {
+  const [found] = project.definitions(file, pos(source, match, delta))
+  return found && { path: fileURLToPath(found.uri), text: spelling(doc("", readFileSync(fileURLToPath(found.uri), "utf8")), found.range) }
+}
+
+test("an importer reads a referenced project's source, built or not", async (t) => {
+  const { root, write, project, open } = referencing(t, true)
+  project("lib", [])
+  project("app", ["lib"])
+  write("lib/package.json", { name: "lib", type: "module", exports: { types: "./dist/value.d.ts", default: "./dist/value.js" } })
+  mkdirSync(join(root, "app/node_modules"), { recursive: true })
+  symlinkSync(join(root, "lib"), join(root, "app/node_modules/lib"), "junction")
+  const lib = write("lib/src/value.ts", "export interface Config { port: number }\nexport const config: Config = { port: 1 }\n")
+  const consumers = []
+  for (const [name, specifier] of [["path", "../../lib/src/value.js"], ["package", "lib"]]) {
+    const text = `import { config } from "${specifier}"\nexport const port: number = config.port\n`
+    consumers.push(await open(`app/src/${name}.ts`, text))
+  }
+  for (const consumer of consumers) {
+    assert.deepEqual(codes(consumer), [], "a library that was never built")
+    assert.deepEqual(target(consumer, "config.port"), { path: lib, text: "config" })
+  }
+  // A stale build must not hide an API change, or receive a rename.
+  write("lib/dist/value.d.ts", readFileSync(lib, "utf8").replace(" = { port: 1 }", ""))
+  write("lib/src/value.ts", 'export interface Config { port: string }\nexport const config: Config = { port: "1" }\n')
+  for (const consumer of consumers) {
+    assert.deepEqual(codes(consumer), [2322])
+    const renamed = consumer.project.rename(consumer.file, pos(consumer.source, ".port", 2), "socket")
+    assert.deepEqual(Object.keys(renamed.changes).sort(), [...consumers.map(({ source }) => source.uri), pathToFileURL(lib).href].sort())
+  }
+})
+
+test("a referenced source keeps its own project's plugins, options and checks", async (t) => {
+  const { write, project, replace, open } = referencing(t)
+  // Every project gives TOKEN its own meaning, so using the wrong plugins changes a type.
+  const select = (name, text, extra = "") => {
+    write(name + "/vibe.config.json", { plugins: ["./token.mjs"] })
+    write(name + "/token.mjs", `const plugin = ${replace(name, "TOKEN", text)}\nexport default {...plugin${extra}}`)
+  }
+  project("base", [], { include: undefined, files: ["src/base.vibe"], options: { removeComments: true } })
+  project("lib", ["base"])
+  project("app", ["lib"])
+  select("base", "/* wide\nreplacement */ 42", `, transform(input) {
+    if (!/base.tsconfig\\.json$/.test(input.configFileName) || !input.compilerOptions.removeComments) throw Error("Wrong settings")
+    return plugin.transform(input)
+  }`)
+  select("lib", "[base]")
+  // This check reports on every program file with a source, as if all belonged to the app.
+  select("app", '"app"', `, checkProject({program, sources, sourcePath}) {
+    const seen = [...sources.keys()].map(path => path.replaceAll("\\\\", "/").split("/").at(-1)).join()
+    return program.getSourceFiles().filter(file => !file.isDeclarationFile)
+      .map(file => ({fileName: sourcePath(file.fileName) ?? file.fileName, start: 0, length: 1, message: "sees " + seen}))
+  }`)
+  const base = write("base/src/base.vibe", "export const first = TOKEN\nexport const base = TOKEN\nexport interface Shape { size: number }\n")
+  const lib = write("lib/src/list.vibe", 'import { base } from "../../base/src/base.vibe.js"\nexport type { Shape } from "../../base/src/base.vibe.js"\nexport const list = TOKEN\n')
+  const consumer = await open(
+    "app/src/main.vibe",
+    'import { list, type Shape } from "../../lib/src/list.vibe.js"\nexport const own: string = TOKEN\nexport const same: number[] = list\nexport const shape: Shape = { size: "" }\n'
+  )
+  const issues = consumer.project.diagnostics(consumer.file)
+  assert.deepEqual(issues.map((issue) => [issue.code, issue.message]), [
+    [95001, "app: sees main.vibe"],
+    [2322, "Type 'string' is not assignable to type 'number'."]
+  ])
+  assert.deepEqual(target(consumer, "= list", 3), { path: lib, text: "list" })
+  // Positions in a referenced file still map back to its authored text.
+  const [related] = issues[1].relatedInformation
+  assert.equal(related.location.uri, pathToFileURL(base).href)
+  assert.equal(spelling(doc(base, readFileSync(base, "utf8")), related.location.range), "size")
+  assert.deepEqual(codes(await open("lib/src/list.vibe", readFileSync(lib, "utf8"))), [])
+})
+
+test("a referenced project whose plugins fail leaves its importers usable", async (t) => {
+  const { workspace, write, project, open } = referencing(t)
+  project("lib", [])
+  project("app", ["lib"])
+  write("lib/src/value.ts", "export const value = 1\n")
+  write("lib/dist/value.d.ts", "export declare const value: 1;\n")
+  write("lib/vibe.config.json", { plugins: ["plugin-that-is-not-installed"] })
+  const text = 'import { value } from "../../lib/src/value.js"\nexport const label: string = value\n'
+  const consumer = await open("app/src/main.ts", text)
+  const [notice, ...rest] = consumer.project.diagnostics(consumer.file)
+  assert.equal(notice.severity, 2)
+  assert.match(notice.message, /use their built declarations until their plugins load: .*plugin-that-is-not-installed/)
+  assert.deepEqual(rest.map((issue) => issue.code), [2322])
+  // The plugin loads but throws on a file its author is still editing.
+  write("lib/vibe.config.json", { plugins: ["./broken.mjs"] })
+  write("lib/broken.mjs", 'export default {name:"broken",forms:[],transform(){throw Error("cannot parse")}}')
+  workspace.reload()
+  assert.deepEqual(codes(await open("app/src/main.ts", text)), [2322])
+  const library = await open("lib/src/value.ts", "export const value = 1\n")
+  assert.throws(() => library.project.diagnostics(library.file), /cannot parse/)
+})
+
+test("disableSourceOfProjectReferenceRedirect keeps built declarations and skips the referenced plugins", async (t) => {
+  const { root, write, project, open } = referencing(t)
+  project("lib", [])
+  project("app", ["lib"], { options: { disableSourceOfProjectReferenceRedirect: true } })
+  write("lib/vibe.config.json", { plugins: ["plugin-that-is-not-installed"] })
+  write("lib/src/value.ts", 'export const value = "changed"\n')
+  write("lib/dist/value.d.ts", "export declare const value: 1;\n")
+  const consumer = await open("app/src/main.ts", 'import { value } from "../../lib/src/value.js"\nexport const count: number = value\n')
+  assert.deepEqual(codes(consumer), [])
+  assert.equal(target(consumer, "= value", 3).path, join(root, "lib/dist/value.d.ts"))
+})
+
+test("circular and missing references neither hang nor hide the importer's own errors", async (t) => {
+  const { workspace, write, project, open } = referencing(t)
+  project("lib", ["app"])
+  project("app", ["lib", "absent"])
+  write("lib/src/value.ts", "export const value = 1\n")
+  const consumer = await open("app/src/main.ts", 'import { value } from "../../lib/src/value.js"\nexport const label: string = value\n')
+  assert.deepEqual(codes(consumer), [2322])
+  // Neither reference looks like a changed config, which would start the project over.
+  assert.equal(await workspace.project(consumer.file), consumer.project)
+})
+
+test("without file-watch notifications an importer still follows its references", async (t) => {
+  const { workspace, write, project, open } = referencing(t)
+  project("lib", [])
+  project("app", ["lib"])
+  write("lib/vibe.config.json", { plugins: ["./token.mjs"] })
+  write("lib/token.mjs", 'export default {name:"token",forms:["TOKEN"],transform({source,compilerOptions}){const start=source.indexOf("TOKEN");return {edits:start<0?[]:[{start,end:start+5,text:compilerOptions.noUnusedLocals?"true":"1"}]}}}')
+  const consumer = await open("app/src/main.ts", 'import { value } from "../../lib/src/value.vibe.js"\nexport const count: number = value\n')
+  assert.deepEqual(codes(consumer), [2307])
+  // The file joins the reference's include pattern, so it needs the reference's plugins.
+  write("lib/src/value.vibe", "export const value = TOKEN\n")
+  assert.deepEqual(codes(consumer), [])
+  const program = consumer.project.service.getProgram()
+  write("lib/src/value.vibe", 'export const value = "text"\n')
+  assert.deepEqual(codes(consumer), [2322])
+  // An unchanged reference config must not cost a full rebuild of the program.
+  const next = consumer.project.service.getProgram()
+  assert.equal(next.getSourceFile(consumer.file), program.getSourceFile(consumer.file))
+  assert.equal(next.getResolvedProjectReferences()[0].sourceFile, program.getResolvedProjectReferences()[0].sourceFile)
+  // Changed settings apply from the next request.
+  write("lib/src/value.vibe", "export const value = TOKEN\n")
+  project("lib", [], { options: { noUnusedLocals: true } })
+  codes(consumer)
+  const reopened = await workspace.project(consumer.file)
+  assert.notEqual(reopened, consumer.project)
+  assert.deepEqual(codes({ ...consumer, project: reopened }), [2322])
+})
+
+test("the language server reports a referenced project's API change before a build does", { timeout: 60000 }, async (t) => {
+  const { root, write, project, replace } = referencing(t)
+  const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
+  const build = () => {
+    const result = spawnSync(process.execPath, [bin, "-b", "app", "--pretty", "false"], { cwd: root, encoding: "utf8" })
+    return { status: result.status, output: result.stdout + result.stderr }
+  }
+  project("lib", [])
+  project("app", ["lib"])
+  for (const [name, text] of [["lib", "42"], ["app", '"app"']]) {
+    write(name + "/vibe.config.json", { plugins: ["./token.mjs"] })
+    write(name + "/token.mjs", "export default " + replace(name, "TOKEN", text))
+  }
+  const lib = write("lib/src/value.vibe", "export const value = TOKEN\n")
+  const text = 'import { value } from "../../lib/src/value.vibe.js"\nexport const label = TOKEN\nexport const count: number = value\n'
+  const source = doc(write("app/src/main.vibe", text), text)
+  assert.deepEqual(build(), { status: 0, output: "" })
+
+  const child = spawn(process.execPath, [bin, "lsp", "--stdio"], { cwd: root, stdio: ["pipe", "pipe", "pipe"] })
+  const exit = once(child, "exit")
+  const rpc = createProtocolConnection(new StreamMessageReader(child.stdout), new StreamMessageWriter(child.stdin))
+  t.after(() => {
+    rpc.dispose()
+    if (child.exitCode === null) child.kill()
+  })
+  const published = []
+  let wake = () => {}
+  rpc.onNotification("textDocument/publishDiagnostics", (params) => {
+    published.push(params)
+    wake()
+  })
+  const publication = async () => {
+    while (!published.length) await new Promise((resolve) => (wake = resolve))
+    return published.shift()
+  }
+  rpc.listen()
+  await rpc.sendRequest("initialize", { processId: process.pid, rootUri: pathToFileURL(root).href, capabilities: {} })
+  await rpc.sendNotification("initialized", {})
+  await rpc.sendNotification("textDocument/didOpen", {
+    textDocument: { uri: source.uri, languageId: "vibe", version: 1, text }
+  })
+  assert.deepEqual((await publication()).diagnostics, [])
+  const [definition] = await rpc.sendRequest("textDocument/definition", {
+    textDocument: { uri: source.uri },
+    position: pos(source, "= value", 3)
+  })
+  assert.equal(definition.uri, pathToFileURL(lib).href)
+
+  write("lib/src/value.vibe", 'export const value = "text"\n')
+  await rpc.sendNotification("workspace/didChangeWatchedFiles", {
+    changes: [{ uri: pathToFileURL(lib).href, type: FileChangeType.Changed }]
+  })
+  const { diagnostics } = await publication()
+  assert.deepEqual(diagnostics.map((issue) => issue.code), [2322])
+  assert.equal(spelling(source, diagnostics[0].range), "count")
+  await rpc.sendRequest("shutdown")
+  await rpc.sendNotification("exit")
+  assert.equal((await exit)[0], 0)
+
+  // The build agrees with what the editor already showed.
+  const { line, character } = diagnostics[0].range.start
+  const rebuilt = build()
+  assert.notEqual(rebuilt.status, 0)
+  assert.equal(rebuilt.output.trim(), `app/src/main.vibe(${line + 1},${character + 1}): error TS2322: ${diagnostics[0].message}`)
 })

@@ -19,6 +19,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - Completions listed globals, and hover, go to definition and rename did nothing, when a plugin inserted text exactly at the cursor, such as a closing parenthesis after the expression being typed. The language server now stays with the word before the cursor.
 
+- In a workspace with TypeScript project references, the language server read each referenced project's built declarations. A fresh checkout showed false TS6305 or TS2307 errors, a changed library showed no error in its importers until the next build, and Go to Definition opened generated `.d.ts` files. The language server now reads the referenced project's source with that project's own plugins. To keep using built declarations, set `disableSourceOfProjectReferenceRedirect` in the importing project's `compilerOptions`.
+
 - The HTTP API, domain search, and upload examples now show how to pass values through `|>` and use `%` for the current value with their pinned 0.0.16 compiler.
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
