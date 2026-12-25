@@ -122,7 +122,7 @@ function failureMessage(name, error) {
 // Build and watch hosts pass onFailure to get a diagnostic that blocks emit.
 // An exception would make TypeScript compile the file as empty text, or end
 // the watch. Hosts without onFailure keep receiving the exception.
-export function createProject(plugins, system = ts.sys, context = {}, onFailure) {
+export function createProject(plugins, system = ts.sys, context = {}, onFailure, ownerOf = () => undefined) {
   const files = new Map()
   function physical(path) {
     if (path.endsWith(".vibe.ts") && system.fileExists(path.slice(0, -3))) {
@@ -130,6 +130,14 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure)
       return path.slice(0, -3)
     }
     return path
+  }
+  function transformReference(real, original, owner) {
+    try {
+      return transformSource(real, original, owner.plugins, { ...owner.context, projectCheck: true })
+    } catch {
+      // The owner reports its failing plugin. Keep the importing project usable.
+      return transformSource(real, original, [])
+    }
   }
   function readFile(path) {
     const real = physical(path)
@@ -140,12 +148,13 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure)
     }
     if (!isSource(path) || /(?:^|[\\/])node_modules[\\/]/.test(real)) return original
     const key = resolve(path)
+    const owner = ownerOf(key)
     const cached = files.get(key)
     // A plugin can read other files, so try a failed transform again.
-    if (cached?.original === original && !cached.failed) return cached.source
+    if (cached?.original === original && cached.owner === owner && !cached.failed) return cached.source
     let transformed, stage
     try {
-      transformed = transformSource(real, original, plugins, { ...context, projectCheck: true }, name => { stage = name })
+      transformed = owner ? transformReference(real, original, owner) : transformSource(real, original, plugins, { ...context, projectCheck: true }, name => { stage = name })
     } catch (error) {
       if (!onFailure) throw error
       onFailure(error)
@@ -153,7 +162,7 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure)
       transformed = { ...transformSource(real, original, []), failed: true,
         diagnostics: [{ plugin: stage, start: 0, length: 0, message: failureMessage(stage, error) }] }
     }
-    files.set(key, { ...transformed, original, fileName: resolve(real) })
+    files.set(key, { ...transformed, original, fileName: resolve(real), owner })
     return transformed.source
   }
   const host = {
@@ -197,7 +206,11 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure)
     const result = []
     const sources = new Map()
     const byPath = new Map()
-    const sourcePath = path => files.get(resolve(path))?.fileName
+    const own = path => {
+      const file = files.get(resolve(path))
+      return file?.owner ? undefined : file
+    }
+    const sourcePath = path => own(path)?.fileName
     function addIssue(file, name, d) {
       if (!d || !Number.isInteger(d.start) || !Number.isInteger(d.length) || d.start < 0 || d.length < 0 ||
           d.start + d.length > file.original.length || typeof d.message !== "string") {
@@ -210,7 +223,7 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure)
       })
     }
     for (const generated of program.getSourceFiles()) {
-      const file = files.get(resolve(generated.fileName))
+      const file = own(generated.fileName)
       if (!file) continue
       sources.set(file.fileName, file.original)
       byPath.set(file.fileName, file)
@@ -238,6 +251,7 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure)
       for (const d of reported) {
         if (!d || typeof d.fileName !== "string") throw new Error(plugin.name + ": invalid diagnostic")
         const file = byPath.get(resolve(d.fileName))
+        if (!file && files.get(toVirtual(resolve(d.fileName)))?.owner) continue
         if (!file) throw new Error(plugin.name + ": diagnostic refers to a file outside the project: " + d.fileName)
         addIssue(file, plugin.name, d)
       }
