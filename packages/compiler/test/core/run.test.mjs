@@ -349,6 +349,30 @@ test("JSX left for another tool only stops an entry that imports it", (t) => {
   assert.match(page.stderr, /view\.tsx must emit Node-compatible JavaScript/)
 })
 
+test("a solution-style workspace runs files with the referenced project that includes them", (t) => {
+  const { write, run } = project(t)
+  const config = (name, paths, include) => write(name, JSON.stringify({ compilerOptions: { composite: true, module: "NodeNext", strict: true, types: [], paths }, include }))
+  write("tsconfig.json", '{"files":[],"references":[{"path":"./tsconfig.app.json"},{"path":"./tools"}]}')
+  config("tsconfig.app.json", { "@/*": ["./src/*"] }, ["src"])
+  config("tools/tsconfig.json", { "~/*": ["./*"] }, ["*.vibe"])
+  write("tools/vibe.config.json", '{"plugins":["./token.mjs"]}')
+  write("tools/token.mjs", 'export default {name:"token",forms:["TOKEN"],transform({source}){const start=source.indexOf("TOKEN");return {edits:start<0?[]:[{start,end:start+5,text:"42"}]}}}')
+  write("tools/value.vibe", "export const value: number = TOKEN")
+  write("tools/task.vibe", 'import {value} from "~/value.vibe.js"; console.log(value)')
+  write("src/value.ts", "export const value: number = 7")
+  write("src/index.ts", 'import {value} from "@/value.js"; console.log(value)')
+  write("src/start.mjs", 'await import("./index.ts")')
+  for (const [entry, output] of [["src/index.ts", "7"], ["src/start.mjs", "7"], ["tools/task.vibe", "42"]]) {
+    const r = run(entry)
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stdout.trim(), output)
+  }
+  write("src/index.ts", 'import {value} from "@/value.js"; const label: string = value; console.log("side effect")')
+  const bad = run("src/index.ts")
+  assert.match(bad.stderr, /src\/index\.ts\(1,41\): error TS2322/)
+  assert.equal(bad.stdout, "")
+})
+
 // Node cannot open a pseudo-terminal, and only a terminal signals the group.
 const python = process.platform !== "win32" && spawnSync("python3", ["-c", "import pty"]).status === 0
 test("Ctrl-C reaches a running program once, so its cleanup can finish", { skip: !python && "needs python3 for a pseudo-terminal", timeout: 30000 }, (t) => {

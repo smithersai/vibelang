@@ -1,0 +1,1 @@
+In a workspace whose `tsconfig.json` only lists `references`, as Vite scaffolds, `vibe run` failed with TS6305 and the language server reported false errors, because both ignored the options and plugins of the project that includes the file. Both now use that referenced project. `VIBELANG_PROJECT` still selects a project explicitly.

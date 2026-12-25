@@ -24,22 +24,22 @@ export function findProject(args, cwd) {
 
 // A solution config, such as the one Vite scaffolds, only lists references. A
 // file then belongs to the referenced project that includes it, with that
-// project's options and plugins. "inputs" caches each config's parsed file list.
-export function owningConfig(tsconfig, file, inputs = new Map()) {
-  if (!ts.readConfigFile(tsconfig, ts.sys.readFile).config?.references?.length) return tsconfig
+// project's options and plugins. "inputs" caches what each config lists.
+export function owningConfig(tsconfig, file, inputs) {
   const target = toVirtual(resolve(file))
-  const { host } = createProject([])
   const configs = new Set([tsconfig])
   for (const config of configs) {
     let project = inputs.get(config)
     if (!project) {
-      const settings = parseReference(config, host)
-      project = {
-        files: new Set(settings?.fileNames.map(name => resolve(name))),
-        references: (settings?.projectReferences ?? []).map(ref => resolve(ts.resolveProjectReferencePath(ref)))
-      }
+      const listed = ts.readConfigFile(config, ts.sys.readFile).config?.references
+      const references = (Array.isArray(listed) ? listed : []).filter(ref => typeof ref?.path === "string")
+        .map(ref => resolve(ts.resolveProjectReferencePath({ path: resolve(dirname(config), ref.path) })))
+      project = { references }
       inputs.set(config, project)
     }
+    // Listing files can walk a large tree, and most configs have nowhere else to look.
+    if (config === tsconfig && !project.references.length) break
+    project.files ??= new Set(parseReference(config, createProject([]).host)?.fileNames.map(name => resolve(name)))
     if (project.files.has(target)) return config
     for (const reference of project.references) configs.add(reference)
   }

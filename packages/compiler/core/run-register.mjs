@@ -6,7 +6,7 @@ import { registerHooks } from "node:module"
 import { dirname, extname, isAbsolute, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { loadPlugins } from "./index.mjs"
-import { findProject } from "./project.mjs"
+import { findProject, languageConfig, owningConfig } from "./project.mjs"
 import { compileRuntime, isRunnableSource } from "./run-project.mjs"
 
 function canonical(path) {
@@ -29,19 +29,27 @@ const entry = process.argv[1] && canonical(resolve(process.argv[1]))
 const initialDirectory = entry ? dirname(entry) : canonical(process.cwd())
 const args = process.env.VIBELANG_PROJECT ? ["-p", canonical(resolve(process.env.VIBELANG_PROJECT))] : []
 const owners = new Map()
-function ownerOf(directory) {
+const inputs = new Map()
+function ownerOf(directory, file) {
   const dir = canonical(directory)
-  const cached = owners.get(dir)
-  if (cached) return cached
-  const project = findProject(args, dir)
-  const owner = {
-    tsconfig: canonical(project.tsconfig),
-    language: canonical(project.language)
+  let owner = owners.get(dir)
+  if (!owner) {
+    const project = findProject(args, dir)
+    owner = {
+      tsconfig: canonical(project.tsconfig),
+      language: canonical(project.language)
+    }
+    owners.set(dir, owner)
   }
-  owners.set(dir, owner)
-  return owner
+  // VIBELANG_PROJECT names the project outright. Otherwise look through a
+  // solution config for the one that includes this file.
+  if (!file || !owner.tsconfig || args.length) return owner
+  const config = owningConfig(owner.tsconfig, file, inputs)
+  return config === owner.tsconfig
+    ? owner
+    : { tsconfig: canonical(config), language: canonical(languageConfig(config, dirname(config))) }
 }
-const rootOwner = ownerOf(initialDirectory)
+const rootOwner = ownerOf(initialDirectory, entry)
 const { tsconfig, language } = rootOwner
 const plugins = language ? await loadPlugins(language) : []
 const roots = new Set()
@@ -52,7 +60,7 @@ function cache(graph, owner) {
     // A sibling can appear in the type graph without having been compiled
     // under its own language configuration. Never cache that foreign emit.
     const realFile = canonical(file)
-    const project = ownerOf(dirname(realFile))
+    const project = ownerOf(dirname(realFile), realFile)
     if (project.tsconfig === owner.tsconfig && project.language === owner.language) outputs.set(realFile, output)
   }
 }
@@ -152,7 +160,7 @@ registerHooks({
     if (!source) return next(url, context)
     const path = canonical(source)
     if (!outputs.has(path)) {
-      const owner = ownerOf(dirname(path))
+      const owner = ownerOf(dirname(path), path)
       cache(compileFor(path, owner), owner)
     }
     const output = outputs.get(path)
