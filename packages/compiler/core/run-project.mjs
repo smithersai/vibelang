@@ -23,7 +23,7 @@ function check(diagnostics) {
 // memory even when the project's build normally writes declarations or JS.
 export function compileRuntime(tsconfig, plugins, extraRoots) {
   const context = { configFileName: tsconfig }
-  const { host, files, remap, pluginDiagnostics } = createProject(plugins, ts.sys, context)
+  const { host, files, remap, pluginDiagnostics, physical } = createProject(plugins, ts.sys, context)
   const settings = tsconfig
     ? ts.getParsedCommandLineOfConfigFile(
         tsconfig,
@@ -77,21 +77,37 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
   check([...pluginDiagnostics(program), ...ts.getPreEmitDiagnostics(program).map(remap)])
   const maps = new Map(),
     outputs = new Map()
+  const resolutions = ts.createModuleResolutionCache(host.getCurrentDirectory(), (path) => path, options)
+  function projectFile(module) {
+    if (!module || module.isExternalLibraryImport) return
+    const path = resolve(module.resolvedFileName)
+    // A source outside the graph is compiled when the program loads it.
+    return files.get(path)?.fileName ?? (isRunnableSource(path) ? resolve(physical(path)) : undefined)
+  }
+  // Conditional exports can give import and require different targets for one
+  // specifier, so each syntax has its own edges.
   function resolvedImports(source) {
     // Keep import edges from the checked graph. Runtime resolution must not
     // replace this source with adjacent output from a previous build.
-    const imports = new Map()
+    const imports = { import: new Map(), require: new Map() }
     for (const literal of source.imports ?? []) {
       const specifier = literal.text
       const module = program.getResolvedModuleFromModuleSpecifier(literal, source)?.resolvedModule
-      if (!module || module.isExternalLibraryImport) continue
-      const target = files.get(resolve(module.resolvedFileName))
-      if (!target) continue
-      imports.set(specifier, target.fileName)
-      const emitted = specifier.startsWith(".")
+      if (!module) continue
+      const relative = specifier.startsWith(".")
+      const emitted = relative
         ? specifier.replace(/\.[cm]?tsx?$/, () => ts.getOutputExtension(module.resolvedFileName, options))
         : specifier
-      if (emitted !== specifier) imports.set(emitted, target.fileName)
+      const checked = program.getModeForUsageLocation(source, literal)
+      for (const [syntax, mode] of [["import", ts.ModuleKind.ESNext], ["require", ts.ModuleKind.CommonJS]]) {
+        // createRequire() and a computed import() can reach this specifier with
+        // the syntax the checker did not see. Resolve it as TypeScript would.
+        const target = projectFile(checked === undefined || checked === mode || relative ? module
+          : ts.resolveModuleName(specifier, source.fileName, options, compiler, resolutions, undefined, mode).resolvedModule)
+        if (!target) continue
+        imports[syntax].set(specifier, target)
+        if (emitted !== specifier) imports[syntax].set(emitted, target)
+      }
     }
     return imports
   }
@@ -106,7 +122,7 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
           node.expression.text === "require" && node.arguments.length === 1 &&
           ts.isStringLiteral(node.arguments[0])) {
-          const target = imports.get(node.arguments[0].text)
+          const target = imports.require.get(node.arguments[0].text)
           if (target) return context.factory.updateCallExpression(node, node.expression, node.typeArguments,
             [context.factory.createStringLiteral(resolve(target))])
         }
