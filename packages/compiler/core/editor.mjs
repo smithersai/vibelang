@@ -19,7 +19,7 @@ import {
   severity
 } from "./editor-protocol.mjs"
 import { loadPlugins } from "./index.mjs"
-import { createProject, findProject, languageConfig, owningConfig, parseReference } from "./project.mjs"
+import { createProject, findProject, languageConfig, owningConfig } from "./project.mjs"
 
 const uri = (path) => pathToFileURL(path).href
 const contains = (parent, path) => {
@@ -158,18 +158,21 @@ export class EditorWorkspace {
         : (this.roots.find((parent) => contains(parent, path)) ?? dirname(path))
     return { root, tsconfig, language, key: JSON.stringify([root, tsconfig, language]) }
   }
+  async loadPlugins(language) {
+    if (!language) return []
+    return loadPlugins(
+      language,
+      (path) => this.configs.add(resolve(path)),
+      (url) => importEditorPlugin(this.plugins, url)
+    )
+  }
   async project(fileName) {
     const spec = this.describe(resolve(fileName))
     if (!this.projects.has(spec.key)) {
       const pending = (async () => {
-        const plugins = spec.language
-          ? await loadPlugins(
-              spec.language,
-              (path) => this.configs.add(resolve(path)),
-              (url) => importEditorPlugin(this.plugins, url)
-            )
-          : []
-        return new EditorProject(this, spec, plugins)
+        const project = new EditorProject(this, spec, await this.loadPlugins(spec.language))
+        await project.loadReferences()
+        return project
       })()
       this.projects.set(spec.key, pending)
       pending.catch(() => {
@@ -193,6 +196,10 @@ class EditorProject {
     this.cache = new WeakMap()
     this.diskDocuments = new Map()
     this.pollVersion = 0
+    this.referenced = new Map()
+    this.referenceRoots = new Map()
+    this.readsReferencedSource = false
+    this.notices = []
     if (spec.tsconfig) workspace.configs.add(resolve(spec.tsconfig))
     if (spec.language) workspace.configs.add(resolve(spec.language))
     const system = {
@@ -201,25 +208,15 @@ class EditorProject {
       fileExists: (path) => workspace.documents.has(resolve(path)) || ts.sys.fileExists(path)
     }
     const context = { configFileName: spec.tsconfig, compilerOptions: {} }
-    this.project = createProject(plugins, system, context)
+    this.project = createProject(plugins, system, context, undefined, (path) => this.ownerOf(path))
     this.host = this.project.host
     const settings = spec.tsconfig
-      ? ts.getParsedCommandLineOfConfigFile(
-          spec.tsconfig,
-          {},
-          {
-            ...this.host,
-            onUnRecoverableConfigFileDiagnostic(d) {
-              throw new Error(ts.flattenDiagnosticMessageText(d.messageText, "\n"))
-            }
-          }
-        )
+      ? this.parseConfig(spec.tsconfig, (d) => {
+          throw new Error(ts.flattenDiagnosticMessageText(d.messageText, "\n"))
+        })
       : { options: ts.getDefaultCompilerOptions(), fileNames: [], errors: [] }
     if (!settings) throw new Error("Cannot read TypeScript project in " + spec.root)
     this.settings = settings
-    for (const extended of settings.options.configFile?.extendedSourceFiles ?? []) {
-      workspace.configs.add(resolve(extended))
-    }
     context.compilerOptions = settings.options
     const projectFiles = settings.fileNames.map((path) => this.virtual(path))
     this.service = ts.createLanguageService({
@@ -233,7 +230,8 @@ class EditorProject {
         ])
       ],
       getProjectReferences: () => settings.projectReferences,
-      getParsedCommandLine: (path) => parseReference(path, this.host),
+      getParsedCommandLine: (path) => this.referencedSettings(path),
+      useSourceOfProjectReferenceRedirect: () => this.readsReferencedSource,
       getScriptVersion: (path) => {
         const real = this.physical(path)
         const document = workspace.documents.get(real)
@@ -254,11 +252,89 @@ class EditorProject {
       fileExists: this.host.fileExists,
       readFile: this.host.readFile,
       readDirectory: this.host.readDirectory,
-      realpath: this.host.realpath,
+      // Keep linked packages and their project references in the same path
+      // space when the workspace itself was opened through a symlink.
+      realpath: (path) => {
+        const real = this.host.realpath(path)
+        for (const [root, opened] of this.referenceRoots)
+          if (contains(root, real)) return resolve(opened, relative(root, real))
+        return real
+      },
       directoryExists: this.host.directoryExists,
       getDirectories: this.host.getDirectories,
       useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames
     })
+  }
+  parseConfig(path, onUnRecoverableConfigFileDiagnostic) {
+    const settings = ts.getParsedCommandLineOfConfigFile(
+      path,
+      {},
+      { ...this.host, onUnRecoverableConfigFileDiagnostic }
+    )
+    for (const extended of settings?.options.configFile?.extendedSourceFiles ?? []) {
+      this.workspace.configs.add(resolve(extended))
+    }
+    return settings
+  }
+  // Like TypeScript's own editor service, read a referenced project's source in
+  // place of its declarations, so an API change reaches importers without a
+  // build. Plugins load asynchronously, so load each project's own set first.
+  async loadReferences() {
+    const { options, projectReferences = [] } = this.settings
+    const pending = [...projectReferences]
+    for (const reference of pending) {
+      const configFileName = ts.resolveProjectReferencePath(reference)
+      const key = resolve(configFileName)
+      if (key === resolve(this.spec.tsconfig) || this.referenced.has(key)) continue
+      this.workspace.configs.add(key)
+      const settings = this.parseConfig(configFileName, () => {})
+      if (!settings) continue
+      const context = { configFileName, compilerOptions: settings.options }
+      const opened = dirname(key)
+      const real = this.host.realpath(opened)
+      if (real !== opened) this.referenceRoots.set(real, opened)
+      this.referenced.set(key, { context, plugins: [], files: new Set() })
+      pending.push(...(settings.projectReferences ?? []))
+    }
+    if (!this.referenced.size || options.disableSourceOfProjectReferenceRedirect) return
+    try {
+      for (const [key, project] of this.referenced) {
+        project.plugins = await this.workspace.loadPlugins(languageConfig(key, dirname(key)))
+      }
+      this.readsReferencedSource = true
+    } catch (error) {
+      this.notices.push({
+        category: ts.DiagnosticCategory.Warning,
+        code: 95001,
+        messageText:
+          "Referenced projects use their built declarations until their plugins load: " +
+          (error?.message ?? String(error))
+      })
+    }
+  }
+  ownerOf(path) {
+    for (const project of this.referenced.values()) if (project.files.has(path)) return project
+  }
+  // TypeScript asks again for every program. List the files afresh, but keep the
+  // parsed config: a new one would stop TypeScript from reusing the last program.
+  referencedSettings(configFileName) {
+    const key = resolve(configFileName)
+    if (key === resolve(this.spec.tsconfig)) return this.settings
+    const project = this.referenced.get(key)
+    const config = project?.context.compilerOptions.configFile
+    // Changed settings can name other references and plugins. Start over next time.
+    if (this.host.readFile(key) !== config?.text) this.workspace.projects.delete(this.spec.key)
+    if (!project) return undefined
+    const settings = ts.parseJsonSourceFileConfigFileContent(
+      config,
+      this.host,
+      dirname(configFileName),
+      {},
+      configFileName
+    )
+    settings.fileNames = settings.fileNames.map((path) => this.virtual(path))
+    project.files = new Set(settings.fileNames.map((path) => resolve(path)))
+    return settings
   }
   virtual(path) {
     return this.project && path.endsWith(".vibe") ? path + ".ts" : path
@@ -331,10 +407,11 @@ class EditorProject {
       plugin = this.project?.pluginDiagnostics(program) ?? []
       this.cache.set(program, plugin)
     }
-    const pluginSet = new Set(plugin)
+    const pluginSet = new Set([...plugin, ...this.notices])
     const physical = this.physical(file)
     const native = [...this.service.getSyntacticDiagnostics(path), ...this.service.getSemanticDiagnostics(path)]
     const diagnostics = [
+      ...this.notices,
       ...this.settings.errors.filter((issue) => issue.code !== 18003),
       ...native.map((issue) => this.project?.remap(issue) ?? issue),
       ...plugin.filter((issue) => issue.file && resolve(issue.file.fileName) === physical)

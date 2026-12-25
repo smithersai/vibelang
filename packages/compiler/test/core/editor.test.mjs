@@ -1,10 +1,10 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { once } from "node:events"
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { createProtocolConnection, DocumentHighlightKind, FileChangeType, StreamMessageReader, StreamMessageWriter, SymbolKind } from "vscode-languageserver/node"
@@ -599,4 +599,78 @@ test("files in a solution-style workspace use the referenced project that includ
   assert.deepEqual(await codes("tools/loose.vibe", "export const size = (input) => input.length"), [])
   // A file no reference includes keeps the nearest config.
   assert.deepEqual(await codes("scratch.vibe", "export const size = (input) => input.length"), [7006])
+})
+
+// "app" imports "lib" through a project reference. Each folder is a project.
+function referencing(t, linked = false) {
+  const parent = fixture(t)
+  const root = linked ? join(parent, "linked") : parent
+  if (linked) {
+    const real = join(parent, "actual")
+    mkdirSync(real)
+    symlinkSync(real, root, "junction")
+  }
+  const compilerOptions = { module: "NodeNext", target: "ES2022", strict: true, types: [], rootDir: "src", outDir: "dist" }
+  let saved = Date.now()
+  const write = (name, value) => {
+    const path = join(root, name)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, typeof value === "string" ? value : JSON.stringify(value))
+    // Ensure distinct script versions even on filesystems with coarse timestamps.
+    saved += 2000
+    utimesSync(path, new Date(saved), new Date(saved))
+    return path
+  }
+  const project = (name, references, { options, ...config } = {}) =>
+    write(join(name, "tsconfig.json"), {
+      compilerOptions: { ...compilerOptions, composite: true, ...options },
+      include: ["src"],
+      references: references.map((path) => ({ path: "../" + path })),
+      ...config
+    })
+  const replace = (name, word, text) =>
+    `{name:${JSON.stringify(name)},forms:[${JSON.stringify(word)}],transform({source}){
+      return {edits:[...source.matchAll(/${word}/g)].map(m=>({start:m.index,end:m.index+${word.length},text:${JSON.stringify(text)}}))}}}`
+  write("package.json", { type: "module" })
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const open = async (name, text) => {
+    const file = write(name, text)
+    const source = doc(file, text)
+    workspace.update(source)
+    return { file, source, project: await workspace.project(file) }
+  }
+  return { root, workspace, write, project, replace, open }
+}
+const codes = ({ project, file }) => project.diagnostics(file).map((issue) => issue.code)
+const target = ({ project, file, source }, match, delta = 1) => {
+  const [found] = project.definitions(file, pos(source, match, delta))
+  return found && { path: fileURLToPath(found.uri), text: spelling(doc("", readFileSync(fileURLToPath(found.uri), "utf8")), found.range) }
+}
+
+test("an importer reads a referenced project's source, built or not", async (t) => {
+  const { root, write, project, open } = referencing(t, true)
+  project("lib", [])
+  project("app", ["lib"])
+  write("lib/package.json", { name: "lib", type: "module", exports: { types: "./dist/value.d.ts", default: "./dist/value.js" } })
+  mkdirSync(join(root, "app/node_modules"), { recursive: true })
+  symlinkSync(join(root, "lib"), join(root, "app/node_modules/lib"), "junction")
+  const lib = write("lib/src/value.ts", "export interface Config { port: number }\nexport const config: Config = { port: 1 }\n")
+  const consumers = []
+  for (const [name, specifier] of [["path", "../../lib/src/value.js"], ["package", "lib"]]) {
+    const text = `import { config } from "${specifier}"\nexport const port: number = config.port\n`
+    consumers.push(await open(`app/src/${name}.ts`, text))
+  }
+  for (const consumer of consumers) {
+    assert.deepEqual(codes(consumer), [], "a library that was never built")
+    assert.deepEqual(target(consumer, "config.port"), { path: lib, text: "config" })
+  }
+  // A stale build must not hide an API change, or receive a rename.
+  write("lib/dist/value.d.ts", readFileSync(lib, "utf8").replace(" = { port: 1 }", ""))
+  write("lib/src/value.ts", 'export interface Config { port: string }\nexport const config: Config = { port: "1" }\n')
+  for (const consumer of consumers) {
+    assert.deepEqual(codes(consumer), [2322])
+    const renamed = consumer.project.rename(consumer.file, pos(consumer.source, ".port", 2), "socket")
+    assert.deepEqual(Object.keys(renamed.changes).sort(), [...consumers.map(({ source }) => source.uri), pathToFileURL(lib).href].sort())
+  }
 })
