@@ -1,0 +1,1 @@
+In a workspace with project references, fixing a syntax error in a plugin dependency could leave an editor warning in place until a restart. The editor now reloads the repaired plugin, and project ownership follows the file system’s case rules.

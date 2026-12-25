@@ -22,24 +22,29 @@ export function findProject(args, cwd) {
   return { parsed, tsconfig, language }
 }
 
+// Match TypeScript's path identity while retaining the original spelling for I/O.
+const canonicalFileName = ts.createGetCanonicalFileName(ts.sys.useCaseSensitiveFileNames)
+export const pathKey = path => canonicalFileName(resolve(path))
+
 // A solution config, such as the one Vite scaffolds, only lists references. A
 // file then belongs to the referenced project that includes it, with that
 // project's options and plugins. "inputs" caches what each config lists.
 export function owningConfig(tsconfig, file, inputs) {
-  const target = toVirtual(resolve(file))
+  const target = pathKey(toVirtual(file))
   const configs = new Set([tsconfig])
   for (const config of configs) {
-    let project = inputs.get(config)
+    const key = pathKey(config)
+    let project = inputs.get(key)
     if (!project) {
       const listed = ts.readConfigFile(config, ts.sys.readFile).config?.references
       const references = (Array.isArray(listed) ? listed : []).filter(ref => typeof ref?.path === "string")
         .map(ref => resolve(ts.resolveProjectReferencePath({ path: resolve(dirname(config), ref.path) })))
       project = { references }
-      inputs.set(config, project)
+      inputs.set(key, project)
     }
     // Listing files can walk a large tree, and most configs have nowhere else to look.
     if (config === tsconfig && !project.references.length) break
-    project.files ??= new Set(parseReference(config, createProject([]).host)?.fileNames.map(name => resolve(name)))
+    project.files ??= new Set(parseReference(config, createProject([]).host)?.fileNames.map(pathKey))
     if (project.files.has(target)) return config
     for (const reference of project.references) configs.add(reference)
   }
