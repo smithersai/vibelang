@@ -117,9 +117,15 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     }
   }
 
+  const canonicalName = ts.createGetCanonicalFileName(system.useCaseSensitiveFileNames)
   function authored(file) {
+    if (file.authored) return file.authored
     const kind = file.fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-    return file.authored ??= ts.createSourceFile(file.fileName, file.original, ts.ScriptTarget.Latest, false, kind)
+    const source = ts.createSourceFile(file.fileName, file.original, ts.ScriptTarget.Latest, false, kind)
+    // TypeScript sorts and deduplicates diagnostics by "path", which only a
+    // program assigns. Without it, equal errors in two files are duplicates.
+    source.path = ts.toPath(file.fileName, "", canonicalName)
+    return file.authored = source
   }
   function remap(diagnostic) {
     const related = diagnostic.relatedInformation?.map(remap)
