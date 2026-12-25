@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url"
 
 const register = new URL("../../core/run-register.mjs", import.meta.url).href
 const runner = new URL("../../core/run.mjs", import.meta.url).href
+const cli = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
 function project(t) {
   const dir = mkdtempSync(join(tmpdir(), "vibe-run-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -268,6 +269,81 @@ test("register resolves tsconfig paths aliases, #imports with query strings, and
   const r = run("--", ["src/index.ts", "--flag", "ok"], true)
   assert.equal(r.status, 0, r.stderr)
   assert.deepEqual(JSON.parse(r.stdout), [42, ["--flag", "ok"]])
+})
+
+// #x and #dep name different modules for import and require. Each program's
+// annotations hold TypeScript to the targets that it prints.
+function conditionalProject(t, root, programs) {
+  const { dir, write, run } = project(t)
+  write(root + "package.json", JSON.stringify({ type: "module", imports: {
+    "#x": { import: "./dist/esm.mjs", require: "./dist/cjs.cjs" },
+    "#dep": { import: "dep", require: "./dist/cjs.cjs" }
+  } }))
+  write(root + "tsconfig.json", JSON.stringify({
+    compilerOptions: { module: "NodeNext", target: "ES2022", strict: true, types: [], rootDir: "src", outDir: "dist" },
+    include: ["src"]
+  }))
+  write(root + "node_modules/dep/package.json", '{"name":"dep","type":"module","exports":"./index.js"}')
+  write(root + "node_modules/dep/index.js", 'export const v = "dep"')
+  write(root + "node_modules/dep/index.d.ts", 'export declare const v: "dep"')
+  write(root + "src/env.d.ts", 'interface ImportMeta { url: string }\ndeclare module "node:module" { export function createRequire(url: string): (id: string) => { v: unknown } }')
+  write(root + "src/esm.mts", 'export const v = "esm" as const; export type N = number')
+  write(root + "src/cjs.cts", 'export const v = "cjs" as const; export type N = number')
+  for (const [name, source] of programs) write(root + "src/" + name, source)
+  return { dir, write, run }
+}
+
+// The project's own build is the reference for what each program should load.
+function assertRunsLikeBuild(t, programs) {
+  const { dir, run } = conditionalProject(t, "", programs)
+  const matches = (name, expected, r) => {
+    assert.equal(r.status, 0, name + ": " + r.stderr)
+    assert.equal(r.stdout.trim(), expected, name)
+  }
+  for (const [name, , expected] of programs) matches(name, expected, run("src/" + name))
+  const node = (...args) => spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8" })
+  const build = node(cli, "-p", ".")
+  assert.equal(build.status, 0, build.stdout + build.stderr)
+  for (const [name, , expected] of programs) matches("built " + name, expected, node("dist/" + name.replace(/ts$/, "js")))
+}
+
+test("import and require of one specifier each run the module TypeScript checked", (t) => {
+  assertRunsLikeBuild(t, [
+    ["import-first.mts", 'import {v} from "#x"; import r = require("#x"); const e: "esm" = v; const c: "cjs" = r.v; console.log(e, c)', "esm cjs"],
+    ["require-first.mts", 'import r = require("#x"); import {v} from "#x"; const e: "esm" = v; const c: "cjs" = r.v; console.log(e, c)', "esm cjs"],
+    ["dynamic.cts", 'import r = require("#x"); const c: "cjs" = r.v; import("#x").then((m) => { const e: "esm" = m.v; console.log(e, c) })', "esm cjs"],
+    ["type-only.mts", 'import {v} from "#x"; import type {N} from "#x" with {"resolution-mode": "require"}; const e: "esm" = v; const n: N = 1; console.log(e, n)', "esm 1"],
+    ["package.mts", 'import {v} from "#dep"; import r = require("#dep"); const e: "dep" = v; const c: "cjs" = r.v; console.log(e, c)', "dep cjs"]
+  ])
+})
+
+test("requests the checker cannot see run the target for their own syntax", (t) => {
+  assertRunsLikeBuild(t, [
+    ["create-require.mts", 'import {v} from "#x"; import {createRequire} from "node:module"; console.log(v, createRequire(import.meta.url)("#x").v)', "esm cjs"],
+    ["computed.mts", 'import type {N} from "#x" with {"resolution-mode": "require"}; const n: N = 1; const name: string = "#x"; console.log((await import(name)).v, n)', "esm 1"]
+  ])
+})
+
+test("a separately configured project keeps its import and require targets apart", (t) => {
+  const { dir, write, run } = conditionalProject(t, "library/", [
+    ["both.mts", 'import {v} from "#x"; import r = require("#x"); export const values = [v, r.v]']
+  ])
+  rmSync(join(dir, "tsconfig.json"))
+  write("main.mjs", 'import {values} from "./library/src/both.mts"; console.log(...values)')
+  const r = run("main.mjs")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), "esm cjs")
+})
+
+test("createRequire of an imported relative path prefers checked source over stale JS", (t) => {
+  const { write, run } = conditionalProject(t, "", [
+    ["lib.ts", "export const v = 42"],
+    ["index.ts", 'import {v} from "./lib.js"; import {createRequire} from "node:module"; console.log(v, createRequire(import.meta.url)("./lib.js").v)']
+  ])
+  write("src/lib.js", "export const v = 0")
+  const r = run("src/index.ts")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), "42 42")
 })
 
 test("register executes CommonJS projects with extensionless relative imports", (t) => {
