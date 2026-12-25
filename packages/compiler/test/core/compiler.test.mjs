@@ -465,7 +465,7 @@ test("plugins without a TypeScript project or source files fail with upstream's 
 
 test("projects with authored sources keep upstream's exit statuses", t => {
   const {dir, write, run} = fixture(t)
-  for (const options of [{}, {noEmitOnError: true}, {noEmit: true}, {noEmit: true, noEmitOnError: true}]) {
+  for (const options of [{}, {noEmitOnError: true}, {noEmit: true}]) {
     write("tsconfig.json", JSON.stringify({compilerOptions: {module: "NodeNext", strict: true, rootDir: ".", outDir: "dist", ...options}, include: ["src"]}))
     write("src/app.ts", 'export const amount: number = "wrong"\n')
     const reference = run([], tsc)

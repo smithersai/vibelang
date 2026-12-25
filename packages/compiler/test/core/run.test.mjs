@@ -303,7 +303,7 @@ test("an entry outside the build's rootDir or include list still runs checked", 
   write("scripts/seed.ts", 'import {value} from "../src/value.js"; import {helper} from "./helper.js"; import {plain} from "./plain.js"; console.log(value + helper + plain)')
   write("scripts/bad.ts", 'const value: string = 1; console.log("side effect")')
   for (const [include, options] of [["src", { rootDir: "src" }], ["missing", {}]]) {
-    write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, allowJs: true, outDir: "dist", ...options }, include: [include] }))
+    write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, allowJs: true, outDir: "dist", noEmitOnError: true, ...options }, include: [include] }))
     const good = run("scripts/seed.ts")
     assert.equal(good.status, 0, good.stderr)
     assert.equal(good.stdout.trim(), "10")
@@ -320,7 +320,7 @@ test("an entry outside the build's rootDir or include list still runs checked", 
 
 test("package imports with TypeScript extensions run when the project accepts them", (t) => {
   const { write, run } = project(t)
-  const config = (options) => write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, ...options }, include: ["src"] }))
+  const config = (options) => write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, noEmitOnError: true, ...options }, include: ["src"] }))
   write("package.json", '{"type":"module","imports":{"#lib/*":"./src/*"}}')
   write("src/value.ts", "export const value: number = 7")
   write("src/index.ts", 'import {value} from "#lib/value.ts"; console.log(value)')

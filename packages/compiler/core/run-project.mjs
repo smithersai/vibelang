@@ -62,6 +62,8 @@ export function compileRuntime(tsconfig, plugins, entries) {
     ...settings.options,
     rootDir: settings.options.rootDir ?? parse(tsconfig ?? resolve(".")).root,
     noEmit: false,
+    // Errors are checked below. TypeScript would also count the ignored ones.
+    noEmitOnError: false,
     emitDeclarationOnly: false,
     declaration: false,
     declarationMap: false,
