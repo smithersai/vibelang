@@ -483,6 +483,52 @@ sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(s
   assert.equal(r.status, 7)
 })
 
+test("computed imports and createRequire ignore stale outputs of checked modules", (t) => {
+  const { write, run } = project(t)
+  write("package.json", JSON.stringify({ type: "module", imports: { "#lib": "./dist/lib.mjs" } }))
+  write("tsconfig.json", JSON.stringify({
+    compilerOptions: { rootDir: "src", outDir: "dist", module: "NodeNext", target: "ES2022", types: [] },
+    include: ["src"]
+  }))
+  write("src/env.d.ts", 'interface ImportMeta { url: string }\ndeclare module "node:module" { export function createRequire(url: string): (id: string) => any }')
+  write("src/value.cts", 'export const n = 42')
+  write("src/lib.mts", 'export const n = 7')
+  write("src/value.cjs", "exports.n = 0")
+  write("dist/lib.mjs", "export const n = 0")
+  write("src/other.cjs", "exports.n = 5")
+  write("src/index.mts", `import { createRequire } from "node:module"
+    const req = createRequire(import.meta.url)
+    const specifier: string = "#lib"
+    console.log(req("./value.cjs").n, (await import(specifier)).n, req("./other.cjs").n)`)
+  for (const viaCLI of [false, true]) {
+    const r = run("src/index.mts", [], viaCLI)
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stdout.trim(), "42 7 5")
+  }
+})
+
+test("conditional imports use current sources when separate declarations are stale", (t) => {
+  const { write, run } = project(t)
+  write("package.json", JSON.stringify({ type: "module", imports: {
+    "#value": { types: "./types/value.d.ts", default: "./lib/value.js" }
+  } }))
+  write("tsconfig.json", JSON.stringify({ compilerOptions: {
+    module: "NodeNext", target: "ES2022", strict: true, skipLibCheck: true, types: [],
+    rootDir: "src", outDir: "lib", declaration: true, declarationDir: "types"
+  }, include: ["src"] }))
+  write("types/value.d.ts", "export declare const value: number")
+  write("lib/value.js", "export const value = 1")
+  write("src/value.ts", 'export const value: string = "fresh"')
+  write("src/index.ts", 'import { value } from "#value"; const answer: string = value; console.log(answer)')
+  const good = run("src/index.ts")
+  assert.equal(good.status, 0, good.stderr)
+  assert.equal(good.stdout.trim(), "fresh")
+  write("src/index.ts", 'import { value } from "#value"; const answer: number = value; console.log(answer)')
+  const bad = run("src/index.ts")
+  assert.notEqual(bad.status, 0)
+  assert.match(bad.stderr, /TS2322/)
+})
+
 test("a runtime compile parses each file once for both of its programs", (t) => {
   const { dir, write } = project(t)
   write("src/value.cts", "const value: number = 5; export = { value }")
@@ -500,29 +546,23 @@ test("a runtime compile parses each file once for both of its programs", (t) => 
   assert.equal(ts.performance.getCount("beforeParse"), files)
 })
 
-test("a runtime compile resolves imports with its own output paths", (t) => {
-  // Without declarationDir, #value names the declaration on disk, not src/value.ts.
-  const { dir, write } = project(t)
-  write("package.json", JSON.stringify({ type: "module",
-    imports: { "#value": { types: "./types/value.d.ts", default: "./lib/value.js" } } }))
-  write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", target: "ES2022", strict: true,
-    skipLibCheck: true, types: [], rootDir: "src", outDir: "lib", declaration: true, declarationDir: "types" }, include: ["src"] }))
-  write("types/value.d.ts", "export declare const value: string")
-  write("src/value.ts", "export const value: number = 1")
-  write("src/index.ts", 'import { value } from "#value"; export const result: number = value')
-  assert.throws(() => compileRuntime(join(dir, "tsconfig.json"), [], [join(dir, "src/index.ts")]),
-    (error) => error.code === "ERR_VIBELANG_COMPILE" && /index\.ts\(1,\d+\): error TS2322/.test(error.message))
-})
-
-test("a shared parse is discarded when a file's text or module format changes", () => {
+test("a shared parse is discarded when a file's text or parse settings change", () => {
   let text = "export const value = 1"
-  const host = configureCompilerHost({}, { ...ts.sys, readFile: () => text }, new Map())
+  const host = configureCompilerHost({}, { ...ts.sys, readFile: () => text }, { reuseParses: true })
   const esm = { languageVersion: ts.ScriptTarget.ES2022, impliedNodeFormat: ts.ModuleKind.ESNext }
   const first = host.getSourceFile("/value.ts", esm)
   assert.equal(host.getSourceFile("/value.ts", { ...esm }), first)
   const commonjs = host.getSourceFile("/value.ts", { ...esm, impliedNodeFormat: ts.ModuleKind.CommonJS })
   assert.notEqual(commonjs, first)
   assert.equal(commonjs.impliedNodeFormat, ts.ModuleKind.CommonJS)
+  host.getSourceFile("/value.ts", esm)
+  const older = host.getSourceFile("/value.ts", { ...esm, languageVersion: ts.ScriptTarget.ES2020 })
+  assert.equal(older.languageVersion, ts.ScriptTarget.ES2020)
+  host.getSourceFile("/value.ts", esm)
+  const noDocs = host.getSourceFile("/value.ts", { ...esm, jsDocParsingMode: ts.JSDocParsingMode.ParseNone })
+  assert.equal(noDocs.jsDocParsingMode, ts.JSDocParsingMode.ParseNone)
+  assert.equal(host.getSourceFile("/value.ts", ts.ScriptTarget.ES5).languageVersion, ts.ScriptTarget.ES5)
+  assert.equal(host.getSourceFile("/value.ts", ts.ScriptTarget.ESNext).languageVersion, ts.ScriptTarget.ESNext)
   text = "export const value = ;"
   const edited = host.getSourceFile("/value.ts", esm)
   assert.equal(edited.text, text)

@@ -21,6 +21,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - In a workspace with TypeScript project references, the language server read each referenced project's built declarations. A fresh checkout showed false TS6305 or TS2307 errors, a changed library showed no error in its importers until the next build, and Go to Definition opened generated `.d.ts` files. The language server now reads the referenced project's source with that project's own plugins. To keep using built declarations, set `disableSourceOfProjectReferenceRedirect` in the importing project's `compilerOptions`.
 
+- In a workspace with project references, fixing a syntax error in a plugin dependency could leave an editor warning in place until a restart. The editor now reloads the repaired plugin, and project ownership follows the file system’s case rules.
+
 - The HTTP API, domain search, and upload examples now show how to pass values through `|>` and use `%` for the current value with their pinned 0.0.16 compiler.
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
@@ -53,11 +55,17 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - `vibe run` and `node --import vibelang/register` refused a script or test outside the project's `rootDir` with TS6059, including `scripts/` or `test/` in a new starter project. They now check and run it, because the loader writes no build output. A project whose `include` matches no files can also run an explicit entry.
 
+- A computed import or a call to `createRequire` could load old JavaScript even when `vibe run` had checked its source. Package imports could also pick up stale types when declarations and JavaScript were built into separate directories. Both runtime entry points now follow the current source for those paths.
+
+- Starting a checked program can now reuse its parsed TypeScript files within that one compile. A changed file, language target, documentation mode or module format triggers a fresh parse.
+
 - The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301` to `EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay under 18 kB.
 
 - In a workspace whose `tsconfig.json` only lists `references`, as Vite scaffolds, `vibe run` failed with TS6305 and the language server reported false errors, because both ignored the options and plugins of the project that includes the file. Both now use that referenced project. `VIBELANG_PROJECT` still selects a project explicitly.
 
 - The TypeScript playground used to send you to an external editor. You can now edit the example or preview a public GitHub project's declarations as a VibeLang dialect at [the playground](https://vibelang.sh/play). Download the plugin and compare each rewritten file with its reconstructed TypeScript.
+
+- Creating `input.vibe.ts` next to `input.vibe` could go unnoticed until the original file changed. Project and solution watch now report the conflict and resume when the extra file is removed.
 
 - When a Windows package manager is missing, `create-vibelang` now names the missing command and explains how to install dependencies in the new project.
 

@@ -22,24 +22,29 @@ export function findProject(args, cwd) {
   return { parsed, tsconfig, language }
 }
 
+// Match TypeScript's path identity while retaining the original spelling for I/O.
+const canonicalFileName = ts.createGetCanonicalFileName(ts.sys.useCaseSensitiveFileNames)
+export const pathKey = path => canonicalFileName(resolve(path))
+
 // A solution config, such as the one Vite scaffolds, only lists references. A
 // file then belongs to the referenced project that includes it, with that
 // project's options and plugins. "inputs" caches what each config lists.
 export function owningConfig(tsconfig, file, inputs) {
-  const target = toVirtual(resolve(file))
+  const target = pathKey(toVirtual(file))
   const configs = new Set([tsconfig])
   for (const config of configs) {
-    let project = inputs.get(config)
+    const key = pathKey(config)
+    let project = inputs.get(key)
     if (!project) {
       const listed = ts.readConfigFile(config, ts.sys.readFile).config?.references
       const references = (Array.isArray(listed) ? listed : []).filter(ref => typeof ref?.path === "string")
         .map(ref => resolve(ts.resolveProjectReferencePath({ path: resolve(dirname(config), ref.path) })))
       project = { references }
-      inputs.set(config, project)
+      inputs.set(key, project)
     }
     // Listing files can walk a large tree, and most configs have nowhere else to look.
     if (config === tsconfig && !project.references.length) break
-    project.files ??= new Set(parseReference(config, createProject([]).host)?.fileNames.map(name => resolve(name)))
+    project.files ??= new Set(parseReference(config, createProject([]).host)?.fileNames.map(pathKey))
     if (project.files.has(target)) return config
     for (const reference of project.references) configs.add(reference)
   }
@@ -96,9 +101,8 @@ export function parseReference(path, host) {
   return settings
 }
 
-// Programs that share a parsed map must agree on every option that affects
-// parsing or binding. A changed text or module format is parsed again.
-export function configureCompilerHost(options, host, parsed = undefined) {
+export function configureCompilerHost(options, host, { reuseParses = false } = {}) {
+  const parsed = reuseParses ? new Map() : undefined
   const compilerHost = ts.createCompilerHost(options)
   Object.assign(compilerHost, {
     fileExists: host.fileExists,
@@ -111,7 +115,13 @@ export function configureCompilerHost(options, host, parsed = undefined) {
     const text = host.readFile(path)
     if (text === undefined) return undefined
     const previous = parsed?.get(path)
-    if (previous?.text === text && previous.impliedNodeFormat === languageVersionOrOptions.impliedNodeFormat) return previous
+    if (previous?.text === text) {
+      const target = typeof languageVersionOrOptions === "number"
+        ? languageVersionOrOptions : languageVersionOrOptions?.languageVersion
+      const docs = languageVersionOrOptions?.jsDocParsingMode ?? ts.JSDocParsingMode.ParseAll
+      if (previous.languageVersion === target && previous.jsDocParsingMode === docs &&
+          previous.impliedNodeFormat === languageVersionOrOptions?.impliedNodeFormat) return previous
+    }
     const source = ts.createSourceFile(path, text, languageVersionOrOptions)
     parsed?.set(path, source)
     return source
@@ -209,7 +219,7 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
       relatedInformation: related }
   }
   const transformFailed = program => program.getSourceFiles().some(source => files.get(resolve(source.fileName))?.failed)
-  function pluginDiagnostics(program) {
+  function pluginDiagnostics(program, observe) {
     const result = []
     const sources = new Map()
     const byPath = new Map()
@@ -236,9 +246,12 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
       byPath.set(file.fileName, file)
       for (const d of file.diagnostics) addIssue(file, d.plugin, d)
       const twin = file.fileName + ".ts"
-      if (onFailure && twin.endsWith(".vibe.ts") && system.fileExists(twin)) {
+      if (onFailure && twin.endsWith(".vibe.ts")) {
+        // A twin can appear or disappear without a write to the watched source.
+        observe?.(twin)
+        if (!system.fileExists(twin)) continue
         const error = conflict(twin)
-        onFailure(error, twin)
+        onFailure(error)
         addIssue(file, "vibe", { start: 0, length: 0, message: error.message })
       }
     }
