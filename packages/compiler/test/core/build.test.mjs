@@ -262,6 +262,81 @@ test("removing the last plugin invalidates build info, even when the config disa
   }
 })
 
+// Each marker fails one step. The empty one makes two files claim one name.
+const failures = {
+  REJECT: "input.vibe(1,16): error TS95001: local: rejected by plugin",
+  THROW: "input.vibe(1,1): error TS95001: local: plugin exploded",
+  EDITS: "input.vibe(1,1): error TS95001: local: expected an array of edits",
+  CHECK: "error TS95001: local: check exploded",
+  RESULT: "error TS95001: local: checkProject must return an array",
+  "": "input.vibe(1,1): error TS95001: vibe: Conflicting source names: "
+}
+function failing(root) {
+  const dir = member(root, "failing", "LOCAL", "export const"),
+    file = join(dir, "input.vibe")
+  writeFileSync(
+    join(dir, "plugin.mjs"),
+    `export default {
+    name:"local", forms:["LOCAL"],
+    transform({source}) {
+      if (source.includes("THROW")) throw new Error("plugin exploded");
+      if (source.includes("EDITS")) return {edits:"nope"};
+      const start = source.indexOf("REJECT");
+      return {
+        edits: [{start:0, end:5, text:"export const"}],
+        diagnostics: start < 0 ? [] : [{start, length:6, message:"rejected by plugin"}]
+      };
+    },
+    checkProject({sources}) {
+      const text = [...sources.values()].join();
+      if (/CHECK|THROW|EDITS/.test(text)) throw new Error("check exploded");
+      return text.includes("RESULT") ? "nope" : [];
+    }
+  }`
+  )
+  return {
+    dir,
+    output: join(dir, "out/input.vibe.js"),
+    good(value) {
+      rmSync(file + ".ts", { force: true })
+      writeFileSync(file, "LOCAL value = " + value)
+    },
+    bad(marker) {
+      if (!marker) writeFileSync(file + ".ts", "")
+      writeFileSync(file, `LOCAL value = "${marker}"`)
+    }
+  }
+}
+function assertReported(marker, log) {
+  assert.ok(log.includes(failures[marker]), log)
+  // Text a plugin never lowered must not add TypeScript errors of its own.
+  assert.equal(new Set(log.match(/error TS.*|Cannot set.*/g)).size, 1, log)
+}
+
+for (const marker of Object.keys(failures)) {
+  test("solution builds keep output when a plugin fails: " + (marker || "name conflict"), (t) => {
+    const { dir, output, good, bad } = failing(fixture(t))
+    function rejected() {
+      bad(marker)
+      for (const args of [["-b"], ["-b", "--force"]]) {
+        const result = check(dir, args)
+        assert.equal(result.status, 1, result.output)
+        assertReported(marker, result.output)
+      }
+    }
+    rejected()
+    assert.equal(existsSync(output), false)
+    good(1)
+    assert.equal(check(dir, ["-b"]).status, 0)
+    const before = read(output)
+    rejected()
+    assert.equal(read(output), before)
+    good(2)
+    assert.equal(check(dir, ["-b"]).status, 0)
+    assert.match(read(output), /value = 2/)
+  })
+}
+
 test("transitive imports of non-root authored files activate the virtual host", (t) => {
   const dir = fixture(t)
   json(join(dir, "tsconfig.json"), { compilerOptions: { outDir: "out", skipLibCheck: true }, files: ["index.ts"] })
