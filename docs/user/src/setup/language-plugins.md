@@ -196,3 +196,7 @@ Use `{"package": "your-project-syntax", "options": {}}` in the plugin list to pa
 ## Project-wide checks
 
 A plugin can export `checkProject` to check relationships between files before the host emits output. During compilation its `transform` receives `projectCheck: true`. The project hook receives the TypeScript program, the original source files and `stageInput(fileName)`. The latter returns exactly the text this plugin saw in its transform, together with `originalPosition` for mapping diagnostic offsets back to the authored file. This matters when an earlier plugin generated or rewrote part of the declaration.
+
+## When a plugin fails
+
+A project keeps its previous output when a plugin reports an error, throws or returns an invalid result, or when `page.vibe` and `page.vibe.ts` both exist. Watch mode rebuilds once you fix the source or the plugin. Set `VIBELANG_WATCH_TRACE=1` to print the stack trace of a plugin that throws in `vibe -b` or watch mode.
