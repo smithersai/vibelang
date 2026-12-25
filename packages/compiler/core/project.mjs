@@ -78,11 +78,21 @@ export function configureCompilerHost(options, host) {
   return compilerHost
 }
 
-export function createProject(plugins, system = ts.sys, context = {}) {
+const conflict = path => new Error("Conflicting source names: " + path + " and " + path.slice(0, -3))
+// Contract errors already start with the plugin's name, as diagnostics do.
+function failureMessage(name, error) {
+  const message = String(error?.message || error)
+  return message.startsWith(name + ": ") ? message.slice(name.length + 2) : message
+}
+
+// Build and watch hosts pass onFailure to get a diagnostic that blocks emit.
+// An exception would make TypeScript compile the file as empty text, or end
+// the watch. Hosts without onFailure keep receiving the exception.
+export function createProject(plugins, system = ts.sys, context = {}, onFailure) {
   const files = new Map()
   function physical(path) {
     if (path.endsWith(".vibe.ts") && system.fileExists(path.slice(0, -3))) {
-      if (system.fileExists(path)) throw new Error("Conflicting source names: " + path + " and " + path.slice(0, -3))
+      if (!onFailure && system.fileExists(path)) throw conflict(path)
       return path.slice(0, -3)
     }
     return path
@@ -97,8 +107,18 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     if (!isSource(path) || /(?:^|[\\/])node_modules[\\/]/.test(real)) return original
     const key = resolve(path)
     const cached = files.get(key)
-    if (cached?.original === original) return cached.source
-    const transformed = transformSource(real, original, plugins, { ...context, projectCheck: true })
+    // A plugin can read other files, so try a failed transform again.
+    if (cached?.original === original && !cached.failed) return cached.source
+    let transformed, stage
+    try {
+      transformed = transformSource(real, original, plugins, { ...context, projectCheck: true }, name => { stage = name })
+    } catch (error) {
+      if (!onFailure) throw error
+      onFailure(error)
+      // Authored text keeps this file's imports resolved and watched.
+      transformed = { ...transformSource(real, original, []), failed: true,
+        diagnostics: [{ plugin: stage, start: 0, length: 0, message: failureMessage(stage, error) }] }
+    }
     files.set(key, { ...transformed, original, fileName: resolve(real) })
     return transformed.source
   }
@@ -132,6 +152,7 @@ export function createProject(plugins, system = ts.sys, context = {}) {
     return { ...diagnostic, file: authored(file), start, length: Math.max(0, end - start),
       relatedInformation: related }
   }
+  const transformFailed = program => program.getSourceFiles().some(source => files.get(resolve(source.fileName))?.failed)
   function pluginDiagnostics(program) {
     const result = []
     const sources = new Map()
@@ -154,9 +175,17 @@ export function createProject(plugins, system = ts.sys, context = {}) {
       sources.set(file.fileName, file.original)
       byPath.set(file.fileName, file)
       for (const d of file.diagnostics) addIssue(file, d.plugin, d)
+      const twin = file.fileName + ".ts"
+      if (onFailure && twin.endsWith(".vibe.ts") && system.fileExists(twin)) {
+        const error = conflict(twin)
+        onFailure(error, twin)
+        addIssue(file, "vibe", { start: 0, length: 0, message: error.message })
+      }
     }
-    for (const {plugin, options} of plugins) {
-      if (!plugin.checkProject) continue
+    // A failed transform has no stage input for the project checks to read.
+    if (transformFailed(program)) return result
+    function checkPlugin({plugin, options}) {
+      if (!plugin.checkProject) return
       const stageInput = path => {
         const real = resolve(path)
         const file = byPath.get(real) ?? byPath.get(sourcePath(real))
@@ -173,9 +202,22 @@ export function createProject(plugins, system = ts.sys, context = {}) {
         addIssue(file, plugin.name, d)
       }
     }
+    for (const entry of plugins) {
+      try {
+        checkPlugin(entry)
+      } catch (error) {
+        if (!onFailure) throw error
+        onFailure(error)
+        const { name } = entry.plugin
+        result.push({
+          category: ts.DiagnosticCategory.Error, code: 95001, file: undefined, start: undefined, length: undefined,
+          messageText: name + ": " + failureMessage(name, error)
+        })
+      }
+    }
     return result
   }
-  return { host, files, remap, pluginDiagnostics, physical }
+  return { host, files, remap, pluginDiagnostics, transformFailed, physical }
 }
 
 export function compile(project, plugins, write = ts.sys.write) {
