@@ -5,6 +5,9 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import ts from "typescript"
+import { configureCompilerHost } from "../../core/project.mjs"
+import { compileRuntime } from "../../core/run-project.mjs"
 
 const register = new URL("../../core/run-register.mjs", import.meta.url).href
 const runner = new URL("../../core/run.mjs", import.meta.url).href
@@ -293,4 +296,52 @@ test("register executes CommonJS projects with extensionless relative imports", 
   const r = run("src/index.ts")
   assert.equal(r.status, 0, r.stderr)
   assert.equal(r.stdout.trim(), "42")
+})
+
+test("a runtime compile parses each file once for both of its programs", (t) => {
+  const { dir, write } = project(t)
+  write("src/value.cts", "const value: number = 5; export = { value }")
+  write("src/index.ts", 'import x from "./value.cjs"; export const result = x.value')
+  let files
+  const plugin = { name: "count", transform: () => ({ edits: [] }), checkProject({ program }) {
+    files = program.getSourceFiles().length
+    return []
+  } }
+  ts.performance.enable()
+  t.after(() => ts.performance.disable())
+  const outputs = compileRuntime(join(dir, "tsconfig.json"), [{ plugin, options: {} }], [join(dir, "src/index.ts")])
+  assert.equal(outputs.size, 2)
+  assert.ok(files > 2)
+  assert.equal(ts.performance.getCount("beforeParse"), files)
+})
+
+test("a runtime compile resolves imports with its own output paths", (t) => {
+  // Without declarationDir, #value names the declaration on disk, not src/value.ts.
+  const { dir, write } = project(t)
+  write("package.json", JSON.stringify({ type: "module",
+    imports: { "#value": { types: "./types/value.d.ts", default: "./lib/value.js" } } }))
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", target: "ES2022", strict: true,
+    skipLibCheck: true, types: [], rootDir: "src", outDir: "lib", declaration: true, declarationDir: "types" }, include: ["src"] }))
+  write("types/value.d.ts", "export declare const value: string")
+  write("src/value.ts", "export const value: number = 1")
+  write("src/index.ts", 'import { value } from "#value"; export const result: number = value')
+  assert.throws(() => compileRuntime(join(dir, "tsconfig.json"), [], [join(dir, "src/index.ts")]),
+    (error) => error.code === "ERR_VIBELANG_COMPILE" && /index\.ts\(1,\d+\): error TS2322/.test(error.message))
+})
+
+test("a shared parse is discarded when a file's text or module format changes", () => {
+  let text = "export const value = 1"
+  const host = configureCompilerHost({}, { ...ts.sys, readFile: () => text }, new Map())
+  const esm = { languageVersion: ts.ScriptTarget.ES2022, impliedNodeFormat: ts.ModuleKind.ESNext }
+  const first = host.getSourceFile("/value.ts", esm)
+  assert.equal(host.getSourceFile("/value.ts", { ...esm }), first)
+  const commonjs = host.getSourceFile("/value.ts", { ...esm, impliedNodeFormat: ts.ModuleKind.CommonJS })
+  assert.notEqual(commonjs, first)
+  assert.equal(commonjs.impliedNodeFormat, ts.ModuleKind.CommonJS)
+  text = "export const value = ;"
+  const edited = host.getSourceFile("/value.ts", esm)
+  assert.equal(edited.text, text)
+  assert.equal(edited.parseDiagnostics.length, 1)
+  text = undefined
+  assert.equal(host.getSourceFile("/value.ts", esm), undefined)
 })

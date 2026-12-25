@@ -63,7 +63,9 @@ export const toVirtual = path => path.endsWith(".vibe") ? path + ".ts" : path
 const isDeclaration = path => /\.d\.(?:[mc]?ts|[^/\\.]+\.ts)$/i.test(path)
 const isSource = path => /\.(?:tsx?|[mc]ts)$/i.test(path) && !isDeclaration(path)
 
-export function configureCompilerHost(options, host) {
+// Programs that share a parsed map must agree on every option that affects
+// parsing or binding. A changed text or module format is parsed again.
+export function configureCompilerHost(options, host, parsed = undefined) {
   const compilerHost = ts.createCompilerHost(options)
   Object.assign(compilerHost, {
     fileExists: host.fileExists,
@@ -73,7 +75,12 @@ export function configureCompilerHost(options, host) {
   })
   compilerHost.getSourceFile = (path, languageVersionOrOptions) => {
     const text = host.readFile(path)
-    return text === undefined ? undefined : ts.createSourceFile(path, text, languageVersionOrOptions)
+    if (text === undefined) return undefined
+    const previous = parsed?.get(path)
+    if (previous?.text === text && previous.impliedNodeFormat === languageVersionOrOptions.impliedNodeFormat) return previous
+    const source = ts.createSourceFile(path, text, languageVersionOrOptions)
+    parsed?.set(path, source)
+    return source
   }
   return compilerHost
 }
