@@ -567,3 +567,39 @@ test("a reference that lists authored files by name is consumed through its decl
   workspace.update(TextDocument.create(pathToFileURL(file).href, "typescript", 1, source))
   assert.deepEqual((await workspace.project(file)).diagnostics(file), [])
 })
+
+test("solution builds report plugin failures alongside TypeScript errors", (t) => {
+  const dir = member(fixture(t), "both", "LOCAL", "export const")
+  writeFileSync(join(dir, "input.vibe"), 'LOCAL value: number = "bad" // FAULT')
+  const result = check(dir, ["-b", "--pretty", "false"])
+  assert.notEqual(result.status, 0)
+  assert.match(result.output, /error TS2322/)
+  assert.match(result.output, /error TS95001: local: blocked by project verification/)
+  assert.equal(existsSync(join(dir, "out/input.vibe.js")), false)
+})
+
+for (const args of [["-w"], ["-b", "-w"]]) {
+  test(args.join(" ") + " notices a conflicting source appearing and disappearing without an edit", async (t) => {
+    let child, log = ""
+    const { dir, output, good } = failing(fixture(t, async () => {
+      if (child?.exitCode === null && child.kill()) await once(child, "exit")
+    }))
+    const twin = join(dir, "input.vibe.ts")
+    const until = async (text) => {
+      for (let i = 0; i < 400 && !log.includes(text); i++) await delay(50)
+      assert.ok(log.includes(text), log)
+    }
+    good(1)
+    child = spawn(process.execPath, [bin, ...args, "--pretty", "false"], { cwd: dir })
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => (log += chunk))
+    await until("Found 0 errors")
+    const before = read(output)
+    log = ""
+    writeFileSync(twin, "")
+    await until("Conflicting source names")
+    assert.equal(read(output), before)
+    log = ""
+    rmSync(twin)
+    await until("Found 0 errors")
+  })
+}

@@ -11,18 +11,14 @@ import { createProject, findProject, languageConfig, needsVirtualHost, parseRefe
 import { remapOutput } from "./source-maps.mjs"
 
 const configPath = (path) => (ts.sys.directoryExists(path) ? resolve(path, "tsconfig.json") : resolve(path))
-const alias = createProject([])
 // Watchers need the authored path even while two files claim one name. The
 // project's compiler host reports that conflict.
-const { physical } = createProject([], ts.sys, {}, () => {})
+const alias = createProject([], ts.sys, {}, () => {})
+const { physical } = alias
 function trace(text) {
   if (process.env.VIBELANG_WATCH_TRACE === "1") ts.sys.write("[vibe:watch] " + text + "\n")
 }
-const failureHandler = (observe) => (error, conflict) => {
-  trace("plugin failure: " + (error?.stack ?? error))
-  // Removing the conflicting file touches no compiled source.
-  if (conflict) observe?.(conflict)
-}
+const failureHandler = error => trace("plugin failure: " + (error?.stack ?? error))
 const parseHost = { ...alias.host, onUnRecoverableConfigFileDiagnostic() {} }
 
 export function inspectBuild(args, observe) {
@@ -144,9 +140,9 @@ function watchCompiledSources(system, contexts) {
   }
 }
 
-function verifiedBuilder(create, project, rootNames, options, host, old, diagnostics, refs) {
+function verifiedBuilder(create, project, rootNames, options, host, old, diagnostics, refs, observe) {
   const builder = create(rootNames.map(toVirtual), options, host, old, diagnostics, refs)
-  const issues = project.pluginDiagnostics(builder.getProgram())
+  const issues = project.pluginDiagnostics(builder.getProgram(), observe)
   trace(
     (options.configFilePath ?? "inferred project") +
       ": verified " +
@@ -279,7 +275,7 @@ export async function buildSolution(args, watch, observe, notify) {
       for (const config of settings?.options.configFile?.extendedSourceFiles ?? []) observe?.(config)
       if (!managed || !settings || buildOptions.clean || buildOptions.dry) continue
       const context = { configFileName: file, compilerOptions: settings.options }
-      const project = createProject(await readPlugins(language, observe), ts.sys, context, failureHandler(observe))
+      const project = createProject(await readPlugins(language, observe), ts.sys, context, failureHandler)
       contexts.set(file, { project, context })
       // Build metadata from tsc or a previous plugin implementation cannot
       // certify this configuration. Native watch reuses metadata from this run.
@@ -353,7 +349,8 @@ export async function buildSolution(args, watch, observe, notify) {
         perProject,
         old ?? active.previous,
         diagnostics,
-        refs
+        refs,
+        observe
       )
       if (watch) active.previous = builder
       return builder
@@ -405,7 +402,7 @@ export async function watchSingle(args, observe, notify) {
     throw Error("Project and source files cannot be passed together")
   const context = { configFileName: tsconfig, compilerOptions: parsed.options }
   watchConfigInputs(tsconfig, language, observe)
-  const project = createProject(await readPlugins(language, observe), ts.sys, context, failureHandler(observe))
+  const project = createProject(await readPlugins(language, observe), ts.sys, context, failureHandler)
   const system = watchingSystem(project.host, project.physical)
   const settings = tsconfig && ts.getParsedCommandLineOfConfigFile(tsconfig, parsed.options, parseHost)
   const stopSourceSet = watchSourceSet(tsconfig, settings, notify)
@@ -459,7 +456,8 @@ export async function watchSingle(args, observe, notify) {
           overlay,
           old,
           diagnostics,
-          refs
+          refs,
+          observe
         )
         cold = false
         return builder

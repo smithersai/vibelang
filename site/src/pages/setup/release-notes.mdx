@@ -63,6 +63,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - The TypeScript playground used to send you to an external editor. You can now edit the example or preview a public GitHub project's declarations as a VibeLang dialect at [the playground](https://vibelang.sh/play). Download the plugin and compare each rewritten file with its reconstructed TypeScript.
 
+- Creating `input.vibe.ts` next to `input.vibe` could go unnoticed until the original file changed. Project and solution watch now report the conflict and resume when the extra file is removed.
+
 - When a Windows package manager is missing, `create-vibelang` now names the missing command and explains how to install dependencies in the new project.
 
 ## 0.0.16
