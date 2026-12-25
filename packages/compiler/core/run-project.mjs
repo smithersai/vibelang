@@ -61,14 +61,15 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     sourceRoot: undefined,
     mapRoot: undefined
   }
-  const compiler = configureCompilerHost(options, host)
+  const compiler = configureCompilerHost(options, host, new Map())
   const rootNames = [...new Set([...settings.fileNames, ...extraRoots].map(toVirtual))]
   // Validate authored options before changing declaration and emit settings.
   const authored = ts.createProgram({ rootNames, options: settings.options, host: compiler,
     projectReferences: settings.projectReferences })
   check(authored.getOptionsDiagnostics().map(remap))
+  // Share parsed files, not the authored program: TypeScript would reuse its
+  // module resolutions, which depend on the output paths changed above.
   const program = ts.createProgram({
-    oldProgram: authored,
     rootNames,
     options,
     host: compiler,
