@@ -15,6 +15,12 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 ### Bugs fixed since 0.0.16
 
+- With a language plugin or `.vibe` sources, `vibe` returned status 1 for every failure and returned 0 without checking anything when the directory had a `vibe.config.json` but no `tsconfig.json`. It now returns the same statuses as `tsc`: 2 when output was written despite errors, and 1 with the usage text when there are no inputs.
+
+- Completions listed globals, and hover, go to definition and rename did nothing, when a plugin inserted text exactly at the cursor, such as a closing parenthesis after the expression being typed. The language server now stays with the word before the cursor.
+
+- In a workspace with TypeScript project references, the language server read each referenced project's built declarations. A fresh checkout showed false TS6305 or TS2307 errors, a changed library showed no error in its importers until the next build, and Go to Definition opened generated `.d.ts` files. The language server now reads the referenced project's source with that project's own plugins. To keep using built declarations, set `disableSourceOfProjectReferenceRedirect` in the importing project's `compilerOptions`.
+
 - The HTTP API, domain search, and upload examples now show how to pass values through `|>` and use `%` for the current value with their pinned 0.0.16 compiler.
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
@@ -31,9 +37,25 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - The playground's 40-file GitHub preview could miss types and packages in larger repositories. Download the project tool from [the playground](https://vibelang.sh/play) to process a larger public repository or an existing private checkout offline. The ZIP lists omissions and links direct type imports to declarations by file and line.
 
+- When a language plugin threw an error, or both `page.vibe` and `page.vibe.ts` existed, `vibe -b` replaced the compiled file with an empty module. A failing plugin could also stop `vibe --watch` from noticing further edits, or end `vibe -b --force` with `Cannot set properties of undefined`. These commands now report the problem, keep the previous output and rebuild once it is fixed.
+
+- A project that referenced another one listing `.vibe` sources by name in `files` compiled those sources itself, without their plugins, and reported TS6059 or syntax errors. `vibe -p`, `vibe run` and the language server now use the referenced project's declarations, as they already did for `include` patterns.
+
 - Concurrent Node child processes spawned under `vibelang/register` with private `TMPDIR` directories could miss the compile cache and stampede on a cold cache, and advisory warnings from unrelated project source files spammed standard error on every load. `vibelang/register` now defaults to a stable per-user cache directory (`XDG_CACHE_HOME/vibelang`, `~/.cache/vibelang`, or `LOCALAPPDATA/vibelang` with `TMPDIR` fallback), pins `VIBELANG_CACHE_DIR` for child processes, coordinates cold-cache misses with a cross-process single-flight lock, and limits warnings to the imported file (configurable via `VIBELANG_REGISTER_WARNINGS`).
 
+- When several files had the same error at the same position, such as one missing import at the top of each, `vibe` reported only the first file. `vibe -b` and `vibe --watch` did the same for errors from language plugins, and `vibe` mixed errors from different files together. Every affected file is now reported, in the same order as `tsc`.
+
+- `vibe run` and `vibelang/register` could run a different file from the one TypeScript checked. This happened when a package import had separate `import` and `require` targets and one source file used both, or used only types from the other. Each import now runs the target for its own syntax, as the built program does.
+
+- Pressing Ctrl-C under `vibe run` sent the program SIGINT twice, which killed a `process.once("SIGINT")` handler before its cleanup finished. The terminal's signal now arrives once, and a signal sent to `vibe` from outside a terminal is still forwarded.
+
+- `vibe run` rejected projects that `vibe --noEmit` accepted when they imported `#lib/value.ts` with `allowImportingTsExtensions`, or contained any `.tsx` file with `jsx: "preserve"`. Imports now resolve from the checked program, and preserved JSX stops only an entry that loads it.
+
+- `vibe run` and `node --import vibelang/register` refused a script or test outside the project's `rootDir` with TS6059, including `scripts/` or `test/` in a new starter project. They now check and run it, because the loader writes no build output. A project whose `include` matches no files can also run an explicit entry.
+
 - The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301` to `EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay under 18 kB.
+
+- In a workspace whose `tsconfig.json` only lists `references`, as Vite scaffolds, `vibe run` failed with TS6305 and the language server reported false errors, because both ignored the options and plugins of the project that includes the file. Both now use that referenced project. `VIBELANG_PROJECT` still selects a project explicitly.
 
 - The TypeScript playground used to send you to an external editor. You can now edit the example or preview a public GitHub project's declarations as a VibeLang dialect at [the playground](https://vibelang.sh/play). Download the plugin and compare each rewritten file with its reconstructed TypeScript.
 
