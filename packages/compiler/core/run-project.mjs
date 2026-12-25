@@ -89,6 +89,19 @@ export function compileRuntime(tsconfig, plugins, entries) {
   const authored = ts.createProgram({ rootNames, options: settings.options, host: compiler,
     projectReferences: settings.projectReferences })
   check(relevant(authored.getOptionsDiagnostics()).map(remap))
+  // Even when no declarations are emitted, package imports may name a
+  // declaration output. Keep the authored mapping back to its source.
+  const resolutionOptions = settings.options.declarationDir ? settings.options : options
+  const resolutions = ts.createModuleResolutionCache(
+    host.getCurrentDirectory(), ts.createGetCanonicalFileName(ts.sys.useCaseSensitiveFileNames), resolutionOptions
+  )
+  if (settings.options.declarationDir) {
+    compiler.resolveModuleNameLiterals = (literals, file, reference, _options, source) =>
+      literals.map(literal => ts.resolveModuleName(
+        literal.text, file, resolutionOptions, compiler, resolutions, reference,
+        authored.getModeForUsageLocation(source, literal)
+      ))
+  }
   const program = ts.createProgram({
     oldProgram: authored,
     rootNames,
@@ -99,7 +112,6 @@ export function compileRuntime(tsconfig, plugins, entries) {
   check([...pluginDiagnostics(program), ...relevant(ts.getPreEmitDiagnostics(program)).map(remap)])
   const maps = new Map(),
     outputs = new Map()
-  const resolutions = ts.createModuleResolutionCache(host.getCurrentDirectory(), (path) => path, options)
   function projectFile(module) {
     if (!module || module.isExternalLibraryImport) return
     const path = resolve(module.resolvedFileName)
@@ -125,7 +137,7 @@ export function compileRuntime(tsconfig, plugins, entries) {
         // createRequire() and a computed import() can reach this specifier with
         // the syntax the checker did not see. Resolve it as TypeScript would.
         const target = projectFile(checked === undefined || checked === mode || relative ? module
-          : ts.resolveModuleName(specifier, source.fileName, options, compiler, resolutions, undefined, mode).resolvedModule)
+          : ts.resolveModuleName(specifier, source.fileName, resolutionOptions, compiler, resolutions, undefined, mode).resolvedModule)
         if (!target) continue
         imports[syntax].set(specifier, target)
         if (emitted !== specifier) imports[syntax].set(emitted, target)

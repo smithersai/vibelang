@@ -478,3 +478,49 @@ sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(s
   assert.match(r.stdout, /cleaning\s+cleaned/, r.stdout + r.stderr)
   assert.equal(r.status, 7)
 })
+
+test("computed imports and createRequire ignore stale outputs of checked modules", (t) => {
+  const { write, run } = project(t)
+  write("package.json", JSON.stringify({ type: "module", imports: { "#lib": "./dist/lib.mjs" } }))
+  write("tsconfig.json", JSON.stringify({
+    compilerOptions: { rootDir: "src", outDir: "dist", module: "NodeNext", target: "ES2022", types: [] },
+    include: ["src"]
+  }))
+  write("src/env.d.ts", 'interface ImportMeta { url: string }\ndeclare module "node:module" { export function createRequire(url: string): (id: string) => any }')
+  write("src/value.cts", 'export const n = 42')
+  write("src/lib.mts", 'export const n = 7')
+  write("src/value.cjs", "exports.n = 0")
+  write("dist/lib.mjs", "export const n = 0")
+  write("src/other.cjs", "exports.n = 5")
+  write("src/index.mts", `import { createRequire } from "node:module"
+    const req = createRequire(import.meta.url)
+    const specifier: string = "#lib"
+    console.log(req("./value.cjs").n, (await import(specifier)).n, req("./other.cjs").n)`)
+  for (const viaCLI of [false, true]) {
+    const r = run("src/index.mts", [], viaCLI)
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stdout.trim(), "42 7 5")
+  }
+})
+
+test("conditional imports use current sources when separate declarations are stale", (t) => {
+  const { write, run } = project(t)
+  write("package.json", JSON.stringify({ type: "module", imports: {
+    "#value": { types: "./types/value.d.ts", default: "./lib/value.js" }
+  } }))
+  write("tsconfig.json", JSON.stringify({ compilerOptions: {
+    module: "NodeNext", target: "ES2022", strict: true, skipLibCheck: true, types: [],
+    rootDir: "src", outDir: "lib", declaration: true, declarationDir: "types"
+  }, include: ["src"] }))
+  write("types/value.d.ts", "export declare const value: number")
+  write("lib/value.js", "export const value = 1")
+  write("src/value.ts", 'export const value: string = "fresh"')
+  write("src/index.ts", 'import { value } from "#value"; const answer: string = value; console.log(answer)')
+  const good = run("src/index.ts")
+  assert.equal(good.status, 0, good.stderr)
+  assert.equal(good.stdout.trim(), "fresh")
+  write("src/index.ts", 'import { value } from "#value"; const answer: number = value; console.log(answer)')
+  const bad = run("src/index.ts")
+  assert.notEqual(bad.status, 0)
+  assert.match(bad.stderr, /TS2322/)
+})

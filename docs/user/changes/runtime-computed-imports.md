@@ -1,0 +1,1 @@
+A computed import or a call to `createRequire` could load old JavaScript even when `vibe run` had checked its source. Package imports could also pick up stale types when declarations and JavaScript were built into separate directories. Both runtime entry points now follow the current source for those paths.
