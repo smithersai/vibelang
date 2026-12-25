@@ -1,4 +1,4 @@
-import { dirname, parse, resolve } from "node:path"
+import { dirname, isAbsolute, parse, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import ts from "typescript"
 import { configureCompilerHost, createProject, toVirtual } from "./project.mjs"
@@ -19,9 +19,15 @@ function check(diagnostics) {
   })
 }
 
+function contains(directory, path) {
+  const diff = relative(directory, path)
+  return diff !== ".." && !diff.startsWith(".." + sep) && !isAbsolute(diff)
+}
+
 // Compile the graph before returning any executable code. Outputs stay in
 // memory even when the project's build normally writes declarations or JS.
-export function compileRuntime(tsconfig, plugins, extraRoots) {
+export function compileRuntime(tsconfig, plugins, entries) {
+  const extraRoots = [...entries]
   const context = { configFileName: tsconfig }
   const { host, files, remap, pluginDiagnostics } = createProject(plugins, ts.sys, context)
   const settings = tsconfig
@@ -36,7 +42,21 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
         errors: []
       }
   if (!settings) throw new Error("Cannot read TypeScript project: " + tsconfig)
-  check(settings.errors)
+  // An explicit entry is an input even when the config's own globs match none.
+  const isEmpty = (d) => d.code === 18002 || d.code === 18003
+  check(settings.errors.filter((d) => !extraRoots.length || !isEmpty(d)))
+  const { rootDir, rewriteRelativeImportExtensions } = settings.options
+  const outsideBuild = extraRoots.length > 0 && (settings.errors.some(isEmpty) ||
+    (!!rootDir && extraRoots.some((path) => !contains(rootDir, resolve(path)))))
+  const ignored = new Set([
+    // The loader forces import rewriting and resolves every edge from the
+    // checked graph, so imports the rewriter cannot handle are safe here.
+    ...(rewriteRelativeImportExtensions ? [] : [2876, 2877, 2878]),
+    // rootDir lays out build output. Nothing is written for a test or script
+    // that sits beside it, including a JS input whose output path is itself.
+    ...(outsideBuild ? [5011, 5055, 6059] : [])
+  ])
+  const relevant = (diagnostics) => diagnostics.filter((d) => !ignored.has(d.code))
   context.compilerOptions = settings.options
   const options = {
     ...settings.options,
@@ -66,7 +86,7 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
   // Validate authored options before changing declaration and emit settings.
   const authored = ts.createProgram({ rootNames, options: settings.options, host: compiler,
     projectReferences: settings.projectReferences })
-  check(authored.getOptionsDiagnostics().map(remap))
+  check(relevant(authored.getOptionsDiagnostics()).map(remap))
   const program = ts.createProgram({
     oldProgram: authored,
     rootNames,
@@ -74,7 +94,7 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
     host: compiler,
     projectReferences: settings.projectReferences
   })
-  check([...pluginDiagnostics(program), ...ts.getPreEmitDiagnostics(program).map(remap)])
+  check([...pluginDiagnostics(program), ...relevant(ts.getPreEmitDiagnostics(program)).map(remap)])
   const maps = new Map(),
     outputs = new Map()
   function resolvedImports(source) {
@@ -133,7 +153,12 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
       [ts.ModuleKind.AMD, ts.ModuleKind.UMD, ts.ModuleKind.System].includes(kind) ||
       name.endsWith(".jsx")
     ) {
-      throw new Error("vibelang/register: " + file.fileName + " must emit Node-compatible JavaScript")
+      // Only a module that executes needs Node-compatible output. A script can
+      // share its project with JSX that another tool compiles.
+      outputs.set(file.fileName, {
+        error: "vibelang/register: " + file.fileName + " must emit Node-compatible JavaScript"
+      })
+      return
     }
     outputs.set(file.fileName, {
       imports: resolvedImports(source),
@@ -142,8 +167,9 @@ export function compileRuntime(tsconfig, plugins, extraRoots) {
       format: kind === ts.ModuleKind.CommonJS ? "commonjs" : "module"
     })
   }, undefined, undefined, transforms)
-  check(result.diagnostics.map(remap))
+  check(relevant(result.diagnostics).map(remap))
   for (const output of outputs.values()) {
+    if (output.error) continue
     const map = maps.get(output.name)
     if (map)
       output.source = output.source.replace(

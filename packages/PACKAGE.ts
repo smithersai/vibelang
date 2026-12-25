@@ -5,6 +5,7 @@ const compiler = S.Filegroup({
   srcs: S.glob([
     "compiler/core/**",
     "compiler/bin/vibelang",
+    "compiler/skills/**",
     "compiler/test/core/**",
     "compiler/package*.json",
     "compiler/README.md",
@@ -15,6 +16,7 @@ const starter = S.Filegroup({
   srcs: [
     ...S.glob([
       "create-vibelang/bin/**",
+      "create-vibelang/template/**",
       "create-vibelang/test/**",
       "create-vibelang/package*.json",
       "create-vibelang/README.md",
@@ -31,7 +33,13 @@ export const Package = S.Package({
     "compiler-test": S.Shell.Test({
       summary: "Check the upstream TypeScript frontend, runtime, editor and project-configured plugins.",
       shell: "node --test packages/compiler/test/core/*.test.mjs",
-      data: [compiler],
+      data: [
+        compiler,
+        S.file("create-vibelang/package.json"),
+        S.file("//scripts/release/npm-pack.mjs"),
+        S.file("//.github/workflows/core.yml"),
+        S.file("//PACKAGE.ts")
+      ],
       tools: [node],
       sandbox: "none",
       timeout: "10m"

@@ -538,3 +538,65 @@ test("documentSymbols, documentHighlights, implementations, completionResolve, h
   await rpc.sendNotification("exit")
   assert.equal((await exit)[0], 0)
 })
+
+test("a caret beside inserted text keeps completions, hover and rename on the word being typed", async (t) => {
+  const root = fixture(t)
+  config(root, false)
+  // Lower "pipe expression" to "id(expression)". The closing parenthesis is an
+  // insertion at the exact offset where the author is typing.
+  writeFileSync(join(root, "wrap.mjs"), `export default {name: "wrap", forms: ["pipe"], transform({source}) {
+    return {edits: [...source.matchAll(/pipe ([^\\n]*)/g)].flatMap((m) => [
+      {start: m.index, end: m.index + 5, text: "id("},
+      {start: m.index + m[0].length, end: m.index + m[0].length, text: ")"}
+    ])}
+  }}`)
+  writeFileSync(join(root, "vibe.config.json"), '{"plugins":["./wrap.mjs"]}')
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const file = join(root, "main.vibe")
+  const open = async (expression) => {
+    const source = doc(file, `const id = <T,>(x: T) => x\nconst obj = {greeting: "hi"}\nconst r = pipe ${expression}\n`)
+    workspace.update(source)
+    return { source, project: await workspace.project(file) }
+  }
+  for (const expression of ["obj.", "obj.gre"]) {
+    const { source, project } = await open(expression)
+    const labels = project.completions(file, pos(source, "pipe " + expression, 5 + expression.length)).map((item) => item.label)
+    assert.deepEqual(labels, ["greeting"], expression)
+  }
+  const { source, project } = await open("obj")
+  for (const delta of [5, 8]) {
+    const caret = pos(source, "pipe obj", delta)
+    assert.match(project.hover(file, caret)?.contents[0].value ?? "", /const obj/, "caret at " + delta)
+    assert.equal(spelling(source, project.definitions(file, caret)[0].range), "obj")
+    const edits = Object.values(project.rename(file, caret, "item").changes).flat()
+    assert.deepEqual(edits.map((edit) => spelling(source, edit.range)), ["obj", "obj"])
+  }
+})
+
+test("files in a solution-style workspace use the referenced project that includes them", async (t) => {
+  const root = fixture(t)
+  mkdirSync(join(root, "src"))
+  mkdirSync(join(root, "tools"))
+  const write = (name, value) => writeFileSync(join(root, name), typeof value === "string" ? value : JSON.stringify(value))
+  const compilerOptions = { composite: true, strict: true, module: "ESNext", moduleResolution: "bundler", target: "ES2022", types: [] }
+  write("tsconfig.json", { files: [], references: [{ path: "./tsconfig.app.json" }, { path: "./tools" }] })
+  write("tsconfig.app.json", { compilerOptions: { ...compilerOptions, paths: { "@/*": ["./src/*"] } }, include: ["src"] })
+  write("tools/tsconfig.json", { compilerOptions: { ...compilerOptions, strict: false }, include: ["*.vibe"] })
+  write("src/value.vibe", "export const value = 1")
+  const text = 'import { value } from "@/value.vibe"; export const label: string = value'
+  write("src/main.vibe", text)
+  write("tools/loose.vibe", "export const size = (input) => input.length")
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const codes = async (name, source) => {
+    const path = join(root, name)
+    workspace.update(doc(path, source))
+    return (await workspace.project(path)).diagnostics(path).map((issue) => issue.code)
+  }
+  // The alias resolves, so the only error is the real one.
+  assert.deepEqual(await codes("src/main.vibe", text), [2322])
+  assert.deepEqual(await codes("tools/loose.vibe", "export const size = (input) => input.length"), [])
+  // A file no reference includes keeps the nearest config.
+  assert.deepEqual(await codes("scratch.vibe", "export const size = (input) => input.length"), [7006])
+})

@@ -294,3 +294,87 @@ test("register executes CommonJS projects with extensionless relative imports", 
   assert.equal(r.status, 0, r.stderr)
   assert.equal(r.stdout.trim(), "42")
 })
+
+test("an entry outside the build's rootDir or include list still runs checked", (t) => {
+  const { dir, write, run } = project(t)
+  write("src/value.ts", "export const value: number = 7")
+  write("scripts/helper.ts", "export const helper: number = 1")
+  write("scripts/plain.js", "export const plain = 2")
+  write("scripts/seed.ts", 'import {value} from "../src/value.js"; import {helper} from "./helper.js"; import {plain} from "./plain.js"; console.log(value + helper + plain)')
+  write("scripts/bad.ts", 'const value: string = 1; console.log("side effect")')
+  for (const [include, options] of [["src", { rootDir: "src" }], ["missing", {}]]) {
+    write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, allowJs: true, outDir: "dist", ...options }, include: [include] }))
+    const good = run("scripts/seed.ts")
+    assert.equal(good.status, 0, good.stderr)
+    assert.equal(good.stdout.trim(), "10")
+    const bad = run("scripts/bad.ts")
+    assert.notEqual(bad.status, 0)
+    assert.match(bad.stderr, /scripts\/bad\.ts\(1,7\): error TS2322/)
+    assert.equal(bad.stdout, "")
+  }
+  assert.equal(existsSync(join(dir, "dist")), false)
+  // The project's own sources still have to satisfy the layout a build enforces.
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", rootDir: "src" }, include: ["src", "scripts/helper.ts"] }))
+  assert.match(run("src/value.ts").stderr, /error TS6059/)
+})
+
+test("package imports with TypeScript extensions run when the project accepts them", (t) => {
+  const { write, run } = project(t)
+  const config = (options) => write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "NodeNext", strict: true, ...options }, include: ["src"] }))
+  write("package.json", '{"type":"module","imports":{"#lib/*":"./src/*"}}')
+  write("src/value.ts", "export const value: number = 7")
+  write("src/index.ts", 'import {value} from "#lib/value.ts"; console.log(value)')
+  config({ allowImportingTsExtensions: true, noEmit: true })
+  const good = run("src/index.ts")
+  assert.equal(good.status, 0, good.stderr)
+  assert.equal(good.stdout.trim(), "7")
+  // A project that asks for rewriting gets the same error here as in a build.
+  config({ rewriteRelativeImportExtensions: true, outDir: "dist", rootDir: "src" })
+  assert.match(run("src/index.ts").stderr, /error TS2877/)
+})
+
+test("JSX left for another tool only stops an entry that imports it", (t) => {
+  const { write, run } = project(t)
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { module: "ESNext", moduleResolution: "bundler", strict: true, noEmit: true, jsx: "preserve" }, include: ["src"] }))
+  write("src/jsx.d.ts", "declare namespace JSX { interface IntrinsicElements { div: {} } }")
+  write("src/view.tsx", "export const view = () => <div/>")
+  write("src/script.ts", 'console.log("script")')
+  write("src/page.ts", 'import {view} from "./view"; console.log("page", view)')
+  const script = run("src/script.ts")
+  assert.equal(script.status, 0, script.stderr)
+  assert.equal(script.stdout.trim(), "script")
+  const page = run("src/page.ts")
+  assert.notEqual(page.status, 0)
+  assert.equal(page.stdout, "")
+  assert.match(page.stderr, /view\.tsx must emit Node-compatible JavaScript/)
+})
+
+// Node cannot open a pseudo-terminal, and only a terminal signals the group.
+const python = process.platform !== "win32" && spawnSync("python3", ["-c", "import pty"]).status === 0
+test("Ctrl-C reaches a running program once, so its cleanup can finish", { skip: !python && "needs python3 for a pseudo-terminal", timeout: 30000 }, (t) => {
+  const { dir, write } = project(t)
+  write("src/keepalive.ts", "export {}")
+  write("entry.mjs", 'process.once("SIGINT",()=>{console.log("cleaning");setTimeout(()=>{console.log("cleaned");process.exit(7)},300)});console.log("ready");setInterval(()=>{},1000);')
+  // Signals that arrive together can merge. Delay the parent's own handler so
+  // that a relayed signal always follows the one the terminal delivered.
+  write("cli.mjs", `import {runCommand} from ${JSON.stringify(runner)};process.on("SIGINT",()=>{const until=Date.now()+150;while(Date.now()<until);});process.exitCode=await runCommand(process.argv.slice(2));`)
+  write("terminal.py", `import os, pty, sys
+pid, fd = pty.fork()
+if pid == 0: os.execv(sys.argv[1], sys.argv[1:])
+seen, sent = b"", False
+while True:
+    try: data = os.read(fd, 4096)
+    except OSError: break
+    if not data: break
+    seen += data
+    if b"ready" in seen and not sent:
+        sent = True
+        os.write(fd, b"\\x03")
+status = os.waitpid(pid, 0)[1]
+sys.stdout.write(seen.decode())
+sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status))
+`)
+  const r = spawnSync("python3", ["terminal.py", process.execPath, "cli.mjs", "entry.mjs"], { cwd: dir, encoding: "utf8", timeout: 25000 })
+  assert.match(r.stdout, /cleaning\s+cleaned/, r.stdout + r.stderr)
+  assert.equal(r.status, 7)
+})

@@ -1,12 +1,14 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { tmpdir } from "node:os"
 import { once } from "node:events"
 import { spawn, spawnSync } from "node:child_process"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { setTimeout as delay } from "node:timers/promises"
+import { TextDocument } from "vscode-languageserver-textdocument"
+import { EditorWorkspace } from "../../core/editor.mjs"
 
 const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
 const read = (path) => readFileSync(path, "utf8")
@@ -389,4 +391,34 @@ test("watchSourceSet reacts to Windows backslash paths in dotted ancestor direct
   callback("C:\\repo\\v1.0\\subdir")
   await delay(150)
   assert.equal(discovered, true)
+})
+
+test("a reference that lists authored files by name is consumed through its declarations", async (t) => {
+  const root = fixture(t)
+  const write = (name, text) => {
+    mkdirSync(dirname(join(root, name)), { recursive: true })
+    writeFileSync(join(root, name), text)
+  }
+  const compilerOptions = { module: "NodeNext", strict: true, rootDir: ".", outDir: "dist" }
+  write("package.json", '{"type":"module"}')
+  write("lib/tsconfig.json", JSON.stringify({ compilerOptions: { ...compilerOptions, composite: true }, files: ["index.vibe"] }))
+  write("lib/vibe.config.json", '{"plugins":["./token.mjs"]}')
+  write("lib/token.mjs", 'export default {name:"token",forms:["TOKEN"],transform({source}){const start=source.indexOf("TOKEN");return {edits:start<0?[]:[{start,end:start+5,text:"42"}]}}}')
+  write("lib/index.vibe", "export const value = TOKEN")
+  write("app/tsconfig.json", JSON.stringify({ compilerOptions, files: ["main.ts"], references: [{ path: "../lib" }] }))
+  const source = 'import {value} from "../lib/index.vibe.js"; export const answer: number = value; console.log(answer)'
+  write("app/main.ts", source)
+  const run = (...args) => spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" })
+  const built = run(bin, "-b", "lib")
+  assert.equal(built.status, 0, built.stdout + built.stderr)
+  // The consumer has no plugins, so reading lib's source instead would report TOKEN.
+  const consumer = run(bin, "-p", "app", "--pretty", "false")
+  assert.equal(consumer.status, 0, consumer.stdout + consumer.stderr)
+  const executed = run(bin, "run", "app/main.ts")
+  assert.equal(executed.stdout.trim(), "42", executed.stderr)
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const file = join(root, "app/main.ts")
+  workspace.update(TextDocument.create(pathToFileURL(file).href, "typescript", 1, source))
+  assert.deepEqual((await workspace.project(file)).diagnostics(file), [])
 })

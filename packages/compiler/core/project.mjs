@@ -22,6 +22,30 @@ export function findProject(args, cwd) {
   return { parsed, tsconfig, language }
 }
 
+// A solution config, such as the one Vite scaffolds, only lists references. A
+// file then belongs to the referenced project that includes it, with that
+// project's options and plugins. "inputs" caches each config's parsed file list.
+export function owningConfig(tsconfig, file, inputs = new Map()) {
+  if (!ts.readConfigFile(tsconfig, ts.sys.readFile).config?.references?.length) return tsconfig
+  const target = toVirtual(resolve(file))
+  const { host } = createProject([])
+  const configs = new Set([tsconfig])
+  for (const config of configs) {
+    let project = inputs.get(config)
+    if (!project) {
+      const settings = parseReference(config, host)
+      project = {
+        files: new Set(settings?.fileNames.map(name => resolve(name))),
+        references: (settings?.projectReferences ?? []).map(ref => resolve(ts.resolveProjectReferencePath(ref)))
+      }
+      inputs.set(config, project)
+    }
+    if (project.files.has(target)) return config
+    for (const reference of project.references) configs.add(reference)
+  }
+  return tsconfig
+}
+
 // A TypeScript root can transitively import a .vibe file outside the
 // configured globs. Probe resolution without adding roots or checking types.
 export function needsVirtualHost(settings) {
@@ -63,13 +87,23 @@ export const toVirtual = path => path.endsWith(".vibe") ? path + ".ts" : path
 const isDeclaration = path => /\.d\.(?:[mc]?ts|[^/\\.]+\.ts)$/i.test(path)
 const isSource = path => /\.(?:tsx?|[mc]ts)$/i.test(path) && !isDeclaration(path)
 
+// Literal "files" entries bypass readDirectory. Give a referenced project's
+// inputs the same virtual names its imports resolve to, or TypeScript treats
+// them as sources of the importing project instead of using their declarations.
+export function parseReference(path, host) {
+  const settings = ts.getParsedCommandLineOfConfigFile(path, {}, { ...host, onUnRecoverableConfigFileDiagnostic() {} })
+  if (settings) settings.fileNames = settings.fileNames.map(toVirtual)
+  return settings
+}
+
 export function configureCompilerHost(options, host) {
   const compilerHost = ts.createCompilerHost(options)
   Object.assign(compilerHost, {
     fileExists: host.fileExists,
     readFile: host.readFile,
     readDirectory: host.readDirectory,
-    realpath: host.realpath
+    realpath: host.realpath,
+    getParsedCommandLine: path => parseReference(path, host)
   })
   compilerHost.getSourceFile = (path, languageVersionOrOptions) => {
     const text = host.readFile(path)
@@ -235,5 +269,8 @@ export function compile(project, plugins, write = ts.sys.write) {
   else if (options.listFiles || options.listFilesOnly) {
     for (const source of program.getSourceFiles()) write(physical(source.fileName) + ts.sys.newLine)
   }
-  return diagnostics.some(d => d.category === ts.DiagnosticCategory.Error) ? 1 : 0
+  if (!diagnostics.some(d => d.category === ts.DiagnosticCategory.Error)) return 0
+  return !emitted || emitted.emitSkipped
+    ? ts.ExitStatus.DiagnosticsPresent_OutputsSkipped
+    : ts.ExitStatus.DiagnosticsPresent_OutputsGenerated
 }

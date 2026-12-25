@@ -157,6 +157,7 @@ registerHooks({
     }
     const output = outputs.get(path)
     if (!output) throw new Error("vibelang/register: no executable output for " + path)
+    if (output.error) throw new Error(output.error)
     return { format: output.format, source: output.source, shortCircuit: true }
   }
 })

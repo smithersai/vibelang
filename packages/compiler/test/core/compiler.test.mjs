@@ -449,3 +449,31 @@ test("compile honors --pretty and remaps relatedInformation even when primary di
   assert.equal(normalize(remapped.relatedInformation[0].file.fileName), join(dir, "src/types.vibe"))
   assert.equal(remapped.relatedInformation[0].start, "SHIFT\nexport interface Person { ".length)
 })
+
+test("plugins without a TypeScript project or source files fail with upstream's usage", t => {
+  const {dir, write, run} = fixture(t)
+  rmSync(join(dir, "tsconfig.json"))
+  write("one.mjs", directive("one", "TOKEN", "42"))
+  write("vibe.config.json", '{"plugins":["./one.mjs"]}')
+  write("app.ts", "export const amount: string = TOKEN\n")
+  const actual = run(["--noEmit"]), reference = run(["--noEmit"], tsc)
+  assert.equal(actual.status, 1, "an unchecked project must not look like a passing check")
+  assert.equal(actual.status, reference.status)
+  assert.equal(actual.stdout, reference.stdout)
+  assert.match(run(["app.ts", "--noEmit"]).stdout, /app\.ts\(1,14\): error TS2322/)
+})
+
+test("projects with authored sources keep upstream's exit statuses", t => {
+  const {dir, write, run} = fixture(t)
+  for (const options of [{}, {noEmitOnError: true}, {noEmit: true}, {noEmit: true, noEmitOnError: true}]) {
+    write("tsconfig.json", JSON.stringify({compilerOptions: {module: "NodeNext", strict: true, rootDir: ".", outDir: "dist", ...options}, include: ["src"]}))
+    write("src/app.ts", 'export const amount: number = "wrong"\n')
+    const reference = run([], tsc)
+    rmSync(join(dir, "src/app.ts"))
+    write("src/app.vibe", 'export const amount: number = "wrong"\n')
+    const actual = run([])
+    rmSync(join(dir, "src/app.vibe"))
+    assert.match(actual.stdout, /app\.vibe\(1,14\): error TS2322/)
+    assert.equal(actual.status, reference.status, JSON.stringify(options))
+  }
+})

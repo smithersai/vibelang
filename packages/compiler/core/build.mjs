@@ -7,7 +7,7 @@ import { registerHooks } from "node:module"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
 import { hasConfiguredPlugins, loadPlugins } from "./index.mjs"
-import { createProject, findProject, languageConfig, needsVirtualHost, toVirtual } from "./project.mjs"
+import { createProject, findProject, languageConfig, needsVirtualHost, parseReference, toVirtual } from "./project.mjs"
 import { remapOutput } from "./source-maps.mjs"
 
 const configPath = (path) => (ts.sys.directoryExists(path) ? resolve(path, "tsconfig.json") : resolve(path))
@@ -452,6 +452,7 @@ export async function watchSingle(args, observe, notify) {
       undefined,
       parsed.watchOptions
     )
+    host.getParsedCommandLine = (path) => watchConfig(parseReference(path, parseHost))
     if (tsconfig && settings && !parsed.fileNames.length) {
       settings.fileNames = settings.fileNames.map(toVirtual)
       host.configFileParsingResult = watchConfig(settings)
