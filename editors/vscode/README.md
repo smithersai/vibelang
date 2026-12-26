@@ -4,7 +4,15 @@ This extension starts the project's VibeLang language server and gives `.vibe` d
 
 Install the VibeLang compiler in your project. Use **Extensions → Install from VSIX…** to install the matching extension from a local build. Open a trusted workspace containing a `.vibe` file or a `vibe.config.json`. Use **VibeLang: Show Language Server Output** to see which compiler started.
 
-Set `vibelang.server.path` to select the compiler explicitly. By default the extension looks for `node_modules/.bin/vibelang` in the workspace and its ancestors, then on `PATH`. Set `vibelang.server.typeScriptFiles` to `on` to request language-server features in `.ts` and `.tsx` documents too. The `auto` setting leaves regular TypeScript files with the editor's TypeScript service when it is enabled.
+Set `vibelang.server.path` to select the compiler explicitly. By default the extension looks for `node_modules/.bin/vibelang` in the workspace and its ancestors, then on `PATH`.
+
+Use `vibelang.server.typeScriptFiles` to choose who provides diagnostics,
+hover and completions for TypeScript and JavaScript, including TSX and JSX.
+
+- `auto` (default) includes those files when the built-in TypeScript extension
+  is disabled or Cursor has `typescript.experimental.useTsgo` enabled.
+- `on` always includes them. If diagnostics appear twice, switch to `auto`.
+- `off` serves only `.vibe` documents.
 
 Run `bun install --frozen-lockfile`, `bun run package`, and `bun test test/unit.test.ts` from this directory to build and check the VSIX. Run `bun run test` to open an isolated VS Code test workspace and exercise the packaged extension.
 

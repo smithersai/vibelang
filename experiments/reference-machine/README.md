@@ -2,13 +2,15 @@
 
 **PROPOSED:** This is an explicit-frame reference runtime for the language contract in [independent-design.md](../../docs/research/independent-design.md). It uses public Effect APIs and keeps handler clauses and resumed computations in one Effect fiber.
 
-**VERIFIED:** Effect is pinned to exactly 4.1.1. Installation and tests run with Bun:
+The manifest and lockfile pin Effect 4.2.1. Run these commands with Bun from
+`experiments/reference-machine/`.
 
 ```sh
-# VERIFIED: run from experiments/reference-machine/
-bun install
-bun test
+bun install --frozen-lockfile
+bun test --timeout 60000
 ```
+
+Expect 20 passing tests and 49 assertions. The longer timeout applies to each test.
 
 **VERIFIED:** [kernel.ts](./kernel.ts) implements cold IR nodes, dynamic deep handlers, one-shot resume/discontinue/abandonment, Context restoration, scopes, masks, fork/join and a resource handoff adapter. [kernel.test.ts](./kernel.test.ts) contains the seven requested scenarios and additional semantic probes. Recorded results are in [test-results.txt](./test-results.txt).
 
