@@ -1,7 +1,8 @@
 #!/bin/sh
 # Build, check and deploy the single Vocs site at vibelang.sh.
 # sh scripts/deploy-docs.sh --dry-run builds and checks only.
-# Without --dry-run, calls npm run deploy in site/. Redirects deploy separately.
+# Modular production deployments run via docs-production.yml.
+# The maintenance checkout retains its separate release verification below.
 # Credentials: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -12,6 +13,20 @@ case "${1:-}" in
 	"") ;;
 	*) echo "usage: sh scripts/deploy-docs.sh [--dry-run]" >&2; exit 2 ;;
 esac
+
+if [ -f "$root/packages/compiler/core/index.mjs" ] || [ ! -d "$root/packages/runtime" ]; then
+    if ! $dry_run; then
+        echo "deploy-docs: use the docs-production.yml workflow on main for modular documentation" >&2
+        exit 2
+    fi
+    cd "$root"
+    npm run setup
+    npm ci --prefix site
+    (cd site && node --test scripts/cloudflare-stack.test.mjs scripts/state-store-version.test.mjs scripts/deploy-load.test.mjs)
+    npm run docs:build
+    echo "deploy-docs: built site/dist, nothing deployed"
+    exit 0
+fi
 
 # Resolve npm latest before building or uploading. An explicit release override
 # supports candidate tarball rehearsals; network failures never use main's version.

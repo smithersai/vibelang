@@ -12,12 +12,16 @@ const globals = "declare global {\n  interface Env {\n    readonly token: string
 const user = "export declare function read(env: Env): string;\n"
 const options = { strict: true, types: [], module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler }
 
-function compare(after = globals, entryBatchSize = 1) {
+function compare(after = globals, entryBatchSize, indirect) {
   const root = mkdtempSync(join(tmpdir(), "api-identity-batch-ambient-"))
   try {
     const entries = {}
     for (const side of ["before", "after"]) {
       const files = { "a.d.ts": user, "z/globals.d.ts": side === "after" ? after : globals }
+      if (indirect) {
+        files["z/private.d.ts"] = files["z/globals.d.ts"]
+        files["z/globals.d.ts"] = indirect
+      }
       for (const [file, text] of Object.entries(files)) {
         mkdirSync(dirname(join(root, side, file)), { recursive: true })
         writeFileSync(join(root, side, file), text)
@@ -30,16 +34,26 @@ function compare(after = globals, entryBatchSize = 1) {
 }
 
 test("a batch keeps a global another entry reads", () => {
-  const result = compare()
+  const result = compare(globals, 1)
   assert.equal(result.comparisonComplete, true, JSON.stringify(result))
   assert.equal(result.identical, true, JSON.stringify(result))
 })
 
 test("batching still sees a changed global", () => {
-  const result = compare(globals.replace("token: string", "token: number"))
+  const result = compare(globals.replace("token: string", "token: number"), 1)
   assert.equal(result.identical, false, JSON.stringify(result))
 })
 
 test("batch size does not change a whole-program answer", () => {
   assert.deepEqual([1, 2].map(size => compare(globals, size).identical), [true, true])
+})
+
+test("entry batches retain indirect global augmentations", () => {
+  for (const link of ['import "./private.js";', '/// <reference path="./private.d.ts" />\nexport {};']) {
+    for (const size of [1, 2, undefined]) {
+      const result = compare(globals, size, link)
+      assert.equal(result.comparisonComplete, true, JSON.stringify(result))
+      assert.equal(result.identical, true, JSON.stringify(result))
+    }
+  }
 })

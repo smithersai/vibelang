@@ -122,3 +122,30 @@ test("conditional-export fixture libraries retain native missing BigInt errors",
   assert.ok(result.environmentDiagnostics.some(d=>d.blocking&&d.export==="X"&&/unresolved or erroneous/.test(d.diagnostic)),JSON.stringify(result))
  })
 })
+
+test("consumer mode and simultaneously active conditions select the compared pair",()=>{
+ for(const sibling of ["import","development"]){
+  fixture({browser:"./first.d.ts",[sibling]:"./second.d.ts",default:"./third.d.ts"},(pkg,root)=>{
+   writeFileSync(join(pkg,"second.d.ts"),"export type X=number;")
+   const after=join(root,"node_modules/after");cpSync(pkg,after,{recursive:true})
+   writeFileSync(join(after,"package.json"),JSON.stringify({name:"after",type:"module",
+    exports:{".":{[sibling]:"./second.d.ts",browser:"./first.d.ts",default:"./third.d.ts"}}}))
+   const customConditions=sibling==="import"?["browser"]:["browser",sibling]
+   const select=name=>ts.resolveModuleName(name,join(root,"consumer.ts"),{...nativeOptions,customConditions},
+    ts.sys,undefined,undefined,ts.ModuleKind.ESNext).resolvedModule.resolvedFileName
+   assert.equal(select("fixture"),join(pkg,"first.d.ts"))
+   assert.equal(select("after"),join(after,"second.d.ts"))
+   const result=guardedCompare(pkg,after)
+   assert.ok(result.typeDifferences.some(d=>d.export==="X"&&d.entrypoint.includes("browser")),JSON.stringify(result))
+  })
+ }
+})
+
+test("excessive custom-condition combinations report an unavailable comparison",()=>{
+ const targets=Object.fromEntries(Array.from({length:9},(_,i)=>["custom"+i,"./first.d.ts"]))
+ fixture(targets,pkg=>{
+  const result=guardedCompare(pkg,pkg)
+  assert.equal(result.comparisonComplete,false)
+  assert.match(result.environmentDiagnostics[0].diagnostic,/custom export conditions/)
+ })
+})

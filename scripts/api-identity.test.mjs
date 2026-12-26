@@ -1205,11 +1205,24 @@ test("exactOptionalPropertyTypes distinguishes a?: T from a?: T | undefined (#53
     { "tsconfig.json": tsconfig, "index.d.ts": "export declare const o: { a?: string };" },
     { "tsconfig.json": tsconfig, "index.d.ts": "export declare const o: { a?: string | undefined };" },
     (a, b) => {
-      const diff = compareApiIdentity(ts, a, b)
-      assert.equal(diff.comparisonComplete, true, JSON.stringify(diff))
-      assert.equal(diff.identical, false, JSON.stringify(diff))
-      assert.ok(diff.typeDifferences.length > 0, JSON.stringify(diff))
+      for (const compilerOptions of [{}, { exactOptionalPropertyTypes: false }]) {
+        const diff = comparePure(a, b, compilerOptions)
+        assert.equal(diff.comparisonComplete, true, JSON.stringify(diff))
+        assert.equal(diff.identical, false, JSON.stringify(diff))
+        assert.ok(diff.typeDifferences.length > 0, JSON.stringify(diff))
+      }
     },
     { types: "./index.d.ts" },
   )
+})
+
+test("inference bridges preserve authored names and avoid collisions", () => {
+  const helper = "export type ElementOf<T> = T extends (infer I)[] ? I : never;"
+  for (const wrap of [type => type, type => "export namespace N { " + type + " }"]) {
+    const api = type => helper + wrap(type ? "export type __api_infer_0 = " + type + ";" : "")
+    pass(api("string"), api("string"))
+    fail(api("string"), api("number"))
+    fail(api("string"), api(null), "nameDifferences")
+    fail(wrap("export type __api_infer_Result = string;"), wrap("export type __api_infer_Result = number;"))
+  }
 })

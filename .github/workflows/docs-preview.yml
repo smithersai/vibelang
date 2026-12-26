@@ -59,7 +59,21 @@ jobs:
         with:
           name: docs-preview
           path: site/dist/public
+      - name: Check that the preview still represents main
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(cat site/dist/public/preview-commit.txt)" = "$GITHUB_SHA"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          test -n "$head"
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping superseded preview $GITHUB_SHA (main is $head)"
+          fi
       - name: Deploy and verify the separate preview Worker
+        if: steps.freshness.outputs.current == 'true'
         working-directory: site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

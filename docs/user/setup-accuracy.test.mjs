@@ -24,16 +24,30 @@ test("published guides keep checkout automation and VibeLang quick fixes out of 
 })
 
 test("setup uses Bun 1.4.2 as the minimum when Bun is optional", () => {
-  for (const page of ["001-onboarding.md", "013-getting-started.md", "getting-started/004-installation.md", "setup.md"]) {
+  for (const page of ["013-getting-started.md", "getting-started/004-installation.md"]) {
     const text = read(page)
     assert.match(text, /1\.4\.2/, page)
     assert.doesNotMatch(text, /\b1\.4(?:\.[01])?`? or later\b/, page)
   }
 })
 
-test("Vitest uses the starter test project and Devtools documents shipped lint integrations", () => {
+test("modular onboarding matches the packaged TypeScript starter and compiler", () => {
+  const starter = new URL("../../packages/create-vibelang/template/", import.meta.url)
+  const { scripts } = JSON.parse(readFileSync(new URL("package.json", starter), "utf8"))
+  const { compilerOptions } = JSON.parse(readFileSync(new URL("tsconfig.json", starter), "utf8"))
+  const source = readFileSync(new URL("src/index.ts", starter), "utf8")
+  const page = read("001-onboarding.md")
+  assert.ok(page.includes(source.trim()))
+  for (const command of [scripts.check, scripts.build, scripts.start]) assert.ok(page.includes(command))
+  assert.equal(scripts.start, "node " + compilerOptions.outDir + "/index.js")
+  const compiler = JSON.parse(readFileSync(new URL("../../packages/compiler/package.json", import.meta.url), "utf8"))
+  assert.ok(read("setup.md").includes("TypeScript " + compiler.dependencies.typescript))
+  for (const version of compiler.engines.node.match(/\d+\.\d+\.\d+/g)) assert.ok(read("setup.md").includes(version))
+})
+
+test("legacy installation and Devtools examples agree on their Vitest project", () => {
   const devtools = read("getting-started/012-devtools.md")
-  const starter = readFileSync(new URL("../../templates/app/vitest.config.ts", import.meta.url), "utf8")
+  const starter = read("getting-started/004-installation.md")
   const config = starter.match(/vibelang\(\{ project: "tsconfig\.test\.json" \}\)/)?.[0]
   assert.ok(config, "expected the starter to select its test project")
   assert.ok(devtools.includes(config), "the Devtools example must select the test project")

@@ -1,7 +1,7 @@
 import { propertySlice, slicedCheck } from "./property-slice.mjs"
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { join, resolve } from "node:path"
+import { join, relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { inspect } from "node:util"
 
@@ -33,13 +33,17 @@ function* savedRegressions(regressions, name) {
 /** Caller owns fast-check and the runner. Inputs and regression JSON contain data, never closures. */
 export async function checkProperty(fc, {
   name, rule, command, arbitrary, check, numRuns = 50, generatorVersion = 1,
+  replayFrom = /(?:^|\s)(?:packages|docs|scripts)\//.test(command) ? root : process.cwd(),
   regressions, artifacts = () => ({}), diagnostics = () => "", env = process.env
 }) {
   if (env.FC_PATH !== undefined && !env.FC_PROPERTY) throw new Error("FC_PATH requires FC_PROPERTY")
   if (env.FC_PROPERTY && env.FC_PROPERTY !== name) return
   // Saved inputs survive generator changes; replay them before starting discovery.
   for (const { file, regression } of savedRegressions(regressions, name)) {
-    if (!regression.knownFailure) await check(regression.input)
+    const replaySaved = async () => {
+      if (await check(regression.input) === false) throw new Error(file + ": Property failed by returning false")
+    }
+    if (!regression.knownFailure) await replaySaved()
     else {
       if (typeof regression.errorPattern !== "string" || !regression.errorPattern.trim()) {
         throw new Error(`${file}: knownFailure requires a nonempty errorPattern`)
@@ -48,7 +52,7 @@ export async function checkProperty(fc, {
       try { pattern = new RegExp(regression.errorPattern) }
       catch (cause) { throw new Error(`${file}: invalid errorPattern: ${cause.message}`, { cause }) }
       let failed = false, failure
-      try { await check(regression.input) } catch (error) { failed = true; failure = error }
+      try { await replaySaved() } catch (error) { failed = true; failure = error }
       if (!failed) throw new Error(`XPASS ${file}: remove knownFailure (${regression.rule})`)
       // Assertion stacks can omit actual/expected with a custom message, and
       // Error inspection abbreviates them. Inspect those fields separately.
@@ -89,7 +93,10 @@ export async function checkProperty(fc, {
   const replay = `FC_PROPERTY=${quote(name)} FC_SEED=${result.seed} FC_PATH=${quote(result.counterexamplePath ?? "")} ${command}`
   const directory = resolve(env.FC_ARTIFACT_DIR || join(".cache", "property-failures"), name)
   mkdirSync(directory, { recursive: true })
+  // Relative to the failing invocation so receipts stay portable across checkouts.
+  const replayDirectory = relative(process.cwd(), replayFrom) || "."
   const record = {
+    replayDirectory,
     property: name, rule, input, seed: result.seed, counterexamplePath: result.counterexamplePath,
     generatorVersion, fastCheckVersion: fc.__version, command, replay,
     numRuns: result.numRuns, numShrinks: result.numShrinks,
@@ -104,6 +111,6 @@ export async function checkProperty(fc, {
       writeFileSync(target, contents)
     }
   }
-  throw new Error(portable(`property ${name} failed; saved ${directory}/failure.json\nReplay from ${process.cwd()}:\n${replay}\n${record.error}\n${record.diagnostics}`),
+  throw new Error(portable(`property ${name} failed; saved ${directory}/failure.json\nReplay from ${resolve(replayFrom)}:\n${replay}\n${record.error}\n${record.diagnostics}`),
     { cause: result.errorInstance })
 }

@@ -48,10 +48,7 @@ def check_vip_models():
             raise SystemExit(f"{name}: unexpected response {run.stdout!r} {run.stderr!r}")
         print(f"{name}: {count} obligations passed")
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify reviewed pins and solve all obligations")
-    parser.parse_args()
+def check_mapper():
     reviewed = json.loads((HERE / "model_pins.json").read_text())
     if reviewed != {SOURCE + "::originalPosition": source_digest()}:
         raise SystemExit("source drift in originalPosition: review the model and pin")
@@ -60,6 +57,15 @@ def main():
     if run.stderr or run.stdout.splitlines() != ["sat", "unsat", "unsat"]:
         raise SystemExit(f"unexpected solver response: {run.stdout!r} {run.stderr!r}")
     print("originalPosition: hypotheses satisfiable, monotonicity and round-trip proved")
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="verify the VIP models and any maintenance mapper")
+    parser.parse_args()
+    if (ROOT / "typescript/tsc").is_dir():
+        check_mapper()
+    else:
+        print("originalPosition applies only to the maintenance/0.0.x Go mapper")
     check_vip_models()
 
 

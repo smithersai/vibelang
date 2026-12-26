@@ -45,6 +45,10 @@ def run(args, cwd, expect_success=True):
         raise RuntimeError(f"{cwd.name} {args} exited {result.returncode}\n{result.stdout}{result.stderr}")
     return result.stdout.strip()
 
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
 def verify(scratch, selected, archives):
     with tempfile.TemporaryDirectory(dir=scratch, prefix="consumer-") as folder:
         app = Path(folder)
@@ -65,28 +69,31 @@ def verify(scratch, selected, archives):
                    "include": ["app.ts"]})
         source = app / "app.ts"
         for name in set(CASES).difference(selected):
-            assert not (app / "node_modules" / ("vibelang-" + name)).exists(), name
+            require(not (app / "node_modules" / ("vibelang-" + name)).exists(), f"Unexpected plugin: {name}")
         for order in itertools.permutations(selected):
             if order:
                 write_json(app / "vibe.config.json", {"plugins": ["vibelang-" + n for n in order]})
             source.write_text("\n".join([*imports, HELPER, PLAIN, *(CASES[n][0] for n in order), *(CASES[n][1] for n in order),
                                          'console.log("passed")']), encoding="utf-8")
+            output = app / "out/app.js"
+            output.unlink(missing_ok=True)
             run(cli, app)
+            require(output.is_file(), f"Missing out/app.js for {order}")
             if "smithers" in order:
-                emitted = (app / "out/app.js").read_text(encoding="utf-8")
-                assert "Action.make(" in emitted and "Flow.make(" in emitted, emitted
-                assert "vibelang-runtime" not in emitted and "WorkflowEngine" not in emitted, emitted
-            assert run(["node", "out/app.js"], app) == "passed"
-            assert run([*cli, "run", "app.ts"], app) == "passed"
+                emitted = output.read_text(encoding="utf-8")
+                require("Action.make(" in emitted and "Flow.make(" in emitted, "Missing Smithers declarations")
+                require("vibelang-runtime" not in emitted and "WorkflowEngine" not in emitted, "Unexpected legacy runtime")
+            require(run(["node", "out/app.js"], app) == "passed", f"Emitted application failed for {order}")
+            require(run([*cli, "run", "app.ts"], app) == "passed", f"Source application failed for {order}")
             print("PASS", ", ".join(order) or "plain TypeScript", flush=True)
         for name in set(CASES).difference(selected):
             source.write_text(HELPER + "\n" + CASES[name][0], encoding="utf-8")
             diagnostics = run([*cli, "--noEmit"], app, expect_success=False)
-            assert re.search(r"error TS1\d{3}:", diagnostics), diagnostics
+            require(re.search(r"error TS1\d{3}:", diagnostics), f"Expected a syntax diagnostic for {name}: {diagnostics}")
         if "proofs" in selected:
             source.write_text("theorem wrong(x: number) { assert(x + 1 === x); }", encoding="utf-8")
             diagnostics = run([*cli, "--noEmit"], app, expect_success=False)
-            assert "vibelang-proofs" in diagnostics, diagnostics
+            require("vibelang-proofs" in diagnostics, f"Expected proof diagnostic: {diagnostics}")
         if selected == ("proofs",):
             module = app / "add.ts"
             original = "function one(x:number):number {return x + 1}\nexport function two(x:number):number {return one(one(x))}"
@@ -95,17 +102,17 @@ def verify(scratch, selected, archives):
             source.write_text('import {twice as helper} from "./barrel.js"\n'
                               'theorem correct(x:number) {assert(helper(x) === x + 2)}\nconsole.log("verified")',
                               encoding="utf-8")
-            assert run([*cli, "run", "app.ts"], app) == "verified"
+            require(run([*cli, "run", "app.ts"], app) == "verified", "Expected helper proof to verify")
             module.write_text(original.replace("x + 1", "x - 1"), encoding="utf-8")
             diagnostic = run([*cli, "--noEmit"], app, expect_success=False)
-            assert "vibelang-proofs PROOF_UNPROVEN" in diagnostic, diagnostic
+            require("vibelang-proofs PROOF_UNPROVEN" in diagnostic, f"Expected changed helper to invalidate proof: {diagnostic}")
             print("PASS changed helper invalidates a proof through a renamed re-export", flush=True)
         if len(selected) == len(CASES):
             write_json(app / "vibe.config.json", {"plugins": []})
             for name in selected:
                 source.write_text(HELPER + "\n" + CASES[name][0], encoding="utf-8")
                 diagnostics = run([*cli, "--noEmit"], app, expect_success=False)
-                assert re.search(r"error TS1\d{3}:", diagnostics), diagnostics
+                require(re.search(r"error TS1\d{3}:", diagnostics), f"Expected a syntax diagnostic for {name}: {diagnostics}")
             print("PASS installed plugins stay inactive until configured", flush=True)
 
 def main():

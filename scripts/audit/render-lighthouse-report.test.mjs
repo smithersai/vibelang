@@ -224,7 +224,7 @@ test("resolveExecutionTrust enforces untrusted PR isolation and trusted main sep
       SMITHERS_CACHE_READ_TOKEN: "r",
       SMITHERS_CACHE_WRITE_TOKEN: "should-be-ignored-on-pr"
     }),
-    { executionTrust: "untrusted-contributor", cachePolicy: "read-only-namespaced" }
+    { executionOrigin: "GitHub Actions", executionTrust: "untrusted-contributor", cachePolicy: "read-only-namespaced" }
   )
   assert.deepEqual(
     resolveExecutionTrust({
@@ -234,13 +234,37 @@ test("resolveExecutionTrust enforces untrusted PR isolation and trusted main sep
       GITHUB_REF: "refs/heads/main",
       SMITHERS_CACHE_WRITE_TOKEN: "w"
     }),
-    { executionTrust: "trusted-sandbox", cachePolicy: "read-write-trunk" }
+    { executionOrigin: "GitHub Actions", executionTrust: "trusted-ci", cachePolicy: "read-write-trunk" }
   )
   assert.deepEqual(
     resolveExecutionTrust({
       SMITHERS_SANDBOX: "1",
       SMITHERS_CACHE_READ_TOKEN: "r"
     }),
-    { executionTrust: "trusted-sandbox", cachePolicy: "read-only-namespaced" }
+    { executionOrigin: "Smithers Cloud", executionTrust: "trusted-sandbox", cachePolicy: "read-only-namespaced" }
   )
+})
+
+test("audit provenance separates runner, cache access and optional graph size", () => {
+  const push = { GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "smithersai/vibelang",
+    GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/main" }
+  for (const [env, origin, buildTargets] of [[push, "GitHub Actions", 23],
+    [{ ...push, SMITHERS_ARTIFACT_URL: "https://artifacts.invalid" }, "GitHub Actions", 0],
+    [{ SMITHERS_CONTROLLED_SANDBOX: "1" }, "Smithers Cloud", 8], [{}, "Local", undefined]]) {
+    const provenance = { ...sampleProvenance, ...resolveExecutionTrust(env), buildTargets }
+    assert.equal(provenance.cachePolicy, "local-only")
+    const html = renderLighthouseHtml(sampleReport, provenance)
+    const md = renderMarkdownSummary(buildAuditSummary(sampleReport, provenance))
+    assert.ok(html.includes(origin) && md.includes(origin))
+    assert.equal(html.includes("inside a Smithers Cloud controlled sandbox"), origin === "Smithers Cloud")
+    if (buildTargets === undefined) assert.doesNotMatch(html, /Build Graph:/)
+    else assert.ok(html.includes(buildTargets + " targets"))
+  }
+})
+
+test("derived opportunities agree with unscored boolean and string statuses", () => {
+  const metrics = [true, false, "pass", "fail"].map(value => ({ name: String(value), value }))
+  const summary = buildAuditSummary({ categories: [{ name: "checks", score: 50, metrics }] }, sampleProvenance)
+  assert.equal(summary.categories[0].passedCount, 2)
+  assert.deepEqual(summary.topOpportunities.map(item => item.metric).sort(), ["fail", "false"])
 })

@@ -9,8 +9,8 @@
 
 export interface UphillItem {
   readonly name: string
-  readonly value: number | string
-  readonly target?: number | string | null
+  readonly value: number | boolean | string
+  readonly target?: number | boolean | string | null
   readonly baseline?: number | string | null
   readonly score?: number | null
   readonly note?: string | null
@@ -22,10 +22,10 @@ export interface UphillMetric {
   readonly description?: string
   readonly kind?: string
   readonly unit?: string | null
-  readonly value?: number | string | null
+  readonly value?: number | boolean | string | null
   readonly item?: string | null
   readonly score?: number | null
-  readonly target?: number | string | null
+  readonly target?: number | boolean | string | null
   readonly baseline?: number | string | null
   readonly note?: string | null
   readonly better?: "lower" | "higher" | string | null
@@ -78,7 +78,8 @@ export interface UphillReport {
   readonly changes?: ReadonlyArray<UphillDelta>
 }
 
-export type ExecutionTrust = "trusted-sandbox" | "maintainer" | "untrusted-contributor"
+export type ExecutionOrigin = "GitHub Actions" | "Smithers Cloud" | "Local"
+export type ExecutionTrust = "trusted-sandbox" | "trusted-ci" | "maintainer" | "untrusted-contributor"
 export type CachePolicy = "read-write-trunk" | "read-only-namespaced" | "local-only"
 
 export interface AuditProvenance {
@@ -86,6 +87,7 @@ export interface AuditProvenance {
   readonly commit: string
   readonly branch: string
   readonly generatedAt: string
+  readonly executionOrigin?: ExecutionOrigin
   readonly executionTrust: ExecutionTrust
   readonly cachePolicy: CachePolicy
   readonly cacheEndpoint: string
@@ -104,6 +106,7 @@ export interface LighthouseAuditSummary {
   readonly branch: string
   readonly generatedAt: string
   readonly overallScore: number
+  readonly executionOrigin?: ExecutionOrigin
   readonly executionTrust: ExecutionTrust
   readonly cachePolicy: CachePolicy
   readonly cacheEndpoint: string
@@ -161,11 +164,15 @@ function formatValue(val: unknown, unit?: string | null): string {
   return String(Number(val.toFixed(2)))
 }
 
+function metricScore(metric: UphillMetric): number | undefined {
+  if (typeof metric.score === "number") return metric.score
+  if (metric.value === "pass" || metric.value === true) return 100
+  if (metric.value === "fail" || metric.value === false) return 0
+}
+
 function metricStatus(metric: UphillMetric): "pass" | "average" | "fail" {
-  if (typeof metric.score === "number") return scoreBand(metric.score)
-  if (metric.value === "pass" || (metric.value as unknown) === true) return "pass"
-  if (metric.value === "fail" || (metric.value as unknown) === false) return "fail"
-  return "average"
+  const score = metricScore(metric)
+  return score === undefined ? "average" : scoreBand(score)
 }
 
 function computeOpportunities(report: UphillReport): ReadonlyArray<UphillOpportunity> {
@@ -176,7 +183,7 @@ function computeOpportunities(report: UphillReport): ReadonlyArray<UphillOpportu
   for (const cat of report.categories) {
     const totalWeight = cat.metrics.reduce((sum, m) => sum + (m.weight ?? 1), 0) || 1
     for (const metric of cat.metrics) {
-      const score = typeof metric.score === "number" ? metric.score : metric.value === "pass" ? 100 : 0
+      const score = metricScore(metric) ?? 0
       if (score >= 95) continue
       const weight = metric.weight ?? 1
       const gain = Math.max(1, Math.round(((100 - score) * weight) / totalWeight))
@@ -277,6 +284,7 @@ export function buildAuditSummary(
     branch: provenance.branch,
     generatedAt: provenance.generatedAt,
     overallScore,
+    executionOrigin: provenance.executionOrigin,
     executionTrust: provenance.executionTrust,
     cachePolicy: provenance.cachePolicy,
     cacheEndpoint: provenance.cacheEndpoint,
@@ -289,17 +297,18 @@ export function buildAuditSummary(
 export function renderMarkdownSummary(summary: LighthouseAuditSummary): string {
   const bandIcon = (band: "pass" | "average" | "fail") =>
     band === "pass" ? "🟢" : band === "average" ? "🟠" : "🔴"
-  const trustLabel =
-    summary.executionTrust === "trusted-sandbox"
-      ? "Trusted Controlled Sandbox"
-      : summary.executionTrust === "maintainer"
-        ? "Trusted Maintainer Run"
-        : "Untrusted Contributor Run (read-only cache, non-gating)"
+  const trustLabel = {
+    "trusted-sandbox": "Trusted Controlled Sandbox",
+    "trusted-ci": "Trusted main branch CI",
+    maintainer: "Trusted Maintainer Run",
+    "untrusted-contributor": "Untrusted Contributor Run (non-gating)"
+  }[summary.executionTrust]
 
   const lines: string[] = [
     `## VibeLang Lighthouse Backpressure Audit (${summary.overallScore}/100)`,
     "",
     `- **Repository**: \`${summary.repository}\` @ \`${summary.commit.slice(0, 12)}\` (\`${summary.branch}\`)`,
+    ...(summary.executionOrigin ? ["- **Runner** " + summary.executionOrigin] : []),
     `- **Execution Trust**: ${trustLabel}`,
     `- **Shared Cache Policy**: \`${summary.cachePolicy}\` (\`${summary.cacheEndpoint}\`)`,
     "",
@@ -378,24 +387,28 @@ export function renderLighthouseHtml(
   const regressions = (report.changes ?? []).filter((c) => normalizeDeltaKind(c) === "worse")
   const improvements = (report.changes ?? []).filter((c) => normalizeDeltaKind(c) === "better")
 
-  const trustMeta =
-    provenance.executionTrust === "trusted-sandbox"
-      ? {
-          cls: "trust-trusted",
-          title: "Trusted Controlled Sandbox",
-          detail: "Verified inside a Smithers Cloud controlled sandbox. Eligible for trunk cache publication and merge gates."
-        }
-      : provenance.executionTrust === "maintainer"
-        ? {
-            cls: "trust-trusted",
-            title: "Maintainer Verified Execution",
-            detail: "Executed by a repository maintainer. Eligible for shared cache reads and gate verification."
-          }
-        : {
-            cls: "trust-untrusted",
-            title: "Untrusted Contributor Execution",
-            detail: "Encouraged for fast local and PR feedback. Read-only shared cache hits only; isolated from trunk cache writes and merge gates."
-          }
+  const trustMeta = {
+    "trusted-sandbox": {
+      cls: "trust-trusted",
+      title: "Trusted Controlled Sandbox",
+      detail: "Verified inside a Smithers Cloud controlled sandbox."
+    },
+    "trusted-ci": {
+      cls: "trust-trusted",
+      title: "Trusted main branch CI",
+      detail: "Verified on a push to the main branch in GitHub Actions."
+    },
+    maintainer: {
+      cls: "trust-trusted",
+      title: "Maintainer Verified Execution",
+      detail: "Executed by a repository maintainer."
+    },
+    "untrusted-contributor": {
+      cls: "trust-untrusted",
+      title: "Untrusted Contributor Execution",
+      detail: "Contributor runs cannot publish trunk cache entries or satisfy merge gates."
+    }
+  }[provenance.executionTrust]
 
   const totalPassed = summary.categories.reduce((sum, c) => sum + c.passedCount, 0)
   const totalAudits = summary.categories.reduce((sum, c) => sum + c.totalCount, 0)
@@ -916,7 +929,8 @@ export function renderLighthouseHtml(
         <div class="lh-hero__facts">
           <span>Overall Score: <strong class="lh-mono">${summary.overallScore}/100</strong></span>
           ${provenance.compilerVersion ? `<span>Compiler: <strong class="lh-mono">v${escapeHtml(provenance.compilerVersion)}</strong></span>` : ""}
-          ${provenance.buildTargets ? `<span>Build Graph: <strong class="lh-mono">${provenance.buildTargets.toLocaleString("en-US")} targets</strong></span>` : ""}
+          ${provenance.executionOrigin ? `<span>Runner <strong>${escapeHtml(provenance.executionOrigin)}</strong></span>` : ""}
+          ${provenance.buildTargets !== undefined ? `<span>Build Graph: <strong class="lh-mono">${provenance.buildTargets.toLocaleString("en-US")} targets</strong></span>` : ""}
           <span>Object Store: <strong class="lh-mono">${escapeHtml(provenance.cacheEndpoint)}</strong></span>
         </div>
       </div>

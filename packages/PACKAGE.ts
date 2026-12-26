@@ -2,25 +2,31 @@ import { Smithers as S } from "@smthrs/targets"
 
 const node = S.Host.bin("node")
 const compiler = S.Filegroup({
-  srcs: S.glob([
-    "compiler/core/**",
-    "compiler/bin/vibelang",
-    "compiler/test/core/**",
-    "compiler/package*.json",
-    "compiler/README.md",
-    "compiler/LICENSE"
-  ])
+  srcs: [
+    ...S.glob([
+      "compiler/core/**",
+      "compiler/skills/**",
+      "compiler/bin/vibelang",
+      "compiler/test/core/**",
+      "compiler/package*.json",
+      "compiler/README.md",
+      "compiler/LICENSE"
+    ]),
+    S.file("//scripts/release/npm-pack.mjs")
+  ]
 })
 const starter = S.Filegroup({
   srcs: [
     ...S.glob([
       "create-vibelang/bin/**",
       "create-vibelang/test/**",
+      "create-vibelang/template/**",
       "create-vibelang/package*.json",
       "create-vibelang/README.md",
       "create-vibelang/LICENSE"
     ]),
-    S.file("//scripts/testing/property.mjs")
+    S.file("//scripts/testing/property.mjs"),
+    S.file("//scripts/testing/property-slice.mjs")
   ]
 })
 

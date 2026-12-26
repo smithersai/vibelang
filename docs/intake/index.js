@@ -406,7 +406,7 @@ function localLedger(key) {
   let ledger = localDeliveries.get(key)
   if (ledger && ledger.expires <= now) ledger = undefined
   if (!ledger) {
-    ledger = { names: new Set(), expires: now + DELIVERY_TTL_SECONDS * 1000, writes: Promise.resolve() }
+    ledger = { names: new Set(), expires: now + DELIVERY_TTL_SECONDS * 1000 }
     if (localDeliveries.size >= LOCAL_DELIVERIES_MAX) localDeliveries.delete(localDeliveries.keys().next().value)
     localDeliveries.set(key, ledger)
   }
@@ -416,34 +416,38 @@ function localLedger(key) {
 // Sinks that an earlier attempt at the same webhook body already reached: the
 // ones this isolate recorded, plus the ones in the INTAKE_DELIVERIES KV
 // namespace when it is bound, which other isolates also see.
-async function readDelivered(env, key) {
+async function readDelivered(env, key, tasks) {
   const ledger = localLedger(key)
   if (env.INTAKE_DELIVERIES) {
     try {
+      // Read the old combined record until its TTL expires.
       const stored = JSON.parse((await env.INTAKE_DELIVERIES.get(key)) ?? "[]")
       if (Array.isArray(stored)) for (const name of stored) if (typeof name === "string") ledger.names.add(name)
     } catch {
       // An unreadable record costs a duplicate, never a booking.
     }
+    await Promise.all(tasks.map(async ([name]) => {
+      if (ledger.names.has(name)) return
+      try {
+        if (await env.INTAKE_DELIVERIES.get(key + ":" + name) === "1") ledger.names.add(name)
+      } catch {
+        // Failure to read one marker must not discard the others.
+      }
+    }))
   }
   return ledger.names
 }
 
-// Records one sink as reached, at once: a retry or an overlapping delivery
-// must see it even if a slower sink is still pending or fails later. Writes
-// for one key are chained so the last write always holds every sink.
-function recordDelivered(env, key, name) {
-  const ledger = localLedger(key)
-  ledger.names.add(name)
-  if (!env.INTAKE_DELIVERIES) return ledger.writes
-  ledger.writes = ledger.writes.then(async () => {
-    try {
-      await env.INTAKE_DELIVERIES.put(key, JSON.stringify([...ledger.names]), { expirationTtl: DELIVERY_TTL_SECONDS })
-    } catch {
-      // Deduplication across isolates is best effort: a lost record costs a duplicate, never a booking.
-    }
-  })
-  return ledger.writes
+// Each successful sink writes its own marker. Concurrent isolates can record
+// complementary successes without overwriting one another's delivery history.
+async function recordDelivered(env, key, name) {
+  localLedger(key).names.add(name)
+  if (!env.INTAKE_DELIVERIES) return
+  try {
+    await env.INTAKE_DELIVERIES.put(key + ":" + name, "1", { expirationTtl: DELIVERY_TTL_SECONDS })
+  } catch {
+    // Deduplication across isolates is best effort.
+  }
 }
 
 // Runs one delivery attempt at a time per webhook body within this isolate.
@@ -475,7 +479,7 @@ async function deliverBooking(env, booking, text, rawBody, fetchImpl) {
   const key = await deliveryKey(rawBody)
   const { tasks, skipped } = planDeliveries(env, booking, text, fetchImpl, key)
   return serializeDelivery(key, async () => {
-    const already = new Set(await readDelivered(env, key))
+    const already = new Set(await readDelivered(env, key, tasks))
     const failedNames = new Set()
     await Promise.all(
       tasks

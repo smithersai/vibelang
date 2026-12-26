@@ -419,7 +419,8 @@ test("each sink is recorded as soon as it succeeds, before slower sinks finish",
   })
   const pending = handleRequest(calRequest(rawBody, sig), env, mockFetch)
   await recorded
-  assert.deepEqual([...kv.store.values()].map((v) => JSON.parse(v)), [["slack"]])
+  assert.equal(kv.store.size, 1)
+  assert.match([...kv.store.keys()][0], /:slack$/)
   releaseLinear()
   assert.equal((await pending).status, 502)
 })
@@ -533,4 +534,35 @@ test("a different booking gets a different Linear issue id, and a real Linear fa
       ? new Response(JSON.stringify({ errors: [{ message: "Team not found" }] }), { status: 400 })
       : new Response(JSON.stringify({ errors: [{ message: "Entity not found" }] }), { status: 200 })
   assert.equal((await handleRequest(calRequest(rawBody, sig), env, rejecting)).status, 502)
+})
+
+test("independent isolates retain complementary deliveries and read legacy records", async () => {
+  const kv = memoryKV()
+  const { rawBody, sig } = await signedBooking("fixture", "overlapping-successes")
+  const env = {
+    CAL_WEBHOOK_SECRET: "fixture", INTAKE_DELIVERIES: kv,
+    SLACK_WEBHOOK_URL: "https://slack.invalid/", TELEGRAM_BOT_TOKEN: "fixture", TELEGRAM_CHAT_ID: "fixture",
+  }
+  let entered = 0, release
+  const gate = new Promise(resolve => { release = resolve })
+  const deliver = async (id, send) => {
+    const worker = await import("./index.js?complement=" + id)
+    return worker.handleRequest(calRequest(rawBody, sig), env, send)
+  }
+  const results = await Promise.all(["slack", "telegram"].map(sink => deliver(sink, async url => {
+    // All four sends have passed their independent reads before any can finish.
+    if (++entered === 4) release()
+    await gate
+    return new Response("ok", { status: url.includes(sink) ? 200 : 503 })
+  })))
+  assert.deepEqual(results.map(res => res.status), [502, 502])
+  const calls = []
+  const send = async url => { calls.push(url); return new Response("ok") }
+  assert.equal((await deliver("retry", send)).status, 200)
+  assert.deepEqual(calls, [])
+  const key = [...kv.store.keys()].find(key => key.endsWith(":slack"))
+  kv.store.delete(key)
+  kv.store.set(key.slice(0, -6), JSON.stringify(["slack"]))
+  assert.equal((await deliver("legacy", send)).status, 200)
+  assert.deepEqual(calls, [])
 })

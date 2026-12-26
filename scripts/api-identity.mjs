@@ -145,7 +145,7 @@ function projectSidecarHost(ts, host, virtual = new Map()) {
  * Bare declaration trees have no publishing metadata: every file is an entry.
  * An explicit unresolved entry remains in the map and fails closed.
  */
-export function publishedEntrypoints(directory, tsCompiler) {
+export function publishedEntrypoints(directory, tsCompiler, contexts) {
   directory = resolve(directory)
   if (statSync(directory).isFile()) return { ".": directory }
   const manifestFile = join(directory, "package.json")
@@ -161,8 +161,8 @@ export function publishedEntrypoints(directory, tsCompiler) {
   const raw = JSON.parse(readFileSync(manifestFile, "utf8"))
   const manifest = { ...raw, ...raw.publishConfig }
   const entries = {}
-  const all = filesUnder(directory, true)
-  const unresolvedPatterns = new Map()
+  let all
+  const custom = new Map()
   const exportMap = manifest.exports && !Array.isArray(manifest.exports) && typeof manifest.exports === "object" &&
     Object.keys(manifest.exports).some(key => key.startsWith(".")) ? manifest.exports : undefined
   // Exact subpaths override patterns; longest prefixes, then longest trailers,
@@ -184,21 +184,28 @@ export function publishedEntrypoints(directory, tsCompiler) {
       const expected = declaration.test(path) ? path
         : path.replace(/\.(?:[cm]?[jt]sx?|vibex?)$/, path.endsWith(".mjs") || path.endsWith(".mts") ? ".d.mts"
           : path.endsWith(".cjs") || path.endsWith(".cts") ? ".d.cts" : ".d.ts")
-      const pieces = slash(expected).split("*")
-      const pattern = new RegExp("^" + pieces.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.*)") + "$")
+      all ??= filesUnder(directory, true, true)
+      const variants = new Set([expected, path])
+      const extension = /\.[^.\/]+$/.exec(path)?.[0]
+      const replacements = extension === ".js" || extension === ".jsx" ? [".ts", ".tsx"]
+        : extension === ".mjs" ? [".mts"] : extension === ".cjs" ? [".cts"]
+        : /^\.vibex?$/.test(extension) ? [".d" + extension + ".ts"] : []
+      for (const replacement of replacements) variants.add(path.slice(0, -extension.length) + replacement)
       let found = false
-      for (const file of all) {
-        const match = slash(file).match(pattern)
-        if (match) {
-          if (!exportMap || selectedExport(origin.replace("*", match[1])) === origin)
-            entries[key.replace("*", match[1])] = file
+      for (const variant of variants) {
+        const pieces = slash(variant).split("*")
+        const pattern = new RegExp("^" + pieces.map(p => p.replace(/[.*+?^{}$()|[\]\\]/g, "\\$&")).join("(.*)") + "$")
+        for (const file of all) {
+          // A declaration twin matching *.ts is evidence for x, not x.d.
+          if (declaration.test(file) && /\.[cm]?ts$/.test(variant) && !declaration.test(variant)) continue
+          const match = slash(file).match(pattern)
+          if (!match) continue
           found = true
+          if (exportMap && selectedExport(origin.replace("*", match[1])) !== origin) continue
+          entries[key.replace("*", match[1])] ??= file
         }
       }
-      if (!found) {
-        entries[key] = expected
-        unresolvedPatterns.set(key, { target: path, origin })
-      }
+      if (!found) entries[key] = expected
     } else entries[key] = declarationPath(path) ?? path
   }
 
@@ -207,8 +214,13 @@ export function publishedEntrypoints(directory, tsCompiler) {
     if (Array.isArray(value)) return value.forEach((v, i) => visit(v, key + "#fallback" + i, origin))
     if (!value || typeof value !== "object") return
     // Discover candidates; ordered condition selection belongs to tsc below.
-    for (const [condition, child] of Object.entries(value))
+    for (const [condition, child] of Object.entries(value)) {
+      if (!["import", "require", "default", "types"].includes(condition)) {
+        if (!custom.has(origin)) custom.set(origin, new Set())
+        custom.get(origin).add(condition)
+      }
       visit(child, condition === "types" ? key : key + "#" + condition, origin)
+    }
   }
   if (manifest.exports !== undefined) {
     const exp = manifest.exports
@@ -255,19 +267,20 @@ export function publishedEntrypoints(directory, tsCompiler) {
         join(directory, "__api_identity_consumer.ts"), options, host,
         resolutionCaches.get(context), undefined, mode).resolvedModule
     }
-    const unrepresented = new Set()
     const groups = new Map()
     for (const [key, path] of Object.entries(entries)) {
       const subpath = key.split("#")[0]
       if (!groups.has(subpath)) groups.set(subpath, [])
       groups.get(subpath).push([key, path])
     }
-    const conditionSets = [...new Set(Object.keys(entries).map(key => JSON.stringify(key.split("#").slice(1)
-      .filter(key => !/^fallback\d+$/.test(key) && !["import", "require", "default", "types"].includes(key)))))].map(JSON.parse)
+    const represented = new Set()
     for (const [subpath, candidates] of groups) {
+      if (subpath.includes("*")) continue
+      const origin = selectedExport(subpath) ?? subpath
+      const conditions = custom.get(origin) ?? new Set()
+      const resolutions = new Map()
       for (const [key] of candidates) delete entries[key]
-      let found = false
-      for (const extra of [[], ...conditionSets]) {
+      for (const extra of conditionSets(conditions)) {
         for (const [mode, meaning] of [[ts.ModuleKind.ESNext, "import"], [ts.ModuleKind.CommonJS, "require"]]) {
           const resolved = resolvePublished(subpath, extra, mode)
           if (!resolved) continue
@@ -276,58 +289,62 @@ export function publishedEntrypoints(directory, tsCompiler) {
             (path === target || /\.vibex?$/.test(path) && path.replace(/\.(vibex?)$/, ".d.$1.ts") === target) &&
             clean(key).split("#").slice(1).every(condition =>
               condition === meaning || condition === "default" || extra.includes(condition)))
-          if (!applicable.length) { unrepresented.add(subpath); continue }
           const key = applicable.map(([key]) => clean(key)).sort((a, b) => a.length - b.length || a.localeCompare(b))[0]
+            ?? contextKey(subpath, meaning, extra)
           entries[key] = target
-          found = true
+          resolutions.set(contextKey(subpath, meaning, extra), target)
         }
       }
-      if (!found && candidates.length) entries[subpath] = candidates.at(-1)[1]
+      contexts?.set(subpath, { conditions, resolutions })
+      if (!resolutions.size) entries[subpath] = candidates.at(-1)[1]
+      represented.add(origin)
     }
-    // An unmatched conditional target is a pattern, not a concrete public name.
-    // Drop its placeholder only after checking every existing alternative file:
-    // reachable source-only names or unresolved selected surfaces stay unavailable.
-    const wildcard = value => new RegExp("^" + slash(value).split("*")
-      .map(piece => piece.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.*)") + "$")
-    let sourceFiles
+    // Unmatched alternatives are placeholders only. All concrete candidates,
+    // including source-only members of partially declared patterns, ran above.
     for (const [pattern, candidates] of groups) {
-      if (!pattern.includes("*") || !entries[pattern] || host.fileExists(entries[pattern])) continue
-      const matcher = wildcard(pattern)
-      const represented = new Set(Object.keys(entries).map(key => key.split("#")[0])
-        .filter(key => !key.includes("*") && matcher.test(key)))
-      if (!represented.size || [...represented].some(key => unrepresented.has(key))) continue
-      sourceFiles ??= filesUnder(directory, true, true)
-      let uncovered = false
-      for (const [key, path] of candidates) {
-        const item = unresolvedPatterns.get(key)
-        if (!item) continue
-        const variants = new Set([item.target, path])
-        const extension = /\.(?:[cm]?[jt]sx?|vibex?)$/.exec(item.target)?.[0]
-        const replacements = extension === ".js" || extension === ".jsx" ? [".ts", ".tsx"]
-          : extension === ".mjs" ? [".mts"] : extension === ".cjs" ? [".cts"]
-          : /^\.vibex?$/.test(extension) ? [".d" + extension + ".ts"] : []
-        for (const replacement of replacements) variants.add(item.target.slice(0, -extension.length) + replacement)
-        for (const target of variants) {
-          const files = wildcard(target)
-          for (const file of sourceFiles) {
-            const match = slash(file).match(files)
-            if (!match) continue
-            const subpath = pattern.replace("*", match[1])
-            if (exportMap && selectedExport(subpath) !== item.origin || represented.has(subpath)) continue
-            if ([[], ...conditionSets].some(extra =>
-              [ts.ModuleKind.ESNext, ts.ModuleKind.CommonJS].some(mode => resolvePublished(subpath, extra, mode)))) {
-              uncovered = true
-              break
-            }
-          }
-          if (uncovered) break
-        }
-        if (uncovered) break
-      }
-      if (!uncovered) delete entries[pattern]
+      if (!pattern.includes("*")) continue
+      for (const [key] of candidates) delete entries[key]
+      if (!represented.has(pattern)) entries[pattern] = candidates.at(-1)[1]
     }
   }
   return entries
+}
+
+function conditionSets(names) {
+  // Bound exponential resolution work. A partial comparison cannot prove identity.
+  if (names.size > 8) throw new Error("Too many simultaneous custom export conditions to compare completely")
+  const sets = [[]]
+  for (const name of [...names].sort()) sets.push(...sets.map(set => [...set, name]))
+  return sets
+}
+const contextKey = (path, mode, extra) => path + "#" + mode + (extra.length ? "#" + JSON.stringify(extra) : "")
+
+// Public discovery keeps conventional branch names. Pair the two snapshots by
+// consumer instead, folding only contexts selecting the same pair of files.
+function pairContexts(left, right, before, after) {
+  // Preserve explicit unresolved placeholders if neither side resolved a target.
+  const paired = new Set([...before.keys()].filter(path => after.has(path) &&
+    (before.get(path).resolutions.size || after.get(path).resolutions.size)))
+  for (const entries of [left, right]) {
+    for (const key of Object.keys(entries)) if (paired.has(key.split("#")[0])) delete entries[key]
+  }
+  for (const path of paired) {
+    const a = before.get(path), b = after.get(path)
+    const pairs = new Map()
+    for (const extra of conditionSets(new Set([...a.conditions, ...b.conditions]))) {
+      for (const mode of ["import", "require"]) {
+        const select = side => side.resolutions.get(contextKey(path, mode, extra.filter(name => side.conditions.has(name))))
+        const files = [select(a), select(b)]
+        const key = JSON.stringify(files)
+        if (!pairs.has(key)) pairs.set(key, [contextKey(path, mode, extra), files])
+      }
+    }
+    for (const [context, [first, second]] of pairs.values()) {
+      const key = pairs.size === 1 ? path : context
+      if (first) left[key] = first
+      if (second) right[key] = second
+    }
+  }
 }
 
 const normalized = text => text.replace(/\s+/gu, " ").trim()
@@ -549,6 +566,7 @@ function equivalentModules(ts, program, host, left, right, externalGroups, docum
   const nodes = new Map(), normalized = new Map(), origins = new Map()
   let selfNamespaceImportRuns = 0
   function externalOrigin(file) {
+    if (host.identityDiagnosticEnvironment.snapshots.some(base => ownsFile(base, file))) return undefined
     if (origins.has(file)) return origins.get(file)
     const marker = "/node_modules/"
     const start = file.lastIndexOf(marker)
@@ -1043,7 +1061,7 @@ function attributeAbsentReferences(ts, program, checker, diagnostics, before, af
     }
     return undefined
   }
-  const owned = file => [before, after].find(base => ownsFile(base, file) && !file.includes("/node_modules/"))
+  const owned = file => [before, after].find(base => ownsFile(base, file))
   const logical = (base, file) => slash(relative(base, file)).replace(/\.d\.vibex?\.ts$/, ".d.ts")
   const records = new Map()
   for (const d of diagnostics) {
@@ -1089,11 +1107,54 @@ function projectJsonModules(ts, path) {
   })?.options.resolveJsonModule ?? false
 }
 
-function contributesAmbient(ts, file) {
-  if (!file || !declaration.test(file) || !existsSync(file)) return false
-  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest)
-  return !ts.isExternalModule(source) || source.statements.some(statement => ts.isModuleDeclaration(statement) &&
-    (statement.flags & ts.NodeFlags.GlobalAugmentation || ts.isStringLiteral(statement.name)))
+function comparisonOptions(ts, before, after, options) {
+  const contexts = options.projectContexts ?? []
+  // Project libraries add to the default one, so a dependency's declaration
+  // that names DOM types under a project's skipLibCheck stays comparable.
+  const libraries = [...new Set(contexts.flatMap(context => context.compilerOptions?.lib ?? []))]
+  return {
+    target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    types: [], allowImportingTsExtensions: true, allowArbitraryExtensions: true,
+    resolveJsonModule: projectJsonModules(ts, before) && projectJsonModules(ts, after),
+    ...(libraries.length ? { lib: [ts.getDefaultLibFileName({ target: ts.ScriptTarget.ESNext }), ...libraries] } : {}),
+    ...options.compilerOptions,
+    // Mandatory even if the caller uses a looser optional property policy.
+    exactOptionalPropertyTypes: true,
+    strict: true, strictNullChecks: true, strictFunctionTypes: true, noImplicitAny: true, noImplicitThis: true,
+    noEmit: true, skipLibCheck: false, noCheck: false, allowSyntheticDefaultImports: true,
+  }
+}
+
+// Follow the same resolution graph as the probes. Walk backwards from ambient
+// files so cycles and shared imports cost one traversal, even for many entries.
+function ambientEntrypoints(ts, before, after, left, right, keys, options) {
+  const compiler = comparisonOptions(ts, before, after, options)
+  const { host, moduleResolutions } = createIdentityHost(ts, compiler, before, after, options, new Map())
+  const root = file => file && /\.vibex?$/.test(file) && host.fileExists(file.replace(/\.(vibex?)$/, ".d.$1.ts"))
+    ? file.replace(/\.(vibex?)$/, ".d.$1.ts") : file
+  const roots = [...new Set([...Object.values(left), ...Object.values(right)].map(root))]
+  const program = ts.createProgram(roots, compiler, host)
+  const parents = new Map(), ambient = new Set()
+  const edge = (file, target) => {
+    if (!target) return
+    target = resolve(target)
+    if (!parents.has(target)) parents.set(target, new Set())
+    parents.get(target).add(file)
+  }
+  for (const [key, target] of moduleResolutions) edge(key.split("\0")[0], target?.resolvedFileName)
+  for (const source of program.getSourceFiles()) {
+    if (program.isSourceFileDefaultLibrary(source) || ts.isJsonSourceFile(source)) continue
+    const file = resolve(source.fileName)
+    if (!ts.isExternalModule(source) || source.statements.some(statement =>
+      ts.isModuleDeclaration(statement) && (statement.flags & ts.NodeFlags.GlobalAugmentation || ts.isStringLiteral(statement.name)) ||
+      ts.isNamespaceExportDeclaration(statement))) ambient.add(file)
+    for (const ref of source.referencedFiles) edge(file, resolve(dirname(file), ref.fileName))
+    for (const ref of source.typeReferenceDirectives)
+      edge(file, host.identityResolveTypeReferenceDirective(ref, source.fileName)?.resolvedFileName)
+  }
+  for (const file of ambient) for (const parent of parents.get(file) ?? []) ambient.add(parent)
+  return keys.filter(key => ambient.has(root(left[key])) || ambient.has(root(right[key])))
 }
 
 /** Compile a generated .ts probe. Generic type exports get a local bridge
@@ -1106,16 +1167,19 @@ export function compareApiIdentity(ts, before, after, options = {}) {
   const started = performance.now()
   try {
     before = resolve(before); after = resolve(after)
-    const left = Object.fromEntries(Object.entries(options.beforeEntrypoints ?? publishedEntrypoints(before, ts))
+    const beforeContexts = new Map(), afterContexts = new Map()
+    const left = Object.fromEntries(Object.entries(options.beforeEntrypoints ?? publishedEntrypoints(before, ts, beforeContexts))
       .map(([key, path]) => [key, resolve(before, path)]))
-    const right = Object.fromEntries(Object.entries(options.afterEntrypoints ?? publishedEntrypoints(after, ts))
+    const right = Object.fromEntries(Object.entries(options.afterEntrypoints ?? publishedEntrypoints(after, ts, afterContexts))
       .map(([key, path]) => [key, resolve(after, path)]))
+    pairContexts(left, right, beforeContexts, afterContexts)
     const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()
     const size = options.entryBatchSize ?? 8
     if (!Number.isSafeInteger(size) || size < 1) throw new Error("entryBatchSize must be a positive safe integer")
     // Batches are subsets of one program. An entry that adds to the global scope
     // or a module stays in each one, or the rest lose names the whole program has.
-    const ambientKeys = keys.filter(key => [left[key], right[key]].some(file => contributesAmbient(ts, file)))
+    const ambientKeys = keys.length > size
+      ? ambientEntrypoints(ts, before, after, left, right, keys, options) : []
     const result = { identical: true, comparisonComplete: true, nameDifferences: [], typeDifferences: [], docDifferences: [], environmentDiagnostics: [] }
     if (options.includeComparedFiles) result.comparedFiles = { before: [], after: [] }
     const seen = new Set()
@@ -1123,7 +1187,7 @@ export function compareApiIdentity(ts, before, after, options = {}) {
     // live for this comparison only; `identityReuse: false` turns this off.
     const identityReuse = options.identityReuse === false ? undefined : options.identityReuse ?? { files: new Map(), nominal: new Map() }
     for (let offset = 0; offset < Math.max(1, keys.length); offset += size) {
-      const batch = [...new Set([...keys.slice(offset, offset + size), ...ambientKeys])]
+      const batch = [...new Set([...keys.slice(offset, offset + size), ...ambientKeys])].sort()
       const pick = entries => Object.fromEntries(batch.filter(key => entries[key]).map(key => [key, entries[key]]))
       const part = compareUnchecked(ts, before, after,
         { ...options, identityReuse, beforeEntrypoints: pick(left), afterEntrypoints: pick(right) }, (value, details = {}) => {
@@ -1197,7 +1261,8 @@ function createIdentityHost(ts, compilerOptions, before, after, options, virtual
     const key = resolve(file), cached = sourceCache.get(key)
     if (!fresh && cached && cached.text === host.readFile(file)) return cached
     const text = host.readFile(file)
-    const shared = !fresh && options.dependencyDocuments && key.includes("/node_modules/") &&
+    const owned = recordedProjects.has(key) || [before, after].some(base => ownsFile(base, key))
+    const shared = !owned && !fresh && options.dependencyDocuments && key.includes("/node_modules/") &&
       /\.d\.[cm]?ts$/.test(key) && !virtual.has(key) && typeof text === "string"
       ? options.dependencyDocuments.read(file, compilerOptions, languageVersion, text, host) : undefined
     const source = shared ?? getSource(file, languageVersion, onError, fresh)
@@ -1205,8 +1270,6 @@ function createIdentityHost(ts, compilerOptions, before, after, options, virtual
       // Implicit type packages belong to the input's project, as they do in
       // its stock TypeScript program. Source text and diagnostic offsets stay
       // unchanged; only the compiler's reference metadata gains the context.
-      const owned = (recordedProjects.has(key) || [before, after].some(base => key === base || ownsFile(base, key))) &&
-        !key.includes("/node_modules/")
       const context = owned && project(file)
       if (context?.root) {
         const configured = { ...compilerOptions, ...context.options, ...options.compilerOptions }
@@ -1252,7 +1315,7 @@ function createIdentityHost(ts, compilerOptions, before, after, options, virtual
     const result = ts.resolveTypeReferenceDirective(name, origin ?? project.physicalFile(containingFile),
       resolutionOptions, host, redirected, undefined, mode)
     const resolved = result.resolvedTypeReferenceDirective
-    if (resolved?.packageId) {
+    if (resolved?.packageId && ![before, after].some(base => ownsFile(base, resolved.resolvedFileName))) {
       const id = JSON.stringify(resolved.packageId)
       if (!externalGroups.has(id)) externalGroups.set(id, new Set())
       externalGroups.get(id).add(resolved.resolvedFileName)
@@ -1280,7 +1343,8 @@ function createIdentityHost(ts, compilerOptions, before, after, options, virtual
     // Do not let equal name/version hide a mutated installed snapshot. The
     // closure proof above restores shared identity for equivalent dependency
     // copies even when the published entry itself uses different syntax.
-    if (resolved?.packageId && resolved.resolvedFileName.includes("/node_modules/")) {
+    if (resolved?.packageId && resolved.resolvedFileName.includes("/node_modules/") &&
+        ![before, after].some(base => ownsFile(base, resolved.resolvedFileName))) {
       const id = JSON.stringify(resolved.packageId)
       if (!externalGroups.has(id)) externalGroups.set(id, new Set())
       externalGroups.get(id).add(resolved.resolvedFileName)
@@ -1377,27 +1441,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
   const right = entryMap(after, options.afterEntrypoints)
   const result = { identical: false, comparisonComplete: true, nameDifferences: [], typeDifferences: [], docDifferences: [], environmentDiagnostics: [] }
   const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()
-  // One program checks both sides, so a project's checker option applies to
-  // all of it. Any project enabling it wins: the migration keeps tsconfig, and
-  // a snapshot from an older flow carries no record of the option.
-  const contexts = options.projectContexts ?? []
-  // Always compare optional properties strictly so a?: T and a?: T | undefined
-  // never compare identical for consumers that enable exactOptionalPropertyTypes.
-  const exactOptionalPropertyTypes = true
-  // Project libraries add to the default one, so a dependency's declaration
-  // that names DOM types under a project's skipLibCheck stays comparable.
-  const libraries = [...new Set(contexts.flatMap(context => context.compilerOptions?.lib ?? []))]
-  const compilerOptions = {
-    target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true,
-    noEmit: true, skipLibCheck: false, types: [], allowImportingTsExtensions: true, allowArbitraryExtensions: true,
-    resolveJsonModule: projectJsonModules(ts, before) && projectJsonModules(ts, after),
-    exactOptionalPropertyTypes,
-    ...(libraries.length ? { lib: [ts.getDefaultLibFileName({ target: ts.ScriptTarget.ESNext }), ...libraries] } : {}),
-    ...options.compilerOptions,
-    strict: true, strictNullChecks: true, strictFunctionTypes: true, noImplicitAny: true, noImplicitThis: true,
-    noEmit: true, skipLibCheck: false, noCheck: false, allowSyntheticDefaultImports: true,
-  }
+  const compilerOptions = comparisonOptions(ts, before, after, options)
   const virtual = new Map()
   const { host, moduleResolutions, externalGroups } = createIdentityHost(ts, compilerOptions, before, after, options, virtual)
   const nominalEntries = (allEntrypoints ?? [left, right]).map(entries => ({ ...entries }))
@@ -1431,12 +1475,10 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
   progress("create-input-program")
   let program = ts.createProgram(roots, compilerOptions, host)
   if (options.includeComparedFiles) {
-    const ownedInputFiles = program.getSourceFiles().filter(source => [before, after].some(base =>
-      (source.fileName === base || ownsFile(base, source.fileName)) &&
-      !source.fileName.includes("/node_modules/"))).map(source => source.fileName)
+    const inputFiles = program.getSourceFiles().map(source => source.fileName)
     result.comparedFiles = Object.fromEntries(
       [["before", before], ["after", after]].map(([side, base]) => [side,
-        ownedInputFiles.filter(file => file === base || ownsFile(base, file)).sort()]))
+        inputFiles.filter(file => ownsFile(base, file)).sort()]))
   }
   const ambient = isolateAmbientSnapshots(ts, [{ base: before, entries: left }, { base: after, entries: right }], compilerOptions, host, program,
     (isolated, entries, files) => collectInputDiagnostics(ts, entries, compilerOptions, host, files, options, progress, "input-diagnostics", isolated))
@@ -1450,7 +1492,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
   const originalInputRecords = originalDiagnostics.map(({ start, length, code, ...d }) => {
     const absentDeclaration = originalAbsentReferences.attributed.get(d.file + "\0" + start + "\0" + code)?.declaration
     return absentDeclaration ? { ...d, blocking: false, absentDeclaration } : { ...d, blocking: !d.file ||
-      [before, after].some(base => (d.file === base || ownsFile(base, d.file)) && !d.file.includes("/node_modules/")) }
+      [before, after].some(base => ownsFile(base, d.file)) }
   })
   const inputGroupBlocked = originalInputRecords.some(d => d.blocking) || originalAbsentReferences.mismatches.length > 0
   if (inputGroupBlocked) progress("input-group-blocked", { inputDiagnostics: originalInputRecords.length,
@@ -1569,15 +1611,15 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
         const file = resolve(source.fileName)
         let key
         const marker = "/node_modules/", at = file.lastIndexOf(marker)
-        if (at >= 0) {
+        if (ownsFile(base, file)) key = "owned:" + relative(base, file)
+        else if (at >= 0) {
           const tail = file.slice(at + marker.length).split("/")
           const count = tail[0].startsWith("@") ? 2 : 1
           const root = file.slice(0, at + marker.length) + tail.slice(0, count).join("/")
           let manifest = {}
           try { manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) } catch {}
           key = "package:" + JSON.stringify([manifest.name ?? tail.slice(0, count).join("/"), manifest.version, relative(root, file), ...peerInstallation(root, manifest)])
-        } else if (file === base || ownsFile(base, file)) key = "owned:" + relative(base, file)
-        else {
+        } else {
           const workspace = workspaceOrigin(file)
           key = workspace ? "workspace:" + JSON.stringify(workspace) : "shared:" + file
         }
@@ -1700,8 +1742,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
   // The absent declaration an export's declarations reach: an import binding
   // that resolves to nothing, an unresolved qualified name, or an import type
   // of an absent module, followed through owned local declarations.
-  const own = node => [before, after].some(base => ownsFile(base, node.getSourceFile().fileName) &&
-    !node.getSourceFile().fileName.includes("/node_modules/"))
+  const own = node => [before, after].some(base => ownsFile(base, node.getSourceFile().fileName))
   const absentOf = node => {
     for (let n = node; n && !ts.isSourceFile(n); n = n.parent) {
       if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier))
@@ -1764,7 +1805,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
   const invalidExports = []
   const errorCache = new Map(), boundedErrorCache = new Map()
   let errorWalkTypes = 0, errorWalkCacheHits = 0, closedErrorTypes = 0
-  const sharedFile = file => !virtual.has(file) && ![before, after].some(base => file === base || ownsFile(base, file))
+  const sharedFile = file => !virtual.has(file) && ![before, after].some(base => ownsFile(base, file))
   const sharedSymbol = symbol => symbol?.declarations?.length > 0 &&
     symbol.declarations.every(d => sharedFile(d.getSourceFile().fileName))
   // An instantiation carries a side's arguments. One whose generic and arguments
@@ -1955,15 +1996,14 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
     return runtime
   }
   // Alignment adds these names to the virtual program, not to the package.
-  const authored = name => !name.startsWith("__api_infer_")
+  const authored = name => !nominal.inferHelpers.has(name)
   const syntaxDifferences = []
   function recordCheck(entrypoint, name, a, b, aspect) {
     checks.push({ entrypoint, export: name, aspect, a, b })
   }
   function checkDeclarationSyntax(symbolA, symbolB, entrypoint, name) {
     const dchecker = documentationChecker
-    const isOwnFile = file => Boolean(file) && [before, after].some(base =>
-      (file === base || ownsFile(base, file)) && !file.includes("/node_modules/"))
+    const isOwnFile = file => Boolean(file) && [before, after].some(base => ownsFile(base, file))
     const isOwnDecl = decl => Boolean(decl) && isOwnFile(decl.getSourceFile?.().fileName)
     const isOwnSymbol = sym => Boolean(sym?.declarations?.some(isOwnDecl))
     const hasMod = (node, kind) => Boolean(node?.modifiers?.some(m => m.kind === kind))
@@ -2071,7 +2111,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
       const propsA = new Map(dchecker.getPropertiesOfType(ta).map(p => [p.name, p]))
       const propsB = new Map(dchecker.getPropertiesOfType(tb).map(p => [p.name, p]))
       for (const [propName, pa] of propsA) {
-        if (!authored(propName) || propName === "prototype" || propName.startsWith("__api_")) continue
+        if (!authored(propName) || propName === "prototype") continue
         const pb = propsB.get(propName)
         if (!pb || (!isOwnSymbol(pa) && !isOwnSymbol(pb))) continue
         const memberPath = `${path}.${propName}`
@@ -2105,8 +2145,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
     const found = new Map(), seen = new Set()
     found.symbols = new Map()
     const own = s => s?.declarations?.some(d => [before, after].some(base =>
-      (d.getSourceFile().fileName === base || ownsFile(base, d.getSourceFile().fileName)) &&
-      !d.getSourceFile().fileName.includes("/node_modules/")))
+      ownsFile(base, d.getSourceFile().fileName)))
     const walk = (root, rootPath) => {
       const pending = [[root, rootPath]]
       while (pending.length) {
@@ -2416,7 +2455,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
     const absentDeclaration = (absentReferences.attributed.get(d.file + "\0" + start + "\0" + code) ??
       attributedText.get(d.file + "\0" + code + "\0" + d.diagnostic))?.declaration
     return absentDeclaration ? { ...d, blocking: false, absentDeclaration } : { ...d, blocking: !d.file || [before, after].some(base =>
-      (d.file === base || ownsFile(base, d.file)) && !d.file.includes("/node_modules/")) }
+      ownsFile(base, d.file)) }
   })
   // An unavailable export has no probe: its error types prove nothing.
   const unavailable = new Set(invalidExports.filter(item => item.scope === "export").map(item => item.entrypoint + "\0" + item.export))
@@ -2530,7 +2569,7 @@ function checkComparison(ts, plan, progress) {
       : { ...(context ? { entrypoint: context.entrypoint, export: context.export, aspect: context.aspect, probe: lines[line] } : {}),
           diagnostic: diagnosticText(d), file: d.file?.fileName, line: line + 1,
           blocking: !d.file || d.file.fileName === probe || [before, after].some(base =>
-            (d.file.fileName === base || ownsFile(base, d.file.fileName)) && !d.file.fileName.includes("/node_modules/")) }
+            ownsFile(base, d.file.fileName)) }
     const key = JSON.stringify(item)
     if (!seen.has(key)) (check ? result.typeDifferences : result.environmentDiagnostics).push(item)
     seen.add(key)

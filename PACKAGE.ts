@@ -4,6 +4,12 @@ import { Package as Packages } from "./packages/PACKAGE.ts"
 const docs = S.Filegroup({
   srcs: S.glob([
     "README.md",
+    "LICENSE",
+    "package.json",
+    "docs/design/0.0.x-kernel-facts.json",
+    "docs/design/src/**",
+    "docs/design/vips/**",
+    "docs/user/inventory.md",
     "docs/user/src/**",
     "docs/user/changes/**",
     "docs/tools/release-*.mjs",
@@ -12,6 +18,8 @@ const docs = S.Filegroup({
     "site/scripts/**",
     "site/package*.json",
     "site/*.ts",
+    "site/tsconfig*.json",
+    "site/vibe.tmLanguage.json",
     "site/patches/**",
     "site/public/**"
   ])
@@ -20,7 +28,7 @@ const node = S.Host.bin("node")
 const docsCheck = S.Shell.Test({
   summary: "Build the documentation and check the rendered homepage, onboarding and plugin guide.",
   shell: "npm run build --prefix site",
-  data: [docs],
+  data: [docs, Packages["compiler-sources"]],
   tools: [node, S.Host.bin("npm")],
   sandbox: "none",
   timeout: "15m"

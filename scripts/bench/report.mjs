@@ -28,10 +28,17 @@ function parseArgs(argv) {
     if (arg === "--html" && argv[i + 1]) { opts.htmlOut = path.resolve(argv[++i]); continue }
     if (arg === "--save-baseline" && argv[i + 1]) { opts.saveBaseline = path.resolve(argv[++i]); continue }
     if (arg === "--print") { opts.print = true; continue }
-    if (arg === "--fail-on-regression" && argv[i + 1]) { opts.failOnRegressionPct = Number(argv[++i]); continue }
+    if (arg === "--fail-on-regression") {
+      opts.failOnRegressionPct = Number(argv[++i])
+      if (!Number.isFinite(opts.failOnRegressionPct) || opts.failOnRegressionPct <= 0)
+        throw new Error("report.mjs: --fail-on-regression requires a finite positive percentage")
+      continue
+    }
     if (!arg.startsWith("--")) { opts.files.push(path.resolve(arg)); continue }
     throw new Error(`report.mjs: unknown or incomplete option ${arg}`)
   }
+  if (opts.failOnRegressionPct && (!opts.baseline || opts.noBaseline))
+    throw new Error("report.mjs: --fail-on-regression requires --baseline")
   return opts
 }
 
@@ -56,30 +63,35 @@ function fmtBytes(b) {
   return `${(b / (1024 * 1024)).toFixed(2)} MiB`
 }
 
-function normalizeNs(bench) {
-  if (typeof bench.nsPerOp === "number" && Number.isFinite(bench.nsPerOp)) return bench.nsPerOp
-  if (bench.unit === "ns/op") return bench.value
-  if (bench.unit === "us/op") return bench.value * 1e3
-  if (bench.unit === "ms/op" || bench.unit === "ms") return bench.value * 1e6
-  if (bench.unit === "s") return bench.value * 1e9
-  return undefined
+const timeScale = new Map([["ns/op", 1], ["us/op", 1e3], ["ms/op", 1e6], ["ms", 1e6], ["s", 1e9]])
+
+function measurement({ diff, ...bench }) {
+  const unit = bench.unit ?? (Number.isFinite(bench.nsPerOp) ? "ns/op" : undefined)
+  const scale = timeScale.get(unit)
+  if (!scale) return { ...bench, value: bench.value ?? bench.median }
+  // Preserve raw timing precision when a display median has been rounded.
+  const value = bench.value ?? bench.median
+  const nsPerOp = Number.isFinite(bench.nsPerOp) ? bench.nsPerOp : Number.isFinite(value) ? value * scale : NaN
+  return { ...bench, unit, value: nsPerOp / scale, nsPerOp }
 }
 
 function compareMetric(current, baseline) {
   if (!baseline) return null
   const higherIsBetter = current.higherIsBetter === true || current.unit === "ops/s" || current.unit === "MB/s"
-  const curNs = normalizeNs(current)
-  const baseNs = normalizeNs(baseline)
-  const cur = curNs !== undefined && baseNs !== undefined ? curNs : current.value
-  const base = curNs !== undefined && baseNs !== undefined ? baseNs : baseline.value
-  if (!Number.isFinite(cur) || !Number.isFinite(base) || base === 0) return null
-  const deltaPct = ((cur - base) / base) * 100
+  const times = timeScale.has(current.unit) && timeScale.has(baseline.unit)
+  if (!times && current.unit !== baseline.unit) return null
+  const cur = times ? current.nsPerOp : current.value
+  const base = times ? baseline.nsPerOp : baseline.value
+  if (!Number.isFinite(cur) || !Number.isFinite(base) || base <= 0) return null
+  const deltaPct = (cur - base) * 100 / base
+  const regressionPct = higherIsBetter ? -deltaPct : deltaPct
   const isRegression = higherIsBetter ? deltaPct < -10 : deltaPct > 10
   const isImprovement = higherIsBetter ? deltaPct > 10 : deltaPct < -10
   return {
     baselineValue: baseline.value,
     baselineUnit: baseline.unit,
     deltaPct: Number(deltaPct.toFixed(2)),
+    regressionPct,
     ratio: Number((cur / base).toFixed(3)),
     status: isRegression ? "regression" : isImprovement ? "improved" : "same"
   }
@@ -285,7 +297,13 @@ renderKpis(); renderControls(); renderSuites();
 `
 }
 
-const opts = parseArgs(process.argv.slice(2))
+let opts
+try {
+  opts = parseArgs(process.argv.slice(2))
+} catch (error) {
+  console.error(error.message)
+  process.exit(2)
+}
 const inputFiles = [...opts.files]
 if (opts.resultsDir && existsSync(opts.resultsDir)) {
   for (const name of readdirSync(opts.resultsDir).sort()) {
@@ -303,17 +321,21 @@ const suites = uniqueFiles.map((file) => {
   if (data?.schemaVersion !== 1 || !data.suite || !Array.isArray(data.benchmarks)) {
     throw new Error(`report.mjs: invalid benchmark result file ${file}`)
   }
-  return data
+  return { ...data, benchmarks: data.benchmarks.map(measurement) }
 })
 
 let baselineMap = new Map()
 let baselinePath = ""
-if (!opts.noBaseline && opts.baseline && existsSync(opts.baseline)) {
+if (!opts.noBaseline && opts.baseline) {
+  if (!existsSync(opts.baseline)) {
+    console.error("report.mjs: missing baseline " + opts.baseline)
+    process.exit(2)
+  }
   baselinePath = opts.baseline
   const baseData = JSON.parse(readFileSync(opts.baseline, "utf8"))
   for (const s of baseData.suites ?? []) {
     for (const b of s.benchmarks ?? []) {
-      baselineMap.set(`${s.suite}::${b.name}`, b)
+      baselineMap.set(`${s.suite}::${b.name}`, measurement(b))
     }
   }
 }
@@ -324,16 +346,24 @@ const failingRegressions = []
 for (const suite of suites) {
   for (const bench of suite.benchmarks) {
     const base = baselineMap.get(`${suite.suite}::${bench.name}`)
-    const diff = compareMetric(bench, base)
-    if (diff) {
+    const comparison = compareMetric(bench, base)
+    if (comparison) {
+      const { regressionPct, ...diff } = comparison
       bench.diff = diff
       if (diff.status === "improved") improved++
       if (diff.status === "regression") regressed++
-      if (opts.failOnRegressionPct > 0 && diff.status === "regression" && Math.abs(diff.deltaPct) >= opts.failOnRegressionPct) {
+      if (opts.failOnRegressionPct > 0 && regressionPct >= opts.failOnRegressionPct) {
         failingRegressions.push({ suite: suite.suite, name: bench.name, deltaPct: diff.deltaPct })
       }
+    } else if (opts.failOnRegressionPct) {
+      console.error("report.mjs: no comparable baseline for " + suite.suite + "::" + bench.name)
+      process.exit(2)
     }
   }
+}
+if (opts.failOnRegressionPct && !suites.some(suite => suite.benchmarks.length)) {
+  console.error("report.mjs: no benchmark measurements to compare")
+  process.exit(2)
 }
 
 const cpus = os.cpus()

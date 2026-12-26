@@ -58,7 +58,7 @@ test("revision and diff change cache identity; an authority update keeps the fir
   const invoke = async () => { calls++; return { verdict: answer() }; };
   const input = fixture();
   const keys = [];
-  for (const next of [input, { ...input, revision: "other" }, { ...input, diff: input.diff + "+Another line\n" },
+  for (const next of [input, { ...input, revision: "other" }, { ...input, diff: input.diff.replace("@@ -1 +1 @@", "@@ -1 +1,2 @@") + "+Another line\n" },
     { ...input, authorities: [...input.authorities, { id: "VIP-2", text: "A new authority" }] }]) {
     keys.push((await judge(next, { cache, invoke, warn: () => {} })).key);
   }
@@ -86,7 +86,7 @@ test("missing decision files warn and fail open without invoking model", async (
   assert.equal(result.status, "unavailable"); assert.match(result.warning, /decided-details/);
 }));
 test("empty and removal-only changes skip model; no new rule cannot reject", async () => using(async (cache) => {
-  for (const diff of ["", "--- a/f\n+++ b/f\n-old\n"]) {
+  for (const diff of ["", "--- a/f\n+++ b/f\n@@ -1 +0,0 @@\n-old\n"]) {
     const result = await judge({ ...fixture(), diff }, { cache, invoke: () => assert.fail("no additions") });
     assert.equal(result.status, "skipped"); assert.equal(wouldReject(result), false);
   }
@@ -211,7 +211,7 @@ console.log(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 100,
 `);
   chmodSync(executable, 0o700);
   const input = join(dir, "input.json");
-  const large = fixture(); large.diff += "+" + "x".repeat(120000) + "\n";
+  const large = fixture(); large.diff = large.diff.replace("@@ -1 +1 @@", "@@ -1 +1,2 @@") + "+" + "x".repeat(120000) + "\n";
   writeFileSync(input, JSON.stringify(large));
   const flags = join(dir, "flags.json");
   const result = spawnSync(process.execPath, [judgeScript, "--input", input, "--cache", join(dir, "cache"), "--output", join(dir, "result.json")], {
@@ -337,4 +337,46 @@ test("judge subprocess tests run from unrelated working directories", async () =
   });
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.match(p.stdout, /# tests 4\b/);
+}));
+
+test("hunk content resembling headers retains every quote and its location", async () => {
+  const { retainedSources, additionsIndex } = await import("./spec-rule-judge.mjs");
+  const diff = "--- a/f\n+++ b/f\n@@ -2,2 +2,4 @@\n--- a/example\n+++counter\n++++\n same\n+ordinary\n" +
+    "--- a/g\n+++ b/g\n@@ -0,0 +1 @@\n+next\n";
+  assert.equal(addedText(diff), "++counter\n+++\nordinary\nnext");
+  assert.deepEqual(additionsIndex(diff).map(({ path, line, quote }) => [path, line, quote]), [
+    ["f", 2, "++counter"], ["f", 3, "+++"], ["f", 5, "ordinary"], ["g", 1, "next"]
+  ]);
+  assert.equal(retainedSources([{ id: "f", text: "first\n-- a/example\nsame" }], diff)[0].text, "first\n\nsame");
+  validateVerdict({ rules: [{ sentence: "++counter", authority: null, reason: "fixture" }], contradictions: [] }, { diff });
+});
+
+test("a process publishing between cache miss and lock acquisition pins the verdict", async t => using(async cache => {
+  const { default: fs } = await import("node:fs");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const original = fs.mkdirSync;
+  let published;
+  t.mock.method(fs, "mkdirSync", (path, ...args) => {
+    if (path.endsWith(".lock")) {
+      const script = 'import {judge} from ' + JSON.stringify(new URL("./spec-rule-judge.mjs", import.meta.url).href) +
+        ';console.log(JSON.stringify(await judge(' + JSON.stringify(fixture()) + ',{cache:' + JSON.stringify(cache) +
+        ',invoke:async()=>({verdict:' + JSON.stringify(answer()) + '})})))';
+      const child = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+      assert.equal(child.status, 0, child.stderr);
+      published = JSON.parse(child.stdout);
+    }
+    return original(path, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    let calls = 0;
+    const result = await judge(fixture(), { cache, invoke: async () => { calls++; return { verdict: answer(null) }; } });
+    assert.equal(result.cacheHit, true);
+    assert.equal(calls, 0);
+    assert.deepEqual(result.verdict, published.verdict);
+    assert.equal(fs.existsSync(join(cache, result.key + ".json.lock")), false);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 }));

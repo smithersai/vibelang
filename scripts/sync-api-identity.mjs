@@ -10,6 +10,10 @@ if (!["--check", "--write"].includes(mode)) {
   console.error("usage: node scripts/sync-api-identity.mjs --check|--write")
   process.exit(2)
 }
+if (!existsSync(join(root, ".smithers/flows/migrate"))) {
+  console.error("sync-api-identity: the migrate flow is available only in the maintenance checkout")
+  process.exit(mode === "--check" ? 0 : 2)
+}
 for (const name of ["api-identity.mjs", "api-identity-nominal.mjs", "api-identity-diagnostics-cache.mjs", "api-identity-ambient.mjs", "api-identity-ownership.mjs"]) {
   const source = readFileSync(join(root, "scripts", name), "utf8").replace(/^#![^\n]*\n/, "")
   const expected = "// Generated from scripts/" + name + "; run node scripts/sync-api-identity.mjs --write.\n" + source
