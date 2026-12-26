@@ -49,8 +49,8 @@ export function compileRuntime(tsconfig, plugins, entries) {
   const outsideBuild = extraRoots.length > 0 && (settings.errors.some(isEmpty) ||
     (!!rootDir && extraRoots.some((path) => !contains(rootDir, resolve(path)))))
   const ignored = new Set([
-    // The loader forces import rewriting and resolves every edge from the
-    // checked graph, so imports the rewriter cannot handle are safe here.
+    // A project can allow TypeScript extensions without requesting a rewrite.
+    // The loader resolves those imports through its checked graph.
     ...(rewriteRelativeImportExtensions ? [] : [2876, 2877, 2878]),
     // rootDir lays out build output. Nothing is written for a test or script
     // that sits beside it, including a JS input whose output path is itself.
@@ -76,7 +76,8 @@ export function compileRuntime(tsconfig, plugins, entries) {
     composite: false,
     incremental: false,
     tsBuildInfoFile: undefined,
-    rewriteRelativeImportExtensions: true,
+    // Forcing this on every project would silently disable TS5097.
+    rewriteRelativeImportExtensions: !tsconfig || !!(rewriteRelativeImportExtensions || settings.options.allowImportingTsExtensions),
     sourceMap: true,
     inlineSources: true,
     inlineSourceMap: false,
