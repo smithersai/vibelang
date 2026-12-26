@@ -162,7 +162,7 @@ export function publishedEntrypoints(directory, tsCompiler, contexts) {
   const manifest = { ...raw, ...raw.publishConfig }
   const entries = {}
   let all
-  const custom = new Map()
+  const custom = new Map(), exclusions = new Map()
   const exportMap = manifest.exports && !Array.isArray(manifest.exports) && typeof manifest.exports === "object" &&
     Object.keys(manifest.exports).some(key => key.startsWith(".")) ? manifest.exports : undefined
   // Exact subpaths override patterns; longest prefixes, then longest trailers,
@@ -212,6 +212,11 @@ export function publishedEntrypoints(directory, tsCompiler, contexts) {
   function visit(value, key, origin = key) {
     if (typeof value === "string") return add(key, value, origin)
     if (Array.isArray(value)) return value.forEach((v, i) => visit(v, key + "#fallback" + i, origin))
+    if (value === null) {
+      if (!exclusions.has(origin)) exclusions.set(origin, [])
+      exclusions.get(origin).push(key)
+      return
+    }
     if (!value || typeof value !== "object") return
     // Discover candidates; ordered condition selection belongs to tsc below.
     for (const [condition, child] of Object.entries(value)) {
@@ -252,7 +257,9 @@ export function publishedEntrypoints(directory, tsCompiler, contexts) {
     const publishedManifest = JSON.stringify({ ...manifest, name: packageName, exports: declarationTargets(manifest.exports) })
     const host = { ...ts.sys, readFile: path => resolve(path) === manifestFile ? publishedManifest : ts.sys.readFile(path) }
     projectSidecarHost(ts, host)
-    const clean = key => key.replace(/#fallback\d+|#default/g, "")
+    const clean = key => key.replace(/#(?:fallback\d+|default)(?=#|$)/g, "")
+    const applies = (key, meaning, extra) => clean(key).split("#").slice(1).every(condition =>
+      condition === meaning || extra.includes(condition) || ts.isApplicableVersionedTypesKey?.(["types"], condition))
     const jsonModules = projectJsonModules(ts, directory)
     const resolutionCaches = new Map()
     const resolvePublished = (subpath, extra, mode) => {
@@ -273,22 +280,33 @@ export function publishedEntrypoints(directory, tsCompiler, contexts) {
       if (!groups.has(subpath)) groups.set(subpath, [])
       groups.get(subpath).push([key, path])
     }
-    const represented = new Set()
+    // A wildcard with any concrete members needs no literal placeholder.
+    const represented = new Set([...groups.keys()].filter(key => !key.includes("*")).map(selectedExport))
     for (const [subpath, candidates] of groups) {
-      if (subpath.includes("*")) continue
+      for (const [key] of candidates) delete entries[key]
+      const pattern = subpath.includes("*")
+      if (pattern && represented.has(subpath)) continue
       const origin = selectedExport(subpath) ?? subpath
       const conditions = custom.get(origin) ?? new Set()
       const resolutions = new Map()
-      for (const [key] of candidates) delete entries[key]
       for (const extra of conditionSets(conditions)) {
         for (const [mode, meaning] of [[ts.ModuleKind.ESNext, "import"], [ts.ModuleKind.CommonJS, "require"]]) {
-          const resolved = resolvePublished(subpath, extra, mode)
-          if (!resolved) continue
+          const resolved = !pattern && resolvePublished(subpath, extra, mode)
+          if (!resolved) {
+            // After all earlier lookups miss, an active null terminates the
+            // search, even inside an array. Only an unblocked, applicable
+            // target can stand for a missing declaration in this context.
+            if (exclusions.get(origin)?.some(key => applies(key, meaning, extra))) continue
+            const missing = candidates.findLast(([key]) => applies(key, meaning, extra))
+            if (!missing) continue
+            entries[clean(missing[0])] = missing[1]
+            resolutions.set(contextKey(subpath, meaning, extra), missing[1])
+            continue
+          }
           const target = declarationPath(resolved.resolvedFileName) ?? resolved.resolvedFileName
           const applicable = candidates.filter(([key, path]) =>
             (path === target || /\.vibex?$/.test(path) && path.replace(/\.(vibex?)$/, ".d.$1.ts") === target) &&
-            clean(key).split("#").slice(1).every(condition =>
-              condition === meaning || condition === "default" || extra.includes(condition)))
+            applies(key, meaning, extra))
           const key = applicable.map(([key]) => clean(key)).sort((a, b) => a.length - b.length || a.localeCompare(b))[0]
             ?? contextKey(subpath, meaning, extra)
           entries[key] = target
@@ -296,15 +314,6 @@ export function publishedEntrypoints(directory, tsCompiler, contexts) {
         }
       }
       contexts?.set(subpath, { conditions, resolutions })
-      if (!resolutions.size) entries[subpath] = candidates.at(-1)[1]
-      represented.add(origin)
-    }
-    // Unmatched alternatives are placeholders only. All concrete candidates,
-    // including source-only members of partially declared patterns, ran above.
-    for (const [pattern, candidates] of groups) {
-      if (!pattern.includes("*")) continue
-      for (const [key] of candidates) delete entries[key]
-      if (!represented.has(pattern)) entries[pattern] = candidates.at(-1)[1]
     }
   }
   return entries
@@ -322,7 +331,7 @@ const contextKey = (path, mode, extra) => path + "#" + mode + (extra.length ? "#
 // Public discovery keeps conventional branch names. Pair the two snapshots by
 // consumer instead, folding only contexts selecting the same pair of files.
 function pairContexts(left, right, before, after) {
-  // Preserve explicit unresolved placeholders if neither side resolved a target.
+  // An excluded path on both sides has no public surface.
   const paired = new Set([...before.keys()].filter(path => after.has(path) &&
     (before.get(path).resolutions.size || after.get(path).resolutions.size)))
   for (const entries of [left, right]) {
@@ -799,7 +808,7 @@ function equivalentModules(ts, program, host, left, right, externalGroups, docum
   // the same candidates from logical installed-package/module origins.
   const logicalGroups = new Map()
   for (const source of program.getSourceFiles()) {
-    if (source.hasNoDefaultLib) continue
+    if (program.isSourceFileDefaultLibrary(source)) continue
     const origin = externalOrigin(source.fileName)
     if (origin === undefined) continue
     if (!logicalGroups.has(origin)) logicalGroups.set(origin, [])
@@ -1509,7 +1518,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
   // these shared contributions equivalent using separate dependency closures.
   // Changed contributions cannot be compared soundly by the combined probe.
   const contributesAmbient = source => {
-    if (source.hasNoDefaultLib || ts.isJsonSourceFile(source)) return false
+    if (ts.isJsonSourceFile(source)) return false
     const handled = ambient.surfaces.has(source.fileName)
     let contributes = !ts.isExternalModule(source) && !handled
     const visit = node => {
@@ -1520,7 +1529,9 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
     visit(source)
     return contributes
   }
-  if (program.getSourceFiles().some(contributesAmbient)) {
+  // Library membership belongs to the program. TypeScript 6 no longer sets
+  // hasNoDefaultLib on the source files for the standard libraries.
+  if (program.getSourceFiles().some(source => !program.isSourceFileDefaultLibrary(source) && contributesAmbient(source))) {
     const ambientDocumentation = new Map(), documentationInputs = new Map(), documentationTexts = new Map()
     const describeAmbientDocumentation = (source, docChecker) => {
       const comments = new Map()
@@ -1603,7 +1614,7 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
       const sources = new Map(), texts = new Map(), order = [], copies = [], symbols = new Map()
       const docChecker = options.lazyAmbientDocumentation ? undefined : isolated.getTypeChecker()
       for (const source of isolated.getSourceFiles()) {
-        if (source.hasNoDefaultLib) continue
+        if (isolated.isSourceFileDefaultLibrary(source)) continue
         documentationTexts.set(source.fileName, source.text)
         if (options.lazyAmbientDocumentation) documentationInputs.set(source.fileName, { source, program: isolated })
         else ambientDocumentation.set(source.fileName, describeAmbientDocumentation(source, docChecker))
@@ -1860,10 +1871,11 @@ function prepareComparison(ts, before, after, options, progress, allEntrypoints)
       // Default-library methods are not declarations from the compared surface.
       for (const prop of checker.getPropertiesOfType(type)) {
         const d = prop.valueDeclaration ?? prop.declarations?.[0]
-        if (d && !d.getSourceFile().hasNoDefaultLib) nested.push(checker.getTypeOfSymbolAtLocation(prop, d))
+        if (d && !program.isSourceFileDefaultLibrary(d.getSourceFile())) nested.push(checker.getTypeOfSymbolAtLocation(prop, d))
       }
       for (const sig of [...type.getCallSignatures(), ...type.getConstructSignatures()]) {
-        if (sig.getDeclaration()?.getSourceFile().hasNoDefaultLib) continue
+        const declaration = sig.getDeclaration()
+        if (declaration && program.isSourceFileDefaultLibrary(declaration.getSourceFile())) continue
         nested.push(checker.getReturnTypeOfSignature(sig), ...(sig.typeParameters ?? []))
         for (const prop of sig.parameters) {
           const d = prop.valueDeclaration ?? prop.declarations?.[0]

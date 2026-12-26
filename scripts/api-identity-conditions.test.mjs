@@ -46,6 +46,33 @@ test("types before default selects types",()=>check({types:"./second.d.ts",defau
 test("import and require before types retain their selected declaration surfaces",()=>check({import:"./first.js",require:"./third.js",types:"./second.d.ts"}))
 test("nested condition objects preserve declaration condition order",()=>check({import:{default:"./first.js",types:"./second.d.ts"},require:{types:"./third.d.ts",default:"./second.js"}}))
 test("null conditional alternatives follow stock tsc selection",()=>check({default:null,types:"./second.d.ts"}))
+test("nested and array nulls stop only the matching consumer paths",()=>{
+ check({import:{default:null,types:"./first.d.ts"},require:null})
+ check(["./missing.d.ts",null,"./second.d.ts"])
+ check({import:null,require:"./first.d.ts",types:"./second.d.ts"})
+ check({import:"./first.d.ts",default:null,types:"./second.d.ts"})
+})
+test("excluded declarations stay private while reachable missing entries fail closed",()=>{
+ fixture("./first.d.ts",(pkg,root)=>{
+  const writeExports=exports=>writeFileSync(join(pkg,"package.json"),JSON.stringify({name:"fixture",exports}))
+  const visible={".":"./first.d.ts"}
+  writeExports({...visible,"./private":{default:null,types:"./second.d.ts"},
+   "./hidden/*":{default:null,types:"./*.d.ts"},"./empty/*":{default:null,types:"./absent/*.d.ts"}})
+  assert.deepEqual(publishedEntrypoints(pkg,ts),{".":join(pkg,"first.d.ts")})
+  const after=join(root,"node_modules/after");cpSync(pkg,after,{recursive:true})
+  writeFileSync(join(after,"second.d.ts"),"export type X=number;")
+  assert.equal(guardedCompare(pkg,after).identical,true)
+  for(const target of ["./missing.d.ts",{browser:null,default:"./missing.d.ts"},{import:null,require:"./missing.d.ts"},
+   {import:"./first.d.ts",require:"./missing.d.ts"}]){
+   writeExports({...visible,"./broken":target})
+   assert.ok(Object.values(publishedEntrypoints(pkg,ts)).includes(join(pkg,"missing.d.ts")))
+   const result=guardedCompare(pkg,pkg)
+   assert.equal(result.identical,false,JSON.stringify(result))
+   assert.equal(result.comparisonComplete,false,JSON.stringify(result))
+   assert.ok(result.environmentDiagnostics.some(d=>d.blocking&&d.diagnostic.includes("missing.d.ts")),JSON.stringify(result))
+  }
+ })
+})
 test("an absent earlier target still permits a later resolvable condition",()=>check({default:"./missing.js",types:"./second.d.ts"}))
 test("selected semantic changes fail while unreachable types changes pass",()=>{
  fixture({default:"./first.js",types:"./second.d.ts"},(pkg,root)=>{

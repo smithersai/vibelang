@@ -10,7 +10,9 @@ import { compareApiIdentity, loadTypeScript, publishedEntrypoints } from "./api-
 import { checkProperty } from "./testing/property.mjs"
 
 const ts = loadTypeScript()
-const fc = createRequire(new URL("../docs/tools/package.json", import.meta.url))("fast-check")
+const toolsManifest = new URL("../docs/tools/package.json", import.meta.url)
+const fc = createRequire(toolsManifest)("fast-check")
+const pinnedTypeScript = JSON.parse(readFileSync(toolsManifest, "utf8")).devDependencies.typescript
 function fixture(before, after, fn, manifest) {
   const root = mkdtempSync(join(tmpdir(), "api-identity-"))
   try {
@@ -26,6 +28,8 @@ function fixture(before, after, fn, manifest) {
     return fn(join(root, "before"), join(root, "after"))
   } finally { rmSync(root, { recursive: true, force: true }) }
 }
+// TypeScript 6 accepts the legacy no-default-lib directive but no longer
+// uses it to disable the default libraries. Select ES5 in both programs.
 const pureLibraries = { lib: ["lib.es5.d.ts"] }
 
 // Guard outside comparison: an expected invalid result must not absorb a
@@ -489,12 +493,12 @@ test("Smithers: sidecarDir imports compare identical without writing beside sour
   }
   fixture(files, files, (a, b) => {
     for (const [left, right] of [[a, a], [a, b]]) {
-      const result = withPureFixtureCompiler(compiler => compareApiIdentity(compiler, left, right))
+      const result = comparePure(left, right)
       assert.equal(result.identical, true, JSON.stringify(result))
       assert.equal(result.comparisonComplete, true, JSON.stringify(result))
     }
     writeFileSync(join(b, ".cache/types/src/entry.d.vibe.ts"), 'export declare const value: { id: number };')
-    assert.equal(withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, b)).identical, false)
+    assert.equal(comparePure(a, b).identical, false)
     for (const path of ["tsconfig.json", "src/entry.vibe"])
       for (const root of [a, b]) assert.equal(readFileSync(join(root, path), "utf8"), files[path])
   }, { types: "./index.d.ts" })
@@ -541,7 +545,7 @@ test("property: a package compared with itself is API-identical", async () => {
     arbitrary: fc.record({ value: fc.integer({ min: 0, max: 100 }), nominal: fc.boolean(), unrelated: fc.boolean() }),
     numRuns: 8,
     check: ({ value, nominal, unrelated }) => fixture(reflexiveFiles({ value, nominal, unrelated }), {}, a => {
-      const result = withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, a))
+      const result = comparePure(a, a)
       assert.equal(result.identical, true, JSON.stringify(result))
       assert.equal(result.comparisonComplete, true, JSON.stringify(result))
       assert.deepEqual(result.nameDifferences, [])
@@ -556,7 +560,7 @@ test("self-comparison fixtures preserve all nominal and unrelated-error combinat
   for (const nominal of [false, true]) for (const unrelated of [false, true]) {
     const files = reflexiveFiles({ value: 7, nominal, unrelated })
     fixture(files, files, (a, b) => {
-      const compare = () => withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, b))
+      const compare = () => comparePure(a, b)
       const unchanged = compare()
       assert.equal(unchanged.identical, true, JSON.stringify(unchanged))
       assert.equal(unchanged.comparisonComplete, true)
@@ -575,12 +579,13 @@ test("self-comparison fixture libraries retain stock missing-library errors", ()
   const files = reflexiveFiles({ value: 7, nominal: false, unrelated: false })
   files["value.d.vibe.ts"] = "export type X = BigInt;"
   fixture(files, files, a => {
-    const stock = ts.createProgram([join(a, "index.d.ts")], {
-      strict: true, noEmit: true, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
-    })
+    const stock = withPureFixtureCompiler(compiler => compiler.createProgram([join(a, "index.d.ts")], {
+      ...pureLibraries, strict: true, noEmit: true, types: [],
+      module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    }))
     assert.ok(stock.getSourceFiles().some(file => /[/\\]lib\.es5\.d\.ts$/.test(file.fileName)))
     assert.ok(ts.getPreEmitDiagnostics(stock).some(d => d.code === 2583), "stock ES5 TypeScript must reject BigInt")
-    const result = withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, a))
+    const result = comparePure(a, a)
     assert.equal(result.identical, false, JSON.stringify(result))
     assert.equal(result.comparisonComplete, false)
     assert.ok(result.environmentDiagnostics.some(d => /TS2583/.test(d.diagnostic) && d.blocking), JSON.stringify(result))
@@ -591,10 +596,10 @@ test("Smithers journal resolves sidecarDir and beside .vibe declarations", () =>
   const corpus = JSON.parse(readFileSync(new URL("./api-identity-corpus/smithers-journal-sidecar-dir.json", import.meta.url)))
   const files = { ...corpus, "index.d.ts": '/// <reference no-default-lib="true"/>\n/// <reference lib="es5"/>\n' + corpus["index.d.ts"] }
   fixture(files, files, (a, b) => {
-    for (const result of [withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, a)), withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, b))])
+    for (const result of [comparePure(a, a), comparePure(a, b)])
       assert.equal(result.identical, true, JSON.stringify(result))
     writeFileSync(join(b, ".vibe/declarations/internal/WriteTally.d.vibe.ts"), "export interface WriteTally { readonly count: string }")
-    const changed = withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, b))
+    const changed = comparePure(a, b)
     for (const path of ["tsconfig.json", "internal/WriteTally.vibe"])
       for (const root of [a, b]) assert.equal(readFileSync(join(root, path), "utf8"), corpus[path])
     assert.ok(changed.typeDifferences.some(d => d.export === "WriteTally" && /TS2344/.test(d.diagnostic)), JSON.stringify(changed))
@@ -613,7 +618,7 @@ test("sidecar discovery fixtures retain unavailable library diagnostics", () => 
       [directory + "src/entry.d.vibe.ts"]: "export type X = BigInt;",
     }
     fixture(files, files, a => {
-      const result = withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, a))
+      const result = comparePure(a, a)
       assert.equal(result.identical, false, JSON.stringify(result))
       assert.equal(result.comparisonComplete, false)
       assert.ok(result.environmentDiagnostics.some(d => /TS2583/.test(d.diagnostic) && d.blocking), JSON.stringify(result))
@@ -667,7 +672,7 @@ test("property: a valid package compared with itself is always identical", async
         [(sidecar ? ".vibe/declarations/" : "") + "dep.d.vibe.ts"]:
           nominal ? `export declare class X { private brand; value: ${value} }` : `export interface X { value: ${value} }` }
       fixture(files, files, a => {
-        const result = withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, a))
+        const result = comparePure(a, a)
         assert.equal(result.identical, true, JSON.stringify(result))
         assert.deepEqual(result.nameDifferences, [])
         assert.deepEqual(result.typeDifferences, [])
@@ -892,10 +897,10 @@ test("JSON assets use stock resolveJsonModule types and remain compared", () => 
           ...pureLibraries, noEmit: true, resolveJsonModule: true, module: ts.ModuleKind.ESNext,
           moduleResolution: ts.ModuleResolutionKind.Bundler, types: [],
         })
-        assert.deepEqual(ts.getPreEmitDiagnostics(program), [], "stock tsc 5.9.3 accepts the fixture")
+        assert.deepEqual(ts.getPreEmitDiagnostics(program), [], "stock tsc " + pinnedTypeScript + " accepts the fixture")
       })
     }
-    assert.equal(ts.version, "5.9.3")
+    assert.equal(ts.version, pinnedTypeScript)
     for (const after of [a, b]) {
       const result = comparePure(a, after, { resolveJsonModule: true })
       assert.equal(result.identical, true, JSON.stringify(result))
@@ -1101,7 +1106,7 @@ test("sidecar self fixtures retain native library errors and semantic mutations"
     const files = { "index.d.ts": libraries + 'export { X } from "./dep.vibe";',
       "tsconfig.json": config, [leaf]: declaration("1") }
     fixture(files, files, (a, b) => {
-      const compare = () => withPureFixtureCompiler(compiler => compareApiIdentity(compiler, a, b))
+      const compare = () => comparePure(a, b)
       const unchanged = compare()
       assert.equal(unchanged.identical, true, JSON.stringify(unchanged))
       assert.equal(unchanged.comparisonComplete, true, JSON.stringify(unchanged))
@@ -1114,7 +1119,7 @@ test("sidecar self fixtures retain native library errors and semantic mutations"
       // Stock TypeScript independently proves that ES5 cannot supply BigInt.
       writeFileSync(join(b, leaf), declaration("BigInt"))
       const program = ts.createProgram([join(b, leaf), join(b, "index.d.ts")], {
-        strict: true, noEmit: true, types: [], allowArbitraryExtensions: true,
+        ...pureLibraries, strict: true, noEmit: true, types: [], allowArbitraryExtensions: true,
         module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
       })
       assert.ok(program.getSourceFiles().some(source => /[/\\]lib\.es5\.d\.ts$/.test(source.fileName)))

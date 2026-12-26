@@ -16,7 +16,9 @@ const ts = { ...stockTs, createProgram(...args) {
 } }
 const compilerOptions = { lib: ["lib.es5.d.ts"] }
 const compare = (before, after) => compareApiIdentity(ts, before, after, { compilerOptions })
-const fc = createRequire(new URL("../docs/tools/package.json", import.meta.url))("fast-check")
+const toolsManifest = new URL("../docs/tools/package.json", import.meta.url)
+const fc = createRequire(toolsManifest)("fast-check")
+const pinnedTypeScript = JSON.parse(readFileSync(toolsManifest, "utf8")).devDependencies.typescript
 const corpus = JSON.parse(readFileSync(new URL("./api-identity-corpus/opencode-make-event-group.json", import.meta.url)))
 function fixture(before, after, run) {
   const root = mkdtempSync(join(tmpdir(), "api-identity-import-arguments-"))
@@ -49,7 +51,7 @@ function different(result) {
 }
 
 test("opencode generic function copies retain identity with literal import type arguments", () => {
-  assert.equal(ts.version, "5.9.3")
+  assert.equal(ts.version, pinnedTypeScript)
   fixture(corpus.before, corpus.after, (before, after) => {
     valid(before)
     valid(after)
