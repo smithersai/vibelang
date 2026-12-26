@@ -55,13 +55,16 @@ const plugins = language ? await loadPlugins(language) : []
 const roots = new Set()
 if (entry && isRunnableSource(entry)) roots.add(entry)
 const outputs = new Map()
+const sourcesByOutput = new Map()
 function cache(graph, owner) {
   for (const [file, output] of graph) {
     // A sibling can appear in the type graph without having been compiled
     // under its own language configuration. Never cache that foreign emit.
     const realFile = canonical(file)
     const project = ownerOf(dirname(realFile), realFile)
-    if (project.tsconfig === owner.tsconfig && project.language === owner.language) outputs.set(realFile, output)
+    if (project.tsconfig !== owner.tsconfig || project.language !== owner.language) continue
+    outputs.set(realFile, output)
+    if (output.name) sourcesByOutput.set(resolve(output.name), realFile)
   }
 }
 if (tsconfig || roots.size) cache(compileRuntime(tsconfig, plugins, roots), rootOwner)
@@ -140,7 +143,19 @@ registerHooks({
       }
     }
     try {
-      return next(specifier, context)
+      const resolved = next(specifier, context)
+      // Computed imports and createRequire can bypass the static edge map.
+      // Only redirect files already checked in this process, and let Node
+      // retain its own precedence for extensionless relative requires.
+      if (imports && resolved.url.startsWith("file:") &&
+          (!specifier.startsWith(".") || /\.[cm]?jsx?$/.test(stripSpecifierSuffix(specifier)))) {
+        const url = new URL(resolved.url)
+        const path = fileURLToPath(url)
+        const target = sourcesByOutput.get(path) ?? emittedSource(url)
+        if (target && outputs.has(target) && path !== target)
+          return { url: pathToFileURL(target).href + url.search + url.hash, shortCircuit: true }
+      }
+      return resolved
     } catch (error) {
       if (
         !["ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND"].includes(error.code) ||

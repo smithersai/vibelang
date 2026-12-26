@@ -53,6 +53,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - `vibe run` and `node --import vibelang/register` refused a script or test outside the project's `rootDir` with TS6059, including `scripts/` or `test/` in a new starter project. They now check and run it, because the loader writes no build output. A project whose `include` matches no files can also run an explicit entry.
 
+- A computed import or a call to `createRequire` could load old JavaScript even when `vibe run` had checked its source. Package imports could also pick up stale types when declarations and JavaScript were built into separate directories. Both runtime entry points now follow the current source for those paths.
+
 - The bundled VibeLang agent skill (`packages/compiler/skills/vibelang/SKILL.md`) previously omitted VIP-83 `brand` declarations and sat within 80 bytes of the 18 kB token budget. It now documents nominal, refined, composed, and program-global `brand` declarations alongside `x is Brand` narrowing (`EK8301` to `EK8306`) with compiled form contexts in `docs/tools/skill-forms.ts`, while tightening surrounding prose to stay under 18 kB.
 
 - In a workspace whose `tsconfig.json` only lists `references`, as Vite scaffolds, `vibe run` failed with TS6305 and the language server reported false errors, because both ignored the options and plugins of the project that includes the file. Both now use that referenced project. `VIBELANG_PROJECT` still selects a project explicitly.
