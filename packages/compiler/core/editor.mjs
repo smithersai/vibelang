@@ -19,7 +19,7 @@ import {
   severity
 } from "./editor-protocol.mjs"
 import { loadPlugins } from "./index.mjs"
-import { createProject, findProject, languageConfig, owningConfig } from "./project.mjs"
+import { createProject, findProject, languageConfig, owningConfig, pathKey } from "./project.mjs"
 
 const uri = (path) => pathToFileURL(path).href
 const contains = (parent, path) => {
@@ -35,7 +35,7 @@ function revision(filePath) {
   return stat && [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join("/")
 }
 
-async function importEditorPlugin(cache, entry) {
+async function importEditorPlugin(cache, entry, observe) {
   const previous = cache.get(entry)
   if (previous && [...previous.files].every(([filePath, stamp]) => revision(filePath) === stamp)) {
     return previous.module
@@ -44,6 +44,8 @@ async function importEditorPlugin(cache, entry) {
   const tag = String(++generation)
   function fresh(url) {
     const filePath = canonicalPath(fileURLToPath(url))
+    // Watch even a dependency which throws before the module can be cached.
+    observe(filePath)
     files.set(filePath, revision(filePath))
     const target = new URL(url)
     target.searchParams.set("vibelangEditor", tag)
@@ -163,7 +165,7 @@ export class EditorWorkspace {
     return loadPlugins(
       language,
       (path) => this.configs.add(resolve(path)),
-      (url) => importEditorPlugin(this.plugins, url)
+      (url) => importEditorPlugin(this.plugins, url, (path) => this.configs.add(path))
     )
   }
   async project(fileName) {
@@ -284,13 +286,13 @@ class EditorProject {
     const pending = [...projectReferences]
     for (const reference of pending) {
       const configFileName = ts.resolveProjectReferencePath(reference)
-      const key = resolve(configFileName)
-      if (key === resolve(this.spec.tsconfig) || this.referenced.has(key)) continue
-      this.workspace.configs.add(key)
+      const key = pathKey(configFileName)
+      if (key === pathKey(this.spec.tsconfig) || this.referenced.has(key)) continue
+      this.workspace.configs.add(resolve(configFileName))
       const settings = this.parseConfig(configFileName, () => {})
       if (!settings) continue
       const context = { configFileName, compilerOptions: settings.options }
-      const opened = dirname(key)
+      const opened = dirname(resolve(configFileName))
       const real = this.host.realpath(opened)
       if (real !== opened) this.referenceRoots.set(real, opened)
       this.referenced.set(key, { context, plugins: [], files: new Set() })
@@ -298,7 +300,8 @@ class EditorProject {
     }
     if (!this.referenced.size || options.disableSourceOfProjectReferenceRedirect) return
     try {
-      for (const [key, project] of this.referenced) {
+      for (const project of this.referenced.values()) {
+        const key = project.context.configFileName
         project.plugins = await this.workspace.loadPlugins(languageConfig(key, dirname(key)))
       }
       this.readsReferencedSource = true
@@ -313,17 +316,17 @@ class EditorProject {
     }
   }
   ownerOf(path) {
-    for (const project of this.referenced.values()) if (project.files.has(path)) return project
+    for (const project of this.referenced.values()) if (project.files.has(pathKey(path))) return project
   }
   // TypeScript asks again for every program. List the files afresh, but keep the
   // parsed config: a new one would stop TypeScript from reusing the last program.
   referencedSettings(configFileName) {
-    const key = resolve(configFileName)
-    if (key === resolve(this.spec.tsconfig)) return this.settings
+    const key = pathKey(configFileName)
+    if (key === pathKey(this.spec.tsconfig)) return this.settings
     const project = this.referenced.get(key)
     const config = project?.context.compilerOptions.configFile
     // Changed settings can name other references and plugins. Start over next time.
-    if (this.host.readFile(key) !== config?.text) this.workspace.projects.delete(this.spec.key)
+    if (this.host.readFile(configFileName) !== config?.text) this.workspace.projects.delete(this.spec.key)
     if (!project) return undefined
     const settings = ts.parseJsonSourceFileConfigFileContent(
       config,
@@ -333,7 +336,7 @@ class EditorProject {
       configFileName
     )
     settings.fileNames = settings.fileNames.map((path) => this.virtual(path))
-    project.files = new Set(settings.fileNames.map((path) => resolve(path)))
+    project.files = new Set(settings.fileNames.map(pathKey))
     return settings
   }
   virtual(path) {

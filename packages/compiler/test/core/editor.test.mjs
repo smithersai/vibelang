@@ -852,3 +852,39 @@ test("the language server reports a referenced project's API change before a bui
   assert.notEqual(rebuilt.status, 0)
   assert.equal(rebuilt.output.trim(), `app/src/main.vibe(${line + 1},${character + 1}): error TS2322: ${diagnostics[0].message}`)
 })
+
+test("a broken referenced plugin reloads when its local dependency is fixed", async (t) => {
+  const { workspace, write, project, open } = referencing(t)
+  project("lib", [])
+  project("app", ["lib"])
+  write("lib/src/value.ts", "export const value = 1")
+  write("lib/vibe.config.json", { plugins: ["./entry.mjs"] })
+  write("lib/entry.mjs", 'export { default } from "./broken.mjs"')
+  const broken = write("lib/broken.mjs", "export default {")
+  const consumer = await open("app/src/main.ts", 'import { value } from "../../lib/src/value.js"\nexport const size: number = value')
+  assert.ok(codes(consumer).includes(95001))
+  write("lib/broken.mjs", 'export default {name:"valid", forms:[], transform(){return {edits:[]}}}')
+  assert.equal(workspace.handleWatchedFiles([{ uri: pathToFileURL(broken).href, type: FileChangeType.Changed }]), true)
+  assert.deepEqual(codes({ ...consumer, project: await workspace.project(consumer.file) }), [])
+})
+
+test("an invalid referenced config does not evict its importer on every diagnostic request", async (t) => {
+  const { workspace, write, project, open } = referencing(t)
+  write("lib/tsconfig.json", "{invalid")
+  project("app", ["lib"])
+  const consumer = await open("app/src/main.ts", "export const size: number = 1")
+  codes(consumer)
+  assert.ok(await workspace.project(consumer.file) === consumer.project)
+})
+
+test("solution ownership respects platform case sensitivity", async (t) => {
+  const root = fixture(t)
+  const config = join(root, "tsconfig.json")
+  writeFileSync(config, '{"files":[],"references":[{"path":"./tsconfig.app.json"}]}')
+  writeFileSync(join(root, "tsconfig.app.json"), '{"compilerOptions":{"strict":true},"files":["App.ts"]}')
+  writeFileSync(join(root, "App.ts"), "export const n = 1")
+  const { owningConfig } = await import("../../core/project.mjs")
+  const ts = (await import("typescript")).default
+  const expected = ts.sys.useCaseSensitiveFileNames ? config : join(root, "tsconfig.app.json")
+  assert.equal(owningConfig(config, join(root, "app.ts"), new Map()), expected)
+})
