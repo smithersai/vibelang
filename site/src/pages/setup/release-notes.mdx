@@ -19,6 +19,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - Completions listed globals, and hover, go to definition and rename did nothing, when a plugin inserted text exactly at the cursor, such as a closing parenthesis after the expression being typed. The language server now stays with the word before the cursor.
 
+- When a library plugin failed to read a file, fixing that file could leave the editor showing stale types in projects that import the library. The editor now retries the failed transform on the next refresh, even when the library source has not changed.
+
 - In a workspace with TypeScript project references, the language server read each referenced project's built declarations. A fresh checkout showed false TS6305 or TS2307 errors, a changed library showed no error in its importers until the next build, and Go to Definition opened generated `.d.ts` files. The language server now reads the referenced project's source with that project's own plugins. To keep using built declarations, set `disableSourceOfProjectReferenceRedirect` in the importing project's `compilerOptions`.
 
 - In a workspace with project references, fixing a syntax error in a plugin dependency could leave an editor warning in place until a restart. The editor now reloads the repaired plugin, and project ownership follows the file system’s case rules.

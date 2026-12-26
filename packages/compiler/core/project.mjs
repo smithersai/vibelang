@@ -141,7 +141,7 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
       return transformSource(real, original, owner.plugins, { ...owner.context, projectCheck: true })
     } catch {
       // The owner reports its failing plugin. Keep the importing project usable.
-      return transformSource(real, original, [])
+      return { ...transformSource(real, original, []), failed: true }
     }
   }
   function readFile(path) {

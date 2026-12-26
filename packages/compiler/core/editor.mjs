@@ -235,6 +235,9 @@ class EditorProject {
       getParsedCommandLine: (path) => this.referencedSettings(path),
       useSourceOfProjectReferenceRedirect: () => this.readsReferencedSource,
       getScriptVersion: (path) => {
+        // A referenced plugin may read a file outside the project. Retry its
+        // failed projection on the next refresh even if this source did not change.
+        if (this.projected(path)?.failed) return "retry:" + workspace.version + ":" + this.pollVersion
         const real = this.physical(path)
         const document = workspace.documents.get(real)
         return document
