@@ -65,6 +65,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - Creating `input.vibe.ts` next to `input.vibe` could go unnoticed until the original file changed. Project and solution watch now report the conflict and resume when the extra file is removed.
 
+- Watch mode could keep reporting a plugin error after a helper file was repaired. The next rebuild now retries failed transforms even if another source file triggered it.
+
 - When a Windows package manager is missing, `create-vibelang` now names the missing command and explains how to install dependencies in the new project.
 
 ## 0.0.16
