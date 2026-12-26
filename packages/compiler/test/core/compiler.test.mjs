@@ -74,6 +74,36 @@ test("plugins load from the project, compose, check, emit declarations and map a
   assert.match(run([]).stderr, /first form is claimed by both one and two/)
 })
 
+test("a repeated error is reported in every file, in upstream order", t => {
+  const {dir, write, run} = fixture(t)
+  const args = ["--pretty", "false", "--noEmit"]
+  // The first file has the latest error, so ordering by position alone would show it last.
+  const sources = {a: '\n\nexport const amount: number = "wrong"\n', b: 'export const amount: number = "wrong"\n',
+    c: 'export const amount: number = "wrong"\n'}
+  for (const [name, text] of Object.entries(sources)) write("src/" + name + ".ts", text)
+  const reference = run(args, tsc)
+  assert.equal(reference.stdout.match(/error TS2322/g)?.length, 3, reference.stdout)
+  write("unused.mjs", directive("unused", "unused form", ""))
+  write("vibe.config.json", '{"plugins":["./unused.mjs"]}')
+  const plain = run(args)
+  assert.notEqual(plain.status, 0)
+  assert.equal(plain.stdout, reference.stdout)
+  for (const [name, text] of Object.entries(sources)) {
+    rmSync(join(dir, "src", name + ".ts"))
+    write("src/" + name + ".vibe", text)
+  }
+  assert.equal(run(args).stdout, reference.stdout.replaceAll(".ts(", ".vibe("))
+})
+
+test("errors that map to the same authored range are still reported once", t => {
+  const {write, run} = fixture(t)
+  write("pair.mjs", directive("pair", "pair form", 'const one: number = "x"; const two: number = "x"'))
+  write("vibe.config.json", '{"plugins":["./pair.mjs"]}')
+  for (const name of ["a", "b"]) write("src/" + name + ".vibe", "pair form\nexport {}\n")
+  assert.deepEqual(run(["--pretty", "false", "--noEmit"]).stdout.match(/^.*error TS2322/gm),
+    ["src/a.vibe(1,1): error TS2322", "src/b.vibe(1,1): error TS2322"])
+})
+
 test("syntax plugin diagnostics prevent emission and point at the author's input", t => {
   const {dir, write, run} = fixture(t)
   write("one.mjs", directive("one","TOKEN","extra\nlines\nTOKEN"))

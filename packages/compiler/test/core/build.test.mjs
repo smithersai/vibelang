@@ -166,6 +166,37 @@ for (const build of [false, true]) {
   )
 }
 
+test("solution and watch builds report a repeated plugin error in every file", { timeout: 40000 }, async (t) => {
+  let child
+  const root = fixture(t, async () => {
+    if (!child || child.exitCode !== null || child.signalCode !== null) return
+    const exit = once(child, "exit")
+    child.kill()
+    await exit
+  })
+  const dir = member(root, "repeated", "LOCAL", "export const")
+  const config = join(dir, "tsconfig.json")
+  const names = ["a.vibe", "b.vibe", "c.vibe"]
+  json(config, { ...JSON.parse(read(config)), files: names })
+  for (const name of names) writeFileSync(join(dir, name), "LOCAL value = 1 // FAULT")
+  const expected = names.map((name) => name + "(1,20): error TS95001: local: blocked by project verification")
+  const errors = (output) => output.split(/\r?\n/).filter((line) => line.includes("error TS"))
+  assert.deepEqual(errors(check(dir, ["-b", "--pretty", "false"]).output), expected)
+  child = spawn(process.execPath, [bin, "--watch", "--pretty", "false"], {
+    cwd: dir,
+    stdio: ["ignore", "pipe", "pipe"]
+  })
+  let log = ""
+  for (const stream of [child.stdout, child.stderr])
+    stream.on("data", (chunk) => {
+      log += chunk
+    })
+  for (let i = 0; i < 300 && !log.includes("Watching for file changes.") && child.exitCode === null; i++)
+    await delay(60)
+  assert.deepEqual(errors(log), expected)
+  assert.match(log, /Found 3 errors\./)
+})
+
 test("plain solution builds report the upstream status and diagnostics", (t) => {
   const root = fixture(t)
   json(join(root, "tsconfig.json"), { compilerOptions: { composite: true }, files: ["index.ts"] })

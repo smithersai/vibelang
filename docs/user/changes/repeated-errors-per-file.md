@@ -1,0 +1,1 @@
+When several files had the same error at the same position, such as one missing import at the top of each, `vibe` reported only the first file. `vibe -b` and `vibe --watch` did the same for errors from language plugins, and `vibe` mixed errors from different files together. Every affected file is now reported, in the same order as `tsc`.
