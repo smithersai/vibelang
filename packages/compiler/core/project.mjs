@@ -207,7 +207,7 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
       relatedInformation: related }
   }
   const transformFailed = program => program.getSourceFiles().some(source => files.get(resolve(source.fileName))?.failed)
-  function pluginDiagnostics(program) {
+  function pluginDiagnostics(program, observe) {
     const result = []
     const sources = new Map()
     const byPath = new Map()
@@ -234,9 +234,12 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
       byPath.set(file.fileName, file)
       for (const d of file.diagnostics) addIssue(file, d.plugin, d)
       const twin = file.fileName + ".ts"
-      if (onFailure && twin.endsWith(".vibe.ts") && system.fileExists(twin)) {
+      if (onFailure && twin.endsWith(".vibe.ts")) {
+        // A twin can appear or disappear without a write to the watched source.
+        observe?.(twin)
+        if (!system.fileExists(twin)) continue
         const error = conflict(twin)
-        onFailure(error, twin)
+        onFailure(error)
         addIssue(file, "vibe", { start: 0, length: 0, message: error.message })
       }
     }
