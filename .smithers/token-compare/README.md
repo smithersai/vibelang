@@ -1,6 +1,6 @@
 # Token comparison
 
-The main README compares one program written in VibeLang (`users.vibe`) and in Effect 4 TypeScript (`users.ts`). This directory reproduces the token counts and checks that both programs compile and print the same output.
+This example compares one program written in VibeLang (`users.vibe`) and in Effect 4 TypeScript (`users.ts`). The token counts measure the two source files, including their imports and runners.
 
 | File | Tokens |
 | --- | --- |
@@ -11,15 +11,26 @@ VibeLang uses 32.7% fewer tokens: `(202 − 136) / 202`, rounded to one decimal 
 
 ## Reproduce
 
-Build the compiler and runtime first with `sh scripts/setup.sh` from the repository root. Then, in this directory, with Node and npm:
+From `.smithers/token-compare/`, install the locked dependencies and count
+the files. The counting step runs offline and needs no compiler.
 
 ```sh
 npm ci --ignore-scripts --workspaces=false
-node verify.mjs
 node count.mjs
 ```
 
-`verify.mjs` compiles `users.vibe` with the checkout's native compiler and runtime, strictly type-checks and emits `users.ts` against Effect 4.1.1 with TypeScript 5.9.3, runs both with Node, and fails unless each prints `Ada Guest`. It uses the repository this directory is in; set `VIBELANG_CHECKOUT` to use another checkout. `package-lock.json` pins every dependency. `users.vibe` uses the forms of accepted VIP-1, 5, 6, 9, 12, 13, 18 and 26, which the compiler implements. The counts don't depend on compiling.
+Compare the output with [counts.json](counts.json). Expect 136 tokens for
+`users.vibe` and 202 for `users.ts`.
+
+## Historical execution check
+
+`verify.mjs` needs a checkout containing the legacy
+`packages/compiler/native/vibelang` binary and `packages/runtime`.
+The current TypeScript compiler setup does not supply those paths. With a
+compatible historical build, point `VIBELANG_CHECKOUT` at its root and run
+`node verify.mjs`. The script checks that both programs print `Ada Guest`.
+The TypeScript comparison uses the versions in `package-lock.json`, currently
+Effect 4.2.1 and TypeScript 6.0.3.
 
 `count.mjs` encodes each complete file with the `o200k_base` encoding bundled in `js-tiktoken` 1.0.21, offline. The repository's docs footers use the same tokenizer.
 
