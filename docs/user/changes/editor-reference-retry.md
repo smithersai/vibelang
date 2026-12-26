@@ -1,0 +1,1 @@
+When a library plugin failed to read a file, fixing that file could leave the editor showing stale types in projects that import the library. The editor now retries the failed transform on the next refresh, even when the library source has not changed.

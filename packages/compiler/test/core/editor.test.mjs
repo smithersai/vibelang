@@ -888,3 +888,30 @@ test("solution ownership respects platform case sensitivity", async (t) => {
   const expected = ts.sys.useCaseSensitiveFileNames ? config : join(root, "tsconfig.app.json")
   assert.equal(owningConfig(config, join(root, "app.ts"), new Map()), expected)
 })
+
+for (const watching of [false, true]) {
+  test("an importer retries a referenced plugin after its input is repaired " + (watching ? "with a watcher" : "while polling"), async (t) => {
+    const { workspace, write, project, open, replace } = referencing(t)
+    workspace.watchingFiles = watching
+    project("lib", [])
+    project("app", ["lib"])
+    write("lib/vibe.config.json", { plugins: ["./token.mjs"] })
+    write("lib/token.mjs", `import { readFileSync } from "node:fs"
+      const plugin = ${replace("token", "TOKEN", '"ready"')}
+      export default { ...plugin, transform(input) {
+        if (readFileSync(new URL("./mode.txt", import.meta.url), "utf8") !== "ready") throw Error("not ready")
+        return plugin.transform(input)
+      } }`)
+    write("lib/mode.txt", "broken")
+    write("lib/src/value.vibe", "export const value = TOKEN\n")
+    const text = 'import { value } from "../../lib/src/value.vibe.js"\nexport const label: number = value\n'
+    const first = await open("app/src/main.ts", text)
+    assert.deepEqual(codes(first), [])
+    // Another refresh while the plugin is still failing must not make the fallback permanent.
+    assert.deepEqual(codes(await open("app/src/main.ts", text + "\n")), [])
+    write("lib/mode.txt", "ready")
+    const next = await open("app/src/main.ts", text + "\n\n")
+    assert.equal(next.project, first.project)
+    assert.deepEqual(codes(next), [2322])
+  })
+}
