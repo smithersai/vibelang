@@ -133,7 +133,7 @@ registerHooks({
     const imports = parent && outputs.get(canonical(parent))?.imports
     if (imports) {
       const key = stripSpecifierSuffix(specifier)
-      const target = imports.get(key)
+      const target = imports[context.conditions.includes("require") ? "require" : "import"].get(key)
       if (target) {
         const suffix = specifier.slice(key.length)
         return { url: pathToFileURL(canonical(target)).href + suffix, shortCircuit: true }

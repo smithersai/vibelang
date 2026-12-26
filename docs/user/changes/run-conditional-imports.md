@@ -1,0 +1,1 @@
+`vibe run` and `vibelang/register` could run a different file from the one TypeScript checked. This happened when a package import had separate `import` and `require` targets and one source file used both, or used only types from the other. Each import now runs the target for its own syntax, as the built program does.
