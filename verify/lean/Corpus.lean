@@ -1,0 +1,54 @@
+import Std
+import Lean.Data.Json
+
+open Lean
+
+namespace Corpus
+
+/-- Only the source body changes. The configuration has independent positions. -/
+structure Event where
+  file : String
+  row : Nat
+  column : Nat
+  code : String
+  deriving ToJson, FromJson, DecidableEq
+
+structure Batch where
+  delta : Nat
+  original : List Event
+  deriving FromJson
+
+def shift (delta : Nat) (event : Event) : Event :=
+  { event with row := event.row + (if event.file == "main.vibe" then delta else 0) }
+
+def unshift (delta : Nat) (event : Event) : Event :=
+  { event with row := event.row - (if event.file == "main.vibe" then delta else 0) }
+
+theorem recover (delta : Nat) (events : List Event) :
+    (events.map (shift delta)).map (unshift delta) = events := by
+  induction events with
+  | nil => rfl
+  | cons event rest ih => simp [shift, unshift, ih] at *
+
+theorem distinctTracesStayDistinct (delta : Nat) (left right : List Event)
+    (different : left ≠ right) : left.map (shift delta) ≠ right.map (shift delta) := by
+  intro same
+  apply different
+  simpa only [recover] using congrArg (List.map (unshift delta)) same
+
+theorem maintainsMultiplicity (delta : Nat) (events : List Event) :
+    (events.map (shift delta)).map Event.code = events.map Event.code := by
+  induction events <;> simp_all [shift]
+
+theorem combinedPadding (a b : Nat) (event : Event) :
+    shift b (shift a event) = shift (a + b) event := by
+  by_cases h : event.file = "main.vibe" <;> simp [shift, h, Nat.add_assoc]
+
+end Corpus
+
+def main : IO Unit := do
+  let text ← (← IO.getStdin).getLine
+  let .ok json := Json.parse text | throw (IO.userError "Malformed input")
+  let .ok batches := fromJson? (α := List Corpus.Batch) json | throw (IO.userError "Malformed traces")
+  let predictions := batches.map fun b => b.original.map (Corpus.shift b.delta)
+  IO.println (toJson predictions).compress

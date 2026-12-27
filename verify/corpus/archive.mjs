@@ -1,0 +1,71 @@
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+
+// Immutable tree recorded by go version -m for vibelang 0.0.16.
+const revision = "f4bf2ff93ee5fa0592457e5be91696a7b57e5865"
+const prefix = "typescript/vibelang/cases/"
+function git(args, input) {
+  return execFileSync("git", ["--no-replace-objects", ...args], { input, maxBuffer: 16 << 20 })
+}
+
+// Read source and configuration blobs from the pinned tree in one batch.
+// No checkout, script, generated JavaScript or package hook is run.
+function sources() {
+  const paths = new Map()
+  const excluded = new Set()
+  const index = git(["ls-tree", "-r", revision, "--", prefix]).toString()
+  for (const row of index.split("\n")) {
+    const match = /^100644 blob ([0-9a-f]{40})\ttypescript\/vibelang\/cases\/([a-zA-Z0-9_.-]+)\/(.+)$/.exec(row)
+    if (!match) continue
+    const [, id, name, file] = match
+    if (file === "pending" || /^(?:stubs|types-node)\//.test(file)) excluded.add(name)
+    if (name.startsWith(".") || !/^(?:package\.json|tsconfig\.json|[^/]+\.(?:vibe|vibex|tsx?))$/.test(file)) continue
+    if (!paths.has(name)) paths.set(name, {})
+    paths.get(name)[file] = id
+  }
+  const files = [...paths].filter(([name, entry]) => !excluded.has(name) &&
+    entry["main.vibe"] && entry["tsconfig.json"] && Object.keys(entry).length === (entry["package.json"] ? 3 : 2))
+  const ids = [...new Set(files.flatMap(([, entry]) => Object.values(entry)))]
+  const response = git(["cat-file", "--batch"], ids.join("\n") + "\n")
+  let offset = 0
+  const blobs = new Map()
+  for (const id of ids) {
+    const end = response.indexOf(10, offset)
+    const [oid, kind, length] = response.toString("utf8", offset, end).split(" ")
+    assert.equal(oid, id)
+    assert.equal(kind, "blob")
+    offset = end + 1 + Number(length)
+    assert.equal(response[offset], 10)
+    blobs.set(id, response.toString("utf8", end + 1, offset++))
+  }
+  assert.equal(offset, response.length)
+  return files.map(([name, entry]) => ({
+    name, metadata: blobs.get(entry["package.json"]),
+    source: blobs.get(entry["main.vibe"]), config: blobs.get(entry["tsconfig.json"])
+  }))
+}
+
+// Only single-file projects that need no sibling source or external package.
+// The historical harness treats the expected codes as a set, independently
+// of any repeated codes in the first line.
+export function fixtures() {
+  const cases = []
+  for (const { name, source, config, metadata } of sources()) {
+    if (source.length > 4096 || /\b(import|require|from)\b|\/\/\/.*reference|declare global|module ['"]/.test(source)) continue
+    const header = source.split("\n", 1)[0].trim()
+    const failing = /^\/\/ expect: ([A-Z]+\d+(?: +[A-Z]+\d+)*)$/.exec(header)
+    if (!failing && header !== "// expect-clean" && !header.startsWith("// expect-result: ")) continue
+    let parsed, pkg
+    try {
+      parsed = JSON.parse(config)
+      pkg = metadata ? JSON.parse(metadata) : { type: "module", name }
+    } catch { continue }
+    if (Object.keys(parsed).some(key => !["compilerOptions", "include", "files", "vibe"].includes(key))) continue
+    const { compilerOptions, vibe } = parsed
+    if (compilerOptions?.skipLibCheck !== true || (compilerOptions.outDir && !["out", "./out"].includes(compilerOptions.outDir))) continue
+    const options = { compilerOptions: { ...compilerOptions, preserveSymlinks: true }, vibe, files: ["main.vibe"] }
+    cases.push({ name, source, options, pkg: { type: pkg.type, name: pkg.name },
+      expected: failing ? [...new Set(failing[1].split(/ +/))].sort() : [] })
+  }
+  return cases
+}

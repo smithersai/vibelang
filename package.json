@@ -8,6 +8,7 @@
     "verify:history": "node --test verify/history/*.test.mjs",
     "verify:native": "node --test verify/native/*.test.mjs",
     "verify:rewrites": "node --test verify/rewrites/*.test.mjs",
+    "verify:corpus": "node --test verify/corpus/*.test.mjs",
     "verify:preload": "node --test verify/preload/*.test.mjs",
     "test:install": "sh scripts/e2e.sh",
     "docs:sync": "node site/scripts/sync-spec-docs.mjs docs --facts docs/design/0.0.x-kernel-facts.json && node site/scripts/sync-user-docs.mjs docs/user",

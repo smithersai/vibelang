@@ -71,3 +71,13 @@ npm run verify:rewrites
 ```
 
 The suite replays the original #331 and #334 source fixtures in temporary projects. It checks exact fixed text, diagnostics, a second pass, runtime calls and declaration equivalence. For #334 it compares the precise refused source spans before and after the redundant import is removed. The model in `Bridges.lean` proves that invoking a wrapper any number of times adds no new refusal and that scoped rewrites skip these refusals. The comparisons cover direct and named callbacks, immediate callable arguments, a builder without a callback and both scoped modes. The proofs cover the model and leave the actual parser, rewriting algorithm and span calculation to the executable checks.
+
+## Archived compiler corpus
+
+Use the same environment as `verify:native` and a clone containing tree `f4bf2ff93ee5fa0592457e5be91696a7b57e5865`. Run `npm run verify:corpus`. The command uses Git to read pinned files into temporary projects and runs 2,772 builds. It takes several minutes. No archived scripts, package hooks or generated programs run.
+
+The suite reads 1,386 single-source fixtures with header expectations. It excludes pending cases, stubs, extra source dependencies, long inputs and projects requiring external declaration checking. A clean or result header checks that the compiler accepts the source. An error header supplies the expected set of error codes, following the historical harness. Each project compiles separately using `--build --noEmit` so a syntax error in one project cannot hide another's semantic errors.
+
+A seeded second pass inserts one to seven lines of blank space or Unicode comments after each header. `Corpus.lean` proves that shifting source locations this way is reversible, preserves the ordered code sequence including repetitions and composes across edits. Node passes the original traces to this model and checks every shifted file, row, column and code against the new compiler output. Configuration locations must stay fixed. This is a location model. The header checks provide independent evidence about the actual diagnostic policy.
+
+One release discrepancy remains visible in every run. In `vip79-defer-sync-throws.fail`, both `--build` and a standalone `-p` compile report EK0403 and omit the header's EK7903. The suite records that exact difference and fails if the set of differences changes.
