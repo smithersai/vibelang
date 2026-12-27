@@ -227,9 +227,11 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
         messageText: name + (typeof d.code === "string" ? " " + d.code : "") + ": " + d.message
       })
     }
+    let localTransformFailed = false
     for (const generated of program.getSourceFiles()) {
       const file = own(generated.fileName)
       if (!file) continue
+      if (file.failed) localTransformFailed = true
       sources.set(file.fileName, file.original)
       byPath.set(file.fileName, file)
       for (const d of file.diagnostics) addIssue(file, d.plugin, d)
@@ -243,8 +245,8 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
         addIssue(file, "vibe", { start: 0, length: 0, message: error.message })
       }
     }
-    // A failed transform has no stage input for the project checks to read.
-    if (transformFailed(program)) return result
+    // Only local files supply stage inputs. A failed reference is checked by its owner.
+    if (localTransformFailed) return result
     function checkPlugin({plugin, options}) {
       if (!plugin.checkProject) return
       const stageInput = path => {

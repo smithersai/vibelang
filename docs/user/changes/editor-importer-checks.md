@@ -1,0 +1,1 @@
+When a plugin failed to process a file in a referenced library, the editor could hide errors reported by the importing project's plugins. The editor now keeps running the importing project's checks while the library is broken.
