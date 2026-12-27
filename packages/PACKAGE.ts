@@ -22,7 +22,8 @@ const starter = S.Filegroup({
       "create-vibelang/README.md",
       "create-vibelang/LICENSE"
     ]),
-    S.file("//scripts/testing/property.mjs")
+    S.file("//scripts/testing/property.mjs"),
+    S.file("//scripts/testing/property-slice.mjs")
   ]
 })
 

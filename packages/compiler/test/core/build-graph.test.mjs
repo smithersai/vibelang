@@ -48,6 +48,9 @@ test("cached targets declare the files their commands read", async () => {
     }
   }
   const reads = {
+    "packed-install": ["packages/create-vibelang/test/starter-regressions.test.mjs"],
+    "starter-test": ["packages/create-vibelang/test/starter-regressions.test.mjs",
+      "scripts/testing/property.mjs", "scripts/testing/property-slice.mjs"],
     "compiler-test": ["packages/compiler/core/index.mjs", "packages/create-vibelang/package.json", "scripts/release/npm-pack.mjs",
       ".github/workflows/core.yml", "PACKAGE.ts", "packages/PACKAGE.ts"],
     "docs-check": ["packages/compiler/bin/vibelang", "packages/compiler/core/index.mjs", "packages/compiler/skills/vibelang/SKILL.md",

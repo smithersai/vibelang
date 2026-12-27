@@ -8,6 +8,8 @@ cd "$scratch"
 core=$(npm pack "$root/packages/compiler" --silent)
 starter=$(npm pack "$root/packages/create-vibelang" --silent)
 npm install --prefix tools --no-audit --no-fund "./$starter"
+VIBELANG_PACKED_STARTER="tools/node_modules/create-vibelang/bin/create-vibelang.mjs" \
+  node --test "$root/packages/create-vibelang/test/starter-regressions.test.mjs"
 node tools/node_modules/create-vibelang/bin/create-vibelang.mjs app --no-install
 cd app
 node --input-type=module <<'JS'
