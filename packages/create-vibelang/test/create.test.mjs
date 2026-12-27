@@ -209,13 +209,28 @@ test("a missing installer exits with failure and useful recovery instructions", 
   assert.doesNotMatch(result.stdout, /Next steps:/)
 })
 
-test("the packaged template restores dotfiles and excludes generated artifacts", (t) => {
+// 01108b7e8 fixed both the template and the generated app. Test the template
+// separately because the CLI overwrites its version during scaffolding.
+test("the starter template has a fresh version and standalone instructions", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../template/package.json", import.meta.url), "utf8"))
+  assert.equal(manifest.version, "0.0.0")
+  const readme = readFileSync(new URL("../template/README.md", import.meta.url), "utf8")
+  assert.doesNotMatch(readme, /scripts\/setup\.sh|local VibeLang checkout/)
+})
+
+test("the packaged template resets stale metadata, restores dotfiles and excludes generated artifacts", (t) => {
   const directory = scratch(t)
   const packaged = join(directory, "package")
   mkdirSync(join(packaged, "bin"), { recursive: true })
   cpSync(create, join(packaged, "bin/create-vibelang.mjs"))
   cpSync(new URL("../package.json", import.meta.url), join(packaged, "package.json"))
   cpSync(new URL("../template", import.meta.url), join(packaged, "template"), { recursive: true })
+  // A matching template version would hide a missing reset in the CLI.
+  const templateManifest = join(packaged, "template/package.json")
+  const stale = JSON.parse(readFileSync(templateManifest, "utf8"))
+  stale.version = "0.0.6"
+  stale.devDependencies = { vibelang: "file:../compiler" }
+  writeFileSync(templateManifest, JSON.stringify(stale))
   for (const ignored of ["node_modules", "dist", ".prototype"]) {
     mkdirSync(join(packaged, "template", ignored), { recursive: true })
     writeFileSync(join(packaged, "template", ignored, "excluded.txt"), "generated")
@@ -227,6 +242,9 @@ test("the packaged template restores dotfiles and excludes generated artifacts",
   })
   assert.equal(result.status, 0, result.stderr)
   const app = join(directory, "app")
+  const manifest = JSON.parse(readFileSync(join(app, "package.json"), "utf8"))
+  assert.equal(manifest.version, "0.0.0")
+  assert.deepEqual(manifest.devDependencies, { vibelang: version })
   assert.equal(readFileSync(join(app, "packaged-only.txt"), "utf8"), "published template")
   for (const name of ["gitignore"]) {
     assert.ok(existsSync(join(app, `.${name}`)))

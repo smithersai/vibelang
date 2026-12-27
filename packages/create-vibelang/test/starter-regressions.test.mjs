@@ -6,6 +6,7 @@ import { join, resolve } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
+const compiler = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version
 const packed = process.env.VIBELANG_PACKED_STARTER
 const create = packed ? resolve(packed) : fileURLToPath(new URL("../bin/create-vibelang.mjs", import.meta.url))
 
@@ -28,25 +29,34 @@ function scenario(input) {
     : install === "missing" ? { recover: manager + " was not found" }
     : { steps: [manager + " install", manager + " run build", manager + " run start"] }
   const escaped = target.split("'").join("'\\''")
+  const metadata = result.reject ? null : {
+    name: input.name ?? (cleaned || "vibelang-app"), version: "0.0.0", compiler
+  }
   return {
-    sample: { target, cleaned, path, install, manager },
-    expected: { result, name: input.name ?? (cleaned || "vibelang-app"), escaped }
+    sample: { target, cleaned, path, install, manager, compiler },
+    expected: { result, metadata, escaped }
   }
 }
 
 function exercise(input) {
   const { sample, expected } = scenario(input)
   const { target, manager, path, install } = sample
-  const { result, name, escaped } = expected
+  const { result, metadata, escaped } = expected
   const cwd = mkdtempSync(join(tmpdir(), "vibe-plan-"))
   try {
     if (path !== "available") writeFileSync(join(cwd, "file"), "keep")
     const flags = install === "manual" ? ["--no-install"] : []
+    // Windows treats environment keys case-insensitively. Remove inherited
+    // aliases before overriding PATH and the invoking package manager.
+    const env = { ...process.env }
+    for (const key of Object.keys(env)) {
+      if (/^(path|npm_config_user_agent)$/i.test(key)) delete env[key]
+    }
     const run = spawnSync(process.execPath, [create, ...flags, ...(input.extra ?? []), "--", target], {
       cwd, encoding: "utf8",
       // No manager on PATH. A missing installer must leave a usable scaffold,
       // whereas --no-install must never attempt installation in the first place.
-      env: { ...process.env, PATH: cwd, npm_config_user_agent: manager + "/99" }
+      env: { ...env, PATH: cwd, npm_config_user_agent: manager + "/99" }
     })
     assert.equal(run.status, result.steps ? 0 : 1, run.error?.message ?? run.stderr)
     if (result.reject) {
@@ -58,8 +68,9 @@ function exercise(input) {
     }
     const app = join(cwd, target)
     const manifest = JSON.parse(readFileSync(join(app, "package.json")))
-    assert.equal(manifest.name, name)
-    assert.equal(manifest.version, "0.0.0")
+    assert.equal(manifest.name, metadata.name)
+    assert.equal(manifest.version, metadata.version)
+    assert.deepEqual(manifest.devDependencies, { vibelang: metadata.compiler })
     assert.doesNotMatch(readFileSync(join(app, "README.md"), "utf8"), /scripts\/setup\.sh|local VibeLang checkout/)
     if (result.recover) {
       assert.ok(run.stderr.includes(result.recover), run.stderr)
@@ -69,7 +80,7 @@ function exercise(input) {
     }
     const cd = "cd " + (target.startsWith("-") ? "-- " : "") + (input.quote ? "'" + escaped + "'" : target)
     assert.doesNotMatch(run.stdout, /Installing dependencies/)
-    assert.deepEqual(run.stdout.trimEnd().split("\n").slice(1),
+    assert.deepEqual(run.stdout.trimEnd().split(/\r?\n/).slice(1),
       ["Next steps:", ...[cd, ...result.steps].map(command => "  " + command)])
   } finally {
     rmSync(cwd, { recursive: true, force: true })
@@ -85,9 +96,10 @@ for (const input of cases) {
 if (process.env.VIBELANG_CHECK_STARTER_PROOF === "1") {
   test("Lean starter decisions agree with the CLI regression expectations", () => {
     const vectors = cases.map(scenario)
-    const run = spawnSync("lean", ["-DwarningAsError=true", "--run", "Starter.lean",
+    const proof = new URL("../../../verify/lean/Starter.lean", import.meta.url)
+    const run = spawnSync("lean", ["-DwarningAsError=true", "--run", fileURLToPath(proof),
       ...vectors.map(({ sample }) => JSON.stringify(sample))], {
-      cwd: new URL("../../../verify/lean/", import.meta.url), encoding: "utf8"
+      cwd: new URL(".", proof), encoding: "utf8"
     })
     assert.equal(run.status, 0, run.error?.message ?? run.stderr + run.stdout)
     assert.deepEqual(run.stdout.trim().split("\n").map(line => JSON.parse(line)), vectors.map(v => v.expected))

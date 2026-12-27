@@ -89,6 +89,41 @@ theorem installExactlyOnce (arg manager install steps)
   · contradiction
   · cases install <;> simp_all
 
+/-- Manifest fields overwritten by the starter, even on a missing installer. -/
+structure Metadata where
+  name : String
+  version : String
+  compiler : String
+  deriving Lean.ToJson
+
+def metadata (result : Result) (cleaned compiler : String) : Option Metadata :=
+  match result with
+  | .reject _ => none
+  | .recover _ | .ready _ => some ⟨packageName cleaned, "0.0.0", compiler⟩
+
+theorem writesMetadata (arg path install manager cleaned compiler) :
+    (metadata (plan arg path install manager) cleaned compiler).isSome = true ↔
+      arg ≠ some "" ∧ path = PathState.available := by
+  cases arg with
+  | none => cases path <;> cases install <;> simp [plan, metadata]
+  | some name =>
+    by_cases h : name = ""
+    · simp [plan, h, metadata]
+    · cases path <;> cases install <;> simp [plan, h, metadata]
+
+theorem freshMetadata (result cleaned compiler m) (h : metadata result cleaned compiler = some m) :
+    m.version = "0.0.0" ∧ m.compiler = compiler ∧ m.name ≠ "" ∧ m.name.length ≤ 214 := by
+  obtain ⟨hsize, hname, _⟩ := validName cleaned
+  cases result <;> simp [metadata] at h <;> subst m <;> exact ⟨rfl, rfl, hname, hsize⟩
+
+-- Check the actual template text against the two obsolete checkout instructions.
+def readme : String := include_str "../../packages/create-vibelang/template/README.md"
+
+theorem standaloneReadme :
+    ¬ List.IsInfix "scripts/setup.sh".toList readme.toList ∧
+    ¬ List.IsInfix "local VibeLang checkout".toList readme.toList := by
+  decide +kernel
+
 end Starter
 
 -- The Node harness supplies the post-cleanup name and filesystem/installer
@@ -101,6 +136,7 @@ structure Sample where
   path : PathState
   install : Install
   manager : String
+  compiler : String
   deriving FromJson
 
 def main (args : List String) : IO Unit := do
@@ -112,5 +148,5 @@ def main (args : List String) : IO Unit := do
       | .recover reason => Json.mkObj [("recover", toJson reason)]
       | .ready steps => Json.mkObj [("steps", toJson steps)]
     IO.println (Json.mkObj [
-      ("result", output), ("name", toJson (packageName s.cleaned)),
+      ("result", output), ("metadata", toJson (metadata result s.cleaned s.compiler)),
       ("escaped", toJson (String.ofList (escape s.target.toList))) ]).compress
