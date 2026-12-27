@@ -104,3 +104,7 @@ npm run verify:vite
 ```
 
 A real Vite build checks 42 asset queries with same-stem Vibe modules. Additional hook checks exercise Vitest defaults, delegated resolver options, aliases after edits, virtual modules and custom queries. An instrumented compiler backend supplies repeated diagnostics and a shared source map to test warning limits, consumer mutations, generated-file invalidation, watch inputs and close behavior. `Vite.lean` models asset preference, the cap on fresh warnings and suppression accounting. The 10,000-warning probe measures formatting work and output counts.
+
+For the native backend comparison, set the same variables as above and the four `VIBELANG_ARCHIVED_*` paths for the compiler, runtime, Effect and package from the native and Bun checks. Run `npm run verify:vite-native`. This check uses Node and the native compiler, without requiring Bun.
+
+The native comparison drives both dependency scanner hooks through 16 combinations of compiler-inserted imports and checks generated Vibex module bodies. It also builds a JSX library with Vite and executes the resulting module. Simulated Vite graphs exercise 32 real contract edits, including cycles, followed by deletion and recreation of a dependency. `Vite.lean` proves the selection rules for required imports and hot-update roots given the feature bits, direct changes, compiler outputs and error status. The comparison tests these predictions against the hooks. It does not model the dev server or the compiler internals.

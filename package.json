@@ -8,6 +8,7 @@
     "verify:history": "node --test verify/history/*.test.mjs",
     "verify:native": "node --test verify/native/*.test.mjs",
     "verify:rewrites": "node --test verify/rewrites/*.test.mjs",
+    "verify:vite-native": "node --test verify/vite/native/*.test.mjs",
     "verify:vite": "node --test verify/vite/*.test.mjs",
     "verify:bundle": "node --test verify/bundle/*.test.mjs",
     "verify:corpus": "node --test verify/corpus/*.test.mjs",
