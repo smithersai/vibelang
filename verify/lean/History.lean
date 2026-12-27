@@ -161,6 +161,23 @@ theorem removalRequiresOwnership (tracked directory : Bool) (path : Nat) (output
     tracked = true ∧ directory = false ∧ path ∉ outputs := by
   simpa [removeSidecar, and_assoc] using removed
 
+/-- A mock edit requires an unambiguous value import from a runner that
+    owns the binding, calling a recognized method. The lexer supplies these
+    facts. This rule is intentionally separate from JavaScript scope analysis. -/
+def mockEdits (trusted typeOnly ambiguous nested : Bool) (sites : List Nat) : List Nat :=
+  if trusted && !typeOnly && !ambiguous && !nested then sites else []
+
+theorem mockEditProvenance (trusted typeOnly ambiguous nested : Bool)
+    (sites : List Nat) (site : Nat) :
+    site ∈ mockEdits trusted typeOnly ambiguous nested sites ↔
+    trusted = true ∧ typeOnly = false ∧ ambiguous = false ∧ nested = false ∧ site ∈ sites := by
+  simp [mockEdits, and_assoc]
+
+theorem firstBounded (files : List Bool) : first files ≤ files.length := by
+  induction files with
+  | nil => simp [first]
+  | cons f rest ih => cases f <;> simp [first] <;> omega
+
 end History
 
 open History Lean
@@ -193,6 +210,11 @@ def main : IO Unit := do
     let outputs := if mask.testBit 1 then [2, path] else [2]
     removeSidecar (mask.testBit 0) (mask.testBit 2) path
       (if mask.testBit 4 then outputs.reverse else outputs)
-  IO.println (Json.mkObj [("redirects", toJson redirects), ("removals", toJson removals),
+  let sourceChoices := (List.range (2^12)).map fun mask =>
+    first ((List.range 12).map fun i => mask.testBit i)
+  let mocks := (List.range 48).map fun n =>
+    (mockEdits (n.testBit 0) (n.testBit 1) (n.testBit 2) (n.testBit 3) (List.range 8)).length
+  IO.println (Json.mkObj [("sourceChoices", toJson sourceChoices), ("mocks", toJson mocks),
+    ("redirects", toJson redirects), ("removals", toJson removals),
     ("closures", toJson closures), ("selections", toJson selections),
     ("visibility", toJson visibility), ("inference", toJson inference)]).compress

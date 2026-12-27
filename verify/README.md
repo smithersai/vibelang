@@ -31,3 +31,5 @@ The suite exercises migration planning, forced Bun checks, TSX and Vibex platfor
 The loader fixtures also cover long directive lines, virtual IDs, warning isolation, source listing costs, JSX output selection, authoritative source maps, live exports and shared AST locations. The Lean comparison checks all 16 nonempty diagnostic-path visibility combinations and twelve explicit versus inferred source choices.
 
 Archived declaration tests exercise inherited JSONC, declaration redirects, imported source roots and cleanup. Lean checks 16 project ownership and inheritance combinations and 32 cleanup cases, including overlapping targets. A work-count test cleans 256 declarations under an explicit root without constructing a TypeScript program, then confirms an inferred root does construct one.
+
+The archived import checks compare 4,096 source and index combinations and 48 test runner binding cases with Lean. They also run a rewritten module through the current compiler and count resolver probes and TypeScript parser loads.
