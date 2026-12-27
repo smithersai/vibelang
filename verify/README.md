@@ -8,12 +8,13 @@ npm ci --prefix packages/create-vibelang
 npm run verify
 ```
 
-This builds all default Lake targets, checks the proposal generator and editor activation, runs both Node package suites with their Lean comparisons enabled, benchmarks source map lookup and exercises the packed consumer. The benchmark checks projection counts and coordinate checksums while reporting median timings. A missing tool, failed proof or disagreement between a model trace and an observed result fails the command. The compiler and starter keep their normal Node-only test commands.
+This builds all default Lake targets, checks release-note publication, the proposal generator and editor activation, runs both Node package suites with their Lean comparisons enabled, benchmarks source map lookup and exercises the packed consumer. The benchmark checks projection counts and coordinate checksums while reporting median timings. A missing tool, failed proof or disagreement between a model trace and an observed result fails the command. The compiler and starter keep their normal Node-only test commands.
 
 To repeat just one comparison suite, use `VIBELANG_CHECK_PROJECT_PROOF=1 npm test` or `VIBELANG_CHECK_STARTER_PROOF=1 npm test --prefix packages/create-vibelang`.
 
 ## What the comparisons establish
 
+* `Release.lean` models a claimed change entry, a later save to its original path and successful or interrupted publication. The filesystem comparison exercises all 64 outcomes for five entries and retries the fold. It interrupts before the write, so the proof does not address crashes during a write. A CLI check compares the preview with the published notes, including generated MDX when the temporary directory supports the site tool’s POSIX imports.
 * `Labels.lean` proves a round trip for inline labels containing backticks or table separators, assuming no literal backslash in the original text. `node --test verify/current/*.test.mjs` runs the VIP-80 example and 128 seeded labels through the current site generator. The checks compare the sidebar, MDX title and exported Markdown title without building the site or installing its dependencies.
 * `Discovery.lean` models a single recovery claim per missing-server episode and TypeScript ownership after an editor handoff. The editor test loads the original extension in a simulated VS Code host. It runs all 24 combinations of mode, built-in extension, editor and Tsgo preference. The POSIX recovery test starts the selected compiler over stdio and verifies a diagnostic while the simulated install prompt is pending. The host fixture does not run VS Code itself.
 * `Project.lean` checks a model of diagnostic identity, publication of complete builds, independent import and require bindings, extension rules, project reference redirects, import observation and case-sensitive ownership. The Node fixtures compare counts, output revisions, loaded values, diagnostic codes, dependency reloads and file ownership to model traces.
