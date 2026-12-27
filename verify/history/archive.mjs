@@ -26,15 +26,20 @@ export function scratch(t) {
   return { root, write }
 }
 
-export function historical(path) {
-  return execFileSync("git", ["--no-replace-objects", "cat-file", "blob", revision + ":" + path], { encoding: "utf8" })
+// The --fix refusal protocol was removed before the extraction. Its final
+// implementation is available in the parent of 20cbcf0afa.
+export const beforeFixRemoval = "64790727a2941506497f87882a9dfa5f84f585d6"
+
+export function historical(path, snapshot = revision) {
+  if (snapshot !== revision && snapshot !== beforeFixRemoval) throw new Error("Unexpected historical tree")
+  return execFileSync("git", ["--no-replace-objects", "cat-file", "blob", snapshot + ":" + path], { encoding: "utf8" })
 }
 
-export function archive(folder, files) {
+export function archive(folder, files, snapshot = revision) {
   const { root, write } = scratch()
   for (const file of files) {
     const name = file === "package.json" ? file : file + ".mjs"
-    write(name, historical(folder + "/" + name))
+    write(name, historical(folder + "/" + name, snapshot))
   }
   return file => import(pathToFileURL(join(root, file + ".mjs")))
 }

@@ -178,6 +178,42 @@ theorem firstBounded (files : List Bool) : first files ≤ files.length := by
   | nil => simp [first]
   | cons f rest ih => cases f <;> simp [first] <;> omega
 
+/-- A diagnostic may explain a nonzero exit, but never an incomplete run. -/
+def finished (nonzero diagnostic crash violation signal timeout : Bool) :=
+  (!nonzero || diagnostic) && !(crash || violation || signal || timeout)
+
+theorem completedRequiresCleanExitOrDiagnostic (n d c v s t : Bool)
+    (accepted : finished n d c v s t = true) :
+    (n = false ∨ d = true) ∧ c = false ∧ v = false ∧ s = false ∧ t = false := by
+  simpa [finished, and_assoc] using accepted
+
+inductive Category where
+  | error | warning | message | suggestion
+  deriving DecidableEq
+
+/-- Counts for identical repeated notices. A retained warning has one
+    provenance record even if the compiler reported it several times. -/
+def severity (category : Category) (own style : Bool) (copies : Nat) : List Nat :=
+  let blocked := if own ∧ category = .error then copies else 0
+  [blocked, if style then blocked else 0,
+    if own ∧ category = .warning ∧ copies > 0 then 1 else 0]
+
+theorem warningsNeverRefuse (style : Bool) (n : Nat) :
+    severity .warning true style (n+1) = [0, 0, 1] := by
+  cases style <;> simp [severity]
+
+/-- Per identity (canonical file, code, message), consume the baseline
+    occurrences one at a time. A location change does not add an error. -/
+def unmatched : Nat → Nat → Nat
+  | _, 0 => 0
+  | 0, count+1 => count+1
+  | before+1, after+1 => unmatched before after
+
+theorem excessOnly (before after : Nat) : unmatched before after = after - before := by
+  induction before generalizing after with
+  | zero => cases after <;> simp [unmatched]
+  | succ before ih => cases after <;> simp [unmatched, ih]
+
 end History
 
 open History Lean
@@ -214,7 +250,15 @@ def main : IO Unit := do
     first ((List.range 12).map fun i => mask.testBit i)
   let mocks := (List.range 48).map fun n =>
     (mockEdits (n.testBit 0) (n.testBit 1) (n.testBit 2) (n.testBit 3) (List.range 8)).length
-  IO.println (Json.mkObj [("sourceChoices", toJson sourceChoices), ("mocks", toJson mocks),
+  let severities := (List.range 11).flatMap fun code =>
+    [Category.error, .warning, .message, .suggestion].flatMap fun category =>
+      [false, true].map fun own => severity category own (decide (code < 9)) 2
+  let completed := (List.range 256).map fun n =>
+    finished (n.testBit 0) (n.testBit 1) (n.testBit 2) (n.testBit 3) (n.testBit 4) (n.testBit 5)
+  let added := (List.range 16).flatMap fun before =>
+    (List.range 16).map fun after => unmatched before after + unmatched 0 1
+  IO.println (Json.mkObj [("severity", toJson severities), ("finished", toJson completed),
+    ("added", toJson added), ("sourceChoices", toJson sourceChoices), ("mocks", toJson mocks),
     ("redirects", toJson redirects), ("removals", toJson removals),
     ("closures", toJson closures), ("selections", toJson selections),
     ("visibility", toJson visibility), ("inference", toJson inference)]).compress

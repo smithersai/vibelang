@@ -22,7 +22,7 @@ Each proof applies to its model under the stated assumptions. The comparisons ar
 
 ## Pre-extraction regressions
 
-Run `npm run verify:history` from a checkout containing commit `1ac0a8445f6577b0d679a575c30fc0e1915e9347` with the same prerequisites. This command reads a fixed list of helpers from the final tree before the TypeScript extraction. It requires historical Git objects, so it runs separately from `npm run verify`. It writes only disposable fixtures and never checks out an old branch.
+Run `npm run verify:history` from a checkout containing commits `1ac0a8445f6577b0d679a575c30fc0e1915e9347` and `64790727a2941506497f87882a9dfa5f84f585d6` with the same prerequisites. This command reads a fixed list of helpers from the final tree before the TypeScript extraction and, for the retired `--fix` refusal protocol, the final tree before its removal. It requires historical Git objects, so it runs separately from `npm run verify`. It writes only disposable fixtures and never checks out an old branch.
 
 The suite exercises migration planning, forced Bun checks, TSX and Vibex platform splitting, module lookup and the match cache. Project builds use the current TypeScript compiler package. The isolated cache test transpiles the historical cache module and supplies an empty module for its unrelated Effect version check. It measures captured Map allocations instead of setting a machine-dependent latency threshold.
 
@@ -33,3 +33,5 @@ The loader fixtures also cover long directive lines, virtual IDs, warning isolat
 Archived declaration tests exercise inherited JSONC, declaration redirects, imported source roots and cleanup. Lean checks 16 project ownership and inheritance combinations and 32 cleanup cases, including overlapping targets. A work-count test cleans 256 declarations under an explicit root without constructing a TypeScript program, then confirms an inferred root does construct one.
 
 The archived import checks compare 4,096 source and index combinations and 48 test runner binding cases with Lean. They also run a rewritten module through the current compiler and count resolver probes and TypeScript parser loads.
+
+Archived diagnostic gates compare 88 severity and ownership combinations, 256 completion and crash scenarios, and 256 baseline multiplicity pairs against Lean. A real compiler failure supplies the baseline diagnostics. The old protocol tests read the diagnostic text and refusal records without executing an obsolete compiler.
