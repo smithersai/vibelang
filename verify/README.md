@@ -85,3 +85,9 @@ Each build must produce a build record naming its own source as the root, even w
 A seeded second pass inserts one to seven lines of blank space or Unicode comments after each header. `Corpus.lean` proves that shifting source locations this way is reversible, preserves the ordered code sequence including repetitions and composes across edits. Node passes the original traces to this model and checks every shifted file, row, column, severity and code against the new compiler output. Configuration locations must stay fixed. This is a location model. The header checks provide independent evidence about the actual diagnostic policy.
 
 One release discrepancy remains visible in every run. In `vip79-defer-sync-throws.fail`, both `--build` and a standalone `-p` compile report EK0403 and omit the header's EK7903. The suite records that exact difference and fails if the set of differences changes.
+
+## Editor bundle
+
+To exercise the actual editor build script on generated packages without modifying the extension, point `VIBELANG_ESBUILD` at an installed copy of the esbuild package pinned in `editors/vscode/package.json`, then run `npm run verify:bundle`. Use an installation with the matching native esbuild binary available.
+
+The test bundles 16 combinations of four transitive dependencies using a fixture language client with its own minimatch entry and a conflicting root dependency. It executes each generated CommonJS bundle and checks dependency names, exact notice counts, additional notice files and the exclusion of removed code. An empty notice must stop the build. `Notices.lean` proves that the owner model includes each contributing package exactly once. These checks complement the real VSIX packaging tests in `editors/vscode`.
