@@ -29,8 +29,26 @@ for (const path of Object.keys(lock.packages)) {
   assert.doesNotMatch(path, /node_modules\/(?:effect|@effect\/[^/]+|@smthrs\/[^/]+|vibelang-(?:runtime|effect|proofs|smithers))$/)
 }
 JS
+# Type-check and execute the same consumer through both package conditions.
+cat >src/probe.cts <<'TS'
+import { definePlugin, transformSource } from "vibelang"
+const plugin = definePlugin({
+  name: "probe", forms: ["TOKEN"],
+  transform({ source }) {
+    const start = source.indexOf("TOKEN")
+    return { edits: [{ start, end: start + 5, text: "42" }] }
+  }
+})
+const result = transformSource("input.ts", "let value = TOKEN", [{ plugin }])
+console.log(result.source, result.originalPosition(result.source.length, true))
+TS
+cp src/probe.cts src/probe.mts
 npm run check
 npm run build
+for consumer in dist/probe.cjs dist/probe.mjs; do
+  output=$(node "$consumer")
+  test "$output" = "let value = 42 17"
+done
 output=$(npm run --silent start)
 test "$output" = 'Hello, world!'
 output=$(node node_modules/vibelang/bin/vibelang run src/index.ts)

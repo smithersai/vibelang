@@ -6,6 +6,7 @@ import { join, normalize } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
+import { checkProjectTrace } from "./project-oracle.mjs"
 import { definePlugin, transformSource } from "../../core/index.mjs"
 
 const cli = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
@@ -521,4 +522,45 @@ test("projects with authored sources keep upstream's exit statuses", t => {
     assert.match(actual.stdout, /app\.vibe\(1,14\): error TS2322/)
     assert.equal(actual.status, reference.status, JSON.stringify(options))
   }
+})
+
+// d39284c44 and 91bfad783. Exercise both runtime export conditions and both
+// boundary biases. Prefix and suffix lengths are UTF-16 code units.
+test("CommonJS and ESM plugin consumers agree on replacement boundaries", async () => {
+  const { createRequire } = await import("node:module")
+  const common = createRequire(import.meta.url)("vibelang")
+  const esm = await import("vibelang")
+  for (const name of ["definePlugin", "loadPlugins", "hasConfiguredPlugins", "transformSource"]) {
+    assert.equal(typeof common[name], "function")
+    assert.equal(common[name], esm[name])
+  }
+  const positions = []
+  for (let removed = 0; removed <= 8; removed++) {
+    for (let inserted = 0; inserted <= 8; inserted++) {
+      const input = "😀" + "a".repeat(removed) + "xyz"
+      const text = "b".repeat(inserted)
+      const plugin = common.definePlugin({
+        name: "hole", forms: [],
+        transform: () => ({ edits: [{ start: 2, end: 2 + removed, text }] })
+      })
+      const projection = esm.transformSource("file.ts", input, [{ plugin }])
+      assert.equal(projection.source, "😀" + text + "xyz")
+      for (const end of [false, true]) {
+        for (const [map, from, to] of [
+          [projection.generatedPosition, removed, inserted],
+          [projection.originalPosition, inserted, removed]
+        ]) {
+          const actual = Array.from({ length: from + 6 }, (_, i) => map(i, end))
+          // Range ends attach to the preceding span, starts to the following
+          // one. Within a replacement each bias collapses to one boundary.
+          const expected = end
+            ? [0, 1, 2, ...Array(from).fill(to + 2), to + 3, to + 4, to + 5]
+            : [0, 1, ...Array(from).fill(2), to + 2, to + 3, to + 4, to + 5]
+          assert.deepEqual(actual, expected)
+          positions.push(actual)
+        }
+      }
+    }
+  }
+  checkProjectTrace("positions", positions, "SourceMap")
 })
