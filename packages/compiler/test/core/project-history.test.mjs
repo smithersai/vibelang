@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { resolve } from "node:path"
+import { normalize, resolve } from "node:path"
 import test from "node:test"
 import ts from "typescript"
 import { createProject, toVirtual } from "../../core/project.mjs"
@@ -40,7 +40,9 @@ test("#728 identical errors deduplicate within a file, never across authored pat
     const problems = project.pluginDiagnostics({ getSourceFiles: () => generated })
     assert.equal(problems.length, 2 * count)
     const unique = ts.sortAndDeduplicateDiagnostics(problems)
-    assert.deepEqual(unique.map(issue => issue.file.fileName).sort(), names.sort())
+    // TypeScript renders paths with "/" even when the host uses "\".
+    // Convert the separators while keeping case and every directory component.
+    assert.deepEqual(unique.map(issue => normalize(issue.file.fileName)).sort(), names.sort())
     for (const issue of unique) assert.equal(issue.length, width)
     if (run < 22) counts.push(unique.length)
   }
