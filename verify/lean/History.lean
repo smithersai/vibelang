@@ -214,6 +214,48 @@ theorem excessOnly (before after : Nat) : unmatched before after = after - befor
   | zero => cases after <;> simp [unmatched]
   | succ before ih => cases after <;> simp [unmatched, ih]
 
+/-- Replacement is published only after the temporary write succeeds. -/
+def replaceReceipt (old : Nat) (candidate : Option Nat) := candidate.getD old
+
+theorem failedReplacementsPreserve (old n : Nat) :
+    (List.replicate n none).foldl replaceReceipt old = old := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simpa [List.replicate_succ, replaceReceipt] using ih
+
+/-- The formatter continues after a failure but returns the earliest status. -/
+def firstFailure : List Nat → Nat
+  | [] => 0
+  | 0 :: tail => firstFailure tail
+  | (n+1) :: _ => n+1
+
+theorem subsequentChunksCannotHide (successes failure : Nat) (later : List Nat) :
+    firstFailure (List.replicate successes 0 ++ (failure+1) :: later) = failure+1 := by
+  induction successes with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ, firstFailure, ih]
+
+/-- Current and emitted sizes count the command prefix. Each argument size
+    already includes its leading space and the bytes added by shell quoting. -/
+def chunks (head limit used : Nat) : List Nat → List Nat
+  | [] => [used]
+  | arg :: rest =>
+    if used + arg ≤ limit then chunks head limit (used + arg) rest
+    else used :: chunks head limit (head + arg) rest
+
+theorem boundedChunks (head limit used : Nat) (args : List Nat)
+    (fits : used ≤ limit) (each : ∀ size ∈ args, head + size ≤ limit) :
+    ∀ bytes ∈ chunks head limit used args, bytes ≤ limit := by
+  induction args generalizing used with
+  | nil => simp [chunks, fits]
+  | cons arg rest ih =>
+    have tail : ∀ size ∈ rest, head + size ≤ limit := fun s h => each s (by simp [h])
+    unfold chunks
+    split
+    · exact ih _ (by assumption) tail
+    · simp only [List.forall_mem_cons]
+      exact ⟨fits, ih _ (each arg (by simp)) tail⟩
+
 end History
 
 open History Lean
@@ -257,7 +299,14 @@ def main : IO Unit := do
     finished (n.testBit 0) (n.testBit 1) (n.testBit 2) (n.testBit 3) (n.testBit 4) (n.testBit 5)
   let added := (List.range 16).flatMap fun before =>
     (List.range 16).map fun after => unmatched before after + unmatched 0 1
-  IO.println (Json.mkObj [("severity", toJson severities), ("finished", toJson completed),
+  let attempts := (List.range 32).map fun n =>
+    if (n+1) % 3 = 0 then none else some (n+1)
+  let receipts := (attempts.foldl (fun acc entry =>
+    replaceReceipt (acc.headD 0) entry :: acc) []).reverse
+  let sizes := (List.range 32).map fun n =>
+    chunks 5 (8+4*(n+1)) 5 ([3,4,1,2,4].map fun width => 3 + width * (n+1))
+  IO.println (Json.mkObj [("chunks", toJson sizes), ("firstFailure", toJson (firstFailure [7,3,0])),
+    ("receipts", toJson receipts), ("severity", toJson severities), ("finished", toJson completed),
     ("added", toJson added), ("sourceChoices", toJson sourceChoices), ("mocks", toJson mocks),
     ("redirects", toJson redirects), ("removals", toJson removals),
     ("closures", toJson closures), ("selections", toJson selections),

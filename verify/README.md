@@ -35,3 +35,5 @@ Archived declaration tests exercise inherited JSONC, declaration redirects, impo
 The archived import checks compare 4,096 source and index combinations and 48 test runner binding cases with Lean. They also run a rewritten module through the current compiler and count resolver probes and TypeScript parser loads.
 
 Archived diagnostic gates compare 88 severity and ownership combinations, 256 completion and crash scenarios, and 256 baseline multiplicity pairs against Lean. A real compiler failure supplies the baseline diagnostics. The old protocol tests read the diagnostic text and refusal records without executing an obsolete compiler.
+
+The receipt checks exercise failed writes, hard-linked snapshots, compiler progress, split UTF-8 output and formatter commands near the byte limit. The byte-bound proof assumes each escaped argument fits alone alongside the prefix. Tests invoking the old Bash helper or directory fsync run on POSIX hosts. They create only disposable files, including a child script used to capture arguments.
