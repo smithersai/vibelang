@@ -8,11 +8,13 @@ npm ci --prefix packages/create-vibelang
 npm run verify
 ```
 
-This builds all default Lake targets, runs both Node suites with their Lean comparisons enabled, benchmarks source map lookup and exercises the packed consumer. The benchmark checks projection counts and coordinate checksums while reporting median timings. A missing tool, failed proof or disagreement between a model trace and an observed result fails the command. The compiler and starter keep their normal Node-only test commands.
+This builds all default Lake targets, checks the proposal generator, runs both Node package suites with their Lean comparisons enabled, benchmarks source map lookup and exercises the packed consumer. The benchmark checks projection counts and coordinate checksums while reporting median timings. A missing tool, failed proof or disagreement between a model trace and an observed result fails the command. The compiler and starter keep their normal Node-only test commands.
 
 To repeat just one comparison suite, use `VIBELANG_CHECK_PROJECT_PROOF=1 npm test` or `VIBELANG_CHECK_STARTER_PROOF=1 npm test --prefix packages/create-vibelang`.
 
 ## What the comparisons establish
+
+* `Labels.lean` proves a round trip for inline labels containing backticks or table separators, assuming no literal backslash in the original text. `node --test verify/current/*.test.mjs` runs the VIP-80 example and 128 seeded labels through the current site generator. The checks compare the sidebar, MDX title and exported Markdown title without building the site or installing its dependencies.
 
 * `Project.lean` checks a model of diagnostic identity, publication of complete builds, independent import and require bindings, extension rules, project reference redirects, import observation and case-sensitive ownership. The Node fixtures compare counts, output revisions, loaded values, diagnostic codes, dependency reloads and file ownership to model traces.
 * `SourceMap.lean` models insertion bias, bounds and round trips for copied text. The compiler tests compare both directions and range biases over 81 replacement size pairs. Packed CommonJS and ESM consumers also type-check and execute a plugin.
