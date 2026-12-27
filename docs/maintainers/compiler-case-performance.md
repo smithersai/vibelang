@@ -6,7 +6,12 @@ When the harness kills a runner at its run limit, its `FAIL` line names the runn
 
 ## Record trials
 
-Build the compiler and runtime as described in [the compiler guide](../../typescript/VIBELANG.md#build-and-test). The harness uses `typescript/built/local/tsc`; record that binary's build revision. From `typescript/`, with the pinned Effect install and an absolute runtime path:
+The compiler-case harness belongs to the 0.0.x toolchain. To record new trials,
+use a separate checkout of [`maintenance/0.0.x`](https://github.com/smithersai/vibelang/tree/maintenance/0.0.x)
+and follow its [compiler build instructions](https://github.com/smithersai/vibelang/blob/maintenance/0.0.x/typescript/VIBELANG.md#build-and-test).
+For the current TypeScript host, see the [modular compiler notes](modular-compiler.md).
+
+Stay in the maintenance checkout for the recording commands below. The harness uses `typescript/built/local/tsc`; record that binary's build revision. From `typescript/`, with the pinned Effect install and an absolute runtime path:
 
 ```sh
 EFFECT_NODE_MODULES=$PWD/../experiments/node_modules \

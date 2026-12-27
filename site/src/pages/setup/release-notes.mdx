@@ -31,6 +31,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
 
+- The migration and performance guides pointed to tools missing from the current checkout. They now link to the 0.0.x tools and explain how to start with the current compiler.
+
 - Developers moving an application from 0.0.x had no example of using a ported module from the old project. The language plugin guide now shows how to compile a module with public dependencies, import its JavaScript and declarations, and check its values and decoding errors.
 
 - The playground controls were hard to tap on phones, and the Snake board and long file or domain names could extend beyond the screen. The controls now have larger touch targets, the board scales to fit, and long names wrap. The copy prompt and upload progress bar also respect reduced motion.
