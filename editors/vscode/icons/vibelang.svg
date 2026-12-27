@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="11 12 42 42" role="img" aria-label="VibeLang">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" role="img" aria-label="VibeLang">
   <defs>
-    <linearGradient id="g" x1="8" y1="4" x2="55" y2="60" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#41d1ff"/>
-      <stop offset="0.55" stop-color="#747bff"/>
-      <stop offset="1" stop-color="#bd34fe"/>
+    <linearGradient id="g" x1="1" y1="1" x2="34" y2="35" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#41d1ff" />
+      <stop offset=".55" stop-color="#747bff" />
+      <stop offset="1" stop-color="#bd34fe" />
     </linearGradient>
   </defs>
-  <path d="M13 15h11l8 29 8-29h11L38 51H26L13 15Z" fill="url(#g)"/>
+  <path d="M2 3h8l7 25L24 3h9L22 34H12L2 3Z" fill="url(#g)"/>
 </svg>

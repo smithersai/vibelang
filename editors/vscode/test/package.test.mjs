@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs"
 import { join, posix } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { createRequire } from "node:module"
 import { build } from "esbuild"
 import { assertLanguageIcons } from "./icon-assertions.mjs"
 
@@ -35,7 +36,9 @@ test("the VSIX preserves the grammar and language configuration notices", () => 
 test("the VSIX preserves license and notice files for every dependency in its actual bundle", async () => {
   // Independently rebuild and compare with the archive, so this metadata describes
   // the shipped JavaScript rather than an unrelated or stale dependency list.
+  const client = createRequire(createRequire(import.meta.url).resolve("vscode-languageclient/node"))
   const result = await build({
+    alias: { minimatch: client.resolve("minimatch/raw") },
     absWorkingDir: root, entryPoints: ["src/extension.ts"], bundle: true,
     platform: "node", format: "cjs", target: "node20", external: ["vscode"],
     sourcemap: true, outfile: "dist/extension.js", metafile: true, write: false
@@ -64,7 +67,7 @@ test("the VSIX preserves license and notice files for every dependency in its ac
       assert.ok(notices.includes(text), pkg.name + ": VSIX lacks the complete " + file)
     }
   }
-  for (const name of ["semver", "minimatch", "brace-expansion", "balanced-match"]) {
+  for (const name of ["semver", "minimatch", "brace-expansion", "balanced-match", "@isaacs/nonrecursive-glob-match"]) {
     assert.ok(names.includes(name), name + ": review reproduction must remain covered")
   }
   assert.ok(!notices.includes("esbuild@"), "build tools must not be listed as bundled dependencies")

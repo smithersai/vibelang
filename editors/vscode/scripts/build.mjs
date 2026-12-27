@@ -2,10 +2,15 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { createRequire } from "node:module"
 import { build } from "esbuild"
 
 const root = fileURLToPath(new URL("../", import.meta.url)).replace(/\/$/, "")
+// minimatch 11's default export bundles its dependencies into one file.
+// Resolve the client's own raw entry so the metafile includes their licenses.
+const client = createRequire(createRequire(import.meta.url).resolve("vscode-languageclient/node"))
 const result = await build({
+  alias: { minimatch: client.resolve("minimatch/raw") },
   absWorkingDir: root,
   entryPoints: ["src/extension.ts"],
   bundle: true,
