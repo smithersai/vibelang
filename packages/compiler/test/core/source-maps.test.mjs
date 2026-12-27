@@ -160,3 +160,50 @@ test("remapOutput matches ts.computeLineAndCharacterOfPosition across multi-stag
     assert.deepEqual([actual[idx][2], actual[idx][3]], [expected.line, expected.character])
   }
 })
+
+test("an ambiguous basename never borrows another file's mappings or source text", () => {
+  const a = makeFile("src/a/index.vibe", "a", [{ start: 0, end: 1, text: "AAA" }])
+  const b = makeFile("src/b/index.vibe", "b", [{ start: 0, end: 1, text: "BBB" }])
+  const unique = makeFile("src/unique.vibe", "KW x\n", [{ start: 0, end: 2, text: "const" }])
+  const plain = makeFile("src/plain.ts", "z", [])
+  // Without the hasEdits hint the source text determines whether to remap.
+  delete unique.entry.hasEdits
+  const tracked = [a, b, unique, plain]
+  const files = new Map(tracked.map(file => [file.virtual, file.entry]))
+  const emitted = [...tracked.map(file => ({fileName: file.virtual})), {fileName: resolve("src/other.ts")}]
+  const input = {
+    version: 3, sourceRoot: "https://cdn.example/",
+    sources: ["index.vibe.ts", "moved/unique.vibe.ts", "plain.ts", null, "other.ts"],
+    sourcesContent: ["unresolved", "const x\n", "z", null, "other"],
+    names: ["x"],
+    mappings: encode([[[0], [1, 0, 0, 2], [2, 1, 0, 6, 0], [4, 2, 0, 1], [5, 3, 0, 1], [6, 4, 0, 1]]])
+  }
+  const mapped = JSON.parse(remapOutput(resolve("dist/bundle.js.map"), JSON.stringify(input), files, emitted))
+  assert.deepEqual(mapped.sources, ["index.vibe.ts", "moved/unique.vibe", "plain.ts", null, "other.ts"])
+  assert.deepEqual(mapped.sourcesContent, ["unresolved", "KW x\n", "z", null, "other"])
+  assert.deepEqual(decode(mapped.mappings), [[[0], [1, 0, 0, 2], [2, 1, 0, 3, 0], [4, 2, 0, 1], [5, 3, 0, 1], [6, 4, 0, 1]]])
+})
+
+test("out-of-range mappings clamp to authored boundaries on both sides", () => {
+  const file = makeFile("src/clamp.vibe", "KW x\r\n😀", [{start: 0, end: 2, text: "const"}])
+  const map = {
+    version: 3, sources: ["clamp.vibe.ts"], names: [],
+    mappings: encode([[[0, 0, -1, -4], [1, 0, 9, 40]]])
+  }
+  const files = new Map([[file.virtual, file.entry]])
+  const mapped = JSON.parse(remapOutput(resolve("src/clamp.js.map"), JSON.stringify(map), files))
+  assert.deepEqual(decode(mapped.mappings), [[[0, 0, 0, 0], [1, 0, 1, 2]]])
+})
+
+test("inapplicable inline and external source maps retain their exact bytes", () => {
+  const files = new Map()
+  const marker = "//# sourceMappingURL=data:application/json;base64,"
+  const text = JSON.stringify({version: 3, sources: ["other.js"], names: [], mappings: "AAAA"}, null, 2)
+  const valid = marker + Buffer.from(text).toString("base64")
+  for (const tail of [marker + "!?", valid + "\nconst after = 1", valid + "\r\n"]) {
+    const js = "let x = 0\n" + tail
+    assert.equal(remapOutput(resolve("app.js"), js, files), js)
+  }
+  const sectioned = '{ "version": 3, "sections": [] }'
+  assert.equal(remapOutput(resolve("app.js.map"), sectioned, files), sectioned)
+})
