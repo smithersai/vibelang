@@ -69,6 +69,12 @@ For Bun preload regressions use the same environment plus `VIBELANG_ARCHIVED_PAC
 
 The native bridge checks cover inline catch identity (#331), module-body extension choices (#333), and plain Effect.fn callbacks and immediate callable arguments (#334). The released compiler accepts the installed Effect identity, so the negative control uses a mapper explicitly annotated as throwing. The tests compare successful values and defect identity, emitted TypeScript-twin declarations and 48 traces from zero to four executions. `Bridges.lean` models the nonthrowing identity, extension policy and repeated callback phases. This release no longer has `--fix`. These fixtures exercise the resulting code contracts and do not test that retired rewriter's refusal counts or its generated text.
 
+## Wiki planning
+
+Run `npm run verify:wiki` with Bun, the three `verify:native` variables and the repository tools' installed packages. The last group defaults to `.smithers/node_modules`. To use an isolated install, point `VIBELANG_WIKI_MODULES` at a directory with `@smthrs/targets`, `vibelang` and their dependencies at the versions in `.smithers/package.json`. No publisher or hosted build service is called.
+
+The test loads all three package declarations with Bun, uses the real Smithers target metadata and filegroup expansion, and requires a synchronous compiler result. It compares 64 generated wiki paths with the Lean predictions, removes a referenced note, checks that the CLI reports the broken link and restores the note. `Wiki.lean` proves the anchor and path-list properties assuming workspace-relative declarations. The runtime checks cover actual glob expansion and the compiler peer.
+
 ## Retired fix command
 
 Use a clone containing the pre-removal tree listed under historical verification, including its source fixtures. The official 0.0.12 release still implements the command. Set paths to the trusted native executable and to the package directories for `vibelang-runtime@0.0.12` and `effect@4.1.1`.
