@@ -41,10 +41,27 @@ test("a project without configuration has upstream diagnostics, output and exit 
   assert.equal(actual.stdout, reference.stdout)
 })
 
-test("CommonJS and ES module consumers can load the API that TypeScript accepts", t => {
-  const {dir, write, run} = fixture(t)
+function consumerFixture(t) {
+  const project = fixture(t)
+  const {dir} = project
   mkdirSync(join(dir, "node_modules"))
   symlinkSync(fileURLToPath(new URL("../..", import.meta.url)), join(dir, "node_modules/vibelang"), "junction")
+  return project
+}
+
+test("strict NodeNext consumers see vibelang/register as a module with no exports", t => {
+  const {write, run} = consumerFixture(t)
+  write("src/register.mts", `
+    import "vibelang/register"
+    type NoExports<T extends never> = T
+    type RegisterExports = NoExports<keyof typeof import("vibelang/register")>
+  `)
+  const checked = run(["--noEmit"], tsc)
+  assert.equal(checked.status, 0, checked.stdout + checked.stderr)
+})
+
+test("CommonJS and ES module consumers can load the API that TypeScript accepts", t => {
+  const {dir, write, run} = consumerFixture(t)
   const source = 'import {definePlugin} from "vibelang"; console.log(typeof definePlugin)\n'
   for (const extension of ["cts", "mts"]) write("src/consumer." + extension, source)
   const checked = run([], tsc)
