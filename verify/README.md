@@ -58,3 +58,16 @@ The same native command exercises loader publication after failed builds (#330),
 For Bun preload regressions use the same environment plus `VIBELANG_ARCHIVED_PACKAGE` pointing to the installed `vibelang@0.0.16` package directory containing `bun.mjs`. Put Bun on PATH (verified with 1.4.1) and run `npm run verify:preload`. The suite disables automatic installation and puts runtime and compiler caches inside temporary projects. It compares seven Vibex import forms against native TSX before and after edits (#350), checks encoded and literal file identity, exercises cached source moves, and passes build definitions to Vibe modules. The Lean comparison models independently selected targets after resolution.
 
 The native bridge checks cover inline catch identity (#331), module-body extension choices (#333), and plain Effect.fn callbacks and immediate callable arguments (#334). The released compiler accepts the installed Effect identity, so the negative control uses a mapper explicitly annotated as throwing. The tests compare successful values and defect identity, emitted TypeScript-twin declarations and 48 traces from zero to four executions. `Bridges.lean` models the nonthrowing identity, extension policy and repeated callback phases. This release no longer has `--fix`. These fixtures exercise the resulting code contracts and do not test that retired rewriter's refusal counts or its generated text.
+
+## Retired fix command
+
+Use a clone containing the pre-removal tree listed under historical verification, including its source fixtures. The official 0.0.12 release still implements the command. Set paths to the trusted native executable and to the package directories for `vibelang-runtime@0.0.12` and `effect@4.1.1`.
+
+```sh
+export VIBELANG_FIX_COMPILER=/path/to/0.0.12/vibelang
+export VIBELANG_FIX_RUNTIME=/path/to/0.0.12/node_modules/vibelang-runtime
+export VIBELANG_FIX_EFFECT=/path/to/0.0.12/node_modules/effect
+npm run verify:rewrites
+```
+
+The suite replays the original #331 and #334 source fixtures in temporary projects. It checks exact fixed text, diagnostics, a second pass, runtime calls and declaration equivalence. For #334 it compares the precise refused source spans before and after the redundant import is removed. The model in `Bridges.lean` proves that invoking a wrapper any number of times adds no new refusal and that scoped rewrites skip these refusals. The comparisons cover direct and named callbacks, immediate callable arguments, a builder without a callback and both scoped modes. The proofs cover the model and leave the actual parser, rewriting algorithm and span calculation to the executable checks.
