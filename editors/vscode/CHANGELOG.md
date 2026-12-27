@@ -2,6 +2,12 @@
 
 All notable changes to the Vibe (`vibelang.vibelang`) VS Code / Open VSX extension are documented in this file.
 
+## Unreleased
+
+- Retry compiler discovery when opening a VibeLang file after a missing compiler warning.
+- Keep TypeScript features active when the workspace explicitly opts out of VibeLang TypeScript support.
+- Run packaged editor tests on the minimum supported VS Code version by default.
+
 ## 0.1.0
 
 Use TypeScript highlighting and the project-configured VibeLang language server.

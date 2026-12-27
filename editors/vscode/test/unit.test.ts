@@ -20,6 +20,7 @@ let failStart: boolean
 let failStop: boolean
 let onConfiguration: (event: any) => void
 let onFolders: () => void
+let onOpen: (document: any) => void = () => {}
 let executed: unknown[][]
 let updates: unknown[][]
 let scratch: string
@@ -42,6 +43,7 @@ const workspace: any = {
     }
   },
   onDidChangeConfiguration(handler: any) { onConfiguration = handler; return { dispose() {} } },
+  onDidOpenTextDocument(handler: any) { onOpen = handler; return { dispose() {} } },
   onDidChangeWorkspaceFolders(handler: any) { onFolders = handler; return { dispose() {} } }
 }
 const window: any = {
@@ -147,6 +149,21 @@ test("open VibeLang documents find their compiler even without workspace folders
   expect(clients[0].server.command).toBe(local)
 })
 
+test("opening a nested source retries a missing compiler once", async () => {
+  settings["vibelang.server.path"] = ""
+  process.env.PATH = ""
+  const nested = executable(join(scratch, "packages/app/node_modules/.bin/vibelang"))
+  await start()
+  expect(clients).toHaveLength(0)
+  const document = { languageId: "vibe", uri: { scheme: "file", fsPath: join(scratch, "packages/app/main.vibe") } }
+  workspace.textDocuments = [document]
+  for (let i = 0; i < 2; i++) {
+    onOpen(document)
+    await Bun.sleep(0)
+    expect(clients.map((client) => client.server.command)).toEqual([nested])
+  }
+})
+
 test("PATH fallback ignores empty entries, nonexecutable files and directories", async () => {
   settings["vibelang.server.path"] = ""
   workspace.workspaceFolders = []
@@ -246,6 +263,19 @@ test("the serve TypeScript command acknowledges an already disabled built-in ext
   expect(executed.some((e) => String(e[1]).includes("already serves"))).toBe(true)
   expect(updates).toHaveLength(0)
 })
+
+for (const [appName, hasBuiltin] of [["Cursor", true], ["Visual Studio Code", false]] as const) {
+  test(`the serve TypeScript command explains an off setting: ${appName}, builtin ${hasBuiltin}`, async () => {
+    settings["vibelang.server.typeScriptFiles"] = "off"
+    env.appName = appName; builtin = hasBuiltin; infoChoice = "Open Settings"
+    await start()
+    await command("serveTypeScriptFiles")
+    expect(updates).toHaveLength(0)
+    expect(executed).toHaveLength(2)
+    expect(String(executed[0][1])).toContain("vibelang.server.typeScriptFiles is off")
+    expect(executed[1]).toEqual(["workbench.action.openSettings", "vibelang.server.typeScriptFiles"])
+  })
+}
 
 for (const choice of [undefined, "Show Extension"]) {
   test(`VS Code's serve TypeScript command offers built-in extension settings: ${choice ?? "dismiss"}`, async () => {
@@ -347,7 +377,11 @@ test("property: configuration and command histories", () => property("editor-his
       updates = []; executed = []; infoChoice = "Show Extension"
       await command("serveTypeScriptFiles")
       const off = !state.builtin || state.cursor && state.tsgo
-      if (off) expect(updates).toEqual([])
+      if (state.mode === "off") {
+        expect(updates).toEqual([])
+        expect(executed).toHaveLength(1)
+        expect(String(executed[0][1])).toContain("vibelang.server.typeScriptFiles is off")
+      } else if (off) expect(updates).toEqual([])
       else if (state.cursor) {
         expect(updates).toEqual([["typescript", "experimental.useTsgo", true, 2]])
       } else expect(executed).toContainEqual(["workbench.extensions.search", "@builtin TypeScript and JavaScript Language Features"])

@@ -20,6 +20,8 @@ let client: LanguageClient | undefined
 let output: vscode.LogOutputChannel
 let status: vscode.LanguageStatusItem
 let restarting: Promise<void> = Promise.resolve()
+// serverMissing reports whether the last start found no vibelang to run.
+let serverMissing = false
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   output = vscode.window.createOutputChannel("VibeLang", { log: true })
@@ -34,6 +36,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand("vibelang.serveTypeScriptFiles", serveTypeScriptFiles),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("vibelang.server") || event.affectsConfiguration("typescript.experimental.useTsgo")) {
+        void restart()
+      }
+    }),
+    vscode.workspace.onDidOpenTextDocument((document) => {
+      if (serverMissing && vibeLanguages.includes(document.languageId) && findServer() !== undefined) {
+        serverMissing = false
         void restart()
       }
     }),
@@ -69,6 +77,7 @@ async function stop(): Promise<void> {
 
 async function start(): Promise<void> {
   const server = findServer()
+  serverMissing = server === undefined
   if (server === undefined) {
     status.severity = vscode.LanguageStatusSeverity.Error
     status.text = "vibelang not found"
@@ -240,6 +249,16 @@ function isCursor(): boolean {
 // workspace, so VibeLang's server serves .ts and .js files too: a .ts
 // file that imports a .vibe module then resolves it.
 async function serveTypeScriptFiles(): Promise<void> {
+  // While this setting is off, turning the built-in features off would leave
+  // .ts and .js files without a provider.
+  if (vscode.workspace.getConfiguration("vibelang").get<string>("server.typeScriptFiles", "auto") === "off") {
+    const choice = await vscode.window.showInformationMessage(
+      "VibeLang serves only .vibe files because vibelang.server.typeScriptFiles is off. Set it to auto, then run this command again.",
+      "Open Settings"
+    )
+    if (choice === "Open Settings") await vscode.commands.executeCommand("workbench.action.openSettings", "vibelang.server.typeScriptFiles")
+    return
+  }
   if (builtInTypeScriptIsOff()) {
     await vscode.window.showInformationMessage("VibeLang already serves .ts and .js files in this workspace.")
     return

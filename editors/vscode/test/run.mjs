@@ -5,6 +5,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { downloadAndUnzipVSCode, resolveCliPathFromVSCodeExecutablePath, runTests } from "@vscode/test-electron"
+import { defaultVSCodeVersion } from "./vscode-version.mjs"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const extensionRoot = path.resolve(here, "..")
@@ -43,7 +44,7 @@ try {
   const vscodeExecutablePath =
     process.env.VSCODE_EXECUTABLE ??
     (await downloadAndUnzipVSCode({
-      version: process.env.VSCODE_VERSION ?? "1.98.2",
+      version: process.env.VSCODE_VERSION ?? defaultVSCodeVersion,
       cachePath: path.resolve(process.env.VSCODE_TEST_CACHE ?? path.join(extensionRoot, ".vscode-test"))
     }))
   const cli = resolveCliPathFromVSCodeExecutablePath(vscodeExecutablePath)
