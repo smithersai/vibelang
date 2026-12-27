@@ -10,6 +10,7 @@
     "verify:rewrites": "node --test verify/rewrites/*.test.mjs",
     "verify:vite-native": "node --test verify/vite/native/*.test.mjs",
     "verify:vite": "node --test verify/vite/*.test.mjs",
+    "verify:browser": "node --test verify/layout/*.test.mjs",
     "verify:bundle": "node --test verify/bundle/*.test.mjs",
     "verify:corpus": "node --test verify/corpus/*.test.mjs",
     "verify:preload": "node --test verify/preload/*.test.mjs",

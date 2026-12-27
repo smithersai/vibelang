@@ -24,6 +24,12 @@ To repeat just one comparison suite, use `VIBELANG_CHECK_PROJECT_PROOF=1 npm tes
 
 Each proof applies to its model under the stated assumptions. The comparisons are sampled checks of the JavaScript implementation.
 
+## Homepage and clipboard in Chromium
+
+Run `npm run verify:browser` with Chromium and the site's Playwright, React, React DOM, MDX and esbuild packages available. To use an isolated installation, point `VIBELANG_BROWSER_MODULES` at the directory containing `playwright@1.66.1`, `react@19.2.9`, `react-dom@19.2.9`, `@mdx-js/mdx@3.1.1` and `esbuild@0.28.2`. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chrome executable.
+
+This suite serves the homepage MDX, CSS and checked-in fonts to a local browser context with external requests blocked. It checks 64 viewport widths with 24 px gutters. It bundles the React copy controls with unrelated chapter navigation omitted and supplies a controlled clipboard to test delayed completions, rejected writes, mobile announcements, button sizes and light and dark contrast. `Layout.lean` proves width bounds and monotonicity in the test host and that an older completion cannot replace a newer result. The browser checks complement the built-site tests in `site/scripts`.
+
 ## Pre-extraction regressions
 
 Run `npm run verify:history` from a checkout containing commits `1ac0a8445f6577b0d679a575c30fc0e1915e9347` and `64790727a2941506497f87882a9dfa5f84f585d6` with the same prerequisites. This command reads a fixed list of helpers from the final tree before the TypeScript extraction and, for the retired `--fix` refusal protocol, the final tree before its removal. It requires historical Git objects, so it runs separately from `npm run verify`. It writes only disposable fixtures and never checks out an old branch.

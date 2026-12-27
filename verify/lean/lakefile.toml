@@ -1,7 +1,7 @@
 name = "VibeVerify"
 version = "0.1.0"
 moreLeanArgs = ["-DwarningAsError=true"]
-defaultTargets = ["SourceMap", "SqlDepth", "Lowering", "Starter", "Project", "History", "Match", "Outputs", "Bridges", "Corpus", "Labels", "Discovery", "Notices", "Vite", "Release", "Playground", "oracle"]
+defaultTargets = ["SourceMap", "SqlDepth", "Lowering", "Starter", "Project", "History", "Match", "Outputs", "Bridges", "Corpus", "Labels", "Discovery", "Notices", "Vite", "Release", "Playground", "Layout", "oracle"]
 
 [[lean_lib]]
 name = "SourceMap"
@@ -57,3 +57,6 @@ name = "Release"
 
 [[lean_lib]]
 name = "Playground"
+
+[[lean_lib]]
+name = "Layout"
