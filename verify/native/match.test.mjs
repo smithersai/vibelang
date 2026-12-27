@@ -1,51 +1,24 @@
 import assert from "node:assert/strict"
-import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { isAbsolute, join } from "node:path"
-import { before, test } from "node:test"
-import { fileURLToPath } from "node:url"
+import { execFileSync } from "node:child_process"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { test } from "node:test"
+import { predictions, project } from "./compiler.mjs"
 
-const compiler = process.env.VIBELANG_ARCHIVED_COMPILER
-const packages = [
-  ["vibelang-runtime", "0.0.16", process.env.VIBELANG_ARCHIVED_RUNTIME],
-  ["effect", "4.1.6", process.env.VIBELANG_ARCHIVED_EFFECT]
-]
-
-let oracle
-before(() => {
-  assert.ok(compiler && isAbsolute(compiler), "set VIBELANG_ARCHIVED_COMPILER as described in verify/README.md")
-  for (const [name, version, path] of packages) {
-    assert.ok(path && isAbsolute(path), "supply the archived " + name + " directory")
-    const pkg = JSON.parse(readFileSync(join(path, "package.json"), "utf8"))
-    assert.equal(pkg.name, name)
-    assert.equal(pkg.version, version)
-  }
-  const version = execFileSync(compiler, ["--version"], { encoding: "utf8" })
-  assert.match(version, /^VibeLang 0\.0\.16\s/)
-  const proof = new URL("../lean/Match.lean", import.meta.url)
-  oracle = JSON.parse(execFileSync("lean", ["-DwarningAsError=true", "--run", fileURLToPath(proof)], {
-    cwd: new URL(".", proof), encoding: "utf8"
-  }))
-})
+const oracle = predictions("Match")
 
 function compile(t, source, status) {
-  const root = mkdtempSync(join(tmpdir(), "native-match-"))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  mkdirSync(join(root, "node_modules"))
-  for (const [name, , path] of packages) symlinkSync(path, join(root, "node_modules", name), "junction")
-  writeFileSync(join(root, "package.json"), '{"type":"module"}')
-  writeFileSync(join(root, "main.vibe"), source)
-  writeFileSync(join(root, "tsconfig.json"), JSON.stringify({
+  const { root, write, build } = project(t)
+  write("main.vibe", source)
+  write("tsconfig.json", {
     compilerOptions: {
       target: "es2022", lib: ["esnext", "dom"], module: "nodenext", moduleResolution: "nodenext",
       strict: true, preserveSymlinks: true, skipLibCheck: true, types: [], outDir: "out"
     },
     include: ["*.vibe"]
-  }))
-  const result = spawnSync(compiler, ["-p", ".", "--pretty", "false"], { cwd: root, encoding: "utf8" })
-  const output = result.stdout + result.stderr
-  assert.equal(result.status, status, output)
+  })
+  const { status: actual, output } = build()
+  assert.equal(actual, status, output)
   const diagnostics = [...output.matchAll(/^main\.vibe\((\d+),(\d+)\): error (\w+): (.*)$/gm)]
     .map(([, line, column, code, message]) => ({ line: Number(line), column: Number(column), code, message }))
   assert.equal(diagnostics.length, (output.match(/\berror [A-Z]+\d+:/g) ?? []).length, output)

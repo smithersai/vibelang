@@ -52,3 +52,5 @@ npm run verify:native
 ```
 
 The release tested locally was built at `f4bf2ff93ee5fa0592457e5be91696a7b57e5865`. It includes #689, #690 and #691, and predates the compiler-side inline-cache change for #692. The tests check actual diagnostics, parse emitted JavaScript even on recovery and execute valid match arms with the release runtime. `Match.lean` models nested presence checks, arm recovery, and typo precedence. Compiler diagnostics are compared with its finite predictions.
+
+The same native command exercises loader publication after failed builds (#330), three recompiles with genuine Vibex type errors (#347), ten direct and index imports (#348), and file names, source maps and declaration maps under three JSX modes (#349). The suffix check compares the release against a TypeScript TSX twin and executes the React-mode output. `Outputs.lean` models replacement, source selection, affected imports and output suffixes.
