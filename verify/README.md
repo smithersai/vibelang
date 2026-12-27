@@ -91,3 +91,16 @@ One release discrepancy remains visible in every run. In `vip79-defer-sync-throw
 To exercise the actual editor build script on generated packages without modifying the extension, point `VIBELANG_ESBUILD` at an installed copy of the esbuild package pinned in `editors/vscode/package.json`, then run `npm run verify:bundle`. Use an installation with the matching native esbuild binary available.
 
 The test bundles 16 combinations of four transitive dependencies using a fixture language client with its own minimatch entry and a conflicting root dependency. It executes each generated CommonJS bundle and checks dependency names, exact notice counts, additional notice files and the exclusion of removed code. An empty notice must stop the build. `Notices.lean` proves that the owner model includes each contributing package exactly once. These checks complement the real VSIX packaging tests in `editors/vscode`.
+
+## Retired Vite plugin
+
+In a clone with the historical compiler tree, provide installed package directories with their own dependencies available. These checks use Vite 8 (tested on 8.3.4) and the plugin's archived dependency versions.
+
+```sh
+export VIBELANG_VITE=/path/to/node_modules/vite
+export VIBELANG_MAGIC_STRING=/path/to/node_modules/magic-string  # 1.4.3
+export VIBELANG_REMAPPING=/path/to/node_modules/@jridgewell/remapping  # 2.3.5
+npm run verify:vite
+```
+
+A real Vite build checks 42 asset queries with same-stem Vibe modules. Additional hook checks exercise Vitest defaults, delegated resolver options, aliases after edits, virtual modules and custom queries. An instrumented compiler backend supplies repeated diagnostics and a shared source map to test warning limits, consumer mutations, generated-file invalidation, watch inputs and close behavior. `Vite.lean` models asset preference, the cap on fresh warnings and suppression accounting. The 10,000-warning probe measures formatting work and output counts.
