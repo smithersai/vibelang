@@ -29,6 +29,30 @@ function diagnostics(text, messages = new Map()) {
   return files
 }
 
+function counts(codes) {
+  const result = new Map()
+  for (const code of codes) result.set(code, (result.get(code) ?? 0) + 1)
+  return [...result]
+}
+
+function errorCodes(events) {
+  return events.filter(e => e.level === "error").map(e => e.code)
+}
+
+function summary(codes) {
+  return counts(codes).map(([code, n]) => code + "x" + n).sort().join(",")
+}
+
+test("a missing repeated error changes the count even with a warning of the same code", () => {
+  const event = { level: "error", code: "EK0104" }
+  const warning = { ...event, level: "warning" }
+  const full = errorCodes([event, warning, event])
+  const lost = errorCodes([event, warning])
+  assert.deepEqual(new Set(full), new Set(lost))
+  assert.equal(summary(full), "EK0104x2")
+  assert.equal(summary(lost), "EK0104x1")
+})
+
 // The historical messages pin both the primary diagnostic location and, in
 // durable-keys.fail, the location of another declaration in the advice.
 function shiftMessage(line, delta) {
@@ -114,11 +138,13 @@ test("independent release projects preserve the diagnostic codes and line-shifte
   })
   const records = []
   const mismatches = []
+  const countDifferences = []
   assert.equal(cases.length, 1929)
   assert.equal(cases.filter(item => item.siblings.length).length, 76)
   assert.equal(cases.reduce((n, item) => n + item.siblings.length, 0), 77)
   assert.equal(cases.filter(item => item.usesPackage).length, 385)
   assert.equal(cases.filter(item => item.snapshot).length, 350)
+  assert.equal(cases.filter(item => !item.snapshot && item.expected.length).length, 969)
   assert.equal(cases.filter(item => item.messages.length).length, 192)
   assert.equal(cases.reduce((sum, item) => sum + item.messages.length, 0), 491)
   const start = performance.now()
@@ -126,7 +152,7 @@ test("independent release projects preserve the diagnostic codes and line-shifte
     const batch = cases.slice(i, i + 16)
     await t.test(batch[0].name + " through " + batch.at(-1).name, t => {
       const { events, messages } = compile(t, batch)
-      for (const { name, expected, delta, snapshot, messages: advice } of batch) {
+      for (const { name, expected, declared, delta, snapshot, messages: advice } of batch) {
         for (const line of advice) {
           const shiftedLine = shiftMessage(line, delta)
           assert.ok(messages.get(name)?.join("\n").includes(line), name + " missing " + line)
@@ -134,7 +160,11 @@ test("independent release projects preserve the diagnostic codes and line-shifte
         }
         const original = events.get(name) ?? []
         const shifted = events.get("shift-" + name) ?? []
-        const codes = [...new Set(original.filter(e => e.level === "error").map(e => e.code))].sort()
+        const errors = errorCodes(original)
+        const codes = [...new Set(errors)].sort()
+        if (!snapshot && declared.length && summary(declared) !== summary(errors)) {
+          countDifferences.push([name, summary(declared), summary(errors)].join("\t"))
+        }
         if (codes.join(" ") !== expected.join(" ")) mismatches.push({ name, codes, expected })
         if (snapshot) {
           const reference = snapshot.trim().split(/\r?\n/).filter(Boolean)
@@ -151,13 +181,21 @@ test("independent release projects preserve the diagnostic codes and line-shifte
     })
   }
   assert.equal(records.length, cases.length)
+  // Headers prescribe sets. Pin the release's actual multiplicities separately
+  // when there is no archived snapshot to check the full ordered trace.
+  const recorded = readFileSync(new URL("./multiplicities.tsv", import.meta.url), "utf8")
+  assert.deepEqual(countDifferences.sort(), recorded.trimEnd().split(/\r?\n/).slice(1))
   const model = new URL("../lean/Corpus.lean", import.meta.url)
   const predicted = JSON.parse(execFileSync("lean", ["-DwarningAsError=true", "--run", fileURLToPath(model)], {
     cwd: new URL(".", model), encoding: "utf8", maxBuffer: 4 << 20,
     input: JSON.stringify(records.map(({ original, delta }) => ({ original, delta }))) + "\n"
   }))
   assert.equal(predicted.length, cases.length)
-  for (const [i, record] of records.entries()) assert.deepEqual(record.shifted, predicted[i], record.name)
+  for (const [i, record] of records.entries()) {
+    const [events, expectedCounts] = predicted[i]
+    assert.deepEqual(record.shifted, events, record.name)
+    assert.deepEqual(counts(errorCodes(record.shifted)), expectedCounts, record.name)
+  }
   // The release also omits EK7903 in a standalone -p project. Preserve the
   // historical expectation and surface this exact discrepancy on every run.
   t.diagnostic("Release differences from the archived headers: " + JSON.stringify(mismatches))

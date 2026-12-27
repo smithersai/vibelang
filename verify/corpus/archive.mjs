@@ -104,8 +104,9 @@ export function fixtures() {
     assert.deepEqual(JSON.parse(options), {
       ...parsed, compilerOptions: { ...compilerOptions, preserveSymlinks: true }
     })
+    const declared = failing ? failing[1].split(/ +/) : []
     cases.push({ name, source, siblings, usesPackage: packages.length > 0, snapshot, messages, options, pkg: { type: pkg.type, name: pkg.name },
-      expected: failing ? [...new Set(failing[1].split(/ +/))].sort() : [] })
+      declared, expected: [...new Set(declared)].sort() })
   }
   return cases
 }
