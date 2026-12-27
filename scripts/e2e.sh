@@ -43,6 +43,7 @@ const result = transformSource("input.ts", "let value = TOKEN", [{ plugin }])
 console.log(result.source, result.originalPosition(result.source.length, true))
 TS
 cp src/probe.cts src/probe.mts
+printf '%s\n' 'await import("vibelang/register")' >>src/probe.mts
 npm run check
 npm run build
 for consumer in dist/probe.cjs dist/probe.mjs; do
