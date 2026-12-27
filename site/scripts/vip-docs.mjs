@@ -19,7 +19,7 @@ export function loadVips(root) {
   const repo = path.resolve(root, '..')
   const records = fs.readdirSync(dir).filter(f => /^\d{4}-.+\.md$/.test(f)).sort()
   const raw = new Map(['README.md', ...records].map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]))
-  const plain = s => s.replace(/`/g, '').replace(/\\\|/g, '|').trim()
+  const plain = s => s.replace(/\\([`|])|`/g, '$1').trim()
   const titles = new Map()
   for (const [file, text] of raw) {
     const heading = text.match(/^# (.+)$/m)

@@ -98,6 +98,15 @@ test('inventory entries with no chapter fail', () => {
   fs.unlinkSync(path.join(root, 'docs/design/src/101-calls.md'))
   assert.throws(load, /does not exist/)
 })
+test('VIP labels keep literal backticks inside inline code', () => {
+  const { root, put } = fixture()
+  put('docs/design/vips/README.md', '# VIPs\n| [1](0001-one.md) | Checked `sql\\`...\\`` | accepted |\n| [2](0002-two.md) | Two | denied |\n')
+  put('docs/design/vips/0001-one.md', '# VIP-1: Checked `sql\\`...\\``\n')
+  const vips = loadVips(path.join(root, 'docs'))
+  assert.equal(vips.sidebar.items[1].items[0].text, '1. Checked sql`...`')
+  assert.match(vips.pages.get('0001-one.mdx'), /title: "VIP-1: Checked sql`[.]{3}`"/)
+})
+
 test('VIPs render from docs/design/vips: README order, links, escaping and missing records', () => {
   const { root, put } = fixture()
   const vips = loadVips(path.join(root, 'docs'))

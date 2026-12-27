@@ -64,7 +64,8 @@ export function Playground() {
   const [index, setIndex] = useState(0)
   const [view, setView] = useState<View>('VibeLang')
   const [report, setReport] = useState<Report>()
-  const [failure, setFailure] = useState('')
+  const [analysisFailed, setAnalysisFailed] = useState(false)
+  const [importFailure, setImportFailure] = useState('')
   const [progress, setProgress] = useState('')
   const [url, setUrl] = useState('')
   const request = useRef<AbortController | null>(null)
@@ -83,8 +84,9 @@ export function Playground() {
         chooseFile.current = false
       }
       setReport(data.report)
+      setAnalysisFailed(false)
     }
-    analyzer.onerror = () => setFailure('Analysis failed. Reload to retry.')
+    analyzer.onerror = () => setAnalysisFailed(true)
     return () => {
       analyzer.terminate()
       request.current?.abort()
@@ -99,7 +101,7 @@ export function Playground() {
 
   function load(next: Project) {
     setReport(undefined)
-    setFailure('')
+    setImportFailure('')
     revision.current++
     chooseFile.current = true
     setIndex(0)
@@ -108,14 +110,14 @@ export function Playground() {
   }
 
   async function analyzeRepo() {
-    setFailure('')
+    setImportFailure('')
     const controller = new AbortController()
     request.current = controller
     const timeout = setTimeout(() => controller.abort(), 60000)
     try {
       load(await importProject(url, controller.signal, setProgress))
     } catch (error) {
-      setFailure(controller.signal.aborted ? 'Import canceled or timed out.' :
+      setImportFailure(controller.signal.aborted ? 'Import canceled or timed out.' :
         error instanceof Error ? error.message : 'Could not read GitHub.')
     } finally {
       clearTimeout(timeout)
@@ -170,11 +172,12 @@ export function Playground() {
         Compare dialect/ with typescript/ for exact round trips.</p>
     </details>
     {progress && <p role="status">{progress}</p>}
-    {failure && <p role="alert">{failure}</p>}
+    {importFailure && <p role="alert">{importFailure}</p>}
 
     <div className="vp-summary">
       <strong>{project.name} {project.revision?.slice(0, 8)}</strong>
-      <span role="status">{report ? verified + '/' + report.files.length + ' files round-tripped · ' + total + (total === 1 ? ' rewrite' : ' rewrites') : 'Analyzing TypeScript…'}</span>
+      {analysisFailed ? <span role="alert">Analysis failed. Reload to retry.</span> :
+        <span role="status">{report ? verified + '/' + report.files.length + ' files round-tripped · ' + total + (total === 1 ? ' rewrite' : ' rewrites') : 'Analyzing TypeScript…'}</span>}
       {report && <button className="vp-tab" onClick={() => setView('Dependencies')}>
         {report.effect ? 'Effect detected' : 'Effect not detected'} · Smithers review ↗
       </button>}

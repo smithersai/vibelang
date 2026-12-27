@@ -263,7 +263,7 @@ export const vipsSidebar = [
             "link": "/vips/0079-defer-finalizers"
           },
           {
-            "text": "80. Compile-time checked sql\\...\\ tagged template queries",
+            "text": "80. Compile-time checked sql`...` tagged template queries",
             "link": "/vips/0080-typesafe-sql"
           },
           {

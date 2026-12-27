@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EFFECT_UI_DOC_CHAPTERS, type EffectUiDocChapter } from '../data/effect-ui-docs'
 import type { View } from '@effect/ui'
 import { chapterChoices, modeChoices, nextMode, type ViewMode } from './comparisonChoices'
@@ -89,15 +89,29 @@ function ChapterCard({
   mode: ViewMode
   onSelectMode: (m: ViewMode) => void
 }) {
-  const [copied, setCopied] = useState<'vibe' | 'ts' | null>(null)
+  const [feedback, setFeedback] = useState<{ kind: 'vibe' | 'ts'; label: string } | null>(null)
+  const attempt = useRef(0)
   const tsLines = countLines(chapter.tsCode)
   const vibeLines = countLines(chapter.vibeCode)
   const delta = Math.round(((vibeLines - tsLines) / tsLines) * 100)
 
-  const copy = (kind: 'vibe' | 'ts', text: string) => {
-    void navigator.clipboard?.writeText(text)
-    setCopied(kind)
-    setTimeout(() => setCopied(null), 1500)
+  useEffect(() => () => { attempt.current++ }, [])
+  useEffect(() => {
+    if (!feedback) return
+    const timer = window.setTimeout(() => setFeedback(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [feedback])
+
+  async function copy(kind: 'vibe' | 'ts', text: string) {
+    const id = ++attempt.current
+    setFeedback(null)
+    let label = 'Copied'
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      label = 'Copy failed. Try again'
+    }
+    if (id === attempt.current) setFeedback({ kind, label })
   }
 
   return (
@@ -207,6 +221,7 @@ function ChapterCard({
               <span>{chapter.tsFilename} · @effect/ui TypeScript API</span>
               <button
                 type="button"
+                aria-live="polite"
                 onClick={() => copy('ts', chapter.tsCode)}
                 style={{
                   cursor: 'pointer',
@@ -218,7 +233,7 @@ function ChapterCard({
                   fontSize: 11,
                 }}
               >
-                {copied === 'ts' ? 'Copied' : 'Copy TS'}
+                {feedback?.kind === 'ts' ? feedback.label : 'Copy TS'}
               </button>
             </div>
             <pre
@@ -262,6 +277,7 @@ function ChapterCard({
               <span>{chapter.vibeFilename} · VibeLang + TSRX Typed JSX</span>
               <button
                 type="button"
+                aria-live="polite"
                 onClick={() => copy('vibe', chapter.vibeCode)}
                 style={{
                   cursor: 'pointer',
@@ -273,7 +289,7 @@ function ChapterCard({
                   fontSize: 11,
                 }}
               >
-                {copied === 'vibe' ? 'Copied' : 'Copy Vibe'}
+                {feedback?.kind === 'vibe' ? feedback.label : 'Copy Vibe'}
               </button>
             </div>
             <pre

@@ -12,7 +12,7 @@ The script replaces every page in `src/pages` except `_root.css`, `proposals.mdx
 
 ## Add a video
 
-Put `name.mp4` (H.264 and AAC, `-movflags +faststart`) and its poster `name.jpg` in `public/videos/`, then put `![One-line caption](/videos/name.mp4)` on its own line in the page's source Markdown. The sync writes an HTML5 player with controls, metadata-only preloading and no autoplay; the Markdown copies for agents drop the line. The home page, `src/index.mdx`, holds the player markup directly.
+Put `name.mp4` (H.264 and AAC, `-movflags +faststart`) and its poster `name.jpg` in `public/videos/`, then put `![One-line caption](/videos/name.mp4)` on its own line in the page's source Markdown. The sync writes an HTML5 player with controls, metadata-only preloading and no autoplay; the Markdown copies for agents drop the line.
 
 ## Update the specification
 
@@ -53,7 +53,11 @@ npm run build
 npm run test:contrast
 ```
 
-The check serves `dist/public` on a temporary loopback port and routes Vocs' public base URL to that build. It loads the home page, Welcome and the cheat sheet in light and dark themes, requires zero axe color-contrast violations with no exceptions, and measures the copy button's text, icon, keyboard focus, clipboard success/error feedback, and interaction states. It also measures the site's hero text and gradient, the alpha banner, and every code text color against its rendered background, including inactive tabs. Banner and code text require at least 4.5:1 in both themes. The install panel is also checked from 320px through desktop widths, on both sides of each responsive breakpoint, in both themes. The built home page must keep npm and Bun commands visible, selectable and within the viewport. The cheat sheet is also audited after scrolling to its first code block, when the outline's Return to top control appears. `docs/tools` tests build the site and run this check during release validation; Chromium is required, and a missing browser fails with Playwright's install instructions.
+Playwright serves requests to the Vocs public URL from `dist/public`. It checks the home page, the first lesson and the cheat sheet in light and dark themes. The contrast check allows no axe color-contrast violations and requires the alpha banner and highlighted code text to have at least 4.5:1 contrast. It also checks both Get started links at rest, on hover, while pressed and with keyboard focus. The cheat sheet is checked again after scrolling to its first code block, when the Return to top control appears.
+
+At widths from 320px to 1440px, the tests check the built home page's setup and plugin links, example program and legacy npm warning. A separate layout fixture checks the npm and Bun tabs. The component tests simulate denied and delayed clipboard writes on the Effect UI comparison page and analysis errors in the playground. Run `node --test scripts/component-feedback.test.mjs` after building to check those interactions separately.
+
+The `docs/tools` tests build the site and run these checks during release validation. Chromium is required. A missing browser fails with Playwright's install instructions.
 
 Set `CONTRAST_ARTIFACTS` to save 1366px home and first-code-block cheat sheet screenshots in each theme, plus `contrast.json` with all measured colors, failures and axe findings. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an existing Chromium.
 
