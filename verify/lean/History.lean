@@ -129,6 +129,38 @@ theorem uniqueInference (siblings : List Nat) (file : Nat) :
   | nil => simp [emitted]
   | cons x xs => cases xs <;> simp [emitted]
 
+/-- A migration edits an owned base first. A child without an explicit setting
+    inherits the resulting value and overrides only an external true. -/
+def redirectEdits (owns base : Bool) (child : Option Bool) : Bool × Bool :=
+  let editBase := owns && base
+  (editBase, child.getD (base && !editBase))
+
+theorem externalBaseUnchanged (base : Bool) (child : Option Bool) :
+    (redirectEdits false base child).1 = false := by simp [redirectEdits]
+
+theorem noRedundantOverride (base : Bool) :
+    (redirectEdits true base none).2 = false := by cases base <;> rfl
+
+theorem overridesAreEffective (owns base : Bool) (child : Option Bool) :
+    let edits := redirectEdits owns base child
+    let inherited := base && !edits.1
+    (if edits.2 then false else child.getD inherited) = false := by
+  simp [redirectEdits]
+
+/-- The cleanup candidates here all refer to existing declarations of sources
+    belonging to a selected project. Compare paths after canonicalization. -/
+def removeSidecar (tracked directory : Bool) (path : Nat) (outputs : List Nat) : Bool :=
+  tracked && !directory && !outputs.contains path
+
+theorem activeOutputsSurvive (tracked directory : Bool) (path : Nat) (outputs : List Nat)
+    (selected : path ∈ outputs) : removeSidecar tracked directory path outputs = false := by
+  simp [removeSidecar, selected]
+
+theorem removalRequiresOwnership (tracked directory : Bool) (path : Nat) (outputs : List Nat)
+    (removed : removeSidecar tracked directory path outputs = true) :
+    tracked = true ∧ directory = false ∧ path ∉ outputs := by
+  simpa [removeSidecar, and_assoc] using removed
+
 end History
 
 open History Lean
@@ -152,5 +184,15 @@ def main : IO Unit := do
       | 2 => some (some 0)
       | _ => some (some 1)
     emitted receipt siblings
-  IO.println (Json.mkObj [("closures", toJson closures), ("selections", toJson selections),
+  let redirects := (List.range 16).map fun mask =>
+    let child := if mask.testBit 2 then some (mask.testBit 3) else none
+    let edits := redirectEdits (mask.testBit 0) (mask.testBit 1) child
+    [edits.1, edits.2]
+  let removals := (List.range 32).map fun mask =>
+    let path := if mask.testBit 3 then 1 else 0
+    let outputs := if mask.testBit 1 then [2, path] else [2]
+    removeSidecar (mask.testBit 0) (mask.testBit 2) path
+      (if mask.testBit 4 then outputs.reverse else outputs)
+  IO.println (Json.mkObj [("redirects", toJson redirects), ("removals", toJson removals),
+    ("closures", toJson closures), ("selections", toJson selections),
     ("visibility", toJson visibility), ("inference", toJson inference)]).compress

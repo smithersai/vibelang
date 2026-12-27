@@ -29,3 +29,5 @@ The suite exercises migration planning, forced Bun checks, TSX and Vibex platfor
 `History.lean` models dependency closure, flag preservation, sibling naming, lookup order and repeated observations. The tests compare actual planning and lookup results with Lean for 256 graph changes and all 16,384 file-presence combinations.
 
 The loader fixtures also cover long directive lines, virtual IDs, warning isolation, source listing costs, JSX output selection, authoritative source maps, live exports and shared AST locations. The Lean comparison checks all 16 nonempty diagnostic-path visibility combinations and twelve explicit versus inferred source choices.
+
+Archived declaration tests exercise inherited JSONC, declaration redirects, imported source roots and cleanup. Lean checks 16 project ownership and inheritance combinations and 32 cleanup cases, including overlapping targets. A work-count test cleans 256 declarations under an explicit root without constructing a TypeScript program, then confirms an inferred root does construct one.
