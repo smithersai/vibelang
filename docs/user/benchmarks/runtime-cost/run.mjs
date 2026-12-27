@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { expected, loops, tableHeader, tableRows } from "./loops.mjs"
+import { expected, loops, summarize, tableHeader, tableRows } from "./loops.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -21,8 +21,19 @@ const option = (name, fallback) => {
   return at === -1 ? fallback : args[at + 1]
 }
 
+function count(name, fallback, minimum) {
+  const raw = option(name, fallback)
+  const value = Number(raw)
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < minimum) {
+    throw new Error(`Invalid ${name}: expected an integer of at least ${minimum}`)
+  }
+  return value
+}
+
+const trials = count("--trials", "10", 1)
+const warmup = count("--warmup", "2", 0)
 if (args[0] === "--child") {
-  await child(args[1], Number(option("--warmup", "2")), Number(option("--trials", "10")))
+  await child(args[1], warmup, trials)
 } else {
   main()
 }
@@ -49,8 +60,6 @@ async function child(id, warmup, trials) {
 }
 
 function main() {
-  const trials = Number(option("--trials", "10"))
-  const warmup = Number(option("--warmup", "2"))
   const cpu = option("--cpu", undefined)
   const out = resolve(here, option("--out", "results.json"))
   const compiler = process.env.VIBELANG ?? join(here, "node_modules", ".bin", "vibelang")
@@ -59,6 +68,13 @@ function main() {
   const packageVersion = (name) =>
     JSON.parse(readFileSync(join(here, "node_modules", name, "package.json"), "utf8")).version
 
+  const dependencies = JSON.parse(readFileSync(join(here, "package.json"), "utf8")).dependencies
+  const effect = packageVersion("effect")
+  const vibelangRuntime = packageVersion("vibelang-runtime")
+  if (effect !== dependencies.effect || vibelangRuntime !== dependencies["vibelang-runtime"]) {
+    throw new Error("Install the benchmark's pinned effect and vibelang-runtime versions before measuring")
+  }
+
   const loadStart = os.loadavg()
   const measured = []
   for (const loop of loops) {
@@ -66,20 +82,9 @@ function main() {
     const [file, ...rest] = cpu === undefined ? command : ["taskset", "-c", cpu, ...command]
     const result = spawnSync(file, rest, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
     if (result.status !== 0) throw new Error(`${loop.id} exited with ${result.status ?? result.signal}`)
-    const { trialsMs } = JSON.parse(result.stdout.trim().split("\n").at(-1))
-    const sorted = [...trialsMs].sort((a, b) => a - b)
-    const median = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
-    const round = (value) => Math.round(value * 1000) / 1000
-    measured.push({
-      id: loop.id,
-      label: loop.label,
-      calls: loop.calls,
-      trialsMs: trialsMs.map(round),
-      minMs: round(sorted[0]),
-      medianMs: round(median),
-      maxMs: round(sorted.at(-1)),
-      medianNsPerCall: round((median * 1e6) / loop.calls),
-    })
+    const sample = JSON.parse(result.stdout.trim().split("\n").at(-1))
+    measured.push(summarize(loop, sample, trials))
+    const { trialsMs } = sample
     console.error(`${loop.id}: ${trialsMs.map((value) => value.toFixed(1)).join(", ")} ms`)
   }
 
@@ -102,8 +107,8 @@ function main() {
       node: process.version,
       compiler: compilerVersion,
       compilerCommit: option("--commit", null),
-      effect: packageVersion("effect"),
-      vibelangRuntime: packageVersion("vibelang-runtime"),
+      effect,
+      vibelangRuntime,
     },
     loops: measured,
   }
