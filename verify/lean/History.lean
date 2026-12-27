@@ -1,0 +1,113 @@
+import Std
+import Lean.Data.Json
+
+namespace History
+
+/-- #352. A directed edge points from a consumer to one of its inputs. -/
+inductive Depends (edges : Nat → List Nat) (changed : Nat) : Nat → Prop where
+  | self : Depends edges changed changed
+  | via {consumer input} : input ∈ edges consumer → Depends edges changed input →
+      Depends edges changed consumer
+
+def refresh (edges : Nat → List Nat) (changed : Nat) : Nat → Nat → Bool
+  | 0, project => project == changed
+  | fuel+1, project => project == changed || (edges project).any (refresh edges changed fuel)
+
+theorem refreshSound (edges changed fuel project)
+    (h : refresh edges changed fuel project = true) : Depends edges changed project := by
+  induction fuel generalizing project with
+  | zero =>
+    simp [refresh] at h
+    exact h.symm ▸ Depends.self
+  | succ fuel ih =>
+    simp [refresh, List.any_eq_true] at h
+    rcases h with rfl | ⟨input, edge, selected⟩
+    · exact .self
+    · exact .via edge (ih input selected)
+
+theorem refreshComplete {edges changed project} (depends : Depends edges changed project) :
+    ∃ fuel, refresh edges changed fuel project = true := by
+  induction depends with
+  | self => exact ⟨0, by simp [refresh]⟩
+  | via edge _ ih =>
+    obtain ⟨fuel, h⟩ := ih
+    exact ⟨fuel+1, by simp only [refresh, Bool.or_eq_true, List.any_eq_true]; exact .inr ⟨_, edge, h⟩⟩
+
+/-- #332. Quoted arguments are payload. Only identified control tokens drop. -/
+inductive Token where
+  | mode | force | payload (text : String)
+
+def arguments : List Token → List String
+  | [] => []
+  | .payload text :: tail => text :: arguments tail
+  | _ :: tail => arguments tail
+
+theorem preservesOrder (xs ys : List Token) :
+    arguments (xs ++ ys) = arguments xs ++ arguments ys := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => cases x <;> simp [arguments, ih]
+
+theorem controlsDrop (xs ys : List Token) :
+    arguments (xs ++ [.mode, .force] ++ ys) = arguments (xs ++ ys) := by
+  simp [preservesOrder, arguments]
+
+/-- #351. Classify the extension separately from the stem. -/
+inductive Extension where
+  | ts | mts | tsx | vibex | declaration
+
+def sibling (stem : String) : Extension → Option String
+  | .ts => some (stem ++ ".platform.ts")
+  | .mts => some (stem ++ ".platform.mts")
+  | .tsx | .vibex => some (stem ++ ".platform.tsx")
+  | .declaration => none
+
+theorem jsxSibling (stem : String) :
+    sibling stem .tsx = sibling stem .vibex ∧ sibling stem .vibex ≠ none ∧
+    sibling stem .declaration = none := by simp [sibling]
+
+/-- Search order is the file suffixes followed by the index suffixes.
+    The sentinel for no match is the length of the list. -/
+def first : List Bool → Nat
+  | [] => 0
+  | true :: _ => 0
+  | false :: tail => 1 + first tail
+
+theorem firstHit (n : Nat) (later : List Bool) :
+    first (List.replicate n false ++ true :: later) = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ, first, ih, Nat.add_comm]
+
+theorem misses (n : Nat) : first (List.replicate n false) = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ, first, ih, Nat.add_comm]
+
+/-- #692. A key identifies subject, property and observation kind.
+    Option distinguishes an absent slot from a cached undefined value. -/
+def observe (cache : Nat → Option (Option Nat)) (key : Nat) (read : Option Nat) :=
+  fun k => if k = key then some ((cache key).getD read) else cache k
+
+theorem observeOnce (cache key value changed) :
+    observe (observe cache key value) key changed = observe cache key value := by
+  funext k
+  by_cases h : k = key <;> simp [observe, h]
+
+theorem otherSlotStable (cache key value k) (h : k ≠ key) :
+    observe cache key value k = cache k := by simp [observe, h]
+
+end History
+
+open History Lean
+
+def main : IO Unit := do
+  -- Each bit denotes an edge to an earlier vertex. Isolated projects require
+  -- no output refresh even when the file belongs to that project.
+  let closures := (List.range 64).flatMap fun mask =>
+    let edges := fun (i : Nat) => (List.range i).filter fun j => mask.testBit (i * (i-1) / 2 + j)
+    (List.range 4).map fun changed => (List.range 4).filter fun i =>
+      refresh edges changed 3 i && (!(edges i).isEmpty || (List.range 4).any fun j => (edges j).contains i)
+  let selections := (List.range (2^14)).map fun mask =>
+    first ((List.range 14).map fun i => mask.testBit i)
+  IO.println (Json.mkObj [("closures", toJson closures), ("selections", toJson selections)]).compress

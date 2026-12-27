@@ -18,3 +18,11 @@ To repeat just one comparison suite, use `VIBELANG_CHECK_PROJECT_PROOF=1 npm tes
 * `Starter.lean` checks a model of directory handling, escaping, naming, metadata and installation steps. The kernel also checks the text of the starter README. The Node suite compares the projected decisions to the same expectations used for real CLI runs.
 
 Each proof applies to its model under the stated assumptions. The comparisons are sampled checks of the JavaScript implementation.
+
+## Pre-extraction regressions
+
+Run `npm run verify:history` from a checkout containing commit `1ac0a8445f6577b0d679a575c30fc0e1915e9347` with the same prerequisites. This command reads a fixed list of helpers from the final tree before the TypeScript extraction. It requires historical Git objects, so it runs separately from `npm run verify`. It writes only disposable fixtures and never checks out an old branch.
+
+The suite exercises migration planning, forced Bun checks, TSX and Vibex platform splitting, module lookup and the match cache. Project builds use the current TypeScript compiler package. The isolated cache test transpiles the historical cache module and supplies an empty module for its unrelated Effect version check. It measures captured Map allocations instead of setting a machine-dependent latency threshold.
+
+`History.lean` models dependency closure, flag preservation, sibling naming, lookup order and repeated observations. The tests compare actual planning and lookup results with Lean for 256 graph changes and all 16,384 file-presence combinations.
