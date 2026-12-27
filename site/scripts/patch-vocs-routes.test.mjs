@@ -34,12 +34,24 @@ test('the reviewed route filter is idempotent across both modules', () => {
   assert.equal(patchVocsRoutes(root).changed, false)
   assert.deepEqual(snapshot(), before)
 })
-for (const change of ['version', 'source', 'compiled module', 'map', 'sibling source']) test('unsupported ' + change + ' fails before writing either route module', () => {
+test('the route filter excludes declarations from router, generated and middleware globs', () => {
+  const { root, vendor } = fixture()
+  patchVocsRoutes(root)
+  const exclusions = [
+    ['router routes', files.slice(0, 2), /import\.meta\.glob\(\[\s*`\.\.\/routes\/\*\*\/\*\.\{tsx,ts,js\}`,\s*['"]!\.\.\/routes\/\*\*\/\*\.d\.ts['"]\s*\]\)/],
+    ['generated routes', files.slice(3, 5), /JSON\.stringify\(\[\s*globPattern,\s*['"]!['"]\s*\+\s*globBase\s*\+\s*['"]\/\*\*\/\*\.d\.ts['"]\s*\]\)/],
+    ['middleware', files.slice(3, 5), /JSON\.stringify\(\[\s*middlewareGlob,\s*['"]!\/['"]\s*\+\s*config\.srcDir\s*\+\s*['"]\/['"]\s*\+\s*SRC_MIDDLEWARE\s*\+\s*['"]\/\*\*\/\*\.d\.ts['"]\s*\]\)/],
+  ]
+  for (const [label, names, pattern] of exclusions) {
+    for (const name of names) assert.match(readFileSync(join(vendor, name), 'utf8'), pattern, label + ' in ' + name)
+  }
+})
+for (const change of ['version', 'source', 'compiled module', 'map', 'sibling source', 'sibling compiled module', 'sibling map']) test('unsupported ' + change + ' fails before writing either route module', () => {
   const { root, vendor, snapshot } = fixture()
   if (change === 'version') {
     const path = join(vendor, 'package.json')
     writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), version: '2.10.3' }))
-  } else writeFileSync(join(vendor, files[{'source': 0, 'compiled module': 1, 'map': 2, 'sibling source': 3}[change]]), 'unreviewed change')
+  } else writeFileSync(join(vendor, files[{'source': 0, 'compiled module': 1, 'map': 2, 'sibling source': 3, 'sibling compiled module': 4, 'sibling map': 5}[change]]), 'unreviewed change')
   const before = snapshot()
   assert.throws(() => patchVocsRoutes(root), /Unsupported Vocs|source hash changed|unexpected changes/)
   assert.deepEqual(snapshot(), before)

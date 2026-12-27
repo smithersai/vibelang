@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { isMain } from "./is-main.mjs"
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url))
 
@@ -50,4 +51,34 @@ test("CLI scripts run their entrypoint when invoked through a symlinked director
     encoding: "utf8",
   })
   assert.notEqual(score.status, 0, "spec-rule-judge/score.mjs must not silently exit 0 through a symlink")
+})
+
+const moduleUrl = new URL("./is-main.mjs", import.meta.url).href
+
+/** Evaluates isMain with the given process.argv, restoring the original before returning. */
+function isMainWithArgv(argv, metaUrl) {
+  const original = process.argv
+  process.argv = argv
+  try {
+    return isMain(metaUrl)
+  } finally {
+    process.argv = original
+  }
+}
+
+test("isMain returns false when process.argv has no script entry", () => {
+  assert.equal(isMainWithArgv([process.execPath], moduleUrl), false)
+})
+
+test("isMain returns false when the entrypoint and module are different existing files", () => {
+  const entrypoint = fileURLToPath(import.meta.url)
+  // The same entrypoint matches its own URL, so the false below comes from the path comparison.
+  assert.equal(isMainWithArgv([process.execPath, entrypoint], import.meta.url), true)
+  assert.equal(isMainWithArgv([process.execPath, entrypoint], moduleUrl), false)
+})
+
+test("isMain returns false for a non-file module URL when the entrypoint resolves", () => {
+  const entrypoint = fileURLToPath(moduleUrl)
+  assert.equal(isMainWithArgv([process.execPath, entrypoint], moduleUrl), true)
+  assert.equal(isMainWithArgv([process.execPath, entrypoint], "node:fs"), false)
 })

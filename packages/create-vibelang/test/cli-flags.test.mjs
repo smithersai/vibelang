@@ -23,6 +23,17 @@ test("--version and -v print exact package version and exit 0", () => {
   }
 })
 
+test("template greeting returns the exact greeting for a name", async () => {
+  const { greeting } = await import("../template/src/index.ts")
+  assert.strictEqual(greeting("Ada"), "Hello, Ada!")
+})
+
+test("template greeting preserves empty and Unicode names", async () => {
+  const { greeting } = await import("../template/src/index.ts")
+  assert.strictEqual(greeting(""), "Hello, !")
+  assert.strictEqual(greeting("Zoë 🌍"), "Hello, Zoë 🌍!")
+})
+
 test("unknown option exits non-zero with usage diagnostic", () => {
   const res = spawnSync(process.execPath, [binPath, "--unknown-option-flag"], { encoding: "utf8" })
   assert.notEqual(res.status, 0)
