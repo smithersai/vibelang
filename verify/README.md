@@ -1,5 +1,7 @@
 # Local verification
 
+On Linux, the TypeScript core workflow builds the pinned Lean models and compares compiler, source map and starter results against them. The macOS and Windows jobs run the Node suites without Lean.
+
 Use the Node version declared in `packages/compiler/package.json` and install the Lean toolchain in `verify/lean/lean-toolchain` through elan. From the repository root run
 
 ```sh
