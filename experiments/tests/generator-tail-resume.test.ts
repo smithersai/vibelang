@@ -9,7 +9,7 @@
 // 2026-10-16: the two growth probes below still hold, by construction: a
 // yielded resume keeps the clause's frames alive (now 3 per element: Owner,
 // Clause, Iterator). The kernel's answer is a lowering, `return tailResume(k, v)`,
-// checked by the last two probes here and by K11a/K11b in tests/review-fixes.test.ts.
+// checked by the last two probes here and by K11a/K11b in tests/kernel-regressions.test.ts.
 import { expect, test } from "bun:test"
 import { Effect, Exit } from "effect"
 import { type Continuation, handle, hooks, operation, resume, tailResume } from "../../packages/runtime/src/kernel/kernel.ts"

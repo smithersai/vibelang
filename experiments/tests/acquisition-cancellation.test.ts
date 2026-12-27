@@ -51,7 +51,7 @@ const run = async (interruptible: boolean) => {
   return { events, interrupted: Exit.isSuccess(exit) && Exit.hasInterrupts(exit.value) }
 }
 
-// 2026-10-16: kernel regressions K15a-K15c (tests/review-fixes.test.ts) now
+// 2026-10-16: kernel regressions K15a-K15c (tests/kernel-regressions.test.ts) now
 // cover both policies. The expected order below was corrected: the wake-up
 // runs the fiber synchronously inside waiter.resume, so the release runs
 // before resume returns and "delivered" is logged; the review text already

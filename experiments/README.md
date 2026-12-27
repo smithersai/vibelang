@@ -6,22 +6,24 @@ probes run independently of the VibeLang compiler. Both lockfiles pin Effect
 
 ```sh
 bun install --frozen-lockfile
-bun test --timeout 30000 tests/effect-facts.test.ts
+bun run test:effect
 cd reference-machine
 bun install --frozen-lockfile
 bun test --timeout 60000
 ```
 
-Expect nine passing probes and 20 passing reference-machine tests. The timeout
-allows the longer continuation tests to finish on slower machines.
+Expect 15 passing probes (F1–F9, F10a and F11a–F11e) and 20 passing
+reference-machine tests. The timeout allows the longer continuation tests to
+finish on slower machines.
 
 ## Earlier kernel experiments
 
 The design distinguishes Effect behavior (`F*`) from proposed kernel laws
 (`T*`, `K*`). Several historical tests and benchmarks below import
 `../packages/runtime/src/kernel/`. The current compiler checkout omits that
-prototype. If a full `bun run test` reports a missing kernel module, use the
-focused commands above. Replaying the prototype requires a historical checkout
+prototype. `bun run test` still discovers all suites and reports the missing
+kernel as an error. Use `bun run test:effect` to check the installed Effect
+runtime in this checkout. Replaying the prototype requires a historical checkout
 with the matching runtime and dependencies.
 
 The `F10a` wake-up-chain probe uses a tracer with a logical stack budget of
@@ -42,7 +44,9 @@ A watchdog (`scripts/test-watchdog.ts`, preloaded by `bunfig.toml`) ends a run w
 | `tests/kernel.test.ts` | One-shot ownership, handler semantics, interop, stack safety, producers, retry |
 | `tests/kernel-edges.test.ts` | Resume-site state, masking, fiber affinity, foreign frames, finalizer failure |
 | `tests/effect-facts.test.ts` | Probes of the installed Effect runtime |
-| `tests/wakeup-chain.test.ts` | Effect's unbounded wake-up chains, and the kernel's bound |
+| `tests/wakeup-chain.test.ts` | F10a, Effect's unbounded wake-up chain |
+| `tests/defect-precedence.test.ts` | F11a–F11e, failure, defect and interruption precedence |
+| `tests/kernel-wakeups.test.ts` | K10a and K10b, the kernel's wake-up budget and cancellation |
 | `bench/perform.ts` | In-place versus capturing operation cost by segment depth |
 | `bench/deep-capture.ts` | Capture at every level of a deep recursion: the quadratic copy cost |
 | `tests/context-bridges.test.ts` | Tracing spans and `AsyncLocalStorage` across a prompt capture |

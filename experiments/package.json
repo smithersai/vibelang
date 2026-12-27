@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Disposable one-command experiments that check Effect 4 runtime behavior and prototype the VibeLang continuation kernel.",
   "scripts": {
-    "test": "bun test --timeout 30000"
+    "test": "bun test --timeout 30000",
+    "test:effect": "bun test --timeout 30000 ./tests/effect-facts.test.ts ./tests/wakeup-chain.test.ts ./tests/defect-precedence.test.ts"
   },
   "dependencies": {
     "effect": "4.2.1"

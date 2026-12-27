@@ -14,7 +14,7 @@ const reasons = (exit: Exit.Exit<unknown, unknown>) =>
 const run = (effect: Effect.Effect<unknown, unknown>) => reasons(Effect.runSyncExit(effect))
 const later = <A, E>(effect: Effect.Effect<A, E>) => Effect.andThen(Effect.sleep(5), effect)
 
-describe("F11 Effect 4.1.1 defect precedence", () => {
+describe("F11 Effect defect precedence", () => {
   test("F11a where the runtime combines a failure with a cleanup or a sibling's defect, the failure becomes a defect, first", async () => {
     const elected = ["Die(E)", "Die(D)"]
     expect(run(Effect.ensuring(Effect.fail("E"), Effect.die("D")))).toEqual(elected)

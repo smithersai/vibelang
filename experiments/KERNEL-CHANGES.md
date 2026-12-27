@@ -1,16 +1,16 @@
 # Kernel changes, 2026-10-16
 
-This change fixes the five kernel defects found in the 2026-10-16 reviews. Each fix has regression tests in `tests/kernel-regressions.test.ts`. `bun test` now passes 148 of 148 tests: the original 128 plus 20 new ones.
+The 2026-10-16 kernel fixes added 20 tests in `tests/kernel-regressions.test.ts`. All 148 tests passed on that historical checkout. The [standalone probes](README.md) run without the prototype.
 
 | # | Defect | Law now guaranteed | Tests | Kernel change |
 | --- | --- | --- | --- | --- |
 | 1 | A tail `resume` from a generator clause leaks the clause's frames (Codex R10, Fable 1) | A clause that returns `tailResume(k, v)` iterates in constant stack | K11a-K11d | `TailResume`, `tailResume`, `tailResumeWith`; `ClauseFrame` |
 | 2 | Explicit `abandon` drops a cleanup defect while an interruption is pending (Codex R2b) | Abandonment reports every cleanup reason plus every real pending interruption; only its own sentinel is removed | K12a-K12e | `AbandonCollector.finish` |
 | 3 | `transfer` into an inherited Scope strands the continuation after the child exits (Codex R5) | A transferred continuation never outlives its capturing fiber; transfer into a parallel Scope is a defect | K13a-K13e | `FiberExitFrame`, `TransferIntoParallelScope` |
-| 4 | `Effect.catch` recovers a cause that also holds a defect (Codex R1) | Source `catch` recovers only causes made entirely of expected failures | K14a-K14c | `catchExpected` |
+| 4 | `Effect.catch` recovers a cause that also holds a defect (Codex R1) | Source `catch` recovers the first expected failure unless a defect or abandonment is present | K14a-K14d | `catchExpected` |
 | 5 | The Chapter 6 adapter cannot be cancelled under masked acquisition (Codex R3, Fable 2) | Interruptible acquisition cancels the wait and releases late values; masked acquisition waits | K15a-K15c | None; tests only |
 | 6 | On Effect 4.1.1, the kernel's own cause handling keeps a typed failure beside a defect that Effect would make a defect (2026-10-25, D305) | Where the kernel combines or recovers causes, a `Fail` beside a `Die` becomes a `Die`, as in Effect | K14b, K16a-K16d | `electDefects`; `afterAbandon`; `catchExpected` |
-| 7 | Source `catch` refuses a failure beside an interruption, which `Effect.catch` recovers (2026-10-25, D306) | Source `catch` follows `Effect.catch`; only an abandonment passes through | K14c, K14d | `catchExpected` |
+| 7 | Source `catch` refuses a failure beside an interruption, which `Effect.catch` recovers (2026-10-25, D306) | A failure beside an ordinary interruption is recovered unless the cause also carries a defect or abandonment | K14c, K14d | `catchExpected` |
 
 Existing exports keep their signatures. The new exports are `TailResume`, `tailResume`, `tailResumeWith`, `catchExpected`, and `TransferIntoParallelScope`.
 
@@ -109,11 +109,13 @@ Yield: Effect.fnUntraced(function* (n: number, k: Continuation) {
 
 ## 4. Source `catch` recovers expected failures only
 
-**Defect.** `Effect.catch` takes the first `Fail` reason through `findError` and replaces the whole cause (`internal/effect.ts:158-165, 2646-2685`). Lowering source `catch` to it recovered a cause that held both `Fail` and `Die`, and dropped the defect (R1).
+**Original defect.** The earlier `Effect.catch` took the first `Fail` reason through `findError` and replaced the whole cause (`internal/effect.ts:158-165, 2646-2685`). Lowering source `catch` to it recovered a cause that held both `Fail` and `Die`, and dropped the defect (R1).
 
-**Change.** `catchExpected(self, handler)` uses `Effect.catchCause`. It calls `handler` with the first failure only when every reason in the cause is a `Fail`. Otherwise it re-fails with the whole cause, untouched.
+**Current rule.** `catchExpected(self, handler)` uses `Effect.catchCause`. The rules in sections 6 and 7 account for the later changes to Effect.
 
-**Law.** A cause that contains a defect passes through source `catch` with its `Fail` reasons made `Die` (section 6). A cause of several expected failures, or of expected failures beside an interruption, is recovered with the first, as `Effect.catch` would recover it (K14a, K14c; section 7). A cause that carries an abandonment passes through untouched (K14d). Mixed causes are K14b (`Fail` + `Die`) and K14c (`Fail` + `Interrupt`, `Die` alone, interruption alone).
+- An abandonment sentinel passes through untouched, even when cleanup fails (K14d).
+- If the cause contains a defect, the handler never runs. The kernel re-raises the cause after applying `electDefects` from section 6 (K14b, K16d).
+- Otherwise, the handler receives the first expected failure. An ordinary interruption beside it is dropped (K14a, K14c). An interruption alone passes through.
 
 **Lowering the compiler must emit.** Use `catchExpected` wherever the design emits `Effect.catch` for source `catch`:
 
@@ -136,7 +138,7 @@ return yield* Effect.ensuring(                      // Final: finally
 )
 ```
 
-**Typing.** `catchExpected` removes `E` from the error channel, as `Effect.catch` does. A re-raised cause with a defect holds its failures as `Die` reasons (section 6). EffectScript catches never recover such a cause. A TypeScript caller that applies `Effect.catch` downstream can, which is Effect's behavior in R1. The checker should define `E` as the type of causes made only of expected failures.
+**Typing.** `catchExpected` removes `E` from the error channel, as `Effect.catch` does. A re-raised cause with a defect holds its failures as `Die` reasons (section 6). Both source `catch` and downstream `Effect.catch` skip that cause (K14b, F11b). Use `Effect.catchCause` to inspect it.
 
 ## 5. `suspend` inside `Effect.acquireRelease`
 
@@ -153,19 +155,45 @@ return yield* Effect.ensuring(                      // Final: finally
 The Chapter 6 adapter needs interruptible acquisition and the `release` option:
 
 ```ts
-export const connect = (url: string) =>
-  Effect.acquireRelease(
-    suspend<net.Socket>((waiter) => {
-      const socket = net.connect(url)
-      socket.once("connect", () => {
-        if (!waiter.resume(socket)) socket.destroy()   // lost to cancellation: still ours
-      })
-      return () => socket.destroy()                    // cancelled before connect
-    }, { release: (socket) => socket.destroy() }),     // accepted, not yet delivered
-    (socket) => Effect.sync(() => socket.destroy()),
-    { interruptible: true }                            // cancellation reaches the wait
-  )
+import * as net from "node:net"
+import { Effect, Exit } from "effect"
+
+type Connection = Exit.Exit<net.Socket, Error>
+
+const release = (result: Connection) => {
+  if (Exit.isSuccess(result)) result.value.destroy()
+}
+
+export const connect = (options: net.NetConnectOpts) =>
+  Effect.flatten(Effect.acquireRelease(
+    suspend<Connection>((waiter) => {
+      const socket = net.connect(options)
+      const cleanup = () => {
+        socket.off("connect", onConnect)
+        socket.off("error", onError)
+      }
+      const onConnect = () => {
+        cleanup()
+        if (!waiter.resume(Exit.succeed(socket))) socket.destroy()
+      }
+      const onError = (error: Error) => {
+        cleanup()
+        socket.destroy()
+        waiter.resume(Exit.fail(error))
+      }
+      socket.once("connect", onConnect)
+      socket.once("error", onError)
+      return () => {
+        cleanup()
+        socket.destroy()
+      }
+    }, { release }),
+    (result) => Effect.sync(() => release(result)),
+    { interruptible: true }
+  ))
 ```
+
+The waiter delivers an `Exit` so a refused connection settles the wait. Flattening it after `acquireRelease` turns the refusal into an expected failure and ensures a successful connection has a registered finalizer before use. This example handles connection setup only. The consumer handles errors during subsequent I/O.
 
 In the deferred race, both the registration cleanup and `release` can destroy the same socket. `destroy` is idempotent.
 
